@@ -2,6 +2,22 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.9.150 (2026-11-28)
+
+CAIRN's icon has two stones, its thinking line has a loader, a new answer eases in word by word, and Show more is greyer than the chat titles.
+
+### Changed
+- **Icon.** CAIRN's icon keeps two stones, the head on a wide stone, so it no longer reads as a snowman.
+- **Thinking.** A loader sits at the left of *CAIRN is thinking…*.
+- **Answers.** A new answer eases in word by word; one read back from the history shows at once, and so does any answer for people who reduce motion.
+- **Show more.** Greyer than the chat titles.
+
+### Checks
+- `npm run typecheck` passes. Not run: any test or build.
+
+### Upgrading
+- Nothing to do.
+
 ## V0.9.149 (2026-11-28)
 
 The CAIRN sidebar is easier to read: chat titles are grey, they start at the icon's edge, the workspace icon is larger, letter tails are no longer cut, and the whole workspace row folds its chats.

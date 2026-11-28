@@ -1171,3 +1171,10 @@ input[type="file"] {
 .shared-cairn-group .rm-button.shared-cairn-chat { padding: 0 10px 0 8px; color: var(--color-text-muted); }
 .shared-cairn-group .rm-button.shared-cairn-chat:hover:not(:disabled), .shared-cairn-group .rm-button.shared-cairn-chat.active, .shared-cairn-group .rm-button.shared-cairn-chat.active:hover:not(:disabled) { color: var(--color-text); }
 .shared-cairn-group .rm-button.shared-rail-more { padding: 0 10px 0 8px; }
+/* Show more is greyer than the chat titles above it; the thinking line has its loader at the left; a fresh answer's words ease in (V0.9.150). */
+.shared-cairn-group .rm-button.shared-rail-more { color: color-mix(in srgb, var(--color-text-subtle) 70%, var(--color-surface)); }
+.shared-cairn-group .rm-button.shared-rail-more:hover:not(:disabled) { color: var(--color-text); }
+.shared-thinking-row { display: flex; align-items: center; gap: 10px; margin: 0; color: var(--color-text-muted); }
+.shared-word { display: inline-block; white-space: pre-wrap; opacity: 0; transform: translateY(4px); animation: shared-word-in 420ms var(--ease-standard) forwards; }
+@keyframes shared-word-in { to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .shared-word { opacity: 1; transform: none; animation: none; } }

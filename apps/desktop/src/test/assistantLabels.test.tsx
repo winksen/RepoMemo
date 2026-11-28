@@ -41,7 +41,8 @@ async function ask(replyFields: Record<string, unknown>, providerName: string | 
   const box = await screen.findByRole("textbox", { name: "Message CAIRN" });
   fireEvent.change(box, { target: { value: "find the readme" } });
   fireEvent.click(screen.getByRole("button", { name: "Send" }));
-  await screen.findByText("Found 1 file.");
+  // The words of a fresh reply ease in, each in its own span, so the reply is found by its whole text.
+  await screen.findByText((_, element) => Boolean(element?.classList.contains("shared-markdown")) && element?.textContent === "Found 1 file.");
 }
 
 describe("the labels under CAIRN's replies (V0.9.142)", () => {

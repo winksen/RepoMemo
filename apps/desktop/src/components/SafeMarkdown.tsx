@@ -64,6 +64,36 @@ const components: Components = {
   },
 };
 
-export function SafeMarkdown({ children }: { children: string }) {
-  return <ReactMarkdown components={components} remarkPlugins={[remarkGfm]}>{children}</ReactMarkdown>;
+type HastNode = { type: string; tagName?: string; value?: string; properties?: Record<string, unknown>; children?: HastNode[] };
+
+/**
+ * A rehype step that wraps each word of the text in a span that eases in, one after the other (V0.9.150). The whole reveal lasts at
+ * most about two seconds however long the answer is. Code blocks are left as they are.
+ */
+function revealWords() {
+  return (tree: HastNode) => {
+    let total = 0;
+    const count = (node: HastNode) => {
+      if (node.type === "text") total += (node.value ?? "").split(/\s+/).filter(Boolean).length;
+      else if (node.tagName !== "pre") node.children?.forEach(count);
+    };
+    count(tree);
+    const step = Math.min(35, 2000 / Math.max(total, 1));
+    let index = 0;
+    const wrap = (node: HastNode) => {
+      if (!node.children || node.tagName === "pre") return;
+      node.children = node.children.flatMap((child): HastNode[] => {
+        if (child.type !== "text") { wrap(child); return [child]; }
+        return (child.value ?? "").split(/(\s+)/).filter((part) => part !== "").map((part): HastNode => /^\s+$/.test(part)
+          ? { type: "text", value: part }
+          : { type: "element", tagName: "span", properties: { className: ["shared-word"], style: `animation-delay:${Math.round(index++ * step)}ms` }, children: [{ type: "text", value: part }] });
+      });
+    };
+    wrap(tree);
+  };
+}
+
+/** `animate` eases the words in one by one: for an answer that has just arrived, not for one read back from the history. */
+export function SafeMarkdown({ animate = false, children }: { animate?: boolean; children: string }) {
+  return <ReactMarkdown components={components} rehypePlugins={animate ? [revealWords] : []} remarkPlugins={[remarkGfm]}>{children}</ReactMarkdown>;
 }

@@ -2,7 +2,16 @@
 
 > **Audience:** product owners, new teammates, and anyone who needs to know *what RepoMemo does* without reading code.
 > **Companion:** [TECHNICAL_MINDMAP.md](TECHNICAL_MINDMAP.md) covers *how* it works, for engineers. [ROADMAP.md](ROADMAP.md) covers what has shipped and what comes next.
-> **Scope:** reflects the code at `V0.9.149` (2026-11-28). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+> **Scope:** reflects the code at `V0.9.150` (2026-11-28). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+
+## V0.9.150 — CAIRN's icon has two stones, its thinking line has a loader, a new answer eases in word by word, and Show more is greyer than the chat titles.
+
+- **Icon.** Two stones: the agent's head on one wide stone.
+- **Thinking.** A turning loader at the left of *CAIRN is thinking…*.
+- **Answers.** An answer that has just arrived eases in word by word, over about two seconds at most; one opened from the history shows at once. People who reduce motion see it at once too.
+- **Show more.** Greyer than the chat titles, white on hover.
+
+Checks: `npm run typecheck` passes. Not run: any test or build; not opened in a browser.
 
 ## V0.9.149 — The CAIRN sidebar is easier to read: chat titles are grey, they start at the icon's edge, the workspace icon is larger, letter tails are no longer cut, and the whole workspace row folds its chats.
 
