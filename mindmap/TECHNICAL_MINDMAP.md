@@ -234,6 +234,7 @@ Checks: formatted, linted and type-checked; docs:check; not tested.
 ## V0.9.114 — People choose how CAIRN works for them in their profile.
 
 - Migration `0109_person_cairn_preferences.sql` (`person_cairn_preferences`: one JSON row per person, deleted with the account and when it is anonymized). `GET` and `PUT /v1/profile/cairn`. In `run_message` the preferred model fills in only when the chat has none and the model is still offered to the role; `jobs` removes the loop (`agent_setup` is none); `AgentLoopSetup.style` carries a note built by `CairnPreferences::style_note`. The capabilities response marks the preferred model as the default and carries `preferences.steps_open`, which the chat reads through `StepsOpenContext`.
+- Migration `0110_cairn_briefs.sql` (`cairn_briefs` and `cairn_brief_sections`, V0.9.153; ADR 0009): a workspace's brief, `StorageEngine::begin_cairn_brief`, `finish_cairn_brief`, `fail_cairn_brief`, `fail_interrupted_cairn_briefs`, `current_cairn_brief`, `draft_cairn_brief`, `edit_brief_section`, `approve_cairn_brief`, `reject_cairn_brief` and `cairn_ready` in `cairn_brief.rs`. Two partial unique indexes allow one approved brief and one preparing-or-ready draft per workspace. Five fixed sections of at most 900 characters. Not in workspace archives; removed with the workspace; the approver's name is `ON DELETE SET NULL`.
 
 Checks: formatted, linted and type-checked; docs:check; one unit test added, not run.
 

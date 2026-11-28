@@ -36,6 +36,7 @@ mod archive_integrations;
 mod archive_work;
 mod artifacts;
 mod cairn_abilities;
+mod cairn_brief;
 mod cairn_catalog;
 mod cairn_memory;
 mod cairn_preferences;
@@ -102,6 +103,9 @@ pub use ai_usage::{AiSpend, AiUsageRow};
 pub use approvals::{StoredApproval, StoredImportedApproval};
 pub use archive_import::{ImportedWorkspace, PendingPassage};
 pub use cairn_abilities::{AbilityDraft, AbilityInput, CairnAbility, ABILITY_INSTRUCTIONS_CHARS};
+pub use cairn_brief::{
+    BriefSection, BriefState, CairnBrief, NewBriefSection, BRIEF_SECTIONS, BRIEF_SECTION_CHARS, BRIEF_SOURCES_MAX,
+};
 pub use cairn_catalog::{
     CairnConnection, CairnConnectionChange, CairnModel, CairnModelChange, CairnSaved, NewCairnConnection,
     NewCairnModel, CATALOG_NAME_CHARS, CONNECTION_KINDS, MODEL_PURPOSES, TOOL_MODES,

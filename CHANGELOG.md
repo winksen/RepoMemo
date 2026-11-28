@@ -2,6 +2,21 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.9.153 (2026-11-28)
+
+CAIRN's brief of a workspace has a place to live: sections with states and versions, one draft at a time and one brief in force. Nothing uses it yet.
+
+### Added
+- **Brief storage.** Migration `0110_cairn_briefs.sql` adds `cairn_briefs` and `cairn_brief_sections`. A brief is `preparing`, `ready`, `failed`, `approved`, `rejected` or `superseded`; a workspace has at most one approved brief and one draft being prepared or waiting for review, enforced by the database.
+- **Sections.** Five fixed sections (Purpose, Structure, Artifacts, Recent work, Vocabulary) of at most 900 characters, each with the sources it rests on. A draft that waits for review can have a section edited or removed; approving replaces the brief in force, which is kept as superseded.
+- **Archives and accounts.** The brief is not part of workspace archives, so a restored workspace prepares a new one. The approver's name is kept through the account's anonymization like other "updated by" names.
+
+### Checks
+- Not run: any test or build. Tests for the second-draft guard, approval, restart, editing and the writer's limits are in `cairn_brief.rs`.
+
+### Upgrading
+- Nothing to do. The migration runs when the server starts.
+
 ## V0.9.152 (2026-11-28)
 
 The plan for CAIRN's init is recorded: before it answers in a workspace, CAIRN prepares a brief of it that an administrator reads, edits and approves. No code changes.
