@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.9 → 0.10 (CAIRN)
 
-> **Current:** `V0.9.153` (2026-11-28)
+> **Current:** `V0.9.154` (2026-11-28)
 
 > **Theme:** CAIRN, an agent over the team's governed evidence · **Baseline:** V0.8.67 · **Related:** [Roadmap](ROADMAP.md#the-09x-line-cairn-agent) · [CAIRN agent review](analysis/2026-11-22-cairn-agent-review.md) · [CAIRN harness plan](plans/2026-11-22-0.9-cairn-harness.md) · [ADR 0006](../docs/decisions/0006-cairn-is-a-bounded-tool-loop-over-governed-evidence.md) · [CAIRN administration plan](plans/2026-11-26-0.9-cairn-administration.md) · [ADR 0007](../docs/decisions/0007-cairn-models-are-a-system-catalog-chosen-per-organization.md) · [CAIRN tool choice plan](plans/2026-11-27-0.9-cairn-tool-choice.md) · [ADR 0008](../docs/decisions/0008-cairn-asks-the-model-first-whenever-there-is-one.md) · [CAIRN init plan](plans/2026-11-28-0.9-cairn-init.md) · [ADR 0009](../docs/decisions/0009-cairn-learns-a-workspace-through-a-reviewed-brief.md)
 
@@ -177,7 +177,7 @@
 | **V0.9.151** | 🧪 2026-11-28 | BE. Simpler page | 🔧 | Stacking loader, folded sources | Replace the turning ring with stones that stack up, and fold What CAIRN read and What CAIRN did into one line each with a chevron | The thinking line shows the stacking stones, and both lines open and close alike |
 | **V0.9.152** | 🧪 2026-11-28 | BF. CAIRN init | 📘 | CAIRN init plan | Record the init plan, ADR 0009 and rows V0.9.152 to V0.9.162 | The plan, the ADR and both indexes agree, and no code changes |
 | **V0.9.153** | 🧪 2026-11-28 | BF. CAIRN init | 🔧 | Brief storage | Store a workspace's brief and its sections with their states and versions, one open draft at a time | A second preparation is refused while a draft exists, approving replaces the old brief, and a restart marks a preparing brief failed |
-| **V0.9.154** | 🔜 | BF. CAIRN init | ✨ | Workspace digest | Gather what a workspace holds (folders, kinds, titles, artifacts, recent activity) without AI and without closed folders, chats or personal memory | A file in a closed folder never appears and the digest stays within its size |
+| **V0.9.154** | 🧪 2026-11-28 | BF. CAIRN init | ✨ | Workspace digest | Gather what a workspace holds (folders, kinds, titles, artifacts, recent activity) without AI and without closed folders, chats or personal memory | A file in a closed folder never appears and the digest stays within its size |
 | **V0.9.155** | 🔜 | BF. CAIRN init | ✨ | Brief writer job | Prepare a draft brief in the background by asking the workspace's text model for five cited sections | A provider failure leaves a failed draft with its reason and nothing opens |
 | **V0.9.156** | 🔜 | BF. CAIRN init | ✨ | Brief routes | Add status, prepare, edit, approve and reject for the brief, for administrators who can sign off | A member sees only the state, an administrator approves a ready draft, and two prepares start one job |
 | **V0.9.157** | 🔜 | BF. CAIRN init | 🔧 | CAIRN waits for the brief | Refuse messages, routines and all-workspaces answers while a workspace has no approved brief, except where there is no text model | A chat, old or new, is refused until sign-off and a workspace without a text model is unaffected |

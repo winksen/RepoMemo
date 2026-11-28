@@ -2,6 +2,20 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.9.154 (2026-11-28)
+
+CAIRN can now gather what a workspace holds, without AI, as the material for its brief. Nothing calls it yet.
+
+### Added
+- **Workspace digest.** `RepoMemoCore::init_digest` collects the top-level folders and file kinds with counts, the titles and first 300 characters of up to 40 notes, documents, runbooks and decisions (a README first, then the newest), the titles of the team's memory cards and playbooks, and the last 90 days of work by area. `InitDigest::render` keeps it within 12,000 characters.
+- **What stays out.** Files in closed folders, the text of issues, pull requests and mails (they count in the totals, nothing more), chats and traces, personal memory, administration events such as members or providers, and the names of people. A line that reads like an instruction to an assistant (for example "ignore all previous instructions") is dropped; the writer also fences everything it reads as quoted data.
+
+### Checks
+- Not run: any test or build. Tests in `init_digest.rs` cover closed folders, work events only, the size cap, dropped instruction-like lines, outside text and the 90-day window.
+
+### Upgrading
+- Nothing to do.
+
 ## V0.9.153 (2026-11-28)
 
 CAIRN's brief of a workspace has a place to live: sections with states and versions, one draft at a time and one brief in force. Nothing uses it yet.

@@ -20,6 +20,7 @@ mod cross;
 mod evidence;
 mod filters;
 mod inbox;
+mod init_digest;
 mod memory;
 mod notes;
 use filters::{extensions_for_kind, parse_filter, FileFilter};
@@ -38,6 +39,7 @@ mod team_memory;
 mod upkeep;
 pub use cross::{answer_from, held_back_lines, same_provider, split_by_boundary, CrossPassage};
 pub use inbox::{inbox_turn, INBOX_PENDING_MAX};
+pub use init_digest::{ActivityLine, DigestFile, InitDigest, DIGEST_CHARS};
 pub use playbooks::{playbook_from_run, PlaybookDraft, PlaybookInfo};
 pub use run::{cairn_tool_catalog, mcp_tool_specs, AgentAbility, AgentLoopSetup, AgentOutcome, ProgressHook};
 #[cfg(test)]
