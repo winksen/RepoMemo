@@ -2,6 +2,19 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.9.152 (2026-11-28)
+
+The plan for CAIRN's init is recorded: before it answers in a workspace, CAIRN prepares a brief of it that an administrator reads, edits and approves. No code changes.
+
+### Added
+- **Plan and decision.** The [CAIRN init plan](mindmap/plans/2026-11-28-0.9-cairn-init.md), its [design](mindmap/plans/2026-11-28-0.9-cairn-init-design.md) and [ADR 0009](docs/decisions/0009-cairn-learns-a-workspace-through-a-reviewed-brief.md), with rows V0.9.152 to V0.9.162 in the release index and the roadmap.
+
+### Checks
+- Not run: any test or build; this row changes documents only.
+
+### Upgrading
+- Nothing to do yet. When the line ships, CAIRN will stay closed in each workspace until an administrator signs off its brief.
+
 ## V0.9.151 (2026-11-28)
 
 While CAIRN thinks, its stones stack up as the loader, and What CAIRN read and What CAIRN did are each one line with a chevron that opens them.
