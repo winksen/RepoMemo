@@ -111,6 +111,12 @@ Every 0.2.x release upgrades in place from the one before it, and an environment
 
 - **The desktop app has no local workspace from V0.3.5.** It opens on the saved server, or asks for a server address. **V0.3.4 is the last release that can move a local workspace to a server**, so move any you need *before* upgrading the app: the data of a local workspace stays in its folder on the computer, but nothing in the app opens it any more. An archive made by the move earlier still imports on the dashboard (*Import a workspace*). The server needs nothing.
 
+### From before V0.9.157 (CAIRN's brief)
+
+- **CAIRN is closed in every workspace that has a text model until an administrator signs off its brief.** The first person who opens CAIRN in a workspace starts the brief (one AI request and one call of the workspace's daily allowance); a background job reads the workspace and writes five sections; an owner or admin of the workspace reads it in the dialog or in CAIRN administration > Setup, corrects it and approves it. Until then chats, old and new, and routines are refused with the reason. Nothing is prepared on upgrade, so no AI allowance is spent before someone uses CAIRN. Workspaces without a text model are not held. Tell your workspace administrators before you upgrade; for many workspaces, open each one's CAIRN once and approve from the Setup tab.
+- **Restored workspaces.** The brief is not part of a workspace archive, so a workspace restored or imported from one prepares a new brief.
+- **Evaluation.** `npm run cairn:eval` now prepares and approves the brief of its evaluation workspace first; the token's owner must be an owner or admin of that workspace.
+
 ## Rolling back
 
 Stop, restore the backup into a new environment (`backup restore <backup> <new-name> --yes` on the new version, or copy the folder you saved by hand), point `REPOMEMO_SERVER_DATA_DIR` at it and start the old binary. Data written after the backup is not in it.

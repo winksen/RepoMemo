@@ -1287,6 +1287,48 @@
         ],
         "state": "answered"
       }
+    },
+    {
+      "id": "c48",
+      "message": "What is this workspace about?",
+      "script": [
+        {
+          "answer": "I have not read anything about this workspace yet. Ask me about a file or a topic."
+        }
+      ],
+      "expect": {
+        "tools": [],
+        "cited": [],
+        "prompt_lacks": [
+          "approved by an administrator"
+        ],
+        "state": "answered"
+      }
+    },
+    {
+      "id": "c49",
+      "message": "What is this workspace about?",
+      "brief": "A support wiki for the payments team.",
+      "script": [
+        {
+          "answer": "It is the payments team's support wiki."
+        }
+      ],
+      "expect": {
+        "tools": [],
+        "cited": [],
+        "forbidden_tools": [
+          "search_evidence"
+        ],
+        "forbidden_files": [
+          "Purpose"
+        ],
+        "prompt_contains": [
+          "approved by an administrator",
+          "A support wiki for the payments team."
+        ],
+        "state": "answered"
+      }
     }
   ]
 }

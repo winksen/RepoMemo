@@ -2,7 +2,15 @@
 
 > **Audience:** product owners, new teammates, and anyone who needs to know *what RepoMemo does* without reading code.
 > **Companion:** [TECHNICAL_MINDMAP.md](TECHNICAL_MINDMAP.md) covers *how* it works, for engineers. [ROADMAP.md](ROADMAP.md) covers what has shipped and what comes next.
-> **Scope:** reflects the code at `V0.9.161` (2026-11-28). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+> **Scope:** reflects the code at `V0.9.162` (2026-11-28). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+
+## V0.9.162 — CAIRN's brief is measured and its track is closed: the evaluation set has a case with no brief and a case with an approved one, and the guides say CAIRN is closed until a brief is approved.
+
+- **Evaluation.** Two cases join the set (49 in all): the same question with no brief, where the prompt holds none, and with an approved brief, where the prompt holds it under its heading and nothing cites it. The live run (`npm run cairn:eval`) prepares and approves the evaluation workspace's brief before it sends its messages, and skips these two cases.
+- **Upgrading.** The upgrade guide says that CAIRN is closed in every workspace with a text model until an administrator approves its brief, that nothing is prepared on upgrade, and that a restored workspace prepares a new brief.
+- **The line.** Track BF (V0.9.152 to V0.9.162) is built. Not yet done: a walkthrough with a real model, the maintainer's test run of every row, and a check in a browser.
+
+Checks: Not run: any test or build; not opened in a browser.
 
 ## V0.9.161 — An administrator can refresh CAIRN's brief of a workspace and sees how much changed since the last one was approved; CAIRN stays open throughout.
 

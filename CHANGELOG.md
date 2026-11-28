@@ -2,6 +2,21 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.9.162 (2026-11-28)
+
+CAIRN's brief is measured and its track is closed: the evaluation set has a case with no brief and a case with an approved one, the live evaluation opens its own workspace first, and the upgrade guide says CAIRN is closed until a brief is approved.
+
+### Added
+- **Two evaluation cases.** `c48` asks what the workspace is about with no brief and checks that the system prompt holds none. `c49` asks it after an administrator approved a brief and checks that the prompt holds the brief under its heading, that no search was needed to start and that nothing is cited from it. The set has 49 cases.
+- **Live evaluation.** `npm run cairn:eval` prepares and approves the evaluation workspace's brief before it sends its messages (the token's owner must be an owner or admin of that workspace), and skips the two brief cases, which only the scripted run can arrange.
+- **Upgrade guide.** *From before V0.9.157*: CAIRN is closed in every workspace with a text model until its brief is approved, nothing is prepared on upgrade, workspaces without a text model are not held, and a restored workspace prepares a new brief.
+
+### Checks
+- Not run: any test or build. The scripted evaluation (`the_scripted_cases_pass_and_meet_the_thresholds`) now reads 49 cases. Still owed by the maintainer: the test run of rows V0.9.152 to V0.9.162, a walkthrough of the setting-up, review and approval with a real model, and a look at the new screens in a browser.
+
+### Upgrading
+- See *From before V0.9.157* in UPGRADING.md: CAIRN stays closed in each workspace that has a text model until an administrator approves its brief.
+
 ## V0.9.161 (2026-11-28)
 
 An administrator can ask CAIRN for a new brief of a workspace and sees how much has changed since the last one was approved. CAIRN stays open while the new one is written and reviewed.

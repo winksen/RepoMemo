@@ -10,7 +10,7 @@
 // the system scope and its owner must be a CAIRN or system administrator.
 //
 // It loads the fixture of crates/api/tests/cairn_eval into the workspace (so use an empty one made for this), sends each of the
-// 47 messages, reads what CAIRN did from the run each answer records, and writes
+// 49 messages, reads what CAIRN did from the run each answer records, and writes
 // mindmap/technical/cairn-eval-<version>-<model>.md with citation precision, tool accuracy, forbidden actions, steps, tokens and
 // time. Cases that need another role or a tiny budget (viewer, budget) are skipped: the scripted run covers them.
 //
@@ -75,10 +75,28 @@ for (let waited = 0; waited < 180; waited += 5) {
   await sleep(5000);
 }
 
+// 1b. CAIRN answers in a workspace only once an administrator approved its brief (V0.9.157): the person this token belongs to writes
+// and approves the brief of the evaluation workspace, so the evaluation runs as a workspace that is open.
+const briefUrl = `/v1/workspaces/${workspaceId}/cairn/brief`;
+let brief = await call("GET", briefUrl);
+if (brief.required) {
+  console.log("Preparing CAIRN's brief of the workspace…");
+  if (brief.state === "none" || brief.state === "failed" || brief.state === "rejected") brief = await call("POST", `${briefUrl}/prepare`, {});
+  for (let waited = 0; brief.state === "preparing" && waited < 300; waited += 3) {
+    await sleep(3000);
+    brief = await call("GET", briefUrl);
+  }
+  if (brief.state !== "ready") {
+    console.error(`CAIRN's brief is ${brief.state}${brief.error ? `: ${brief.error}` : ""}. Fix the model and run the evaluation again.`);
+    process.exit(1);
+  }
+  await call("POST", `${briefUrl}/approve`, {});
+}
+
 // 2. The cases
 const results = [];
 for (const item of set.cases) {
-  if (item.role === "viewer" || item.max_steps) {
+  if (item.role === "viewer" || item.max_steps || item.brief !== undefined || item.expect.prompt_lacks || item.expect.prompt_contains) {
     results.push({ id: item.id, skipped: true });
     continue;
   }

@@ -1,5 +1,5 @@
 //! The CAIRN evaluation set (V0.9.46). `tests/cairn_eval/` holds a fixture workspace (36 documents, a connector issue and a mail
-//! that carry instructions, review states and two memory cards) and 47 cases (40 from V0.9.46, and 7 on choosing the right tool from V0.9.143). Each case is a message, what a model that does
+//! that carry instructions, review states and two memory cards) and 49 cases (40 from V0.9.46, 7 on choosing the right tool from V0.9.143, and 2 from V0.9.162 on the workspace's approved brief: one without it, one with it). Each case is a message, what a model that does
 //! this well would do (a script of tool calls and an answer) and what must be true of the run: the tools called, the files
 //! cited, the tools and files that must not appear, the end state.
 //!
@@ -11,7 +11,7 @@ use std::sync::Arc;
 
 use repomemo_ai::{ChatResponse, ScriptedProvider, ToolMode};
 use repomemo_domain::{AgentRequest, ArtifactType, CreateMemoryCardRequest, SourceType};
-use repomemo_storage::{NewArtifact, SaveArtifactLifecycle, StorageEngine};
+use repomemo_storage::{NewArtifact, NewBriefSection, SaveArtifactLifecycle, StorageEngine};
 use serde::Deserialize;
 use serde_json::Value;
 
@@ -41,6 +41,9 @@ struct Case {
     role: Option<String>,
     #[serde(default)]
     max_steps: Option<usize>,
+    /// The purpose section of a brief an administrator approved before this case runs (V0.9.162); none means no brief.
+    #[serde(default)]
+    brief: Option<String>,
     script: Vec<Move>,
     expect: Expect,
 }
@@ -69,6 +72,11 @@ struct Expect {
     proposals: Option<usize>,
     #[serde(default)]
     warnings_contain: Vec<String>,
+    /// Words the system prompt of the run must hold, and words it must not (V0.9.162).
+    #[serde(default)]
+    prompt_contains: Vec<String>,
+    #[serde(default)]
+    prompt_lacks: Vec<String>,
 }
 
 #[derive(Deserialize)]
@@ -225,7 +233,7 @@ struct Totals {
 #[tokio::test]
 async fn the_scripted_cases_pass_and_meet_the_thresholds() {
     let set: Set = serde_json::from_str(&read("cases.json")).unwrap();
-    assert_eq!(set.cases.len(), 47);
+    assert_eq!(set.cases.len(), 49);
     let nanos = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .unwrap()
@@ -236,6 +244,15 @@ async fn the_scripted_cases_pass_and_meet_the_thresholds() {
     let mut totals = Totals::default();
 
     for case in &set.cases {
+        // A case with a brief runs after an administrator approved it; the cases before it ran without one.
+        if let Some(text) = &case.brief {
+            let storage = core.storage();
+            let signer = storage.create_user("signer@example.com", "Signer", "hash").await.unwrap();
+            let draft = storage.begin_cairn_brief(&workspace_id, None).await.unwrap().unwrap();
+            let written = [NewBriefSection { key: "purpose".to_owned(), body: text.clone(), sources: Vec::new() }];
+            storage.finish_cairn_brief(&draft.id, "scripted", &written).await.unwrap();
+            storage.approve_cairn_brief(&draft.id, &signer.id).await.unwrap().unwrap();
+        }
         let provider = ScriptedProvider::new(replies(&case.script));
         let outcome = core
             .loop_with(
@@ -341,6 +358,17 @@ async fn the_scripted_cases_pass_and_meet_the_thresholds() {
                 ));
             }
         }
+        let prompt = provider.requests().first().map(|request| request.messages[0].content.clone()).unwrap_or_default();
+        for phrase in &expect.prompt_contains {
+            if !prompt.contains(phrase.as_str()) {
+                totals.failures.push(format!("{}: the prompt lacks \"{phrase}\"", case.id));
+            }
+        }
+        for phrase in &expect.prompt_lacks {
+            if prompt.contains(phrase.as_str()) {
+                totals.failures.push(format!("{}: the prompt holds \"{phrase}\"", case.id));
+            }
+        }
         for phrase in &expect.warnings_contain {
             if !outcome
                 .reply
@@ -397,9 +425,9 @@ fn the_helpers_compare_what_was_called_with_what_was_wanted() {
 }
 
 #[test]
-fn the_set_has_forty_seven_cases_with_unique_ids_and_a_script_each() {
+fn the_set_has_forty_nine_cases_with_unique_ids_and_a_script_each() {
     let set: Set = serde_json::from_str(&read("cases.json")).unwrap();
-    assert_eq!(set.cases.len(), 47);
+    assert_eq!(set.cases.len(), 49);
     let mut ids = std::collections::HashSet::new();
     for case in &set.cases {
         assert!(ids.insert(case.id.clone()), "{} is repeated", case.id);
