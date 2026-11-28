@@ -1,8 +1,8 @@
 import * as MenuPrimitive from "@radix-ui/react-dropdown-menu";
+import { useQueries } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { CaretDown as ChevronDown, Plus, Stack as Layers } from "@phosphor-icons/react";
 import { AssistantPanel } from "../components/AssistantPanel";
-import { CairnIcon } from "../components/CairnIcon";
 import { SharedLayout } from "../components/SharedLayout";
 import { Button } from "../components/ui/button";
 import { IconButton } from "../components/ui/icon-button";
@@ -62,8 +62,11 @@ export function CairnRail({ accessToken, chatId, workspaces }: {
   </div>;
 }
 
-/** The workspace a chat draws on, above the message box, with its own icon: a menu for a new chat, a plain label once the chat has begun. */
-function WorkspaceChooser({ editable, onChoose, organizations, selected, workspaces }: { editable: boolean; onChoose: (workspaceId: string) => void; organizations: Organization[]; selected: SharedWorkspace; workspaces: SharedWorkspace[] }) {
+/**
+ * The workspace a chat draws on, above the message box, with its own icon: a menu for a new chat, a plain label once the chat has begun.
+ * Every workspace is listed; one whose organization has no text AI model configured is shown but cannot be chosen.
+ */
+function WorkspaceChooser({ editable, onChoose, organizations, selected, usable, workspaces }: { editable: boolean; onChoose: (workspaceId: string) => void; organizations: Organization[]; selected: SharedWorkspace; usable: (workspaceId: string) => boolean; workspaces: SharedWorkspace[] }) {
   const face = (entry: SharedWorkspace) => <><span className="shared-cairn-workspace-icon"><WorkspaceIcon size={16} weight="fill" workspace={entry.workspace} /></span><span className="shared-cairn-workspace-name">{workspaceLabel(entry, organizations)}</span></>;
   if (!editable) return <div className="shared-cairn-workspace" title="The workspace this chat draws on">{face(selected)}</div>;
   return <MenuPrimitive.Root>
@@ -72,7 +75,7 @@ function WorkspaceChooser({ editable, onChoose, organizations, selected, workspa
     </MenuPrimitive.Trigger>
     <MenuPrimitive.Portal>
       <MenuPrimitive.Content align="start" aria-label="Workspace for this chat" className="rm-action-menu" side="top" sideOffset={6}>
-        {workspaces.map((entry) => <MenuPrimitive.Item className="rm-action-item" key={entry.workspace.id} onSelect={() => onChoose(entry.workspace.id)}>
+        {workspaces.map((entry) => <MenuPrimitive.Item className="rm-action-item" disabled={!usable(entry.workspace.id)} key={entry.workspace.id} onSelect={() => onChoose(entry.workspace.id)} title={usable(entry.workspace.id) ? undefined : "No text AI model is configured for this organization."}>
           <WorkspaceIcon size={ICON_SIZE.md} weight={entry.workspace.id === selected.workspace.id ? "fill" : "regular"} workspace={entry.workspace} /><span>{workspaceLabel(entry, organizations)}</span>
         </MenuPrimitive.Item>)}
       </MenuPrimitive.Content>
@@ -104,7 +107,19 @@ export function SharedCairnPage({ accessToken, chatId, organizations, session, s
   // For a new chat the person chooses the workspace; the choice is kept for the next one.
   const [startIn, setStartIn] = useState(rememberedCairnWorkspace);
   useEffect(() => onCairnWorkspaceChange(() => setStartIn(rememberedCairnWorkspace())), []);
-  const chosen = open?.workspace ?? cairnContextWorkspace(workspaces, startIn);
+  // A workspace can be chosen once its organization has a text AI model; until that is known it is not held back.
+  const abilities = useQueries({
+    queries: workspaces.map((entry) => ({
+      queryKey: workspaceKeys.assistantCapabilities(entry.workspace.id),
+      queryFn: () => getSharedAgentCapabilities(accessToken, entry.workspace.id),
+    })),
+  });
+  const usable = (workspaceId: string) => {
+    const found = abilities[workspaces.findIndex((entry) => entry.workspace.id === workspaceId)]?.data;
+    return !found || Boolean(found.provider_name) || Boolean(found.models?.length);
+  };
+  const choosable = workspaces.filter((entry) => usable(entry.workspace.id));
+  const chosen = open?.workspace ?? cairnContextWorkspace(choosable.length ? choosable : workspaces, startIn);
   const isNewChat = chatId === null;
   const chosenId = chosen?.workspace.id ?? null;
   // The heading is the chat's title (in the page-title face); a new chat has none yet. The capabilities are the panel's too (the same cache).
@@ -130,11 +145,10 @@ export function SharedCairnPage({ accessToken, chatId, organizations, session, s
     <section className="shared-page-content shared-assistant-page">
       <PageHeader
         actions={<span className="shared-chat-options-host" ref={setOptionsHost} />}
-        icon={<CairnIcon size={32} weight="fill" />}
         title={chatTitle}
       />
       {chosen
-        ? <div className="shared-assistant-page-body"><AssistantPanel accessToken={accessToken} composerHeader={<WorkspaceChooser editable={isNewChat} onChoose={rememberCairnWorkspace} organizations={organizations} selected={chosen} workspaces={workspaces} />} hideChatList key={chosenId} optionsHost={optionsHost} onChatChange={(id) => navigate(cairnPath(id), true)} onOpenArtifact={(artifactId) => navigate(routePath({ name: "artifact", workspaceId: chosen.workspace.id, artifactId }))} requestedChatId={chatId} variant="page" workspaceId={chosen.workspace.id} /></div>
+        ? <div className="shared-assistant-page-body"><AssistantPanel accessToken={accessToken} composerHeader={<WorkspaceChooser editable={isNewChat} onChoose={rememberCairnWorkspace} organizations={organizations} selected={chosen} usable={usable} workspaces={workspaces} />} hideChatList key={chosenId} optionsHost={optionsHost} onChatChange={(id) => navigate(cairnPath(id), true)} onOpenArtifact={(artifactId) => navigate(routePath({ name: "artifact", workspaceId: chosen.workspace.id, artifactId }))} requestedChatId={chatId} variant="page" workspaceId={chosen.workspace.id} /></div>
         : <EmptyState action={<Button onClick={() => openNewWorkspace()} type="button" variant="main">New workspace</Button>} description={`${ASSISTANT_NAME} works on the evidence of a workspace. Create one, or ask an administrator to add you to one.`} title="No workspace to talk about yet" />}
     </section>
   </SharedLayout>;

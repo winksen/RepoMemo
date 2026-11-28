@@ -2,6 +2,25 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.9.146 (2026-11-28)
+
+The CAIRN page is simpler: the title has no logo, the workspace chooser fits its text, workspaces without a text model are listed but disabled, the note and the model share one line under the box, and the suggestions and the all-workspaces option are gone.
+
+### Changed
+- **Title.** The CAIRN page's heading is its text only, with no logo.
+- **Workspace chooser.** It is as wide as its text. Every workspace is listed, but one whose organization has no text AI model configured is disabled, and a new chat starts in a workspace that can be chosen.
+- **Under the box.** The note *AI responses can be inaccurate. Check the cited sources.* is at the left, and the model at the right: a dropdown when more than one text model is configured for the organization, plain text when there is one.
+
+### Removed
+- **Suggested questions** above the message box. The greeting and starter questions an administrator wrote are kept but no longer shown.
+- **Look across all my workspaces in this chat.** Chats already started that way continue to work.
+
+### Checks
+- Not run: any test, typecheck or build.
+
+### Upgrading
+- Nothing to do.
+
 ## V0.9.145 (2026-11-27)
 
 The tool choice evidence is prepared: the evaluation and walkthrough sheets are in the closing record, and every result is pending the maintainer's run.

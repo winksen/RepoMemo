@@ -71,17 +71,11 @@ function renderPanel() {
 }
 
 describe("the assistant panel with a template", () => {
-  it("lists its jobs in the template's order and suggests its questions, which fill the box and send nothing", async () => {
+  it("lists its jobs in the template's order and shows no suggested questions, even when the template has some (V0.9.146)", async () => {
     vi.mocked(useTemplate).mockReturnValue([templateWith({ order: ["ask_question", "find_files"], suggestions: ["What is the runbook for…", "Who is on call?"], phrases: [], focus: null }), vi.fn(), {} as never]);
     renderPanel();
     const actions = await screen.findByRole("group", { name: "CAIRN actions" });
     await waitFor(() => expect(within(actions).getAllByRole("button").map((button) => button.textContent)).toEqual(["ask question", "find files", "search content"]));
-    const suggestions = screen.getByRole("group", { name: "Suggested questions" });
-    expect(within(suggestions).getAllByRole("button").map((button) => button.textContent)).toEqual(["What is the runbook for…", "Who is on call?"]);
-    fireEvent.click(within(suggestions).getByRole("button", { name: "What is the runbook for…" }));
-    expect((screen.getByRole("textbox", { name: "Message CAIRN" }) as HTMLTextAreaElement).value).toBe("What is the runbook for…");
-    expect(sendSharedAgentMessage).not.toHaveBeenCalled();
-    // Once there is something in the box the suggestions step aside.
     expect(screen.queryByRole("group", { name: "Suggested questions" })).toBeNull();
   });
 

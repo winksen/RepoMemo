@@ -2,7 +2,16 @@
 
 > **Audience:** product owners, new teammates, and anyone who needs to know *what RepoMemo does* without reading code.
 > **Companion:** [TECHNICAL_MINDMAP.md](TECHNICAL_MINDMAP.md) covers *how* it works, for engineers. [ROADMAP.md](ROADMAP.md) covers what has shipped and what comes next.
-> **Scope:** reflects the code at `V0.9.145` (2026-11-27). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+> **Scope:** reflects the code at `V0.9.146` (2026-11-28). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+
+## V0.9.146 — The CAIRN page is simpler: the title has no logo, the workspace chooser fits its text, workspaces without a text model are listed but disabled, the note and the model share one line under the box, and the suggestions and the all-workspaces option are gone.
+
+- **Title.** The heading of the CAIRN page is its text only: *New chat* or the chat's title, with no logo before it.
+- **Workspace chooser.** The workspace above the message box is as wide as its text, not the whole row. Every workspace is listed; one whose organization has no text AI model configured is shown greyed out and cannot be chosen, and a new chat starts in the first workspace that can be.
+- **Under the box.** *AI responses can be inaccurate. Check the cited sources.* is at the left, and the model at the right: a dropdown when the organization offers more than one text model, plain text when it offers one.
+- **Removed.** The suggested questions above the box, and *Look across all my workspaces in this chat*. A chat already started across all workspaces keeps working as it did.
+
+Checks: not run. The author ran no server, build or test, as the repository's rules require.
 
 ## V0.9.145 — The tool choice evidence is prepared: the evaluation and walkthrough sheets are in the closing record, and every result is pending the maintainer's run.
 

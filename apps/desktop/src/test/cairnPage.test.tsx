@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
@@ -72,4 +72,17 @@ it("shows the workspace above the box as a plain label once the chat has begun",
   await screen.findByTestId("panel");
   expect(screen.queryByRole("button", { name: "Workspace for this chat" })).toBeNull();
   expect(screen.getByTitle("The workspace this chat draws on").textContent).toContain("Code");
+});
+
+it("lists every workspace but lets a new chat choose only those whose organization has a text model (V0.9.146)", async () => {
+  vi.mocked(getSharedAgentCapabilities).mockImplementation(async (_token, workspaceId) => (workspaceId === "w1" ? { capabilities: [], provider_name: null } : { capabilities: [], provider_name: "Local model", model: "llama-3" }) as never);
+  render(wrap(<SharedCairnPage accessToken="t" chatId={null} organizations={organizations} session={session} signOut={vi.fn()} workspaces={workspaces} />));
+  // The first workspace has no model, so the chat starts in the one that has.
+  expect((await screen.findByTestId("panel")).textContent).toBe("cairn for w2 chat null");
+  const trigger = screen.getByRole("button", { name: "Workspace for this chat" });
+  trigger.focus();
+  fireEvent.keyDown(trigger, { key: "Enter" });
+  const code = await screen.findByRole("menuitem", { name: /Code/ });
+  expect(code.getAttribute("aria-disabled")).toBe("true");
+  expect(screen.getByRole("menuitem", { name: /Pay/ }).getAttribute("aria-disabled")).toBeNull();
 });

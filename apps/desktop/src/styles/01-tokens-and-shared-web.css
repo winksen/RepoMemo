@@ -981,7 +981,7 @@ input[type="file"] {
 .shared-assistant-chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 4px 3px 10px; color: var(--color-text); background: var(--color-surface-3); border-radius: 999px; font-size: 12px; font-weight: 650; }
 .shared-assistant-chip button { display: grid; width: 18px; height: 18px; padding: 0; place-items: center; color: inherit; background: transparent; border: 0; border-radius: 50%; cursor: pointer; }
 .shared-assistant-chip button:hover { background: var(--color-border); }
-.shared-cairn-workspace { display: inline-flex; align-items: center; gap: 8px; align-self: start; max-width: 100%; padding: 4px 10px 4px 4px; color: var(--color-text); background: var(--color-surface-2); border: 0; border-radius: 999px; font: inherit; font-size: 13px; font-weight: 650; }
+.shared-cairn-workspace { display: inline-flex; align-items: center; gap: 8px; align-self: start; justify-self: start; width: fit-content; max-width: 100%; padding: 4px 10px 4px 4px; color: var(--color-text); background: var(--color-surface-2); border: 0; border-radius: 999px; font: inherit; font-size: 13px; font-weight: 650; }
 .shared-cairn-workspace-button { cursor: pointer; }
 .shared-cairn-workspace-button:hover { background: var(--color-surface-3); }
 .shared-cairn-workspace-button:focus-visible { outline: 2px solid var(--color-border-strong); outline-offset: 2px; }
@@ -1115,8 +1115,11 @@ input[type="file"] {
 .shared-chat-options-host { display: inline-flex; }
 
 /* The model sits under the message box. The bar has no fill of its own: its content is on the page's background (V0.8.67). */
-.shared-assistant-model .shared-model-picker { width: auto; max-width: 320px; min-height: 28px; margin: 0 auto; font-size: 12px; }
-.shared-assistant-model { min-height: 16px; margin: -2px 0 0; color: var(--color-text-subtle); font-size: 12px; text-align: center; }
+.shared-assistant-model .shared-model-picker { width: auto; max-width: 320px; min-height: 28px; margin: 0; font-size: 12px; }
+.shared-assistant-model { display: flex; align-items: center; gap: 10px; min-height: 16px; margin: 0; color: var(--color-text-subtle); font-size: 12px; text-align: right; }
+.shared-assistant-model p { margin: 0; }
+/* The line under the page's message box (V0.9.146): the note on the left, the model on the right. */
+.shared-assistant-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: -2px 0 0; }
 .shared-home-header { background: transparent; box-shadow: none; }
 /* Every dropdown eases in and eases out (V0.8.67). `translate` and `scale` are the individual properties, so they leave the
    positioning `transform` alone; Radix keeps a closing dropdown mounted until its animation ends. Reduced motion removes them. */

@@ -10,7 +10,7 @@ import type { SharedConversation } from "../generated/domain";
 import { RoutinesPanel } from "./RoutinesPanel";
 import { ViewAtCommit } from "../web/common";
 import { useTemplate } from "../web/workspace/data";
-import { orderCapabilities, starterQuestions } from "../web/templateAssistant";
+import { orderCapabilities } from "../web/templateAssistant";
 import { CairnIcon } from "./CairnIcon";
 import { ModelPicker } from "./ModelPicker";
 import { ChatOptions } from "./ChatOptions";
@@ -573,7 +573,6 @@ export function AssistantPanel({ accessToken, composerHeader, hideChatList = fal
       <RoutinesPanel accessToken={accessToken} canWrite={canUpload} workspaceId={workspaceId} />
     </nav> : null}
     <div className="shared-assistant-main">
-      {!activeId && !turns.length ? <Checkbox checked={scopeAll} description="It looks things up in every workspace you can read, with no AI, and labels each result with its workspace." label="Look across all my workspaces in this chat" onCheckedChange={setScopeAll} /> : null}
       <div className="shared-assistant-thread" role="log" aria-live="polite" aria-busy={isBusy || isLoadingChat}>
         {isLoadingChat ? <LoadingState label="Loading chat" /> : turns.length ? turns.map((turn) => <article className="shared-assistant-turn" key={turn.key}>
           <div className="shared-assistant-request"><p>{turn.label}</p>{turn.request.capability ? <span>{capabilityLabel(capabilities, turn.request.capability)}</span> : null}</div>
@@ -594,9 +593,6 @@ export function AssistantPanel({ accessToken, composerHeader, hideChatList = fal
       </div>
       {variant === "page" ? <form className="shared-assistant-composer shared-assistant-composer-page" onSubmit={submit}>
         {composerHeader}
-        {!draft.trim() && !turns.length && starterQuestions(capabilities?.welcome?.questions, template?.assistant).length ? <div aria-label="Suggested questions" className="shared-assistant-suggestions" role="group">
-          {starterQuestions(capabilities?.welcome?.questions, template?.assistant).map((question) => <Button disabled={isBusy || isLoadingChat} key={question} onClick={() => { setDraft(question); input.current?.focus(); }} type="button" variant="secondary">{question}</Button>)}
-        </div> : null}
         <input aria-label="Attach files" className="shared-upload-native-input" hidden multiple onChange={(event) => { const chosen = Array.from(event.target.files ?? []); event.target.value = ""; void uploadFiles(chosen); }} ref={fileInput} type="file" />
         <div className="shared-assistant-box">
           <MenuPrimitive.Root>
@@ -632,8 +628,10 @@ export function AssistantPanel({ accessToken, composerHeader, hideChatList = fal
           </div>
           <IconButton appearance="plain" busy={isBusy} className="shared-assistant-send" disabled={isLoadingChat || !draft.trim()} label="Send" size="sm" type="submit"><ArrowElbowDownLeft size={ICON_SIZE.lg} /></IconButton>
         </div>
-        <div className="shared-assistant-model">{capabilities?.models && capabilities.models.length > 1 ? <ModelPicker models={capabilities.models} onChange={setChatModelId} selected={chatModelId} /> : null}{budgetNote(capabilities?.budget)}{capabilities?.models && capabilities.models.length > 1 ? null : <p>{capabilities ? (capabilities.provider_name ? `Model: ${capabilities.model ?? "provider default"} · ${capabilities.provider_name}` : "No AI provider: file lookup and search only") : ""}</p>}</div>
-      <p className="shared-ai-generated-note">{AI_CAN_BE_WRONG}</p>
+        <div className="shared-assistant-footer">
+          <p className="shared-ai-generated-note">{AI_CAN_BE_WRONG}</p>
+          <div className="shared-assistant-model">{budgetNote(capabilities?.budget)}{capabilities?.models && capabilities.models.length > 1 ? <ModelPicker models={capabilities.models} onChange={setChatModelId} selected={chatModelId} /> : <p>{capabilities ? (capabilities.provider_name ? `Model: ${capabilities.model ?? "provider default"} · ${capabilities.provider_name}` : "No AI provider: file lookup and search only") : ""}</p>}</div>
+        </div>
       </form> : <form className="shared-assistant-composer" onSubmit={submit}>
         <div className="shared-assistant-actions" role="group" aria-label={`${ASSISTANT_NAME} actions`}>
           {orderCapabilities(capabilities?.capabilities ?? [], template?.assistant).map((capability) => {
@@ -641,9 +639,6 @@ export function AssistantPanel({ accessToken, composerHeader, hideChatList = fal
             return <Button aria-pressed={selected === capability.id} className={selected === capability.id ? "active" : ""} disabled={!capability.available || isBusy || isLoadingChat} key={capability.id} onClick={() => choose(capability.id)} title={capability.available ? capability.description : `${capability.description} Needs an AI provider enabled in Settings.`} type="button" variant="secondary"><Icon size={ICON_SIZE.sm} />{capability.label}</Button>;
           })}
         </div>
-        {!draft.trim() && !turns.length && starterQuestions(capabilities?.welcome?.questions, template?.assistant).length ? <div aria-label="Suggested questions" className="shared-assistant-suggestions" role="group">
-          {starterQuestions(capabilities?.welcome?.questions, template?.assistant).map((question) => <Button disabled={isBusy || isLoadingChat} key={question} onClick={() => { setDraft(question); input.current?.focus(); }} type="button" variant="secondary">{question}</Button>)}
-        </div> : null}
         <div className="shared-assistant-input">
           <Textarea aria-label={`Message ${ASSISTANT_NAME}`} onChange={(event) => setDraft(event.target.value)} onKeyDown={onComposerKey} placeholder={selectedInfo?.placeholder ?? "Ask, search, or name a file…"} ref={input} rows={2} value={draft} />
           <Button aria-label="Send" busy={isBusy} disabled={isLoadingChat || !draft.trim()} type="submit" variant="main"><Send size={ICON_SIZE.md} /></Button>
