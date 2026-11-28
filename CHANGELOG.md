@@ -2,6 +2,19 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.9.148 (2026-11-28)
+
+Show more under a workspace's chats looks like a chat: same indent and text size, a little greyer, no underline, and a grey background on hover.
+
+### Changed
+- **Show more.** Same indent and size as the chats, greyer, no underline, grey background on hover.
+
+### Checks
+- Not run: any test, typecheck or build.
+
+### Upgrading
+- Nothing to do.
+
 ## V0.9.147 (2026-11-28)
 
 The CAIRN page gets a stone-and-agent icon, a text animation while CAIRN thinks, an info button for the chat, only usable workspaces to choose from, and at most five chats per workspace in the sidebar.

@@ -1159,3 +1159,6 @@ input[type="file"] {
 .shared-thinking { display: inline-block; margin: 0; font-size: 14px; font-weight: 600; background: linear-gradient(100deg, var(--color-text-subtle) 30%, var(--color-text) 50%, var(--color-text-subtle) 70%) 100% 0 / 250% 100% no-repeat; -webkit-background-clip: text; background-clip: text; color: transparent; animation: shared-thinking-sweep 1.8s linear infinite; }
 @keyframes shared-thinking-sweep { to { background-position: 0 0; } }
 @media (prefers-reduced-motion: reduce) { .shared-thinking { animation: none; color: var(--color-text-muted); background: none; } }
+/* Show more under a workspace's chats (V0.9.148): a chat's own text size, indent and hover, a little greyer, no underline. */
+.shared-cairn-group .rm-button.shared-rail-more { min-height: 28px; padding: 0 10px 0 36px; color: var(--color-text-subtle); border-radius: 7px; font-size: 13px; font-weight: 600; text-decoration: none; }
+.shared-cairn-group .rm-button.shared-rail-more:hover:not(:disabled) { color: var(--color-text); background: var(--color-surface-2); border-color: transparent; }
