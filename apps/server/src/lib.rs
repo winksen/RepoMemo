@@ -24,6 +24,7 @@ mod build_info;
 mod cairn_abilities;
 mod cairn_admin;
 mod cairn_connections;
+mod cairn_init;
 mod cairn_models;
 mod cairn_preferences;
 mod cairn_tools;
@@ -514,6 +515,7 @@ async fn build_state(
     embedding_queue.resume_pending().await;
     let repo_sync = RepoSyncRunner::new(core.clone(), embedding_queue.clone(), runtime.clone());
     repo_sync.resume_all().await;
+    cairn_init::close_interrupted(&storage).await;
     let polling = runtime.clone();
     let polling_task = repo_sync.start_polling(move || polling.current().repo_poll_interval);
     let connector_sync = ConnectorRunner::new(core.clone(), embedding_queue.clone(), runtime.clone());

@@ -2,6 +2,21 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.9.155 (2026-11-28)
+
+CAIRN can now write a draft brief of a workspace in the background. Nothing starts it yet and nothing reads it.
+
+### Added
+- **Brief writer.** `RepoMemoCore::write_brief` gives the workspace's text model the digest as quoted data and asks for one JSON object with the sections purpose, structure, artifacts, recent work and vocabulary, each with its text (at most 800 characters asked, 900 kept) and sources. A reply with an unknown section, a missing purpose or structure, or a text over the limit is an error; a section keeps only the sources that the digest itself holds, so a made-up file is dropped.
+- **Background job.** `cairn_init::start` takes one of the person's AI requests and a call of the workspace's daily allowance, starts a `cairn_init` job and returns at once. The job gathers the digest, writes the sections and leaves the draft `ready` for review, or `failed` with the reason (300 characters). A second start while a draft is being prepared or waits for review returns that draft instead of a second job. A workspace without a text model starts nothing.
+- **Restarts.** A draft or job a restart interrupted is marked failed with "Interrupted by a server restart.", so nothing stays setting up for good.
+
+### Checks
+- Not run: any test or build. Tests in `init_brief.rs` cover the reply's shape, unknown and overlong sections, invented sources, the quoted-data fence and a provider failure. The job's own end-to-end cases arrive with the routes in V0.9.156, which can start it.
+
+### Upgrading
+- Nothing to do.
+
 ## V0.9.154 (2026-11-28)
 
 CAIRN can now gather what a workspace holds, without AI, as the material for its brief. Nothing calls it yet.
