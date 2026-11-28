@@ -4,6 +4,7 @@
 
 use axum::{
     extract::{Path, State},
+    http::StatusCode,
     Json,
 };
 use repomemo_domain::WorkspaceRole;
@@ -60,7 +61,7 @@ pub(crate) async fn status_for(
         (None, Some(draft)) => state_name(draft.state),
         (None, None) => "none",
     };
-    let required = approved.is_none() && text_provider(state, workspace_id).await?.is_some();
+    let required = is_held(state, workspace_id).await?;
     let error = draft.as_ref().and_then(|draft| draft.error.clone());
     Ok(BriefStatus {
         state: overall,
@@ -86,6 +87,31 @@ async fn record(state: &AppState, subject: &AuthenticatedSubject, workspace_id: 
     {
         tracing::warn!(error = %format!("{error:#}"), "A CAIRN brief change could not be recorded");
     }
+}
+
+/// Whether CAIRN is held in a workspace: it has a text model and no brief was approved there. Without a text model CAIRN cannot answer
+/// anyway, so nothing is held.
+pub(crate) async fn is_held(state: &AppState, workspace_id: &str) -> Result<bool, ApiError> {
+    if !state.settings().cairn_brief_gate || state.storage.cairn_ready(workspace_id).await.map_err(map_storage_error)? {
+        return Ok(false);
+    }
+    Ok(text_provider(state, workspace_id).await?.is_some())
+}
+
+/// Refuses with `cairn_not_ready` while CAIRN is held in the workspace, saying where its brief is.
+pub(crate) async fn require_ready(state: &AppState, workspace_id: &str) -> Result<(), ApiError> {
+    if !is_held(state, workspace_id).await? {
+        return Ok(());
+    }
+    let draft = state.storage.draft_cairn_brief(workspace_id).await.map_err(map_storage_error)?;
+    let message = match draft.map(|draft| draft.state) {
+        Some(BriefState::Preparing) => "CAIRN is setting up in this workspace. Try again in a moment.",
+        Some(BriefState::Ready) => "CAIRN waits for an administrator to review its brief of this workspace.",
+        Some(BriefState::Failed) => "CAIRN could not prepare its brief of this workspace. An administrator can try again.",
+        Some(BriefState::Rejected) => "An administrator rejected CAIRN's brief of this workspace. A new one has to be prepared.",
+        _ => "CAIRN has not been set up in this workspace yet.",
+    };
+    Err(ApiError::new(StatusCode::CONFLICT, "cairn_not_ready", message))
 }
 
 /// The draft that waits for review, or the reason it cannot be acted on.

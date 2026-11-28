@@ -315,6 +315,8 @@ pub(crate) async fn run_message(
     live: LiveHooks,
 ) -> Result<AgentTurnResponse, ApiError> {
     let role = require_workspace_read(state, subject, &workspace_id).await?;
+    // CAIRN answers in a workspace only once an administrator approved its brief (V0.9.157): chats, old and new, and routines alike.
+    crate::cairn_brief::require_ready(state, &workspace_id).await?;
     let existing = match request.conversation_id.as_deref() {
         Some(conversation_id) => {
             let conversation = owned_conversation(state, subject, conversation_id).await?;
@@ -992,6 +994,28 @@ async fn all_workspaces_reply(
             .iter()
             .any(|(workspace, ids)| *workspace == hit.workspace_id && ids.contains(&hit.result.artifact_id))
     });
+    // A workspace whose brief nobody approved is not read from (V0.9.157), and the reply says so.
+    let mut candidates: Vec<String> = found
+        .results
+        .iter()
+        .map(|hit| hit.workspace_id.clone())
+        .chain(found.memory_cards.iter().map(|card| card.workspace_id.clone()))
+        .collect();
+    candidates.sort();
+    candidates.dedup();
+    let mut waiting: Vec<String> = Vec::new();
+    for workspace_id in candidates {
+        if crate::cairn_brief::is_held(state, &workspace_id).await? {
+            waiting.push(workspace_id);
+        }
+    }
+    found.results.retain(|hit| !waiting.contains(&hit.workspace_id));
+    found.memory_cards.retain(|card| !waiting.contains(&card.workspace_id));
+    let waiting_note = match waiting.len() {
+        0 => String::new(),
+        1 => "\n\nOne workspace was left out: CAIRN waits for an administrator to approve its brief there.".to_owned(),
+        count => format!("\n\n{count} workspaces were left out: CAIRN waits for an administrator to approve its brief in each."),
+    };
     let mut names: Vec<(String, String)> = Vec::new();
     for hit in &found.results {
         if !names.iter().any(|(id, _)| *id == hit.workspace_id) {
@@ -1005,7 +1029,7 @@ async fn all_workspaces_reply(
     }
     if names.is_empty() {
         return Ok(repomemo_api::lookup_reply(format!(
-            "Nothing matched “{query}” in any of your {} workspaces.",
+            "Nothing matched “{query}” in any of your {} workspaces.{waiting_note}",
             found.workspaces.len()
         )));
     }
@@ -1159,6 +1183,7 @@ async fn all_workspaces_reply(
     text.push_str(
         "\nThis chat looks things up across your workspaces. To change something, open a chat in that workspace.",
     );
+    text.push_str(&waiting_note);
     let mut reply = repomemo_api::lookup_reply(text);
     reply.generated = answer.is_some();
     Ok(reply)

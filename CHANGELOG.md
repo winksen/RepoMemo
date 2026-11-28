@@ -2,6 +2,21 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.9.157 (2026-11-28)
+
+CAIRN no longer answers in a workspace until an administrator has approved its brief. A new chat, an old chat and a routine are all refused until then.
+
+### Changed
+- **The gate.** In a workspace that has a text model and no approved brief, a message is refused with `409 cairn_not_ready`, and its text says where the brief is: setting up, waiting for an administrator, failed or rejected. The check is the first thing a message meets, so chats, chats started before this release, live runs and routines share it. A workspace without a text model is not held, since CAIRN cannot chat there.
+- **Chat across workspaces.** The search across a person's workspaces leaves out any workspace that is held and says how many it left out.
+- **Setting.** `ServerConfig.cairn_brief_gate` is on in every server and has no environment variable; only the test configuration turns it off, so the existing tests that chat do not each prepare a brief.
+
+### Checks
+- Not run: any test or build. Tests in `tests/cairn_brief.rs` cover a new and an old chat before, during and after approval and a workspace with no text model. Routines and the search across workspaces use the same check and have no test of their own yet. MCP's read tools are not part of CAIRN's answers and are not held.
+
+### Upgrading
+- **CAIRN is closed in every workspace that has a text model until an administrator signs off its brief.** The first person who opens CAIRN there starts the brief; an owner or admin reads it and approves it. Nothing is prepared on upgrade, so no AI allowance is spent before someone uses CAIRN. Chats and routines that were running are refused with the reason until then.
+
 ## V0.9.156 (2026-11-28)
 
 A workspace's brief has its routes: anyone who opens the workspace sees its state, and its owners and admins prepare, read, edit, approve and reject it. CAIRN does not wait for it yet.

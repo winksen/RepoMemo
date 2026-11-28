@@ -3,6 +3,13 @@ use std::time::Duration;
 
 const BRIEF: &str = r#"{"purpose":{"text":"A support wiki.","sources":["docs"]},"structure":{"text":"One docs folder.","sources":["docs"]},"vocabulary":{"text":"SLA: the reply time we promise."}}"#;
 
+/// The test configuration with the brief gate on, as every real server has it.
+fn gated(data_dir: std::path::PathBuf) -> ServerConfig {
+    let mut config = ServerConfig::for_test(data_dir);
+    config.cairn_brief_gate = true;
+    config
+}
+
 /// A stand-in for Ollama that answers every chat with `reply`.
 async fn start_ollama_replying(reply: &'static str) -> String {
     use axum::routing::{get, post};
@@ -54,7 +61,7 @@ async fn settled(app: &axum::Router, who: &str, workspace_id: &str) -> Value {
 
 #[tokio::test]
 async fn a_member_sees_the_state_but_no_sections_and_cannot_sign() {
-    let app = router(ServerConfig::for_test(temp_data_dir("brief-member"))).await.unwrap();
+    let app = router(gated(temp_data_dir("brief-member"))).await.unwrap();
     let (owner, _) = register_account(&app, "brief-owner@example.com").await;
     let (member, _) = register_account(&app, "brief-member@example.com").await;
     let workspace_id = create_workspace(&app, &owner).await;
@@ -77,7 +84,7 @@ async fn a_member_sees_the_state_but_no_sections_and_cannot_sign() {
 
 #[tokio::test]
 async fn preparing_needs_a_text_model() {
-    let app = router(ServerConfig::for_test(temp_data_dir("brief-no-model"))).await.unwrap();
+    let app = router(gated(temp_data_dir("brief-no-model"))).await.unwrap();
     let (owner, _) = register_account(&app, "brief-nomodel@example.com").await;
     let workspace_id = create_workspace(&app, &owner).await;
     let uri = format!("/v1/workspaces/{workspace_id}/cairn/brief");
@@ -91,7 +98,7 @@ async fn preparing_needs_a_text_model() {
 #[tokio::test]
 async fn an_administrator_prepares_edits_and_approves_a_brief() {
     let url = start_ollama_replying(BRIEF).await;
-    let app = router(ServerConfig::for_test(temp_data_dir("brief-approve"))).await.unwrap();
+    let app = router(gated(temp_data_dir("brief-approve"))).await.unwrap();
     let (owner, _) = register_account(&app, "brief-admin@example.com").await;
     let (member, _) = register_account(&app, "brief-reader@example.com").await;
     let workspace_id = create_workspace(&app, &owner).await;
@@ -141,7 +148,7 @@ async fn an_administrator_prepares_edits_and_approves_a_brief() {
 #[tokio::test]
 async fn a_reply_that_is_not_a_brief_leaves_a_failed_draft_and_nothing_opens() {
     let url = start_ollama_replying("I am sorry, I cannot do that.").await;
-    let app = router(ServerConfig::for_test(temp_data_dir("brief-failed"))).await.unwrap();
+    let app = router(gated(temp_data_dir("brief-failed"))).await.unwrap();
     let (owner, _) = register_account(&app, "brief-failing@example.com").await;
     let workspace_id = create_workspace(&app, &owner).await;
     give_a_text_model(&app, &owner, &workspace_id, &url).await;
@@ -155,5 +162,58 @@ async fn a_reply_that_is_not_a_brief_leaves_a_failed_draft_and_nothing_opens() {
     assert_eq!(status, 409);
     // A new draft may be started after a failure.
     let (status, _) = call(&app, &owner, "POST", &format!("{uri}/prepare"), json!({})).await;
+    assert_eq!(status, 200);
+}
+
+#[tokio::test]
+async fn chat_is_refused_until_the_brief_is_approved_even_in_an_old_chat() {
+    let url = start_ollama_replying(BRIEF).await;
+    let app = router(gated(temp_data_dir("brief-gate"))).await.unwrap();
+    let (owner, _) = register_account(&app, "brief-gate@example.com").await;
+    let workspace_id = create_workspace(&app, &owner).await;
+    let messages = format!("/v1/workspaces/{workspace_id}/agent/messages");
+    let brief = format!("/v1/workspaces/{workspace_id}/cairn/brief");
+
+    // Before a text model exists nothing is held: a chat starts, answered without AI.
+    let (status, first) = call(&app, &owner, "POST", &messages, json!({"message": "hello"})).await;
+    assert_eq!(status, 200);
+    let conversation_id = first["conversation"]["id"].as_str().unwrap().to_owned();
+
+    // With a text model, a new chat and the old one are both refused.
+    give_a_text_model(&app, &owner, &workspace_id, &url).await;
+    let (status, refused) = call(&app, &owner, "POST", &messages, json!({"message": "hello"})).await;
+    assert_eq!((status, refused["error"]["code"].as_str()), (409, Some("cairn_not_ready")));
+    let (status, refused) = call(&app, &owner, "POST", &messages, json!({"message": "again", "conversation_id": conversation_id})).await;
+    assert_eq!((status, refused["error"]["code"].as_str()), (409, Some("cairn_not_ready")));
+
+    // Preparing and then waiting for review do not open it either.
+    call(&app, &owner, "POST", &format!("{brief}/prepare"), json!({})).await;
+    let ready = settled(&app, &owner, &workspace_id).await;
+    assert_eq!(ready["state"], "ready");
+    let (status, _) = call(&app, &owner, "POST", &messages, json!({"message": "hello"})).await;
+    assert_eq!(status, 409);
+
+    // Approval opens it for the old chat and for a new one.
+    let (status, _) = call(&app, &owner, "POST", &format!("{brief}/approve"), json!({})).await;
+    assert_eq!(status, 200);
+    let (status, _) = call(&app, &owner, "POST", &messages, json!({"message": "again", "conversation_id": conversation_id})).await;
+    assert_eq!(status, 200);
+    let (status, _) = call(&app, &owner, "POST", &messages, json!({"message": "a new chat"})).await;
+    assert_eq!(status, 200);
+}
+
+#[tokio::test]
+async fn a_workspace_without_a_text_model_is_not_held() {
+    let app = router(gated(temp_data_dir("brief-not-held"))).await.unwrap();
+    let (owner, _) = register_account(&app, "brief-open@example.com").await;
+    let workspace_id = create_workspace(&app, &owner).await;
+    let (status, _) = call(
+        &app,
+        &owner,
+        "POST",
+        &format!("/v1/workspaces/{workspace_id}/agent/messages"),
+        json!({"message": "hello"}),
+    )
+    .await;
     assert_eq!(status, 200);
 }
