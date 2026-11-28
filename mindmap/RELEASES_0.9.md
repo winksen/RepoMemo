@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.9 → 0.10 (CAIRN)
 
-> **Current:** `V0.9.157` (2026-11-28)
+> **Current:** `V0.9.158` (2026-11-28)
 
 > **Theme:** CAIRN, an agent over the team's governed evidence · **Baseline:** V0.8.67 · **Related:** [Roadmap](ROADMAP.md#the-09x-line-cairn-agent) · [CAIRN agent review](analysis/2026-11-22-cairn-agent-review.md) · [CAIRN harness plan](plans/2026-11-22-0.9-cairn-harness.md) · [ADR 0006](../docs/decisions/0006-cairn-is-a-bounded-tool-loop-over-governed-evidence.md) · [CAIRN administration plan](plans/2026-11-26-0.9-cairn-administration.md) · [ADR 0007](../docs/decisions/0007-cairn-models-are-a-system-catalog-chosen-per-organization.md) · [CAIRN tool choice plan](plans/2026-11-27-0.9-cairn-tool-choice.md) · [ADR 0008](../docs/decisions/0008-cairn-asks-the-model-first-whenever-there-is-one.md) · [CAIRN init plan](plans/2026-11-28-0.9-cairn-init.md) · [ADR 0009](../docs/decisions/0009-cairn-learns-a-workspace-through-a-reviewed-brief.md)
 
@@ -181,7 +181,7 @@
 | **V0.9.155** | 🧪 2026-11-28 | BF. CAIRN init | ✨ | Brief writer job | Prepare a draft brief in the background by asking the workspace's text model for five cited sections | A provider failure leaves a failed draft with its reason and nothing opens |
 | **V0.9.156** | 🧪 2026-11-28 | BF. CAIRN init | ✨ | Brief routes | Add status, prepare, edit, approve and reject for the brief, for administrators who can sign off | A member sees only the state, an administrator approves a ready draft, and two prepares start one job |
 | **V0.9.157** | 🧪 2026-11-28 | BF. CAIRN init | 🔧 | CAIRN waits for the brief | Refuse messages, routines and all-workspaces answers while a workspace has no approved brief, except where there is no text model | A chat, old or new, is refused until sign-off and a workspace without a text model is unaffected |
-| **V0.9.158** | 🔜 | BF. CAIRN init | 🔧 | Brief in the prompt | Read the approved sections into every run after CAIRN.md, capped, as orientation that is not evidence | The prompt has the brief under its heading, and no answer cites it |
+| **V0.9.158** | 🧪 2026-11-28 | BF. CAIRN init | 🔧 | Brief in the prompt | Read the approved sections into every run after CAIRN.md, capped, as orientation that is not evidence | The prompt has the brief under its heading, and no answer cites it |
 | **V0.9.159** | 🔜 | BF. CAIRN init | 🔧 | Setting-up state | Show CAIRN is setting up, waiting for review and failed states, and hold the message box and new chat until approval | A new chat cannot start before sign-off, and a member sees who to wait for |
 | **V0.9.160** | 🔜 | BF. CAIRN init | ✨ | Brief review and sign-off | Add a Setup tab to the CAIRN administration to read, edit, remove, approve or reject each section | An administrator approves an edited brief and CAIRN opens for the workspace |
 | **V0.9.161** | 🔜 | BF. CAIRN init | ✨ | Brief refresh | Let an administrator ask for a new draft and see the changes since approval, keeping the old brief in force until the new one is signed | A refresh never closes CAIRN, and a rejected refresh leaves the old brief |

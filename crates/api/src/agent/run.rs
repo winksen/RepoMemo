@@ -1205,6 +1205,10 @@ The person chose the job “{label}” from the menu. Call the tool {name} first
         if let Some(instructions) = self.workspace_instructions(&request.workspace_id).await {
             system = format!("{system}\n\n{}", instructions_block(&instructions));
         }
+        // The workspace's approved brief comes after the team's own instructions (V0.9.158).
+        if let Some(block) = self.approved_brief_block(&request.workspace_id).await {
+            system = format!("{system}\n\n{block}");
+        }
         if let Some(block) = playbooks_block(&playbooks) {
             system = format!("{system}\n\n{block}");
         }

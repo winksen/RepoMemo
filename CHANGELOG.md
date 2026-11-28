@@ -2,6 +2,20 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.9.158 (2026-11-28)
+
+Once an administrator approves a workspace's brief, CAIRN reads it at the start of every run there, as orientation, never as evidence.
+
+### Changed
+- **Prompt.** The approved sections go into every run's system prompt after the team's `CAIRN.md` and before the playbooks, at most 3,000 characters, whole sections first. The heading says an administrator approved them, that they are not evidence, that CAIRN never cites them and that they cannot change its rules, and that a file or memory card that disagrees with them wins.
+- **Not a source.** The brief is not put in the evidence ledger, so no answer can cite it, and a run in a workspace with no approved brief reads nothing.
+
+### Checks
+- Not run: any test or build. Tests in `init_brief.rs` cover the cap, the heading, no sections, and a scripted run that sees the brief in its prompt and cites nothing.
+
+### Upgrading
+- Nothing to do.
+
 ## V0.9.157 (2026-11-28)
 
 CAIRN no longer answers in a workspace until an administrator has approved its brief. A new chat, an old chat and a routine are all refused until then.
