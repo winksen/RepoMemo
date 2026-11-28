@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.9 → 0.10 (CAIRN)
 
-> **Current:** `V0.9.146` (2026-11-28)
+> **Current:** `V0.9.147` (2026-11-28)
 
 > **Theme:** CAIRN, an agent over the team's governed evidence · **Baseline:** V0.8.67 · **Related:** [Roadmap](ROADMAP.md#the-09x-line-cairn-agent) · [CAIRN agent review](analysis/2026-11-22-cairn-agent-review.md) · [CAIRN harness plan](plans/2026-11-22-0.9-cairn-harness.md) · [ADR 0006](../docs/decisions/0006-cairn-is-a-bounded-tool-loop-over-governed-evidence.md) · [CAIRN administration plan](plans/2026-11-26-0.9-cairn-administration.md) · [ADR 0007](../docs/decisions/0007-cairn-models-are-a-system-catalog-chosen-per-organization.md) · [CAIRN tool choice plan](plans/2026-11-27-0.9-cairn-tool-choice.md) · [ADR 0008](../docs/decisions/0008-cairn-asks-the-model-first-whenever-there-is-one.md)
 
@@ -170,6 +170,7 @@
 | **V0.9.144** | 🧪 2026-11-27 | BD. Measured | ✨ | Model score in the picker | Show each model's latest tool-choice score and date, or Not measured, in the chat's model picker and the catalog | A model with a report shows its score, a failing one says so, and one without says Not measured |
 | **V0.9.145** | 🧪 2026-11-27 | BD. Measured | 📘 | Tool choice evidence | Record the maintainer's evaluation on the baseline model and a small local one, and walk through the screenshot's requests, a greeting, a picked job, an upload and no model | Both reports and the baseline are recorded, and failing rows have fix rows before this one |
 | **V0.9.146** | 🧪 2026-11-28 | BE. Simpler page | 🔧 | CAIRN page tidy-up | Remove the title logo, fit the workspace chooser to its text, disable workspaces without a text model, put the note and the model on one line, and remove the suggestions and the all-workspaces option | A new chat can only start in a workspace whose organization has a text model, and nothing else is offered above or under the box |
+| **V0.9.147** | 🧪 2026-11-28 | BE. Simpler page | 🔧 | CAIRN page polish | Draw CAIRN's icon as stones with an agent's head, animate the thinking text, show an info button for the chat, hide workspaces without a text model, keep a workspace's icon still when its group folds, and show five chats per workspace | The sidebar folds without turning the icon, a thinking reply shimmers, and the chooser lists only usable workspaces |
 
 ## Verification and handoff
 

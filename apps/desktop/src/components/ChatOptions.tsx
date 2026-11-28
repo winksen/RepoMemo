@@ -1,5 +1,5 @@
 import * as PopoverPrimitive from "@radix-ui/react-popover";
-import { ChatCircleText, Cpu, FileText, Lightning, PencilSimple, SlidersHorizontal, Trash } from "@phosphor-icons/react";
+import { ChatCircleText, Cpu, FileText, Info, PencilSimple, Trash } from "@phosphor-icons/react";
 import { useMemo, useState } from "react";
 import type { AgentCapabilities, AgentCapability, AgentConversation, AgentReply } from "../types";
 import { formatRecentTime } from "../web/format";
@@ -40,7 +40,7 @@ export function chatFacts(replies: (AgentReply | undefined)[]): ChatFacts {
 
 /**
  * The options of the chat on Cairn's page, a dropdown at the top right of the chat: how many exchanges it holds, the files it used
- * (each opens), what it asked of CAIRN and how many replies an AI provider wrote, and rename and delete.
+ * (each opens), what it asked of CAIRN, and rename and delete.
  */
 export function ChatOptions({ capabilities, conversation, onDelete, onOpenArtifact, onRename, replies }: {
   capabilities: AgentCapabilities | null;
@@ -56,7 +56,7 @@ export function ChatOptions({ capabilities, conversation, onDelete, onOpenArtifa
   return (
     <PopoverPrimitive.Root onOpenChange={setOpen} open={open}>
       <PopoverPrimitive.Trigger asChild>
-        <IconButton appearance="plain" className="shared-chat-options-trigger" label="Chat options" size="sm"><SlidersHorizontal size={ICON_SIZE.lg} /></IconButton>
+        <IconButton appearance="plain" className="shared-chat-options-trigger" label="Chat options" size="sm"><Info size={ICON_SIZE.lg} /></IconButton>
       </PopoverPrimitive.Trigger>
       <PopoverPrimitive.Portal>
         <PopoverPrimitive.Content align="end" aria-label="Chat options" className="shared-chat-options" collisionPadding={12} sideOffset={8}>
@@ -65,7 +65,6 @@ export function ChatOptions({ capabilities, conversation, onDelete, onOpenArtifa
             {conversation ? <div><dt>Started</dt><dd>{formatRecentTime(conversation.created_at)}</dd></div> : null}
             {conversation ? <div><dt>Last activity</dt><dd>{formatRecentTime(conversation.updated_at)}</dd></div> : null}
             <div><dt><Cpu size={ICON_SIZE.md} /> Model</dt><dd>{capabilities?.provider_name ? <>{capabilities.model ?? "Provider default"}<small> · {capabilities.provider_name}</small></> : <small>None: search and file lookup only</small>}</dd></div>
-            <div><dt><Lightning size={ICON_SIZE.md} /> Written by AI</dt><dd>{facts.generated} of {facts.replies} {facts.replies === 1 ? "reply" : "replies"}</dd></div>
           </dl>
           {facts.capabilities.length ? <div className="shared-chat-options-block"><strong>Asked of CAIRN</strong><ul>{facts.capabilities.map((entry) => <li key={entry.id}><span>{labelOf(entry.id)}</span><small>{entry.count}×</small></li>)}</ul></div> : null}
           <div className="shared-chat-options-block">

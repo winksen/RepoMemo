@@ -2,7 +2,17 @@
 
 > **Audience:** product owners, new teammates, and anyone who needs to know *what RepoMemo does* without reading code.
 > **Companion:** [TECHNICAL_MINDMAP.md](TECHNICAL_MINDMAP.md) covers *how* it works, for engineers. [ROADMAP.md](ROADMAP.md) covers what has shipped and what comes next.
-> **Scope:** reflects the code at `V0.9.146` (2026-11-28). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+> **Scope:** reflects the code at `V0.9.147` (2026-11-28). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+
+## V0.9.147 — The CAIRN page gets a stone-and-agent icon, a text animation while CAIRN thinks, an info button for the chat, only usable workspaces to choose from, and at most five chats per workspace in the sidebar.
+
+- **Sidebar.** Folding a workspace's chats turns only its arrow; the workspace icon stays still. At most five chats show per workspace, with *Show more* for the rest.
+- **Workspace chooser.** Workspaces whose organization has no text AI model are no longer listed.
+- **Chat options.** The button at the top right of the chat is an info icon, and the *Written by AI* count is removed.
+- **Thinking.** While CAIRN works, the text *CAIRN is thinking…* has a soft light travelling through it, in place of the spinner. It holds still when the system asks to reduce motion.
+- **Icon.** A new CAIRN icon, used in the title of the welcome, the top bar and the reply labels.
+
+Checks: `npm run typecheck` passes. Not run: any test or build; not opened in a browser.
 
 ## V0.9.146 — The CAIRN page is simpler: the title has no logo, the workspace chooser fits its text, workspaces without a text model are listed but disabled, the note and the model share one line under the box, and the suggestions and the all-workspaces option are gone.
 
@@ -1022,9 +1032,9 @@ Checks: static checks pass; nothing was run.
 
 ## V0.8.54 — A centred welcome and a self-sizing message box.
 
-- **Icon.** Cairn's icon is a **rocket taking off** (Phosphor *rocket launch*), filled in the page title.
+- **Icon.** Cairn's icon is a **cairn of three stones whose top stone is an agent's head** (two eyes and an antenna), drawn as an SVG of the app's own (V0.9.147).
 - **No separator lines** on Cairn's page.
-- **New chat.** The welcome is centred in the page: a large rocket and one line, *How can I help?*, with no paragraph.
+- **New chat.** The welcome is centred in the page: the large icon and one line, *How can I help?*, with no paragraph.
 - **Message box.** One grey box with no outline: the **+** (actions) at the left, the text in the middle, and **Enter** (an elbow arrow) at the right. The buttons have no border and show a grey fill on hover. The box **grows with the text**, up to a limit and then scrolls, and the text stays centred between the buttons on the left and the right.
 
 Checks: static checks pass; nothing was run.

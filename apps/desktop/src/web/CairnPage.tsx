@@ -29,7 +29,7 @@ function CairnGroup({ activeId, chats, workspace }: { activeId: string | null; c
   const visible = all || chats.length <= GROUP_LIMIT ? chats : chats.slice(0, GROUP_LIMIT);
   return <section aria-label={workspace.workspace.name} className="shared-cairn-group">
     <div className="shared-cairn-group-head">
-      <button aria-expanded={open} className="shared-cairn-group-toggle" onClick={() => setOpen((current) => !current)} type="button"><span className="shared-cairn-group-icon"><WorkspaceIcon size={14} weight="fill" workspace={workspace.workspace} /></span><span className="shared-cairn-group-name">{workspace.workspace.name}</span><ChevronDown size={ICON_SIZE.sm} /></button>
+      <button aria-expanded={open} className="shared-cairn-group-toggle" onClick={() => setOpen((current) => !current)} type="button"><span className="shared-cairn-group-icon"><WorkspaceIcon size={14} weight="fill" workspace={workspace.workspace} /></span><span className="shared-cairn-group-name">{workspace.workspace.name}</span><ChevronDown className="shared-cairn-group-chevron" size={ICON_SIZE.sm} /></button>
       <IconButton appearance="plain" className="shared-cairn-group-new" label={`New chat in ${workspace.workspace.name}`} onClick={() => { rememberCairnWorkspace(workspace.workspace.id); navigate(cairnPath(null)); }} size="sm"><Plus size={ICON_SIZE.sm} /></IconButton>
     </div>
     <div hidden={!open}>
@@ -41,7 +41,7 @@ function CairnGroup({ activeId, chats, workspace }: { activeId: string | null; c
   </section>;
 }
 
-const GROUP_LIMIT = 6;
+const GROUP_LIMIT = 5;
 
 /**
  * The sidebar of Cairn's pages: the person's chats, grouped by the workspace each belongs to, with *New chat* above them. The button
@@ -64,7 +64,7 @@ export function CairnRail({ accessToken, chatId, workspaces }: {
 
 /**
  * The workspace a chat draws on, above the message box, with its own icon: a menu for a new chat, a plain label once the chat has begun.
- * Every workspace is listed; one whose organization has no text AI model configured is shown but cannot be chosen.
+ * Only workspaces whose organization has a text AI model configured are offered.
  */
 function WorkspaceChooser({ editable, onChoose, organizations, selected, usable, workspaces }: { editable: boolean; onChoose: (workspaceId: string) => void; organizations: Organization[]; selected: SharedWorkspace; usable: (workspaceId: string) => boolean; workspaces: SharedWorkspace[] }) {
   const face = (entry: SharedWorkspace) => <><span className="shared-cairn-workspace-icon"><WorkspaceIcon size={16} weight="fill" workspace={entry.workspace} /></span><span className="shared-cairn-workspace-name">{workspaceLabel(entry, organizations)}</span></>;
@@ -75,7 +75,7 @@ function WorkspaceChooser({ editable, onChoose, organizations, selected, usable,
     </MenuPrimitive.Trigger>
     <MenuPrimitive.Portal>
       <MenuPrimitive.Content align="start" aria-label="Workspace for this chat" className="rm-action-menu" side="top" sideOffset={6}>
-        {workspaces.map((entry) => <MenuPrimitive.Item className="rm-action-item" disabled={!usable(entry.workspace.id)} key={entry.workspace.id} onSelect={() => onChoose(entry.workspace.id)} title={usable(entry.workspace.id) ? undefined : "No text AI model is configured for this organization."}>
+        {workspaces.filter((entry) => usable(entry.workspace.id)).map((entry) => <MenuPrimitive.Item className="rm-action-item" key={entry.workspace.id} onSelect={() => onChoose(entry.workspace.id)}>
           <WorkspaceIcon size={ICON_SIZE.md} weight={entry.workspace.id === selected.workspace.id ? "fill" : "regular"} workspace={entry.workspace} /><span>{workspaceLabel(entry, organizations)}</span>
         </MenuPrimitive.Item>)}
       </MenuPrimitive.Content>

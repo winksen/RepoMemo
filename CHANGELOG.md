@@ -2,6 +2,23 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.9.147 (2026-11-28)
+
+The CAIRN page gets a stone-and-agent icon, a text animation while CAIRN thinks, an info button for the chat, only usable workspaces to choose from, and at most five chats per workspace in the sidebar.
+
+### Changed
+- **Sidebar.** Folding a workspace's chats no longer turns its icon, only the arrow. Five chats show per workspace, then *Show more*.
+- **Workspace chooser.** Workspaces without a text AI model are not listed.
+- **Chat options.** An info icon replaces the sliders, and *Written by AI* is removed.
+- **Thinking.** *CAIRN is thinking…* shimmers in place of the spinner and *Working on it*.
+- **Icon.** CAIRN's icon is a new SVG: three stacked stones, the top one an agent's head with eyes and an antenna.
+
+### Checks
+- `npm run typecheck` passes. Not run: any test or build; not opened in a browser.
+
+### Upgrading
+- Nothing to do.
+
 ## V0.9.146 (2026-11-28)
 
 The CAIRN page is simpler: the title has no logo, the workspace chooser fits its text, workspaces without a text model are listed but disabled, the note and the model share one line under the box, and the suggestions and the all-workspaces option are gone.

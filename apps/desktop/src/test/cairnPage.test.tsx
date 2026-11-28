@@ -74,7 +74,7 @@ it("shows the workspace above the box as a plain label once the chat has begun",
   expect(screen.getByTitle("The workspace this chat draws on").textContent).toContain("Code");
 });
 
-it("lists every workspace but lets a new chat choose only those whose organization has a text model (V0.9.146)", async () => {
+it("offers a new chat only the workspaces whose organization has a text model, and shows no others (V0.9.147)", async () => {
   vi.mocked(getSharedAgentCapabilities).mockImplementation(async (_token, workspaceId) => (workspaceId === "w1" ? { capabilities: [], provider_name: null } : { capabilities: [], provider_name: "Local model", model: "llama-3" }) as never);
   render(wrap(<SharedCairnPage accessToken="t" chatId={null} organizations={organizations} session={session} signOut={vi.fn()} workspaces={workspaces} />));
   // The first workspace has no model, so the chat starts in the one that has.
@@ -82,7 +82,6 @@ it("lists every workspace but lets a new chat choose only those whose organizati
   const trigger = screen.getByRole("button", { name: "Workspace for this chat" });
   trigger.focus();
   fireEvent.keyDown(trigger, { key: "Enter" });
-  const code = await screen.findByRole("menuitem", { name: /Code/ });
-  expect(code.getAttribute("aria-disabled")).toBe("true");
-  expect(screen.getByRole("menuitem", { name: /Pay/ }).getAttribute("aria-disabled")).toBeNull();
+  expect(await screen.findByRole("menuitem", { name: /Pay/ })).toBeTruthy();
+  expect(screen.queryByRole("menuitem", { name: /Code/ })).toBeNull();
 });
