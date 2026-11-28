@@ -2,7 +2,17 @@
 
 > **Audience:** product owners, new teammates, and anyone who needs to know *what RepoMemo does* without reading code.
 > **Companion:** [TECHNICAL_MINDMAP.md](TECHNICAL_MINDMAP.md) covers *how* it works, for engineers. [ROADMAP.md](ROADMAP.md) covers what has shipped and what comes next.
-> **Scope:** reflects the code at `V0.9.151` (2026-11-28). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+> **Scope:** reflects the code at `V0.9.159` (2026-11-28). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+
+## V0.9.159 — CAIRN prepares a brief of a workspace, an administrator approves it, and CAIRN does not answer there until then (V0.9.152 to V0.9.159).
+
+- **The gate.** In a workspace that has a text model, CAIRN answers nothing, in a new chat, an old one or a routine, until the workspace has an approved brief. A workspace without a text model is not held. After an upgrade every such workspace is closed until it is signed off.
+- **Setting up.** The first person who opens CAIRN there starts the brief. A background job gathers a digest of the workspace without AI (folder layout, file kinds, the first lines of notes and documents the team wrote, memory card titles, playbooks, recent work by area; never closed folders, issues, pull requests or mails, chats, personal memory or names) and asks the workspace's text model for five sections: Purpose, Structure, Artifacts, Recent work, Vocabulary, each with the sources it rests on. The page shows *CAIRN is setting up…*.
+- **Review.** Owners and admins read the sections, edit or remove any, then approve or reject the draft; nobody else sees what is written, only the state. Approval opens CAIRN, keeps the brief it replaces as superseded and is recorded as workspace activity. A refresh is a new draft and never closes CAIRN: the approved brief stays in force until the new one is signed.
+- **Use.** The approved sections go into every run's prompt after the team's instructions, as orientation that is not evidence: CAIRN never cites them, they cannot change its rules, and a file or memory card that disagrees with them wins.
+- **Screens so far.** The setting-up, waiting, failed and rejected notes in place of the message box (V0.9.159). The review panel in the CAIRN administration arrives with V0.9.160.
+
+Checks: Not run: any test or build; not opened in a browser.
 
 ## V0.9.151 — While CAIRN thinks, its stones stack up as the loader, and What CAIRN read and What CAIRN did are each one line with a chevron that opens them.
 

@@ -231,6 +231,8 @@ A workspace is one body of knowledge: a project, a service, a team's runbooks. I
 
 **CAIRN**, the assistant, is one click away in the top bar: the button opens its page (`/cairn`), with your chats from every workspace in the sidebar, and the menu beside it offers a **quick question** from anywhere.
 
+**CAIRN sets itself up in each workspace.** The first time anyone opens CAIRN in a workspace that has a text model, CAIRN reads the workspace (its folders, the notes and documents your team wrote, its memory cards and playbooks, and what changed lately) and writes a short brief of it: what the workspace is for, how it is laid out, which artifacts matter, what the team has been working on and the words a newcomer would need. While it does, the page says *CAIRN is setting up…* and the message box is not offered. It never reads closed folders, issues, pull requests or mails, chats or anyone's personal memory, and the brief names no one. An owner or admin of the workspace then reads the brief, corrects or removes what is wrong and approves it; until they do, people see that CAIRN is waiting for an administrator. Once approved, CAIRN reads the brief at the start of every chat as background, never as a source. After an upgrade, CAIRN stays closed in each workspace until its brief is approved.
+
 ### Templates: a workspace shaped to its job
 
 When a workspace is created, you can pick a **template**. A template doesn't add anything and never changes who can see what. It arranges the workspace for a purpose: the right tabs first, friendlier names, starter folders, the right overview cards, and search tuned to what matters.

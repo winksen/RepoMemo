@@ -4,7 +4,9 @@ import * as MenuPrimitive from "@radix-ui/react-dropdown-menu";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { BookmarkSimple, Brain, FolderSimple, Notebook, Paperclip, FileMagnifyingGlass as FileSearch, FileText, ClockCounterClockwise as History, SquaresFour as Dashboard, Chat as Message, Question, PencilSimple as Pencil, Plus, ArrowsClockwise as Refresh, MagnifyingGlass as Search, PaperPlaneTilt as Send, Trash, X as Clear, ArrowElbowDownLeft, Sparkle, CaretRight } from "@phosphor-icons/react";
-import { continueSharedConversation, listSharedWithWorkspace, shareSharedAgentConversation, offerSharedAgentPlaybook, attachSharedAgentFile, confirmSharedAgentProposal, deleteSharedAgentConversation, dismissSharedAgentProposal, getSharedAgentCapabilities, cancelSharedAgentRun, confirmSharedAgentChangeset, dismissSharedAgentChangeset, getSharedAgentConversation, getSharedAgentRun, startSharedAgentRun, streamSharedAgentRun, listSharedAgentConversations, renameSharedAgentConversation, sendSharedAgentMessage, uploadSharedArtifact } from "../lib/sharedApi";
+import { continueSharedConversation, listSharedWithWorkspace, shareSharedAgentConversation, offerSharedAgentPlaybook, attachSharedAgentFile, confirmSharedAgentProposal, deleteSharedAgentConversation, dismissSharedAgentProposal, getSharedAgentCapabilities, cancelSharedAgentRun, confirmSharedAgentChangeset, dismissSharedAgentChangeset, getSharedAgentConversation, getSharedAgentRun, startSharedAgentRun, streamSharedAgentRun, listSharedAgentConversations, renameSharedAgentConversation, sendSharedAgentMessage, SharedApiError, uploadSharedArtifact } from "../lib/sharedApi";
+import { useCairnBrief } from "../lib/useCairnBrief";
+import { CairnBriefNotice } from "./CairnBriefNotice";
 import type { AgentCapabilities, AgentCapability, AgentConversation, AgentMessage, AgentProposal, AgentReply, AgentRun, AgentStep, AgentTurn, AgentTurnResponse, MemoryCardSummary } from "../types";
 import type { SharedConversation } from "../generated/domain";
 import { RoutinesPanel } from "./RoutinesPanel";
@@ -150,6 +152,8 @@ export function AssistantPanel({ accessToken, composerHeader, hideChatList = fal
     staleTime: 0,
   });
   useErrorToast(capabilitiesQuery.error ?? chatsQuery.error, `${ASSISTANT_NAME} is unavailable.`);
+  // CAIRN answers in a workspace only once an administrator approved its brief (V0.9.159).
+  const { brief, held, prepare: prepareBrief, refresh: refreshBrief } = useCairnBrief(accessToken, workspaceId);
   const [template] = useTemplate(accessToken, workspaceId);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [turns, setTurns] = useState<ThreadTurn[]>([]);
@@ -324,6 +328,7 @@ export function AssistantPanel({ accessToken, composerHeader, hideChatList = fal
       }
       setTurns((current) => current.map((entry) => entry.key === turn.key ? { ...storedTurn(saved), fresh: true } : entry));
     } catch (error) {
+      if (error instanceof SharedApiError && error.code === "cairn_not_ready") refreshBrief();
       showToast("error", apiMessage(error, `${ASSISTANT_NAME} could not reply.`));
       if (token !== view.current) return;
       setTurns((current) => current.map((entry) => entry.key === turn.key ? { ...entry, status: "failed" } : entry));
@@ -594,7 +599,7 @@ export function AssistantPanel({ accessToken, composerHeader, hideChatList = fal
         </div>}
         <div ref={threadEnd} />
       </div>
-      {variant === "page" ? <form className="shared-assistant-composer shared-assistant-composer-page" onSubmit={submit}>
+      {held && brief ? <CairnBriefNotice brief={brief} onPrepare={() => void prepareBrief()} /> : variant === "page" ? <form className="shared-assistant-composer shared-assistant-composer-page" onSubmit={submit}>
         {composerHeader}
         <input aria-label="Attach files" className="shared-upload-native-input" hidden multiple onChange={(event) => { const chosen = Array.from(event.target.files ?? []); event.target.value = ""; void uploadFiles(chosen); }} ref={fileInput} type="file" />
         <div className="shared-assistant-box">

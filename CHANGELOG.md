@@ -2,6 +2,21 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.9.159 (2026-11-28)
+
+Where CAIRN waits for a brief, its page now says so: CAIRN is setting up, waiting for an administrator, or could not set itself up, and the message box is not offered until the brief is approved.
+
+### Changed
+- **Setting up.** Opening CAIRN in a workspace that has a text model and no brief starts one, once, and shows *CAIRN is setting up…* with the stacking stones, asking again every two seconds until it is written.
+- **Waiting.** Once it is written, people who cannot sign off see *Waiting for an administrator to review CAIRN's brief of this workspace*; owners and admins see a Review the brief button instead. After a failure or a rejection an owner or admin can prepare a new one; others are told an administrator has to.
+- **No message box.** The message box and its + menu are replaced by that note until the brief is approved, so no chat can start. A message the server still refuses (`cairn_not_ready`) refreshes the state as well as showing the toast.
+
+### Checks
+- Not run: any test or build, and not opened in a browser. Tests in `test/cairnBrief.test.tsx` cover each state's text and buttons, starting the brief once, and nothing held where no text model needs one or a brief is approved.
+
+### Upgrading
+- Nothing to do.
+
 ## V0.9.158 (2026-11-28)
 
 Once an administrator approves a workspace's brief, CAIRN reads it at the start of every run there, as orientation, never as evidence.

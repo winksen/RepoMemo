@@ -42,6 +42,7 @@ export const workspaceKeys = {
   template: (workspaceId: string) => ["workspace", workspaceId, "template"] as const,
   review: (workspaceId: string) => ["workspace", workspaceId, "review"] as const,
   assistantCapabilities: (workspaceId: string) => ["workspace", workspaceId, "assistant-capabilities"] as const,
+  cairnBrief: (workspaceId: string) => ["workspace", workspaceId, "cairn-brief"] as const,
   assistantChats: (workspaceId: string) => ["workspace", workspaceId, "assistant-chats"] as const,
   // What the document viewer reads about one file.
   artifactPreview: (workspaceId: string, artifactId: string) => ["workspace", workspaceId, "artifact", artifactId, "preview"] as const,

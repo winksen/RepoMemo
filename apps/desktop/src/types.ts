@@ -1525,3 +1525,40 @@ export interface ArchiveImportReport {
   widened_citations: number;
   workspace: SharedWorkspace | null;
 }
+
+/** Where a workspace's CAIRN brief is (V0.9.159). */
+export type CairnBriefState = "none" | "preparing" | "ready" | "failed" | "rejected" | "approved";
+
+export interface CairnBriefSection {
+  key: string;
+  title: string;
+  body: string;
+  sources: string[];
+  /** An administrator changed what CAIRN wrote. */
+  edited: boolean;
+}
+
+export interface CairnBriefVersion {
+  id: string;
+  workspace_id: string;
+  version: number;
+  state: string;
+  model: string | null;
+  error: string | null;
+  created_at: string;
+  finished_at: string | null;
+  approved_by_name: string | null;
+  approved_at: string | null;
+  sections: CairnBriefSection[];
+}
+
+export interface CairnBriefStatus {
+  state: CairnBriefState;
+  /** CAIRN waits for an approved brief here: the workspace has a text model and none is approved. */
+  required: boolean;
+  /** The person may read the sections and sign off. */
+  can_sign: boolean;
+  approved: CairnBriefVersion | null;
+  draft: CairnBriefVersion | null;
+  error: string | null;
+}

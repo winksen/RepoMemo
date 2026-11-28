@@ -2,6 +2,7 @@ import { clearAllDrafts } from "./drafts";
 import type { AgentRoutine, PersonalMemory, PersonalMemoryEntry, RecurringSchedule, SharedConversation, UpkeepSettings } from "../generated/domain";
 import type {
   ArchiveImportReport,
+  CairnBriefStatus,
   ServerSetupStatus,
   SetupCheck,
   AiMinRole,
@@ -1787,6 +1788,14 @@ export function getSystemUsage(accessToken: string, days: number): Promise<Syste
 
 export function listSystemUsers(accessToken: string): Promise<SystemUser[]> {
   return request<SystemUser[]>("/v1/system/users", {}, accessToken);
+}
+
+export function getSharedCairnBrief(accessToken: string, workspaceId: string): Promise<CairnBriefStatus> {
+  return request<CairnBriefStatus>(`/v1/workspaces/${encodeURIComponent(workspaceId)}/cairn/brief`, {}, accessToken);
+}
+
+export function prepareSharedCairnBrief(accessToken: string, workspaceId: string): Promise<CairnBriefStatus> {
+  return request<CairnBriefStatus>(`/v1/workspaces/${encodeURIComponent(workspaceId)}/cairn/brief/prepare`, { method: "POST", body: "{}" }, accessToken);
 }
 
 export function getCairnAdmin(accessToken: string): Promise<CairnAdminView> {
