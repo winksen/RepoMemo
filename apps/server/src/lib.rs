@@ -23,6 +23,7 @@ mod backup_crypto;
 mod build_info;
 mod cairn_abilities;
 mod cairn_admin;
+mod cairn_brief;
 mod cairn_connections;
 mod cairn_init;
 mod cairn_models;
@@ -776,6 +777,26 @@ fn routes(state: AppState, config: &ServerConfig) -> Router {
         .route("/v1/cairn/admin", get(cairn_admin::admin_view))
         .route("/v1/cairn/admin/budgets", put(cairn_admin::update_budgets))
         .route("/v1/cairn/tools", get(cairn_tools::list_tools))
+        .route(
+            "/v1/workspaces/{workspace_id}/cairn/brief",
+            get(cairn_brief::get_brief),
+        )
+        .route(
+            "/v1/workspaces/{workspace_id}/cairn/brief/prepare",
+            post(cairn_brief::prepare_brief),
+        )
+        .route(
+            "/v1/workspaces/{workspace_id}/cairn/brief/sections/{key}",
+            put(cairn_brief::edit_section),
+        )
+        .route(
+            "/v1/workspaces/{workspace_id}/cairn/brief/approve",
+            post(cairn_brief::approve_brief),
+        )
+        .route(
+            "/v1/workspaces/{workspace_id}/cairn/brief/reject",
+            post(cairn_brief::reject_brief),
+        )
         .route(
             "/v1/profile/cairn",
             get(cairn_preferences::get_preferences).put(cairn_preferences::save_preferences),

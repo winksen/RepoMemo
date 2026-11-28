@@ -16,6 +16,7 @@ mod archive_history;
 mod archive_roundtrip;
 mod archive_work;
 mod auth;
+mod cairn_brief;
 mod card_changes;
 mod chat;
 mod citation_durability;

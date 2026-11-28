@@ -2,6 +2,21 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.9.156 (2026-11-28)
+
+A workspace's brief has its routes: anyone who opens the workspace sees its state, and its owners and admins prepare, read, edit, approve and reject it. CAIRN does not wait for it yet.
+
+### Added
+- **Routes.** `GET /v1/workspaces/{id}/cairn/brief` returns the state (`none`, `preparing`, `ready`, `failed`, `rejected` or `approved`), whether CAIRN is waiting for a brief there (`required`: the workspace has a text model and none is approved) and whether the person can sign off. `POST …/brief/prepare` starts the background job, or returns the draft already being prepared or waiting. `PUT …/brief/sections/{key}` edits or, with a null body, removes a section of the draft. `POST …/brief/approve` and `POST …/brief/reject` decide it.
+- **Who.** Anyone who can open the workspace sees the state and may start the first brief. Only the workspace's owners and admins, the people who change its CAIRN settings (organization and system administrators reach it through the role they hold there), read the sections, the failure reason and the draft, edit, approve and reject, and ask for a refresh once a brief is in force. A draft can be approved only while it waits for review and has a section left.
+- **History.** Preparing, editing, approving and rejecting are workspace activity events that name the person. Approval keeps the replaced brief as superseded.
+
+### Checks
+- Not run: any test or build. Tests in `tests/cairn_brief.rs` cover what a member sees and cannot do, starting without a text model, one draft for two openers, the edit, approve and refuse steps, and a reply that is not a brief.
+
+### Upgrading
+- Nothing to do.
+
 ## V0.9.155 (2026-11-28)
 
 CAIRN can now write a draft brief of a workspace in the background. Nothing starts it yet and nothing reads it.

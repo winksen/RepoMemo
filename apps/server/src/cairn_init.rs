@@ -18,15 +18,15 @@ const AI_KIND: &str = "cairn_init";
 const REASON_CHARS: usize = 300;
 
 /// Starts preparing a brief for a workspace, or returns the draft that is already being prepared or waits for review. Starting needs a
-/// text model for the workspace, one of the person's AI requests and a call of the workspace's daily allowance.
-#[allow(dead_code)] // The routes of V0.9.156 call it.
+/// text model for the workspace, one of the person's AI requests and a call of the workspace's daily allowance. The flag says whether
+/// this call started it.
 pub(crate) async fn start(
     state: &AppState,
     subject: &AuthenticatedSubject,
     workspace_id: &str,
-) -> Result<CairnBrief, ApiError> {
+) -> Result<(CairnBrief, bool), ApiError> {
     if let Some(open) = open_draft(state, workspace_id).await? {
-        return Ok(open);
+        return Ok((open, false));
     }
     let provider = text_provider(state, workspace_id).await?.ok_or_else(|| {
         ApiError::bad_request("This workspace has no text model, so CAIRN has nothing to prepare.")
@@ -51,6 +51,7 @@ pub(crate) async fn start(
         // Someone else started it between the check and now: theirs is the draft.
         return open_draft(state, workspace_id)
             .await?
+            .map(|draft| (draft, false))
             .ok_or_else(|| ApiError::conflict("A brief is already being prepared."));
     };
     let job = state
@@ -66,7 +67,7 @@ pub(crate) async fn start(
     let task_state = state.clone();
     let (workspace, brief_id, job_id) = (workspace_id.to_owned(), brief.id.clone(), job.id);
     tokio::spawn(async move { run(task_state, workspace, brief_id, job_id, provider).await });
-    Ok(brief)
+    Ok((brief, true))
 }
 
 /// The draft being prepared or waiting for review, if there is one.

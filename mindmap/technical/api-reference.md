@@ -181,6 +181,11 @@
 | PUT | `/v1/workspaces/{workspace_id}/cairn/abilities/organization/{ability_id}` | auth | workspace admin | { enabled } | { enabled } |
 | GET | `/v1/workspaces/{workspace_id}/cairn/playbooks` | auth | workspace admin | — | Vec<PlaybookView> |
 | POST | `/v1/workspaces/{workspace_id}/cairn/playbooks/{artifact_id}/ability` | auth | workspace admin | { command? } | CairnAbility |
+| GET | `/v1/workspaces/{workspace_id}/cairn/brief` | auth | workspace member (sections for owner or admin) | — | BriefStatus |
+| POST | `/v1/workspaces/{workspace_id}/cairn/brief/prepare` | auth | workspace member; owner or admin once a brief is in force | — | BriefStatus |
+| PUT | `/v1/workspaces/{workspace_id}/cairn/brief/sections/{key}` | auth | workspace admin | { body: string | null } | BriefStatus |
+| POST | `/v1/workspaces/{workspace_id}/cairn/brief/approve` | auth | workspace admin | — | BriefStatus |
+| POST | `/v1/workspaces/{workspace_id}/cairn/brief/reject` | auth | workspace admin | — | BriefStatus |
 | GET | `/v1/cairn/abilities/{ability_id}/versions` | auth | as the ability's scope | — | Vec<AbilityVersion> |
 | POST | `/v1/organizations/{organization_id}/cairn/retention-preview` | auth | organization owner or admin, or require_cairn_admin | Guardrails | RetentionCounts |
 | GET | `/v1/organizations/{organization_id}/cairn/models` | auth | organization owner or admin, or require_cairn_admin | — | Vec<ModelView> |
