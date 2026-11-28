@@ -1162,3 +1162,12 @@ input[type="file"] {
 /* Show more under a workspace's chats (V0.9.148): a chat's own text size, indent and hover, a little greyer, no underline. */
 .shared-cairn-group .rm-button.shared-rail-more { min-height: 28px; padding: 0 10px 0 36px; color: var(--color-text-subtle); border-radius: 7px; font-size: 13px; font-weight: 600; text-decoration: none; }
 .shared-cairn-group .rm-button.shared-rail-more:hover:not(:disabled) { color: var(--color-text); background: var(--color-surface-2); border-color: transparent; }
+/* The workspaces of the CAIRN sidebar (V0.9.149): the whole row folds the list, the icon is larger, chats start at the icon's edge in a
+   grey that sets them apart from the workspace name, and a title keeps the tails of its letters (g, y, p). */
+.shared-cairn-group-head { padding-left: 0; }
+.shared-cairn-group-toggle { flex: 1; justify-content: flex-start; gap: 10px; padding: 4px 0 4px 8px; }
+.shared-cairn-group-icon { width: 28px; height: 28px; border-radius: 8px; }
+.shared-cairn-group-name, .shared-cairn-group .rm-button.shared-cairn-chat span { display: block; padding-bottom: 2px; line-height: 1.45; }
+.shared-cairn-group .rm-button.shared-cairn-chat { padding: 0 10px 0 8px; color: var(--color-text-muted); }
+.shared-cairn-group .rm-button.shared-cairn-chat:hover:not(:disabled), .shared-cairn-group .rm-button.shared-cairn-chat.active, .shared-cairn-group .rm-button.shared-cairn-chat.active:hover:not(:disabled) { color: var(--color-text); }
+.shared-cairn-group .rm-button.shared-rail-more { padding: 0 10px 0 8px; }

@@ -2,6 +2,21 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.9.149 (2026-11-28)
+
+The CAIRN sidebar is easier to read: chat titles are grey, they start at the icon's edge, the workspace icon is larger, letter tails are no longer cut, and the whole workspace row folds its chats.
+
+### Changed
+- **Titles.** Chat titles are grey, start at the icon's edge, and keep the tails of letters such as g.
+- **Icon.** The workspace icon is larger.
+- **Folding.** The whole workspace row folds or opens its chats.
+
+### Checks
+- Not run: any test, typecheck or build.
+
+### Upgrading
+- Nothing to do.
+
 ## V0.9.148 (2026-11-28)
 
 Show more under a workspace's chats looks like a chat: same indent and text size, a little greyer, no underline, and a grey background on hover.

@@ -2,7 +2,13 @@
 
 > **Audience:** product owners, new teammates, and anyone who needs to know *what RepoMemo does* without reading code.
 > **Companion:** [TECHNICAL_MINDMAP.md](TECHNICAL_MINDMAP.md) covers *how* it works, for engineers. [ROADMAP.md](ROADMAP.md) covers what has shipped and what comes next.
-> **Scope:** reflects the code at `V0.9.148` (2026-11-28). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+> **Scope:** reflects the code at `V0.9.149` (2026-11-28). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+
+## V0.9.149 — The CAIRN sidebar is easier to read: chat titles are grey, they start at the icon's edge, the workspace icon is larger, letter tails are no longer cut, and the whole workspace row folds its chats.
+
+- **Sidebar.** Chat titles are grey, so the workspace names stand out, and start at the edge of the workspace icon. The workspace icon is larger. A title keeps the tails of letters like g. Clicking anywhere on a workspace's row, not only its name, folds or opens its chats; the + still starts a chat.
+
+Checks: not run; not opened in a browser.
 
 ## V0.9.148 — Show more under a workspace's chats looks like a chat: same indent and text size, a little greyer, no underline, and a grey background on hover.
 
