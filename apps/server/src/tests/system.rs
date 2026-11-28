@@ -1645,7 +1645,7 @@ async fn the_cairn_administration_page_shows_each_person_only_what_they_may_open
         let view = response_json(page(who).await).await;
         assert_eq!(view["scope"], "server");
         assert_eq!(view["can_change"], true);
-        assert_eq!(view["sections"].as_array().unwrap().len(), 8);
+        assert_eq!(view["sections"].as_array().unwrap().len(), 9);
         assert!(view["organizations"]
             .as_array()
             .unwrap()
@@ -1673,7 +1673,7 @@ async fn the_cairn_administration_page_shows_each_person_only_what_they_may_open
     assert_eq!(view["scope"], "organization");
     assert_eq!(
         view["sections"],
-        json!(["organizations", "guardrails", "abilities", "memory", "usage"])
+        json!(["organizations", "guardrails", "abilities", "memory", "setup", "usage"])
     );
     assert_eq!(view["organizations"].as_array().unwrap().len(), 1);
     assert!(view["overview"].is_null());

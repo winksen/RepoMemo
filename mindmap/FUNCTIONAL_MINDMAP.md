@@ -2,7 +2,14 @@
 
 > **Audience:** product owners, new teammates, and anyone who needs to know *what RepoMemo does* without reading code.
 > **Companion:** [TECHNICAL_MINDMAP.md](TECHNICAL_MINDMAP.md) covers *how* it works, for engineers. [ROADMAP.md](ROADMAP.md) covers what has shipped and what comes next.
-> **Scope:** reflects the code at `V0.9.159` (2026-11-28). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+> **Scope:** reflects the code at `V0.9.160` (2026-11-28). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+
+## V0.9.160 — An administrator reviews and approves CAIRN's brief of a workspace in a dialog, and the CAIRN administration has a Setup tab with the state of every workspace's brief.
+
+- **Review.** *Review the brief* (in the note that stands where the message box would be, or on a row of the Setup tab) opens the draft: five sections as editable text with their sources, Save and Remove for each, Approve and Reject for the whole. Approving opens CAIRN in the workspace; rejecting keeps it closed and lets an administrator prepare a new one.
+- **Setup tab.** One row for each workspace: organization, brief state, when it changed, and Review where a brief waits. States only, never the brief's text. Server administrators see every organization, owners and admins of an organization their own, app administrators read only.
+
+Checks: Not run: any test or build; not opened in a browser.
 
 ## V0.9.159 — CAIRN prepares a brief of a workspace, an administrator approves it, and CAIRN does not answer there until then (V0.9.152 to V0.9.159).
 
@@ -10,7 +17,7 @@
 - **Setting up.** The first person who opens CAIRN there starts the brief. A background job gathers a digest of the workspace without AI (folder layout, file kinds, the first lines of notes and documents the team wrote, memory card titles, playbooks, recent work by area; never closed folders, issues, pull requests or mails, chats, personal memory or names) and asks the workspace's text model for five sections: Purpose, Structure, Artifacts, Recent work, Vocabulary, each with the sources it rests on. The page shows *CAIRN is setting up…*.
 - **Review.** Owners and admins read the sections, edit or remove any, then approve or reject the draft; nobody else sees what is written, only the state. Approval opens CAIRN, keeps the brief it replaces as superseded and is recorded as workspace activity. A refresh is a new draft and never closes CAIRN: the approved brief stays in force until the new one is signed.
 - **Use.** The approved sections go into every run's prompt after the team's instructions, as orientation that is not evidence: CAIRN never cites them, they cannot change its rules, and a file or memory card that disagrees with them wins.
-- **Screens so far.** The setting-up, waiting, failed and rejected notes in place of the message box (V0.9.159). The review panel in the CAIRN administration arrives with V0.9.160.
+- **Screens so far.** The setting-up, waiting, failed and rejected notes in place of the message box (V0.9.159). The review dialog and the Setup tab arrive with V0.9.160.
 
 Checks: Not run: any test or build; not opened in a browser.
 

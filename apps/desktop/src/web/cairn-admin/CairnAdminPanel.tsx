@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { Brain, Buildings, ChartBar, ClockCounterClockwise, Compass, Cpu, ShieldCheck, Sparkle } from "@phosphor-icons/react";
+import { Brain, Buildings, ChartBar, ClockCounterClockwise, Compass, Cpu, ListChecks, ShieldCheck, Sparkle } from "@phosphor-icons/react";
 import { getCairnAdmin, updateCairnBudgets } from "../../lib/sharedApi";
 import { cairnAdminKeys } from "../../lib/queryClient";
 import { useTabIndicator } from "../tabIndicator";
@@ -25,6 +25,7 @@ import { HistoryPanel } from "./HistoryPanel";
 import { AbilitiesPanel } from "./AbilitiesPanel";
 import { MemoryPanel } from "./MemoryPanel";
 import { RoutinesPanel } from "./RoutinesPanel";
+import { SetupPanel } from "./SetupPanel";
 import { OrganizationCairnPanel } from "./OrganizationCairnPanel";
 import { Dropdown } from "../../components/ui/dropdown";
 
@@ -38,6 +39,7 @@ const SECTION_LABELS: Record<CairnAdminSection, { label: string; icon: ReactNode
   guardrails: { label: "Guardrails", icon: <ShieldCheck size={ICON_SIZE.md} />, intro: "What CAIRN may do, see, send and spend, set once and narrowed by workspaces.", empty: "Guardrails arrive in a later release." },
   abilities: { label: "Abilities", icon: <Sparkle size={ICON_SIZE.md} />, intro: "Procedures an organization or a workspace teaches CAIRN, run with a command.", empty: "Abilities arrive in a later release." },
   memory: { label: "Memory", icon: <Brain size={ICON_SIZE.md} />, intro: "The state of CAIRN's memory, playbooks and routines across workspaces.", empty: "The memory overview arrives in a later release." },
+  setup: { label: "Setup", icon: <ListChecks size={ICON_SIZE.md} />, intro: "Where CAIRN's brief of each workspace is: written, waiting for an administrator, approved or failed. CAIRN answers in a workspace only once its brief is approved.", empty: "The setup overview arrives in a later release." },
   usage: { label: "Usage", icon: <ChartBar size={ICON_SIZE.md} />, intro: "How much CAIRN is used and how often it fails, in figures only.", empty: "Usage and health arrive in a later release." },
   history: { label: "History", icon: <ClockCounterClockwise size={ICON_SIZE.md} />, intro: "Every change made to how CAIRN is administered.", empty: "The administration history arrives in a later release." },
 };
@@ -158,7 +160,7 @@ export function CairnAdminPanel({ accessToken, section, view, isLoading, onReloa
   const { label, intro, empty } = SECTION_LABELS[section];
   return <section className="shared-page-content rm-system-page">
     <PageHeader actions={<RefreshButton isLoading={isLoading} onClick={onReload} />} description={view.can_change ? intro : `${intro} You can read this page; only CAIRN and system administrators change it.`} title={`CAIRN administration · ${label}`} />
-    {section === "memory" ? <><MemoryPanel accessToken={accessToken} /><RoutinesPanel accessToken={accessToken} canChange={view.can_change} /></> : section === "abilities" ? <AbilitiesSection accessToken={accessToken} view={view} /> : section === "history" ? <HistoryPanel accessToken={accessToken} /> : section === "usage" ? <UsagePanel accessToken={accessToken} /> : section === "organizations" ? <OrganizationsSection accessToken={accessToken} view={view} /> : section === "models" ? <><ConnectionsPanel accessToken={accessToken} canChange={view.can_change} /><ModelsPanel accessToken={accessToken} canChange={view.can_change} /><p className="shared-muted-copy">{empty}</p></> : section === "overview" ? <OverviewSection accessToken={accessToken} onChanged={onReload} view={view} /> : <EmptyState description={empty} icon={SECTION_LABELS[section].icon} title="Nothing here yet" />}
+    {section === "memory" ? <><MemoryPanel accessToken={accessToken} /><RoutinesPanel accessToken={accessToken} canChange={view.can_change} /></> : section === "abilities" ? <AbilitiesSection accessToken={accessToken} view={view} /> : section === "setup" ? <SetupPanel accessToken={accessToken} canChange={view.can_change} /> : section === "history" ? <HistoryPanel accessToken={accessToken} /> : section === "usage" ? <UsagePanel accessToken={accessToken} /> : section === "organizations" ? <OrganizationsSection accessToken={accessToken} view={view} /> : section === "models" ? <><ConnectionsPanel accessToken={accessToken} canChange={view.can_change} /><ModelsPanel accessToken={accessToken} canChange={view.can_change} /><p className="shared-muted-copy">{empty}</p></> : section === "overview" ? <OverviewSection accessToken={accessToken} onChanged={onReload} view={view} /> : <EmptyState description={empty} icon={SECTION_LABELS[section].icon} title="Nothing here yet" />}
   </section>;
 }
 

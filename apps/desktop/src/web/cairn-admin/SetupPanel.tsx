@@ -1,0 +1,46 @@
+import { useState } from "react";
+import { ListChecks } from "@phosphor-icons/react";
+import { CairnBriefReview } from "../../components/CairnBriefReview";
+import { Badge } from "../../components/ui/badge";
+import { Button } from "../../components/ui/button";
+import { EmptyState } from "../../components/ui/empty-state";
+import { PanelHeading } from "../../components/ui/panel-heading";
+import { SkeletonList } from "../../components/ui/skeleton";
+import { Table } from "../../components/ui/table";
+import { cairnAdminKeys } from "../../lib/queryClient";
+import { getCairnSetup } from "../../lib/sharedApi";
+import { formatTime } from "../format";
+import { RefreshButton, useSystemData } from "../system/shared";
+
+const STATE_LABELS: Record<string, string> = {
+  none: "Not started",
+  preparing: "Being written",
+  ready: "Waiting for review",
+  failed: "Failed",
+  rejected: "Rejected",
+  approved: "Approved",
+};
+
+/**
+ * Where CAIRN's brief is in each workspace (V0.9.160): not started, being written, waiting for review, approved, rejected or failed.
+ * A brief that waits for review opens in the review dialog; what it says is never in the table.
+ */
+export function SetupPanel({ accessToken, canChange }: { accessToken: string; canChange: boolean }) {
+  const [rows, isLoading, reload] = useSystemData(cairnAdminKeys.setup(), () => getCairnSetup(accessToken), { failure: "The setup overview could not be loaded.", refreshMs: (data) => (data?.some((row) => row.state === "preparing") ? 3000 : false) });
+  const [reviewing, setReviewing] = useState<{ id: string; name: string } | null>(null);
+  const waiting = (rows ?? []).filter((row) => row.state === "ready").length;
+  return <section className="shared-settings-group">
+    <PanelHeading actions={<RefreshButton isLoading={isLoading} onClick={() => void reload()} />} description={rows ? `${waiting} ${waiting === 1 ? "brief waits" : "briefs wait"} for review` : "Loading"} icon={ListChecks} title="CAIRN's brief of each workspace" />
+    {rows ? rows.length ? <Table className="rm-dense-table">
+      <thead><tr><th scope="col">Organization</th><th scope="col">Workspace</th><th scope="col">Brief</th><th scope="col">Updated</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
+      <tbody>{rows.map((row) => <tr key={row.workspace_id}>
+        <td>{row.organization_name}</td>
+        <th scope="row">{row.workspace_name}</th>
+        <td><Badge>{STATE_LABELS[row.state] ?? row.state}</Badge>{row.state !== "approved" && !row.required ? <span className="shared-muted-copy"> · no text model, so CAIRN is not held</span> : null}</td>
+        <td>{row.updated_at ? formatTime(row.updated_at) : <span className="shared-muted-copy">Never</span>}</td>
+        <td>{row.state === "ready" && canChange ? <Button onClick={() => setReviewing({ id: row.workspace_id, name: row.workspace_name })} type="button" variant="secondary">Review</Button> : null}</td>
+      </tr>)}</tbody>
+    </Table> : <EmptyState description="Workspaces of an organization appear here with the state of CAIRN's brief." title="No workspace yet" /> : isLoading ? <SkeletonList label="Loading the setup overview" /> : null}
+    {reviewing ? <CairnBriefReview accessToken={accessToken} onClose={() => { setReviewing(null); void reload(); }} open workspaceId={reviewing.id} workspaceName={reviewing.name} /> : null}
+  </section>;
+}

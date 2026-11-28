@@ -2,7 +2,7 @@ import type { Organization, SharedSession } from "../types";
 import { CAIRN_ADMIN_SECTIONS, type CairnAdminSection } from "../web/constants";
 
 /** What an organization's owners and admins reach: only what concerns their organizations. The server has the same list. */
-const ORGANIZATION_SECTIONS: readonly CairnAdminSection[] = ["organizations", "guardrails", "abilities", "memory", "usage"];
+const ORGANIZATION_SECTIONS: readonly CairnAdminSection[] = ["organizations", "guardrails", "abilities", "memory", "setup", "usage"];
 
 /**
  * The sections of the CAIRN administration page a person may open, as the rail and the palette show them (V0.9.73): every one for

@@ -161,6 +161,7 @@
 | PUT | `/v1/workspaces/{workspace_id}/cairn` | session or admin token | require_workspace_admin | `{offered_model_ids, default_model_id, expected_version}` | WorkspaceCairnSettings |
 | PUT | `/v1/workspaces/{workspace_id}/cairn/models/{purpose}` | session or admin token | require_workspace_admin | `{model_id, confirm_rebuild}` | WorkspaceCairnView |
 | GET | `/v1/cairn/admin/usage` | auth | require_cairn_reader, or an owner or admin of an organization | `?days=7|30` | UsageView |
+| GET | `/v1/cairn/admin/setup` | auth | require_cairn_reader, or an owner or admin of an organization | — | Vec<SetupRow> |
 | GET | `/v1/cairn/admin/memory` | auth | require_cairn_reader, or an owner or admin of an organization | — | Vec<MemoryRow> |
 | GET | `/v1/cairn/admin/routines` | auth | require_cairn_reader, or an owner or admin of an organization | — | Vec<RoutineFigures> |
 | POST | `/v1/cairn/admin/routines/{routine_id}/pause` | managing | change access to the routine's organization | — | AgentRoutine |

@@ -1562,3 +1562,15 @@ export interface CairnBriefStatus {
   draft: CairnBriefVersion | null;
   error: string | null;
 }
+
+/** Where CAIRN's brief is in one workspace, for the administration's Setup section (V0.9.160). The state only, never the text. */
+export interface CairnSetupRow {
+  organization_id: string;
+  organization_name: string;
+  workspace_id: string;
+  workspace_name: string;
+  state: CairnBriefState;
+  /** CAIRN waits for a brief in this workspace. */
+  required: boolean;
+  updated_at: string | null;
+}

@@ -23,12 +23,13 @@ const SERVER_SECTIONS: &[&str] = &[
     "guardrails",
     "abilities",
     "memory",
+    "setup",
     "usage",
     "history",
 ];
 
 /// What an organization's owners and admins reach: only what concerns their organizations.
-const ORGANIZATION_SECTIONS: &[&str] = &["organizations", "guardrails", "abilities", "memory", "usage"];
+const ORGANIZATION_SECTIONS: &[&str] = &["organizations", "guardrails", "abilities", "memory", "setup", "usage"];
 
 #[derive(Debug, Serialize)]
 pub(crate) struct AdminOrganization {
@@ -389,6 +390,63 @@ pub(crate) async fn routines_overview(
             .await
             .map_err(map_storage_error)?,
     ))
+}
+
+#[derive(Debug, Serialize)]
+pub(crate) struct SetupRow {
+    organization_id: String,
+    organization_name: String,
+    workspace_id: String,
+    workspace_name: String,
+    /// `none`, `preparing`, `ready`, `failed`, `rejected` or `approved`.
+    state: &'static str,
+    /// CAIRN waits for a brief in this workspace.
+    required: bool,
+    /// When the brief in force was approved, else when the latest draft ended.
+    updated_at: Option<String>,
+}
+
+/// Where CAIRN's brief is in each workspace (V0.9.160), with no text of it: the state only. The sections are read and signed in the
+/// workspace's own brief routes, which need a workspace administrator. CAIRN, system and app administrators see every organization,
+/// owners and admins their own.
+pub(crate) async fn setup_overview(
+    ReadingSubject(subject): ReadingSubject,
+    State(state): State<AppState>,
+) -> Result<Json<Vec<SetupRow>>, ApiError> {
+    let organizations = visible_organizations(&state, &subject).await?;
+    let figures = state
+        .storage
+        .cairn_memory_figures(organizations.as_deref())
+        .await
+        .map_err(map_storage_error)?;
+    let mut rows = Vec::with_capacity(figures.len());
+    for figures in figures {
+        let approved = state
+            .storage
+            .current_cairn_brief(&figures.workspace_id)
+            .await
+            .map_err(map_storage_error)?;
+        let draft = state
+            .storage
+            .draft_cairn_brief(&figures.workspace_id)
+            .await
+            .map_err(map_storage_error)?;
+        let (state_name, updated_at) = match (&approved, &draft) {
+            (Some(approved), _) => ("approved", approved.approved_at.clone()),
+            (None, Some(draft)) => (draft.state.as_str(), draft.finished_at.clone().or_else(|| Some(draft.created_at.clone()))),
+            (None, None) => ("none", None),
+        };
+        rows.push(SetupRow {
+            required: crate::cairn_brief::is_held(&state, &figures.workspace_id).await?,
+            organization_id: figures.organization_id,
+            organization_name: figures.organization_name,
+            workspace_id: figures.workspace_id,
+            workspace_name: figures.workspace_name,
+            state: state_name,
+            updated_at,
+        });
+    }
+    Ok(Json(rows))
 }
 
 async fn switch_routine(

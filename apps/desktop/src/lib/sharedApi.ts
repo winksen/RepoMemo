@@ -3,6 +3,7 @@ import type { AgentRoutine, PersonalMemory, PersonalMemoryEntry, RecurringSchedu
 import type {
   ArchiveImportReport,
   CairnBriefStatus,
+  CairnSetupRow,
   ServerSetupStatus,
   SetupCheck,
   AiMinRole,
@@ -1796,6 +1797,22 @@ export function getSharedCairnBrief(accessToken: string, workspaceId: string): P
 
 export function prepareSharedCairnBrief(accessToken: string, workspaceId: string): Promise<CairnBriefStatus> {
   return request<CairnBriefStatus>(`/v1/workspaces/${encodeURIComponent(workspaceId)}/cairn/brief/prepare`, { method: "POST", body: "{}" }, accessToken);
+}
+
+export function editSharedCairnBriefSection(accessToken: string, workspaceId: string, key: string, body: string | null): Promise<CairnBriefStatus> {
+  return request<CairnBriefStatus>(`/v1/workspaces/${encodeURIComponent(workspaceId)}/cairn/brief/sections/${encodeURIComponent(key)}`, { method: "PUT", body: JSON.stringify({ body }) }, accessToken);
+}
+
+export function approveSharedCairnBrief(accessToken: string, workspaceId: string): Promise<CairnBriefStatus> {
+  return request<CairnBriefStatus>(`/v1/workspaces/${encodeURIComponent(workspaceId)}/cairn/brief/approve`, { method: "POST", body: "{}" }, accessToken);
+}
+
+export function rejectSharedCairnBrief(accessToken: string, workspaceId: string): Promise<CairnBriefStatus> {
+  return request<CairnBriefStatus>(`/v1/workspaces/${encodeURIComponent(workspaceId)}/cairn/brief/reject`, { method: "POST", body: "{}" }, accessToken);
+}
+
+export function getCairnSetup(accessToken: string): Promise<CairnSetupRow[]> {
+  return request<CairnSetupRow[]>("/v1/cairn/admin/setup", {}, accessToken);
 }
 
 export function getCairnAdmin(accessToken: string): Promise<CairnAdminView> {

@@ -804,6 +804,7 @@ fn routes(state: AppState, config: &ServerConfig) -> Router {
         .route("/v1/cairn/admin/usage", get(cairn_admin::usage))
         .route("/v1/cairn/admin/history", get(cairn_admin::history))
         .route("/v1/cairn/admin/memory", get(cairn_admin::memory_overview))
+        .route("/v1/cairn/admin/setup", get(cairn_admin::setup_overview))
         .route("/v1/cairn/admin/routines", get(cairn_admin::routines_overview))
         .route(
             "/v1/cairn/admin/routines/{routine_id}/pause",

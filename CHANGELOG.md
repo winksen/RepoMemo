@@ -2,6 +2,21 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.9.160 (2026-11-28)
+
+An administrator can now read CAIRN's brief of a workspace, correct it and approve it, which opens CAIRN there. The CAIRN administration has a Setup section that shows where the brief is in every workspace.
+
+### Added
+- **Review dialog.** *Review the brief* opens CAIRN's draft in a dialog: each of the five sections as editable text with the sources it rests on, Save and Remove for each, and Approve or Reject for the whole. Approving shows a toast and opens CAIRN in the workspace at once; every section removed leaves nothing to approve. It is the same for any owner or admin of the workspace, from the note that stands where the message box would be.
+- **Setup section.** The CAIRN administration has a Setup tab (after Memory) with one row for each workspace: its organization, the brief's state (not started, being written, waiting for review, approved, rejected or failed), when it last changed, and a Review button for a brief that waits. Server administrators see every organization, owners and admins of an organization their own, and app administrators read without changing. It shows states only, never what a brief says. `GET /v1/cairn/admin/setup` serves it.
+- **Sections list.** The server's sections for the page are now nine (six for an organization's owners and admins).
+
+### Checks
+- Not run: any test or build, and not opened in a browser. Tests in `test/cairnBrief.test.tsx` cover editing, removing and approving, and an empty review; `test/cairnAdminAccess.test.ts` and the section counts in `tests/system.rs` are updated for the new section.
+
+### Upgrading
+- Nothing to do.
+
 ## V0.9.159 (2026-11-28)
 
 Where CAIRN waits for a brief, its page now says so: CAIRN is setting up, waiting for an administrator, or could not set itself up, and the message box is not offered until the brief is approved.

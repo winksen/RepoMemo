@@ -11,13 +11,13 @@ describe("cairnAdminSections", () => {
   });
 
   it("gives owners and admins of an organization only the sections about their organizations", () => {
-    expect(cairnAdminSections(member, [{ role: "admin", guest: false }])).toEqual(["organizations", "guardrails", "abilities", "memory", "usage"]);
-    expect(cairnAdminSections(member, [{ role: "owner", guest: false }])).toHaveLength(5);
+    expect(cairnAdminSections(member, [{ role: "admin", guest: false }])).toEqual(["organizations", "guardrails", "abilities", "memory", "setup", "usage"]);
+    expect(cairnAdminSections(member, [{ role: "owner", guest: false }])).toHaveLength(6);
   });
 
   it("gives system, CAIRN and app administrators every section", () => {
     for (const flag of ["is_system_admin", "is_cairn_admin", "is_app_admin"] as const) {
-      expect(cairnAdminSections({ ...member, [flag]: true }, [])).toHaveLength(8);
+      expect(cairnAdminSections({ ...member, [flag]: true }, [])).toHaveLength(9);
     }
   });
 });

@@ -599,7 +599,7 @@ export function AssistantPanel({ accessToken, composerHeader, hideChatList = fal
         </div>}
         <div ref={threadEnd} />
       </div>
-      {held && brief ? <CairnBriefNotice brief={brief} onPrepare={() => void prepareBrief()} /> : variant === "page" ? <form className="shared-assistant-composer shared-assistant-composer-page" onSubmit={submit}>
+      {held && brief ? <CairnBriefNotice accessToken={accessToken} brief={brief} onPrepare={() => void prepareBrief()} workspaceId={workspaceId} /> : variant === "page" ? <form className="shared-assistant-composer shared-assistant-composer-page" onSubmit={submit}>
         {composerHeader}
         <input aria-label="Attach files" className="shared-upload-native-input" hidden multiple onChange={(event) => { const chosen = Array.from(event.target.files ?? []); event.target.value = ""; void uploadFiles(chosen); }} ref={fileInput} type="file" />
         <div className="shared-assistant-box">

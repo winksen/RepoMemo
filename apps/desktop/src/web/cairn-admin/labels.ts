@@ -8,6 +8,7 @@ export const CAIRN_ADMIN_LABELS: Record<CairnAdminSection, string> = {
   guardrails: "Guardrails",
   abilities: "Abilities",
   memory: "Memory",
+  setup: "Setup",
   usage: "Usage",
   history: "History",
 };
