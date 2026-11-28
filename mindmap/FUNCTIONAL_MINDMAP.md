@@ -2,7 +2,14 @@
 
 > **Audience:** product owners, new teammates, and anyone who needs to know *what RepoMemo does* without reading code.
 > **Companion:** [TECHNICAL_MINDMAP.md](TECHNICAL_MINDMAP.md) covers *how* it works, for engineers. [ROADMAP.md](ROADMAP.md) covers what has shipped and what comes next.
-> **Scope:** reflects the code at `V0.9.150` (2026-11-28). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+> **Scope:** reflects the code at `V0.9.151` (2026-11-28). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+
+## V0.9.151 — While CAIRN thinks, its stones stack up as the loader, and What CAIRN read and What CAIRN did are each one line with a chevron that opens them.
+
+- **Loader.** In place of a turning ring, the wide stone of CAIRN's icon drops in, the agent's head settles on it and its antenna lights, then they fade and start again. With reduced motion it is the still icon.
+- **Sources and steps.** *What CAIRN read* and *What CAIRN did* are one line each, with a chevron that turns when it opens; the sources and the steps show only when the person opens them.
+
+Checks: `npm run typecheck` passes. Not run: any test or build; not opened in a browser.
 
 ## V0.9.150 — CAIRN's icon has two stones, its thinking line has a loader, a new answer eases in word by word, and Show more is greyer than the chat titles.
 

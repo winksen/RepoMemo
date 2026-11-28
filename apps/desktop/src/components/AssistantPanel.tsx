@@ -3,7 +3,7 @@ import { SafeMarkdown } from "./SafeMarkdown";
 import * as MenuPrimitive from "@radix-ui/react-dropdown-menu";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { BookmarkSimple, Brain, FolderSimple, Notebook, Paperclip, FileMagnifyingGlass as FileSearch, FileText, ClockCounterClockwise as History, SquaresFour as Dashboard, Chat as Message, Question, PencilSimple as Pencil, Plus, ArrowsClockwise as Refresh, MagnifyingGlass as Search, PaperPlaneTilt as Send, Trash, X as Clear, ArrowElbowDownLeft, Sparkle } from "@phosphor-icons/react";
+import { BookmarkSimple, Brain, FolderSimple, Notebook, Paperclip, FileMagnifyingGlass as FileSearch, FileText, ClockCounterClockwise as History, SquaresFour as Dashboard, Chat as Message, Question, PencilSimple as Pencil, Plus, ArrowsClockwise as Refresh, MagnifyingGlass as Search, PaperPlaneTilt as Send, Trash, X as Clear, ArrowElbowDownLeft, Sparkle, CaretRight } from "@phosphor-icons/react";
 import { continueSharedConversation, listSharedWithWorkspace, shareSharedAgentConversation, offerSharedAgentPlaybook, attachSharedAgentFile, confirmSharedAgentProposal, deleteSharedAgentConversation, dismissSharedAgentProposal, getSharedAgentCapabilities, cancelSharedAgentRun, confirmSharedAgentChangeset, dismissSharedAgentChangeset, getSharedAgentConversation, getSharedAgentRun, startSharedAgentRun, streamSharedAgentRun, listSharedAgentConversations, renameSharedAgentConversation, sendSharedAgentMessage, uploadSharedArtifact } from "../lib/sharedApi";
 import type { AgentCapabilities, AgentCapability, AgentConversation, AgentMessage, AgentProposal, AgentReply, AgentRun, AgentStep, AgentTurn, AgentTurnResponse, MemoryCardSummary } from "../types";
 import type { SharedConversation } from "../generated/domain";
@@ -22,7 +22,7 @@ import { Field } from "./ui/field";
 import { IconButton } from "./ui/icon-button";
 import { Input } from "./ui/input";
 import { LoadingState } from "./ui/loading-state";
-import { Spinner } from "./ui/spinner";
+import { CairnLoader } from "./CairnLoader";
 import { Textarea } from "./ui/textarea";
 import { showToast } from "./ui/toast";
 import { ICON_SIZE } from "./ui/icon";
@@ -579,7 +579,7 @@ export function AssistantPanel({ accessToken, composerHeader, hideChatList = fal
       <div className="shared-assistant-thread" role="log" aria-live="polite" aria-busy={isBusy || isLoadingChat}>
         {isLoadingChat ? <LoadingState label="Loading chat" /> : turns.length ? turns.map((turn) => <article className="shared-assistant-turn" key={turn.key}>
           <div className="shared-assistant-request"><p>{turn.label}</p>{turn.request.capability ? <span>{capabilityLabel(capabilities, turn.request.capability)}</span> : null}</div>
-          {turn.status === "pending" ? <div className="shared-assistant-live"><p aria-live="polite" className="shared-thinking-row" role="status"><Spinner size={ICON_SIZE.md} /><span className="shared-thinking">CAIRN is thinking…</span></p>{turn.steps?.length ? <ol>{turn.steps.map((step, index) => <li key={`${index}-${step}`}>{step}</li>)}</ol> : null}{turn.runId ? <Button onClick={() => void cancelSharedAgentRun(accessToken, turn.runId as string).catch(() => undefined)} variant="secondary">Stop</Button> : null}</div> : null}
+          {turn.status === "pending" ? <div className="shared-assistant-live"><p aria-live="polite" className="shared-thinking-row" role="status"><CairnLoader /><span className="shared-thinking">CAIRN is thinking…</span></p>{turn.steps?.length ? <ol>{turn.steps.map((step, index) => <li key={`${index}-${step}`}>{step}</li>)}</ol> : null}{turn.runId ? <Button onClick={() => void cancelSharedAgentRun(accessToken, turn.runId as string).catch(() => undefined)} variant="secondary">Stop</Button> : null}</div> : null}
           {turn.status === "failed" ? <div className="shared-assistant-failed"><span>No reply. The request did not complete and was not saved.</span><Button disabled={isBusy} onClick={() => void run(turn)} variant="secondary"><Refresh size={ICON_SIZE.sm} /> Retry</Button></div> : null}
           {turn.reply ? <Reply accessToken={accessToken} canSummarize={canSummarize} capabilities={capabilities} canManage={canUpload} deciding={deciding} isBusy={isBusy} onActOnCard={actOnCard} onChangeset={(id, action, ids, counts) => void decideChangeset(id, action, ids, counts)} onActOnSelection={(action) => actOnSelection(turn.key, action)} onSelection={(ids) => setSelection((current) => ({ ...current, [turn.key]: ids }))} selection={selection[turn.key] ?? []} onDecide={(proposal, action) => void decide(turn.key, proposal, action)} onPlaybook={() => void offerPlaybook(turn.key)} onOpenArtifact={onOpenArtifact} onSummarize={summarize} animate={Boolean(turn.fresh)} reply={turn.reply} turnId={turn.key} /> : null}
         </article>) : variant === "page"
@@ -677,15 +677,17 @@ function Evidence({ accessToken, citations, isQuestion, onOpenArtifact, trust }:
     {badgeOf(citation.artifact_id) ? <small className="shared-citation-change">{badgeOf(citation.artifact_id)}</small> : null}
     <ViewAtCommit accessToken={accessToken} citation={citation} />
   </span>;
-  return <div className="shared-ai-citations">
-    <strong>What {ASSISTANT_NAME} read</strong>
+  return <details className="shared-assistant-fold">
+    <summary><CaretRight className="shared-fold-chevron" size={ICON_SIZE.sm} />What {ASSISTANT_NAME} read</summary>
+    <div className="shared-ai-citations">
     {trust?.summary ? <small>{trust.summary}</small> : null}
     {citations.slice(0, EVIDENCE_PREVIEW_LIMIT).map((citation, index) => renderCitation(citation, index, onOpenArtifact))}
     {hidden > 0 ? <button className="shared-assistant-citation-more" onClick={() => setShowAll(true)} type="button">Show all {citations.length} sources</button> : null}
+    </div>
     {showAll ? <Dialog size="lg" footer={<DialogCancel label="Close" onClick={() => setShowAll(false)} />} onClose={() => setShowAll(false)} open title={`What ${ASSISTANT_NAME} read (${citations.length})`}>
       <div className="shared-ai-citations shared-ai-citations-full">{citations.map((citation, index) => renderCitation(citation, index, (id) => { setShowAll(false); onOpenArtifact(id); }))}</div>
     </Dialog> : null}
-  </div>;
+</details>;
 }
 
 function traceDuration(milliseconds: number) {
@@ -711,8 +713,8 @@ function RunTrace({ accessToken, onSavePlaybook, turnId }: { accessToken: string
       setStatus("none");
     }
   }
-  return <details className="shared-assistant-trace" onToggle={(event) => void open(event.currentTarget.open)} open={openByPreference || undefined}>
-    <summary>What {ASSISTANT_NAME} did</summary>
+  return <details className="shared-assistant-trace shared-assistant-fold" onToggle={(event) => void open(event.currentTarget.open)} open={openByPreference || undefined}>
+    <summary><CaretRight className="shared-fold-chevron" size={ICON_SIZE.sm} />What {ASSISTANT_NAME} did</summary>
     {status === "loading" ? <p className="shared-muted-copy">Loading the steps…</p> : null}
     {status === "none" ? <p className="shared-muted-copy">There is no record of the steps behind this answer. Answers from before runs were recorded, and old ones, have none.</p> : null}
     {status === "ready" && run ? <>

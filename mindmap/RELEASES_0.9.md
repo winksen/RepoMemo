@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.9 → 0.10 (CAIRN)
 
-> **Current:** `V0.9.150` (2026-11-28)
+> **Current:** `V0.9.151` (2026-11-28)
 
 > **Theme:** CAIRN, an agent over the team's governed evidence · **Baseline:** V0.8.67 · **Related:** [Roadmap](ROADMAP.md#the-09x-line-cairn-agent) · [CAIRN agent review](analysis/2026-11-22-cairn-agent-review.md) · [CAIRN harness plan](plans/2026-11-22-0.9-cairn-harness.md) · [ADR 0006](../docs/decisions/0006-cairn-is-a-bounded-tool-loop-over-governed-evidence.md) · [CAIRN administration plan](plans/2026-11-26-0.9-cairn-administration.md) · [ADR 0007](../docs/decisions/0007-cairn-models-are-a-system-catalog-chosen-per-organization.md) · [CAIRN tool choice plan](plans/2026-11-27-0.9-cairn-tool-choice.md) · [ADR 0008](../docs/decisions/0008-cairn-asks-the-model-first-whenever-there-is-one.md)
 
@@ -174,6 +174,7 @@
 | **V0.9.148** | 🧪 2026-11-28 | BE. Simpler page | 🔧 | Show more style | Style Show more in the sidebar like a chat, greyer and without underline, with a hover background | Show more lines up with the chats and has no underline |
 | **V0.9.149** | 🧪 2026-11-28 | BE. Simpler page | 🔧 | Sidebar readability | Grey chat titles that start at the icon's edge, a larger workspace icon, titles that keep the tails of their letters, and a whole workspace row that folds its chats | A title with a g is not cut, and clicking anywhere on a workspace's row folds it |
 | **V0.9.150** | 🧪 2026-11-28 | BE. Simpler page | 🔧 | Icon, thinking and reply motion | Drop the bottom stone of CAIRN's icon, add a loader to the thinking line, ease a new answer in word by word, and grey Show more further | A new answer appears word by word, an old one at once, and Show more is greyer than the titles |
+| **V0.9.151** | 🧪 2026-11-28 | BE. Simpler page | 🔧 | Stacking loader, folded sources | Replace the turning ring with stones that stack up, and fold What CAIRN read and What CAIRN did into one line each with a chevron | The thinking line shows the stacking stones, and both lines open and close alike |
 
 ## Verification and handoff
 
