@@ -5,6 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 vi.mock("../lib/sharedApi", async (original) => ({
   ...(await original<typeof import("../lib/sharedApi")>()),
   getSharedCairnBrief: vi.fn(),
+  getCairnSetup: vi.fn(),
   prepareSharedCairnBrief: vi.fn(),
   editSharedCairnBriefSection: vi.fn(),
   approveSharedCairnBrief: vi.fn(),
@@ -13,10 +14,11 @@ vi.mock("../lib/sharedApi", async (original) => ({
 
 import { CairnBriefNotice } from "../components/CairnBriefNotice";
 import { CairnBriefReview } from "../components/CairnBriefReview";
-import { approveSharedCairnBrief, editSharedCairnBriefSection, getSharedCairnBrief, prepareSharedCairnBrief, rejectSharedCairnBrief } from "../lib/sharedApi";
+import { SetupPanel } from "../web/cairn-admin/SetupPanel";
+import { approveSharedCairnBrief, editSharedCairnBriefSection, getCairnSetup, getSharedCairnBrief, prepareSharedCairnBrief, rejectSharedCairnBrief } from "../lib/sharedApi";
 import { queryClient } from "../lib/queryClient";
 import { useCairnBrief } from "../lib/useCairnBrief";
-import type { CairnBriefStatus, CairnBriefVersion } from "../types";
+import type { CairnBriefStatus, CairnBriefVersion, CairnSetupRow } from "../types";
 
 const status = (patch: Partial<CairnBriefStatus>): CairnBriefStatus => ({ state: "none", required: true, can_sign: false, approved: null, draft: null, error: null, ...patch });
 const version = (patch: Partial<CairnBriefVersion> = {}): CairnBriefVersion => ({
@@ -116,4 +118,27 @@ it("says there is nothing to review when no brief waits, and offers no approval"
   render(wrap(<CairnBriefReview accessToken="t" onClose={vi.fn()} open workspaceId="w1" />));
   expect(await screen.findByText("Nothing to review")).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
+});
+
+const setupRow = (patch: Partial<CairnSetupRow>): CairnSetupRow => ({ organization_id: "o1", organization_name: "Bend", workspace_id: "w1", workspace_name: "Code", state: "approved", required: false, updated_at: "2026-11-28T10:00:00Z", draft_state: null, changes_since: null, ...patch });
+
+it("shows what changed since approval and asks for a refresh, which leaves the brief in force", async () => {
+  vi.mocked(getCairnSetup).mockResolvedValue([setupRow({ changes_since: 12 }), setupRow({ workspace_id: "w2", workspace_name: "Pay", draft_state: "ready", changes_since: 1 })]);
+  vi.mocked(prepareSharedCairnBrief).mockResolvedValue(status({ state: "approved", required: false, can_sign: true }));
+  render(wrap(<SetupPanel accessToken="t" canChange />));
+  expect(await screen.findByText(/12 changes since approval/)).toBeTruthy();
+  expect(screen.getByText(/1 change since approval/)).toBeTruthy();
+  expect(screen.getByText(/a new brief waits for review/)).toBeTruthy();
+  // A workspace whose refresh waits offers Review, not another refresh; the other offers Refresh brief.
+  expect(screen.getAllByRole("button", { name: "Refresh brief" })).toHaveLength(1);
+  expect(screen.getAllByRole("button", { name: "Review" })).toHaveLength(1);
+  screen.getByRole("button", { name: "Refresh brief" }).click();
+  await waitFor(() => expect(prepareSharedCairnBrief).toHaveBeenCalledWith("t", "w1"));
+});
+
+it("offers no Review or Refresh to someone who may only read", async () => {
+  vi.mocked(getCairnSetup).mockResolvedValue([setupRow({ state: "ready", draft_state: null })]);
+  render(wrap(<SetupPanel accessToken="t" canChange={false} />));
+  expect(await screen.findByText("Waiting for review")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Review" })).toBeNull();
 });

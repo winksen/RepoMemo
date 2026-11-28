@@ -404,6 +404,10 @@ pub(crate) struct SetupRow {
     required: bool,
     /// When the brief in force was approved, else when the latest draft ended.
     updated_at: Option<String>,
+    /// Where a refresh is, while a brief is in force: `preparing`, `ready`, `failed` or `rejected`.
+    draft_state: Option<&'static str>,
+    /// How much of the workspace changed since the brief in force was approved.
+    changes_since: Option<i64>,
 }
 
 /// Where CAIRN's brief is in each workspace (V0.9.160), with no text of it: the state only. The sections are read and signed in the
@@ -438,6 +442,17 @@ pub(crate) async fn setup_overview(
         };
         rows.push(SetupRow {
             required: crate::cairn_brief::is_held(&state, &figures.workspace_id).await?,
+            draft_state: approved.as_ref().and(draft.as_ref()).map(|draft| draft.state.as_str()),
+            changes_since: match &approved {
+                Some(approved) => Some(
+                    state
+                        .storage
+                        .brief_changes_since(&figures.workspace_id, approved.approved_at.as_deref().unwrap_or(&approved.created_at))
+                        .await
+                        .map_err(map_storage_error)?,
+                ),
+                None => None,
+            },
             organization_id: figures.organization_id,
             organization_name: figures.organization_name,
             workspace_id: figures.workspace_id,

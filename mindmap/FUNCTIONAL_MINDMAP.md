@@ -2,7 +2,14 @@
 
 > **Audience:** product owners, new teammates, and anyone who needs to know *what RepoMemo does* without reading code.
 > **Companion:** [TECHNICAL_MINDMAP.md](TECHNICAL_MINDMAP.md) covers *how* it works, for engineers. [ROADMAP.md](ROADMAP.md) covers what has shipped and what comes next.
-> **Scope:** reflects the code at `V0.9.160` (2026-11-28). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+> **Scope:** reflects the code at `V0.9.161` (2026-11-28). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+
+## V0.9.161 — An administrator can refresh CAIRN's brief of a workspace and sees how much changed since the last one was approved; CAIRN stays open throughout.
+
+- **Refresh brief.** A workspace with a brief in force offers it in the Setup tab. The new draft is written, reviewed and approved like the first; until then the old brief stays in the prompt, a rejected draft leaves it in force, and an approved one replaces it (the old one is kept as superseded).
+- **Changes since approval.** Files added or changed and work on tasks, projects, memory cards, folders and repositories since the brief in force was approved, as a figure in the Setup tab and the review dialog.
+
+Checks: Not run: any test or build; not opened in a browser.
 
 ## V0.9.160 — An administrator reviews and approves CAIRN's brief of a workspace in a dialog, and the CAIRN administration has a Setup tab with the state of every workspace's brief.
 

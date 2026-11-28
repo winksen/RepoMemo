@@ -242,6 +242,21 @@ impl StorageEngine {
         }
     }
 
+    /// How much of the workspace changed since a time, as the administrator sees it when deciding to refresh a brief: the files added or
+    /// changed, plus the work events on tasks, projects, memory cards, folders and repositories. Figures only; a file's own events are not
+    /// counted twice.
+    pub async fn brief_changes_since(&self, workspace_id: &str, since: &str) -> Result<i64> {
+        Ok(sqlx::query_scalar::<_, i64>(
+            "SELECT (SELECT COUNT(*) FROM artifacts WHERE workspace_id = ?1 AND updated_at > ?2)
+                  + (SELECT COUNT(*) FROM workspace_activity WHERE workspace_id = ?1 AND created_at > ?2
+                       AND subject_type IN ('task', 'project', 'memory_card', 'folder', 'repository'))",
+        )
+        .bind(workspace_id)
+        .bind(since)
+        .fetch_one(self.reader())
+        .await?)
+    }
+
     /// Whether a workspace has an approved brief, which is what opens CAIRN there.
     pub async fn cairn_ready(&self, workspace_id: &str) -> Result<bool> {
         Ok(sqlx::query_scalar::<_, i64>(
@@ -440,6 +455,17 @@ mod tests {
         let draft = storage.begin_cairn_brief(&workspace, None).await.unwrap().unwrap();
         assert!(storage.approve_cairn_brief(&draft.id, &user).await.unwrap().is_none());
         assert!(!storage.cairn_ready(&workspace).await.unwrap());
+    }
+
+    #[tokio::test]
+    async fn changes_since_counts_work_events_after_the_time_and_not_a_files_own_events() {
+        let (storage, workspace, _) = storage_with_workspace().await;
+        storage.record_workspace_activity(&workspace, None, "task_created", "task", None, "Created task A").await.unwrap();
+        storage.record_workspace_activity(&workspace, None, "memory_card_created", "memory_card", None, "Saved a card").await.unwrap();
+        storage.record_workspace_activity(&workspace, None, "artifact_updated", "artifact", None, "Edited a file").await.unwrap();
+        storage.record_workspace_activity(&workspace, None, "member_added", "user", None, "Someone joined").await.unwrap();
+        assert_eq!(storage.brief_changes_since(&workspace, "2000-01-01T00:00:00Z").await.unwrap(), 2);
+        assert_eq!(storage.brief_changes_since(&workspace, "2999-01-01T00:00:00Z").await.unwrap(), 0);
     }
 
     #[tokio::test]

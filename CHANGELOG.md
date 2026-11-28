@@ -2,6 +2,21 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.9.161 (2026-11-28)
+
+An administrator can ask CAIRN for a new brief of a workspace and sees how much has changed since the last one was approved. CAIRN stays open while the new one is written and reviewed.
+
+### Added
+- **Refresh.** In the Setup tab a workspace with a brief in force offers *Refresh brief*. It starts a new draft that is written, reviewed and approved like the first. Until the new one is approved, the brief in force stays in the prompt and CAIRN keeps answering; approving replaces it and keeps the old one as superseded; rejecting the draft leaves the old one in force.
+- **Changes since approval.** The Setup tab and the review dialog say how many changes the workspace has had since the brief in force was approved: files added or changed, plus work on tasks, projects, memory cards, folders and repositories. Figures only. `changes_since` is in the brief's status for people who can sign off, and the overview row also says where a refresh is (`draft_state`).
+- **Review.** A refresh waiting for review opens in the same dialog, which says that the brief approved earlier stays in force until this one is approved.
+
+### Checks
+- Not run: any test or build, and not opened in a browser. Tests: `brief_changes_since` in `cairn_brief.rs`; a refresh that keeps chat open, a rejected one and a second one approved in `tests/cairn_brief.rs`; the Setup rows in `test/cairnBrief.test.tsx`.
+
+### Upgrading
+- Nothing to do.
+
 ## V0.9.160 (2026-11-28)
 
 An administrator can now read CAIRN's brief of a workspace, correct it and approve it, which opens CAIRN there. The CAIRN administration has a Setup section that shows where the brief is in every workspace.

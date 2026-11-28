@@ -30,6 +30,8 @@ pub(crate) struct BriefStatus {
     draft: Option<CairnBrief>,
     /// Why the latest draft failed. Only for people who can sign off.
     error: Option<String>,
+    /// How much of the workspace changed since the brief in force was approved. Only for people who can sign off.
+    changes_since: Option<i64>,
 }
 
 fn state_name(state: BriefState) -> &'static str {
@@ -63,6 +65,16 @@ pub(crate) async fn status_for(
     };
     let required = is_held(state, workspace_id).await?;
     let error = draft.as_ref().and_then(|draft| draft.error.clone());
+    let changes_since = match (&approved, signer) {
+        (Some(approved), true) => Some(
+            state
+                .storage
+                .brief_changes_since(workspace_id, approved.approved_at.as_deref().unwrap_or(&approved.created_at))
+                .await
+                .map_err(map_storage_error)?,
+        ),
+        _ => None,
+    };
     Ok(BriefStatus {
         state: overall,
         required,
@@ -70,6 +82,7 @@ pub(crate) async fn status_for(
         approved: approved.filter(|_| signer),
         draft: draft.filter(|_| signer),
         error: error.filter(|_| signer),
+        changes_since,
     })
 }
 

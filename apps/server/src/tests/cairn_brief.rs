@@ -51,7 +51,8 @@ async fn give_a_text_model(app: &axum::Router, owner: &str, workspace_id: &str, 
 async fn settled(app: &axum::Router, who: &str, workspace_id: &str) -> Value {
     for _ in 0..60 {
         let (_, status) = call(app, who, "GET", &format!("/v1/workspaces/{workspace_id}/cairn/brief"), Value::Null).await;
-        if status["state"] != "preparing" {
+        // A refresh is a draft after a brief in force, so the draft's own state says whether it is still being written.
+        if status["state"] != "preparing" && status["draft"]["state"] != "preparing" {
             return status;
         }
         tokio::time::sleep(Duration::from_millis(100)).await;
@@ -216,4 +217,43 @@ async fn a_workspace_without_a_text_model_is_not_held() {
     )
     .await;
     assert_eq!(status, 200);
+}
+
+#[tokio::test]
+async fn a_refresh_never_closes_chat_and_a_rejected_one_leaves_the_brief_in_force() {
+    let url = start_ollama_replying(BRIEF).await;
+    let app = router(gated(temp_data_dir("brief-refresh"))).await.unwrap();
+    let (owner, _) = register_account(&app, "brief-refresh@example.com").await;
+    let workspace_id = create_workspace(&app, &owner).await;
+    give_a_text_model(&app, &owner, &workspace_id, &url).await;
+    let uri = format!("/v1/workspaces/{workspace_id}/cairn/brief");
+    let messages = format!("/v1/workspaces/{workspace_id}/agent/messages");
+    call(&app, &owner, "POST", &format!("{uri}/prepare"), json!({})).await;
+    settled(&app, &owner, &workspace_id).await;
+    call(&app, &owner, "POST", &format!("{uri}/approve"), json!({})).await;
+
+    // The administrator sees how much changed since approval, and asks for a refresh.
+    let (_, status) = call(&app, &owner, "GET", &uri, Value::Null).await;
+    assert!(status["changes_since"].is_number());
+    let (status, refreshed) = call(&app, &owner, "POST", &format!("{uri}/prepare"), json!({})).await;
+    assert_eq!(status, 200);
+    assert_eq!(refreshed["state"], "approved");
+    // While it is written and while it waits, CAIRN stays open.
+    let (status, _) = call(&app, &owner, "POST", &messages, json!({"message": "hello"})).await;
+    assert_eq!(status, 200);
+    let ready = settled(&app, &owner, &workspace_id).await;
+    assert_eq!((ready["state"].as_str(), ready["draft"]["state"].as_str()), (Some("approved"), Some("ready")));
+
+    // Rejecting the refresh leaves the brief in force, and chat open.
+    let (status, rejected) = call(&app, &owner, "POST", &format!("{uri}/reject"), json!({})).await;
+    assert_eq!(status, 200);
+    assert_eq!((rejected["state"].as_str(), rejected["approved"]["version"].as_i64()), (Some("approved"), Some(1)));
+    let (status, _) = call(&app, &owner, "POST", &messages, json!({"message": "hello again"})).await;
+    assert_eq!(status, 200);
+
+    // A second refresh, approved this time, replaces the first.
+    call(&app, &owner, "POST", &format!("{uri}/prepare"), json!({})).await;
+    settled(&app, &owner, &workspace_id).await;
+    let (_, approved) = call(&app, &owner, "POST", &format!("{uri}/approve"), json!({})).await;
+    assert_eq!(approved["approved"]["version"], 3);
 }

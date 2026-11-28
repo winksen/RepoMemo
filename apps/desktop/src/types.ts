@@ -1561,6 +1561,8 @@ export interface CairnBriefStatus {
   approved: CairnBriefVersion | null;
   draft: CairnBriefVersion | null;
   error: string | null;
+  /** How much of the workspace changed since the brief in force was approved. Only for people who can sign off. */
+  changes_since?: number | null;
 }
 
 /** Where CAIRN's brief is in one workspace, for the administration's Setup section (V0.9.160). The state only, never the text. */
@@ -1573,4 +1575,8 @@ export interface CairnSetupRow {
   /** CAIRN waits for a brief in this workspace. */
   required: boolean;
   updated_at: string | null;
+  /** Where a refresh is, while a brief is in force. */
+  draft_state: CairnBriefState | null;
+  /** How much of the workspace changed since the brief in force was approved. */
+  changes_since: number | null;
 }
