@@ -17,12 +17,12 @@ import { NewOrganizationDialog } from "./components/NewOrganizationDialog";
 import { AppSkeleton } from "./components/ui/skeleton";
 import { SharedOrganizations } from "./web/Organizations";
 import { forgetSignIn, rememberSignIn } from "./lib/signedIn";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { queryClient } from "./lib/queryClient";
 import { platform as clientPlatform } from "./lib/platform";
 import { clearRecents } from "./lib/paletteRecents";
-import { SHARED_SESSION_STORAGE_KEY as SESSION_STORAGE_KEY, clearSharedSession, getPlatformStatus, getServerSetup, getSharedHealth, getSharedSession, listSharedOrganizations, listSharedWorkspaces, refreshSharedSession } from "./lib/sharedApi";
+import { SHARED_SESSION_STORAGE_KEY as SESSION_STORAGE_KEY, clearSharedSession, onSharedSessionEnded, sessionEndedElsewhere, getPlatformStatus, getServerSetup, getSharedHealth, getSharedSession, listSharedOrganizations, listSharedWorkspaces, refreshSharedSession } from "./lib/sharedApi";
 import { type Organization, type ServerSetupStatus, type SharedSession, type SharedWorkspace } from "./types";
 import { PlatformSetup } from "./components/PlatformSetup";
 import { ServerSetup, ServerSetupWaiting } from "./web/setup/ServerSetup";
@@ -153,6 +153,12 @@ function SharedWebAppContent() {
       });
     }
     const storedToken = window.sessionStorage.getItem(SESSION_STORAGE_KEY);
+    // A token left in this tab by a session that was ended in another one is not used: signing out ends it everywhere in this browser.
+    if (storedToken && sessionEndedElsewhere()) {
+      clearSharedSession();
+      showSignIn();
+      return;
+    }
     if (storedToken) {
       restore(storedToken);
       return;
@@ -189,6 +195,10 @@ function SharedWebAppContent() {
     hydrate(token).catch(() => undefined);
   }
 
+  // Another tab signing out signs this one out at once. The ref keeps the listener on the latest `signOut`.
+  const signOutRef = useRef<() => void>(() => undefined);
+  useEffect(() => onSharedSessionEnded(() => signOutRef.current()), []);
+
   function signOut() {
     // The recent places of the palette are the person's, not the computer's (V0.3.26).
     if (session) clearRecents(session.user.id);
@@ -202,6 +212,7 @@ function SharedWebAppContent() {
     setPageState("unauthenticated");
     navigate("/login", true);
   }
+  signOutRef.current = signOut;
 
   useEffect(() => {
     if (setup?.onboarding) {

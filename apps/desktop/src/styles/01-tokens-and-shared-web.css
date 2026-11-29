@@ -252,15 +252,12 @@ input[type="file"] {
 .shared-dashboard-page { max-width: none; padding-top: 14px; }
 .shared-dashboard-page .rm-page-header { margin-bottom: 20px; padding-bottom: 0; border-bottom: 0; }
 .shared-dashboard-page .rm-page-header h1 { position: relative; top: 8px; }
-.shared-dashboard-summary { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin: 0; border-top: 1px solid var(--color-border); border-bottom: 1px solid var(--color-border); }
-.shared-dashboard-summary > div { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; row-gap: 3px; align-content: center; align-items: center; min-width: 0; padding: 18px 16px; border-right: 1px solid var(--color-border); }
-.shared-dashboard-summary > div > .shared-dashboard-organization-mark { grid-row: 1 / span 3; width: 40px; height: 40px; color: var(--color-on-accent); }
-.shared-dashboard-summary > div > :not(.shared-dashboard-organization-mark) { grid-column: 2; }
-.shared-dashboard-summary > div:first-child { padding-left: 0; }
-.shared-dashboard-summary > div:last-child { padding-right: 0; border-right: 0; }
-.shared-dashboard-summary dt { color: var(--color-text-muted); font-size: 11px; font-weight: 700; }
-.shared-dashboard-summary dd { margin: 0; color: var(--color-text); font-size: 26px; font-weight: 700; letter-spacing: -0.03em; }
-.shared-dashboard-summary span { color: var(--color-text-subtle); font-size: 11px; line-height: 1.4; }
+.shared-dashboard-summary { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; margin: 0; }
+.shared-dashboard-summary > div { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 2px; min-width: 0; padding: 20px; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 14px; }
+.shared-dashboard-summary .shared-org-card-mark { grid-row: 1; margin-bottom: 12px; }
+.shared-dashboard-summary dd { grid-row: 2; margin: 0; color: var(--color-text); font-size: 30px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.1; }
+.shared-dashboard-summary dt { grid-row: 3; margin-top: 4px; color: var(--color-text); font-size: 14px; font-weight: 650; }
+.shared-dashboard-summary > div > span:last-child { grid-row: 4; color: var(--color-text-muted); font-size: 12px; line-height: 1.4; }
 .shared-dashboard-ledger { display: grid; gap: 28px; margin-top: 32px; }
 .shared-cross-search { display: grid; gap: 12px; margin-top: 32px; }
 .shared-dashboard-organization { padding-top: 24px; border-top: 1px solid var(--color-border); }
@@ -803,11 +800,8 @@ input[type="file"] {
   .shared-layout-content { overflow: visible; }
   .shared-workspace-topbar { padding: 0 var(--shared-content-inset); overflow-x: auto; }
   .rm-page-header { align-items: flex-start; flex-direction: column; }
-  .shared-dashboard-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .shared-dashboard-summary > div { padding: 14px 12px; border-right: 1px solid var(--color-border); border-bottom: 1px solid var(--color-border); }
-  .shared-dashboard-summary > div:first-child { padding-left: 0; }
-  .shared-dashboard-summary > div:nth-child(even) { padding-right: 0; border-right: 0; }
-  .shared-dashboard-summary > div:last-child { border-bottom: 0; }
+  .shared-dashboard-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .shared-dashboard-summary > div { padding: 16px; }
   .shared-dashboard-organization-heading { align-items: flex-start; flex-direction: column; }
   .shared-dashboard-workspace-metrics { display: none; }
   .shared-create-workspace { align-items: stretch; flex-wrap: wrap; }
@@ -1234,15 +1228,14 @@ input[type="file"] {
 .shared-overview-donut-value { fill: var(--color-text); font-size: 22px; font-weight: 700; }
 .shared-overview-donut-unit { fill: var(--color-text-muted); font-size: 8px; }
 .shared-overview-legend { display: grid; gap: 4px; width: 100%; margin: 0; padding: 0; list-style: none; }
-.shared-overview-legend button { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: center; gap: 10px; width: 100%; min-height: 36px; padding: 0 10px; color: var(--color-text-muted); background: transparent; border: 0; border-radius: 8px; cursor: pointer; font: inherit; font-size: 13px; text-align: left; transition: opacity 140ms ease-in-out, background 140ms ease-in-out; }
+.shared-overview-legend button { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 0 8px; color: var(--color-text-muted); background: transparent; border: 0; border-radius: 8px; cursor: pointer; font: inherit; font-size: 13px; text-align: left; transition: opacity 140ms ease-in-out, background 140ms ease-in-out; }
 .shared-overview-legend button:hover { background: var(--color-surface-2); }
 .shared-overview-legend button[aria-pressed="true"] { color: var(--color-text); background: var(--color-surface-3); }
 .shared-overview-legend button.is-dimmed { opacity: 0.55; }
 .shared-overview-legend button:focus-visible { outline: 2px solid var(--color-border-strong); outline-offset: -2px; }
 .shared-overview-legend strong { overflow: hidden; color: var(--color-text); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
-.shared-overview-legend-icon { display: inline-grid; place-items: center; color: var(--color-text-muted); }
+.shared-overview-legend-icon { display: grid; width: 34px; height: 34px; place-items: center; color: var(--color-text); background: linear-gradient(135deg, color-mix(in srgb, var(--slice) 26%, var(--color-surface-3)), color-mix(in srgb, var(--slice) 36%, var(--color-surface-2))); border-radius: 8px; }
 .shared-overview-legend-value { color: var(--color-text); font-variant-numeric: tabular-nums; font-weight: 650; }
-.shared-overview-swatch { width: 10px; height: 10px; border-radius: 3px; }
 @media (max-width: 1100px) { .shared-overview-trend { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 900px) { .shared-dashboard-overview { grid-template-columns: minmax(0, 1fr); } }
 @media (prefers-reduced-motion: reduce) { .shared-overview-donut circle, .shared-overview-legend button { transition: none; } }

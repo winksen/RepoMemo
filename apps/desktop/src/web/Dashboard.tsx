@@ -60,11 +60,11 @@ export function SharedDashboard({
       <PageHeader description="Accessible organizations, workspaces, and the evidence your teams are building." title="Dashboard" />
       <Toast kind="error" message={error} />
       <dl className="shared-dashboard-summary">
-        <div><span aria-hidden="true" className="shared-dashboard-organization-mark"><Building size={ICON_SIZE.lg} /></span><dt>Organizations</dt><dd>{organizations.length}</dd><span>available to your account</span></div>
-        <div><span aria-hidden="true" className="shared-dashboard-organization-mark"><Layers size={ICON_SIZE.lg} /></span><dt>Workspaces</dt><dd>{workspaces.length}</dd><span>within your access boundary</span></div>
-        <div><span aria-hidden="true" className="shared-dashboard-organization-mark"><ListChecks size={ICON_SIZE.lg} /></span><dt>Active tasks</dt><dd>{isLoading ? <Skeleton height={22} width={48} /> : summary.tasks}</dd><span>open or in progress</span></div>
-        <div><span aria-hidden="true" className="shared-dashboard-organization-mark"><Files size={ICON_SIZE.lg} /></span><dt>Evidence</dt><dd>{isLoading ? <Skeleton height={22} width={48} /> : summary.artifacts}</dd><span>stored artifacts</span></div>
-        <div><span aria-hidden="true" className="shared-dashboard-organization-mark"><Brain size={ICON_SIZE.lg} /></span><dt>Memory</dt><dd>{isLoading ? <Skeleton height={22} width={48} /> : summary.memory}</dd><span>durable team records</span></div>
+        <div><span aria-hidden="true" className="shared-org-card-mark"><Building size={28} weight="fill" /></span><dt>Organizations</dt><dd>{organizations.length}</dd><span>available to your account</span></div>
+        <div><span aria-hidden="true" className="shared-org-card-mark"><Layers size={28} weight="fill" /></span><dt>Workspaces</dt><dd>{workspaces.length}</dd><span>within your access boundary</span></div>
+        <div><span aria-hidden="true" className="shared-org-card-mark"><ListChecks size={28} weight="fill" /></span><dt>Active tasks</dt><dd>{isLoading ? <Skeleton height={22} width={48} /> : summary.tasks}</dd><span>open or in progress</span></div>
+        <div><span aria-hidden="true" className="shared-org-card-mark"><Files size={28} weight="fill" /></span><dt>Evidence</dt><dd>{isLoading ? <Skeleton height={22} width={48} /> : summary.artifacts}</dd><span>stored artifacts</span></div>
+        <div><span aria-hidden="true" className="shared-org-card-mark"><Brain size={28} weight="fill" /></span><dt>Memory</dt><dd>{isLoading ? <Skeleton height={22} width={48} /> : summary.memory}</dd><span>durable team records</span></div>
       </dl>
       <DashboardOverview figures={metricsByWorkspace} isLoading={isLoading} workspaces={workspaces} />
       {workspaces.length ? <CrossWorkspaceSearch accessToken={accessToken} /> : null}

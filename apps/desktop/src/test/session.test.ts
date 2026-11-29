@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { clearSharedSession, loginSharedUser, refreshSharedSession, SHARED_SESSION_STORAGE_KEY } from "../lib/sharedApi";
+import { clearSharedSession, loginSharedUser, onSharedSessionEnded, refreshSharedSession, sessionEndedElsewhere, SHARED_SESSION_STORAGE_KEY } from "../lib/sharedApi";
 
 const MARKER = "repomemo.shared.session";
 const LEGACY = "repomemo.shared.refresh-token";
@@ -13,6 +13,34 @@ const tokens = { access_token: "access-1", refresh_token: "", token_type: "Beare
 beforeEach(() => {
   window.localStorage.clear();
   window.sessionStorage.clear();
+});
+
+describe("a session ended in another tab", () => {
+  it("is told apart: a token in this tab with no session marker left in the browser", () => {
+    window.sessionStorage.setItem(SHARED_SESSION_STORAGE_KEY, "token");
+    expect(sessionEndedElsewhere()).toBe(true);
+    window.localStorage.setItem(MARKER, "1");
+    expect(sessionEndedElsewhere()).toBe(false);
+    window.sessionStorage.clear();
+    window.localStorage.clear();
+    expect(sessionEndedElsewhere()).toBe(false);
+  });
+
+  it("is heard when another tab removes the marker, and not when it is renewed", () => {
+    const heard = vi.fn();
+    const stop = onSharedSessionEnded(heard);
+    window.localStorage.setItem(MARKER, "1");
+    window.dispatchEvent(new StorageEvent("storage", { key: MARKER, newValue: "1", storageArea: window.localStorage }));
+    expect(heard).not.toHaveBeenCalled();
+    window.localStorage.removeItem(MARKER);
+    window.dispatchEvent(new StorageEvent("storage", { key: MARKER, newValue: null, storageArea: window.localStorage }));
+    expect(heard).toHaveBeenCalledTimes(1);
+    window.dispatchEvent(new StorageEvent("storage", { key: "something.else", newValue: null, storageArea: window.localStorage }));
+    expect(heard).toHaveBeenCalledTimes(1);
+    stop();
+    window.dispatchEvent(new StorageEvent("storage", { key: MARKER, newValue: null, storageArea: window.localStorage }));
+    expect(heard).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe("web session", () => {

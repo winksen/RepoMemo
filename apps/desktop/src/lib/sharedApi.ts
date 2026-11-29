@@ -213,6 +213,28 @@ function forgetSession(keepStoredToken = false) {
   if (desktopSession && !keepStoredToken) void sessionStore.clear().catch(() => undefined);
 }
 
+/**
+ * Whether this tab still holds an access token for a session that was ended in another tab. The tabs of one browser share the
+ * session marker in `localStorage` and each keeps its own access token in `sessionStorage`; signing out removes the marker and
+ * that tab's token only, so another tab would otherwise go on with its token, even after a reload, until it expired.
+ */
+export function sessionEndedElsewhere(): boolean {
+  return readStorage("sessionStorage", SHARED_SESSION_STORAGE_KEY) !== null
+    && readStorage("localStorage", SESSION_MARKER_KEY) === null
+    && readStorage("localStorage", REFRESH_STORAGE_KEY) === null;
+}
+
+/** Calls `callback` when another tab signs out (or its session ends), so this tab can leave at once instead of at its next request. Returns the way to stop listening. */
+export function onSharedSessionEnded(callback: () => void): () => void {
+  function listen(event: StorageEvent) {
+    if (event.storageArea !== window.localStorage) return;
+    if (event.key !== null && event.key !== SESSION_MARKER_KEY) return;
+    if (readStorage("localStorage", SESSION_MARKER_KEY) === null) callback();
+  }
+  window.addEventListener("storage", listen);
+  return () => window.removeEventListener("storage", listen);
+}
+
 /** Ends the provider's own session too, when the provider has an end-session page: this window leaves for it, the desktop app opens the system browser. */
 async function endProviderSession() {
   try {

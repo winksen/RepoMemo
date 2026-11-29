@@ -2,7 +2,14 @@
 
 > **Audience:** product owners, new teammates, and anyone who needs to know *what RepoMemo does* without reading code.
 > **Companion:** [TECHNICAL_MINDMAP.md](TECHNICAL_MINDMAP.md) covers *how* it works, for engineers. [ROADMAP.md](ROADMAP.md) covers what has shipped and what comes next.
-> **Scope:** reflects the code at `V0.9.168` (2026-11-29). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+> **Scope:** reflects the code at `V0.9.169` (2026-11-29). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+
+## V0.9.169 — Signing out in one tab signs out the others; the Dashboard totals and the donut's list are restyled.
+
+- **Sign-out.** The other tabs of the browser leave at once, and a tab loaded with a token after the session ended elsewhere shows the sign-in page. A copied access token still works until it expires; *Sign out everywhere* ends it at once.
+- **Totals** are cards with a grey icon tile, like the organization cards. **The donut's list** has one tinted tile per workspace, like the sidebar's.
+
+Checks: Not run: any test or build; `npm run typecheck` passes; the two-tab behaviour is to be tried by hand.
 
 ## V0.9.168 — The Dashboard opens with its totals, then a trend of the evidence stored and a donut whose workspaces are buttons.
 

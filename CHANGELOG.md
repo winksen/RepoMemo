@@ -2,6 +2,21 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.9.169 (2026-11-29)
+
+Signing out in one tab now signs out the others, and the Dashboard totals and the donut's list take the look of the organization cards and the sidebar's workspace tiles.
+
+### Fixed
+- **A tab stayed signed in after another tab signed out, even after a reload.** Signing out revoked the refresh token and cleared the signed-out tab only; every other tab kept its own access token (held per tab) and went on with it until it expired, and a hard reload restored it. Now every other tab is signed out the moment one signs out (it listens for the removal of the browser's session marker), and a tab that is loaded with a token but no session marker left in the browser discards the token and shows the sign-in page.
+- **What is not covered.** An access token that was copied out of a tab still works until it expires (`REPOMEMO_ACCESS_TOKEN_TTL_MINUTES`, 60 by default), because signing out one session does not end the account's other sessions. *Sign out everywhere* in the profile does, at once.
+
+### Changed
+- **The totals are cards** in the style of the organization cards: a grey icon tile, the figure, its name and a line about it.
+- **The donut's list** has one tile per workspace in the style of the sidebar's workspace tiles, tinted with the slice's colour and carrying the workspace's icon, in place of a colour square beside the icon.
+
+### Checks
+- Not run: any test or build. `npm run typecheck` passes. Two new tests in `session.test.ts` (a session ended elsewhere is told apart and is heard) were written and not executed. Not opened in a browser; the two-tab behaviour needs trying by hand.
+
 ## V0.9.168 (2026-11-29)
 
 The Dashboard opens with its totals, each with an icon, then a trend of the evidence stored and a donut whose workspaces are buttons.

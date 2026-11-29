@@ -1,4 +1,4 @@
-import { useId, useMemo, useState, type PointerEvent } from "react";
+import { useId, useMemo, useState, type CSSProperties, type PointerEvent } from "react";
 import { ArrowDown, ArrowUp, DotsThree } from "@phosphor-icons/react";
 import type { DashboardWorkspaceFigures } from "../lib/sharedApi";
 import type { SharedWorkspace } from "../types";
@@ -71,8 +71,7 @@ function Donut({ onSelect, selected, rows }: { onSelect: (id: string | null) => 
     <ul aria-label="Workspaces" className="shared-overview-legend">
       {rows.map((row) => <li key={row.id}>
         <button aria-pressed={chosen?.id === row.id} className={chosen && chosen.id !== row.id ? "is-dimmed" : undefined} onClick={() => onSelect(chosen?.id === row.id ? null : row.id)} type="button">
-          <span aria-hidden="true" className="shared-overview-swatch" style={{ background: row.color }} />
-          <span aria-hidden="true" className="shared-overview-legend-icon">{row.workspace ? <WorkspaceIcon size={ICON_SIZE.md} workspace={row.workspace.workspace} /> : <DotsThree size={ICON_SIZE.md} />}</span>
+          <span aria-hidden="true" className="shared-overview-legend-icon" style={{ "--slice": row.color } as CSSProperties}>{row.workspace ? <WorkspaceIcon size={ICON_SIZE.md} workspace={row.workspace.workspace} /> : <DotsThree size={ICON_SIZE.md} />}</span>
           <strong>{row.label}</strong>
           <span className="shared-overview-legend-value">{formatNumber(row.value)}</span>
         </button>

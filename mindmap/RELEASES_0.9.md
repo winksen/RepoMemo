@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.9 → 0.10 (CAIRN)
 
-> **Current:** `V0.9.168` (2026-11-29)
+> **Current:** `V0.9.169` (2026-11-29)
 
 > **Theme:** CAIRN, an agent over the team's governed evidence · **Baseline:** V0.8.67 · **Related:** [Roadmap](ROADMAP.md#the-09x-line-cairn-agent) · [CAIRN agent review](analysis/2026-11-22-cairn-agent-review.md) · [CAIRN harness plan](plans/2026-11-22-0.9-cairn-harness.md) · [ADR 0006](../docs/decisions/0006-cairn-is-a-bounded-tool-loop-over-governed-evidence.md) · [CAIRN administration plan](plans/2026-11-26-0.9-cairn-administration.md) · [ADR 0007](../docs/decisions/0007-cairn-models-are-a-system-catalog-chosen-per-organization.md) · [CAIRN tool choice plan](plans/2026-11-27-0.9-cairn-tool-choice.md) · [ADR 0008](../docs/decisions/0008-cairn-asks-the-model-first-whenever-there-is-one.md) · [CAIRN init plan](plans/2026-11-28-0.9-cairn-init.md) · [ADR 0009](../docs/decisions/0009-cairn-learns-a-workspace-through-a-reviewed-brief.md)
 
@@ -192,6 +192,7 @@
 | **V0.9.166** | 🧪 2026-11-29 | BG. Interface polish | ✨ | Dashboard overview | Add an overview of every workspace to the top of the Dashboard: evidence by workspace as a donut, active tasks and memory cards by workspace as bars, and workspaces by organization | The Dashboard opens with the overview charts, built from the figures it already fetched, and each workspace bar opens that workspace |
 | **V0.9.167** | 🧪 2026-11-29 | BG. Interface polish | 🔧 | Overview layout | Give the Dashboard overview a third-width donut and a two-thirds grouped bar chart of tasks and memory per workspace, and tighten the Dashboard's header | The donut is larger in a narrower card, one grouped bar chart takes the other two thirds, and the header has no separator line and less space above |
 | **V0.9.168** | 🧪 2026-11-29 | BG. Interface polish | ✨ | Evidence trend | Put the Dashboard totals first with an icon each, replace the bar chart with a 30-day trend of evidence stored (set against the 30 days before) and make the donut's workspaces buttons that bring their slice forward; the dashboard answer gains the files stored per day | The totals come first with icons, the trend shows the last 30 days against the 30 before, and choosing a workspace in the donut's list focuses its slice and narrows the trend to it |
+| **V0.9.169** | 🧪 2026-11-29 | BG. Interface polish | 🔒 | Sign-out across tabs | Sign a tab out when another tab signs out, and refuse a token left in a tab after that, and restyle the Dashboard totals as cards in the style of the organization cards and the donut's workspaces as tinted tiles like the sidebar's | Signing out in one tab signs the others out at once, a reload does not bring a signed-out tab back, the totals are cards with a grey icon tile, and each workspace in the donut's list is one tinted tile |
 
 ## Verification and handoff
 
