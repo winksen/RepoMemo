@@ -2,7 +2,14 @@
 
 > **Audience:** product owners, new teammates, and anyone who needs to know *what RepoMemo does* without reading code.
 > **Companion:** [TECHNICAL_MINDMAP.md](TECHNICAL_MINDMAP.md) covers *how* it works, for engineers. [ROADMAP.md](ROADMAP.md) covers what has shipped and what comes next.
-> **Scope:** reflects the code at `V0.9.164` (2026-11-29). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+> **Scope:** reflects the code at `V0.9.165` (2026-11-29). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+
+## V0.9.165 — A notification is named by its kind, and its icon has no background.
+
+- **Title.** Each notification (page and bell menu) is titled by its kind, such as Mention or Task, with what it is about in grey below.
+- **Icon.** No white circle behind it.
+
+Checks: Not run: any test or build; `npm run typecheck` passes; not opened in a browser.
 
 ## V0.9.164 — A disabled button is only greyed, and the bell menu's icons are larger and aligned.
 

@@ -18,7 +18,7 @@ import { navigate } from "./router";
 import { OrganizationRail } from "./Organization";
 import { ICON_SIZE } from "../components/ui/icon";
 import { MyWorkPanel } from "../components/MyWorkPanel";
-import { KindIcon, notificationKind } from "./notificationKinds";
+import { KindIcon, kindLabel, notificationKind } from "./notificationKinds";
 
 export function SharedNotifications({
   accessToken,
@@ -70,7 +70,7 @@ export function SharedNotifications({
       <PageHeader actions={<Button disabled={isMutating || unreadCount === 0} onClick={() => void markAllRead()} type="button" variant="secondary">Mark all read</Button>} description={<>Your work, task assignments and direct evidence mentions appear here. Mention a teammate with their email, for example <code>@person@example.com</code>.</>} title="Notifications" />
       <Toast kind="error" message={error} />
       <MyWorkPanel accessToken={accessToken} userId={session.user.id} />
-      <section className="shared-notification-list" aria-label="Notifications">{isLoading && !notifications.length ? <SkeletonList label="Loading notifications" rows={5} /> : notifications.length ? paging.rows.map((notification) => <article className={notification.read_at ? "" : "is-unread"} key={notification.id}><Button onClick={() => void openNotification(notification)} type="button" variant="secondary"><KindIcon kind={notificationKind(notification.notification_type)} size={ICON_SIZE.md} /><span><strong>{notification.title}</strong><small>{notification.body}</small><time dateTime={notification.created_at}>{formatTime(notification.created_at)}</time></span><ChevronRight size={ICON_SIZE.md} /></Button><OpenInAppLink className="shared-open-in-app" label="Open in the app" path={notification.href} /></article>) : <EmptyState description="Assignments and evidence mentions will appear here when your team needs your attention." icon={<Bell size={25} />} title="No notifications" />}</section>
+      <section className="shared-notification-list" aria-label="Notifications">{isLoading && !notifications.length ? <SkeletonList label="Loading notifications" rows={5} /> : notifications.length ? paging.rows.map((notification) => <article className={notification.read_at ? "" : "is-unread"} key={notification.id}><Button onClick={() => void openNotification(notification)} type="button" variant="secondary"><KindIcon kind={notificationKind(notification.notification_type)} size={ICON_SIZE.md} /><span><strong>{kindLabel(notificationKind(notification.notification_type))}</strong><small>{notification.body}</small><time dateTime={notification.created_at}>{formatTime(notification.created_at)}</time></span><ChevronRight size={ICON_SIZE.md} /></Button><OpenInAppLink className="shared-open-in-app" label="Open in the app" path={notification.href} /></article>) : <EmptyState description="Assignments and evidence mentions will appear here when your team needs your attention." icon={<Bell size={25} />} title="No notifications" />}</section>
       <Pagination {...paging.props} />
     </section>
   </SharedLayout>;

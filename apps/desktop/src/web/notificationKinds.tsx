@@ -28,3 +28,5 @@ export function KindIcon({ kind, size }: { kind: NotificationKind; size: number 
   const Glyph = KIND_ICONS[kind];
   return <span aria-label={KIND_LABELS[kind]} className={`shared-notification-icon is-${kind}`} role="img" title={KIND_LABELS[kind]}><Glyph size={size} /></span>;
 }
+
+export function kindLabel(kind: NotificationKind): string { return KIND_LABELS[kind]; }

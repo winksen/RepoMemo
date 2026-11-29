@@ -10,7 +10,7 @@ import { Button } from "./ui/button";
 import { ICON_SIZE } from "./ui/icon";
 import { IconButton } from "./ui/icon-button";
 import { showToast } from "./ui/toast";
-import { KindIcon, notificationKind } from "../web/notificationKinds";
+import { KindIcon, kindLabel, notificationKind } from "../web/notificationKinds";
 
 const SHOWN = 8;
 
@@ -62,7 +62,7 @@ export function NotificationsMenu({ accessToken, onNavigate, userId }: { accessT
               <button className={notification.read_at ? "" : "is-unread"} onClick={() => void openNotification(notification)} type="button">
                 <span className="shared-notifications-popover-dot" aria-hidden="true" />
                 <KindIcon kind={notificationKind(notification.notification_type)} size={ICON_SIZE.lg} />
-                <span><strong>{notification.title}</strong><small>{notification.body}</small><time dateTime={notification.created_at}>{formatRecentTime(notification.created_at)}</time></span>
+                <span><strong>{kindLabel(notificationKind(notification.notification_type))}</strong><small>{notification.body}</small><time dateTime={notification.created_at}>{formatRecentTime(notification.created_at)}</time></span>
               </button>
             </li>)}</ul>
             : <p className="shared-notifications-popover-empty">Nothing yet. Task assignments and mentions appear here.</p>}

@@ -33,8 +33,9 @@ it("lists the notifications in a dropdown from the bell, with the unread count, 
   render(wrap(<NotificationsMenu accessToken="t" onNavigate={vi.fn()} userId="u1" />));
   const bell = await screen.findByRole("button", { name: "Notifications, 1 unread" });
   fireEvent.click(bell);
-  expect(await screen.findByText("Assigned: Retry policy")).toBeTruthy();
-  expect(screen.getByText("Mentioned in Notes")).toBeTruthy();
+  expect(await screen.findByText("Assigned: Retry policy body")).toBeTruthy();
+  expect(screen.getByText("Mentioned in Notes body")).toBeTruthy();
+  expect(screen.getAllByText("Notification")).toHaveLength(2);
   expect(screen.getByRole("button", { name: "View all notifications" })).toBeTruthy();
 });
 

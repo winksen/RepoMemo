@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.9.165 (2026-11-29)
+
+A notification is named by its kind, and its icon has no background.
+
+### Changed
+- **The title is the kind.** Each notification, on the page and in the bell's menu, is titled by what it is (Mention, Task, Due date, Review, Approval, Comment, Account, CAIRN or Notification), with what it is about in grey below. The server's own title is no longer shown there.
+- **No white circle behind the icon.** The icon sits on the line's own background.
+
+### Checks
+- Not run: any test or build. `npm run typecheck` passes. The bell's menu test now expects the kind and the body. Not opened in a browser.
+
 ## V0.9.164 (2026-11-29)
 
 A disabled button is only greyed, and the icons in the bell's menu are larger and aligned.
