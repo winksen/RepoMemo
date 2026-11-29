@@ -2,6 +2,22 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.9.171 (2026-11-29)
+
+The donut comes first and takes half the width, with its percentages outside the ring.
+
+### Changed
+- **The donut first, at half the width,** with the trend in the other half.
+- **Percentages outside the ring,** each on a short line from its slice.
+- **Under 5% goes into Other.** A workspace holding less than a twentieth of the evidence (an empty one too) is counted in *Other (n)*, in the donut and in its list; choosing *Other* narrows the trend to those workspaces.
+- **The list is three across,** two on a very narrow screen.
+
+### Fixed
+- **The icons in the donut's list were too big for their tile.** The rule that sizes the ring also applied to the icons inside the list and stretched them. They are now the sidebar's size, 18 px in a 36 px tile.
+
+### Checks
+- Not run: any test or build. `npm run typecheck` passes. Not opened in a browser.
+
 ## V0.9.170 (2026-11-29)
 
 The Dashboard totals are shorter, and the donut's workspaces look like the sidebar's.

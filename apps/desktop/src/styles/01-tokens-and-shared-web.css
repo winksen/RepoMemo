@@ -1197,8 +1197,8 @@ input[type="file"] {
 @keyframes shared-loader-antenna { 0%, 40% { opacity: 0; } 52% { opacity: 1; } 62% { opacity: 0.35; } 72% { opacity: 1; } 86% { opacity: 1; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .shared-cairn-loader-base, .shared-cairn-loader-head, .shared-cairn-loader-antenna { animation: none; } }
 
-/* The dashboard's overview (V0.9.168): the trend takes two thirds of the width and the donut with its workspace list the third. One chart token per series. */
-.shared-dashboard-overview { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 16px; margin: 24px 0; }
+/* The dashboard's overview (V0.9.168): the donut with its workspace list takes the first half of the width and the trend the second. One chart token per series. */
+.shared-dashboard-overview { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 24px 0; }
 .shared-dashboard-overview article { display: grid; align-content: start; gap: 16px; min-width: 0; padding: 18px; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 12px; }
 .shared-dashboard-overview h2 { margin: 0; color: var(--color-text); font-size: 13px; font-weight: 700; }
 .shared-overview-trend { display: grid; grid-template-columns: minmax(150px, 190px) minmax(0, 1fr); align-items: center; gap: 20px; }
@@ -1219,15 +1219,15 @@ input[type="file"] {
 .shared-overview-tip { position: absolute; top: 0; z-index: 1; display: grid; gap: 2px; padding: 8px 10px; color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-border-strong); border-radius: 8px; box-shadow: var(--shadow-floating); font-size: 12px; pointer-events: none; transform: translateX(-50%); white-space: nowrap; }
 .shared-overview-tip small { color: var(--color-text-muted); font-size: 11px; }
 .shared-overview-donut { display: grid; justify-items: center; gap: 18px; }
-.shared-overview-donut figure { width: min(100%, 250px); margin: 0; }
-.shared-overview-donut svg { display: block; width: 100%; height: auto; overflow: visible; }
+.shared-overview-donut figure { width: min(100%, 320px); margin: 0; }
+.shared-overview-donut figure svg { display: block; width: 100%; height: auto; overflow: visible; }
 .shared-overview-donut circle { cursor: pointer; transition: opacity 140ms ease-in-out, stroke-width 140ms ease-in-out; }
 .shared-overview-donut .is-dimmed { opacity: 0.3; }
-.shared-overview-pill { fill: var(--color-surface); fill-opacity: 0.88; }
-.shared-overview-pill-text { fill: var(--color-text); font-size: 7.5px; font-weight: 700; }
-.shared-overview-donut-value { fill: var(--color-text); font-size: 22px; font-weight: 700; }
-.shared-overview-donut-unit { fill: var(--color-text-muted); font-size: 8px; }
-.shared-overview-legend { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 4px 6px; width: 100%; margin: 0; padding: 0; list-style: none; }
+.shared-overview-leader { stroke: var(--color-border-strong); stroke-width: 0.75; }
+.shared-overview-percent { fill: var(--color-text); font-size: 10px; font-weight: 700; }
+.shared-overview-donut-value { fill: var(--color-text); font-size: 27px; font-weight: 700; }
+.shared-overview-donut-unit { fill: var(--color-text-muted); font-size: 10px; }
+.shared-overview-legend { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 6px; width: 100%; margin: 0; padding: 0; list-style: none; }
 .shared-overview-legend button { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 6px; color: var(--color-text-muted); background: transparent; border: 0; border-radius: 8px; cursor: pointer; font: inherit; font-size: 13px; text-align: left; transition: opacity 140ms ease-in-out, background 140ms ease-in-out; }
 .shared-overview-legend button:hover { background: var(--color-surface-2); }
 .shared-overview-legend button[aria-pressed="true"] { color: var(--color-text); background: var(--color-surface-3); }
@@ -1238,5 +1238,6 @@ input[type="file"] {
 .shared-overview-legend-text { display: grid; min-width: 0; gap: 1px; }
 .shared-overview-legend-value { color: var(--color-text-muted); font-size: 12px; font-variant-numeric: tabular-nums; font-weight: 600; }
 @media (max-width: 1100px) { .shared-overview-trend { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 520px) { .shared-overview-legend { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 900px) { .shared-dashboard-overview { grid-template-columns: minmax(0, 1fr); } }
 @media (prefers-reduced-motion: reduce) { .shared-overview-donut circle, .shared-overview-legend button { transition: none; } }

@@ -9,11 +9,11 @@ import { changeSincePrevious, evidenceSeries, niceScale, PERIOD } from "./dashbo
 import { workspaceColorKey, workspaceColorProps } from "./workspaceColors";
 import { WorkspaceIcon } from "./workspaceIcons";
 
-/** Workspaces named in the donut before the rest are gathered, so a long list stays readable. */
-const SHOWN = 6;
+/** A workspace holding less than this share of the evidence goes into the "Other" slice, so the donut and its list stay readable. */
+const MINIMUM_SHARE = 0.05;
 const OTHER = "other";
 
-/** One workspace's slice of the evidence, or the slice of all the workspaces past `SHOWN`. */
+/** One workspace's slice of the evidence, or the slice of all the workspaces under `MINIMUM_SHARE`. */
 interface Share {
   id: string;
   label: string;
@@ -32,11 +32,14 @@ function shares(workspaces: SharedWorkspace[], figures: Record<string, Dashboard
     .map((entry) => ({ entry, value: figures[entry.workspace.id]?.artifact_count ?? 0 }))
     .sort((left, right) => right.value - left.value || left.entry.workspace.name.localeCompare(right.entry.workspace.name));
   const color = (index: number) => `var(--chart-${(index % 7) + 1})`;
-  const named: Share[] = rows.slice(0, SHOWN).map(({ entry, value }, index) => {
+  const total = rows.reduce((sum, row) => sum + row.value, 0);
+  // With nothing stored there is no share to speak of; every workspace is named, and the donut says so.
+  const big = rows.filter((row) => (total ? row.value / total >= MINIMUM_SHARE : true));
+  const named: Share[] = big.map(({ entry, value }, index) => {
     const tone = workspaceColorProps(workspaceColorKey(entry.workspace));
     return { id: entry.workspace.id, label: entry.workspace.name, value, ids: [entry.workspace.id], workspace: entry, color: tone["data-workspace-color"] ? "var(--color-accent)" : color(index), tone };
   });
-  const rest = rows.slice(SHOWN);
+  const rest = rows.filter((row) => !big.includes(row));
   if (rest.length) named.push({ id: OTHER, label: `Other (${rest.length})`, value: rest.reduce((sum, row) => sum + row.value, 0), ids: rest.map((row) => row.entry.workspace.id), workspace: null, color: "var(--color-text-subtle)", tone: {} });
   return named;
 }
@@ -61,18 +64,23 @@ function Donut({ onSelect, selected, rows }: { onSelect: (id: string | null) => 
   const description = slices.map(({ row, fraction }) => `${row.label} ${formatNumber(row.value)} (${Math.round(fraction * 100)}%)`).join(", ");
   return <div className="shared-overview-donut">
     <figure>
-      <svg aria-label={`Evidence by workspace: ${description}`} role="img" viewBox="0 0 140 140">
+      <svg aria-label={`Evidence by workspace: ${description}`} role="img" viewBox="-22 -22 184 184">
         <g fill="none" transform="rotate(-90 70 70)">
           {slices.map(({ row, length, start: from }) => <circle className={chosen && chosen.id !== row.id ? "is-dimmed" : undefined} cx="70" cy="70" key={row.id} onClick={() => onSelect(chosen?.id === row.id ? null : row.id)} r={RADIUS} {...row.tone} style={{ ...row.tone.style, stroke: row.color }} strokeDasharray={`${length} ${CIRCUMFERENCE - length}`} strokeDashoffset={-from * CIRCUMFERENCE} strokeWidth={chosen?.id === row.id ? 24 : 20}><title>{row.label}</title></circle>)}
         </g>
-        {slices.filter(({ fraction }) => fraction >= 0.07).map(({ row, fraction, start: from }) => {
+        {slices.map(({ row, fraction, start: from }) => {
           const angle = (from + fraction / 2) * 2 * Math.PI - Math.PI / 2;
-          const x = 70 + RADIUS * Math.cos(angle);
-          const y = 70 + RADIUS * Math.sin(angle);
-          return <g aria-hidden="true" className={chosen && chosen.id !== row.id ? "is-dimmed" : undefined} key={row.id} pointerEvents="none"><rect className="shared-overview-pill" height="12" rx="6" width="26" x={x - 13} y={y - 6} /><text className="shared-overview-pill-text" textAnchor="middle" x={x} y={y + 2.6}>{Math.round(fraction * 100)}%</text></g>;
+          const cos = Math.cos(angle);
+          const sin = Math.sin(angle);
+          const edge = RADIUS + 12;
+          const place = edge + 5;
+          return <g aria-hidden="true" className={chosen && chosen.id !== row.id ? "is-dimmed" : undefined} key={row.id} pointerEvents="none">
+            <line className="shared-overview-leader" x1={70 + (RADIUS + 11) * cos} x2={70 + edge * cos} y1={70 + (RADIUS + 11) * sin} y2={70 + edge * sin} />
+            <text className="shared-overview-percent" textAnchor={cos > 0.25 ? "start" : cos < -0.25 ? "end" : "middle"} x={70 + place * cos + (cos > 0.25 ? 2 : cos < -0.25 ? -2 : 0)} y={70 + place * sin + (sin > 0.25 ? 7 : sin < -0.25 ? -2 : 3)}>{Math.round(fraction * 100)}%</text>
+          </g>;
         })}
-        <text className="shared-overview-donut-value" textAnchor="middle" x="70" y="68">{formatNumber(chosen ? chosen.value : total)}</text>
-        <text className="shared-overview-donut-unit" textAnchor="middle" x="70" y="83">{chosen ? `${Math.round((chosen.value / total) * 100)}% of all` : "artifacts"}</text>
+        <text className="shared-overview-donut-value" textAnchor="middle" x="70" y="69">{formatNumber(chosen ? chosen.value : total)}</text>
+        <text className="shared-overview-donut-unit" textAnchor="middle" x="70" y="86">{chosen ? `${Math.round((chosen.value / total) * 100)}% of all` : "artifacts"}</text>
       </svg>
     </figure>
     <ul aria-label="Workspaces" className="shared-overview-legend">
@@ -180,7 +188,7 @@ export function DashboardOverview({ figures, isLoading, workspaces }: {
   if (!workspaces.length) return null;
   const loading = <Skeleton height={200} width="100%" />;
   return <section aria-label="Overview of your workspaces" className="shared-dashboard-overview">
-    <article><h2>Evidence added</h2>{isLoading ? loading : <EvidenceChart figures={inScope} scope={chosen ? chosen.label : "All workspaces"} />}</article>
     <article><h2>Evidence by workspace</h2>{isLoading ? loading : <Donut onSelect={setSelected} rows={rows} selected={selected} />}</article>
+    <article><h2>Evidence added</h2>{isLoading ? loading : <EvidenceChart figures={inScope} scope={chosen ? chosen.label : "All workspaces"} />}</article>
   </section>;
 }

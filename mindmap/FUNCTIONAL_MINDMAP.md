@@ -2,7 +2,14 @@
 
 > **Audience:** product owners, new teammates, and anyone who needs to know *what RepoMemo does* without reading code.
 > **Companion:** [TECHNICAL_MINDMAP.md](TECHNICAL_MINDMAP.md) covers *how* it works, for engineers. [ROADMAP.md](ROADMAP.md) covers what has shipped and what comes next.
-> **Scope:** reflects the code at `V0.9.170` (2026-11-29). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+> **Scope:** reflects the code at `V0.9.171` (2026-11-29). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+
+## V0.9.171 — The donut comes first at half the width, with its percentages outside the ring.
+
+- **Donut.** Percentages outside the ring; a workspace under 5% of the evidence is counted in Other; the list is three across with the sidebar's icon size.
+- **Layout.** The donut is the left half, the trend the right half.
+
+Checks: Not run: any test or build; `npm run typecheck` passes; not opened in a browser.
 
 ## V0.9.170 — The Dashboard totals are shorter, and the donut's workspaces look like the sidebar's.
 
