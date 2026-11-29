@@ -75,7 +75,7 @@ flowchart TD
 
 1. Open the **invitation link** you were sent. It shows what you're joining, your role and who invited you.
 2. Create your account (even if registration is closed) or sign in.
-3. You land on your **dashboard**: your organizations, their workspaces, and totals for evidence, active tasks and memory cards.
+3. You land on your **dashboard**. It opens with an overview of every workspace you can open: a donut of where the evidence is, bars for active tasks and memory cards per workspace (choosing a bar opens that workspace) and how many workspaces each organization has. Below it come your organizations, their workspaces, and totals for evidence, active tasks and memory cards.
 
 An invitation link works once, only for your email address, for 7 days.
 
