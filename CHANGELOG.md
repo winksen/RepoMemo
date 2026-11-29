@@ -2,6 +2,19 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.9.173 (2026-11-29)
+
+The donut's ring is bigger with rounded slices, and *Other* opens a menu over the page.
+
+### Changed
+- **A bigger ring, as thick as before.** The ring's thickness goes back to what it was (V0.9.171) and the ring itself is larger.
+- **Rounded slices.** Each slice is one shape with rounded corners and a small gap to its neighbours, however thin it is (the rounding shrinks for a very thin one). A workspace alone in the ring is drawn as a plain ring.
+- **Other opens a menu over the page,** in the look of the dropdowns (it opens above the list, closes on Escape or a click elsewhere, and choosing *Other* again closes it), in place of the panel that slid out inside the card. It lists the workspaces in Other with their share.
+- **Larger titles** on the two overview cards.
+
+### Checks
+- Not run: any test or build. `npm run typecheck` passes. Not opened in a browser: the rounded slices' drawing (a path of four arcs per slice) and the menu's position are unseen.
+
 ## V0.9.172 (2026-11-29)
 
 The donut is bigger and thicker, can be charted by size, and opens its *Other* slice.

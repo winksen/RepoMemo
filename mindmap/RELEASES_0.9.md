@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.9 → 0.10 (CAIRN)
 
-> **Current:** `V0.9.172` (2026-11-29)
+> **Current:** `V0.9.173` (2026-11-29)
 
 > **Theme:** CAIRN, an agent over the team's governed evidence · **Baseline:** V0.8.67 · **Related:** [Roadmap](ROADMAP.md#the-09x-line-cairn-agent) · [CAIRN agent review](analysis/2026-11-22-cairn-agent-review.md) · [CAIRN harness plan](plans/2026-11-22-0.9-cairn-harness.md) · [ADR 0006](../docs/decisions/0006-cairn-is-a-bounded-tool-loop-over-governed-evidence.md) · [CAIRN administration plan](plans/2026-11-26-0.9-cairn-administration.md) · [ADR 0007](../docs/decisions/0007-cairn-models-are-a-system-catalog-chosen-per-organization.md) · [CAIRN tool choice plan](plans/2026-11-27-0.9-cairn-tool-choice.md) · [ADR 0008](../docs/decisions/0008-cairn-asks-the-model-first-whenever-there-is-one.md) · [CAIRN init plan](plans/2026-11-28-0.9-cairn-init.md) · [ADR 0009](../docs/decisions/0009-cairn-learns-a-workspace-through-a-reviewed-brief.md)
 
@@ -196,6 +196,7 @@
 | **V0.9.170** | 🧪 2026-11-29 | BG. Interface polish | 🔧 | Compact totals and donut list | Make the Dashboard totals shorter (the tile beside the figure), bring the totals closer to the description, and give the donut's workspaces the sidebar's tile, with its outlined icon and the workspace's own colour, in a grid three across | The totals are about half as tall, and each workspace in the donut's list looks like its sidebar tile and its slice has the workspace's colour, three or more to a line |
 | **V0.9.171** | 🧪 2026-11-29 | BG. Interface polish | 🔧 | Donut first | Put the Dashboard donut first at half the width with its percentages outside the ring, group workspaces under 5% into Other, show the list three across and fix the list icons' size | The donut is the left half with the trend on the right, the percentages sit outside the ring, small workspaces are in Other, and the list's icons are the sidebar's size in their tile |
 | **V0.9.172** | 🧪 2026-11-29 | BG. Interface polish | ✨ | Donut by size and Other | Make the donut bigger and thicker, chart the workspaces by number of artifacts or by size (the dashboard answer gains artifact_bytes), open the workspaces of Other beside the donut with their percentages, and stop fading the other workspaces in the list | The ring fills its card, a menu on the donut's card switches between artifacts and size, choosing Other slides out its workspaces with their percent, and only the chosen workspace's tile is marked |
+| **V0.9.173** | 🧪 2026-11-29 | BG. Interface polish | 🔧 | Rounded donut and Other menu | Enlarge the donut's ring with its old thickness and round its slices' corners, open the workspaces of Other in a menu over the page like the dropdowns, and make the cards' titles bigger | The ring is bigger but as thick as before, each slice has rounded corners, choosing Other opens a floating menu of its workspaces, and the titles of the two cards are larger |
 
 ## Verification and handoff
 

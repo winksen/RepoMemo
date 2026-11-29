@@ -1,3 +1,4 @@
+import * as PopoverPrimitive from "@radix-ui/react-popover";
 import { useId, useMemo, useState, type CSSProperties, type PointerEvent } from "react";
 import { ArrowDown, ArrowUp, DotsThree } from "@phosphor-icons/react";
 import type { DashboardWorkspaceFigures } from "../lib/sharedApi";
@@ -76,11 +77,44 @@ function percentText(value: number, total: number): string {
   return percent < 1 ? "<1%" : `${Math.round(percent)}%`;
 }
 
-const RADIUS = 50;
-const STROKE = 30;
-const FOCUSED_STROKE = 34;
-const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
-const GAP = 2;
+/** The middle of the ring, its thickness, and how far a slice in focus grows on each side. */
+const RADIUS = 60;
+const STROKE = 20;
+const FOCUS = 2;
+/** The space between two slices, as an angle. */
+const GAP_ANGLE = 0.045;
+/** The rounding of a slice's corners. */
+const CORNER = 4;
+
+const polar = (cx: number, cy: number, radius: number, angle: number): [number, number] => [cx + radius * Math.cos(angle), cy + radius * Math.sin(angle)];
+
+/**
+ * A slice of a ring with rounded corners, from angle `from` to angle `to` (clockwise, in radians). Each corner is an arc of
+ * a circle that touches the straight side and the curved one, so the slice stays one shape however thin it is: the rounding
+ * shrinks for a slice too narrow to take it.
+ */
+function slicePath(cx: number, cy: number, inner: number, outer: number, from: number, to: number): string {
+  const rounding = Math.max(0, Math.min(CORNER, (outer - inner) / 2 - 0.1, ((to - from) * inner) / 2 - 0.1));
+  const outerTurn = Math.asin(rounding / (outer - rounding));
+  const innerTurn = Math.asin(rounding / (inner + rounding));
+  const outerEdge = (outer - rounding) * Math.cos(outerTurn);
+  const innerEdge = (inner + rounding) * Math.cos(innerTurn);
+  const point = ([x, y]: [number, number]) => `${x.toFixed(2)},${y.toFixed(2)}`;
+  const corner = `A${rounding.toFixed(2)},${rounding.toFixed(2)} 0 0 1 `;
+  const wide = to - outerTurn - (from + outerTurn) > Math.PI ? 1 : 0;
+  const narrow = to - innerTurn - (from + innerTurn) > Math.PI ? 1 : 0;
+  return [
+    `M${point(polar(cx, cy, outerEdge, from))}`,
+    `${corner}${point(polar(cx, cy, outer, from + outerTurn))}`,
+    `A${outer},${outer} 0 ${wide} 1 ${point(polar(cx, cy, outer, to - outerTurn))}`,
+    `${corner}${point(polar(cx, cy, outerEdge, to))}`,
+    `L${point(polar(cx, cy, innerEdge, to))}`,
+    `${corner}${point(polar(cx, cy, inner, to - innerTurn))}`,
+    `A${inner},${inner} 0 ${narrow} 0 ${point(polar(cx, cy, inner, from + innerTurn))}`,
+    `${corner}${point(polar(cx, cy, innerEdge, from))}`,
+    "Z",
+  ].join(" ");
+}
 
 /** The tile of a workspace, as the sidebar draws it: its colour, its outlined icon (filled when it has the focus). */
 function Tile({ filled = false, part, size }: { filled?: boolean; part: Part; size: number }) {
@@ -89,7 +123,7 @@ function Tile({ filled = false, part, size }: { filled?: boolean; part: Part; si
   </span>;
 }
 
-/** The share each workspace holds, as a donut; choosing a workspace in the list brings its slice forward, and choosing "Other" opens the workspaces in it. */
+/** The share each workspace holds, as a donut; choosing a workspace in the list brings its slice forward, and choosing "Other" opens a menu of the workspaces in it. */
 function Donut({ metric, onSelect, selected, rows }: { metric: Metric; onSelect: (id: string | null) => void; selected: string | null; rows: Share[] }) {
   const total = rows.reduce((sum, row) => sum + row.value, 0);
   if (!total) return <p className="shared-muted-copy">Nothing stored yet.</p>;
@@ -97,7 +131,7 @@ function Donut({ metric, onSelect, selected, rows }: { metric: Metric; onSelect:
   let start = 0;
   const slices = named.map((row) => {
     const fraction = row.value / total;
-    const slice = { row, fraction, start, length: Math.max(0, fraction * CIRCUMFERENCE - (named.length > 1 ? GAP : 0)) };
+    const slice = { row, fraction, from: start * 2 * Math.PI - Math.PI / 2, to: (start + fraction) * 2 * Math.PI - Math.PI / 2 };
     start += fraction;
     return slice;
   });
@@ -107,42 +141,59 @@ function Donut({ metric, onSelect, selected, rows }: { metric: Metric; onSelect:
   const description = slices.map(({ row, fraction }) => `${row.label} ${metric.format(row.value)} (${Math.round(fraction * 100)}%)`).join(", ");
   const toggle = (id: string) => onSelect(chosen?.id === id ? null : id);
   return <div className="shared-overview-donut">
-    <div className="shared-overview-stage" data-open={chosen?.id === OTHER ? "true" : undefined}>
-      <figure>
-        <svg aria-label={`${metric.label}: ${description}`} role="img" viewBox="-34 -22 208 184">
-          <g fill="none" transform="rotate(-90 70 70)">
-            {slices.map(({ row, length, start: from }) => <circle className={chosen && chosen.id !== row.id ? "is-dimmed" : undefined} cx="70" cy="70" key={row.id} onClick={() => toggle(row.id)} r={RADIUS} {...row.tone} style={{ ...row.tone.style, stroke: row.color }} strokeDasharray={`${length} ${CIRCUMFERENCE - length}`} strokeDashoffset={-from * CIRCUMFERENCE} strokeWidth={chosen?.id === row.id ? FOCUSED_STROKE : STROKE}><title>{row.label}</title></circle>)}
-          </g>
-          {slices.map(({ row, fraction, start: from }) => {
-            const angle = (from + fraction / 2) * 2 * Math.PI - Math.PI / 2;
-            const cos = Math.cos(angle);
-            const sin = Math.sin(angle);
-            const from_ = RADIUS + FOCUSED_STROKE / 2 + 1;
-            const edge = from_ + 6;
-            const place = edge + 4;
-            return <g aria-hidden="true" className={chosen && chosen.id !== row.id ? "is-dimmed" : undefined} key={row.id} pointerEvents="none">
-              <line className="shared-overview-leader" x1={70 + from_ * cos} x2={70 + edge * cos} y1={70 + from_ * sin} y2={70 + edge * sin} />
-              <text className="shared-overview-percent" textAnchor={cos > 0.25 ? "start" : cos < -0.25 ? "end" : "middle"} x={70 + place * cos + (cos > 0.25 ? 2 : cos < -0.25 ? -2 : 0)} y={70 + place * sin + (sin > 0.25 ? 7 : sin < -0.25 ? -2 : 3)}>{Math.round(fraction * 100)}%</text>
-            </g>;
-          })}
-          <text className="shared-overview-donut-value" style={{ fontSize: shown.length <= 4 ? 27 : shown.length <= 6 ? 21 : 16 }} textAnchor="middle" x="70" y="72">{shown}</text>
-          <text className="shared-overview-donut-unit" textAnchor="middle" x="70" y="88">{chosen ? `${percentText(chosen.value, total)} of all` : metric.unit}</text>
-        </svg>
-      </figure>
-      {other ? <aside aria-hidden={chosen?.id === OTHER ? undefined : "true"} aria-label="Workspaces in Other" className="shared-overview-other">
-        <div>
-          <strong>Other</strong>
-          <ul>{other.members.map((member) => <li key={member.id}><Tile part={member} size={ICON_SIZE.sm} /><span>{member.label}</span><b>{percentText(member.value, total)}</b></li>)}</ul>
-        </div>
-      </aside> : null}
-    </div>
+    <figure>
+      <svg aria-label={`${metric.label}: ${description}`} role="img" viewBox="-34 -30 208 196">
+        {slices.map(({ row, fraction, from, to }) => {
+          const focus = chosen?.id === row.id ? FOCUS : 0;
+          const shape = { className: chosen && chosen.id !== row.id ? "is-dimmed" : undefined, onClick: () => toggle(row.id), ...row.tone, style: { ...row.tone.style, fill: row.color } };
+          return fraction > 0.999
+            ? <circle {...shape} cx="70" cy="70" fill="none" key={row.id} r={RADIUS} style={{ ...row.tone.style, stroke: row.color }} strokeWidth={STROKE + focus * 2}><title>{row.label}</title></circle>
+            : <path {...shape} d={slicePath(70, 70, RADIUS - STROKE / 2 - focus, RADIUS + STROKE / 2 + focus, from + GAP_ANGLE / 2, to - GAP_ANGLE / 2)} key={row.id}><title>{row.label}</title></path>;
+        })}
+        {slices.map(({ row, fraction, from, to }) => {
+          const angle = (from + to) / 2;
+          const cos = Math.cos(angle);
+          const sin = Math.sin(angle);
+          const begin = RADIUS + STROKE / 2 + FOCUS + 1;
+          const edge = begin + 6;
+          const place = edge + 4;
+          return <g aria-hidden="true" className={chosen && chosen.id !== row.id ? "is-dimmed" : undefined} key={row.id} pointerEvents="none">
+            <line className="shared-overview-leader" x1={70 + begin * cos} x2={70 + edge * cos} y1={70 + begin * sin} y2={70 + edge * sin} />
+            <text className="shared-overview-percent" textAnchor={cos > 0.25 ? "start" : cos < -0.25 ? "end" : "middle"} x={70 + place * cos + (cos > 0.25 ? 2 : cos < -0.25 ? -2 : 0)} y={70 + place * sin + (sin > 0.25 ? 7 : sin < -0.25 ? -2 : 3)}>{Math.round(fraction * 100)}%</text>
+          </g>;
+        })}
+        <text className="shared-overview-donut-value" style={{ fontSize: shown.length <= 4 ? 27 : shown.length <= 6 ? 21 : 16 }} textAnchor="middle" x="70" y="72">{shown}</text>
+        <text className="shared-overview-donut-unit" textAnchor="middle" x="70" y="88">{chosen ? `${percentText(chosen.value, total)} of all` : metric.unit}</text>
+      </svg>
+    </figure>
     <ul aria-label="Workspaces" className="shared-overview-legend">
-      {rows.map((row) => <li key={row.id}>
-        <button aria-pressed={chosen?.id === row.id} onClick={() => toggle(row.id)} type="button">
+      {rows.map((row) => {
+        const button = <button aria-expanded={row.id === OTHER ? chosen?.id === OTHER : undefined} aria-haspopup={row.id === OTHER ? "dialog" : undefined} aria-pressed={chosen?.id === row.id} onClick={() => toggle(row.id)} type="button">
           <Tile filled={chosen?.id === row.id} part={row} size={ICON_SIZE.lg} />
           <span className="shared-overview-legend-text"><strong>{row.label}</strong><span className="shared-overview-legend-value">{metric.format(row.value)}</span></span>
-        </button>
-      </li>)}
+        </button>;
+        if (row.id !== OTHER || !other) return <li key={row.id}>{button}</li>;
+        return <li key={row.id}>
+          <PopoverPrimitive.Root onOpenChange={(open) => { if (!open) onSelect(null); }} open={chosen?.id === OTHER}>
+            <PopoverPrimitive.Anchor asChild><div>{button}</div></PopoverPrimitive.Anchor>
+            <PopoverPrimitive.Portal>
+              <PopoverPrimitive.Content
+                align="end"
+                aria-label="Workspaces in Other"
+                className="shared-overview-other"
+                collisionPadding={12}
+                onInteractOutside={(event) => { if ((event.target as HTMLElement | null)?.closest(".shared-overview-legend")) event.preventDefault(); }}
+                onOpenAutoFocus={(event) => event.preventDefault()}
+                side="top"
+                sideOffset={8}
+              >
+                <strong>Other</strong>
+                <ul>{other.members.map((member) => <li key={member.id}><Tile part={member} size={ICON_SIZE.md} /><span>{member.label}</span><b>{percentText(member.value, total)}</b></li>)}</ul>
+              </PopoverPrimitive.Content>
+            </PopoverPrimitive.Portal>
+          </PopoverPrimitive.Root>
+        </li>;
+      })}
     </ul>
   </div>;
 }
