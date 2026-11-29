@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.9 → 0.10 (CAIRN)
 
-> **Current:** `V0.9.166` (2026-11-29)
+> **Current:** `V0.9.167` (2026-11-29)
 
 > **Theme:** CAIRN, an agent over the team's governed evidence · **Baseline:** V0.8.67 · **Related:** [Roadmap](ROADMAP.md#the-09x-line-cairn-agent) · [CAIRN agent review](analysis/2026-11-22-cairn-agent-review.md) · [CAIRN harness plan](plans/2026-11-22-0.9-cairn-harness.md) · [ADR 0006](../docs/decisions/0006-cairn-is-a-bounded-tool-loop-over-governed-evidence.md) · [CAIRN administration plan](plans/2026-11-26-0.9-cairn-administration.md) · [ADR 0007](../docs/decisions/0007-cairn-models-are-a-system-catalog-chosen-per-organization.md) · [CAIRN tool choice plan](plans/2026-11-27-0.9-cairn-tool-choice.md) · [ADR 0008](../docs/decisions/0008-cairn-asks-the-model-first-whenever-there-is-one.md) · [CAIRN init plan](plans/2026-11-28-0.9-cairn-init.md) · [ADR 0009](../docs/decisions/0009-cairn-learns-a-workspace-through-a-reviewed-brief.md)
 
@@ -190,6 +190,7 @@
 | **V0.9.164** | 🧪 2026-11-29 | BG. Interface polish | 🔧 | Quiet disabled buttons | Drop the waiting cursor from disabled buttons and align the bell menu's icons | A disabled button is greyed with the normal cursor, and the menu's icons are larger, centred and flush left |
 | **V0.9.165** | 🧪 2026-11-29 | BG. Interface polish | 🔧 | Notifications named by kind | Name each notification by its kind and drop the icon's white circle | A notification's title is its kind (Mention, Task, Review) with what it is about in grey below, and its icon has no background |
 | **V0.9.166** | 🧪 2026-11-29 | BG. Interface polish | ✨ | Dashboard overview | Add an overview of every workspace to the top of the Dashboard: evidence by workspace as a donut, active tasks and memory cards by workspace as bars, and workspaces by organization | The Dashboard opens with the overview charts, built from the figures it already fetched, and each workspace bar opens that workspace |
+| **V0.9.167** | 🧪 2026-11-29 | BG. Interface polish | 🔧 | Overview layout | Give the Dashboard overview a third-width donut and a two-thirds grouped bar chart of tasks and memory per workspace, and tighten the Dashboard's header | The donut is larger in a narrower card, one grouped bar chart takes the other two thirds, and the header has no separator line and less space above |
 
 ## Verification and handoff
 

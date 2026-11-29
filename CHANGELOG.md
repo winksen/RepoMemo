@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.9.167 (2026-11-29)
+
+The Dashboard overview is reshaped: a larger donut in a narrower card, and one bar chart for the rest.
+
+### Changed
+- **Donut and bars.** The evidence donut is larger and its card takes a third of the width, with the legend under it. The other two thirds are one grouped bar chart: each workspace has a bar for its active tasks and a bar for its memory cards, on one scale, and choosing it opens the workspace. The two bar cards and the workspaces-by-organization chart are replaced by it.
+- **A quieter header.** The Dashboard's title and description have no separator line under them and less space above.
+
+### Checks
+- Not run: any test or build. `npm run typecheck` passes. Not opened in a browser.
+
 ## V0.9.166 (2026-11-29)
 
 The Dashboard opens with an overview of every workspace in charts, before the totals.

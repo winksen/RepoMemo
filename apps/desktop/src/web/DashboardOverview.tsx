@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import type { DashboardWorkspaceFigures } from "../lib/sharedApi";
-import type { Organization, SharedWorkspace } from "../types";
+import type { SharedWorkspace } from "../types";
 import { Skeleton } from "../components/ui/skeleton";
 import { formatNumber } from "../lib/locale";
 
@@ -11,6 +11,7 @@ const GAP = 1.5;
 const SHOWN = 6;
 
 type Row = { id: string; label: string; value: number };
+type Pair = { id: string; label: string; tasks: number; memory: number };
 
 /** Rows with the largest first, the rows past `SHOWN` gathered in one "Other" row when `gather` is set. */
 function rank(rows: Row[], gather: boolean): Row[] {
@@ -55,46 +56,53 @@ function Donut({ label, rows, unit }: { label: string; rows: Row[]; unit: string
   </figure>;
 }
 
-function Bars({ label, onOpen, rows }: { label: string; onOpen?: (id: string) => void; rows: Row[] }) {
-  const max = Math.max(...rows.map((row) => row.value), 0);
-  if (!max) return <p className="shared-muted-copy">Nothing here yet.</p>;
-  return <ul aria-label={label} className="shared-overview-bars">
-    {rows.map((row) => {
-      const body = <>
-        <span className="shared-overview-bar-name">{row.label}</span>
-        <span aria-hidden="true" className="shared-overview-bar-track"><span style={{ width: `${Math.max(row.value ? 3 : 0, (row.value / max) * 100)}%` }} /></span>
-        <span className="shared-overview-bar-value">{formatNumber(row.value)}</span>
-      </>;
-      return <li key={row.id}>{onOpen ? <button onClick={() => onOpen(row.id)} type="button">{body}</button> : <div>{body}</div>}</li>;
-    })}
-  </ul>;
+/** One row per workspace with two bars, the open tasks and the memory cards, on one scale so the rows compare. */
+function GroupedBars({ onOpen, rows }: { onOpen: (id: string) => void; rows: Pair[] }) {
+  const max = Math.max(...rows.flatMap((row) => [row.tasks, row.memory]), 0);
+  if (!max) return <p className="shared-muted-copy">No open tasks or memory cards yet.</p>;
+  const width = (value: number) => `${value ? Math.max(3, (value / max) * 100) : 0}%`;
+  return <>
+    <ul aria-hidden="true" className="shared-overview-key">
+      <li><span className="shared-overview-swatch" style={{ background: "var(--chart-1)" }} />Active tasks</li>
+      <li><span className="shared-overview-swatch" style={{ background: "var(--chart-2)" }} />Memory cards</li>
+    </ul>
+    <ul aria-label="Active tasks and memory cards by workspace" className="shared-overview-bars">
+      {rows.map((row) => <li key={row.id}>
+        <button aria-label={`${row.label}: ${row.tasks} active tasks, ${row.memory} memory cards`} onClick={() => onOpen(row.id)} type="button">
+          <span className="shared-overview-bar-name">{row.label}</span>
+          <span className="shared-overview-bar-pair">
+            <span className="shared-overview-bar-line"><span aria-hidden="true" className="shared-overview-bar-track"><span style={{ width: width(row.tasks), background: "var(--chart-1)" }} /></span><span className="shared-overview-bar-value">{formatNumber(row.tasks)}</span></span>
+            <span className="shared-overview-bar-line"><span aria-hidden="true" className="shared-overview-bar-track"><span style={{ width: width(row.memory), background: "var(--chart-2)" }} /></span><span className="shared-overview-bar-value">{formatNumber(row.memory)}</span></span>
+          </span>
+        </button>
+      </li>)}
+    </ul>
+  </>;
 }
 
 /**
- * A first look at every workspace the person can open, before the figures: where the evidence is, where the open tasks are,
- * where the memory is and how the workspaces spread over the organizations. It draws only what the dashboard already
- * fetched, so it adds no request, and every row is a count a reader can verify against the cards below.
+ * A first look at every workspace the person can open, before the figures: where the evidence is, and where the open tasks
+ * and the memory are. It draws only what the dashboard already fetched, so it adds no request, and every row is a count a
+ * reader can verify against the cards below.
  */
-export function DashboardOverview({ figures, isLoading, onOpenWorkspace, organizations, workspaces }: {
+export function DashboardOverview({ figures, isLoading, onOpenWorkspace, workspaces }: {
   figures: Record<string, DashboardWorkspaceFigures>;
   isLoading: boolean;
   onOpenWorkspace: (workspace: SharedWorkspace) => void;
-  organizations: Organization[];
   workspaces: SharedWorkspace[];
 }) {
   const byId = useMemo(() => new Map(workspaces.map((entry) => [entry.workspace.id, entry])), [workspaces]);
   const measure = (pick: (entry: DashboardWorkspaceFigures) => number): Row[] => workspaces.map((entry) => ({ id: entry.workspace.id, label: entry.workspace.name, value: figures[entry.workspace.id] ? pick(figures[entry.workspace.id]) : 0 }));
   const evidence = useMemo(() => rank(measure((entry) => entry.artifact_count), true), [figures, workspaces]);
-  const tasks = useMemo(() => rank(measure((entry) => entry.active_task_count), false), [figures, workspaces]);
-  const memory = useMemo(() => rank(measure((entry) => entry.memory_card_count), false), [figures, workspaces]);
-  const perOrganization = useMemo(() => rank(organizations.map((organization) => ({ id: organization.id, label: organization.name, value: workspaces.filter((entry) => entry.organization_id === organization.id).length })), false), [organizations, workspaces]);
+  const pairs = useMemo<Pair[]>(() => {
+    const memory = new Map(measure((entry) => entry.memory_card_count).map((row) => [row.id, row.value]));
+    return rank(measure((entry) => entry.active_task_count), false).map((row) => ({ id: row.id, label: row.label, tasks: row.value, memory: memory.get(row.id) ?? 0 }));
+  }, [figures, workspaces]);
   if (!workspaces.length) return null;
   const open = (id: string) => { const entry = byId.get(id); if (entry) onOpenWorkspace(entry); };
   const loading = <Skeleton height={140} width="100%" />;
   return <section aria-label="Overview of your workspaces" className="shared-dashboard-overview">
     <article><h2>Evidence by workspace</h2>{isLoading ? loading : <Donut label="Evidence by workspace" rows={evidence} unit="artifacts" />}</article>
-    <article><h2>Active tasks</h2>{isLoading ? loading : <Bars label="Active tasks by workspace" onOpen={open} rows={tasks} />}</article>
-    <article><h2>Memory cards</h2>{isLoading ? loading : <Bars label="Memory cards by workspace" onOpen={open} rows={memory} />}</article>
-    <article><h2>Workspaces by organization</h2><Bars label="Workspaces by organization" rows={perOrganization} /></article>
+    <article><h2>Tasks and memory by workspace</h2>{isLoading ? loading : <GroupedBars onOpen={open} rows={pairs} />}</article>
   </section>;
 }

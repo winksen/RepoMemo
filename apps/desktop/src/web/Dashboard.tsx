@@ -59,7 +59,7 @@ export function SharedDashboard({
     <section className="shared-page-content shared-dashboard-page" aria-busy={isLoading}>
       <PageHeader description="Accessible organizations, workspaces, and the evidence your teams are building." title="Dashboard" />
       <Toast kind="error" message={error} />
-      <DashboardOverview figures={metricsByWorkspace} isLoading={isLoading} onOpenWorkspace={onOpenWorkspace} organizations={organizations} workspaces={workspaces} />
+      <DashboardOverview figures={metricsByWorkspace} isLoading={isLoading} onOpenWorkspace={onOpenWorkspace} workspaces={workspaces} />
       <dl className="shared-dashboard-summary">
         <div><dt>Organizations</dt><dd>{organizations.length}</dd><span>available to your account</span></div>
         <div><dt>Workspaces</dt><dd>{workspaces.length}</dd><span>within your access boundary</span></div>
