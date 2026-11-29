@@ -2,6 +2,18 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.9.170 (2026-11-29)
+
+The Dashboard totals are shorter, and the donut's workspaces look like the sidebar's.
+
+### Changed
+- **Shorter totals.** The icon tile sits beside the figure instead of above it: the figure and its name share a line, with the description under them. The cards are about half as tall, and sit closer to the page description.
+- **The donut's workspaces match the sidebar.** Each tile is the sidebar's: the same size and corners, the workspace's own colour, and the outlined icon (filled for the workspace in focus). A workspace's slice takes its colour too; a workspace with no colour of its own keeps a chart colour for its slice and tile, so slices stay apart.
+- **The list is a grid**, three or more workspaces to a line (name over count), so it takes less height.
+
+### Checks
+- Not run: any test or build. `npm run typecheck` passes. Not opened in a browser.
+
 ## V0.9.169 (2026-11-29)
 
 Signing out in one tab now signs out the others, and the Dashboard totals and the donut's list take the look of the organization cards and the sidebar's workspace tiles.

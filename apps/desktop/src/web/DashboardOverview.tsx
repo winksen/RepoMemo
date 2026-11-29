@@ -6,6 +6,7 @@ import { Skeleton } from "../components/ui/skeleton";
 import { ICON_SIZE } from "../components/ui/icon";
 import { formatDayMonth, formatNumber } from "../lib/locale";
 import { changeSincePrevious, evidenceSeries, niceScale, PERIOD } from "./dashboardSeries";
+import { workspaceColorKey, workspaceColorProps } from "./workspaceColors";
 import { WorkspaceIcon } from "./workspaceIcons";
 
 /** Workspaces named in the donut before the rest are gathered, so a long list stays readable. */
@@ -20,7 +21,10 @@ interface Share {
   /** The workspaces this slice stands for. */
   ids: string[];
   workspace: SharedWorkspace | null;
+  /** The slice's colour: the workspace's own when it has one (as in the sidebar), else a chart colour. */
   color: string;
+  /** The props that give an element the workspace's own colour, when it has one. */
+  tone: ReturnType<typeof workspaceColorProps>;
 }
 
 function shares(workspaces: SharedWorkspace[], figures: Record<string, DashboardWorkspaceFigures>): Share[] {
@@ -28,9 +32,12 @@ function shares(workspaces: SharedWorkspace[], figures: Record<string, Dashboard
     .map((entry) => ({ entry, value: figures[entry.workspace.id]?.artifact_count ?? 0 }))
     .sort((left, right) => right.value - left.value || left.entry.workspace.name.localeCompare(right.entry.workspace.name));
   const color = (index: number) => `var(--chart-${(index % 7) + 1})`;
-  const named: Share[] = rows.slice(0, SHOWN).map(({ entry, value }, index) => ({ id: entry.workspace.id, label: entry.workspace.name, value, ids: [entry.workspace.id], workspace: entry, color: color(index) }));
+  const named: Share[] = rows.slice(0, SHOWN).map(({ entry, value }, index) => {
+    const tone = workspaceColorProps(workspaceColorKey(entry.workspace));
+    return { id: entry.workspace.id, label: entry.workspace.name, value, ids: [entry.workspace.id], workspace: entry, color: tone["data-workspace-color"] ? "var(--color-accent)" : color(index), tone };
+  });
   const rest = rows.slice(SHOWN);
-  if (rest.length) named.push({ id: OTHER, label: `Other (${rest.length})`, value: rest.reduce((sum, row) => sum + row.value, 0), ids: rest.map((row) => row.entry.workspace.id), workspace: null, color: "var(--color-text-subtle)" });
+  if (rest.length) named.push({ id: OTHER, label: `Other (${rest.length})`, value: rest.reduce((sum, row) => sum + row.value, 0), ids: rest.map((row) => row.entry.workspace.id), workspace: null, color: "var(--color-text-subtle)", tone: {} });
   return named;
 }
 
@@ -56,7 +63,7 @@ function Donut({ onSelect, selected, rows }: { onSelect: (id: string | null) => 
     <figure>
       <svg aria-label={`Evidence by workspace: ${description}`} role="img" viewBox="0 0 140 140">
         <g fill="none" transform="rotate(-90 70 70)">
-          {slices.map(({ row, length, start: from }) => <circle className={chosen && chosen.id !== row.id ? "is-dimmed" : undefined} cx="70" cy="70" key={row.id} onClick={() => onSelect(chosen?.id === row.id ? null : row.id)} r={RADIUS} stroke={row.color} strokeDasharray={`${length} ${CIRCUMFERENCE - length}`} strokeDashoffset={-from * CIRCUMFERENCE} strokeWidth={chosen?.id === row.id ? 24 : 20}><title>{row.label}</title></circle>)}
+          {slices.map(({ row, length, start: from }) => <circle className={chosen && chosen.id !== row.id ? "is-dimmed" : undefined} cx="70" cy="70" key={row.id} onClick={() => onSelect(chosen?.id === row.id ? null : row.id)} r={RADIUS} {...row.tone} style={{ ...row.tone.style, stroke: row.color }} strokeDasharray={`${length} ${CIRCUMFERENCE - length}`} strokeDashoffset={-from * CIRCUMFERENCE} strokeWidth={chosen?.id === row.id ? 24 : 20}><title>{row.label}</title></circle>)}
         </g>
         {slices.filter(({ fraction }) => fraction >= 0.07).map(({ row, fraction, start: from }) => {
           const angle = (from + fraction / 2) * 2 * Math.PI - Math.PI / 2;
@@ -71,9 +78,8 @@ function Donut({ onSelect, selected, rows }: { onSelect: (id: string | null) => 
     <ul aria-label="Workspaces" className="shared-overview-legend">
       {rows.map((row) => <li key={row.id}>
         <button aria-pressed={chosen?.id === row.id} className={chosen && chosen.id !== row.id ? "is-dimmed" : undefined} onClick={() => onSelect(chosen?.id === row.id ? null : row.id)} type="button">
-          <span aria-hidden="true" className="shared-overview-legend-icon" style={{ "--slice": row.color } as CSSProperties}>{row.workspace ? <WorkspaceIcon size={ICON_SIZE.md} workspace={row.workspace.workspace} /> : <DotsThree size={ICON_SIZE.md} />}</span>
-          <strong>{row.label}</strong>
-          <span className="shared-overview-legend-value">{formatNumber(row.value)}</span>
+          <span aria-hidden="true" className="shared-overview-legend-icon" {...row.tone} style={{ ...row.tone.style, "--chip": row.color } as CSSProperties}>{row.workspace ? <WorkspaceIcon size={ICON_SIZE.lg} weight={chosen?.id === row.id ? "fill" : "regular"} workspace={row.workspace.workspace} /> : <DotsThree size={ICON_SIZE.lg} />}</span>
+          <span className="shared-overview-legend-text"><strong>{row.label}</strong><span className="shared-overview-legend-value">{formatNumber(row.value)}</span></span>
         </button>
       </li>)}
     </ul>
