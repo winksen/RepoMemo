@@ -88,11 +88,11 @@ describe("a test language proves the core journeys read their words from the cat
   });
 
   it("My work", async () => {
-    vi.mocked(getSharedMyWork).mockResolvedValue({ tasks: [], reviews: [], mentions: [], overdue_task_count: 0, total_count: 0 });
+    vi.mocked(getSharedMyWork).mockResolvedValue({ tasks: [{ id: "t1", workspace_id: "w1", title: "Check the policy", priority: "high", due_at: null } as never], reviews: [], mentions: [], overdue_task_count: 0, total_count: 1 });
     marked();
     render(<QueryClientProvider client={queryClient}><MyWorkPanel accessToken="t" userId="u1" /></QueryClientProvider>);
-    expect(await screen.findByText(/«Nothing is waiting for you/)).toBeTruthy();
-    expect(screen.getByText("«My work»")).toBeTruthy();
+    expect(await screen.findByText("«My work»")).toBeTruthy();
+    expect(screen.getByText("«1 waiting»")).toBeTruthy();
   });
 
   it("review", async () => {

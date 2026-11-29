@@ -17,6 +17,8 @@ import { apiMessage, formatTime } from "./format";
 import { navigate } from "./router";
 import { OrganizationRail } from "./Organization";
 import { ICON_SIZE } from "../components/ui/icon";
+import { MyWorkPanel } from "../components/MyWorkPanel";
+import { KindIcon, notificationKind } from "./notificationKinds";
 
 export function SharedNotifications({
   accessToken,
@@ -65,9 +67,10 @@ export function SharedNotifications({
   const unreadCount = notifications.filter((notification) => !notification.read_at).length;
   return <SharedLayout apiAvailable={apiAvailable} onNavigate={navigate} session={session} signOut={signOut} sidebar={<OrganizationRail organizations={organizations} workspaces={workspaces} />}>
     <section className="shared-page-content shared-notifications-page" aria-busy={isLoading}>
-      <PageHeader actions={<Button disabled={isMutating || unreadCount === 0} onClick={() => void markAllRead()} type="button" variant="secondary">Mark all read</Button>} description={<>Task assignments and direct evidence mentions appear here. Mention a teammate with their email, for example <code>@person@example.com</code>.</>} title="Notifications" />
+      <PageHeader actions={<Button disabled={isMutating || unreadCount === 0} onClick={() => void markAllRead()} type="button" variant="secondary">Mark all read</Button>} description={<>Your work, task assignments and direct evidence mentions appear here. Mention a teammate with their email, for example <code>@person@example.com</code>.</>} title="Notifications" />
       <Toast kind="error" message={error} />
-      <section className="shared-notification-list" aria-label="Notifications">{isLoading && !notifications.length ? <SkeletonList label="Loading notifications" rows={5} /> : notifications.length ? paging.rows.map((notification) => <article className={notification.read_at ? "" : "is-unread"} key={notification.id}><Button onClick={() => void openNotification(notification)} type="button" variant="secondary"><span className="shared-notification-icon"><Bell size={ICON_SIZE.md} /></span><span><strong>{notification.title}</strong><small>{notification.body}</small><time dateTime={notification.created_at}>{formatTime(notification.created_at)}</time></span><ChevronRight size={ICON_SIZE.md} /></Button><OpenInAppLink className="shared-open-in-app" label="Open in the app" path={notification.href} /></article>) : <EmptyState description="Assignments and evidence mentions will appear here when your team needs your attention." icon={<Bell size={25} />} title="Nothing new" />}</section>
+      <MyWorkPanel accessToken={accessToken} userId={session.user.id} />
+      <section className="shared-notification-list" aria-label="Notifications">{isLoading && !notifications.length ? <SkeletonList label="Loading notifications" rows={5} /> : notifications.length ? paging.rows.map((notification) => <article className={notification.read_at ? "" : "is-unread"} key={notification.id}><Button onClick={() => void openNotification(notification)} type="button" variant="secondary"><KindIcon kind={notificationKind(notification.notification_type)} size={ICON_SIZE.md} /><span><strong>{notification.title}</strong><small>{notification.body}</small><time dateTime={notification.created_at}>{formatTime(notification.created_at)}</time></span><ChevronRight size={ICON_SIZE.md} /></Button><OpenInAppLink className="shared-open-in-app" label="Open in the app" path={notification.href} /></article>) : <EmptyState description="Assignments and evidence mentions will appear here when your team needs your attention." icon={<Bell size={25} />} title="No notifications" />}</section>
       <Pagination {...paging.props} />
     </section>
   </SharedLayout>;

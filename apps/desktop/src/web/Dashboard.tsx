@@ -19,7 +19,6 @@ import { apiMessage } from "./format";
 import { navigate, organizationPath, workspaceHomePath } from "./router";
 import { useOrganizationNavigation } from "./navigation";
 import { CrossWorkspaceSearch } from "./CrossSearch";
-import { MyWorkPanel } from "../components/MyWorkPanel";
 import { OrganizationAdministration, OrganizationRail } from "./Organization";
 import { cardFigures, headlineText, templateName, useDashboardFigures } from "./dashboardFigures";
 import { ICON_SIZE } from "../components/ui/icon";
@@ -66,7 +65,6 @@ export function SharedDashboard({
         <div><dt>Evidence</dt><dd>{isLoading ? <Skeleton height={22} width={48} /> : summary.artifacts}</dd><span>stored artifacts</span></div>
         <div><dt>Memory</dt><dd>{isLoading ? <Skeleton height={22} width={48} /> : summary.memory}</dd><span>durable team records</span></div>
       </dl>
-      <MyWorkPanel accessToken={accessToken} userId={session.user.id} />
       {workspaces.length ? <CrossWorkspaceSearch accessToken={accessToken} /> : null}
       <section className="shared-dashboard-ledger" aria-label="Organization workspaces">
         {organizations.length ? organizations.map((organization) => {

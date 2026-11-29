@@ -132,7 +132,7 @@ Every save of a memory card is kept as a numbered revision with who saved it and
 
 ### My work
 
-The Dashboard opens with **My work**: tasks assigned to you, files you own that need review and unread mentions, from every workspace you can open, with the overdue count. Choosing an item opens where it is handled. Work in a workspace you no longer belong to does not appear and is not counted.
+**Notifications** opens with **My work**: tasks assigned to you and files you own that need review, from every workspace you can open, with the overdue count. Your notifications, including unread mentions, follow below. An icon on each line says what kind it is (task, due date, review, approval, mention, comment). Choosing a line opens where it is handled. Work in a workspace you no longer belong to does not appear and is not counted.
 
 ### Getting started in a new workspace
 

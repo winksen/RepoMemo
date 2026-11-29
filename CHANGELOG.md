@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.9.163 (2026-11-29)
+
+My work moves from the Dashboard to the Notifications page, and every line there says what kind it is with an icon.
+
+### Changed
+- **My work is on the Notifications page.** The tasks assigned to you and the files you own that need review are listed above your notifications, and the Dashboard no longer shows them. Unread mentions are not repeated in My work: the notification list below already holds them. When nothing waits, My work is not drawn and the page says `No notifications` for its list.
+- **An icon on each line.** Every notification, on the page and in the bell's menu, and every My work line carries the icon of its kind: task, due date, review, approval, mention, comment, account, CAIRN, or a plain bell for any other. The icon has a text name for screen readers.
+
+### Checks
+- Not run: any test or build. `npm run typecheck` passes. The tests of My work are changed (an empty list draws nothing, mentions are not repeated, the icon names its kind) and were not run. To try: open Notifications with a task assigned to you, then the Dashboard, which no longer has My work.
+
 ## V0.9.162 (2026-11-28)
 
 CAIRN's brief is measured and its track is closed: the evaluation set has a case with no brief and a case with an approved one, the live evaluation opens its own workspace first, and the upgrade guide says CAIRN is closed until a brief is approved.

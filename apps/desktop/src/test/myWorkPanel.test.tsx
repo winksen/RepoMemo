@@ -28,23 +28,32 @@ describe("My work on its shared states", () => {
     expect(container.textContent).toBe("");
   });
 
-  it("says plainly that nothing waits when the server reports nothing", async () => {
+  it("draws nothing when nothing waits, the notifications page says so itself", async () => {
     vi.mocked(getSharedMyWork).mockResolvedValue(work());
-    renderPanel();
-    expect(await screen.findByText(/Nothing is waiting for you/)).toBeTruthy();
+    const { container } = renderPanel();
+    await waitFor(() => expect(getSharedMyWork).toHaveBeenCalled());
+    expect(container.textContent).toBe("");
   });
 
-  it("lists what waits and counts the overdue tasks", async () => {
+  it("lists what waits with the icon of its kind and counts the overdue tasks", async () => {
     vi.mocked(getSharedMyWork).mockResolvedValue(work({ tasks: [task], overdue_task_count: 1, total_count: 1 }));
     renderPanel();
     expect(await screen.findByText("Check the refund policy")).toBeTruthy();
     expect(screen.getByText("1 waiting, 1 overdue")).toBeTruthy();
+    expect(screen.getByRole("img", { name: "Task" })).toBeTruthy();
+  });
+
+  it("does not repeat unread mentions, the notification list shows them", async () => {
+    vi.mocked(getSharedMyWork).mockResolvedValue(work({ mentions: [{ id: "n1", title: "You were mentioned", body: "", href: "/x" } as never], total_count: 1 }));
+    const { container } = renderPanel();
+    await waitFor(() => expect(getSharedMyWork).toHaveBeenCalled());
+    expect(container.textContent).toBe("");
   });
 
   it("does not call a failed read an empty list: it says it could not read, in a toast", async () => {
     vi.mocked(getSharedMyWork).mockRejectedValue(new Error("The server is unreachable."));
     const { container } = renderPanel();
     await waitFor(() => expect(showToast).toHaveBeenCalledWith("error", "The server is unreachable."));
-    expect(container.textContent).not.toContain("Nothing is waiting");
+    expect(container.textContent).toBe("");
   });
 });

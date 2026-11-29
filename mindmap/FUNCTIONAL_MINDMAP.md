@@ -2,7 +2,14 @@
 
 > **Audience:** product owners, new teammates, and anyone who needs to know *what RepoMemo does* without reading code.
 > **Companion:** [TECHNICAL_MINDMAP.md](TECHNICAL_MINDMAP.md) covers *how* it works, for engineers. [ROADMAP.md](ROADMAP.md) covers what has shipped and what comes next.
-> **Scope:** reflects the code at `V0.9.162` (2026-11-28). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+> **Scope:** reflects the code at `V0.9.163` (2026-11-29). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+
+## V0.9.163 — My work moves from the Dashboard to the Notifications page, and every line there shows the icon of its kind.
+
+- **My work.** The tasks assigned to you and the files you own that need review are listed above your notifications. The Dashboard no longer shows them. Unread mentions are not repeated: the notification list holds them. Nothing is drawn when nothing waits.
+- **Icons.** Each notification (page and bell menu) and each My work line carries an icon for its kind: task, due date, review, approval, mention, comment, account, CAIRN or a plain bell.
+
+Checks: Not run: any test or build; `npm run typecheck` passes; not opened in a browser.
 
 ## V0.9.162 — CAIRN's brief is measured and its track is closed: the evaluation set has a case with no brief and a case with an approved one, and the guides say CAIRN is closed until a brief is approved.
 
