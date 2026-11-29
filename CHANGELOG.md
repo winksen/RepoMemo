@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.9.164 (2026-11-29)
+
+A disabled button is only greyed, and the icons in the bell's menu are larger and aligned.
+
+### Changed
+- **No waiting cursor on a disabled button.** A disabled or busy button (`Mark all read` and every other `Button`, the member remove button and the colour swatches) no longer shows the waiting or progress cursor. It is greyed and nothing more.
+- **The bell's menu.** The icon of each notification is larger, centred against its text and flush with the left edge of the list. The unread dot moved to the right end of the line.
+
+### Checks
+- Not run: any test or build; not opened in a browser.
+
 ## V0.9.163 (2026-11-29)
 
 My work moves from the Dashboard to the Notifications page, and every line there says what kind it is with an icon.

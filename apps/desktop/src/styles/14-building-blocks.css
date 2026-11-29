@@ -40,7 +40,7 @@
 
 /* Busy button: the spinner takes the place of the button's own icon; the label stays. */
 .rm-button[aria-busy="true"] > svg:not(.rm-spinner) { display: none; }
-.rm-button[aria-busy="true"] { cursor: progress; }
+.rm-button[aria-busy="true"] { cursor: default; }
 
 /* IconButton: a square button holding one icon, 32 px (sm) or the control height (md). */
 .rm-button.rm-icon-button { display: inline-grid; flex: 0 0 auto; place-items: center; padding: 0; vertical-align: middle; }

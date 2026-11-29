@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.9 → 0.10 (CAIRN)
 
-> **Current:** `V0.9.163` (2026-11-29)
+> **Current:** `V0.9.164` (2026-11-29)
 
 > **Theme:** CAIRN, an agent over the team's governed evidence · **Baseline:** V0.8.67 · **Related:** [Roadmap](ROADMAP.md#the-09x-line-cairn-agent) · [CAIRN agent review](analysis/2026-11-22-cairn-agent-review.md) · [CAIRN harness plan](plans/2026-11-22-0.9-cairn-harness.md) · [ADR 0006](../docs/decisions/0006-cairn-is-a-bounded-tool-loop-over-governed-evidence.md) · [CAIRN administration plan](plans/2026-11-26-0.9-cairn-administration.md) · [ADR 0007](../docs/decisions/0007-cairn-models-are-a-system-catalog-chosen-per-organization.md) · [CAIRN tool choice plan](plans/2026-11-27-0.9-cairn-tool-choice.md) · [ADR 0008](../docs/decisions/0008-cairn-asks-the-model-first-whenever-there-is-one.md) · [CAIRN init plan](plans/2026-11-28-0.9-cairn-init.md) · [ADR 0009](../docs/decisions/0009-cairn-learns-a-workspace-through-a-reviewed-brief.md)
 
@@ -187,6 +187,7 @@
 | **V0.9.161** | 🧪 2026-11-28 | BF. CAIRN init | ✨ | Brief refresh | Let an administrator ask for a new draft and see the changes since approval, keeping the old brief in force until the new one is signed | A refresh never closes CAIRN, and a rejected refresh leaves the old brief |
 | **V0.9.162** | 🧪 2026-11-28 | BF. CAIRN init | 📘 | Init evidence and guides | Add evaluation cases with the brief on and off, update the mindmaps, user guide and upgrade note, and close the track | The cases exist, the guides describe the gate, and the upgrade note says workspaces close until signed |
 | **V0.9.163** | 🧪 2026-11-29 | BG. Interface polish | 🔧 | My work in notifications | Move My work from the Dashboard to the Notifications page and give every notification and work line the icon of its kind | The Dashboard has no My work, Notifications lists tasks and reviews that wait above the notifications, and each line shows an icon |
+| **V0.9.164** | 🧪 2026-11-29 | BG. Interface polish | 🔧 | Quiet disabled buttons | Drop the waiting cursor from disabled buttons and align the bell menu's icons | A disabled button is greyed with the normal cursor, and the menu's icons are larger, centred and flush left |
 
 ## Verification and handoff
 

@@ -2,7 +2,14 @@
 
 > **Audience:** product owners, new teammates, and anyone who needs to know *what RepoMemo does* without reading code.
 > **Companion:** [TECHNICAL_MINDMAP.md](TECHNICAL_MINDMAP.md) covers *how* it works, for engineers. [ROADMAP.md](ROADMAP.md) covers what has shipped and what comes next.
-> **Scope:** reflects the code at `V0.9.163` (2026-11-29). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+> **Scope:** reflects the code at `V0.9.164` (2026-11-29). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+
+## V0.9.164 — A disabled button is only greyed, and the bell menu's icons are larger and aligned.
+
+- **Disabled buttons.** No waiting or progress cursor: a disabled or busy button is greyed.
+- **Bell menu.** Each icon is larger, centred against its text and flush left; the unread dot is at the right end.
+
+Checks: Not run: any test or build; not opened in a browser.
 
 ## V0.9.163 — My work moves from the Dashboard to the Notifications page, and every line there shows the icon of its kind.
 
