@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.9.174 (2026-11-29)
+
+The *Other* menu opens beside its tile, and its scrollbar has room.
+
+### Changed
+- **Opens to the right** of the *Other* tile (it moves to the left only when the screen has no room on the right), aligned with the top of the tile.
+- **The scrollbar** of its list sits in the menu's padding, as the sidebar's does, so it no longer touches the rows.
+
+### Checks
+- Not run: any test or build. Not opened in a browser.
+
 ## V0.9.173 (2026-11-29)
 
 The donut's ring is bigger with rounded slices, and *Other* opens a menu over the page.

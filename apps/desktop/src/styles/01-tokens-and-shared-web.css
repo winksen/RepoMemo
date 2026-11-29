@@ -1224,7 +1224,7 @@ input[type="file"] {
 .shared-overview-donut figure { width: min(100%, 460px); margin: 0; }
 .shared-overview-other { z-index: var(--layer-popover); display: grid; gap: 6px; width: min(280px, calc(100vw - 24px)); padding: 10px; color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 10px; box-shadow: var(--shadow-floating); }
 .shared-overview-other > strong { padding: 2px 4px; color: var(--color-text-muted); font-size: 12px; font-weight: 650; }
-.shared-overview-other ul { display: grid; gap: 2px; max-height: min(300px, var(--radix-popover-content-available-height)); margin: 0; padding: 0; overflow: auto; list-style: none; }
+.shared-overview-other ul { display: grid; gap: 2px; max-height: min(300px, var(--radix-popover-content-available-height)); margin: 0 -6px 0 0; padding: 0 6px 0 0; overflow-y: auto; list-style: none; scrollbar-width: thin; }
 .shared-overview-other li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 4px; border-radius: 6px; color: var(--color-text); font-size: 13px; }
 .shared-overview-other li:hover { background: var(--color-surface-2); }
 .shared-overview-other li > span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

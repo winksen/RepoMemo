@@ -178,13 +178,13 @@ function Donut({ metric, onSelect, selected, rows }: { metric: Metric; onSelect:
             <PopoverPrimitive.Anchor asChild><div>{button}</div></PopoverPrimitive.Anchor>
             <PopoverPrimitive.Portal>
               <PopoverPrimitive.Content
-                align="end"
+                align="start"
                 aria-label="Workspaces in Other"
                 className="shared-overview-other"
                 collisionPadding={12}
                 onInteractOutside={(event) => { if ((event.target as HTMLElement | null)?.closest(".shared-overview-legend")) event.preventDefault(); }}
                 onOpenAutoFocus={(event) => event.preventDefault()}
-                side="top"
+                side="right"
                 sideOffset={8}
               >
                 <strong>Other</strong>
