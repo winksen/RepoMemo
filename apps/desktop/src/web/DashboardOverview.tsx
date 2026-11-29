@@ -1,108 +1,181 @@
-import { useMemo } from "react";
+import { useId, useMemo, useState, type PointerEvent } from "react";
+import { ArrowDown, ArrowUp, DotsThree } from "@phosphor-icons/react";
 import type { DashboardWorkspaceFigures } from "../lib/sharedApi";
 import type { SharedWorkspace } from "../types";
 import { Skeleton } from "../components/ui/skeleton";
-import { formatNumber } from "../lib/locale";
+import { ICON_SIZE } from "../components/ui/icon";
+import { formatDayMonth, formatNumber } from "../lib/locale";
+import { changeSincePrevious, evidenceSeries, niceScale, PERIOD } from "./dashboardSeries";
+import { WorkspaceIcon } from "./workspaceIcons";
 
-const RADIUS = 52;
-const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
-const GAP = 1.5;
-/** Workspaces named in a chart before the rest are gathered, so a long list stays readable. */
+/** Workspaces named in the donut before the rest are gathered, so a long list stays readable. */
 const SHOWN = 6;
+const OTHER = "other";
 
-type Row = { id: string; label: string; value: number };
-type Pair = { id: string; label: string; tasks: number; memory: number };
-
-/** Rows with the largest first, the rows past `SHOWN` gathered in one "Other" row when `gather` is set. */
-function rank(rows: Row[], gather: boolean): Row[] {
-  const sorted = [...rows].sort((left, right) => right.value - left.value || left.label.localeCompare(right.label));
-  if (sorted.length <= SHOWN) return sorted;
-  const head = sorted.slice(0, SHOWN);
-  if (!gather) return head;
-  const rest = sorted.slice(SHOWN);
-  return [...head, { id: "other", label: `Other (${rest.length})`, value: rest.reduce((sum, row) => sum + row.value, 0) }];
+/** One workspace's slice of the evidence, or the slice of all the workspaces past `SHOWN`. */
+interface Share {
+  id: string;
+  label: string;
+  value: number;
+  /** The workspaces this slice stands for. */
+  ids: string[];
+  workspace: SharedWorkspace | null;
+  color: string;
 }
 
-function Donut({ label, rows, unit }: { label: string; rows: Row[]; unit: string }) {
+function shares(workspaces: SharedWorkspace[], figures: Record<string, DashboardWorkspaceFigures>): Share[] {
+  const rows = workspaces
+    .map((entry) => ({ entry, value: figures[entry.workspace.id]?.artifact_count ?? 0 }))
+    .sort((left, right) => right.value - left.value || left.entry.workspace.name.localeCompare(right.entry.workspace.name));
+  const color = (index: number) => `var(--chart-${(index % 7) + 1})`;
+  const named: Share[] = rows.slice(0, SHOWN).map(({ entry, value }, index) => ({ id: entry.workspace.id, label: entry.workspace.name, value, ids: [entry.workspace.id], workspace: entry, color: color(index) }));
+  const rest = rows.slice(SHOWN);
+  if (rest.length) named.push({ id: OTHER, label: `Other (${rest.length})`, value: rest.reduce((sum, row) => sum + row.value, 0), ids: rest.map((row) => row.entry.workspace.id), workspace: null, color: "var(--color-text-subtle)" });
+  return named;
+}
+
+const RADIUS = 50;
+const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
+const GAP = 2;
+
+/** The share of the evidence each workspace holds, as a donut; choosing a workspace in the list brings its slice forward. */
+function Donut({ onSelect, selected, rows }: { onSelect: (id: string | null) => void; selected: string | null; rows: Share[] }) {
   const total = rows.reduce((sum, row) => sum + row.value, 0);
   if (!total) return <p className="shared-muted-copy">Nothing stored yet.</p>;
   const named = rows.filter((row) => row.value > 0);
-  let offset = 0;
-  const slices = named.map((row, index) => {
+  let start = 0;
+  const slices = named.map((row) => {
     const fraction = row.value / total;
-    const length = Math.max(0, fraction * CIRCUMFERENCE - (named.length > 1 ? GAP : 0));
-    const slice = { row, fraction, length, offset, color: row.id === "other" ? "var(--color-text-subtle)" : `var(--chart-${(index % 7) + 1})` };
-    offset += fraction * CIRCUMFERENCE;
+    const slice = { row, fraction, start, length: Math.max(0, fraction * CIRCUMFERENCE - (named.length > 1 ? GAP : 0)) };
+    start += fraction;
     return slice;
   });
-  const description = slices.map(({ row }) => `${row.label} ${formatNumber(row.value)}`).join(", ");
-  return <figure className="shared-overview-donut">
-    <svg aria-label={`${label}: ${description}`} role="img" viewBox="0 0 140 140">
-      <g fill="none" strokeWidth="18" transform="rotate(-90 70 70)">
-        {slices.map(({ row, color, length, offset: start }) => <circle cx="70" cy="70" key={row.id} r={RADIUS} stroke={color} strokeDasharray={`${length} ${CIRCUMFERENCE - length}`} strokeDashoffset={-start}><title>{row.label}</title></circle>)}
-      </g>
-      <text className="shared-overview-donut-value" textAnchor="middle" x="70" y="70">{formatNumber(total)}</text>
-      <text className="shared-overview-donut-unit" textAnchor="middle" x="70" y="86">{unit}</text>
-    </svg>
-    <figcaption>
-      <ul className="shared-overview-legend">
-        {slices.map(({ row, color }) => <li key={row.id}>
-          <span aria-hidden="true" className="shared-overview-swatch" style={{ background: color }} />
-          <strong>{row.label}</strong>
-          <span>{formatNumber(row.value)}</span>
-        </li>)}
-      </ul>
-    </figcaption>
-  </figure>;
-}
-
-/** One row per workspace with two bars, the open tasks and the memory cards, on one scale so the rows compare. */
-function GroupedBars({ onOpen, rows }: { onOpen: (id: string) => void; rows: Pair[] }) {
-  const max = Math.max(...rows.flatMap((row) => [row.tasks, row.memory]), 0);
-  if (!max) return <p className="shared-muted-copy">No open tasks or memory cards yet.</p>;
-  const width = (value: number) => `${value ? Math.max(3, (value / max) * 100) : 0}%`;
-  return <>
-    <ul aria-hidden="true" className="shared-overview-key">
-      <li><span className="shared-overview-swatch" style={{ background: "var(--chart-1)" }} />Active tasks</li>
-      <li><span className="shared-overview-swatch" style={{ background: "var(--chart-2)" }} />Memory cards</li>
-    </ul>
-    <ul aria-label="Active tasks and memory cards by workspace" className="shared-overview-bars">
+  const chosen = rows.find((row) => row.id === selected) ?? null;
+  const description = slices.map(({ row, fraction }) => `${row.label} ${formatNumber(row.value)} (${Math.round(fraction * 100)}%)`).join(", ");
+  return <div className="shared-overview-donut">
+    <figure>
+      <svg aria-label={`Evidence by workspace: ${description}`} role="img" viewBox="0 0 140 140">
+        <g fill="none" transform="rotate(-90 70 70)">
+          {slices.map(({ row, length, start: from }) => <circle className={chosen && chosen.id !== row.id ? "is-dimmed" : undefined} cx="70" cy="70" key={row.id} onClick={() => onSelect(chosen?.id === row.id ? null : row.id)} r={RADIUS} stroke={row.color} strokeDasharray={`${length} ${CIRCUMFERENCE - length}`} strokeDashoffset={-from * CIRCUMFERENCE} strokeWidth={chosen?.id === row.id ? 24 : 20}><title>{row.label}</title></circle>)}
+        </g>
+        {slices.filter(({ fraction }) => fraction >= 0.07).map(({ row, fraction, start: from }) => {
+          const angle = (from + fraction / 2) * 2 * Math.PI - Math.PI / 2;
+          const x = 70 + RADIUS * Math.cos(angle);
+          const y = 70 + RADIUS * Math.sin(angle);
+          return <g aria-hidden="true" className={chosen && chosen.id !== row.id ? "is-dimmed" : undefined} key={row.id} pointerEvents="none"><rect className="shared-overview-pill" height="12" rx="6" width="26" x={x - 13} y={y - 6} /><text className="shared-overview-pill-text" textAnchor="middle" x={x} y={y + 2.6}>{Math.round(fraction * 100)}%</text></g>;
+        })}
+        <text className="shared-overview-donut-value" textAnchor="middle" x="70" y="68">{formatNumber(chosen ? chosen.value : total)}</text>
+        <text className="shared-overview-donut-unit" textAnchor="middle" x="70" y="83">{chosen ? `${Math.round((chosen.value / total) * 100)}% of all` : "artifacts"}</text>
+      </svg>
+    </figure>
+    <ul aria-label="Workspaces" className="shared-overview-legend">
       {rows.map((row) => <li key={row.id}>
-        <button aria-label={`${row.label}: ${row.tasks} active tasks, ${row.memory} memory cards`} onClick={() => onOpen(row.id)} type="button">
-          <span className="shared-overview-bar-name">{row.label}</span>
-          <span className="shared-overview-bar-pair">
-            <span className="shared-overview-bar-line"><span aria-hidden="true" className="shared-overview-bar-track"><span style={{ width: width(row.tasks), background: "var(--chart-1)" }} /></span><span className="shared-overview-bar-value">{formatNumber(row.tasks)}</span></span>
-            <span className="shared-overview-bar-line"><span aria-hidden="true" className="shared-overview-bar-track"><span style={{ width: width(row.memory), background: "var(--chart-2)" }} /></span><span className="shared-overview-bar-value">{formatNumber(row.memory)}</span></span>
-          </span>
+        <button aria-pressed={chosen?.id === row.id} className={chosen && chosen.id !== row.id ? "is-dimmed" : undefined} onClick={() => onSelect(chosen?.id === row.id ? null : row.id)} type="button">
+          <span aria-hidden="true" className="shared-overview-swatch" style={{ background: row.color }} />
+          <span aria-hidden="true" className="shared-overview-legend-icon">{row.workspace ? <WorkspaceIcon size={ICON_SIZE.md} workspace={row.workspace.workspace} /> : <DotsThree size={ICON_SIZE.md} />}</span>
+          <strong>{row.label}</strong>
+          <span className="shared-overview-legend-value">{formatNumber(row.value)}</span>
         </button>
       </li>)}
     </ul>
-  </>;
+  </div>;
+}
+
+const WIDTH = 640;
+const HEIGHT = 230;
+const MARGIN = { left: 34, right: 8, top: 12, bottom: 26 };
+
+/** A smooth path through the points: control points are kept between their neighbours, so a curve never dips below a zero day. */
+function smoothPath(points: Array<[number, number]>): string {
+  if (points.length < 2) return "";
+  let path = `M${points[0][0]},${points[0][1]}`;
+  for (let index = 0; index < points.length - 1; index += 1) {
+    const [x0, y0] = points[index];
+    const [x1, y1] = points[index + 1];
+    const middle = (x0 + x1) / 2;
+    path += ` C${middle},${y0} ${middle},${y1} ${x1},${y1}`;
+  }
+  return path;
+}
+
+/** The files stored each day over the last 30 days, the 30 days before them dashed behind, with the change between the two. */
+function EvidenceChart({ figures, scope }: { figures: DashboardWorkspaceFigures[]; scope: string }) {
+  const gradient = useId();
+  const [hover, setHover] = useState<number | null>(null);
+  const series = useMemo(() => evidenceSeries(figures), [figures]);
+  const change = changeSincePrevious(series);
+  const { top, ticks } = niceScale(Math.max(...series.current, ...series.previous));
+  const plotWidth = WIDTH - MARGIN.left - MARGIN.right;
+  const plotHeight = HEIGHT - MARGIN.top - MARGIN.bottom;
+  const x = (index: number) => MARGIN.left + (index / (PERIOD - 1)) * plotWidth;
+  const y = (value: number) => MARGIN.top + plotHeight * (1 - value / top);
+  const line = (values: number[]) => smoothPath(values.map((value, index) => [x(index), y(value)]));
+  const currentLine = line(series.current);
+  const area = `${currentLine} L${x(PERIOD - 1)},${y(0)} L${x(0)},${y(0)} Z`;
+  const labelled = [0, 7, 14, 21, PERIOD - 1];
+
+  function track(event: PointerEvent<SVGRectElement>) {
+    const box = event.currentTarget.getBoundingClientRect();
+    const ratio = (event.clientX - box.left) / box.width;
+    setHover(Math.min(PERIOD - 1, Math.max(0, Math.round(ratio * (PERIOD - 1)))));
+  }
+
+  const summary = `${series.currentTotal} files stored in the last ${PERIOD} days, ${series.previousTotal} in the ${PERIOD} days before`;
+  return <div className="shared-overview-trend">
+    <div className="shared-overview-trend-figure">
+      <span className="shared-overview-scope">{scope}</span>
+      <strong>{formatNumber(series.currentTotal)}</strong>
+      <span className="shared-overview-trend-caption">files stored in the last {PERIOD} days</span>
+      {change === null
+        ? <span className="shared-overview-delta">{series.currentTotal ? `Nothing in the ${PERIOD} days before` : "Nothing stored yet"}</span>
+        : <span className="shared-overview-delta">{change >= 0 ? <ArrowUp color="var(--color-success)" size={ICON_SIZE.sm} weight="bold" /> : <ArrowDown color="var(--color-danger)" size={ICON_SIZE.sm} weight="bold" />}<b>{Math.abs(change)}%</b> vs. the {PERIOD} days before</span>}
+    </div>
+    <div className="shared-overview-plot">
+      <svg aria-label={summary} role="img" viewBox={`0 0 ${WIDTH} ${HEIGHT}`}>
+        <defs>
+          <linearGradient id={gradient} x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="var(--chart-1)" stopOpacity="0.28" /><stop offset="100%" stopColor="var(--chart-1)" stopOpacity="0" /></linearGradient>
+        </defs>
+        {ticks.map((tick) => <g key={tick}>
+          <line className="shared-overview-grid" x1={MARGIN.left} x2={WIDTH - MARGIN.right} y1={y(tick)} y2={y(tick)} />
+          <text className="shared-overview-axis" textAnchor="end" x={MARGIN.left - 8} y={y(tick) + 3}>{formatNumber(tick, { notation: "compact" })}</text>
+        </g>)}
+        {labelled.map((index) => <text className="shared-overview-axis" key={index} textAnchor={index === 0 ? "start" : index === PERIOD - 1 ? "end" : "middle"} x={x(index)} y={HEIGHT - 6}>{formatDayMonth(`${series.days[index]}T12:00:00Z`)}</text>)}
+        <path className="shared-overview-previous" d={line(series.previous)} fill="none" />
+        <path d={area} fill={`url(#${gradient})`} />
+        <path className="shared-overview-current" d={currentLine} fill="none" />
+        {hover !== null ? <g pointerEvents="none"><line className="shared-overview-guide" x1={x(hover)} x2={x(hover)} y1={MARGIN.top} y2={y(0)} /><circle className="shared-overview-dot" cx={x(hover)} cy={y(series.current[hover])} r="4" /></g> : null}
+        <rect fill="transparent" height={plotHeight} onPointerLeave={() => setHover(null)} onPointerMove={track} width={plotWidth} x={MARGIN.left} y={MARGIN.top} />
+      </svg>
+      {hover !== null ? <div className="shared-overview-tip" style={{ left: `${(x(hover) / WIDTH) * 100}%` }}>
+        <strong>{formatDayMonth(`${series.days[hover]}T12:00:00Z`)}</strong>
+        <span>{formatNumber(series.current[hover])} stored</span>
+        <small>{formatNumber(series.previous[hover])} the same day {PERIOD} days earlier</small>
+      </div> : null}
+    </div>
+  </div>;
 }
 
 /**
- * A first look at every workspace the person can open, before the figures: where the evidence is, and where the open tasks
- * and the memory are. It draws only what the dashboard already fetched, so it adds no request, and every row is a count a
- * reader can verify against the cards below.
+ * A first look at every workspace the person can open: how much evidence was stored lately, set against the period before,
+ * and where the evidence sits. Choosing a workspace in the donut's list brings its slice forward and narrows the trend to it.
+ * The figures are the ones the dashboard fetches in its one request, so this adds no request.
  */
-export function DashboardOverview({ figures, isLoading, onOpenWorkspace, workspaces }: {
+export function DashboardOverview({ figures, isLoading, workspaces }: {
   figures: Record<string, DashboardWorkspaceFigures>;
   isLoading: boolean;
-  onOpenWorkspace: (workspace: SharedWorkspace) => void;
   workspaces: SharedWorkspace[];
 }) {
-  const byId = useMemo(() => new Map(workspaces.map((entry) => [entry.workspace.id, entry])), [workspaces]);
-  const measure = (pick: (entry: DashboardWorkspaceFigures) => number): Row[] => workspaces.map((entry) => ({ id: entry.workspace.id, label: entry.workspace.name, value: figures[entry.workspace.id] ? pick(figures[entry.workspace.id]) : 0 }));
-  const evidence = useMemo(() => rank(measure((entry) => entry.artifact_count), true), [figures, workspaces]);
-  const pairs = useMemo<Pair[]>(() => {
-    const memory = new Map(measure((entry) => entry.memory_card_count).map((row) => [row.id, row.value]));
-    return rank(measure((entry) => entry.active_task_count), false).map((row) => ({ id: row.id, label: row.label, tasks: row.value, memory: memory.get(row.id) ?? 0 }));
-  }, [figures, workspaces]);
+  const [selected, setSelected] = useState<string | null>(null);
+  const rows = useMemo(() => shares(workspaces, figures), [workspaces, figures]);
+  const chosen = rows.find((row) => row.id === selected) ?? null;
+  const inScope = useMemo(() => {
+    const ids = new Set(chosen ? chosen.ids : workspaces.map((entry) => entry.workspace.id));
+    return Object.values(figures).filter((entry) => ids.has(entry.workspace_id));
+  }, [chosen, figures, workspaces]);
   if (!workspaces.length) return null;
-  const open = (id: string) => { const entry = byId.get(id); if (entry) onOpenWorkspace(entry); };
-  const loading = <Skeleton height={140} width="100%" />;
+  const loading = <Skeleton height={200} width="100%" />;
   return <section aria-label="Overview of your workspaces" className="shared-dashboard-overview">
-    <article><h2>Evidence by workspace</h2>{isLoading ? loading : <Donut label="Evidence by workspace" rows={evidence} unit="artifacts" />}</article>
-    <article><h2>Tasks and memory by workspace</h2>{isLoading ? loading : <GroupedBars onOpen={open} rows={pairs} />}</article>
+    <article><h2>Evidence added</h2>{isLoading ? loading : <EvidenceChart figures={inScope} scope={chosen ? chosen.label : "All workspaces"} />}</article>
+    <article><h2>Evidence by workspace</h2>{isLoading ? loading : <Donut onSelect={setSelected} rows={rows} selected={selected} />}</article>
   </section>;
 }

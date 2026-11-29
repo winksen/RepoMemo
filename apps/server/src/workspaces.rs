@@ -230,6 +230,9 @@ pub(crate) async fn list_workspaces(
         .map_err(ApiError::internal)
 }
 
+/// How many days of stored files the dashboard returns: the last 30 and the 30 before.
+const DASHBOARD_DAYS: i64 = 60;
+
 /// The figures the dashboard shows for every workspace the caller can open,
 /// in one request (the page used to ask for each workspace's metrics).
 pub(crate) async fn dashboard(
@@ -293,6 +296,15 @@ pub(crate) async fn dashboard(
             );
         }
     }
+    // Two periods of 30 days, so the page can set the last 30 beside the 30 before.
+    let since_day = (chrono::Utc::now() - chrono::Duration::days(DASHBOARD_DAYS - 1))
+        .format("%Y-%m-%d")
+        .to_string();
+    let mut evidence_days = state
+        .storage
+        .dashboard_evidence_days(&ids, &since_day)
+        .await
+        .map_err(map_storage_error)?;
     record_timing("dashboard", "all", started, ids.len());
     Ok(Json(DashboardResponse {
         workspaces: counts
@@ -313,11 +325,18 @@ pub(crate) async fn dashboard(
                             Some(DashboardHeadline { card, value })
                         }),
                     });
+                let evidence_by_day = evidence_days
+                    .remove(&counts.workspace_id)
+                    .unwrap_or_default()
+                    .into_iter()
+                    .map(|(day, count)| DashboardDay { day, count })
+                    .collect();
                 DashboardWorkspace {
                     workspace_id: counts.workspace_id,
                     artifact_count: counts.artifacts,
                     active_task_count: counts.active_tasks,
                     memory_card_count: counts.memory_cards,
+                    evidence_by_day,
                     template,
                 }
             })

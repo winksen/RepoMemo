@@ -2,6 +2,22 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.9.168 (2026-11-29)
+
+The Dashboard opens with its totals, each with an icon, then a trend of the evidence stored and a donut whose workspaces are buttons.
+
+### Added
+- **Evidence stored per day.** `GET /v1/dashboard` gives each workspace `evidence_by_day`: the files stored on each UTC day of the last 60 days (`{ "day": "2026-11-29", "count": 3 }`; a day with none is left out). One more query for all the workspaces the caller can open, so the page still makes one request.
+- **A trend chart** replaces the bar chart: the files stored in the last 30 days as a line over a soft fill, the 30 days before dashed behind it, the total, and the change in percent between the two. Pointing at a day shows its figure and the figure of the same day a period earlier.
+- **Workspaces as buttons.** The donut's list has a button per workspace with its icon and its count. Choosing one brings its slice forward (the others fade), shows its figure and share in the centre, and narrows the trend to it; choosing it again, or another, changes the focus back. The slices carry their share in percent.
+
+### Changed
+- **The totals come first**, each with an icon tile in the style of the organization rows.
+- **The title** sits closer to its description.
+
+### Checks
+- Not run: any test or build. `cargo check -p repomemo-server` and `npm run typecheck` pass, and the changed Rust files are `rustfmt`-clean. The new series test (`dashboardSeries.test.ts`) and the extended dashboard server test were written and not executed. Not opened in a browser.
+
 ## V0.9.167 (2026-11-29)
 
 The Dashboard overview is reshaped: a larger donut in a narrower card, and one bar chart for the rest.

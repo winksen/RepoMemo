@@ -3,7 +3,7 @@ import { cardFigures, headlineText, templateName } from "../web/dashboardFigures
 import type { DashboardTemplate, DashboardWorkspaceFigures } from "../lib/sharedApi";
 
 const figures = (template: DashboardTemplate | null, overrides: Partial<DashboardWorkspaceFigures> = {}): DashboardWorkspaceFigures => ({
-  workspace_id: "w1", artifact_count: 12, active_task_count: 3, memory_card_count: 2, template, ...overrides,
+  workspace_id: "w1", artifact_count: 12, active_task_count: 3, memory_card_count: 2, evidence_by_day: [], template, ...overrides,
 });
 const software: DashboardTemplate = { id: "software-engineering", name: "Software engineering", headline: { card: "code_symbols", value: 1204 } };
 const operations: DashboardTemplate = { id: "operations", name: "Operations and incidents", headline: { card: "active_tasks", value: 3 } };

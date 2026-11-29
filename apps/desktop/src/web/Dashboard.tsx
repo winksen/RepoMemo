@@ -1,6 +1,6 @@
 import { Skeleton } from "../components/ui/skeleton";
 import { type FormEvent, useEffect, useMemo, useState } from "react";
-import { Buildings as Building, CaretRight as ChevronRight, SquaresFour as Dashboard, CircleNotch as Loader, Plus, LockKey as Shield, Stack as Layers } from "@phosphor-icons/react";
+import { Brain, Buildings as Building, CaretRight as ChevronRight, Files, ListChecks, SquaresFour as Dashboard, CircleNotch as Loader, Plus, LockKey as Shield, Stack as Layers } from "@phosphor-icons/react";
 import { createSharedOrganization, type DashboardWorkspaceFigures } from "../lib/sharedApi";
 import { WorkspaceImport } from "../components/WorkspaceImport";
 import { openNewOrganization, openNewWorkspace } from "../lib/newWorkspaceBridge";
@@ -59,14 +59,14 @@ export function SharedDashboard({
     <section className="shared-page-content shared-dashboard-page" aria-busy={isLoading}>
       <PageHeader description="Accessible organizations, workspaces, and the evidence your teams are building." title="Dashboard" />
       <Toast kind="error" message={error} />
-      <DashboardOverview figures={metricsByWorkspace} isLoading={isLoading} onOpenWorkspace={onOpenWorkspace} workspaces={workspaces} />
       <dl className="shared-dashboard-summary">
-        <div><dt>Organizations</dt><dd>{organizations.length}</dd><span>available to your account</span></div>
-        <div><dt>Workspaces</dt><dd>{workspaces.length}</dd><span>within your access boundary</span></div>
-        <div><dt>Active tasks</dt><dd>{isLoading ? <Skeleton height={22} width={48} /> : summary.tasks}</dd><span>open or in progress</span></div>
-        <div><dt>Evidence</dt><dd>{isLoading ? <Skeleton height={22} width={48} /> : summary.artifacts}</dd><span>stored artifacts</span></div>
-        <div><dt>Memory</dt><dd>{isLoading ? <Skeleton height={22} width={48} /> : summary.memory}</dd><span>durable team records</span></div>
+        <div><span aria-hidden="true" className="shared-dashboard-organization-mark"><Building size={ICON_SIZE.lg} /></span><dt>Organizations</dt><dd>{organizations.length}</dd><span>available to your account</span></div>
+        <div><span aria-hidden="true" className="shared-dashboard-organization-mark"><Layers size={ICON_SIZE.lg} /></span><dt>Workspaces</dt><dd>{workspaces.length}</dd><span>within your access boundary</span></div>
+        <div><span aria-hidden="true" className="shared-dashboard-organization-mark"><ListChecks size={ICON_SIZE.lg} /></span><dt>Active tasks</dt><dd>{isLoading ? <Skeleton height={22} width={48} /> : summary.tasks}</dd><span>open or in progress</span></div>
+        <div><span aria-hidden="true" className="shared-dashboard-organization-mark"><Files size={ICON_SIZE.lg} /></span><dt>Evidence</dt><dd>{isLoading ? <Skeleton height={22} width={48} /> : summary.artifacts}</dd><span>stored artifacts</span></div>
+        <div><span aria-hidden="true" className="shared-dashboard-organization-mark"><Brain size={ICON_SIZE.lg} /></span><dt>Memory</dt><dd>{isLoading ? <Skeleton height={22} width={48} /> : summary.memory}</dd><span>durable team records</span></div>
       </dl>
+      <DashboardOverview figures={metricsByWorkspace} isLoading={isLoading} workspaces={workspaces} />
       {workspaces.length ? <CrossWorkspaceSearch accessToken={accessToken} /> : null}
       <section className="shared-dashboard-ledger" aria-label="Organization workspaces">
         {organizations.length ? organizations.map((organization) => {

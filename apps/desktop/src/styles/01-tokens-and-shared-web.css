@@ -251,8 +251,11 @@ input[type="file"] {
 .shared-page-content { min-height: 100%; }
 .shared-dashboard-page { max-width: none; padding-top: 14px; }
 .shared-dashboard-page .rm-page-header { margin-bottom: 20px; padding-bottom: 0; border-bottom: 0; }
+.shared-dashboard-page .rm-page-header h1 { position: relative; top: 8px; }
 .shared-dashboard-summary { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin: 0; border-top: 1px solid var(--color-border); border-bottom: 1px solid var(--color-border); }
-.shared-dashboard-summary > div { display: grid; gap: 3px; min-width: 0; padding: 18px 16px; border-right: 1px solid var(--color-border); }
+.shared-dashboard-summary > div { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; row-gap: 3px; align-content: center; align-items: center; min-width: 0; padding: 18px 16px; border-right: 1px solid var(--color-border); }
+.shared-dashboard-summary > div > .shared-dashboard-organization-mark { grid-row: 1 / span 3; width: 40px; height: 40px; color: var(--color-on-accent); }
+.shared-dashboard-summary > div > :not(.shared-dashboard-organization-mark) { grid-column: 2; }
 .shared-dashboard-summary > div:first-child { padding-left: 0; }
 .shared-dashboard-summary > div:last-child { padding-right: 0; border-right: 0; }
 .shared-dashboard-summary dt { color: var(--color-text-muted); font-size: 11px; font-weight: 700; }
@@ -1200,30 +1203,46 @@ input[type="file"] {
 @keyframes shared-loader-antenna { 0%, 40% { opacity: 0; } 52% { opacity: 1; } 62% { opacity: 0.35; } 72% { opacity: 1; } 86% { opacity: 1; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .shared-cairn-loader-base, .shared-cairn-loader-head, .shared-cairn-loader-antenna { animation: none; } }
 
-/* The dashboard's overview (V0.9.166): the donut takes a third of the width and the grouped bars the other two. One chart token per series. */
-.shared-dashboard-overview { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 16px; margin: 0 0 24px; }
+/* The dashboard's overview (V0.9.168): the trend takes two thirds of the width and the donut with its workspace list the third. One chart token per series. */
+.shared-dashboard-overview { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 16px; margin: 24px 0; }
 .shared-dashboard-overview article { display: grid; align-content: start; gap: 16px; min-width: 0; padding: 18px; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 12px; }
 .shared-dashboard-overview h2 { margin: 0; color: var(--color-text); font-size: 13px; font-weight: 700; }
-.shared-overview-donut { display: grid; justify-items: center; gap: 20px; margin: 0; }
-.shared-overview-donut svg { width: min(100%, 260px); height: auto; aspect-ratio: 1; }
+.shared-overview-trend { display: grid; grid-template-columns: minmax(150px, 190px) minmax(0, 1fr); align-items: center; gap: 20px; }
+.shared-overview-trend-figure { display: grid; justify-items: start; gap: 6px; }
+.shared-overview-scope { color: var(--color-text-muted); font-size: 12px; }
+.shared-overview-trend-figure > strong { color: var(--color-text); font-size: 40px; font-weight: 700; letter-spacing: -0.04em; line-height: 1; }
+.shared-overview-trend-caption { color: var(--color-text-muted); font-size: 12px; }
+.shared-overview-delta { display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; color: var(--color-text-muted); background: var(--color-surface-2); border-radius: 6px; font-size: 12px; }
+.shared-overview-delta b { color: var(--color-text); font-weight: 700; }
+.shared-overview-plot { position: relative; min-width: 0; }
+.shared-overview-plot svg { display: block; width: 100%; height: auto; overflow: visible; }
+.shared-overview-grid { stroke: var(--color-border); stroke-dasharray: 3 4; }
+.shared-overview-axis { fill: var(--color-text-subtle); font-size: 11px; }
+.shared-overview-current { stroke: var(--chart-1); stroke-linecap: round; stroke-width: 2.5; }
+.shared-overview-previous { stroke: var(--color-text-subtle); stroke-dasharray: 4 4; stroke-linecap: round; stroke-opacity: 0.7; stroke-width: 1.75; }
+.shared-overview-guide { stroke: var(--color-border-strong); stroke-dasharray: 3 3; }
+.shared-overview-dot { fill: var(--color-surface); stroke: var(--chart-1); stroke-width: 2.5; }
+.shared-overview-tip { position: absolute; top: 0; z-index: 1; display: grid; gap: 2px; padding: 8px 10px; color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-border-strong); border-radius: 8px; box-shadow: var(--shadow-floating); font-size: 12px; pointer-events: none; transform: translateX(-50%); white-space: nowrap; }
+.shared-overview-tip small { color: var(--color-text-muted); font-size: 11px; }
+.shared-overview-donut { display: grid; justify-items: center; gap: 18px; }
+.shared-overview-donut figure { width: min(100%, 250px); margin: 0; }
+.shared-overview-donut svg { display: block; width: 100%; height: auto; overflow: visible; }
+.shared-overview-donut circle { cursor: pointer; transition: opacity 140ms ease-in-out, stroke-width 140ms ease-in-out; }
+.shared-overview-donut .is-dimmed { opacity: 0.3; }
+.shared-overview-pill { fill: var(--color-surface); fill-opacity: 0.88; }
+.shared-overview-pill-text { fill: var(--color-text); font-size: 7.5px; font-weight: 700; }
 .shared-overview-donut-value { fill: var(--color-text); font-size: 22px; font-weight: 700; }
-.shared-overview-donut-unit { fill: var(--color-text-muted); font-size: 9px; }
-.shared-overview-donut figcaption { width: 100%; min-width: 0; }
-.shared-overview-legend, .shared-overview-bars, .shared-overview-key { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.shared-overview-legend li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; font-size: 13px; }
-.shared-overview-legend strong { overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
-.shared-overview-legend li > span:last-child, .shared-overview-bar-value { color: var(--color-text); font-variant-numeric: tabular-nums; font-weight: 650; }
+.shared-overview-donut-unit { fill: var(--color-text-muted); font-size: 8px; }
+.shared-overview-legend { display: grid; gap: 4px; width: 100%; margin: 0; padding: 0; list-style: none; }
+.shared-overview-legend button { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: center; gap: 10px; width: 100%; min-height: 36px; padding: 0 10px; color: var(--color-text-muted); background: transparent; border: 0; border-radius: 8px; cursor: pointer; font: inherit; font-size: 13px; text-align: left; transition: opacity 140ms ease-in-out, background 140ms ease-in-out; }
+.shared-overview-legend button:hover { background: var(--color-surface-2); }
+.shared-overview-legend button[aria-pressed="true"] { color: var(--color-text); background: var(--color-surface-3); }
+.shared-overview-legend button.is-dimmed { opacity: 0.55; }
+.shared-overview-legend button:focus-visible { outline: 2px solid var(--color-border-strong); outline-offset: -2px; }
+.shared-overview-legend strong { overflow: hidden; color: var(--color-text); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.shared-overview-legend-icon { display: inline-grid; place-items: center; color: var(--color-text-muted); }
+.shared-overview-legend-value { color: var(--color-text); font-variant-numeric: tabular-nums; font-weight: 650; }
 .shared-overview-swatch { width: 10px; height: 10px; border-radius: 3px; }
-.shared-overview-key { display: flex; gap: 16px; color: var(--color-text-muted); font-size: 12px; }
-.shared-overview-key li { display: inline-flex; align-items: center; gap: 6px; }
-.shared-overview-bars { gap: 14px; }
-.shared-overview-bars button { display: grid; grid-template-columns: minmax(90px, 22%) minmax(0, 1fr); align-items: center; gap: 14px; width: 100%; padding: 0; color: inherit; background: transparent; border: 0; cursor: pointer; font: inherit; text-align: left; }
-.shared-overview-bars button:hover .shared-overview-bar-name { color: var(--color-text); text-decoration: underline; }
-.shared-overview-bars button:focus-visible { outline: 2px solid var(--color-border-strong); outline-offset: 2px; border-radius: 4px; }
-.shared-overview-bar-name { overflow: hidden; color: var(--color-text-muted); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
-.shared-overview-bar-pair { display: grid; gap: 4px; min-width: 0; }
-.shared-overview-bar-line { display: grid; grid-template-columns: minmax(0, 1fr) 36px; align-items: center; gap: 10px; }
-.shared-overview-bar-value { font-size: 12px; text-align: right; }
-.shared-overview-bar-track { display: block; height: 10px; overflow: hidden; background: var(--color-surface-2); border-radius: 999px; }
-.shared-overview-bar-track > span { display: block; height: 100%; border-radius: 999px; }
+@media (max-width: 1100px) { .shared-overview-trend { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 900px) { .shared-dashboard-overview { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { .shared-overview-donut circle, .shared-overview-legend button { transition: none; } }

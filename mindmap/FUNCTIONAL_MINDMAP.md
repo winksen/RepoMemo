@@ -2,7 +2,15 @@
 
 > **Audience:** product owners, new teammates, and anyone who needs to know *what RepoMemo does* without reading code.
 > **Companion:** [TECHNICAL_MINDMAP.md](TECHNICAL_MINDMAP.md) covers *how* it works, for engineers. [ROADMAP.md](ROADMAP.md) covers what has shipped and what comes next.
-> **Scope:** reflects the code at `V0.9.167` (2026-11-29). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+> **Scope:** reflects the code at `V0.9.168` (2026-11-29). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+
+## V0.9.168 — The Dashboard opens with its totals, then a trend of the evidence stored and a donut whose workspaces are buttons.
+
+- **Totals first**, each with an icon tile.
+- **Trend.** The files stored in the last 30 days against the 30 before, with the change in percent. The dashboard answer carries `evidence_by_day` for each workspace (the last 60 UTC days), so the page still makes one request.
+- **Donut.** A button per workspace with its icon; choosing one brings its slice forward and narrows the trend to it.
+
+Checks: Not run: any test or build; `cargo check -p repomemo-server` and `npm run typecheck` pass; not opened in a browser.
 
 ## V0.9.167 — The Dashboard overview is a third-width donut and a grouped bar chart, under a quieter header.
 

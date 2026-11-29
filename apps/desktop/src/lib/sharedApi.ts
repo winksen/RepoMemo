@@ -699,6 +699,8 @@ export interface DashboardWorkspaceFigures {
   /** Tasks that are open or in progress. */
   active_task_count: number;
   memory_card_count: number;
+  /** Files stored per UTC day over the last 60 days; a day with none is left out. */
+  evidence_by_day: Array<{ day: string; count: number }>;
   template: DashboardTemplate | null;
 }
 

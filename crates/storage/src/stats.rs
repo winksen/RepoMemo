@@ -450,6 +450,35 @@ impl StorageEngine {
         Ok(workspace_ids.iter().filter_map(|id| by_workspace.remove(id)).collect())
     }
 
+    /// Files stored per workspace and per UTC day since `since_day` (`YYYY-MM-DD`), in one query: the days and the
+    /// workspaces that stored nothing are not in the answer. It reads the `artifacts` table only, for the workspaces named.
+    pub async fn dashboard_evidence_days(
+        &self,
+        workspace_ids: &[String],
+        since_day: &str,
+    ) -> Result<HashMap<String, Vec<(String, i64)>>> {
+        let mut days: HashMap<String, Vec<(String, i64)>> = HashMap::new();
+        if workspace_ids.is_empty() {
+            return Ok(days);
+        }
+        let mut query = QueryBuilder::<Sqlite>::new(
+            "SELECT workspace_id, substr(created_at, 1, 10) AS day, COUNT(*) AS total FROM artifacts WHERE workspace_id IN (",
+        );
+        let mut separated = query.separated(", ");
+        for id in workspace_ids {
+            separated.push_bind(id.clone());
+        }
+        separated.push_unseparated(") AND created_at >= ");
+        query.push_bind(since_day.to_owned());
+        query.push(" GROUP BY workspace_id, day ORDER BY day");
+        for row in query.build().fetch_all(self.reader()).await? {
+            days.entry(row.get::<String, _>("workspace_id"))
+                .or_default()
+                .push((row.get::<String, _>("day"), row.get::<i64, _>("total")));
+        }
+        Ok(days)
+    }
+
     /// One more figure of the dashboard for several workspaces, in one query: the workspaces that have none are not in
     /// the answer.
     pub async fn dashboard_count(
