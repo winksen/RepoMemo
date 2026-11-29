@@ -108,6 +108,8 @@ pub struct DashboardCounts {
     /// Tasks that are open or in progress.
     pub active_tasks: i64,
     pub memory_cards: i64,
+    /// The size in bytes of the files stored.
+    pub artifact_bytes: i64,
 }
 
 /// A figure the dashboard counts for a workspace beyond the ones in [`DashboardCounts`], named so that the table it reads
@@ -445,6 +447,20 @@ impl StorageEngine {
                     "memory_cards" => entry.memory_cards = total,
                     _ => entry.active_tasks = total,
                 }
+            }
+        }
+        // The bytes of the files, in one more query over the same table.
+        let mut sizes = QueryBuilder::<Sqlite>::new(
+            "SELECT workspace_id, COALESCE(SUM(size_bytes), 0) AS bytes FROM artifacts WHERE workspace_id IN (",
+        );
+        let mut separated = sizes.separated(", ");
+        for id in workspace_ids {
+            separated.push_bind(id.clone());
+        }
+        separated.push_unseparated(") GROUP BY workspace_id");
+        for row in sizes.build().fetch_all(self.reader()).await? {
+            if let Some(entry) = by_workspace.get_mut(&row.get::<String, _>("workspace_id")) {
+                entry.artifact_bytes = row.get::<i64, _>("bytes");
             }
         }
         Ok(workspace_ids.iter().filter_map(|id| by_workspace.remove(id)).collect())

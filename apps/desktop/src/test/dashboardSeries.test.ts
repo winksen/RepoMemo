@@ -4,7 +4,7 @@ import type { DashboardWorkspaceFigures } from "../lib/sharedApi";
 
 const NOW = Date.UTC(2026, 10, 29, 15, 0, 0);
 const figures = (days: Array<[string, number]>): DashboardWorkspaceFigures => ({
-  workspace_id: "w", artifact_count: 0, active_task_count: 0, memory_card_count: 0, template: null,
+  workspace_id: "w", artifact_count: 0, active_task_count: 0, memory_card_count: 0, artifact_bytes: 0, template: null,
   evidence_by_day: days.map(([day, count]) => ({ day, count })),
 });
 

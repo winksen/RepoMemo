@@ -2,6 +2,22 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.9.172 (2026-11-29)
+
+The donut is bigger and thicker, can be charted by size, and opens its *Other* slice.
+
+### Added
+- **Chart by.** A menu at the top right of the donut's card switches what the workspaces share: *Number of artifacts* or *Workspace size* (the bytes of the files stored). The total in the ring, the list and the percentages follow it. More ways to look can be added as entries of one list. The trend beside it keeps counting files stored.
+- **`artifact_bytes`** on each workspace of `GET /v1/dashboard`: the size in bytes of the files stored, from one more query over the artifacts, so the page still makes one request.
+- **Other opens.** Choosing *Other* slides out, to the right of the ring, the workspaces it holds, each with its share (*<1%* for a very small one).
+
+### Changed
+- **A bigger, thicker ring** that fills its card; the ring grows when a workspace takes the focus.
+- **A focused workspace no longer fades the others** in the list; its grey tile background says which one it is. The slices of the ring still step back.
+
+### Checks
+- Not run: any test or build. `cargo check -p repomemo-server` and `npm run typecheck` pass, and the changed Rust files are `rustfmt`-clean. The dashboard server test now also expects `artifact_bytes`; it was not executed. Not opened in a browser, so the slide-out animation is unseen.
+
 ## V0.9.171 (2026-11-29)
 
 The donut comes first and takes half the width, with its percentages outside the ring.

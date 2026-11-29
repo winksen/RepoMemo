@@ -75,7 +75,7 @@ flowchart TD
 
 1. Open the **invitation link** you were sent. It shows what you're joining, your role and who invited you.
 2. Create your account (even if registration is closed) or sign in.
-3. You land on your **dashboard**. It opens with totals (organizations, workspaces, active tasks, evidence, memory cards), then an overview of every workspace you can open: a donut of where the evidence is, and a trend of the files stored in the last 30 days against the 30 days before. A workspace with under 5% of the evidence is counted in *Other*. Choosing a workspace in the donut's list brings its slice forward and narrows the trend to that workspace; choosing it again goes back to all. Below come your organizations and their workspaces.
+3. You land on your **dashboard**. It opens with totals (organizations, workspaces, active tasks, evidence, memory cards), then an overview of every workspace you can open: a donut of where the evidence is, and a trend of the files stored in the last 30 days against the 30 days before. A workspace with under 5% of the evidence is counted in *Other*, and choosing *Other* slides out the workspaces in it with their share. The menu at the top right of the donut's card charts the workspaces by *Number of artifacts* or by *Workspace size*. Choosing a workspace in the donut's list brings its slice forward and narrows the trend to that workspace; choosing it again goes back to all. Below come your organizations and their workspaces.
 
 An invitation link works once, only for your email address, for 7 days.
 

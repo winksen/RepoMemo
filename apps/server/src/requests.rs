@@ -372,6 +372,8 @@ pub(crate) struct DashboardWorkspace {
     /// Tasks that are open or in progress.
     pub(crate) active_task_count: i64,
     pub(crate) memory_card_count: i64,
+    /// The size in bytes of the files stored.
+    pub(crate) artifact_bytes: i64,
     /// Files stored per UTC day over the last 60 days; a day with none is left out.
     pub(crate) evidence_by_day: Vec<DashboardDay>,
     /// The workspace's template, or `null` for `general` (V0.2.187).

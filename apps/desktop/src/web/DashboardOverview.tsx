@@ -2,24 +2,40 @@ import { useId, useMemo, useState, type CSSProperties, type PointerEvent } from 
 import { ArrowDown, ArrowUp, DotsThree } from "@phosphor-icons/react";
 import type { DashboardWorkspaceFigures } from "../lib/sharedApi";
 import type { SharedWorkspace } from "../types";
+import { Dropdown } from "../components/ui/dropdown";
 import { Skeleton } from "../components/ui/skeleton";
 import { ICON_SIZE } from "../components/ui/icon";
 import { formatDayMonth, formatNumber } from "../lib/locale";
+import { formatBytes } from "./format";
 import { changeSincePrevious, evidenceSeries, niceScale, PERIOD } from "./dashboardSeries";
 import { workspaceColorKey, workspaceColorProps } from "./workspaceColors";
 import { WorkspaceIcon } from "./workspaceIcons";
 
-/** A workspace holding less than this share of the evidence goes into the "Other" slice, so the donut and its list stay readable. */
+/** A workspace holding less than this share is counted in the "Other" slice, so the donut and its list stay readable. */
 const MINIMUM_SHARE = 0.05;
 const OTHER = "other";
 
-/** One workspace's slice of the evidence, or the slice of all the workspaces under `MINIMUM_SHARE`. */
-interface Share {
+/** What the donut divides between the workspaces. Another way to look at them is one more entry here. */
+interface Metric {
+  key: string;
+  /** In the menu that chooses it. */
+  label: string;
+  /** Under the total, in the middle of the ring. */
+  unit: string;
+  of: (figures: DashboardWorkspaceFigures) => number;
+  format: (value: number) => string;
+}
+
+const METRICS: Metric[] = [
+  { key: "artifacts", label: "Number of artifacts", unit: "artifacts", of: (figures) => figures.artifact_count, format: (value) => formatNumber(value) },
+  { key: "size", label: "Workspace size", unit: "in total", of: (figures) => figures.artifact_bytes ?? 0, format: formatBytes },
+];
+
+/** A workspace's part of the whole. */
+interface Part {
   id: string;
   label: string;
   value: number;
-  /** The workspaces this slice stands for. */
-  ids: string[];
   workspace: SharedWorkspace | null;
   /** The slice's colour: the workspace's own when it has one (as in the sidebar), else a chart colour. */
   color: string;
@@ -27,29 +43,54 @@ interface Share {
   tone: ReturnType<typeof workspaceColorProps>;
 }
 
-function shares(workspaces: SharedWorkspace[], figures: Record<string, DashboardWorkspaceFigures>): Share[] {
+/** One slice: a workspace, or the workspaces under `MINIMUM_SHARE` together. */
+interface Share extends Part {
+  /** The workspaces this slice stands for. */
+  ids: string[];
+  /** The workspaces gathered in "Other", largest first; empty for any other slice. */
+  members: Part[];
+}
+
+function shares(workspaces: SharedWorkspace[], figures: Record<string, DashboardWorkspaceFigures>, metric: Metric): Share[] {
   const rows = workspaces
-    .map((entry) => ({ entry, value: figures[entry.workspace.id]?.artifact_count ?? 0 }))
+    .map((entry) => ({ entry, value: figures[entry.workspace.id] ? metric.of(figures[entry.workspace.id]) : 0 }))
     .sort((left, right) => right.value - left.value || left.entry.workspace.name.localeCompare(right.entry.workspace.name));
-  const color = (index: number) => `var(--chart-${(index % 7) + 1})`;
   const total = rows.reduce((sum, row) => sum + row.value, 0);
-  // With nothing stored there is no share to speak of; every workspace is named, and the donut says so.
+  // With nothing to divide there is no share to speak of; every workspace is named, and the donut says so.
   const big = rows.filter((row) => (total ? row.value / total >= MINIMUM_SHARE : true));
-  const named: Share[] = big.map(({ entry, value }, index) => {
+  const color = (index: number) => `var(--chart-${(index % 7) + 1})`;
+  const part = ({ entry, value }: (typeof rows)[number], index: number): Part => {
     const tone = workspaceColorProps(workspaceColorKey(entry.workspace));
-    return { id: entry.workspace.id, label: entry.workspace.name, value, ids: [entry.workspace.id], workspace: entry, color: tone["data-workspace-color"] ? "var(--color-accent)" : color(index), tone };
-  });
+    return { id: entry.workspace.id, label: entry.workspace.name, value, workspace: entry, color: tone["data-workspace-color"] ? "var(--color-accent)" : color(index), tone };
+  };
+  const named: Share[] = big.map((row, index) => ({ ...part(row, index), ids: [row.entry.workspace.id], members: [] }));
   const rest = rows.filter((row) => !big.includes(row));
-  if (rest.length) named.push({ id: OTHER, label: `Other (${rest.length})`, value: rest.reduce((sum, row) => sum + row.value, 0), ids: rest.map((row) => row.entry.workspace.id), workspace: null, color: "var(--color-text-subtle)", tone: {} });
+  if (rest.length) named.push({ id: OTHER, label: `Other (${rest.length})`, value: rest.reduce((sum, row) => sum + row.value, 0), workspace: null, color: "var(--color-text-subtle)", tone: {}, ids: rest.map((row) => row.entry.workspace.id), members: rest.map((row, index) => part(row, index)) });
   return named;
 }
 
+/** A part of the whole as a percent: under 1 is said as such, so a small workspace is never shown as nothing. */
+function percentText(value: number, total: number): string {
+  if (!total || !value) return "0%";
+  const percent = (value / total) * 100;
+  return percent < 1 ? "<1%" : `${Math.round(percent)}%`;
+}
+
 const RADIUS = 50;
+const STROKE = 30;
+const FOCUSED_STROKE = 34;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 const GAP = 2;
 
-/** The share of the evidence each workspace holds, as a donut; choosing a workspace in the list brings its slice forward. */
-function Donut({ onSelect, selected, rows }: { onSelect: (id: string | null) => void; selected: string | null; rows: Share[] }) {
+/** The tile of a workspace, as the sidebar draws it: its colour, its outlined icon (filled when it has the focus). */
+function Tile({ filled = false, part, size }: { filled?: boolean; part: Part; size: number }) {
+  return <span aria-hidden="true" className="shared-overview-legend-icon" {...part.tone} style={{ ...part.tone.style, "--chip": part.color } as CSSProperties}>
+    {part.workspace ? <WorkspaceIcon size={size} weight={filled ? "fill" : "regular"} workspace={part.workspace.workspace} /> : <DotsThree size={size} />}
+  </span>;
+}
+
+/** The share each workspace holds, as a donut; choosing a workspace in the list brings its slice forward, and choosing "Other" opens the workspaces in it. */
+function Donut({ metric, onSelect, selected, rows }: { metric: Metric; onSelect: (id: string | null) => void; selected: string | null; rows: Share[] }) {
   const total = rows.reduce((sum, row) => sum + row.value, 0);
   if (!total) return <p className="shared-muted-copy">Nothing stored yet.</p>;
   const named = rows.filter((row) => row.value > 0);
@@ -61,33 +102,45 @@ function Donut({ onSelect, selected, rows }: { onSelect: (id: string | null) => 
     return slice;
   });
   const chosen = rows.find((row) => row.id === selected) ?? null;
-  const description = slices.map(({ row, fraction }) => `${row.label} ${formatNumber(row.value)} (${Math.round(fraction * 100)}%)`).join(", ");
+  const other = rows.find((row) => row.id === OTHER) ?? null;
+  const shown = metric.format(chosen ? chosen.value : total);
+  const description = slices.map(({ row, fraction }) => `${row.label} ${metric.format(row.value)} (${Math.round(fraction * 100)}%)`).join(", ");
+  const toggle = (id: string) => onSelect(chosen?.id === id ? null : id);
   return <div className="shared-overview-donut">
-    <figure>
-      <svg aria-label={`Evidence by workspace: ${description}`} role="img" viewBox="-22 -22 184 184">
-        <g fill="none" transform="rotate(-90 70 70)">
-          {slices.map(({ row, length, start: from }) => <circle className={chosen && chosen.id !== row.id ? "is-dimmed" : undefined} cx="70" cy="70" key={row.id} onClick={() => onSelect(chosen?.id === row.id ? null : row.id)} r={RADIUS} {...row.tone} style={{ ...row.tone.style, stroke: row.color }} strokeDasharray={`${length} ${CIRCUMFERENCE - length}`} strokeDashoffset={-from * CIRCUMFERENCE} strokeWidth={chosen?.id === row.id ? 24 : 20}><title>{row.label}</title></circle>)}
-        </g>
-        {slices.map(({ row, fraction, start: from }) => {
-          const angle = (from + fraction / 2) * 2 * Math.PI - Math.PI / 2;
-          const cos = Math.cos(angle);
-          const sin = Math.sin(angle);
-          const edge = RADIUS + 12;
-          const place = edge + 5;
-          return <g aria-hidden="true" className={chosen && chosen.id !== row.id ? "is-dimmed" : undefined} key={row.id} pointerEvents="none">
-            <line className="shared-overview-leader" x1={70 + (RADIUS + 11) * cos} x2={70 + edge * cos} y1={70 + (RADIUS + 11) * sin} y2={70 + edge * sin} />
-            <text className="shared-overview-percent" textAnchor={cos > 0.25 ? "start" : cos < -0.25 ? "end" : "middle"} x={70 + place * cos + (cos > 0.25 ? 2 : cos < -0.25 ? -2 : 0)} y={70 + place * sin + (sin > 0.25 ? 7 : sin < -0.25 ? -2 : 3)}>{Math.round(fraction * 100)}%</text>
-          </g>;
-        })}
-        <text className="shared-overview-donut-value" textAnchor="middle" x="70" y="69">{formatNumber(chosen ? chosen.value : total)}</text>
-        <text className="shared-overview-donut-unit" textAnchor="middle" x="70" y="86">{chosen ? `${Math.round((chosen.value / total) * 100)}% of all` : "artifacts"}</text>
-      </svg>
-    </figure>
+    <div className="shared-overview-stage" data-open={chosen?.id === OTHER ? "true" : undefined}>
+      <figure>
+        <svg aria-label={`${metric.label}: ${description}`} role="img" viewBox="-34 -22 208 184">
+          <g fill="none" transform="rotate(-90 70 70)">
+            {slices.map(({ row, length, start: from }) => <circle className={chosen && chosen.id !== row.id ? "is-dimmed" : undefined} cx="70" cy="70" key={row.id} onClick={() => toggle(row.id)} r={RADIUS} {...row.tone} style={{ ...row.tone.style, stroke: row.color }} strokeDasharray={`${length} ${CIRCUMFERENCE - length}`} strokeDashoffset={-from * CIRCUMFERENCE} strokeWidth={chosen?.id === row.id ? FOCUSED_STROKE : STROKE}><title>{row.label}</title></circle>)}
+          </g>
+          {slices.map(({ row, fraction, start: from }) => {
+            const angle = (from + fraction / 2) * 2 * Math.PI - Math.PI / 2;
+            const cos = Math.cos(angle);
+            const sin = Math.sin(angle);
+            const from_ = RADIUS + FOCUSED_STROKE / 2 + 1;
+            const edge = from_ + 6;
+            const place = edge + 4;
+            return <g aria-hidden="true" className={chosen && chosen.id !== row.id ? "is-dimmed" : undefined} key={row.id} pointerEvents="none">
+              <line className="shared-overview-leader" x1={70 + from_ * cos} x2={70 + edge * cos} y1={70 + from_ * sin} y2={70 + edge * sin} />
+              <text className="shared-overview-percent" textAnchor={cos > 0.25 ? "start" : cos < -0.25 ? "end" : "middle"} x={70 + place * cos + (cos > 0.25 ? 2 : cos < -0.25 ? -2 : 0)} y={70 + place * sin + (sin > 0.25 ? 7 : sin < -0.25 ? -2 : 3)}>{Math.round(fraction * 100)}%</text>
+            </g>;
+          })}
+          <text className="shared-overview-donut-value" style={{ fontSize: shown.length <= 4 ? 27 : shown.length <= 6 ? 21 : 16 }} textAnchor="middle" x="70" y="72">{shown}</text>
+          <text className="shared-overview-donut-unit" textAnchor="middle" x="70" y="88">{chosen ? `${percentText(chosen.value, total)} of all` : metric.unit}</text>
+        </svg>
+      </figure>
+      {other ? <aside aria-hidden={chosen?.id === OTHER ? undefined : "true"} aria-label="Workspaces in Other" className="shared-overview-other">
+        <div>
+          <strong>Other</strong>
+          <ul>{other.members.map((member) => <li key={member.id}><Tile part={member} size={ICON_SIZE.sm} /><span>{member.label}</span><b>{percentText(member.value, total)}</b></li>)}</ul>
+        </div>
+      </aside> : null}
+    </div>
     <ul aria-label="Workspaces" className="shared-overview-legend">
       {rows.map((row) => <li key={row.id}>
-        <button aria-pressed={chosen?.id === row.id} className={chosen && chosen.id !== row.id ? "is-dimmed" : undefined} onClick={() => onSelect(chosen?.id === row.id ? null : row.id)} type="button">
-          <span aria-hidden="true" className="shared-overview-legend-icon" {...row.tone} style={{ ...row.tone.style, "--chip": row.color } as CSSProperties}>{row.workspace ? <WorkspaceIcon size={ICON_SIZE.lg} weight={chosen?.id === row.id ? "fill" : "regular"} workspace={row.workspace.workspace} /> : <DotsThree size={ICON_SIZE.lg} />}</span>
-          <span className="shared-overview-legend-text"><strong>{row.label}</strong><span className="shared-overview-legend-value">{formatNumber(row.value)}</span></span>
+        <button aria-pressed={chosen?.id === row.id} onClick={() => toggle(row.id)} type="button">
+          <Tile filled={chosen?.id === row.id} part={row} size={ICON_SIZE.lg} />
+          <span className="shared-overview-legend-text"><strong>{row.label}</strong><span className="shared-overview-legend-value">{metric.format(row.value)}</span></span>
         </button>
       </li>)}
     </ul>
@@ -179,7 +232,9 @@ export function DashboardOverview({ figures, isLoading, workspaces }: {
   workspaces: SharedWorkspace[];
 }) {
   const [selected, setSelected] = useState<string | null>(null);
-  const rows = useMemo(() => shares(workspaces, figures), [workspaces, figures]);
+  const [metricKey, setMetricKey] = useState(METRICS[0].key);
+  const metric = METRICS.find((entry) => entry.key === metricKey) ?? METRICS[0];
+  const rows = useMemo(() => shares(workspaces, figures, metric), [workspaces, figures, metric]);
   const chosen = rows.find((row) => row.id === selected) ?? null;
   const inScope = useMemo(() => {
     const ids = new Set(chosen ? chosen.ids : workspaces.map((entry) => entry.workspace.id));
@@ -188,7 +243,10 @@ export function DashboardOverview({ figures, isLoading, workspaces }: {
   if (!workspaces.length) return null;
   const loading = <Skeleton height={200} width="100%" />;
   return <section aria-label="Overview of your workspaces" className="shared-dashboard-overview">
-    <article><h2>Evidence by workspace</h2>{isLoading ? loading : <Donut onSelect={setSelected} rows={rows} selected={selected} />}</article>
+    <article>
+      <div className="shared-overview-head"><h2>Evidence by workspace</h2><Dropdown aria-label="Chart the workspaces by" className="shared-overview-metric" onValueChange={setMetricKey} options={METRICS.map((entry) => ({ label: entry.label, value: entry.key }))} value={metric.key} /></div>
+      {isLoading ? loading : <Donut metric={metric} onSelect={setSelected} rows={rows} selected={selected} />}
+    </article>
     <article><h2>Evidence added</h2>{isLoading ? loading : <EvidenceChart figures={inScope} scope={chosen ? chosen.label : "All workspaces"} />}</article>
   </section>;
 }

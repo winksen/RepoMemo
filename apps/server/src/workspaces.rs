@@ -336,6 +336,7 @@ pub(crate) async fn dashboard(
                     artifact_count: counts.artifacts,
                     active_task_count: counts.active_tasks,
                     memory_card_count: counts.memory_cards,
+                    artifact_bytes: counts.artifact_bytes,
                     evidence_by_day,
                     template,
                 }

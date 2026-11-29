@@ -721,6 +721,8 @@ export interface DashboardWorkspaceFigures {
   /** Tasks that are open or in progress. */
   active_task_count: number;
   memory_card_count: number;
+  /** The size in bytes of the files stored. */
+  artifact_bytes: number;
   /** Files stored per UTC day over the last 60 days; a day with none is left out. */
   evidence_by_day: Array<{ day: string; count: number }>;
   template: DashboardTemplate | null;
