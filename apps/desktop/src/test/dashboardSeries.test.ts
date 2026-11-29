@@ -3,9 +3,9 @@ import { changeSincePrevious, evidenceSeries, niceScale, PERIOD } from "../web/d
 import type { DashboardWorkspaceFigures } from "../lib/sharedApi";
 
 const NOW = Date.UTC(2026, 10, 29, 15, 0, 0);
-const figures = (days: Array<[string, number]>): DashboardWorkspaceFigures => ({
+const figures = (days: Array<[string, number, number?]>): DashboardWorkspaceFigures => ({
   workspace_id: "w", artifact_count: 0, active_task_count: 0, memory_card_count: 0, artifact_bytes: 0, template: null,
-  evidence_by_day: days.map(([day, count]) => ({ day, count })),
+  evidence_by_day: days.map(([day, count, bytes]) => ({ day, count, bytes: bytes ?? 0 })),
 });
 
 describe("the evidence trend of the dashboard", () => {
@@ -25,6 +25,12 @@ describe("the evidence trend of the dashboard", () => {
     const series = evidenceSeries([figures([["2026-11-29", 1]]), figures([["2026-11-29", 2], ["2026-01-01", 9]])], NOW);
     expect(series.current[PERIOD - 1]).toBe(3);
     expect(series.currentTotal + series.previousTotal).toBe(3);
+  });
+
+  it("adds up the bytes instead of the files when asked", () => {
+    const series = evidenceSeries([figures([["2026-11-29", 2, 4096]]), figures([["2026-11-29", 1, 1024]])], NOW, "bytes");
+    expect(series.current[PERIOD - 1]).toBe(5120);
+    expect(series.currentTotal).toBe(5120);
   });
 
   it("says the change in whole percent, and nothing when there was nothing before", () => {

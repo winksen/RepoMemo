@@ -6,7 +6,7 @@ export const PERIOD = 30;
 export interface EvidenceSeries {
   /** The last `PERIOD` days, oldest first, as `YYYY-MM-DD` (UTC, as the server counts them). */
   days: string[];
-  /** Files stored on each of those days. */
+  /** What was stored on each of those days: files, or bytes. */
   current: number[];
   /** Files stored on each of the `PERIOD` days before, lined up on the same index. */
   previous: number[];
@@ -17,10 +17,10 @@ export interface EvidenceSeries {
 const DAY_MS = 24 * 60 * 60 * 1000;
 const dayOf = (time: number) => new Date(time).toISOString().slice(0, 10);
 
-/** The files stored per day by the workspaces named, the last two periods ending on `now`. A day nobody stored on is zero. */
-export function evidenceSeries(figures: DashboardWorkspaceFigures[], now: number = Date.now()): EvidenceSeries {
+/** What the workspaces named stored per day (`count` of files, or their `bytes`), the last two periods ending on `now`. A day nobody stored on is zero. */
+export function evidenceSeries(figures: DashboardWorkspaceFigures[], now: number = Date.now(), measure: "count" | "bytes" = "count"): EvidenceSeries {
   const counts = new Map<string, number>();
-  for (const entry of figures) for (const { day, count } of entry.evidence_by_day ?? []) counts.set(day, (counts.get(day) ?? 0) + count);
+  for (const entry of figures) for (const stored of entry.evidence_by_day ?? []) counts.set(stored.day, (counts.get(stored.day) ?? 0) + (stored[measure] ?? 0));
   const axis = Array.from({ length: PERIOD * 2 }, (_, index) => dayOf(now - (PERIOD * 2 - 1 - index) * DAY_MS));
   const values = axis.map((day) => counts.get(day) ?? 0);
   const previous = values.slice(0, PERIOD);

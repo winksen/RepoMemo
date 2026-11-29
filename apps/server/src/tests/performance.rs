@@ -56,6 +56,13 @@ async fn the_dashboard_is_one_request_and_only_lists_your_workspaces() {
         .map(|day| day["count"].as_i64().unwrap())
         .sum();
     assert_eq!(stored_days, 2);
+    let stored_bytes: i64 = entries[0]["evidence_by_day"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|day| day["bytes"].as_i64().unwrap())
+        .sum();
+    assert_eq!(stored_bytes, entries[0]["artifact_bytes"].as_i64().unwrap());
 
     // A workspace on General carries no template; one made from a template names it and its headline figure, all in
     // the same single request.

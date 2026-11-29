@@ -2,6 +2,21 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.9.176 (2026-11-29)
+
+The evidence trend takes the look of the donut: bars, a menu for what it shows, a loading ring and a greyed drawing when empty.
+
+### Added
+- **`bytes` on each day** of `evidence_by_day` in `GET /v1/dashboard`: the size of the files stored that day, from the same query that counts them.
+- **A menu at the top right of the trend** to chart *Files stored* or *Data stored* (the axis and the figures read in files, or in KB, MB or GB). Other ways to look are one more entry in a list.
+
+### Changed
+- **Bars in place of the line.** Each of the last 30 days is a bar with rounded tops, and the same day of the 30 before is a lighter bar beside it, with a key above the chart. Pointing at a day marks it and shows both figures. The change in percent and the total stay on the left, over a chart as tall as the donut's card.
+- **The loading ring and the empty drawing** of the donut apply to the trend as well: a ring shows for a moment when the menu changes (the chart stays in place, so the card keeps its height), and with nothing stored in either period the trend is a set of greyed bars with *No files stored in the last 60 days*.
+
+### Checks
+- Not run: any test or build. `cargo check -p repomemo-server` and `npm run typecheck` pass, and the changed Rust files are `rustfmt`-clean. The series test gained a case for bytes and the dashboard server test now checks that the bytes of the days add up to the workspace's size; neither was executed. Not opened in a browser.
+
 ## V0.9.175 (2026-11-29)
 
 The overview cards keep their height while they load, switch and when they have nothing to show.

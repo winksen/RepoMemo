@@ -1201,21 +1201,26 @@ input[type="file"] {
 .shared-dashboard-overview { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 24px 0; }
 .shared-dashboard-overview article { display: grid; align-content: start; gap: 16px; min-width: 0; padding: 18px; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 12px; }
 .shared-dashboard-overview h2 { margin: 0; color: var(--color-text); font-size: 17px; font-weight: 700; letter-spacing: -0.01em; }
-.shared-overview-trend { display: grid; grid-template-columns: minmax(150px, 190px) minmax(0, 1fr); align-items: center; gap: 20px; }
+.shared-overview-trend { display: grid; gap: 14px; }
+.shared-overview-trend-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
 .shared-overview-trend-figure { display: grid; justify-items: start; gap: 6px; }
 .shared-overview-scope { color: var(--color-text-muted); font-size: 12px; }
 .shared-overview-trend-figure > strong { color: var(--color-text); font-size: 40px; font-weight: 700; letter-spacing: -0.04em; line-height: 1; }
 .shared-overview-trend-caption { color: var(--color-text-muted); font-size: 12px; }
 .shared-overview-delta { display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; color: var(--color-text-muted); background: var(--color-surface-2); border-radius: 6px; font-size: 12px; }
 .shared-overview-delta b { color: var(--color-text); font-weight: 700; }
+.shared-overview-key { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0; padding: 0; color: var(--color-text-muted); font-size: 12px; list-style: none; }
+.shared-overview-key li { display: inline-flex; align-items: center; gap: 6px; }
+.shared-overview-swatch { width: 10px; height: 10px; border-radius: 3px; }
+.shared-overview-swatch.is-current { background: var(--chart-1); }
+.shared-overview-swatch.is-previous { background: var(--color-text-subtle); opacity: 0.5; }
 .shared-overview-plot { position: relative; min-width: 0; }
 .shared-overview-plot svg { display: block; width: 100%; height: auto; overflow: visible; }
 .shared-overview-grid { stroke: var(--color-border); stroke-dasharray: 3 4; }
 .shared-overview-axis { fill: var(--color-text-subtle); font-size: 11px; }
-.shared-overview-current { stroke: var(--chart-1); stroke-linecap: round; stroke-width: 2.5; }
-.shared-overview-previous { stroke: var(--color-text-subtle); stroke-dasharray: 4 4; stroke-linecap: round; stroke-opacity: 0.7; stroke-width: 1.75; }
-.shared-overview-guide { stroke: var(--color-border-strong); stroke-dasharray: 3 3; }
-.shared-overview-dot { fill: var(--color-surface); stroke: var(--chart-1); stroke-width: 2.5; }
+.shared-overview-bar.is-current { fill: var(--chart-1); }
+.shared-overview-bar.is-previous { fill: var(--color-text-subtle); fill-opacity: 0.45; }
+.shared-overview-slot { fill: var(--color-surface-2); }
 .shared-overview-tip { position: absolute; top: 0; z-index: 1; display: grid; gap: 2px; padding: 8px 10px; color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-border-strong); border-radius: 8px; box-shadow: var(--shadow-floating); font-size: 12px; pointer-events: none; transform: translateX(-50%); white-space: nowrap; }
 .shared-overview-tip small { color: var(--color-text-muted); font-size: 11px; }
 .shared-overview-donut { display: grid; justify-items: center; gap: 18px; }
@@ -1233,9 +1238,8 @@ input[type="file"] {
 .shared-overview-donut.is-empty .shared-overview-donut-value { fill: var(--color-text-muted); }
 .shared-overview-donut.is-empty .shared-overview-legend { opacity: 0.55; }
 .shared-overview-donut.is-empty .shared-overview-legend button { cursor: default; }
-.shared-overview-plot.is-empty .shared-overview-current { stroke: var(--color-text-subtle); stroke-opacity: 0.45; }
-.shared-overview-plot.is-empty .shared-overview-previous { stroke-opacity: 0.3; }
-.shared-overview-plot.is-empty svg path:not([class]) { opacity: 0.25; }
+.shared-overview-plot.is-empty .shared-overview-bar { fill: var(--color-surface-3); fill-opacity: 1; }
+.shared-overview-plot.is-empty .shared-overview-bar.is-previous { fill-opacity: 0.55; }
 .shared-overview-empty-note { position: absolute; inset: 0; display: grid; margin: 0; place-items: center; color: var(--color-text-muted); font-size: 13px; font-weight: 600; pointer-events: none; }
 .shared-overview-other { z-index: var(--layer-popover); display: grid; gap: 6px; width: min(280px, calc(100vw - 24px)); padding: 10px; color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 10px; box-shadow: var(--shadow-floating); }
 .shared-overview-other > strong { padding: 2px 4px; color: var(--color-text-muted); font-size: 12px; font-weight: 650; }

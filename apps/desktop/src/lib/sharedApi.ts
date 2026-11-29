@@ -724,7 +724,7 @@ export interface DashboardWorkspaceFigures {
   /** The size in bytes of the files stored. */
   artifact_bytes: number;
   /** Files stored per UTC day over the last 60 days; a day with none is left out. */
-  evidence_by_day: Array<{ day: string; count: number }>;
+  evidence_by_day: Array<{ day: string; count: number; bytes: number }>;
   template: DashboardTemplate | null;
 }
 

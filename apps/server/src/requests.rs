@@ -386,6 +386,8 @@ pub(crate) struct DashboardDay {
     /// `YYYY-MM-DD`.
     pub(crate) day: String,
     pub(crate) count: i64,
+    /// The size in bytes of those files.
+    pub(crate) bytes: i64,
 }
 
 /// What names a workspace's template on its card.

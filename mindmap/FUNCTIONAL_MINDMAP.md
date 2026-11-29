@@ -2,7 +2,13 @@
 
 > **Audience:** product owners, new teammates, and anyone who needs to know *what RepoMemo does* without reading code.
 > **Companion:** [TECHNICAL_MINDMAP.md](TECHNICAL_MINDMAP.md) covers *how* it works, for engineers. [ROADMAP.md](ROADMAP.md) covers what has shipped and what comes next.
-> **Scope:** reflects the code at `V0.9.175` (2026-11-29). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+> **Scope:** reflects the code at `V0.9.176` (2026-11-29). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+
+## V0.9.176 — The evidence trend is a bar chart with a menu, a loading ring and a greyed empty drawing, like the donut.
+
+- **Bars** for the last 30 days with the 30 before beside them; the menu charts files stored or data stored (`bytes` on each day of `evidence_by_day`).
+
+Checks: Not run: any test or build; `cargo check -p repomemo-server` and `npm run typecheck` pass; not opened in a browser.
 
 ## V0.9.175 — The overview cards keep their height while loading, switching and empty.
 

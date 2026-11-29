@@ -1,5 +1,5 @@
 import * as PopoverPrimitive from "@radix-ui/react-popover";
-import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { ArrowDown, ArrowUp, DotsThree } from "@phosphor-icons/react";
 import type { DashboardWorkspaceFigures } from "../lib/sharedApi";
 import type { SharedWorkspace } from "../types";
@@ -231,7 +231,7 @@ function Donut({ metric, onSelect, selected, rows }: { metric: Metric; onSelect:
   </div>;
 }
 
-/** A gentle wave drawn greyed when nothing was stored in either period, so the card keeps its height. */
+/** Bars drawn greyed when nothing was stored in either period, so the card keeps its height. */
 const MOCK_CURRENT = Array.from({ length: PERIOD }, (_, index) => 5 + 3 * Math.sin(index / 3.2) + 1.5 * Math.sin(index / 1.4));
 const MOCK_PREVIOUS = Array.from({ length: PERIOD }, (_, index) => 4 + 2.5 * Math.sin(index / 2.6 + 1) + Math.sin(index / 1.1));
 
@@ -239,87 +239,126 @@ const MOCK_PREVIOUS = Array.from({ length: PERIOD }, (_, index) => 4 + 2.5 * Mat
 const BODY_HEIGHT = 380;
 
 const WIDTH = 640;
-const HEIGHT = 230;
-const MARGIN = { left: 34, right: 8, top: 12, bottom: 26 };
+const HEIGHT = 290;
+const MARGIN = { left: 40, right: 6, top: 12, bottom: 26 };
 
-/** A smooth path through the points: control points are kept between their neighbours, so a curve never dips below a zero day. */
-function smoothPath(points: Array<[number, number]>): string {
-  if (points.length < 2) return "";
-  let path = `M${points[0][0]},${points[0][1]}`;
-  for (let index = 0; index < points.length - 1; index += 1) {
-    const [x0, y0] = points[index];
-    const [x1, y1] = points[index + 1];
-    const middle = (x0 + x1) / 2;
-    path += ` C${middle},${y0} ${middle},${y1} ${x1},${y1}`;
-  }
-  return path;
+/** What the trend adds up for each day. Another way to look is one more entry here. */
+interface TrendMetric {
+  key: "count" | "bytes";
+  label: string;
+  /** After the total: "files stored", "of data stored". */
+  caption: string;
+  format: (value: number) => string;
 }
 
-/** The files stored each day over the last 30 days, the 30 days before them dashed behind, with the change between the two. */
-function EvidenceChart({ figures, scope }: { figures: DashboardWorkspaceFigures[]; scope: string }) {
-  const gradient = useId();
+const TREND_METRICS: TrendMetric[] = [
+  { key: "count", label: "Files stored", caption: "files stored", format: (value) => formatNumber(value) },
+  { key: "bytes", label: "Data stored", caption: "of data stored", format: formatBytes },
+];
+
+/** The unit the axis counts in, so its labels stay short: nothing for a count, KB, MB or GB for sizes. */
+function axisUnit(metric: TrendMetric, largest: number): { divisor: number; suffix: string } {
+  if (metric.key === "count") return { divisor: 1, suffix: "" };
+  const unit = [["GB", 1024 ** 3], ["MB", 1024 ** 2], ["KB", 1024]].find(([, size]) => largest >= (size as number));
+  return unit ? { divisor: unit[1] as number, suffix: ` ${unit[0]}` } : { divisor: 1, suffix: " B" };
+}
+
+/** A bar with its top corners rounded. */
+function barPath(x: number, y: number, width: number, height: number, rounding: number): string {
+  const radius = Math.min(rounding, width / 2, height);
+  return `M${x},${y + height} V${y + radius} Q${x},${y} ${x + radius},${y} H${x + width - radius} Q${x + width},${y} ${x + width},${y + radius} V${y + height} Z`;
+}
+
+/** Each day of the last 30 as a bar, with the same day of the 30 before beside it, and the change between the two. */
+function EvidenceChart({ figures, metric, scope }: { figures: DashboardWorkspaceFigures[]; metric: TrendMetric; scope: string }) {
   const [hover, setHover] = useState<number | null>(null);
-  const series = useMemo(() => evidenceSeries(figures), [figures]);
+  const series = useMemo(() => evidenceSeries(figures, Date.now(), metric.key), [figures, metric.key]);
   const change = changeSincePrevious(series);
   const empty = series.currentTotal === 0 && series.previousTotal === 0;
   const current = empty ? MOCK_CURRENT : series.current;
   const previous = empty ? MOCK_PREVIOUS : series.previous;
-  const { top, ticks } = niceScale(Math.max(...current, ...previous));
+  const { divisor, suffix } = axisUnit(metric, Math.max(...current, ...previous));
+  const { top, ticks } = niceScale(Math.max(...current, ...previous) / divisor);
   const plotWidth = WIDTH - MARGIN.left - MARGIN.right;
   const plotHeight = HEIGHT - MARGIN.top - MARGIN.bottom;
-  const x = (index: number) => MARGIN.left + (index / (PERIOD - 1)) * plotWidth;
-  const y = (value: number) => MARGIN.top + plotHeight * (1 - value / top);
-  const line = (values: number[]) => smoothPath(values.map((value, index) => [x(index), y(value)]));
-  const currentLine = line(current);
-  const area = `${currentLine} L${x(PERIOD - 1)},${y(0)} L${x(0)},${y(0)} Z`;
+  const slot = plotWidth / PERIOD;
+  const group = slot * 0.74;
+  const barWidth = group / 2 - 0.5;
+  const slotX = (index: number) => MARGIN.left + index * slot;
+  const y = (value: number) => MARGIN.top + plotHeight * (1 - value / divisor / top);
   const labelled = [0, 7, 14, 21, PERIOD - 1];
 
   function track(event: PointerEvent<SVGRectElement>) {
     const box = event.currentTarget.getBoundingClientRect();
-    const ratio = (event.clientX - box.left) / box.width;
-    setHover(Math.min(PERIOD - 1, Math.max(0, Math.round(ratio * (PERIOD - 1)))));
+    setHover(Math.min(PERIOD - 1, Math.max(0, Math.floor(((event.clientX - box.left) / box.width) * PERIOD))));
   }
 
-  const summary = `${series.currentTotal} files stored in the last ${PERIOD} days, ${series.previousTotal} in the ${PERIOD} days before`;
+  const summary = `${metric.format(series.currentTotal)} ${metric.caption} in the last ${PERIOD} days, ${metric.format(series.previousTotal)} in the ${PERIOD} days before`;
   return <div className="shared-overview-trend">
-    <div className="shared-overview-trend-figure">
-      <span className="shared-overview-scope">{scope}</span>
-      <strong>{formatNumber(series.currentTotal)}</strong>
-      <span className="shared-overview-trend-caption">files stored in the last {PERIOD} days</span>
-      {change === null
-        ? <span className="shared-overview-delta">{series.currentTotal ? `Nothing in the ${PERIOD} days before` : "Nothing stored yet"}</span>
-        : <span className="shared-overview-delta">{change >= 0 ? <ArrowUp color="var(--color-success)" size={ICON_SIZE.sm} weight="bold" /> : <ArrowDown color="var(--color-danger)" size={ICON_SIZE.sm} weight="bold" />}<b>{Math.abs(change)}%</b> vs. the {PERIOD} days before</span>}
+    <div className="shared-overview-trend-top">
+      <div className="shared-overview-trend-figure">
+        <span className="shared-overview-scope">{scope}</span>
+        <strong>{metric.format(series.currentTotal)}</strong>
+        <span className="shared-overview-trend-caption">{metric.caption} in the last {PERIOD} days</span>
+        {change === null
+          ? <span className="shared-overview-delta">{series.currentTotal ? `Nothing in the ${PERIOD} days before` : "Nothing stored yet"}</span>
+          : <span className="shared-overview-delta">{change >= 0 ? <ArrowUp color="var(--color-success)" size={ICON_SIZE.sm} weight="bold" /> : <ArrowDown color="var(--color-danger)" size={ICON_SIZE.sm} weight="bold" />}<b>{Math.abs(change)}%</b> vs. the {PERIOD} days before</span>}
+      </div>
+      <ul aria-hidden="true" className="shared-overview-key">
+        <li><span className="shared-overview-swatch is-current" />Last {PERIOD} days</li>
+        <li><span className="shared-overview-swatch is-previous" />The {PERIOD} before</li>
+      </ul>
     </div>
     <div className={empty ? "shared-overview-plot is-empty" : "shared-overview-plot"}>
       <svg aria-label={summary} role="img" viewBox={`0 0 ${WIDTH} ${HEIGHT}`}>
-        <defs>
-          <linearGradient id={gradient} x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="var(--chart-1)" stopOpacity="0.28" /><stop offset="100%" stopColor="var(--chart-1)" stopOpacity="0" /></linearGradient>
-        </defs>
         {ticks.map((tick) => <g key={tick}>
-          <line className="shared-overview-grid" x1={MARGIN.left} x2={WIDTH - MARGIN.right} y1={y(tick)} y2={y(tick)} />
-          {empty ? null : <text className="shared-overview-axis" textAnchor="end" x={MARGIN.left - 8} y={y(tick) + 3}>{formatNumber(tick, { notation: "compact" })}</text>}
+          <line className="shared-overview-grid" x1={MARGIN.left} x2={WIDTH - MARGIN.right} y1={MARGIN.top + plotHeight * (1 - tick / top)} y2={MARGIN.top + plotHeight * (1 - tick / top)} />
+          {empty ? null : <text className="shared-overview-axis" textAnchor="end" x={MARGIN.left - 8} y={MARGIN.top + plotHeight * (1 - tick / top) + 3}>{metric.key === "count" ? formatNumber(tick, { notation: "compact" }) : `${formatNumber(tick)}${suffix}`}</text>}
         </g>)}
-        {labelled.map((index) => <text className="shared-overview-axis" key={index} textAnchor={index === 0 ? "start" : index === PERIOD - 1 ? "end" : "middle"} x={x(index)} y={HEIGHT - 6}>{formatDayMonth(`${series.days[index]}T12:00:00Z`)}</text>)}
-        <path className="shared-overview-previous" d={line(previous)} fill="none" />
-        <path d={area} fill={`url(#${gradient})`} />
-        <path className="shared-overview-current" d={currentLine} fill="none" />
-        {hover !== null ? <g pointerEvents="none"><line className="shared-overview-guide" x1={x(hover)} x2={x(hover)} y1={MARGIN.top} y2={y(0)} /><circle className="shared-overview-dot" cx={x(hover)} cy={y(current[hover])} r="4" /></g> : null}
+        {hover !== null && !empty ? <rect className="shared-overview-slot" height={plotHeight} rx="6" width={slot} x={slotX(hover)} y={MARGIN.top} /> : null}
+        {current.map((value, index) => {
+          const left = slotX(index) + (slot - group) / 2;
+          const before = previous[index];
+          const now = value;
+          return <g key={index}>
+            {before > 0 ? <path className="shared-overview-bar is-previous" d={barPath(left, y(before), barWidth, y(0) - y(before), 3)} /> : null}
+            {now > 0 ? <path className="shared-overview-bar is-current" d={barPath(left + barWidth + 1, y(now), barWidth, y(0) - y(now), 3)} /> : null}
+          </g>;
+        })}
+        {labelled.map((index) => <text className="shared-overview-axis" key={index} textAnchor={index === 0 ? "start" : index === PERIOD - 1 ? "end" : "middle"} x={index === 0 ? slotX(index) : index === PERIOD - 1 ? slotX(index) + slot : slotX(index) + slot / 2} y={HEIGHT - 6}>{formatDayMonth(`${series.days[index]}T12:00:00Z`)}</text>)}
         <rect fill="transparent" height={plotHeight} onPointerLeave={() => setHover(null)} onPointerMove={empty ? undefined : track} width={plotWidth} x={MARGIN.left} y={MARGIN.top} />
       </svg>
       {empty ? <p className="shared-overview-empty-note">No files stored in the last {PERIOD * 2} days</p> : null}
-      {hover !== null && !empty ? <div className="shared-overview-tip" style={{ left: `${(x(hover) / WIDTH) * 100}%` }}>
+      {hover !== null && !empty ? <div className="shared-overview-tip" style={{ left: `${((slotX(hover) + slot / 2) / WIDTH) * 100}%` }}>
         <strong>{formatDayMonth(`${series.days[hover]}T12:00:00Z`)}</strong>
-        <span>{formatNumber(series.current[hover])} stored</span>
-        <small>{formatNumber(series.previous[hover])} the same day {PERIOD} days earlier</small>
+        <span>{metric.format(series.current[hover])} stored</span>
+        <small>{metric.format(series.previous[hover])} the same day {PERIOD} days earlier</small>
       </div> : null}
     </div>
   </div>;
 }
 
+/** The loading ring over a card: what is under it stays in place, so the card keeps its height. */
+function Switching() {
+  return <div aria-label="Loading" className="shared-overview-switching" role="status"><svg aria-hidden="true" viewBox="0 0 100 100"><circle cx="50" cy="50" fill="none" r="38" strokeWidth="9" /><circle className="shared-overview-spin" cx="50" cy="50" fill="none" r="38" strokeDasharray="60 180" strokeLinecap="round" strokeWidth="9" /></svg></div>;
+}
+
+/** Whether a card shows its loading ring, and how to show it: for a moment, and not at all when the system asks for reduced motion. */
+function useBriefSwitch(): [boolean, () => void] {
+  const [on, setOn] = useState(false);
+  const timer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  return [on, () => {
+    setOn(true);
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => setOn(false), window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? 0 : SWITCH_MS);
+  }];
+}
+
 /**
- * A first look at every workspace the person can open: how much evidence was stored lately, set against the period before,
- * and where the evidence sits. Choosing a workspace in the donut's list brings its slice forward and narrows the trend to it.
- * The figures are the ones the dashboard fetches in its one request, so this adds no request.
+ * A first look at every workspace the person can open: where the evidence sits, and how much was stored lately set against the
+ * period before. Choosing a workspace in the donut's list brings its slice forward and narrows the bars to it. Each card has a
+ * menu for what it charts. The figures are the ones the dashboard fetches in its one request, so this adds no request.
  */
 export function DashboardOverview({ figures, isLoading, workspaces }: {
   figures: Record<string, DashboardWorkspaceFigures>;
@@ -328,18 +367,11 @@ export function DashboardOverview({ figures, isLoading, workspaces }: {
 }) {
   const [selected, setSelected] = useState<string | null>(null);
   const [metricKey, setMetricKey] = useState(METRICS[0].key);
-  const [switching, setSwitching] = useState(false);
-  const timer = useRef<number | undefined>(undefined);
-  useEffect(() => () => window.clearTimeout(timer.current), []);
-  function chooseMetric(key: string) {
-    if (key === metricKey) return;
-    setMetricKey(key);
-    setSelected(null);
-    setSwitching(true);
-    window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => setSwitching(false), window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? 0 : SWITCH_MS);
-  }
+  const [trendKey, setTrendKey] = useState<TrendMetric["key"]>(TREND_METRICS[0].key);
+  const [switchingDonut, switchDonut] = useBriefSwitch();
+  const [switchingTrend, switchTrend] = useBriefSwitch();
   const metric = METRICS.find((entry) => entry.key === metricKey) ?? METRICS[0];
+  const trend = TREND_METRICS.find((entry) => entry.key === trendKey) ?? TREND_METRICS[0];
   const rows = useMemo(() => shares(workspaces, figures, metric), [workspaces, figures, metric]);
   const chosen = rows.find((row) => row.id === selected) ?? null;
   const inScope = useMemo(() => {
@@ -350,12 +382,18 @@ export function DashboardOverview({ figures, isLoading, workspaces }: {
   const loading = <Skeleton height={BODY_HEIGHT} width="100%" />;
   return <section aria-label="Overview of your workspaces" className="shared-dashboard-overview">
     <article>
-      <div className="shared-overview-head"><h2>Evidence by workspace</h2><Dropdown aria-label="Chart the workspaces by" className="shared-overview-metric" onValueChange={chooseMetric} options={METRICS.map((entry) => ({ label: entry.label, value: entry.key }))} value={metric.key} /></div>
-      {isLoading ? loading : <div className="shared-overview-body" data-switching={switching ? "true" : undefined}>
+      <div className="shared-overview-head"><h2>Evidence by workspace</h2><Dropdown aria-label="Chart the workspaces by" className="shared-overview-metric" onValueChange={(key) => { if (key === metricKey) return; setMetricKey(key); setSelected(null); switchDonut(); }} options={METRICS.map((entry) => ({ label: entry.label, value: entry.key }))} value={metric.key} /></div>
+      {isLoading ? loading : <div className="shared-overview-body" data-switching={switchingDonut ? "true" : undefined}>
         <Donut metric={metric} onSelect={setSelected} rows={rows} selected={selected} />
-        {switching ? <div aria-label="Loading" className="shared-overview-switching" role="status"><svg aria-hidden="true" viewBox="0 0 100 100"><circle cx="50" cy="50" fill="none" r="38" strokeWidth="9" /><circle className="shared-overview-spin" cx="50" cy="50" fill="none" r="38" strokeDasharray="60 180" strokeLinecap="round" strokeWidth="9" /></svg></div> : null}
+        {switchingDonut ? <Switching /> : null}
       </div>}
     </article>
-    <article><h2>Evidence added</h2>{isLoading ? loading : <EvidenceChart figures={inScope} scope={chosen ? chosen.label : "All workspaces"} />}</article>
+    <article>
+      <div className="shared-overview-head"><h2>Evidence added</h2><Dropdown aria-label="Chart the evidence added by" className="shared-overview-metric" onValueChange={(key) => { if (key === trendKey) return; setTrendKey(key as TrendMetric["key"]); switchTrend(); }} options={TREND_METRICS.map((entry) => ({ label: entry.label, value: entry.key }))} value={trend.key} /></div>
+      {isLoading ? loading : <div className="shared-overview-body" data-switching={switchingTrend ? "true" : undefined}>
+        <EvidenceChart figures={inScope} metric={trend} scope={chosen ? chosen.label : "All workspaces"} />
+        {switchingTrend ? <Switching /> : null}
+      </div>}
+    </article>
   </section>;
 }

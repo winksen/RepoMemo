@@ -329,7 +329,7 @@ pub(crate) async fn dashboard(
                     .remove(&counts.workspace_id)
                     .unwrap_or_default()
                     .into_iter()
-                    .map(|(day, count)| DashboardDay { day, count })
+                    .map(|(day, count, bytes)| DashboardDay { day, count, bytes })
                     .collect();
                 DashboardWorkspace {
                     workspace_id: counts.workspace_id,
