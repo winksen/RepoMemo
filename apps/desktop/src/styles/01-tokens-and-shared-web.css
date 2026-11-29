@@ -1221,7 +1221,22 @@ input[type="file"] {
 .shared-overview-donut { display: grid; justify-items: center; gap: 18px; }
 .shared-overview-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .shared-overview-metric.rm-dropdown-trigger { width: auto; min-width: 170px; font-size: 13px; }
-.shared-overview-donut figure { width: min(100%, 460px); margin: 0; }
+.shared-overview-donut figure { width: min(100%, 380px); margin: 0; }
+.shared-overview-body { position: relative; min-height: 380px; }
+.shared-overview-body[data-switching="true"] .shared-overview-donut { visibility: hidden; }
+.shared-overview-switching { position: absolute; inset: 0; display: grid; place-items: center; }
+.shared-overview-switching svg { width: 96px; height: 96px; }
+.shared-overview-switching circle { stroke: var(--color-surface-3); }
+.shared-overview-switching .shared-overview-spin { stroke: var(--color-text-subtle); transform-origin: 50% 50%; animation: shared-overview-spin 800ms linear infinite; }
+@keyframes shared-overview-spin { to { transform: rotate(360deg); } }
+.shared-overview-mock { fill: var(--color-surface-2); }
+.shared-overview-donut.is-empty .shared-overview-donut-value { fill: var(--color-text-muted); }
+.shared-overview-donut.is-empty .shared-overview-legend { opacity: 0.55; }
+.shared-overview-donut.is-empty .shared-overview-legend button { cursor: default; }
+.shared-overview-plot.is-empty .shared-overview-current { stroke: var(--color-text-subtle); stroke-opacity: 0.45; }
+.shared-overview-plot.is-empty .shared-overview-previous { stroke-opacity: 0.3; }
+.shared-overview-plot.is-empty svg path:not([class]) { opacity: 0.25; }
+.shared-overview-empty-note { position: absolute; inset: 0; display: grid; margin: 0; place-items: center; color: var(--color-text-muted); font-size: 13px; font-weight: 600; pointer-events: none; }
 .shared-overview-other { z-index: var(--layer-popover); display: grid; gap: 6px; width: min(280px, calc(100vw - 24px)); padding: 10px; color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 10px; box-shadow: var(--shadow-floating); }
 .shared-overview-other > strong { padding: 2px 4px; color: var(--color-text-muted); font-size: 12px; font-weight: 650; }
 .shared-overview-other ul { display: grid; gap: 2px; max-height: min(300px, var(--radix-popover-content-available-height)); margin: 0 -6px 0 0; padding: 0 6px 0 0; overflow-y: auto; list-style: none; scrollbar-width: thin; }
@@ -1251,4 +1266,4 @@ input[type="file"] {
 @media (max-width: 1100px) { .shared-overview-trend { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 520px) { .shared-overview-legend { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 900px) { .shared-dashboard-overview { grid-template-columns: minmax(0, 1fr); } }
-@media (prefers-reduced-motion: reduce) { .shared-overview-donut figure circle, .shared-overview-donut figure path, .shared-overview-legend button { transition: none; } .shared-overview-other { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .shared-overview-switching .shared-overview-spin { animation: none; } .shared-overview-donut figure circle, .shared-overview-donut figure path, .shared-overview-legend button { transition: none; } .shared-overview-other { animation: none !important; } }

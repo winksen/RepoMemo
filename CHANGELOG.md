@@ -2,6 +2,19 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.9.175 (2026-11-29)
+
+The overview cards keep their height while they load, switch and when they have nothing to show.
+
+### Changed
+- **The *Other* menu** opens to the right with its bottom edge level with its tile's, so it stays in view.
+- **A smaller donut** (at most 380 px wide).
+- **A loading ring** shows for a moment when the donut's *Chart by* choice changes (none when the system asks for reduced motion). The chart stays in place behind it, so the card does not change height; choosing a way of charting also clears the workspace in focus.
+- **Nothing to show is a drawing.** A donut with nothing to divide (no artifacts, or no files) is a greyed ring with *Nothing yet* and the reason, over the workspaces' list greyed and disabled; a trend with nothing stored in either period is a greyed wave with *No files stored in the last 60 days*. Each has the height of the chart with data, and a loading card is as tall as a drawn one.
+
+### Checks
+- Not run: any test or build. `npm run typecheck` passes. Not opened in a browser.
+
 ## V0.9.174 (2026-11-29)
 
 The *Other* menu opens beside its tile, and its scrollbar has room.

@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.9 → 0.10 (CAIRN)
 
-> **Current:** `V0.9.174` (2026-11-29)
+> **Current:** `V0.9.175` (2026-11-29)
 
 > **Theme:** CAIRN, an agent over the team's governed evidence · **Baseline:** V0.8.67 · **Related:** [Roadmap](ROADMAP.md#the-09x-line-cairn-agent) · [CAIRN agent review](analysis/2026-11-22-cairn-agent-review.md) · [CAIRN harness plan](plans/2026-11-22-0.9-cairn-harness.md) · [ADR 0006](../docs/decisions/0006-cairn-is-a-bounded-tool-loop-over-governed-evidence.md) · [CAIRN administration plan](plans/2026-11-26-0.9-cairn-administration.md) · [ADR 0007](../docs/decisions/0007-cairn-models-are-a-system-catalog-chosen-per-organization.md) · [CAIRN tool choice plan](plans/2026-11-27-0.9-cairn-tool-choice.md) · [ADR 0008](../docs/decisions/0008-cairn-asks-the-model-first-whenever-there-is-one.md) · [CAIRN init plan](plans/2026-11-28-0.9-cairn-init.md) · [ADR 0009](../docs/decisions/0009-cairn-learns-a-workspace-through-a-reviewed-brief.md)
 
@@ -198,6 +198,7 @@
 | **V0.9.172** | 🧪 2026-11-29 | BG. Interface polish | ✨ | Donut by size and Other | Make the donut bigger and thicker, chart the workspaces by number of artifacts or by size (the dashboard answer gains artifact_bytes), open the workspaces of Other beside the donut with their percentages, and stop fading the other workspaces in the list | The ring fills its card, a menu on the donut's card switches between artifacts and size, choosing Other slides out its workspaces with their percent, and only the chosen workspace's tile is marked |
 | **V0.9.173** | 🧪 2026-11-29 | BG. Interface polish | 🔧 | Rounded donut and Other menu | Enlarge the donut's ring with its old thickness and round its slices' corners, open the workspaces of Other in a menu over the page like the dropdowns, and make the cards' titles bigger | The ring is bigger but as thick as before, each slice has rounded corners, choosing Other opens a floating menu of its workspaces, and the titles of the two cards are larger |
 | **V0.9.174** | 🧪 2026-11-29 | BG. Interface polish | 🔧 | Other menu placement | Open the Other menu to the right of its tile and give its list the sidebar's scrollbar spacing | The menu opens beside the Other tile, and its scrollbar sits in the menu's padding instead of against the rows |
+| **V0.9.175** | 🧪 2026-11-29 | BG. Interface polish | 🔧 | Overview states | Open the Other menu level with its tile's bottom, shrink the donut, show a loading ring when the way of charting changes and a greyed mock graph with a message when there is nothing to show, so the cards keep their height | The menu is always in view, the donut is smaller, switching shows a ring for a moment, and an empty donut or trend is a greyed drawing with a message and the same height |
 
 ## Verification and handoff
 
