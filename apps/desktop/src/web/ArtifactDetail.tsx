@@ -25,6 +25,7 @@ import { DocumentViewer, RepositoryDetailView } from "./lazy";
 import { Toast, showToast } from "../components/ui/toast";
 import { LiveEventsContext, useLiveEventHub, useLiveEvents } from "../lib/liveEvents";
 import { invalidateKeys, queryClient, workspaceKeys } from "../lib/queryClient";
+import { undoTrash } from "../lib/undo";
 import { useServerState } from "../lib/useServerState";
 import { INDEX_POLL_ATTEMPTS, INDEX_POLL_INTERVAL_MS, LIVE_FALLBACK_POLL_MS } from "./constants";
 import { useArtifactPicker, useMembers } from "./workspace/data";
@@ -203,7 +204,7 @@ export function SharedArtifactDetail({
   async function removeArtifact() {
     if (!(await confirm({ action: "Delete", danger: true, description: "Linked memory citations will be removed.", title: `Delete ${artifact?.summary.title ?? "this evidence"}?` }))) return;
     setIsMutating(true); setError(null);
-    try { await deleteSharedArtifact(accessToken, artifactId); onBack(); showToast("success", "Evidence deleted."); } catch (requestError) { setError(apiMessage(requestError)); } finally { setIsMutating(false); }
+    try { const deletedTitle = artifact?.summary.title ?? ""; await deleteSharedArtifact(accessToken, artifactId); onBack(); showToast("success", "Evidence deleted.", deletedTitle ? undoTrash(accessToken, workspace.workspace.id, "artifact", deletedTitle) : undefined); } catch (requestError) { setError(apiMessage(requestError)); } finally { setIsMutating(false); }
   }
 
   async function saveLifecycle(event: FormEvent<HTMLFormElement>) {

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Eye as EyeCheck, FileX as FileAlert, Notebook, ArrowsClockwise as Refresh, Stethoscope } from "@phosphor-icons/react";
+import { undoFailure } from "../lib/undo";
 import { bringBackSharedReviewItem, getSharedReviewQueue, resolveSharedUpkeepFinding, snoozeSharedReviewItem } from "../lib/sharedApi";
 import type { ReviewItem, ReviewItemKind, ReviewQueue } from "../types";
 import { useLiveRefresh } from "../lib/liveEvents";
@@ -106,7 +107,18 @@ export function ReviewQueuePanel({
   async function snooze(item: ReviewItem, days: number) {
     try {
       await snoozeSharedReviewItem(accessToken, workspaceId, item, snoozeUntil(days));
-      showToast("success", `${item.title} is snoozed. It comes back on ${new Date(snoozeUntil(days)).toLocaleDateString(undefined, { dateStyle: "medium" })}.`);
+      showToast("success", `${item.title} is snoozed. It comes back on ${new Date(snoozeUntil(days)).toLocaleDateString(undefined, { dateStyle: "medium" })}.`, {
+        label: "Undo",
+        run: async () => {
+          try {
+            await bringBackSharedReviewItem(accessToken, workspaceId, item);
+            await load();
+            showToast("success", `${item.title} is back in the queue.`);
+          } catch (error) {
+            showToast("error", undoFailure(error));
+          }
+        },
+      });
       await load();
     } catch (error) {
       showToast("error", apiMessage(error, "That item could not be snoozed."));

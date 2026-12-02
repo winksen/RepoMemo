@@ -26,7 +26,7 @@ import { Input } from "./ui/input";
 import { LoadingState } from "./ui/loading-state";
 import { CairnLoader } from "./CairnLoader";
 import { Textarea } from "./ui/textarea";
-import { showToast } from "./ui/toast";
+import { TOAST_ACTION_MS, dismissToast, showToast } from "./ui/toast";
 import { ICON_SIZE } from "./ui/icon";
 import { apiMessage, citationChange, formatRecentTime } from "../web/format";
 import { workspaceKeys } from "../lib/queryClient";
@@ -165,6 +165,13 @@ export function AssistantPanel({ accessToken, composerHeader, hideChatList = fal
   const [isSavingChat, setIsSavingChat] = useState(false);
   // The proposal being confirmed or dismissed (turn and proposal ids), so its buttons wait.
   const [deciding, setDeciding] = useState<string | null>(null);
+  // Dismissals that wait for Undo (V0.11.5): hidden at once, sent to the server when the toast's time is up.
+  const [hiding, setHiding] = useState<string[]>([]);
+  const pendingDismissals = useRef(new Map<string, () => Promise<void>>());
+  useEffect(() => {
+    const pending = pendingDismissals.current;
+    return () => { for (const finish of [...pending.values()]) void finish(); };
+  }, []);
   // Files being uploaded into the chat (V0.9.12); the message box waits for them.
   const [isUploading, setIsUploading] = useState(false);
   // The files selected in each reply's list, by turn (V0.9.26), and the turn whose selection is being moved.
@@ -451,7 +458,41 @@ export function AssistantPanel({ accessToken, composerHeader, hideChatList = fal
   }
 
   /** Confirms or dismisses what CAIRN proposed. The action runs on the server as the person; the turn comes back with its outcome. */
+  /** Hides what the person dismissed and offers Undo; the server is told when the time to undo is up, or when the panel closes. */
+  function deferDismissal(key: string, message: string, send: () => Promise<void>) {
+    setHiding((current) => [...current, key]);
+    let toastId = 0;
+    let timer = 0;
+    const finish = async () => {
+      window.clearTimeout(timer);
+      pendingDismissals.current.delete(key);
+      dismissToast(toastId);
+      try { await send(); } finally { setHiding((current) => current.filter((entry) => entry !== key)); }
+    };
+    pendingDismissals.current.set(key, finish);
+    timer = window.setTimeout(() => void finish(), TOAST_ACTION_MS);
+    toastId = showToast("info", message, {
+      label: "Undo",
+      run: () => {
+        window.clearTimeout(timer);
+        pendingDismissals.current.delete(key);
+        setHiding((current) => current.filter((entry) => entry !== key));
+      },
+    });
+  }
+
   async function decideChangeset(turnId: string, action: "confirm" | "dismiss", proposalIds: string[], confirmCounts: Record<string, number>) {
+    if (action === "dismiss") {
+      deferDismissal(`${turnId}/changeset`, "Those changes are dismissed.", async () => {
+        try {
+          const saved = await dismissSharedAgentChangeset(accessToken, turnId);
+          setTurns((current) => current.map((entry) => entry.key === turnId ? storedTurn(saved) : entry));
+        } catch (error) {
+          showToast("error", apiMessage(error, "Those changes could not be dismissed."));
+        }
+      });
+      return;
+    }
     setDeciding(`${turnId}/changeset`);
     try {
       const saved = await (action === "confirm" ? confirmSharedAgentChangeset(accessToken, turnId, proposalIds, confirmCounts) : dismissSharedAgentChangeset(accessToken, turnId));
@@ -475,6 +516,17 @@ export function AssistantPanel({ accessToken, composerHeader, hideChatList = fal
   }
 
   async function decide(turnId: string, proposal: AgentProposal, action: "confirm" | "dismiss", confirmCount?: number) {
+    if (action === "dismiss") {
+      deferDismissal(`${turnId}/${proposal.id}`, "Dismissed.", async () => {
+        try {
+          const saved = await dismissSharedAgentProposal(accessToken, turnId, proposal.id);
+          setTurns((current) => current.map((entry) => entry.key === turnId ? storedTurn(saved) : entry));
+        } catch (error) {
+          showToast("error", apiMessage(error, "That could not be dismissed."));
+        }
+      });
+      return;
+    }
     setDeciding(`${turnId}/${proposal.id}`);
     try {
       const saved = await (action === "confirm" ? confirmSharedAgentProposal(accessToken, turnId, proposal.id, confirmCount) : dismissSharedAgentProposal(accessToken, turnId, proposal.id));
@@ -586,7 +638,7 @@ export function AssistantPanel({ accessToken, composerHeader, hideChatList = fal
           <div className="shared-assistant-request"><p>{turn.label}</p>{turn.request.capability ? <span>{capabilityLabel(capabilities, turn.request.capability)}</span> : null}</div>
           {turn.status === "pending" ? <div className="shared-assistant-live"><p aria-live="polite" className="shared-thinking-row" role="status"><CairnLoader /><span className="shared-thinking">CAIRN is thinking…</span></p>{turn.steps?.length ? <ol>{turn.steps.map((step, index) => <li key={`${index}-${step}`}>{step}</li>)}</ol> : null}{turn.runId ? <Button onClick={() => void cancelSharedAgentRun(accessToken, turn.runId as string).catch(() => undefined)} variant="secondary">Stop</Button> : null}</div> : null}
           {turn.status === "failed" ? <div className="shared-assistant-failed"><span>No reply. The request did not complete and was not saved.</span><Button disabled={isBusy} onClick={() => void run(turn)} variant="secondary"><Refresh size={ICON_SIZE.sm} /> Retry</Button></div> : null}
-          {turn.reply ? <Reply accessToken={accessToken} canSummarize={canSummarize} capabilities={capabilities} canManage={canUpload} deciding={deciding} isBusy={isBusy} onActOnCard={actOnCard} onChangeset={(id, action, ids, counts) => void decideChangeset(id, action, ids, counts)} onActOnSelection={(action) => actOnSelection(turn.key, action)} onSelection={(ids) => setSelection((current) => ({ ...current, [turn.key]: ids }))} selection={selection[turn.key] ?? []} onDecide={(proposal, action) => void decide(turn.key, proposal, action)} onPlaybook={() => void offerPlaybook(turn.key)} onOpenArtifact={onOpenArtifact} onSummarize={summarize} animate={Boolean(turn.fresh)} reply={turn.reply} turnId={turn.key} /> : null}
+          {turn.reply ? <Reply accessToken={accessToken} canSummarize={canSummarize} capabilities={capabilities} canManage={canUpload} deciding={deciding} hiding={hiding} isBusy={isBusy} onActOnCard={actOnCard} onChangeset={(id, action, ids, counts) => void decideChangeset(id, action, ids, counts)} onActOnSelection={(action) => actOnSelection(turn.key, action)} onSelection={(ids) => setSelection((current) => ({ ...current, [turn.key]: ids }))} selection={selection[turn.key] ?? []} onDecide={(proposal, action) => void decide(turn.key, proposal, action)} onPlaybook={() => void offerPlaybook(turn.key)} onOpenArtifact={onOpenArtifact} onSummarize={summarize} animate={Boolean(turn.fresh)} reply={turn.reply} turnId={turn.key} /> : null}
         </article>) : variant === "page"
           ? <div className="shared-assistant-welcome">
             <CairnIcon size={56} weight="fill" />
@@ -782,7 +834,7 @@ function Proposal({ deciding, onDecide, proposal, turnId }: { deciding: string |
   </aside>;
 }
 
-function Reply({ accessToken, animate = false, canManage, canSummarize, capabilities, deciding, isBusy, onActOnCard, onActOnSelection, onChangeset, onDecide, onOpenArtifact, onPlaybook, onSelection, onSummarize, reply, selection, turnId }: { accessToken: string; animate?: boolean; canManage: boolean; canSummarize: boolean; capabilities: AgentCapabilities | null; deciding: string | null; isBusy: boolean; onActOnCard: (card: MemoryCardSummary, action: "update" | "delete") => void; onActOnSelection: (action: "move" | "trash" | "status") => void; onChangeset: (turnId: string, action: "confirm" | "dismiss", proposalIds: string[], confirmCounts: Record<string, number>) => void; onSelection: (ids: string[]) => void; selection: string[]; onDecide: (proposal: AgentProposal, action: "confirm" | "dismiss", confirmCount?: number) => void; onOpenArtifact: (artifactId: string) => void; onPlaybook: () => void; onSummarize: (artifactId: string, title: string) => void; reply: AgentReply; turnId: string }) {
+function Reply({ accessToken, animate = false, canManage, canSummarize, capabilities, deciding, hiding, isBusy, onActOnCard, onActOnSelection, onChangeset, onDecide, onOpenArtifact, onPlaybook, onSelection, onSummarize, reply, selection, turnId }: { accessToken: string; animate?: boolean; canManage: boolean; canSummarize: boolean; capabilities: AgentCapabilities | null; deciding: string | null; hiding: string[]; isBusy: boolean; onActOnCard: (card: MemoryCardSummary, action: "update" | "delete") => void; onActOnSelection: (action: "move" | "trash" | "status") => void; onChangeset: (turnId: string, action: "confirm" | "dismiss", proposalIds: string[], confirmCounts: Record<string, number>) => void; onSelection: (ids: string[]) => void; selection: string[]; onDecide: (proposal: AgentProposal, action: "confirm" | "dismiss", confirmCount?: number) => void; onOpenArtifact: (artifactId: string) => void; onPlaybook: () => void; onSummarize: (artifactId: string, title: string) => void; reply: AgentReply; turnId: string }) {
   const earlier = reply.context_turns ?? 0;
   // Found files, or the choices offered when a file name was ambiguous.
   const offerSummary = canSummarize && !(reply.capability === "summarize_file" && reply.generated);
@@ -820,7 +872,7 @@ function Reply({ accessToken, animate = false, canManage, canSummarize, capabili
         <Button disabled={isBusy} onClick={() => onActOnCard(card, "delete")} type="button" variant="secondary">Delete</Button>
       </div> : null}
     </li>)}</ul> : null}
-    {reply.changeset ? <Changeset deciding={deciding} onChangeset={(action, ids, counts) => onChangeset(turnId, action, ids, counts)} reply={reply} turnId={turnId} /> : (reply.proposals ?? []).map((proposal) => <Proposal deciding={deciding} key={proposal.id} onDecide={onDecide} proposal={proposal} turnId={turnId} />)}
+    {reply.changeset ? (hiding.includes(`${turnId}/changeset`) ? null : <Changeset deciding={deciding} onChangeset={(action, ids, counts) => onChangeset(turnId, action, ids, counts)} reply={reply} turnId={turnId} />) : (reply.proposals ?? []).filter((proposal) => !hiding.includes(`${turnId}/${proposal.id}`)).map((proposal) => <Proposal deciding={deciding} key={proposal.id} onDecide={onDecide} proposal={proposal} turnId={turnId} />)}
     {reply.citations.length ? <Evidence accessToken={accessToken} isQuestion={reply.capability === "ask_question" || reply.routing === "agent"} citations={reply.citations} onOpenArtifact={onOpenArtifact} trust={reply.trust} /> : null}
     {turnId ? <RunTrace accessToken={accessToken} key={turnId} onSavePlaybook={canManage && !(reply.proposals ?? []).length ? onPlaybook : undefined} turnId={turnId} /> : null}
   </div>;

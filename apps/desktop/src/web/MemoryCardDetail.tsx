@@ -16,6 +16,7 @@ import { Toast, showToast } from "../components/ui/toast";
 import { SharedLayout } from "../components/SharedLayout";
 import { workspaceColorKey } from "./workspaceColors";
 import { invalidateKeys, queryClient, workspaceKeys } from "../lib/queryClient";
+import { undoTrash } from "../lib/undo";
 import { useLiveEventHub, useLiveEvents } from "../lib/liveEvents";
 import { useServerState } from "../lib/useServerState";
 import { useArtifactPicker } from "./workspace/data";
@@ -258,9 +259,9 @@ export function SharedMemoryCardDetail({
   }
 
   async function removeCard() {
-    if (!(await confirm({ action: "Delete", danger: true, description: "This cannot be undone.", title: `Delete ${card?.card.title ?? "this memory card"}?` }))) return;
+    if (!(await confirm({ action: "Delete", danger: true, description: "It moves to the trash, where it stays for 30 days.", title: `Delete ${card?.card.title ?? "this memory card"}?` }))) return;
     setIsMutating(true); setError(null);
-    try { await deleteSharedMemoryCard(accessToken, cardId); onBack(); showToast("success", "Memory card deleted."); } catch (requestError) { setError(apiMessage(requestError)); } finally { setIsMutating(false); }
+    try { const deletedTitle = card?.card.title ?? ""; await deleteSharedMemoryCard(accessToken, cardId); onBack(); showToast("success", "Memory card deleted.", deletedTitle ? undoTrash(accessToken, workspace.workspace.id, "memory_card", deletedTitle) : undefined); } catch (requestError) { setError(apiMessage(requestError)); } finally { setIsMutating(false); }
   }
 
   return (

@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.11 → 1.0 (polish)
 
-> **Current:** `V0.11.4` (2026-12-02)
+> **Current:** `V0.11.5` (2026-12-02)
 
 > **Theme:** Polish before 1.0: finish the owed screens, close the review's findings, make the product faster and calmer · **Baseline:** the 0.10 pilot line (V0.10.0 to V0.10.11) · **Related:** [Roadmap](ROADMAP.md#the-011x-line-polish-before-10) · [Polish review](analysis/2026-11-25-polish-review.md) · [Polish plan](plans/2026-11-25-0.11-polish.md)
 
@@ -26,7 +26,7 @@
 | **V0.11.2** | 🧪 2026-12-02 | BB. Groundwork | 🔧 | API client by area | Split the 2,424-line API client into area modules behind one request core, re-exported from the old file | Every web test passes unchanged and no screen behaves differently |
 | **V0.11.3** | 🧪 2026-12-02 | BB. Groundwork | 📘 | Route coverage check | Add a check that every server route is called by the client or listed as API-only with a reason, and run it in CI | `npm run routes:check` fails on a new uncovered route, its test proves it, and the owed routes are listed with their V0.11 row |
 | **V0.11.4** | 🧪 2026-12-02 | BB. Groundwork | 🐞 | A crash never blanks the app | Wrap the shell, each lazy page and the CAIRN panel in an error boundary with Try again, Go to the dashboard and Copy details, and offer Reload when a chunk is missing after an update | A page that throws shows the panel inside the shell, Try again remounts it, and the sidebar keeps working |
-| **V0.11.5** | 🔜 | BB. Groundwork | 🔧 | Toasts with an action | Let a toast carry one action and use it for Undo after trash, move, dismissing a review item or a proposal | Undo after moving a file to the trash restores it; toasts without an action are unchanged |
+| **V0.11.5** | 🧪 2026-12-02 | BB. Groundwork | 🔧 | Toasts with an action | Let a toast carry one action and use it for Undo after trash, move, dismissing a review item or a proposal | Undo after moving a file to the trash restores it; toasts without an action are unchanged |
 | **V0.11.6** | 🔜 | BB. Groundwork | 🔧 | Request ids in errors | Give every request an id on the response and in its log line, and show it with a copy action in a server-error toast | A person can copy the reference from an error toast and System › Logs finds the matching line |
 | **V0.11.7** | 🔜 | BC. Task and project screens | ✨ | Paged task list | Read the Tasks tab a page at a time from the task-list route with filters kept in the address (V0.7.12) | A 5,000-task workspace opens with one page downloaded, and filters and the page survive a reload |
 | **V0.11.8** | 🔜 | BC. Task and project screens | ✨ | Saved task views | Save, share, pick, rename and delete task views (V0.7.12) | A shared view shows each reader only what their rights allow |

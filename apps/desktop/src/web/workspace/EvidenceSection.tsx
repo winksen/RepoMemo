@@ -19,6 +19,7 @@ import { Tooltip } from "../../components/ui/tooltip";
 import { DOCUMENT_ACCEPT, isDocumentArtifact } from "../../lib/documents";
 import { DocumentViewer, RichNoteEditor } from "../lazy";
 import { showToast } from "../../components/ui/toast";
+import { undoFailure, undoTrash } from "../../lib/undo";
 import { discardDraft, loadDraft, saveDraft } from "../../lib/drafts";
 import { sharedApiUrl } from "../../lib/sharedApi";
 import { type ArtifactViewMode, FILE_CATEGORIES, type FileCategory, type ItemDialog, MAX_FOLDER_DEPTH, UPLOAD_CONCURRENCY, UPLOAD_EXTENSIONS, type UploadProgress } from "../constants";
@@ -325,19 +326,42 @@ export function EvidenceSection({ page }: { page: WorkspacePage }) {
     await deleteSharedArtifact(accessToken, artifact.id);
     if (selectedDocumentId === artifact.id) setSelectedDocumentId(null);
     await load();
-    showToast("success", `"${artifact.title}" deleted.`);
+    showToast("success", `"${artifact.title}" deleted.`, undoTrash(accessToken, workspace.workspace.id, "artifact", artifact.title));
   });
 
   const moveFileAction = (artifact: ArtifactSummary) => runItemAction(async () => {
+    const previousFolder = artifact.folder_id ?? null;
     await moveSharedArtifact(accessToken, artifact.id, moveTarget);
     await load();
-    showToast("success", moveTarget ? `Moved to ${folderById.get(moveTarget)?.name ?? "folder"}.` : "Moved to the top level.");
+    showToast("success", moveTarget ? `Moved to ${folderById.get(moveTarget)?.name ?? "folder"}.` : "Moved to the top level.", {
+      label: "Undo",
+      run: async () => {
+        try {
+          await moveSharedArtifact(accessToken, artifact.id, previousFolder);
+          await load();
+          showToast("success", "Moved back.");
+        } catch (error) {
+          showToast("error", undoFailure(error));
+        }
+      },
+    });
   });
 
   const moveFolderAction = (folder: Folder) => runItemAction(async () => {
     const moved = await moveSharedFolder(accessToken, workspace.workspace.id, folder.id, moveTarget);
     setFolders((current) => current.map((entry) => entry.id === moved.id ? moved : entry));
-    showToast("success", moveTarget ? `Moved to ${folderById.get(moveTarget)?.name ?? "folder"}.` : "Moved to the top level.");
+    showToast("success", moveTarget ? `Moved to ${folderById.get(moveTarget)?.name ?? "folder"}.` : "Moved to the top level.", {
+      label: "Undo",
+      run: async () => {
+        try {
+          const back = await moveSharedFolder(accessToken, workspace.workspace.id, folder.id, folder.parent_id ?? null);
+          setFolders((current) => current.map((entry) => entry.id === back.id ? back : entry));
+          showToast("success", "Moved back.");
+        } catch (error) {
+          showToast("error", undoFailure(error));
+        }
+      },
+    });
   });
 
   /** One action over the selected files; those that could not be handled are reported, the rest done. */

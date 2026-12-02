@@ -2,6 +2,27 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.5 (2026-12-02)
+
+A mistaken delete, move, snooze or dismissal can be undone from the message that confirms it.
+
+### Added
+- **Toasts with an action.** A toast can carry one button (the first user is **Undo**). It stays about eight seconds, so there is time to press it, and a screen reader is told that the action is available.
+- **Undo** after deleting a file or a memory card (it is put back from the trash), moving a file or a folder (it goes back where it was), snoozing a review item (it returns to the queue) and dismissing what CAIRN proposed or a whole set of changes (the proposal is kept). A dismissed proposal is sent to the server only when the time to undo is up or when you leave the panel.
+
+### Changed
+- The memory card delete dialog says the card moves to the trash for 30 days instead of that it cannot be undone.
+
+### Try it
+- Delete a file from Evidence: the message has **Undo**, and pressing it brings the file back.
+- Move a file to another folder, then press **Undo**: it returns to its folder.
+- In the Review queue, snooze an item and press **Undo**.
+- Ask CAIRN to turn open questions into tasks, press **Dismiss** and then **Undo**: the proposal is still there.
+
+### Checks
+- Not run: any test or build. `npm run typecheck` and `node scripts/check-docs.mjs` pass. Two test files were added (`toastAction.test.tsx`, seven cases, among them the one that checks Undo calls the restore route) and not run; nothing was opened in a browser.
+- Upgrading: nothing to do; no route, setting or storage changed.
+
 ## V0.11.4 (2026-12-02)
 
 A page that throws no longer blanks the app: a panel takes its place inside the shell, and the menu keeps working.
