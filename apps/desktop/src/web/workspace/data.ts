@@ -8,6 +8,7 @@ import { DEFAULT_PAGE_SIZE } from "../../components/ui/pagination";
 import { categoryKind, documentCategory, DOCUMENT_KIND } from "../../lib/evidenceView";
 import { type FileCategory } from "../constants";
 import { useCallback, useEffect, useRef, useState, type SetStateAction } from "react";
+import { listSharedTaskPage, type TaskListFilters, type TaskPageResult } from "../../lib/sharedApi";
 import { serverKeys, workspaceKeys } from "../../lib/queryClient";
 import { useServerState } from "../../lib/useServerState";
 import {
@@ -224,6 +225,17 @@ export function useActivityCalendar(accessToken: string, workspaceId: string, en
 export function useTasks(accessToken: string, workspaceId: string, enabled: boolean) {
   return useServerState<CollaborationTask[]>({
     key: workspaceKeys.tasks(workspaceId), fetch: () => listSharedCollaborationTasks(accessToken, workspaceId), initial: [], enabled,
+  });
+}
+
+/** One page of the Tasks tab (V0.11.7): the filters and the page are part of the key, so each page is cached on its own and a change to any task refreshes the ones on screen. */
+export function useTaskPage(accessToken: string, workspaceId: string, filters: TaskListFilters, pageIndex: number) {
+  const empty: TaskPageResult = { tasks: [], total: 0, limit: DEFAULT_PAGE_SIZE, offset: 0, next_offset: null };
+  return useServerState<TaskPageResult>({
+    key: [...workspaceKeys.tasks(workspaceId), "page", filters, pageIndex],
+    fetch: () => listSharedTaskPage(accessToken, workspaceId, filters, { limit: DEFAULT_PAGE_SIZE, offset: pageIndex * DEFAULT_PAGE_SIZE }),
+    initial: empty,
+    keepPrevious: true,
   });
 }
 

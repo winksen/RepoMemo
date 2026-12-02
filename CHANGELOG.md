@@ -2,6 +2,25 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.7 (2026-12-02)
+
+The Tasks tab no longer downloads every task: it reads a page at a time, and its filters and page live in the address.
+
+### Changed
+- **Tasks are read a page at a time** (24 a page) from the task-list route, which filters and sorts on the server. A workspace of 5,000 tasks opens with one page downloaded.
+- **Filters in the address.** Status, priority, assignee (everyone, assigned to me, unassigned or a member), the words searched in the title, the sort (priority first, due soonest, recently updated, task number) and the page are written into the address as `?status=…&page=3`, so a reload and a shared link show the same page.
+- **A list in place of four columns.** Each task is a card with its key (such as T-12), priority, state, assignee, project, labels, due date and, when it is blocked, by how many tasks; the status, assignee and priority menus, the evidence link and Delete work as before. The columns come back as the Board in V0.11.15.
+- The title is now *Tasks*, and the count says how many tasks match the filters.
+
+### Try it
+- Open a workspace's Tasks tab: it opens on the first page and says how many tasks there are in all.
+- Choose *Blocked* and *Assigned to me*, go to page 2, then reload: the same page of the same tasks is there. Copy the address into another tab: the same.
+- Type in the search box: the list updates when you stop typing.
+
+### Checks
+- Not run: any test or build. `npm run typecheck`, `node scripts/check-routes.mjs` and `node scripts/check-docs.mjs` pass. A test was added (`taskList.test.ts`) and not run; nothing was opened in a browser, and no 5,000-task workspace was measured.
+- Upgrading: nothing to do; the route was already there.
+
 ## V0.11.6 (2026-12-02)
 
 An error from the server now comes with a reference you can copy, and System › Logs finds the matching lines by it.

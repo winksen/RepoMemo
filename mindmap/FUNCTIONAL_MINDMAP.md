@@ -2,7 +2,13 @@
 
 > **Audience:** product owners, new teammates, and anyone who needs to know *what RepoMemo does* without reading code.
 > **Companion:** [TECHNICAL_MINDMAP.md](TECHNICAL_MINDMAP.md) covers *how* it works, for engineers. [ROADMAP.md](ROADMAP.md) covers what has shipped and what comes next.
-> **Scope:** reflects the code at `V0.11.6` (2026-12-02). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+> **Scope:** reflects the code at `V0.11.7` (2026-12-02). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+
+## V0.11.7 — The Tasks tab shows one page of tasks at a time, filtered and sorted by the server, with the filters in the address.
+
+- Tasks opens with 24 tasks and pages through the rest. Filters (status, priority, assignee, words in the title) and a sort (priority, due date, last update, number) are sent to the server and kept in the address with the page, so a reload or a shared link shows the same page. Each card shows the task's key, state, project, labels and what blocks it.
+
+Checks: `npm run typecheck` and the route check pass; the new test was not run; not opened in a browser.
 
 ## V0.11.6 — Every request has a reference, shown with a copy action in a server-error toast and found in System › Logs.
 

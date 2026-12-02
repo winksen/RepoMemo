@@ -20,6 +20,43 @@ export interface CollaborationTaskInput {
   dueAt?: string;
 }
 
+/** What the task list can be narrowed by (V0.11.7); every field is optional and the filters combine. */
+export interface TaskListFilters {
+  /** Words in the title. */
+  q?: string;
+  /** One or more categories, comma-separated: `open`, `in_progress`, `blocked`, `done`. */
+  status?: string;
+  /** One or more priorities, comma-separated. */
+  priority?: string;
+  /** A user id, `me` or `none`. */
+  assignee?: string;
+  /** `priority` (the usual order), `due`, `updated` or `number`. */
+  sort?: string;
+}
+
+/** One page of the task list and how many tasks match in all. */
+export interface TaskPageResult {
+  tasks: CollaborationTask[];
+  total: number;
+  limit: number;
+  offset: number;
+  next_offset: number | null;
+}
+
+/** The query string of a task-list request: only what is set, so the address of a page says what it filters by. */
+export function taskListParams(filters: TaskListFilters, page: { limit: number; offset: number }): string {
+  const params = new URLSearchParams();
+  for (const [name, value] of Object.entries(filters)) if (value) params.set(name, value);
+  params.set("limit", String(page.limit));
+  params.set("offset", String(page.offset));
+  return params.toString();
+}
+
+/** A page of the workspace's tasks, filtered and sorted by the server (`GET /v1/workspaces/{id}/task-list`). */
+export function listSharedTaskPage(accessToken: string, workspaceId: string, filters: TaskListFilters, page: { limit: number; offset: number }): Promise<TaskPageResult> {
+  return request<TaskPageResult>(`/v1/workspaces/${workspaceId}/task-list?${taskListParams(filters, page)}`, {}, accessToken);
+}
+
 export function listSharedCollaborationTasks(accessToken: string, workspaceId: string): Promise<CollaborationTask[]> {
   return request<CollaborationTask[]>(`/v1/workspaces/${workspaceId}/tasks`, {}, accessToken);
 }
