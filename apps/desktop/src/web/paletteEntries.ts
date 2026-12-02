@@ -35,6 +35,7 @@ export const SECTION_LABELS: Record<WorkspaceSection, string> = {
   review: "Review queue",
   memory: "Memory",
   tasks: "Tasks",
+  projects: "Projects",
   people: "People",
   settings: "Workspace settings",
 };

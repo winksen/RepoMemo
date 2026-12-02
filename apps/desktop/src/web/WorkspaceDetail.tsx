@@ -26,6 +26,7 @@ import { EvidenceSection } from "./workspace/EvidenceSection";
 import { RetrievalSection } from "./workspace/RetrievalSection";
 import { MemorySection } from "./workspace/MemorySection";
 import { TasksSection } from "./workspace/TasksSection";
+import { ProjectsSection } from "./workspace/ProjectsSection";
 import { PeopleSection } from "./workspace/PeopleSection";
 import { SettingsSection } from "./workspace/SettingsSection";
 import { OverviewSection } from "./workspace/OverviewSection";
@@ -119,6 +120,7 @@ export function SharedWorkspaceDetail({
   const isReviewView = section === "review";
   const isMemoryView = section === "memory";
   const isTasksView = section === "tasks";
+  const isProjectsView = section === "projects";
   const isPeopleView = section === "people";
   const isActivityView = isPeopleView;
   const isSettingsView = section === "settings";
@@ -320,10 +322,11 @@ export function SharedWorkspaceDetail({
         {isRepositoriesView ? <RepositoriesPanel accessToken={accessToken} canManage={isWorkspaceAdmin} canSync={canWrite} key={workspace.workspace.id} onChanged={() => void load()} onOpenArtifact={onOpenArtifact} onOpenSettings={() => onNavigate("settings")} workspaceId={workspace.workspace.id} /> : null}
         {section !== "overview" && !isMapView && !isHealthView && !isReviewView && !isRepositoriesView ? <div className={`shared-detail-grid${isEvidenceView || isDocumentsView ? " evidence-only" : isRetrievalView ? " retrieval-only" : isMemoryView ? " memory-only" : isTasksView ? " tasks-only" : isPeopleView ? " people-only" : isSettingsView ? " settings-only" : ""}`}>
           {isEvidenceView || isDocumentsView ? <EvidenceSection key={workspaceId} page={page} /> : null}
-          {isRetrievalView || isMemoryView || isTasksView || isPeopleView ? <aside className="shared-detail-panel shared-retrieval-panel">
+          {isRetrievalView || isMemoryView || isTasksView || isProjectsView || isPeopleView ? <aside className="shared-detail-panel shared-retrieval-panel">
             {isRetrievalView ? <RetrievalSection key={workspaceId} page={page} /> : null}
             {isMemoryView ? <MemorySection key={workspaceId} page={page} /> : null}
             {isTasksView ? <TasksSection key={workspaceId} page={page} /> : null}
+            {isProjectsView ? <ProjectsSection key={workspaceId} page={page} /> : null}
             {isPeopleView ? <PeopleSection key={workspaceId} page={page} /> : null}
           </aside> : null}
           {isSettingsView ? <SettingsSection key={workspaceId} page={page} /> : null}

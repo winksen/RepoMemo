@@ -1,0 +1,104 @@
+import { Briefcase } from "@phosphor-icons/react";
+import { useState } from "react";
+import { Button } from "../../components/ui/button";
+import { Dialog, DialogCancel } from "../../components/ui/dialog";
+import { Dropdown } from "../../components/ui/dropdown";
+import { EmptyState } from "../../components/ui/empty-state";
+import { Field } from "../../components/ui/field";
+import { Input } from "../../components/ui/input";
+import { PanelHeading } from "../../components/ui/panel-heading";
+import { Switch } from "../../components/ui/switch";
+import { Textarea } from "../../components/ui/textarea";
+import { showToast } from "../../components/ui/toast";
+import { invalidateKeys, workspaceKeys } from "../../lib/queryClient";
+import { createSharedProject, listSharedProjects, type Project } from "../../lib/sharedApi";
+import { useServerState } from "../../lib/useServerState";
+import { apiMessage } from "../format";
+import { navigate, projectPath } from "../router";
+import { useMembers } from "./data";
+import { type WorkspacePage } from "./page";
+
+/** A project's status in words. */
+export function projectStatusLabel(project: Pick<Project, "status" | "archived_at">): string {
+  if (project.archived_at || project.status === "archived") return "Archived";
+  return { active: "Active", on_hold: "On hold", done: "Done", archived: "Archived" }[project.status] ?? project.status;
+}
+
+/** How much of a project is done, in words. */
+export function projectProgress(project: Pick<Project, "task_count" | "open_task_count">): string {
+  if (project.task_count === 0) return "No tasks yet";
+  return `${project.task_count - project.open_task_count} of ${project.task_count} tasks done`;
+}
+
+export function ProjectLink({ project, workspaceId }: { project: Pick<Project, "id" | "name">; workspaceId: string }) {
+  const path = projectPath(workspaceId, project.id);
+  return <a href={path} onClick={(event) => { if (event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey) { event.preventDefault(); navigate(path); } }}>{project.name}</a>;
+}
+
+/**
+ * The Projects tab (V0.11.17): a project is a named piece of work with an owner, a goal and a target date. Anyone who can edit creates
+ * one; archiving keeps its tasks and its history. A project grants no access.
+ */
+export function ProjectsSection({ page }: { page: WorkspacePage }) {
+  const { accessToken, workspaceId, canWrite } = page;
+  const [showArchived, setShowArchived] = useState(false);
+  const status = showArchived ? "archived" : undefined;
+  const [projects, , query] = useServerState<Project[]>({ key: workspaceKeys.projects(workspaceId, status ?? "open"), fetch: () => listSharedProjects(accessToken, workspaceId, status), initial: [], keepPrevious: true });
+  const [members] = useMembers(accessToken, workspaceId, canWrite);
+  const [creating, setCreating] = useState(false);
+  const [name, setName] = useState("");
+  const [goal, setGoal] = useState("");
+  const [owner, setOwner] = useState("");
+  const [targetDate, setTargetDate] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function create() {
+    setBusy(true);
+    try {
+      const made = await createSharedProject(accessToken, workspaceId, { name: name.trim(), goal: goal.trim(), ownerUserId: owner || undefined, targetDate: targetDate || undefined });
+      await invalidateKeys([["workspace", workspaceId, "projects"]]);
+      setCreating(false);
+      setName(""); setGoal(""); setOwner(""); setTargetDate("");
+      showToast("success", `Project “${made.name}” created.`);
+      navigate(projectPath(workspaceId, made.id));
+    } catch (error) {
+      showToast("error", apiMessage(error, "The project could not be created."));
+    } finally { setBusy(false); }
+  }
+
+  return (
+    <div className="shared-task-workspace">
+      <PanelHeading
+        actions={<>
+          <Switch checked={showArchived} label="Show archived" onCheckedChange={setShowArchived} />
+          {canWrite ? <Button onClick={() => setCreating(true)} type="button" variant="main">New project</Button> : null}
+        </>}
+        description={<>{projects.length} {showArchived ? "archived" : projects.length === 1 ? "project" : "projects"}</>}
+        icon={Briefcase}
+        title="Projects"
+      />
+      {projects.length ? (
+        <div className="shared-task-list">{projects.map((project) => (
+          <article className="shared-task-card" key={project.id}>
+            <div className="shared-task-card-heading"><span>{projectStatusLabel(project)}</span>{project.target_date ? <time dateTime={project.target_date}>Target {project.target_date}</time> : null}</div>
+            <h4><ProjectLink project={project} workspaceId={workspaceId} /></h4>
+            {project.goal ? <p>{project.goal}</p> : null}
+            <div className="shared-task-context"><span>{project.owner?.display_name ?? "No owner"}</span><span>{projectProgress(project)}</span>{project.health ? <span>{project.health.replace("_", " ")}</span> : null}</div>
+          </article>
+        ))}</div>
+      ) : query.isLoading ? null : <EmptyState action={canWrite && !showArchived ? <Button onClick={() => setCreating(true)} type="button" variant="main">New project</Button> : null} description={showArchived ? "Archived projects appear here." : "A project groups tasks around a goal, with an owner and a target date."} icon={<Briefcase size={25} />} title={showArchived ? "Nothing archived" : "No projects yet"} />}
+      <Dialog
+        footer={<><DialogCancel onClick={() => setCreating(false)} /><Button busy={busy} disabled={!name.trim()} type="submit" variant="main">Create project</Button></>}
+        onClose={() => setCreating(false)}
+        onSubmit={() => void create()}
+        open={creating}
+        title="New project"
+      >
+        <Field label="Name" required><Input maxLength={80} onChange={(event) => setName(event.target.value)} value={name} /></Field>
+        <Field label="Goal"><Textarea onChange={(event) => setGoal(event.target.value)} placeholder="What is this project for?" value={goal} /></Field>
+        <Field label="Owner">{(control) => <Dropdown id={control.id} onValueChange={(value) => setOwner(value === "__none__" ? "" : value)} options={[{ label: "No owner", value: "__none__" }, ...members.map((member) => ({ label: member.user.display_name, value: member.user.id }))]} value={owner || "__none__"} />}</Field>
+        <Field label="Target date"><Input onChange={(event) => setTargetDate(event.target.value)} type="date" value={targetDate} /></Field>
+      </Dialog>
+    </div>
+  );
+}

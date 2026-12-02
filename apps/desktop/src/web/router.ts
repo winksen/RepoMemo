@@ -62,6 +62,8 @@ export type Route =
   | { name: "memory-card"; workspaceId: string; cardId: string }
   /** A task on its own page, by its key (`T-12`): the address keeps naming it when its title changes (V0.11.9). */
   | { name: "task"; workspaceId: string; taskKey: string }
+  /** A project on its own page (V0.11.17). */
+  | { name: "project"; workspaceId: string; projectId: string }
   /** An address that names nothing; `workspaceId` is set when it sits under a workspace. */
   | { name: "not-found"; workspaceId: string | null };
 
@@ -115,6 +117,7 @@ export function parseRoute(pathname: string): Route {
     }
     if (parts.length === 4 && third === "artifacts") return { name: "artifact", workspaceId: second, artifactId: fourth };
     if (parts.length === 4 && third === "memory-cards") return { name: "memory-card", workspaceId: second, cardId: fourth };
+    if (parts.length === 4 && third === "projects") return { name: "project", workspaceId: second, projectId: fourth };
     if (parts.length === 4 && third === "tasks") return { name: "task", workspaceId: second, taskKey: fourth };
     return { name: "not-found", workspaceId: second };
   }
@@ -143,12 +146,18 @@ export function routePath(route: Exclude<Route, { name: "not-found" }>): string 
     case "artifact": return `/spaces/${encode(route.workspaceId)}/artifacts/${encode(route.artifactId)}`;
     case "memory-card": return `/spaces/${encode(route.workspaceId)}/memory-cards/${encode(route.cardId)}`;
     case "task": return taskPath(route.workspaceId, route.taskKey);
+    case "project": return projectPath(route.workspaceId, route.projectId);
   }
 }
 
 /** The address of a task's own page, from its workspace and its key. */
 export function taskPath(workspaceId: string, taskKey: string): string {
   return `/spaces/${encodeURIComponent(workspaceId)}/tasks/${encodeURIComponent(taskKey)}`;
+}
+
+/** The address of a project's own page. */
+export function projectPath(workspaceId: string, projectId: string): string {
+  return `/spaces/${encodeURIComponent(workspaceId)}/projects/${encodeURIComponent(projectId)}`;
 }
 
 /** The address of an organization's page; its Overview is the organization's address itself. */

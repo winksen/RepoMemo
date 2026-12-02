@@ -2,7 +2,13 @@
 
 > **Audience:** product owners, new teammates, and anyone who needs to know *what RepoMemo does* without reading code.
 > **Companion:** [TECHNICAL_MINDMAP.md](TECHNICAL_MINDMAP.md) covers *how* it works, for engineers. [ROADMAP.md](ROADMAP.md) covers what has shipped and what comes next.
-> **Scope:** reflects the code at `V0.11.16` (2026-12-02). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+> **Scope:** reflects the code at `V0.11.17` (2026-12-02). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+
+## V0.11.17 — A Projects tab and a project page: create, owner, goal, target date, archive with Undo and restore.
+
+- Workspaces have a *Projects* tab (a section of its own that templates can order) listing projects with their owner, target date and how many tasks are done. A project has a page at `/spaces/<workspace>/projects/<id>` to edit its name, goal, status, owner and target date, to archive it (with Undo; its tasks and history are kept) and to restore it. A date states an intent and moves no task.
+
+Checks: `npm run typecheck` passes; the new tests were not run; not opened in a browser.
 
 ## V0.11.16 — Several tasks can be changed at once, with a preview and the failed ones kept selected.
 

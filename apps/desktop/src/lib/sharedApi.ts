@@ -5,6 +5,7 @@ export * from "./api/profile";
 export * from "./api/organizations";
 export * from "./api/workspaces";
 export * from "./api/tasks";
+export * from "./api/projects";
 export * from "./api/evidence";
 export * from "./api/memory";
 export * from "./api/cairn";

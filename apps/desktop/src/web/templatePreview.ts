@@ -6,7 +6,7 @@ import { isPulseCard, PULSE_CARD_TITLES } from "./workspace/pulseCards";
 /** The words for the sections as the tabs use them when a template renames none. */
 export const SECTION_NAMES: Record<WorkspaceSection, string> = {
   overview: "Overview", evidence: "Evidence", documents: "Documents", repositories: "Repositories", retrieval: "Retrieval", map: "Map",
-  health: "Health", review: "Review", memory: "Memory", tasks: "Tasks", people: "People & Activity", settings: "Settings",
+  health: "Health", review: "Review", memory: "Memory", tasks: "Tasks", projects: "Projects", people: "People & Activity", settings: "Settings",
 };
 
 type Previewable = Pick<TemplateDetail, "sections" | "labels" | "overview" | "assistant" | "ranking" | "health" | "review" | "map" | "repositories">;

@@ -2,6 +2,27 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.17 (2026-12-02)
+
+Projects have screens: a Projects tab and a page for each project.
+
+### Added
+- **A Projects tab** in every workspace, after Tasks. It lists the projects with their status, owner, target date, goal and how many of their tasks are done, with *New project* (name, goal, owner, target date) and *Show archived*. Templates can order it like any other tab.
+- **A project page** at `/spaces/<workspace>/projects/<id>`: edit the name, goal, status (active, on hold, done), owner and target date, and *Archive* it (the message has **Undo**). An archived project says so and has *Restore the project*; its tasks and history are kept. A viewer reads the project and cannot change it.
+- **The section list has 13 entries**: `projects` joins the sections a template may name in `sections.order`, `more` and `labels`.
+
+### Changed
+- `docs/TEMPLATES.md` says 13 workspace sections. A template that names none of them places Projects after Tasks, in the usual order.
+
+### Try it
+- Open a workspace and the *Projects* tab, press *New project*, give it an owner and a target date: its page opens.
+- Press *Archive*, then **Undo** in the message: the project is back in the list.
+- Archive it again and turn on *Show archived*: it is listed there, and *Restore the project* brings it back.
+
+### Checks
+- Not run: any test or build. `npm run typecheck`, `cargo check -p repomemo-templates --tests`, `node scripts/check-routes.mjs` and `node scripts/check-docs.mjs` pass apart from two links of an untracked file that is not mine. `node scripts/check-templates.mjs` reports three template ids written in `TemplateArt.tsx`, which it did before this change. The Rust test that lists the usual order was updated for the new section and not run; `projects.test.ts` was added and not run; nothing was opened in a browser.
+- Upgrading: nothing to do; no migration. A template that listed every section in `order` and `more` does not name `projects`, which then follows in the usual order.
+
 ## V0.11.16 (2026-12-02)
 
 The Tasks list can change many tasks in one go.

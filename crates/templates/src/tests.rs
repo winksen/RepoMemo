@@ -566,6 +566,7 @@ fn the_order_leads_and_a_section_named_nowhere_follows_in_the_usual_order() {
             "health",
             "memory",
             "tasks",
+            "projects",
             "people",
             "settings"
         ]

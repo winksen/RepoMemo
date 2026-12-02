@@ -6,7 +6,7 @@ use crate::TemplateIssue;
 
 /// The sections of a workspace, in the order they have always had. The web client owns the pages
 /// (`web/constants.ts`); a test compares the two lists, so a template can only name a section that exists.
-pub const WORKSPACE_SECTIONS: [&str; 12] = [
+pub const WORKSPACE_SECTIONS: [&str; 13] = [
     "overview",
     "evidence",
     "documents",
@@ -17,6 +17,7 @@ pub const WORKSPACE_SECTIONS: [&str; 12] = [
     "review",
     "memory",
     "tasks",
+    "projects",
     "people",
     "settings",
 ];

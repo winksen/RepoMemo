@@ -177,6 +177,7 @@ const TABS: Record<WorkspaceSection, { label: string; icon: IconComponent }> = {
   review: { label: "Review", icon: ReviewIcon },
   memory: { label: "Memory", icon: Book },
   tasks: { label: "Tasks", icon: Checklist },
+  projects: { label: "Projects", icon: Checklist },
   people: { label: "People & Activity", icon: Users },
   settings: { label: "Settings", icon: Settings },
 };
