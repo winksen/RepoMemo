@@ -69,3 +69,39 @@ export function archiveSharedProject(accessToken: string, projectId: string): Pr
 export function restoreSharedProject(accessToken: string, projectId: string): Promise<Project> {
   return request<Project>(`/v1/projects/${projectId}/restore`, { method: "POST" }, accessToken);
 }
+
+/** A decision (memory card) or a file a project's brief cites; the title is read each time and `available` is false once it is gone. */
+export interface ProjectReference {
+  id: string;
+  project_id: string;
+  kind: "memory_card" | "evidence";
+  target_id: string;
+  title: string | null;
+  available: boolean;
+  note: string;
+  added_by: SharedUser | null;
+  created_at: string;
+}
+
+export interface ProjectBrief {
+  project: Project;
+  references: ProjectReference[];
+}
+
+export function getSharedProjectBrief(accessToken: string, projectId: string): Promise<ProjectBrief> {
+  return request<ProjectBrief>(`/v1/projects/${projectId}/brief`, {}, accessToken);
+}
+
+/** Cites a decision or a file in a project's brief, by reference: no text is copied. */
+export function addSharedProjectReference(accessToken: string, projectId: string, input: { kind: "memory_card" | "evidence"; targetId: string; note?: string }): Promise<ProjectReference> {
+  return request<ProjectReference>(`/v1/projects/${projectId}/references`, { method: "POST", body: JSON.stringify({ kind: input.kind, target_id: input.targetId, note: input.note ?? "" }) }, accessToken);
+}
+
+export function removeSharedProjectReference(accessToken: string, projectId: string, referenceId: string): Promise<void> {
+  return request<void>(`/v1/projects/${projectId}/references/${referenceId}`, { method: "DELETE" }, accessToken);
+}
+
+/** The backlinks of a card or a file: the projects whose brief cites it. */
+export function listSharedProjectsCiting(accessToken: string, workspaceId: string, kind: "memory_card" | "evidence", targetId: string): Promise<Project[]> {
+  return request<Project[]>(`/v1/workspaces/${workspaceId}/projects/citing?kind=${kind}&target_id=${encodeURIComponent(targetId)}`, {}, accessToken);
+}

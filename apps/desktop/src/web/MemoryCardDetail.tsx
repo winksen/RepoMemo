@@ -18,6 +18,7 @@ import { workspaceColorKey } from "./workspaceColors";
 import { invalidateKeys, queryClient, workspaceKeys } from "../lib/queryClient";
 import { undoTrash } from "../lib/undo";
 import { CitingTasks } from "./TaskReferences";
+import { CitingProjects } from "./ProjectBrief";
 import { useLiveEventHub, useLiveEvents } from "../lib/liveEvents";
 import { useServerState } from "../lib/useServerState";
 import { useArtifactPicker } from "./workspace/data";
@@ -277,6 +278,7 @@ export function SharedMemoryCardDetail({
       <section className="shared-record-panel"><h2>Linked evidence</h2>{card?.evidence.length ? <div className="shared-evidence-links">{card.evidence.map((evidence) => <article key={evidence.link_id}>{evidence.artifact_id && evidence.exists ? <button className="shared-assistant-citation shared-evidence-link-title" onClick={() => onOpenArtifact(evidence.artifact_id!)} type="button"><strong>{evidence.title ?? "Untitled evidence"}</strong></button> : <strong>{evidence.title ?? "Untitled evidence"}{evidence.exists ? "" : " (missing)"}</strong>}<span>{evidence.path ?? evidence.target_id}{citationLines(evidence)}</span>{evidence.artifact_id && evidence.exists ? <ViewAtCommit accessToken={accessToken} citation={{ artifact_id: evidence.artifact_id, commit: evidence.commit, end_line: evidence.end_line, path: evidence.path ?? "", start_line: evidence.start_line }} /> : null}</article>)}</div> : <EmptyState title="This memory card currently has no linked evidence" />}</section>
       {card?.review.length ? <MemoryChangesPanel accessToken={accessToken} canWrite={canWrite} cardId={cardId} isBusy={isMutating} onOpenArtifact={onOpenArtifact} onRemoveCitation={(artifactId) => void dropCitation(artifactId)} updatedAt={card.card.updated_at} /> : null}
       {card ? <CitingTasks accessToken={accessToken} kind="memory_card" targetId={cardId} workspaceId={workspaceId} /> : null}
+      {card ? <CitingProjects accessToken={accessToken} kind="memory_card" targetId={cardId} workspaceId={workspaceId} /> : null}
       {card ? <MemoryApprovalPanel accessToken={accessToken} cardId={cardId} isAdmin={workspace.role === "owner" || workspace.role === "admin"} updatedAt={card.card.updated_at} workspaceId={workspaceId} /> : null}
       {card ? <ReviewOwnershipPanel accessToken={accessToken} canWrite={canWrite} itemId={cardId} kind="memory_card" workspaceId={workspaceId} /> : null}
       {card ? <MemoryHistoryPanel accessToken={accessToken} canWrite={canWrite} cardId={cardId} onRestored={() => void load()} updatedAt={card.card.updated_at} /> : null}

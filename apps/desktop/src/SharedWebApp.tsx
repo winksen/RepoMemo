@@ -370,7 +370,7 @@ function SharedWebAppContent() {
 
     case "project":
       if (!workspace) return notFound("/dashboard");
-      return <SharedProjectPage accessToken={accessToken} apiAvailable={apiAvailable} onBack={() => navigate(routePath({ name: "workspace", workspaceId: workspace.workspace.id, section: "projects" }))} organization={workspaceOrganization} organizations={organizations} projectId={route.projectId} session={session} signOut={signOut} workspace={workspace} workspaces={workspaces} />;
+      return <SharedProjectPage accessToken={accessToken} apiAvailable={apiAvailable} onBack={() => navigate(routePath({ name: "workspace", workspaceId: workspace.workspace.id, section: "projects" }))} onOpenArtifact={openArtifact} onOpenMemoryCard={(cardId) => navigate(routePath({ name: "memory-card", workspaceId: workspace.workspace.id, cardId }))} organization={workspaceOrganization} organizations={organizations} projectId={route.projectId} session={session} signOut={signOut} workspace={workspace} workspaces={workspaces} />;
 
     case "task":
       if (!workspace) return notFound("/dashboard");

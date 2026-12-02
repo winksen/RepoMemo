@@ -13,6 +13,7 @@ import { undoFailure } from "../lib/undo";
 import { useServerState } from "../lib/useServerState";
 import type { Organization, SharedSession, SharedWorkspace } from "../types";
 import { apiMessage } from "./format";
+import { ProjectBrief } from "./ProjectBrief";
 import { SharedRecordLayout } from "./MemoryCardDetail";
 import { projectProgress, projectStatusLabel } from "./workspace/ProjectsSection";
 import { useMembers } from "./workspace/data";
@@ -24,10 +25,12 @@ const STATUSES = [{ label: "Active", value: "active" }, { label: "On hold", valu
  * A project on its own page (V0.11.17): its goal, owner, status and target date, editable by anyone who can edit the workspace,
  * with Archive (and an Undo for it) and Restore. A date states an intent: it moves no task.
  */
-export function SharedProjectPage({ accessToken, apiAvailable, onBack, organization, organizations, projectId, session, signOut, workspace, workspaces }: {
+export function SharedProjectPage({ accessToken, apiAvailable, onBack, onOpenArtifact, onOpenMemoryCard, organization, organizations, projectId, session, signOut, workspace, workspaces }: {
   accessToken: string;
   apiAvailable: boolean | null;
   onBack: () => void;
+  onOpenArtifact: (artifactId: string) => void;
+  onOpenMemoryCard: (cardId: string) => void;
   organization?: Organization;
   organizations: Organization[];
   projectId: string;
@@ -121,6 +124,7 @@ export function SharedProjectPage({ accessToken, apiAvailable, onBack, organizat
           )}
         </section>
       ) : null}
+      {project ? <ProjectBrief accessToken={accessToken} canWrite={canWrite && !archived} onOpenArtifact={onOpenArtifact} onOpenMemoryCard={onOpenMemoryCard} projectId={project.id} workspaceId={workspaceId} /> : null}
     </SharedRecordLayout>
   );
 }

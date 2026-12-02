@@ -2,6 +2,22 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.18 (2026-12-02)
+
+A project can be explained from its page: the brief cites what its goal rests on, and the cards and files show the project back.
+
+### Added
+- **A Brief on the project page**: cite memory cards (decisions) and files, with an optional note, and remove them. Nothing is copied: the title is read each time, and a deleted source says it is unavailable instead of showing old text.
+- **Backlinks**: a memory card's page and a file's page list the projects whose brief cites them, each a link to the project.
+
+### Try it
+- Open a project, cite a decision and a file in its Brief, then open the decision: *Projects that cite this decision* lists the project.
+- Delete the cited file and reopen the project: the entry says it is unavailable.
+
+### Checks
+- Not run: any test or build. `npm run typecheck`, `node scripts/check-routes.mjs` and `node scripts/check-docs.mjs` pass apart from two links of an untracked file that is not mine. Tests were added and not run; nothing was opened in a browser.
+- Upgrading: nothing to do; no setting, route or storage changed.
+
 ## V0.11.17 (2026-12-02)
 
 Projects have screens: a Projects tab and a page for each project.
