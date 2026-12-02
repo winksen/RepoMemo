@@ -105,3 +105,62 @@ export function removeSharedProjectReference(accessToken: string, projectId: str
 export function listSharedProjectsCiting(accessToken: string, workspaceId: string, kind: "memory_card" | "evidence", targetId: string): Promise<Project[]> {
   return request<Project[]>(`/v1/workspaces/${workspaceId}/projects/citing?kind=${kind}&target_id=${encodeURIComponent(targetId)}`, {}, accessToken);
 }
+
+/** A named, dated group of a project's tasks (V0.7.7). The counts say what they count, and a date never moves a task. */
+export interface Milestone {
+  id: string;
+  project_id: string;
+  workspace_id: string;
+  name: string;
+  description: string;
+  due_date: string | null;
+  /** `all_tasks` (complete when it has tasks and all are done) or `manual` (a person marks it complete). */
+  completion_rule: "all_tasks" | "manual";
+  completed: boolean;
+  completed_at: string | null;
+  task_count: number;
+  done_count: number;
+  remaining_count: number;
+  overdue_task_count: number;
+  overdue: boolean;
+  explanation: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface MilestoneInput {
+  name: string;
+  description: string;
+  /** `YYYY-MM-DD`, or empty for none. */
+  dueDate: string;
+  completionRule: "all_tasks" | "manual";
+}
+
+function milestoneBody(input: MilestoneInput) {
+  return JSON.stringify({ name: input.name, description: input.description, due_date: input.dueDate || null, completion_rule: input.completionRule });
+}
+
+export function listSharedMilestones(accessToken: string, projectId: string): Promise<Milestone[]> {
+  return request<Milestone[]>(`/v1/projects/${projectId}/milestones`, {}, accessToken);
+}
+
+export function createSharedMilestone(accessToken: string, projectId: string, input: MilestoneInput): Promise<Milestone> {
+  return request<Milestone>(`/v1/projects/${projectId}/milestones`, { method: "POST", body: milestoneBody(input) }, accessToken);
+}
+
+/** Changes a milestone, its date included: the date moves no task. */
+export function updateSharedMilestone(accessToken: string, milestoneId: string, input: MilestoneInput): Promise<Milestone> {
+  return request<Milestone>(`/v1/milestones/${milestoneId}`, { method: "PUT", body: milestoneBody(input) }, accessToken);
+}
+
+export function deleteSharedMilestone(accessToken: string, milestoneId: string): Promise<void> {
+  return request<void>(`/v1/milestones/${milestoneId}`, { method: "DELETE" }, accessToken);
+}
+
+export function completeSharedMilestone(accessToken: string, milestoneId: string): Promise<Milestone> {
+  return request<Milestone>(`/v1/milestones/${milestoneId}/complete`, { method: "POST" }, accessToken);
+}
+
+export function reopenSharedMilestone(accessToken: string, milestoneId: string): Promise<Milestone> {
+  return request<Milestone>(`/v1/milestones/${milestoneId}/reopen`, { method: "POST" }, accessToken);
+}

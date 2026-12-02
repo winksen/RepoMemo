@@ -2,7 +2,13 @@
 
 > **Audience:** product owners, new teammates, and anyone who needs to know *what RepoMemo does* without reading code.
 > **Companion:** [TECHNICAL_MINDMAP.md](TECHNICAL_MINDMAP.md) covers *how* it works, for engineers. [ROADMAP.md](ROADMAP.md) covers what has shipped and what comes next.
-> **Scope:** reflects the code at `V0.11.18` (2026-12-02). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+> **Scope:** reflects the code at `V0.11.19` (2026-12-02). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+
+## V0.11.19 — A project's milestones are shown and managed, with done, remaining and overdue counts in words.
+
+- A project's page has *Milestones*: each with its state (open, overdue, complete), date, a line saying what it counts (done, remaining and overdue tasks out of how many) and a sentence saying in words what the count is. Create, edit, mark complete or reopen, and delete. Changing a date moves no task.
+
+Checks: `npm run typecheck` passes; the new tests were not run; not opened in a browser.
 
 ## V0.11.18 — A project's brief cites decisions and evidence, and each card and file lists the projects that cite it.
 

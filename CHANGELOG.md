@@ -2,6 +2,23 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.19 (2026-12-02)
+
+Milestones have a screen on the project page.
+
+### Added
+- **Milestones on the project page**: name, description, date and how it completes (when all its tasks are done, or when a person marks it complete). Each shows open, overdue or complete, and the counts in words, such as *3 done, 2 remaining of 5*, with the server's sentence saying what is being counted.
+- **Edit, mark complete or reopen, and delete** a milestone. Deleting asks first and says the tasks stay in the project. A note says changing a date moves no task.
+
+### Try it
+- On a project's page add a milestone with a date in the past: it shows *Overdue*.
+- Change its date and check that no task's own due date changed.
+- Add a manual milestone and press *Mark complete*, then *Reopen*.
+
+### Checks
+- Not run: any test or build. `npm run typecheck`, `node scripts/check-routes.mjs` and `node scripts/check-docs.mjs` pass apart from two links of an untracked file that is not mine. Tests were added and not run; nothing was opened in a browser.
+- Upgrading: nothing to do; no setting, route or storage changed.
+
 ## V0.11.18 (2026-12-02)
 
 A project can be explained from its page: the brief cites what its goal rests on, and the cards and files show the project back.
