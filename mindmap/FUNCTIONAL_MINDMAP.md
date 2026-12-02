@@ -2,7 +2,13 @@
 
 > **Audience:** product owners, new teammates, and anyone who needs to know *what RepoMemo does* without reading code.
 > **Companion:** [TECHNICAL_MINDMAP.md](TECHNICAL_MINDMAP.md) covers *how* it works, for engineers. [ROADMAP.md](ROADMAP.md) covers what has shipped and what comes next.
-> **Scope:** reflects the code at `V0.11.0` (2026-12-02). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+> **Scope:** reflects the code at `V0.11.1` (2026-12-02). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+
+## V0.11.1 — The guides say what has a screen: every feature that is API only names the release that adds its screen.
+
+- The user guide marks each task, project, integration, publication and CAIRN feature that has no screen yet with the V0.11 row that adds it, and the 0.7 and 0.8 indexes say where their deferred screens are (V0.11.7 to V0.11.31).
+
+Checks: Documentation only; no code changed.
 
 ## V0.11.0 — The polish line opens: the plan, the review and the index are recorded; nothing changes in the product.
 

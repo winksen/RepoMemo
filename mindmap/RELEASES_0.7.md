@@ -41,6 +41,8 @@
 | **V0.7.19** | ✅ 2026-11-18 | AK. Project execution | 🔧 | Project portability | Extend workspace archives for projects, task relations, comments, workflow and schedules | Round-trip retains relationships, rejects cross-workspace references and imports schedules paused pending explicit activation |
 | **V0.7.20** | 🧪 2026-11-18 | AK. Project execution | 📘 | Closing | Validate a complete small-team project and document coexistence with external trackers | A team completes the exit journey; no unsupported Gantt, resource accounting, sprint or portfolio capability is claimed |
 
+*The screens these rows deferred (the task list and views, task page, discussion, references, sub-tasks, blockers, labels, workflow states, board, bulk changes, projects, brief, milestones, updates, recurring tasks and the CSV) are V0.11.7 to V0.11.22 in the [0.11 line](RELEASES_0.11.md); until then they are API only, as the [user guide](../docs/USER_GUIDE.md) says.*
+
 ## Verification and handoff
 
 Before opening the next line, record the exit journey, changed-data upgrade and export/import checks, role-denial cases and supported-client behavior. Tests must demonstrate the user outcome, including failure and recovery. Follow the repository's execution rules; unrun checks remain explicitly unrun and the maintainer supplies live evidence.

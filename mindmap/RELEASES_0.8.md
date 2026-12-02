@@ -88,6 +88,8 @@
 | **V0.8.66** | 🧪 2026-11-21 | AM. Interface enhancements | ✨ | Chat title and model | Make the open chat's title the page's heading in the page-title face, show the model in use under it and in the chat options, and move the options to the right of the heading | The heading is the chat's title, the model is shown, and the options sit at the top right |
 | **V0.8.67** | 🧪 2026-11-21 | AM. Interface enhancements | 🔧 | Model line, bar background and dropdown motion | Show the model under the message box, drop the bar's own background so its content sits on the page background, and make every dropdown ease in and ease out | The model is under the text field, the top bar has no fill, and menus, selects and popovers fade in and out |
 
+*The screens these rows deferred (outbound webhooks, tracker follow-ups, chat destinations, folder and Confluence imports, AI usage and limits, and publications) are V0.11.23 to V0.11.31 in the [0.11 line](RELEASES_0.11.md); until then they are API only, as the [user guide](../docs/USER_GUIDE.md) says.*
+
 ## Verification and handoff
 
 Before opening the next line, record the exit journey, changed-data upgrade and export/import checks, role-denial cases and supported-client behavior. Tests must demonstrate the user outcome, including failure and recovery. Follow the repository's execution rules; unrun checks remain explicitly unrun and the maintainer supplies live evidence.

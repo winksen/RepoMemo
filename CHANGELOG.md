@@ -2,6 +2,22 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.1 (2026-12-02)
+
+The user guide no longer describes as on screen what is only in the API: each such feature names the 0.11 release that adds its screen.
+
+### Changed
+- **The user guide marks every API-only feature** with the release that adds its screen: the task list and views (V0.11.7, V0.11.8), the task page, discussion and references (V0.11.9 to V0.11.11), sub-tasks and blockers (V0.11.12), labels (V0.11.13), workflow states (V0.11.14), the board (V0.11.15), bulk changes (V0.11.16), projects and the brief (V0.11.17, V0.11.18), milestones (V0.11.19), project updates (V0.11.20), recurring tasks (V0.11.21), the task CSV (V0.11.22), outbound webhooks (V0.11.23), tracker follow-ups (V0.11.24), chat destinations (V0.11.25), folder and Confluence imports (V0.11.26), publications (V0.11.28), the *Wrong answer* button (V0.11.30) and daily and monthly routines (V0.11.31). Each screen row removes its mark.
+- **The 0.7 and 0.8 indexes** carry one line under their tables saying which 0.11 rows hold the screens those rows deferred; the rows are not rewritten.
+
+### Try it
+- Read the *Sections of a workspace* table and the *Work together* table of the [user guide](docs/USER_GUIDE.md): every row that has no screen starts with *API only until V0.11.N*.
+- Open the end of [RELEASES_0.7.md](mindmap/RELEASES_0.7.md) and [RELEASES_0.8.md](mindmap/RELEASES_0.8.md) for the new line.
+
+### Checks
+- Not run: any test or build. Documentation only; no code changed. The product guide's AI usage and limits (V0.11.27) is not described in the guide, so it has no mark to remove.
+- Upgrading: nothing to do.
+
 ## V0.11.0 (2026-12-02)
 
 The 0.11 polish line opens. This release records the plan and changes no behavior: the version moves from 0.9.176 to 0.11.0 so each following row is its own release.
