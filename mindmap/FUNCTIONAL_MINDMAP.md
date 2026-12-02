@@ -2,7 +2,13 @@
 
 > **Audience:** product owners, new teammates, and anyone who needs to know *what RepoMemo does* without reading code.
 > **Companion:** [TECHNICAL_MINDMAP.md](TECHNICAL_MINDMAP.md) covers *how* it works, for engineers. [ROADMAP.md](ROADMAP.md) covers what has shipped and what comes next.
-> **Scope:** reflects the code at `V0.11.20` (2026-12-02). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+> **Scope:** reflects the code at `V0.11.21` (2026-12-02). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+
+## V0.11.21 — Recurring tasks can be created, paused, resumed and stopped from a schedule.
+
+- The Tasks tab has a *Recurring tasks* section: a task made again every day, week or month from a start date. Each shows its schedule in words, its next dates before it runs and how many it made. A person can pause (nothing is made and nothing made up), resume, or stop it (its history is kept).
+
+Checks: `npm run typecheck` passes; the new tests were not run; not opened in a browser.
 
 ## V0.11.20 — Project updates are written from the server's draft, with the author's own health and reason, listed, and retracted on record.
 

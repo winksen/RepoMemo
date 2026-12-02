@@ -2,6 +2,22 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.21 (2026-12-02)
+
+Recurring tasks have a screen on the Tasks tab.
+
+### Added
+- **Recurring tasks** on the Tasks tab: create one with a title, priority, assignee, a daily, weekly (on a weekday) or monthly (on day 1 to 28) schedule, a start date, an optional due offset and what to do about missed occurrences (make the newest once, or none). The schedule is written in words and its next dates are shown before it runs.
+- **Pause, resume and stop**: a paused schedule makes nothing and makes nothing up; a stopped one makes nothing more and keeps its history and the tasks it made.
+
+### Try it
+- Open Tasks › Recurring tasks, create a weekly task starting today: the next dates appear.
+- Pause it, then resume it; stop it and check that it is still listed as stopped with its count.
+
+### Checks
+- Not run: any test or build. `npm run typecheck`, `node scripts/check-routes.mjs` and `node scripts/check-docs.mjs` pass apart from two links of an untracked file that is not mine. Tests were added and not run; nothing was opened in a browser.
+- Upgrading: nothing to do; no setting, route or storage changed.
+
 ## V0.11.20 (2026-12-02)
 
 Project status updates have a screen.

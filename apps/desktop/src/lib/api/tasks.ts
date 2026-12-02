@@ -451,3 +451,74 @@ export function createSharedTaskChecklistItem(accessToken: string, taskId: strin
 export function toggleSharedTaskChecklistItem(accessToken: string, itemId: string, completed: boolean): Promise<TaskChecklistItem> { return request<TaskChecklistItem>(`/v1/task-checklist/${itemId}`, { method: "PUT", body: JSON.stringify({ completed }) }, accessToken); }
 
 export function deleteSharedTaskChecklistItem(accessToken: string, itemId: string): Promise<void> { return request<void>(`/v1/task-checklist/${itemId}`, { method: "DELETE" }, accessToken); }
+
+/** How often a recurring task is made: a kind (`daily`, `weekly` on a weekday 0 to 6 from Monday, `monthly` on a day 1 to 28), an interval and a start date. */
+export interface RecurringScheduleView {
+  kind: "daily" | "weekly" | "monthly";
+  interval: number;
+  weekday?: number | null;
+  day_of_month?: number | null;
+  /** `YYYY-MM-DD`; the first occurrence is on or after it. */
+  start_date: string;
+}
+
+/** A task that is made again on a schedule (V0.7.16). A stopped schedule keeps its history. */
+export interface RecurringTaskView {
+  id: string;
+  workspace_id: string;
+  title: string;
+  description: string;
+  priority: CollaborationTaskPriority;
+  assignee: SharedUser | null;
+  project_id: string | null;
+  due_after_days: number | null;
+  schedule: RecurringScheduleView;
+  /** `latest` makes the newest missed occurrence once; `skip` makes none. */
+  missed_policy: "latest" | "skip";
+  status: "active" | "paused" | "stopped";
+  /** The next occurrence dates from today, so the schedule can be checked before it runs. */
+  next_occurrences: string[];
+  occurrences_made: number;
+  stopped_at: string | null;
+}
+
+export interface RecurringTaskInput {
+  title: string;
+  description: string;
+  priority: CollaborationTaskPriority;
+  assigneeUserId?: string;
+  dueAfterDays?: number;
+  schedule: RecurringScheduleView;
+  missedPolicy: "latest" | "skip";
+  paused: boolean;
+}
+
+export function listSharedRecurringTasks(accessToken: string, workspaceId: string): Promise<RecurringTaskView[]> {
+  return request<RecurringTaskView[]>(`/v1/workspaces/${workspaceId}/recurring-tasks`, {}, accessToken);
+}
+
+export function createSharedRecurringTask(accessToken: string, workspaceId: string, input: RecurringTaskInput): Promise<RecurringTaskView> {
+  return request<RecurringTaskView>(`/v1/workspaces/${workspaceId}/recurring-tasks`, {
+    method: "POST",
+    body: JSON.stringify({
+      title: input.title,
+      description: input.description,
+      priority: input.priority,
+      assignee_user_id: input.assigneeUserId || null,
+      due_after_days: input.dueAfterDays ?? null,
+      schedule: input.schedule,
+      missed_policy: input.missedPolicy,
+      paused: input.paused,
+    }),
+  }, accessToken);
+}
+
+/** `pause` makes nothing and makes nothing up; `resume` starts again; `stop` ends it and keeps its history. */
+export function actOnSharedRecurringTask(accessToken: string, recurringId: string, action: "pause" | "resume" | "stop"): Promise<RecurringTaskView> {
+  const path = {
+    pause: `/v1/recurring-tasks/${recurringId}/pause`,
+    resume: `/v1/recurring-tasks/${recurringId}/resume`,
+    stop: `/v1/recurring-tasks/${recurringId}/stop`,
+  }[action];
+  return request<RecurringTaskView>(path, { method: "POST" }, accessToken);
+}

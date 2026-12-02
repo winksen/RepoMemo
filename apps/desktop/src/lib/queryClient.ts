@@ -49,6 +49,7 @@ export const workspaceKeys = {
   projectsCiting: (workspaceId: string, kind: string, targetId: string) => ["workspace", workspaceId, "projects", "citing", kind, targetId] as const,
   milestones: (workspaceId: string, projectId: string) => ["workspace", workspaceId, "projects", "milestones", projectId] as const,
   projectUpdates: (workspaceId: string, projectId: string, retracted: boolean) => ["workspace", workspaceId, "projects", "updates", projectId, retracted] as const,
+  recurring: (workspaceId: string) => ["workspace", workspaceId, "tasks", "recurring"] as const,
   taskViews: (workspaceId: string) => ["workspace", workspaceId, "task-views"] as const,
   repositories: (workspaceId: string) => ["workspace", workspaceId, "repositories"] as const,
   connectors: (workspaceId: string) => ["workspace", workspaceId, "connectors"] as const,

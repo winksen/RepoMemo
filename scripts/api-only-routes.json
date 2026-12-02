@@ -25,10 +25,7 @@
     "/v1/publications/{}/public-preview": "owed: V0.11.28",
     "/v1/publications/{}/republish": "owed: V0.11.28",
     "/v1/publications/{}/withdraw": "owed: V0.11.28",
-    "/v1/recurring-tasks/{}": "owed: V0.11.21",
-    "/v1/recurring-tasks/{}/pause": "owed: V0.11.21",
-    "/v1/recurring-tasks/{}/resume": "owed: V0.11.21",
-    "/v1/recurring-tasks/{}/stop": "owed: V0.11.21",
+    "/v1/recurring-tasks/{}": "Reads or changes one schedule; the Tasks tab creates, pauses, resumes and stops, and editing is for API clients.",
     "/v1/system/mail/outbox": "The latest outgoing messages, read by an operator through the API when mail does not arrive; System › Mail shows its own status.",
     "/v1/system/metrics": "The scrape endpoint for an operator's monitoring; it is read by a collector, not by a screen.",
     "/v1/tasks/{}/children": "The task page reads its sub-tasks from the task detail; this route lists them for API clients.",
@@ -42,7 +39,6 @@
     "/v1/workspaces/{}/imports/directory": "owed: V0.11.26",
     "/v1/workspaces/{}/outbound-endpoints": "owed: V0.11.23",
     "/v1/workspaces/{}/publications": "owed: V0.11.28",
-    "/v1/workspaces/{}/recurring-tasks": "owed: V0.11.21",
     "/v1/workspaces/{}/tasks/export.csv": "owed: V0.11.22",
     "/v1/workspaces/{}/tasks/import": "owed: V0.11.22"
   }

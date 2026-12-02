@@ -25,6 +25,7 @@ import { LabelChip, TaskLabelManager, useTaskLabels } from "../TaskLabels";
 import { WorkflowStates } from "../WorkflowStates";
 import { TaskBoard } from "../TaskBoard";
 import { TaskBulkBar } from "../TaskBulkBar";
+import { RecurringTasks } from "../RecurringTasks";
 import { navigate, taskPath } from "../router";
 import { currentTaskQuery } from "./taskViews";
 import { invalidateKeys, workspaceInvalidation } from "../../lib/queryClient";
@@ -186,6 +187,7 @@ export function TasksSection({ page }: { page: WorkspacePage }) {
               <PanelHeading description={<>{taskPage.total} {taskPage.total === 1 ? "task" : "tasks"}{hasFilters ? " match" : ""}</>} icon={Checklist} title="Tasks" />
               <TaskLabelManager accessToken={accessToken} canWrite={canWrite} isAdmin={page.isWorkspaceAdmin} workspaceId={workspaceId} />
               {page.isWorkspaceAdmin ? <WorkflowStates accessToken={accessToken} workspaceId={workspaceId} /> : null}
+              <RecurringTasks accessToken={accessToken} canWrite={canWrite} members={members} workspaceId={workspaceId} />
               <TaskViewsBar accessToken={accessToken} activeViewId={activeView?.id ?? null} currentQuery={viewQuery} memberName={memberName} onPick={pickView} userId={session.user.id} views={taskViews} workspaceId={workspaceId} />
               <div className="shared-task-toolbar">
                 <SearchField aria-label="Search tasks" onValueChange={setTaskQuery} placeholder="Search tasks by title" value={taskQuery} />
