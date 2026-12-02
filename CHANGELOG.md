@@ -2,6 +2,23 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.28 (2026-12-02)
+
+Publishing a file as a public page has screens: a review step on the file and a list in Settings.
+
+### Added
+- **Publish a snapshot** from a file's page (administrators): a review dialog shows exactly the public text, as a copy, and what was taken out (images, raw HTML, e-mail addresses, every link that is not a plain https address). The title can be changed. *Publish* sends the reviewed text; if the file changed since, the server refuses and the preview is made again.
+- **Public pages in Settings**: each publication with its state (live, withdrawn, stale), its version, whether the original has changed or was removed, a link to the public page, and **What readers get**, which shows exactly what a reader is served now and how long a shared cache may keep it.
+- **Publish again** (after a fresh review) replaces the text with the original as it is now, and **Withdraw** takes the page down (a shared cache may keep it for up to a minute).
+
+### Try it
+- As an administrator open a Markdown file with a private link and an e-mail address, press *Publish a snapshot…*: the review lists both as taken out, and the text has neither.
+- Publish, open *Public pages* in Settings, press *What readers get*: it equals the public page. Press *Withdraw*: the public page is a plain not found.
+
+### Checks
+- Not run: any test or build. `npm run typecheck`, `node scripts/check-routes.mjs` and `node scripts/check-docs.mjs` pass apart from two links of an untracked file that is not mine. Tests were added and not run; nothing was opened in a browser.
+- Upgrading: nothing to do; no setting, route or storage changed.
+
 ## V0.11.27 (2026-12-02)
 
 A workspace's AI use and daily limit have a screen in Settings.

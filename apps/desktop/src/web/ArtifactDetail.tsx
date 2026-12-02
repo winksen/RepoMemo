@@ -29,6 +29,7 @@ import { undoTrash } from "../lib/undo";
 import { CitingTasks } from "./TaskReferences";
 import { CitingProjects } from "./ProjectBrief";
 import { TrackerFollowUps } from "./TrackerFollowUps";
+import { PublishFileButton } from "./settings/PublicationsPanel";
 import { useServerState } from "../lib/useServerState";
 import { INDEX_POLL_ATTEMPTS, INDEX_POLL_INTERVAL_MS, LIVE_FALLBACK_POLL_MS } from "./constants";
 import { useArtifactPicker, useMembers } from "./workspace/data";
@@ -275,6 +276,7 @@ export function SharedArtifactDetail({
       {artifact && !isRepositoryFile ? <ArtifactVersionsPanel accessToken={accessToken} artifactId={artifactId} canWrite={canWrite} onRestored={() => void load()} updatedAt={artifact.summary.updated_at} /> : null}
       {artifact?.summary.artifact_type === "image" ? <section className="shared-record-panel"><h2>Image</h2><ImagePreview accessToken={accessToken} artifactId={artifact.summary.id} key={artifact.summary.id} title={artifact.summary.title} /><p className="shared-muted-copy">{imageSearchability(artifact.chunks).text}</p></section> : null}
       {artifact && isRepositoryItem ? <RepositoryDetailView accessToken={accessToken} canSync={canWrite} key={artifact.summary.source_id} onOpenArtifact={onOpenArtifact} repositoryId={artifact.summary.source_id} /> : artifact && isDocumentArtifact(artifact.summary) ? <section className="shared-record-panel"><h2>Document</h2><DocumentViewer accessToken={accessToken} artifact={artifact.summary} key={artifact.summary.id} /></section> : <section className="shared-record-panel"><h2>Stored content</h2>{artifact?.content_preview ? artifact.summary.artifact_type === "note" ? <div className="shared-content-preview shared-markdown"><SafeMarkdown>{artifact.content_preview}</SafeMarkdown></div> : <pre className="shared-content-preview">{artifact.content_preview}</pre> : <EmptyState title="This artifact has no text preview available" />}</section>}
+      {workspace.role === "owner" || workspace.role === "admin" ? <PublishFileButton accessToken={accessToken} artifactId={artifactId} workspaceId={workspace.workspace.id} /> : null}
       <TrackerFollowUps accessToken={accessToken} artifactId={artifactId} canWrite={workspace.role !== "viewer"} workspaceId={workspace.workspace.id} />
       <CitingTasks accessToken={accessToken} kind="evidence" targetId={artifactId} workspaceId={workspace.workspace.id} />
       <CitingProjects accessToken={accessToken} kind="evidence" targetId={artifactId} workspaceId={workspace.workspace.id} />

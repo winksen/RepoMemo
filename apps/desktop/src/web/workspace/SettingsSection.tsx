@@ -14,6 +14,7 @@ import { OutboundWebhooksPanel } from "../settings/OutboundWebhooksPanel";
 import { ChatDestinationsPanel } from "../settings/ChatDestinationsPanel";
 import { ImportPanel } from "../settings/ImportPanel";
 import { AiUsagePanel } from "../settings/AiUsagePanel";
+import { PublicationsPanel } from "../settings/PublicationsPanel";
 import { WorkspaceExportSettings } from "../../components/WorkspaceExportSettings";
 import { SearchFeedbackPanel } from "../../components/SearchFeedbackPanel";
 import { WorkspaceTrashSettings } from "../../components/WorkspaceTrashSettings";
@@ -100,6 +101,7 @@ export function SettingsSection({ page }: { page: WorkspacePage }) {
               <OutboundWebhooksPanel accessToken={accessToken} key={`outbound-${workspace.workspace.id}`} workspaceId={workspace.workspace.id} />
               <ChatDestinationsPanel accessToken={accessToken} key={`chat-${workspace.workspace.id}`} workspaceId={workspace.workspace.id} />
               <AiUsagePanel accessToken={accessToken} key={`ai-usage-${workspace.workspace.id}`} workspaceId={workspace.workspace.id} />
+              <PublicationsPanel accessToken={accessToken} key={`publications-${workspace.workspace.id}`} workspaceId={workspace.workspace.id} />
               <ImportPanel accessToken={accessToken} key={`import-${workspace.workspace.id}`} workspaceId={workspace.workspace.id} />
               <WorkspaceExportSettings accessToken={accessToken} key={`export-${workspace.workspace.id}`} workspaceId={workspace.workspace.id} />
               <SearchFeedbackPanel accessToken={accessToken} canAnswer={canManageMembers} key={`feedback-${workspace.workspace.id}`} workspaceId={workspace.workspace.id} />

@@ -243,3 +243,67 @@ export function getSharedAiUsage(accessToken: string, workspaceId: string, days 
 export function setSharedAiLimit(accessToken: string, workspaceId: string, dailyCalls: number | null): Promise<{ daily_calls: number | null }> {
   return request<{ daily_calls: number | null }>(`/v1/workspaces/${workspaceId}/ai-limit`, { method: "PUT", body: JSON.stringify({ daily_calls: dailyCalls }) }, accessToken);
 }
+
+/** The text a snapshot would hold, and what was taken out, so nothing disappears silently. Send `review_token` back to publish exactly this text. */
+export interface PublicationPreview {
+  title: string;
+  body_markdown: string;
+  removed: string[];
+  review_token: string;
+}
+
+export interface PublicationView {
+  id: string;
+  workspace_id: string;
+  /** The address of its public page: `/public/p/{slug}`. */
+  slug: string;
+  title: string;
+  /** `published`, `withdrawn` or `stale` (its source lost access; it is not served until published again). */
+  status: "published" | "withdrawn" | "stale";
+  version: number;
+  source_artifact_id: string | null;
+  published_at: string;
+  updated_at: string;
+  /** How the private original stands against the snapshot: `current`, `original_changed` or `source_removed`. */
+  original: "current" | "original_changed" | "source_removed";
+}
+
+export interface PublicPreview {
+  status: string;
+  version: number;
+  /** Whether a reader is served the page now. */
+  served: boolean;
+  title: string | null;
+  body_markdown: string | null;
+  /** How long a shared cache may keep a page: how soon a withdrawal is seen everywhere. */
+  cache_seconds: number;
+}
+
+/** The snapshot a file would become: its text with images, raw HTML, comments and every non-https link taken out. */
+export function previewSharedPublication(accessToken: string, artifactId: string): Promise<PublicationPreview> {
+  return request<PublicationPreview>(`/v1/artifacts/${artifactId}/publication-preview`, { method: "POST" }, accessToken);
+}
+
+/** Publishes exactly the previewed text, under a title; it is a copy, so changing the original changes nothing public. */
+export function publishSharedArtifact(accessToken: string, artifactId: string, input: { reviewToken: string; title?: string }): Promise<PublicationView> {
+  return request<PublicationView>(`/v1/artifacts/${artifactId}/publication`, { method: "POST", body: JSON.stringify({ review_token: input.reviewToken, title: input.title || undefined }) }, accessToken);
+}
+
+export function listSharedPublications(accessToken: string, workspaceId: string): Promise<PublicationView[]> {
+  return request<PublicationView[]>(`/v1/workspaces/${workspaceId}/publications`, {}, accessToken);
+}
+
+/** What a reader is served now: the snapshot while it is published, nothing once it is withdrawn or stale. */
+export function getSharedPublicPreview(accessToken: string, publicationId: string): Promise<PublicPreview> {
+  return request<PublicPreview>(`/v1/publications/${publicationId}/public-preview`, {}, accessToken);
+}
+
+/** Takes the page down; the record stays. */
+export function withdrawSharedPublication(accessToken: string, publicationId: string): Promise<PublicationView> {
+  return request<PublicationView>(`/v1/publications/${publicationId}/withdraw`, { method: "POST" }, accessToken);
+}
+
+/** Replaces the text with the original as it is now (after a fresh preview) and makes the page live again. */
+export function republishSharedPublication(accessToken: string, publicationId: string, input: { reviewToken: string; title?: string }): Promise<PublicationView> {
+  return request<PublicationView>(`/v1/publications/${publicationId}/republish`, { method: "POST", body: JSON.stringify({ review_token: input.reviewToken, title: input.title || undefined }) }, accessToken);
+}

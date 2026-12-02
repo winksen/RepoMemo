@@ -2,7 +2,13 @@
 
 > **Audience:** product owners, new teammates, and anyone who needs to know *what RepoMemo does* without reading code.
 > **Companion:** [TECHNICAL_MINDMAP.md](TECHNICAL_MINDMAP.md) covers *how* it works, for engineers. [ROADMAP.md](ROADMAP.md) covers what has shipped and what comes next.
-> **Scope:** reflects the code at `V0.11.27` (2026-12-02). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+> **Scope:** reflects the code at `V0.11.28` (2026-12-02). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+
+## V0.11.28 — A verified file can be published with a preview of the public page, and publications listed, republished and withdrawn.
+
+- A file's page has *Public page* for administrators: *Publish a snapshot* shows exactly the text that would be public and what was taken out, then publishes that text. Settings has *Public pages*: each publication with its state, a preview of what a reader is served now, *Publish again* (after a fresh review) and *Withdraw*, which takes the page down.
+
+Checks: `npm run typecheck` passes; the new tests were not run; not opened in a browser.
 
 ## V0.11.27 — A workspace's AI use is shown and its daily limit can be set, and applies at once.
 
