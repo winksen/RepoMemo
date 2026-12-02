@@ -2,7 +2,13 @@
 
 > **Audience:** product owners, new teammates, and anyone who needs to know *what RepoMemo does* without reading code.
 > **Companion:** [TECHNICAL_MINDMAP.md](TECHNICAL_MINDMAP.md) covers *how* it works, for engineers. [ROADMAP.md](ROADMAP.md) covers what has shipped and what comes next.
-> **Scope:** reflects the code at `V0.9.176` (2026-11-29). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+> **Scope:** reflects the code at `V0.11.0` (2026-12-02). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+
+## V0.11.0 — The polish line opens: the plan, the review and the index are recorded; nothing changes in the product.
+
+- The [polish review](analysis/2026-11-25-polish-review.md), the [0.11 plan](plans/2026-11-25-0.11-polish.md) and the [0.11 index](RELEASES_0.11.md) (V0.11.0 to V0.11.68) are the reference for what follows, and V0.10.12 *Release candidate* is now V0.11.68.
+
+Checks: No code changed; the version is set everywhere to 0.11.0.
 
 ## V0.9.176 — The evidence trend is a bar chart with a menu, a loading ring and a greyed empty drawing, like the donut.
 

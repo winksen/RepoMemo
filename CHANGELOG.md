@@ -2,6 +2,25 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.0 (2026-12-02)
+
+The 0.11 polish line opens. This release records the plan and changes no behavior: the version moves from 0.9.176 to 0.11.0 so each following row is its own release.
+
+### Added
+- **The 0.11 polish line** ([index](mindmap/RELEASES_0.11.md), [plan](mindmap/plans/2026-11-25-0.11-polish.md), [review](mindmap/analysis/2026-11-25-polish-review.md)): 69 rows, V0.11.0 to V0.11.68, one commit each, in nine tracks (opening, groundwork, task and project screens, integration, publishing and CAIRN screens, security, speed, seamless use, code health, closing).
+
+### Changed
+- **V0.10.12 *Release candidate* is now V0.11.68**, the last row of the line, because a candidate frozen before 0.11 would be invalidated by its first commit.
+- **The product version is `0.11.0`** in `Cargo.toml`, `Cargo.lock`, `package.json`, `package-lock.json`, `apps/desktop/package.json` and `tauri.conf.json`, and in the README.
+
+### Try it
+- Open [mindmap/RELEASES_0.11.md](mindmap/RELEASES_0.11.md): V0.11.0 is built (🧪) and the other 68 rows are planned (🔜).
+- System › Overview reports version `0.11.0`.
+
+### Checks
+- Not run: any test or build. `node scripts/set-version.mjs --check` passes. No code changed.
+- Upgrading: nothing to do; there is no migration and no setting.
+
 ## V0.9.176 (2026-11-29)
 
 The evidence trend takes the look of the donut: bars, a menu for what it shows, a loading ring and a greyed drawing when empty.

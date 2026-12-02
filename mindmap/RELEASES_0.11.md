@@ -1,10 +1,10 @@
 # RepoMemo releases: 0.11 → 1.0 (polish)
 
-> **Current:** `V0.9.176` (2026-11-29); no 0.11 row is built yet.
+> **Current:** `V0.11.0` (2026-12-02)
 
 > **Theme:** Polish before 1.0: finish the owed screens, close the review's findings, make the product faster and calmer · **Baseline:** the 0.10 pilot line (V0.10.0 to V0.10.11) · **Related:** [Roadmap](ROADMAP.md#the-011x-line-polish-before-10) · [Polish review](analysis/2026-11-25-polish-review.md) · [Polish plan](plans/2026-11-25-0.11-polish.md)
 
-**Status:** proposed on 2026-11-25; no row below is shipped or a release commitment. One intended commit per row, named `Update V0.N.P`, with a short body describing the change. Split oversized rows before implementation and renumber only unshipped rows. Update the changelog, user/API guides, mindmaps, archive compatibility and focused checks with the implementation, not in this planning change. No product version is bumped by this plan. V0.11.68 is the release candidate row that was V0.10.12.
+**Status:** proposed on 2026-11-25; the rows are built one commit each from 2026-12-02 and stay 🧪 until the maintainer has tried them. One intended commit per row, named `Update V0.N.P`, with a short body describing the change. Split oversized rows before implementation and renumber only unshipped rows. Update the changelog, user/API guides, mindmaps, archive compatibility and focused checks with the implementation, not in this planning change. Each built row sets the product version to its own number. V0.11.68 is the release candidate row that was V0.10.12.
 
 **Tracks:** BA. Opening (V0.11.0 to V0.11.1) · BB. Groundwork (V0.11.2 to V0.11.6) · BC. Task and project screens (V0.11.7 to V0.11.22) · BD. Integration, publishing and CAIRN screens (V0.11.23 to V0.11.31) · BE. Security (V0.11.32 to V0.11.43) · BF. Speed (V0.11.44 to V0.11.52) · BG. Seamless use (V0.11.53 to V0.11.59) · BH. Code health (V0.11.60 to V0.11.65) · BI. Closing (V0.11.66 to V0.11.68).
 
@@ -21,7 +21,7 @@
 
 | Release | Status | Track | Type | Area | What changes | Done when |
 |---|---|---|---|---|---|---|
-| **V0.11.0** | 🔜 | BA. Opening | 📘 | Polish plan | Record the polish review, the plan and this index, move V0.10.12 here as V0.11.68, and list the file in `CLAUDE.md` | The review, the plan and the index exist, the roadmap has a 0.11 section, and no code changes |
+| **V0.11.0** | 🧪 2026-12-02 | BA. Opening | 📘 | Polish plan | Record the polish review, the plan and this index, move V0.10.12 here as V0.11.68, and list the file in `CLAUDE.md` | The review, the plan and the index exist, the roadmap has a 0.11 section, and no code changes |
 | **V0.11.1** | 🔜 | BA. Opening | 📘 | Guides say what has a screen | Mark in the user guide every feature that is API-only with the release that adds its screen, and note under the 0.7 and 0.8 tables where their deferred screens are | A reader of the guide finds nothing described as on screen that is not, and each mark names its V0.11 row |
 | **V0.11.2** | 🔜 | BB. Groundwork | 🔧 | API client by area | Split the 2,424-line API client into area modules behind one request core, re-exported from the old file | Every web test passes unchanged and no screen behaves differently |
 | **V0.11.3** | 🔜 | BB. Groundwork | 📘 | Route coverage check | Add a check that every server route is called by the client or listed as API-only with a reason, and run it in CI | `npm run routes:check` fails on a new uncovered route, its test proves it, and the owed routes are listed with their V0.11 row |
