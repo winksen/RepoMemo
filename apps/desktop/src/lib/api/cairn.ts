@@ -386,3 +386,13 @@ export function resumeSharedRoutine(accessToken: string, workspaceId: string, ro
 export function runSharedRoutine(accessToken: string, workspaceId: string, routineId: string): Promise<AgentRoutine> {
   return request<AgentRoutine>(`/v1/workspaces/${encodeURIComponent(workspaceId)}/agent/routines/${encodeURIComponent(routineId)}/run`, { method: "POST", body: "{}" }, accessToken);
 }
+
+/** The inbox chats that hold proposals from outside agents waiting for the person to confirm (V0.11.29). */
+export interface CairnInboxSummary {
+  pending: number;
+  chats: Array<{ workspace_id: string; conversation_id: string; pending: number }>;
+}
+
+export function getCairnInbox(accessToken: string): Promise<CairnInboxSummary> {
+  return request<CairnInboxSummary>(`/v1/cairn/inbox`, {}, accessToken);
+}

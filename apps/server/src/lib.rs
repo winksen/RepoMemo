@@ -779,6 +779,7 @@ fn routes(state: AppState, config: &ServerConfig) -> Router {
         .route("/v1/cairn/admin", get(cairn_admin::admin_view))
         .route("/v1/cairn/admin/budgets", put(cairn_admin::update_budgets))
         .route("/v1/cairn/tools", get(cairn_tools::list_tools))
+        .route("/v1/cairn/inbox", get(agent_proposals::inbox_summary))
         .route(
             "/v1/workspaces/{workspace_id}/cairn/brief",
             get(cairn_brief::get_brief),

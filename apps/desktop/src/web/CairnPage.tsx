@@ -13,7 +13,8 @@ import { ICON_SIZE } from "../components/ui/icon";
 import { PageHeader } from "../components/ui/page-header";
 import { ASSISTANT_NAME } from "../lib/assistantName";
 import { workspaceKeys } from "../lib/queryClient";
-import { getSharedAgentCapabilities } from "../lib/sharedApi";
+
+import { getCairnInbox, getSharedAgentCapabilities, type CairnInboxSummary } from "../lib/sharedApi";
 import { useServerState } from "../lib/useServerState";
 import { openNewWorkspace } from "../lib/newWorkspaceBridge";
 import { type AgentCapabilities, type Organization, type SharedSession, type SharedWorkspace } from "../types";
@@ -48,6 +49,25 @@ const GROUP_LIMIT = 5;
  * The sidebar of Cairn's pages: the person's chats, grouped by the workspace each belongs to, with *New chat* above them. The button
  * to the CAIRN administration is at the bottom of the rail, drawn by the layout.
  */
+/** The words on the pinned inbox: how many proposals from outside agents wait, and in which workspace when there are several. */
+export function inboxPinLabel(pending: number, workspaceName: string | null): string {
+  const waiting = `${pending} ${pending === 1 ? "proposal waits" : "proposals wait"}`;
+  return workspaceName ? `CAIRN inbox · ${workspaceName}: ${waiting}` : `CAIRN inbox: ${waiting}`;
+}
+
+/**
+ * The CAIRN inbox pinned at the top of the chats (V0.11.29) while proposals from an outside agent wait for the person. It shows how many,
+ * and opening it shows them; nothing applies until they are confirmed in the chat.
+ */
+function CairnInboxPin({ accessToken, activeId, workspaces }: { accessToken: string; activeId: string | null; workspaces: SharedWorkspace[] }) {
+  const [inbox] = useServerState<CairnInboxSummary | null>({ key: workspaceKeys.cairnInbox, fetch: () => getCairnInbox(accessToken), initial: null, refetchInterval: 30_000 });
+  if (!inbox || inbox.pending === 0) return null;
+  return <div className="shared-rail-inbox">{inbox.chats.map((chat) => {
+    const workspace = workspaces.find((entry) => entry.workspace.id === chat.workspace_id);
+    return <Button aria-current={activeId === chat.conversation_id ? "page" : undefined} className="shared-rail-new-chat" key={chat.conversation_id} onClick={() => navigate(cairnPath(chat.conversation_id))} type="button" variant="secondary">{inboxPinLabel(chat.pending, inbox.chats.length > 1 ? workspace?.workspace.name ?? null : null)}</Button>;
+  })}</div>;
+}
+
 export function CairnRail({ accessToken, chatId, workspaces }: {
   accessToken: string;
   chatId: string | null;
@@ -57,6 +77,7 @@ export function CairnRail({ accessToken, chatId, workspaces }: {
   const groups = groupCairnChats(chats);
   return <div className="shared-rail-navigation">
     <RailSection label="Chats" name="chats">
+      <CairnInboxPin accessToken={accessToken} activeId={chatId} workspaces={workspaces} />
       <Button className="shared-rail-new-chat" onClick={() => navigate(cairnPath(null))} type="button" variant="secondary"><Plus size={ICON_SIZE.md} /> New chat</Button>
       {groups.length ? groups.map((group) => <CairnGroup activeId={chatId} chats={group.chats} key={group.workspace.workspace.id} workspace={group.workspace} />) : <p className="shared-rail-empty">{loaded ? "Your chats appear here. Only you can see them." : "Loading chats…"}</p>}
     </RailSection>

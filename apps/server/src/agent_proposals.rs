@@ -10,6 +10,46 @@ use axum::{
 };
 use repomemo_domain::{AgentProposal, AgentProposalKind, AgentProposalState, AgentTurn};
 
+/// One inbox chat with proposals waiting in it.
+#[derive(Debug, serde::Serialize)]
+pub(crate) struct InboxChat {
+    workspace_id: String,
+    conversation_id: String,
+    pending: i64,
+}
+
+/// What waits in the person's CAIRN inbox across their workspaces (V0.11.29).
+#[derive(Debug, serde::Serialize)]
+pub(crate) struct InboxSummary {
+    pending: i64,
+    chats: Vec<InboxChat>,
+}
+
+/// The proposals of outside agents that wait for the signed-in person, so the chat list can pin the inbox with its count. Only the
+/// person's own inbox chats are counted, and nothing here applies a proposal: that stays a confirmation in the chat.
+pub(crate) async fn inbox_summary(
+    subject: crate::AuthenticatedSubject,
+    State(state): State<crate::AppState>,
+) -> Result<Json<InboxSummary>, crate::ApiError> {
+    let rows = state
+        .storage
+        .pending_inbox_by_chat(&subject.user_id)
+        .await
+        .map_err(crate::map_storage_error)?;
+    let chats: Vec<InboxChat> = rows
+        .into_iter()
+        .map(|(workspace_id, conversation_id, pending)| InboxChat {
+            workspace_id,
+            conversation_id,
+            pending,
+        })
+        .collect();
+    Ok(Json(InboxSummary {
+        pending: chats.iter().map(|chat| chat.pending).sum(),
+        chats,
+    }))
+}
+
 use crate::{
     artifacts, map_core_error, map_storage_error,
     requests::{

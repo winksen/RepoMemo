@@ -2,6 +2,23 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.29 (2026-12-02)
+
+Proposals from outside agents can no longer sit unnoticed: the inbox is pinned with its count, and the owner is told.
+
+### Added
+- **The inbox pinned in CAIRN's chats**, with the number of proposals waiting (per workspace when the person has inboxes in several), refreshed every 30 seconds. It disappears when nothing waits.
+- **A notification for each new proposal** from an outside agent (*An outside agent proposed something*), linking to the inbox chat. It waits for confirmation and applies nothing.
+- **`GET /v1/cairn/inbox`**: the signed-in person's own inbox chats that hold pending proposals, with their counts. It is the one read the pinned row needed.
+
+### Try it
+- Connect an outside agent with a personal access token, let it propose a memory card: a notification appears, and the CAIRN list shows *CAIRN inbox: 1 proposal waits* at its top.
+- Confirm or dismiss the proposal in the chat: the pinned row goes away.
+
+### Checks
+- Not run: any test or build. `cargo check -p repomemo-server`, `npm run typecheck`, `node scripts/check-routes.mjs` and `node scripts/check-docs.mjs` pass apart from two links of an untracked file that is not mine. The pending-proposals query was not run against a database, and no Rust test covers the new route; `cairnInbox.test.ts` was added and not run.
+- Upgrading: nothing to do; one read-only route and one notification type were added, with no migration.
+
 ## V0.11.28 (2026-12-02)
 
 Publishing a file as a public page has screens: a review step on the file and a list in Settings.

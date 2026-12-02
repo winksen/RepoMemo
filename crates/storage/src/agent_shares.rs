@@ -75,6 +75,16 @@ impl StorageEngine {
         .await?)
     }
 
+    /// The inbox chats of a person that hold proposals waiting to be confirmed: workspace, chat and how many wait, newest first (V0.11.29).
+    pub async fn pending_inbox_by_chat(&self, user_id: &str) -> Result<Vec<(String, String, i64)>> {
+        Ok(sqlx::query_as(
+            "SELECT c.workspace_id, c.id, COUNT(*) FROM assistant_conversations c JOIN assistant_turns t ON t.conversation_id = c.id, json_each(t.reply_json, '$.proposals') p WHERE c.user_id = ?1 AND c.origin = 'inbox' AND json_extract(p.value, '$.state') = 'pending' GROUP BY c.id, c.workspace_id ORDER BY MAX(t.created_at) DESC",
+        )
+        .bind(user_id)
+        .fetch_all(self.reader())
+        .await?)
+    }
+
     /// The name a person gave a token, which is how an outside agent is named in their inbox.
     pub async fn personal_token_name(&self, token_id: &str) -> Result<String> {
         Ok(

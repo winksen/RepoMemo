@@ -448,7 +448,7 @@ The chat is a small set of jobs that CAIRN picks from what you write, in three k
 
 **Let another agent read a workspace.** Make an *MCP* token in *Profile › Access tokens*, limited to the workspaces it should see, and add `/v1/mcp` to your coding agent (`docs/MCP.md`). The agent can search and read with your rights and nothing else, sees how far each source can be trusted, and each read is recorded in the workspace's activity.
 
-**Your CAIRN inbox.** When an agent you connected over MCP suggests a memory card or a note, it waits in a chat named *CAIRN inbox*, labelled with the agent, with its text quoted. Nothing is saved until you confirm it, and you can dismiss it. At most 50 wait at once.
+**Your CAIRN inbox.** When an agent you connected over MCP suggests a memory card or a note, you get a notification, and it waits in a chat named *CAIRN inbox*, pinned at the top of the chat list with how many wait, labelled with the agent, with its text quoted. Nothing is saved until you confirm it, and you can dismiss it. At most 50 wait at once.
 
 **What CAIRN will not do.** It does not share a chat that looks across workspaces, it stops a routine when its owner is deactivated or no longer allowed to use AI, and it will not record a correction from a request that read content from outside the workspace.
 

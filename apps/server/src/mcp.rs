@@ -231,11 +231,25 @@ async fn propose(state: &AppState, subject: &AuthenticatedSubject, tool: &str, a
         state
             .storage
             .append_agent_turn(&inbox.id, &label, &repomemo_domain::AgentMessage::default(), &reply)
-            .await
+            .await?;
+        Ok::<String, anyhow::Error>(inbox.id)
     }
     .await;
     match stored {
-        Ok(_) => {
+        Ok(inbox_id) => {
+            // The owner is told once for each proposal, in the app: it waits for their confirmation and applies nothing (V0.11.29).
+            crate::profile::create_notification(
+                state,
+                repomemo_storage::NewSharedNotification {
+                    user_id: subject.user_id.clone(),
+                    workspace_id: Some(workspace_id.clone()),
+                    notification_type: "cairn_proposal".to_owned(),
+                    title: "An outside agent proposed something".to_owned(),
+                    body: "It waits in your CAIRN inbox. Nothing is saved until you confirm it.".to_owned(),
+                    href: format!("/cairn/{inbox_id}"),
+                },
+            )
+            .await;
             record_workspace_activity(
                 state,
                 &workspace_id,

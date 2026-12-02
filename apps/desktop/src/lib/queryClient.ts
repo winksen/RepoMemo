@@ -56,6 +56,7 @@ export const workspaceKeys = {
   chatDestinations: (workspaceId: string) => ["workspace", workspaceId, "settings", "chat"] as const,
   aiUsage: (workspaceId: string) => ["workspace", workspaceId, "settings", "ai-usage"] as const,
   publications: (workspaceId: string) => ["workspace", workspaceId, "settings", "publications"] as const,
+  cairnInbox: ["cairn", "inbox"] as const,
   taskViews: (workspaceId: string) => ["workspace", workspaceId, "task-views"] as const,
   repositories: (workspaceId: string) => ["workspace", workspaceId, "repositories"] as const,
   connectors: (workspaceId: string) => ["workspace", workspaceId, "connectors"] as const,

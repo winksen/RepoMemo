@@ -170,6 +170,7 @@
 | GET | `/v1/profile/cairn` | auth | — | — | PreferencesView |
 | PUT | `/v1/profile/cairn` | managing | — | CairnPreferences | PreferencesView |
 | GET | `/v1/cairn/tools` | auth | any signed-in person | — | Vec<SwitchableTool> |
+| GET | `/v1/cairn/inbox` | auth | the person's own chats | — | InboxSummary (`pending`, `chats`: workspace, chat, count) |
 | GET | `/v1/organizations/{organization_id}/cairn` | auth | organization member, or require_cairn_reader | — | OrganizationCairnSettings |
 | GET | `/v1/organizations/{organization_id}/cairn/abilities` | auth | organization member, or require_cairn_reader | — | Vec<CairnAbility> |
 | POST | `/v1/organizations/{organization_id}/cairn/abilities` | auth | organization owner or admin, or require_cairn_admin | AbilityRequest | CairnAbility |
