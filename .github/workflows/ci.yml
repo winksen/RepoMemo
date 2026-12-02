@@ -53,6 +53,10 @@ jobs:
         run: node scripts/check-migrations.mjs
       - name: Documentation matches the code
         run: node scripts/check-docs.mjs
+      - name: Every route is called by a screen or listed
+        run: node scripts/check-routes.mjs
+      - name: The route check refuses what it should
+        run: node --test scripts/check-routes.test.mjs
       - name: Templates are valid, and a changed one has a new version
         run: node scripts/check-templates.mjs --base "${{ github.event.pull_request.base.sha || github.event.before }}"
       - name: The template checker refuses what it should

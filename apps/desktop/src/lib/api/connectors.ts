@@ -40,12 +40,12 @@ export function createSharedConnectorWebhook(accessToken: string, connectorId: s
 export type WebhookSourceKind = "connectors" | "repositories";
 
 export function listSharedWebhookDeliveries(accessToken: string, kind: WebhookSourceKind, sourceId: string): Promise<import("../../types").WebhookDelivery[]> {
-  return request(`/v1/${kind}/${sourceId}/webhook/deliveries`, {}, accessToken);
+  return request(`/v1/${kind === "connectors" ? "connectors" : "repositories"}/${sourceId}/webhook/deliveries`, {}, accessToken);
 }
 
 /** Asks for the sync a call asked for once more; the answer says whether it was queued and keeps the new call. */
 export function resendSharedWebhookDelivery(accessToken: string, kind: WebhookSourceKind, sourceId: string, deliveryId: string): Promise<{ queued: boolean; note: string; delivery: import("../../types").WebhookDelivery }> {
-  return request(`/v1/${kind}/${sourceId}/webhook/deliveries/${deliveryId}/resend`, { method: "POST", body: JSON.stringify({}) }, accessToken);
+  return request(`/v1/${kind === "connectors" ? "connectors" : "repositories"}/${sourceId}/webhook/deliveries/${deliveryId}/resend`, { method: "POST", body: JSON.stringify({}) }, accessToken);
 }
 
 export function deleteSharedConnectorWebhook(accessToken: string, connectorId: string): Promise<void> {

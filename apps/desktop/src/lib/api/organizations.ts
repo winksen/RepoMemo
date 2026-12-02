@@ -52,13 +52,11 @@ export type InvitationTarget = "organization" | "workspace";
 
 /** Creates an invitation link; its secret is returned only now. */
 export function createSharedInvitation(accessToken: string, targetType: InvitationTarget, targetId: string, input: { email: string; role: string }): Promise<CreatedInvitation> {
-  const base = targetType === "workspace" ? "workspaces" : "organizations";
-  return request<CreatedInvitation>(`/v1/${base}/${encodeURIComponent(targetId)}/invitations`, { method: "POST", body: JSON.stringify(input) }, accessToken);
+  return request<CreatedInvitation>(`/v1/${targetType === "workspace" ? "workspaces" : "organizations"}/${encodeURIComponent(targetId)}/invitations`, { method: "POST", body: JSON.stringify(input) }, accessToken);
 }
 
 export function listSharedInvitations(accessToken: string, targetType: InvitationTarget, targetId: string): Promise<Invitation[]> {
-  const base = targetType === "workspace" ? "workspaces" : "organizations";
-  return request<Invitation[]>(`/v1/${base}/${encodeURIComponent(targetId)}/invitations`, {}, accessToken);
+  return request<Invitation[]>(`/v1/${targetType === "workspace" ? "workspaces" : "organizations"}/${encodeURIComponent(targetId)}/invitations`, {}, accessToken);
 }
 
 export function revokeSharedInvitation(accessToken: string, invitationId: string): Promise<void> {

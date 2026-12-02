@@ -2,7 +2,13 @@
 
 > **Audience:** product owners, new teammates, and anyone who needs to know *what RepoMemo does* without reading code.
 > **Companion:** [TECHNICAL_MINDMAP.md](TECHNICAL_MINDMAP.md) covers *how* it works, for engineers. [ROADMAP.md](ROADMAP.md) covers what has shipped and what comes next.
-> **Scope:** reflects the code at `V0.11.2` (2026-12-02). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+> **Scope:** reflects the code at `V0.11.3` (2026-12-02). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+
+## V0.11.3 — CI checks that every server route is called by a screen or listed as API only with a reason.
+
+- `npm run routes:check` compares the server's 361 routes with the paths the web client calls: 280 are called, 14 are meant to have no screen (probe, public site, identity callbacks, MCP, provider webhooks, metrics, mail outbox) and 67 are owed a screen, each with the V0.11 row that adds it in `scripts/api-only-routes.json`.
+
+Checks: `node scripts/check-routes.mjs`, its test and `npm run typecheck` pass; not opened in a browser.
 
 ## V0.11.2 — The web client's API calls live in one module per area; nothing looks or behaves differently.
 

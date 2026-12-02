@@ -2,6 +2,26 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.3 (2026-12-02)
+
+A new check fails CI when the server gains a route that no screen calls and nobody has listed. The routes still owed a screen are listed with the release that adds it.
+
+### Added
+- **`npm run routes:check`** (`scripts/check-routes.mjs`) reads the routes the server declares and the paths the client builds, and fails on a route that is neither called nor listed, on a listed route the client calls now or the server no longer has, and on an entry with no reason. `--list` prints every route with its status. It runs in CI after *Documentation matches the code*.
+- **`scripts/api-only-routes.json`**: the 81 routes no screen calls today. 14 are meant to have none (the readiness probe, the public site, the identity provider's callbacks, MCP, the Git and tracker webhooks, metrics, the mail outbox, ability versions, model evaluation and reading a shared chat alone) and 67 say `owed: V0.11.N`, the release that adds the screen; each screen row removes its entries.
+- **`npm run routes:test`** (`scripts/check-routes.test.mjs`): the check refuses an uncovered route, a stale entry and an entry with no reason, and reads paths the way the client writes them.
+
+### Changed
+- The invitation, CAIRN routine and webhook-delivery calls of the API client write their path in full instead of through a variable, so the check can read them. The requests are the same.
+
+### Try it
+- Run `npm run routes:check`: it prints how many routes are called and how many are listed.
+- Add a route to `apps/server/src/lib.rs` that no screen calls and run it again: it names the route and what to do.
+
+### Checks
+- Not run: any test or build except the route check's own: `node scripts/check-routes.mjs` and `node --test scripts/check-routes.test.mjs` pass, and `npm run typecheck` passes.
+- Upgrading: nothing to do; no route, setting or storage changed.
+
 ## V0.11.2 (2026-12-02)
 
 The API client is split by area behind one request core. This is a refactor: no screen, request or message changes.

@@ -278,6 +278,8 @@ npm run a11y:check        # accessibility rules, toolbars, the dialogs' skip lin
 npm run migrations:check  # no released database migration was edited or removed, every one is locked (CI runs this)
 npm run cairn:eval -- --workspace <id> --provider <name> --model <name>   # run the 40 CAIRN evaluation cases against a real model and write mindmap/technical/cairn-eval-<version>-<model>.md (needs REPOMEMO_URL and REPOMEMO_TOKEN; the maintainer runs it)
 npm run docs:check        # routes, settings, versions, releases, links, command examples and setup prerequisites of the documents agree with the code (CI runs this)
+npm run routes:check      # every server route is called by the web client or listed with a reason in scripts/api-only-routes.json (CI runs this; --list prints each route's status)
+npm run routes:test       # the route check refuses an uncovered route, a stale entry and an entry with no reason (CI runs this)
 npm run templates:check   # every workspace template file is valid, a changed one has a new version, and no template id is written in code (CI runs this; --base <ref> compares with another commit)
 npm run templates:test    # the checker's own tests (Node's test runner; CI runs this)
 ```

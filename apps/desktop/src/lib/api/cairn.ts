@@ -361,8 +361,7 @@ export function continueSharedConversation(accessToken: string, workspaceId: str
 }
 
 /** CAIRN routines (V0.9.63): prompts run on a schedule as their owner, with read tools only. */
-const routinePath = (workspaceId: string, routineId?: string, action?: string) =>
-  `/v1/workspaces/${encodeURIComponent(workspaceId)}/agent/routines${routineId ? `/${encodeURIComponent(routineId)}` : ""}${action ? `/${action}` : ""}`;
+const routinePath = (workspaceId: string) => `/v1/workspaces/${encodeURIComponent(workspaceId)}/agent/routines`;
 
 export function listSharedRoutines(accessToken: string, workspaceId: string): Promise<AgentRoutine[]> {
   return request<AgentRoutine[]>(routinePath(workspaceId), {}, accessToken);
@@ -373,17 +372,17 @@ export function createSharedRoutine(accessToken: string, workspaceId: string, in
 }
 
 export function deleteSharedRoutine(accessToken: string, workspaceId: string, routineId: string): Promise<void> {
-  return request<void>(routinePath(workspaceId, routineId), { method: "DELETE" }, accessToken);
+  return request<void>(`/v1/workspaces/${encodeURIComponent(workspaceId)}/agent/routines/${encodeURIComponent(routineId)}`, { method: "DELETE" }, accessToken);
 }
 
 export function pauseSharedRoutine(accessToken: string, workspaceId: string, routineId: string): Promise<AgentRoutine> {
-  return request<AgentRoutine>(routinePath(workspaceId, routineId, "pause"), { method: "POST", body: "{}" }, accessToken);
+  return request<AgentRoutine>(`/v1/workspaces/${encodeURIComponent(workspaceId)}/agent/routines/${encodeURIComponent(routineId)}/pause`, { method: "POST", body: "{}" }, accessToken);
 }
 
 export function resumeSharedRoutine(accessToken: string, workspaceId: string, routineId: string): Promise<AgentRoutine> {
-  return request<AgentRoutine>(routinePath(workspaceId, routineId, "resume"), { method: "POST", body: "{}" }, accessToken);
+  return request<AgentRoutine>(`/v1/workspaces/${encodeURIComponent(workspaceId)}/agent/routines/${encodeURIComponent(routineId)}/resume`, { method: "POST", body: "{}" }, accessToken);
 }
 
 export function runSharedRoutine(accessToken: string, workspaceId: string, routineId: string): Promise<AgentRoutine> {
-  return request<AgentRoutine>(routinePath(workspaceId, routineId, "run"), { method: "POST", body: "{}" }, accessToken);
+  return request<AgentRoutine>(`/v1/workspaces/${encodeURIComponent(workspaceId)}/agent/routines/${encodeURIComponent(routineId)}/run`, { method: "POST", body: "{}" }, accessToken);
 }
