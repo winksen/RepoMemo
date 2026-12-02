@@ -361,3 +361,9 @@ th > .rm-badge,
 
 /* V0.9.24: the Use button is small and on the left. */
 .rm-template-use { justify-self: start; width: auto; min-height: 36px; padding-inline: 16px; }
+
+/* V0.11.4: the panel that takes the place of a page or panel that threw. */
+.rm-crash { display: grid; place-items: center; min-height: 40vh; padding: 24px; }
+.rm-crash-panel { min-height: 160px; padding: 12px; }
+.rm-crash-app { min-height: 100vh; }
+.rm-crash-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 8px; }

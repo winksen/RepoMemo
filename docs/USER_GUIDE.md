@@ -95,6 +95,7 @@ An invitation link works once, only for your email address, for 7 days.
 - Workspace owners and administrators can give a workspace its own **icon** and **main color** in *Settings › Customization*; the color shows on the workspace's tabs and highlights for everyone.
 - The left rail lists your **workspaces** (ten, then **Show more**; click the heading to fold the list). **Organizations**, above **System** at the bottom of the rail, opens the page that lists every organization you belong to (`/orgs`). The **+** button in the top bar creates a **new workspace** or a **new organization**.
 - Everything works from the keyboard, in light and dark themes, down to phone width.
+- **If a page stops working**, a panel takes its place and the menu keeps working: **Try again** loads the page afresh, **Go to the dashboard** leaves it, and **Copy details** copies the message, the page, the version and the time to send to your administrator. If RepoMemo was updated while the page was open, the panel says so and offers **Reload**.
 
 ---
 

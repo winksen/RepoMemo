@@ -1,19 +1,23 @@
 import { lazy, Suspense, type ComponentProps, type ComponentType } from "react";
+import { ErrorBoundary } from "../components/ErrorBoundary";
 import { ShellContent } from "../components/SharedLayout";
 import { PageSkeleton, SkeletonList } from "../components/ui/skeleton";
 
 /**
  * Heavy panels are fetched when they are first shown (route-level code
  * splitting, P6): the rich note editor, the knowledge map, the document
- * viewer, the repository pages and the System area stay out of the first load.
+ * viewer, the repository pages and the System area stay out of the first load. Each is wrapped in an error boundary (V0.11.4): a
+ * file that fails to load or a panel that throws shows a panel in its place, and after an update offers Reload.
  */
 function lazily<Props extends object>(load: () => Promise<{ default: ComponentType<Props> }>, asPage = false) {
   const Component = lazy(load) as unknown as ComponentType<Props>;
   return function Lazy(props: Props) {
     return (
-      <Suspense fallback={asPage ? <ShellContent><PageSkeleton label="Loading the page" /></ShellContent> : <SkeletonList label="Loading" rows={3} />}>
-        <Component {...props} />
-      </Suspense>
+      <ErrorBoundary page={window.location.pathname} scope={asPage ? "page" : "panel"}>
+        <Suspense fallback={asPage ? <ShellContent><PageSkeleton label="Loading the page" /></ShellContent> : <SkeletonList label="Loading" rows={3} />}>
+          <Component {...props} />
+        </Suspense>
+      </ErrorBoundary>
     );
   };
 }

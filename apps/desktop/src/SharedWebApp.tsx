@@ -29,6 +29,7 @@ import { ServerSetup, ServerSetupWaiting } from "./web/setup/ServerSetup";
 import { InvitePage } from "./components/InvitePage";
 import { PasswordResetPage } from "./components/PasswordResetPage";
 import { VerifyEmailPage } from "./components/VerifyEmailPage";
+import { ErrorBoundary } from "./components/ErrorBoundary";
 import { SharedShell, initialSharedTheme } from "./components/SharedLayout";
 import { OrganizationRail } from "./web/Organization";
 import { pageKey } from "./web/pageTitle";
@@ -440,7 +441,7 @@ function SharedWebAppContent() {
       sidebar={route.name === "cairn" ? <CairnRail accessToken={accessToken} chatId={route.chatId} workspaces={workspaces} /> : route.name === "cairn-admin" ? <CairnRail accessToken={accessToken} chatId={null} workspaces={workspaces} /> : <OrganizationRail organizations={organizations} workspaceId={routedWorkspaceId ?? undefined} workspaces={workspaces} />}
       signOut={signOut}
     >
-      {renderPage()}
+      <ErrorBoundary onDashboard={() => navigate("/dashboard")} page={pathname} resetKey={pageKey(route)} scope="page">{renderPage()}</ErrorBoundary>
     </SharedShell>
     <QuickAskDialog onClose={() => setQuickAsk(false)} open={quickAsk} organizations={organizations} workspaces={workspaces} />
     <NewOrganizationDialog

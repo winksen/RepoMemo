@@ -2,7 +2,13 @@
 
 > **Audience:** product owners, new teammates, and anyone who needs to know *what RepoMemo does* without reading code.
 > **Companion:** [TECHNICAL_MINDMAP.md](TECHNICAL_MINDMAP.md) covers *how* it works, for engineers. [ROADMAP.md](ROADMAP.md) covers what has shipped and what comes next.
-> **Scope:** reflects the code at `V0.11.3` (2026-12-02). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+> **Scope:** reflects the code at `V0.11.4` (2026-12-02). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+
+## V0.11.4 — A page that crashes shows a panel in place of the page, inside the shell; the sidebar keeps working.
+
+- The shell's content, each lazily loaded page and CAIRN's panel are wrapped in an error boundary. A page that throws shows *Try again* (loads it afresh), *Go to the dashboard* and *Copy details* (the message, the page, the version and the time); after an update that removed a loaded file the panel offers *Reload*.
+
+Checks: `npm run typecheck` passes; the new test was not run; not opened in a browser.
 
 ## V0.11.3 — CI checks that every server route is called by a screen or listed as API only with a reason.
 

@@ -2,6 +2,26 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.4 (2026-12-02)
+
+A page that throws no longer blanks the app: a panel takes its place inside the shell, and the menu keeps working.
+
+### Added
+- **An error panel** in place of any page that throws while it shows: one sentence on what happened, **Try again** (mounts the page afresh), **Go to the dashboard** and **Copy details** (the message, the page, the version and the time, nothing from your account). The sidebar and the top bar stay where they are.
+- **Reload after an update.** When a page cannot load a file because RepoMemo was updated while it was open, the panel says so and offers **Reload** instead of an error.
+- **A boundary for CAIRN's panel and for each lazily loaded page and panel**, so a crash in one part leaves the rest of the page working; a last one around the whole app.
+
+### Changed
+- Going to another page clears the panel, so one crash does not follow you.
+
+### Try it
+- Open a page, then (to see the panel) ask your administrator to point you at a build that throws, or read the unit test `apps/desktop/src/test/errorBoundary.test.tsx`: it throws inside a page and checks the panel and *Try again*.
+- After an update, a page left open that needs a new file shows *RepoMemo has been updated* with **Reload**.
+
+### Checks
+- Not run: any test or build. `npm run typecheck` passes and `node scripts/check-docs.mjs` passes. A test was added (`errorBoundary.test.tsx`, six cases) and not run; nothing was opened in a browser. `node scripts/check-styles.mjs` reports three entries that were there before this change.
+- Upgrading: nothing to do; no route, setting or storage changed.
+
 ## V0.11.3 (2026-12-02)
 
 A new check fails CI when the server gains a route that no screen calls and nobody has listed. The routes still owed a screen are listed with the release that adds it.
