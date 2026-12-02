@@ -161,3 +161,54 @@ export function testSharedChatDestination(accessToken: string, destinationId: st
 export function sendSharedChatDigest(accessToken: string, destinationId: string): Promise<{ sent: string[] }> {
   return request<{ sent: string[] }>(`/v1/chat-destinations/${destinationId}/digest`, { method: "POST" }, accessToken);
 }
+
+/** One file of a folder or an export: its path inside it, and its text (Markdown, text, HTML) or its bytes as base64 (png, jpg, gif, webp, pdf). */
+export interface ImportFileInput {
+  path: string;
+  text?: string;
+  base64?: string;
+}
+
+export interface ImportEntryView {
+  path: string;
+  /** `markdown`, `text`, `attachment` or `unsupported`. */
+  kind: string;
+  /** `create`, `replace`, `unchanged` or `skip`. */
+  action: "create" | "replace" | "unchanged" | "skip";
+  problems: string[];
+  broken_links: string[];
+  artifact_id: string | null;
+}
+
+export interface ImportReportView {
+  source_key: string;
+  dry_run: boolean;
+  committed: boolean;
+  files: number;
+  create: number;
+  replace: number;
+  unchanged: number;
+  skipped: number;
+  folders: number;
+  links_resolved: number;
+  links_broken: number;
+  /** What the caller should know that is not one file's problem: macros that did not translate, restrictions. */
+  notes: string[];
+  entries: ImportEntryView[];
+}
+
+/** Brings a folder of notes in. A dry run (the default) writes nothing; sending the same `sourceKey` again updates instead of duplicating. */
+export function importSharedDirectory(accessToken: string, workspaceId: string, input: { sourceKey: string; files: ImportFileInput[]; dryRun: boolean; skipInvalid: boolean }): Promise<ImportReportView> {
+  return request<ImportReportView>(`/v1/workspaces/${workspaceId}/imports/directory`, {
+    method: "POST",
+    body: JSON.stringify({ source_key: input.sourceKey, files: input.files, dry_run: input.dryRun, skip_invalid: input.skipInvalid }),
+  }, accessToken);
+}
+
+/** Brings in a space exported from Confluence as HTML. An HTML export carries no page restrictions, so committing needs `acknowledgeRestrictions`. */
+export function importSharedConfluence(accessToken: string, workspaceId: string, input: { sourceKey: string; spaceKey: string; files: ImportFileInput[]; dryRun: boolean; skipInvalid: boolean; acknowledgeRestrictions: boolean }): Promise<ImportReportView> {
+  return request<ImportReportView>(`/v1/workspaces/${workspaceId}/imports/confluence`, {
+    method: "POST",
+    body: JSON.stringify({ source_key: input.sourceKey, space_key: input.spaceKey, files: input.files, dry_run: input.dryRun, skip_invalid: input.skipInvalid, acknowledge_restrictions: input.acknowledgeRestrictions }),
+  }, accessToken);
+}

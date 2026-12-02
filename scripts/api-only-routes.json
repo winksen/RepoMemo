@@ -25,8 +25,6 @@
     "/v1/workspaces/{}/agent/shared-conversations/{}": "Reads one shared chat; the page opens a shared chat by continuing it, so reading it alone has no screen.",
     "/v1/workspaces/{}/ai-limit": "owed: V0.11.27",
     "/v1/workspaces/{}/ai-usage": "owed: V0.11.27",
-    "/v1/workspaces/{}/imports/confluence": "owed: V0.11.26",
-    "/v1/workspaces/{}/imports/directory": "owed: V0.11.26",
     "/v1/workspaces/{}/publications": "owed: V0.11.28"
   }
 }

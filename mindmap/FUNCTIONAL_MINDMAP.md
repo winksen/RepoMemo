@@ -2,7 +2,13 @@
 
 > **Audience:** product owners, new teammates, and anyone who needs to know *what RepoMemo does* without reading code.
 > **Companion:** [TECHNICAL_MINDMAP.md](TECHNICAL_MINDMAP.md) covers *how* it works, for engineers. [ROADMAP.md](ROADMAP.md) covers what has shipped and what comes next.
-> **Scope:** reflects the code at `V0.11.25` (2026-12-02). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+> **Scope:** reflects the code at `V0.11.26` (2026-12-02). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+
+## V0.11.26 — A chosen or dropped folder and an unzipped Confluence export can be imported, with the preview first.
+
+- Settings has *Import a folder or a wiki* for administrators: choose or drop a folder of notes, or an unzipped Confluence HTML export. The preview comes first and explains every file (new, replaced, unchanged or refused and why, and which links would break); sending the same folder again updates instead of duplicating. A Confluence import needs the administrator's acknowledgement that an HTML export carries no page restrictions.
+
+Checks: `npm run typecheck` passes; the new tests were not run; not opened in a browser.
 
 ## V0.11.25 — Administrators add, test and remove Slack destinations and choose the digests in Settings.
 

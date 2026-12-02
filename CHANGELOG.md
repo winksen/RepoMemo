@@ -2,6 +2,23 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.26 (2026-12-02)
+
+Folder and Confluence imports have a screen in the workspace's Settings.
+
+### Added
+- **Import a folder** (Settings › Import a folder or a wiki): choose a folder or drop one on the panel. Markdown and text are read as text, png, jpg, gif, webp and pdf as attachments; the page says before sending when there are more than 500 files or 25 MB. *Preview* writes nothing and lists every file with what would happen to it, why a file is refused, and which links would break.
+- **Import a Confluence export** (HTML): the same preview, plus the notes about what did not translate (macros, style and script files), the space's key, and a switch that states you know an HTML export carries no page restrictions; *Import* stays off until you switch it on.
+- **The same folder again updates it**: the import's name is its identity, so unchanged files are skipped and a changed file is replaced in place.
+
+### Try it
+- Drop a folder of Markdown notes with a link to a file outside it: the preview lists the broken link and nothing is written until you press *Import*.
+- Import it, edit one note, and import the same folder again: one file is replaced, the rest unchanged, nothing duplicated.
+
+### Checks
+- Not run: any test or build. `npm run typecheck`, `node scripts/check-routes.mjs` and `node scripts/check-docs.mjs` pass apart from two links of an untracked file that is not mine. Tests were added and not run; nothing was opened in a browser.
+- Upgrading: nothing to do; no setting, route or storage changed.
+
 ## V0.11.25 (2026-12-02)
 
 Slack digests have a screen in the workspace's Settings.
