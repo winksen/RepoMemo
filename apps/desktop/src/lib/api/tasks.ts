@@ -56,6 +56,45 @@ export interface TaskListFilters {
   view?: string;
 }
 
+/** What one bulk change does to every task chosen; a field left out changes nothing, and an empty string unassigns or clears the milestone. */
+export interface BulkTaskChanges {
+  assignee_user_id?: string;
+  add_label_ids?: string[];
+  remove_label_ids?: string[];
+  milestone_id?: string;
+}
+
+export interface BulkItemView {
+  task_id: string;
+  key: string;
+  title: string;
+  /** `ok` (changed, or would be in a preview), `unchanged` or `refused`. */
+  outcome: "ok" | "unchanged" | "refused";
+  reason: string | null;
+}
+
+export interface BulkResultView {
+  dry_run: boolean;
+  requested: number;
+  succeeded: number;
+  refused: number;
+  unchanged: number;
+  items: BulkItemView[];
+}
+
+/** Applies one change to up to 100 tasks, each checked for itself; `dryRun` previews it and writes nothing. */
+export function bulkSharedTasks(accessToken: string, workspaceId: string, input: { tasks: Array<{ id: string; version: number }>; changes: BulkTaskChanges; dryRun: boolean }): Promise<BulkResultView> {
+  return request<BulkResultView>(`/v1/workspaces/${workspaceId}/tasks/bulk`, {
+    method: "POST",
+    body: JSON.stringify({
+      task_ids: input.tasks.map((task) => task.id),
+      changes: input.changes,
+      expected_versions: Object.fromEntries(input.tasks.map((task) => [task.id, task.version])),
+      dry_run: input.dryRun,
+    }),
+  }, accessToken);
+}
+
 /** One column of the board: a workflow state, how many tasks match the filters in it, and the first of them (V0.7.13). */
 export interface BoardColumnView {
   state: WorkflowStateView;

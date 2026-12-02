@@ -2,6 +2,26 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.16 (2026-12-02)
+
+The Tasks list can change many tasks in one go.
+
+### Added
+- **Select tasks** with the tick box on each card (editors only) and a bar that sets the assignee, adds or removes one label, or takes the tasks out of their milestone.
+- **Preview before applying**: it lists every task and says whether it would change, is already so, or would be refused and why. *Apply* then changes them, each task checked for itself (a task someone changed meanwhile is refused and left as it was).
+- **Failed ones stay selected**, so you can see them and try again.
+
+### Changed
+- Members can now be chosen for editors in the Tasks tab, not only for people who manage members. Putting tasks in a chosen milestone arrives with the milestone screen (V0.11.19); for now the bar can only take tasks out of one.
+
+### Try it
+- Tick three tasks, choose *Assign to* a member and press *Preview*: each task is listed with what would happen. Press *Apply*.
+- Change one of the tasks in another window first, then apply: that task is refused with a reason and stays selected; the others changed.
+
+### Checks
+- Not run: any test or build. `npm run typecheck`, `node scripts/check-routes.mjs` and `node scripts/check-docs.mjs` pass apart from two links of an untracked file that is not mine. Tests were added and not run; nothing was opened in a browser.
+- Upgrading: nothing to do; no setting, route or storage changed.
+
 ## V0.11.15 (2026-12-02)
 
 The columns are back, as a Board view of the same filters the list uses.

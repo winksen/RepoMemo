@@ -2,7 +2,13 @@
 
 > **Audience:** product owners, new teammates, and anyone who needs to know *what RepoMemo does* without reading code.
 > **Companion:** [TECHNICAL_MINDMAP.md](TECHNICAL_MINDMAP.md) covers *how* it works, for engineers. [ROADMAP.md](ROADMAP.md) covers what has shipped and what comes next.
-> **Scope:** reflects the code at `V0.11.15` (2026-12-02). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+> **Scope:** reflects the code at `V0.11.16` (2026-12-02). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+
+## V0.11.16 — Several tasks can be changed at once, with a preview and the failed ones kept selected.
+
+- In the Tasks list, ticking tasks shows a bar to assign them, add or remove a label, or take them out of their milestone. *Preview* says for each task what would happen; *Apply* does it, checking each task on its own. Each task reports success or why it was refused, and the refused ones stay selected.
+
+Checks: `npm run typecheck` passes; the new tests were not run; not opened in a browser.
 
 ## V0.11.15 — The Tasks tab has a Board: one column per state, moved by mouse or keyboard, with a refused move put back and explained.
 

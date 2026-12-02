@@ -58,7 +58,6 @@
     "/v1/workspaces/{}/projects/citing": "owed: V0.11.18",
     "/v1/workspaces/{}/publications": "owed: V0.11.28",
     "/v1/workspaces/{}/recurring-tasks": "owed: V0.11.21",
-    "/v1/workspaces/{}/tasks/bulk": "owed: V0.11.16",
     "/v1/workspaces/{}/tasks/export.csv": "owed: V0.11.22",
     "/v1/workspaces/{}/tasks/import": "owed: V0.11.22"
   }
