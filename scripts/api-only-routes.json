@@ -17,10 +17,6 @@
     "/v1/chat-destinations/{}/digest": "owed: V0.11.25",
     "/v1/chat-destinations/{}/test": "owed: V0.11.25",
     "/v1/mcp": "The protocol endpoint for outside agents (MCP); people use CAIRN, not this route.",
-    "/v1/outbound-endpoints/{}": "owed: V0.11.23",
-    "/v1/outbound-endpoints/{}/deliveries": "owed: V0.11.23",
-    "/v1/outbound-endpoints/{}/secret": "owed: V0.11.23",
-    "/v1/outbound-endpoints/{}/test": "owed: V0.11.23",
     "/v1/project-updates/{}": "The project page reads updates from the list; this route reads one for API clients.",
     "/v1/publications/{}/public-preview": "owed: V0.11.28",
     "/v1/publications/{}/republish": "owed: V0.11.28",
@@ -37,7 +33,6 @@
     "/v1/workspaces/{}/chat-destinations": "owed: V0.11.25",
     "/v1/workspaces/{}/imports/confluence": "owed: V0.11.26",
     "/v1/workspaces/{}/imports/directory": "owed: V0.11.26",
-    "/v1/workspaces/{}/outbound-endpoints": "owed: V0.11.23",
     "/v1/workspaces/{}/publications": "owed: V0.11.28"
   }
 }

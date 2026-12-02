@@ -2,7 +2,13 @@
 
 > **Audience:** product owners, new teammates, and anyone who needs to know *what RepoMemo does* without reading code.
 > **Companion:** [TECHNICAL_MINDMAP.md](TECHNICAL_MINDMAP.md) covers *how* it works, for engineers. [ROADMAP.md](ROADMAP.md) covers what has shipped and what comes next.
-> **Scope:** reflects the code at `V0.11.22` (2026-12-02). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+> **Scope:** reflects the code at `V0.11.23` (2026-12-02). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+
+## V0.11.23 — Administrators manage outbound webhooks in Settings: endpoints, a test delivery, the deliveries list and a secret shown once.
+
+- Settings has *Outbound webhooks* for administrators: add an endpoint on the allowed list with the events it wants, turn it on or off, send a test (no workspace content), read its deliveries in words (delivered, waiting and when it is retried, given up and why), replace its signing secret and remove it. The secret is shown once. If the operator has named no allowed host the panel says webhooks are off.
+
+Checks: `npm run typecheck` passes; the new tests were not run; not opened in a browser.
 
 ## V0.11.22 — Tasks can be imported from a CSV with column mapping and a preview, and the list exported.
 

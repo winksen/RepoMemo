@@ -10,6 +10,7 @@ import { Input } from "../../components/ui/input";
 import { AiPolicySettings } from "../../components/AiPolicySettings";
 import { WorkspaceCairnPanel } from "./WorkspaceCairnPanel";
 import { ConnectorSettings } from "../../components/ConnectorsPanel";
+import { OutboundWebhooksPanel } from "../settings/OutboundWebhooksPanel";
 import { WorkspaceExportSettings } from "../../components/WorkspaceExportSettings";
 import { SearchFeedbackPanel } from "../../components/SearchFeedbackPanel";
 import { WorkspaceTrashSettings } from "../../components/WorkspaceTrashSettings";
@@ -93,6 +94,7 @@ export function SettingsSection({ page }: { page: WorkspacePage }) {
               <AiPolicySettings accessToken={accessToken} key={`ai-policy-${workspace.workspace.id}`} onSaved={() => void load()} workspaceId={workspace.workspace.id} />
               <RepositorySettings accessToken={accessToken} key={`repositories-${workspace.workspace.id}`} onChanged={() => void load()} workspaceId={workspace.workspace.id} />
               <ConnectorSettings accessToken={accessToken} key={`connectors-${workspace.workspace.id}`} onChanged={() => void load()} workspaceId={workspace.workspace.id} />
+              <OutboundWebhooksPanel accessToken={accessToken} key={`outbound-${workspace.workspace.id}`} workspaceId={workspace.workspace.id} />
               <WorkspaceExportSettings accessToken={accessToken} key={`export-${workspace.workspace.id}`} workspaceId={workspace.workspace.id} />
               <SearchFeedbackPanel accessToken={accessToken} canAnswer={canManageMembers} key={`feedback-${workspace.workspace.id}`} workspaceId={workspace.workspace.id} />
               <WorkspaceTrashSettings accessToken={accessToken} canPurge={canManageWorkspace} key={`trash-${workspace.workspace.id}`} onRestored={() => void load()} workspaceId={workspace.workspace.id} />
