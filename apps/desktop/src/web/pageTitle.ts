@@ -12,7 +12,7 @@ function sectionLabel(section: string, renamed?: Record<string, string>): string
 }
 
 /** What a page is called to someone who cannot see it: the tab title and the announcement after a move. */
-export function pageTitle(route: Route, names: { workspace?: string; artifact?: string; card?: string; sectionLabels?: Record<string, string> } = {}): string {
+export function pageTitle(route: Route, names: { workspace?: string; artifact?: string; card?: string; task?: string; sectionLabels?: Record<string, string> } = {}): string {
   switch (route.name) {
     case "dashboard": return "Dashboard";
     case "orgs": return "Organizations";
@@ -26,6 +26,7 @@ export function pageTitle(route: Route, names: { workspace?: string; artifact?: 
     case "workspace": return `${names.workspace ?? "Workspace"} · ${sectionLabel(route.section, names.sectionLabels)}`;
     case "artifact": return `${names.artifact ?? "Evidence file"} · ${names.workspace ?? "Workspace"}`;
     case "memory-card": return `${names.card ?? "Memory card"} · ${names.workspace ?? "Workspace"}`;
+    case "task": return `${route.taskKey} ${names.task ?? "Task"} · ${names.workspace ?? "Workspace"}`;
     case "not-found": return "Page not found";
   }
 }
@@ -36,6 +37,7 @@ export function pageKey(route: Route): string {
     case "workspace": return `workspace:${route.workspaceId}`;
     case "artifact": return `artifact:${route.artifactId}`;
     case "memory-card": return `memory-card:${route.cardId}`;
+    case "task": return `task:${route.taskKey}`;
     case "not-found": return `not-found:${route.workspaceId ?? ""}`;
     default: return route.name;
   }

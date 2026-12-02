@@ -20,6 +20,8 @@ export interface CollaborationTaskInput {
   assigneeUserId?: string;
   artifactId?: string;
   dueAt?: string;
+  /** The task's `version` when it was read: the save is refused if the task changed since (V0.7.6). */
+  expectedVersion?: number;
 }
 
 /** What the task list can be narrowed by (V0.11.7); every field is optional and the filters combine. */
@@ -121,8 +123,45 @@ export function updateSharedCollaborationTask(accessToken: string, taskId: strin
       assignee_user_id: input.assigneeUserId || null,
       artifact_id: input.artifactId || null,
       due_at: input.dueAt || null,
+      ...(input.expectedVersion === undefined ? {} : { expected_version: input.expectedVersion }),
     }),
   }, accessToken);
+}
+
+/** A task with what its own page shows (V0.7.3); `ref` is its key (`T-12`), its number or its id. */
+export interface TaskDetailView {
+  task: CollaborationTask;
+  checklist: TaskChecklistItem[];
+  /** The task's address in the web app, which keeps naming it when its title changes. */
+  path: string;
+  watch: "watching" | "muted" | "default";
+  comment_count: number;
+  children: CollaborationTask[];
+}
+
+export function getSharedTaskDetail(accessToken: string, workspaceId: string, ref: string): Promise<TaskDetailView> {
+  return request<TaskDetailView>(`/v1/workspaces/${workspaceId}/tasks/${encodeURIComponent(ref)}`, {}, accessToken);
+}
+
+/** What a refused save answers (`409`): the task as it is now and the change that was attempted (V0.7.6). */
+export interface TaskConflictBody {
+  current: CollaborationTask;
+  attempted: {
+    title: string;
+    description: string;
+    status: CollaborationTaskStatus;
+    priority: CollaborationTaskPriority;
+    assignee_user_id: string | null;
+    artifact_id: string | null;
+    due_at: string | null;
+  };
+}
+
+/** The conflict a refused task save carries, if this error is one. */
+export function taskConflictOf(error: unknown): TaskConflictBody | null {
+  const body = (error as { status?: number; body?: unknown } | null)?.body as Partial<TaskConflictBody> | undefined;
+  if ((error as { status?: number } | null)?.status !== 409 || !body?.current || !body.attempted) return null;
+  return { current: body.current, attempted: body.attempted };
 }
 
 export function deleteSharedCollaborationTask(accessToken: string, taskId: string): Promise<void> {

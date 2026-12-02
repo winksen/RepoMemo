@@ -36,6 +36,7 @@ export const workspaceKeys = {
   activityCalendar: (workspaceId: string) => ["workspace", workspaceId, "activity-calendar"] as const,
   tasks: (workspaceId: string) => ["workspace", workspaceId, "tasks"] as const,
   savedSearches: (workspaceId: string) => ["workspace", workspaceId, "saved-searches"] as const,
+  taskDetail: (workspaceId: string, taskKey: string) => ["workspace", workspaceId, "tasks", "detail", taskKey] as const,
   taskViews: (workspaceId: string) => ["workspace", workspaceId, "task-views"] as const,
   repositories: (workspaceId: string) => ["workspace", workspaceId, "repositories"] as const,
   connectors: (workspaceId: string) => ["workspace", workspaceId, "connectors"] as const,

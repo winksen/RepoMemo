@@ -1,0 +1,264 @@
+import { type FormEvent, useEffect, useState } from "react";
+import { Button } from "../components/ui/button";
+import { CopyButton } from "../components/ui/copy-button";
+import { Dropdown } from "../components/ui/dropdown";
+import { EmptyState } from "../components/ui/empty-state";
+import { Field } from "../components/ui/field";
+import { Input } from "../components/ui/input";
+import { SkeletonList } from "../components/ui/skeleton";
+import { showToast } from "../components/ui/toast";
+import { MentionTextarea } from "../components/MentionTextarea";
+import { invalidateKeys, workspaceInvalidation, workspaceKeys } from "../lib/queryClient";
+import { getSharedTaskDetail, taskConflictOf, updateSharedCollaborationTask, type TaskConflictBody, type TaskDetailView } from "../lib/sharedApi";
+import { useServerState } from "../lib/useServerState";
+import type { CollaborationTask, CollaborationTaskPriority, CollaborationTaskStatus, Organization, SharedSession, SharedWorkspace } from "../types";
+import { TASK_COLUMNS } from "./constants";
+import { apiMessage, formatTaskDueDate } from "./format";
+import { SharedRecordLayout } from "./MemoryCardDetail";
+import { useMembers } from "./workspace/data";
+
+const PRIORITIES: Array<{ label: string; value: CollaborationTaskPriority }> = [
+  { label: "Low", value: "low" }, { label: "Medium", value: "medium" }, { label: "High", value: "high" }, { label: "Urgent", value: "urgent" },
+];
+const UNASSIGNED = "__unassigned__";
+
+/** What the form holds: the fields a person can change on the page. */
+export interface TaskForm {
+  title: string;
+  description: string;
+  status: CollaborationTaskStatus;
+  priority: CollaborationTaskPriority;
+  assigneeId: string;
+  /** `YYYY-MM-DD`, or empty. */
+  dueDate: string;
+}
+
+export function formOf(task: CollaborationTask): TaskForm {
+  return { title: task.title, description: task.description, status: task.status, priority: task.priority, assigneeId: task.assignee?.id ?? "", dueDate: task.due_at ? task.due_at.slice(0, 10) : "" };
+}
+
+/** The form a refused save attempted, in the form's own shape. */
+export function formOfAttempt(attempted: TaskConflictBody["attempted"]): TaskForm {
+  return { title: attempted.title, description: attempted.description, status: attempted.status, priority: attempted.priority, assigneeId: attempted.assignee_user_id ?? "", dueDate: attempted.due_at ? attempted.due_at.slice(0, 10) : "" };
+}
+
+const FIELD_LABELS: Record<keyof TaskForm, string> = { title: "Title", description: "Description", status: "Status", priority: "Priority", assigneeId: "Assignee", dueDate: "Due date" };
+
+/** The fields in which what a person tried to save differs from the task as it is now: only these are worth showing side by side. */
+export function conflictingFields(attempt: TaskForm, current: TaskForm): Array<keyof TaskForm> {
+  return (Object.keys(FIELD_LABELS) as Array<keyof TaskForm>).filter((field) => attempt[field] !== current[field]);
+}
+
+/** My change as text to copy, so nothing typed is lost whichever way the conflict is settled. */
+export function attemptText(attempt: TaskForm, assigneeName: (id: string) => string): string {
+  return [
+    `Title: ${attempt.title}`,
+    `Status: ${attempt.status}`,
+    `Priority: ${attempt.priority}`,
+    `Assignee: ${attempt.assigneeId ? assigneeName(attempt.assigneeId) : "Unassigned"}`,
+    `Due date: ${attempt.dueDate || "none"}`,
+    "Description:",
+    attempt.description,
+  ].join("\n");
+}
+
+function dueAt(dueDate: string): string | undefined {
+  return dueDate ? `${dueDate}T23:59:59Z` : undefined;
+}
+
+/**
+ * A task on its own page, at its key (V0.11.9): `/spaces/<workspace>/tasks/T-12` opens the same task after a rename. Editing is
+ * safe: the save carries the version that was read, and a save that lost to someone else's shows both versions side by side with
+ * *Apply my change again* (on top of the task as it is now), *Keep the current task* and a copy of what was typed.
+ */
+export function SharedTaskPage({ accessToken, apiAvailable, onBack, onOpenArtifact, organization, organizations, session, signOut, taskKey, workspace, workspaces }: {
+  accessToken: string;
+  apiAvailable: boolean | null;
+  onBack: () => void;
+  onOpenArtifact: (artifactId: string) => void;
+  organization?: Organization;
+  organizations: Organization[];
+  session: SharedSession;
+  signOut: () => void;
+  taskKey: string;
+  workspace: SharedWorkspace;
+  workspaces: SharedWorkspace[];
+}) {
+  const workspaceId = workspace.workspace.id;
+  const canWrite = workspace.role !== "viewer";
+  const [detail, , detailQuery] = useServerState<TaskDetailView | null>({
+    key: workspaceKeys.taskDetail(workspaceId, taskKey),
+    fetch: () => getSharedTaskDetail(accessToken, workspaceId, taskKey),
+    initial: null,
+  });
+  const [members] = useMembers(accessToken, workspaceId, canWrite);
+  const task = detail?.task ?? null;
+  const [form, setForm] = useState<TaskForm | null>(null);
+  // The task as it was when the form took its values: a save says it started from this one's version, so a task changed meanwhile is caught.
+  const [base, setBase] = useState<CollaborationTask | null>(null);
+  const [conflict, setConflict] = useState<TaskConflictBody | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  // The form follows the task while it has not been edited: a change from elsewhere shows up, and one in progress is never replaced.
+  const needsForm = form === null;
+  useEffect(() => {
+    if (!task || conflict) return;
+    if (form === null || base === null || isUntouched(form, base)) {
+      setForm(formOf(task));
+      setBase(task);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [task?.id, task?.version, needsForm, Boolean(conflict)]);
+
+  const assigneeName = (id: string) => members.find((member) => member.user.id === id)?.user.display_name ?? (task?.assignee?.id === id ? task.assignee.display_name : "a member");
+  const memberOptions = [{ label: "Unassigned", value: UNASSIGNED }, ...members.map((member) => ({ label: member.user.display_name, value: member.user.id }))];
+  if (task?.assignee && !members.some((member) => member.user.id === task.assignee!.id)) memberOptions.push({ label: task.assignee.display_name, value: task.assignee.id });
+
+  async function refresh() {
+    await invalidateKeys([...workspaceInvalidation.tasks(workspaceId), ...workspaceInvalidation.metrics(workspaceId)]);
+  }
+
+  async function save(values: TaskForm, version: number): Promise<boolean> {
+    if (!task) return false;
+    setBusy(true);
+    try {
+      await updateSharedCollaborationTask(accessToken, task.id, {
+        title: values.title.trim(),
+        description: values.description,
+        status: values.status,
+        priority: values.priority,
+        assigneeUserId: values.assigneeId || undefined,
+        artifactId: task.artifact_id ?? undefined,
+        dueAt: dueAt(values.dueDate),
+        expectedVersion: version,
+      });
+      setConflict(null);
+      setBase(null);
+      setForm(null);
+      await refresh();
+      showToast("success", "Task saved.");
+      return true;
+    } catch (error) {
+      const refused = taskConflictOf(error);
+      if (refused) setConflict(refused);
+      else showToast("error", apiMessage(error, "The task could not be saved."));
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (form && base && form.title.trim()) void save(form, base.version);
+  }
+
+  /** The person's change, on top of the task as it is now. */
+  async function applyAgain() {
+    if (!conflict) return;
+    await save(formOfAttempt(conflict.attempted), conflict.current.version);
+  }
+
+  /** Drops the change and shows the task as it is now. */
+  async function keepCurrent() {
+    setConflict(null);
+    setBase(null);
+    setForm(null);
+    await refresh();
+  }
+
+  const missing = (detailQuery.error as { status?: number } | null)?.status;
+  if (!task && detailQuery.error) {
+    return (
+      <SharedRecordLayout accessToken={accessToken} activeSection="tasks" apiAvailable={apiAvailable} organization={organization} organizations={organizations} session={session} signOut={signOut} subtitle={workspace.workspace.name} title={taskKey} workspace={workspace} workspaces={workspaces}>
+        <EmptyState
+          action={<Button onClick={onBack} type="button" variant="secondary">Back to the tasks</Button>}
+          description={apiMessage(detailQuery.error)}
+          title={missing === 410 ? "This task was deleted" : missing === 404 ? "There is no such task" : "The task could not be opened"}
+        />
+      </SharedRecordLayout>
+    );
+  }
+
+  const currentForm = conflict ? formOf(conflict.current) : null;
+  const attemptForm = conflict ? formOfAttempt(conflict.attempted) : null;
+  const differing = currentForm && attemptForm ? conflictingFields(attemptForm, currentForm) : [];
+  const show = (values: TaskForm, field: keyof TaskForm) => {
+    if (field === "assigneeId") return values.assigneeId ? assigneeName(values.assigneeId) : "Unassigned";
+    if (field === "dueDate") return values.dueDate ? formatTaskDueDate(`${values.dueDate}T00:00:00Z`) : "None";
+    if (field === "description") return values.description || "Empty";
+    return values[field] || "Empty";
+  };
+
+  return (
+    <SharedRecordLayout accessToken={accessToken} activeSection="tasks" apiAvailable={apiAvailable} organization={organization} organizations={organizations} session={session} signOut={signOut} subtitle={task ? `${task.key} · ${task.state_name} · ${workspace.workspace.name}` : "Loading the task…"} title={task?.title ?? taskKey} workspace={workspace} workspaces={workspaces}>
+      <div className="shared-detail-actions"><Button onClick={onBack} type="button" variant="secondary">Back to the tasks</Button></div>
+      {!task ? <SkeletonList label="Loading the task" /> : null}
+      {conflict && currentForm && attemptForm ? (
+        <section aria-live="polite" className="shared-record-panel shared-review-panel" role="alert">
+          <h2>Someone else changed this task</h2>
+          <p className="shared-muted-copy">Your change was not saved, so nothing of theirs was overwritten. Here is your change beside the task as it is now.</p>
+          <table className="shared-task-conflict">
+            <thead><tr><th scope="col">Field</th><th scope="col">Your change</th><th scope="col">The task now</th></tr></thead>
+            <tbody>{differing.map((field) => (
+              <tr key={field}><th scope="row">{FIELD_LABELS[field]}</th><td>{show(attemptForm, field)}</td><td>{show(currentForm, field)}</td></tr>
+            ))}</tbody>
+          </table>
+          <div className="shared-detail-actions">
+            <Button busy={busy} onClick={() => void applyAgain()} type="button" variant="main">Apply my change again</Button>
+            <Button disabled={busy} onClick={() => void keepCurrent()} type="button" variant="secondary">Keep the current task</Button>
+            <CopyButton label="Copy my change" text="Copy my change" value={attemptText(attemptForm, assigneeName)} />
+          </div>
+        </section>
+      ) : null}
+      {task && form ? (
+        <section className="shared-record-panel">
+          <h2>Task</h2>
+          {canWrite ? (
+            <form className="shared-record-edit-form" onSubmit={submit}>
+              <Field label="Title" required><Input disabled={busy} onChange={(event) => setForm({ ...form, title: event.target.value })} value={form.title} /></Field>
+              <Field label="Description"><MentionTextarea accessToken={accessToken} onValueChange={(value) => setForm({ ...form, description: value })} value={form.description} workspaceId={workspaceId} /></Field>
+              <div className="shared-task-create-fields">
+                <Field label="Status">{(control) => <Dropdown id={control.id} onValueChange={(value) => setForm({ ...form, status: value as CollaborationTaskStatus })} options={TASK_COLUMNS.map((column) => ({ label: column.label, value: column.status }))} value={form.status} />}</Field>
+                <Field label="Priority">{(control) => <Dropdown id={control.id} onValueChange={(value) => setForm({ ...form, priority: value as CollaborationTaskPriority })} options={PRIORITIES} value={form.priority} />}</Field>
+                <Field label="Assignee">{(control) => <Dropdown id={control.id} onValueChange={(value) => setForm({ ...form, assigneeId: value === UNASSIGNED ? "" : value })} options={memberOptions} value={form.assigneeId || UNASSIGNED} />}</Field>
+                <Field label="Due date"><Input onChange={(event) => setForm({ ...form, dueDate: event.target.value })} type="date" value={form.dueDate} /></Field>
+              </div>
+              <div className="shared-detail-actions">
+                <Button busy={busy} disabled={!form.title.trim() || Boolean(conflict)} type="submit" variant="main">Save</Button>
+                <Button disabled={busy || Boolean(conflict)} onClick={() => { setForm(formOf(task)); setBase(task); }} type="button" variant="secondary">Discard changes</Button>
+              </div>
+            </form>
+          ) : (
+            <dl className="shared-task-facts">
+              <dt>Status</dt><dd>{task.state_name}</dd>
+              <dt>Priority</dt><dd>{task.priority}</dd>
+              <dt>Assignee</dt><dd>{task.assignee?.display_name ?? "Unassigned"}</dd>
+              <dt>Due</dt><dd>{task.due_at ? formatTaskDueDate(task.due_at) : "None"}</dd>
+              <dt>Description</dt><dd>{task.description || "None"}</dd>
+            </dl>
+          )}
+          <p className="shared-muted-copy">
+            {task.project_name ? `Project: ${task.project_name}. ` : ""}
+            {task.parent_key ? `Sub-task of ${task.parent_key}. ` : ""}
+            {task.labels.length ? `Labels: ${task.labels.map((label) => label.name).join(", ")}. ` : ""}
+            {task.open_blocker_count > 0 ? `Blocked by ${task.open_blocker_count} open ${task.open_blocker_count === 1 ? "task" : "tasks"}. ` : ""}
+            {task.artifact_id ? <Button onClick={() => onOpenArtifact(task.artifact_id!)} type="button" variant="secondary">Open the evidence</Button> : null}
+          </p>
+        </section>
+      ) : null}
+      {task && detail && detail.checklist.length ? (
+        <section className="shared-record-panel">
+          <h2>Checklist</h2>
+          <ul>{detail.checklist.map((item) => <li key={item.id}>{item.completed_at ? "Done: " : "To do: "}{item.body}</li>)}</ul>
+        </section>
+      ) : null}
+    </SharedRecordLayout>
+  );
+}
+
+/** Whether the form still holds exactly what the task it was filled from held: nothing has been edited. */
+export function isUntouched(form: TaskForm, base: CollaborationTask): boolean {
+  const original = formOf(base);
+  return (Object.keys(original) as Array<keyof TaskForm>).every((field) => form[field] === original[field]);
+}

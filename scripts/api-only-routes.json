@@ -75,7 +75,6 @@
     "/v1/workspaces/{}/tasks/bulk": "owed: V0.11.16",
     "/v1/workspaces/{}/tasks/export.csv": "owed: V0.11.22",
     "/v1/workspaces/{}/tasks/import": "owed: V0.11.22",
-    "/v1/workspaces/{}/tasks/{}": "owed: V0.11.9",
     "/v1/workspaces/{}/workflow": "owed: V0.11.14",
     "/v1/workspaces/{}/workflow/states": "owed: V0.11.14"
   }

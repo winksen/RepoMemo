@@ -30,6 +30,7 @@ import { InvitePage } from "./components/InvitePage";
 import { PasswordResetPage } from "./components/PasswordResetPage";
 import { VerifyEmailPage } from "./components/VerifyEmailPage";
 import { ErrorBoundary } from "./components/ErrorBoundary";
+import { SharedTaskPage } from "./web/TaskPage";
 import { SharedShell, initialSharedTheme } from "./components/SharedLayout";
 import { OrganizationRail } from "./web/Organization";
 import { pageKey } from "./web/pageTitle";
@@ -323,7 +324,7 @@ function SharedWebAppContent() {
   }
 
   const route = parseRoute(pathname);
-  const routedWorkspaceId = route.name === "workspace" || route.name === "artifact" || route.name === "memory-card"
+  const routedWorkspaceId = route.name === "workspace" || route.name === "artifact" || route.name === "memory-card" || route.name === "task"
     ? route.workspaceId
     : route.name === "not-found" ? route.workspaceId : null;
   const workspace = routedWorkspaceId
@@ -365,6 +366,10 @@ function SharedWebAppContent() {
     case "artifact":
       if (!workspace) return notFound("/dashboard");
       return <SharedArtifactDetail accessToken={accessToken} apiAvailable={apiAvailable} artifactId={route.artifactId} onBack={() => openWorkspace(workspace.workspace.id)} onOpenArtifact={openArtifact} organization={workspaceOrganization} organizations={organizations} session={session} signOut={signOut} workspace={workspace} workspaces={workspaces} />;
+
+    case "task":
+      if (!workspace) return notFound("/dashboard");
+      return <SharedTaskPage accessToken={accessToken} apiAvailable={apiAvailable} onBack={() => navigate(routePath({ name: "workspace", workspaceId: workspace.workspace.id, section: "tasks" }))} onOpenArtifact={openArtifact} organization={workspaceOrganization} organizations={organizations} session={session} signOut={signOut} taskKey={route.taskKey} workspace={workspace} workspaces={workspaces} />;
 
     case "memory-card":
       if (!workspace) return notFound("/dashboard");

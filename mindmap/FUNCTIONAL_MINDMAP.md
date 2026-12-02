@@ -2,7 +2,13 @@
 
 > **Audience:** product owners, new teammates, and anyone who needs to know *what RepoMemo does* without reading code.
 > **Companion:** [TECHNICAL_MINDMAP.md](TECHNICAL_MINDMAP.md) covers *how* it works, for engineers. [ROADMAP.md](ROADMAP.md) covers what has shipped and what comes next.
-> **Scope:** reflects the code at `V0.11.8` (2026-12-02). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+> **Scope:** reflects the code at `V0.11.9` (2026-12-02). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+
+## V0.11.9 — A task has a page at its key, and a refused save shows both versions side by side.
+
+- A task opens on its own page at `/spaces/<workspace>/tasks/T-12` (click its title in the Tasks tab). The link keeps working after a rename; a deleted or unknown task is explained in words. Saving carries the version that was read: if someone else changed the task, nothing is overwritten and the page shows your change beside the task as it is now, with *Apply my change again*, *Keep the current task* and *Copy my change*.
+
+Checks: `npm run typecheck` and the route check pass; the new test was not run; not opened in a browser.
 
 ## V0.11.8 — Task views can be saved, shared, picked, renamed, replaced and deleted from the Tasks tab.
 

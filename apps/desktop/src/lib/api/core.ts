@@ -274,13 +274,16 @@ export class SharedApiError extends Error {
   readonly code?: string;
   /** The server's reference for the request (`X-Request-Id`, V0.11.6): System › Logs finds the matching lines by it. */
   readonly requestId?: string;
+  /** The whole error body the server sent, for an answer that carries more than a message (a refused task save holds the task as it is now). */
+  readonly body?: unknown;
 
-  constructor(status: number, message: string, code?: string, requestId?: string) {
+  constructor(status: number, message: string, code?: string, requestId?: string, body?: unknown) {
     super(message);
     this.name = "SharedApiError";
     this.status = status;
     this.code = code;
     this.requestId = requestId;
+    this.body = body;
   }
 }
 
@@ -314,7 +317,7 @@ export async function request<T>(
   const payload = await response.json().catch(() => null) as { error?: { message?: string; code?: string } } | T | null;
   if (!response.ok) {
     const detail = payload && typeof payload === "object" && "error" in payload ? payload.error : null;
-    throw new SharedApiError(response.status, detail?.message ?? `The shared API returned ${response.status}.`, detail?.code, response.headers.get("X-Request-Id") ?? undefined);
+    throw new SharedApiError(response.status, detail?.message ?? `The shared API returned ${response.status}.`, detail?.code, response.headers.get("X-Request-Id") ?? undefined, payload);
   }
   return payload as T;
 }

@@ -2,6 +2,26 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.9 (2026-12-02)
+
+Each task now has a page of its own, and two people editing one task lose nothing.
+
+### Added
+- **A page for each task** at its key: `/spaces/<workspace>/tasks/T-12`. Click a task's title in the Tasks tab to open it. The page edits the title, description, status, priority, assignee and due date, and shows the checklist, project, labels and blockers. A link built from the key opens the same task after it is renamed; a deleted task says it was deleted, and an unknown number says there is no such task.
+- **Safe saving with a side-by-side conflict panel.** A save says which version of the task it started from. If someone else changed the task meanwhile, nothing is written; the page shows only the fields where your change differs from the task as it is now, with *Apply my change again* (your change on top of the current task), *Keep the current task* and *Copy my change* (everything you typed, as text).
+
+### Changed
+- A change made elsewhere replaces the form only while you have not edited it; an edit in progress is never replaced.
+
+### Try it
+- In the Tasks tab, click a task's title: its page opens at `/spaces/…/tasks/T-12`. Rename it and reload the address: the same task opens.
+- Open the same task in two windows, change the title in one and save, then change the description in the other and save: the second shows *Someone else changed this task* with both versions, and *Apply my change again* saves yours on top.
+- Open `…/tasks/T-9999`: it says there is no such task.
+
+### Checks
+- Not run: any test or build. `npm run typecheck`, `node scripts/check-routes.mjs` and `node scripts/check-docs.mjs` pass. A test was added (`taskPage.test.ts`) and not run; nothing was opened in a browser, and two people were not simulated.
+- Upgrading: nothing to do; the route was already there.
+
 ## V0.11.8 (2026-12-02)
 
 The Tasks tab can now save a set of filters as a named view, share it with the workspace and come back to it.
