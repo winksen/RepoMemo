@@ -2,6 +2,21 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.24 (2026-12-02)
+
+A mirrored issue or pull request can be followed up with a local task from its page.
+
+### Added
+- **Follow-ups on a mirrored item's page**: the tracker's state (open, closed or merged, who says so and when, with a link to the tracker), the local tasks that cite the item with their own status, and the projects that cite it. *Make a follow-up task* creates a normal task that cites the item; a second open one for the same item is offered as *Make another follow-up task*. The panel does not appear on a file that is not a tracker item.
+
+### Try it
+- Import issues from a tracker, open one and press *Make a follow-up task*: the new task is listed with its own status, beside the tracker's state.
+- Finish the task: the tracker's state shown on the page does not change, and nothing is written to the tracker.
+
+### Checks
+- Not run: any test or build. `npm run typecheck`, `node scripts/check-routes.mjs` and `node scripts/check-docs.mjs` pass apart from two links of an untracked file that is not mine. Tests were added and not run; nothing was opened in a browser.
+- Upgrading: nothing to do; no setting, route or storage changed.
+
 ## V0.11.23 (2026-12-02)
 
 Outbound webhooks have a screen in the workspace's Settings.

@@ -2,7 +2,13 @@
 
 > **Audience:** product owners, new teammates, and anyone who needs to know *what RepoMemo does* without reading code.
 > **Companion:** [TECHNICAL_MINDMAP.md](TECHNICAL_MINDMAP.md) covers *how* it works, for engineers. [ROADMAP.md](ROADMAP.md) covers what has shipped and what comes next.
-> **Scope:** reflects the code at `V0.11.23` (2026-12-02). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+> **Scope:** reflects the code at `V0.11.24` (2026-12-02). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+
+## V0.11.24 — Local follow-ups on imported issues and pull requests can be made and listed beside the tracker's own state.
+
+- The page of an issue or pull request imported from a tracker has *Follow-ups*: the tracker's state shown as the tracker's, the local tasks that follow the item up (each with its own status) and *Make a follow-up task*. Nothing is written to the tracker, and finishing the task never changes the issue.
+
+Checks: `npm run typecheck` passes; the new tests were not run; not opened in a browser.
 
 ## V0.11.23 — Administrators manage outbound webhooks in Settings: endpoints, a test delivery, the deliveries list and a secret shown once.
 

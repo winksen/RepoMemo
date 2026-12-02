@@ -5,8 +5,6 @@
     "/public": "The public site is served by the server as plain HTML, not by the web client.",
     "/public/p/{}": "A published page is served by the server as plain HTML, not by the web client.",
     "/public/search": "The public site's search is served by the server as plain HTML, not by the web client.",
-    "/v1/artifacts/{}/follow-up": "owed: V0.11.24",
-    "/v1/artifacts/{}/follow-ups": "owed: V0.11.24",
     "/v1/artifacts/{}/publication": "owed: V0.11.28",
     "/v1/artifacts/{}/publication-preview": "owed: V0.11.28",
     "/v1/auth/identity/backchannel-logout": "The identity provider calls this to end a session; it is a server-to-server call with no screen.",

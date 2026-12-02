@@ -324,7 +324,7 @@ An administrator can send a daily **digest** to a Slack channel (**API**: `/v1/w
 
 ### Following up a tracker issue
 
-A mirrored issue or pull request belongs to the tracker; the work you do about it belongs to you. **Make a follow-up** (`POST /v1/artifacts/{id}/follow-up`; no screen until V0.11.24) creates a normal task that cites the item, with its own assignee, status, priority and project, and refuses a second open one for the same item unless you ask for another. A task's citations show the tracker's state of the item **as the tracker's** (open, closed or merged, the link and when the tracker last changed it), and an item's page lists the tasks and projects that follow it up, so you can go both ways. Finishing the task never changes the issue, and a change in the tracker never changes the task. If the source loses access and its items are held back, the links show nothing of them.
+A mirrored issue or pull request belongs to the tracker; the work you do about it belongs to you. **Make a follow-up** (`POST /v1/artifacts/{id}/follow-up`; on the item's page: **Follow-ups**) creates a normal task that cites the item, with its own assignee, status, priority and project, and refuses a second open one for the same item unless you ask for another. A task's citations show the tracker's state of the item **as the tracker's** (open, closed or merged, the link and when the tracker last changed it), and an item's page lists the tasks and projects that follow it up, so you can go both ways. Finishing the task never changes the issue, and a change in the tracker never changes the task. If the source loses access and its items are held back, the links show nothing of them.
 
 ### Outbound webhooks
 

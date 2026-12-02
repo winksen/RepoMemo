@@ -70,3 +70,43 @@ export function listSharedOutboundDeliveries(accessToken: string, endpointId: st
 export function testSharedOutboundEndpoint(accessToken: string, endpointId: string): Promise<{ event_id: string }> {
   return request<{ event_id: string }>(`/v1/outbound-endpoints/${endpointId}/test`, { method: "POST" }, accessToken);
 }
+
+/** What a tracker says about a mirrored issue or pull request. The tracker owns `state`: nothing here edits it. */
+export interface RemoteItemInfo {
+  provider: string;
+  source_id: string;
+  source_name: string;
+  /** `open`, `closed` or `merged`, as of `synced_at`. */
+  state: string;
+  url: string | null;
+  synced_at: string;
+}
+
+/** A local task that follows a mirrored item up; its status is the person's own and never changes the tracker's. */
+export interface FollowUpTaskView {
+  task_id: string;
+  key: string;
+  title: string;
+  status: string;
+  assignee_name: string | null;
+  project_id: string | null;
+  project_name: string | null;
+  created_at: string;
+}
+
+export interface ItemFollowUps {
+  artifact_id: string;
+  remote: RemoteItemInfo;
+  tasks: FollowUpTaskView[];
+  projects: Array<{ project_id: string; name: string; status: string }>;
+}
+
+/** Both directions of a mirrored item's links; fails for a file that is not a tracker item. */
+export function getSharedItemFollowUps(accessToken: string, artifactId: string): Promise<ItemFollowUps> {
+  return request<ItemFollowUps>(`/v1/artifacts/${artifactId}/follow-ups`, {}, accessToken);
+}
+
+/** Makes a local task that cites the item. A second open one for the same item needs `allowAnother`. */
+export function createSharedFollowUp(accessToken: string, artifactId: string, input: { title?: string; allowAnother?: boolean }): Promise<{ id: string; key: string; title: string }> {
+  return request<{ id: string; key: string; title: string }>(`/v1/artifacts/${artifactId}/follow-up`, { method: "POST", body: JSON.stringify({ title: input.title || undefined, allow_another: input.allowAnother ?? false }) }, accessToken);
+}
