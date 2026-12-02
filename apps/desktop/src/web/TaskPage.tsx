@@ -17,6 +17,7 @@ import { apiMessage, formatTaskDueDate } from "./format";
 import { SharedRecordLayout } from "./MemoryCardDetail";
 import { TaskDiscussion } from "./TaskDiscussion";
 import { TaskLabelPicker } from "./TaskLabels";
+import { useWorkflow } from "./WorkflowStates";
 import { TaskReferences } from "./TaskReferences";
 import { TaskRelations } from "./TaskRelations";
 import { useMembers } from "./workspace/data";
@@ -31,6 +32,8 @@ export interface TaskForm {
   title: string;
   description: string;
   status: CollaborationTaskStatus;
+  /** The workflow state: a built-in id (the category) or a named state. */
+  stateId: string;
   priority: CollaborationTaskPriority;
   assigneeId: string;
   /** `YYYY-MM-DD`, or empty. */
@@ -38,19 +41,20 @@ export interface TaskForm {
 }
 
 export function formOf(task: CollaborationTask): TaskForm {
-  return { title: task.title, description: task.description, status: task.status, priority: task.priority, assigneeId: task.assignee?.id ?? "", dueDate: task.due_at ? task.due_at.slice(0, 10) : "" };
+  return { title: task.title, description: task.description, status: task.status, stateId: task.state_id, priority: task.priority, assigneeId: task.assignee?.id ?? "", dueDate: task.due_at ? task.due_at.slice(0, 10) : "" };
 }
 
 /** The form a refused save attempted, in the form's own shape. */
 export function formOfAttempt(attempted: TaskConflictBody["attempted"]): TaskForm {
-  return { title: attempted.title, description: attempted.description, status: attempted.status, priority: attempted.priority, assigneeId: attempted.assignee_user_id ?? "", dueDate: attempted.due_at ? attempted.due_at.slice(0, 10) : "" };
+  return { title: attempted.title, description: attempted.description, status: attempted.status, stateId: attempted.status, priority: attempted.priority, assigneeId: attempted.assignee_user_id ?? "", dueDate: attempted.due_at ? attempted.due_at.slice(0, 10) : "" };
 }
 
-const FIELD_LABELS: Record<keyof TaskForm, string> = { title: "Title", description: "Description", status: "Status", priority: "Priority", assigneeId: "Assignee", dueDate: "Due date" };
+const FIELD_LABELS: Record<keyof TaskForm, string> = { title: "Title", description: "Description", status: "Status", stateId: "State", priority: "Priority", assigneeId: "Assignee", dueDate: "Due date" };
 
 /** The fields in which what a person tried to save differs from the task as it is now: only these are worth showing side by side. */
 export function conflictingFields(attempt: TaskForm, current: TaskForm): Array<keyof TaskForm> {
-  return (Object.keys(FIELD_LABELS) as Array<keyof TaskForm>).filter((field) => attempt[field] !== current[field]);
+  // The state is shown through the status it maps to; a named state with the same category is not a conflict of its own.
+  return (Object.keys(FIELD_LABELS) as Array<keyof TaskForm>).filter((field) => field !== "stateId" && attempt[field] !== current[field]);
 }
 
 /** My change as text to copy, so nothing typed is lost whichever way the conflict is settled. */
@@ -97,6 +101,8 @@ export function SharedTaskPage({ accessToken, apiAvailable, onBack, onOpenArtifa
     initial: null,
   });
   const [members] = useMembers(accessToken, workspaceId, canWrite);
+  const [states] = useWorkflow(accessToken, workspaceId);
+  const stateOptions = states.length ? states.map((state) => ({ label: state.name, value: state.id })) : TASK_COLUMNS.map((column) => ({ label: column.label, value: column.status }));
   const task = detail?.task ?? null;
   const [form, setForm] = useState<TaskForm | null>(null);
   // The task as it was when the form took its values: a save says it started from this one's version, so a task changed meanwhile is caught.
@@ -131,6 +137,7 @@ export function SharedTaskPage({ accessToken, apiAvailable, onBack, onOpenArtifa
         title: values.title.trim(),
         description: values.description,
         status: values.status,
+        stateId: values.stateId || undefined,
         priority: values.priority,
         assigneeUserId: values.assigneeId || undefined,
         artifactId: task.artifact_id ?? undefined,
@@ -224,7 +231,7 @@ export function SharedTaskPage({ accessToken, apiAvailable, onBack, onOpenArtifa
               <Field label="Title" required><Input disabled={busy} onChange={(event) => setForm({ ...form, title: event.target.value })} value={form.title} /></Field>
               <Field label="Description"><MentionTextarea accessToken={accessToken} onValueChange={(value) => setForm({ ...form, description: value })} value={form.description} workspaceId={workspaceId} /></Field>
               <div className="shared-task-create-fields">
-                <Field label="Status">{(control) => <Dropdown id={control.id} onValueChange={(value) => setForm({ ...form, status: value as CollaborationTaskStatus })} options={TASK_COLUMNS.map((column) => ({ label: column.label, value: column.status }))} value={form.status} />}</Field>
+                <Field label="State">{(control) => <Dropdown id={control.id} onValueChange={(value) => setForm({ ...form, stateId: value, status: (states.find((state) => state.id === value)?.category ?? value) as CollaborationTaskStatus })} options={stateOptions} value={form.stateId} />}</Field>
                 <Field label="Priority">{(control) => <Dropdown id={control.id} onValueChange={(value) => setForm({ ...form, priority: value as CollaborationTaskPriority })} options={PRIORITIES} value={form.priority} />}</Field>
                 <Field label="Assignee">{(control) => <Dropdown id={control.id} onValueChange={(value) => setForm({ ...form, assigneeId: value === UNASSIGNED ? "" : value })} options={memberOptions} value={form.assigneeId || UNASSIGNED} />}</Field>
                 <Field label="Due date"><Input onChange={(event) => setForm({ ...form, dueDate: event.target.value })} type="date" value={form.dueDate} /></Field>

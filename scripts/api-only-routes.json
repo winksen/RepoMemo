@@ -48,7 +48,6 @@
     "/v1/tasks/{}/move": "owed: V0.11.15",
     "/v1/webhooks/connectors/{}": "Where a tracker delivers its events; the provider calls it, not a screen.",
     "/v1/webhooks/repositories/{}": "Where a git host delivers its push events; the provider calls it, not a screen.",
-    "/v1/workflow-states/{}": "owed: V0.11.14",
     "/v1/workspaces/{}/agent/shared-conversations/{}": "Reads one shared chat; the page opens a shared chat by continuing it, so reading it alone has no screen.",
     "/v1/workspaces/{}/ai-limit": "owed: V0.11.27",
     "/v1/workspaces/{}/ai-usage": "owed: V0.11.27",
@@ -63,8 +62,6 @@
     "/v1/workspaces/{}/task-board": "owed: V0.11.15",
     "/v1/workspaces/{}/tasks/bulk": "owed: V0.11.16",
     "/v1/workspaces/{}/tasks/export.csv": "owed: V0.11.22",
-    "/v1/workspaces/{}/tasks/import": "owed: V0.11.22",
-    "/v1/workspaces/{}/workflow": "owed: V0.11.14",
-    "/v1/workspaces/{}/workflow/states": "owed: V0.11.14"
+    "/v1/workspaces/{}/tasks/import": "owed: V0.11.22"
   }
 }

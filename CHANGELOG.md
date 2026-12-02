@@ -2,6 +2,26 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.14 (2026-12-02)
+
+Named task states (Review, Waiting) can be managed on screen, and a task can be put in one.
+
+### Added
+- **Workflow states for administrators** on the Tasks tab: add a named state and say which category it counts as, rename or re-map it (its tasks follow the category) and remove it. Removing a state that holds tasks asks where they go and refuses to continue until you choose; nothing is deleted.
+- **A task's page offers every state**, built-in and named, and saves the one chosen.
+
+### Changed
+- A task's *Status* menu is now *State*. Reordering states is not offered: the server has no route for it.
+
+### Try it
+- As an administrator open Tasks › Workflow states, add Review (counts as In progress) and put a task in it from its page.
+- Remove Review: it asks where its task goes; choose Open, and the task is in Open.
+- Open Tasks as a member: there is no Workflow states section.
+
+### Checks
+- Not run: any test or build. `npm run typecheck`, `node scripts/check-routes.mjs` and `node scripts/check-docs.mjs` pass apart from two links of an untracked file that is not mine. Tests were added and not run; nothing was opened in a browser.
+- Upgrading: nothing to do; no setting, route or storage changed.
+
 ## V0.11.13 (2026-12-02)
 
 The workspace's labels now have a screen.

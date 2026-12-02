@@ -25,9 +25,15 @@ export interface CollaborationTaskInput {
   expectedVersion?: number;
   /** The task this one is a sub-task of: an id puts it under that task, an empty string takes it out, left out changes nothing (V0.7.8). */
   parentTaskId?: string;
+  /** A workflow state (V0.7.11): a built-in id (the category) or a named state; its category becomes the status. */
+  stateId?: string;
 }
 
 /** The part of a save that says where the task sits under another: nothing when it is left out, so a save never moves a task by accident. */
+export function stateField(input: { stateId?: string }): { state_id?: string } {
+  return input.stateId ? { state_id: input.stateId } : {};
+}
+
 export function parentField(input: { parentTaskId?: string }): { parent_task_id?: string } {
   return input.parentTaskId === undefined ? {} : { parent_task_id: input.parentTaskId };
 }
@@ -119,6 +125,7 @@ export function createSharedCollaborationTask(accessToken: string, workspaceId: 
       artifact_id: input.artifactId || null,
       due_at: input.dueAt || null,
       ...parentField(input),
+      ...stateField(input),
     }),
   }, accessToken);
 }
@@ -136,8 +143,39 @@ export function updateSharedCollaborationTask(accessToken: string, taskId: strin
       due_at: input.dueAt || null,
       ...(input.expectedVersion === undefined ? {} : { expected_version: input.expectedVersion }),
       ...parentField(input),
+      ...stateField(input),
     }),
   }, accessToken);
+}
+
+/** A state a task can be in (V0.7.11), mapped to one of the four stable categories. The built-in states' ids are their categories. */
+export interface WorkflowStateView {
+  id: string;
+  workspace_id: string;
+  name: string;
+  category: CollaborationTaskStatus;
+  builtin: boolean;
+  position: number;
+  task_count: number;
+}
+
+export function listSharedWorkflow(accessToken: string, workspaceId: string): Promise<WorkflowStateView[]> {
+  return request<WorkflowStateView[]>(`/v1/workspaces/${workspaceId}/workflow`, {}, accessToken);
+}
+
+export function createSharedWorkflowState(accessToken: string, workspaceId: string, name: string, category: string): Promise<WorkflowStateView> {
+  return request<WorkflowStateView>(`/v1/workspaces/${workspaceId}/workflow/states`, { method: "POST", body: JSON.stringify({ name, category }) }, accessToken);
+}
+
+/** Renames a named state or maps it to another category; its tasks follow the category. */
+export function updateSharedWorkflowState(accessToken: string, stateId: string, name: string, category: string): Promise<WorkflowStateView> {
+  return request<WorkflowStateView>(`/v1/workflow-states/${stateId}`, { method: "PUT", body: JSON.stringify({ name, category }) }, accessToken);
+}
+
+/** Removes a named state; while tasks are in it, `moveTo` (a category or another state) says where they go. */
+export function deleteSharedWorkflowState(accessToken: string, stateId: string, moveTo?: string): Promise<void> {
+  const query = moveTo ? `?move_to=${encodeURIComponent(moveTo)}` : "";
+  return request<void>(`/v1/workflow-states/${stateId}${query}`, { method: "DELETE" }, accessToken);
 }
 
 /** A comment on a task (V0.7.4). */
