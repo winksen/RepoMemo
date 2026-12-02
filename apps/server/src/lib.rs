@@ -71,6 +71,7 @@ mod publications;
 mod quotas;
 mod recurring;
 mod repositories;
+mod request_id;
 mod requests;
 mod retrieval;
 mod review;
@@ -657,6 +658,7 @@ fn cors_layer(config: &ServerConfig) -> CorsLayer {
             ])
             .expose_headers([
                 HeaderName::from_static("x-total-count"),
+                HeaderName::from_static("x-request-id"),
                 HeaderName::from_static("x-repomemo-truncated"),
                 HeaderName::from_static("x-repomemo-semantic-search"),
                 header::RETRY_AFTER,
@@ -1728,6 +1730,8 @@ fn routes(state: AppState, config: &ServerConfig) -> Router {
         ))
         .layer(middleware::from_fn_with_state(state.clone(), system::track_requests))
         .layer(TraceLayer::new_for_http().make_span_with(security::redacted_span))
+        // Outside the trace, so the span can name the request (V0.11.6).
+        .layer(middleware::from_fn_with_state(state.clone(), request_id::assign))
         // JSON and text are compressed for a client that asks; streams and downloads are left alone.
         .layer(compression::layer())
         .layer(DefaultBodyLimit::max(JSON_BODY_BYTES))

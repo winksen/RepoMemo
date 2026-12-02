@@ -2,7 +2,13 @@
 
 > **Audience:** product owners, new teammates, and anyone who needs to know *what RepoMemo does* without reading code.
 > **Companion:** [TECHNICAL_MINDMAP.md](TECHNICAL_MINDMAP.md) covers *how* it works, for engineers. [ROADMAP.md](ROADMAP.md) covers what has shipped and what comes next.
-> **Scope:** reflects the code at `V0.11.5` (2026-12-02). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+> **Scope:** reflects the code at `V0.11.6` (2026-12-02). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+
+## V0.11.6 — Every request has a reference, shown with a copy action in a server-error toast and found in System › Logs.
+
+- The server answers every request with `X-Request-Id` and writes the same id on each log line made while the request is served. A request that fails on the server's side ends its error message with *Reference <id>* and offers *Copy reference*; typing the id in System › Logs' text filter finds the lines.
+
+Checks: `cargo check -p repomemo-server` and `npm run typecheck` pass; the new tests were not run; not tried against a running server.
 
 ## V0.11.5 — Toasts can carry an action, and Undo follows a trash, a move, a snooze and a dismissed proposal.
 

@@ -607,7 +607,7 @@ flowchart LR
 | **Usage** | Activity per day, most active people, and every workspace's size, members and AI use |
 | **Users** | Every account and its memberships. Make system, **app** or **CAIRN admins** (app admins have the same pages but no automatic access to everything; CAIRN admins will administer CAIRN's models and limits, not the server), sign someone out everywhere, unlock a sign-in lockout, **deactivate or reactivate** an account, and **anonymize** a deactivated one for good (what they wrote is credited to "Former member") |
 | **Settings** | Registration, session length, sign-in protection, AI and upload limits, storage per workspace, backups schedule, logging, **mail** (with a test button and outbox), changed live |
-| **Logs** | Live or past events, filtered by kind, level, workspace or text |
+| **Logs** | Live or past events, filtered by kind, level, workspace or text. When the server fails a request, the error message ends with a **reference** and offers *Copy reference*; type it in the text filter to find the lines of that request |
 | **Jobs & maintenance** | Every background job (stop one if needed), run maintenance now, and **backups** |
 | **Audit trail** | What admins did, exportable as JSON lines or CSV |
 | **Console** | A command line for the server (`status`, `jobs list`, `users reset-link`…). Anything that changes something only previews its effect until you add `--yes` |

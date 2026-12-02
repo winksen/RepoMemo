@@ -272,12 +272,15 @@ export class SharedApiError extends Error {
   readonly status: number;
   /** The server's machine-readable reason, such as `mfa_required`. */
   readonly code?: string;
+  /** The server's reference for the request (`X-Request-Id`, V0.11.6): System › Logs finds the matching lines by it. */
+  readonly requestId?: string;
 
-  constructor(status: number, message: string, code?: string) {
+  constructor(status: number, message: string, code?: string, requestId?: string) {
     super(message);
     this.name = "SharedApiError";
     this.status = status;
     this.code = code;
+    this.requestId = requestId;
   }
 }
 
@@ -311,7 +314,7 @@ export async function request<T>(
   const payload = await response.json().catch(() => null) as { error?: { message?: string; code?: string } } | T | null;
   if (!response.ok) {
     const detail = payload && typeof payload === "object" && "error" in payload ? payload.error : null;
-    throw new SharedApiError(response.status, detail?.message ?? `The shared API returned ${response.status}.`, detail?.code);
+    throw new SharedApiError(response.status, detail?.message ?? `The shared API returned ${response.status}.`, detail?.code, response.headers.get("X-Request-Id") ?? undefined);
   }
   return payload as T;
 }

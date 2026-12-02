@@ -352,7 +352,7 @@ pub struct ProxyTrust {
 }
 
 impl ProxyTrust {
-    fn trusts(&self, address: IpAddr) -> bool {
+    pub(crate) fn trusts(&self, address: IpAddr) -> bool {
         address.is_loopback() || self.proxies.contains(&address)
     }
 }
@@ -467,6 +467,11 @@ pub(crate) fn redacted_span<B>(request: &axum::http::Request<B>) -> tracing::Spa
         method = %request.method(),
         uri = %loggable_path(request.uri().path()),
         version = ?request.version(),
+        request_id = request
+            .headers()
+            .get(crate::request_id::REQUEST_ID_HEADER)
+            .and_then(|value| value.to_str().ok())
+            .unwrap_or(""),
     )
 }
 

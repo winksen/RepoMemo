@@ -2,6 +2,27 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.6 (2026-12-02)
+
+An error from the server now comes with a reference you can copy, and System › Logs finds the matching lines by it.
+
+### Added
+- **`X-Request-Id`** on every response: a twelve-character reference for the request. It is written as the `request_id` field on every log line made while the request is served, in System › Logs, the daily log files and the console's JSON, so the text filter finds it. A caller's own id is kept only through a trusted proxy and only when it is short and plain; otherwise the server makes its own. Browsers can read the header.
+- **A server-error toast offers to copy the reference.** The message of a request that failed on the server's side (a `5xx`) ends with *Reference 7f3a91c2d4e5.*, and the toast has *Copy reference*.
+- **A line for every `5xx`**: the request that failed is logged once with its status and path, so there is always a line to find.
+
+### Changed
+- The request's log span names the request id.
+
+### Try it
+- Make a request fail on the server (for example with the database folder made unreadable) and read the toast: it ends with a reference and has *Copy reference*.
+- Paste the reference in the text filter of System › Logs: the lines of that request are listed.
+- In a browser, `curl -i` any `/v1` route: the response has `X-Request-Id`.
+
+### Checks
+- Not run: any test or build. `cargo check -p repomemo-server`, `npm run typecheck` and `node scripts/check-docs.mjs` pass, and `request_id.rs` is `rustfmt`-clean. Tests added and not run: three in `request_id.rs` and `requestReference.test.tsx`. Not tried against a running server.
+- Upgrading: nothing to do; no setting, route or storage changed (the response has one more header).
+
 ## V0.11.5 (2026-12-02)
 
 A mistaken delete, move, snooze or dismissal can be undone from the message that confirms it.

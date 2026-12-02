@@ -369,6 +369,14 @@ struct FileLine {
 fn record_of(event: &Event<'_>, sequence: u64) -> LogRecord {
     let mut visitor = FieldVisitor::default();
     event.record(&mut visitor);
+    // An event made while a request is served carries the request's id (V0.11.6), so a reference copied from an error toast
+    // finds its lines by the text of the id.
+    if let Some(id) = crate::request_id::current() {
+        if !visitor.fields.is_empty() {
+            visitor.fields.push(' ');
+        }
+        let _ = write!(visitor.fields, "request_id={id}");
+    }
     let metadata = event.metadata();
     LogRecord {
         sequence,

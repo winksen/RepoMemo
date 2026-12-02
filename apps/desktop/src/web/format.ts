@@ -175,9 +175,16 @@ const UNREACHABLE = "The shared API could not be reached. Confirm that the serve
 export function apiMessage(error: unknown, fallback: string = UNREACHABLE): string {
   if (error && typeof error === "object" && "message" in error) {
     const message = String((error as SharedApiError).message);
-    if (message) return message;
+    // A failure on the server's side ends with the request's reference, which its toast offers to copy (V0.11.6).
+    if (message) return withReference(message, error as SharedApiError);
   }
   return fallback;
+}
+
+/** `message` with the server's reference for a request that failed on its side (a 5xx with an `X-Request-Id`). */
+export function withReference(message: string, error: { status?: number; requestId?: string }): string {
+  if (!error.requestId || error.status === undefined || error.status < 500) return message;
+  return `${message.replace(/\s+$/, "")} Reference ${error.requestId}.`;
 }
 
 /** "Ana · 3 Mar 2026": who last changed a repository file, and when. */

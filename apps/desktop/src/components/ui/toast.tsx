@@ -53,11 +53,22 @@ export function clearToasts() {
   emit();
 }
 
+/** A server error's message ends with `Reference <id>.` (V0.11.6): the id of the request, which System › Logs can find. */
+const REFERENCE = /Reference ([A-Za-z0-9._-]{1,64})\.$/;
+
+/** The request reference a message ends with, if it has one. */
+export function referenceIn(message: string): string | null {
+  return REFERENCE.exec(message)?.[1] ?? null;
+}
+
 /**
  * Shows a toast, with at most one action (V0.11.5). An identical visible toast is refreshed instead of duplicated; a toast with an
  * action is never merged with another, so each Undo undoes its own change.
  */
-export function showToast(kind: ToastKind, message: string, action?: ToastAction): number {
+export function showToast(kind: ToastKind, message: string, given?: ToastAction): number {
+  // An error that carries a request reference offers to copy it.
+  const reference = kind === "error" && !given ? referenceIn(message) : null;
+  const action = given ?? (reference ? copyReference(reference) : undefined);
   const existing = action ? undefined : toasts.find((item) => item.kind === kind && item.message === message && !item.action);
   if (existing) {
     startTimer(existing.id, dismissAfter(existing));
@@ -72,6 +83,20 @@ export function showToast(kind: ToastKind, message: string, action?: ToastAction
 
 /** How long an action toast stays (milliseconds); what an Undo may still stop lasts as long. */
 export const TOAST_ACTION_MS = ACTION_MS;
+
+function copyReference(reference: string): ToastAction {
+  return {
+    label: "Copy reference",
+    run: async () => {
+      try {
+        await navigator.clipboard.writeText(reference);
+        showToast("info", "Reference copied.");
+      } catch {
+        showToast("warning", `Copy is not available here. The reference is ${reference}.`);
+      }
+    },
+  };
+}
 
 function runAction(item: ToastItem) {
   dismissToast(item.id);
