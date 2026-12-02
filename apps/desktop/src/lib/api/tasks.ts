@@ -23,6 +23,13 @@ export interface CollaborationTaskInput {
   dueAt?: string;
   /** The task's `version` when it was read: the save is refused if the task changed since (V0.7.6). */
   expectedVersion?: number;
+  /** The task this one is a sub-task of: an id puts it under that task, an empty string takes it out, left out changes nothing (V0.7.8). */
+  parentTaskId?: string;
+}
+
+/** The part of a save that says where the task sits under another: nothing when it is left out, so a save never moves a task by accident. */
+export function parentField(input: { parentTaskId?: string }): { parent_task_id?: string } {
+  return input.parentTaskId === undefined ? {} : { parent_task_id: input.parentTaskId };
 }
 
 /** What the task list can be narrowed by (V0.11.7); every field is optional and the filters combine. */
@@ -109,6 +116,7 @@ export function createSharedCollaborationTask(accessToken: string, workspaceId: 
       assignee_user_id: input.assigneeUserId || null,
       artifact_id: input.artifactId || null,
       due_at: input.dueAt || null,
+      ...parentField(input),
     }),
   }, accessToken);
 }
@@ -125,6 +133,7 @@ export function updateSharedCollaborationTask(accessToken: string, taskId: strin
       artifact_id: input.artifactId || null,
       due_at: input.dueAt || null,
       ...(input.expectedVersion === undefined ? {} : { expected_version: input.expectedVersion }),
+      ...parentField(input),
     }),
   }, accessToken);
 }
@@ -223,6 +232,28 @@ export interface TaskDetailView {
   watch: "watching" | "muted" | "default";
   comment_count: number;
   children: CollaborationTask[];
+  /** What blocks this task and what it blocks, and in words why it is blocked (V0.7.9). */
+  dependencies: TaskDependencies;
+}
+
+export interface TaskSummaryView { id: string; key: string; title: string; status: string }
+
+export interface TaskDependencyView { id: string; blocker: TaskSummaryView; blocked: TaskSummaryView; created_at: string }
+
+export interface TaskDependencies {
+  blocked_by: TaskDependencyView[];
+  blocks: TaskDependencyView[];
+  explanation: string | null;
+}
+
+/** Says that `blockerId` blocks `blockedId`: name the other side from the task whose page it is. A loop or a task of another workspace is refused with the reason in words. */
+export function addSharedTaskDependency(accessToken: string, taskId: string, side: { blockerId: string } | { blockedId: string }): Promise<TaskDependencyView> {
+  const body = "blockerId" in side ? { blocker_task_id: side.blockerId } : { blocked_task_id: side.blockedId };
+  return request<TaskDependencyView>(`/v1/tasks/${taskId}/dependencies`, { method: "POST", body: JSON.stringify(body) }, accessToken);
+}
+
+export function removeSharedTaskDependency(accessToken: string, dependencyId: string): Promise<void> {
+  return request<void>(`/v1/task-dependencies/${dependencyId}`, { method: "DELETE" }, accessToken);
 }
 
 export function getSharedTaskDetail(accessToken: string, workspaceId: string, ref: string): Promise<TaskDetailView> {

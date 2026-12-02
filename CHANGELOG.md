@@ -2,6 +2,27 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.12 (2026-12-02)
+
+Sub-tasks and blockers can be managed from a task's page.
+
+### Added
+- **Sub-tasks on the task page**: the parent, the sub-tasks with how many are still open, *Add sub-task*, *Make it a task of its own* and *Make this a sub-task of it* (pick another task by title). Finishing a parent changes nothing about its sub-tasks.
+- **Blockers on the task page**: a sentence saying what blocks the task, the tasks that block it and the ones it blocks, *Remove*, and a picker with *It blocks this task* and *This task blocks it*. A blocker informs: finishing it never completes the task.
+- **Refusals in words**: a task cannot block itself or form a loop, cannot be placed under its own sub-task and cannot be nested more than five levels; the message says which.
+
+### Changed
+- The Tasks list says how many of a task's sub-tasks are open, next to what blocks it.
+
+### Try it
+- Open a task, add a sub-task, then open the sub-task's page: it says it is a sub-task of the first.
+- On task A press *This task blocks it* for task B, then on B press *This task blocks it* for A: the second is refused with the reason, and B's page and the Tasks list say it is blocked.
+- Finish the blocker: the sentence on the blocked task changes, and the task is not completed.
+
+### Checks
+- Not run: any test or build. `npm run typecheck`, `node scripts/check-routes.mjs` and `node scripts/check-docs.mjs` pass apart from two links of an untracked file that is not mine. A test was added (`taskRelations.test.ts`) and not run; nothing was opened in a browser. The board part of the row (a blocked task on the board) comes with V0.11.15.
+- Upgrading: nothing to do; the routes were already there.
+
 ## V0.11.11 (2026-12-02)
 
 A task can cite the decision that created it from its page, and the card shows the task back.

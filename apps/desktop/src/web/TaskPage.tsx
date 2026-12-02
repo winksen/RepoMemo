@@ -17,6 +17,7 @@ import { apiMessage, formatTaskDueDate } from "./format";
 import { SharedRecordLayout } from "./MemoryCardDetail";
 import { TaskDiscussion } from "./TaskDiscussion";
 import { TaskReferences } from "./TaskReferences";
+import { TaskRelations } from "./TaskRelations";
 import { useMembers } from "./workspace/data";
 
 const PRIORITIES: Array<{ label: string; value: CollaborationTaskPriority }> = [
@@ -250,6 +251,7 @@ export function SharedTaskPage({ accessToken, apiAvailable, onBack, onOpenArtifa
           </p>
         </section>
       ) : null}
+      {task && detail ? <TaskRelations accessToken={accessToken} canWrite={canWrite} dependencies={detail.dependencies} parentKey={task.parent_key} task={task} workspaceId={workspaceId}>{detail.children}</TaskRelations> : null}
       {task ? <TaskReferences accessToken={accessToken} canWrite={canWrite} onOpenArtifact={onOpenArtifact} onOpenMemoryCard={onOpenMemoryCard} taskId={task.id} workspaceId={workspaceId} /> : null}
       {task ? <TaskDiscussion accessToken={accessToken} canModerate={workspace.role === "owner" || workspace.role === "admin"} canWrite={canWrite} task={{ id: task.id, key: task.key }} userId={session.user.id} workspaceId={workspaceId} /> : null}
       {task && detail && detail.checklist.length ? (

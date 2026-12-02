@@ -2,7 +2,13 @@
 
 > **Audience:** product owners, new teammates, and anyone who needs to know *what RepoMemo does* without reading code.
 > **Companion:** [TECHNICAL_MINDMAP.md](TECHNICAL_MINDMAP.md) covers *how* it works, for engineers. [ROADMAP.md](ROADMAP.md) covers what has shipped and what comes next.
-> **Scope:** reflects the code at `V0.11.11` (2026-12-02). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+> **Scope:** reflects the code at `V0.11.12` (2026-12-02). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+
+## V0.11.12 — A task's page shows sub-tasks and blockers, and a loop is refused in words.
+
+- The task page has *Sub-tasks and blockers*: a sentence saying what blocks the task, its parent and sub-tasks (with how many are open) and *Add sub-task*, and what blocks it and what it blocks with *Remove*. A loop, a task of another workspace or a nesting too deep is refused with the reason in words. The Tasks list shows which tasks are blocked and how many sub-tasks are open.
+
+Checks: `npm run typecheck` and the route check pass; the new test was not run; not opened in a browser.
 
 ## V0.11.11 — A task cites several files and memory cards from its page, and each of them lists the tasks that cite it.
 
