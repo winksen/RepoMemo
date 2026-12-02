@@ -2,6 +2,24 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.13 (2026-12-02)
+
+The workspace's labels now have a screen.
+
+### Added
+- **A Labels section on the Tasks tab**: create a label with a name and one of nine colours, rename or recolour it, and (administrators) merge it into another or delete it. A merge asks first and says every task keeps a label; a delete says it only takes the label off its tasks.
+- **Labels on a task's page**: tick the labels the task carries and press *Save labels* (ten at most).
+- **A label filter** in the Tasks toolbar, kept in the address with the other filters, and coloured chips on each task, always showing the label's name.
+
+### Try it
+- In the Tasks tab open *Labels*, create Bug and Defect, and tick Defect on two tasks.
+- As an administrator, edit Defect and merge it into Bug: both tasks now carry Bug, and filtering by Bug lists them.
+- As a member who is not an administrator, check that Edit has no Merge or Delete.
+
+### Checks
+- Not run: any test or build. `npm run typecheck`, `node scripts/check-routes.mjs` and `node scripts/check-docs.mjs` pass apart from two links of an untracked file that is not mine. A test was added (`taskLabels.test.ts`) and not run; nothing was opened in a browser.
+- Upgrading: nothing to do; the routes were already there.
+
 ## V0.11.12 (2026-12-02)
 
 Sub-tasks and blockers can be managed from a task's page.

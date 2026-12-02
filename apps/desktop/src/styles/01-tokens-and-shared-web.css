@@ -558,6 +558,11 @@ input[type="file"] {
 .shared-task-views { display: grid; gap: 6px; }
 .shared-task-views-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .shared-task-views-note { margin: 0; color: var(--color-text-muted); font-size: 13px; }
+/* V0.11.13: labels, always shown with their name. */
+.shared-label-chip { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+.shared-task-labels { margin: 4px 0; }
+.shared-task-label-edit { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; margin-top: 8px; }
+.shared-task-label-pick { display: flex; flex-wrap: wrap; gap: 12px; }
 /* V0.11.9: a task on its own page, and a refused save beside the task as it now is. */
 .shared-task-link { color: inherit; text-decoration: none; }
 .shared-task-link:hover { text-decoration: underline; }

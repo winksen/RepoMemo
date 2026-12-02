@@ -16,6 +16,7 @@ import { TASK_COLUMNS } from "./constants";
 import { apiMessage, formatTaskDueDate } from "./format";
 import { SharedRecordLayout } from "./MemoryCardDetail";
 import { TaskDiscussion } from "./TaskDiscussion";
+import { TaskLabelPicker } from "./TaskLabels";
 import { TaskReferences } from "./TaskReferences";
 import { TaskRelations } from "./TaskRelations";
 import { useMembers } from "./workspace/data";
@@ -245,13 +246,14 @@ export function SharedTaskPage({ accessToken, apiAvailable, onBack, onOpenArtifa
           <p className="shared-muted-copy">
             {task.project_name ? `Project: ${task.project_name}. ` : ""}
             {task.parent_key ? `Sub-task of ${task.parent_key}. ` : ""}
-            {task.labels.length ? `Labels: ${task.labels.map((label) => label.name).join(", ")}. ` : ""}
+            
             {task.open_blocker_count > 0 ? `Blocked by ${task.open_blocker_count} open ${task.open_blocker_count === 1 ? "task" : "tasks"}. ` : ""}
             {task.artifact_id ? <Button onClick={() => onOpenArtifact(task.artifact_id!)} type="button" variant="secondary">Open the evidence</Button> : null}
           </p>
         </section>
       ) : null}
       {task && detail ? <TaskRelations accessToken={accessToken} canWrite={canWrite} dependencies={detail.dependencies} parentKey={task.parent_key} task={task} workspaceId={workspaceId}>{detail.children}</TaskRelations> : null}
+      {task ? <TaskLabelPicker accessToken={accessToken} canWrite={canWrite} current={task.labels} taskId={task.id} workspaceId={workspaceId} /> : null}
       {task ? <TaskReferences accessToken={accessToken} canWrite={canWrite} onOpenArtifact={onOpenArtifact} onOpenMemoryCard={onOpenMemoryCard} taskId={task.id} workspaceId={workspaceId} /> : null}
       {task ? <TaskDiscussion accessToken={accessToken} canModerate={workspace.role === "owner" || workspace.role === "admin"} canWrite={canWrite} task={{ id: task.id, key: task.key }} userId={session.user.id} workspaceId={workspaceId} /> : null}
       {task && detail && detail.checklist.length ? (

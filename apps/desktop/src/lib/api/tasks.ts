@@ -44,6 +44,8 @@ export interface TaskListFilters {
   assignee?: string;
   /** `priority` (the usual order), `due`, `updated` or `number`. */
   sort?: string;
+  /** A label id: only the tasks that carry it (V0.11.13). */
+  label?: string;
   /** A saved view: its filters apply, and any other field here replaces the view's own. */
   view?: string;
 }
@@ -221,6 +223,50 @@ export interface CitingTask {
 /** The tasks that cite a file or a memory card: the other direction of a task's references. */
 export function listSharedTasksCiting(accessToken: string, workspaceId: string, kind: "evidence" | "memory_card", targetId: string): Promise<CitingTask[]> {
   return request<CitingTask[]>(`/v1/workspaces/${workspaceId}/tasks/citing?kind=${kind}&target_id=${encodeURIComponent(targetId)}`, {}, accessToken);
+}
+
+/** The colours a label can have, by name (the server holds the exact pairs and checks their contrast). */
+export const LABEL_COLOR_NAMES = ["gray", "red", "orange", "yellow", "green", "teal", "blue", "purple", "pink"] as const;
+
+/** A workspace's label with how many tasks carry it (V0.7.10). It organizes and filters; it never decides who can see a task. */
+export interface TaskLabel {
+  id: string;
+  workspace_id: string;
+  name: string;
+  color: string;
+  background_color: string;
+  text_color: string;
+  task_count: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export function listSharedTaskLabels(accessToken: string, workspaceId: string): Promise<TaskLabel[]> {
+  return request<TaskLabel[]>(`/v1/workspaces/${workspaceId}/task-labels`, {}, accessToken);
+}
+
+export function createSharedTaskLabel(accessToken: string, workspaceId: string, name: string, color: string): Promise<TaskLabel> {
+  return request<TaskLabel>(`/v1/workspaces/${workspaceId}/task-labels`, { method: "POST", body: JSON.stringify({ name, color }) }, accessToken);
+}
+
+/** Renames a label and/or changes its colour. */
+export function updateSharedTaskLabel(accessToken: string, labelId: string, name: string, color: string): Promise<TaskLabel> {
+  return request<TaskLabel>(`/v1/task-labels/${labelId}`, { method: "PUT", body: JSON.stringify({ name, color }) }, accessToken);
+}
+
+/** Deletes a label (an administrator); it is taken off every task. */
+export function deleteSharedTaskLabel(accessToken: string, labelId: string): Promise<void> {
+  return request<void>(`/v1/task-labels/${labelId}`, { method: "DELETE" }, accessToken);
+}
+
+/** Merges `fromId` into `intoId` (an administrator): every task keeps a label, and `fromId` is gone. */
+export function mergeSharedTaskLabels(accessToken: string, fromId: string, intoId: string): Promise<TaskLabel> {
+  return request<TaskLabel>(`/v1/task-labels/${fromId}/merge`, { method: "POST", body: JSON.stringify({ into_label_id: intoId }) }, accessToken);
+}
+
+/** Sets the labels of a task: exactly these (ten at most). */
+export function setSharedTaskLabels(accessToken: string, taskId: string, labelIds: string[]): Promise<TaskLabel[]> {
+  return request<TaskLabel[]>(`/v1/tasks/${taskId}/labels`, { method: "PUT", body: JSON.stringify({ label_ids: labelIds }) }, accessToken);
 }
 
 /** A task with what its own page shows (V0.7.3); `ref` is its key (`T-12`), its number or its id. */

@@ -2,7 +2,13 @@
 
 > **Audience:** product owners, new teammates, and anyone who needs to know *what RepoMemo does* without reading code.
 > **Companion:** [TECHNICAL_MINDMAP.md](TECHNICAL_MINDMAP.md) covers *how* it works, for engineers. [ROADMAP.md](ROADMAP.md) covers what has shipped and what comes next.
-> **Scope:** reflects the code at `V0.11.12` (2026-12-02). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+> **Scope:** reflects the code at `V0.11.13` (2026-12-02). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+
+## V0.11.13 — Labels can be created, renamed, coloured, merged, applied to tasks and used as a filter.
+
+- The Tasks tab has a *Labels* section: anyone who can edit creates and renames labels and picks their colour; an administrator merges two labels (every task keeps a label) or deletes one. A task's page ticks its labels, the list shows them as coloured chips with their names, and the toolbar filters by a label, kept in the address.
+
+Checks: `npm run typecheck` and the route check pass; the new test was not run; not opened in a browser.
 
 ## V0.11.12 — A task's page shows sub-tasks and blockers, and a loop is refused in words.
 
