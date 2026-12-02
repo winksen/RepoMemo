@@ -15,6 +15,7 @@ import type { CollaborationTask, CollaborationTaskPriority, CollaborationTaskSta
 import { TASK_COLUMNS } from "./constants";
 import { apiMessage, formatTaskDueDate } from "./format";
 import { SharedRecordLayout } from "./MemoryCardDetail";
+import { TaskDiscussion } from "./TaskDiscussion";
 import { useMembers } from "./workspace/data";
 
 const PRIORITIES: Array<{ label: string; value: CollaborationTaskPriority }> = [
@@ -247,6 +248,7 @@ export function SharedTaskPage({ accessToken, apiAvailable, onBack, onOpenArtifa
           </p>
         </section>
       ) : null}
+      {task ? <TaskDiscussion accessToken={accessToken} canModerate={workspace.role === "owner" || workspace.role === "admin"} canWrite={canWrite} task={{ id: task.id, key: task.key }} userId={session.user.id} workspaceId={workspaceId} /> : null}
       {task && detail && detail.checklist.length ? (
         <section className="shared-record-panel">
           <h2>Checklist</h2>

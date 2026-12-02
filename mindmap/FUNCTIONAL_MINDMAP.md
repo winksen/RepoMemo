@@ -2,7 +2,13 @@
 
 > **Audience:** product owners, new teammates, and anyone who needs to know *what RepoMemo does* without reading code.
 > **Companion:** [TECHNICAL_MINDMAP.md](TECHNICAL_MINDMAP.md) covers *how* it works, for engineers. [ROADMAP.md](ROADMAP.md) covers what has shipped and what comes next.
-> **Scope:** reflects the code at `V0.11.9` (2026-12-02). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+> **Scope:** reflects the code at `V0.11.10` (2026-12-02). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+
+## V0.11.10 — A task's page has its discussion: comments with mentions, edit and delete, and Watch.
+
+- The task page has a *Discussion*: comments with `@` mentions (a person is told once), *Edit* for one's own and *Delete* for one's own or, for an owner or administrator, anyone's, and *Watch* or *Unwatch*, which turn the optional notices on and off for the reader alone.
+
+Checks: `npm run typecheck` and the route check pass; the new tests were not run; not opened in a browser.
 
 ## V0.11.9 — A task has a page at its key, and a refused save shows both versions side by side.
 

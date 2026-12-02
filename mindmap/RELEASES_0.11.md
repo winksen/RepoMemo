@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.11 → 1.0 (polish)
 
-> **Current:** `V0.11.9` (2026-12-02)
+> **Current:** `V0.11.10` (2026-12-02)
 
 > **Theme:** Polish before 1.0: finish the owed screens, close the review's findings, make the product faster and calmer · **Baseline:** the 0.10 pilot line (V0.10.0 to V0.10.11) · **Related:** [Roadmap](ROADMAP.md#the-011x-line-polish-before-10) · [Polish review](analysis/2026-11-25-polish-review.md) · [Polish plan](plans/2026-11-25-0.11-polish.md)
 
@@ -31,7 +31,7 @@
 | **V0.11.7** | 🧪 2026-12-02 | BC. Task and project screens | ✨ | Paged task list | Read the Tasks tab a page at a time from the task-list route with filters kept in the address (V0.7.12) | A 5,000-task workspace opens with one page downloaded, and filters and the page survive a reload |
 | **V0.11.8** | 🧪 2026-12-02 | BC. Task and project screens | ✨ | Saved task views | Save, share, pick, rename and delete task views (V0.7.12) | A shared view shows each reader only what their rights allow |
 | **V0.11.9** | 🧪 2026-12-02 | BC. Task and project screens | ✨ | Task page and edit conflicts | Give each task a page at its key, and show a refused save beside the task as it now is with keep, apply again and copy (V0.7.3, V0.7.6) | A link opens the task after a rename, and two people editing one task lose nothing |
-| **V0.11.10** | 🔜 | BC. Task and project screens | ✨ | Task discussion | Add comments with mentions, edit and delete, and Watch on the task page (V0.7.4) | A mention notifies once and Unwatch stops optional notices |
+| **V0.11.10** | 🧪 2026-12-02 | BC. Task and project screens | ✨ | Task discussion | Add comments with mentions, edit and delete, and Watch on the task page (V0.7.4) | A mention notifies once and Unwatch stops optional notices |
 | **V0.11.11** | 🔜 | BC. Task and project screens | ✨ | Task references | Link several files and memory cards to a task and show the citing tasks on their pages (V0.7.5) | A task cites the decision that created it and the card shows the task back |
 | **V0.11.12** | 🔜 | BC. Task and project screens | ✨ | Subtasks and dependencies | Show children and blocks/blocked-by on the task page, with refused cycles explained (V0.7.8, V0.7.9) | A blocked task says what blocks it in the list and on the board, and a cycle is refused in words |
 | **V0.11.13** | 🔜 | BC. Task and project screens | ✨ | Labels | Let workspace admins create, rename, colour and merge labels, and apply and filter them (V0.7.10) | A merge keeps every assignment and the filter finds the merged label's tasks |

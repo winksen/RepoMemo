@@ -6,6 +6,7 @@ import type {
   CollaborationTaskPriority,
   CollaborationTaskStatus,
   SavedSearch,
+  SharedUser,
   TaskChecklistItem,
   TaskQuery,
   TaskView,
@@ -126,6 +127,48 @@ export function updateSharedCollaborationTask(accessToken: string, taskId: strin
       ...(input.expectedVersion === undefined ? {} : { expected_version: input.expectedVersion }),
     }),
   }, accessToken);
+}
+
+/** A comment on a task (V0.7.4). */
+export interface TaskComment {
+  id: string;
+  task_id: string;
+  workspace_id: string;
+  author: SharedUser | null;
+  body: string;
+  created_at: string;
+  updated_at: string;
+}
+
+/** How a person follows a task: `watching`, `muted` or `default` (a task they created or were given). */
+export type TaskWatchMode = "watching" | "muted" | "default";
+
+export function listSharedTaskComments(accessToken: string, taskId: string): Promise<TaskComment[]> {
+  return request<TaskComment[]>(`/v1/tasks/${taskId}/comments`, {}, accessToken);
+}
+
+/** Adds a comment; every `@` mention of a member who can read the task is told once. */
+export function addSharedTaskComment(accessToken: string, taskId: string, body: string): Promise<TaskComment> {
+  return request<TaskComment>(`/v1/tasks/${taskId}/comments`, { method: "POST", body: JSON.stringify({ body }) }, accessToken);
+}
+
+/** Changes a comment of one's own. */
+export function updateSharedTaskComment(accessToken: string, commentId: string, body: string): Promise<TaskComment> {
+  return request<TaskComment>(`/v1/task-comments/${commentId}`, { method: "PUT", body: JSON.stringify({ body }) }, accessToken);
+}
+
+/** Deletes a comment: the author's, or any when the person owns or administers the workspace. */
+export function deleteSharedTaskComment(accessToken: string, commentId: string): Promise<void> {
+  return request<void>(`/v1/task-comments/${commentId}`, { method: "DELETE" }, accessToken);
+}
+
+export function getSharedTaskWatch(accessToken: string, taskId: string): Promise<{ mode: TaskWatchMode }> {
+  return request<{ mode: TaskWatchMode }>(`/v1/tasks/${taskId}/watch`, {}, accessToken);
+}
+
+/** Watch a task, mute it, or go back to following it by default. It changes nothing about the task. */
+export function setSharedTaskWatch(accessToken: string, taskId: string, mode: TaskWatchMode): Promise<{ mode: TaskWatchMode }> {
+  return request<{ mode: TaskWatchMode }>(`/v1/tasks/${taskId}/watch`, { method: "PUT", body: JSON.stringify({ mode }) }, accessToken);
 }
 
 /** A task with what its own page shows (V0.7.3); `ref` is its key (`T-12`), its number or its id. */

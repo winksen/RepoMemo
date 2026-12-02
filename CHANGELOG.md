@@ -2,6 +2,26 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.10 (2026-12-02)
+
+A task's page now holds its discussion, and a person can choose to watch the task.
+
+### Added
+- **Task discussion** on the task page: add a comment, type `@` to mention a teammate (they are told once), edit your own comments, and delete your own (an owner or an administrator of the workspace can delete anyone's). A viewer reads the comments and sees no form.
+- **Watch and Unwatch.** *Watch* follows the task so you hear about every new comment; *Unwatch* mutes it, which stops the optional notices (being assigned the task or mentioned in it still reaches you). *Mute* and *Back to default* are there when they apply, and a line says in words what your choice means.
+
+### Fixed
+- The test file of the task page (V0.11.9) is typed correctly.
+
+### Try it
+- Open a task's page and add a comment with `@` and a teammate's name: the teammate has one notification, and it is the only one however often you edit the comment.
+- As the teammate, press *Unwatch* on the task, then comment as someone else: no optional notice arrives.
+- As an administrator, delete another member's comment; as a member, check that only your own comments have *Edit*.
+
+### Checks
+- Not run: any test or build. `npm run typecheck`, `node scripts/check-routes.mjs` and `node scripts/check-docs.mjs` pass. A test file was added (`taskDiscussion.test.tsx`, six cases) and not run; nothing was opened in a browser, and no notification was sent.
+- Upgrading: nothing to do; the routes were already there.
+
 ## V0.11.9 (2026-12-02)
 
 Each task now has a page of its own, and two people editing one task lose nothing.

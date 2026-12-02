@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SharedApiError, taskConflictOf } from "../lib/sharedApi";
+import { SharedApiError, taskConflictOf, type TaskConflictBody } from "../lib/sharedApi";
 import type { CollaborationTask } from "../types";
 import { parseRoute, routePath, taskPath } from "../web/router";
 import { pageKey, pageTitle } from "../web/pageTitle";
@@ -29,7 +29,7 @@ describe("the address of a task", () => {
 });
 
 describe("a refused save", () => {
-  const attempted = { title: "Ship it", description: "Mine", status: "done", priority: "high", assignee_user_id: null, artifact_id: null, due_at: null };
+  const attempted: TaskConflictBody["attempted"] = { title: "Ship it", description: "Mine", status: "done", priority: "high", assignee_user_id: null, artifact_id: null, due_at: null };
 
   it("is read from the 409 answer: the task as it is now and what was attempted", () => {
     const error = new SharedApiError(409, "This task changed.", "conflict", undefined, { error: { code: "conflict" }, current: task({ version: 4 }), attempted });
