@@ -56,6 +56,32 @@ export interface TaskListFilters {
   view?: string;
 }
 
+/** One column of the board: a workflow state, how many tasks match the filters in it, and the first of them (V0.7.13). */
+export interface BoardColumnView {
+  state: WorkflowStateView;
+  tasks: CollaborationTask[];
+  total: number;
+  next_offset: number | null;
+}
+
+export interface TaskBoardView {
+  columns: BoardColumnView[];
+  total: number;
+}
+
+/** The board: the task list's filtered work grouped by state. The same filters give the same tasks as the list. */
+export function getSharedTaskBoard(accessToken: string, workspaceId: string, filters: TaskListFilters): Promise<TaskBoardView> {
+  const params = new URLSearchParams();
+  for (const [name, value] of Object.entries(filters)) if (value) params.set(name, value);
+  params.set("column_limit", "25");
+  return request<TaskBoardView>(`/v1/workspaces/${workspaceId}/task-board?${params.toString()}`, {}, accessToken);
+}
+
+/** Moves a task to a column. It is the usual save: a stale `expectedVersion` is refused with `409`. */
+export function moveSharedTask(accessToken: string, taskId: string, stateId: string, expectedVersion: number): Promise<CollaborationTask> {
+  return request<CollaborationTask>(`/v1/tasks/${taskId}/move`, { method: "POST", body: JSON.stringify({ state_id: stateId, expected_version: expectedVersion }) }, accessToken);
+}
+
 /** One page of the task list and how many tasks match in all. */
 export interface TaskPageResult {
   tasks: CollaborationTask[];

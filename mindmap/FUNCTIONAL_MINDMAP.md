@@ -2,7 +2,13 @@
 
 > **Audience:** product owners, new teammates, and anyone who needs to know *what RepoMemo does* without reading code.
 > **Companion:** [TECHNICAL_MINDMAP.md](TECHNICAL_MINDMAP.md) covers *how* it works, for engineers. [ROADMAP.md](ROADMAP.md) covers what has shipped and what comes next.
-> **Scope:** reflects the code at `V0.11.14` (2026-12-02). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+> **Scope:** reflects the code at `V0.11.15` (2026-12-02). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+
+## V0.11.15 — The Tasks tab has a Board: one column per state, moved by mouse or keyboard, with a refused move put back and explained.
+
+- A *List / Board* menu on the Tasks tab switches to a board with one column for each workflow state over the same filtered work as the list. A card moves by dragging or from its *Move to* menu, which works from the keyboard and keeps focus on the card. The move shows at once; if it is refused (the task changed meanwhile, or the person may not edit it) the card goes back and the toast says why.
+
+Checks: `npm run typecheck` passes; the new tests were not run; not opened in a browser.
 
 ## V0.11.14 — Administrators can name workflow states, and removing an occupied state asks where its tasks go.
 
