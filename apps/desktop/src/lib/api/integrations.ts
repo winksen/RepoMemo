@@ -110,3 +110,54 @@ export function getSharedItemFollowUps(accessToken: string, artifactId: string):
 export function createSharedFollowUp(accessToken: string, artifactId: string, input: { title?: string; allowAnother?: boolean }): Promise<{ id: string; key: string; title: string }> {
   return request<{ id: string; key: string; title: string }>(`/v1/artifacts/${artifactId}/follow-up`, { method: "POST", body: JSON.stringify({ title: input.title || undefined, allow_another: input.allowAnother ?? false }) }, accessToken);
 }
+
+/** A Slack channel that receives a daily digest: a count and a link, never a title, an excerpt or a name. */
+export interface ChatDestination {
+  id: string;
+  workspace_id: string;
+  provider: string;
+  name: string;
+  /** The address's host only; the address itself is sealed and never shown again. */
+  host: string;
+  /** `review` (items past their review date) and `projects` (open tasks past their due date). */
+  digests: string[];
+  enabled: boolean;
+  created_at: string;
+  last_sent_at: string | null;
+  last_error: string | null;
+}
+
+export interface ChatDestinations {
+  destinations: ChatDestination[];
+  digests: string[];
+  /** False until the server's operator names `hooks.slack.com` among the allowed hosts. */
+  available: boolean;
+}
+
+export function listSharedChatDestinations(accessToken: string, workspaceId: string): Promise<ChatDestinations> {
+  return request<ChatDestinations>(`/v1/workspaces/${workspaceId}/chat-destinations`, {}, accessToken);
+}
+
+/** Adds a Slack channel by its incoming-webhook address, which is kept sealed. */
+export function createSharedChatDestination(accessToken: string, workspaceId: string, input: { name: string; url: string; digests: string[] }): Promise<ChatDestination> {
+  return request<ChatDestination>(`/v1/workspaces/${workspaceId}/chat-destinations`, { method: "POST", body: JSON.stringify(input) }, accessToken);
+}
+
+/** Renames it, chooses its digests or turns it off and on. */
+export function updateSharedChatDestination(accessToken: string, destinationId: string, input: { name?: string; digests?: string[]; enabled?: boolean }): Promise<ChatDestination> {
+  return request<ChatDestination>(`/v1/chat-destinations/${destinationId}`, { method: "PUT", body: JSON.stringify(input) }, accessToken);
+}
+
+export function deleteSharedChatDestination(accessToken: string, destinationId: string): Promise<void> {
+  return request<void>(`/v1/chat-destinations/${destinationId}`, { method: "DELETE" }, accessToken);
+}
+
+/** Sends a short test message with no workspace content. */
+export function testSharedChatDestination(accessToken: string, destinationId: string): Promise<{ delivered: boolean; error: string | null }> {
+  return request<{ delivered: boolean; error: string | null }>(`/v1/chat-destinations/${destinationId}/test`, { method: "POST" }, accessToken);
+}
+
+/** Sends the digests now; one already sent today, or with nothing to report, is not sent again. */
+export function sendSharedChatDigest(accessToken: string, destinationId: string): Promise<{ sent: string[] }> {
+  return request<{ sent: string[] }>(`/v1/chat-destinations/${destinationId}/digest`, { method: "POST" }, accessToken);
+}

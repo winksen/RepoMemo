@@ -53,6 +53,7 @@ export const workspaceKeys = {
   outbound: (workspaceId: string) => ["workspace", workspaceId, "settings", "outbound"] as const,
   outboundDeliveries: (endpointId: string) => ["outbound-deliveries", endpointId] as const,
   followUps: (artifactId: string) => ["artifact", artifactId, "follow-ups"] as const,
+  chatDestinations: (workspaceId: string) => ["workspace", workspaceId, "settings", "chat"] as const,
   taskViews: (workspaceId: string) => ["workspace", workspaceId, "task-views"] as const,
   repositories: (workspaceId: string) => ["workspace", workspaceId, "repositories"] as const,
   connectors: (workspaceId: string) => ["workspace", workspaceId, "connectors"] as const,

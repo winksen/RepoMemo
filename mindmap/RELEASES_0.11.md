@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.11 → 1.0 (polish)
 
-> **Current:** `V0.11.24` (2026-12-02)
+> **Current:** `V0.11.25` (2026-12-02)
 
 > **Theme:** Polish before 1.0: finish the owed screens, close the review's findings, make the product faster and calmer · **Baseline:** the 0.10 pilot line (V0.10.0 to V0.10.11) · **Related:** [Roadmap](ROADMAP.md#the-011x-line-polish-before-10) · [Polish review](analysis/2026-11-25-polish-review.md) · [Polish plan](plans/2026-11-25-0.11-polish.md)
 
@@ -46,7 +46,7 @@
 | **V0.11.22** | 🧪 2026-12-02 | BC. Task and project screens | ✨ | Task CSV | Import tasks from CSV with column mapping and the dry-run report, and export the current list (V0.7.18) | Refused rows and unknown assignees are explained before anything is imported |
 | **V0.11.23** | 🧪 2026-12-02 | BD. Integration, publishing and CAIRN screens | ✨ | Outbound webhooks | Manage webhook endpoints, test them, rotate their secret and see deliveries with resend (V0.8.4) | An admin adds an allowed endpoint, sees a test delivery and rotates the secret, which is shown once |
 | **V0.11.24** | 🧪 2026-12-02 | BD. Integration, publishing and CAIRN screens | ✨ | Tracker follow-ups | Create and list local follow-ups on imported issues and pull requests (V0.8.8) | The follow-up shows beside the tracker's own state and nothing is written to the tracker |
-| **V0.11.25** | 🔜 | BD. Integration, publishing and CAIRN screens | ✨ | Chat destinations | Add, test and remove Slack destinations and choose the digest (V0.8.9) | A test message arrives and removing the destination stops messages |
+| **V0.11.25** | 🧪 2026-12-02 | BD. Integration, publishing and CAIRN screens | ✨ | Chat destinations | Add, test and remove Slack destinations and choose the digest (V0.8.9) | A test message arrives and removing the destination stops messages |
 | **V0.11.26** | 🔜 | BD. Integration, publishing and CAIRN screens | ✨ | Folder and Confluence imports | Import a chosen or dropped folder and an unzipped Confluence export with the dry-run report first (V0.8.11, V0.8.12) | Refused files are listed with reasons, and sending the same folder again updates instead of duplicating |
 | **V0.11.27** | 🔜 | BD. Integration, publishing and CAIRN screens | ✨ | AI usage and limits | Show a workspace's AI calls this month by kind and let an admin set its limit (V0.8.13) | The numbers match the server's usage and a limit applies at once |
 | **V0.11.28** | 🔜 | BD. Integration, publishing and CAIRN screens | ✨ | Publications | Publish a verified file with a preview of the public page, and list, republish and withdraw publications (V0.8.15 to V0.8.18) | The preview equals the public page, private citations are gone, and withdraw takes the page down |

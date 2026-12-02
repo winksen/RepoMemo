@@ -2,6 +2,22 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.25 (2026-12-02)
+
+Slack digests have a screen in the workspace's Settings.
+
+### Added
+- **Slack digests in Settings** (administrators): add a channel with a name, its incoming-webhook address and the digests it should get (review: items past their review date; projects: open tasks past their due date). The address is sealed and never shown again; only its host is. Turn a destination on or off, **send a test** (a message with no workspace content), **send the digest now** (one already sent today, or with nothing to report, is not sent again) and **remove** it, after which nothing more is sent.
+- A line under each destination says how the last send went; a failure shows its reason and that it is tried again at the next pass. The panel says so when the operator has not allowed `hooks.slack.com`.
+
+### Try it
+- As an administrator open Settings › Slack digests, add a channel, press *Send a test*: the message arrives in Slack.
+- Remove the destination and check that no digest arrives the next day.
+
+### Checks
+- Not run: any test or build. `npm run typecheck`, `node scripts/check-routes.mjs` and `node scripts/check-docs.mjs` pass apart from two links of an untracked file that is not mine. Tests were added and not run; nothing was opened in a browser.
+- Upgrading: nothing to do; no setting, route or storage changed.
+
 ## V0.11.24 (2026-12-02)
 
 A mirrored issue or pull request can be followed up with a local task from its page.

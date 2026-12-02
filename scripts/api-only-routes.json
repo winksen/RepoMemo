@@ -11,9 +11,6 @@
     "/v1/auth/identity/callback": "The identity provider sends the browser back here; the server answers with a redirect, so no screen calls it.",
     "/v1/cairn/abilities/{}/versions": "The version history of an ability, read through the API; the administration page shows the current version.",
     "/v1/cairn/models/{}/evaluation": "Attaches an evaluation report to a catalog model, written by the evaluation script (`npm run cairn:eval`); a person does not type one.",
-    "/v1/chat-destinations/{}": "owed: V0.11.25",
-    "/v1/chat-destinations/{}/digest": "owed: V0.11.25",
-    "/v1/chat-destinations/{}/test": "owed: V0.11.25",
     "/v1/mcp": "The protocol endpoint for outside agents (MCP); people use CAIRN, not this route.",
     "/v1/project-updates/{}": "The project page reads updates from the list; this route reads one for API clients.",
     "/v1/publications/{}/public-preview": "owed: V0.11.28",
@@ -28,7 +25,6 @@
     "/v1/workspaces/{}/agent/shared-conversations/{}": "Reads one shared chat; the page opens a shared chat by continuing it, so reading it alone has no screen.",
     "/v1/workspaces/{}/ai-limit": "owed: V0.11.27",
     "/v1/workspaces/{}/ai-usage": "owed: V0.11.27",
-    "/v1/workspaces/{}/chat-destinations": "owed: V0.11.25",
     "/v1/workspaces/{}/imports/confluence": "owed: V0.11.26",
     "/v1/workspaces/{}/imports/directory": "owed: V0.11.26",
     "/v1/workspaces/{}/publications": "owed: V0.11.28"
