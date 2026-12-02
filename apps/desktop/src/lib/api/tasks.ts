@@ -7,6 +7,8 @@ import type {
   CollaborationTaskStatus,
   SavedSearch,
   TaskChecklistItem,
+  TaskQuery,
+  TaskView,
 } from "../../types";
 import { request } from "./core";
 
@@ -32,6 +34,8 @@ export interface TaskListFilters {
   assignee?: string;
   /** `priority` (the usual order), `due`, `updated` or `number`. */
   sort?: string;
+  /** A saved view: its filters apply, and any other field here replaces the view's own. */
+  view?: string;
 }
 
 /** One page of the task list and how many tasks match in all. */
@@ -55,6 +59,36 @@ export function taskListParams(filters: TaskListFilters, page: { limit: number; 
 /** A page of the workspace's tasks, filtered and sorted by the server (`GET /v1/workspaces/{id}/task-list`). */
 export function listSharedTaskPage(accessToken: string, workspaceId: string, filters: TaskListFilters, page: { limit: number; offset: number }): Promise<TaskPageResult> {
   return request<TaskPageResult>(`/v1/workspaces/${workspaceId}/task-list?${taskListParams(filters, page)}`, {}, accessToken);
+}
+
+/** A filter with nothing set: what a view starts from. The server reads a missing field as unset, but the type names them all. */
+export const EMPTY_TASK_QUERY: TaskQuery = {
+  project_id: null, milestone_id: null, assignee: null, priority: [], status: [], label_id: null,
+  due_before: null, due_after: null, overdue: false, state_id: null, q: null, sort: null,
+};
+
+/** The views the person may use: their own and the ones shared with the workspace (V0.11.8). */
+export function listSharedTaskViews(accessToken: string, workspaceId: string): Promise<TaskView[]> {
+  return request<TaskView[]>(`/v1/workspaces/${workspaceId}/task-views`, {}, accessToken);
+}
+
+/** Saves a view under a name. A view keeps filters only, never task ids, so each reader sees what their rights allow. */
+export function createSharedTaskView(accessToken: string, workspaceId: string, name: string, query: TaskQuery): Promise<TaskView> {
+  return request<TaskView>(`/v1/workspaces/${workspaceId}/task-views`, { method: "POST", body: JSON.stringify({ name, query }) }, accessToken);
+}
+
+/** Renames a view and/or replaces its filters (the owner only). */
+export function updateSharedTaskView(accessToken: string, viewId: string, name: string, query: TaskQuery): Promise<TaskView> {
+  return request<TaskView>(`/v1/task-views/${viewId}`, { method: "PUT", body: JSON.stringify({ name, query }) }, accessToken);
+}
+
+/** Shares a view with the workspace, or makes it private again (the owner only). */
+export function setSharedTaskViewSharing(accessToken: string, viewId: string, shared: boolean): Promise<TaskView> {
+  return request<TaskView>(`/v1/task-views/${viewId}/sharing`, { method: "PUT", body: JSON.stringify({ shared }) }, accessToken);
+}
+
+export function deleteSharedTaskView(accessToken: string, viewId: string): Promise<void> {
+  return request<void>(`/v1/task-views/${viewId}`, { method: "DELETE" }, accessToken);
 }
 
 export function listSharedCollaborationTasks(accessToken: string, workspaceId: string): Promise<CollaborationTask[]> {

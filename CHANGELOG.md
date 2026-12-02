@@ -2,6 +2,27 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.8 (2026-12-02)
+
+The Tasks tab can now save a set of filters as a named view, share it with the workspace and come back to it.
+
+### Added
+- **Saved views on the Tasks tab.** *Save as view* keeps the filters on screen under a name; the *Task view* menu lists your own views and the ones others shared. A view is private to you until you share it with the workspace, and a reader of a shared view sees only the tasks their rights allow.
+- **Manage a view of your own**: *Rename*, *Share* or *Stop sharing*, *Use these filters* (replace the view's filters with the ones on screen) and *Delete* (asks first). A line under the menu says in words what the view filters by, and for a shared view who shared it.
+- **The view is in the address** (`?view=`), so a link opens the same view.
+
+### Changed
+- Picking a view starts from its own filters; a filter set afterwards narrows it.
+
+### Try it
+- On the Tasks tab choose *Blocked* and *Assigned to me*, press *Save as view*, name it and share it.
+- Sign in as another member: the view is in the menu with the owner's name, and shows only the tasks that member may see.
+- As the owner, rename it, then press *Stop sharing*: it is gone from the other member's menu.
+
+### Checks
+- Not run: any test or build. `npm run typecheck`, `node scripts/check-routes.mjs` and `node scripts/check-docs.mjs` pass. A test was added (`taskViews.test.ts`) and not run; nothing was opened in a browser.
+- Upgrading: nothing to do; the routes were already there.
+
 ## V0.11.7 (2026-12-02)
 
 The Tasks tab no longer downloads every task: it reads a page at a time, and its filters and page live in the address.

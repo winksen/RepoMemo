@@ -19,7 +19,9 @@ import { MentionTextarea } from "../../components/MentionTextarea";
 import { TASK_COLUMNS } from "../constants";
 import { apiMessage, formatTaskDueDate, isTaskOverdue } from "../format";
 import { useAsyncAction } from "../../lib/useAsyncAction";
-import { useArtifactPicker, useMembers, useMetrics, useTaskPage } from "./data";
+import { useArtifactPicker, useMembers, useMetrics, useTaskPage, useTaskViews } from "./data";
+import { TaskViewsBar } from "./TaskViewsBar";
+import { currentTaskQuery } from "./taskViews";
 import { invalidateKeys, workspaceInvalidation } from "../../lib/queryClient";
 import { type WorkspacePage, sectionState } from "./page";
 import { ICON_SIZE } from "../../components/ui/icon";
@@ -44,6 +46,7 @@ export function TasksSection({ page }: { page: WorkspacePage }) {
   const [taskPriorityFilter, setTaskPriorityFilter] = useS("taskPriorityFilter", fromUrl("priority", TASK_PRIORITY_FILTERS, "all"));
   const [taskAssigneeFilter, setTaskAssigneeFilter] = useS("taskAssigneeFilter", urlParams.get("assignee") || "all");
   const [taskSort, setTaskSort] = useS("taskSort", fromUrl("sort", TASK_SORTS, "priority"));
+  const [taskViewId, setTaskViewId] = useS<string | null>("taskViewId", urlParams.get("view"));
   const [taskPageIndex, setTaskPageIndex] = useS("taskPageIndex", Math.max(0, (Number.parseInt(urlParams.get("page") ?? "1", 10) || 1) - 1));
   // The words are sent when typing pauses, not at each key.
   const [appliedQuery, setAppliedQuery] = useState(taskQuery.trim());
@@ -59,7 +62,8 @@ export function TasksSection({ page }: { page: WorkspacePage }) {
   }, [taskQuery, setTaskPageIndex]);
   useEffect(() => {
     const url = new URL(window.location.href);
-    for (const key of ["q", "status", "priority", "assignee", "sort", "page"]) url.searchParams.delete(key);
+    for (const key of ["q", "status", "priority", "assignee", "sort", "page", "view"]) url.searchParams.delete(key);
+    if (taskViewId) url.searchParams.set("view", taskViewId);
     if (appliedQuery) url.searchParams.set("q", appliedQuery);
     if (taskStatusFilter !== "all") url.searchParams.set("status", taskStatusFilter);
     if (taskPriorityFilter !== "all") url.searchParams.set("priority", taskPriorityFilter);
@@ -67,9 +71,11 @@ export function TasksSection({ page }: { page: WorkspacePage }) {
     if (taskSort !== "priority") url.searchParams.set("sort", taskSort);
     if (taskPageIndex > 0) url.searchParams.set("page", String(taskPageIndex + 1));
     window.history.replaceState(window.history.state, "", url);
-  }, [appliedQuery, taskStatusFilter, taskPriorityFilter, taskAssigneeFilter, taskSort, taskPageIndex]);
-  const hasFilters = Boolean(appliedQuery) || taskStatusFilter !== "all" || taskPriorityFilter !== "all" || taskAssigneeFilter !== "all";
-  const clearFilters = () => { setTaskQuery(""); setAppliedQuery(""); setTaskStatusFilter("all"); setTaskPriorityFilter("all"); setTaskAssigneeFilter("all"); setTaskPageIndex(0); };
+  }, [appliedQuery, taskStatusFilter, taskPriorityFilter, taskAssigneeFilter, taskSort, taskPageIndex, taskViewId]);
+  const hasFilters = Boolean(taskViewId) || Boolean(appliedQuery) || taskStatusFilter !== "all" || taskPriorityFilter !== "all" || taskAssigneeFilter !== "all";
+  const clearFilters = () => { setTaskQuery(""); setAppliedQuery(""); setTaskStatusFilter("all"); setTaskPriorityFilter("all"); setTaskAssigneeFilter("all"); setTaskSort("priority"); setTaskViewId(null); setTaskPageIndex(0); };
+  /** Picking a view starts from its own filters: the controls go back to unset, and any one set afterwards narrows it. */
+  const pickView = (viewId: string | null) => { setTaskQuery(""); setAppliedQuery(""); setTaskStatusFilter("all"); setTaskPriorityFilter("all"); setTaskAssigneeFilter("all"); setTaskSort("priority"); setTaskViewId(viewId); setTaskPageIndex(0); };
   const [taskTitle, setTaskTitle] = useS("taskTitle", "");
   const [taskDescription, setTaskDescription] = useS("taskDescription", "");
   const [taskPriority, setTaskPriority] = useS<CollaborationTaskPriority>("taskPriority", "medium");
@@ -84,8 +90,13 @@ export function TasksSection({ page }: { page: WorkspacePage }) {
     status: taskStatusFilter === "all" ? "" : taskStatusFilter,
     priority: taskPriorityFilter === "all" ? "" : taskPriorityFilter,
     assignee: taskAssigneeFilter === "all" ? "" : taskAssigneeFilter,
-    sort: taskSort,
+    sort: taskSort === "priority" && taskViewId ? "" : taskSort,
+    view: taskViewId ?? "",
   }, taskPageIndex);
+  const [taskViews] = useTaskViews(accessToken, workspaceId);
+  const memberName = (userId: string) => members.find((member) => member.user.id === userId)?.user.display_name ?? "a member";
+  const activeView = taskViews.find((view) => view.id === taskViewId);
+  const viewQuery = currentTaskQuery(activeView, { q: appliedQuery, status: taskStatusFilter, priority: taskPriorityFilter, assignee: taskAssigneeFilter, sort: taskSort });
   const [, setWorkspaceMetrics] = useMetrics(accessToken, workspaceId);
   const tasks = taskPage.tasks;
   const refreshTasks = () => invalidateKeys(workspaceInvalidation.tasks(workspaceId));
@@ -160,6 +171,7 @@ export function TasksSection({ page }: { page: WorkspacePage }) {
   return (
             <div className="shared-task-workspace">
               <PanelHeading description={<>{taskPage.total} {taskPage.total === 1 ? "task" : "tasks"}{hasFilters ? " match" : ""}</>} icon={Checklist} title="Tasks" />
+              <TaskViewsBar accessToken={accessToken} activeViewId={activeView?.id ?? null} currentQuery={viewQuery} memberName={memberName} onPick={pickView} userId={session.user.id} views={taskViews} workspaceId={workspaceId} />
               <div className="shared-task-toolbar">
                 <SearchField aria-label="Search tasks" onValueChange={setTaskQuery} placeholder="Search tasks by title" value={taskQuery} />
                 <Dropdown aria-label="Filter tasks by status" onValueChange={(value) => { setTaskStatusFilter(value); setTaskPageIndex(0); }} options={[{ label: "Any status", value: "all" }, ...TASK_COLUMNS.map((column) => ({ label: column.label, value: column.status }))]} value={taskStatusFilter} />

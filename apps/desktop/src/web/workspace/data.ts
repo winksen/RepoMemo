@@ -8,14 +8,14 @@ import { DEFAULT_PAGE_SIZE } from "../../components/ui/pagination";
 import { categoryKind, documentCategory, DOCUMENT_KIND } from "../../lib/evidenceView";
 import { type FileCategory } from "../constants";
 import { useCallback, useEffect, useRef, useState, type SetStateAction } from "react";
-import { listSharedTaskPage, type TaskListFilters, type TaskPageResult } from "../../lib/sharedApi";
+import { listSharedTaskPage, listSharedTaskViews, type TaskListFilters, type TaskPageResult } from "../../lib/sharedApi";
 import { serverKeys, workspaceKeys } from "../../lib/queryClient";
 import { useServerState } from "../../lib/useServerState";
 import {
   type ArtifactIndexFailure, type ArtifactSummary, type CollaborationTask, type Folder, type IndexingJobStatus,
   type MemoryCardSummary, type RetrievalFacets, type ReviewQueue, type SavedSearch, type SharedAiProviderSettings, type TemplateDetail, type TemplateSummary,
   type WorkspaceActivityCalendar, type WorkspaceActivityEvent, type WorkspaceCapabilities, type WorkspaceMember,
-  type WorkspaceMetrics, type WorkspaceOverview, type WorkspaceTemplateView,
+  type TaskView, type WorkspaceMetrics, type WorkspaceOverview, type WorkspaceTemplateView,
 } from "../../types";
 
 /**
@@ -236,6 +236,13 @@ export function useTaskPage(accessToken: string, workspaceId: string, filters: T
     fetch: () => listSharedTaskPage(accessToken, workspaceId, filters, { limit: DEFAULT_PAGE_SIZE, offset: pageIndex * DEFAULT_PAGE_SIZE }),
     initial: empty,
     keepPrevious: true,
+  });
+}
+
+/** The task views the person may use (V0.11.8): their own and the workspace's shared ones. */
+export function useTaskViews(accessToken: string, workspaceId: string) {
+  return useServerState<TaskView[]>({
+    key: workspaceKeys.taskViews(workspaceId), fetch: () => listSharedTaskViews(accessToken, workspaceId), initial: [],
   });
 }
 

@@ -2,7 +2,13 @@
 
 > **Audience:** product owners, new teammates, and anyone who needs to know *what RepoMemo does* without reading code.
 > **Companion:** [TECHNICAL_MINDMAP.md](TECHNICAL_MINDMAP.md) covers *how* it works, for engineers. [ROADMAP.md](ROADMAP.md) covers what has shipped and what comes next.
-> **Scope:** reflects the code at `V0.11.7` (2026-12-02). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+> **Scope:** reflects the code at `V0.11.8` (2026-12-02). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+
+## V0.11.8 — Task views can be saved, shared, picked, renamed, replaced and deleted from the Tasks tab.
+
+- Above the Tasks filters, a *Task view* menu lists the person's own views and the ones others shared. *Save as view* keeps the filters on screen under a name (private until shared); for a view of one's own there are *Rename*, *Share* or *Stop sharing*, *Use these filters* and *Delete*. A shared view shows each reader only what their rights allow, and the view is kept in the address.
+
+Checks: `npm run typecheck` and the route check pass; the new test was not run; not opened in a browser.
 
 ## V0.11.7 — The Tasks tab shows one page of tasks at a time, filtered and sorted by the server, with the filters in the address.
 

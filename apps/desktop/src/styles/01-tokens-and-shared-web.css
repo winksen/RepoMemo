@@ -554,6 +554,10 @@ input[type="file"] {
 .shared-task-board { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; align-items: start; }
 /* V0.11.7: the Tasks tab is a page of tasks, not four columns of all of them. */
 .shared-task-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; align-items: start; }
+/* V0.11.8: the saved views above the filters. */
+.shared-task-views { display: grid; gap: 6px; }
+.shared-task-views-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.shared-task-views-note { margin: 0; color: var(--color-text-muted); font-size: 13px; }
 .shared-task-column { display: grid; gap: 9px; min-width: 0; padding: 10px; background: var(--color-surface-2); border-radius: 10px; }
 .shared-task-column-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 28px; }
 .shared-task-column-heading h3 { margin: 0; font-size: 12px; }
