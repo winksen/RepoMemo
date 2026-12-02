@@ -2,7 +2,13 @@
 
 > **Audience:** product owners, new teammates, and anyone who needs to know *what RepoMemo does* without reading code.
 > **Companion:** [TECHNICAL_MINDMAP.md](TECHNICAL_MINDMAP.md) covers *how* it works, for engineers. [ROADMAP.md](ROADMAP.md) covers what has shipped and what comes next.
-> **Scope:** reflects the code at `V0.11.1` (2026-12-02). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+> **Scope:** reflects the code at `V0.11.2` (2026-12-02). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+
+## V0.11.2 — The web client's API calls live in one module per area; nothing looks or behaves differently.
+
+- `lib/sharedApi.ts` (2,683 lines) is split into `lib/api/` (`core`, `auth`, `profile`, `organizations`, `workspaces`, `tasks`, `evidence`, `memory`, `cairn`, `connectors`, `repositories`, `system`) and re-exports them, so no import changed. The screens of V0.11.7 onward add to the area modules.
+
+Checks: `npm run typecheck` passes; not opened in a browser.
 
 ## V0.11.1 — The guides say what has a screen: every feature that is API only names the release that adds its screen.
 

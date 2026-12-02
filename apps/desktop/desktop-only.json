@@ -12,7 +12,7 @@
     "src/lib/desktopConnection.ts": "Pointing the client at the server the shell allowed, through the shell's transport or its relay",
     "src/lib/platform.ts": "What the window can do, asked as capabilities; the components never ask which runtime they are in",
     "src/lib/transport.ts": "The one seam between the client and the network: the page's fetch, or the shell's client",
-    "src/lib/sharedApi.ts": "Keeps the desktop session in the credential store and takes its transport from the seam; the rest is the web client's"
+    "src/lib/api/core.ts": "Keeps the desktop session in the credential store and takes its transport from the seam; the rest of the API client is the web client's"
   },
   "styles": {
     "rm-desktop-server": "The server note of the account area, which only the app shows",

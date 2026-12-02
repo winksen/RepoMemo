@@ -2,6 +2,22 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.2 (2026-12-02)
+
+The API client is split by area behind one request core. This is a refactor: no screen, request or message changes.
+
+### Changed
+- **`lib/sharedApi.ts` is a list of re-exports.** Its 2,683 lines now live in `lib/api/`: `core.ts` (the server address, the session and its renewal, `SharedApiError` and the one `request` function), then `auth.ts`, `profile.ts`, `organizations.ts`, `workspaces.ts`, `tasks.ts`, `evidence.ts`, `memory.ts`, `cairn.ts`, `connectors.ts`, `repositories.ts` and `system.ts`. Every export keeps its name, so no import and no test mock changed.
+- **`apps/desktop/desktop-only.json`** names `src/lib/api/core.ts`, the file that keeps the desktop session, in place of `src/lib/sharedApi.ts`.
+
+### Try it
+- Sign in, open a workspace, search, open a file and a memory card, and ask CAIRN: everything works as before.
+- Look at `apps/desktop/src/lib/api/`: each file opens with one line saying what area it holds.
+
+### Checks
+- Not run: any test or build. `npm run typecheck` passes and `node scripts/set-version.mjs --check` passes. `node scripts/check-desktop.mjs` reports `src/components/ProviderSignIn.tsx`, which is not in `desktop-only.json`; that is not from this change and is left as it was.
+- Upgrading: nothing to do; no route, setting or storage changed.
+
 ## V0.11.1 (2026-12-02)
 
 The user guide no longer describes as on screen what is only in the API: each such feature names the 0.11 release that adds its screen.
