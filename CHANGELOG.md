@@ -2,6 +2,26 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.27 (2026-12-02)
+
+A workspace's AI use and daily limit have a screen in Settings.
+
+### Added
+- **AI use and limit in Settings** (administrators): calls made today, refused at the limit and left; the last 30 days by kind (embedding, image description) added up from the server's own numbers; what is stored; which providers are on; and a line on what keeps working when AI is off or over its limit (keyword search never calls a provider).
+- **Set the limit**: a number of calls a day, 0 for none, or leave empty to follow the server's default again. It applies at once.
+
+### Changed
+- The limit is a daily one, as the server keeps it; the panel shows today and the last 30 days rather than a monthly total.
+
+### Try it
+- As an administrator open Settings › AI use and limit and compare today's numbers with System › Usage.
+- Set the limit to 1 and trigger indexing of a new file with embedding on: the second call is refused, and the panel counts it as refused today.
+- Clear the field and press *Follow the server's limit*.
+
+### Checks
+- Not run: any test or build. `npm run typecheck`, `node scripts/check-routes.mjs` and `node scripts/check-docs.mjs` pass apart from two links of an untracked file that is not mine. Tests were added and not run; nothing was opened in a browser.
+- Upgrading: nothing to do; no setting, route or storage changed.
+
 ## V0.11.26 (2026-12-02)
 
 Folder and Confluence imports have a screen in the workspace's Settings.

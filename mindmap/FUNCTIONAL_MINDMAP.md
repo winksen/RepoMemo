@@ -2,7 +2,13 @@
 
 > **Audience:** product owners, new teammates, and anyone who needs to know *what RepoMemo does* without reading code.
 > **Companion:** [TECHNICAL_MINDMAP.md](TECHNICAL_MINDMAP.md) covers *how* it works, for engineers. [ROADMAP.md](ROADMAP.md) covers what has shipped and what comes next.
-> **Scope:** reflects the code at `V0.11.26` (2026-12-02). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+> **Scope:** reflects the code at `V0.11.27` (2026-12-02). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+
+## V0.11.27 — A workspace's AI use is shown and its daily limit can be set, and applies at once.
+
+- Settings has *AI use and limit* for administrators: today's calls the server made on its own, what is left of the daily limit and where the limit comes from, the last 30 days by kind (calls and refused), what is stored and which providers are on. An administrator sets the limit (a number, 0 for none, or empty to follow the server's default) and it applies at once.
+
+Checks: `npm run typecheck` passes; the new tests were not run; not opened in a browser.
 
 ## V0.11.26 — A chosen or dropped folder and an unzipped Confluence export can be imported, with the preview first.
 

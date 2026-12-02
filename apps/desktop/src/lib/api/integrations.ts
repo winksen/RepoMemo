@@ -212,3 +212,34 @@ export function importSharedConfluence(accessToken: string, workspaceId: string,
     body: JSON.stringify({ source_key: input.sourceKey, space_key: input.spaceKey, files: input.files, dry_run: input.dryRun, skip_invalid: input.skipInvalid, acknowledge_restrictions: input.acknowledgeRestrictions }),
   }, accessToken);
 }
+
+export interface AiKindUsage { kind: string; calls: number; refused: number }
+export interface AiDayUsage { day: string; calls: number; refused: number; kinds: AiKindUsage[] }
+
+/** What a workspace spent on AI calls the server makes on its own (embedding, image description), by day and kind, and its daily limit. */
+export interface AiUsage {
+  /** Calls a day; 0 is no limit. */
+  limit: number;
+  /** `workspace` (set here), `server` (the default) or `none`. */
+  limit_source: "workspace" | "server" | "none";
+  spent_today: number;
+  refused_today: number;
+  remaining: number | null;
+  days: AiDayUsage[];
+  stored: { files: number; passages: number; vectors: number };
+  providers: Array<{ name: string; purpose: string; enabled: boolean }>;
+  text_available: boolean;
+  embedding_available: boolean;
+  vision_available: boolean;
+  /** What still works and what stops when AI is off, over its limit or failing. */
+  when_unavailable: string;
+}
+
+export function getSharedAiUsage(accessToken: string, workspaceId: string, days = 30): Promise<AiUsage> {
+  return request<AiUsage>(`/v1/workspaces/${workspaceId}/ai-usage?days=${days}`, {}, accessToken);
+}
+
+/** Sets the workspace's daily limit: a number of calls, 0 for no limit, or null to follow the server's default again. It applies at once. */
+export function setSharedAiLimit(accessToken: string, workspaceId: string, dailyCalls: number | null): Promise<{ daily_calls: number | null }> {
+  return request<{ daily_calls: number | null }>(`/v1/workspaces/${workspaceId}/ai-limit`, { method: "PUT", body: JSON.stringify({ daily_calls: dailyCalls }) }, accessToken);
+}

@@ -229,7 +229,7 @@ A workspace is one body of knowledge: a project, a service, a team's runbooks. I
 | **Project updates** | A status update is written by a person: they choose **on track**, **at risk** or **blocked**, say what changed and why they chose it, and link the milestones, blockers and evidence behind it. The product offers counts to start from and never picks the health. Readers see who wrote it, the counts as they were, what differs from the update before, and whether a linked item still exists. An update is not edited; its author or an administrator can retract it, and it stays on record |
 | **Milestones** | Inside a project, a named, dated group of its tasks. It shows how many tasks are done, how many remain and how many are overdue, and says in words what it is counting; it completes by itself when all its tasks are done, or when a person marks it complete. Moving its date never changes a task's own date. Milestones are managed on the project page (putting a task into one is still done through the [API](API.md#4a-projects-07)) |
 | **People** | Members, invitations and the activity feed *(admins)* |
-| **Settings** | AI, repositories, template, export, rename, delete *(admins)* |
+| **Settings** | AI and its use and daily limit, repositories, webhooks, Slack digests, imports, template, export, rename, delete *(admins)* |
 
 **CAIRN**, the assistant, is one click away in the top bar: the button opens its page (`/cairn`), with your chats from every workspace in the sidebar, and the menu beside it offers a **quick question** from anywhere.
 
