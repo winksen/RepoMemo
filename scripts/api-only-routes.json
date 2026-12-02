@@ -38,8 +38,6 @@
     "/v1/workspaces/{}/imports/confluence": "owed: V0.11.26",
     "/v1/workspaces/{}/imports/directory": "owed: V0.11.26",
     "/v1/workspaces/{}/outbound-endpoints": "owed: V0.11.23",
-    "/v1/workspaces/{}/publications": "owed: V0.11.28",
-    "/v1/workspaces/{}/tasks/export.csv": "owed: V0.11.22",
-    "/v1/workspaces/{}/tasks/import": "owed: V0.11.22"
+    "/v1/workspaces/{}/publications": "owed: V0.11.28"
   }
 }

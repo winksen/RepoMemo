@@ -11,7 +11,7 @@ import type {
   TaskQuery,
   TaskView,
 } from "../../types";
-import { request } from "./core";
+import { API_URL, SharedApiError, authFetch, request } from "./core";
 
 export interface CollaborationTaskInput {
   title: string;
@@ -521,4 +521,51 @@ export function actOnSharedRecurringTask(accessToken: string, recurringId: strin
     stop: `/v1/recurring-tasks/${recurringId}/stop`,
   }[action];
   return request<RecurringTaskView>(path, { method: "POST" }, accessToken);
+}
+
+/** The tasks the list is showing (the same filters) as a CSV a spreadsheet opens safely: a cell that looks like a formula is kept as text. */
+export async function exportSharedTasksCsv(accessToken: string, workspaceId: string, filters: TaskListFilters): Promise<Blob> {
+  const params = new URLSearchParams();
+  for (const [name, value] of Object.entries(filters)) if (value) params.set(name, value);
+  const response = await authFetch(`${API_URL}/v1/workspaces/${workspaceId}/tasks/export.csv?${params.toString()}`, { headers: { Authorization: `Bearer ${accessToken}` } });
+  if (!response.ok) {
+    const payload = await response.json().catch(() => null) as { error?: { message?: string } } | null;
+    throw new SharedApiError(response.status, payload?.error?.message ?? `The shared API returned ${response.status}.`);
+  }
+  return response.blob();
+}
+
+/** The fields of a task a CSV column can feed. */
+export const CSV_TASK_FIELDS = ["title", "description", "status", "priority", "assignee", "due_at", "project", "labels", "external_id"] as const;
+export type CsvTaskField = (typeof CSV_TASK_FIELDS)[number];
+
+export interface CsvRowReportView {
+  row: number;
+  /** `valid`, `invalid`, `duplicate` or `created`. */
+  outcome: string;
+  title: string;
+  problems: string[];
+  task_key: string | null;
+}
+
+export interface CsvImportReportView {
+  dry_run: boolean;
+  committed: boolean;
+  rows: number;
+  valid: number;
+  invalid: number;
+  duplicates: number;
+  created: number;
+  mapping: Record<string, string>;
+  unknown_assignees: string[];
+  items: CsvRowReportView[];
+  note: string;
+}
+
+/** Reads a CSV into tasks. `dryRun` (the default on the server) explains every row and writes nothing; with `skipInvalid` the valid rows are imported even when some are not. */
+export function importSharedTasksCsv(accessToken: string, workspaceId: string, input: { csv: string; mapping: Partial<Record<CsvTaskField, string>>; dryRun: boolean; skipInvalid: boolean }): Promise<CsvImportReportView> {
+  return request<CsvImportReportView>(`/v1/workspaces/${workspaceId}/tasks/import`, {
+    method: "POST",
+    body: JSON.stringify({ csv: input.csv, mapping: input.mapping, dry_run: input.dryRun, skip_invalid: input.skipInvalid }),
+  }, accessToken);
 }

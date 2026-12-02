@@ -2,7 +2,13 @@
 
 > **Audience:** product owners, new teammates, and anyone who needs to know *what RepoMemo does* without reading code.
 > **Companion:** [TECHNICAL_MINDMAP.md](TECHNICAL_MINDMAP.md) covers *how* it works, for engineers. [ROADMAP.md](ROADMAP.md) covers what has shipped and what comes next.
-> **Scope:** reflects the code at `V0.11.21` (2026-12-02). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+> **Scope:** reflects the code at `V0.11.22` (2026-12-02). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+
+## V0.11.22 — Tasks can be imported from a CSV with column mapping and a preview, and the list exported.
+
+- The Tasks tab has *Import and export (CSV)*. Export saves the tasks on screen as a CSV a spreadsheet opens safely. Import takes a CSV, lets the person match its columns to a task's fields, and shows a preview that explains every row, and who is not a member, before anything is written; one bad row stops the import unless the valid rows are chosen. A retry never makes a task twice.
+
+Checks: `npm run typecheck` passes; the new tests were not run; not opened in a browser.
 
 ## V0.11.21 — Recurring tasks can be created, paused, resumed and stopped from a schedule.
 

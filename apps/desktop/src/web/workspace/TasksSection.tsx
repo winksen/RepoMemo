@@ -26,6 +26,7 @@ import { WorkflowStates } from "../WorkflowStates";
 import { TaskBoard } from "../TaskBoard";
 import { TaskBulkBar } from "../TaskBulkBar";
 import { RecurringTasks } from "../RecurringTasks";
+import { TaskCsv } from "../TaskCsv";
 import { navigate, taskPath } from "../router";
 import { currentTaskQuery } from "./taskViews";
 import { invalidateKeys, workspaceInvalidation } from "../../lib/queryClient";
@@ -188,6 +189,7 @@ export function TasksSection({ page }: { page: WorkspacePage }) {
               <TaskLabelManager accessToken={accessToken} canWrite={canWrite} isAdmin={page.isWorkspaceAdmin} workspaceId={workspaceId} />
               {page.isWorkspaceAdmin ? <WorkflowStates accessToken={accessToken} workspaceId={workspaceId} /> : null}
               <RecurringTasks accessToken={accessToken} canWrite={canWrite} members={members} workspaceId={workspaceId} />
+              <TaskCsv accessToken={accessToken} canWrite={canWrite} filters={taskFilters} workspaceId={workspaceId} />
               <TaskViewsBar accessToken={accessToken} activeViewId={activeView?.id ?? null} currentQuery={viewQuery} memberName={memberName} onPick={pickView} userId={session.user.id} views={taskViews} workspaceId={workspaceId} />
               <div className="shared-task-toolbar">
                 <SearchField aria-label="Search tasks" onValueChange={setTaskQuery} placeholder="Search tasks by title" value={taskQuery} />

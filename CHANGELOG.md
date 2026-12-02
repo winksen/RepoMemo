@@ -2,6 +2,22 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.22 (2026-12-02)
+
+Tasks can move in and out as CSV from the Tasks tab.
+
+### Added
+- **Export the list as CSV**: the tasks matching the filters on screen, in a file a spreadsheet opens safely (a cell that looks like a formula is kept as text).
+- **Import tasks from a CSV**: choose the file, match its columns to the task's fields (title, description, status, priority, assignee email, due date, project, labels, id in the other tool), press *Preview* and read the report: rows that are fine, rows with problems and why, rows already imported, and the people who are not members. *Import* is offered only after a preview; one bad row stops the import unless you choose to import the valid rows.
+
+### Try it
+- Export the list, edit it in a spreadsheet, and import it back: the preview says the rows are already imported, so nothing is made twice.
+- Import a file with a row that has no title and an assignee who is not a member: the preview explains both, and Import is off until you choose to import the valid rows.
+
+### Checks
+- Not run: any test or build. `npm run typecheck`, `node scripts/check-routes.mjs` and `node scripts/check-docs.mjs` pass apart from two links of an untracked file that is not mine. Tests were added and not run; nothing was opened in a browser.
+- Upgrading: nothing to do; no setting, route or storage changed.
+
 ## V0.11.21 (2026-12-02)
 
 Recurring tasks have a screen on the Tasks tab.
