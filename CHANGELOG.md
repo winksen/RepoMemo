@@ -2,6 +2,24 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.20 (2026-12-02)
+
+Project status updates have a screen.
+
+### Added
+- **Updates on the project page**: *Write an update* offers the current counts, the open blockers (ticked) and the previous update, then asks you to choose the health yourself (on track, at risk or blocked), say what changed and why you chose it, and optionally point at milestones.
+- **Readable updates**: who wrote it and when, the counts as they were, what differs from the update before, and what it points at (a link whose target is gone says so). *Show retracted* includes retracted ones, which stay on record marked as retracted.
+- **Retract** your own update (an owner or administrator can retract any), after a confirmation.
+
+### Try it
+- Open a project and press *Write an update*: the health is not chosen for you, and Publish stays off until you choose one and write both texts.
+- Publish it, then write a second one: it shows what changed since the first.
+- Retract the first and turn on *Show retracted*: it is listed as retracted.
+
+### Checks
+- Not run: any test or build. `npm run typecheck`, `node scripts/check-routes.mjs` and `node scripts/check-docs.mjs` pass apart from two links of an untracked file that is not mine. Tests were added and not run; nothing was opened in a browser.
+- Upgrading: nothing to do; no setting, route or storage changed.
+
 ## V0.11.19 (2026-12-02)
 
 Milestones have a screen on the project page.

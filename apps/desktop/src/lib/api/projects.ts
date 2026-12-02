@@ -164,3 +164,76 @@ export function completeSharedMilestone(accessToken: string, milestoneId: string
 export function reopenSharedMilestone(accessToken: string, milestoneId: string): Promise<Milestone> {
   return request<Milestone>(`/v1/milestones/${milestoneId}/reopen`, { method: "POST" }, accessToken);
 }
+
+export type ProjectHealth = "on_track" | "at_risk" | "blocked";
+
+export interface ProjectSnapshot {
+  task_count: number;
+  done_count: number;
+  open_count: number;
+  blocked_count: number;
+  overdue_count: number;
+  milestones: Array<{ id: string; name: string; due_date: string | null; completed: boolean; overdue: boolean; done_count: number; task_count: number }>;
+}
+
+/** What an update points at: a milestone or task of the project, or a file or a memory card. */
+export interface ProjectUpdateLink {
+  kind: "milestone" | "task" | "evidence" | "memory_card";
+  target_id: string;
+  label: string;
+  title: string | null;
+  available: boolean;
+}
+
+/** A status update written by a person: the health is their choice and the product never picks it. */
+export interface ProjectUpdate {
+  id: string;
+  project_id: string;
+  author: SharedUser | null;
+  health: ProjectHealth;
+  summary: string;
+  reason: string;
+  snapshot: ProjectSnapshot;
+  changes: string[];
+  links: ProjectUpdateLink[];
+  created_at: string;
+  retracted_at: string | null;
+  retracted_by: SharedUser | null;
+}
+
+/** What the product offers someone about to write an update: counts, open blockers and the previous update. It carries no health. */
+export interface ProjectUpdateDraft {
+  snapshot: ProjectSnapshot;
+  open_blockers: Array<{ id: string; key: string; title: string; status: string }>;
+  previous: ProjectUpdate | null;
+  note: string;
+}
+
+export interface ProjectUpdateInput {
+  health: ProjectHealth;
+  summary: string;
+  reason: string;
+  milestoneIds: string[];
+  taskIds: string[];
+}
+
+export function getSharedProjectUpdateDraft(accessToken: string, projectId: string): Promise<ProjectUpdateDraft> {
+  return request<ProjectUpdateDraft>(`/v1/projects/${projectId}/update-draft`, {}, accessToken);
+}
+
+/** The project's updates, newest first; the retracted ones too when asked. */
+export function listSharedProjectUpdates(accessToken: string, projectId: string, includeRetracted: boolean): Promise<ProjectUpdate[]> {
+  return request<ProjectUpdate[]>(`/v1/projects/${projectId}/updates${includeRetracted ? "?include=retracted" : ""}`, {}, accessToken);
+}
+
+export function publishSharedProjectUpdate(accessToken: string, projectId: string, input: ProjectUpdateInput): Promise<ProjectUpdate> {
+  return request<ProjectUpdate>(`/v1/projects/${projectId}/updates`, {
+    method: "POST",
+    body: JSON.stringify({ health: input.health, summary: input.summary, reason: input.reason, milestone_ids: input.milestoneIds, task_ids: input.taskIds }),
+  }, accessToken);
+}
+
+/** Retracts an update: it stays on record, marked as retracted. */
+export function retractSharedProjectUpdate(accessToken: string, updateId: string): Promise<ProjectUpdate> {
+  return request<ProjectUpdate>(`/v1/project-updates/${updateId}/retract`, { method: "POST" }, accessToken);
+}

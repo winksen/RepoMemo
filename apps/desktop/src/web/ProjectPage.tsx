@@ -15,6 +15,7 @@ import type { Organization, SharedSession, SharedWorkspace } from "../types";
 import { apiMessage } from "./format";
 import { ProjectBrief } from "./ProjectBrief";
 import { ProjectMilestones } from "./ProjectMilestones";
+import { ProjectUpdates } from "./ProjectUpdates";
 import { SharedRecordLayout } from "./MemoryCardDetail";
 import { projectProgress, projectStatusLabel } from "./workspace/ProjectsSection";
 import { useMembers } from "./workspace/data";
@@ -126,6 +127,7 @@ export function SharedProjectPage({ accessToken, apiAvailable, onBack, onOpenArt
         </section>
       ) : null}
       {project ? <ProjectMilestones accessToken={accessToken} canWrite={canWrite && !archived} projectId={project.id} workspaceId={workspaceId} /> : null}
+      {project ? <ProjectUpdates accessToken={accessToken} canModerate={workspace.role === "owner" || workspace.role === "admin"} canWrite={canWrite && !archived} projectId={project.id} userId={session.user.id} workspaceId={workspaceId} /> : null}
       {project ? <ProjectBrief accessToken={accessToken} canWrite={canWrite && !archived} onOpenArtifact={onOpenArtifact} onOpenMemoryCard={onOpenMemoryCard} projectId={project.id} workspaceId={workspaceId} /> : null}
     </SharedRecordLayout>
   );

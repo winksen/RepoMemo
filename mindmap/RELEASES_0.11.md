@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.11 → 1.0 (polish)
 
-> **Current:** `V0.11.19` (2026-12-02)
+> **Current:** `V0.11.20` (2026-12-02)
 
 > **Theme:** Polish before 1.0: finish the owed screens, close the review's findings, make the product faster and calmer · **Baseline:** the 0.10 pilot line (V0.10.0 to V0.10.11) · **Related:** [Roadmap](ROADMAP.md#the-011x-line-polish-before-10) · [Polish review](analysis/2026-11-25-polish-review.md) · [Polish plan](plans/2026-11-25-0.11-polish.md)
 
@@ -41,7 +41,7 @@
 | **V0.11.17** | 🧪 2026-12-02 | BC. Task and project screens | ✨ | Projects | Add a Projects tab and a project page with create, owner, goal, target date, archive and restore (V0.7.1) | A member creates and archives a project with Undo, and templates can order the tab |
 | **V0.11.18** | 🧪 2026-12-02 | BC. Task and project screens | ✨ | Project brief | Attach decisions and evidence to a project's brief with backlinks on cards and files (V0.7.2) | A teammate explains the project's goal from its page without copying text |
 | **V0.11.19** | 🧪 2026-12-02 | BC. Task and project screens | ✨ | Milestones | Show and manage milestones with done, remaining and overdue counts in words (V0.7.7) | A lead sees what is counted, and a date change moves no task |
-| **V0.11.20** | 🔜 | BC. Task and project screens | ✨ | Project updates | Write an update from the server's draft with a status and its reason, list updates and retract one (V0.7.17) | A reader sees what changed and why the lead chose on track, at risk or blocked |
+| **V0.11.20** | 🧪 2026-12-02 | BC. Task and project screens | ✨ | Project updates | Write an update from the server's draft with a status and its reason, list updates and retract one (V0.7.17) | A reader sees what changed and why the lead chose on track, at risk or blocked |
 | **V0.11.21** | 🔜 | BC. Task and project screens | ✨ | Recurring tasks | Create, pause, resume and stop recurring tasks from a schedule (V0.7.16) | A stopped schedule keeps its history and no occurrence is created twice |
 | **V0.11.22** | 🔜 | BC. Task and project screens | ✨ | Task CSV | Import tasks from CSV with column mapping and the dry-run report, and export the current list (V0.7.18) | Refused rows and unknown assignees are explained before anything is imported |
 | **V0.11.23** | 🔜 | BD. Integration, publishing and CAIRN screens | ✨ | Outbound webhooks | Manage webhook endpoints, test them, rotate their secret and see deliveries with resend (V0.8.4) | An admin adds an allowed endpoint, sees a test delivery and rotates the secret, which is shown once |
