@@ -171,6 +171,49 @@ export function setSharedTaskWatch(accessToken: string, taskId: string, mode: Ta
   return request<{ mode: TaskWatchMode }>(`/v1/tasks/${taskId}/watch`, { method: "PUT", body: JSON.stringify({ mode }) }, accessToken);
 }
 
+/** What a task cites: a file (`evidence`) or a memory card. The title is read each time; `available` is false once the target is gone. */
+export interface TaskReference {
+  id: string;
+  task_id: string;
+  kind: "evidence" | "memory_card";
+  target_id: string;
+  title: string | null;
+  available: boolean;
+  note: string;
+  added_by: SharedUser | null;
+  created_at: string;
+}
+
+export function listSharedTaskReferences(accessToken: string, taskId: string): Promise<TaskReference[]> {
+  return request<TaskReference[]>(`/v1/tasks/${taskId}/references`, {}, accessToken);
+}
+
+/** Adds a citation (a task may cite up to 50; the same item twice is refused). */
+export function addSharedTaskReference(accessToken: string, taskId: string, input: { kind: "evidence" | "memory_card"; targetId: string; note?: string }): Promise<TaskReference> {
+  return request<TaskReference>(`/v1/tasks/${taskId}/references`, { method: "POST", body: JSON.stringify({ kind: input.kind, target_id: input.targetId, note: input.note ?? "" }) }, accessToken);
+}
+
+export function removeSharedTaskReference(accessToken: string, taskId: string, referenceId: string): Promise<void> {
+  return request<void>(`/v1/tasks/${taskId}/references/${referenceId}`, { method: "DELETE" }, accessToken);
+}
+
+/** A task that cites a file or a card, as that item's page lists it. */
+export interface CitingTask {
+  task_id: string;
+  key: string;
+  title: string;
+  status: CollaborationTaskStatus;
+  assignee_name: string | null;
+  project_id: string | null;
+  project_name: string | null;
+  created_at: string;
+}
+
+/** The tasks that cite a file or a memory card: the other direction of a task's references. */
+export function listSharedTasksCiting(accessToken: string, workspaceId: string, kind: "evidence" | "memory_card", targetId: string): Promise<CitingTask[]> {
+  return request<CitingTask[]>(`/v1/workspaces/${workspaceId}/tasks/citing?kind=${kind}&target_id=${encodeURIComponent(targetId)}`, {}, accessToken);
+}
+
 /** A task with what its own page shows (V0.7.3); `ref` is its key (`T-12`), its number or its id. */
 export interface TaskDetailView {
   task: CollaborationTask;

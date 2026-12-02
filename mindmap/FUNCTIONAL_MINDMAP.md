@@ -2,7 +2,13 @@
 
 > **Audience:** product owners, new teammates, and anyone who needs to know *what RepoMemo does* without reading code.
 > **Companion:** [TECHNICAL_MINDMAP.md](TECHNICAL_MINDMAP.md) covers *how* it works, for engineers. [ROADMAP.md](ROADMAP.md) covers what has shipped and what comes next.
-> **Scope:** reflects the code at `V0.11.10` (2026-12-02). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+> **Scope:** reflects the code at `V0.11.11` (2026-12-02). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+
+## V0.11.11 — A task cites several files and memory cards from its page, and each of them lists the tasks that cite it.
+
+- The task page has *Evidence and decisions*: the files and memory cards the task cites, with a picker to cite more and a button to stop citing; a deleted target says it is unavailable. A file's page and a memory card's page list the tasks that cite them, each a link to the task's page.
+
+Checks: `cargo check -p repomemo-server --tests`, `npm run typecheck` and the route check pass; the new tests were not run; not opened in a browser.
 
 ## V0.11.10 — A task's page has its discussion: comments with mentions, edit and delete, and Watch.
 

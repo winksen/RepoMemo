@@ -1317,6 +1317,10 @@ fn routes(state: AppState, config: &ServerConfig) -> Router {
             post(task_bulk::bulk_update_tasks),
         )
         .route(
+            "/v1/workspaces/{workspace_id}/tasks/citing",
+            get(task_references::list_tasks_citing),
+        )
+        .route(
             "/v1/workspaces/{workspace_id}/task-views",
             get(task_list::list_task_views).post(task_list::create_task_view),
         )

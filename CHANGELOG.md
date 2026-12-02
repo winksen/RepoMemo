@@ -2,6 +2,23 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.11 (2026-12-02)
+
+A task can cite the decision that created it from its page, and the card shows the task back.
+
+### Added
+- **Evidence and decisions on the task page**: the files and memory cards a task cites (up to 50), a picker that lists the files and cards not yet cited, *Cite*, and a button to stop citing. A target that was deleted says so instead of showing old text.
+- **The other direction**: a file's page and a memory card's page list the tasks that cite them, each a link to the task's page.
+- **`GET /v1/workspaces/{id}/tasks/citing?kind=evidence|memory_card&target_id=`**, the smallest route the second part needed (references could only be read from the task). Anyone who can read the workspace can ask; another kind is refused with `400`.
+
+### Try it
+- Open a task's page, cite a memory card (a decision) in *Evidence and decisions*, then open that card: *Tasks that cite this card* lists the task, and its link opens the task.
+- Delete the cited file, reopen the task: the entry says it is unavailable.
+
+### Checks
+- Not run: any test or build. `cargo check -p repomemo-server --tests`, `npm run typecheck`, `node scripts/check-routes.mjs` and `node scripts/check-docs.mjs` pass. A Rust test (`a_card_and_a_file_list_the_tasks_that_cite_them`) and `taskReferences.test.ts` were added and not run; nothing was opened in a browser.
+- Upgrading: nothing to do; one read-only route was added, with no migration.
+
 ## V0.11.10 (2026-12-02)
 
 A task's page now holds its discussion, and a person can choose to watch the task.

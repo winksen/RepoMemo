@@ -2,7 +2,33 @@
 //! workspace when it is added. The title is read from the target each time, so a deleted one shows as unavailable.
 
 use crate::*;
-use repomemo_domain::TaskReference;
+use repomemo_domain::{FollowUpTask, TaskReference};
+
+#[derive(Debug, Deserialize)]
+pub(crate) struct CitingTasksFilter {
+    kind: String,
+    target_id: String,
+}
+
+/// The tasks of a workspace that cite a file or a memory card, newest first (V0.11.11): the other direction of a task's
+/// references, so a card or a file can show the work that cites it. Anyone who can read the workspace can ask.
+pub(crate) async fn list_tasks_citing(
+    subject: AuthenticatedSubject,
+    State(state): State<AppState>,
+    Path(workspace_id): Path<String>,
+    Query(filter): Query<CitingTasksFilter>,
+) -> Result<Json<Vec<FollowUpTask>>, ApiError> {
+    require_workspace_read(&state, &subject, &workspace_id).await?;
+    if !matches!(filter.kind.as_str(), "evidence" | "memory_card") {
+        return Err(ApiError::bad_request("The kind must be evidence or memory_card."));
+    }
+    state
+        .storage
+        .tasks_citing(&workspace_id, &filter.kind, &filter.target_id)
+        .await
+        .map(Json)
+        .map_err(map_storage_error)
+}
 
 pub(crate) fn check_task_reference_input(kind: &str, note: &str) -> Result<String, ApiError> {
     if !matches!(kind, "evidence" | "memory_card") {

@@ -51,8 +51,6 @@
     "/v1/tasks/{}/dependencies": "owed: V0.11.12",
     "/v1/tasks/{}/labels": "owed: V0.11.13",
     "/v1/tasks/{}/move": "owed: V0.11.15",
-    "/v1/tasks/{}/references": "owed: V0.11.11",
-    "/v1/tasks/{}/references/{}": "owed: V0.11.11",
     "/v1/webhooks/connectors/{}": "Where a tracker delivers its events; the provider calls it, not a screen.",
     "/v1/webhooks/repositories/{}": "Where a git host delivers its push events; the provider calls it, not a screen.",
     "/v1/workflow-states/{}": "owed: V0.11.14",

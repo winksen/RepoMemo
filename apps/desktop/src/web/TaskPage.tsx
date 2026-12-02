@@ -16,6 +16,7 @@ import { TASK_COLUMNS } from "./constants";
 import { apiMessage, formatTaskDueDate } from "./format";
 import { SharedRecordLayout } from "./MemoryCardDetail";
 import { TaskDiscussion } from "./TaskDiscussion";
+import { TaskReferences } from "./TaskReferences";
 import { useMembers } from "./workspace/data";
 
 const PRIORITIES: Array<{ label: string; value: CollaborationTaskPriority }> = [
@@ -72,11 +73,12 @@ function dueAt(dueDate: string): string | undefined {
  * safe: the save carries the version that was read, and a save that lost to someone else's shows both versions side by side with
  * *Apply my change again* (on top of the task as it is now), *Keep the current task* and a copy of what was typed.
  */
-export function SharedTaskPage({ accessToken, apiAvailable, onBack, onOpenArtifact, organization, organizations, session, signOut, taskKey, workspace, workspaces }: {
+export function SharedTaskPage({ accessToken, apiAvailable, onBack, onOpenArtifact, onOpenMemoryCard, organization, organizations, session, signOut, taskKey, workspace, workspaces }: {
   accessToken: string;
   apiAvailable: boolean | null;
   onBack: () => void;
   onOpenArtifact: (artifactId: string) => void;
+  onOpenMemoryCard: (cardId: string) => void;
   organization?: Organization;
   organizations: Organization[];
   session: SharedSession;
@@ -248,6 +250,7 @@ export function SharedTaskPage({ accessToken, apiAvailable, onBack, onOpenArtifa
           </p>
         </section>
       ) : null}
+      {task ? <TaskReferences accessToken={accessToken} canWrite={canWrite} onOpenArtifact={onOpenArtifact} onOpenMemoryCard={onOpenMemoryCard} taskId={task.id} workspaceId={workspaceId} /> : null}
       {task ? <TaskDiscussion accessToken={accessToken} canModerate={workspace.role === "owner" || workspace.role === "admin"} canWrite={canWrite} task={{ id: task.id, key: task.key }} userId={session.user.id} workspaceId={workspaceId} /> : null}
       {task && detail && detail.checklist.length ? (
         <section className="shared-record-panel">

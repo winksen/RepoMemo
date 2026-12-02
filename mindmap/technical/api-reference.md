@@ -477,6 +477,7 @@
 | GET | `/v1/workspaces/{workspace_id}/task-board` | auth | require_workspace_read | — (the list's filters, `?column_limit=`) | TaskBoard |
 | POST | `/v1/tasks/{task_id}/move` | auth | require_workspace_write | MoveTaskRequest | CollaborationTask (`409` with the current task when stale) |
 | POST | `/v1/workspaces/{workspace_id}/tasks/bulk` | auth | require_workspace_write | BulkTasksRequest | BulkResult |
+| GET | `/v1/workspaces/{workspace_id}/tasks/citing` | auth | require_workspace_read | `kind` (`evidence` or `memory_card`), `target_id` | Vec<FollowUpTask> (newest first) |
 | GET | `/v1/workspaces/{workspace_id}/recurring-tasks` | auth | require_workspace_read | — | Vec<RecurringTask> |
 | POST | `/v1/workspaces/{workspace_id}/recurring-tasks` | auth | require_workspace_write | SaveRecurringTaskRequest | RecurringTask |
 | GET | `/v1/recurring-tasks/{recurring_id}` | auth | require_workspace_read | — | RecurringDetail |

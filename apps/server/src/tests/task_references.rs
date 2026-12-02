@@ -207,3 +207,77 @@ async fn a_task_cites_several_sources_and_keeps_its_old_file_link() {
         404
     );
 }
+
+#[tokio::test]
+async fn a_card_and_a_file_list_the_tasks_that_cite_them() {
+    let fixture = knowledge_fixture("tasks-citing").await;
+    let app = fixture.app.clone();
+    let workspace = fixture.workspace_id.clone();
+    let call = |method: &'static str, uri: String, who: String, body: Value| {
+        let app = app.clone();
+        async move { app.oneshot(json_request(method, &uri, &who, body)).await.unwrap() }
+    };
+
+    // A task made from a decision cites its card.
+    let created = call(
+        "POST",
+        format!("/v1/workspaces/{workspace}/tasks"),
+        fixture.member.clone(),
+        json!({
+            "title": "Follow the refund decision",
+            "status": "open",
+            "priority": "medium",
+            "references": [{"kind": "memory_card", "target_id": fixture.card_on_stale_id, "note": "The decision."}]
+        }),
+    )
+    .await;
+    assert_eq!(created.status(), 201);
+    let task = response_json(created).await;
+
+    // The card shows the task back, to a reader too.
+    let by_card = format!(
+        "/v1/workspaces/{workspace}/tasks/citing?kind=memory_card&target_id={}",
+        fixture.card_on_stale_id
+    );
+    let listed = response_json(call("GET", by_card, fixture.guest.clone(), Value::Null).await).await;
+    assert_eq!(listed.as_array().unwrap().len(), 1);
+    assert_eq!(listed[0]["task_id"], task["id"]);
+    assert_eq!(listed[0]["title"], "Follow the refund decision");
+
+    // A file the task does not cite lists nothing, and the same id as another kind lists nothing either.
+    let by_file = format!(
+        "/v1/workspaces/{workspace}/tasks/citing?kind=evidence&target_id={}",
+        fixture.card_on_stale_id
+    );
+    let none = response_json(call("GET", by_file, fixture.member.clone(), Value::Null).await).await;
+    assert!(none.as_array().unwrap().is_empty());
+
+    // Citing the file as well makes it list the task.
+    assert_eq!(
+        call(
+            "POST",
+            format!("/v1/tasks/{}/references", task["id"].as_str().unwrap()),
+            fixture.member.clone(),
+            json!({"kind": "evidence", "target_id": fixture.stale_id})
+        )
+        .await
+        .status(),
+        201
+    );
+    let by_stale_file = format!(
+        "/v1/workspaces/{workspace}/tasks/citing?kind=evidence&target_id={}",
+        fixture.stale_id
+    );
+    let listed = response_json(call("GET", by_stale_file, fixture.guest.clone(), Value::Null).await).await;
+    assert_eq!(listed.as_array().unwrap().len(), 1);
+
+    // A kind that does not exist is refused.
+    let bad = call(
+        "GET",
+        format!("/v1/workspaces/{workspace}/tasks/citing?kind=note&target_id=x"),
+        fixture.member.clone(),
+        Value::Null,
+    )
+    .await;
+    assert_eq!(bad.status(), 400);
+}

@@ -84,8 +84,14 @@ impl StorageEngine {
         }))
     }
 
-    /// The tasks of a workspace that cite an item, newest first.
+    /// The tasks of a workspace that cite a file, newest first.
     pub async fn tasks_following(&self, workspace_id: &str, artifact_id: &str) -> Result<Vec<FollowUpTask>> {
+        self.tasks_citing(workspace_id, "evidence", artifact_id).await
+    }
+
+    /// The tasks of a workspace that cite a file (`evidence`) or a memory card (`memory_card`), newest first: the other direction
+    /// of a task's references (V0.11.11).
+    pub async fn tasks_citing(&self, workspace_id: &str, kind: &str, target_id: &str) -> Result<Vec<FollowUpTask>> {
         let rows = sqlx::query(
             r#"SELECT task.id, task.number, task.title, task.status, task.project_id, task.created_at,
                       project.name AS project_name, assignee.display_name AS assignee_name
@@ -93,11 +99,12 @@ impl StorageEngine {
                JOIN workspace_tasks AS task ON task.id = reference.task_id
                LEFT JOIN workspace_projects AS project ON project.id = task.project_id
                LEFT JOIN users AS assignee ON assignee.id = task.assignee_user_id
-               WHERE reference.workspace_id = ?1 AND reference.kind = 'evidence' AND reference.target_id = ?2
+               WHERE reference.workspace_id = ?1 AND reference.kind = ?2 AND reference.target_id = ?3
                ORDER BY task.created_at DESC"#,
         )
         .bind(workspace_id)
-        .bind(artifact_id)
+        .bind(kind)
+        .bind(target_id)
         .fetch_all(self.reader())
         .await?;
         Ok(rows
