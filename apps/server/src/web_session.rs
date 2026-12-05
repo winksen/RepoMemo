@@ -75,7 +75,7 @@ fn cookie_value(headers: &HeaderMap, name: &str) -> Option<String> {
 
 /// The refresh token the browser sent in its cookie: under the `__Secure-` name, or, from a browser that
 /// still holds the cookie an earlier release set, under the old name (it is replaced by the next response).
-fn cookie_token(headers: &HeaderMap) -> Option<String> {
+pub(crate) fn cookie_token(headers: &HeaderMap) -> Option<String> {
     cookie_value(headers, SECURE_COOKIE_NAME).or_else(|| cookie_value(headers, COOKIE_NAME))
 }
 

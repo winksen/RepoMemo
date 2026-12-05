@@ -3784,3 +3784,27 @@ async fn a_chat_across_workspaces_and_the_inbox_cannot_be_shared() {
     assert_eq!(storage.pending_inbox_proposals(&ana.id).await.unwrap(), 0);
     let _ = std::fs::remove_dir_all(data_dir);
 }
+
+#[tokio::test]
+async fn a_person_ends_one_of_their_sessions_and_nobody_elses() {
+    let (storage, data_dir) = temp_storage("signed-in-devices").await;
+    let ada = storage.create_user("ada-devices@example.com", "Ada", "hash").await.unwrap();
+    let grace = storage.create_user("grace-devices@example.com", "Grace", "hash").await.unwrap();
+    let laptop = storage.create_refresh_token(&ada.id, 30).await.unwrap();
+    let phone = storage.create_refresh_token(&ada.id, 30).await.unwrap();
+    storage.create_refresh_token(&grace.id, 30).await.unwrap();
+    let sessions = storage.list_refresh_sessions(&ada.id, Some(&laptop)).await.unwrap();
+    assert_eq!(sessions.len(), 2);
+    assert_eq!(sessions.iter().filter(|session| session.3).count(), 1);
+    let other = sessions.iter().find(|session| !session.3).unwrap().0;
+    // Grace cannot end Ada's session.
+    assert!(!storage.end_refresh_session(&grace.id, other).await.unwrap());
+    assert!(storage.end_refresh_session(&ada.id, other).await.unwrap());
+    assert!(!storage.end_refresh_session(&ada.id, other).await.unwrap());
+    // The ended device is refused and the others keep working.
+    assert!(matches!(storage.consume_refresh_token(&phone).await.unwrap(), crate::RefreshOutcome::Refused));
+    assert!(matches!(storage.consume_refresh_token(&laptop).await.unwrap(), crate::RefreshOutcome::Rotated(_)));
+    storage.pool.close().await;
+    drop(storage);
+    let _ = std::fs::remove_dir_all(data_dir);
+}

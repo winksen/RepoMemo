@@ -441,6 +441,69 @@ pub(crate) async fn logout(
 
 /// Ends every session of the caller on every device: access tokens stop
 /// working at once and refresh tokens are revoked.
+/// One signed-in session of an account.
+#[derive(Debug, serde::Serialize)]
+pub(crate) struct SessionView {
+    id: i64,
+    /// When the device last renewed its session.
+    renewed_at: String,
+    /// When it lapses if it is not used.
+    expires_at: String,
+    /// Whether it is the browser asking.
+    current: bool,
+}
+
+/// The person's own sessions (V0.11.37). The browser's cookie, sent here, marks which one is asking.
+pub(crate) async fn list_sessions(
+    SessionSubject(subject): SessionSubject,
+    State(state): State<AppState>,
+    headers: axum::http::HeaderMap,
+) -> Result<Json<Vec<SessionView>>, ApiError> {
+    let current = web_session::cookie_token(&headers);
+    let sessions = state
+        .storage
+        .list_refresh_sessions(&subject.user_id, current.as_deref())
+        .await
+        .map_err(ApiError::internal)?;
+    Ok(Json(
+        sessions
+            .into_iter()
+            .map(|(id, renewed_at, expires_at, current)| SessionView {
+                id,
+                renewed_at,
+                expires_at,
+                current,
+            })
+            .collect(),
+    ))
+}
+
+/// Ends one of the person's own sessions; another account's is not found.
+pub(crate) async fn end_session(
+    SessionSubject(subject): SessionSubject,
+    State(state): State<AppState>,
+    axum::extract::Path(session_id): axum::extract::Path<i64>,
+) -> Result<StatusCode, ApiError> {
+    let ended = state
+        .storage
+        .end_refresh_session(&subject.user_id, session_id)
+        .await
+        .map_err(ApiError::internal)?;
+    if !ended {
+        return Err(ApiError::not_found("There is no such session."));
+    }
+    state
+        .storage
+        .record_system_event(
+            Some(&subject.user_id),
+            "session_ended",
+            "A signed-in device was ended by its owner",
+        )
+        .await
+        .map_err(ApiError::internal)?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
 pub(crate) async fn logout_everywhere(
     SessionSubject(subject): SessionSubject,
     State(state): State<AppState>,

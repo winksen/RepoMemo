@@ -712,6 +712,8 @@ fn routes(state: AppState, config: &ServerConfig) -> Router {
             post(logout).layer(DefaultBodyLimit::max(PUBLIC_BODY_BYTES)),
         )
         .route("/v1/auth/logout-all", post(logout_everywhere))
+        .route("/v1/auth/sessions", get(auth::list_sessions))
+        .route("/v1/auth/sessions/{session_id}/end", post(auth::end_session))
         .route("/v1/auth/identity", get(identity::public_provider))
         .route("/v1/auth/identity/start", post(identity::start))
         .route("/v1/profile/mfa", get(mfa::status))

@@ -41,6 +41,8 @@
 | POST | `/v1/auth/refresh` | public | — | RefreshRequest | TokenResponse |
 | POST | `/v1/auth/logout` | public | — | RefreshRequest | status |
 | POST | `/v1/auth/logout-all` | session | — | — | status |
+| GET | `/v1/auth/sessions` | session | one's own | — | Vec<SessionView> (id, renewed, expires, current) |
+| POST | `/v1/auth/sessions/{session_id}/end` | session | one's own (`404` otherwise) | — | status |
 | POST | `/v1/webhooks/repositories/{source_id}` | public | — | raw body, signed | 200 or 202 `{queued, note}`, else 401 |
 | POST | `/v1/auth/forgot-password` | public | — | ForgotPasswordRequest | 202 ForgotPasswordAnswer (the same for every address) |
 | POST | `/v1/auth/password-reset/preview` | public | — | TokenBody | PasswordResetPreview |

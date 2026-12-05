@@ -14,6 +14,7 @@ import { Field } from "../components/ui/field";
 import { Input } from "../components/ui/input";
 import { showToast } from "../components/ui/toast";
 import { TwoStepPanel } from "../components/TwoStepPanel";
+import { SessionsPanel } from "../components/SessionsPanel";
 import { LinkedProviderPanel } from "../components/LinkedProviderPanel";
 import { ApiTokensPanel } from "../components/ApiTokensPanel";
 import { PersonalMemoryPanel } from "../components/PersonalMemoryPanel";
@@ -172,6 +173,7 @@ export function SharedProfile({
         <section className="shared-profile-panel"><PanelHeading icon={Key} title="Password" /><form onSubmit={changePassword}><Field label="Current password" required><Input autoComplete="current-password" minLength={12} onChange={(event) => setCurrentPassword(event.target.value)} type="password" value={currentPassword} /></Field><Field label="New password" required><Input autoComplete="new-password" minLength={12} onChange={(event) => setNewPassword(event.target.value)} placeholder="At least 12 characters" type="password" value={newPassword} /></Field><Field label="Confirm new password" required><Input autoComplete="new-password" minLength={12} onChange={(event) => setConfirmPassword(event.target.value)} type="password" value={confirmPassword} /></Field><Button busy={isSubmitting} type="submit" variant="secondary"><Key size={ICON_SIZE.md} /> Change password</Button></form></section>
         <section className="shared-profile-panel"><PanelHeading icon={Logout} title="Sessions" /><p className="shared-muted-copy">Signed in on a shared or lost device? End every session at once, this one included. Changing your password also ends your sessions on other devices.</p><Button disabled={isSubmitting} onClick={() => setIsConfirmingSignOut(true)} type="button" variant="secondary"><Logout size={ICON_SIZE.md} /> Sign out everywhere</Button></section>
         <TwoStepPanel accessToken={accessToken} />
+        <SessionsPanel accessToken={accessToken} />
         <LinkedProviderPanel accessToken={accessToken} />
         <CairnPreferencesPanel accessToken={accessToken} workspaces={workspaces} />
         <PersonalMemoryPanel accessToken={accessToken} />

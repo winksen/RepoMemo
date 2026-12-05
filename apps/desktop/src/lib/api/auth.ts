@@ -140,3 +140,21 @@ export async function completeSharedPasswordReset(token: string, password: strin
   storeTokens(response);
   return response;
 }
+
+/** A signed-in session of the account: one device or browser that can still renew its sign-in (V0.11.37). */
+export interface SignedInSession {
+  id: number;
+  renewed_at: string;
+  expires_at: string;
+  /** The browser asking. */
+  current: boolean;
+}
+
+export function listSharedSessions(accessToken: string): Promise<SignedInSession[]> {
+  return request<SignedInSession[]>("/v1/auth/sessions", {}, accessToken);
+}
+
+/** Ends one of the person's own sessions: that device is signed out at its next renewal. */
+export function endSharedSession(accessToken: string, sessionId: number): Promise<void> {
+  return request<void>(`/v1/auth/sessions/${sessionId}/end`, { method: "POST" }, accessToken);
+}

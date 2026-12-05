@@ -2,6 +2,25 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.37 (2026-12-02)
+
+You can now see where you are signed in and end a session you do not recognise.
+
+### Added
+- **Signed-in devices in Profile**: your live sessions with when each was last renewed and when it lapses, this browser marked, and **End** for the others. The device is signed out at its next renewal (within the access token's lifetime, about fifteen minutes); your other sessions stay.
+- **`GET /v1/auth/sessions`** and **`POST /v1/auth/sessions/{id}/end`**: your own only; another account's session is `404`. Ending one is recorded in the system audit.
+
+### Changed
+- **What is not shown**: the program or machine, and when the session began. The server never recorded them, and adding them needs a migration; the plan's row asked for them.
+
+### Try it
+- Sign in on two browsers, open Profile on one: two sessions, the current one marked.
+- End the other: within about fifteen minutes it is signed out, and this one is not.
+
+### Checks
+- Not run: any test or build. `cargo check` (server and storage, tests included), `npm run typecheck`, `node scripts/check-routes.mjs` and `node scripts/check-docs.mjs` pass apart from two links of an untracked file that is not mine. The new Rust test and the client test were not run; nothing was tried against a running server.
+- Upgrading: no migration or setting.
+
 ## V0.11.36 (2026-12-02)
 
 Nothing of one account is left for the next person on the same browser.

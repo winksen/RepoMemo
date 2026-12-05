@@ -210,6 +210,10 @@ impl StorageEngine {
             return Ok(RefreshOutcome::Refused);
         };
         if revoked_at.is_some() {
+            // A session its owner ended (V0.11.37): that device is signed out, and the others stay.
+            if revoked_reason.as_deref() == Some("ended") {
+                return Ok(RefreshOutcome::Refused);
+            }
             let recent = (now - chrono::Duration::seconds(ROTATION_GRACE_SECONDS)).to_rfc3339();
             let just_rotated = revoked_reason.as_deref() == Some("rotated")
                 && replaced_at.as_deref().is_some_and(|at| at >= recent.as_str());
@@ -314,6 +318,42 @@ impl StorageEngine {
     /// Deletes refresh tokens that expired before `cutoff`. Revoked tokens are
     /// kept until they expire, because presenting one again is how a stolen
     /// token is detected.
+    /// The sessions of an account that can still be renewed, newest first (V0.11.37): an id for ending one, when it was last
+    /// renewed, when it lapses, and whether it is the one `current` (a refresh token) belongs to.
+    pub async fn list_refresh_sessions(
+        &self,
+        user_id: &str,
+        current: Option<&str>,
+    ) -> Result<Vec<(i64, String, String, bool)>> {
+        let current_hash = current.map(hash_refresh_token).unwrap_or_default();
+        let rows: Vec<(i64, String, String, i64)> = sqlx::query_as(
+            "SELECT rowid, created_at, expires_at, token_hash = ?3 FROM refresh_tokens WHERE user_id = ?1 AND revoked_at IS NULL AND expires_at > ?2 ORDER BY created_at DESC",
+        )
+        .bind(user_id)
+        .bind(Utc::now().to_rfc3339())
+        .bind(current_hash)
+        .fetch_all(self.reader())
+        .await?;
+        Ok(rows
+            .into_iter()
+            .map(|(id, renewed_at, expires_at, current)| (id, renewed_at, expires_at, current != 0))
+            .collect())
+    }
+
+    /// Ends one session of this account; `false` when the account has no such live session, another account's included.
+    pub async fn end_refresh_session(&self, user_id: &str, session_id: i64) -> Result<bool> {
+        Ok(sqlx::query(
+            "UPDATE refresh_tokens SET revoked_at = ?1, revoked_reason = 'ended' WHERE rowid = ?2 AND user_id = ?3 AND revoked_at IS NULL",
+        )
+        .bind(Utc::now().to_rfc3339())
+        .bind(session_id)
+        .bind(user_id)
+        .execute(&self.pool)
+        .await?
+        .rows_affected()
+            == 1)
+    }
+
     pub async fn purge_expired_refresh_tokens(&self, cutoff: &str) -> Result<u64> {
         Ok(sqlx::query("DELETE FROM refresh_tokens WHERE expires_at < ?1")
             .bind(cutoff)
