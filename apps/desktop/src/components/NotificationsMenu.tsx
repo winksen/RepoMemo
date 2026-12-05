@@ -12,6 +12,7 @@ import { ICON_SIZE } from "./ui/icon";
 import { IconButton } from "./ui/icon-button";
 import { showToast } from "./ui/toast";
 import { KindIcon, kindLabel, notificationKind } from "../web/notificationKinds";
+import { useOptimisticAction } from "../lib/useOptimisticAction";
 
 const SHOWN = 8;
 
@@ -23,27 +24,28 @@ const SHOWN = 8;
 export function NotificationsMenu({ accessToken, onNavigate, userId }: { accessToken: string; onNavigate: (to: string) => void; userId: string }) {
   const [open, setOpen] = useState(false);
   const streaming = useAccountStreamOpen();
+  const optimistic = useOptimisticAction();
   const [notifications, setNotifications] = useServerState<SharedNotification[]>({
     key: accountKeys.notifications(userId), fetch: () => listSharedNotifications(accessToken), initial: [], staleTime: 0, refetchInterval: streaming ? false : 60_000,
   });
   const unread = notifications.filter((notification) => !notification.read_at).length;
 
+  /** Shows the named notices read, and unread again if the server refuses. */
+  function readNotices(ids: string[]) {
+    const mark = (readAt: string | null) => setNotifications((current) => current.map((entry) => ids.includes(entry.id) ? { ...entry, read_at: readAt } : entry));
+    return { apply: () => mark(new Date().toISOString()), rollback: () => mark(null), cancel: [accountKeys.notifications(userId)] };
+  }
+
   async function openNotification(notification: SharedNotification) {
     setOpen(false);
-    try {
-      if (!notification.read_at) {
-        const updated = await markSharedNotificationRead(accessToken, notification.id);
-        setNotifications((current) => current.map((entry) => entry.id === updated.id ? updated : entry));
-      }
-    } catch { /* the link still opens; the notice stays unread */ }
+    // The link opens at once; the notice is shown read before the server answers.
+    if (!notification.read_at) void optimistic({ ...readNotices([notification.id]), send: () => markSharedNotificationRead(accessToken, notification.id), failure: "The notification could not be marked read." });
     onNavigate(notification.href);
   }
 
   async function markAllRead() {
-    try {
-      await markAllSharedNotificationsRead(accessToken);
-      setNotifications((current) => current.map((entry) => entry.read_at ? entry : { ...entry, read_at: new Date().toISOString() }));
-    } catch { showToast("error", "The notifications could not be marked read."); }
+    const unreadIds = notifications.filter((entry) => !entry.read_at).map((entry) => entry.id);
+    await optimistic({ ...readNotices(unreadIds), send: () => markAllSharedNotificationsRead(accessToken), failure: "The notifications could not be marked read." });
   }
 
   return (

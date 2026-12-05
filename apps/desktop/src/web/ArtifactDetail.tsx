@@ -41,6 +41,7 @@ import { ICON_SIZE } from "../components/ui/icon";
 import { submitHint } from "../lib/submitShortcut";
 import { useIndexFailures } from "./workspace/data";
 import { RetryIndexButton } from "../components/RetryIndexButton";
+import { useOptimisticAction } from "../lib/useOptimisticAction";
 
 /** The tone of the lifecycle badge: evidence that needs a look, or is outdated, shows the warning dot. */
 function lifecycleTone(status: ArtifactLifecycleStatus | undefined): BadgeTone {
@@ -86,6 +87,7 @@ export function SharedArtifactDetail({
   const [lifecycle, , lifecycleQuery] = useServerState<ArtifactLifecycle | null>({
     key: workspaceKeys.artifactLifecycle(workspaceId, artifactId), fetch: () => getSharedArtifactLifecycle(accessToken, artifactId), initial: null, staleTime: 0,
   });
+  const optimistic = useOptimisticAction();
   const [lifecycleEvents, , lifecycleEventsQuery] = useServerState<ArtifactLifecycleEvent[]>({
     key: workspaceKeys.artifactLifecycleEvents(workspaceId, artifactId), fetch: () => listSharedArtifactLifecycleEvents(accessToken, artifactId), initial: [], staleTime: 0,
   });
@@ -213,18 +215,31 @@ export function SharedArtifactDetail({
 
   async function saveLifecycle(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setIsMutating(true); setError(null);
-    try {
-      await updateSharedArtifactLifecycle(accessToken, artifactId, {
+    setError(null);
+    // The new state shows at once; a refusal puts the old one back and reopens the form with what was typed.
+    const key = workspaceKeys.artifactLifecycle(workspaceId, artifactId);
+    const before = lifecycle;
+    const result = await optimistic({
+      apply: () => {
+        if (before) queryClient.setQueryData<ArtifactLifecycle>(key, { ...before, status: lifecycleStatus, review_note: lifecycleNote });
+        setIsEditingLifecycle(false);
+      },
+      rollback: () => {
+        if (before) queryClient.setQueryData<ArtifactLifecycle>(key, before);
+        setIsEditingLifecycle(true);
+      },
+      send: () => updateSharedArtifactLifecycle(accessToken, artifactId, {
         status: lifecycleStatus,
         ownerUserId: lifecycleOwnerId || null,
         reviewNote: lifecycleNote,
         supersededByArtifactId: supersededByArtifactId || null,
-      });
-      setIsEditingLifecycle(false);
-      await load();
-      showToast("success", "Lifecycle saved.");
-    } catch (requestError) { setError(apiMessage(requestError)); } finally { setIsMutating(false); }
+      }),
+      failure: "The lifecycle could not be saved.",
+      cancel: [key],
+    });
+    if (!result.ok) return;
+    await load();
+    showToast("success", "Lifecycle saved.");
   }
 
   async function addComment(event: FormEvent<HTMLFormElement>) {

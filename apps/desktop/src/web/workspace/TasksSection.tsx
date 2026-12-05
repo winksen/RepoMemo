@@ -29,9 +29,10 @@ import { RecurringTasks } from "../RecurringTasks";
 import { TaskCsv } from "../TaskCsv";
 import { navigate, taskPath } from "../router";
 import { currentTaskQuery } from "./taskViews";
-import { invalidateKeys, workspaceInvalidation } from "../../lib/queryClient";
+import { invalidateKeys, queryClient, workspaceInvalidation, workspaceKeys } from "../../lib/queryClient";
 import { type WorkspacePage, sectionState } from "./page";
 import { ICON_SIZE } from "../../components/ui/icon";
+import { useOptimisticAction } from "../../lib/useOptimisticAction";
 
 const TASK_STATUS_FILTERS = ["all", "open", "in_progress", "blocked", "done"] as const;
 const TASK_PRIORITY_FILTERS = ["all", "urgent", "high", "medium", "low"] as const;
@@ -115,6 +116,7 @@ export function TasksSection({ page }: { page: WorkspacePage }) {
   const [, setWorkspaceMetrics] = useMetrics(accessToken, workspaceId);
   const tasks = taskPage.tasks;
   const refreshTasks = () => invalidateKeys(workspaceInvalidation.tasks(workspaceId));
+  const optimistic = useOptimisticAction();
   async function addTask(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     await run(async () => {
@@ -134,8 +136,14 @@ export function TasksSection({ page }: { page: WorkspacePage }) {
   }
 
   async function reviseTask(task: CollaborationTask, changes: { status?: CollaborationTaskStatus; priority?: CollaborationTaskPriority; assigneeUserId?: string | null }) {
-    await run(async () => {
-      await updateSharedCollaborationTask(accessToken, task.id, {
+    const shown: Partial<CollaborationTask> = {};
+    if (changes.status) Object.assign(shown, { status: changes.status, state_name: TASK_COLUMNS.find((column) => column.status === changes.status)?.label ?? task.state_name });
+    if (changes.priority) shown.priority = changes.priority;
+    if (changes.assigneeUserId !== undefined) shown.assignee = members.find((member) => member.user.id === changes.assigneeUserId)?.user ?? null;
+    const result = await optimistic({
+      apply: () => showTask(task.id, shown),
+      rollback: () => showTask(task.id, { status: task.status, state_name: task.state_name, priority: task.priority, assignee: task.assignee }),
+      send: () => updateSharedCollaborationTask(accessToken, task.id, {
         title: task.title,
         description: task.description,
         status: changes.status ?? task.status,
@@ -143,10 +151,20 @@ export function TasksSection({ page }: { page: WorkspacePage }) {
         assigneeUserId: changes.assigneeUserId === null ? undefined : changes.assigneeUserId ?? task.assignee?.id,
         artifactId: task.artifact_id ?? undefined,
         dueAt: task.due_at ?? undefined,
-      });
-      await refreshTasks();
-      setWorkspaceMetrics(await getSharedWorkspaceMetrics(accessToken, workspace.workspace.id));
+      }),
+      failure: "That task could not be changed.",
+      cancel: workspaceInvalidation.tasks(workspaceId),
     });
+    if (!result.ok) return;
+    await refreshTasks();
+    setWorkspaceMetrics(await getSharedWorkspaceMetrics(accessToken, workspace.workspace.id));
+  }
+
+  /** Changes one task in every page of tasks held, before the server answers. */
+  function showTask(taskId: string, changes: Partial<CollaborationTask>) {
+    queryClient.setQueriesData<{ tasks?: CollaborationTask[] }>({ queryKey: workspaceKeys.tasks(workspaceId) }, (data) => (
+      data && Array.isArray(data.tasks) ? { ...data, tasks: data.tasks.map((entry) => entry.id === taskId ? { ...entry, ...changes } : entry) } : data
+    ));
   }
 
   async function removeTask(task: CollaborationTask) {
@@ -177,10 +195,14 @@ export function TasksSection({ page }: { page: WorkspacePage }) {
   }
 
   async function toggleChecklistItem(item: TaskChecklistItem) {
-    await run(async () => {
-      const updated = await toggleSharedTaskChecklistItem(accessToken, item.id, !item.completed_at);
-      setTaskChecklists((current) => ({ ...current, [item.task_id]: (current[item.task_id] ?? []).map((entry) => entry.id === updated.id ? updated : entry) }));
+    const show = (next: TaskChecklistItem) => setTaskChecklists((current) => ({ ...current, [next.task_id]: (current[next.task_id] ?? []).map((entry) => entry.id === next.id ? next : entry) }));
+    const result = await optimistic({
+      apply: () => show({ ...item, completed_at: item.completed_at ? null : new Date().toISOString() }),
+      rollback: () => show(item),
+      send: () => toggleSharedTaskChecklistItem(accessToken, item.id, !item.completed_at),
+      failure: "That step could not be changed.",
     });
+    if (result.ok) show(result.value);
   }
 
   return (

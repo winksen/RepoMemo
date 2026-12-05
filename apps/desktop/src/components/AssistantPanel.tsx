@@ -37,6 +37,7 @@ import { useAssistantCommands } from "../lib/useAssistantCommands";
 import { readAccount, writeAccount } from "../lib/accountStorage";
 import { ASSISTANT_NAME } from "../lib/assistantName";
 import { submitShortcutLabel } from "../lib/submitShortcut";
+import { useOptimisticAction } from "../lib/useOptimisticAction";
 
 /** A new line, for the fields an ability asks. */
 const NL = String.fromCharCode(10);
@@ -158,6 +159,7 @@ export function AssistantPanel({ accessToken, composerHeader, hideChatList = fal
   const [chatDialog, setChatDialog] = useState<ChatDialog | null>(null);
   const [renameValue, setRenameValue] = useState("");
   const [isSavingChat, setIsSavingChat] = useState(false);
+  const optimistic = useOptimisticAction();
   // The proposal being confirmed or dismissed (turn and proposal ids), so its buttons wait.
   const [deciding, setDeciding] = useState<string | null>(null);
   const confirmShare = useOptionalConfirm();
@@ -541,16 +543,18 @@ export function AssistantPanel({ accessToken, composerHeader, hideChatList = fal
   }
 
   async function renameChat(conversation: AgentConversation) {
-    setIsSavingChat(true);
-    try {
-      upsertConversation(await renameSharedAgentConversation(accessToken, conversation.id, renameValue.trim()));
-      setChatDialog(null);
-      showToast("success", "Chat renamed.");
-    } catch (error) {
-      showToast("error", apiMessage(error, "The chat could not be renamed."));
-    } finally {
-      setIsSavingChat(false);
-    }
+    const title = renameValue.trim();
+    const show = (name: string) => setConversations((current) => current.map((entry) => entry.id === conversation.id ? { ...entry, title: name } : entry));
+    setChatDialog(null);
+    const result = await optimistic({
+      apply: () => show(title),
+      rollback: () => show(conversation.title),
+      send: () => renameSharedAgentConversation(accessToken, conversation.id, title),
+      failure: "The chat could not be renamed.",
+    });
+    if (!result.ok) return;
+    upsertConversation(result.value);
+    showToast("success", "Chat renamed.");
   }
 
   async function deleteChat(conversation: AgentConversation) {

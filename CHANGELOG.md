@@ -2,6 +2,22 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.50 (2026-12-05)
+
+Small changes no longer wait for the server before you see them.
+
+### Changed
+- A task's status, priority and assignee, a checklist tick, notifications marked read, a file's lifecycle state, a snoozed review item and a chat's new name appear before the server answers; a refusal puts the old value back with a toast.
+- The row also named starring a chat: chats cannot be starred yet, so only renaming is covered.
+
+### Try it
+- Throttle the network, change a task's status and tick a step: both show at once.
+- Sign in as a viewer in another tab, take a person's write access away, then change a task as that person: it flips back with a message.
+
+### Checks
+- Not run: any test or build. `npm run typecheck`, `node scripts/check-routes.mjs` and `node scripts/check-docs.mjs` pass apart from two links of an untracked file that is not mine. Tests were added and not run; nothing was opened in a browser.
+- Upgrading: nothing to do; no setting, route or storage changed.
+
 ## V0.11.49 (2026-12-05)
 
 The web app's files are smaller on the wire and revalidated cheaply.

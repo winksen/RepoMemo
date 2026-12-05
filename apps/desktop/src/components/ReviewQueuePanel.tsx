@@ -14,6 +14,7 @@ import { apiMessage } from "../web/format";
 import { sendToAssistant } from "../lib/assistantBridge";
 import { rememberCairnWorkspace } from "../web/cairn";
 import { cairnPath, navigate } from "../web/router";
+import { useOptimisticAction } from "../lib/useOptimisticAction";
 
 const KINDS: Record<ReviewItemKind, { label: string; open: string; icon: JSX.Element }> = {
   evidence: { label: "File marked for review", open: "Open file", icon: <FileAlert size={ICON_SIZE.md} /> },
@@ -87,6 +88,7 @@ export function ReviewQueuePanel({
   const [queue, setQueue] = useState<ReviewQueue | null>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const optimistic = useOptimisticAction();
 
   async function load() {
     setIsRefreshing(true);
@@ -113,8 +115,14 @@ export function ReviewQueuePanel({
   }
 
   async function snooze(item: ReviewItem, days: number) {
-    try {
-      await snoozeSharedReviewItem(accessToken, workspaceId, item, snoozeUntil(days));
+    const at = queue?.items.indexOf(item) ?? 0;
+    const result = await optimistic({
+      apply: () => setQueue((current) => current ? { ...current, items: current.items.filter((entry) => entry !== item) } : current),
+      rollback: () => setQueue((current) => current && !current.items.includes(item) ? { ...current, items: [...current.items.slice(0, at), item, ...current.items.slice(at)] } : current),
+      send: () => snoozeSharedReviewItem(accessToken, workspaceId, item, snoozeUntil(days)),
+      failure: "That item could not be snoozed.",
+    });
+    if (result.ok) {
       showToast("success", `${item.title} is snoozed. It comes back on ${new Date(snoozeUntil(days)).toLocaleDateString(undefined, { dateStyle: "medium" })}.`, {
         label: "Undo",
         run: async () => {
@@ -128,8 +136,6 @@ export function ReviewQueuePanel({
         },
       });
       await load();
-    } catch (error) {
-      showToast("error", apiMessage(error, "That item could not be snoozed."));
     }
   }
 
