@@ -8,7 +8,7 @@
 use std::sync::Arc;
 
 use super::playbooks::{playbook_text, playbooks_block};
-use super::proposals::{correction_card, decision_card};
+use super::proposals::{correction_card, decision_card, record_correction_card};
 use std::time::{Duration, Instant};
 
 use anyhow::Result;
@@ -619,6 +619,8 @@ struct Gathered {
     decision_offered: bool,
     /// What untrusted content the run has read so far, for the proposals it makes (V0.9.42).
     untrusted: Vec<String>,
+    /// Whether the run has read a file, which makes a correction wait for the person's confirmation (V0.11.43).
+    read_files: bool,
     /// The memory cards the answer cites (V0.9.50), shown in the chat with their review state.
     cited_cards: Vec<MemoryCardSummary>,
     /// The sources the answer cites and how far they can be trusted (V0.9.45).
@@ -903,8 +905,17 @@ impl RepoMemoCore {
                     Err(anyhow::anyhow!(
                         "A correction is not recorded in a request that read content from outside the workspace. Ask the person to say it again in a new message."
                     ))
-                } else if gathered.correction.is_some() {
+                } else if gathered.correction.is_some()
+                    || gathered.proposals.iter().any(|proposal| proposal.kind == repomemo_domain::AgentProposalKind::RecordCorrection)
+                {
                     Err(anyhow::anyhow!("A correction is already recorded for this request."))
+                } else if gathered.read_files {
+                    // A colleague's file could have asked for this, so nothing is kept until the person clicks (V0.11.43, CR-3).
+                    gathered.proposals.push(record_correction_card(&statement));
+                    Ok(ToolOutput {
+                        for_model: "A file was read in this request, so the correction is proposed and kept only when the person confirms it.".to_owned(),
+                        handles: Vec::new(),
+                    })
                 } else {
                     gathered.correction = Some(statement.clone());
                     let mut said = "Recorded. It is kept as the person's own correction, not yet reviewed.".to_owned();
@@ -1531,6 +1542,7 @@ The person chose the job “{label}” from the menu. Call the tool {name} first
                 ran.push(call.name.clone());
                 messages.push(ChatMessage::tool_result(call.id.clone(), for_model));
                 gathered.untrusted = ledger.untrusted_sources();
+                gathered.read_files = ledger.has_files();
             }
         }
         let why = format!("I reached my limit of {} steps for one request", setup.max_steps.max(1));

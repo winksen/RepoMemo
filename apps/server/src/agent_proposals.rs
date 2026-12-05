@@ -160,6 +160,14 @@ fn pending_proposal<'a>(turn: &'a mut AgentTurn, proposal_id: &str) -> Result<&'
     Ok(proposal)
 }
 
+/// Proposals that change nothing but the person's own records, which any reader may confirm.
+fn changes_only_oneself(kind: AgentProposalKind) -> bool {
+    matches!(
+        kind,
+        AgentProposalKind::SavePersonalMemory | AgentProposalKind::RecordCorrection
+    )
+}
+
 /// Runs a proposal's action as the person and says what happened, in a sentence.
 async fn apply(
     state: &AppState,
@@ -168,6 +176,16 @@ async fn apply(
     proposal: &AgentProposal,
 ) -> Result<String, ApiError> {
     match proposal.kind {
+        // Only the person's own record changes, so reading the chat is enough (V0.11.43).
+        AgentProposalKind::RecordCorrection => {
+            let statement = payload_text(proposal, "statement");
+            state
+                .storage
+                .add_agent_correction(workspace_id, &subject.user_id, None, None, &statement)
+                .await
+                .map_err(map_storage_error)?;
+            Ok("Recorded. It is kept as your own correction, not yet reviewed.".to_owned())
+        }
         AgentProposalKind::SaveMemory => {
             let body: CreateMemoryCardBody = serde_json::from_value(proposal.payload.clone())
                 .map_err(|_| ApiError::bad_request("This proposal can no longer be applied."))?;
@@ -519,7 +537,7 @@ pub(crate) async fn confirm_agent_proposal(
         .proposals
         .iter()
         .find(|proposal| proposal.id == proposal_id)
-        .is_none_or(|proposal| proposal.kind != AgentProposalKind::SavePersonalMemory)
+        .is_none_or(|proposal| !changes_only_oneself(proposal.kind))
     {
         require_workspace_write(&state, &subject, &workspace_id).await?;
     }
@@ -584,7 +602,7 @@ pub(crate) async fn confirm_agent_changeset(
         .proposals
         .iter()
         .filter(|proposal| request.proposal_ids.contains(&proposal.id))
-        .all(|proposal| proposal.kind == AgentProposalKind::SavePersonalMemory);
+        .all(|proposal| changes_only_oneself(proposal.kind));
     if !only_personal || request.proposal_ids.is_empty() {
         require_workspace_write(&state, &subject, &workspace_id).await?;
     }

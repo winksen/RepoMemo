@@ -138,6 +138,22 @@ pub(crate) fn save_memory_reply(statement: &str, exchanges: &[AgentExchange]) ->
     answer
 }
 
+/// The offer to keep a correction (V0.11.43), made instead of keeping it when the run had read a file.
+pub(crate) fn record_correction_card(statement: &str) -> AgentProposal {
+    AgentProposal {
+        id: "p1".to_owned(),
+        kind: AgentProposalKind::RecordCorrection,
+        state: AgentProposalState::Pending,
+        title: "Keep this correction".to_owned(),
+        detail: format!("{}
+
+A file was read in this request, so I keep it only if you confirm.", shorten(statement, 500)),
+        payload: json!({ "statement": statement }),
+        outcome: None,
+        untrusted_sources: Vec::new(),
+    }
+}
+
 /// A memory card proposed from a correction the person gave (V0.9.53): the corrected fact as they stated it, with what they said
 /// was wrong. It waits for their confirmation like any card, and it carries no evidence of its own.
 pub(crate) fn correction_card(title: &str, fact: &str, statement: &str) -> AgentProposal {

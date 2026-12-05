@@ -157,6 +157,11 @@ impl EvidenceLedger {
     }
 
     /// The titles of the untrusted content the run read, each once, with what kind it is.
+    /// Whether the run has been given any file's content.
+    pub fn has_files(&self) -> bool {
+        !self.items.is_empty()
+    }
+
     pub fn untrusted_sources(&self) -> Vec<String> {
         let mut seen = Vec::<String>::new();
         let mut out = Vec::new();

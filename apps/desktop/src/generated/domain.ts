@@ -2573,6 +2573,7 @@ export interface AgentCapabilityInfo {
 
 /** What CAIRN offers to do for the person, which it does only when they confirm (V0.9.10). */
 export type AgentProposalKind =
+  | "record_correction"
   | "save_memory"
   | "move_files"
   | "rename_file"
@@ -3049,6 +3050,9 @@ export interface SystemAuditEvent {
   actor: SharedUser | null;
   action: string;
   detail: string;
+  /** The hash of the event before it and its own (V0.11.38): what makes a change to the trail show. */
+  prev_hash: string | null;
+  hash: string | null;
 }
 
 /**

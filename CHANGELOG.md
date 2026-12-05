@@ -2,6 +2,27 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.43 (2026-12-02)
+
+A file can no longer record a correction in your name without your click.
+
+### Added
+- **Keep this correction**: a new CAIRN proposal, offered instead of recording at once when the request had read a file. Confirming keeps it as your own unreviewed correction; a reader of the workspace may confirm their own.
+
+### Changed
+- The rule is broader than the plan's wording: **any** file read in the request asks for confirmation, not only a file written by someone else (the run does not know who wrote each one). No memory card is offered together with it.
+
+### Fixed
+- The generated client types, out of date since V0.11.38 (the audit hashes), are regenerated.
+
+### Try it
+- Ask CAIRN about a file and then say its answer was wrong, in the same request: it offers *Keep this correction* instead of saying it recorded it.
+- Say an answer was wrong in a request that read nothing: it is recorded as before.
+
+### Checks
+- Not run: any test or build. `cargo check -p repomemo-server --tests`, `npm run typecheck`, `node scripts/generate-types.mjs --check`, `node scripts/check-routes.mjs` and `node scripts/check-docs.mjs` pass apart from two links of an untracked file that is not mine. No test covers the new proposal and nothing was tried against a model.
+- Upgrading: nothing to do.
+
 ## V0.11.42 (2026-12-02)
 
 A flood of files can no longer make an event routine run all day.

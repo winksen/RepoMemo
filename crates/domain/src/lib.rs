@@ -2941,6 +2941,8 @@ pub struct AgentCapabilityInfo {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum AgentProposalKind {
+    /// Keep a correction the person gave (V0.11.43), asked for when the run had read a file: it is recorded only when they confirm.
+    RecordCorrection,
     /// Save a memory card, with the evidence it cites.
     SaveMemory,
     /// Move a file to a folder, or to the top level.
