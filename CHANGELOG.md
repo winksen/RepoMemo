@@ -2,6 +2,23 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.78 (2026-12-05)
+
+Ask your evidence and the AI workspace overview now open a CAIRN chat instead of answering on the page.
+
+### Changed
+- *Ask CAIRN* on the Retrieval page and *Brief me with CAIRN* on the Overview page start a new CAIRN chat in the workspace with the job and question filled in; the answer, its sources and the follow-ups stay in that chat.
+- The pages no longer show an answer of their own. Export an answer from the chat, and save it with CAIRN's *Save as memory* job, which proposes the card for you to confirm.
+- The CAIRN rules apply to both: the workspace's approved brief, job switches, model and budgets.
+
+### Try it
+- On Retrieval, ask a question; on Overview, ask for the briefing. Both should open a new chat with the answer.
+- Export that answer, then say *save that as a memory* and confirm the card.
+- As someone who may not use AI in the workspace, both buttons are disabled.
+
+### Checks
+- `npm run typecheck` and the routes, version and docs checks pass. Web tests were not run and nothing was looked at in the app.
+
 ## V0.11.77 (2026-12-05)
 
 The AI and CAIRN panel uses the width of the page, and the model table no longer cuts its last column.

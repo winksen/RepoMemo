@@ -40,7 +40,6 @@ export type WorkspacePage = {
   onWorkspaceUpdated: (workspace: SharedWorkspace["workspace"]) => void;
   onWorkspaceDeleted: (workspaceId: string) => void;
   /** Opens the "save as memory" dialog with an AI answer and its sources. */
-  draftMemoryFromAnswer: (title: string, body: string, source: string, citations: Citation[]) => void;
   /** What sections remember between visits to them, for this workspace. */
   store: Map<string, unknown>;
 };

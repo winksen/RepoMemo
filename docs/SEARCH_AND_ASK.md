@@ -39,7 +39,7 @@ The dashboard search covers every workspace you can read. Each workspace is sear
 
 ## 3. Ask your evidence
 
-**Ask** answers a question in plain language from your evidence. It always runs in this order:
+**Ask** answers a question in plain language from your evidence. In the web app, the question opens a new CAIRN chat, where the answer stays; the API answers it directly. It runs in this order:
 
 1. **Retrieve.** RepoMemo finds the best matching passages with the search above. This step uses no generation.
 2. **Stop if there is nothing.** If no passage matches, the answer is *"Indexed context is insufficient"* and **the AI is not called**. Nothing is invented.

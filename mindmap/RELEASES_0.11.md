@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.11 → 1.0 (polish)
 
-> **Current:** `V0.11.77` (2026-12-05)
+> **Current:** `V0.11.78` (2026-12-05)
 
 > **Theme:** Polish before 1.0: finish the owed screens, close the review's findings, make the product faster and calmer · **Baseline:** the 0.10 pilot line (V0.10.0 to V0.10.11) · **Related:** [Roadmap](ROADMAP.md#the-011x-line-polish-before-10) · [Polish review](analysis/2026-11-25-polish-review.md) · [Polish plan](plans/2026-11-25-0.11-polish.md)
 
@@ -99,6 +99,7 @@
 | **V0.11.75** | 🧪 2026-12-05 | BJ. Look and feel | 🔧 | Pinned People tab | Pin People & Activity beside Settings as an icon | An administrator sees both icons at every width and a member sees neither |
 | **V0.11.76** | 🧪 2026-12-05 | BJ. Look and feel | 🔧 | Danger zone rows | Lay the Danger zone out as rows with the buttons on the right | Each action takes one row on a wide window |
 | **V0.11.77** | 🧪 2026-12-05 | BJ. Look and feel | 🔧 | AI panel layout | Use the width of the AI and CAIRN panel and stop cutting the model table | Every column of the model table is readable on a wide window |
+| **V0.11.78** | 🧪 2026-12-05 | BJ. Look and feel | 🔧 | AI actions in CAIRN | Move Ask your evidence and the AI workspace overview into CAIRN chats | Both buttons open a CAIRN chat that answers with sources |
 
 ## Verification and handoff
 

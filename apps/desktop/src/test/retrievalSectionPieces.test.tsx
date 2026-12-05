@@ -3,7 +3,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 const saved = vi.hoisted(() => ({ list: [] as unknown[] }));
 vi.mock("../lib/sharedApi", () => ({
-  askSharedWorkspace: vi.fn(),
   createSharedSavedSearch: vi.fn(),
   deleteSharedSavedSearch: vi.fn(),
   searchSharedSymbols: vi.fn(),

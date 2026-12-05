@@ -1,27 +1,21 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { WarningCircle as AlertCircle, CircleNotch as Loader, MagnifyingGlass as Search, Gear as Settings, LockKey as Shield, UploadSimple as Upload } from "@phosphor-icons/react";
-import { cancelSharedJob, createSharedMemoryCard, getSharedRetrievalFacets, getSharedWorkspaceMetrics, getSharedWorkspaceOverview, listSharedArtifactWindow, listSharedIndexFailures, listSharedMemoryCards } from "../lib/sharedApi";
-import { type Citation, type IndexingJobStatus, type LiveEvent, type Organization, type SharedSession, type SharedWorkspace, type WorkspaceActivityEvent } from "../types";
+import { cancelSharedJob, getSharedRetrievalFacets, getSharedWorkspaceMetrics, getSharedWorkspaceOverview, listSharedArtifactWindow, listSharedIndexFailures } from "../lib/sharedApi";
+import { type IndexingJobStatus, type LiveEvent, type Organization, type SharedSession, type SharedWorkspace, type WorkspaceActivityEvent } from "../types";
 import { Button } from "../components/ui/button";
 import { FeedbackNotice } from "../components/ui/feedback-notice";
 import { PageHeader } from "../components/ui/page-header";
 import { Badge } from "../components/ui/badge";
 import { archivedAt } from "./workspaceArchive";
 import { WorkspaceIcon } from "./workspaceIcons";
-import { Checkbox } from "../components/ui/checkbox";
-import { Dialog, DialogCancel } from "../components/ui/dialog";
-import { Field } from "../components/ui/field";
-import { Input } from "../components/ui/input";
-import { Textarea } from "../components/ui/textarea";
 import { KnowledgeMapPanel, RepositoriesPanel, ReviewQueuePanel, WorkspaceHealthPanel } from "./lazy";
 import { Toast, showToast } from "../components/ui/toast";
 import { LiveEventsContext, useLiveEventHub, useLiveEvents } from "../lib/liveEvents";
 import { SharedLayout } from "../components/SharedLayout";
 import { workspaceColorKey } from "./workspaceColors";
-import { ADMIN_WORKSPACE_SECTIONS, INDEX_POLL_ATTEMPTS, INDEX_POLL_INTERVAL_MS, JOB_KIND_LABEL, JOB_STAGE_LABEL, LEDGER_ACTIONS, LIVE_FALLBACK_POLL_MS, LIVE_METRICS_DELAY_MS, LIVE_REFRESH_DELAY_MS, type LiveRefresh, MEMORY_ACTIONS, type MemoryDraft, NO_LIVE_REFRESH, TASK_ACTIONS, type WorkspaceSection } from "./constants";
-import { apiMessage, citationLines } from "./format";
+import { ADMIN_WORKSPACE_SECTIONS, INDEX_POLL_ATTEMPTS, INDEX_POLL_INTERVAL_MS, JOB_KIND_LABEL, JOB_STAGE_LABEL, LEDGER_ACTIONS, LIVE_FALLBACK_POLL_MS, LIVE_METRICS_DELAY_MS, LIVE_REFRESH_DELAY_MS, type LiveRefresh, MEMORY_ACTIONS, NO_LIVE_REFRESH, TASK_ACTIONS, type WorkspaceSection } from "./constants";
+import { apiMessage } from "./format";
 import { navigate } from "./router";
-import { useUnsavedChanges } from "../lib/unsavedChanges";
 import { invalidateKeys, queryClient, workspaceInvalidation, workspaceKeys } from "../lib/queryClient";
 import { OrganizationRail, WorkspaceTopbar } from "./Organization";
 import { EvidenceSection } from "./workspace/EvidenceSection";
@@ -35,7 +29,6 @@ import { OverviewSection } from "./workspace/OverviewSection";
 import { useAiProviders, useArtifacts, useCapabilities, useFolders, useIndexFailures, useMembers, useMemoryCards, useMetrics, useOverview, useRetrievalFacets, useRunningJobs } from "./workspace/data";
 import { type WorkspacePage } from "./workspace/page";
 import { ICON_SIZE } from "../components/ui/icon";
-import { submitHint } from "../lib/submitShortcut";
 
 export function SharedWorkspaceDetail({
   accessToken,
@@ -74,10 +67,6 @@ export function SharedWorkspaceDetail({
   const [liveJobs, setLiveJobs] = useState<Record<string, IndexingJobStatus>>({});
   const liveRefresh = useRef<LiveRefresh>({ ...NO_LIVE_REFRESH });
   const [indexingStalled, setIndexingStalled] = useState(false);
-  const [memoryDraft, setMemoryDraft] = useState<MemoryDraft | null>(null);
-  const memoryDraftOrigin = useRef({ title: "", body: "" });
-  const canLeaveMemoryDraft = useUnsavedChanges(Boolean(memoryDraft) && (memoryDraft!.title !== memoryDraftOrigin.current.title || memoryDraft!.body !== memoryDraftOrigin.current.body), { subject: "your edits to the memory card" });
-  const closeMemoryDraft = () => { void canLeaveMemoryDraft().then((leave) => { if (leave) setMemoryDraft(null); }); };
   // Server state lives in the query cache (see lib/queryClient): it is shared
   // with other pages, refreshed in the background, and marked stale by live
   // events and mutations instead of the page reloading everything. Each section
@@ -257,29 +246,6 @@ export function SharedWorkspaceDetail({
     return () => window.clearInterval(timer);
   }, [accessToken, isLive, pendingIndexKey, workspace.workspace.id]);
 
-  /** Opens the "save as memory" dialog with an AI answer and its sources. */
-  function draftMemoryFromAnswer(title: string, body: string, source: string, citations: Citation[]) {
-    setError(null);
-    memoryDraftOrigin.current = { title: title.slice(0, 200), body };
-    setMemoryDraft({ title: title.slice(0, 200), body, source, citations, selected: new Set(citations.map((_, index) => index)) });
-  }
-
-  async function saveMemoryDraft() {
-    if (!memoryDraft) return;
-    setIsSubmitting(true); setError(null);
-    try {
-      const card = await createSharedMemoryCard(accessToken, workspace.workspace.id, {
-        title: memoryDraft.title.trim(),
-        bodyMarkdown: memoryDraft.body,
-        source: memoryDraft.source,
-        citations: memoryDraft.citations.filter((_, index) => memoryDraft.selected.has(index)),
-      });
-      setMemoryDraft(null);
-      setMemoryCards(await listSharedMemoryCards(accessToken, workspace.workspace.id));
-      showToast("success", `Saved to team memory: ${card.title}.`);
-    } catch (requestError) { setError(apiMessage(requestError)); } finally { setIsSubmitting(false); }
-  }
-
   const pendingLedgerCount = useMemo(() => artifacts.filter((artifact) => !artifact.repository_id && !artifact.indexed_at && !indexFailures[artifact.id]).length, [artifacts, indexFailures]);
   // Per-file indexing shows on each file; longer jobs get a progress row.
   const backgroundJobs = useMemo(() => Object.values(liveJobs).filter((job) => job.kind && job.kind !== "indexing").sort((a, b) => a.created_at.localeCompare(b.created_at)), [liveJobs]);
@@ -294,18 +260,12 @@ export function SharedWorkspaceDetail({
     })}
   </section> : null;
 
-  const memoryDraftDialog = memoryDraft ? <Dialog size="lg" description="Keep this answer as a durable team memory card. Its cited passages become the card's evidence links." footer={<><DialogCancel onClick={closeMemoryDraft} /><Button busy={isSubmitting} disabled={!memoryDraft.title.trim() || !memoryDraft.body.trim()} type="submit" variant="main"><Shield size={ICON_SIZE.md} /> Save memory</Button></>} onClose={closeMemoryDraft} onSubmit={() => { if (memoryDraft.title.trim() && memoryDraft.body.trim()) void saveMemoryDraft(); }} open title="Save as memory">
-    <Field label="Title" required><Input maxLength={200} onChange={(event) => setMemoryDraft((current) => current ? { ...current, title: event.target.value } : current)} value={memoryDraft.title} /></Field>
-    <Field hint={submitHint("saves")} label="Statement" required><Textarea className="shared-memory-draft-body" onChange={(event) => setMemoryDraft((current) => current ? { ...current, body: event.target.value } : current)} value={memoryDraft.body} /></Field>
-    {memoryDraft.citations.length ? <fieldset className="shared-memory-draft-citations"><legend>Evidence links ({memoryDraft.selected.size} of {memoryDraft.citations.length})</legend>{memoryDraft.citations.map((citation, index) => <Checkbox checked={memoryDraft.selected.has(index)} key={`${citation.artifact_id}-${citation.chunk_id ?? "artifact"}-${index}`} label={<span>[{index + 1}] {citation.title} · {citation.path}{citationLines(citation)}</span>} onCheckedChange={() => setMemoryDraft((current) => { if (!current) return current; const selected = new Set(current.selected); if (selected.has(index)) selected.delete(index); else selected.add(index); return { ...current, selected }; })} />)}</fieldset> : null}
-  </Dialog> : null;
-
   const page: WorkspacePage = {
     accessToken, workspace, workspaceId, organizationName: organization?.name, session, section,
     canWrite, canManageMembers, canAssignAdmin, canManageWorkspace, canInspectIndex, isWorkspaceAdmin,
     isLive, isLoading, isSubmitting, indexingStalled, liveStatus,
     setIsSubmitting, setError, load, onOpenArtifact, onOpenMemoryCard, onNavigate, onWorkspaceUpdated, onWorkspaceDeleted,
-    draftMemoryFromAnswer, store,
+    store,
   };
 
   return (
@@ -316,7 +276,6 @@ export function SharedWorkspaceDetail({
         <Toast kind="error" message={error} />
         {isLoading ? <FeedbackNotice kind="loading" rows={1} title={`Loading ${workspace.workspace.name}`} /> : null}
         {loadError ? <FeedbackNotice action="Try again" detail={apiMessage(loadError)} kind="error" onAction={() => void load()} title="Some workspace information is unavailable" /> : null}
-        {memoryDraftDialog}
         {isRestrictedView ? <div className="shared-empty-state shared-admin-restricted-state"><Shield size={25} /><strong>Workspace administrator access required</strong><span>People, Activity, and Settings are reserved for workspace owners and administrators.</span><Button onClick={() => onNavigate("overview")} type="button" variant="secondary">Go to overview</Button></div> : <>
         {section === "overview" ? <OverviewSection key={workspaceId} page={page} /> : null}
         {isMapView ? <KnowledgeMapPanel accessToken={accessToken} canConfigure={isWorkspaceAdmin} key={workspace.workspace.id} onOpenArtifact={onOpenArtifact} onOpenEvidence={() => onNavigate("evidence")} onOpenMemoryCard={onOpenMemoryCard} onOpenSettings={() => onNavigate("settings")} workspaceId={workspace.workspace.id} /> : null}

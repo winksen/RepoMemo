@@ -382,7 +382,7 @@ sequenceDiagram
     end
 ```
 
-One click on **Save as memory** turns a good answer into a memory card.
+**Ask CAIRN** on the Retrieval page opens a new CAIRN chat with your question; the answer and its sources stay there, where you can follow up, export it, or say *save that as a memory* to turn it into a memory card. The **AI workspace overview** on the Overview page opens the same way.
 
 ### Cairn, the assistant
 

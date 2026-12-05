@@ -515,7 +515,6 @@ input[type="file"] {
 .shared-ask-evidence > p { max-width: 62ch; margin: 0; color: var(--color-text-muted); font-size: 12px; line-height: 1.5; }
 .shared-ask-evidence form { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 8px; }
 .shared-ask-evidence .rm-textarea { min-height: 78px; resize: vertical; }
-.shared-ask-answer { display: grid; gap: 11px; padding: 14px 0 0; border-top: 1px solid var(--color-border); }
 .shared-memory-search { margin-bottom: 16px; }
 .shared-memory-section { margin-top: 30px; padding-top: 22px; border-top: 1px solid var(--color-border); }
 .shared-memory-list { display: grid; gap: 10px; }

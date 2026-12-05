@@ -2,7 +2,13 @@
 
 > **Audience:** product owners, new teammates, and anyone who needs to know *what RepoMemo does* without reading code.
 > **Companion:** [TECHNICAL_MINDMAP.md](TECHNICAL_MINDMAP.md) covers *how* it works, for engineers. [ROADMAP.md](ROADMAP.md) covers what has shipped and what comes next.
-> **Scope:** reflects the code at `V0.11.77` (2026-12-05). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+> **Scope:** reflects the code at `V0.11.78` (2026-12-05). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+
+## V0.11.78 — Ask and the AI overview run as CAIRN chats.
+
+- Ask your evidence and the AI workspace overview open a new CAIRN chat; the pages keep no answer boxes.
+
+Checks: `npm run typecheck` and the routes, version and docs checks pass. Web tests were not run and nothing was looked at in the app.
 
 ## V0.11.77 — The AI and CAIRN panel uses its width.
 
@@ -2926,11 +2932,11 @@ Writers can save a named search that includes its filters. A new search is priva
 
 ### Ask your evidence (AI)
 
-- The user asks a question in plain language.
+- The user asks a question in plain language. On the Retrieval page, *Ask CAIRN* opens a new CAIRN chat with it, where the answer stays (V0.11.78).
 - RepoMemo **first retrieves** matching passages. If nothing matches, it answers *"Indexed context is insufficient"* **without calling the AI**.
 - Otherwise it sends the best passages to the workspace's AI provider. The provider is told to use only that context.
 - The response contains the **answer**, formatted (headings, lists, code) and labelled as AI-generated, the **citations** (artifact, path, lines), and **warnings**, for example when only keyword retrieval could be used. Citations are numbered to match the `[1]`, `[2]`… markers in the answer, and each opens its file.
-- Writers can **Save as memory**: the answer becomes a memory card titled with the question, and they choose which cited passages become its evidence links. The AI workspace overview can be saved the same way.
+- Writers can **Save as memory** with CAIRN's job: it proposes a card from the last answer, citing its evidence, and saves it once confirmed. The AI workspace overview is asked for and saved the same way.
 
 ---
 
@@ -3001,7 +3007,7 @@ AI is **optional and explicit**. Nothing is sent to any AI service until an owne
 
 A memory card is a **short, durable statement the team wants to keep**. Examples are "We chose SQLite over Postgres because…" and "Deploys must go through X".
 
-- **Create**: a title and a Markdown body, linked to **as many evidence items** as needed. A card can also be saved straight from an Ask answer or the AI overview, keeping the passages they cited.
+- **Create**: a title and a Markdown body, linked to **as many evidence items** as needed. A card can also be saved from a CAIRN answer, keeping the passages it cited.
 - **Search**: a text match on the title and body.
 - **Card page** (`/spaces/:id/memory-cards/:cardId`): the statement (formatted Markdown), its source, and **linked evidence**, each opening its file. If the linked artifact has been deleted, the evidence is shown as missing. Writers can edit the linked evidence of an existing card.
 - **Edit / delete**: writers only.

@@ -1,33 +1,24 @@
-import { SafeMarkdown } from "../../components/SafeMarkdown";
-import { Brain, ChartBar as Chart, Code, CircleNotch as Loader, ArrowsClockwise as Refresh, LockKey as Shield } from "@phosphor-icons/react";
-import { generateSharedWorkspaceAiOverview } from "../../lib/sharedApi";
-import { type WorkspaceAiOverview } from "../../types";
+import { Brain, ChartBar as Chart, Code, ArrowsClockwise as Refresh, } from "@phosphor-icons/react";
+import { askCairn } from "../askCairn";
 import { Button } from "../../components/ui/button";
 import { PanelHeading } from "../../components/ui/panel-heading";
-import { apiMessage, formatBytes } from "../format";
+import { formatBytes } from "../format";
 import { pulseCard, pulseCardIds } from "./pulseCards";
-import { EvidenceUsed, MetricBars, MetricTimeline } from "../common";
+import { MetricBars, MetricTimeline } from "../common";
 import { useCapabilities, useMetrics, useOverview, useTemplate } from "./data";
-import { type WorkspacePage, sectionState } from "./page";
+import { type WorkspacePage } from "./page";
 import { OnboardingChecklist } from "../../components/OnboardingChecklist";
 import { SampleWorkspaceNotice } from "../../components/SampleWorkspace";
 import { isSampleWorkspace } from "../../lib/sampleWorkspace";
 import { ICON_SIZE } from "../../components/ui/icon";
 
 export function OverviewSection({ page }: { page: WorkspacePage }) {
-  const { accessToken, workspace, workspaceId, canWrite, canInspectIndex, isLoading, isSubmitting, setIsSubmitting, setError, onOpenArtifact, draftMemoryFromAnswer } = page;
-  const useS = sectionState(page.store, "overview");
-  const [aiOverview, setAiOverview] = useS<WorkspaceAiOverview | null>("aiOverview", null);
+  const { accessToken, workspace, workspaceId, canInspectIndex, isLoading } = page;
   const [overview] = useOverview(accessToken, workspaceId);
   const isSample = isSampleWorkspace(workspace.workspace.name);
   const [template] = useTemplate(accessToken, workspaceId);
   const [workspaceMetrics] = useMetrics(accessToken, workspaceId);
   const [capabilities] = useCapabilities(accessToken, workspaceId);
-  async function generateAiOverview() {
-    setIsSubmitting(true); setError(null);
-    try { setAiOverview(await generateSharedWorkspaceAiOverview(accessToken, workspace.workspace.id)); } catch (requestError) { setError(apiMessage(requestError)); } finally { setIsSubmitting(false); }
-  }
-
   return (
 <>
         {isSample ? <SampleWorkspaceNotice accessToken={accessToken} canDelete={page.canManageWorkspace} onDeleted={page.onWorkspaceDeleted} workspaceId={workspaceId} /> : null}
@@ -50,12 +41,10 @@ export function OverviewSection({ page }: { page: WorkspacePage }) {
             <MetricBars emptyLabel="Team roles appear when members join this workspace." items={workspaceMetrics?.member_roles ?? []} summary={workspaceMetrics ? `${workspaceMetrics.member_count} people` : undefined} title="Team access" />
           </div>
         </section></>
-        <section className="shared-ai-overview" aria-live="polite">
-          <PanelHeading description={aiOverview?.provider_name ? aiOverview.provider_name : null} icon={Brain} title="AI workspace overview" />
-          {aiOverview?.summary_markdown ? <div className="shared-markdown shared-ai-answer"><SafeMarkdown>{aiOverview.summary_markdown}</SafeMarkdown></div> : <p className="shared-muted-copy">Generate a concise project briefing from indexed evidence. RepoMemo only uses an enabled provider configured for this workspace and returns the source citations with the result.</p>}
-          {aiOverview?.warnings.length ? <div className="shared-ai-overview-warning">{aiOverview.warnings.map((warning) => <p key={warning}>{warning}</p>)}</div> : null}
-          {aiOverview?.citations.length ? <EvidenceUsed accessToken={accessToken} citations={aiOverview.citations} onOpenArtifact={onOpenArtifact} /> : null}
-          <div className="shared-ai-actions"><Button disabled={isSubmitting || isLoading || !capabilities?.can_generate_ai_overview} onClick={() => void generateAiOverview()} type="button" variant="secondary">{isSubmitting ? <Loader className="spin" size={ICON_SIZE.md} /> : <Brain size={ICON_SIZE.md} />}{aiOverview?.summary_markdown ? "Refresh AI overview" : "Generate AI overview"}</Button>{canWrite && aiOverview?.summary_markdown ? <Button disabled={isSubmitting} onClick={() => draftMemoryFromAnswer("Workspace overview", aiOverview.summary_markdown ?? "", "AI workspace overview", aiOverview.citations)} type="button" variant="secondary"><Shield size={ICON_SIZE.md} /> Save as memory</Button> : null}</div>
+        <section className="shared-ai-overview">
+          <PanelHeading icon={Brain} title="AI workspace overview" />
+          <p className="shared-muted-copy">CAIRN writes a short project briefing from the indexed evidence in a new chat, with its sources. Ask follow-up questions there, export the answer or save it as a memory.</p>
+          <div className="shared-ai-actions"><Button disabled={isLoading || !capabilities?.can_generate_ai_overview} onClick={() => askCairn(workspaceId, { capability: "workspace_overview", message: "" })} type="button" variant="secondary"><Brain size={ICON_SIZE.md} /> Brief me with CAIRN</Button></div>
         </section>
 </>
   );

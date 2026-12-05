@@ -1,5 +1,5 @@
 import { Code, MarkdownLogo as Markdown, Note } from "@phosphor-icons/react";
-import { type ArtifactSummary, type Citation, type CollaborationTaskStatus, type Folder } from "../types";
+import { type ArtifactSummary, type CollaborationTaskStatus, type Folder } from "../types";
 
 export const SYSTEM_SECTIONS = ["overview", "usage", "users", "settings", "logs", "jobs", "audit", "console"] as const;
 export type SystemSection = typeof SYSTEM_SECTIONS[number];
@@ -73,7 +73,6 @@ export const NO_LIVE_REFRESH: LiveRefresh = { timer: null, full: false, ledger: 
 
 export type UploadProgress = { done: number; total: number; failed: number };
 
-export type MemoryDraft = { title: string; body: string; source: string; citations: Citation[]; selected: Set<number> };
 
 export type AuthMode = "sign-in" | "sign-up";
 

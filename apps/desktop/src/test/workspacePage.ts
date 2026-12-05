@@ -10,7 +10,6 @@ export function makePage(overrides: Partial<WorkspacePage> = {}): WorkspacePage 
     canManageMembers: true,
     canManageWorkspace: true,
     canWrite: true,
-    draftMemoryFromAnswer: vi.fn(),
     indexingStalled: false,
     isLive: false,
     isLoading: false,

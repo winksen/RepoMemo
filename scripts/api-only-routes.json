@@ -6,6 +6,8 @@
     "/public/search": "The public site's search is served by the server as plain HTML, not by the web client.",
     "/v1/auth/identity/backchannel-logout": "The identity provider calls this to end a session; it is a server-to-server call with no screen.",
     "/v1/auth/identity/callback": "The identity provider sends the browser back here; the server answers with a redirect, so no screen calls it.",
+    "/v1/workspaces/{}/ai-overview": "The Overview page opens a CAIRN chat for the briefing; this route returns one for API clients.",
+    "/v1/workspaces/{}/ask": "The Retrieval page asks in a CAIRN chat; this route answers one question for API clients.",
     "/v1/cairn/abilities/{}/versions": "The version history of an ability, read through the API; the administration page shows the current version.",
     "/v1/cairn/models/{}/evaluation": "Attaches an evaluation report to a catalog model, written by the evaluation script (`npm run cairn:eval`); a person does not type one.",
     "/v1/mcp": "The protocol endpoint for outside agents (MCP); people use CAIRN, not this route.",

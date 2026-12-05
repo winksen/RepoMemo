@@ -3,7 +3,6 @@
 import type {
   AiMinRole,
   AiPolicy,
-  AskAnswer,
   KnowledgeMap,
   HealthAction,
   HealthActionResult,
@@ -15,7 +14,6 @@ import type {
   WorkspaceRole,
   WorkspaceActivityEvent,
   WorkspaceActivityCalendar,
-  WorkspaceAiOverview,
   WorkspaceCapabilities,
   SharedWorkspace,
   TemplateDetail,
@@ -172,17 +170,6 @@ export function getSharedWorkspaceMetrics(accessToken: string, workspaceId: stri
 
 export function getSharedWorkspaceCapabilities(accessToken: string, workspaceId: string): Promise<WorkspaceCapabilities> {
   return request<WorkspaceCapabilities>(`/v1/workspaces/${workspaceId}/capabilities`, {}, accessToken);
-}
-
-export function generateSharedWorkspaceAiOverview(accessToken: string, workspaceId: string): Promise<WorkspaceAiOverview> {
-  return request<WorkspaceAiOverview>(`/v1/workspaces/${workspaceId}/ai-overview`, { method: "POST" }, accessToken);
-}
-
-export function askSharedWorkspace(accessToken: string, workspaceId: string, question: string): Promise<AskAnswer> {
-  return request<AskAnswer>(`/v1/workspaces/${workspaceId}/ask`, {
-    method: "POST",
-    body: JSON.stringify({ question, limit: 8 }),
-  }, accessToken);
 }
 
 export function getSharedKnowledgeMap(accessToken: string, workspaceId: string): Promise<KnowledgeMap> {

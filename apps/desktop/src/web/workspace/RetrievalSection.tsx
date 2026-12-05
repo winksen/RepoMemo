@@ -1,10 +1,7 @@
 import { type FormEvent, useEffect, useRef, useState } from "react";
-import { SafeMarkdown } from "../../components/SafeMarkdown";
-import { Book, Brain, Code, MagnifyingGlass as Search, LockKey as Shield, Trash } from "@phosphor-icons/react";
-import { askSharedWorkspace, createSharedSavedSearch, deleteSharedSavedSearch, getSharedArtifact, getSharedArtifactLifecycle, searchSharedSymbols, searchSharedWorkspace, setSharedSavedSearchSharing } from "../../lib/sharedApi";
-import { answerExportMarkdown } from "../../lib/answerExport";
-import { saveBlob } from "../../lib/saveBlob";
-import { type ArtifactType, type AskAnswer, type SymbolSearchResult, type SavedSearch, type SearchResult } from "../../types";
+import { Book, Brain, Code, MagnifyingGlass as Search, Trash } from "@phosphor-icons/react";
+import { createSharedSavedSearch, deleteSharedSavedSearch, searchSharedSymbols, searchSharedWorkspace, setSharedSavedSearchSharing } from "../../lib/sharedApi";
+import { type ArtifactType, type SymbolSearchResult, type SavedSearch, type SearchResult } from "../../types";
 import { Button } from "../../components/ui/button";
 import { PanelHeading } from "../../components/ui/panel-heading";
 import { Pagination, paginate } from "../../components/ui/pagination";
@@ -19,9 +16,9 @@ import { SearchField } from "../../components/ui/search-field";
 import { Textarea } from "../../components/ui/textarea";
 import { RETRIEVAL_STATES, type RetrievalState } from "../constants";
 import { apiMessage, artifactTypeLabel } from "../format";
-import { EvidenceUsed } from "../common";
+import { askCairn } from "../askCairn";
 import { SearchHitCard } from "../SearchHitCard";
-import { useFolders, useRetrievalFacets, useSavedSearches, useTemplate } from "./data";
+import { useCapabilities, useFolders, useRetrievalFacets, useSavedSearches, useTemplate } from "./data";
 import { retrievalChips } from "../templateAssistant";
 import { type WorkspacePage, sectionState } from "./page";
 import { ICON_SIZE } from "../../components/ui/icon";
@@ -29,7 +26,7 @@ import { showToast } from "../../components/ui/toast";
 import { submitHint } from "../../lib/submitShortcut";
 
 export function RetrievalSection({ page }: { page: WorkspacePage }) {
-  const { accessToken, workspace, workspaceId, canWrite, isSubmitting, setIsSubmitting, setError, onOpenArtifact, draftMemoryFromAnswer } = page;
+  const { accessToken, workspace, workspaceId, canWrite, isSubmitting, setIsSubmitting, setError, onOpenArtifact } = page;
   const { section } = page;
   const useS = sectionState(page.store, "retrieval");
   const urlFilters = new URLSearchParams(window.location.search);
@@ -56,8 +53,8 @@ export function RetrievalSection({ page }: { page: WorkspacePage }) {
   const [retrievalLimit, setRetrievalLimit] = useS("retrievalLimit", ["10", "20", "50"].includes(urlFilters.get("limit") ?? "") ? urlFilters.get("limit")! : "20");
   const [savedSearchName, setSavedSearchName] = useS("savedSearchName", "");
   const [askQuestion, setAskQuestion] = useS("askQuestion", "");
-  const [askAnswer, setAskAnswer] = useS<AskAnswer | null>("askAnswer", null);
-  const [askedQuestion, setAskedQuestion] = useS("askedQuestion", "");
+  const [capabilities] = useCapabilities(accessToken, workspaceId);
+  const canAsk = Boolean(capabilities?.can_generate_ai_overview);
   const [retrievalFacets] = useRetrievalFacets(accessToken, workspaceId);
   const [template] = useTemplate(accessToken, workspaceId);
   const typeLabels = template?.labels.artifact_types;
@@ -170,30 +167,12 @@ export function RetrievalSection({ page }: { page: WorkspacePage }) {
     try { await deleteSharedSavedSearch(accessToken, saved.id); setSavedSearches((current) => current.filter((entry) => entry.id !== saved.id)); showToast("success", "Saved search deleted."); } catch (requestError) { setError(apiMessage(requestError)); } finally { setIsSubmitting(false); }
   }
 
-  async function askEvidence(event: FormEvent<HTMLFormElement>) {
+  function askEvidence(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!askQuestion.trim()) return;
-    setIsSubmitting(true); setError(null);
     const question = askQuestion.trim();
-    try { setAskAnswer(await askSharedWorkspace(accessToken, workspace.workspace.id, askQuestion)); setAskedQuestion(question); } catch (requestError) { setError(apiMessage(requestError)); } finally { setIsSubmitting(false); }
-  }
-
-  async function exportAnswer() {
-    if (!askAnswer) return;
-    setIsSubmitting(true); setError(null);
-    try {
-      const markdown = await answerExportMarkdown(askedQuestion || "Answer from workspace evidence", askAnswer, async (citation) => {
-        const artifact = await getSharedArtifact(accessToken, citation.artifact_id);
-        const lifecycle = await getSharedArtifactLifecycle(accessToken, citation.artifact_id);
-        return {
-          sourceId: artifact.summary.source_id,
-          reviewStatus: lifecycle.status,
-          contentHash: artifact.summary.content_hash,
-          headingPath: artifact.chunks.find((chunk) => chunk.id === citation.chunk_id)?.heading_path ?? null,
-        };
-      });
-      await saveBlob(new Blob([markdown], { type: "text/markdown;charset=utf-8" }), "repomemo-answer.md");
-    } catch (requestError) { setError(apiMessage(requestError)); } finally { setIsSubmitting(false); }
+    if (!question || !canAsk) return;
+    setAskQuestion("");
+    askCairn(workspaceId, { capability: "ask_question", message: question });
   }
 
   return (
@@ -228,7 +207,7 @@ export function RetrievalSection({ page }: { page: WorkspacePage }) {
               {canWrite ? <form className="shared-save-search-form" onSubmit={saveCurrentSearch}><Field label="Name for this search" required><Input onChange={(event) => setSavedSearchName(event.target.value)} placeholder="Search name" value={savedSearchName} /></Field><Button busy={isSubmitting} disabled={!query.trim()} type="submit" variant="secondary">Save private search</Button></form> : null}
             </section>
             <div>{searchError ? <FeedbackNotice action="Try search again" detail={searchError} kind="error" onAction={() => void performSearch()} title="Evidence search failed" /> : null}{searchTimedOut ? <FeedbackNotice action="Search again" detail="Results are incomplete. Narrow the query or filters and try again." kind="partial" onAction={() => void performSearch()} title="Search timed out after five seconds" /> : semanticAvailable === false ? <p className="shared-muted-copy" role="status">Semantic search is unavailable for this query. Results use keyword matches only.</p> : null}<p className="shared-search-result-count" role="status">{isSearching ? `Searching… ${results.length} previous ${results.length === 1 ? "result" : "results"} shown` : searchedFor ? `${results.length} matching evidence ${results.length === 1 ? "result" : "results"} for “${searchedFor}”` : "Search results appear here."}</p>{searchedFor && !isSearching ? <div className="rm-search-feedback"><SearchFeedbackButton accessToken={accessToken} key={searchedFor} query={searchedFor} workspaceId={workspaceId} /></div> : null}{results.length ? <div className="shared-search-results">{paginate(results, resultsPage).map((result) => <article key={result.chunk_id}><SearchHitCard result={result} query={query} onOpen={() => onOpenArtifact(result.artifact_id)} typeLabels={typeLabels} /></article>)}<Pagination onPageChange={setResultsPage} page={resultsPage} total={results.length} /></div> : searchTimedOut ? null : <EmptyState action={searchedFor ? <Button onClick={clearRetrievalFilters} type="button" variant="secondary">Clear filters</Button> : null} description={searchedFor ? "Try another term or remove filters to include more evidence." : "Index one or more artifacts, then search the evidence base from here."} title={searchedFor ? "No evidence matched" : "Search the evidence base"} />}
-              <section className="shared-ask-evidence" aria-live="polite"><div><Brain size={ICON_SIZE.lg} /><h3>Ask your evidence</h3></div><p>Get a citation-backed answer from the indexed workspace context.</p><form onSubmit={askEvidence}><Field hint={submitHint("asks")} label="Question about the evidence" required><Textarea onChange={(event) => setAskQuestion(event.target.value)} placeholder="What do we know about the current implementation?" value={askQuestion} /></Field><Button busy={isSubmitting} type="submit" variant="secondary"><Brain size={ICON_SIZE.md} /> Ask</Button></form>{askAnswer ? <div className="shared-ask-answer"><p className="shared-ai-generated-note">AI-generated from the cited passages · verify against the sources</p><div className="shared-markdown shared-ai-answer"><SafeMarkdown>{askAnswer.answer_markdown}</SafeMarkdown></div>{askAnswer.warnings.length ? <div className="shared-ai-overview-warning">{askAnswer.warnings.map((warning) => <p key={warning}>{warning}</p>)}</div> : null}{askAnswer.citations.length ? <EvidenceUsed accessToken={accessToken} citations={askAnswer.citations} numbered onOpenArtifact={onOpenArtifact} /> : null}<div className="shared-ai-actions"><Button disabled={isSubmitting} onClick={() => void exportAnswer()} type="button" variant="secondary">Export answer</Button>{canWrite && askAnswer.citations.length ? <Button disabled={isSubmitting} onClick={() => draftMemoryFromAnswer(askedQuestion || "Answer from workspace evidence", askAnswer.answer_markdown, "Ask your evidence", askAnswer.citations)} type="button" variant="secondary"><Shield size={ICON_SIZE.md} /> Save as memory</Button> : null}</div></div> : null}</section>
+              <section className="shared-ask-evidence"><div><Brain size={ICON_SIZE.lg} /><h3>Ask your evidence</h3></div><p>CAIRN answers from the indexed evidence in a new chat, with its sources. Follow up there, export the answer or save it as a memory.</p><form onSubmit={askEvidence}><Field hint={submitHint("asks")} label="Question about the evidence" required><Textarea onChange={(event) => setAskQuestion(event.target.value)} placeholder="What do we know about the current implementation?" value={askQuestion} /></Field><Button disabled={!canAsk} type="submit" variant="secondary"><Brain size={ICON_SIZE.md} /> Ask CAIRN</Button></form></section>
             </div></>
   );
 }
