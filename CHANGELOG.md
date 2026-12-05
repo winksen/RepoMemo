@@ -2,6 +2,21 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.51 (2026-12-05)
+
+Pages open with their first content more often already there.
+
+### Added
+- Prefetch on intent: 100 ms of pointer or keyboard focus on a workspace in the sidebar, a workspace tab (overview, evidence, memory, review, tasks), a file in Evidence or a task or other app link fetches that page's first read, unless one under 30 seconds old is held. Not on touch, and never the map.
+
+### Try it
+- With the network tools open, rest on a file without clicking: one request for it; click: it shows at once.
+- On a phone or touch emulation, tap around: nothing is requested before the tap.
+
+### Checks
+- Not run: any test or build. `npm run typecheck`, `node scripts/check-routes.mjs` and `node scripts/check-docs.mjs` pass apart from two links of an untracked file that is not mine. Tests were added and not run; nothing was opened in a browser.
+- Upgrading: nothing to do; no setting, route or storage changed.
+
 ## V0.11.50 (2026-12-05)
 
 Small changes no longer wait for the server before you see them.

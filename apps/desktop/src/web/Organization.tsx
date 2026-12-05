@@ -29,7 +29,7 @@ import { apiMessage } from "./format";
 import { WorkspaceIcon } from "./workspaceIcons";
 import { workspaceColorKey, workspaceColorProps } from "./workspaceColors";
 import { OrganizationCairnPanel } from "./cairn-admin/OrganizationCairnPanel";
-import { navigate, workspaceHomePath } from "./router";
+import { navigate, routePath, workspaceHomePath } from "./router";
 import { ICON_SIZE } from "../components/ui/icon";
 
 export function OrganizationAdministration({
@@ -133,7 +133,7 @@ export function OrganizationRail({
   if (!workspaces) return <div className="shared-rail-navigation" />;
   const entries = workspaces.map((workspace) => {
     const organization = organizations.find((entry) => entry.id === workspace.organization_id);
-    return { id: workspace.workspace.id, name: workspace.workspace.name, title: organization ? `${organization.name} / ${workspace.workspace.name}` : workspace.workspace.name, subtitle: organization ? <><OrganizationIcon organization={organization} size={15} weight="fill" /><span>{organization.name}</span></> : undefined, colorProps: workspaceColorProps(workspaceColorKey(workspace.workspace)), icon: (active: boolean) => <span className="shared-rail-chip"><WorkspaceIcon size={18} weight={active ? "fill" : "regular"} workspace={workspace.workspace} /></span>, onSelect: () => navigate(workspaceHomePath(workspace.workspace.id)) };
+    return { id: workspace.workspace.id, name: workspace.workspace.name, title: organization ? `${organization.name} / ${workspace.workspace.name}` : workspace.workspace.name, subtitle: organization ? <><OrganizationIcon organization={organization} size={15} weight="fill" /><span>{organization.name}</span></> : undefined, colorProps: workspaceColorProps(workspaceColorKey(workspace.workspace)), icon: (active: boolean) => <span className="shared-rail-chip"><WorkspaceIcon size={18} weight={active ? "fill" : "regular"} workspace={workspace.workspace} /></span>, onSelect: () => navigate(workspaceHomePath(workspace.workspace.id)), prefetch: workspaceHomePath(workspace.workspace.id) };
   });
   return <div className="shared-rail-navigation">
     <RailSection label="Workspaces" name="workspaces">
@@ -153,14 +153,14 @@ export function RailSection({ children, label, name }: { children: ReactNode; la
 /** Lists longer than this fold behind a *Show more* button; the current item always stays visible. */
 const RAIL_LIST_LIMIT = 10;
 
-export function RailList({ activeId, items }: { activeId?: string; items: { id: string; name: string; title: string; subtitle?: ReactNode; colorProps?: ReturnType<typeof workspaceColorProps>; icon: ReactNode | ((active: boolean) => ReactNode); onSelect: () => void }[] }) {
+export function RailList({ activeId, items }: { activeId?: string; items: { id: string; name: string; title: string; subtitle?: ReactNode; colorProps?: ReturnType<typeof workspaceColorProps>; icon: ReactNode | ((active: boolean) => ReactNode); onSelect: () => void; prefetch?: string }[] }) {
   const [expanded, setExpanded] = useState(false);
   const folded = items.length > RAIL_LIST_LIMIT && !expanded;
   let visible = folded ? items.slice(0, RAIL_LIST_LIMIT) : items;
   const active = items.find((item) => item.id === activeId);
   if (folded && active && !visible.includes(active)) visible = [...visible.slice(0, RAIL_LIST_LIMIT - 1), active];
   return <div className="shared-rail-list">
-    {visible.map((item) => <Tooltip content={item.title} key={item.id} side="right"><Button aria-current={item.id === activeId ? "page" : undefined} className={`shared-rail-workspace${item.id === activeId ? " active" : ""}`} onClick={item.onSelect} type="button" variant="secondary" {...item.colorProps}>{typeof item.icon === "function" ? item.icon(item.id === activeId) : item.icon}<span className="shared-rail-text"><span className="shared-rail-name">{item.name}</span>{item.subtitle ? <span className="shared-rail-sub">{item.subtitle}</span> : null}</span></Button></Tooltip>)}
+    {visible.map((item) => <Tooltip content={item.title} key={item.id} side="right"><Button aria-current={item.id === activeId ? "page" : undefined} data-prefetch={item.prefetch} className={`shared-rail-workspace${item.id === activeId ? " active" : ""}`} onClick={item.onSelect} type="button" variant="secondary" {...item.colorProps}>{typeof item.icon === "function" ? item.icon(item.id === activeId) : item.icon}<span className="shared-rail-text"><span className="shared-rail-name">{item.name}</span>{item.subtitle ? <span className="shared-rail-sub">{item.subtitle}</span> : null}</span></Button></Tooltip>)}
     {items.length > RAIL_LIST_LIMIT ? <Button aria-expanded={expanded} className="shared-rail-more" onClick={() => setExpanded((open) => !open)} type="button" variant="secondary">{expanded ? "Show less" : `Show more (${items.length - visible.length})`}</Button> : null}
   </div>;
 }
@@ -217,7 +217,7 @@ export function WorkspaceTopbar({
     const isAdminOnly = ADMIN_WORKSPACE_SECTIONS.has(section);
     const isActive = activeSection === section;
     const icon = sectionIcon(section, isActive);
-    return <Button aria-current={isActive ? "page" : undefined} className={isActive ? "active" : ""} data-tab-key={section} disabled={!onNavigate} onClick={() => onNavigate?.(section)} type="button" key={section} title={label !== TABS[section].label ? TABS[section].label : undefined} variant="secondary">{icon}<span className="shared-workspace-tab-label">{label}{isAdminOnly ? <span className="shared-workspace-tab-restricted">Admin</span> : null}{section === "review" && waiting > 0 ? <span className="shared-workspace-tab-count">{waiting}<span className="sr-only"> waiting</span></span> : null}</span></Button>;
+    return <Button aria-current={isActive ? "page" : undefined} className={isActive ? "active" : ""} data-prefetch={onNavigate ? routePath({ name: "workspace", workspaceId: workspace.workspace.id, section }) : undefined} data-tab-key={section} disabled={!onNavigate} onClick={() => onNavigate?.(section)} type="button" key={section} title={label !== TABS[section].label ? TABS[section].label : undefined} variant="secondary">{icon}<span className="shared-workspace-tab-label">{label}{isAdminOnly ? <span className="shared-workspace-tab-restricted">Admin</span> : null}{section === "review" && waiting > 0 ? <span className="shared-workspace-tab-count">{waiting}<span className="sr-only"> waiting</span></span> : null}</span></Button>;
   };
 
   return <nav aria-label="Workspace sections" className="shared-workspace-topbar">
