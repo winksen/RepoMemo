@@ -2,6 +2,21 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.31 (2026-12-02)
+
+Daily and monthly routines can be chosen in the form, as the server already allowed.
+
+### Added
+- **Daily and monthly routines** in the routine form: *Every day*, *Every week* (on a weekday) and *Every month* (on a day from 1 to 28), beside the two event triggers.
+
+### Try it
+- In CAIRN open Routines, choose *Every day*, make the routine: its next run is tomorrow or today.
+- Make one *Every month* on day 15: its next run is the next 15th.
+
+### Checks
+- Not run: any test or build. `npm run typecheck`, `node scripts/check-routes.mjs` and `node scripts/check-docs.mjs` pass apart from two links of an untracked file that is not mine. Tests were added and not run; nothing was opened in a browser.
+- Upgrading: nothing to do; no setting, route or storage changed.
+
 ## V0.11.30 (2026-12-02)
 
 Two things CAIRN could only be asked in words now have buttons.

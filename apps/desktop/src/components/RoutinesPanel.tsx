@@ -24,6 +24,17 @@ function describeSchedule(schedule: RecurringSchedule) {
   return schedule.interval > 1 ? `every ${schedule.interval} days` : "every day";
 }
 
+/** Whether the routine runs by the calendar (and not when files change). */
+export function isTimed(when: string): boolean {
+  return when === "daily" || when === "weekly" || when === "monthly";
+}
+
+/** The schedule of a routine, with only the fields its kind uses; an event routine carries a weekly placeholder the server ignores. */
+export function routineSchedule(when: string, weekday: number, dayOfMonth: number, startDate: string): RecurringSchedule {
+  const kind = isTimed(when) ? (when as RecurringSchedule["kind"]) : "weekly";
+  return { kind, interval: 1, weekday: kind === "weekly" ? weekday : null, day_of_month: kind === "monthly" ? dayOfMonth : null, start_date: startDate };
+}
+
 /** The routines of a workspace (V0.9.63): prompts CAIRN runs on a schedule as their owner, with read tools only, into a chat of their own. */
 export function RoutinesPanel({ accessToken, canWrite, workspaceId }: { accessToken: string; canWrite: boolean; workspaceId: string }) {
   const [routines, setRoutines] = useState<AgentRoutine[] | null>(null);
@@ -31,6 +42,7 @@ export function RoutinesPanel({ accessToken, canWrite, workspaceId }: { accessTo
   const [prompt, setPrompt] = useState("");
   const [weekday, setWeekday] = useState("0");
   const [when, setWhen] = useState("weekly");
+  const [day, setDay] = useState("1");
   const [busy, setBusy] = useState(false);
 
   async function load() {
@@ -47,8 +59,8 @@ export function RoutinesPanel({ accessToken, canWrite, workspaceId }: { accessTo
   }
 
   function create() {
-    const schedule: RecurringSchedule = { kind: "weekly", interval: 1, weekday: Number(weekday), day_of_month: null, start_date: new Date().toISOString().slice(0, 10) };
-    void act(async () => { await createSharedRoutine(accessToken, workspaceId, { title, prompt, schedule, event_kind: when === "weekly" ? null : when, event_folder_id: null }); setTitle(""); setPrompt(""); }, "The routine could not be made.", "Routine made. It runs on its next date.");
+    const schedule = routineSchedule(when, Number(weekday), Number(day), new Date().toISOString().slice(0, 10));
+    void act(async () => { await createSharedRoutine(accessToken, workspaceId, { title, prompt, schedule, event_kind: isTimed(when) ? null : when, event_folder_id: null }); setTitle(""); setPrompt(""); }, "The routine could not be made.", "Routine made. It runs on its next date.");
   }
 
   return <section aria-label={`${ASSISTANT_NAME} routines`} className="shared-assistant-routines">
@@ -66,8 +78,8 @@ export function RoutinesPanel({ accessToken, canWrite, workspaceId }: { accessTo
       <Button onClick={() => { setTitle("Review what is waiting"); setPrompt("Look at the files marked as needing review. For each of the first five, review it and tell me what changed since it was last verified and which state you would give it, with your reasons."); setWhen("weekly"); }} type="button" variant="secondary">Use the review template</Button>
       <Field label="Title"><Input maxLength={80} onChange={(event) => setTitle(event.target.value)} value={title} /></Field>
       <Field label="What to ask"><Textarea maxLength={2000} onChange={(event) => setPrompt(event.target.value)} rows={3} value={prompt} /></Field>
-      <Field label="Run">{(control) => <Dropdown id={control.id} onValueChange={setWhen} options={[{ label: "Every week", value: "weekly" }, { label: "When files are indexed", value: "files_indexed" }, { label: "When a file is marked outdated", value: "file_outdated" }]} value={when} />}</Field>
-      {when === "weekly" ? <Field label="Every week on">{(control) => <Dropdown id={control.id} onValueChange={setWeekday} options={WEEKDAYS.map((name, index) => ({ label: name, value: String(index) }))} value={weekday} />}</Field> : <p className="shared-muted-copy">At most once every 15 minutes, told which files are new.</p>}
+      <Field label="Run">{(control) => <Dropdown id={control.id} onValueChange={setWhen} options={[{ label: "Every day", value: "daily" }, { label: "Every week", value: "weekly" }, { label: "Every month", value: "monthly" }, { label: "When files are indexed", value: "files_indexed" }, { label: "When a file is marked outdated", value: "file_outdated" }]} value={when} />}</Field>
+      {when === "monthly" ? <Field label="On day of the month (1 to 28)">{(control) => <Dropdown id={control.id} onValueChange={setDay} options={Array.from({ length: 28 }, (_, index) => ({ label: String(index + 1), value: String(index + 1) }))} value={day} />}</Field> : when === "daily" ? null : when === "weekly" ? <Field label="Every week on">{(control) => <Dropdown id={control.id} onValueChange={setWeekday} options={WEEKDAYS.map((name, index) => ({ label: name, value: String(index) }))} value={weekday} />}</Field> : <p className="shared-muted-copy">At most once every 15 minutes, told which files are new.</p>}
       <Button busy={busy} disabled={!title.trim() || !prompt.trim()} type="submit" variant="main">Make the routine</Button>
     </form> : null}
   </section>;

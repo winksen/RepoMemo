@@ -440,7 +440,7 @@ The chat is a small set of jobs that CAIRN picks from what you write, in three k
 
 **Analyze many files.** In Agent mode CAIRN can analyze a large set (up to 200 files by default) in batches and shows *24 of 60 files read* while it works. Stop ends it; if your AI allowance runs out it analyzes what it has read and lists the files it did not.
 
-**Routines.** In the chat list, *Routines* saves a request to run every week on a day you choose (daily and monthly schedules are in the API and get their place in the form in V0.11.31). CAIRN runs it as you, reading only, posts the answer in a chat named after it and notifies you. It pauses if you lose write access, if AI is turned off or after three failures; *Resume* starts it again.
+**Routines.** In the chat list, *Routines* saves a request to run every day, every week on a day you choose, or every month on a day you choose. CAIRN runs it as you, reading only, posts the answer in a chat named after it and notifies you. It pauses if you lose write access, if AI is turned off or after three failures; *Resume* starts it again.
 
 **Routines on events.** A routine can run when files are indexed or when a file is marked outdated instead of every week. It is told which files are new, runs at most once every 15 minutes and, like any routine, only reads.
 
