@@ -2,6 +2,23 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.68 (2026-12-05)
+
+The release candidate of the polish line, recorded and not approved.
+
+### Added
+- `mindmap/technical/release-candidate-0.11.68.md`: the candidate, what upgrading from 0.10 brings, the checks repeated on it and the steps before sign-off.
+
+### Fixed
+- The troubleshooting page did not list the start error of a wrong `REPOMEMO_VECTOR_PRECISION`, which failed its check.
+
+### Try it
+- Follow the steps of the candidate record before treating this version as ready.
+
+### Checks
+- Version, container, migration, types, docs, routes, troubleshooting, type and formatting checks pass.
+- Nothing was compiled, tested, built, pushed or walked through; the record lists what fails.
+
 ## V0.11.67 (2026-12-05)
 
 The record of what the polish line still owes: no walkthrough has been done, so no row is marked shipped.

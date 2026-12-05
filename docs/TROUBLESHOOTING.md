@@ -39,6 +39,7 @@ Printed as the first line of the log and on standard error; `--check-config` pri
 | `REPOMEMO_COOKIE_SAMESITE=none needs REPOMEMO_PUBLIC_URL to be an https:// address, since a browser takes SameSite=None only with Secure` | A cross-origin cookie needs https. | Give an `https://` public address. |
 | `REPOMEMO_PRODUCT_NAME must be one line of 60 characters or fewer, with no quote or backslash` | The name shown in the browser's tab does not fit. | Shorten it. |
 | `REPOMEMO_DOCUMENT_READER must be "process" or "thread", not "` | A wrong value. | Use `process` (the default) or `thread`. |
+| ``REPOMEMO_VECTOR_PRECISION is `full` or `half`, not `` | A wrong value. | Use `full` (the default) or `half`, or leave it unset. |
 | `REPOMEMO_DB_DIR, REPOMEMO_BLOB_DIR and REPOMEMO_BACKUP_DIR belong to one environment, so REPOMEMO_SERVER_DATA_DIR must be set too` | A split data folder is named without the environment it belongs to. | Set `REPOMEMO_SERVER_DATA_DIR` as well. |
 | `must be an absolute path, not` | A folder setting is relative. | Give a full path. |
 | `must be true or false, not` | A yes/no setting has another value. | Use `true` or `false`. |
