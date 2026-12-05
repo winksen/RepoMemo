@@ -2,6 +2,25 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.41 (2026-12-02)
+
+You are now told before sharing a chat that may restate your preferences.
+
+### Added
+- **A note on replies** written with your personal memory in mind: *it may restate your preferences*.
+- **A question before sharing**: when a chat holds such replies, sharing it says how many and asks whether to share anyway.
+
+### Changed
+- Replies written before this release carry no note, so a chat holding only them is shared without the question.
+
+### Try it
+- With a personal preference saved, ask CAIRN something: the reply carries the note.
+- Share that chat: you are told one reply restates your preferences, and *Cancel* keeps it private.
+
+### Checks
+- Not run: any test or build. `cargo check -p repomemo-server`, `npm run typecheck`, `node scripts/check-routes.mjs` and `node scripts/check-docs.mjs` pass apart from two links of an untracked file that is not mine. The new test was not run; nothing was tried against a model.
+- Upgrading: nothing to do.
+
 ## V0.11.40 (2026-12-02)
 
 Upkeep no longer shows other people's questions to writers of a workspace.

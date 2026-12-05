@@ -23,6 +23,8 @@ use crate::{
     AppState, AuthenticatedSubject,
 };
 
+/// What marks a reply written with personal memory in front of the model (V0.11.41); the client counts these before a chat is shared.
+const PERSONAL_MEMORY_NOTE: &str = "Written with your personal memory in mind: it may restate your preferences.";
 const MAX_TITLE_CHARS: usize = 120;
 
 #[derive(Debug, Serialize)]
@@ -628,6 +630,7 @@ pub(crate) async fn run_message(
         .personal_memory_for_run(&subject.user_id, &workspace_id)
         .await
         .unwrap_or_default();
+    let had_personal_memory = !personal_memory.is_empty();
     // What goes with the message from the chat's older turns: as many as the model's window has room for, and a summary of the rest.
     let (history, summary, history_tokens) = conversation_memory(
         state,
@@ -696,6 +699,11 @@ pub(crate) async fn run_message(
             .map_err(map_core_error)?
     };
     let (mut reply, loop_trace, correction) = (outcome.reply, outcome.trace, outcome.correction);
+    // A reply the model wrote with the person's own preferences in front of it may restate them, so it says so, and a chat
+    // that is about to be shared can count such replies (V0.11.41).
+    if had_personal_memory && reply.generated {
+        reply.warnings.push(PERSONAL_MEMORY_NOTE.to_owned());
+    }
     // The answer says which ability, and which version, it followed.
     if let Some((name, version)) = &ran_ability {
         reply.reply_markdown = format!(

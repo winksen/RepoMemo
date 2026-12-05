@@ -55,6 +55,11 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
  * `const confirm = useConfirm(); if (!(await confirm({ title, description, action, danger }))) return;`
  * Resolves `true` on the decisive action and `false` on Cancel, Escape or a click outside.
  */
+/** The confirm dialog when there is a provider, and `null` where a component is shown on its own. */
+export function useOptionalConfirm(): Confirm | null {
+  return useContext(ConfirmContext);
+}
+
 export function useConfirm(): Confirm {
   const confirm = useContext(ConfirmContext);
   if (!confirm) throw new Error("useConfirm is only available inside ConfirmProvider.");

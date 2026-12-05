@@ -27,6 +27,7 @@ import { LoadingState } from "./ui/loading-state";
 import { CairnLoader } from "./CairnLoader";
 import { Textarea } from "./ui/textarea";
 import { TOAST_ACTION_MS, dismissToast, showToast } from "./ui/toast";
+import { useOptionalConfirm } from "./ui/confirm-dialog";
 import { ICON_SIZE } from "./ui/icon";
 import { apiMessage, citationChange, formatRecentTime } from "../web/format";
 import { workspaceKeys } from "../lib/queryClient";
@@ -159,6 +160,7 @@ export function AssistantPanel({ accessToken, composerHeader, hideChatList = fal
   const [isSavingChat, setIsSavingChat] = useState(false);
   // The proposal being confirmed or dismissed (turn and proposal ids), so its buttons wait.
   const [deciding, setDeciding] = useState<string | null>(null);
+  const confirmShare = useOptionalConfirm();
   // Dismissals that wait for Undo (V0.11.5): hidden at once, sent to the server when the toast's time is up.
   const [hiding, setHiding] = useState<string[]>([]);
   const pendingDismissals = useRef(new Map<string, () => Promise<void>>());
@@ -279,6 +281,11 @@ export function AssistantPanel({ accessToken, composerHeader, hideChatList = fal
   }, [accessToken, workspaceId, showChats]);
 
   async function shareChat(conversation: AgentConversation, shared: boolean) {
+    // Told before it is shared, when the chat holds replies that may restate the person's preferences (V0.11.41).
+    if (shared) {
+      const marked = repliesWithPersonalMemory(turns);
+      if (marked > 0 && confirmShare && !(await confirmShare({ action: "Share anyway", description: `${marked} ${marked === 1 ? "reply in this chat was" : "replies in this chat were"} written with your personal memory in mind and may restate your preferences. Everyone in the workspace can read the shared chat.`, title: "Share this chat?" }))) return;
+    }
     try {
       await shareSharedAgentConversation(accessToken, conversation.id, shared);
       upsertConversation({ ...conversation, shared });
@@ -845,6 +852,14 @@ function WrongAnswer({ disabled, onSubmit }: { disabled: boolean; onSubmit: (tex
       <Button onClick={() => setOpen(false)} type="button" variant="secondary">Cancel</Button>
     </form>
   );
+}
+
+/** How a reply written with personal memory is marked by the server. */
+const PERSONAL_MEMORY_MARK = "Written with your personal memory in mind";
+
+/** How many of a chat's replies were written with personal memory in mind (V0.11.41). */
+export function repliesWithPersonalMemory(turns: Array<{ reply?: { warnings?: string[] } | null }>): number {
+  return turns.filter((turn) => turn.reply?.warnings?.some((warning) => warning.startsWith(PERSONAL_MEMORY_MARK))).length;
 }
 
 function Reply({ accessToken, animate = false, canManage, canSummarize, capabilities, deciding, hiding, isBusy, onActOnCard, onActOnSelection, onChangeset, onDecide, onOpenArtifact, onPlaybook, onWrong, onSelection, onSummarize, reply, selection, turnId }: { accessToken: string; animate?: boolean; canManage: boolean; canSummarize: boolean; capabilities: AgentCapabilities | null; deciding: string | null; hiding: string[]; isBusy: boolean; onActOnCard: (card: MemoryCardSummary, action: "update" | "delete") => void; onActOnSelection: (action: "move" | "trash" | "status") => void; onChangeset: (turnId: string, action: "confirm" | "dismiss", proposalIds: string[], confirmCounts: Record<string, number>) => void; onSelection: (ids: string[]) => void; selection: string[]; onDecide: (proposal: AgentProposal, action: "confirm" | "dismiss", confirmCount?: number) => void; onOpenArtifact: (artifactId: string) => void; onPlaybook: () => void; onWrong: (text: string) => void; onSummarize: (artifactId: string, title: string) => void; reply: AgentReply; turnId: string }) {
