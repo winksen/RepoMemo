@@ -11,6 +11,11 @@ import { cairnContextWorkspace } from "../web/cairn";
 import { getSharedAgentCapabilities, listSharedAgentConversations } from "../lib/sharedApi";
 import { navigate } from "../web/router";
 import type { AgentConversation, Organization, SharedSession, SharedWorkspace } from "../types";
+import { beforeEach as beforeAccount } from "vitest";
+import { keepForAccount } from "../lib/accountStorage";
+
+// What CAIRN remembers is kept for the signed-in person (V0.11.36).
+beforeAccount(() => keepForAccount("u1"));
 
 const entry = (id: string, name: string) => ({ organization_id: "o1", role: "owner", workspace: { id, name, settings: {} } }) as unknown as SharedWorkspace;
 const workspaces = [entry("w1", "Code"), entry("w2", "Pay")];
@@ -43,7 +48,7 @@ it("groups the chats in the sidebar by workspace, the workspace with the latest 
   screen.getByRole("button", { name: "Refund rules" }).click();
   expect(navigate).toHaveBeenCalledWith("/cairn/c2");
   screen.getByRole("button", { name: "New chat in Code" }).click();
-  expect(window.localStorage.getItem("repomemo.cairn.workspace")).toBe("w1");
+  expect(window.localStorage.getItem("repomemo.account.u1.cairn-workspace")).toBe("w1");
   expect(navigate).toHaveBeenLastCalledWith("/cairn");
 });
 
@@ -58,7 +63,7 @@ it("shows Cairn for the workspace of the open chat, as a label and not a choice"
 });
 
 it("offers a choice of workspace for a new chat, starting from the remembered one", async () => {
-  window.localStorage.setItem("repomemo.cairn.workspace", "w2");
+  window.localStorage.setItem("repomemo.account.u1.cairn-workspace", "w2");
   const { unmount } = render(wrap(<SharedCairnPage accessToken="t" chatId={null} organizations={organizations} session={session} signOut={vi.fn()} workspaces={workspaces} />));
   expect((await screen.findByTestId("panel")).textContent).toBe("cairn for w2 chat null");
   expect(screen.getByRole("button", { name: "Workspace for this chat" }).textContent).toContain("Pay");

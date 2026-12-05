@@ -12,6 +12,11 @@ import { navigate } from "../web/router";
 import { CommandPalette } from "../web/CommandPalette";
 import { paletteEntries, type PaletteInput } from "../web/paletteEntries";
 import type { ArtifactSummary, MemoryCardSummary, SharedWorkspace } from "../types";
+import { beforeEach as beforeAccount } from "vitest";
+import { keepForAccount } from "../lib/accountStorage";
+
+// What CAIRN remembers is kept for the signed-in person (V0.11.36).
+beforeAccount(() => keepForAccount("u1"));
 
 const workspace = (id: string, name: string, role: SharedWorkspace["role"] = "owner"): SharedWorkspace => ({
   workspace: { id, name, created_at: "", updated_at: "", settings: {} },
@@ -188,7 +193,7 @@ describe("CommandPalette", () => {
     expect(takeAssistantCommand()).toEqual({ capability: "ask_question", message: "how do retries work" });
     // CAIRN is a page: the question goes there, on a new chat in the workspace the palette was opened on.
     expect(navigate).toHaveBeenCalledWith("/cairn");
-    expect(window.localStorage.getItem("repomemo.cairn.workspace")).toBe("w1");
+    expect(window.localStorage.getItem("repomemo.account.u1.cairn-workspace")).toBe("w1");
   });
 
   it("uses the shared search field for the query and the shared empty state when nothing matches", async () => {

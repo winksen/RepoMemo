@@ -30,6 +30,7 @@ import { InvitePage } from "./components/InvitePage";
 import { PasswordResetPage } from "./components/PasswordResetPage";
 import { VerifyEmailPage } from "./components/VerifyEmailPage";
 import { ErrorBoundary } from "./components/ErrorBoundary";
+import { keepForAccount } from "./lib/accountStorage";
 import { TwoStepEnrolment } from "./components/TwoStepEnrolment";
 import { TwoStepReminder } from "./components/TwoStepReminder";
 import { SharedApiError } from "./lib/sharedApi";
@@ -183,6 +184,7 @@ function SharedWebAppContent() {
         listSharedOrganizations(token),
         listSharedWorkspaces(token),
       ]);
+      keepForAccount(nextSession.user.id);
       setAccessToken(token);
       setSession(nextSession);
       setOrganizations(nextOrganizations);

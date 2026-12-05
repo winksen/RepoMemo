@@ -1,3 +1,4 @@
+import { readAccount, writeAccount } from "../lib/accountStorage";
 import { useQueries } from "@tanstack/react-query";
 import { listSharedAgentConversations } from "../lib/sharedApi";
 import { workspaceKeys } from "../lib/queryClient";
@@ -6,7 +7,7 @@ import type { AgentConversation, SharedWorkspace } from "../types";
 /** A chat with the workspace it belongs to. */
 export type CairnChat = { conversation: AgentConversation; workspace: SharedWorkspace };
 
-const CONTEXT_KEY = "repomemo.cairn.workspace";
+const CONTEXT_NAME = "cairn-workspace";
 
 /** The workspace a new chat starts in: the one last worked in, when the person can still open it, else the first. */
 export function cairnContextWorkspace(workspaces: SharedWorkspace[], remembered: string | null): SharedWorkspace | undefined {
@@ -14,14 +15,14 @@ export function cairnContextWorkspace(workspaces: SharedWorkspace[], remembered:
 }
 
 export function rememberedCairnWorkspace(): string | null {
-  try { return window.localStorage.getItem(CONTEXT_KEY); } catch { return null; }
+  return readAccount(CONTEXT_NAME);
 }
 
 const CONTEXT_EVENT = "repomemo:cairn-context";
 
 /** Sets the workspace a new chat starts in, and tells whoever shows it (the page's chooser). */
 export function rememberCairnWorkspace(workspaceId: string) {
-  try { window.localStorage.setItem(CONTEXT_KEY, workspaceId); } catch { /* only a convenience */ }
+  writeAccount(CONTEXT_NAME, workspaceId);
   window.dispatchEvent(new Event(CONTEXT_EVENT));
 }
 

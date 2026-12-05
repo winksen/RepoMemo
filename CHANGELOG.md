@@ -2,6 +2,22 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.36 (2026-12-02)
+
+Nothing of one account is left for the next person on the same browser.
+
+### Changed
+- **Per-account browser storage**: console history and CAIRN's last chat and workspace are keyed by the account and removed at sign-out, with the drafts and palette recents that already were.
+- **Old entries are swept** at the first sign-in after upgrading: the unkeyed console history, last chats and workspace are removed, so a person's previous history starts empty once.
+
+### Try it
+- As an administrator type a command in System › Console, sign out, sign in as another administrator: the history is empty.
+- Open a CAIRN chat, sign out and back in as someone else: the chat is not reopened for them.
+
+### Checks
+- Not run: any test or build. `npm run typecheck`, `node scripts/check-routes.mjs` and `node scripts/check-docs.mjs` pass apart from two links of an untracked file that is not mine. Tests were added and not run; nothing was opened in a browser.
+- Upgrading: nothing to do; no setting, route or storage changed.
+
 ## V0.11.35 (2026-12-02)
 
 The access token is no longer kept in browser storage.

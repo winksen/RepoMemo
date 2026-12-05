@@ -1,3 +1,4 @@
+import { readAccount, writeAccount } from "../lib/accountStorage";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 import { CaretRight as Prompt, Eraser, CircleNotch as Loader } from "@phosphor-icons/react";
@@ -10,7 +11,7 @@ import { showToast } from "./ui/toast";
 import { ICON_SIZE } from "./ui/icon";
 import { apiMessage } from "../web/format";
 
-const HISTORY_KEY = "repomemo.system.console-history";
+const HISTORY_NAME = "console-history";
 const HISTORY_LIMIT = 100;
 
 /** Lines worth trying first, shown as shortcuts under the prompt. */
@@ -29,13 +30,13 @@ interface Entry {
 
 function readHistory(): string[] {
   try {
-    const stored = JSON.parse(window.localStorage.getItem(HISTORY_KEY) ?? "[]") as unknown;
+    const stored = JSON.parse(readAccount(HISTORY_NAME) ?? "[]") as unknown;
     return Array.isArray(stored) ? stored.filter((line): line is string => typeof line === "string").slice(-HISTORY_LIMIT) : [];
   } catch { return []; }
 }
 
 function writeHistory(history: string[]) {
-  try { window.localStorage.setItem(HISTORY_KEY, JSON.stringify(history.slice(-HISTORY_LIMIT))); } catch { /* history is a convenience only */ }
+  writeAccount(HISTORY_NAME, JSON.stringify(history.slice(-HISTORY_LIMIT)));
 }
 
 /** Removes the client-side `--json` option; the server never sees it. */

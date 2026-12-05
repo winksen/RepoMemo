@@ -3,6 +3,7 @@
 import type {
   SharedUser,
 } from "../../types";
+import { forgetAccount } from "../accountStorage";
 import { clearAllDrafts } from "../drafts";
 import { queryClient } from "../queryClient";
 import { openExternal, sessionStore } from "../desktop";
@@ -117,6 +118,7 @@ export function storeTokens(response: { access_token: string; refresh_token?: st
 
 export function forgetSession(keepStoredToken = false) {
   // Nothing of the account may outlive its session in this tab.
+  forgetAccount();
   queryClient.clear();
   clearAllDrafts();
   holdAccessToken(null);

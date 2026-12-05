@@ -33,6 +33,7 @@ import { workspaceKeys } from "../lib/queryClient";
 import { useServerState } from "../lib/useServerState";
 import { useErrorToast } from "../lib/useErrorToast";
 import { useAssistantCommands } from "../lib/useAssistantCommands";
+import { readAccount, writeAccount } from "../lib/accountStorage";
 import { ASSISTANT_NAME } from "../lib/assistantName";
 import { submitShortcutLabel } from "../lib/submitShortcut";
 
@@ -89,21 +90,14 @@ function capabilityGroups<T extends { group?: string }>(capabilities: T[]): Arra
   return [...groups.entries()];
 }
 
-const LAST_CHAT_PREFIX = "repomemo.assistant.last-chat.";
+const lastChat = (workspaceId: string) => `last-chat.${workspaceId}`;
 
 function rememberChat(workspaceId: string, conversationId: string | null) {
-  try {
-    if (conversationId) window.localStorage.setItem(LAST_CHAT_PREFIX + workspaceId, conversationId);
-    else window.localStorage.removeItem(LAST_CHAT_PREFIX + workspaceId);
-  } catch { /* only a convenience */ }
+  writeAccount(lastChat(workspaceId), conversationId);
 }
 
 function rememberedChat(workspaceId: string): string | null {
-  try {
-    return window.localStorage.getItem(LAST_CHAT_PREFIX + workspaceId);
-  } catch {
-    return null;
-  }
+  return readAccount(lastChat(workspaceId));
 }
 
 function storedTurn(turn: AgentTurn): ThreadTurn {

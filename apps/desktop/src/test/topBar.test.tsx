@@ -13,6 +13,11 @@ import { onQuickAskRequest } from "../lib/cairnBridge";
 import { listSharedNotifications, markAllSharedNotificationsRead, markSharedNotificationRead } from "../lib/sharedApi";
 import { navigate } from "../web/router";
 import type { Organization, SharedNotification, SharedWorkspace } from "../types";
+import { beforeEach as beforeAccount } from "vitest";
+import { keepForAccount } from "../lib/accountStorage";
+
+// What CAIRN remembers is kept for the signed-in person (V0.11.36).
+beforeAccount(() => keepForAccount("u1"));
 
 // Radix measures and scrolls; jsdom has neither.
 beforeAll(() => {
@@ -82,6 +87,6 @@ it("asks a quick question: goes to a new chat in the chosen workspace and hands 
   fireEvent.click(screen.getByRole("button", { name: "Ask" }));
   expect(navigate).toHaveBeenCalledWith("/cairn");
   expect(takeAssistantCommand()).toEqual({ capability: null, message: "where are retries?" });
-  expect(window.localStorage.getItem("repomemo.cairn.workspace")).toBe("w1");
+  expect(window.localStorage.getItem("repomemo.account.u1.cairn-workspace")).toBe("w1");
   expect(onClose).toHaveBeenCalled();
 });
