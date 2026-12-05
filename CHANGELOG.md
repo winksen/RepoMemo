@@ -2,6 +2,21 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.74 (2026-12-05)
+
+The owner can empty a workspace of everything stored in it and keep the workspace, with an export offered first.
+
+### Added
+- *Danger zone* has *Clean up workspace*, confirmed by typing `organization/workspace`, with *Download archive* in the same dialog.
+- It removes files, folders, repository and tracker links, memory cards, tasks, projects, routines, chats, published pages, notifications and trash, for good. Members, settings, models, task labels and states, destinations and the activity history stay.
+- `POST /v1/workspaces/{id}/cleanup` with `{confirm_name}`, for the owner.
+
+### Try it
+- On a throwaway workspace with a file, a card, a task and a chat: download the archive from the dialog, clean up, and check that the sections are empty while members and settings remain.
+
+### Checks
+- `cargo check --tests` and clippy for the server and storage crates, `npm run typecheck`, the route and docs checks pass, and the deletes were run against the migrated schema with no data. No test was run and nothing was tried in the app.
+
 ## V0.11.73 (2026-12-05)
 
 The owner can archive a workspace: it is kept whole and read-only, and can be restored.

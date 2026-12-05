@@ -1,6 +1,6 @@
 import { type FormEvent, useState } from "react";
-import { Archive, ArrowCounterClockwise, PencilSimple as Pencil, Trash, UserSwitch, Warning } from "@phosphor-icons/react";
-import { deleteSharedWorkspace, setSharedWorkspaceArchived, transferSharedWorkspaceOwnership, updateSharedWorkspace } from "../../lib/sharedApi";
+import { Archive, ArrowCounterClockwise, Broom, DownloadSimple as Download, PencilSimple as Pencil, Trash, UserSwitch, Warning } from "@phosphor-icons/react";
+import { cleanUpSharedWorkspace, deleteSharedWorkspace, downloadSharedWorkspaceArchive, setSharedWorkspaceArchived, transferSharedWorkspaceOwnership, updateSharedWorkspace } from "../../lib/sharedApi";
 import { TypeToConfirmDialog, workspacePhrase } from "../../components/TypeToConfirmDialog";
 import { Button } from "../../components/ui/button";
 import { Dropdown } from "../../components/ui/dropdown";
@@ -9,6 +9,7 @@ import { ICON_SIZE } from "../../components/ui/icon";
 import { Input } from "../../components/ui/input";
 import { PanelHeading } from "../../components/ui/panel-heading";
 import { showToast } from "../../components/ui/toast";
+import { saveBlob } from "../../lib/saveBlob";
 import { useUnsavedChanges } from "../../lib/unsavedChanges";
 import { apiMessage } from "../format";
 import { parseRoute } from "../router";
@@ -23,7 +24,7 @@ export function DangerZone({ page }: { page: WorkspacePage }) {
   const [workspaceName, setWorkspaceName] = useS("workspaceName", workspace.workspace.name);
   const [savedName, setSavedName] = useState(workspace.workspace.name);
   if (savedName !== workspace.workspace.name) { setSavedName(workspace.workspace.name); setWorkspaceName(workspace.workspace.name); }
-  const [asking, setAsking] = useState<"archive" | "transfer" | "delete" | null>(null);
+  const [asking, setAsking] = useState<"archive" | "cleanup" | "transfer" | "delete" | null>(null);
   const [newOwner, setNewOwner] = useState("");
   const [members] = useMembers(accessToken, workspaceId, true);
   const candidates = members.filter((member) => member.role !== "owner" && member.user.id !== session.user.id);
@@ -58,6 +59,21 @@ export function DangerZone({ page }: { page: WorkspacePage }) {
     showToast("success", next ? "Workspace archived." : "Workspace restored.");
   });
 
+  const [isExporting, setIsExporting] = useState(false);
+  async function exportFirst() {
+    setIsExporting(true);
+    try {
+      const { blob, filename } = await downloadSharedWorkspaceArchive(accessToken, workspaceId);
+      if (await saveBlob(blob, filename)) showToast("success", "The workspace archive was downloaded.");
+    } catch (requestError) { showToast("error", apiMessage(requestError, "The workspace could not be exported.")); } finally { setIsExporting(false); }
+  }
+
+  const cleanUp = () => run(async () => {
+    await cleanUpSharedWorkspace(accessToken, workspaceId, workspace.workspace.name);
+    await load();
+    showToast("success", "Workspace cleaned up.");
+  });
+
   const transfer = () => run(async () => {
     if (!chosen) return;
     await transferSharedWorkspaceOwnership(accessToken, workspaceId, chosen.user.id);
@@ -88,6 +104,11 @@ export function DangerZone({ page }: { page: WorkspacePage }) {
           : <Button className="shared-danger-action" disabled={isSubmitting} onClick={() => setAsking("archive")} variant="secondary"><Archive size={ICON_SIZE.md} /> Archive workspace</Button>}
       </div>
       <div className="shared-settings-group shared-settings-part">
+        <h3 className="shared-part-title">Full cleanup</h3>
+        <p className="shared-muted-copy">Removes everything stored here and keeps the empty workspace with its members and settings.</p>
+        <Button className="shared-danger-action" disabled={isSubmitting} onClick={() => setAsking("cleanup")} variant="secondary"><Broom size={ICON_SIZE.md} /> Clean up workspace</Button>
+      </div>
+      <div className="shared-settings-group shared-settings-part">
         <h3 className="shared-part-title">Transfer ownership</h3>
         <p className="shared-muted-copy">Hand the workspace to one of its members. You stay on as an administrator.</p>
         <Button className="shared-danger-action" disabled={isSubmitting} onClick={() => { setNewOwner(""); setAsking("transfer"); }} variant="secondary"><UserSwitch size={ICON_SIZE.md} /> Transfer ownership</Button>
@@ -98,6 +119,10 @@ export function DangerZone({ page }: { page: WorkspacePage }) {
         <Button className="shared-danger-action" disabled={isSubmitting} onClick={() => setAsking("delete")} variant="secondary"><Trash size={ICON_SIZE.md} /> Delete workspace</Button>
       </div>
       <TypeToConfirmDialog action="Archive workspace" busy={isSubmitting} description="Everyone keeps read access. Nobody can change anything, and routines, reminders and syncs stop." onClose={() => setAsking(null)} onConfirm={() => void setArchived(true)} open={asking === "archive"} phrase={phrase} title={`Archive ${workspace.workspace.name}?`} warning="Only the owner can undo this, from this page." />
+      <TypeToConfirmDialog action="Clean up workspace" busy={isSubmitting} description="Files, folders, repository and tracker links, memory cards, tasks, projects, chats, published pages and trash are removed for good. Members, settings and the activity history stay." onClose={() => setAsking(null)} onConfirm={() => void cleanUp()} open={asking === "cleanup"} phrase={phrase} title={`Clean up ${workspace.workspace.name}?`}>
+        <p className="shared-muted-copy">Export first to keep a copy. The archive holds files, memory cards, tasks and comments, not chats.</p>
+        <div><Button busy={isExporting} onClick={() => void exportFirst()} type="button" variant="secondary"><Download size={ICON_SIZE.md} /> {isExporting ? "Preparing the archive…" : "Download archive"}</Button></div>
+      </TypeToConfirmDialog>
       <TypeToConfirmDialog action="Hand over" busy={isSubmitting} description="The new owner has the final say over this workspace. You cannot take it back yourself." onClose={() => setAsking(null)} onConfirm={() => void transfer()} open={asking === "transfer"} phrase={phrase} ready={Boolean(chosen)} title="Transfer ownership?">
         {candidates.length
           ? <Field label="New owner">{(control) => <Dropdown id={control.id} onValueChange={setNewOwner} options={candidates.map((member) => ({ label: `${member.user.display_name} · ${member.user.email ?? member.role}`, value: member.user.id }))} placeholder="Choose a member" value={newOwner} />}</Field>

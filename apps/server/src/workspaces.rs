@@ -518,6 +518,38 @@ pub(crate) async fn set_workspace_archived(
     Ok(Json(ArchiveWorkspaceResponse { archived_at }))
 }
 
+#[derive(Debug, serde::Deserialize)]
+pub(crate) struct CleanUpWorkspaceRequest {
+    /// The workspace's name, as the person typed it to confirm.
+    confirm_name: String,
+}
+
+/// Removes everything stored in a workspace and keeps the workspace, its members and its settings. The owner only.
+pub(crate) async fn clean_up_workspace(
+    ManagingSubject(subject): ManagingSubject,
+    State(state): State<AppState>,
+    Path(workspace_id): Path<String>,
+    Json(request): Json<CleanUpWorkspaceRequest>,
+) -> Result<StatusCode, ApiError> {
+    require_workspace_owner(&state, &subject, &workspace_id).await?;
+    state
+        .storage
+        .empty_workspace(&workspace_id, &request.confirm_name)
+        .await
+        .map_err(map_storage_error)?;
+    record_workspace_activity(
+        &state,
+        &workspace_id,
+        &subject.user_id,
+        "workspace_cleaned_up",
+        "workspace",
+        Some(&workspace_id),
+        "Removed everything stored in the workspace.".to_owned(),
+    )
+    .await;
+    Ok(StatusCode::NO_CONTENT)
+}
+
 pub(crate) async fn delete_workspace(
     ManagingSubject(subject): ManagingSubject,
     State(state): State<AppState>,

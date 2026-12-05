@@ -95,6 +95,7 @@ mod vectors;
 mod workflow;
 mod workspace_archive;
 mod workspace_cairn;
+mod workspace_cleanup;
 pub use access::{PasswordReset, PersonalTokenGrant, StoredInvitation, PERSONAL_TOKEN_PREFIX};
 pub use accounts::{Anonymization, Deactivation, OwnedPlace, FORMER_MEMBER};
 pub use agent_routines::{next_run_on_or_after, NewRoutine, EVENT_DEBOUNCE_MINUTES, ROUTINES_MAX};

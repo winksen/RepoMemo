@@ -3879,3 +3879,24 @@ async fn archiving_a_workspace_marks_it_until_it_is_restored() {
     assert!(!storage.workspace_is_archived(&workspace.id).await.unwrap());
     let _ = std::fs::remove_dir_all(root);
 }
+
+#[tokio::test]
+async fn cleaning_up_a_workspace_empties_it_and_keeps_it() {
+    let (storage, root) = temp_storage("cleanup").await;
+    let workspace = storage.create_workspace("Atlas").await.unwrap();
+    sqlx::query("INSERT INTO folders (id, workspace_id, parent_id, name, created_at, updated_at) VALUES ('f1', ?1, NULL, 'Notes', '', '')")
+        .bind(&workspace.id)
+        .execute(&storage.pool)
+        .await
+        .unwrap();
+    assert!(storage.empty_workspace(&workspace.id, "atlas").await.is_err());
+    storage.empty_workspace(&workspace.id, "Atlas").await.unwrap();
+    let folders = sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM folders WHERE workspace_id = ?1")
+        .bind(&workspace.id)
+        .fetch_one(&storage.pool)
+        .await
+        .unwrap();
+    assert_eq!(folders, 0);
+    assert!(storage.workspace_exists(&workspace.id).await.unwrap());
+    let _ = std::fs::remove_dir_all(root);
+}

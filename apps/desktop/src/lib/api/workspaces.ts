@@ -119,6 +119,14 @@ export function setSharedWorkspaceArchived(accessToken: string, workspaceId: str
   }, accessToken);
 }
 
+/** Removes everything stored in a workspace and keeps the workspace (owner only). */
+export function cleanUpSharedWorkspace(accessToken: string, workspaceId: string, confirmName: string): Promise<void> {
+  return request<void>(`/v1/workspaces/${workspaceId}/cleanup`, {
+    method: "POST",
+    body: JSON.stringify({ confirm_name: confirmName }),
+  }, accessToken);
+}
+
 export function deleteSharedWorkspace(accessToken: string, workspaceId: string): Promise<void> {
   return request<void>(`/v1/workspaces/${workspaceId}`, { method: "DELETE" }, accessToken);
 }

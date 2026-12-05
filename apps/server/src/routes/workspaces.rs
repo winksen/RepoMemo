@@ -29,6 +29,7 @@ pub(super) fn routes() -> Router<AppState> {
             put(update_workspace).delete(delete_workspace),
         )
         .route("/v1/workspaces/{workspace_id}/archive", put(set_workspace_archived))
+        .route("/v1/workspaces/{workspace_id}/cleanup", post(clean_up_workspace))
         .route("/v1/workspaces/{workspace_id}/icon", put(update_workspace_icon))
         .route("/v1/workspaces/{workspace_id}/color", put(update_workspace_color))
         .route(

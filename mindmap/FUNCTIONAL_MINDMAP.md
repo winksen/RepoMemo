@@ -2,7 +2,13 @@
 
 > **Audience:** product owners, new teammates, and anyone who needs to know *what RepoMemo does* without reading code.
 > **Companion:** [TECHNICAL_MINDMAP.md](TECHNICAL_MINDMAP.md) covers *how* it works, for engineers. [ROADMAP.md](ROADMAP.md) covers what has shipped and what comes next.
-> **Scope:** reflects the code at `V0.11.73` (2026-12-05). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+> **Scope:** reflects the code at `V0.11.74` (2026-12-05). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+
+## V0.11.74 — A workspace can be emptied and kept.
+
+- The owner empties a workspace for good, after typing its name, and may download its archive first. Members and settings stay.
+
+Checks: `cargo check --tests` and clippy for the server and storage crates, `npm run typecheck`, the route and docs checks pass, and the deletes were run against the migrated schema with no data. No test was run and nothing was tried in the app.
 
 ## V0.11.73 — A workspace can be archived and restored.
 
