@@ -11,6 +11,7 @@ import { SearchField } from "../components/ui/search-field";
 import { cairnPath, navigate } from "./router";
 import { paletteEntries, type PaletteEntry } from "./paletteEntries";
 import { useTemplate } from "./workspace/data";
+import { opensPalette } from "../lib/shortcuts";
 
 const CARD_SEARCH_DELAY_MS = 200;
 const FILE_SEARCH_LIMIT = 50;
@@ -46,7 +47,7 @@ export function CommandPalette({ accessToken, assistantWorkspaceId, canAdministe
 
   useEffect(() => {
     function onKey(event: globalThis.KeyboardEvent) {
-      if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === "k") {
+      if (opensPalette(event)) {
         event.preventDefault();
         setOpen((current) => !current);
       }

@@ -374,3 +374,9 @@ th > .rm-badge,
 
 /* Jump to latest (V0.11.54): held at the foot of the thread while the reader is further up. */
 .rm-jump-latest { position: sticky; bottom: 8px; z-index: var(--layer-raised); justify-self: center; }
+
+/* The keyboard shortcuts sheet (V0.11.57). */
+.rm-shortcuts-area { margin: 0 0 4px; font-size: 12px; color: var(--color-text-muted); }
+.rm-shortcuts { display: grid; gap: 4px; margin: 0 0 8px; }
+.rm-shortcuts > div { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.rm-shortcuts dd { display: flex; gap: 4px; margin: 0; }

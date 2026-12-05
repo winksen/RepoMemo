@@ -2,6 +2,23 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.57 (2026-12-05)
+
+See the keyboard shortcuts in one place.
+
+### Added
+- **Keyboard shortcuts** sheet: `?` outside a text field, or the account menu.
+
+### Changed
+- The command palette and CAIRN's message box take their keys from the same table the sheet lists. The task board has no keys of its own; the sheet says how to move a card with its menu.
+
+### Try it
+- Press `?` on the dashboard, then inside a search box (nothing opens there).
+
+### Checks
+- Not run: any test or build. `npm run typecheck`, `node scripts/check-routes.mjs` and `node scripts/check-docs.mjs` pass apart from two links of an untracked file that is not mine. Tests were added and not run; nothing was opened in a browser.
+- Upgrading: nothing to do; no setting, route or storage changed.
+
 ## V0.11.56 (2026-12-05)
 
 A System theme choice.

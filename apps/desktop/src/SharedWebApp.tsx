@@ -46,6 +46,7 @@ import { AuthCanvas } from "./web/AuthCanvas";
 import { NoticeWatcher } from "./web/NoticeWatcher";
 import { AccountEvents } from "./web/AccountEvents";
 import { PrefetchOnIntent } from "./web/PrefetchOnIntent";
+import { ShortcutSheet } from "./components/ShortcutSheet";
 import { WorkspaceLanding } from "./web/WorkspaceLanding";
 import { CommandPalette } from "./web/CommandPalette";
 import { PageAnnouncer } from "./web/PageAnnouncer";
@@ -449,6 +450,7 @@ function SharedWebAppContent() {
     <TwoStepReminder accessToken={accessToken} />
     <AccountEvents accessToken={accessToken} userId={session.user.id} />
     <PrefetchOnIntent accessToken={accessToken} />
+    <ShortcutSheet />
     <PageAnnouncer accessToken={accessToken} route={route} workspaceName={workspace?.workspace.name} />
     {clientPlatform.nativeNotices ? <NoticeWatcher accessToken={accessToken} userId={session.user.id} workspaceIds={workspaces.map((entry) => entry.workspace.id)} /> : null}
     <SharedShell

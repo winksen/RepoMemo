@@ -41,6 +41,7 @@ import { useOptimisticAction } from "../lib/useOptimisticAction";
 import { DropHint, useFileDrop } from "./useFileDrop";
 import { jumpLabel, useFollowThread } from "./useFollowThread";
 import { AnswerActions } from "./AnswerActions";
+import { sendsMessage } from "../lib/shortcuts";
 
 /** A new line, for the fields an ability asks. */
 const NL = String.fromCharCode(10);
@@ -366,7 +367,7 @@ export function AssistantPanel({ accessToken, composerHeader, hideChatList = fal
   }
 
   function onComposerKey(event: KeyboardEvent<HTMLTextAreaElement>) {
-    if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+    if (sendsMessage({ key: event.key, ctrlKey: event.ctrlKey, metaKey: event.metaKey, shiftKey: event.shiftKey, altKey: event.altKey, isComposing: event.nativeEvent.isComposing })) {
       event.preventDefault();
       submit();
     }
