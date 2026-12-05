@@ -2915,6 +2915,8 @@ pub enum AgentCapability {
     ManageMemory,
     /// Creates a note from a sentence or from the last answer, after the person confirms (V0.9.31).
     CreateNote,
+    /// Write the summary of a connected repository (V0.11.79); it is saved on the repository's page only when confirmed.
+    SummarizeRepository,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -2972,6 +2974,8 @@ pub enum AgentProposalKind {
     CommentTask,
     /// Change a task's status (V0.9.59), refused when the task changed since CAIRN read it.
     SetTaskStatus,
+    /// Keep a repository summary CAIRN wrote on the repository's page (V0.11.79), replacing the one there.
+    SaveRepositorySummary,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

@@ -2553,7 +2553,8 @@ export type AgentCapability =
   | "analyze_files"
   | "recall_memory"
   | "manage_memory"
-  | "create_note";
+  | "create_note"
+  | "summarize_repository";
 
 export interface AgentCapabilityInfo {
   id: AgentCapability;
@@ -2587,7 +2588,8 @@ export type AgentProposalKind =
   | "save_playbook"
   | "create_task"
   | "comment_task"
-  | "set_task_status";
+  | "set_task_status"
+  | "save_repository_summary";
 
 export type AgentProposalState =
   | "pending"

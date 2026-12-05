@@ -871,6 +871,7 @@ mod tests {
             AgentCapability::RecallMemory => "recall_memory",
             AgentCapability::ManageMemory => "manage_memory",
             AgentCapability::CreateNote => "create_note",
+            AgentCapability::SummarizeRepository => "summarize_repository",
         };
         let every = [
             AgentCapability::FindFiles,
@@ -886,6 +887,7 @@ mod tests {
             AgentCapability::RecallMemory,
             AgentCapability::ManageMemory,
             AgentCapability::CreateNote,
+            AgentCapability::SummarizeRepository,
         ];
         let named: Vec<&str> = every.iter().map(id).collect();
         assert_eq!(named, repomemo_templates::CAPABILITIES);

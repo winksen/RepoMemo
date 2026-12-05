@@ -130,6 +130,9 @@ fn summarize_file_schema() -> Value {
 fn ask_question_schema() -> Value {
     subject_schema("The question to answer from the workspace")
 }
+fn summarize_repository_schema() -> Value {
+    subject_schema("The name of the connected repository")
+}
 fn no_arguments_schema() -> Value {
     json!({ "type": "object", "properties": {} })
 }
@@ -182,6 +185,8 @@ handler!(run_workspace_overview, |core, run| core.agent_overview(run.request));
 handler!(run_summarize_chat, |core, run| core.agent_summarize_chat(run.request));
 handler!(run_analyze_files, |core, run| core
     .agent_analyze_files(run.request, run.subject));
+handler!(run_summarize_repository, |core, run| core
+    .agent_summarize_repository(run.request, run.subject));
 handler!(run_propose_memory, |core, run| async move {
     Ok(core.agent_save_memory(run.request, run.subject))
 });
@@ -441,6 +446,25 @@ pub(in crate::agent) static TOOLS: &[CairnTool] = &[
         whole_message_subject: true,
         handler: run_propose_note,
     },
+    CairnTool {
+        name: "propose_repository_summary",
+        capability: AgentCapability::SummarizeRepository,
+        label: "Summarize a repository",
+        description: "Write the summary of a connected repository. It is saved on the repository's page only when you confirm.",
+        placeholder: "Which repository?",
+        guide: ToolGuide {
+            does: "Write the summary of a connected repository and propose saving it on the repository's page.",
+            when: "write or refresh the summary of a connected repository",
+            instead: "For one file use summarize_file; for the whole workspace use workspace_overview.",
+            returns: "the summary with its sources, as a proposal the person confirms",
+        },
+        parameters: summarize_repository_schema,
+        effect: ToolEffect::Propose,
+        requires_ai: true,
+        group: "Change",
+        whole_message_subject: true,
+        handler: run_summarize_repository,
+    },
 ];
 
 /// The tool behind a job of the + menu.
@@ -520,7 +544,7 @@ mod tests {
 
     use super::*;
 
-    const EVERY_CAPABILITY: [AgentCapability; 13] = [
+    const EVERY_CAPABILITY: [AgentCapability; 14] = [
         AgentCapability::FindFiles,
         AgentCapability::FindSymbol,
         AgentCapability::SearchContent,
@@ -534,6 +558,7 @@ mod tests {
         AgentCapability::RecallMemory,
         AgentCapability::ManageMemory,
         AgentCapability::CreateNote,
+        AgentCapability::SummarizeRepository,
     ];
 
     #[test]

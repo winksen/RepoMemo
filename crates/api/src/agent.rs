@@ -34,6 +34,7 @@ mod instructions;
 mod ledger;
 mod playbooks;
 mod proposals;
+mod repository;
 mod run;
 mod summary;
 mod team_memory;

@@ -1,7 +1,7 @@
 import { SafeMarkdown } from "../../components/SafeMarkdown";
 import { useEffect, useRef, useState } from "react";
 import { FolderSimple as FolderCode, GitBranch, GitCommit, ArrowsClockwise as Refresh, Gear as Settings, Sparkle as Sparkles, Stack as Layers } from "@phosphor-icons/react";
-import { cancelSharedJob, getSharedRepositoryDetail, summarizeSharedRepository, syncSharedRepository } from "../../lib/sharedApi";
+import { cancelSharedJob, getSharedRepositoryDetail, syncSharedRepository } from "../../lib/sharedApi";
 import type { RepositoryDetailResponse } from "../../types";
 import { apiMessage, formatBytes, formatTime } from "../format";
 import { LanguageChart } from "../../components/LanguageChart";
@@ -28,6 +28,7 @@ import { RepositoryFiles } from "./FileBrowser";
 import { repositoryKeys } from "../../lib/queryClient";
 import { useServerState } from "../../lib/useServerState";
 import { ViewAtCommit } from "../common";
+import { askCairn } from "../askCairn";
 
 /** Order and labels of the technology groups in the project analysis. */
 const STACK_CATEGORIES: [string, string][] = [
@@ -56,7 +57,6 @@ export function RepositoryDetailView({
   onOpenArtifact: (artifactId: string) => void;
   repositoryId: string;
 }) {
-  const [summarizing, setSummarizing] = useState(false);
   const [filesOpen, setFilesOpen] = useState(false);
   const runningJob = useRef<string | null>(null);
   const streamIsUp = useRef(false);
@@ -115,19 +115,6 @@ export function RepositoryDetailView({
     }
   }
 
-  async function summarize() {
-    setSummarizing(true);
-    try {
-      const summary = await summarizeSharedRepository(accessToken, repositoryId);
-      setDetail((current) => current ? { ...current, summary } : current);
-      showToast("success", "Summary generated.");
-    } catch (error) {
-      showToast("error", apiMessage(error, "The summary could not be generated."));
-    } finally {
-      setSummarizing(false);
-    }
-  }
-
   if (!detail) return <section className="shared-record-panel" aria-busy="true"><SkeletonList label="Loading the repository" /></section>;
 
   const { repository, overview, summary } = detail;
@@ -168,8 +155,8 @@ export function RepositoryDetailView({
         <div className="shared-markdown rm-repo-summary"><SafeMarkdown>{summary.summary_markdown}</SafeMarkdown></div>
         <p className="rm-map-muted">Written for commit <code>{summary.commit_sha.slice(0, 7)}</code> on {formatTime(summary.generated_at)}.{summaryIsStale ? " The repository has changed since; regenerate it to describe the current commit." : ""} {summary.warnings.join(" ")}</p>
         {citedFiles.length ? <div className="rm-repo-cited"><span className="rm-map-muted">Based on</span>{citedFiles.map((citation) => <span className="rm-repo-cited-file" key={citation.artifact_id}><button className="rm-map-link" onClick={() => onOpenArtifact(citation.artifact_id)} type="button">{citation.path}</button><ViewAtCommit accessToken={accessToken} citation={citation} /></span>)}</div> : null}
-      </> : <p className="shared-muted-copy">{detail.ai_available ? "No summary yet. A summary describes what the repository is, its main parts and where to start reading, from the overview below and the opening of its key files." : "A summary needs a text AI provider, which an administrator can set up in Settings. The overview below needs no AI."}</p>}
-      {canSync && detail.ai_available && overview ? <div className="rm-health-actions"><Button busy={summarizing} onClick={() => void summarize()} variant={summary && !summaryIsStale ? "secondary" : "main"}><Sparkles size={ICON_SIZE.sm} /> {summarizing ? "Summarizing…" : summary ? "Regenerate summary" : "Generate summary"}</Button></div> : null}
+      </> : <p className="shared-muted-copy">{detail.ai_available ? "No summary yet. CAIRN writes one in a chat and saves it here when you confirm. A summary describes what the repository is, its main parts and where to start reading, from the overview below and the opening of its key files." : "A summary needs a text AI provider, which an administrator can set up in Settings. The overview below needs no AI."}</p>}
+      {canSync && detail.ai_available && overview ? <div className="rm-health-actions"><Button onClick={() => askCairn(repository.workspace_id, { capability: "summarize_repository", message: `Summarize the repository ${repository.name}` })} variant={summary && !summaryIsStale ? "secondary" : "main"}><Sparkles size={ICON_SIZE.sm} /> {summary ? "Rewrite with CAIRN" : "Summarize with CAIRN"}</Button></div> : null}
     </section>
 
     {overview?.stack ? <section className="shared-record-panel rm-repo-page">

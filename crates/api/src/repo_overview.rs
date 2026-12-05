@@ -324,6 +324,18 @@ impl RepoMemoCore {
     /// Writes an AI summary of a repository from its overview and the opening
     /// of its key files, with citations, and keeps it on the repository.
     pub async fn summarize_repo(&self, source_id: &str, provider_id: &str) -> Result<RepoSummary> {
+        let summary = self.write_repo_summary(source_id, provider_id).await?;
+        self.store_repo_summary(source_id, summary.clone()).await?;
+        Ok(summary)
+    }
+
+    /// Keeps a summary CAIRN wrote and the person confirmed (V0.11.79).
+    pub async fn keep_repo_summary(&self, source_id: &str, summary: RepoSummary) -> Result<()> {
+        self.store_repo_summary(source_id, summary).await
+    }
+
+    /// Writes a summary of the repository without keeping it.
+    pub async fn write_repo_summary(&self, source_id: &str, provider_id: &str) -> Result<RepoSummary> {
         let detail = self.repo_detail(source_id).await?;
         let repository = detail.repository;
         let Some(overview) = detail.overview else {
@@ -397,7 +409,6 @@ impl RepoMemoCore {
             commit_sha: overview.commit.sha.clone(),
             generated_at: chrono::Utc::now().to_rfc3339(),
         };
-        self.store_repo_summary(source_id, summary.clone()).await?;
         Ok(summary)
     }
 }

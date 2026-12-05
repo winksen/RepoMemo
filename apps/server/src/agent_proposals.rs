@@ -54,7 +54,7 @@ pub(crate) async fn inbox_summary(
 }
 
 use crate::{
-    artifacts, map_core_error, map_storage_error,
+    artifacts, map_core_error, map_storage_error, record_workspace_activity,
     requests::{
         BulkArtifactsRequest, CreateMemoryCardBody, CreateTextArtifactRequest, UpdateArtifactRequest,
         UpdateMemoryCardBody,
@@ -371,6 +371,34 @@ async fn apply(
             Ok(format!(
                 "Saved {file_name} in the Playbooks folder. CAIRN does not use it until a writer has read and verified it."
             ))
+        }
+        AgentProposalKind::SaveRepositorySummary => {
+            let source_id = payload_text(proposal, "source_id");
+            let summary = serde_json::from_value(proposal.payload["summary"].clone())
+                .map_err(|_| ApiError::bad_request("This proposal can no longer be applied."))?;
+            // The repository must belong to this chat's workspace, and the person must still be able to write there.
+            let detail = state.core.repo_detail(&source_id).await.map_err(map_core_error)?;
+            if detail.repository.workspace_id != workspace_id {
+                return Err(ApiError::not_found("That repository was not found."));
+            }
+            require_workspace_write(state, subject, workspace_id).await?;
+            state
+                .core
+                .keep_repo_summary(&source_id, summary)
+                .await
+                .map_err(map_core_error)?;
+            let name = detail.repository.name;
+            record_workspace_activity(
+                state,
+                workspace_id,
+                &subject.user_id,
+                "repository_summarized",
+                "repository",
+                Some(&source_id),
+                format!("Saved an AI summary of repository {name}."),
+            )
+            .await;
+            Ok(format!("Saved the summary on the page of repository {name}."))
         }
         AgentProposalKind::SaveSummary | AgentProposalKind::SaveNote => {
             // The same handler as a note written by hand: its role check, its quota and the queue that indexes it.

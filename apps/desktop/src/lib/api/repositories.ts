@@ -4,7 +4,6 @@ import type {
   IndexingJobStatus,
   RepoAccessCheck,
   RepoFile,
-  RepoSummary,
   RepositoryDetailResponse,
   RepoSettings,
   RepoSource,
@@ -62,10 +61,6 @@ export function syncSharedRepository(accessToken: string, repositoryId: string):
 
 export function getSharedRepositoryDetail(accessToken: string, repositoryId: string): Promise<RepositoryDetailResponse> {
   return request<RepositoryDetailResponse>(`/v1/repositories/${repositoryId}/detail`, {}, accessToken);
-}
-
-export function summarizeSharedRepository(accessToken: string, repositoryId: string): Promise<RepoSummary> {
-  return request<RepoSummary>(`/v1/repositories/${repositoryId}/summary`, { method: "POST" }, accessToken);
 }
 
 export function listSharedRepositoryFiles(accessToken: string, repositoryId: string): Promise<RepoFile[]> {

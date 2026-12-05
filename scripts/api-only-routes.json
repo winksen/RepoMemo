@@ -13,6 +13,7 @@
     "/v1/mcp": "The protocol endpoint for outside agents (MCP); people use CAIRN, not this route.",
     "/v1/project-updates/{}": "The project page reads updates from the list; this route reads one for API clients.",
     "/v1/recurring-tasks/{}": "Reads or changes one schedule; the Tasks tab creates, pauses, resumes and stops, and editing is for API clients.",
+    "/v1/repositories/{}/summary": "The repository page asks for the summary in a CAIRN chat; this route writes and keeps one for API clients.",
     "/v1/system/mail/outbox": "The latest outgoing messages, read by an operator through the API when mail does not arrive; System › Mail shows its own status.",
     "/v1/system/metrics": "The scrape endpoint for an operator's monitoring; it is read by a collector, not by a screen.",
     "/v1/tasks/{}/children": "The task page reads its sub-tasks from the task detail; this route lists them for API clients.",

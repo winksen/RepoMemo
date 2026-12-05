@@ -2,7 +2,13 @@
 
 > **Audience:** product owners, new teammates, and anyone who needs to know *what RepoMemo does* without reading code.
 > **Companion:** [TECHNICAL_MINDMAP.md](TECHNICAL_MINDMAP.md) covers *how* it works, for engineers. [ROADMAP.md](ROADMAP.md) covers what has shipped and what comes next.
-> **Scope:** reflects the code at `V0.11.78` (2026-12-05). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+> **Scope:** reflects the code at `V0.11.79` (2026-12-05). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+
+## V0.11.79 — Repository summaries are a CAIRN job.
+
+- CAIRN has a *Summarize a repository* job; the repository page uses it, and a summary is saved only when confirmed.
+
+Checks: `cargo check` with tests and clippy pass (two unused imports in `agent.rs` were there before); `npm run typecheck`, `types:generate`, the routes, version and docs checks pass. `templates:check` reports the three findings in `TemplateArt.tsx` it already did. Tests were not run and nothing was looked at in the app.
 
 ## V0.11.78 — Ask and the AI overview run as CAIRN chats.
 
@@ -2999,7 +3005,7 @@ AI is **optional and explicit**. Nothing is sent to any AI service until an owne
 - Provider addresses that point at cloud metadata services or link-local addresses are refused, and the server operator can limit providers to a list of hosts.
 - **Three kinds of provider**, each set up separately: a **text** provider (answers, overviews, summaries, the assistant), an **image (vision)** provider (image descriptions; required before images can be uploaded), and an **embedding** provider (search by meaning; `bge-m3` is suggested because it is multilingual).
 - **Who can use AI** (Settings): everyone, members and above, or administrators and owners. Image descriptions and search vectors are built in the background for everyone's uploads and are not affected.
-- AI powers: **Ask your evidence** (with an AI re-ranking of the best passages), the **AI workspace overview** (a briefing for someone joining the project, built from indexed excerpts, with citations), **repository summaries**, the **assistant**, **image descriptions** during indexing, and **search by meaning**.
+- AI powers: **Ask your evidence** (with an AI re-ranking of the best passages), the **AI workspace overview** (a briefing for someone joining the project, built from indexed excerpts, with citations), **repository summaries** (a CAIRN job, saved on the repository's page once confirmed), the **assistant**, **image descriptions** during indexing, and **search by meaning**.
 
 ---
 

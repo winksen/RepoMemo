@@ -6,7 +6,7 @@ use crate::TemplateIssue;
 
 /// The jobs the workspace assistant can do, by the id the API uses (`AgentCapability` in the domain crate; a test in
 /// the api crate matches on every one, so this list cannot fall behind).
-pub const CAPABILITIES: [&str; 13] = [
+pub const CAPABILITIES: [&str; 14] = [
     "find_files",
     "find_symbol",
     "search_content",
@@ -20,6 +20,7 @@ pub const CAPABILITIES: [&str; 13] = [
     "recall_memory",
     "manage_memory",
     "create_note",
+    "summarize_repository",
 ];
 
 /// How many suggested questions a template may give, and how long each may be, in characters.

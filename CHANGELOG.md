@@ -2,6 +2,23 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.79 (2026-12-05)
+
+CAIRN writes repository summaries: the repository page opens a chat, and the summary is saved there once you confirm it.
+
+### Changed
+- New CAIRN job *Summarize a repository*: it writes the summary in the chat and proposes saving it on the repository's page.
+- *Summarize with CAIRN* on a repository page starts that job; the page keeps showing the saved summary, its commit and the files it is based on.
+- The job is offered to people who may change the workspace, follows CAIRN's brief, job switches, model and budgets, and needs a text model.
+
+### Try it
+- On a synced repository, press *Summarize with CAIRN*, read the proposal, confirm it and reopen the repository page.
+- Dismiss a proposal and check that the saved summary stays as it was.
+- As a viewer, check that the button is absent; turn the job off in CAIRN's settings and check that it is refused.
+
+### Checks
+- `cargo check` with tests and clippy pass (two unused imports in `agent.rs` were there before); `npm run typecheck`, `types:generate`, the routes, version and docs checks pass. `templates:check` reports the three findings in `TemplateArt.tsx` it already did. Tests were not run and nothing was looked at in the app.
+
 ## V0.11.78 (2026-12-05)
 
 Ask your evidence and the AI workspace overview now open a CAIRN chat instead of answering on the page.
