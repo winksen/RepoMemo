@@ -299,7 +299,7 @@ export function SharedWorkspaceDetail({
   </Dialog> : null;
 
   const page: WorkspacePage = {
-    accessToken, workspace, workspaceId, session, section,
+    accessToken, workspace, workspaceId, organizationName: organization?.name, session, section,
     canWrite, canManageMembers, canAssignAdmin, canManageWorkspace, canInspectIndex, isWorkspaceAdmin,
     isLive, isLoading, isSubmitting, indexingStalled, liveStatus,
     setIsSubmitting, setError, load, onOpenArtifact, onOpenMemoryCard, onNavigate, onWorkspaceUpdated, onWorkspaceDeleted,

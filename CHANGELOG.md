@@ -2,6 +2,20 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.72 (2026-12-05)
+
+Critical workspace actions ask the owner to type the organization and workspace name, and ownership can be handed over from the Danger zone.
+
+### Changed
+- *Danger zone* has *Transfer ownership*: choose a member and hand the workspace over.
+- Deleting a workspace and handing it over (from *Danger zone* or *People*) say the action cannot be undone and wait until `organization/workspace` is typed exactly.
+
+### Try it
+- As the owner, open *Delete workspace* and *Transfer ownership* and check that the button stays off until the name is typed.
+
+### Checks
+- `npm run typecheck` and `npm run version:check` pass. The web test added was not run; `styles:check` fails as it did at V0.11.68.
+
 ## V0.11.71 (2026-12-05)
 
 The owner's actions at the bottom of Settings are a Danger zone panel, drawn like the others.

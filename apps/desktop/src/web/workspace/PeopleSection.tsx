@@ -1,4 +1,4 @@
-import { type FormEvent, useMemo } from "react";
+import { type FormEvent, useMemo, useState } from "react";
 import { Sparkle as Sparkles, ChartLineUp as Timeline, Users } from "@phosphor-icons/react";
 import { SharedApiError, transferSharedWorkspaceOwnership, removeSharedWorkspaceMember, upsertSharedWorkspaceMember } from "../../lib/sharedApi";
 import { type WorkspaceMember, type WorkspaceRole } from "../../types";
@@ -7,7 +7,7 @@ import { Badge } from "../../components/ui/badge";
 import { Button } from "../../components/ui/button";
 import { PanelHeading } from "../../components/ui/panel-heading";
 import { SegmentedControl } from "../../components/ui/segmented-control";
-import { useConfirm } from "../../components/ui/confirm-dialog";
+import { TypeToConfirmDialog, workspacePhrase } from "../../components/TypeToConfirmDialog";
 import { Dropdown } from "../../components/ui/dropdown";
 import { EmptyState } from "../../components/ui/empty-state";
 import { Field } from "../../components/ui/field";
@@ -23,9 +23,9 @@ import { type WorkspacePage, sectionState } from "./page";
 import { ICON_SIZE } from "../../components/ui/icon";
 
 export function PeopleSection({ page }: { page: WorkspacePage }) {
-  const { accessToken, workspace, workspaceId, session, canWrite, canManageMembers, canAssignAdmin, canManageWorkspace, isSubmitting, setIsSubmitting, setError, load } = page;
+  const { accessToken, workspace, workspaceId, session, canWrite, canManageMembers, canAssignAdmin, canManageWorkspace, organizationName, isSubmitting, setIsSubmitting, setError, load } = page;
   const useS = sectionState(page.store, "people");
-  const confirm = useConfirm();
+  const [handingTo, setHandingTo] = useState<WorkspaceMember | null>(null);
   const [activityKind, setActivityKind] = useS<"user" | "ai">("activityKind", "user");
   const [memberEmail, setMemberEmail] = useS("memberEmail", "");
   const [memberRole, setMemberRole] = useS<WorkspaceRole>("memberRole", "member");
@@ -59,7 +59,6 @@ export function PeopleSection({ page }: { page: WorkspacePage }) {
   }
 
   async function makeOwner(member: WorkspaceMember) {
-    if (!(await confirm({ action: "Hand over", description: "You stay on as an administrator and cannot take it back yourself.", title: `Hand this workspace to ${member.user.display_name}?` }))) return;
     setIsSubmitting(true); setError(null);
     try {
       await transferSharedWorkspaceOwnership(accessToken, workspace.workspace.id, member.user.id);
@@ -91,7 +90,7 @@ export function PeopleSection({ page }: { page: WorkspacePage }) {
                   <UserAvatar className="shared-member-avatar" name={member.user.display_name} size={40} userId={member.user.id} />
                   <div><strong>{member.user.display_name}</strong><span>{member.user.email ?? "No email"}</span></div>
                   <Badge>{member.role}</Badge>
-                  {workspace.role === "owner" && member.role !== "owner" && member.user.id !== session.user.id ? <Button disabled={isSubmitting} onClick={() => void makeOwner(member)} variant="secondary">Make owner</Button> : null}
+                  {workspace.role === "owner" && member.role !== "owner" && member.user.id !== session.user.id ? <Button disabled={isSubmitting} onClick={() => setHandingTo(member)} variant="secondary">Make owner</Button> : null}
                   {canManageMembers && member.role !== "owner" ? <Button className="shared-member-remove" disabled={isSubmitting} onClick={() => void removeMember(member.user.id)} variant="secondary">Remove</Button> : null}
                 </article>)}
               </div>
@@ -103,6 +102,7 @@ export function PeopleSection({ page }: { page: WorkspacePage }) {
               </section> : null}
               {canManageMembers ? <InviteMembers accessToken={accessToken} initialEmail={inviteEmail} key={`invite-${workspace.workspace.id}`} roleOptions={[{ label: "Member", value: "member" }, { label: "Viewer", value: "viewer" }, ...(canAssignAdmin ? [{ label: "Admin", value: "admin" }] : [])]} targetId={workspace.workspace.id} targetLabel="workspace" targetType="workspace" /> : null}
             </div>
+            <TypeToConfirmDialog action="Hand over" busy={isSubmitting} description="You stay on as an administrator and cannot take it back yourself." onClose={() => setHandingTo(null)} onConfirm={() => handingTo && void makeOwner(handingTo)} open={Boolean(handingTo)} phrase={workspacePhrase(organizationName, workspace.workspace.name)} title={`Hand this workspace to ${handingTo?.user.display_name ?? "this member"}?`} />
             <div className="shared-activity-section">
               <ContributionCalendar items={activityCalendar?.activity_by_day ?? []} title="Workspace activity" total={activityCalendar?.total_activity_count} />
               <PanelHeading description={visibleActivity.length} icon={Timeline} title="Activity history" />

@@ -12,6 +12,8 @@ export type WorkspacePage = {
   accessToken: string;
   workspace: SharedWorkspace;
   workspaceId: string;
+  /** The name of the workspace's organization, as typed to confirm a critical action. */
+  organizationName?: string;
   session: SharedSession;
   section: WorkspaceSection;
   canWrite: boolean;

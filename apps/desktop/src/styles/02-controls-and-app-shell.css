@@ -423,6 +423,7 @@
 .shared-part-heading > span { color: var(--color-text-subtle); font-size: 12px; }
 .shared-settings-part { padding-top: 6px; }
 .shared-danger-zone .shared-danger-action { justify-self: start; }
+.rm-type-confirm-warning { margin: 0; color: var(--color-danger); font-size: 13px; }
 .shared-ai-settings .shared-settings-group { padding-top: 6px; }
 .shared-ai-settings .shared-settings-group > .rm-panel-heading { justify-content: flex-start; align-items: baseline; flex-wrap: wrap; gap: 10px; margin: 0; }
 .shared-ai-settings .shared-settings-group > .rm-panel-heading h2 { font-size: 14px; font-weight: 700; letter-spacing: 0; }
