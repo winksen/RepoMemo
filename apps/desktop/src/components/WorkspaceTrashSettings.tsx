@@ -1,4 +1,7 @@
-import { useCallback, useEffect, useState } from "react";
+import { workspaceKeys } from "../lib/queryClient";
+import { useErrorToast } from "../lib/useErrorToast";
+import { useServerState } from "../lib/useServerState";
+import { useState } from "react";
 import { CircleNotch as Loader, Trash } from "@phosphor-icons/react";
 import { listSharedTrash, purgeSharedTrashItem, restoreSharedTrashItem } from "../lib/sharedApi";
 import type { TrashItem } from "../types";
@@ -17,14 +20,13 @@ const when = (value: string) => formatDateValue(value);
  * uploaded or written here. Items stay 30 days. Anyone who can edit restores; only an administrator removes one for good.
  */
 export function WorkspaceTrashSettings({ accessToken, canPurge, onRestored, workspaceId }: { accessToken: string; canPurge: boolean; onRestored?: () => void; workspaceId: string }) {
-  const [items, setItems] = useState<TrashItem[] | null>(null);
+  const [data, , query] = useServerState<TrashItem[] | null>({ key: workspaceKeys.trash(workspaceId), fetch: () => listSharedTrash(accessToken, workspaceId), initial: null, staleTime: 0 });
+  useErrorToast(query.error, "The trash could not be read.");
+  const items = data ?? (query.isError ? [] : null);
   const [busy, setBusy] = useState<string | null>(null);
   const confirm = useConfirm();
 
-  const load = useCallback(async () => {
-    try { setItems(await listSharedTrash(accessToken, workspaceId)); } catch (error) { setItems([]); showToast("error", apiMessage(error, "The trash could not be read.")); }
-  }, [accessToken, workspaceId]);
-  useEffect(() => { void load(); }, [load]);
+  const load = () => query.refetch();
 
   async function restore(item: TrashItem) {
     setBusy(item.id);

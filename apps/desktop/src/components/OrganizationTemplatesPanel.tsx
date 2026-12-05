@@ -1,4 +1,7 @@
-import { useCallback, useEffect, useState } from "react";
+import { workspaceKeys } from "../lib/queryClient";
+import { useErrorToast } from "../lib/useErrorToast";
+import { useServerState } from "../lib/useServerState";
+import { useState } from "react";
 import { SquaresFour as Layout } from "@phosphor-icons/react";
 import { getSharedOrganizationTemplateVersions, listSharedOrganizationTemplates, saveSharedOrganizationTemplate, type OrganizationTemplate } from "../lib/sharedApi";
 import { Button } from "./ui/button";
@@ -19,15 +22,14 @@ const when = (value: string) => formatDateValue(value);
  * do what, and it never moves content. Everyone in the organization sees the list; only an administrator edits.
  */
 export function OrganizationTemplatesPanel({ accessToken, canManage, organizationId }: { accessToken: string; canManage: boolean; organizationId: string }) {
-  const [templates, setTemplates] = useState<OrganizationTemplate[] | null>(null);
+  const [data, , query] = useServerState<OrganizationTemplate[] | null>({ key: workspaceKeys.organizationTemplates(organizationId), fetch: () => listSharedOrganizationTemplates(accessToken, organizationId), initial: null, staleTime: 0 });
+  useErrorToast(query.error, "The templates could not be read.");
+  const templates = data ?? (query.isError ? [] : null);
   const [definition, setDefinition] = useState("");
   const [note, setNote] = useState("");
   const [isSaving, setIsSaving] = useState(false);
 
-  const load = useCallback(async () => {
-    try { setTemplates(await listSharedOrganizationTemplates(accessToken, organizationId)); } catch (error) { setTemplates([]); showToast("error", apiMessage(error, "The templates could not be read.")); }
-  }, [accessToken, organizationId]);
-  useEffect(() => { void load(); }, [load]);
+  const load = () => query.refetch();
 
   async function edit(template: OrganizationTemplate) {
     try {

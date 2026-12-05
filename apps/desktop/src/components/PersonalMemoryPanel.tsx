@@ -1,4 +1,7 @@
-import { useEffect, useState } from "react";
+import { accountKeys } from "../lib/queryClient";
+import { useErrorToast } from "../lib/useErrorToast";
+import { useServerState } from "../lib/useServerState";
+import { useState } from "react";
 import { Brain, Pencil, Plus, Trash } from "@phosphor-icons/react";
 import type { PersonalMemory } from "../generated/domain";
 import { addPersonalMemory, deleteAllPersonalMemory, deletePersonalMemory, exportPersonalMemory, getPersonalMemory, setPersonalMemoryEnabled, updatePersonalMemory } from "../lib/sharedApi";
@@ -16,17 +19,14 @@ import { ASSISTANT_NAME } from "../lib/assistantName";
 
 /** What CAIRN remembers about the person (V0.9.51): their entries to read, add, edit and delete, and a switch. It is read into their own requests only. */
 export function PersonalMemoryPanel({ accessToken }: { accessToken: string }) {
-  const [memory, setMemory] = useState<PersonalMemory | null>(null);
+  const [memory, , query] = useServerState<PersonalMemory | null>({ key: accountKeys.personalMemory(), fetch: () => getPersonalMemory(accessToken), initial: null, staleTime: 0 });
+  useErrorToast(query.error, `What ${ASSISTANT_NAME} remembers about you could not be loaded.`);
   const [draft, setDraft] = useState("");
   const [editing, setEditing] = useState<{ id: string; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [clearing, setClearing] = useState(false);
 
-  async function load() {
-    try { setMemory(await getPersonalMemory(accessToken)); }
-    catch (error) { showToast("error", apiMessage(error, `What ${ASSISTANT_NAME} remembers about you could not be loaded.`)); }
-  }
-  useEffect(() => { void load(); }, [accessToken]);
+  const load = () => query.refetch();
 
   async function act(work: () => Promise<unknown>, failure: string) {
     setBusy(true);

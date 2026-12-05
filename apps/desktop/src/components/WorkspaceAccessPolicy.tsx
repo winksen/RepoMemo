@@ -1,5 +1,8 @@
 // Who joins a workspace without being asked (shared or restricted), and who can open it now and why.
-import { useCallback, useEffect, useState } from "react";
+import { workspaceKeys } from "../lib/queryClient";
+import { useErrorToast } from "../lib/useErrorToast";
+import { useServerState } from "../lib/useServerState";
+import { useState } from "react";
 import { Lock } from "@phosphor-icons/react";
 import { request } from "../lib/sharedApi";
 import { apiMessage } from "../web/format";
@@ -20,13 +23,10 @@ const ORIGIN = { direct: "Added directly", organization: "Follows the organizati
 
 export function WorkspaceAccessPolicy({ accessToken, workspaceId, canChange }: { accessToken: string; workspaceId: string; canChange: boolean }) {
   const confirm = useConfirm();
-  const [access, setAccess] = useState<Access | null>(null);
+  const [access, , query] = useServerState<Access | null>({ key: workspaceKeys.access(workspaceId), fetch: () => request<Access>(`/v1/workspaces/${workspaceId}/effective-access`, {}, accessToken), initial: null, staleTime: 0 });
+  useErrorToast(query.error, "Who can open this workspace could not be loaded.");
   const [busy, setBusy] = useState(false);
-  const load = useCallback(async () => {
-    try { setAccess(await request<Access>(`/v1/workspaces/${workspaceId}/effective-access`, {}, accessToken)); }
-    catch (error) { showToast("error", apiMessage(error, "Who can open this workspace could not be loaded.")); }
-  }, [accessToken, workspaceId]);
-  useEffect(() => { void load(); }, [load]);
+  const load = () => query.refetch();
   if (!access) return null;
   const restricted = access.policy === "restricted";
   async function change(next: boolean) {

@@ -1,5 +1,8 @@
 // System › Users: every live API token on the server, who owns it, how far it reaches and when it ends.
-import { useCallback, useEffect, useState } from "react";
+import { systemKeys } from "../lib/queryClient";
+import { useErrorToast } from "../lib/useErrorToast";
+import { useServerState } from "../lib/useServerState";
+import { useState } from "react";
 import { Plugs as ApiIcon } from "@phosphor-icons/react";
 import { request } from "../lib/sharedApi";
 import { apiMessage, formatDate } from "../web/format";
@@ -11,13 +14,10 @@ import { showToast } from "./ui/toast";
 interface Entry { id: string; display_name: string; email: string | null; name: string; prefix: string; scope: string; expires_at: string; last_used_at: string | null; workspaces: string[] | null }
 
 export function TokenInventory({ accessToken }: { accessToken: string }) {
-  const [tokens, setTokens] = useState<Entry[] | null>(null);
+  const [tokens, , query] = useServerState<Entry[] | null>({ key: systemKeys.tokens(), fetch: async () => (await request<{ tokens: Entry[] }>("/v1/system/tokens", {}, accessToken)).tokens, initial: null, staleTime: 0 });
+  useErrorToast(query.error, "The API token inventory could not be loaded.");
   const [busy, setBusy] = useState<string | null>(null);
-  const load = useCallback(async () => {
-    try { setTokens((await request<{ tokens: Entry[] }>("/v1/system/tokens", {}, accessToken)).tokens); }
-    catch (error) { showToast("error", apiMessage(error, "The API token inventory could not be loaded.")); setTokens([]); }
-  }, [accessToken]);
-  useEffect(() => { void load(); }, [load]);
+  const load = () => query.refetch();
   async function revoke(entry: Entry) {
     setBusy(entry.id);
     try {

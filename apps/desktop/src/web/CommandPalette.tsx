@@ -1,6 +1,9 @@
 import { rememberCairnWorkspace } from "./cairn";
 import { ASSISTANT_NAME } from "../lib/assistantName";
 import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
+import { useDebounced } from "../lib/useDebounced";
+import { useServerState } from "../lib/useServerState";
+import { workspaceKeys } from "../lib/queryClient";
 import { querySharedArtifacts, searchSharedMemoryCards } from "../lib/sharedApi";
 import { onOpenCommandPalette, requestNewNote, sendToAssistant } from "../lib/assistantBridge";
 import { readRecents, rememberRecent, type RecentItem } from "../lib/paletteRecents";
@@ -15,6 +18,9 @@ import { opensPalette } from "../lib/shortcuts";
 
 const CARD_SEARCH_DELAY_MS = 200;
 const FILE_SEARCH_LIMIT = 50;
+
+const NO_FILES: ArtifactSummary[] = [];
+const NO_CARDS: MemoryCardSummary[] = [];
 
 /**
  * A keyboard command palette (Ctrl or Cmd with K): jump to a workspace, one of
@@ -38,8 +44,6 @@ export function CommandPalette({ accessToken, assistantWorkspaceId, canAdministe
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
-  const [files, setFiles] = useState<ArtifactSummary[]>([]);
-  const [cards, setCards] = useState<MemoryCardSummary[]>([]);
   const [recents, setRecents] = useState<RecentItem[]>([]);
   const list = useRef<HTMLUListElement>(null);
   const currentWorkspace = workspaces.find((entry) => entry.workspace.id === currentWorkspaceId);
@@ -61,35 +65,32 @@ export function CommandPalette({ accessToken, assistantWorkspaceId, canAdministe
     if (!open) return;
     setQuery("");
     setActive(0);
-    setCards([]);
     setRecents(readRecents(userId));
   }, [open, userId]);
 
   // Files are searched by name or path as the person types, whatever the workspace's size. The server
   // takes the longest word; the palette then keeps the files that hold every word.
-  useEffect(() => {
-    const word = query.trim().split(/\s+/).reduce((longest, next) => next.length > longest.length ? next : longest, "");
-    if (!open || !currentWorkspaceId || !word) { setFiles([]); return; }
-    let cancelled = false;
-    const timer = window.setTimeout(() => {
-      querySharedArtifacts(accessToken, currentWorkspaceId, { query: word, limit: FILE_SEARCH_LIMIT })
-        .then((next) => { if (!cancelled) setFiles(next); })
-        .catch(() => { if (!cancelled) setFiles([]); });
-    }, CARD_SEARCH_DELAY_MS);
-    return () => { cancelled = true; window.clearTimeout(timer); };
-  }, [accessToken, currentWorkspaceId, open, query]);
-
-  useEffect(() => {
-    const text = query.trim();
-    if (!open || !currentWorkspaceId || text.length < 2) { setCards([]); return; }
-    let cancelled = false;
-    const timer = window.setTimeout(() => {
-      searchSharedMemoryCards(accessToken, currentWorkspaceId, text)
-        .then((next) => { if (!cancelled) setCards(next); })
-        .catch(() => { if (!cancelled) setCards([]); });
-    }, CARD_SEARCH_DELAY_MS);
-    return () => { cancelled = true; window.clearTimeout(timer); };
-  }, [accessToken, currentWorkspaceId, open, query]);
+  const typed = query.trim();
+  const settled = useDebounced(typed, CARD_SEARCH_DELAY_MS);
+  const word = settled.split(/\s+/).reduce((longest, next) => next.length > longest.length ? next : longest, "");
+  const findsFiles = open && Boolean(currentWorkspaceId) && typed !== "" && word !== "";
+  const findsCards = open && Boolean(currentWorkspaceId) && typed.length >= 2 && settled.length >= 2;
+  const [foundFiles] = useServerState<ArtifactSummary[]>({
+    key: workspaceKeys.paletteFiles(currentWorkspaceId ?? "", word),
+    fetch: () => querySharedArtifacts(accessToken, currentWorkspaceId!, { query: word, limit: FILE_SEARCH_LIMIT }),
+    initial: [],
+    enabled: findsFiles,
+    keepPrevious: true,
+  });
+  const [foundCards] = useServerState<MemoryCardSummary[]>({
+    key: workspaceKeys.paletteCards(currentWorkspaceId ?? "", settled),
+    fetch: () => searchSharedMemoryCards(accessToken, currentWorkspaceId!, settled),
+    initial: [],
+    enabled: findsCards,
+    keepPrevious: true,
+  });
+  const files = findsFiles ? foundFiles : NO_FILES;
+  const cards = findsCards ? foundCards : NO_CARDS;
 
   const [template] = useTemplate(accessToken, currentWorkspaceId ?? "", open && Boolean(currentWorkspaceId));
   const sections = template?.sections;

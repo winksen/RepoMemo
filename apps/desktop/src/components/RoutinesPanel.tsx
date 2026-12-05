@@ -1,4 +1,6 @@
-import { useEffect, useState } from "react";
+import { workspaceKeys } from "../lib/queryClient";
+import { useServerState } from "../lib/useServerState";
+import { useState } from "react";
 import type { AgentRoutine, RecurringSchedule } from "../generated/domain";
 import { createSharedRoutine, deleteSharedRoutine, listSharedRoutines, pauseSharedRoutine, resumeSharedRoutine, runSharedRoutine } from "../lib/sharedApi";
 import { ASSISTANT_NAME } from "../lib/assistantName";
@@ -37,7 +39,8 @@ export function routineSchedule(when: string, weekday: number, dayOfMonth: numbe
 
 /** The routines of a workspace (V0.9.63): prompts CAIRN runs on a schedule as their owner, with read tools only, into a chat of their own. */
 export function RoutinesPanel({ accessToken, canWrite, workspaceId }: { accessToken: string; canWrite: boolean; workspaceId: string }) {
-  const [routines, setRoutines] = useState<AgentRoutine[] | null>(null);
+  const [data, , query] = useServerState<AgentRoutine[] | null>({ key: workspaceKeys.routines(workspaceId), fetch: () => listSharedRoutines(accessToken, workspaceId), initial: null, staleTime: 0 });
+  const routines = data ?? (query.isError ? [] : null);
   const [title, setTitle] = useState("");
   const [prompt, setPrompt] = useState("");
   const [weekday, setWeekday] = useState("0");
@@ -45,11 +48,7 @@ export function RoutinesPanel({ accessToken, canWrite, workspaceId }: { accessTo
   const [day, setDay] = useState("1");
   const [busy, setBusy] = useState(false);
 
-  async function load() {
-    try { setRoutines(await listSharedRoutines(accessToken, workspaceId)); }
-    catch { setRoutines([]); }
-  }
-  useEffect(() => { void load(); }, [accessToken, workspaceId]);
+  const load = () => query.refetch();
 
   async function act(work: () => Promise<unknown>, failure: string, success?: string) {
     setBusy(true);

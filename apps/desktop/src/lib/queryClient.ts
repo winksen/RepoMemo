@@ -63,6 +63,16 @@ export const workspaceKeys = {
   connectors: (workspaceId: string) => ["workspace", workspaceId, "connectors"] as const,
   knowledgeMap: (workspaceId: string) => ["workspace", workspaceId, "knowledge-map"] as const,
   template: (workspaceId: string) => ["workspace", workspaceId, "template"] as const,
+  access: (workspaceId: string) => ["workspace", workspaceId, "settings", "access"] as const,
+  guests: (workspaceId: string) => ["workspace", workspaceId, "settings", "guests"] as const,
+  trash: (workspaceId: string) => ["workspace", workspaceId, "settings", "trash"] as const,
+  routines: (workspaceId: string) => ["workspace", workspaceId, "settings", "routines"] as const,
+  searchFeedback: (workspaceId: string) => ["workspace", workspaceId, "settings", "search-feedback"] as const,
+  searchFeedbackTargets: (workspaceId: string) => ["workspace", workspaceId, "settings", "search-feedback", "targets"] as const,
+  webhookDeliveries: (kind: string, sourceId: string) => ["webhook-deliveries", kind, sourceId] as const,
+  paletteFiles: (workspaceId: string, word: string) => ["workspace", workspaceId, "palette", "files", word] as const,
+  paletteCards: (workspaceId: string, text: string) => ["workspace", workspaceId, "palette", "cards", text] as const,
+  organizationTemplates: (organizationId: string) => ["organization", organizationId, "templates"] as const,
   review: (workspaceId: string) => ["workspace", workspaceId, "review"] as const,
   assistantCapabilities: (workspaceId: string) => ["workspace", workspaceId, "assistant-capabilities"] as const,
   cairnBrief: (workspaceId: string) => ["workspace", workspaceId, "cairn-brief"] as const,
@@ -100,6 +110,8 @@ export const accountKeys = {
   profile: (userId: string) => ["account", userId, "profile"] as const,
   profileTasks: (userId: string) => ["account", userId, "profile-tasks"] as const,
   myWork: (userId: string) => ["account", userId, "my-work"] as const,
+  sessions: () => ["account", "sessions"] as const,
+  personalMemory: () => ["account", "personal-memory"] as const,
   notifications: (userId: string) => ["account", userId, "notifications"] as const,
   notificationPreferences: (userId: string) => ["account", userId, "notification-preferences"] as const,
 };
@@ -139,6 +151,7 @@ export const systemKeys = {
   jobs: (status: string) => ["system", "jobs", status] as const,
   jobsAll: () => ["system", "jobs"] as const,
   audit: () => ["system", "audit"] as const,
+  tokens: () => ["system", "tokens"] as const,
 };
 
 /** What a kind of change makes stale (P7): live events name one of these instead of reloading the page. */

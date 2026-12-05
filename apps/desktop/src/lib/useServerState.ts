@@ -30,7 +30,7 @@ export function useServerState<T>(options: {
     ...(staleTime === undefined ? {} : { staleTime }),
     ...(refetchInterval === undefined ? {} : { refetchInterval: typeof refetchInterval === "function" ? (current: { state: { data: T | undefined } }) => refetchInterval(current.state.data) : refetchInterval }),
     ...(keepPrevious ? { placeholderData: keepPreviousData } : {}),
-  });
+  }, queryClient);
   const keyText = JSON.stringify(key);
   const set = useCallback((next: SetStateAction<T>) => {
     queryClient.setQueryData<T>(JSON.parse(keyText) as unknown[], (current) => (

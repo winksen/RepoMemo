@@ -1,4 +1,7 @@
-import { useCallback, useEffect, useState } from "react";
+import { workspaceKeys } from "../lib/queryClient";
+import { useErrorToast } from "../lib/useErrorToast";
+import { useServerState } from "../lib/useServerState";
+import { useState } from "react";
 import { Question } from "@phosphor-icons/react";
 import { listSharedArtifactsPage, listSharedMemoryCards, listSharedSearchFeedback, resolveSharedSearchFeedback } from "../lib/sharedApi";
 import type { SearchFeedback } from "../types";
@@ -19,23 +22,24 @@ type Option = { label: string; value: string };
  * file or a memory card, or decline. The query text is removed 30 days after a request is answered (180 days if it is not).
  */
 export function SearchFeedbackPanel({ accessToken, canAnswer, workspaceId }: { accessToken: string; canAnswer: boolean; workspaceId: string }) {
-  const [items, setItems] = useState<SearchFeedback[] | null>(null);
-  const [options, setOptions] = useState<{ cards: Option[]; files: Option[] } | null>(null);
+  const [data, , query] = useServerState<SearchFeedback[] | null>({ key: workspaceKeys.searchFeedback(workspaceId), fetch: () => listSharedSearchFeedback(accessToken, workspaceId), initial: null, staleTime: 0 });
+  useErrorToast(query.error, "The search requests could not be read.");
+  const items = data ?? (query.isError ? [] : null);
   const [chosen, setChosen] = useState<Record<string, { kind: "memory_card" | "evidence"; id: string }>>({});
   const [busy, setBusy] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
-    try { setItems(await listSharedSearchFeedback(accessToken, workspaceId)); } catch (error) { setItems([]); showToast("error", apiMessage(error, "The search requests could not be read.")); }
-  }, [accessToken, workspaceId]);
-  useEffect(() => { void load(); }, [load]);
+  const load = () => query.refetch();
 
   const hasOpen = items?.some((item) => item.status === "open") ?? false;
-  useEffect(() => {
-    if (!canAnswer || !hasOpen || options) return;
-    Promise.all([listSharedMemoryCards(accessToken, workspaceId), listSharedArtifactsPage(accessToken, workspaceId, { limit: 200, offset: 0 })])
-      .then(([cards, files]) => setOptions({ cards: cards.map((card) => ({ label: card.title, value: card.id })), files: files.items.map((file) => ({ label: file.title, value: file.id })) }))
-      .catch(() => setOptions({ cards: [], files: [] }));
-  }, [accessToken, canAnswer, hasOpen, options, workspaceId]);
+  // What can answer a request is read only once there is an open one to answer.
+  const [options] = useServerState<{ cards: Option[]; files: Option[] } | null>({
+    key: workspaceKeys.searchFeedbackTargets(workspaceId),
+    fetch: () => Promise.all([listSharedMemoryCards(accessToken, workspaceId), listSharedArtifactsPage(accessToken, workspaceId, { limit: 200, offset: 0 })])
+      .then(([cards, files]) => ({ cards: cards.map((card) => ({ label: card.title, value: card.id })), files: files.items.map((file) => ({ label: file.title, value: file.id })) }))
+      .catch(() => ({ cards: [], files: [] })),
+    initial: null,
+    enabled: canAnswer && hasOpen,
+  });
 
   async function answer(item: SearchFeedback, resolution: "memory_card" | "evidence" | "declined") {
     setBusy(item.id);

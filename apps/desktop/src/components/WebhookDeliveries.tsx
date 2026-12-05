@@ -1,4 +1,7 @@
-import { useCallback, useEffect, useState } from "react";
+import { workspaceKeys } from "../lib/queryClient";
+import { useErrorToast } from "../lib/useErrorToast";
+import { useServerState } from "../lib/useServerState";
+import { useState } from "react";
 import { listSharedWebhookDeliveries, resendSharedWebhookDelivery, type WebhookSourceKind } from "../lib/sharedApi";
 import type { WebhookDelivery } from "../types";
 import { apiMessage, formatTime } from "../web/format";
@@ -38,18 +41,11 @@ export function WebhookDeliveries({
   onResent?: () => void;
   sourceId: string;
 }) {
-  const [deliveries, setDeliveries] = useState<WebhookDelivery[] | null>(null);
+  const [data, , query] = useServerState<WebhookDelivery[] | null>({ key: workspaceKeys.webhookDeliveries(kind, sourceId), fetch: () => listSharedWebhookDeliveries(accessToken, kind, sourceId), initial: null, staleTime: 0 });
+  useErrorToast(query.error, "The calls could not be loaded.");
+  const deliveries = data ?? (query.isError ? [] : null);
   const [sending, setSending] = useState<string | null>(null);
-
-  const load = useCallback(async () => {
-    try {
-      setDeliveries(await listSharedWebhookDeliveries(accessToken, kind, sourceId));
-    } catch (error) {
-      showToast("error", apiMessage(error, "The calls could not be loaded."));
-      setDeliveries((current) => current ?? []);
-    }
-  }, [accessToken, kind, sourceId]);
-  useEffect(() => { void load(); }, [load]);
+  const load = () => query.refetch();
 
   async function sendAgain(delivery: WebhookDelivery) {
     setSending(delivery.id);

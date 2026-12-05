@@ -1,5 +1,8 @@
 // Guests (people in a workspace who are not in its organization) and when their access ends.
-import { useCallback, useEffect, useState } from "react";
+import { workspaceKeys } from "../lib/queryClient";
+import { useErrorToast } from "../lib/useErrorToast";
+import { useServerState } from "../lib/useServerState";
+import { useState } from "react";
 import { Clock } from "@phosphor-icons/react";
 import { request } from "../lib/sharedApi";
 import { apiMessage, formatTime } from "../web/format";
@@ -12,14 +15,11 @@ import { showToast } from "./ui/toast";
 interface Guest { user_id: string; email: string | null; display_name: string; role: string; expires_at: string | null; expired: boolean }
 
 export function WorkspaceGuests({ accessToken, workspaceId }: { accessToken: string; workspaceId: string }) {
-  const [guests, setGuests] = useState<Guest[] | null>(null);
+  const [guests, , query] = useServerState<Guest[] | null>({ key: workspaceKeys.guests(workspaceId), fetch: async () => (await request<{ guests: Guest[] }>(`/v1/workspaces/${workspaceId}/guests`, {}, accessToken)).guests, initial: null, staleTime: 0 });
+  useErrorToast(query.error, "The guests could not be loaded.");
   const [days, setDays] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string | null>(null);
-  const load = useCallback(async () => {
-    try { setGuests((await request<{ guests: Guest[] }>(`/v1/workspaces/${workspaceId}/guests`, {}, accessToken)).guests); }
-    catch (error) { showToast("error", apiMessage(error, "The guests could not be loaded.")); }
-  }, [accessToken, workspaceId]);
-  useEffect(() => { void load(); }, [load]);
+  const load = () => query.refetch();
   if (!guests?.length) return null;
   async function save(guest: Guest, expires: string | null) {
     setBusy(guest.user_id);

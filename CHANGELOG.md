@@ -2,6 +2,21 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.60 (2026-12-05)
+
+Fewer duplicate requests in settings and the command palette.
+
+### Changed
+- The command palette's file and memory search, and the panels for access, guests, trash, search requests, routines, webhook calls, organization templates, signed-in devices, personal memory and the token inventory, read through the query cache. A panel opened again shows its last answer at once while it is read again.
+
+### Try it
+- Open a workspace's Settings, leave it and come back: the panels show at once.
+- Type a file name in the command palette, erase it and type it again: the results come back without waiting.
+
+### Checks
+- The web typecheck and the route and docs checks.
+- The web tests were not run; panels that now use the cache have tests that need to be.
+
 ## V0.11.59 (2026-12-05)
 
 A new person can try RepoMemo on a sample workspace.
