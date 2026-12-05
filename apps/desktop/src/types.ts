@@ -1,6 +1,8 @@
 // Types of the API's data transfer objects that the Rust domain crate defines are
 // generated (src/generated/domain.ts, `npm run types:generate`) and re-exported here.
 // The declarations below are the ones the client shapes differently from the wire.
+import type * as Generated from "./generated/domain";
+export type {  } from "./generated/domain";
 import type {
   AgentCapability,
   AgentCapabilityInfo,
@@ -240,13 +242,12 @@ export type {
   WorkspaceUsage,
 } from "./generated/domain";
 
-export interface Workspace {
-  id: string;
-  name: string;
-  created_at: string;
-  updated_at: string;
+/** A generated type with some fields narrowed or made optional for the client, or with a field only the client has. */
+type Refine<T, R> = Omit<T, keyof R> & R;
+
+export type Workspace = Refine<Generated.Workspace, {
   settings: Record<string, unknown>;
-}
+}>;
 
 /** One message of a workspace (or System) event stream. `resync` means
  *  events were missed, so whatever is shown should be reloaded. */
@@ -266,57 +267,19 @@ export interface WorkspaceActivityCalendar {
 export type CollaborationTaskStatus = "open" | "in_progress" | "blocked" | "done";
 export type CollaborationTaskPriority = "low" | "medium" | "high" | "urgent";
 
-export interface CollaborationTask {
-  id: string;
-  workspace_id: string;
-  number: number;
-  key: string;
-  version: number;
-  title: string;
-  description: string;
+export type CollaborationTask = Refine<Generated.CollaborationTask, {
   status: CollaborationTaskStatus;
   priority: CollaborationTaskPriority;
-  assignee: SharedUser | null;
-  created_by: SharedUser;
-  artifact_id: string | null;
-  project_id: string | null;
-  project_name: string | null;
-  milestone_id: string | null;
-  milestone_name: string | null;
-  parent_task_id: string | null;
-  parent_key: string | null;
-  child_count: number;
-  open_child_count: number;
-  open_blocker_count: number;
-  blocks_count: number;
-  state_id: string;
-  state_name: string;
-  labels: { id: string; name: string; color: string; background_color: string; text_color: string }[];
-  due_at: string | null;
-  completed_at: string | null;
-  created_at: string;
-  updated_at: string;
-}
+}>;
 
 export type ArtifactLifecycleStatus = "active" | "needs_review" | "verified" | "outdated" | "superseded";
 
-export interface ArtifactLifecycle {
-  artifact_id: string;
-  workspace_id: string;
+export type ArtifactLifecycle = Refine<Generated.ArtifactLifecycle, {
   status: ArtifactLifecycleStatus;
-  owner: SharedUser | null;
-  review_note: string;
-  reviewed_by: SharedUser | null;
-  reviewed_at: string | null;
-  superseded_by_artifact_id: string | null;
-  created_at: string;
-  updated_at: string;
-}
+}>;
 
-export interface SharedSession {
-  user: SharedUser;
+export type SharedSession = Refine<Generated.SharedSession, {
   authentication: "jwt";
-  memberships: WorkspaceMembership[];
   /** Administers the whole server: every organization and workspace, and the System pages. */
   is_system_admin?: boolean;
   /** Uses the System pages without the wildcard administrator access. */
@@ -325,7 +288,7 @@ export interface SharedSession {
   is_cairn_admin?: boolean;
   /** The server lets this person create an organization; absent on an older server, where everyone could. */
   can_create_organizations?: boolean;
-}
+}>;
 
 export interface UserProfile {
   user: SharedUser;
@@ -341,25 +304,18 @@ export interface UserProfile {
   activity_by_day: WorkspaceMetricBreakdown[];
 }
 
-export interface Organization {
-  id: string;
-  name: string;
-  role: OrganizationRole;
-  created_at: string;
-  updated_at: string;
+export type Organization = Refine<Generated.Organization, {
   /** A short description (up to 500 characters), shown on the organization's card and page. */
   description?: string | null;
   /** The key of the icon that stands for the organization; the client owns the set of icons. */
   icon?: string | null;
   /** Listed only for workspaces the user was added to directly: not a member of the organization, so `role` is only for display. */
   guest?: boolean;
-}
+}>;
 
-export interface SharedWorkspace {
+export type SharedWorkspace = Refine<Generated.SharedWorkspace, {
   workspace: Workspace;
-  organization_id: string;
-  role: WorkspaceRole;
-}
+}>;
 
 /** One workspace's row in an organization's Overview. */
 export interface OrganizationOverviewWorkspace {
@@ -443,13 +399,8 @@ export interface AiPolicy {
   requests_per_hour: number;
 }
 
-export interface SharedAiProviderSettings {
-  id: string;
+export type SharedAiProviderSettings = Refine<Generated.SharedAiProviderSettings, {
   provider_type: "ollama" | "openrouter" | "openai_compatible";
-  name: string;
-  base_url: string | null;
-  model: string | null;
-  enabled: boolean;
   purpose: "text" | "vision" | "embedding";
   /** How the model takes tools; set by Test connection or an administrator. */
   tool_mode?: "native" | "json" | "none" | null;
@@ -457,7 +408,7 @@ export interface SharedAiProviderSettings {
   context_tokens?: number | null;
   /** How CAIRN answers in the workspace: one job per message, or a loop of tool calls. */
   cairn_mode?: "jobs" | "agent" | null;
-}
+}>;
 
 export interface FileLink {
   token: string;
@@ -465,76 +416,30 @@ export interface FileLink {
   expires_in_seconds: number;
 }
 
-export interface ArtifactSummary {
+export type ArtifactSummary = Refine<Generated.ArtifactSummary, {
   folder_id?: string | null;
   /** Set when the file is synced from a connected git repository. */
   repository_id?: string | null;
-  id: string;
-  workspace_id: string;
-  source_id: string;
-  source_name: string;
-  artifact_type: ArtifactType;
-  title: string;
-  path: string;
-  content_hash: string;
-  mime_type: string | null;
-  language: string | null;
-  size_bytes: number;
-  created_at: string;
-  updated_at: string;
-  indexed_at: string | null;
-}
+}>;
 
-export interface ArtifactDetail {
+export type ArtifactDetail = Refine<Generated.ArtifactDetail, {
   summary: ArtifactSummary;
-  index_version: number;
-  source_synced_at: string | null;
   metadata: Record<string, unknown>;
-  content_preview: string | null;
-  content_truncated: boolean;
   chunks: Chunk[];
-}
+}>;
 
-export interface Chunk {
-  id: string;
-  artifact_id: string;
-  workspace_id: string;
-  chunk_index: number;
-  text: string;
-  token_count: number | null;
-  start_line: number | null;
-  end_line: number | null;
-  heading_path: string | null;
-  content_hash: string;
-  embedding_status: string;
+export type Chunk = Refine<Generated.Chunk, {
   metadata: Record<string, unknown>;
-}
+}>;
 
-export interface IndexingJobStatus {
-  id: string;
-  workspace_id: string;
-  source_id: string | null;
+export type IndexingJobStatus = Refine<Generated.IndexingJobStatus, {
   kind?: string;
   cancel_requested?: boolean;
-  status: string;
-  stage: string;
-  progress_current: number;
-  progress_total: number | null;
-  error_message: string | null;
-  created_at: string;
-  updated_at: string;
-}
+}>;
 
-export interface ImportReport {
-  workspace_id: string;
-  scanned: number;
-  imported: number;
-  duplicates: number;
-  skipped: number;
-  failed: number;
+export type ImportReport = Refine<Generated.ImportReport, {
   imported_artifacts: ArtifactSummary[];
-  skipped_items: ImportSkippedItem[];
-}
+}>;
 
 export interface RetrievalFacets {
   artifact_types: ArtifactType[];
@@ -545,38 +450,18 @@ export interface RetrievalFacets {
   }>;
 }
 
-export interface Symbol {
-  id: string;
-  artifact_id: string;
-  workspace_id: string;
-  kind: SymbolKind;
-  name: string;
-  signature: string | null;
-  start_line: number | null;
-  end_line: number | null;
+export type Symbol = Refine<Generated.Symbol, {
   metadata: Record<string, unknown>;
-}
+}>;
 
-export interface SymbolSearchResult {
+export type SymbolSearchResult = Refine<Generated.SymbolSearchResult, {
   symbol: Symbol;
-  title: string;
-  path: string;
-  language: string | null;
-  source_name: string;
-}
+}>;
 
-export interface ProviderSettings {
-  id: string;
-  workspace_id: string | null;
-  provider_type: string;
-  name: string;
-  base_url: string | null;
-  model: string | null;
-  embedding_model: string | null;
-  enabled: boolean;
+export type ProviderSettings = Refine<Generated.ProviderSettings, {
   metadata: Record<string, unknown>;
   api_key?: string | null;
-}
+}>;
 
 export interface AgentCapabilities {
   capabilities: AgentCapabilityInfo[];
@@ -651,46 +536,32 @@ export interface OfferedEvaluation {
   passed: boolean;
 }
 
-export interface AgentMessage {
-  message: string;
+export type AgentMessage = Refine<Generated.AgentMessage, {
   capability?: AgentCapability | null;
   artifact_id?: string | null;
   /** Files selected in an earlier reply that the message is about (V0.9.26). */
   artifact_ids?: string[];
   /** The model picked for the chat (V0.9.86); the chat keeps it for the next messages. */
   model_id?: string | null;
-}
+}>;
 
-export interface AgentTurn {
-  id: string;
-  conversation_id: string;
-  position: number;
-  label: string;
+export type AgentTurn = Refine<Generated.AgentTurn, {
   request: AgentMessage;
   reply: AgentReply;
-  created_at: string;
-}
+}>;
 
-export interface AgentConversationDetail {
-  conversation: AgentConversation;
+export type AgentConversationDetail = Refine<Generated.AgentConversationDetail, {
   turns: AgentTurn[];
-}
+}>;
 
 export interface AgentTurnResponse {
   conversation: AgentConversation;
   turn: AgentTurn;
 }
 
-export interface AgentReply {
-  capability: AgentCapability | null;
+export type AgentReply = Refine<Generated.AgentReply, {
   routing: "explicit" | "rules" | "model" | "agent" | "unmatched";
-  subject: string;
-  reply_markdown: string;
-  generated: boolean;
   files: ArtifactSummary[];
-  matches: SearchResult[];
-  citations: Citation[];
-  warnings: string[];
   /** Earlier turns of the chat that went with the question. */
   context_turns?: number;
   /** Why the reply was made without AI, when no model could be used for it (V0.9.142). */
@@ -705,80 +576,34 @@ export interface AgentReply {
   changeset?: AgentChangeset | null;
   /** How far the sources the answer cites can be trusted (V0.9.45). */
   trust?: AgentTrust | null;
-}
+}>;
 
-export interface AgentTrust {
-  summary: string;
+export type AgentTrust = Refine<Generated.AgentTrust, {
   sources: { artifact_id: string; state: string; untrusted?: string | null; synced_days_ago?: number | null }[];
-}
+}>;
 
-export interface AgentChangeset {
+export type AgentChangeset = Refine<Generated.AgentChangeset, {
   state: "pending" | "applied" | "partial" | "dismissed";
   outcome?: string | null;
-}
+}>;
 
-export interface MemoryCard {
-  id: string;
-  workspace_id: string;
-  title: string;
-  body_markdown: string;
-  source: string;
-  confidence: number | null;
-  created_at: string;
-  updated_at: string;
+export type MemoryCard = Refine<Generated.MemoryCard, {
   metadata: Record<string, unknown>;
-}
+}>;
 
-export interface MemoryCardDetail {
+export type MemoryCardDetail = Refine<Generated.MemoryCardDetail, {
   card: MemoryCard;
-  evidence: MemoryEvidence[];
-  /** Why the card needs another look; empty when it is up to date. */
-  review: MemoryReviewReason[];
-  /** The newest revision; an editor sends it back so a save based on an older one is refused (V0.6.4). */
-  revision: number;
-}
+}>;
 
-export interface RepoSource {
-  id: string;
-  workspace_id: string;
-  name: string;
-  /** A folder on the server, or the address of a remote repository. */
-  root_path: string;
-  /** Fetched from a host over https; the server keeps a partial clone. */
-  remote: boolean;
-  /** A remote repository has a token stored (never shown). */
-  has_credential: boolean;
-  /** Push webhooks are set up for this repository. */
-  has_webhook: boolean;
-  /** When a correctly signed webhook call last arrived. */
-  webhook_last_received_at: string | null;
-  settings: RepoSettings;
+export type RepoSource = Refine<Generated.RepoSource, {
   status: "pending" | "syncing" | "ready" | "error";
-  last_synced_commit: RepoCommit | null;
-  last_synced_at: string | null;
-  last_error: string | null;
-  last_report: RepoSyncReport | null;
-  file_count: number;
-  indexed_file_count: number;
   active_job: IndexingJobStatus | null;
-  /** The evidence item that stands for the whole repository. */
-  overview_artifact_id: string | null;
-  created_at: string;
-}
+}>;
 
-export interface RepoOverview {
-  commit: RepoCommit;
-  generated_at: string;
-  file_count: number;
-  total_bytes: number;
-  languages: RepoLanguageShare[];
-  folders: RepoFolderShare[];
-  key_files: RepoKeyFile[];
-  readme_excerpt: string | null;
-  recent_commits: RepoCommit[];
+export type RepoOverview = Refine<Generated.RepoOverview, {
   /** Absent for repositories synced before stack detection existed. */
   stack?: RepoStack | null;
-}
+}>;
 
 export interface RepositoryDetailResponse {
   repository: RepoSource;
@@ -1256,39 +1081,20 @@ export interface CairnAdminView {
   } | null;
 }
 
-export interface SystemUser {
-  id: string;
-  email: string;
-  display_name: string;
-  created_at: string;
-  last_connected_at: string | null;
-  is_system_admin: boolean;
-  is_app_admin: boolean;
-  is_cairn_admin: boolean;
-  deactivated_at: string | null;
-  anonymized_at: string | null;
-  organization_count: number;
-  workspace_count: number;
-  active_sessions: number;
+export type SystemUser = Refine<Generated.SystemUser, {
   /** Whether the account has confirmed two-step sign-in. */
   two_step?: boolean;
   workspaces: SystemUserWorkspace[];
   organizations: SystemUserOrganization[];
-}
+}>;
 
-export interface SystemUserOrganization {
-  organization_id: string;
-  name: string;
+export type SystemUserOrganization = Refine<Generated.SystemUserOrganization, {
   role: "owner" | "admin" | "member";
-}
+}>;
 
-export interface SystemUserWorkspace {
-  workspace_id: string;
-  name: string;
+export type SystemUserWorkspace = Refine<Generated.SystemUserWorkspace, {
   role: "owner" | "admin" | "member" | "viewer";
-  organization_id: string | null;
-  organization_name: string | null;
-}
+}>;
 
 export interface SystemSetting {
   key: string;
@@ -1401,16 +1207,9 @@ export interface SetupCheck {
 }
 
 /** A pending invitation to an organization or workspace (never its secret). */
-export interface Invitation {
-  id: string;
-  email: string;
+export type Invitation = Refine<Generated.Invitation, {
   target_type: "organization" | "workspace";
-  target_id: string;
-  role: string;
-  invited_by: SharedUser | null;
-  created_at: string;
-  expires_at: string;
-}
+}>;
 
 export interface CreatedInvitation {
   invitation: Invitation;
@@ -1454,19 +1253,12 @@ export interface PasswordResetPreview {
   expires_at: string;
 }
 
-export interface PersonalAccessToken {
-  id: string;
-  name: string;
-  /** The start of the token, to tell tokens apart. */
-  prefix: string;
+export type PersonalAccessToken = Refine<Generated.PersonalAccessToken, {
   /** `system` (administrators only) also allows changes in the System area. */
   scope: "read" | "write" | "admin" | "system" | "mcp";
-  created_at: string;
-  expires_at: string;
-  last_used_at: string | null;
   /** The workspaces the token is limited to; null means every workspace its owner can open. */
   workspaces?: string[] | null;
-}
+}>;
 
 export interface CreatedPersonalToken {
   token: PersonalAccessToken;

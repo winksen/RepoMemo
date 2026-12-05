@@ -2,6 +2,20 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.61 (2026-12-05)
+
+A code health release with no visible change.
+
+### Changed
+- The 30 types written by hand in `types.ts` for data the domain crate already describes are now built from the generated types.
+
+### Try it
+- Nothing to try on screen. `npm run typecheck` and `npm run types:check` pass.
+
+### Checks
+- The web typecheck, `types:check` and the route and docs checks.
+- The web tests were not run.
+
 ## V0.11.60 (2026-12-05)
 
 Fewer duplicate requests in settings and the command palette.
