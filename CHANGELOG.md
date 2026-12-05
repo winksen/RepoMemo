@@ -2,6 +2,24 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.53 (2026-12-05)
+
+Drag and drop now uploads.
+
+### Added
+- Drop files on the Evidence or Documents tab to upload them into the open folder, on a folder in the file browser to upload into it, or on CAIRN's message box to attach them. The usual type filter, 10 MiB limit, left-out message and progress apply. Viewers get no drop zone.
+
+### Changed
+- A dropped folder is not walked: use *Choose a folder* for that.
+
+### Try it
+- Drag three files, one of an unsupported type, onto Evidence: two upload and a message names the one left out.
+- Drag a file onto a folder tile: it lands in that folder. As a viewer, drag a file over the tab: nothing appears.
+
+### Checks
+- Not run: any test or build. `npm run typecheck`, `node scripts/check-routes.mjs` and `node scripts/check-docs.mjs` pass apart from two links of an untracked file that is not mine. Tests were added and not run; nothing was opened in a browser.
+- Upgrading: nothing to do; no setting, route or storage changed.
+
 ## V0.11.52 (2026-12-05)
 
 An optional half-precision vector index.

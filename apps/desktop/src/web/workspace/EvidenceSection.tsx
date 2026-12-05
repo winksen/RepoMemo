@@ -1,4 +1,4 @@
-import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { type FormEvent, useEffect, useMemo, useRef, useState , type ReactNode } from "react";
 import { WarningCircle as AlertCircle, LockKey as LockIcon, Book, CaretDown as ChevronDown, CaretRight as ChevronRight, FileText, Funnel as Filter, Folder as FolderIcon, FolderSimplePlus as FolderPlus, FolderSimple as FolderMove, GridFour as Grid, List, MarkdownLogo as Markdown, Note, PencilSimple as Pencil, Plus, MagnifyingGlass as Search, LockKey as Shield, Trash, UploadSimple as Upload } from "@phosphor-icons/react";
 import { bulkSharedArtifacts, type BulkArtifactsResult, moveSharedFolder, createSharedFolder, createSharedTextArtifact, deleteSharedArtifact, deleteSharedFolder, moveSharedArtifact, renameSharedFolder, uploadSharedArtifact } from "../../lib/sharedApi";
 import { type ArtifactSummary, type Folder } from "../../types";
@@ -35,6 +35,7 @@ import { type WorkspacePage, sectionState } from "./page";
 import { ICON_SIZE } from "../../components/ui/icon";
 import { onNewNoteRequest, takeNewNoteRequest } from "../../lib/assistantBridge";
 import { useToolbarKeys } from "../../lib/useToolbarKeys";
+import { DropHint, useFileDrop } from "../../components/useFileDrop";
 
 export function EvidenceSection({ page }: { page: WorkspacePage }) {
   const { accessToken, workspace, workspaceId, canWrite, isSubmitting, setIsSubmitting, setError, load, onOpenArtifact, indexingStalled, liveStatus } = page;
@@ -189,22 +190,33 @@ export function EvidenceSection({ page }: { page: WorkspacePage }) {
   /** Keeps the files the upload accepts and says why the others are left out.
    *  Files from a chosen folder keep their folder path (`webkitRelativePath`). */
   function chooseUploadFiles(list: FileList | null) {
-    const { kept, unsupported, tooLarge, ignored } = selectUploads(Array.from(list ?? []), isDocumentsView);
+    setUploadFiles(acceptedUploads(Array.from(list ?? [])));
+  }
+
+  function acceptedUploads(list: File[]): File[] {
+    const { kept, unsupported, tooLarge, ignored } = selectUploads(list, isDocumentsView);
     const notes = [
       unsupported ? `${unsupported} of an unsupported type` : "",
       tooLarge ? `${tooLarge} over 10 MiB` : "",
       ignored ? `${ignored} in hidden, dependency or build folders` : "",
     ].filter(Boolean);
     if (notes.length) showToast("warning", `${notes.join(", ")} left out.`);
-    setUploadFiles(kept);
+    return kept;
+  }
+
+  /** Dropped files go through the same filters, limits and progress as chosen ones, into the folder named or the one open. */
+  function dropFiles(list: File[], folderId?: string) {
+    if (isSubmitting) { showToast("warning", "Wait for the current upload to finish."); return; }
+    const files = acceptedUploads(list);
+    if (files.length) void uploadAll(files, folderId);
   }
 
   /** Finds or creates the folder chain for a file chosen inside a folder,
    *  below the folder being viewed. Deeper levels than allowed go into the
    *  deepest folder that fits. */
-  async function uploadFolderFor(file: File, created: Map<string, string>, known: Folder[]): Promise<string | null> {
+  async function uploadFolderFor(file: File, created: Map<string, string>, known: Folder[], into: string | null): Promise<string | null> {
     const segments = (file.webkitRelativePath || "").split("/").slice(0, -1);
-    let parentId = activeFolderId;
+    let parentId = into;
     const room = MAX_FOLDER_DEPTH - (activeFolderId ? folderPath.length : 0);
     for (let index = 0; index < Math.min(segments.length, Math.max(0, room)); index += 1) {
       const key = segments.slice(0, index + 1).join("/");
@@ -223,8 +235,16 @@ export function EvidenceSection({ page }: { page: WorkspacePage }) {
   async function submitUpload(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
-    const files = uploadFiles;
-    if (!files.length) return;
+    if (!uploadFiles.length) return;
+    if (await uploadAll(uploadFiles)) {
+      setUploadFiles([]);
+      form.reset();
+    }
+  }
+
+  /** Uploads `files` below `folderId` (the open folder when not given). Resolves to false when it could not start. */
+  async function uploadAll(files: File[], folderId?: string): Promise<boolean> {
+    let finished = false;
     setIsSubmitting(true); setError(null);
     setUploadProgress({ done: 0, total: files.length, failed: 0 });
     const failures: string[] = [];
@@ -236,7 +256,7 @@ export function EvidenceSection({ page }: { page: WorkspacePage }) {
       const created = new Map<string, string>();
       const known = [...folders];
       const targets: Array<{ file: File; folderId: string | null }> = [];
-      for (const file of files) targets.push({ file, folderId: await uploadFolderFor(file, created, known) });
+      for (const file of files) targets.push({ file, folderId: await uploadFolderFor(file, created, known, folderId ?? activeFolderId) });
       if (created.size) setFolders(known);
       let next = 0;
       const worker = async () => {
@@ -255,12 +275,12 @@ export function EvidenceSection({ page }: { page: WorkspacePage }) {
       await Promise.all(Array.from({ length: Math.min(UPLOAD_CONCURRENCY, targets.length) }, worker));
       const uploadedDocument = lastDocument as ArtifactSummary | null;
       if (isDocumentsView && uploadedDocument) setSelectedDocumentId(uploadedDocument.id);
-      setUploadFiles([]);
-      form.reset();
+      finished = true;
       await load();
       if (uploaded) showToast("success", uploaded === 1 ? "File uploaded. It is indexed in the background." : `${uploaded} files uploaded. They are indexed in the background.`);
       if (failures.length) setError(failures.length === 1 ? failures[0] : `${failures.length} files were not uploaded. ${failures.slice(0, 3).join(" · ")}${failures.length > 3 ? " …" : ""}`);
     } catch (requestError) { setError(apiMessage(requestError)); } finally { setIsSubmitting(false); setUploadProgress(null); }
+    return finished;
   }
 
   function toggleArtifactType(type: FileCategory) {
@@ -459,8 +479,11 @@ export function EvidenceSection({ page }: { page: WorkspacePage }) {
     </Dialog>;
   })();
 
+  const fileDrop = useFileDrop(canWrite, dropFiles);
+
   return (
-          <section className="shared-detail-panel">
+          <section className="shared-detail-panel rm-drop-zone" {...fileDrop.props}>
+            {fileDrop.dragging ? <DropHint>{isDocumentsView ? "Drop to upload documents" : "Drop to upload files"}</DropHint> : null}
             <div className="shared-artifact-browser">
               {itemDialogs}
               {reviewIntent ? <Dialog description={<>Review the selection before marking it <strong>{reviewStatusLabel(reviewIntent.status)}</strong>. Each item keeps its review history.</>} footer={<><DialogCancel onClick={() => setReviewIntent(null)} /><Button busy={isSubmitting} onClick={applyReview} variant="main">Mark {reviewIntent.artifacts.length} {reviewIntent.artifacts.length === 1 ? "item" : "items"} {reviewStatusLabel(reviewIntent.status)}</Button></>} onClose={() => setReviewIntent(null)} open title="Review selected evidence"><ul className="shared-bulk-review-list">{reviewIntent.artifacts.map((artifact) => <li key={artifact.id}><strong>{artifact.title}</strong><span>{artifact.path}</span></li>)}</ul></Dialog> : null}
@@ -482,11 +505,17 @@ export function EvidenceSection({ page }: { page: WorkspacePage }) {
               {evidenceQuery?.isLoading ? <FeedbackNotice kind="loading" title={isDocumentsView ? "Loading documents" : "Loading evidence"} /> : null}{evidenceQuery?.error ? <FeedbackNotice action="Try again" detail={apiMessage(evidenceQuery?.error)} kind="error" onAction={() => void evidenceQuery?.refetch()} title={isDocumentsView ? "Documents could not be loaded" : "Evidence could not be loaded"} /> : null}{liveStatus}<div className="shared-artifact-browser-meta"><div className="shared-artifact-browser-summary">{isEvidenceView && !hasFolderFilters && (folders.length || currentFolderId) ? <nav aria-label="Folder path" className="shared-folder-path"><button className={currentFolderId ? "" : "current"} onClick={() => setCurrentFolderId(null)} type="button">All evidence</button>{folderPath.map((folder, index) => <span key={folder.id}><ChevronRight size={ICON_SIZE.sm} /><button className={index === folderPath.length - 1 ? "current" : ""} onClick={() => setCurrentFolderId(folder.id)} type="button">{folder.name}</button></span>)}</nav> : null}<span>{isEvidenceView && !hasFolderFilters ? `${visibleFolders.length} ${visibleFolders.length === 1 ? "folder" : "folders"} · ${artifactTotal} ${artifactTotal === 1 ? "file" : "files"}` : `${artifactTotal} ${artifactTotal === 1 ? "file" : "files"}${hasArtifactFilters ? " matching filters" : ""}`}</span><span className="shared-artifact-sort-note">Newest first</span></div><SegmentedControl aria-label="Evidence view" onValueChange={chooseViewMode} options={[{ icon: <Grid size={ICON_SIZE.md} />, name: "Grid view", value: "grid" }, { icon: <List size={ICON_SIZE.md} />, name: "List view", value: "list" }]} value={artifactViewMode} /></div>
               {canWrite && isEvidenceView && pagedArtifacts.length ? <div aria-label="Select several files" aria-orientation="horizontal" className="shared-bulk-bar" onFocus={bulkToolbar.onFocus} onKeyDown={bulkToolbar.onKeyDown} ref={bulkToolbar.ref} role="toolbar">{selecting ? <><span>{selectedIds.size} selected</span><Button disabled={isSubmitting || !selectedIds.size} onClick={() => openItemDialog({ kind: "move-files", artifacts: selectedArtifacts() })} type="button" variant="secondary"><FolderMove size={ICON_SIZE.sm} /> Move…</Button><Button disabled={isSubmitting || !selectedIds.size} onClick={() => previewReview("verified")} type="button" variant="secondary">Mark verified</Button><Button disabled={isSubmitting || !selectedIds.size} onClick={() => previewReview("needs_review")} type="button" variant="secondary">Needs review</Button><Button disabled={isSubmitting || !selectedIds.size} onClick={() => previewReview("outdated")} type="button" variant="secondary">Mark outdated</Button><Button disabled={isSubmitting || !selectedIds.size} onClick={() => openItemDialog({ kind: "delete-files", artifacts: selectedArtifacts() })} type="button" variant="secondary"><Trash size={ICON_SIZE.sm} /> Delete</Button><Button onClick={() => { setSelecting(false); setSelectedIds(new Set()); }} type="button" variant="secondary">Done</Button></> : <Button onClick={() => setSelecting(true)} type="button" variant="secondary">Select files</Button>}</div> : null}
               {reviewResult ? <section aria-label="Bulk review results" aria-live="polite" className="shared-bulk-review-results"><div><strong>Review results</strong><Button onClick={() => setReviewResult(null)} type="button" variant="secondary">Dismiss</Button></div><ul>{reviewResult.artifacts.map((artifact) => { const failure = reviewResult.result.failed.find((entry) => entry.artifact_id === artifact.id); return <li key={artifact.id}><span>{artifact.title}</span><span>{failure ? `Failed: ${failure.message}` : "Updated"}</span></li>; })}</ul></section> : null}
-              {pagedArtifacts.length || visibleFolders.length ? <div className={`shared-artifact-manager ${artifactViewMode}`}>{visibleFolders.map((folder) => <article key={folder.id}><Button className="shared-artifact-entry shared-folder-entry" onClick={() => setCurrentFolderId(folder.id)} type="button" variant="secondary"><span className="shared-artifact-file-icon category-folder"><FolderIcon size={20} /></span><span className="shared-artifact-entry-copy"><strong>{folder.name}</strong></span><span className="shared-artifact-entry-meta"><span>{folderItemCounts.get(folder.id) ?? 0} {(folderItemCounts.get(folder.id) ?? 0) === 1 ? "item" : "items"}</span>{folder.closed_to_cairn ? <span aria-label="Closed to CAIRN" role="img" title="Closed to CAIRN: a workspace administrator keeps CAIRN from reading what is in this folder."><LockIcon size={ICON_SIZE.sm} /></span> : null}</span></Button>{canWrite ? <div className="shared-item-actions"><ActionMenu items={[{ label: "Rename", icon: <Pencil size={ICON_SIZE.sm} />, onSelect: () => openItemDialog({ kind: "rename-folder", folder }) }, { label: "Move to folder…", icon: <FolderMove size={ICON_SIZE.sm} />, onSelect: () => openItemDialog({ kind: "move-folder", folder }) }, { label: "Delete folder", icon: <Trash size={ICON_SIZE.sm} />, destructive: true, onSelect: () => openItemDialog({ kind: "delete-folder", folder }) }]} label={`Actions for folder ${folder.name}`} /></div> : null}</article>)}{pagedArtifacts.map((artifact) => <article key={artifact.id}>{selecting && canWrite ? <Checkbox checked={selectedIds.has(artifact.id)} className="shared-select-box" disabled={Boolean(artifact.repository_id)} label={<span className="sr-only">Select {artifact.title}</span>} onCheckedChange={() => toggleSelected(artifact.id)} /> : null}<Button data-prefetch={isDocumentsView || selecting ? undefined : routePath({ name: "artifact", workspaceId, artifactId: artifact.id })} className={isDocumentsView && artifact.id === selectedDocument?.id ? "shared-artifact-entry selected" : "shared-artifact-entry"} onClick={() => selecting && canWrite ? (artifact.repository_id ? undefined : toggleSelected(artifact.id)) : isDocumentsView ? setSelectedDocumentId(artifact.id) : onOpenArtifact(artifact.id)} type="button" variant="secondary"><span className={`shared-artifact-file-icon category-${fileCategory(artifact)}`}>{fileCategoryIcon(fileCategory(artifact), 20)}</span><span className="shared-artifact-entry-copy"><strong>{artifact.title}</strong><span>{artifact.path}</span></span><span className="shared-artifact-entry-meta"><span>{artifactKindLabel(artifact, typeLabels)}</span><span>{formatBytes(artifact.size_bytes)}</span></span>{artifact.indexed_at ? null : indexFailures[artifact.id] || indexingStalled ? <span aria-label="Not indexed" className="shared-artifact-status failed" role="img" title={indexFailures[artifact.id] ? `Indexing failed: ${indexFailures[artifact.id].message}` : "Indexing problem: this file is not indexed"}><AlertCircle size={ICON_SIZE.md} /></span> : <span aria-label="Indexing" className="shared-artifact-status" role="img" title="Indexing…"><span aria-hidden="true" className="rm-indexing"><i /><i /><i /></span></span>}</Button>{canWrite ? <div className="shared-item-actions"><ActionMenu items={[{ label: "Move to folder…", icon: <FolderMove size={ICON_SIZE.sm} />, onSelect: () => openItemDialog({ kind: "move-file", artifact }) }, ...(artifact.artifact_type === "repository" ? [] : [{ label: "Delete file", icon: <Trash size={ICON_SIZE.sm} />, destructive: true, onSelect: () => openItemDialog({ kind: "delete-file", artifact }) }])]} label={`Actions for ${artifact.title}`} /></div> : null}</article>)}</div> : <EmptyState description={isEvidenceView && currentFolderId && !hasFolderFilters ? "Add a note or upload a file below, or create a folder inside it." : hasArtifactFilters ? "Adjust the search or selected types to see other workspace files." : isDocumentsView ? "Upload a Word, Excel, PowerPoint, PDF, OneNote or Outlook file to preview it here." : "Add a pasted note below, then index it when you are ready to search."} icon={<FileText size={25} />} action={hasArtifactFilters ? <Button onClick={() => { setArtifactQuery(""); setArtifactTypes([]); }} type="button" variant="secondary">Clear filters</Button> : null} title={isEvidenceView && currentFolderId && !hasFolderFilters ? "This folder is empty" : hasArtifactFilters ? "No files match these filters" : isDocumentsView ? "No documents yet" : "No shared evidence yet"} />}
+              {pagedArtifacts.length || visibleFolders.length ? <div className={`shared-artifact-manager ${artifactViewMode}`}>{visibleFolders.map((folder) => <FolderDrop enabled={canWrite} key={folder.id} name={folder.name} onFiles={(files) => dropFiles(files, folder.id)}><Button className="shared-artifact-entry shared-folder-entry" onClick={() => setCurrentFolderId(folder.id)} type="button" variant="secondary"><span className="shared-artifact-file-icon category-folder"><FolderIcon size={20} /></span><span className="shared-artifact-entry-copy"><strong>{folder.name}</strong></span><span className="shared-artifact-entry-meta"><span>{folderItemCounts.get(folder.id) ?? 0} {(folderItemCounts.get(folder.id) ?? 0) === 1 ? "item" : "items"}</span>{folder.closed_to_cairn ? <span aria-label="Closed to CAIRN" role="img" title="Closed to CAIRN: a workspace administrator keeps CAIRN from reading what is in this folder."><LockIcon size={ICON_SIZE.sm} /></span> : null}</span></Button>{canWrite ? <div className="shared-item-actions"><ActionMenu items={[{ label: "Rename", icon: <Pencil size={ICON_SIZE.sm} />, onSelect: () => openItemDialog({ kind: "rename-folder", folder }) }, { label: "Move to folder…", icon: <FolderMove size={ICON_SIZE.sm} />, onSelect: () => openItemDialog({ kind: "move-folder", folder }) }, { label: "Delete folder", icon: <Trash size={ICON_SIZE.sm} />, destructive: true, onSelect: () => openItemDialog({ kind: "delete-folder", folder }) }]} label={`Actions for folder ${folder.name}`} /></div> : null}</FolderDrop>)}{pagedArtifacts.map((artifact) => <article key={artifact.id}>{selecting && canWrite ? <Checkbox checked={selectedIds.has(artifact.id)} className="shared-select-box" disabled={Boolean(artifact.repository_id)} label={<span className="sr-only">Select {artifact.title}</span>} onCheckedChange={() => toggleSelected(artifact.id)} /> : null}<Button data-prefetch={isDocumentsView || selecting ? undefined : routePath({ name: "artifact", workspaceId, artifactId: artifact.id })} className={isDocumentsView && artifact.id === selectedDocument?.id ? "shared-artifact-entry selected" : "shared-artifact-entry"} onClick={() => selecting && canWrite ? (artifact.repository_id ? undefined : toggleSelected(artifact.id)) : isDocumentsView ? setSelectedDocumentId(artifact.id) : onOpenArtifact(artifact.id)} type="button" variant="secondary"><span className={`shared-artifact-file-icon category-${fileCategory(artifact)}`}>{fileCategoryIcon(fileCategory(artifact), 20)}</span><span className="shared-artifact-entry-copy"><strong>{artifact.title}</strong><span>{artifact.path}</span></span><span className="shared-artifact-entry-meta"><span>{artifactKindLabel(artifact, typeLabels)}</span><span>{formatBytes(artifact.size_bytes)}</span></span>{artifact.indexed_at ? null : indexFailures[artifact.id] || indexingStalled ? <span aria-label="Not indexed" className="shared-artifact-status failed" role="img" title={indexFailures[artifact.id] ? `Indexing failed: ${indexFailures[artifact.id].message}` : "Indexing problem: this file is not indexed"}><AlertCircle size={ICON_SIZE.md} /></span> : <span aria-label="Indexing" className="shared-artifact-status" role="img" title="Indexing…"><span aria-hidden="true" className="rm-indexing"><i /><i /><i /></span></span>}</Button>{canWrite ? <div className="shared-item-actions"><ActionMenu items={[{ label: "Move to folder…", icon: <FolderMove size={ICON_SIZE.sm} />, onSelect: () => openItemDialog({ kind: "move-file", artifact }) }, ...(artifact.artifact_type === "repository" ? [] : [{ label: "Delete file", icon: <Trash size={ICON_SIZE.sm} />, destructive: true, onSelect: () => openItemDialog({ kind: "delete-file", artifact }) }])]} label={`Actions for ${artifact.title}`} /></div> : null}</article>)}</div> : <EmptyState description={isEvidenceView && currentFolderId && !hasFolderFilters ? "Add a note or upload a file below, or create a folder inside it." : hasArtifactFilters ? "Adjust the search or selected types to see other workspace files." : isDocumentsView ? "Upload a Word, Excel, PowerPoint, PDF, OneNote or Outlook file to preview it here." : "Add a pasted note below, then index it when you are ready to search."} icon={<FileText size={25} />} action={hasArtifactFilters ? <Button onClick={() => { setArtifactQuery(""); setArtifactTypes([]); }} type="button" variant="secondary">Clear filters</Button> : null} title={isEvidenceView && currentFolderId && !hasFolderFilters ? "This folder is empty" : hasArtifactFilters ? "No files match these filters" : isDocumentsView ? "No documents yet" : "No shared evidence yet"} />}
               <Pagination onPageChange={setArtifactPage} page={artifactPage} total={artifactTotal} />
             </div>
             {isDocumentsView ? <section className="shared-document-preview" aria-live="polite"><PanelHeading description={selectedDocument ? documentKindLabel(selectedDocument) : `${artifactTotal} documents`} icon={Book} title="Preview" />{selectedDocument ? <DocumentViewer accessToken={accessToken} artifact={selectedDocument} key={selectedDocument.id} /> : <EmptyState description="Choose a document above to preview it." icon={<FileText size={25} />} title="No document selected" />}</section> : null}
             {canWrite ? <div className="shared-evidence-additions">{isEvidenceView ? <form className="shared-note-form" onSubmit={addNote} ref={noteForm}><h3>Add shared note{activeFolderId ? <small className="shared-folder-hint"> in {folderPath.map((folder) => folder.name).join(" / ")}</small> : null}</h3><Field label="Note title" required><Input onChange={(event) => setNoteTitle(event.target.value)} placeholder="Decision or implementation note" value={noteTitle} /></Field><RichNoteEditor onChange={setNoteContent} placeholder="Write a note. Use the toolbar or Markdown for formatting…" value={noteContent} /><small className="rm-field-hint">{submitHint("stores the note")}</small><Button busy={isSubmitting} type="submit" variant="main"><Plus size={ICON_SIZE.md} /> Store evidence</Button></form> : null}<form className="shared-upload-form" onSubmit={submitUpload}><div><strong>{isDocumentsView ? "Upload documents" : "Upload files"}{activeFolderId ? <small className="shared-folder-hint"> to {folderPath.map((folder) => folder.name).join(" / ")}</small> : null}</strong><span>{isDocumentsView ? "Word, Excel, PowerPoint, PDF, OneNote, Outlook · up to 10 MiB each · text is extracted locally for search" : "Markdown, text, code, image, or business document · up to 10 MiB each · choose several files or a whole folder"}</span></div><label className="shared-upload-picker"><input accept={isDocumentsView ? DOCUMENT_ACCEPT : `${UPLOAD_EXTENSIONS.map((extension) => `.${extension}`).join(",")},${DOCUMENT_ACCEPT}`} aria-label={isDocumentsView ? "Upload documents" : "Upload shared files"} className="shared-upload-native-input" disabled={isSubmitting} multiple onChange={(event) => chooseUploadFiles(event.target.files)} type="file" /><span className="shared-upload-picker-icon"><Upload size={ICON_SIZE.lg} /></span><span className="shared-upload-picker-copy"><strong>{uploadFiles.length === 1 ? uploadFiles[0].name : uploadFiles.length ? `${uploadFiles.length} files selected` : isDocumentsView ? "Choose documents" : "Choose shared files"}</strong><span>{uploadProgress ? `Uploading ${uploadProgress.done} of ${uploadProgress.total}${uploadProgress.failed ? ` · ${uploadProgress.failed} failed` : ""}…` : uploadFiles.length ? `${formatBytes(uploadFiles.reduce((total, file) => total + file.size, 0))} · ready to upload` : isDocumentsView ? "Word, Excel, PowerPoint, PDF, OneNote or Outlook" : "Markdown, text, code, image, or business document"}</span></span><span className="shared-upload-picker-action">Browse</span></label>{uploadProgress ? <progress aria-label="Upload progress" className="shared-upload-progress" max={uploadProgress.total} value={uploadProgress.done} /> : null}<div className="shared-upload-actions">{isEvidenceView ? <label className="rm-button rm-button-secondary shared-upload-folder"><FolderIcon size={ICON_SIZE.md} /> Choose a folder<input {...({ webkitdirectory: "", directory: "" } as Record<string, string>)} aria-label="Upload a folder" className="shared-upload-native-input" disabled={isSubmitting} onChange={(event) => chooseUploadFiles(event.target.files)} type="file" /></label> : null}<Button busy={Boolean(uploadProgress)} disabled={isSubmitting || !uploadFiles.length} type="submit" variant="secondary"><Upload size={ICON_SIZE.md} /> {uploadFiles.length > 1 ? `Upload ${uploadFiles.length} files` : "Upload"}</Button></div></form></div> : <p className="shared-readonly-note"><Shield size={ICON_SIZE.sm} /> Your viewer membership can inspect shared evidence but cannot change it.</p>}
           </section>
   );
+}
+
+/** A folder in the browser: files dropped on it are uploaded into it. */
+function FolderDrop({ children, enabled, name, onFiles }: { children: ReactNode; enabled: boolean; name: string; onFiles: (files: File[]) => void }) {
+  const drop = useFileDrop(enabled, onFiles);
+  return <article className="rm-drop-zone" {...drop.props}>{children}{drop.dragging ? <DropHint>{`Drop into ${name}`}</DropHint> : null}</article>;
 }

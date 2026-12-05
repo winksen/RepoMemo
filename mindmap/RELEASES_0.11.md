@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.11 → 1.0 (polish)
 
-> **Current:** `V0.11.52` (2026-12-05)
+> **Current:** `V0.11.53` (2026-12-05)
 
 > **Theme:** Polish before 1.0: finish the owed screens, close the review's findings, make the product faster and calmer · **Baseline:** the 0.10 pilot line (V0.10.0 to V0.10.11) · **Related:** [Roadmap](ROADMAP.md#the-011x-line-polish-before-10) · [Polish review](analysis/2026-11-25-polish-review.md) · [Polish plan](plans/2026-11-25-0.11-polish.md)
 
@@ -74,7 +74,7 @@
 | **V0.11.50** | 🧪 2026-12-05 | BF. Speed | 🔧 | Quick changes show at once | Update task states, checklist ticks, notices read, evidence states and snoozes before the server answers, rolling back on refusal | The change shows at once and a refusal puts it back with a toast |
 | **V0.11.51** | 🧪 2026-12-05 | BF. Speed | 🔧 | Prefetch on intent | Prefetch what a link opens when it is hovered or focused briefly | Opening a prefetched tab or file shows content without a loading state |
 | **V0.11.52** | 🧪 2026-12-05 | BF. Speed | 🔧 | Compact vectors | Hold the in-memory vectors at half precision when the evaluation set's results stay the same | Twice the passages fit the memory budget and the measured overlap is recorded |
-| **V0.11.53** | 🔜 | BG. Seamless use | ✨ | Drop files to upload | Upload files dropped on Evidence, a folder or CAIRN's message box | A dropped file uploads with the ordinary limits and progress, and a viewer sees no drop zone |
+| **V0.11.53** | 🧪 2026-12-05 | BG. Seamless use | ✨ | Drop files to upload | Upload files dropped on Evidence, a folder or CAIRN's message box | A dropped file uploads with the ordinary limits and progress, and a viewer sees no drop zone |
 | **V0.11.54** | 🔜 | BG. Seamless use | 🔧 | CAIRN follows at the bottom only | Scroll the thread only when the reader is at the end, with Jump to latest otherwise | Reading an earlier answer is never interrupted by a new one |
 | **V0.11.55** | 🔜 | BG. Seamless use | ✨ | Copy and export answers | Add Copy and Export as Markdown under each CAIRN answer | The export holds the answer and its sources as links |
 | **V0.11.56** | 🔜 | BG. Seamless use | 🔧 | Theme follows the system | Offer Light, Dark and System, with System following the operating system as it changes | Switching the system theme changes the app when System is chosen |

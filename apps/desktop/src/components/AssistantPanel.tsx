@@ -38,6 +38,7 @@ import { readAccount, writeAccount } from "../lib/accountStorage";
 import { ASSISTANT_NAME } from "../lib/assistantName";
 import { submitShortcutLabel } from "../lib/submitShortcut";
 import { useOptimisticAction } from "../lib/useOptimisticAction";
+import { DropHint, useFileDrop } from "./useFileDrop";
 
 /** A new line, for the fields an ability asks. */
 const NL = String.fromCharCode(10);
@@ -405,6 +406,9 @@ export function AssistantPanel({ accessToken, composerHeader, hideChatList = fal
     }
   }
 
+  /** Files dropped on the message box are attached as chosen ones are. */
+  const composerDrop = useFileDrop(canUpload, (files) => void uploadFiles(files));
+
   /** Acts on the files selected in a reply's list: the message names them by id, and CAIRN proposes the change for the person to confirm. */
   function actOnSelection(turnKey: string, action: "move" | "trash" | "status") {
     const ids = selection[turnKey] ?? [];
@@ -656,7 +660,8 @@ export function AssistantPanel({ accessToken, composerHeader, hideChatList = fal
         </div>}
         <div ref={threadEnd} />
       </div>
-      {held && brief ? <CairnBriefNotice accessToken={accessToken} brief={brief} onPrepare={() => void prepareBrief()} workspaceId={workspaceId} /> : variant === "page" ? <form className="shared-assistant-composer shared-assistant-composer-page" onSubmit={submit}>
+      {held && brief ? <CairnBriefNotice accessToken={accessToken} brief={brief} onPrepare={() => void prepareBrief()} workspaceId={workspaceId} /> : variant === "page" ? <form className="shared-assistant-composer shared-assistant-composer-page" onSubmit={submit} {...composerDrop.props}>
+        {composerDrop.dragging ? <DropHint>Drop to attach files</DropHint> : null}
         {composerHeader}
         <input aria-label="Attach files" className="shared-upload-native-input" hidden multiple onChange={(event) => { const chosen = Array.from(event.target.files ?? []); event.target.value = ""; void uploadFiles(chosen); }} ref={fileInput} type="file" />
         <div className="shared-assistant-box">
@@ -697,7 +702,8 @@ export function AssistantPanel({ accessToken, composerHeader, hideChatList = fal
           <p className="shared-ai-generated-note">{AI_CAN_BE_WRONG}</p>
           <div className="shared-assistant-model">{budgetNote(capabilities?.budget)}{capabilities?.models && capabilities.models.length > 1 ? <ModelPicker models={capabilities.models} onChange={setChatModelId} selected={chatModelId} /> : <p>{capabilities ? (capabilities.provider_name ? `Model: ${capabilities.model ?? "provider default"} · ${capabilities.provider_name}` : "No AI provider: file lookup and search only") : ""}</p>}</div>
         </div>
-      </form> : <form className="shared-assistant-composer" onSubmit={submit}>
+      </form> : <form className="shared-assistant-composer" onSubmit={submit} {...composerDrop.props}>
+        {composerDrop.dragging ? <DropHint>Drop to attach files</DropHint> : null}
         <div className="shared-assistant-actions" role="group" aria-label={`${ASSISTANT_NAME} actions`}>
           {orderCapabilities(capabilities?.capabilities ?? [], template?.assistant).map((capability) => {
             const Icon = CAPABILITY_ICONS[capability.id];
