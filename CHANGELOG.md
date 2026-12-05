@@ -2,6 +2,22 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.47 (2026-12-05)
+
+The app starts with less to download: pages are fetched when you open them.
+
+### Changed
+- The dashboard, the workspace home and sections, the file, memory card, task and project pages, organizations, profile, notifications, CAIRN's page and chat list are separate chunks, loaded when first shown behind the page placeholder. The Markdown renderer goes with the pages that use it.
+- The first-load size before and after was **not measured**: it needs a build, which is yours to run.
+
+### Try it
+- Build the web client before and after this commit and compare the JavaScript the first page loads; add the two figures here.
+- With the network tools open, sign in and then open CAIRN: its chunk is requested only then, behind the placeholder.
+
+### Checks
+- The web typecheck and the route and docs checks.
+- No build was made, so the saving is not measured, and no test was run.
+
 ## V0.11.46 (2026-12-05)
 
 Several tabs now cost one set of event streams.
