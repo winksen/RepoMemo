@@ -396,3 +396,16 @@ export interface CairnInboxSummary {
 export function getCairnInbox(accessToken: string): Promise<CairnInboxSummary> {
   return request<CairnInboxSummary>(`/v1/cairn/inbox`, {}, accessToken);
 }
+
+/** Every chat of the person across their workspaces, newest first (V0.11.44): one paged request instead of one per workspace. */
+export async function listSharedCairnChats(accessToken: string): Promise<AgentConversation[]> {
+  const chats: AgentConversation[] = [];
+  let offset: number | null = 0;
+  // A bound on the pages, so a server that always says there is more cannot loop the page.
+  for (let page = 0; offset !== null && page < 20; page += 1) {
+    const answer: { chats: AgentConversation[]; next_offset: number | null } = await request<{ chats: AgentConversation[]; next_offset: number | null }>(`/v1/cairn/chats?limit=200&offset=${offset}`, {}, accessToken);
+    chats.push(...answer.chats);
+    offset = answer.next_offset;
+  }
+  return chats;
+}

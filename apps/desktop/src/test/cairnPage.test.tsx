@@ -3,12 +3,12 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 vi.mock("../components/AssistantPanel", () => ({ AssistantPanel: ({ workspaceId, requestedChatId, composerHeader }: { workspaceId: string; requestedChatId?: string | null; composerHeader?: React.ReactNode }) => <div><div data-testid="panel">cairn for {workspaceId} chat {String(requestedChatId)}</div>{composerHeader}</div> }));
-vi.mock("../lib/sharedApi", async (original) => ({ ...(await original<typeof import("../lib/sharedApi")>()), listSharedAgentConversations: vi.fn(), getSharedAgentCapabilities: vi.fn() }));
+vi.mock("../lib/sharedApi", async (original) => ({ ...(await original<typeof import("../lib/sharedApi")>()), listSharedCairnChats: vi.fn(), getSharedAgentCapabilities: vi.fn() }));
 vi.mock("../web/router", async (original) => ({ ...(await original<typeof import("../web/router")>()), navigate: vi.fn() }));
 
 import { CairnRail, SharedCairnPage } from "../web/CairnPage";
 import { cairnContextWorkspace } from "../web/cairn";
-import { getSharedAgentCapabilities, listSharedAgentConversations } from "../lib/sharedApi";
+import { getSharedAgentCapabilities, listSharedCairnChats } from "../lib/sharedApi";
 import { navigate } from "../web/router";
 import type { AgentConversation, Organization, SharedSession, SharedWorkspace } from "../types";
 import { beforeEach as beforeAccount } from "vitest";
@@ -28,9 +28,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   window.localStorage.clear();
   vi.mocked(getSharedAgentCapabilities).mockResolvedValue({ capabilities: [], provider_name: "Local model", model: "llama-3" } as never);
-  vi.mocked(listSharedAgentConversations).mockImplementation(async (_token, workspaceId) => workspaceId === "w1"
-    ? [chat("c1", "w1", "Retry policy", "2026-11-20T10:00:00Z")]
-    : [chat("c2", "w2", "Refund rules", "2026-11-21T10:00:00Z")]);
+  vi.mocked(listSharedCairnChats).mockResolvedValue([chat("c2", "w2", "Refund rules", "2026-11-21T10:00:00Z"), chat("c1", "w1", "Retry policy", "2026-11-20T10:00:00Z")]);
 });
 afterEach(cleanup);
 

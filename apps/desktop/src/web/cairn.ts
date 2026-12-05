@@ -1,6 +1,7 @@
+import { useEffect } from "react";
 import { readAccount, writeAccount } from "../lib/accountStorage";
-import { useQueries } from "@tanstack/react-query";
-import { listSharedAgentConversations } from "../lib/sharedApi";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { listSharedCairnChats } from "../lib/sharedApi";
 import { workspaceKeys } from "../lib/queryClient";
 import type { AgentConversation, SharedWorkspace } from "../types";
 
@@ -45,17 +46,21 @@ export function groupCairnChats(chats: CairnChat[]): { workspace: SharedWorkspac
 
 /** Every chat of the person across their workspaces, the most recent first. Shares the cache the chat panel writes to. */
 export function useCairnChats(accessToken: string, workspaces: SharedWorkspace[]): { chats: CairnChat[]; isLoading: boolean; loaded: boolean } {
-  const results = useQueries({
-    queries: workspaces.map((entry) => ({
-      queryKey: workspaceKeys.assistantChats(entry.workspace.id),
-      queryFn: () => listSharedAgentConversations(accessToken, entry.workspace.id),
-      staleTime: 0,
-    })),
-  });
+  const client = useQueryClient();
+  // One request for every workspace (V0.11.44).
+  const result = useQuery({ queryKey: workspaceKeys.cairnChats, queryFn: () => listSharedCairnChats(accessToken), staleTime: 0 });
+  // The chat panel writes the chats of its workspace into the cache as they are made or renamed; the list follows it.
+  useEffect(() => client.getQueryCache().subscribe((event) => {
+    if (event.type !== "updated" || event.action.type !== "success") return;
+    const key = event.query.queryKey;
+    if (key[0] === "workspace" && key[2] === "assistant-chats") void client.invalidateQueries({ queryKey: workspaceKeys.cairnChats });
+  }), [client]);
+  const byId = new Map(workspaces.map((entry) => [entry.workspace.id, entry]));
   const chats: CairnChat[] = [];
-  results.forEach((result, index) => {
-    for (const conversation of result.data ?? []) chats.push({ conversation, workspace: workspaces[index] });
-  });
+  for (const conversation of result.data ?? []) {
+    const workspace = byId.get(conversation.workspace_id);
+    if (workspace) chats.push({ conversation, workspace });
+  }
   chats.sort((left, right) => right.conversation.updated_at.localeCompare(left.conversation.updated_at));
-  return { chats, isLoading: results.some((result) => result.isLoading), loaded: results.every((result) => !result.isLoading) };
+  return { chats, isLoading: result.isLoading, loaded: !result.isLoading };
 }

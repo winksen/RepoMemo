@@ -1232,6 +1232,51 @@ pub(crate) async fn list_agent_conversations(
         .map_err(map_storage_error)
 }
 
+/// One page of the person's chats across their workspaces (V0.11.44).
+#[derive(Debug, serde::Deserialize)]
+pub(crate) struct ChatPageQuery {
+    limit: Option<i64>,
+    offset: Option<i64>,
+}
+
+#[derive(Debug, serde::Serialize)]
+pub(crate) struct ChatPage {
+    chats: Vec<AgentConversation>,
+    /// Where the next page starts; none on the last.
+    next_offset: Option<i64>,
+}
+
+/// Every chat of the signed-in person in the workspaces they may read, in one request, newest first.
+pub(crate) async fn list_my_chats(
+    subject: AuthenticatedSubject,
+    State(state): State<AppState>,
+    axum::extract::Query(query): axum::extract::Query<ChatPageQuery>,
+) -> Result<Json<ChatPage>, ApiError> {
+    let limit = query.limit.unwrap_or(100).clamp(1, 200);
+    let offset = query.offset.unwrap_or(0).max(0);
+    let workspaces = if subject.is_system_admin {
+        state
+            .storage
+            .list_shared_workspaces_for_system_admin(&subject.user_id)
+            .await
+    } else {
+        state.storage.list_shared_workspaces_for_user(&subject.user_id).await
+    }
+    .map_err(ApiError::internal)?;
+    let ids = workspaces
+        .into_iter()
+        .map(|entry| entry.workspace.id)
+        .filter(|id| subject.token_reaches(id))
+        .collect::<Vec<_>>();
+    let chats = state
+        .storage
+        .list_agent_conversations_across(&subject.user_id, &ids, limit, offset)
+        .await
+        .map_err(map_storage_error)?;
+    let next_offset = (chats.len() as i64 == limit).then_some(offset + limit);
+    Ok(Json(ChatPage { chats, next_offset }))
+}
+
 pub(crate) async fn get_agent_conversation(
     subject: AuthenticatedSubject,
     State(state): State<AppState>,

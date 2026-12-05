@@ -2,6 +2,24 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.44 (2026-12-02)
+
+CAIRN's page opens with one chat request however many workspaces you have.
+
+### Added
+- **`GET /v1/cairn/chats?limit=&offset=`**: the signed-in person's chats across the workspaces they may read (and the token reaches), newest first, with `next_offset`. A chat of a workspace the person lost access to is not listed.
+
+### Changed
+- The CAIRN chat list uses it, and follows chats made or renamed in the panel.
+
+### Try it
+- With several workspaces, open CAIRN and watch the browser's network panel: one `/v1/cairn/chats` request, not one per workspace.
+- Make a new chat: it appears in the list.
+
+### Checks
+- Not run: any test or build. `cargo check -p repomemo-server`, `npm run typecheck`, `node scripts/check-routes.mjs` and `node scripts/check-docs.mjs` pass apart from two links of an untracked file that is not mine. No test covers the new route and the updated test was not run.
+- Upgrading: nothing to do.
+
 ## V0.11.43 (2026-12-02)
 
 A file can no longer record a correction in your name without your click.

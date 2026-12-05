@@ -354,6 +354,28 @@ impl StorageEngine {
         Ok(rows.into_iter().map(AgentConversation::from).collect())
     }
 
+    /// A person's chats across the workspaces given, newest first, a page at a time (V0.11.44). The workspaces are the ones they
+    /// may read now: a chat of a workspace they lost is not listed.
+    pub async fn list_agent_conversations_across(
+        &self,
+        user_id: &str,
+        workspace_ids: &[String],
+        limit: i64,
+        offset: i64,
+    ) -> Result<Vec<AgentConversation>> {
+        let ids = serde_json::to_string(workspace_ids)?;
+        let rows = sqlx::query_as::<_, AgentConversationRow>(&format!(
+            "{AGENT_CONVERSATION_SELECT} WHERE conversation.user_id = ?1 AND conversation.workspace_id IN (SELECT value FROM json_each(?2)) ORDER BY conversation.updated_at DESC, conversation.id LIMIT ?3 OFFSET ?4"
+        ))
+        .bind(user_id)
+        .bind(ids)
+        .bind(limit)
+        .bind(offset)
+        .fetch_all(self.reader())
+        .await?;
+        Ok(rows.into_iter().map(AgentConversation::from).collect())
+    }
+
     /// The conversation when `user_id` owns it; anyone else gets "not found".
     pub async fn get_agent_conversation(&self, conversation_id: &str, user_id: &str) -> Result<AgentConversation> {
         sqlx::query_as::<_, AgentConversationRow>(&format!(
