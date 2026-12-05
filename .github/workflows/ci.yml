@@ -97,6 +97,11 @@ jobs:
         run: npm run a11y:check
       - name: Web client tests
         run: npm run test:web
+      - name: Build the web client
+        run: VITE_REPOMEMO_API_URL="" npm run build
+      - name: The first load stays within its budget
+        run: npm run bundle:check
+      - run: npm run bundle:test
       - name: Audit production dependencies
         run: npm audit --omit=dev --audit-level=high
 

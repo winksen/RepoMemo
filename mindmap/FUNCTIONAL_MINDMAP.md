@@ -2,7 +2,13 @@
 
 > **Audience:** product owners, new teammates, and anyone who needs to know *what RepoMemo does* without reading code.
 > **Companion:** [TECHNICAL_MINDMAP.md](TECHNICAL_MINDMAP.md) covers *how* it works, for engineers. [ROADMAP.md](ROADMAP.md) covers what has shipped and what comes next.
-> **Scope:** reflects the code at `V0.11.47` (2026-12-05). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+> **Scope:** reflects the code at `V0.11.48` (2026-12-05). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+
+## V0.11.48 — CI builds the web client and holds its first load to a recorded budget.
+
+- Nothing changes for a person using the product. A change that makes the first load more than 5% heavier now fails the build checks unless the new figure is recorded with it.
+
+Checks: script test and typecheck pass; no build made, budget not recorded
 
 ## V0.11.47 — The signed-in pages and CAIRN are loaded when first opened, not with the first load.
 

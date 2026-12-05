@@ -1,0 +1,4 @@
+{
+  "what": "gzip bytes of the JavaScript and CSS the first page loads; see scripts/check-bundle.mjs",
+  "first_load_gzip_bytes": null
+}

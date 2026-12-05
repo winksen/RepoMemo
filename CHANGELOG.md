@@ -2,6 +2,24 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.48 (2026-12-05)
+
+The size of the first load is now checked in CI.
+
+### Added
+- **`npm run bundle:check`** (`scripts/check-bundle.mjs`): after a build, it adds up the gzip size of the JavaScript and CSS the first page loads and fails when it passes the budget in `scripts/bundle-budget.json` by more than 5%. `--record` writes a new budget.
+- CI's web job builds the web client, runs the check and its test.
+
+### Changed
+- The web build writes its manifest (`dist/.vite/manifest.json`).
+
+### Try it
+- Run `npm run build`, then `node scripts/check-bundle.mjs --record`, and commit the figure: until then the check prints the size and passes.
+
+### Checks
+- `node --test scripts/check-bundle.test.mjs` passes (2 tests), with the typecheck and the route and docs checks.
+- No build was made, so **no budget is recorded yet** and the check cannot fail until one is; the CI change has not run.
+
 ## V0.11.47 (2026-12-05)
 
 The app starts with less to download: pages are fetched when you open them.

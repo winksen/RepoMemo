@@ -74,6 +74,8 @@ export default defineConfig(({ mode }) => {
       __REPOMEMO_VERSION__: JSON.stringify((JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8")) as { version: string }).version),
     },
     clearScreen: false,
+    // The list of built files and what each imports, read by scripts/check-bundle.mjs (V0.11.48).
+    build: { manifest: true },
     server: {
       strictPort: true,
       port: 3021,
