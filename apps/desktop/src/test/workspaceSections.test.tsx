@@ -197,7 +197,7 @@ describe("the workspace tabs", () => {
   it("follow the template and end with a More menu for what it keeps out of the row", () => {
     vi.mocked(useTemplate).mockReturnValue([templateView(knowledgeBase), vi.fn(), {} as never]);
     render(<WorkspaceTopbar accessToken="t" activeSection="overview" onNavigate={vi.fn()} workspace={workspace("owner")} />);
-    expect(tabNames()).toEqual(["Overview", "Documents", "Retrieval", "Evidence", "Review", "Health", "Memory", "Tasks", "People & Activity", "More"]);
+    expect(tabNames()).toEqual(["Overview", "Documents", "Retrieval", "Evidence", "Review", "Health", "Memory", "Tasks", "More"]);
   });
 
   it("show the open section even when it is under More, and ask the server for the template of their own workspace only with a token", () => {
@@ -217,7 +217,7 @@ describe("the workspace tabs", () => {
     const settings = screen.getByRole("button", { name: "Settings" });
     expect(settings.textContent).toBe("");
     expect(settings.getAttribute("aria-current")).toBe("page");
-    expect(screen.getAllByRole("button").pop()).toBe(settings);
+    expect(screen.getAllByRole("button").slice(-2)).toEqual([screen.getByRole("button", { name: "People & Activity" }), settings]);
     expect(screen.getAllByRole("button", { name: "Settings" })).toHaveLength(1);
     fireEvent.click(settings);
     expect(onNavigate).toHaveBeenCalledWith("settings");

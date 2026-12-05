@@ -2,6 +2,19 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.75 (2026-12-05)
+
+People & Activity is pinned beside Settings at the right end of the tab row, as an icon.
+
+### Changed
+- Owners and administrators find *People & Activity* as an icon beside *Settings*; neither moves under *More*.
+
+### Try it
+- Open a workspace as an administrator, narrow the window and check that both icons stay on the right and the underline moves to the open one.
+
+### Checks
+- `npm run typecheck` and the version and docs checks pass. The web tests were updated and not run.
+
 ## V0.11.74 (2026-12-05)
 
 The owner can empty a workspace of everything stored in it and keep the workspace, with an export offered first.
