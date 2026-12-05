@@ -698,6 +698,7 @@ async fn restore_backup(state: &AppState, name: &str, environment: &str) -> anyh
         master_key: crate::config::env_secret("REPOMEMO_SECRET_KEY").ok().flatten(),
         read_connections: 1,
         vector_index_mb: 0,
+        vector_half_precision: false,
         read_cache_mb: 0,
         read_mmap_mb: 0,
     })

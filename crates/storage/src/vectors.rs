@@ -22,17 +22,21 @@ pub(crate) struct WorkspaceVectors {
     model: String,
     dims: usize,
     ids: Vec<String>,
-    data: Vec<f32>,
+    data: Rows,
     positions: HashMap<String, usize>,
 }
 
 impl WorkspaceVectors {
-    fn new(model: &str, dims: usize) -> Self {
+    fn new(model: &str, dims: usize, half: bool) -> Self {
         Self {
             model: model.to_owned(),
             dims,
             ids: Vec::new(),
-            data: Vec::new(),
+            data: if half {
+                Rows::Half(Vec::new())
+            } else {
+                Rows::Full(Vec::new())
+            },
             positions: HashMap::new(),
         }
     }
@@ -42,7 +46,11 @@ impl WorkspaceVectors {
     }
 
     fn bytes(&self) -> usize {
-        self.data.len() * std::mem::size_of::<f32>() + self.ids.len() * 64
+        let values = match &self.data {
+            Rows::Full(data) => data.len() * std::mem::size_of::<f32>(),
+            Rows::Half(data) => data.len() * std::mem::size_of::<u16>(),
+        };
+        values + self.ids.len() * 64
     }
 
     /// Adds or replaces the vector of a passage. Vectors of another size or
@@ -54,14 +62,23 @@ impl WorkspaceVectors {
         let Some(unit) = normalised(vector) else {
             return;
         };
-        match self.positions.get(chunk_id) {
-            Some(&position) => {
-                self.data[position * self.dims..(position + 1) * self.dims].copy_from_slice(&unit);
-            }
+        let position = match self.positions.get(chunk_id) {
+            Some(&position) => position,
             None => {
                 self.positions.insert(chunk_id.to_owned(), self.ids.len());
                 self.ids.push(chunk_id.to_owned());
-                self.data.extend_from_slice(&unit);
+                self.ids.len() - 1
+            }
+        };
+        let range = position * self.dims..(position + 1) * self.dims;
+        match &mut self.data {
+            Rows::Full(data) if range.end > data.len() => data.extend_from_slice(&unit),
+            Rows::Full(data) => data[range].copy_from_slice(&unit),
+            Rows::Half(data) if range.end > data.len() => data.extend(unit.iter().map(|&value| to_half(value))),
+            Rows::Half(data) => {
+                for (slot, &value) in data[range].iter_mut().zip(&unit) {
+                    *slot = to_half(value);
+                }
             }
         }
     }
@@ -72,12 +89,18 @@ impl WorkspaceVectors {
         if query.len() != self.dims || self.ids.is_empty() || count == 0 {
             return Vec::new();
         }
-        let mut scored = self
-            .data
-            .chunks_exact(self.dims)
-            .enumerate()
-            .map(|(position, row)| (position, row.iter().zip(query).map(|(a, b)| a * b).sum::<f32>()))
-            .collect::<Vec<_>>();
+        let mut scored = match &self.data {
+            Rows::Full(data) => data
+                .chunks_exact(self.dims)
+                .map(|row| row.iter().zip(query).map(|(a, b)| a * b).sum::<f32>())
+                .enumerate()
+                .collect::<Vec<_>>(),
+            Rows::Half(data) => data
+                .chunks_exact(self.dims)
+                .map(|row| row.iter().zip(query).map(|(&a, b)| from_half(a) * b).sum::<f32>())
+                .enumerate()
+                .collect::<Vec<_>>(),
+        };
         let count = count.min(scored.len());
         if count < scored.len() {
             scored.select_nth_unstable_by(count - 1, |left, right| right.1.total_cmp(&left.1));
@@ -88,6 +111,45 @@ impl WorkspaceVectors {
             .into_iter()
             .map(|(position, score)| (self.ids[position].clone(), score))
             .collect()
+    }
+}
+
+/// The values of every passage, one row after the other: as they are, or in half precision (V0.11.52), which takes
+/// half the memory and is widened to `f32` to compare.
+enum Rows {
+    Full(Vec<f32>),
+    Half(Vec<u16>),
+}
+
+/// IEEE half precision, rounded to the nearest.
+fn to_half(value: f32) -> u16 {
+    let bits = value.to_bits();
+    let sign = ((bits >> 16) & 0x8000) as u16;
+    let exponent = ((bits >> 23) & 0xff) as i32 - 127 + 15;
+    let mantissa = bits & 0x007f_ffff;
+    if exponent >= 31 {
+        return sign | 0x7c00;
+    }
+    if exponent <= 0 {
+        if exponent < -10 {
+            return sign;
+        }
+        let shift = (14 - exponent) as u32;
+        return sign | (((mantissa | 0x0080_0000) + (1 << (shift - 1))) >> shift) as u16;
+    }
+    // A carry out of the mantissa goes into the exponent, which is what rounding up means.
+    sign | (((exponent as u32) << 10) + ((mantissa + 0x1000) >> 13)) as u16
+}
+
+fn from_half(half: u16) -> f32 {
+    let sign = (u32::from(half) & 0x8000) << 16;
+    let exponent = (u32::from(half) >> 10) & 0x1f;
+    let mantissa = u32::from(half) & 0x03ff;
+    match exponent {
+        // Zero and the smallest values: the mantissa counts steps of 2^-24.
+        0 => f32::from_bits(sign | (mantissa as f32 / 16_777_216.0).to_bits()),
+        31 => f32::from_bits(sign | 0x7f80_0000 | (mantissa << 13)),
+        _ => f32::from_bits(sign | ((exponent + 112) << 23) | (mantissa << 13)),
     }
 }
 
@@ -169,15 +231,17 @@ impl VectorChanges {
 /// What the engine keeps: one index per workspace, within one memory budget.
 pub(crate) struct VectorCache {
     budget_bytes: usize,
+    half: bool,
     workspaces: Mutex<HashMap<String, Arc<RwLock<WorkspaceVectors>>>>,
     /// One build at a time, so a burst of searches does not build it many times.
     build: tokio::sync::Mutex<()>,
 }
 
 impl VectorCache {
-    pub(crate) fn new(budget_mb: u32) -> Self {
+    pub(crate) fn new(budget_mb: u32, half: bool) -> Self {
         Self {
             budget_bytes: budget_mb as usize * 1024 * 1024,
+            half,
             workspaces: Mutex::new(HashMap::new()),
             build: tokio::sync::Mutex::new(()),
         }
@@ -282,7 +346,12 @@ impl StorageEngine {
         if let Some(index) = self.vectors.get(workspace_id).filter(is_current) {
             return Ok(Some(index));
         }
-        if total * (dims * std::mem::size_of::<f32>() + 64) > self.vectors.budget_bytes {
+        let value_bytes = if self.vectors.half {
+            std::mem::size_of::<u16>()
+        } else {
+            std::mem::size_of::<f32>()
+        };
+        if total * (dims * value_bytes + 64) > self.vectors.budget_bytes {
             self.vectors.forget(workspace_id);
             return Ok(None);
         }
@@ -292,7 +361,7 @@ impl StorageEngine {
             return Ok(Some(index));
         }
         let started = std::time::Instant::now();
-        let mut built = WorkspaceVectors::new(model, dims);
+        let mut built = WorkspaceVectors::new(model, dims, self.vectors.half);
         let mut after = String::new();
         loop {
             let rows = sqlx::query(
@@ -342,7 +411,7 @@ mod tests {
 
     #[test]
     fn nearest_returns_the_closest_passages_first() {
-        let mut index = WorkspaceVectors::new("m", 2);
+        let mut index = WorkspaceVectors::new("m", 2, false);
         index.put("east", &[2.0, 0.0]);
         index.put("north", &[0.0, 3.0]);
         index.put("north-east", &[1.0, 1.0]);
@@ -364,5 +433,43 @@ mod tests {
         assert_eq!(index.len(), 3);
         assert_eq!(index.nearest(&normalised(&[0.0, 1.0]).unwrap(), 1)[0].1.round(), 1.0);
         assert!(index.nearest(&[1.0, 0.0, 0.0], 3).is_empty(), "other sizes never match");
+    }
+
+    #[test]
+    fn half_precision_keeps_values_close_and_the_nearest_the_same() {
+        for value in [0.0_f32, 1.0, -0.25, 0.5, 1.0 / 3.0, -0.001, 3.0e-6] {
+            let back = from_half(to_half(value));
+            assert!(
+                (back - value).abs() <= value.abs() / 1000.0 + 6.0e-8,
+                "{value} came back {back}"
+            );
+        }
+        // Not the evaluation set of D6: spread-out vectors of a fixed sequence.
+        let mut seed = 7_u32;
+        let mut next = move || {
+            seed = seed.wrapping_mul(1_103_515_245).wrapping_add(12_345);
+            (seed >> 16) as f32 / 32_768.0 - 1.0
+        };
+        let mut full = WorkspaceVectors::new("m", 64, false);
+        let mut half = WorkspaceVectors::new("m", 64, true);
+        for passage in 0..500 {
+            let vector = (0..64).map(|_| next()).collect::<Vec<_>>();
+            full.put(&passage.to_string(), &vector);
+            half.put(&passage.to_string(), &vector);
+        }
+        assert!(half.bytes() < full.bytes());
+        let mut shared = 0;
+        for _ in 0..20 {
+            let query = normalised(&(0..64).map(|_| next()).collect::<Vec<_>>()).unwrap();
+            let top = |index: &WorkspaceVectors| {
+                index
+                    .nearest(&query, 12)
+                    .into_iter()
+                    .map(|found| found.0)
+                    .collect::<std::collections::HashSet<_>>()
+            };
+            shared += top(&full).intersection(&top(&half)).count();
+        }
+        assert!(shared as f32 / 240.0 >= 0.99, "{shared} of 240");
     }
 }

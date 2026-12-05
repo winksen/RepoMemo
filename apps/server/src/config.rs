@@ -110,6 +110,8 @@ pub struct ServerConfig {
     /// Memory for in-memory vector indexes, in MiB (`REPOMEMO_VECTOR_INDEX_MB`,
     /// 0 turns them off).
     pub vector_index_mb: u32,
+    /// `REPOMEMO_VECTOR_PRECISION=half` keeps the vector indexes in half precision (V0.11.52).
+    pub vector_half_precision: bool,
     /// How long reading one document may take (`REPOMEMO_DOCUMENT_TIMEOUT_SECONDS`,
     /// 0 for no limit).
     pub document_time_limit: Duration,
@@ -453,6 +455,11 @@ impl ServerConfig {
                 .min(64 * 1024),
             vector_index_mb: env_parse::<u32>("REPOMEMO_VECTOR_INDEX_MB", repomemo_storage::DEFAULT_VECTOR_INDEX_MB)?
                 .min(64 * 1024),
+            vector_half_precision: match env_text("REPOMEMO_VECTOR_PRECISION").as_deref() {
+                None | Some("full") => false,
+                Some("half") => true,
+                Some(other) => bail!("REPOMEMO_VECTOR_PRECISION is `full` or `half`, not `{other}`"),
+            },
             document_time_limit: Duration::from_secs(env_parse("REPOMEMO_DOCUMENT_TIMEOUT_SECONDS", 60)?),
             document_memory_mb: env_parse("REPOMEMO_DOCUMENT_MEMORY_MB", repomemo_api::DEFAULT_MEMORY_LIMIT_MB)?,
             document_reader_process: match env_text("REPOMEMO_DOCUMENT_READER").as_deref() {
@@ -583,6 +590,7 @@ impl ServerConfig {
             db_read_cache_mb: repomemo_storage::DEFAULT_READ_CACHE_MB,
             db_read_mmap_mb: repomemo_storage::DEFAULT_READ_MMAP_MB,
             vector_index_mb: 64,
+            vector_half_precision: false,
             document_time_limit: Duration::from_secs(60),
             document_memory_mb: repomemo_api::DEFAULT_MEMORY_LIMIT_MB,
             // The test program cannot act as a reader process.

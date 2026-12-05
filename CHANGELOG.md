@@ -2,6 +2,23 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.52 (2026-12-05)
+
+An optional half-precision vector index.
+
+### Added
+- **`REPOMEMO_VECTOR_PRECISION=half`**: the in-memory vector indexes hold half-precision values and compare them in `f32`, about twice the passages within `REPOMEMO_VECTOR_INDEX_MB`. The database keeps full precision.
+
+### Changed
+- The default stays `full`: the plan keeps compression only if the top-12 overlap with `f32` on the evaluation set is at least 0.99, and **that has not been measured**.
+
+### Try it
+- Run the evaluation once with each value of `REPOMEMO_VECTOR_PRECISION` and compare the top 12; record the overlap here, and make `half` the default only if it is 0.99 or more.
+
+### Checks
+- `cargo check -p repomemo-server --tests`, `-p repomemo-storage --tests` and `-p repomemo-console`, the typecheck and the route and docs checks.
+- The test was added and not run, and the evaluation-set overlap (decision D6) was not measured.
+
 ## V0.11.51 (2026-12-05)
 
 Pages open with their first content more often already there.

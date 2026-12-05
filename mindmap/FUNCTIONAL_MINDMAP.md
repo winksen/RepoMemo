@@ -2,7 +2,13 @@
 
 > **Audience:** product owners, new teammates, and anyone who needs to know *what RepoMemo does* without reading code.
 > **Companion:** [TECHNICAL_MINDMAP.md](TECHNICAL_MINDMAP.md) covers *how* it works, for engineers. [ROADMAP.md](ROADMAP.md) covers what has shipped and what comes next.
-> **Scope:** reflects the code at `V0.11.51` (2026-12-05). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+> **Scope:** reflects the code at `V0.11.52` (2026-12-05). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+
+## V0.11.52 — Meaning search's in-memory vectors can be held in half precision, off by default.
+
+- An operator can ask for the in-memory copies of passage vectors in half precision, which holds about twice the passages in the same memory. It is off by default until its effect on results has been measured on the evaluation set.
+
+Checks: cargo check; test added, not run; overlap not measured
 
 ## V0.11.51 — Resting on a link, tab or file fetches the page's first read ahead of the click.
 
