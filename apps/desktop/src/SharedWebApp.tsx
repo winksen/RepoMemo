@@ -22,7 +22,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { queryClient } from "./lib/queryClient";
 import { platform as clientPlatform } from "./lib/platform";
 import { clearRecents } from "./lib/paletteRecents";
-import { SHARED_SESSION_STORAGE_KEY as SESSION_STORAGE_KEY, clearSharedSession, onSharedSessionEnded, sessionEndedElsewhere, getPlatformStatus, getServerSetup, getSharedHealth, getSharedSession, listSharedOrganizations, listSharedWorkspaces, refreshSharedSession } from "./lib/sharedApi";
+import { currentAccessToken, holdAccessToken, clearSharedSession, onSharedSessionEnded, sessionEndedElsewhere, getPlatformStatus, getServerSetup, getSharedHealth, getSharedSession, listSharedOrganizations, listSharedWorkspaces, refreshSharedSession } from "./lib/sharedApi";
 import { type Organization, type ServerSetupStatus, type SharedSession, type SharedWorkspace } from "./types";
 import { PlatformSetup } from "./components/PlatformSetup";
 import { ServerSetup, ServerSetupWaiting } from "./web/setup/ServerSetup";
@@ -158,7 +158,8 @@ function SharedWebAppContent() {
         setPageState("unauthenticated");
       });
     }
-    const storedToken = window.sessionStorage.getItem(SESSION_STORAGE_KEY);
+    // The token is in memory only (V0.11.35): a reload has none and renews it from the cookie below.
+    const storedToken = currentAccessToken();
     // A token left in this tab by a session that was ended in another one is not used: signing out ends it everywhere in this browser.
     if (storedToken && sessionEndedElsewhere()) {
       clearSharedSession();
@@ -201,7 +202,7 @@ function SharedWebAppContent() {
   }
 
   function handleAuthenticated(token: string, destination = "/dashboard") {
-    window.sessionStorage.setItem(SESSION_STORAGE_KEY, token);
+    holdAccessToken(token);
     rememberSignIn();
     navigate(destination, true);
     hydrate(token).catch(() => undefined);
@@ -269,7 +270,7 @@ function SharedWebAppContent() {
   if (setup.onboarding && setup.state === "new") {
     return <ServerSetup
       onAdminCreated={(token) => {
-        window.sessionStorage.setItem(SESSION_STORAGE_KEY, token);
+        holdAccessToken(token);
         rememberSignIn();
         setSetup({ state: "finishing", onboarding: true });
         hydrate(token).catch(() => undefined);

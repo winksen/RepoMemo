@@ -9,7 +9,7 @@ import type {
   PersonalAccessToken,
   CreatedPersonalToken,
 } from "../../types";
-import { API_URL, SHARED_SESSION_STORAGE_KEY, SharedApiError, type TokenResponse, authFetch, forgetSession, latestToken, readStorage, refreshedTokens, request, storeTokens } from "./core";
+import { API_URL, currentAccessToken, SharedApiError, type TokenResponse, authFetch, forgetSession, latestToken, refreshedTokens, request, storeTokens } from "./core";
 import { avatarCache } from "./system";
 
 export function getSharedSession(accessToken: string): Promise<SharedSession> {
@@ -81,7 +81,7 @@ export function setNotificationPreference(accessToken: string, kind: string, cha
 export function fetchSharedAvatar(userId: string): Promise<string | null> {
   const cached = avatarCache.get(userId);
   if (cached) return cached;
-  const token = readStorage("sessionStorage", SHARED_SESSION_STORAGE_KEY);
+  const token = currentAccessToken();
   const pending = (async () => {
     if (!token) return null;
     try {

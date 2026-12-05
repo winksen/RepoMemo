@@ -2,6 +2,23 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.35 (2026-12-02)
+
+The access token is no longer kept in browser storage.
+
+### Changed
+- **The access token lives in the page's memory only.** It is not written to `sessionStorage`, and the old stored value is removed the first time the page loads. A reload or a new tab renews it from the HttpOnly sign-in cookie with one request before loading; the desktop app renews it from the operating system's credential store the same way.
+- Signing out in one tab still signs the others out at once.
+
+### Try it
+- Sign in, then open the browser's developer tools: neither `sessionStorage` nor `localStorage` holds a token.
+- Reload the page: you stay signed in.
+- Open two tabs and sign out in one: the other leaves.
+
+### Checks
+- Not run: any test or build. `npm run typecheck`, `node scripts/check-routes.mjs` and `node scripts/check-docs.mjs` pass apart from two links of an untracked file that is not mine. Tests were added and not run; nothing was opened in a browser.
+- Upgrading: nothing to do; no setting, route or storage changed.
+
 ## V0.11.34 (2026-12-02)
 
 The password rules now refuse the most obvious variations too.

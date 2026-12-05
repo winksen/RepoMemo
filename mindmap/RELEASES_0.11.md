@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.11 → 1.0 (polish)
 
-> **Current:** `V0.11.34` (2026-12-02)
+> **Current:** `V0.11.35` (2026-12-02)
 
 > **Theme:** Polish before 1.0: finish the owed screens, close the review's findings, make the product faster and calmer · **Baseline:** the 0.10 pilot line (V0.10.0 to V0.10.11) · **Related:** [Roadmap](ROADMAP.md#the-011x-line-polish-before-10) · [Polish review](analysis/2026-11-25-polish-review.md) · [Polish plan](plans/2026-11-25-0.11-polish.md)
 
@@ -56,7 +56,7 @@
 | **V0.11.32** | 🧪 2026-12-02 | BE. Security | 🔒 | Pinned addresses | Connect webhook and chat sends only to the addresses that were checked, and reuse their clients | A name that answers a forbidden address after the check is never connected to |
 | **V0.11.33** | 🧪 2026-12-02 | BE. Security | 🔒 | Two-step sign-in for administrators | Add a setting that requires two-step sign-in for administrators or everyone, with a grace period | An admin past the grace period can only enrol, and System › Users shows who is not enrolled |
 | **V0.11.34** | 🧪 2026-12-02 | BE. Security | 🔒 | Common passwords refused | Refuse common passwords and ones made of the email, name or product name, offline | `password1234` is refused at registration, reset and change; a long random password passes |
-| **V0.11.35** | 🔜 | BE. Security | 🔒 | Access token in memory | Keep the web app's access token in memory and renew it from the cookie on reload | No token is in browser storage and a reload stays signed in |
+| **V0.11.35** | 🧪 2026-12-02 | BE. Security | 🔒 | Access token in memory | Keep the web app's access token in memory and renew it from the cookie on reload | No token is in browser storage and a reload stays signed in |
 | **V0.11.36** | 🔜 | BE. Security | 🔒 | Nothing left in the browser | Key console history and CAIRN's last chat by account and remove them at sign-out | The next person on the browser sees no command or chat of the last |
 | **V0.11.37** | 🔜 | BE. Security | 🔒 | Signed-in devices | List a person's sessions in Profile and let them end one | Ending one session signs out that device only, and nobody can end another person's session |
 | **V0.11.38** | 🔜 | BE. Security | 🔒 | Tamper-evident audit | Chain audit events by hash and verify the chain from the console and System › Audit | An edited event is reported as the first break, and the export carries the hashes |

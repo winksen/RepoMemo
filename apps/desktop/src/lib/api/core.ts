@@ -62,7 +62,25 @@ export function getSharedHealth(): Promise<SharedHealth> {
   return request<SharedHealth>("/health");
 }
 
-export const SHARED_SESSION_STORAGE_KEY = "repomemo.shared.access-token";
+// The access token lives in this page's memory only (V0.11.35): a script that reads browser storage finds none, and a reload
+// renews it from the HttpOnly cookie. Before then it was kept in `sessionStorage` under this key, which is cleared once.
+const RETIRED_ACCESS_KEY = "repomemo.shared.access-token";
+let accessInMemory: string | null = null;
+try {
+  window.sessionStorage.removeItem(RETIRED_ACCESS_KEY);
+} catch {
+  // storage unavailable: nothing was kept there
+}
+
+/** The access token this page holds, if it has one. */
+export function currentAccessToken(): string | null {
+  return accessInMemory;
+}
+
+/** Holds an access token for this page, or lets it go. Nothing is written to storage. */
+export function holdAccessToken(token: string | null) {
+  accessInMemory = token;
+}
 
 // Before V0.1.68 the refresh token itself was kept here. It now lives in an
 // HttpOnly cookie that scripts cannot read; this key only holds the old token
@@ -90,7 +108,7 @@ export function writeStorage(storage: "sessionStorage" | "localStorage", key: st
 }
 
 export function storeTokens(response: { access_token: string; refresh_token?: string }) {
-  writeStorage("sessionStorage", SHARED_SESSION_STORAGE_KEY, response.access_token);
+  holdAccessToken(response.access_token);
   writeStorage("localStorage", SESSION_MARKER_KEY, "1");
   writeStorage("localStorage", REFRESH_STORAGE_KEY, null);
   // The desktop app has no cookie: the refresh token goes to the operating system's credential store.
@@ -101,7 +119,7 @@ export function forgetSession(keepStoredToken = false) {
   // Nothing of the account may outlive its session in this tab.
   queryClient.clear();
   clearAllDrafts();
-  writeStorage("sessionStorage", SHARED_SESSION_STORAGE_KEY, null);
+  holdAccessToken(null);
   writeStorage("localStorage", SESSION_MARKER_KEY, null);
   writeStorage("localStorage", REFRESH_STORAGE_KEY, null);
   if (desktopSession && !keepStoredToken) void sessionStore.clear().catch(() => undefined);
@@ -109,11 +127,11 @@ export function forgetSession(keepStoredToken = false) {
 
 /**
  * Whether this tab still holds an access token for a session that was ended in another tab. The tabs of one browser share the
- * session marker in `localStorage` and each keeps its own access token in `sessionStorage`; signing out removes the marker and
- * that tab's token only, so another tab would otherwise go on with its token, even after a reload, until it expired.
+ * session marker in `localStorage` and each holds its own access token in memory; signing out removes the marker and that
+ * tab's token only, so another tab would otherwise go on with its token until it expired.
  */
 export function sessionEndedElsewhere(): boolean {
-  return readStorage("sessionStorage", SHARED_SESSION_STORAGE_KEY) !== null
+  return currentAccessToken() !== null
     && readStorage("localStorage", SESSION_MARKER_KEY) === null
     && readStorage("localStorage", REFRESH_STORAGE_KEY) === null;
 }
@@ -239,7 +257,7 @@ export function refreshSharedSession(staleAccessToken?: string): Promise<string 
 }
 
 function redirectToSignIn() {
-  writeStorage("sessionStorage", SHARED_SESSION_STORAGE_KEY, null);
+  holdAccessToken(null);
   if (window.location.pathname !== "/login") {
     window.location.replace("/login");
   }

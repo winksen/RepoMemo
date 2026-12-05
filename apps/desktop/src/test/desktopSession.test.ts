@@ -13,7 +13,7 @@ vi.mock("../lib/desktop", () => ({
 
 import { sessionStore } from "../lib/desktop";
 import {
-  clearSharedSession, configureDesktopApi, loginSharedUser, refreshSharedSession, sharedApiUrl, SHARED_SESSION_STORAGE_KEY,
+  clearSharedSession, configureDesktopApi, loginSharedUser, refreshSharedSession, sharedApiUrl, currentAccessToken, holdAccessToken,
 } from "../lib/sharedApi";
 
 const SERVER = "https://repomemo.example.com";
@@ -31,6 +31,7 @@ beforeEach(() => {
   stored.token = null;
   window.localStorage.clear();
   window.sessionStorage.clear();
+  holdAccessToken(null);
   desktopFetch.mockReset();
   webFetch.mockReset();
   vi.mocked(sessionStore.save).mockClear();
@@ -55,7 +56,7 @@ describe("a session in the desktop app", () => {
     await loginSharedUser({ email: "a@example.com", password: "correct horse battery" });
     expect(sessionStore.save).toHaveBeenCalledWith("refresh-1");
     expect(stored.token).toBe("refresh-1");
-    expect(window.sessionStorage.getItem(SHARED_SESSION_STORAGE_KEY)).toBe("access-1");
+    expect(currentAccessToken()).toBe("access-1");
     const everything = [...Object.keys(window.localStorage), ...Object.keys(window.sessionStorage)].map((key) => `${key}=${window.localStorage.getItem(key) ?? window.sessionStorage.getItem(key)}`).join(";");
     expect(everything).not.toContain("refresh-1");
   });
@@ -89,10 +90,10 @@ describe("a session in the desktop app", () => {
   it("signs out by telling the server which session to end, then forgetting it", async () => {
     stored.token = "refresh-1";
     window.localStorage.setItem("repomemo.shared.session", "1");
-    window.sessionStorage.setItem(SHARED_SESSION_STORAGE_KEY, "access-1");
+    holdAccessToken("access-1");
     desktopFetch.mockResolvedValue(json({}));
     clearSharedSession();
-    expect(window.sessionStorage.getItem(SHARED_SESSION_STORAGE_KEY)).toBeNull();
+    expect(currentAccessToken()).toBeNull();
     await vi.waitFor(() => expect(desktopFetch).toHaveBeenCalled());
     const call = desktopFetch.mock.calls[0];
     expect(String(call[0])).toBe(`${SERVER}/v1/auth/logout`);

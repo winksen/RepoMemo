@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { clearSharedSession, loginSharedUser, onSharedSessionEnded, refreshSharedSession, sessionEndedElsewhere, SHARED_SESSION_STORAGE_KEY } from "../lib/sharedApi";
+import { clearSharedSession, loginSharedUser, onSharedSessionEnded, refreshSharedSession, sessionEndedElsewhere, currentAccessToken, holdAccessToken } from "../lib/sharedApi";
 
 const MARKER = "repomemo.shared.session";
 const LEGACY = "repomemo.shared.refresh-token";
@@ -13,15 +13,17 @@ const tokens = { access_token: "access-1", refresh_token: "", token_type: "Beare
 beforeEach(() => {
   window.localStorage.clear();
   window.sessionStorage.clear();
+  holdAccessToken(null);
 });
 
 describe("a session ended in another tab", () => {
   it("is told apart: a token in this tab with no session marker left in the browser", () => {
-    window.sessionStorage.setItem(SHARED_SESSION_STORAGE_KEY, "token");
+    holdAccessToken("token");
     expect(sessionEndedElsewhere()).toBe(true);
     window.localStorage.setItem(MARKER, "1");
     expect(sessionEndedElsewhere()).toBe(false);
     window.sessionStorage.clear();
+  holdAccessToken(null);
     window.localStorage.clear();
     expect(sessionEndedElsewhere()).toBe(false);
   });
@@ -59,7 +61,7 @@ describe("web session", () => {
     expect(init?.credentials).toBe("include");
     expect(init?.body).toBe("{}");
     expect(new Headers(init?.headers).get("X-RepoMemo-Client")).toBe("web");
-    expect(window.sessionStorage.getItem(SHARED_SESSION_STORAGE_KEY)).toBe("access-1");
+    expect(currentAccessToken()).toBe("access-1");
   });
 
   it("exchanges a refresh token kept by an earlier version once, then forgets it", async () => {
@@ -73,11 +75,11 @@ describe("web session", () => {
 
   it("ends the local session when the server refuses the renewal", async () => {
     window.localStorage.setItem(MARKER, "1");
-    window.sessionStorage.setItem(SHARED_SESSION_STORAGE_KEY, "stale");
+    holdAccessToken("stale");
     vi.spyOn(globalThis, "fetch").mockResolvedValue(json({ error: { message: "no" } }, 401));
     expect(await refreshSharedSession()).toBeNull();
     expect(window.localStorage.getItem(MARKER)).toBeNull();
-    expect(window.sessionStorage.getItem(SHARED_SESSION_STORAGE_KEY)).toBeNull();
+    expect(currentAccessToken()).toBeNull();
   });
 
   it("renews inside the lock the tabs of a browser share, so two tabs never present one cookie", async () => {
@@ -122,19 +124,19 @@ describe("web session", () => {
   it("stores only the access token and a marker after sign-in", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(json(tokens));
     await loginSharedUser({ email: "a@example.com", password: "a-long-enough-password" });
-    expect(window.sessionStorage.getItem(SHARED_SESSION_STORAGE_KEY)).toBe("access-1");
+    expect(currentAccessToken()).toBe("access-1");
     expect(window.localStorage.getItem(MARKER)).toBe("1");
     expect(window.localStorage.getItem(LEGACY)).toBeNull();
   });
 
   it("signs out on the server and forgets everything locally", async () => {
     window.localStorage.setItem(MARKER, "1");
-    window.sessionStorage.setItem(SHARED_SESSION_STORAGE_KEY, "access-1");
+    holdAccessToken("access-1");
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(null, { status: 204 }));
     clearSharedSession();
     await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled());
     expect(String(fetchMock.mock.calls[0][0])).toContain("/v1/auth/logout");
     expect(window.localStorage.getItem(MARKER)).toBeNull();
-    expect(window.sessionStorage.getItem(SHARED_SESSION_STORAGE_KEY)).toBeNull();
+    expect(currentAccessToken()).toBeNull();
   });
 });
