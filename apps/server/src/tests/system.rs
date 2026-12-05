@@ -1124,7 +1124,10 @@ async fn the_audit_trail_downloads_for_a_date_range_and_the_download_is_audited(
     assert_eq!(headers["content-type"], "text/csv; charset=utf-8");
     assert!(headers["content-disposition"].to_str().unwrap().ends_with(".csv\""));
     let rows = csv.split("\r\n").filter(|row| !row.is_empty()).collect::<Vec<_>>();
-    assert_eq!(rows[0], "id,time,actor_id,actor_email,actor_name,action,detail");
+    assert_eq!(
+        rows[0],
+        "id,time,actor_id,actor_email,actor_name,action,detail,prev_hash,hash"
+    );
     assert_eq!(
         rows.len() - 1,
         headers["x-total-count"].to_str().unwrap().parse::<usize>().unwrap()
@@ -1151,7 +1154,10 @@ async fn the_audit_trail_downloads_for_a_date_range_and_the_download_is_audited(
     .await;
     assert_eq!(status, 200);
     assert_eq!(headers["x-total-count"], "0");
-    assert_eq!(body, "id,time,actor_id,actor_email,actor_name,action,detail\r\n");
+    assert_eq!(
+        body,
+        "id,time,actor_id,actor_email,actor_name,action,detail,prev_hash,hash\r\n"
+    );
     for refused in [
         "format=xml",
         "from=yesterday",

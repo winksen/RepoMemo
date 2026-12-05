@@ -106,6 +106,18 @@ export async function downloadSystemLogFile(accessToken: string, day: string): P
   return response.blob();
 }
 
+/** Where the hash chain of the audit trail stands (V0.11.38). */
+export interface AuditVerification {
+  checked: number;
+  /** The newest hash: keep it elsewhere to notice if the newest events are removed. */
+  head: string | null;
+  first_break: { id: string; created_at: string; reason: "changed" | "missing_before" | "unsealed" } | null;
+}
+
+export function verifySystemAuditChain(accessToken: string): Promise<AuditVerification> {
+  return request<AuditVerification>("/v1/system/audit/verify", {}, accessToken);
+}
+
 /** The audit trail of a date range as a file (full system administrators). The download is itself audited. */
 export async function downloadSystemAuditExport(accessToken: string, input: {
   format: "jsonl" | "csv";

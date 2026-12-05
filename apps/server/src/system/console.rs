@@ -70,6 +70,7 @@ const COMMANDS: &[CommandSpec] = &[
     CommandSpec { name: "backup restore", usage: "backup restore <backup> <environment> --yes", summary: "Restores a backup into a new environment folder (it never touches the running one) and checks that it opens.", changes: true, arguments: 2, flags: &[] },
     CommandSpec { name: "backup reseal", usage: "backup reseal <backup> --yes", summary: "Seals a backup made with REPOMEMO_BACKUP_KEY_PREVIOUS again with the current REPOMEMO_BACKUP_KEY; watch it with backup list.", changes: true, arguments: 1, flags: &[] },
     CommandSpec { name: "backup delete", usage: "backup delete <backup> --yes", summary: "Deletes one backup.", changes: true, arguments: 1, flags: &[] },
+    CommandSpec { name: "audit verify", usage: "audit verify", summary: "Walks the hash chain of the audit trail and names the first break (full system administrators).", changes: false, arguments: 0, flags: &[] },
     CommandSpec { name: "maintenance status", usage: "maintenance status", summary: "The last maintenance run and the next one.", changes: false, arguments: 0, flags: &[] },
     CommandSpec { name: "maintenance run", usage: "maintenance run --yes", summary: "Runs a full maintenance pass now.", changes: true, arguments: 0, flags: &[] },
     CommandSpec { name: "mail status", usage: "mail status", summary: "The mail server in use, whether sending is on, and what the outbox holds.", changes: false, arguments: 0, flags: &[] },
@@ -91,6 +92,7 @@ const GROUP_DEFAULTS: &[(&str, &str)] = &[
     ("users", "users list"),
     ("tokens", "tokens list"),
     ("maintenance", "maintenance status"),
+    ("audit", "audit verify"),
     ("backup", "backup list"),
     ("mail", "mail status"),
     ("workspace", "workspace list"),
@@ -1329,6 +1331,15 @@ async fn execute(
             ))
         }
 
+        "audit verify" => {
+            crate::system::require_full_system_admin(subject)?;
+            let found = state.storage.verify_audit_chain().await.map_err(ApiError::internal)?;
+            let summary = match &found.first_break {
+                None => format!("The chain holds over {} events.", found.checked),
+                Some(first) => format!("The chain breaks at the event of {} ({}).", first.created_at, first.reason),
+            };
+            Ok(answer(spec, summary, View::Text, to_json(found)?))
+        }
         "maintenance status" => {
             let status = super::get_maintenance(who, state_).await?.0;
             let summary = if status.running {

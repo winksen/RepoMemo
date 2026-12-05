@@ -37,7 +37,7 @@ use crate::{map_storage_error, ApiError, AppState, AuthenticatedSubject};
 /// Events read from the database at a time.
 const PAGE: i64 = 1000;
 const PIPELINE_DEPTH: usize = 4;
-const CSV_HEADER: &str = "id,time,actor_id,actor_email,actor_name,action,detail\r\n";
+const CSV_HEADER: &str = "id,time,actor_id,actor_email,actor_name,action,detail,prev_hash,hash\r\n";
 
 type Piece = Result<Vec<u8>, std::io::Error>;
 
@@ -104,6 +104,21 @@ fn parse_bound(value: &str, end_of_day: bool, name: &str) -> Result<String, ApiE
         })
 }
 
+/// `GET /v1/system/audit/verify`: walks the hash chain of the audit trail and says the first place it does not hold (V0.11.38).
+pub(crate) async fn verify_audit(
+    subject: AuthenticatedSubject,
+    State(state): State<AppState>,
+) -> Result<axum::Json<repomemo_storage::AuditVerification>, ApiError> {
+    require_full_system_admin(&subject)?;
+    require_system_change(&subject)?;
+    state
+        .storage
+        .verify_audit_chain()
+        .await
+        .map(axum::Json)
+        .map_err(ApiError::internal)
+}
+
 /// `GET /v1/system/audit/export?format=&from=&to=`: the audit trail of a
 /// date range as a download.
 pub(crate) async fn export_audit(
@@ -115,6 +130,8 @@ pub(crate) async fn export_audit(
     // The whole trail is sensitive: a token needs the system scope, as for any System change.
     require_system_change(&subject)?;
     let format = Format::parse(query.format.as_deref())?;
+    // Events another writer added are sealed before they are read, so the file carries a hash for every one (V0.11.38).
+    state.storage.seal_audit_events().await.map_err(ApiError::internal)?;
     let identity_only = match query.scope.as_deref().map(str::trim) {
         None | Some("") | Some("all") => false,
         Some("identity") => true,
@@ -282,6 +299,8 @@ pub(crate) fn json_line(event: &SystemAuditEvent) -> String {
         "actor": actor,
         "action": event.action,
         "detail": event.detail,
+        "prev_hash": event.prev_hash,
+        "hash": event.hash,
     })
     .to_string();
     line.push('\n');
@@ -306,6 +325,8 @@ pub(crate) fn csv_row(event: &SystemAuditEvent) -> String {
         name,
         event.action.as_str(),
         event.detail.as_str(),
+        event.prev_hash.as_deref().unwrap_or(""),
+        event.hash.as_deref().unwrap_or(""),
     ];
     let mut row = cells.iter().map(|cell| csv_cell(cell)).collect::<Vec<_>>().join(",");
     row.push_str("\r\n");
@@ -342,6 +363,8 @@ mod tests {
             }),
             action: "setting_changed".to_owned(),
             detail: detail.to_owned(),
+            prev_hash: None,
+            hash: None,
         }
     }
 
@@ -369,13 +392,13 @@ mod tests {
         let row = csv_row(&event("Changed it."));
         assert_eq!(
             row,
-            "e1,2026-10-15T10:00:00.5+00:00,u1,ada@example.com,\"Ada, the \"\"admin\"\"\",setting_changed,Changed it.\r\n"
+            "e1,2026-10-15T10:00:00.5+00:00,u1,ada@example.com,\"Ada, the \"\"admin\"\"\",setting_changed,Changed it.,,\r\n"
         );
         let mut system = event("x");
         system.actor = None;
         assert_eq!(
             csv_row(&system),
-            "e1,2026-10-15T10:00:00.5+00:00,,,,setting_changed,x\r\n"
+            "e1,2026-10-15T10:00:00.5+00:00,,,,setting_changed,x,,\r\n"
         );
     }
 

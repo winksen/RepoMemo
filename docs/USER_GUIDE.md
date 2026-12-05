@@ -611,7 +611,7 @@ flowchart LR
 | **Settings** | Registration, session length, sign-in protection, AI and upload limits, storage per workspace, backups schedule, logging, **mail** (with a test button and outbox), changed live |
 | **Logs** | Live or past events, filtered by kind, level, workspace or text. When the server fails a request, the error message ends with a **reference** and offers *Copy reference*; type it in the text filter to find the lines of that request |
 | **Jobs & maintenance** | Every background job (stop one if needed), run maintenance now, and **backups** |
-| **Audit trail** | What admins did, exportable as JSON lines or CSV |
+| **Audit trail** | What admins did, exportable as JSON lines or CSV. Each event carries a hash of the one before it, and **Check the chain** says whether any was changed or removed |
 | **Console** | A command line for the server (`status`, `jobs list`, `users reset-link`…). Anything that changes something only previews its effect until you add `--yes` |
 
 **Backups.** Back up now or on a schedule. Restore always creates a *new* environment, so a running one is never overwritten, and you can verify it first. Backups can be **encrypted** and **copied to a second location** (another disk or share) and checked.

@@ -531,13 +531,15 @@ impl StorageEngine {
         .execute(&self.pool)
         .await
         .context("the system audit event could not be recorded")?;
+        // Sealed at once, with whatever other writers added (V0.11.38).
+        self.seal_audit_events().await?;
         Ok(())
     }
 
     pub async fn list_system_events(&self, limit: i64) -> Result<Vec<SystemAuditEvent>> {
         let rows = sqlx::query(
             r#"
-            SELECT e.id, e.created_at, e.action, e.detail, u.id AS user_id, u.email, u.display_name
+            SELECT e.id, e.created_at, e.action, e.detail, e.prev_hash, e.hash, u.id AS user_id, u.email, u.display_name
             FROM system_audit_events e LEFT JOIN users u ON u.id = e.actor_user_id
             ORDER BY e.created_at DESC LIMIT ?1
             "#,
@@ -552,6 +554,8 @@ impl StorageEngine {
                 created_at: row.get("created_at"),
                 action: row.get("action"),
                 detail: row.get("detail"),
+                prev_hash: row.get("prev_hash"),
+                hash: row.get("hash"),
                 actor: row.get::<Option<String>, _>("user_id").map(|id| SharedUser {
                     id,
                     email: row.get("email"),
@@ -586,7 +590,7 @@ impl StorageEngine {
     ) -> Result<Vec<SystemAuditEvent>> {
         let rows = sqlx::query(
             r#"
-            SELECT e.id, e.created_at, e.action, e.detail, u.id AS user_id, u.email, u.display_name
+            SELECT e.id, e.created_at, e.action, e.detail, e.prev_hash, e.hash, u.id AS user_id, u.email, u.display_name
             FROM system_audit_events e LEFT JOIN users u ON u.id = e.actor_user_id
             WHERE (?1 IS NULL OR e.created_at >= ?1)
               AND (?2 IS NULL OR e.created_at < ?2)
@@ -610,6 +614,8 @@ impl StorageEngine {
                 created_at: row.get("created_at"),
                 action: row.get("action"),
                 detail: row.get("detail"),
+                prev_hash: row.get("prev_hash"),
+                hash: row.get("hash"),
                 actor: row.get::<Option<String>, _>("user_id").map(|id| SharedUser {
                     id,
                     email: row.get("email"),

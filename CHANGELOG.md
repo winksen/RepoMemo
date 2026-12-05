@@ -2,6 +2,27 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.38 (2026-12-02)
+
+A change to the audit trail now shows.
+
+### Added
+- **A hash chain over the system audit trail** (migration `0111`): each event carries the hash of the one before it and its own.
+- **Check the chain** on System › Audit, `audit verify` in the console and **`GET /v1/system/audit/verify`** (full system administrators): they say the chain holds, or name the first event that was changed, or where one is missing.
+- **The audit export carries the hashes**: `prev_hash` and `hash` columns in CSV and fields in JSON lines.
+
+### Changed
+- **What the chain cannot show**: the removal of the newest or the oldest events (retention removes the oldest itself), or a change by someone with database access who recomputes every later hash. Keep a copy of the newest hash elsewhere if that matters.
+- Events already stored are sealed the next time an event is recorded or the chain is read, so a change made to them before that is not seen.
+
+### Try it
+- On System › Audit press *Check the chain*: it says how many events hold.
+- On a copy of the database, edit one audit row's detail and check again: that event is named as the first break.
+
+### Checks
+- Not run: any test or build. `cargo check` (server and storage, tests included), `npm run typecheck`, `node scripts/check-migrations.mjs`, `node scripts/check-routes.mjs` and `node scripts/check-docs.mjs` pass apart from two links of an untracked file that is not mine. The migration was not run against a database and no test of the chain was run.
+- Upgrading: migration `0111` adds four columns to `system_audit_events` and runs on start. Back up first, as always.
+
 ## V0.11.37 (2026-12-02)
 
 You can now see where you are signed in and end a session you do not recognise.

@@ -3808,3 +3808,38 @@ async fn a_person_ends_one_of_their_sessions_and_nobody_elses() {
     drop(storage);
     let _ = std::fs::remove_dir_all(data_dir);
 }
+
+#[tokio::test]
+async fn an_edited_or_removed_audit_event_is_the_first_break() {
+    let (storage, data_dir) = temp_storage("audit-chain").await;
+    for detail in ["one", "two", "three", "four"] {
+        storage.record_system_event(None, "setting_changed", detail).await.unwrap();
+    }
+    let clean = storage.verify_audit_chain().await.unwrap();
+    assert_eq!(clean.checked, 4);
+    assert!(clean.first_break.is_none() && clean.head.is_some());
+    let page = storage.list_system_events_page(None, None, None, 10).await.unwrap();
+    assert!(page.iter().all(|event| event.hash.is_some() && event.prev_hash.is_some()));
+
+    sqlx::query("UPDATE system_audit_events SET detail = 'two, edited' WHERE detail = 'two'")
+        .execute(&storage.pool)
+        .await
+        .unwrap();
+    let broken = storage.verify_audit_chain().await.unwrap().first_break.unwrap();
+    assert_eq!(broken.reason, "changed");
+    assert_eq!(broken.id, page.iter().find(|event| event.detail == "two").unwrap().id);
+
+    sqlx::query("UPDATE system_audit_events SET detail = 'two' WHERE detail = 'two, edited'")
+        .execute(&storage.pool)
+        .await
+        .unwrap();
+    sqlx::query("DELETE FROM system_audit_events WHERE detail = 'three'")
+        .execute(&storage.pool)
+        .await
+        .unwrap();
+    let broken = storage.verify_audit_chain().await.unwrap().first_break.unwrap();
+    assert_eq!(broken.reason, "missing_before");
+    storage.pool.close().await;
+    drop(storage);
+    let _ = std::fs::remove_dir_all(data_dir);
+}

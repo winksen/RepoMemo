@@ -3488,6 +3488,11 @@ pub struct SystemAuditEvent {
     pub actor: Option<SharedUser>,
     pub action: String,
     pub detail: String,
+    /// The hash of the event before it and its own (V0.11.38): what makes a change to the trail show.
+    #[serde(default)]
+    pub prev_hash: Option<String>,
+    #[serde(default)]
+    pub hash: Option<String>,
 }
 
 /// A pending invitation to an organization or a workspace. The link token

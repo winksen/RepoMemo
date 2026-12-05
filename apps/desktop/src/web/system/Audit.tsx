@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { DownloadSimple as Download } from "@phosphor-icons/react";
-import { downloadSystemAuditExport, listSystemAuditEvents } from "../../lib/sharedApi";
+import { downloadSystemAuditExport, listSystemAuditEvents, verifySystemAuditChain, type AuditVerification } from "../../lib/sharedApi";
 import type { SystemAuditEvent } from "../../types";
 import { Button } from "../../components/ui/button";
 import { Table } from "../../components/ui/table";
@@ -19,6 +19,13 @@ import { useSystemData, count, RefreshButton } from "./shared";
 import { saveBlob } from "../../lib/saveBlob";
 import { systemKeys } from "../../lib/queryClient";
 
+/** What checking the chain found, in words. */
+export function chainWords(found: AuditVerification): string {
+  if (!found.first_break) return `The chain holds over ${found.checked} events.`;
+  const what = found.first_break.reason === "missing_before" ? "an event before it is missing" : "it was changed";
+  return `The chain breaks at the event of ${found.first_break.created_at}: ${what}.`;
+}
+
 export function AuditSection({ accessToken, canExport }: { accessToken: string; canExport: boolean }) {
   const [events, isLoading, reload] = useSystemData<SystemAuditEvent[]>(systemKeys.audit(), () => listSystemAuditEvents(accessToken));
   const paging = usePagedList(events ?? []);
@@ -27,6 +34,13 @@ export function AuditSection({ accessToken, canExport }: { accessToken: string; 
   const [to, setTo] = useState("");
   const [isExporting, setIsExporting] = useState(false);
   const [identityOnly, setIdentityOnly] = useState(false);
+
+  async function checkChain() {
+    try {
+      const found = await verifySystemAuditChain(accessToken);
+      showToast(found.first_break ? "error" : "success", chainWords(found));
+    } catch (error) { showToast("error", apiMessage(error, "The chain could not be checked.")); }
+  }
 
   async function exportTrail() {
     setIsExporting(true);
@@ -49,6 +63,7 @@ export function AuditSection({ accessToken, canExport }: { accessToken: string; 
         <Field label="To"><Input min={from || undefined} onChange={(event) => setTo(event.target.value)} type="date" value={to} /></Field>
         <Field label="Events">{(control) => <Dropdown id={control.id} onValueChange={(value) => setIdentityOnly(value === "identity")} options={[{ label: "Every event", value: "all" }, { label: "Identity and sign-in events", value: "identity" }]} value={identityOnly ? "identity" : "all"} />}</Field>
         <Button busy={isExporting} onClick={() => void exportTrail()} variant="secondary"><Download size={ICON_SIZE.md} /> Download</Button>
+        <Button onClick={() => void checkChain()} variant="secondary">Check the chain</Button>
       </div>
     </section> : null}
     <div className="rm-system-toolbar"><span className="shared-muted-copy">The 200 most recent events. Sign-in and other security events are under Logs › Security events only.</span><RefreshButton isLoading={isLoading} onClick={() => void reload()} /></div>
