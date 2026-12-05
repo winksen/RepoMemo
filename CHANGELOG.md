@@ -2,6 +2,19 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.71 (2026-12-05)
+
+The owner's actions at the bottom of Settings are a Danger zone panel, drawn like the others.
+
+### Changed
+- *Workspace ownership* at the bottom of a workspace's *Settings* is now the *Danger zone* panel, with renaming and deleting as its parts. It is still shown to the owner only.
+
+### Try it
+- Open Settings as the owner, rename the workspace in *Danger zone* and check that *Delete workspace* asks first; as an administrator, check that the panel is absent.
+
+### Checks
+- `npm run typecheck` and `npm run version:check` pass. No web test was run; `styles:check` fails as it did at V0.11.68.
+
 ## V0.11.70 (2026-12-05)
 
 A workspace's AI settings are in one panel, drawn like Customization.

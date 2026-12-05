@@ -1,5 +1,5 @@
 import { type FormEvent, useEffect } from "react";
-import { PencilSimple as Pencil, Gear as Settings, Trash } from "@phosphor-icons/react";
+import { PencilSimple as Pencil, Gear as Settings, Trash, Warning } from "@phosphor-icons/react";
 import { deleteSharedWorkspace, getSharedWorkspaceMetrics, updateSharedWorkspace } from "../../lib/sharedApi";
 import { Button } from "../../components/ui/button";
 import { PanelHeading } from "../../components/ui/panel-heading";
@@ -109,11 +109,18 @@ export function SettingsSection({ page }: { page: WorkspacePage }) {
               <WorkspaceExportSettings accessToken={accessToken} key={`export-${workspace.workspace.id}`} workspaceId={workspace.workspace.id} />
               <SearchFeedbackPanel accessToken={accessToken} canAnswer={canManageMembers} key={`feedback-${workspace.workspace.id}`} workspaceId={workspace.workspace.id} />
               <WorkspaceTrashSettings accessToken={accessToken} canPurge={canManageWorkspace} key={`trash-${workspace.workspace.id}`} onRestored={() => void load()} workspaceId={workspace.workspace.id} />
-              {canManageWorkspace ? <section className="shared-settings-group">
-                <PanelHeading description="owner only" icon={Settings} title="Workspace ownership" />
-                <p className="shared-muted-copy">Rename this workspace or remove it permanently. Deletion removes its shared evidence, memory, and memberships.</p>
-                <form className="shared-workspace-rename" onSubmit={renameWorkspace}><Field label="Workspace name" required><Input onChange={(event) => setWorkspaceName(event.target.value)} value={workspaceName} /></Field><Button busy={isSubmitting} type="submit" variant="secondary"><Pencil size={ICON_SIZE.md} /> Rename</Button></form>
-                <Button className="shared-danger-action" disabled={isSubmitting} onClick={() => void removeWorkspace()} variant="secondary"><Trash size={ICON_SIZE.md} /> Delete workspace</Button>
+              {canManageWorkspace ? <section className="shared-settings-panel shared-danger-zone">
+                <PanelHeading icon={Warning} iconSize={28} iconWeight="fill" title="Danger zone" />
+                <p className="shared-muted-copy">Only the owner sees this. These actions change the workspace for everyone in it.</p>
+                <div className="shared-settings-group">
+                  <h3 className="shared-part-title">Name</h3>
+                  <form className="shared-workspace-rename" onSubmit={renameWorkspace}><Field label="Workspace name" required><Input onChange={(event) => setWorkspaceName(event.target.value)} value={workspaceName} /></Field><Button busy={isSubmitting} type="submit" variant="secondary"><Pencil size={ICON_SIZE.md} /> Rename</Button></form>
+                </div>
+                <div className="shared-settings-group shared-settings-part">
+                  <h3 className="shared-part-title">Delete workspace</h3>
+                  <p className="shared-muted-copy">Deletion removes its shared evidence, memory, and memberships. It cannot be undone.</p>
+                  <Button className="shared-danger-action" disabled={isSubmitting} onClick={() => void removeWorkspace()} variant="secondary"><Trash size={ICON_SIZE.md} /> Delete workspace</Button>
+                </div>
               </section> : null}
             </> : <EmptyState description="Only workspace administrators and the owner can open settings. Your current role can still browse shared evidence, memory, and tasks." icon={<Settings size={25} />} title="Administrative access required" />}
           </section>

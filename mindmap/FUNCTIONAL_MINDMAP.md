@@ -2,7 +2,13 @@
 
 > **Audience:** product owners, new teammates, and anyone who needs to know *what RepoMemo does* without reading code.
 > **Companion:** [TECHNICAL_MINDMAP.md](TECHNICAL_MINDMAP.md) covers *how* it works, for engineers. [ROADMAP.md](ROADMAP.md) covers what has shipped and what comes next.
-> **Scope:** reflects the code at `V0.11.70` (2026-12-05). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+> **Scope:** reflects the code at `V0.11.71` (2026-12-05). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+
+## V0.11.71 — The owner's actions are a Danger zone panel.
+
+- Renaming and deleting a workspace sit in a *Danger zone* panel at the bottom of *Settings*, for the owner only.
+
+Checks: `npm run typecheck` and `npm run version:check` pass. No web test was run; `styles:check` fails as it did at V0.11.68.
 
 ## V0.11.70 — A workspace's AI settings are one panel.
 

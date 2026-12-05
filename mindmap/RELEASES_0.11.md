@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.11 → 1.0 (polish)
 
-> **Current:** `V0.11.70` (2026-12-05)
+> **Current:** `V0.11.71` (2026-12-05)
 
 > **Theme:** Polish before 1.0: finish the owed screens, close the review's findings, make the product faster and calmer · **Baseline:** the 0.10 pilot line (V0.10.0 to V0.10.11) · **Related:** [Roadmap](ROADMAP.md#the-011x-line-polish-before-10) · [Polish review](analysis/2026-11-25-polish-review.md) · [Polish plan](plans/2026-11-25-0.11-polish.md)
 
@@ -92,6 +92,7 @@
 | **V0.11.68** | 🧪 2026-12-05 | BI. Closing | 📘 | Release candidate | Freeze the final candidate and repeat affected checks on its exact commit (formerly V0.10.12) | Documentation, release notes, migrations, CI and manual records name the same candidate; a subsequent code change invalidates affected sign-offs |
 | **V0.11.69** | 🧪 2026-12-05 | BJ. Look and feel | 🔧 | Pinned Settings tab | Keep a workspace's Settings at the right end of the tab row, as an icon that never moves under *More* | An administrator sees the icon at every width and a member sees none |
 | **V0.11.70** | 🧪 2026-12-05 | BJ. Look and feel | 🔧 | Grouped AI settings | Put a workspace's AI and CAIRN settings in one panel drawn like Customization | Every AI setting of a workspace is inside the panel and saves as before |
+| **V0.11.71** | 🧪 2026-12-05 | BJ. Look and feel | 🔧 | Danger zone panel | Draw the owner's actions at the bottom of Settings as a *Danger zone* panel like Customization | The owner renames and deletes from the panel and nobody else sees it |
 
 ## Verification and handoff
 
