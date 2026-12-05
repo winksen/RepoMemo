@@ -40,6 +40,7 @@ import { submitShortcutLabel } from "../lib/submitShortcut";
 import { useOptimisticAction } from "../lib/useOptimisticAction";
 import { DropHint, useFileDrop } from "./useFileDrop";
 import { jumpLabel, useFollowThread } from "./useFollowThread";
+import { AnswerActions } from "./AnswerActions";
 
 /** A new line, for the fields an ability asks. */
 const NL = String.fromCharCode(10);
@@ -652,6 +653,7 @@ export function AssistantPanel({ accessToken, composerHeader, hideChatList = fal
           {turn.status === "pending" ? <div className="shared-assistant-live"><p aria-live="polite" className="shared-thinking-row" role="status"><CairnLoader /><span className="shared-thinking">CAIRN is thinking…</span></p>{turn.steps?.length ? <ol>{turn.steps.map((step, index) => <li key={`${index}-${step}`}>{step}</li>)}</ol> : null}{turn.runId ? <Button onClick={() => void cancelSharedAgentRun(accessToken, turn.runId as string).catch(() => undefined)} variant="secondary">Stop</Button> : null}</div> : null}
           {turn.status === "failed" ? <div className="shared-assistant-failed"><span>No reply. The request did not complete and was not saved.</span><Button disabled={isBusy} onClick={() => void run(turn)} variant="secondary"><Refresh size={ICON_SIZE.sm} /> Retry</Button></div> : null}
           {turn.reply ? <Reply accessToken={accessToken} canSummarize={canSummarize} capabilities={capabilities} canManage={canUpload} deciding={deciding} hiding={hiding} isBusy={isBusy} onActOnCard={actOnCard} onChangeset={(id, action, ids, counts) => void decideChangeset(id, action, ids, counts)} onActOnSelection={(action) => actOnSelection(turn.key, action)} onSelection={(ids) => setSelection((current) => ({ ...current, [turn.key]: ids }))} selection={selection[turn.key] ?? []} onDecide={(proposal, action) => void decide(turn.key, proposal, action)} onPlaybook={() => void offerPlaybook(turn.key)} onWrong={(text) => send({ message: wrongAnswerMessage(text), capability: null }, "Wrong answer")} onOpenArtifact={onOpenArtifact} onSummarize={summarize} animate={Boolean(turn.fresh)} reply={turn.reply} turnId={turn.key} /> : null}
+          {turn.reply?.reply_markdown.trim() ? <AnswerActions accessToken={accessToken} question={turn.label} reply={turn.reply} workspaceId={workspaceId} /> : null}
         </article>) : variant === "page"
           ? <div className="shared-assistant-welcome">
             <CairnIcon size={56} weight="fill" />
