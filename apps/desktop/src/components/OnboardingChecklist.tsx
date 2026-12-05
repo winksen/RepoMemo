@@ -9,6 +9,7 @@ import { showToast } from "./ui/toast";
 import { ICON_SIZE } from "./ui/icon";
 import { apiMessage } from "../web/format";
 import { t } from "../lib/messages";
+import { TrySampleWorkspaceButton } from "./SampleWorkspace";
 
 /** Activity that can complete a step. */
 const CHECKLIST_ACTIONS = /^(artifact_|evidence_|memory_|repository_|member_|invitation_)/;
@@ -18,7 +19,7 @@ const CHECKLIST_ACTIONS = /^(artifact_|evidence_|memory_|repository_|member_|inv
  * done because the thing exists in the workspace, never because it was clicked, and none needs an AI provider. A person
  * can hide the checklist for themselves and bring it back.
  */
-export function OnboardingChecklist({ accessToken, workspaceId }: { accessToken: string; workspaceId: string }) {
+export function OnboardingChecklist({ accessToken, workspaceId, sampleOrganizationId }: { accessToken: string; workspaceId: string; /** Where a sample workspace would be made; left out where none is offered. */ sampleOrganizationId?: string }) {
   const [onboarding, setOnboarding] = useState<WorkspaceOnboarding | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   // Hiding or showing replaces the button that was pressed, so focus goes to its replacement instead of being lost (V0.6.26).
@@ -71,6 +72,7 @@ export function OnboardingChecklist({ accessToken, workspaceId }: { accessToken:
         ))}
       </ol>
       <Button data-onboarding-toggle disabled={isSaving} onClick={() => void setDismissed(true)} type="button" variant="secondary">{complete ? t("onboarding.hideComplete") : t("onboarding.hide")}</Button>
+      {sampleOrganizationId && !complete ? <TrySampleWorkspaceButton accessToken={accessToken} organizationId={sampleOrganizationId} /> : null}
     </section>
   );
 }

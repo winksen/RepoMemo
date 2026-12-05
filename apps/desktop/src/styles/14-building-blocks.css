@@ -380,3 +380,15 @@ th > .rm-badge,
 .rm-shortcuts { display: grid; gap: 4px; margin: 0 0 8px; }
 .rm-shortcuts > div { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .rm-shortcuts dd { display: flex; gap: 4px; margin: 0; }
+
+/* The note on a sample workspace (V0.11.59). */
+.rm-sample-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.rm-sample-notice p {
+  margin: 0;
+}

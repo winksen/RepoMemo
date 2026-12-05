@@ -11,7 +11,7 @@ import { onQuickAskRequest } from "./lib/cairnBridge";
 import { cairnContextWorkspace, rememberedCairnWorkspace } from "./web/cairn";
 import { ServerUnreachable } from "./components/ServerUnreachable";
 import { NewWorkspaceDialog } from "./components/NewWorkspaceDialog";
-import { onNewOrganizationRequest, onNewWorkspaceRequest } from "./lib/newWorkspaceBridge";
+import { onNewOrganizationRequest, onNewWorkspaceRequest, onWorkspaceCreated } from "./lib/newWorkspaceBridge";
 import { NewOrganizationDialog } from "./components/NewOrganizationDialog";
 import { AppSkeleton } from "./components/ui/skeleton";
 import { forgetSignIn, rememberSignIn } from "./lib/signedIn";
@@ -87,6 +87,10 @@ function SharedWebAppContent() {
 
   useEffect(() => onNewWorkspaceRequest((organizationId) => setNewWorkspace({ organizationId })), []);
   useEffect(() => onNewOrganizationRequest(() => setNewOrganization(true)), []);
+  useEffect(() => onWorkspaceCreated((created) => {
+    setWorkspaces((current) => [created, ...current.filter((entry) => entry.workspace.id !== created.workspace.id)]);
+    navigate(workspaceHomePath(created.workspace.id));
+  }), []);
   useEffect(() => onQuickAskRequest(() => setQuickAsk(true)), []);
 
   useEffect(() => {

@@ -10,6 +10,8 @@ import { EvidenceUsed, MetricBars, MetricTimeline } from "../common";
 import { useCapabilities, useMetrics, useOverview, useTemplate } from "./data";
 import { type WorkspacePage, sectionState } from "./page";
 import { OnboardingChecklist } from "../../components/OnboardingChecklist";
+import { SampleWorkspaceNotice } from "../../components/SampleWorkspace";
+import { isSampleWorkspace } from "../../lib/sampleWorkspace";
 import { ICON_SIZE } from "../../components/ui/icon";
 
 export function OverviewSection({ page }: { page: WorkspacePage }) {
@@ -17,6 +19,7 @@ export function OverviewSection({ page }: { page: WorkspacePage }) {
   const useS = sectionState(page.store, "overview");
   const [aiOverview, setAiOverview] = useS<WorkspaceAiOverview | null>("aiOverview", null);
   const [overview] = useOverview(accessToken, workspaceId);
+  const isSample = isSampleWorkspace(workspace.workspace.name);
   const [template] = useTemplate(accessToken, workspaceId);
   const [workspaceMetrics] = useMetrics(accessToken, workspaceId);
   const [capabilities] = useCapabilities(accessToken, workspaceId);
@@ -27,7 +30,8 @@ export function OverviewSection({ page }: { page: WorkspacePage }) {
 
   return (
 <>
-        <OnboardingChecklist accessToken={accessToken} key={workspaceId} workspaceId={workspaceId} />
+        {isSample ? <SampleWorkspaceNotice accessToken={accessToken} canDelete={page.canManageWorkspace} onDeleted={page.onWorkspaceDeleted} workspaceId={workspaceId} /> : null}
+        <OnboardingChecklist accessToken={accessToken} key={workspaceId} sampleOrganizationId={isSample ? undefined : workspace.organization_id} workspaceId={workspaceId} />
         <><div className="shared-evidence-summary">
           <span><strong>{overview?.artifact_count ?? "—"}</strong> artifacts</span>{canInspectIndex ? <span><strong>{overview?.chunk_count ?? "—"}</strong> indexed chunks</span> : null}<span><strong>{overview?.memory_card_count ?? "—"}</strong> memory cards</span>
         </div>

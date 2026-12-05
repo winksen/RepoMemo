@@ -2,6 +2,22 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.59 (2026-12-05)
+
+A new person can try RepoMemo on a sample workspace.
+
+### Added
+- **Try a sample workspace** on the getting-started checklist: a workspace *Sample: Harbour launch* from the software engineering template, with three bundled Markdown files, a verified memory card citing one of them, and a project with a milestone and three tasks. No AI is needed. If a part is refused (for example, a rule that another person must review), the rest is kept and you are told what is missing.
+- On a sample workspace, a note says its content is made up, with **Delete sample workspace** (one confirmation) for those who can manage the workspace.
+
+### Try it
+- Open a workspace's Overview, press *Try a sample workspace*: the new workspace opens with three files, one verified memory card, and a project with three tasks in its milestone.
+- Press *Delete sample workspace* and confirm: it is gone and you are back on the organization.
+
+### Checks
+- The web typecheck and the route and docs checks.
+- The tests were added and not run, and no sample workspace was made against a live server.
+
 ## V0.11.58 (2026-12-05)
 
 CAIRN is calmer with a screen reader.
