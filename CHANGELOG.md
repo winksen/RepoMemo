@@ -2,6 +2,22 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.32 (2026-12-02)
+
+Outbound webhooks and Slack digests now connect only to the addresses the server checked, closing the window for a name that changes its answer.
+
+### Changed
+- **Outbound webhooks and chat messages connect only to the checked addresses.** The server resolves the host, refuses it if any address is never allowed, and the connection is made to those addresses and no others. One client is reused for a host while it resolves the same way, instead of one per chat message.
+- **These sends no longer go through an HTTP proxy** (`HTTP_PROXY` and `HTTPS_PROXY` are ignored for them), because a proxy would resolve the name again.
+
+### Try it
+- Send a test from Settings › Outbound webhooks to an allowed host: it arrives as before.
+- If your server reaches the internet only through an HTTP proxy, note the change above before upgrading.
+
+### Checks
+- Not run: any test or build. `cargo check -p repomemo-server --tests`, `node scripts/check-routes.mjs` and `node scripts/check-docs.mjs` pass apart from two links of an untracked file that is not mine. Two Rust tests were added and not run; no send was made to a real receiver.
+- Upgrading: no migration or setting. If webhooks or chat messages relied on `HTTP_PROXY`, they now connect directly.
+
 ## V0.11.31 (2026-12-02)
 
 Daily and monthly routines can be chosen in the form, as the server already allowed.

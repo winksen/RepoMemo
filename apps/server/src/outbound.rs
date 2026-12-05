@@ -7,7 +7,12 @@
 //! 30 s, 2 min, 10 min and 1 h and then given up. A disabled endpoint, a deleted one or an address that is no longer approved
 //! receives nothing that was still queued.
 
-use std::{sync::Arc, time::Duration};
+use std::{
+    collections::HashMap,
+    net::SocketAddr,
+    sync::{Arc, Mutex},
+    time::Duration,
+};
 
 use axum::{
     extract::{Path, Query, State},
@@ -28,12 +33,54 @@ const POLL: Duration = Duration::from_secs(3);
 const BATCH: i64 = 50;
 const MAX_NAME_CHARS: usize = 80;
 const MAX_URL_CHARS: usize = 2_000;
+/// The most pinned clients kept; past it the cache starts again.
+const MAX_CLIENTS: usize = 64;
+
+/// What names one client: who it says it is, the host and the addresses it may connect to.
+type ClientKey = (&'static str, String, Vec<SocketAddr>);
+
+/// HTTP clients that connect only to addresses that were checked (V0.11.32). Each client resolves its host to exactly those
+/// addresses, so a name that answers differently a moment later is never connected to, and it is reused while the host keeps
+/// resolving the same way.
+#[derive(Clone, Default)]
+pub(crate) struct PinnedClients {
+    cache: Arc<Mutex<HashMap<ClientKey, reqwest::Client>>>,
+}
+
+impl PinnedClients {
+    pub(crate) fn client(
+        &self,
+        user_agent: &'static str,
+        host: &str,
+        addresses: &[SocketAddr],
+    ) -> Result<reqwest::Client, String> {
+        let key = (user_agent, host.to_owned(), addresses.to_vec());
+        let mut cache = self.cache.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        if let Some(client) = cache.get(&key) {
+            return Ok(client.clone());
+        }
+        let client = reqwest::Client::builder()
+            .redirect(reqwest::redirect::Policy::none())
+            .timeout(SEND_TIMEOUT)
+            // A proxy would resolve the name again, which is what pinning prevents.
+            .no_proxy()
+            .resolve_to_addrs(host, addresses)
+            .user_agent(user_agent)
+            .build()
+            .map_err(|error| error.to_string())?;
+        if cache.len() >= MAX_CLIENTS {
+            cache.clear();
+        }
+        cache.insert(key, client.clone());
+        Ok(client)
+    }
+}
 
 #[derive(Clone)]
 pub(crate) struct OutboundService {
     core: RepoMemoCore,
     policy: Arc<RemoteGitPolicy>,
-    http: reqwest::Client,
+    clients: PinnedClients,
     wake: Arc<Notify>,
 }
 
@@ -42,11 +89,7 @@ impl OutboundService {
         Ok(Self {
             core,
             policy: Arc::new(RemoteGitPolicy::with_allowed_hosts(allowed_hosts)),
-            http: reqwest::Client::builder()
-                .redirect(reqwest::redirect::Policy::none())
-                .timeout(SEND_TIMEOUT)
-                .user_agent("RepoMemo-Webhook")
-                .build()?,
+            clients: PinnedClients::default(),
             wake: Arc::new(Notify::new()),
         })
     }
@@ -87,6 +130,12 @@ impl OutboundService {
         Ok(url.to_string())
     }
 
+    /// A client that connects only to the addresses the host of `url` resolves to now, all of them allowed as destinations.
+    pub(crate) async fn pinned_client(&self, user_agent: &'static str, url: &str) -> Result<reqwest::Client, String> {
+        let (host, addresses) = check_resolved(url).await?;
+        self.clients.client(user_agent, &host, &addresses)
+    }
+
     /// Sends what is due, once. Returns how many deliveries were attempted.
     pub(crate) async fn dispatch_due(&self) -> usize {
         let due = match self.core.storage().due_outbound_deliveries(BATCH).await {
@@ -120,10 +169,13 @@ impl OutboundService {
                 .await;
             return false;
         }
-        if let Err(reason) = check_resolved(&delivery.url).await {
-            let _ = storage.record_outbound_attempt(delivery, None, Some(&reason)).await;
-            return true;
-        }
+        let client = match self.pinned_client("RepoMemo-Webhook", &delivery.url).await {
+            Ok(client) => client,
+            Err(reason) => {
+                let _ = storage.record_outbound_attempt(delivery, None, Some(&reason)).await;
+                return true;
+            }
+        };
         let Some(secret) = storage.open_outbound_secret(&delivery.endpoint_id).await.ok().flatten() else {
             let _ = storage
                 .record_outbound_attempt(delivery, None, Some("The signing secret could not be opened."))
@@ -133,8 +185,7 @@ impl OutboundService {
         let timestamp = chrono::Utc::now().timestamp().to_string();
         let signature = sign(&secret, &timestamp, &delivery.payload);
         let attempt = delivery.attempts + 1;
-        let outcome = self
-            .http
+        let outcome = client
             .post(&delivery.url)
             .header("Content-Type", "application/json")
             .header("X-RepoMemo-Event", &delivery.event_type)
@@ -187,21 +238,31 @@ pub(crate) fn first_forbidden(addresses: &[std::net::IpAddr]) -> Option<std::net
 }
 
 /// Resolves the host of a destination and refuses it when any address it names is never allowed. The host list and the literal
-/// address check cannot see where a name points, so this runs just before each send (V0.8.15). A name is resolved again by the
-/// connection itself, so this narrows the window for a rebinding trick and does not close it: an egress rule is what enforces it.
-pub(crate) async fn check_resolved(url: &str) -> Result<(), String> {
+/// address check cannot see where a name points, so this runs just before each send (V0.8.15). The addresses are returned so
+/// that the connection uses them and nothing else (V0.11.32): a name resolved again by the connection could answer another one.
+pub(crate) async fn check_resolved(url: &str) -> Result<(String, Vec<SocketAddr>), String> {
     let parsed = reqwest::Url::parse(url).map_err(|_| "The address is not valid.".to_owned())?;
     let host = parsed
         .host_str()
         .ok_or_else(|| "The address has no host.".to_owned())?
         .to_owned();
     let port = parsed.port_or_known_default().unwrap_or(443);
-    let addresses = tokio::net::lookup_host((host.trim_matches(['[', ']']).to_owned(), port))
+    let name = host.trim_matches(['[', ']']).to_owned();
+    let addresses = tokio::net::lookup_host((name.clone(), port))
         .await
         .map_err(|_| "The host could not be resolved.".to_owned())?
-        .map(|socket| socket.ip())
         .collect::<Vec<_>>();
-    match first_forbidden(&addresses) {
+    allowed_addresses(&addresses)?;
+    Ok((name, addresses))
+}
+
+/// Refuses an empty list and a list that names any address never allowed as a destination.
+pub(crate) fn allowed_addresses(addresses: &[SocketAddr]) -> Result<(), String> {
+    if addresses.is_empty() {
+        return Err("The host could not be resolved.".to_owned());
+    }
+    let ips = addresses.iter().map(|socket| socket.ip()).collect::<Vec<_>>();
+    match first_forbidden(&ips) {
         Some(_) => Err("The host resolves to an address that is never allowed as a destination.".to_owned()),
         None => Ok(()),
     }
@@ -475,6 +536,43 @@ pub(crate) async fn emit(core: &RepoMemoCore, workspace_id: &str, event_type: &s
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_list_that_names_a_forbidden_address_or_nothing_is_refused() {
+        let public: std::net::SocketAddr = "93.184.216.34:443".parse().unwrap();
+        let metadata: std::net::SocketAddr = "169.254.169.254:443".parse().unwrap();
+        assert!(allowed_addresses(&[public]).is_ok());
+        assert!(allowed_addresses(&[]).is_err());
+        assert!(allowed_addresses(&[public, metadata]).is_err());
+    }
+
+    /// The connection goes to the pinned address even though the name would never resolve there: a second answer from the
+    /// resolver is never asked for.
+    #[tokio::test]
+    async fn a_pinned_client_connects_only_to_the_checked_addresses() {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let address = listener.local_addr().unwrap();
+        let server = tokio::spawn(async move {
+            let (mut socket, _) = listener.accept().await.unwrap();
+            let mut request = [0u8; 1024];
+            let read = socket.read(&mut request).await.unwrap();
+            socket
+                .write_all(b"HTTP/1.1 200 OK\r\ncontent-length: 0\r\nconnection: close\r\n\r\n")
+                .await
+                .unwrap();
+            String::from_utf8_lossy(&request[..read]).into_owned()
+        });
+        let clients = PinnedClients::default();
+        let client = clients.client("test", "pinned.invalid", &[address]).unwrap();
+        let reply = client
+            .get(format!("http://pinned.invalid:{}/hook", address.port()))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(reply.status().as_u16(), 200);
+        assert!(server.await.unwrap().starts_with("GET /hook "));
+    }
 
     #[test]
     fn a_signature_covers_the_time_and_the_body() {

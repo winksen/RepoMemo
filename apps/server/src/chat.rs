@@ -7,8 +7,6 @@
 //! incoming webhook): it is sealed, never returned, and the host must be on the operator's list (`REPOMEMO_OUTBOUND_HOSTS`).
 //! Turning a destination off or removing it stops the next pass at once.
 
-use std::time::Duration;
-
 use axum::{
     extract::{Path, State},
     http::StatusCode,
@@ -19,8 +17,6 @@ use repomemo_storage::{NewChatDestination, CHAT_DIGESTS};
 use serde::{Deserialize, Serialize};
 
 use crate::{record_workspace_activity, require_workspace_admin, ApiError, AppState, ManagingSubject};
-
-const SEND_TIMEOUT: Duration = Duration::from_secs(10);
 
 fn map_error(error: anyhow::Error) -> ApiError {
     crate::map_storage_error(error)
@@ -82,13 +78,8 @@ async fn post(state: &AppState, destination: &ChatDestination, text: &str) -> Re
     if state.outbound.check_destination(&url).is_err() {
         return Err("The address is no longer an approved destination.".to_owned());
     }
-    crate::outbound::check_resolved(&url).await?;
-    let client = reqwest::Client::builder()
-        .redirect(reqwest::redirect::Policy::none())
-        .timeout(SEND_TIMEOUT)
-        .user_agent("RepoMemo-Chat")
-        .build()
-        .map_err(|error| error.to_string())?;
+    // The connection uses the addresses that were just checked and no others (V0.11.32).
+    let client = state.outbound.pinned_client("RepoMemo-Chat", &url).await?;
     let response = client
         .post(&url)
         .json(&serde_json::json!({ "text": text }))

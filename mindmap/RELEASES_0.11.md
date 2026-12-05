@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.11 → 1.0 (polish)
 
-> **Current:** `V0.11.31` (2026-12-02)
+> **Current:** `V0.11.32` (2026-12-02)
 
 > **Theme:** Polish before 1.0: finish the owed screens, close the review's findings, make the product faster and calmer · **Baseline:** the 0.10 pilot line (V0.10.0 to V0.10.11) · **Related:** [Roadmap](ROADMAP.md#the-011x-line-polish-before-10) · [Polish review](analysis/2026-11-25-polish-review.md) · [Polish plan](plans/2026-11-25-0.11-polish.md)
 
@@ -53,7 +53,7 @@
 | **V0.11.29** | 🧪 2026-12-02 | BD. Integration, publishing and CAIRN screens | ✨ | CAIRN inbox | Pin the inbox at the top of CAIRN's chats with its pending count and notify the owner of a new proposal (V0.9.67) | An outside agent's proposal shows a count and a notification, and nothing applies until confirmed |
 | **V0.11.30** | 🧪 2026-12-02 | BD. Integration, publishing and CAIRN screens | ✨ | Wrong answer and Review with CAIRN | Add a Wrong answer button under CAIRN's replies and Review with CAIRN in the review queue (V0.9.53, V0.9.65) | A correction is recorded from the button, and the review draft opens from the queue |
 | **V0.11.31** | 🧪 2026-12-02 | BD. Integration, publishing and CAIRN screens | 🔧 | Routine schedules | Offer daily and monthly routine schedules in the form (V0.9.63) | A daily routine runs daily, as the API already allows |
-| **V0.11.32** | 🔜 | BE. Security | 🔒 | Pinned addresses | Connect webhook and chat sends only to the addresses that were checked, and reuse their clients | A name that answers a forbidden address after the check is never connected to |
+| **V0.11.32** | 🧪 2026-12-02 | BE. Security | 🔒 | Pinned addresses | Connect webhook and chat sends only to the addresses that were checked, and reuse their clients | A name that answers a forbidden address after the check is never connected to |
 | **V0.11.33** | 🔜 | BE. Security | 🔒 | Two-step sign-in for administrators | Add a setting that requires two-step sign-in for administrators or everyone, with a grace period | An admin past the grace period can only enrol, and System › Users shows who is not enrolled |
 | **V0.11.34** | 🔜 | BE. Security | 🔒 | Common passwords refused | Refuse common passwords and ones made of the email, name or product name, offline | `password1234` is refused at registration, reset and change; a long random password passes |
 | **V0.11.35** | 🔜 | BE. Security | 🔒 | Access token in memory | Keep the web app's access token in memory and renew it from the cookie on reload | No token is in browser storage and a reload stays signed in |
