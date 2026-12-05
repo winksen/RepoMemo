@@ -74,6 +74,8 @@ struct Attachment {
 
 pub(crate) struct Host {
     config: ServerConfig,
+    /// The web app's files when the server is also the web host, read once at start (V0.11.49).
+    web: Option<crate::web_files::WebFiles>,
     /// `workspace-data` as an absolute path.
     root: PathBuf,
     /// The code that unlocks the platform menu, normalised.
@@ -183,7 +185,14 @@ impl Host {
             .and_then(|dir| dir.file_name())
             .and_then(|name| name.to_str())
             .map(str::to_owned);
+        let web = config
+            .web_dir
+            .as_deref()
+            .map(crate::web_files::WebFiles::load)
+            .transpose()
+            .context("REPOMEMO_WEB_DIR could not be read")?;
         let host = Arc::new(Self {
+            web,
             root: environments_root()?,
             code,
             pinned,
@@ -618,10 +627,15 @@ async fn attach(
 /// Everything else: the attached environment answers, or none is attached.
 async fn delegate(State(host): State<Arc<Host>>, request: Request) -> Response {
     // With a web folder (V0.4.20) the server is also the web host: what the API does not answer is the page.
-    if let Some(root) = host.config.web_dir.as_deref() {
+    if let Some(web) = &host.web {
         if !crate::web_files::is_api_path(request.uri().path()) {
-            let (method, path) = (request.method().clone(), request.uri().path().to_owned());
-            return crate::web_files::respond(&host.config, root, method, path).await;
+            return crate::web_files::respond(
+                &host.config,
+                web,
+                request.method().clone(),
+                request.uri().path(),
+                request.headers(),
+            );
         }
     }
     let router = host

@@ -2,6 +2,25 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.49 (2026-12-05)
+
+The web app's files are smaller on the wire and revalidated cheaply.
+
+### Added
+- The web build writes `.br` and `.gz` copies beside its scripts and stylesheets (not in the desktop app).
+- With `REPOMEMO_WEB_DIR`, the server holds the files in memory, sends a strong `ETag`, answers `304` to a matching `If-None-Match` and serves the Brotli or gzip copy the browser accepts. `index.html` stays `no-cache`.
+- The web image's Caddy serves the same copies.
+
+### Changed
+- With `REPOMEMO_WEB_DIR`, the files are read when the server starts: after replacing the folder, restart the server.
+
+### Try it
+- Build, serve with `REPOMEMO_WEB_DIR`, and look at a script in the network tools: `content-encoding: br` and an `etag`; reload `index.html`: `304`.
+
+### Checks
+- `cargo check -p repomemo-server --tests`, rustfmt on the changed files, the typecheck and the route and docs checks.
+- The test was added and not run. No web build was made, so the compressed copies have not been produced or served, and the Caddy change was not tried.
+
 ## V0.11.48 (2026-12-05)
 
 The size of the first load is now checked in CI.

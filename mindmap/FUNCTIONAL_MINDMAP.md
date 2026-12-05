@@ -2,7 +2,13 @@
 
 > **Audience:** product owners, new teammates, and anyone who needs to know *what RepoMemo does* without reading code.
 > **Companion:** [TECHNICAL_MINDMAP.md](TECHNICAL_MINDMAP.md) covers *how* it works, for engineers. [ROADMAP.md](ROADMAP.md) covers what has shipped and what comes next.
-> **Scope:** reflects the code at `V0.11.48` (2026-12-05). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+> **Scope:** reflects the code at `V0.11.49` (2026-12-05). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+
+## V0.11.49 — The web app's files are cached with ETags and served precompressed.
+
+- Reloading the app transfers less: an unchanged file is answered with *not modified*, and scripts and stylesheets are sent in their compressed form to browsers that take it.
+
+Checks: cargo check and typecheck; test added, not run; no build
 
 ## V0.11.48 — CI builds the web client and holds its first load to a recorded budget.
 

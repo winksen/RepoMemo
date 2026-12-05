@@ -1,4 +1,6 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { brotliCompressSync, constants as zlib, gzipSync } from "node:zlib";
 import { loadEnv, type Plugin } from "vite";
 import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
@@ -63,12 +65,34 @@ function contentSecurityPolicyPlugin(apiUrl: string): Plugin {
   };
 }
 
+/**
+ * `.br` and `.gz` copies beside the built scripts and stylesheets (V0.11.49), for hosts that serve them as they are.
+ * Not the page or `config.json`, which a host rewrites, and not in the desktop app, which has no such host.
+ */
+function precompressPlugin(): Plugin {
+  return {
+    name: "repomemo-precompress",
+    apply: "build",
+    writeBundle(options, bundle) {
+      if (process.env.TAURI_ENV_PLATFORM || !options.dir) return;
+      for (const name of Object.keys(bundle)) {
+        if (!/^assets\/.*\.(js|mjs|css|svg|wasm|json)$/.test(name)) continue;
+        const file = join(options.dir, name);
+        const bytes = readFileSync(file);
+        if (bytes.length < 1024) continue;
+        writeFileSync(`${file}.br`, brotliCompressSync(bytes, { params: { [zlib.BROTLI_PARAM_QUALITY]: zlib.BROTLI_MAX_QUALITY } }));
+        writeFileSync(`${file}.gz`, gzipSync(bytes, { level: zlib.Z_BEST_COMPRESSION }));
+      }
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "VITE_");
   // An empty address means the API is on the page's own host (the container image); only an unset one falls back.
   const apiUrl = env.VITE_REPOMEMO_API_URL ?? "http://127.0.0.1:3020";
   return {
-    plugins: [react(), contentSecurityPolicyPlugin(apiUrl), runtimeConfigPlugin(apiUrl)],
+    plugins: [react(), contentSecurityPolicyPlugin(apiUrl), runtimeConfigPlugin(apiUrl), precompressPlugin()],
     // The release this build is, compared with the server's at start (V0.4.21).
     define: {
       __REPOMEMO_VERSION__: JSON.stringify((JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8")) as { version: string }).version),

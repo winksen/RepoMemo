@@ -2,13 +2,17 @@
 //! program, one port, no web server in front. Off by default. It answers what the API does not: a file of the folder, the
 //! page for a client route, `/config.json` for this host, with the same headers the web image sends.
 
-use std::path::{Component, Path, PathBuf};
+use std::{
+    collections::HashMap,
+    path::{Component, Path, PathBuf},
+};
 
 use axum::{
-    body::Body,
-    http::{header, HeaderValue, Method, StatusCode},
+    body::{Body, Bytes},
+    http::{header, HeaderMap, HeaderValue, Method, StatusCode},
     response::{IntoResponse, Response},
 };
+use sha2::{Digest, Sha256};
 
 use crate::ServerConfig;
 
@@ -66,42 +70,184 @@ pub(crate) fn content_type(path: &Path) -> &'static str {
     }
 }
 
+/// One built file, held in memory with the compressed copies the build wrote beside it (V0.11.49).
+struct Held {
+    plain: Bytes,
+    brotli: Option<Bytes>,
+    gzip: Option<Bytes>,
+    /// The start of the plain bytes' SHA-256; each encoding's `ETag` is made from it.
+    hash: String,
+    kind: &'static str,
+}
+
+/// The web app's files as they were when the server started: a folder replaced under a running server is picked up
+/// by the next start.
+pub(crate) struct WebFiles {
+    files: HashMap<String, Held>,
+    /// The policy the build wrote beside the page.
+    policy: Option<HeaderValue>,
+}
+
+impl WebFiles {
+    pub(crate) fn load(root: &Path) -> std::io::Result<Self> {
+        let mut names = Vec::new();
+        list(root, "", &mut names)?;
+        let mut files = HashMap::new();
+        for name in &names {
+            // A copy of a file that is here is that file's, not a file of its own.
+            if let Some(base) = name.strip_suffix(".br").or_else(|| name.strip_suffix(".gz")) {
+                if names.iter().any(|other| other == base) {
+                    continue;
+                }
+            }
+            let Some(path) = file_for(root, name) else {
+                continue;
+            };
+            let plain = Bytes::from(std::fs::read(&path)?);
+            let copy = |suffix: &str| {
+                file_for(root, &format!("{name}{suffix}"))
+                    .and_then(|copy| std::fs::read(copy).ok())
+                    .map(Bytes::from)
+            };
+            let digest = Sha256::digest(&plain);
+            files.insert(
+                name.clone(),
+                Held {
+                    brotli: copy(".br"),
+                    gzip: copy(".gz"),
+                    hash: hex::encode(&digest[..16]),
+                    kind: content_type(&path),
+                    plain,
+                },
+            );
+        }
+        let policy = std::fs::read_to_string(root.join("content-security-policy.txt"))
+            .ok()
+            .and_then(|policy| HeaderValue::from_str(policy.trim()).ok());
+        Ok(Self { files, policy })
+    }
+}
+
+/// Every file under `folder`, named as a request path would name it.
+fn list(folder: &Path, prefix: &str, found: &mut Vec<String>) -> std::io::Result<()> {
+    for entry in std::fs::read_dir(folder)? {
+        let entry = entry?;
+        let Some(name) = entry.file_name().to_str().map(str::to_owned) else {
+            continue;
+        };
+        let path = format!("{prefix}/{name}");
+        if entry.file_type()?.is_dir() {
+            list(&entry.path(), &path, found)?;
+        } else {
+            found.push(path);
+        }
+    }
+    Ok(())
+}
+
+/// Whether `Accept-Encoding` takes the coding: named, and not with `q=0`.
+fn accepts(headers: &HeaderMap, coding: &str) -> bool {
+    headers
+        .get_all(header::ACCEPT_ENCODING)
+        .iter()
+        .filter_map(|value| value.to_str().ok())
+        .flat_map(|value| value.split(','))
+        .any(|offer| {
+            let mut parts = offer.split(';');
+            let named = parts
+                .next()
+                .is_some_and(|name| name.trim().eq_ignore_ascii_case(coding));
+            let refused = parts.any(|part| {
+                part.trim()
+                    .strip_prefix("q=")
+                    .and_then(|q| q.parse::<f32>().ok())
+                    .is_some_and(|q| q <= 0.0)
+            });
+            named && !refused
+        })
+}
+
+/// Whether `If-None-Match` names the representation the reader would be sent.
+fn matches_etag(headers: &HeaderMap, etag: &str) -> bool {
+    headers
+        .get_all(header::IF_NONE_MATCH)
+        .iter()
+        .filter_map(|value| value.to_str().ok())
+        .flat_map(|value| value.split(','))
+        .map(str::trim)
+        .any(|offer| offer == "*" || offer.trim_start_matches("W/") == etag)
+}
+
 /// The page, a file or a refusal for a request the API does not answer.
-pub(crate) async fn respond(config: &ServerConfig, root: &Path, method: Method, path: String) -> Response {
+pub(crate) fn respond(
+    config: &ServerConfig,
+    web: &WebFiles,
+    method: Method,
+    path: &str,
+    request: &HeaderMap,
+) -> Response {
     let head = method == Method::HEAD;
     if method != Method::GET && !head {
         return (StatusCode::METHOD_NOT_ALLOWED, [(header::ALLOW, "GET, HEAD")]).into_response();
     }
-    let path = path.as_str();
+    let mut status = StatusCode::OK;
+    let mut etag = None;
+    let mut encoding = None;
+    let mut varies = false;
     let (body, kind, cache) = if path == "/config.json" {
         (
-            config_json(&config.product_name).into_bytes(),
+            Bytes::from(config_json(&config.product_name)),
             "application/json",
             "no-store",
         )
-    } else if let Some(file) = file_for(root, path) {
-        let Ok(bytes) = tokio::fs::read(&file).await else {
-            return StatusCode::NOT_FOUND.into_response();
-        };
-        let cache = if path.starts_with("/assets/") {
+    } else {
+        let cache = if path.starts_with("/assets/") && web.files.contains_key(path) {
             "public, max-age=31536000, immutable"
         } else {
             "no-cache"
         };
-        (bytes, content_type(&file), cache)
-    } else if Path::new(path).extension().is_some() {
-        // A missing file with an extension is missing; only client routes get the page.
-        return StatusCode::NOT_FOUND.into_response();
-    } else {
-        match tokio::fs::read(root.join("index.html")).await {
-            Ok(bytes) => (bytes, "text/html; charset=utf-8", "no-cache"),
-            Err(_) => return StatusCode::NOT_FOUND.into_response(),
+        let held = match web.files.get(path) {
+            Some(held) => held,
+            // A missing file with an extension is missing; only client routes get the page.
+            None if Path::new(path).extension().is_some() => return StatusCode::NOT_FOUND.into_response(),
+            None => match web.files.get("/index.html") {
+                Some(page) => page,
+                None => return StatusCode::NOT_FOUND.into_response(),
+            },
+        };
+        varies = held.brotli.is_some() || held.gzip.is_some();
+        let (bytes, coding) = match (&held.brotli, &held.gzip) {
+            (Some(bytes), _) if accepts(request, "br") => (bytes, Some("br")),
+            (_, Some(bytes)) if accepts(request, "gzip") => (bytes, Some("gzip")),
+            _ => (&held.plain, None),
+        };
+        // A strong tag names these exact bytes, so each encoding has its own.
+        let tag = match coding {
+            Some(coding) => format!("\"{}-{coding}\"", held.hash),
+            None => format!("\"{}\"", held.hash),
+        };
+        if matches_etag(request, &tag) {
+            status = StatusCode::NOT_MODIFIED;
         }
+        etag = HeaderValue::from_str(&tag).ok();
+        encoding = coding;
+        (bytes.clone(), held.kind, cache)
     };
-    let mut response = Response::new(if head { Body::empty() } else { Body::from(body) });
+    let empty = head || status == StatusCode::NOT_MODIFIED;
+    let mut response = Response::new(if empty { Body::empty() } else { Body::from(body) });
+    *response.status_mut() = status;
     let headers = response.headers_mut();
     headers.insert(header::CONTENT_TYPE, HeaderValue::from_static(kind));
     headers.insert(header::CACHE_CONTROL, HeaderValue::from_static(cache));
+    if let Some(etag) = etag {
+        headers.insert(header::ETAG, etag);
+    }
+    if let Some(encoding) = encoding {
+        headers.insert(header::CONTENT_ENCODING, HeaderValue::from_static(encoding));
+    }
+    if varies {
+        headers.insert(header::VARY, HeaderValue::from_static("Accept-Encoding"));
+    }
     headers.insert(header::X_CONTENT_TYPE_OPTIONS, HeaderValue::from_static("nosniff"));
     headers.insert(header::X_FRAME_OPTIONS, HeaderValue::from_static("DENY"));
     headers.insert(header::REFERRER_POLICY, HeaderValue::from_static("no-referrer"));
@@ -113,11 +259,8 @@ pub(crate) async fn respond(config: &ServerConfig, root: &Path, method: Method, 
         );
     }
     if kind.starts_with("text/html") {
-        // The policy the build wrote beside the page.
-        if let Ok(policy) = tokio::fs::read_to_string(root.join("content-security-policy.txt")).await {
-            if let Ok(value) = HeaderValue::from_str(policy.trim()) {
-                headers.insert(header::CONTENT_SECURITY_POLICY, value);
-            }
+        if let Some(policy) = &web.policy {
+            headers.insert(header::CONTENT_SECURITY_POLICY, policy.clone());
         }
     }
     if config
@@ -180,6 +323,31 @@ mod tests {
         let value: serde_json::Value = serde_json::from_str(&config_json("Acme Memo")).unwrap();
         assert_eq!(value["apiUrl"], "");
         assert_eq!(value["productName"], "Acme Memo");
+    }
+
+    #[test]
+    fn the_etag_answers_304_and_brotli_is_sent_to_who_takes_it() {
+        let root = folder();
+        std::fs::write(root.join("assets").join("app-abc123.js.br"), b"brotli bytes").unwrap();
+        let web = WebFiles::load(&root).unwrap();
+        let config = ServerConfig::for_test(root.clone());
+        let ask = |headers: &HeaderMap| respond(&config, &web, Method::GET, "/assets/app-abc123.js", headers);
+
+        let plain = ask(&HeaderMap::new());
+        assert!(plain.headers().get(header::CONTENT_ENCODING).is_none());
+        let mut takes = HeaderMap::new();
+        takes.insert(header::ACCEPT_ENCODING, HeaderValue::from_static("gzip, br"));
+        let compressed = ask(&takes);
+        assert_eq!(compressed.headers()[header::CONTENT_ENCODING], "br");
+        assert_ne!(compressed.headers()[header::ETAG], plain.headers()[header::ETAG]);
+
+        takes.insert(header::IF_NONE_MATCH, compressed.headers()[header::ETAG].clone());
+        assert_eq!(ask(&takes).status(), StatusCode::NOT_MODIFIED);
+        takes.insert(header::ACCEPT_ENCODING, HeaderValue::from_static("br;q=0"));
+        assert_eq!(ask(&takes).status(), StatusCode::OK, "another representation");
+        // The copy is not a file of its own.
+        assert!(!web.files.contains_key("/assets/app-abc123.js.br"));
+        std::fs::remove_dir_all(root).unwrap();
     }
 
     #[test]

@@ -55,6 +55,9 @@
 		@page not path /assets/*
 		header @page Cache-Control "no-cache"
 		try_files {path} /index.html
-		file_server
+		# The copies the build wrote beside the scripts and stylesheets (V0.11.49).
+		file_server {
+			precompressed br gzip
+		}
 	}
 }
