@@ -11,6 +11,9 @@ import { Dropdown } from "./ui/dropdown";
 import { showToast } from "./ui/toast";
 import { ICON_SIZE } from "./ui/icon";
 import { apiMessage } from "../web/format";
+import { sendToAssistant } from "../lib/assistantBridge";
+import { rememberCairnWorkspace } from "../web/cairn";
+import { cairnPath, navigate } from "../web/router";
 
 const KINDS: Record<ReviewItemKind, { label: string; open: string; icon: JSX.Element }> = {
   evidence: { label: "File marked for review", open: "Open file", icon: <FileAlert size={ICON_SIZE.md} /> },
@@ -59,6 +62,11 @@ function backOn(value: string | null | undefined) {
  * An item can be snoozed (V0.3.10): it leaves the person's own list and the count
  * on the Review tab until the day they chose, and can be brought back at once.
  */
+/** What *Review with CAIRN* asks (V0.11.30): the review assistant of V0.9.65 gathers what changed around the file. */
+export function reviewRequest(title: string): string {
+  return `Review the file "${title}"`;
+}
+
 export function ReviewQueuePanel({
   accessToken,
   canWrite,
@@ -170,6 +178,7 @@ export function ReviewQueuePanel({
           </div>
           <div className="rm-health-actions">
             {item.kind !== "upkeep" || item.artifact_id ? <Button onClick={() => open(item)} type="button" variant="secondary">{kind.open}</Button> : null}
+            {item.artifact_id && item.kind !== "memory_card" ? <Button onClick={() => { rememberCairnWorkspace(workspaceId); sendToAssistant({ capability: null, message: reviewRequest(item.title) }); navigate(cairnPath(null)); }} type="button" variant="secondary">Review with CAIRN</Button> : null}
             {item.kind === "upkeep" && !cannotResolve ? <Button onClick={() => void resolveUpkeep(item)} type="button" variant="secondary">Resolve</Button> : null}
             <Dropdown aria-label={`Snooze ${item.title}`} className="rm-review-snooze" onValueChange={(days) => void snooze(item, Number(days))} options={SNOOZE_CHOICES.map((choice) => ({ label: choice.label, value: String(choice.days) }))} placeholder="Snooze" value="" />
             {cannotResolve ? <span className="rm-map-muted">{item.resolver === "admin" ? "Only an owner or administrator can resolve this." : "You can read this; someone who can edit the workspace resolves it."}</span> : null}

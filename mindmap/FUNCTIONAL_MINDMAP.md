@@ -2,7 +2,13 @@
 
 > **Audience:** product owners, new teammates, and anyone who needs to know *what RepoMemo does* without reading code.
 > **Companion:** [TECHNICAL_MINDMAP.md](TECHNICAL_MINDMAP.md) covers *how* it works, for engineers. [ROADMAP.md](ROADMAP.md) covers what has shipped and what comes next.
-> **Scope:** reflects the code at `V0.11.29` (2026-12-02). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+> **Scope:** reflects the code at `V0.11.30` (2026-12-02). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+
+## V0.11.30 — A Wrong answer button under CAIRN's replies records a correction, and Review with CAIRN starts from the review queue.
+
+- Under each CAIRN answer, *Wrong answer* opens a short form whose text is sent in the chat as a correction, kept as the person's own record until someone reviews it. In the review queue, a file has *Review with CAIRN*, which opens a new chat that gathers what changed around that file.
+
+Checks: `npm run typecheck` passes; the new tests were not run; not opened in a browser.
 
 ## V0.11.29 — The CAIRN inbox is pinned at the top of the chats with its pending count, and the owner is notified of a new proposal.
 
