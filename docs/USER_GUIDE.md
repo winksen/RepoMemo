@@ -442,7 +442,7 @@ The chat is a small set of jobs that CAIRN picks from what you write, in three k
 
 **Routines.** In the chat list, *Routines* saves a request to run every day, every week on a day you choose, or every month on a day you choose. CAIRN runs it as you, reading only, posts the answer in a chat named after it and notifies you. It pauses if you lose write access, if AI is turned off or after three failures; *Resume* starts it again.
 
-**Routines on events.** A routine can run when files are indexed or when a file is marked outdated instead of every week. It is told which files are new, runs at most once every 15 minutes and, like any routine, only reads.
+**Routines on events.** A routine can run when files are indexed or when a file is marked outdated instead of every week. It is told which files are new, runs at most once every 15 minutes and 12 times a day (its chat says when it reached that), and, like any routine, only reads.
 
 **Review with CAIRN.** Ask "review the files waiting for review" and CAIRN gathers what changed since each was last verified (new versions, newer files that mention it, your corrections) and proposes verified, needs review or outdated with its reasons. You confirm; a weekly routine template does it for you.
 

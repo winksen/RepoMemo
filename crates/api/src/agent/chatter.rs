@@ -454,6 +454,11 @@ pub(crate) fn chat_system() -> String {
 
 /// What CAIRN says to a message that asks for none of its jobs when no AI can answer it: it says so in its own voice and shows
 /// what it can do instead of a bare refusal.
+/// A reply that only says something, with no AI, files or sources: what the server tells a chat on its own (V0.11.42).
+pub fn notice_reply(text: String) -> AgentReply {
+    reply(text)
+}
+
 pub(crate) fn unmatched_reply(context: &ChatterContext) -> AgentReply {
     let mut answer = reply(format!(
         "I'm not sure how to help with that one. Here is what I can do in {}:\n\n{}\n\nTry rephrasing your request as one of these.",

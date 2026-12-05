@@ -42,7 +42,7 @@ pub use versions::compare_texts;
 
 pub use agent::{
     agent_capabilities, agent_conversation_title, agent_run_trace, agent_turn_label, answer_from, attachment_reply,
-    cairn_tool_catalog, capability_needs_write, held_back_lines, history_window_start, inbox_turn, lookup_reply,
+    cairn_tool_catalog, capability_needs_write, held_back_lines, history_window_start, inbox_turn, lookup_reply, notice_reply,
     mcp_tool_specs, playbook_from_run, same_provider, split_by_boundary, usable_summary, AgentAbility, AgentLoopSetup,
     AgentOutcome, CrossPassage, PlaybookDraft, PlaybookInfo, ProgressHook, RunTrace, HISTORY_MAX_TURNS,
     HISTORY_TOKEN_BUDGET, INBOX_PENDING_MAX, TURNS_BEFORE_REFRESH,

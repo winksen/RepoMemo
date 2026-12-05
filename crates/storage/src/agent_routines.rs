@@ -170,6 +170,40 @@ impl StorageEngine {
     }
 
     /// When an event routine last looked, so the next run is told only what came after.
+    /// How many times an event routine ran on `day` (a UTC date), and whether its chat was already told the cap was reached (V0.11.42).
+    pub async fn agent_routine_event_runs(&self, routine_id: &str, day: &str) -> Result<(i64, bool)> {
+        let row: Option<(Option<String>, i64, Option<String>)> =
+            sqlx::query_as("SELECT event_runs_day, event_runs, event_capped_day FROM agent_routines WHERE id = ?1")
+                .bind(routine_id)
+                .fetch_optional(self.reader())
+                .await?;
+        Ok(row.map_or((0, false), |(runs_day, runs, capped_day)| {
+            let runs = if runs_day.as_deref() == Some(day) { runs } else { 0 };
+            (runs, capped_day.as_deref() == Some(day))
+        }))
+    }
+
+    /// Counts one run of an event routine on `day`.
+    pub async fn count_agent_routine_event_run(&self, routine_id: &str, day: &str) -> Result<()> {
+        sqlx::query(
+            "UPDATE agent_routines SET event_runs = CASE WHEN event_runs_day = ?2 THEN event_runs + 1 ELSE 1 END, event_runs_day = ?2 WHERE id = ?1",
+        )
+        .bind(routine_id)
+        .bind(day)
+        .execute(&self.pool)
+        .await?;
+        Ok(())
+    }
+
+    pub async fn note_agent_routine_capped(&self, routine_id: &str, day: &str) -> Result<()> {
+        sqlx::query("UPDATE agent_routines SET event_capped_day = ?2 WHERE id = ?1")
+            .bind(routine_id)
+            .bind(day)
+            .execute(&self.pool)
+            .await?;
+        Ok(())
+    }
+
     pub async fn agent_routine_event_checked_at(&self, routine_id: &str) -> Result<String> {
         Ok(
             sqlx::query_scalar::<_, Option<String>>("SELECT event_checked_at FROM agent_routines WHERE id = ?1")

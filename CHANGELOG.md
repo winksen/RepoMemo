@@ -2,6 +2,20 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.42 (2026-12-02)
+
+A flood of files can no longer make an event routine run all day.
+
+### Added
+- **A daily limit of 12 runs** for each routine that runs when files are indexed or marked outdated. When it is reached, the routine's chat gets a message and its owner a notification, once that day; files arriving after are summarized together the next day. Migration `0113` keeps the count.
+
+### Try it
+- Make an event routine and index many files over a day: after twelve runs the routine's chat says it reached its limit, and no more runs happen until the next day.
+
+### Checks
+- Not run: any test or build. `cargo check -p repomemo-server --tests`, `node scripts/check-migrations.mjs`, `node scripts/check-routes.mjs` and `node scripts/check-docs.mjs` pass apart from two links of an untracked file that is not mine. No test covers the cap and the migration was not run against a database.
+- Upgrading: migration `0113` adds three columns to the routines table.
+
 ## V0.11.41 (2026-12-02)
 
 You are now told before sharing a chat that may restate your preferences.

@@ -262,6 +262,43 @@ pub(crate) fn event_prompt(prompt: &str, kind: &str, files: &[(String, String, S
     text
 }
 
+/// The most times one event routine runs in a day (UTC).
+const EVENT_RUNS_PER_DAY: i64 = 12;
+
+/// What the routine's chat says when the cap is reached.
+fn capped_message() -> String {
+    format!("This routine reached its limit of {EVENT_RUNS_PER_DAY} runs for today. What changes from now is looked at together tomorrow.")
+}
+
+/// Says in the routine's own chat, and by a notification, that the cap was reached. It is said once a day.
+async fn tell_capped(state: &AppState, routine: &AgentRoutine) {
+    let message = capped_message();
+    if let Some(conversation_id) = routine.conversation_id.as_deref() {
+        let reply = repomemo_api::notice_reply(message.clone());
+        if let Err(error) = state
+            .storage
+            .append_agent_turn(
+                conversation_id,
+                "Daily limit reached",
+                &repomemo_domain::AgentMessage::default(),
+                &reply,
+            )
+            .await
+        {
+            tracing::warn!(error = %error, "The routine's chat could not be told about the daily limit");
+        }
+    }
+    let href = routine.conversation_id.as_ref().map(|id| format!("/cairn/{id}"));
+    notify(
+        state,
+        routine,
+        "A CAIRN routine reached its daily limit",
+        &format!("{}: {message}", routine.title),
+        href,
+    )
+    .await;
+}
+
 /// Runs the event routines that have something new and were not run in the last 15 minutes. Returns how many ran.
 pub(crate) async fn run_due_events(state: &AppState) -> anyhow::Result<usize> {
     let mut ran = 0;
@@ -280,6 +317,16 @@ pub(crate) async fn run_due_events(state: &AppState) -> anyhow::Result<usize> {
                 continue;
             }
         }
+        // A flood of files stops at the daily cap (V0.11.42); the files wait and are looked at together the next day.
+        let day = chrono::Utc::now().format("%Y-%m-%d").to_string();
+        let (runs, told) = state.storage.agent_routine_event_runs(&routine.id, &day).await?;
+        if runs >= EVENT_RUNS_PER_DAY {
+            if !told {
+                tell_capped(state, &routine).await;
+                state.storage.note_agent_routine_capped(&routine.id, &day).await?;
+            }
+            continue;
+        }
         let looked_at = chrono::Utc::now().to_rfc3339();
         let since = state.storage.agent_routine_event_checked_at(&routine.id).await?;
         let (files, total) = state
@@ -291,6 +338,7 @@ pub(crate) async fn run_due_events(state: &AppState) -> anyhow::Result<usize> {
         }
         let prompt = event_prompt(&routine.prompt, &kind, &files, total);
         let after = run_routine_with(state, &routine, Some(prompt)).await;
+        state.storage.count_agent_routine_event_run(&routine.id, &day).await?;
         // A failed run looks at the same files again next time, until the third failure pauses the routine.
         if after.failures == 0 {
             state
