@@ -13,6 +13,7 @@ import { ICON_SIZE } from "../components/ui/icon";
 import { PageHeader } from "../components/ui/page-header";
 import { ASSISTANT_NAME } from "../lib/assistantName";
 import { workspaceKeys } from "../lib/queryClient";
+import { useAccountStreamOpen } from "../lib/accountStream";
 
 import { getCairnInbox, getSharedAgentCapabilities, type CairnInboxSummary } from "../lib/sharedApi";
 import { useServerState } from "../lib/useServerState";
@@ -60,7 +61,8 @@ export function inboxPinLabel(pending: number, workspaceName: string | null): st
  * and opening it shows them; nothing applies until they are confirmed in the chat.
  */
 function CairnInboxPin({ accessToken, activeId, workspaces }: { accessToken: string; activeId: string | null; workspaces: SharedWorkspace[] }) {
-  const [inbox] = useServerState<CairnInboxSummary | null>({ key: workspaceKeys.cairnInbox, fetch: () => getCairnInbox(accessToken), initial: null, refetchInterval: 30_000 });
+  const streaming = useAccountStreamOpen();
+  const [inbox] = useServerState<CairnInboxSummary | null>({ key: workspaceKeys.cairnInbox, fetch: () => getCairnInbox(accessToken), initial: null, refetchInterval: streaming ? false : 30_000 });
   if (!inbox || inbox.pending === 0) return null;
   return <div className="shared-rail-inbox">{inbox.chats.map((chat) => {
     const workspace = workspaces.find((entry) => entry.workspace.id === chat.workspace_id);

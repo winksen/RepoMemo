@@ -193,6 +193,7 @@ export function SharedWorkspaceDetail({
       else if (kind === "embedding" && (!running || isSettingsView)) queueLiveRefresh({ metrics: true });
       return;
     }
+    if (event.type !== "activity") return;
     const { event: activityEvent } = event;
     if (LEDGER_ACTIONS.has(activityEvent.action)) queueLiveRefresh({ ledger: true });
     if (MEMORY_ACTIONS.has(activityEvent.action)) queueLiveRefresh({ memory: true });

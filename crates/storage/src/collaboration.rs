@@ -805,15 +805,22 @@ impl StorageEngine {
             "#,
         )
         .bind(&id)
-        .bind(notification.user_id)
-        .bind(notification.workspace_id)
-        .bind(notification.notification_type)
+        .bind(&notification.user_id)
+        .bind(&notification.workspace_id)
+        .bind(&notification.notification_type)
         .bind(notification.title)
         .bind(notification.body)
         .bind(notification.href)
         .bind(now)
         .execute(&self.pool)
         .await?;
+        self.emit_account(
+            &notification.user_id,
+            AccountChange::Notification {
+                kind: notification.notification_type,
+                workspace_id: notification.workspace_id,
+            },
+        );
         self.get_shared_notification(&id).await
     }
 

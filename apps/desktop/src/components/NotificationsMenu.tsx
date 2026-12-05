@@ -2,6 +2,7 @@ import * as PopoverPrimitive from "@radix-ui/react-popover";
 import { Bell } from "@phosphor-icons/react";
 import { useState } from "react";
 import { listSharedNotifications, markAllSharedNotificationsRead, markSharedNotificationRead } from "../lib/sharedApi";
+import { useAccountStreamOpen } from "../lib/accountStream";
 import { accountKeys } from "../lib/queryClient";
 import { useServerState } from "../lib/useServerState";
 import type { SharedNotification } from "../types";
@@ -16,12 +17,14 @@ const SHOWN = 8;
 
 /**
  * The bell in the top bar: a dropdown with the latest notifications, not a page. A click opens what a notification points at and
- * marks it read; the full list is one link away. The number of unread ones shows on the bell and refreshes every minute.
+ * marks it read; the full list is one link away. The number of unread ones shows on the bell and updates from the
+ * account's event stream, or every minute while that is down.
  */
 export function NotificationsMenu({ accessToken, onNavigate, userId }: { accessToken: string; onNavigate: (to: string) => void; userId: string }) {
   const [open, setOpen] = useState(false);
+  const streaming = useAccountStreamOpen();
   const [notifications, setNotifications] = useServerState<SharedNotification[]>({
-    key: accountKeys.notifications(userId), fetch: () => listSharedNotifications(accessToken), initial: [], staleTime: 0, refetchInterval: 60_000,
+    key: accountKeys.notifications(userId), fetch: () => listSharedNotifications(accessToken), initial: [], staleTime: 0, refetchInterval: streaming ? false : 60_000,
   });
   const unread = notifications.filter((notification) => !notification.read_at).length;
 

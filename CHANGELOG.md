@@ -2,6 +2,26 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.45 (2026-12-05)
+
+The notifications bell, My work and CAIRN update as things happen.
+
+### Added
+- **`GET /v1/profile/events`**: a server-sent stream of the signed-in person's own account, with `notification`, `run` and `resync` events. They name what happened and carry no content. A token limited to some workspaces hears only of those, and the stream ends with the session or the token.
+- The web client holds this stream on every signed-in page and refreshes the bell, My work, the CAIRN inbox and the chat list from it.
+
+### Changed
+- The bell's minute poll and the CAIRN inbox's half-minute poll run only while the stream is down.
+- The account stream counts against the account's open-stream limit (`REPOMEMO_MAX_EVENT_STREAMS_PER_USER`, 10 by default).
+
+### Try it
+- Sign in as two people and mention one from the other's task comment: the bell of the first changes within a second.
+- Block `/v1/profile/events` in the browser's network tools and reload: the bell still updates within a minute.
+
+### Checks
+- `cargo check -p repomemo-server --tests`, the web typecheck, rustfmt on the changed stream files and the route and docs checks.
+- The tests were added and not run, and the stream was not tried against a running server.
+
 ## V0.11.44 (2026-12-02)
 
 CAIRN's page opens with one chat request however many workspaces you have.

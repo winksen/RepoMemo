@@ -73,6 +73,16 @@ impl StorageEngine {
             .await?;
         }
         transaction.commit().await?;
+        if run.ended_at.is_some() {
+            self.emit_account(
+                &run.user_id,
+                AccountChange::Run {
+                    workspace_id: run.workspace_id,
+                    conversation_id: run.conversation_id,
+                    state: run.state,
+                },
+            );
+        }
         Ok(id)
     }
 

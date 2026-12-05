@@ -199,6 +199,41 @@ pub trait ActivityObserver: Send + Sync {
     fn on_activity_recorded(&self, event: &WorkspaceActivityEvent);
 }
 
+/// What happened to one account that its open pages should hear about (V0.11.45). It names things, never their content.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum AccountChange {
+    /// A notification was made for the person: a mention, an assignment, an inbox proposal and the like.
+    Notification { kind: String, workspace_id: Option<String> },
+    /// A CAIRN run of theirs ended.
+    Run {
+        workspace_id: String,
+        conversation_id: String,
+        state: String,
+    },
+}
+
+impl AccountChange {
+    pub fn event_name(&self) -> &'static str {
+        match self {
+            AccountChange::Notification { .. } => "notification",
+            AccountChange::Run { .. } => "run",
+        }
+    }
+
+    pub fn workspace_id(&self) -> Option<&str> {
+        match self {
+            AccountChange::Notification { workspace_id, .. } => workspace_id.as_deref(),
+            AccountChange::Run { workspace_id, .. } => Some(workspace_id),
+        }
+    }
+}
+
+/// Observer invoked after a notification or a CAIRN run is written, with the account it belongs to.
+pub trait AccountObserver: Send + Sync {
+    fn on_account_change(&self, user_id: &str, change: AccountChange);
+}
+
 #[derive(Debug, Clone)]
 pub struct StorageConfig {
     pub data_dir: PathBuf,
@@ -285,6 +320,7 @@ pub struct StorageEngine {
     vector_changes: Arc<vectors::VectorChanges>,
     job_observer: Arc<RwLock<Option<Arc<dyn JobObserver>>>>,
     activity_observer: Arc<RwLock<Option<Arc<dyn ActivityObserver>>>>,
+    account_observer: Arc<RwLock<Option<Arc<dyn AccountObserver>>>>,
 }
 
 impl std::fmt::Debug for StorageEngine {
@@ -968,6 +1004,7 @@ impl StorageEngine {
             vector_changes: Arc::new(vectors::VectorChanges::default()),
             job_observer: Arc::new(RwLock::new(None)),
             activity_observer: Arc::new(RwLock::new(None)),
+            account_observer: Arc::new(RwLock::new(None)),
         };
         let sealed = engine.seal_plaintext_provider_keys().await?;
         if sealed > 0 {
@@ -1053,6 +1090,21 @@ impl StorageEngine {
     pub fn set_activity_observer(&self, observer: Arc<dyn ActivityObserver>) {
         if let Ok(mut guard) = self.activity_observer.write() {
             *guard = Some(observer);
+        }
+    }
+
+    /// Install the observer of what happens to accounts. Replaces any previously registered observer.
+    pub fn set_account_observer(&self, observer: Arc<dyn AccountObserver>) {
+        if let Ok(mut guard) = self.account_observer.write() {
+            *guard = Some(observer);
+        }
+    }
+
+    fn emit_account(&self, user_id: &str, change: AccountChange) {
+        if let Ok(guard) = self.account_observer.read() {
+            if let Some(observer) = guard.as_ref() {
+                observer.on_account_change(user_id, change);
+            }
         }
     }
 

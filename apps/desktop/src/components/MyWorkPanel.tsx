@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { CaretRight as ChevronRight, ListChecks as Checklist } from "@phosphor-icons/react";
 import { getSharedMyWork } from "../lib/sharedApi";
 import { accountKeys } from "../lib/queryClient";
+import { useAccountStreamOpen } from "../lib/accountStream";
 import { useServerState } from "../lib/useServerState";
 import type { MyWork } from "../types";
 import { Button } from "./ui/button";
@@ -22,8 +23,9 @@ const EMPTY: MyWork = { tasks: [], reviews: [], mentions: [], overdue_task_count
  * shown nor counted. Nothing is drawn when nothing waits: the page says "Nothing new" itself.
  */
 export function MyWorkPanel({ accessToken, userId }: { accessToken: string; userId: string }) {
+  const streaming = useAccountStreamOpen();
   const [work, , query] = useServerState<MyWork>({
-    key: accountKeys.myWork(userId), fetch: () => getSharedMyWork(accessToken), initial: EMPTY, staleTime: 0,
+    key: accountKeys.myWork(userId), fetch: () => getSharedMyWork(accessToken), initial: EMPTY, staleTime: 0, refetchInterval: streaming ? false : 60_000,
   });
   // A failed read is said, not shown as an empty list: "nothing is waiting" would be a claim the page cannot back up.
   useEffect(() => { if (query.isError) showToast("error", apiMessage(query.error, t("myWork.readFailed"))); }, [query.isError, query.error]);

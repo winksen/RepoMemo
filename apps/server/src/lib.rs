@@ -187,7 +187,7 @@ use tokio_stream::{
 use crate::connectors::ConnectorRunner;
 use crate::conversion::{Converter, ConverterStatus, RenderState};
 use crate::embedding::EmbeddingQueue;
-use crate::events::{BusActivityObserver, BusJobObserver, WorkspaceEventBus};
+use crate::events::{BusAccountObserver, BusActivityObserver, BusJobObserver, WorkspaceEventBus};
 use crate::indexing::IndexQueue;
 use crate::repositories::RepoSyncRunner;
 use crate::security::{consume_heavy_quota, too_many_requests, wait_text, ClientIp, Guards};
@@ -511,6 +511,7 @@ async fn build_state(
     let event_bus = WorkspaceEventBus::new();
     storage.set_job_observer(Arc::new(BusJobObserver::new(event_bus.clone())));
     storage.set_activity_observer(Arc::new(BusActivityObserver::new(event_bus.clone())));
+    storage.set_account_observer(Arc::new(BusAccountObserver::new(event_bus.clone())));
 
     let embedding_queue = EmbeddingQueue::start(core.clone(), config.embedding_concurrency);
     let index_queue = IndexQueue::start(core.clone(), embedding_queue.clone(), config.index_concurrency);
@@ -1724,6 +1725,7 @@ fn routes(state: AppState, config: &ServerConfig) -> Router {
         .route("/v1/workspaces/import/jobs/{job_id}", get(workspace_import::import_job))
         .route("/v1/workspaces/{workspace_id}/events", get(workspace_events))
         .route("/v1/system/events", get(system_events))
+        .route("/v1/profile/events", get(account_events))
         .layer(middleware::from_fn_with_state(state.clone(), web_session::web_session))
         // Past the cap on requests being served a request is refused at once (health checks, sign-in and
         // the event streams are outside the count).

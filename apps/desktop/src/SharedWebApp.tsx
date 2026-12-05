@@ -50,6 +50,7 @@ import { AuthCanvas } from "./web/AuthCanvas";
 import { SharedProfile } from "./web/Profile";
 import { SharedNotifications } from "./web/Notifications";
 import { NoticeWatcher } from "./web/NoticeWatcher";
+import { AccountEvents } from "./web/AccountEvents";
 import { SharedDashboard, SharedWorkspaceHome } from "./web/Dashboard";
 import { SharedWorkspaceDetail } from "./web/WorkspaceDetail";
 import { WorkspaceLanding } from "./web/WorkspaceLanding";
@@ -455,6 +456,7 @@ function SharedWebAppContent() {
   // The palette is on every signed-in page; the assistant can be started from it where one is docked.
   return <>
     <TwoStepReminder accessToken={accessToken} />
+    <AccountEvents accessToken={accessToken} userId={session.user.id} />
     <PageAnnouncer accessToken={accessToken} route={route} workspaceName={workspace?.workspace.name} />
     {clientPlatform.nativeNotices ? <NoticeWatcher accessToken={accessToken} userId={session.user.id} workspaceIds={workspaces.map((entry) => entry.workspace.id)} /> : null}
     <SharedShell

@@ -253,7 +253,10 @@ export interface Workspace {
 export type LiveEvent =
   | { type: "job"; job: IndexingJobStatus }
   | { type: "activity"; event: WorkspaceActivityEvent }
-  | { type: "resync"; missed?: number };
+  | { type: "resync"; missed?: number }
+  // The account's own stream (V0.11.45): these name things and carry no content.
+  | { type: "notification"; kind: string; workspace_id: string | null }
+  | { type: "run"; workspace_id: string; conversation_id: string; state: string };
 
 export interface WorkspaceActivityCalendar {
   total_activity_count: number;

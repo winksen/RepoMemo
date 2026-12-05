@@ -2,7 +2,13 @@
 
 > **Audience:** product owners, new teammates, and anyone who needs to know *what RepoMemo does* without reading code.
 > **Companion:** [TECHNICAL_MINDMAP.md](TECHNICAL_MINDMAP.md) covers *how* it works, for engineers. [ROADMAP.md](ROADMAP.md) covers what has shipped and what comes next.
-> **Scope:** reflects the code at `V0.11.44` (2026-12-02). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+> **Scope:** reflects the code at `V0.11.45` (2026-12-05). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+
+## V0.11.45 — Notifications and finished CAIRN runs are pushed on a per-account event stream.
+
+- While signed in, the web client holds one event stream for the account. A new notification (a mention, an assignment, an outside agent's proposal) updates the bell, My work and the CAIRN inbox at once; a finished CAIRN run refreshes the chat list. While the stream is down these are polled as before.
+
+Checks: cargo check and typecheck; tests added, not run
 
 ## V0.11.44 — CAIRN's chats are listed from one paged request across the person's workspaces.
 

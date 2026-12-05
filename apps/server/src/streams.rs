@@ -120,6 +120,79 @@ pub(crate) async fn system_events(
     Ok(Sse::new(stream).keep_alive(KeepAlive::new().interval(Duration::from_secs(15))))
 }
 
+/// Server-sent events of the signed-in person's own account (V0.11.45): `notification` when one is made for them
+/// (mentions and inbox proposals are kinds of it), `run` when a CAIRN run of theirs ends, and `resync` when the client
+/// fell behind. They name things and carry no content. A token limited to some workspaces hears only of those. Ends
+/// when the token expires or the sessions are ended; the client polls while it is down.
+pub(crate) async fn account_events(
+    subject: AuthenticatedSubject,
+    State(state): State<AppState>,
+) -> Result<Sse<impl Stream<Item = Result<SseEvent, Infallible>>>, ApiError> {
+    let open = OpenEventStream::new(
+        state.telemetry.clone(),
+        &subject.user_id,
+        state.settings().max_event_streams_per_user,
+    )?;
+    let receiver = state.event_bus.subscribe_account(&subject.user_id);
+    let reach = subject.clone();
+    let events = BroadcastStream::new(receiver).filter_map(move |item| match item {
+        Ok(change) => {
+            if change.workspace_id().is_some_and(|id| !reach.token_reaches(id)) {
+                return None;
+            }
+            let payload = serde_json::to_string(&change).ok()?;
+            Some(EventStreamItem::Event(
+                SseEvent::default().event(change.event_name()).data(payload),
+            ))
+        }
+        Err(BroadcastStreamRecvError::Lagged(missed)) => Some(EventStreamItem::Event(
+            SseEvent::default()
+                .event("resync")
+                .data(json!({ "type": "resync", "missed": missed }).to_string()),
+        )),
+    });
+    let (closer, closed) = tokio::sync::mpsc::channel::<()>(1);
+    tokio::spawn(watch_account_event_stream_access(state.clone(), subject, closer));
+    let stream = events
+        .merge(ReceiverStream::new(closed).map(|_| EventStreamItem::Close))
+        .take_while(|item| !matches!(item, EventStreamItem::Close))
+        .filter_map(move |item| {
+            let _counted = &open;
+            match item {
+                EventStreamItem::Event(event) => Some(Ok(event)),
+                EventStreamItem::Close => None,
+            }
+        });
+    Ok(Sse::new(stream).keep_alive(KeepAlive::new().interval(Duration::from_secs(15))))
+}
+
+/// Closes an account stream once its token expires or its user's sessions are ended.
+async fn watch_account_event_stream_access(
+    state: AppState,
+    subject: AuthenticatedSubject,
+    closer: tokio::sync::mpsc::Sender<()>,
+) {
+    loop {
+        let remaining = subject.expires_at.saturating_sub(jsonwebtoken::get_current_timestamp());
+        tokio::select! {
+            _ = closer.closed() => return,
+            _ = state.closing_signal.notified() => {}
+            _ = tokio::time::sleep(EVENT_STREAM_RECHECK.min(Duration::from_secs(remaining))) => {}
+        }
+        let expired = jsonwebtoken::get_current_timestamp() >= subject.expires_at;
+        let allowed = match state.storage.user_access(&subject.user_id).await {
+            Ok(access) => access.is_some_and(|access| access.session_version == subject.session_version),
+            Err(_) => true,
+        };
+        let token_active = token_is_active(&state, &subject).await;
+        let closing = state.closing.load(std::sync::atomic::Ordering::SeqCst);
+        if expired || !allowed || !token_active || closing {
+            let _ = closer.send(()).await;
+            return;
+        }
+    }
+}
+
 /// Closes the System event stream once its token expires or its user loses
 /// the System role. Stops by itself when the client disconnects.
 pub(crate) async fn watch_system_event_stream_access(

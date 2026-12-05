@@ -10,7 +10,7 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
 use repomemo_domain::{IndexingJobStatus, WorkspaceActivityEvent};
-use repomemo_storage::{ActivityObserver, JobObserver};
+use repomemo_storage::{AccountChange, AccountObserver, ActivityObserver, JobObserver};
 use serde::Serialize;
 use tokio::sync::broadcast;
 
@@ -46,6 +46,8 @@ pub struct WorkspaceEventBus {
     channels: Arc<Mutex<HashMap<String, broadcast::Sender<WorkspaceEvent>>>>,
     /// Every workspace's job events, for the System jobs page.
     system_jobs: broadcast::Sender<WorkspaceEvent>,
+    /// One channel for each account with an open stream (V0.11.45).
+    accounts: Arc<Mutex<HashMap<String, broadcast::Sender<AccountChange>>>>,
 }
 
 impl Default for WorkspaceEventBus {
@@ -53,6 +55,7 @@ impl Default for WorkspaceEventBus {
         Self {
             channels: Arc::default(),
             system_jobs: broadcast::channel(CHANNEL_CAPACITY * 2).0,
+            accounts: Arc::default(),
         }
     }
 }
@@ -90,6 +93,26 @@ impl WorkspaceEventBus {
         }
     }
 
+    pub fn subscribe_account(&self, user_id: &str) -> broadcast::Receiver<AccountChange> {
+        let mut guard = self.accounts.lock().expect("event bus poisoned");
+        guard
+            .entry(user_id.to_owned())
+            .or_insert_with(|| broadcast::channel(CHANNEL_CAPACITY).0)
+            .subscribe()
+    }
+
+    /// Delivers to the open streams of that account and nobody else's.
+    pub fn publish_account(&self, user_id: &str, change: AccountChange) {
+        let sender = self
+            .accounts
+            .lock()
+            .ok()
+            .and_then(|accounts| accounts.get(user_id).cloned());
+        if let Some(sender) = sender {
+            let _ = sender.send(change);
+        }
+    }
+
     /// Drops the channels of workspaces nobody is subscribed to any more.
     /// Returns how many were dropped.
     pub fn prune(&self) -> usize {
@@ -98,22 +121,38 @@ impl WorkspaceEventBus {
         };
         let before = channels.len();
         channels.retain(|_, sender| sender.receiver_count() > 0);
-        before - channels.len()
+        let mut dropped = before - channels.len();
+        if let Ok(mut accounts) = self.accounts.lock() {
+            let before = accounts.len();
+            accounts.retain(|_, sender| sender.receiver_count() > 0);
+            dropped += before - accounts.len();
+        }
+        dropped
     }
 
     /// Channels open, and subscribers across them (System jobs watchers
     /// included).
     pub fn stats(&self) -> (usize, usize) {
-        let system = self.system_jobs.receiver_count();
+        let (account_channels, account_subscribers) = self
+            .accounts
+            .lock()
+            .map(|accounts| {
+                (
+                    accounts.len(),
+                    accounts.values().map(|sender| sender.receiver_count()).sum::<usize>(),
+                )
+            })
+            .unwrap_or((0, 0));
+        let system = self.system_jobs.receiver_count() + account_subscribers;
         self.channels
             .lock()
             .map(|channels| {
                 (
-                    channels.len(),
+                    channels.len() + account_channels,
                     channels.values().map(|sender| sender.receiver_count()).sum::<usize>() + system,
                 )
             })
-            .unwrap_or((0, system))
+            .unwrap_or((account_channels, system))
     }
 
     #[cfg(test)]
@@ -180,6 +219,23 @@ fn log_job(job: &IndexingJobStatus) {
     }
 }
 
+/// Bridges what the storage crate writes for an account to that account's stream.
+pub struct BusAccountObserver {
+    bus: WorkspaceEventBus,
+}
+
+impl BusAccountObserver {
+    pub fn new(bus: WorkspaceEventBus) -> Self {
+        Self { bus }
+    }
+}
+
+impl AccountObserver for BusAccountObserver {
+    fn on_account_change(&self, user_id: &str, change: AccountChange) {
+        self.bus.publish_account(user_id, change);
+    }
+}
+
 pub struct BusActivityObserver {
     bus: WorkspaceEventBus,
 }
@@ -243,6 +299,23 @@ mod tests {
         drop(receiver);
         assert_eq!(bus.prune(), 1);
         assert_eq!(bus.channel_count(), 0);
+    }
+
+    #[test]
+    fn an_account_change_reaches_that_account_only_and_its_channel_is_pruned() {
+        let bus = WorkspaceEventBus::new();
+        let mut ada = bus.subscribe_account("ada");
+        let mut grace = bus.subscribe_account("grace");
+        let change = AccountChange::Notification {
+            kind: "mention".to_owned(),
+            workspace_id: Some("one".to_owned()),
+        };
+        bus.publish_account("ada", change.clone());
+        assert_eq!(ada.try_recv().ok(), Some(change));
+        assert!(grace.try_recv().is_err(), "another account hears nothing");
+        drop(ada);
+        drop(grace);
+        assert_eq!(bus.prune(), 2);
     }
 
     #[test]
