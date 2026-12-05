@@ -2,7 +2,13 @@
 
 > **Audience:** product owners, new teammates, and anyone who needs to know *what RepoMemo does* without reading code.
 > **Companion:** [TECHNICAL_MINDMAP.md](TECHNICAL_MINDMAP.md) covers *how* it works, for engineers. [ROADMAP.md](ROADMAP.md) covers what has shipped and what comes next.
-> **Scope:** reflects the code at `V0.11.45` (2026-12-05). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+> **Scope:** reflects the code at `V0.11.46` (2026-12-05). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+
+## V0.11.46 — A browser's tabs share one set of event streams through a leader tab.
+
+- However many tabs of one account are open in a browser, one of them holds the event streams and passes what arrives to the others; when it closes another takes over, and every tab reloads what it shows in case something was missed.
+
+Checks: `npm run typecheck` passes; the new tests were not run; not opened in a browser.
 
 ## V0.11.45 — Notifications and finished CAIRN runs are pushed on a per-account event stream.
 

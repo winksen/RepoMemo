@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { openSharedEventStream } from "./sharedApi";
+import { currentAccessToken, openSharedEventStream } from "./sharedApi";
+import { streamShareFor } from "./streamShare";
 import type { LiveEvent } from "../types";
 
 type Listener = (event: LiveEvent) => void;
@@ -18,10 +19,35 @@ const RECONNECT_DELAYS_MS = [1_000, 2_000, 5_000, 10_000, 30_000];
 /** The stream of the page being shown, for panels inside it. */
 export const LiveEventsContext = createContext<LiveEventHub | null>(null);
 
-/** Keeps an event stream open for as long as the component is mounted, and
- *  reconnects when it ends (the server closes it when the token expires).
- *  After a reconnect, listeners get a `resync` because events may have been
- *  missed in between. Pass `null` to open nothing. */
+/** Holds the stream at `path` until the signal aborts, reconnecting when it ends (the server closes it when the token
+ *  expires). After a reconnect, `dispatch` gets a `resync` because events may have been missed in between. */
+async function runStream(path: string, token: () => string, dispatch: Listener, setConnected: (open: boolean) => void, signal: AbortSignal) {
+  let failures = 0;
+  let wasConnected = false;
+  while (!signal.aborted) {
+    try {
+      const response = await openSharedEventStream(path, token(), signal);
+      if (!response.ok || !response.body) throw new Error(`Event stream answered ${response.status}`);
+      setConnected(true);
+      failures = 0;
+      if (wasConnected) dispatch({ type: "resync" });
+      wasConnected = true;
+      await readEventStream(response.body, dispatch, signal);
+    } catch {
+      failures += 1;
+    }
+    setConnected(false);
+    if (signal.aborted) return;
+    const delay = RECONNECT_DELAYS_MS[Math.min(failures, RECONNECT_DELAYS_MS.length - 1)];
+    await new Promise<void>((resolve) => {
+      const timer = window.setTimeout(resolve, delay);
+      signal.addEventListener("abort", () => { window.clearTimeout(timer); resolve(); }, { once: true });
+    });
+  }
+}
+
+/** Keeps an event stream open for as long as the component is mounted. The tabs of one browser share it through one
+ *  of them (V0.11.46); without `BroadcastChannel` each tab opens its own. Pass `null` to open nothing. */
 export function useLiveEventHub(path: string | null, accessToken: string): LiveEventHub {
   const [connected, setConnected] = useState(false);
   const listeners = useRef(new Set<Listener>());
@@ -31,38 +57,20 @@ export function useLiveEventHub(path: string | null, accessToken: string): LiveE
 
   useEffect(() => {
     if (!path) return;
-    const controller = new AbortController();
     const dispatch = (event: LiveEvent) => {
       for (const listener of [...listeners.current]) {
         try { listener(event); } catch { /* one listener must not stop the others */ }
       }
     };
-
-    void (async () => {
-      let failures = 0;
-      let wasConnected = false;
-      while (!controller.signal.aborted) {
-        try {
-          const response = await openSharedEventStream(path, token.current, controller.signal);
-          if (!response.ok || !response.body) throw new Error(`Event stream answered ${response.status}`);
-          setConnected(true);
-          failures = 0;
-          if (wasConnected) dispatch({ type: "resync" });
-          wasConnected = true;
-          await readEventStream(response.body, dispatch, controller.signal);
-        } catch {
-          failures += 1;
-        }
-        setConnected(false);
-        if (controller.signal.aborted) return;
-        const delay = RECONNECT_DELAYS_MS[Math.min(failures, RECONNECT_DELAYS_MS.length - 1)];
-        await new Promise<void>((resolve) => {
-          const timer = window.setTimeout(resolve, delay);
-          controller.signal.addEventListener("abort", () => { window.clearTimeout(timer); resolve(); }, { once: true });
-        });
-      }
-    })();
-
+    const share = streamShareFor(token.current, (shared, onEvent, onOpen, signal) => {
+      void runStream(shared, () => currentAccessToken() ?? token.current, onEvent, onOpen, signal);
+    });
+    if (share) {
+      const unsubscribe = share.subscribe(path, { onEvent: dispatch, onOpen: setConnected });
+      return () => { unsubscribe(); setConnected(false); };
+    }
+    const controller = new AbortController();
+    void runStream(path, () => token.current, dispatch, setConnected, controller.signal);
     return () => { controller.abort(); setConnected(false); };
   }, [path]);
 

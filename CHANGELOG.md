@@ -2,6 +2,24 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.46 (2026-12-05)
+
+Several tabs now cost one set of event streams.
+
+### Added
+- **Shared event streams**: the tabs of one account in one browser elect a leader over `BroadcastChannel`. It holds the account stream and the streams of the open workspaces and relays their events. When it closes, or stops answering, another tab takes over and the tabs reload what they show. Tabs signed in to different accounts do not share.
+
+### Changed
+- A browser without `BroadcastChannel` keeps one set of streams per tab, as before.
+
+### Try it
+- Open five tabs of one workspace and look at the open streams on the System page: one account stream and one workspace stream.
+- Close the tabs one by one, starting with the first: the counts stay, and a change still appears in the remaining tabs.
+
+### Checks
+- The web typecheck and the route and docs checks.
+- The tests were added and not run, and the sharing was not tried in a browser.
+
 ## V0.11.45 (2026-12-05)
 
 The notifications bell, My work and CAIRN update as things happen.
