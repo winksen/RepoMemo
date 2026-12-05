@@ -496,6 +496,7 @@ pub(crate) async fn change_profile_password(
         .map_err(ApiError::internal)?
         .ok_or_else(ApiError::unauthorized)?;
     validate_password(&request.new_password, account.email.as_deref())?;
+    validate_password_names(&request.new_password, &account.display_name)?;
     let stored_account = state
         .storage
         .find_user_for_auth(account.email.as_deref().unwrap_or_default())
@@ -527,7 +528,8 @@ pub(crate) fn validate_registration(request: &RegisterRequest) -> Result<(), Api
             "Display name must be between 1 and 120 characters.",
         ));
     }
-    validate_password(&request.password, Some(&request.email))
+    validate_password(&request.password, Some(&request.email))?;
+    validate_password_names(&request.password, &request.display_name)
 }
 
 /// Long passwords people still pick, compared ignoring case. Short ones are
@@ -586,6 +588,13 @@ pub(crate) fn validate_password(password: &str, email: Option<&str>) -> Result<(
             "This password is too common. Choose one that is not on lists of well-known passwords.",
         ));
     }
+    // A common word with digits or marks added is the same guess (V0.11.34), and so is the product's own name.
+    let base = lowered.trim_end_matches(|character: char| !character.is_alphabetic());
+    if BASE_WORDS.contains(&base) || lowered.contains("repomemo") {
+        return Err(ApiError::bad_request(
+            "This password is too common. Choose one that is not on lists of well-known passwords.",
+        ));
+    }
     if password.chars().collect::<BTreeSet<_>>().len() < 5 {
         return Err(ApiError::bad_request(
             "This password repeats too few characters. Use at least five different ones.",
@@ -599,6 +608,70 @@ pub(crate) fn validate_password(password: &str, email: Option<&str>) -> Result<(
         return Err(ApiError::bad_request(
             "The password must not contain your email address.",
         ));
+    }
+    Ok(())
+}
+
+/// Words people build passwords from: refused when only digits or marks follow them (V0.11.34). This is a short list written
+/// here, not a published list of the most common passwords.
+const BASE_WORDS: &[&str] = &[
+    "password",
+    "passw0rd",
+    "passwort",
+    "motdepasse",
+    "contrasena",
+    "qwerty",
+    "qwertyuiop",
+    "asdfghjkl",
+    "azerty",
+    "welcome",
+    "letmein",
+    "admin",
+    "administrator",
+    "superadmin",
+    "changeme",
+    "changemenow",
+    "iloveyou",
+    "monkey",
+    "dragon",
+    "football",
+    "baseball",
+    "basketball",
+    "sunshine",
+    "princess",
+    "superman",
+    "batman",
+    "trustno",
+    "starwars",
+    "computer",
+    "internet",
+    "whatever",
+    "freedom",
+    "master",
+    "secret",
+    "login",
+    "summer",
+    "winter",
+    "spring",
+    "autumn",
+    "january",
+    "december",
+    "company",
+    "default",
+    "temporary",
+    "p@ssword",
+    "p@ssw0rd",
+];
+
+/// A password must not be built from the person's own name (V0.11.34): any part of it of four letters or more.
+pub(crate) fn validate_password_names(password: &str, display_name: &str) -> Result<(), ApiError> {
+    let lowered = password.to_lowercase();
+    let from_name = display_name
+        .to_lowercase()
+        .split(|character: char| !character.is_alphanumeric())
+        .any(|part| part.chars().count() >= 4 && lowered.contains(part));
+    if from_name {
+        return Err(ApiError::bad_request("The password must not contain your name."));
     }
     Ok(())
 }
@@ -819,6 +892,26 @@ mod abuse_tests {
         assert!(
             throttle.locked_for("login:victim@example.com").is_some(),
             "the lockout survived the flood"
+        );
+    }
+}
+
+#[cfg(test)]
+mod password_rules {
+    use super::*;
+
+    #[test]
+    fn a_common_word_with_digits_the_product_name_and_ones_own_name_are_refused() {
+        for refused in ["password1234", "Welcome2026!!", "administrator1", "my-repomemo-login"] {
+            assert!(validate_password(refused, None).is_err(), "{refused}");
+        }
+        assert!(validate_password("correct horse battery", None).is_ok());
+        assert!(validate_password("t7#Qm2vLx9!pRfGd", None).is_ok());
+        assert!(validate_password_names("grace-hopper-1906", "Grace Hopper").is_err());
+        assert!(validate_password_names("correct horse battery", "Grace Hopper").is_ok());
+        assert!(
+            validate_password_names("anything at all", "Al Bo").is_ok(),
+            "short parts are not compared"
         );
     }
 }

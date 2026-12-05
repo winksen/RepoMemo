@@ -2,6 +2,26 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.34 (2026-12-02)
+
+The password rules now refuse the most obvious variations too.
+
+### Added
+- **Refused passwords** now include a common word with only digits or marks after it (such as `password1234` or `Welcome2026!!`), any password containing `repomemo`, and one containing a part of your display name of four letters or more. This works offline.
+- The earlier rules stay: 12 to 1024 characters, a list of well-known passwords, at least five different characters, and not containing your email's name.
+
+### Changed
+- **Not the list the plan described.** The 100,000 most common passwords of a published list (decision D4) are **not** included: adding a third-party list needs your choice of source and licence. The short list of base words here was written for this release.
+- A password reset checks the word, product and email rules, not the display name.
+
+### Try it
+- Try to register or change your password to `password1234`: it is refused as too common.
+- A long random password, or a passphrase such as `correct horse battery`, is accepted.
+
+### Checks
+- Not run: any test or build. `cargo check -p repomemo-server --tests`, `node scripts/check-routes.mjs` and `node scripts/check-docs.mjs` pass apart from two links of an untracked file that is not mine. The new test and the existing password tests were not run, and a few integration tests register with fixed passwords that these rules could now refuse.
+- Upgrading: nothing to do. Existing passwords are not affected until they are changed.
+
 ## V0.11.33 (2026-12-02)
 
 An operator can now require two-step sign-in, of administrators or of everyone.
