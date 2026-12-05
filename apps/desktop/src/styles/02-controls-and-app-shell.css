@@ -422,6 +422,13 @@
 .shared-part-heading { display: flex; align-items: baseline; gap: 10px; }
 .shared-part-heading > span { color: var(--color-text-subtle); font-size: 12px; }
 .shared-settings-part { padding-top: 6px; }
+.shared-ai-settings .shared-settings-group { padding-top: 6px; }
+.shared-ai-settings .shared-settings-group > .rm-panel-heading { justify-content: flex-start; align-items: baseline; flex-wrap: wrap; gap: 10px; margin: 0; }
+.shared-ai-settings .shared-settings-group > .rm-panel-heading h2 { font-size: 14px; font-weight: 700; letter-spacing: 0; }
+.shared-ai-settings .shared-settings-group > .rm-panel-heading > div > svg { display: none; }
+.shared-ai-settings .shared-settings-group > .rm-panel-heading > .rm-button { margin-left: auto; }
+.shared-ai-settings .shared-eyebrow { margin: 6px 0; }
+.shared-ai-settings .rm-table thead th { background: var(--color-surface-3); }
 
 /* CAIRN thinking (V0.9.147): one line of text with a soft light travelling through it, in greys only; it holds still for people who reduce motion. */
 .shared-thinking { display: inline-block; margin: 0; font-size: 14px; font-weight: 600; background: linear-gradient(100deg, var(--color-text-subtle) 30%, var(--color-text) 50%, var(--color-text-subtle) 70%) 100% 0 / 250% 100% no-repeat; -webkit-background-clip: text; background-clip: text; color: transparent; animation: shared-thinking-sweep 1.8s linear infinite; }

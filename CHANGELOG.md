@@ -2,6 +2,19 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.70 (2026-12-05)
+
+A workspace's AI settings are in one panel, drawn like Customization.
+
+### Changed
+- *Settings* has an *AI and CAIRN* panel holding the models, what CAIRN may do, its limits and abilities, *Who can use AI* and *AI use and limit*, which moved up to join them.
+
+### Try it
+- Open a workspace's Settings as an administrator and look over the *AI and CAIRN* panel under Customization; save a model choice and the daily limit.
+
+### Checks
+- `npm run typecheck` and `npm run version:check` pass. The web test added was not run; `styles:check` fails as it did at V0.11.68.
+
 ## V0.11.69 (2026-12-05)
 
 Workspace Settings stays at the right end of the tab row, as an icon.

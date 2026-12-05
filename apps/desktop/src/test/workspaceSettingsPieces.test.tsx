@@ -11,6 +11,7 @@ vi.mock("../components/ui/toast", () => ({ Toast: () => null, showToast: vi.fn()
 
 import { getSharedAiPolicy } from "../lib/sharedApi";
 import { AiPolicySettings } from "../components/AiPolicySettings";
+import { AiSettingsGroup } from "../components/AiSettingsGroup";
 
 beforeEach(() => { vi.clearAllMocks(); });
 afterEach(() => { cleanup(); });
@@ -23,4 +24,11 @@ describe("the AI policy on the shared pieces", () => {
     expect(trigger.closest(".rm-field")).not.toBeNull();
     await waitFor(() => expect((trigger as HTMLButtonElement).disabled).toBe(false));
   });
+});
+
+it("keeps the AI settings together under one heading", () => {
+  render(<AiSettingsGroup><p>a part</p></AiSettingsGroup>);
+  const panel = screen.getByRole("heading", { name: /^AI and / }).closest("section");
+  expect(panel?.className).toContain("shared-settings-panel");
+  expect(panel?.textContent).toContain("a part");
 });
