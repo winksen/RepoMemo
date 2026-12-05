@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.11 → 1.0 (polish)
 
-> **Current:** `V0.11.55` (2026-12-05)
+> **Current:** `V0.11.56` (2026-12-05)
 
 > **Theme:** Polish before 1.0: finish the owed screens, close the review's findings, make the product faster and calmer · **Baseline:** the 0.10 pilot line (V0.10.0 to V0.10.11) · **Related:** [Roadmap](ROADMAP.md#the-011x-line-polish-before-10) · [Polish review](analysis/2026-11-25-polish-review.md) · [Polish plan](plans/2026-11-25-0.11-polish.md)
 
@@ -77,7 +77,7 @@
 | **V0.11.53** | 🧪 2026-12-05 | BG. Seamless use | ✨ | Drop files to upload | Upload files dropped on Evidence, a folder or CAIRN's message box | A dropped file uploads with the ordinary limits and progress, and a viewer sees no drop zone |
 | **V0.11.54** | 🧪 2026-12-05 | BG. Seamless use | 🔧 | CAIRN follows at the bottom only | Scroll the thread only when the reader is at the end, with Jump to latest otherwise | Reading an earlier answer is never interrupted by a new one |
 | **V0.11.55** | 🧪 2026-12-05 | BG. Seamless use | ✨ | Copy and export answers | Add Copy and Export as Markdown under each CAIRN answer | The export holds the answer and its sources as links |
-| **V0.11.56** | 🔜 | BG. Seamless use | 🔧 | Theme follows the system | Offer Light, Dark and System, with System following the operating system as it changes | Switching the system theme changes the app when System is chosen |
+| **V0.11.56** | 🧪 2026-12-05 | BG. Seamless use | 🔧 | Theme follows the system | Offer Light, Dark and System, with System following the operating system as it changes | Switching the system theme changes the app when System is chosen |
 | **V0.11.57** | 🔜 | BG. Seamless use | ✨ | Keyboard shortcuts sheet | Open a list of every shortcut with ? and from the user menu, read from the table the shortcuts use | The sheet lists exactly the shortcuts that work |
 | **V0.11.58** | 🔜 | BG. Seamless use | 🔧 | CAIRN for screen readers | Announce each step's summary and the finished answer once instead of the streamed text | A screen reader reads the answer once, not piece by piece |
 | **V0.11.59** | 🔜 | BG. Seamless use | ✨ | A sample workspace | Offer a deletable sample workspace with files, a verified card, a project and tasks in onboarding | A new person sees search, memory, a project and CAIRN at work without their own files or an AI |

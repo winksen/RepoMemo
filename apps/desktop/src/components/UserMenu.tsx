@@ -1,9 +1,12 @@
 import * as MenuPrimitive from "@radix-ui/react-dropdown-menu";
-import { CaretRight, Gear, SignOut, UserCircle } from "@phosphor-icons/react";
+import { CaretRight, Check, Desktop, Gear, Moon, SignOut, Sun, UserCircle } from "@phosphor-icons/react";
+import { setThemeChoice, useThemeChoice, type ThemeChoice } from "../lib/theme";
 import { lastSignIn } from "../lib/signedIn";
 import type { SharedSession } from "../types";
 import { ICON_SIZE } from "./ui/icon";
 import { UserAvatar } from "./UserAvatar";
+
+const THEMES = [{ value: "light", label: "Light", icon: Sun }, { value: "dark", label: "Dark", icon: Moon }, { value: "system", label: "System", icon: Desktop }] as const;
 
 /**
  * The person's menu at the foot of the sidebar: who is signed in, and a dropdown that opens to the right with their profile,
@@ -12,6 +15,7 @@ import { UserAvatar } from "./UserAvatar";
 export function UserMenu({ onNavigate, session, signOut }: { onNavigate: (to: string) => void; session: SharedSession; signOut: () => void }) {
   const name = session.user.display_name;
   const since = lastSignIn();
+  const theme = useThemeChoice();
   return (
     <div className="shared-user-foot">
       <MenuPrimitive.Root>
@@ -31,6 +35,10 @@ export function UserMenu({ onNavigate, session, signOut }: { onNavigate: (to: st
             <MenuPrimitive.Separator className="shared-user-dropdown-line" />
             <MenuPrimitive.Item className="rm-action-item" onSelect={() => onNavigate("/profile")}><UserCircle size={ICON_SIZE.md} /><span>Profile</span></MenuPrimitive.Item>
             <MenuPrimitive.Item className="rm-action-item" onSelect={() => onNavigate("/profile#settings")}><Gear size={ICON_SIZE.md} /><span>Settings</span></MenuPrimitive.Item>
+            <MenuPrimitive.Separator className="shared-user-dropdown-line" />
+            <MenuPrimitive.RadioGroup aria-label="Theme" onValueChange={(value) => setThemeChoice(value as ThemeChoice)} value={theme}>
+              {THEMES.map(({ value, label, icon: Icon }) => <MenuPrimitive.RadioItem className="rm-action-item" key={value} value={value}><Icon size={ICON_SIZE.md} /><span>{label}</span><MenuPrimitive.ItemIndicator><Check aria-hidden="true" size={ICON_SIZE.sm} /></MenuPrimitive.ItemIndicator></MenuPrimitive.RadioItem>)}
+            </MenuPrimitive.RadioGroup>
             <MenuPrimitive.Separator className="shared-user-dropdown-line" />
             <MenuPrimitive.Item className="rm-action-item shared-user-dropdown-out" onSelect={signOut}><SignOut size={ICON_SIZE.md} /><span>Log out</span></MenuPrimitive.Item>
           </MenuPrimitive.Content>

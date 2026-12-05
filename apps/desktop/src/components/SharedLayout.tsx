@@ -17,43 +17,18 @@ import { Tooltip } from "./ui/tooltip";
 import { CreateMenu } from "./CreateMenu";
 import { DesktopServerNote } from "./DesktopServerNote";
 import { lastSignIn } from "../lib/signedIn";
+import { resolveTheme, setThemeChoice, useResolvedTheme, type Theme } from "../lib/theme";
 import { ICON_SIZE } from "./ui/icon";
 
-const THEME_STORAGE_KEY = "repomemo.theme";
-const THEME_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
-export type Theme = "light" | "dark";
-
-function readThemeCookie(): Theme | null {
-  const match = document.cookie.split("; ").find((entry) => entry.startsWith(`${THEME_STORAGE_KEY}=`));
-  const value = match?.slice(THEME_STORAGE_KEY.length + 1);
-  return value === "light" || value === "dark" ? value : null;
-}
-
-export function initialSharedTheme(): Theme {
-  const cookieTheme = readThemeCookie();
-  if (cookieTheme) return cookieTheme;
-  const storedTheme = window.localStorage.getItem(THEME_STORAGE_KEY);
-  if (storedTheme === "light" || storedTheme === "dark") return storedTheme;
-  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-}
-
-/** Theme state persisted in a cookie and applied to the document root. */
-export function useSharedTheme(): [Theme, () => void] {
-  const [theme, setTheme] = useState<Theme>(initialSharedTheme);
-
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-    document.cookie = `${THEME_STORAGE_KEY}=${theme}; path=/; max-age=${THEME_COOKIE_MAX_AGE}; SameSite=Lax`;
-    window.localStorage.setItem(THEME_STORAGE_KEY, theme);
-  }, [theme]);
-
-  return [theme, () => setTheme((current) => current === "dark" ? "light" : "dark")];
-}
+export type { Theme };
+export const initialSharedTheme = () => resolveTheme();
 
 export function ThemeToggle({ className = "" }: { className?: string }) {
-  const [theme, toggleTheme] = useSharedTheme();
+  const theme = useResolvedTheme();
   const next = theme === "dark" ? "light" : "dark";
-  return <IconButton className={`shared-theme-toggle ${className}`.trim()} label={`Switch to ${next} mode`} onClick={toggleTheme} size="sm">
+  // The page shows the theme from the moment the bar is there, also when it was never chosen.
+  useEffect(() => { document.documentElement.dataset.theme = theme; }, [theme]);
+  return <IconButton className={`shared-theme-toggle ${className}`.trim()} label={`Switch to ${next} mode`} onClick={() => setThemeChoice(next)} size="sm">
     {theme === "dark" ? <Sun size={ICON_SIZE.md} /> : <Moon size={ICON_SIZE.md} />}
   </IconButton>;
 }
