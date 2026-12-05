@@ -8,6 +8,7 @@
 //
 //   node scripts/check-container.mjs
 
+import { serverRouteSource } from "./check-routes.mjs";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { pinProblems } from "./pins.mjs";
@@ -808,7 +809,7 @@ if (!/docker compose logs --no-log-prefix[^\n]*server/.test(ci) || !/JSON\.parse
     if (!smoke.includes(step)) problems.push(`scripts/smoke-test.mjs does not use ${step}, a step of the first hour`);
   }
   for (const route of ["/v1/setup/admin", "/v1/setup/complete", "/v1/workspaces/{workspace_id}/artifacts/upload", "/v1/workspaces/{workspace_id}/search", "/v1/workspaces/{workspace_id}/export", "/v1/workspaces/import", "/v1/system/backups"]) {
-    if (!readFileSync("apps/server/src/lib.rs", "utf8").includes(route)) problems.push(`the server has no ${route}, which the smoke test uses`);
+    if (!serverRouteSource(process.cwd()).includes(route)) problems.push(`the server has no ${route}, which the smoke test uses`);
   }
 }
 
@@ -890,7 +891,7 @@ for (const [file, text] of [["docker-compose.yml", compose], ["deploy/api.yml", 
   if (!/flushInterval:\s*"?1ms"?/.test(traefik)) problems.push("deploy/proxies/traefik.yml does not flush the live event streams at once");
   if (/forwardedHeaders:\s*\n\s+insecure:\s*true/.test(traefik)) problems.push("deploy/proxies/traefik.yml trusts forwarded headers from anyone");
   for (const route of ["/v1/workspaces/{workspace_id}/events", "/v1/system/events"]) {
-    if (!readFileSync("apps/server/src/lib.rs", "utf8").includes(route)) problems.push(`the server has no ${route}, which the sample front doors name`);
+    if (!serverRouteSource(process.cwd()).includes(route)) problems.push(`the server has no ${route}, which the sample front doors name`);
   }
 }
 

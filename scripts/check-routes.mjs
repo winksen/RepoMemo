@@ -50,6 +50,13 @@ export function serverRoutes(source) {
   return paths;
 }
 
+/** The files that declare routes: `lib.rs` (the layers and the event streams) and one module for each area. */
+export function serverRouteSource(root) {
+  const src = join(root, "apps/server/src");
+  const areas = readdirSync(join(src, "routes")).filter((name) => name.endsWith(".rs")).map((name) => join(src, "routes", name));
+  return [join(src, "lib.rs"), ...areas].map((file) => readFileSync(file, "utf8")).join("\n");
+}
+
 /** A path written with `${a ? "x" : "y"}` is both paths. */
 function variants(path) {
   const match = /\$\{[^{}]*\?\s*"([^"]*)"\s*:\s*"([^"]*)"[^{}]*\}/.exec(path);
@@ -93,8 +100,7 @@ function files(dir) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const root = dirname(dirname(fileURLToPath(import.meta.url)));
-  const lib = readFileSync(join(root, "apps/server/src/lib.rs"), "utf8");
-  const routes = serverRoutes(lib);
+  const routes = serverRoutes(serverRouteSource(root));
   const clientRoot = join(root, "apps/desktop/src");
   const called = new Set();
   for (const dir of ["lib", "web", "components", "hooks"]) {

@@ -35,7 +35,11 @@ for (const [path, text] of Object.entries(texts)) {
   }
 }
 
-const lib = texts[join(root, "lib.rs")];
+// Routes are declared in lib.rs (the event streams) and in one module for each area under routes/.
+const lib = Object.keys(texts)
+  .filter((path) => path === join(root, "lib.rs") || path.startsWith(join(root, "routes")))
+  .map((path) => texts[path])
+  .join("\n");
 const routes = [];
 // A handler may carry a layer of its own (`post(login).layer(DefaultBodyLimit::max(LIMIT))`, V0.2.52; the limit may be
 // a setting, `config.max_upload_bytes`, V0.2.152).

@@ -1,0 +1,179 @@
+//! Files, folders, search, memory cards and review.
+
+use crate::*;
+
+pub(super) fn routes() -> Router<AppState> {
+    Router::new()
+        .route("/v1/workspaces/{workspace_id}/ask", post(ask_workspace))
+        .route(
+            "/v1/workspaces/{workspace_id}/knowledge-map",
+            get(workspace_knowledge_map),
+        )
+        .route("/v1/workspaces/{workspace_id}/review", get(review::review_queue))
+        .route(
+            "/v1/workspaces/{workspace_id}/search-feedback",
+            get(search_feedback::list_search_feedback).post(search_feedback::submit_search_feedback),
+        )
+        .route(
+            "/v1/workspaces/{workspace_id}/search-feedback/{feedback_id}/resolve",
+            post(search_feedback::resolve_search_feedback),
+        )
+        .route("/v1/workspaces/{workspace_id}/trash", get(trash::list_trash))
+        .route(
+            "/v1/workspaces/{workspace_id}/trash/{trash_id}",
+            delete(trash::purge_trash_item),
+        )
+        .route(
+            "/v1/workspaces/{workspace_id}/trash/{trash_id}/restore",
+            post(trash::restore_trash_item),
+        )
+        .route(
+            "/v1/workspaces/{workspace_id}/review-assignment",
+            get(review_ownership::get_assignment).put(review_ownership::assign),
+        )
+        .route(
+            "/v1/workspaces/{workspace_id}/review-assignment/complete",
+            post(review_ownership::complete),
+        )
+        .route(
+            "/v1/workspaces/{workspace_id}/review/snoozes",
+            put(review::snooze_review_item).delete(review::bring_back_review_item),
+        )
+        .route(
+            "/v1/workspaces/{workspace_id}/saved-searches",
+            get(list_saved_searches).post(create_saved_search),
+        )
+        .route("/v1/saved-searches/{search_id}", delete(delete_saved_search))
+        .route("/v1/saved-searches/{search_id}/sharing", put(set_saved_search_sharing))
+        .route("/v1/workspaces/{workspace_id}/artifacts", get(list_artifacts))
+        .route(
+            "/v1/workspaces/{workspace_id}/folders",
+            get(list_folders).post(create_folder),
+        )
+        .route(
+            "/v1/workspaces/{workspace_id}/folders/{folder_id}",
+            axum::routing::patch(rename_folder).delete(delete_folder),
+        )
+        .route("/v1/artifacts/{artifact_id}/folder", put(move_artifact))
+        .route("/v1/artifacts/{artifact_id}/at/{commit}", get(get_artifact_at_commit))
+        .route("/v1/artifacts/{artifact_id}/mentions", get(get_artifact_mentions))
+        .route("/v1/artifacts/{artifact_id}/file", get(download_artifact_file))
+        .route(
+            "/v1/artifacts/{artifact_id}/document-preview",
+            get(artifact_document_preview),
+        )
+        .route(
+            "/v1/artifacts/{artifact_id}/rendered-preview/status",
+            get(rendered_preview_status),
+        )
+        .route(
+            "/v1/artifacts/{artifact_id}/rendered-preview",
+            get(rendered_preview_pdf),
+        )
+        .route("/v1/artifacts/{artifact_id}/open-link", post(create_file_link))
+        .route(
+            "/v1/workspaces/{workspace_id}/artifacts/index-failures",
+            get(list_artifact_index_failures),
+        )
+        .route("/v1/workspaces/{workspace_id}/artifacts/query", post(query_artifacts))
+        .route(
+            "/v1/workspaces/{workspace_id}/artifacts/text",
+            post(create_text_artifact),
+        )
+        .route("/v1/workspaces/{workspace_id}/artifacts/upload", post(upload_artifact))
+        .route(
+            "/v1/artifacts/{artifact_id}",
+            get(get_artifact).put(update_artifact).delete(delete_artifact),
+        )
+        .route("/v1/artifacts/{artifact_id}/chunks", get(list_artifact_chunks))
+        .route(
+            "/v1/artifacts/{artifact_id}/comments",
+            get(list_artifact_comments).post(create_artifact_comment),
+        )
+        .route(
+            "/v1/artifacts/{artifact_id}/lifecycle",
+            get(get_artifact_lifecycle).put(update_artifact_lifecycle),
+        )
+        .route(
+            "/v1/artifacts/{artifact_id}/lifecycle/history",
+            get(list_artifact_lifecycle_events),
+        )
+        .route("/v1/artifacts/{artifact_id}/index", post(index_artifact))
+        .route(
+            "/v1/artifacts/{artifact_id}/follow-up",
+            post(follow_ups::create_follow_up),
+        )
+        .route("/v1/workspaces/{workspace_id}/jobs", get(list_workspace_jobs))
+        .route("/v1/jobs/{job_id}", get(get_job))
+        .route("/v1/jobs/{job_id}/cancel", post(cancel_job))
+        .route(
+            "/v1/workspaces/{workspace_id}/retrieval-facets",
+            get(get_retrieval_facets),
+        )
+        .route("/v1/search", post(search_all_workspaces))
+        .route("/v1/workspaces/{workspace_id}/search", post(search_workspace))
+        .route("/v1/workspaces/{workspace_id}/artifacts/bulk", post(bulk_artifacts))
+        .route(
+            "/v1/workspaces/{workspace_id}/folders/{folder_id}/move-preview",
+            get(preview_folder_move),
+        )
+        .route(
+            "/v1/workspaces/{workspace_id}/folders/{folder_id}/move",
+            post(move_folder),
+        )
+        .route(
+            "/v1/artifacts/{artifact_id}/versions",
+            get(list_artifact_versions).post(upload_artifact_version),
+        )
+        .route(
+            "/v1/artifacts/{artifact_id}/versions/{version}",
+            get(get_artifact_version_text),
+        )
+        .route(
+            "/v1/artifacts/{artifact_id}/versions/{version}/restore",
+            post(restore_artifact_version),
+        )
+        .route("/v1/artifacts/{artifact_id}/code-owners", get(get_artifact_code_owners))
+        .route(
+            "/v1/artifacts/{artifact_id}/review-requests",
+            post(request_artifact_review),
+        )
+        .route("/v1/artifacts/{artifact_id}/compare", get(compare_artifact_versions))
+        .route("/v1/workspaces/{workspace_id}/symbols", get(search_symbols))
+        .route(
+            "/v1/workspaces/{workspace_id}/memory-cards",
+            get(list_memory_cards).post(create_memory_card),
+        )
+        .route(
+            "/v1/workspaces/{workspace_id}/memory-cards/search",
+            post(search_memory_cards),
+        )
+        .route(
+            "/v1/memory-cards/{card_id}",
+            get(get_memory_card).put(update_memory_card).delete(delete_memory_card),
+        )
+        .route("/v1/memory-cards/{card_id}/export", get(export_memory_card))
+        .route(
+            "/v1/memory-cards/{card_id}/approval",
+            get(approvals::status)
+                .post(approvals::approve)
+                .delete(approvals::withdraw),
+        )
+        .route("/v1/memory-cards/{card_id}/changes", get(memory_history::card_changes))
+        .route(
+            "/v1/memory-cards/{card_id}/revisions/{revision}/source",
+            get(memory_history::cited_source),
+        )
+        .route(
+            "/v1/memory-cards/{card_id}/revisions",
+            get(memory_history::list_revisions),
+        )
+        .route(
+            "/v1/memory-cards/{card_id}/revisions/compare",
+            get(memory_history::compare_revisions),
+        )
+        .route(
+            "/v1/memory-cards/{card_id}/revisions/{revision}/restore",
+            post(memory_history::restore_revision),
+        )
+}

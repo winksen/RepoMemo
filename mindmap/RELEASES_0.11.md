@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.11 → 1.0 (polish)
 
-> **Current:** `V0.11.61` (2026-12-05)
+> **Current:** `V0.11.62` (2026-12-05)
 
 > **Theme:** Polish before 1.0: finish the owed screens, close the review's findings, make the product faster and calmer · **Baseline:** the 0.10 pilot line (V0.10.0 to V0.10.11) · **Related:** [Roadmap](ROADMAP.md#the-011x-line-polish-before-10) · [Polish review](analysis/2026-11-25-polish-review.md) · [Polish plan](plans/2026-11-25-0.11-polish.md)
 
@@ -83,7 +83,7 @@
 | **V0.11.59** | 🧪 2026-12-05 | BG. Seamless use | ✨ | A sample workspace | Offer a deletable sample workspace with files, a verified card, a project and tasks in onboarding | A new person sees search, memory, a project and CAIRN at work without their own files or an AI |
 | **V0.11.60** | 🧪 2026-12-05 | BH. Code health | 🔧 | Last pages on the query cache | Move the remaining effect-based fetches of the shell, Evidence, Ask, the palette, the workspace page and settings panels to the cache | Nothing looks different and duplicate requests are gone |
 | **V0.11.61** | 🧪 2026-12-05 | BH. Code health | 🔧 | Generated types only | Replace hand-written types the domain crate already generates | `types.ts` holds only client shapes and the types check passes |
-| **V0.11.62** | 🔜 | BH. Code health | 🔧 | Server routes by area | Declare the server's routes in one router per area merged in place of the single function | The same routes and layers apply and the server tests pass unchanged |
+| **V0.11.62** | 🧪 2026-12-05 | BH. Code health | 🔧 | Server routes by area | Declare the server's routes in one router per area merged in place of the single function | The same routes and layers apply and the server tests pass unchanged |
 | **V0.11.63** | 🔜 | BH. Code health | 🔧 | Large modules split | Split the system, agent loop and storage engine modules by concern | No behaviour changes and no module passes about 1,200 lines |
 | **V0.11.64** | 🔜 | BH. Code health | 🔧 | Stylesheets by component | Regroup the era-named stylesheets by what they style, remove unused rules and check for them | The app looks the same and the style check fails on an unused class |
 | **V0.11.65** | 🔜 | BH. Code health | 📘 | Browser journeys in CI | Walk the core journeys in a browser against the server image with a scripted provider in CI | Sign-in to publication preview passes in CI with traces kept on failure |
