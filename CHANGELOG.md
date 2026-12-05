@@ -2,6 +2,28 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.67 (2026-12-05)
+
+The record of what the polish line still owes: no walkthrough has been done, so no row is marked shipped.
+
+### Added
+- `mindmap/technical/release-evidence-0.11.67.md`: what the row asks and where it stands, the result of each static check, what each row left out, and a walkthrough sheet for every 0.11 row.
+
+### Changed
+- The sample workspace is made with the default template instead of the software engineering one: naming a template in code fails the templates check.
+- The Rust sources are formatted with `cargo fmt`, which also clears differences that predate the line.
+
+### Fixed
+- The user guide said there was no server-wide two-step requirement and no organization template; both exist.
+
+### Try it
+- Walk the sheet in the evidence record and write each result.
+- Press *Try a sample workspace*: it opens with the default arrangement.
+
+### Checks
+- The formatting, type, docs, routes and migration checks. The results of all checks, including the failing ones, are in the evidence record.
+- The Rust sources were not compiled after formatting because the disk was full, no test was run and no walkthrough was done.
+
 ## V0.11.66 (2026-12-05)
 
 A security review of the polish line, read from the code. Two low findings are fixed; the review is in `mindmap/security/`.

@@ -24,7 +24,6 @@ mod access;
 mod accounts;
 mod activity;
 mod agent_corrections;
-mod audit_chain;
 mod agent_routines;
 mod agent_runs;
 mod agent_shares;
@@ -36,6 +35,7 @@ mod archive_import;
 mod archive_integrations;
 mod archive_work;
 mod artifacts;
+mod audit_chain;
 mod cairn_abilities;
 mod cairn_brief;
 mod cairn_catalog;
@@ -94,7 +94,6 @@ mod users;
 mod vectors;
 mod workflow;
 mod workspace_cairn;
-pub use audit_chain::{event_hash, AuditBreak, AuditVerification, SealedFields};
 pub use access::{PasswordReset, PersonalTokenGrant, StoredInvitation, PERSONAL_TOKEN_PREFIX};
 pub use accounts::{Anonymization, Deactivation, OwnedPlace, FORMER_MEMBER};
 pub use agent_routines::{next_run_on_or_after, NewRoutine, EVENT_DEBOUNCE_MINUTES, ROUTINES_MAX};
@@ -104,6 +103,7 @@ pub use agent_upkeep::{AskedQuestion, NewUpkeepFinding, UPKEEP_OPEN_MAX, UPKEEP_
 pub use ai_usage::{AiSpend, AiUsageRow};
 pub use approvals::{StoredApproval, StoredImportedApproval};
 pub use archive_import::{ImportedWorkspace, PendingPassage};
+pub use audit_chain::{event_hash, AuditBreak, AuditVerification, SealedFields};
 pub use cairn_abilities::{AbilityDraft, AbilityInput, CairnAbility, ABILITY_INSTRUCTIONS_CHARS};
 pub use cairn_brief::{
     BriefSection, BriefState, CairnBrief, NewBriefSection, BRIEF_SECTIONS, BRIEF_SECTION_CHARS, BRIEF_SOURCES_MAX,
@@ -176,12 +176,12 @@ pub use trash::{RestoredCitation, StoredTrashItem, TrashRestore, TRASH_MAX_ITEMS
 pub use users::RefreshOutcome;
 
 mod embeddings;
-mod rows;
 mod engine;
 mod helpers;
+mod rows;
 pub use embeddings::*;
-pub(crate) use rows::*;
 pub use helpers::*;
+pub(crate) use rows::*;
 
 /// The database file inside an environment folder.
 const DATABASE_FILE: &str = "repomemo.sqlite";

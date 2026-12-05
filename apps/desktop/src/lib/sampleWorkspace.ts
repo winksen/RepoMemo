@@ -1,4 +1,4 @@
-// A sample workspace to try (V0.11.59): made from the same routes a person would use, from text bundled here, so it needs no AI
+// A sample workspace to try (V0.11.59), with the server's default template (V0.11.67): made from the same routes a person would use, from text bundled here, so it needs no AI
 // and no route of its own. Its name starts with `Sample: `, which is the label and what offers the one-step delete.
 import type { SharedWorkspace } from "../types";
 import {
@@ -14,7 +14,6 @@ import {
 
 export const SAMPLE_PREFIX = "Sample: ";
 export const SAMPLE_NAME = `${SAMPLE_PREFIX}Harbour launch`;
-export const SAMPLE_TEMPLATE = "software-engineering";
 
 export function isSampleWorkspace(name: string): boolean {
   return name.startsWith(SAMPLE_PREFIX);
@@ -49,7 +48,7 @@ export interface SampleResult {
 
 /** Makes the sample workspace. A failure before the workspace exists is thrown; after that, each part is added if it can be. */
 export async function createSampleWorkspace(accessToken: string, organizationId: string): Promise<SampleResult> {
-  const workspace = await createSharedWorkspace(accessToken, organizationId, SAMPLE_NAME, SAMPLE_TEMPLATE);
+  const workspace = await createSharedWorkspace(accessToken, organizationId, SAMPLE_NAME);
   const workspaceId = workspace.workspace.id;
   const missing: string[] = [];
   const attempt = async (what: string, run: () => Promise<unknown>) => {

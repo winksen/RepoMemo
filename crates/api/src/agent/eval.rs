@@ -247,11 +247,25 @@ async fn the_scripted_cases_pass_and_meet_the_thresholds() {
         // A case with a brief runs after an administrator approved it; the cases before it ran without one.
         if let Some(text) = &case.brief {
             let storage = core.storage();
-            let signer = storage.create_user("signer@example.com", "Signer", "hash").await.unwrap();
+            let signer = storage
+                .create_user("signer@example.com", "Signer", "hash")
+                .await
+                .unwrap();
             let draft = storage.begin_cairn_brief(&workspace_id, None).await.unwrap().unwrap();
-            let written = [NewBriefSection { key: "purpose".to_owned(), body: text.clone(), sources: Vec::new() }];
-            storage.finish_cairn_brief(&draft.id, "scripted", &written).await.unwrap();
-            storage.approve_cairn_brief(&draft.id, &signer.id).await.unwrap().unwrap();
+            let written = [NewBriefSection {
+                key: "purpose".to_owned(),
+                body: text.clone(),
+                sources: Vec::new(),
+            }];
+            storage
+                .finish_cairn_brief(&draft.id, "scripted", &written)
+                .await
+                .unwrap();
+            storage
+                .approve_cairn_brief(&draft.id, &signer.id)
+                .await
+                .unwrap()
+                .unwrap();
         }
         let provider = ScriptedProvider::new(replies(&case.script));
         let outcome = core
@@ -358,15 +372,23 @@ async fn the_scripted_cases_pass_and_meet_the_thresholds() {
                 ));
             }
         }
-        let prompt = provider.requests().first().map(|request| request.messages[0].content.clone()).unwrap_or_default();
+        let prompt = provider
+            .requests()
+            .first()
+            .map(|request| request.messages[0].content.clone())
+            .unwrap_or_default();
         for phrase in &expect.prompt_contains {
             if !prompt.contains(phrase.as_str()) {
-                totals.failures.push(format!("{}: the prompt lacks \"{phrase}\"", case.id));
+                totals
+                    .failures
+                    .push(format!("{}: the prompt lacks \"{phrase}\"", case.id));
             }
         }
         for phrase in &expect.prompt_lacks {
             if prompt.contains(phrase.as_str()) {
-                totals.failures.push(format!("{}: the prompt holds \"{phrase}\"", case.id));
+                totals
+                    .failures
+                    .push(format!("{}: the prompt holds \"{phrase}\"", case.id));
             }
         }
         for phrase in &expect.warnings_contain {

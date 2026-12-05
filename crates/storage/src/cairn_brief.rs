@@ -101,7 +101,10 @@ pub struct CairnBrief {
 }
 
 fn title_of(key: &str) -> Option<&'static str> {
-    BRIEF_SECTIONS.iter().find(|(known, _)| *known == key).map(|(_, title)| *title)
+    BRIEF_SECTIONS
+        .iter()
+        .find(|(known, _)| *known == key)
+        .map(|(_, title)| *title)
 }
 
 impl StorageEngine {
@@ -142,7 +145,10 @@ impl StorageEngine {
                 bail!("A brief has no section named {}.", section.key);
             }
             if section.body.chars().count() > BRIEF_SECTION_CHARS {
-                bail!("The {} section is longer than {BRIEF_SECTION_CHARS} characters.", section.key);
+                bail!(
+                    "The {} section is longer than {BRIEF_SECTION_CHARS} characters.",
+                    section.key
+                );
             }
         }
         let mut tx = self.pool.begin().await?;
@@ -275,11 +281,10 @@ impl StorageEngine {
                 bail!("A section is at most {BRIEF_SECTION_CHARS} characters.");
             }
         }
-        let waiting: i64 =
-            sqlx::query_scalar("SELECT COUNT(*) FROM cairn_briefs WHERE id = ?1 AND state = 'ready'")
-                .bind(brief_id)
-                .fetch_one(self.reader())
-                .await?;
+        let waiting: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM cairn_briefs WHERE id = ?1 AND state = 'ready'")
+            .bind(brief_id)
+            .fetch_one(self.reader())
+            .await?;
         if waiting == 0 {
             bail!("Only a brief that waits for review can be edited.");
         }
@@ -331,12 +336,14 @@ impl StorageEngine {
 
     /// Refuses a draft that waits for review. The brief in force, if any, stays. Returns whether it was waiting.
     pub async fn reject_cairn_brief(&self, brief_id: &str) -> Result<bool> {
-        Ok(sqlx::query("UPDATE cairn_briefs SET state = 'rejected', finished_at = ?2 WHERE id = ?1 AND state = 'ready'")
-            .bind(brief_id)
-            .bind(Utc::now().to_rfc3339())
-            .execute(&self.pool)
-            .await?
-            .rows_affected()
+        Ok(sqlx::query(
+            "UPDATE cairn_briefs SET state = 'rejected', finished_at = ?2 WHERE id = ?1 AND state = 'ready'",
+        )
+        .bind(brief_id)
+        .bind(Utc::now().to_rfc3339())
+        .execute(&self.pool)
+        .await?
+        .rows_affected()
             > 0)
     }
 
@@ -418,7 +425,10 @@ mod tests {
         assert!(first.is_some());
         assert!(storage.begin_cairn_brief(&workspace, None).await.unwrap().is_none());
         let first = first.unwrap();
-        storage.finish_cairn_brief(&first.id, "model", &sections()).await.unwrap();
+        storage
+            .finish_cairn_brief(&first.id, "model", &sections())
+            .await
+            .unwrap();
         // A draft waiting for review still blocks another.
         assert!(storage.begin_cairn_brief(&workspace, None).await.unwrap().is_none());
         // A rejected one does not.
@@ -445,7 +455,10 @@ mod tests {
         storage.approve_cairn_brief(&two.id, &user).await.unwrap().unwrap();
         let current = storage.current_cairn_brief(&workspace).await.unwrap().unwrap();
         assert_eq!(current.id, two.id);
-        assert_eq!(storage.get_cairn_brief(&one.id).await.unwrap().unwrap().state, BriefState::Superseded);
+        assert_eq!(
+            storage.get_cairn_brief(&one.id).await.unwrap().unwrap().state,
+            BriefState::Superseded
+        );
         assert!(storage.draft_cairn_brief(&workspace).await.unwrap().is_none());
     }
 
@@ -460,19 +473,56 @@ mod tests {
     #[tokio::test]
     async fn changes_since_counts_work_events_after_the_time_and_not_a_files_own_events() {
         let (storage, workspace, _) = storage_with_workspace().await;
-        storage.record_workspace_activity(&workspace, None, "task_created", "task", None, "Created task A").await.unwrap();
-        storage.record_workspace_activity(&workspace, None, "memory_card_created", "memory_card", None, "Saved a card").await.unwrap();
-        storage.record_workspace_activity(&workspace, None, "artifact_updated", "artifact", None, "Edited a file").await.unwrap();
-        storage.record_workspace_activity(&workspace, None, "member_added", "user", None, "Someone joined").await.unwrap();
-        assert_eq!(storage.brief_changes_since(&workspace, "2000-01-01T00:00:00Z").await.unwrap(), 2);
-        assert_eq!(storage.brief_changes_since(&workspace, "2999-01-01T00:00:00Z").await.unwrap(), 0);
+        storage
+            .record_workspace_activity(&workspace, None, "task_created", "task", None, "Created task A")
+            .await
+            .unwrap();
+        storage
+            .record_workspace_activity(
+                &workspace,
+                None,
+                "memory_card_created",
+                "memory_card",
+                None,
+                "Saved a card",
+            )
+            .await
+            .unwrap();
+        storage
+            .record_workspace_activity(&workspace, None, "artifact_updated", "artifact", None, "Edited a file")
+            .await
+            .unwrap();
+        storage
+            .record_workspace_activity(&workspace, None, "member_added", "user", None, "Someone joined")
+            .await
+            .unwrap();
+        assert_eq!(
+            storage
+                .brief_changes_since(&workspace, "2000-01-01T00:00:00Z")
+                .await
+                .unwrap(),
+            2
+        );
+        assert_eq!(
+            storage
+                .brief_changes_since(&workspace, "2999-01-01T00:00:00Z")
+                .await
+                .unwrap(),
+            0
+        );
     }
 
     #[tokio::test]
     async fn restart_marks_preparing_failed() {
         let (storage, workspace, _) = storage_with_workspace().await;
         let draft = storage.begin_cairn_brief(&workspace, None).await.unwrap().unwrap();
-        assert_eq!(storage.fail_interrupted_cairn_briefs("Interrupted by a server restart.").await.unwrap(), 1);
+        assert_eq!(
+            storage
+                .fail_interrupted_cairn_briefs("Interrupted by a server restart.")
+                .await
+                .unwrap(),
+            1
+        );
         let after = storage.get_cairn_brief(&draft.id).await.unwrap().unwrap();
         assert_eq!(after.state, BriefState::Failed);
         assert_eq!(after.error.as_deref(), Some("Interrupted by a server restart."));
@@ -484,12 +534,24 @@ mod tests {
         let (storage, workspace, _) = storage_with_workspace().await;
         let draft = storage.begin_cairn_brief(&workspace, None).await.unwrap().unwrap();
         // Not editable before it is written.
-        assert!(storage.edit_brief_section(&draft.id, "purpose", Some("x")).await.is_err());
-        storage.finish_cairn_brief(&draft.id, "model", &sections()).await.unwrap();
-        assert!(storage.edit_brief_section(&draft.id, "purpose", Some("  A wiki for support.  ")).await.unwrap());
+        assert!(storage
+            .edit_brief_section(&draft.id, "purpose", Some("x"))
+            .await
+            .is_err());
+        storage
+            .finish_cairn_brief(&draft.id, "model", &sections())
+            .await
+            .unwrap();
+        assert!(storage
+            .edit_brief_section(&draft.id, "purpose", Some("  A wiki for support.  "))
+            .await
+            .unwrap());
         assert!(storage.edit_brief_section(&draft.id, "vocabulary", None).await.unwrap());
         let long = "x".repeat(BRIEF_SECTION_CHARS + 1);
-        assert!(storage.edit_brief_section(&draft.id, "purpose", Some(&long)).await.is_err());
+        assert!(storage
+            .edit_brief_section(&draft.id, "purpose", Some(&long))
+            .await
+            .is_err());
         let brief = storage.get_cairn_brief(&draft.id).await.unwrap().unwrap();
         let purpose = brief.sections.iter().find(|s| s.key == "purpose").unwrap();
         assert_eq!(purpose.body, "A wiki for support.");
@@ -502,10 +564,21 @@ mod tests {
     async fn the_writer_cannot_store_an_unknown_or_overlong_section() {
         let (storage, workspace, _) = storage_with_workspace().await;
         let draft = storage.begin_cairn_brief(&workspace, None).await.unwrap().unwrap();
-        let unknown = vec![NewBriefSection { key: "secrets".to_owned(), body: "x".to_owned(), sources: vec![] }];
+        let unknown = vec![NewBriefSection {
+            key: "secrets".to_owned(),
+            body: "x".to_owned(),
+            sources: vec![],
+        }];
         assert!(storage.finish_cairn_brief(&draft.id, "model", &unknown).await.is_err());
-        let long = vec![NewBriefSection { key: "purpose".to_owned(), body: "x".repeat(BRIEF_SECTION_CHARS + 1), sources: vec![] }];
+        let long = vec![NewBriefSection {
+            key: "purpose".to_owned(),
+            body: "x".repeat(BRIEF_SECTION_CHARS + 1),
+            sources: vec![],
+        }];
         assert!(storage.finish_cairn_brief(&draft.id, "model", &long).await.is_err());
-        assert_eq!(storage.get_cairn_brief(&draft.id).await.unwrap().unwrap().state, BriefState::Preparing);
+        assert_eq!(
+            storage.get_cairn_brief(&draft.id).await.unwrap().unwrap().state,
+            BriefState::Preparing
+        );
     }
 }

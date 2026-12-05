@@ -50,7 +50,14 @@ async fn give_a_text_model(app: &axum::Router, owner: &str, workspace_id: &str, 
 /// Waits for the background job to leave `preparing`.
 async fn settled(app: &axum::Router, who: &str, workspace_id: &str) -> Value {
     for _ in 0..60 {
-        let (_, status) = call(app, who, "GET", &format!("/v1/workspaces/{workspace_id}/cairn/brief"), Value::Null).await;
+        let (_, status) = call(
+            app,
+            who,
+            "GET",
+            &format!("/v1/workspaces/{workspace_id}/cairn/brief"),
+            Value::Null,
+        )
+        .await;
         // A refresh is a draft after a brief in force, so the draft's own state says whether it is still being written.
         if status["state"] != "preparing" && status["draft"]["state"] != "preparing" {
             return status;
@@ -66,7 +73,15 @@ async fn a_member_sees_the_state_but_no_sections_and_cannot_sign() {
     let (owner, _) = register_account(&app, "brief-owner@example.com").await;
     let (member, _) = register_account(&app, "brief-member@example.com").await;
     let workspace_id = create_workspace(&app, &owner).await;
-    join(&app, &owner, "workspaces", &workspace_id, "brief-member@example.com", "member").await;
+    join(
+        &app,
+        &owner,
+        "workspaces",
+        &workspace_id,
+        "brief-member@example.com",
+        "member",
+    )
+    .await;
     let uri = format!("/v1/workspaces/{workspace_id}/cairn/brief");
 
     let (status, body) = call(&app, &member, "GET", &uri, Value::Null).await;
@@ -79,7 +94,14 @@ async fn a_member_sees_the_state_but_no_sections_and_cannot_sign() {
         let (status, _) = call(&app, &member, "POST", &format!("{uri}/{action}"), json!({})).await;
         assert_eq!(status, 403, "{action}");
     }
-    let (status, _) = call(&app, &member, "PUT", &format!("{uri}/sections/purpose"), json!({"body": "x"})).await;
+    let (status, _) = call(
+        &app,
+        &member,
+        "PUT",
+        &format!("{uri}/sections/purpose"),
+        json!({"body": "x"}),
+    )
+    .await;
     assert_eq!(status, 403);
 }
 
@@ -103,7 +125,15 @@ async fn an_administrator_prepares_edits_and_approves_a_brief() {
     let (owner, _) = register_account(&app, "brief-admin@example.com").await;
     let (member, _) = register_account(&app, "brief-reader@example.com").await;
     let workspace_id = create_workspace(&app, &owner).await;
-    join(&app, &owner, "workspaces", &workspace_id, "brief-reader@example.com", "member").await;
+    join(
+        &app,
+        &owner,
+        "workspaces",
+        &workspace_id,
+        "brief-reader@example.com",
+        "member",
+    )
+    .await;
     give_a_text_model(&app, &owner, &workspace_id, &url).await;
     let uri = format!("/v1/workspaces/{workspace_id}/cairn/brief");
 
@@ -116,7 +146,10 @@ async fn an_administrator_prepares_edits_and_approves_a_brief() {
     let (status, second) = call(&app, &member, "POST", &format!("{uri}/prepare"), json!({})).await;
     assert_eq!(status, 200);
     assert_eq!(second["draft"], Value::Null, "a member never reads the draft");
-    assert_eq!(first["draft"]["id"], settled(&app, &owner, &workspace_id).await["draft"]["id"]);
+    assert_eq!(
+        first["draft"]["id"],
+        settled(&app, &owner, &workspace_id).await["draft"]["id"]
+    );
 
     let ready = settled(&app, &owner, &workspace_id).await;
     assert_eq!(ready["state"], "ready");
@@ -125,13 +158,34 @@ async fn an_administrator_prepares_edits_and_approves_a_brief() {
     let (_, seen) = call(&app, &member, "GET", &uri, Value::Null).await;
     assert_eq!((seen["state"].as_str(), seen["draft"].is_null()), (Some("ready"), true));
 
-    let (status, edited) = call(&app, &owner, "PUT", &format!("{uri}/sections/purpose"), json!({"body": "The support team's wiki."})).await;
+    let (status, edited) = call(
+        &app,
+        &owner,
+        "PUT",
+        &format!("{uri}/sections/purpose"),
+        json!({"body": "The support team's wiki."}),
+    )
+    .await;
     assert_eq!(status, 200);
     assert_eq!(edited["draft"]["sections"][0]["body"], "The support team's wiki.");
     assert_eq!(edited["draft"]["sections"][0]["edited"], true);
-    let (status, _) = call(&app, &owner, "PUT", &format!("{uri}/sections/vocabulary"), json!({"body": null})).await;
+    let (status, _) = call(
+        &app,
+        &owner,
+        "PUT",
+        &format!("{uri}/sections/vocabulary"),
+        json!({"body": null}),
+    )
+    .await;
     assert_eq!(status, 200);
-    let (status, _) = call(&app, &owner, "PUT", &format!("{uri}/sections/nonsense"), json!({"body": "x"})).await;
+    let (status, _) = call(
+        &app,
+        &owner,
+        "PUT",
+        &format!("{uri}/sections/nonsense"),
+        json!({"body": "x"}),
+    )
+    .await;
     assert_eq!(status, 404);
 
     let (status, approved) = call(&app, &owner, "POST", &format!("{uri}/approve"), json!({})).await;
@@ -183,9 +237,22 @@ async fn chat_is_refused_until_the_brief_is_approved_even_in_an_old_chat() {
     // With a text model, a new chat and the old one are both refused.
     give_a_text_model(&app, &owner, &workspace_id, &url).await;
     let (status, refused) = call(&app, &owner, "POST", &messages, json!({"message": "hello"})).await;
-    assert_eq!((status, refused["error"]["code"].as_str()), (409, Some("cairn_not_ready")));
-    let (status, refused) = call(&app, &owner, "POST", &messages, json!({"message": "again", "conversation_id": conversation_id})).await;
-    assert_eq!((status, refused["error"]["code"].as_str()), (409, Some("cairn_not_ready")));
+    assert_eq!(
+        (status, refused["error"]["code"].as_str()),
+        (409, Some("cairn_not_ready"))
+    );
+    let (status, refused) = call(
+        &app,
+        &owner,
+        "POST",
+        &messages,
+        json!({"message": "again", "conversation_id": conversation_id}),
+    )
+    .await;
+    assert_eq!(
+        (status, refused["error"]["code"].as_str()),
+        (409, Some("cairn_not_ready"))
+    );
 
     // Preparing and then waiting for review do not open it either.
     call(&app, &owner, "POST", &format!("{brief}/prepare"), json!({})).await;
@@ -197,7 +264,14 @@ async fn chat_is_refused_until_the_brief_is_approved_even_in_an_old_chat() {
     // Approval opens it for the old chat and for a new one.
     let (status, _) = call(&app, &owner, "POST", &format!("{brief}/approve"), json!({})).await;
     assert_eq!(status, 200);
-    let (status, _) = call(&app, &owner, "POST", &messages, json!({"message": "again", "conversation_id": conversation_id})).await;
+    let (status, _) = call(
+        &app,
+        &owner,
+        "POST",
+        &messages,
+        json!({"message": "again", "conversation_id": conversation_id}),
+    )
+    .await;
     assert_eq!(status, 200);
     let (status, _) = call(&app, &owner, "POST", &messages, json!({"message": "a new chat"})).await;
     assert_eq!(status, 200);
@@ -242,12 +316,18 @@ async fn a_refresh_never_closes_chat_and_a_rejected_one_leaves_the_brief_in_forc
     let (status, _) = call(&app, &owner, "POST", &messages, json!({"message": "hello"})).await;
     assert_eq!(status, 200);
     let ready = settled(&app, &owner, &workspace_id).await;
-    assert_eq!((ready["state"].as_str(), ready["draft"]["state"].as_str()), (Some("approved"), Some("ready")));
+    assert_eq!(
+        (ready["state"].as_str(), ready["draft"]["state"].as_str()),
+        (Some("approved"), Some("ready"))
+    );
 
     // Rejecting the refresh leaves the brief in force, and chat open.
     let (status, rejected) = call(&app, &owner, "POST", &format!("{uri}/reject"), json!({})).await;
     assert_eq!(status, 200);
-    assert_eq!((rejected["state"].as_str(), rejected["approved"]["version"].as_i64()), (Some("approved"), Some(1)));
+    assert_eq!(
+        (rejected["state"].as_str(), rejected["approved"]["version"].as_i64()),
+        (Some("approved"), Some(1))
+    );
     let (status, _) = call(&app, &owner, "POST", &messages, json!({"message": "hello again"})).await;
     assert_eq!(status, 200);
 

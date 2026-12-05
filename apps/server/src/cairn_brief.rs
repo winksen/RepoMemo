@@ -43,11 +43,7 @@ fn can_sign(role: &WorkspaceRole) -> bool {
 }
 
 /// The status of a workspace's brief as a person who can or cannot sign off sees it.
-pub(crate) async fn status_for(
-    state: &AppState,
-    workspace_id: &str,
-    signer: bool,
-) -> Result<BriefStatus, ApiError> {
+pub(crate) async fn status_for(state: &AppState, workspace_id: &str, signer: bool) -> Result<BriefStatus, ApiError> {
     let approved = state
         .storage
         .current_cairn_brief(workspace_id)
@@ -69,7 +65,10 @@ pub(crate) async fn status_for(
         (Some(approved), true) => Some(
             state
                 .storage
-                .brief_changes_since(workspace_id, approved.approved_at.as_deref().unwrap_or(&approved.created_at))
+                .brief_changes_since(
+                    workspace_id,
+                    approved.approved_at.as_deref().unwrap_or(&approved.created_at),
+                )
                 .await
                 .map_err(map_storage_error)?,
         ),
@@ -86,7 +85,13 @@ pub(crate) async fn status_for(
     })
 }
 
-async fn record(state: &AppState, subject: &AuthenticatedSubject, workspace_id: &str, action: &str, brief: &CairnBrief) {
+async fn record(
+    state: &AppState,
+    subject: &AuthenticatedSubject,
+    workspace_id: &str,
+    action: &str,
+    brief: &CairnBrief,
+) {
     let summary = match action {
         "cairn_brief_approved" => "Approved CAIRN's brief of the workspace",
         "cairn_brief_rejected" => "Rejected a draft of CAIRN's brief of the workspace",
@@ -95,7 +100,14 @@ async fn record(state: &AppState, subject: &AuthenticatedSubject, workspace_id: 
     };
     if let Err(error) = state
         .storage
-        .record_workspace_activity(workspace_id, Some(&subject.user_id), action, "cairn_brief", Some(&brief.id), summary)
+        .record_workspace_activity(
+            workspace_id,
+            Some(&subject.user_id),
+            action,
+            "cairn_brief",
+            Some(&brief.id),
+            summary,
+        )
         .await
     {
         tracing::warn!(error = %format!("{error:#}"), "A CAIRN brief change could not be recorded");
@@ -105,7 +117,13 @@ async fn record(state: &AppState, subject: &AuthenticatedSubject, workspace_id: 
 /// Whether CAIRN is held in a workspace: it has a text model and no brief was approved there. Without a text model CAIRN cannot answer
 /// anyway, so nothing is held.
 pub(crate) async fn is_held(state: &AppState, workspace_id: &str) -> Result<bool, ApiError> {
-    if !state.settings().cairn_brief_gate || state.storage.cairn_ready(workspace_id).await.map_err(map_storage_error)? {
+    if !state.settings().cairn_brief_gate
+        || state
+            .storage
+            .cairn_ready(workspace_id)
+            .await
+            .map_err(map_storage_error)?
+    {
         return Ok(false);
     }
     Ok(text_provider(state, workspace_id).await?.is_some())
@@ -116,12 +134,20 @@ pub(crate) async fn require_ready(state: &AppState, workspace_id: &str) -> Resul
     if !is_held(state, workspace_id).await? {
         return Ok(());
     }
-    let draft = state.storage.draft_cairn_brief(workspace_id).await.map_err(map_storage_error)?;
+    let draft = state
+        .storage
+        .draft_cairn_brief(workspace_id)
+        .await
+        .map_err(map_storage_error)?;
     let message = match draft.map(|draft| draft.state) {
         Some(BriefState::Preparing) => "CAIRN is setting up in this workspace. Try again in a moment.",
         Some(BriefState::Ready) => "CAIRN waits for an administrator to review its brief of this workspace.",
-        Some(BriefState::Failed) => "CAIRN could not prepare its brief of this workspace. An administrator can try again.",
-        Some(BriefState::Rejected) => "An administrator rejected CAIRN's brief of this workspace. A new one has to be prepared.",
+        Some(BriefState::Failed) => {
+            "CAIRN could not prepare its brief of this workspace. An administrator can try again."
+        }
+        Some(BriefState::Rejected) => {
+            "An administrator rejected CAIRN's brief of this workspace. A new one has to be prepared."
+        }
         _ => "CAIRN has not been set up in this workspace yet.",
     };
     Err(ApiError::new(StatusCode::CONFLICT, "cairn_not_ready", message))

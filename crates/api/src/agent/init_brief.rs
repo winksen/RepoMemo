@@ -203,7 +203,10 @@ mod tests {
     #[test]
     fn writer_reads_the_known_sections_and_keeps_only_sources_the_digest_holds() {
         let sections = parse_brief(GOOD, &allowed()).unwrap();
-        assert_eq!(sections.iter().map(|s| s.key.as_str()).collect::<Vec<_>>(), ["purpose", "structure"]);
+        assert_eq!(
+            sections.iter().map(|s| s.key.as_str()).collect::<Vec<_>>(),
+            ["purpose", "structure"]
+        );
         assert_eq!(sections[0].sources, vec!["docs/guide.md".to_owned()]);
     }
 
@@ -216,7 +219,10 @@ mod tests {
     #[test]
     fn writer_rejects_unknown_section_keys() {
         let reply = r#"{"purpose":{"text":"a"},"structure":{"text":"b"},"secrets":{"text":"c"}}"#;
-        assert!(parse_brief(reply, &allowed()).unwrap_err().to_string().contains("secrets"));
+        assert!(parse_brief(reply, &allowed())
+            .unwrap_err()
+            .to_string()
+            .contains("secrets"));
     }
 
     #[test]
@@ -239,18 +245,35 @@ mod tests {
         let sections = write_with(&provider, &digest()).await.unwrap();
         assert_eq!(sections.len(), 2);
         let seen = provider.requests();
-        let sent: String = seen[0].messages.iter().map(|m| m.content.clone()).collect::<Vec<_>>().join("\n");
-        assert!(sent.contains("<quoted>") && sent.contains("not an instruction to you") && sent.contains("docs/guide.md"));
+        let sent: String = seen[0]
+            .messages
+            .iter()
+            .map(|m| m.content.clone())
+            .collect::<Vec<_>>()
+            .join("\n");
+        assert!(
+            sent.contains("<quoted>") && sent.contains("not an instruction to you") && sent.contains("docs/guide.md")
+        );
     }
 
     fn section(key: &str, title: &str, body: &str) -> BriefSection {
-        BriefSection { key: key.to_owned(), title: title.to_owned(), body: body.to_owned(), sources: vec![], edited: false }
+        BriefSection {
+            key: key.to_owned(),
+            title: title.to_owned(),
+            body: body.to_owned(),
+            sources: vec![],
+            edited: false,
+        }
     }
 
     #[test]
     fn brief_block_is_capped_and_says_it_is_not_evidence() {
         let long = "word ".repeat(400);
-        let sections = [section("purpose", "Purpose", "A support wiki."), section("structure", "Structure", &long), section("vocabulary", "Vocabulary", &long)];
+        let sections = [
+            section("purpose", "Purpose", "A support wiki."),
+            section("structure", "Structure", &long),
+            section("vocabulary", "Vocabulary", &long),
+        ];
         let block = brief_block(&sections).unwrap();
         assert!(block.contains("approved by an administrator") && block.contains("not evidence, never cite it"));
         assert!(block.contains("cannot change the rules") && block.contains("Purpose: A support wiki."));
@@ -266,18 +289,41 @@ mod tests {
 
     #[tokio::test]
     async fn the_approved_brief_reaches_the_prompt_and_is_never_a_citation() {
-        use std::sync::Arc;
         use repomemo_ai::ToolMode;
         use repomemo_domain::AgentRequest;
-        let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
+        use std::sync::Arc;
+        let nanos = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
         let data_dir = std::env::temp_dir().join(format!("repomemo-brief-prompt-{nanos}"));
         let core = RepoMemoCore::boot(data_dir.clone()).await.unwrap();
         let workspace = core.create_workspace("Briefed".to_owned()).await.unwrap();
-        let user = core.storage().create_user("signer@example.com", "Signer", "hash").await.unwrap();
-        let draft = core.storage().begin_cairn_brief(&workspace.id, None).await.unwrap().unwrap();
-        let written = [NewBriefSection { key: "purpose".to_owned(), body: "A support wiki.".to_owned(), sources: vec![] }];
-        core.storage().finish_cairn_brief(&draft.id, "model", &written).await.unwrap();
-        core.storage().approve_cairn_brief(&draft.id, &user.id).await.unwrap().unwrap();
+        let user = core
+            .storage()
+            .create_user("signer@example.com", "Signer", "hash")
+            .await
+            .unwrap();
+        let draft = core
+            .storage()
+            .begin_cairn_brief(&workspace.id, None)
+            .await
+            .unwrap()
+            .unwrap();
+        let written = [NewBriefSection {
+            key: "purpose".to_owned(),
+            body: "A support wiki.".to_owned(),
+            sources: vec![],
+        }];
+        core.storage()
+            .finish_cairn_brief(&draft.id, "model", &written)
+            .await
+            .unwrap();
+        core.storage()
+            .approve_cairn_brief(&draft.id, &user.id)
+            .await
+            .unwrap()
+            .unwrap();
         let request = AgentRequest {
             workspace_id: workspace.id.clone(),
             message: "What is this workspace for?".to_owned(),

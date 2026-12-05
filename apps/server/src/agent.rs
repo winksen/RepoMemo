@@ -1022,7 +1022,9 @@ async fn all_workspaces_reply(
     let waiting_note = match waiting.len() {
         0 => String::new(),
         1 => "\n\nOne workspace was left out: CAIRN waits for an administrator to approve its brief there.".to_owned(),
-        count => format!("\n\n{count} workspaces were left out: CAIRN waits for an administrator to approve its brief in each."),
+        count => format!(
+            "\n\n{count} workspaces were left out: CAIRN waits for an administrator to approve its brief in each."
+        ),
     };
     let mut names: Vec<(String, String)> = Vec::new();
     for hit in &found.results {

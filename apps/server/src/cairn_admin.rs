@@ -437,7 +437,10 @@ pub(crate) async fn setup_overview(
             .map_err(map_storage_error)?;
         let (state_name, updated_at) = match (&approved, &draft) {
             (Some(approved), _) => ("approved", approved.approved_at.clone()),
-            (None, Some(draft)) => (draft.state.as_str(), draft.finished_at.clone().or_else(|| Some(draft.created_at.clone()))),
+            (None, Some(draft)) => (
+                draft.state.as_str(),
+                draft.finished_at.clone().or_else(|| Some(draft.created_at.clone())),
+            ),
             (None, None) => ("none", None),
         };
         rows.push(SetupRow {
@@ -447,7 +450,10 @@ pub(crate) async fn setup_overview(
                 Some(approved) => Some(
                     state
                         .storage
-                        .brief_changes_since(&figures.workspace_id, approved.approved_at.as_deref().unwrap_or(&approved.created_at))
+                        .brief_changes_since(
+                            &figures.workspace_id,
+                            approved.approved_at.as_deref().unwrap_or(&approved.created_at),
+                        )
                         .await
                         .map_err(map_storage_error)?,
                 ),

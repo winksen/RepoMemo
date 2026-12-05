@@ -28,9 +28,9 @@ pub(crate) async fn start(
     if let Some(open) = open_draft(state, workspace_id).await? {
         return Ok((open, false));
     }
-    let provider = text_provider(state, workspace_id).await?.ok_or_else(|| {
-        ApiError::bad_request("This workspace has no text model, so CAIRN has nothing to prepare.")
-    })?;
+    let provider = text_provider(state, workspace_id)
+        .await?
+        .ok_or_else(|| ApiError::bad_request("This workspace has no text model, so CAIRN has nothing to prepare."))?;
     ai_access::consume_ai_quota(state, subject)?;
     let spend = state
         .storage

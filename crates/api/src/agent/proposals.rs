@@ -145,9 +145,12 @@ pub(crate) fn record_correction_card(statement: &str) -> AgentProposal {
         kind: AgentProposalKind::RecordCorrection,
         state: AgentProposalState::Pending,
         title: "Keep this correction".to_owned(),
-        detail: format!("{}
+        detail: format!(
+            "{}
 
-A file was read in this request, so I keep it only if you confirm.", shorten(statement, 500)),
+A file was read in this request, so I keep it only if you confirm.",
+            shorten(statement, 500)
+        ),
         payload: json!({ "statement": statement }),
         outcome: None,
         untrusted_sources: Vec::new(),

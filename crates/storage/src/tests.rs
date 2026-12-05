@@ -3788,8 +3788,14 @@ async fn a_chat_across_workspaces_and_the_inbox_cannot_be_shared() {
 #[tokio::test]
 async fn a_person_ends_one_of_their_sessions_and_nobody_elses() {
     let (storage, data_dir) = temp_storage("signed-in-devices").await;
-    let ada = storage.create_user("ada-devices@example.com", "Ada", "hash").await.unwrap();
-    let grace = storage.create_user("grace-devices@example.com", "Grace", "hash").await.unwrap();
+    let ada = storage
+        .create_user("ada-devices@example.com", "Ada", "hash")
+        .await
+        .unwrap();
+    let grace = storage
+        .create_user("grace-devices@example.com", "Grace", "hash")
+        .await
+        .unwrap();
     let laptop = storage.create_refresh_token(&ada.id, 30).await.unwrap();
     let phone = storage.create_refresh_token(&ada.id, 30).await.unwrap();
     storage.create_refresh_token(&grace.id, 30).await.unwrap();
@@ -3802,8 +3808,14 @@ async fn a_person_ends_one_of_their_sessions_and_nobody_elses() {
     assert!(storage.end_refresh_session(&ada.id, other).await.unwrap());
     assert!(!storage.end_refresh_session(&ada.id, other).await.unwrap());
     // The ended device is refused and the others keep working.
-    assert!(matches!(storage.consume_refresh_token(&phone).await.unwrap(), crate::RefreshOutcome::Refused));
-    assert!(matches!(storage.consume_refresh_token(&laptop).await.unwrap(), crate::RefreshOutcome::Rotated(_)));
+    assert!(matches!(
+        storage.consume_refresh_token(&phone).await.unwrap(),
+        crate::RefreshOutcome::Refused
+    ));
+    assert!(matches!(
+        storage.consume_refresh_token(&laptop).await.unwrap(),
+        crate::RefreshOutcome::Rotated(_)
+    ));
     storage.pool.close().await;
     drop(storage);
     let _ = std::fs::remove_dir_all(data_dir);
@@ -3813,13 +3825,18 @@ async fn a_person_ends_one_of_their_sessions_and_nobody_elses() {
 async fn an_edited_or_removed_audit_event_is_the_first_break() {
     let (storage, data_dir) = temp_storage("audit-chain").await;
     for detail in ["one", "two", "three", "four"] {
-        storage.record_system_event(None, "setting_changed", detail).await.unwrap();
+        storage
+            .record_system_event(None, "setting_changed", detail)
+            .await
+            .unwrap();
     }
     let clean = storage.verify_audit_chain().await.unwrap();
     assert_eq!(clean.checked, 4);
     assert!(clean.first_break.is_none() && clean.head.is_some());
     let page = storage.list_system_events_page(None, None, None, 10).await.unwrap();
-    assert!(page.iter().all(|event| event.hash.is_some() && event.prev_hash.is_some()));
+    assert!(page
+        .iter()
+        .all(|event| event.hash.is_some() && event.prev_hash.is_some()));
 
     sqlx::query("UPDATE system_audit_events SET detail = 'two, edited' WHERE detail = 'two'")
         .execute(&storage.pool)
