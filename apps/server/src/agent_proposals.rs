@@ -26,7 +26,8 @@ pub(crate) struct InboxSummary {
 }
 
 /// The proposals of outside agents that wait for the signed-in person, so the chat list can pin the inbox with its count. Only the
-/// person's own inbox chats are counted, and nothing here applies a proposal: that stays a confirmation in the chat.
+/// person's own inbox chats in workspaces they may still read are counted (V0.11.66), and nothing here applies a proposal: that
+/// stays a confirmation in the chat.
 pub(crate) async fn inbox_summary(
     subject: crate::AuthenticatedSubject,
     State(state): State<crate::AppState>,
@@ -36,8 +37,10 @@ pub(crate) async fn inbox_summary(
         .pending_inbox_by_chat(&subject.user_id)
         .await
         .map_err(crate::map_storage_error)?;
+    let readable = crate::agent::readable_workspace_ids(&state, &subject).await?;
     let chats: Vec<InboxChat> = rows
         .into_iter()
+        .filter(|(workspace_id, _, _)| readable.contains(workspace_id))
         .map(|(workspace_id, conversation_id, pending)| InboxChat {
             workspace_id,
             conversation_id,

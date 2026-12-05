@@ -24,7 +24,7 @@ export function SessionsPanel({ accessToken }: { accessToken: string }) {
   const load = () => query.refetch();
 
   async function end(session: SignedInSession) {
-    if (!(await confirm({ action: "End session", danger: true, description: "That device is signed out the next time it renews, within about fifteen minutes. Your other sessions stay.", title: "End this session?" }))) return;
+    if (!(await confirm({ action: "End session", danger: true, description: "That device cannot renew its session any more. What it already holds keeps working until it lapses: up to an hour unless your administrator set another time. Your other sessions stay.", title: "End this session?" }))) return;
     setBusy(true);
     try { await endSharedSession(accessToken, session.id); await load(); showToast("success", "Session ended."); } catch (error) { showToast("error", apiMessage(error, "The session could not be ended.")); } finally { setBusy(false); }
   }

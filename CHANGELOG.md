@@ -2,6 +2,22 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.66 (2026-12-05)
+
+A security review of the polish line, read from the code. Two low findings are fixed; the review is in `mindmap/security/`.
+
+### Fixed
+- The CAIRN inbox summary counted proposals in workspaces the person had been removed from, and in workspaces outside a limited token. It now counts only what they may read.
+- The dialog that ends a signed-in device said it is signed out within about fifteen minutes. It keeps access until its access token lapses, an hour by default, and the dialog now says so.
+
+### Try it
+- Remove a member who has a waiting inbox proposal from the workspace: their CAIRN rail no longer counts it.
+- In Profile, press *End* on another session and read the dialog.
+
+### Checks
+- The server compiles with its tests and the web client type-checks.
+- No test was run, no server started and no scanner used; the inbox filter has no test.
+
 ## V0.11.65 (2026-12-05)
 
 A release about checking, with no change to the product.

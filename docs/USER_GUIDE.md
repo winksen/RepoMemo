@@ -529,7 +529,7 @@ Inviting is simple: an admin enters an email address and a role, and RepoMemo se
 | Feature | What it gives you |
 |---|---|
 | **Sign in with your organization** | If your administrator turned it on, the sign-in page offers *Continue with* their provider. After you finish at the provider it shows an eight-digit code: type it back into RepoMemo. Only type a code from a page you opened yourself. Link your account first from **Profile › Sign-in provider** if you already have one |
-| **Signed-in devices** | **Profile › Signed-in devices** lists where you are signed in and ends a session; that device is signed out at its next renewal |
+| **Signed-in devices** | **Profile › Signed-in devices** lists where you are signed in and ends a session; that device cannot renew any more, and what it already holds works until it lapses (an hour by default); *Sign out everywhere* acts at once |
 | **Two-step sign-in** | **Profile › Two-step sign-in** adds a six-digit code from an authenticator app to your password. Keep the ten recovery codes somewhere safe: each works once, and they are shown only once. An operator can **require** it of administrators or everyone: you then have seven days to set it up, and after that only the setup screen until you have; a required person cannot turn it off |
 | **API tokens** | **Profile › API tokens** can be limited to the workspaces a script needs. A token stops working in a workspace when you lose access to it |
 | **Guest access** | If you were added to one workspace only, an administrator may have set an end date; after it you cannot open the workspace until it is renewed |

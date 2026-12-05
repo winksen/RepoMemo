@@ -1246,14 +1246,12 @@ pub(crate) struct ChatPage {
     next_offset: Option<i64>,
 }
 
-/// Every chat of the signed-in person in the workspaces they may read, in one request, newest first.
-pub(crate) async fn list_my_chats(
-    subject: AuthenticatedSubject,
-    State(state): State<AppState>,
-    axum::extract::Query(query): axum::extract::Query<ChatPageQuery>,
-) -> Result<Json<ChatPage>, ApiError> {
-    let limit = query.limit.unwrap_or(100).clamp(1, 200);
-    let offset = query.offset.unwrap_or(0).max(0);
+/// The workspaces the caller may read now with this request: membership that has not lapsed (every workspace for a system
+/// administrator), narrowed to a limited token's chosen ones. What spans workspaces is filtered with it.
+pub(crate) async fn readable_workspace_ids(
+    state: &AppState,
+    subject: &AuthenticatedSubject,
+) -> Result<Vec<String>, ApiError> {
     let workspaces = if subject.is_system_admin {
         state
             .storage
@@ -1263,11 +1261,22 @@ pub(crate) async fn list_my_chats(
         state.storage.list_shared_workspaces_for_user(&subject.user_id).await
     }
     .map_err(ApiError::internal)?;
-    let ids = workspaces
+    Ok(workspaces
         .into_iter()
         .map(|entry| entry.workspace.id)
         .filter(|id| subject.token_reaches(id))
-        .collect::<Vec<_>>();
+        .collect())
+}
+
+/// Every chat of the signed-in person in the workspaces they may read, in one request, newest first.
+pub(crate) async fn list_my_chats(
+    subject: AuthenticatedSubject,
+    State(state): State<AppState>,
+    axum::extract::Query(query): axum::extract::Query<ChatPageQuery>,
+) -> Result<Json<ChatPage>, ApiError> {
+    let limit = query.limit.unwrap_or(100).clamp(1, 200);
+    let offset = query.offset.unwrap_or(0).max(0);
+    let ids = readable_workspace_ids(&state, &subject).await?;
     let chats = state
         .storage
         .list_agent_conversations_across(&subject.user_id, &ids, limit, offset)
