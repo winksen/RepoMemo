@@ -276,6 +276,13 @@ pub(crate) async fn authenticate(parts: &Parts, state: &AppState) -> Result<Auth
         .map_err(ApiError::internal)?
         .filter(|access| access.session_version == claims.ver)
         .ok_or_else(ApiError::unauthorized)?;
+    crate::two_step::enforce(
+        state,
+        &claims.sub,
+        access.is_system_admin || access.is_app_admin || access.is_cairn_admin,
+        parts.uri.path(),
+    )
+    .await?;
     Ok(AuthenticatedSubject {
         user_id: claims.sub,
         expires_at: claims.exp as u64,

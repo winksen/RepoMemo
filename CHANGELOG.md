@@ -2,6 +2,28 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.33 (2026-12-02)
+
+An operator can now require two-step sign-in, of administrators or of everyone.
+
+### Added
+- **System setting *Require two-step sign-in*** (Protection group): *Nobody* (the default), *Administrators* (server, application and CAIRN administrators) or *Everyone*. A covered person who has not set it up has **seven days**, counted from the later of when the setting was last saved and when their account was made.
+- **A reminder at sign-in** with the days left, and after the deadline **only the setup screen**: the server refuses every route except signing in and out, reading one's profile and setting up two-step sign-in, with the error `mfa_enrolment_required`.
+- **It cannot be turned off** by a covered person, and **System › Users** (and the console's `users list`, new `two_step` column) shows who has not set it up.
+
+### Changed
+- Personal access tokens are separate credentials and are not affected by the requirement.
+- The default is *Nobody* for every server, new ones included (the plan proposed *administrators* for new servers).
+
+### Try it
+- As a full system administrator set *Require two-step sign-in* to *Administrators*, then sign in as an administrator without it: a message says how many days are left.
+- Set up two-step sign-in in your profile: the reminder stops and *Turn off* is replaced by a note.
+- To see the deadline: make the setting older than seven days in a test copy of the database; the app then shows only the setup screen and `GET /v1/system/users` answers 403 `mfa_enrolment_required`.
+
+### Checks
+- Not run: any test or build. `cargo check -p repomemo-server --tests`, `npm run typecheck`, `node scripts/check-routes.mjs` and `node scripts/check-docs.mjs` pass apart from two links of an untracked file that is not mine. The enforcement has **not** been exercised against a running server: try it on a copy before turning it on for a real one. The plan's integration test (an administrator past the grace period) was not written.
+- Upgrading: no migration. Nothing changes until the setting is changed from *Nobody*.
+
 ## V0.11.32 (2026-12-02)
 
 Outbound webhooks and Slack digests now connect only to the addresses the server checked, closing the window for a name that changes its answer.

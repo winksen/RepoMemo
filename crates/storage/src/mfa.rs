@@ -16,6 +16,17 @@ impl StorageEngine {
         Ok((enabled == Some(1), remaining))
     }
 
+    /// When the account was made and whether it has confirmed two-step sign-in (V0.11.33); `None` for an unknown account.
+    pub async fn two_step_state(&self, user_id: &str) -> Result<Option<(String, bool)>> {
+        let row: Option<(String, i64)> = sqlx::query_as(
+            "SELECT u.created_at, EXISTS (SELECT 1 FROM user_mfa f WHERE f.user_id = u.id AND f.enabled = 1) FROM users u WHERE u.id = ?1",
+        )
+        .bind(user_id)
+        .fetch_optional(self.reader())
+        .await?;
+        Ok(row.map(|(created_at, enabled)| (created_at, enabled != 0)))
+    }
+
     /// Begins (or restarts) an enrollment with a new secret. An account that already has MFA must disable it first.
     pub async fn begin_mfa(&self, user_id: &str, secret: &str) -> Result<()> {
         let sealed = self.secrets.seal(secret, &format!("user_mfa:{user_id}"))?;

@@ -187,7 +187,15 @@ pub(crate) async fn status(
         .mfa_status(&subject.user_id)
         .await
         .map_err(ApiError::internal)?;
-    Ok(Json(json!({"enabled":enabled,"recovery_codes_remaining":remaining})))
+    // Whether the server requires two-step sign-in of this account and, while it has not enrolled, until when (V0.11.33).
+    let administrator = subject.is_system_admin || subject.is_app_admin || subject.is_cairn_admin;
+    let required = crate::two_step::covers(&state.settings().two_step_requirement, administrator);
+    let deadline = crate::two_step::requirement_for(&state, &subject.user_id, administrator)
+        .await?
+        .map(|requirement| requirement.deadline.to_rfc3339());
+    Ok(Json(
+        json!({"enabled":enabled,"recovery_codes_remaining":remaining,"required":required,"deadline":deadline}),
+    ))
 }
 
 /// Starts an enrollment: a new secret, shown once as text and as the address an authenticator app scans.
@@ -308,6 +316,14 @@ pub(crate) async fn disable(
     State(state): State<AppState>,
     Json(request): Json<ProofRequest>,
 ) -> Result<StatusCode, ApiError> {
+    let administrator = subject.is_system_admin || subject.is_app_admin || subject.is_cairn_admin;
+    if crate::two_step::covers(&state.settings().two_step_requirement, administrator) {
+        return Err(ApiError::new(
+            StatusCode::FORBIDDEN,
+            "mfa_required_by_server",
+            "Your administrator requires two-step sign-in, so it cannot be turned off.",
+        ));
+    }
     prove(&state, &subject.user_id, &request).await?;
     state
         .storage

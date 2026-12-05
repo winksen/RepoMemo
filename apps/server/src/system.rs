@@ -180,6 +180,12 @@ const ORGANIZATION_CREATOR_OPTIONS: &[(&str, &str)] = &[
     ("everyone", "Every verified account"),
 ];
 
+const TWO_STEP_OPTIONS: &[(&str, &str)] = &[
+    ("nobody", "Nobody"),
+    ("administrators", "Administrators"),
+    ("everyone", "Everyone"),
+];
+
 const LOCAL_LINKER_OPTIONS: &[(&str, &str)] = &[
     ("system_admins", "System administrators only"),
     ("workspace_admins", "Workspace administrators"),
@@ -192,6 +198,7 @@ const SETTINGS: &[SettingSpec] = &[
     SettingSpec { key: "access_token_ttl_minutes", group: "Accounts", label: "Access token lifetime", description: "How long a sign-in token is valid before the browser renews it silently.", kind: SettingKind::Integer, min: 5, max: 1440, unit: "minutes", options: &[] },
     SettingSpec { key: "refresh_token_ttl_days", group: "Accounts", label: "Session lifetime", description: "How long a session lasts without use before people must sign in again.", kind: SettingKind::Integer, min: 1, max: 365, unit: "days", options: &[] },
     SettingSpec { key: "auth_requests_per_minute", group: "Protection", label: "Sign-in requests per address", description: "Sign-ins and registrations allowed per client address each minute (session renewals get four times as many). 0 turns the limit off.", kind: SettingKind::Integer, min: 0, max: 10_000, unit: "per minute", options: &[] },
+    SettingSpec { key: "two_step_requirement", group: "Protection", label: "Require two-step sign-in", description: "Who must use two-step sign-in. A covered person who has not set it up has seven days, from when this was set or their account was made; after that they can only sign in and set it up. Personal access tokens are not affected.", kind: SettingKind::Choice, min: 0, max: 0, unit: "", options: TWO_STEP_OPTIONS },
     SettingSpec { key: "login_max_failures", group: "Protection", label: "Failed sign-ins before lockout", description: "Consecutive failures for one account from one address before it is locked; after five times as many from all addresses the account is locked everywhere. 0 turns lockout off.", kind: SettingKind::Integer, min: 0, max: 1_000, unit: "failures", options: &[] },
     SettingSpec { key: "login_lockout_minutes", group: "Protection", label: "Lockout length", description: "How long a locked account waits before sign-in is allowed again.", kind: SettingKind::Integer, min: 1, max: 1440, unit: "minutes", options: &[] },
     SettingSpec { key: "ai_requests_per_hour", group: "AI", label: "AI requests per person", description: "Answers, overviews, summaries and assistant AI actions each person may start per hour. 0 is unlimited.", kind: SettingKind::Integer, min: 0, max: 100_000, unit: "per hour", options: &[] },
@@ -238,6 +245,7 @@ fn read_setting(settings: &RuntimeSettings, key: &str) -> Value {
     match key {
         "allow_registration" => json!(settings.allow_registration),
         "organization_creators" => json!(settings.organization_creators),
+        "two_step_requirement" => json!(settings.two_step_requirement),
         "local_repository_linkers" => json!(settings.local_repository_linkers),
         "access_token_ttl_minutes" => json!(settings.access_token_ttl_minutes),
         "refresh_token_ttl_days" => json!(settings.refresh_token_ttl_days),
@@ -315,7 +323,9 @@ fn apply_setting(settings: &mut RuntimeSettings, key: &str, value: &Value) -> Re
                             .join(", ")
                     )
                 })?;
-            if key == "organization_creators" {
+            if key == "two_step_requirement" {
+                settings.two_step_requirement = choice.to_owned();
+            } else if key == "organization_creators" {
                 settings.organization_creators = choice.to_owned();
             } else if key == "local_repository_linkers" {
                 settings.local_repository_linkers = choice.to_owned();

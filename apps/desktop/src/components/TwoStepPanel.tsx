@@ -13,7 +13,7 @@ import { Input } from "./ui/input";
 import { PanelHeading } from "./ui/panel-heading";
 import { showToast } from "./ui/toast";
 
-interface Status { enabled: boolean; recovery_codes_remaining: number }
+interface Status { enabled: boolean; recovery_codes_remaining: number; required?: boolean; deadline?: string | null }
 interface Setup { secret: string; otpauth_url: string }
 
 export function TwoStepPanel({ accessToken }: { accessToken: string }) {
@@ -87,7 +87,7 @@ export function TwoStepPanel({ accessToken }: { accessToken: string }) {
     {status.enabled ? <>
       <p>{status.recovery_codes_remaining} recovery code{status.recovery_codes_remaining === 1 ? "" : "s"} left.{status.recovery_codes_remaining <= 2 ? " Replace them soon." : ""}</p>
       <Button onClick={() => setChange("regenerate")} type="button" variant="secondary">Replace recovery codes</Button>{" "}
-      <Button onClick={() => setChange("disable")} type="button" variant="secondary">Turn off</Button>
+      {status.required ? <p className="shared-muted-copy">Your administrator requires two-step sign-in, so it cannot be turned off.</p> : <Button onClick={() => setChange("disable")} type="button" variant="secondary">Turn off</Button>}
     </> : null}
     <Dialog
       description={change === "disable" ? "Your password alone will sign you in again." : "The old codes stop working at once."}

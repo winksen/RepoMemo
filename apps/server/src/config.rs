@@ -57,6 +57,8 @@ pub struct ServerConfig {
     /// Who may create an organization: `administrators` (system and app administrators, the default)
     /// or `everyone` (any verified account). A system setting, changed in System › Settings.
     pub organization_creators: String,
+    /// Who must use two-step sign-in: `nobody` (the default), `administrators` or `everyone`. A run-time setting.
+    pub two_step_requirement: String,
     /// Who may link a repository that lives on this machine's disk: `system_admins` (the default)
     /// or `workspace_admins`. A system setting, changed in System › Settings.
     pub local_repository_linkers: String,
@@ -417,6 +419,7 @@ impl ServerConfig {
             // Closed by default: people join with invitation links (review M1).
             allow_registration: env_flag("REPOMEMO_ALLOW_REGISTRATION", false)?,
             organization_creators: "administrators".to_owned(),
+            two_step_requirement: "nobody".to_owned(),
             local_repository_linkers: "system_admins".to_owned(),
             trust_proxy,
             trusted_proxies,
@@ -559,6 +562,7 @@ impl ServerConfig {
             // The tests of everything else sign in as ordinary people who create their own organizations
             // and link folders; the tests of these two settings set them to the server's defaults.
             organization_creators: "everyone".to_owned(),
+            two_step_requirement: "nobody".to_owned(),
             local_repository_linkers: "workspace_admins".to_owned(),
             trust_proxy: false,
             trusted_proxies: Vec::new(),
@@ -840,6 +844,7 @@ pub(crate) struct RuntimeSettings {
     pub(crate) allow_registration: bool,
     /// `administrators` or `everyone` (see [`ServerConfig::organization_creators`]).
     pub(crate) organization_creators: String,
+    pub(crate) two_step_requirement: String,
     /// `system_admins` or `workspace_admins` (see [`ServerConfig::local_repository_linkers`]).
     pub(crate) local_repository_linkers: String,
     pub(crate) proxy: security::ProxyTrust,
@@ -889,6 +894,7 @@ impl RuntimeSettings {
             service_name: config.service_name.clone(),
             allow_registration: config.allow_registration,
             organization_creators: config.organization_creators.clone(),
+            two_step_requirement: config.two_step_requirement.clone(),
             local_repository_linkers: config.local_repository_linkers.clone(),
             proxy: config.proxy_trust(),
             secure_cookies: config

@@ -2,7 +2,13 @@
 
 > **Audience:** product owners, new teammates, and anyone who needs to know *what RepoMemo does* without reading code.
 > **Companion:** [TECHNICAL_MINDMAP.md](TECHNICAL_MINDMAP.md) covers *how* it works, for engineers. [ROADMAP.md](ROADMAP.md) covers what has shipped and what comes next.
-> **Scope:** reflects the code at `V0.11.32` (2026-12-02). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+> **Scope:** reflects the code at `V0.11.33` (2026-12-02). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+
+## V0.11.33 — Two-step sign-in can be required of administrators or everyone, with seven days to set it up.
+
+- A system setting (*Require two-step sign-in*: nobody, administrators or everyone; nobody by default) covers accounts. A covered person without it is told at sign-in how many days are left (seven, from when the requirement was set or their account was made); after that the app shows only the setup and the server refuses every other route with `mfa_enrolment_required`. A covered person cannot turn two-step sign-in off, and System › Users and the console's `users list` show who has not set it up.
+
+Checks: `npm run typecheck` passes; the new tests were not run; not opened in a browser.
 
 ## V0.11.32 — Webhook and chat sends connect only to the addresses that were checked, with their clients reused.
 

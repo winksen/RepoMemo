@@ -77,7 +77,7 @@ export type MemoryDraft = { title: string; body: string; source: string; citatio
 
 export type AuthMode = "sign-in" | "sign-up";
 
-export type PageState = "restoring" | "unauthenticated" | "ready" | "error";
+export type PageState = "restoring" | "unauthenticated" | "enrol" | "ready" | "error";
 
 export type WorkspaceSection = "overview" | "evidence" | "documents" | "repositories" | "retrieval" | "map" | "health" | "review" | "memory" | "tasks" | "projects" | "people" | "settings";
 

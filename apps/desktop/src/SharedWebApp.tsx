@@ -30,6 +30,9 @@ import { InvitePage } from "./components/InvitePage";
 import { PasswordResetPage } from "./components/PasswordResetPage";
 import { VerifyEmailPage } from "./components/VerifyEmailPage";
 import { ErrorBoundary } from "./components/ErrorBoundary";
+import { TwoStepEnrolment } from "./components/TwoStepEnrolment";
+import { TwoStepReminder } from "./components/TwoStepReminder";
+import { SharedApiError } from "./lib/sharedApi";
 import { SharedTaskPage } from "./web/TaskPage";
 import { SharedProjectPage } from "./web/ProjectPage";
 import { SharedShell, initialSharedTheme } from "./components/SharedLayout";
@@ -185,6 +188,12 @@ function SharedWebAppContent() {
       setWorkspaces(nextWorkspaces);
       setPageState("ready");
     } catch (requestError) {
+      // Two-step sign-in is required and overdue (V0.11.33): the session stays, so the person can set it up.
+      if (requestError instanceof SharedApiError && requestError.code === "mfa_enrolment_required") {
+        setAccessToken(token);
+        setPageState("enrol");
+        return;
+      }
       setError(apiMessage(requestError));
       setPageState("error");
       throw requestError;
@@ -283,6 +292,10 @@ function SharedWebAppContent() {
       phase="finishing"
       session={session}
     />;
+  }
+
+  if (pageState === "enrol" && accessToken) {
+    return <TwoStepEnrolment accessToken={accessToken} onDone={() => void hydrate(accessToken).catch(() => undefined)} onSignOut={signOut} />;
   }
 
   if (pageState === "restoring") {
@@ -438,6 +451,7 @@ function SharedWebAppContent() {
 
   // The palette is on every signed-in page; the assistant can be started from it where one is docked.
   return <>
+    <TwoStepReminder accessToken={accessToken} />
     <PageAnnouncer accessToken={accessToken} route={route} workspaceName={workspace?.workspace.name} />
     {clientPlatform.nativeNotices ? <NoticeWatcher accessToken={accessToken} userId={session.user.id} workspaceIds={workspaces.map((entry) => entry.workspace.id)} /> : null}
     <SharedShell

@@ -1024,6 +1024,7 @@ async fn execute(
                         "is_system_admin",
                         "is_app_admin",
                         "is_cairn_admin",
+                        "two_step",
                         "active_sessions",
                         "deactivated_at",
                         "last_connected_at",

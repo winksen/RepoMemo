@@ -558,6 +558,8 @@ input[type="file"] {
 .shared-task-views { display: grid; gap: 6px; }
 .shared-task-views-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .shared-task-views-note { margin: 0; color: var(--color-text-muted); font-size: 13px; }
+/* V0.11.33: enrolling is all there is once two-step sign-in is overdue. */
+.shared-two-step-gate { display: grid; gap: 14px; max-width: 640px; margin: 0 auto; padding: 32px 16px; }
 /* V0.11.28: the text of a public page, as plain text. */
 .shared-publication-text { max-height: 320px; margin: 0; padding: 10px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; border: 1px solid var(--color-border); border-radius: 6px; font-size: 13px; }
 /* V0.11.26: a folder dropped or chosen for an import. */
