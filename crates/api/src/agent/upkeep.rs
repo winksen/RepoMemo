@@ -7,7 +7,7 @@
 use std::collections::BTreeSet;
 
 use repomemo_domain::MemoryCardSummary;
-use repomemo_storage::{AskedQuestion, NewUpkeepFinding, UPKEEP_PER_PASS_MAX};
+use repomemo_storage::{AskedQuestion, NewUpkeepFinding, StorageEngine, UPKEEP_PER_PASS_MAX};
 
 use super::evidence::says_insufficient;
 use super::shorten;
@@ -99,6 +99,13 @@ fn normal_question(label: &str) -> String {
         .to_lowercase()
 }
 
+/// The words of a question that say what it is about, alphabetically: all a finding may show of it (V0.11.40), never the sentence
+/// somebody typed.
+pub(in crate::agent) fn shared_words(question: &str) -> String {
+    let words: BTreeSet<String> = significant_words(question).into_iter().collect();
+    words.into_iter().collect::<Vec<_>>().join(", ")
+}
+
 /// The questions asked at least three times by at least two people whose answer was that nothing was found, with how many times.
 pub(in crate::agent) fn unanswered_repeats(questions: &[AskedQuestion]) -> Vec<(String, usize)> {
     let mut groups: Vec<(String, usize, BTreeSet<&str>)> = Vec::new();
@@ -157,14 +164,16 @@ impl RepoMemoCore {
             if added >= UPKEEP_PER_PASS_MAX {
                 break;
             }
+            // Nobody's words are kept: the fingerprint is a hash and the finding names only the shared words (V0.11.40).
+            let words = shared_words(&question);
             let finding = NewUpkeepFinding {
                 kind: "unanswered_question",
-                fingerprint: format!("unanswered:{question}"),
-                title: format!("Asked {times} times and never answered: {}", shorten(&question, 80)),
+                fingerprint: format!("unanswered:{}", StorageEngine::content_hash(question.as_bytes())),
+                title: format!("A question was asked {times} times and never answered"),
                 detail: format!(
-                    "At least two people asked this in the last {QUESTIONS_DAYS} days and CAIRN found nothing each time. The workspace may be missing a file or a memory card that answers it."
+                    "At least two people asked it in the last {QUESTIONS_DAYS} days and CAIRN found nothing each time. The workspace may be missing a file or a memory card about: {words}."
                 ),
-                evidence: shorten(&question, 200),
+                evidence: format!("Words in common: {words}"),
                 artifact_id: None,
             };
             if self.storage.add_upkeep_finding(workspace_id, &finding).await? {
@@ -267,6 +276,10 @@ mod tests {
             asked("What is retry?", "u3", "Retries wait twice as long."),
         ];
         assert_eq!(unanswered_repeats(&questions), vec![("where is the sla".to_owned(), 3)]);
+        // Only the words that say what it is about are ever shown.
+        let words = shared_words("where is the sla for billing");
+        assert!(words.contains("sla") && words.contains("billing"));
+        assert!(!words.contains("where"));
     }
 
     #[test]

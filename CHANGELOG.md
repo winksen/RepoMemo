@@ -2,6 +2,21 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.40 (2026-12-02)
+
+Upkeep no longer shows other people's questions to writers of a workspace.
+
+### Changed
+- **An unanswered-question finding** says it was asked N times and lists only the words that say what it is about (filler and question words removed); the title, the evidence and the stored fingerprint no longer hold the sentence a person typed.
+- **Findings written before** are removed by migration `0112`; the next weekly pass writes them again in the new form, including ones that had been dismissed.
+
+### Try it
+- Ask the same question CAIRN cannot answer from two accounts three times, run the weekly pass, and open the review queue: the finding shows the count and words, not the question.
+
+### Checks
+- Not run: any test or build. `cargo check -p repomemo-api --tests`, `node scripts/check-migrations.mjs`, `node scripts/check-routes.mjs` and `node scripts/check-docs.mjs` pass apart from two links of an untracked file that is not mine. The migration was not run against a database.
+- Upgrading: migration `0112` removes old unanswered-question findings.
+
 ## V0.11.39 (2026-12-02)
 
 Responses now switch off browser features the app never uses and keep other sites from embedding them.
