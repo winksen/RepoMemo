@@ -200,7 +200,10 @@ export function WorkspaceTopbar({
   // How many items wait in the person's review list: shown on the Review tab when there are any (V0.3.10).
   const [reviewQueue] = useReviewQueue(accessToken ?? "", workspace.workspace.id, Boolean(accessToken));
   const waiting = reviewQueue?.items.length ?? 0;
-  const { tabs, more } = arrangeSections(template?.sections, activeSection, isWorkspaceAdmin);
+  const arranged = arrangeSections(template?.sections, activeSection, isWorkspaceAdmin);
+  // Settings is not one of the tabs that come and go: administrators find it as an icon pinned to the right of the row.
+  const tabs = arranged.tabs.filter((section) => section !== "settings");
+  const more = arranged.more.filter((section) => section !== "settings");
   // The workspace's own names for its sections (V0.2.173); the usual name stays as the tooltip of a renamed tab.
   const nameOf = (section: WorkspaceSection) => template?.labels.sections[section] ?? TABS[section].label;
   // The icon of the open tab is drawn filled; the others, and the ones in the More menu, are outlined.
@@ -224,6 +227,7 @@ export function WorkspaceTopbar({
     <div className="shared-workspace-tabs" ref={tabsRef}>
       {shownTabs.map(workspaceTab)}
       {onNavigate ? <WorkspaceMoreMenu items={moreSections.map((section) => ({ icon: sectionIcon(section), label: section === "review" && waiting > 0 ? `${nameOf(section)} (${waiting})` : nameOf(section), onSelect: () => onNavigate(section), section }))} /> : null}
+      {isWorkspaceAdmin ? <Button aria-current={activeSection === "settings" ? "page" : undefined} aria-label={nameOf("settings")} className={`shared-workspace-tab-pinned${activeSection === "settings" ? " active" : ""}`} data-prefetch={onNavigate ? routePath({ name: "workspace", workspaceId: workspace.workspace.id, section: "settings" }) : undefined} data-tab-pinned="" disabled={!onNavigate} onClick={() => onNavigate?.("settings")} title={nameOf("settings")} type="button" variant="secondary">{sectionIcon("settings", activeSection === "settings")}</Button> : null}
       {indicator}
     </div>
   </nav>;

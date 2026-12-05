@@ -1,12 +1,12 @@
 # RepoMemo releases: 0.11 → 1.0 (polish)
 
-> **Current:** `V0.11.68` (2026-12-05)
+> **Current:** `V0.11.69` (2026-12-05)
 
 > **Theme:** Polish before 1.0: finish the owed screens, close the review's findings, make the product faster and calmer · **Baseline:** the 0.10 pilot line (V0.10.0 to V0.10.11) · **Related:** [Roadmap](ROADMAP.md#the-011x-line-polish-before-10) · [Polish review](analysis/2026-11-25-polish-review.md) · [Polish plan](plans/2026-11-25-0.11-polish.md)
 
 **Status:** proposed on 2026-11-25; the rows are built one commit each from 2026-12-02 and stay 🧪 until the maintainer has tried them. One intended commit per row, named `Update V0.N.P`, with a short body describing the change. Split oversized rows before implementation and renumber only unshipped rows. Update the changelog, user/API guides, mindmaps, archive compatibility and focused checks with the implementation, not in this planning change. Each built row sets the product version to its own number. V0.11.68 is the release candidate row that was V0.10.12.
 
-**Tracks:** BA. Opening (V0.11.0 to V0.11.1) · BB. Groundwork (V0.11.2 to V0.11.6) · BC. Task and project screens (V0.11.7 to V0.11.22) · BD. Integration, publishing and CAIRN screens (V0.11.23 to V0.11.31) · BE. Security (V0.11.32 to V0.11.43) · BF. Speed (V0.11.44 to V0.11.52) · BG. Seamless use (V0.11.53 to V0.11.59) · BH. Code health (V0.11.60 to V0.11.65) · BI. Closing (V0.11.66 to V0.11.68).
+**Tracks:** BA. Opening (V0.11.0 to V0.11.1) · BB. Groundwork (V0.11.2 to V0.11.6) · BC. Task and project screens (V0.11.7 to V0.11.22) · BD. Integration, publishing and CAIRN screens (V0.11.23 to V0.11.31) · BE. Security (V0.11.32 to V0.11.43) · BF. Speed (V0.11.44 to V0.11.52) · BG. Seamless use (V0.11.53 to V0.11.59) · BH. Code health (V0.11.60 to V0.11.65) · BI. Closing (V0.11.66 to V0.11.68) · BJ. Look and feel (from V0.11.69, before 0.12).
 
 **Entry:** the 0.10 pilot has recorded its observations (V0.10.4) and acceptance review (V0.10.11), or the maintainer has chosen to run track BC before the pilot's observation rows ([decision D1](plans/2026-11-25-0.11-polish.md#decisions-to-agree-before-v0111)).
 
@@ -90,6 +90,7 @@
 | **V0.11.66** | 🧪 2026-12-05 | BI. Closing | 🔒 | 0.11 security review | Review the new screens, streams, request ids, in-memory token and new routes for disclosure and bypass | No open high or medium finding remains, and fixes are rows inserted before this one |
 | **V0.11.67** | 🧪 2026-12-05 | BI. Closing | 📘 | Polish line evidence | Walk every 0.11 row and repeat the pilot journeys 0.11 changed | Every row is ✅ or narrowed in the guides |
 | **V0.11.68** | 🧪 2026-12-05 | BI. Closing | 📘 | Release candidate | Freeze the final candidate and repeat affected checks on its exact commit (formerly V0.10.12) | Documentation, release notes, migrations, CI and manual records name the same candidate; a subsequent code change invalidates affected sign-offs |
+| **V0.11.69** | 🧪 2026-12-05 | BJ. Look and feel | 🔧 | Pinned Settings tab | Keep a workspace's Settings at the right end of the tab row, as an icon that never moves under *More* | An administrator sees the icon at every width and a member sees none |
 
 ## Verification and handoff
 

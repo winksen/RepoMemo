@@ -186,7 +186,7 @@ describe("the names a template gives", () => {
 });
 
 describe("the workspace tabs", () => {
-  const tabNames = () => screen.getAllByRole("button").map((button) => button.textContent?.replace("Admin", "").trim());
+  const tabNames = () => screen.getAllByRole("button").map((button) => button.textContent?.replace("Admin", "").trim()).filter(Boolean);
 
   it("shows the high-use sections first while the workspace has no template", () => {
     vi.mocked(useTemplate).mockReturnValue([null, vi.fn(), {} as never]);
@@ -197,7 +197,7 @@ describe("the workspace tabs", () => {
   it("follow the template and end with a More menu for what it keeps out of the row", () => {
     vi.mocked(useTemplate).mockReturnValue([templateView(knowledgeBase), vi.fn(), {} as never]);
     render(<WorkspaceTopbar accessToken="t" activeSection="overview" onNavigate={vi.fn()} workspace={workspace("owner")} />);
-    expect(tabNames()).toEqual(["Overview", "Documents", "Retrieval", "Evidence", "Review", "Health", "Memory", "Tasks", "People & Activity", "Settings", "More"]);
+    expect(tabNames()).toEqual(["Overview", "Documents", "Retrieval", "Evidence", "Review", "Health", "Memory", "Tasks", "People & Activity", "More"]);
   });
 
   it("show the open section even when it is under More, and ask the server for the template of their own workspace only with a token", () => {
@@ -208,6 +208,22 @@ describe("the workspace tabs", () => {
     cleanup();
     render(<WorkspaceTopbar workspace={workspace("member")} />);
     expect(useTemplate).toHaveBeenLastCalledWith("", "w1", false);
+  });
+
+  it("pins Settings to the end of the row as an icon, for administrators only, and never puts it under More", () => {
+    vi.mocked(useTemplate).mockReturnValue([templateView({ primary: ["overview"], more: ["settings", "map"], landing: "overview" }), vi.fn(), {} as never]);
+    const onNavigate = vi.fn();
+    render(<WorkspaceTopbar accessToken="t" activeSection="settings" onNavigate={onNavigate} workspace={workspace("owner")} />);
+    const settings = screen.getByRole("button", { name: "Settings" });
+    expect(settings.textContent).toBe("");
+    expect(settings.getAttribute("aria-current")).toBe("page");
+    expect(screen.getAllByRole("button").pop()).toBe(settings);
+    expect(screen.getAllByRole("button", { name: "Settings" })).toHaveLength(1);
+    fireEvent.click(settings);
+    expect(onNavigate).toHaveBeenCalledWith("settings");
+    cleanup();
+    render(<WorkspaceTopbar accessToken="t" activeSection="overview" onNavigate={vi.fn()} workspace={workspace("member")} />);
+    expect(screen.queryByRole("button", { name: "Settings" })).toBeNull();
   });
 
   it("shows how many items wait on the Review tab, and nothing when none do", () => {

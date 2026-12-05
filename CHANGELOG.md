@@ -2,6 +2,19 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.69 (2026-12-05)
+
+Workspace Settings stays at the right end of the tab row, as an icon.
+
+### Changed
+- Settings is pinned to the right of a workspace's tabs as an icon, for owners and administrators. It no longer moves under *More* when the window is narrow or a template keeps it there.
+
+### Try it
+- Open a workspace as an administrator, narrow the window and check that the other tabs move under *More* while the Settings icon stays on the right.
+
+### Checks
+- `npm run typecheck` and `npm run version:check` pass. The web tests were updated and not run; `styles:check` fails as it did at V0.11.68.
+
 ## V0.11.68 (2026-12-05)
 
 The release candidate of the polish line, recorded and not approved.
