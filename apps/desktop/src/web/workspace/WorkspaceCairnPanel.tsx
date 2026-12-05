@@ -68,10 +68,10 @@ function PurposeModels({ accessToken, onChanged, status, view, workspaceId }: { 
   const field = (purpose: "embedding" | "vision", label: string, choice: PurposeChoice, hint: string) => <Field hint={choice.current_name && !choice.current_model_id ? `${hint} Now: ${choice.current_name}, a provider set up before models came from the catalog.` : hint} label={label}>
     <Dropdown aria-label={label} onValueChange={(id) => void choose(purpose, id === NONE ? null : id)} options={[{ label: choice.candidates.length || choice.current_name ? "None" : "None offered by your organization", value: NONE }, ...choice.candidates.filter((model) => model.selectable || model.id === choice.current_model_id).map((model) => ({ label: `${model.display_name} · ${model.locality === "cloud" ? "Cloud" : "Local"}`, value: model.id }))]} value={choice.current_model_id ?? NONE} />
   </Field>;
-  return <div className="rm-system-budget-form">
+  return <div className="rm-system-budget-form rm-ai-form">
     {field("embedding", "Embedding model", view.embedding, "Builds the vectors that search by meaning uses. Changing it removes the stored vectors and embeds every passage again.")}
-    {status ? <p className="shared-ai-provider-status">{status}</p> : null}
     {field("vision", "Vision model", view.vision, "Describes the images of the workspace so they can be searched.")}
+    {status ? <p className="shared-ai-provider-status rm-ai-wide">{status}</p> : null}
     <ConfirmDialog action="Change and rebuild" danger description={pending?.message} onCancel={() => setPending(null)} onConfirm={() => pending && void choose(pending.purpose, pending.modelId, true)} open={Boolean(pending)} title="Change the embedding model?" />
   </div>;
 }
@@ -101,8 +101,8 @@ function Editor({ accessToken, onSaved, view, workspaceId }: { accessToken: stri
   }
 
   if (!view.models.length) return <p className="shared-muted-copy">Your organization offers no model yet. An organization or CAIRN administrator chooses them; until then the workspace keeps its own provider below.</p>;
-  return <form className="rm-system-budget-form" onSubmit={(event) => { event.preventDefault(); void save(); }}>
-    <Table className="rm-dense-table">
+  return <form className="rm-system-budget-form rm-ai-form" onSubmit={(event) => { event.preventDefault(); void save(); }}>
+    <Table className="rm-dense-table rm-model-table">
       <thead><tr><th scope="col">Offer</th><th scope="col">Model</th><th scope="col">Where</th><th scope="col">Tools</th><th scope="col">Context</th><th scope="col">Who may use it</th></tr></thead>
       <tbody>{view.models.map((model) => <tr key={model.id}>
         <td><Checkbox checked={offered.includes(model.id)} disabled={!model.selectable && !offered.includes(model.id)} label={<span className="sr-only">Offer {model.display_name}</span>} onCheckedChange={(on) => setOffered((current) => on ? [...current, model.id] : current.filter((id) => id !== model.id))} /></td>
@@ -115,13 +115,31 @@ function Editor({ accessToken, onSaved, view, workspaceId }: { accessToken: stri
     </Table>
     <Field hint="The model this workspace uses unless a person chooses another of those it offers. Without one, its own provider answers while the organization offers it, then the organization's default." label="Workspace default"><Dropdown aria-label="Workspace default model" disabled={offered.length === 0} onValueChange={setPreferred} options={view.models.filter((model) => offered.includes(model.id)).map((model) => ({ label: model.display_name, value: model.id }))} placeholder="Offer models first" value={defaultId} /></Field>
     <ToolSwitches accessToken={accessToken} locked={view.organization_tools_off} off={toolsOff} onChange={setToolsOff} />
-    <ChangeLimitFields ceiling={view.organization_limits} guardrails={guardrails} onChange={setGuardrails} />
-    <McpPolicy guardrails={guardrails} onChange={setGuardrails} />
-    <PersonalMemoryPolicy guardrails={guardrails} onChange={setGuardrails} />
-    <WelcomeFields onChange={setWelcome} value={welcome} />
-    <RoutineLimits guardrails={guardrails} onChange={setGuardrails} />
-    <BudgetFields guardrails={guardrails} onChange={setGuardrails} />
-    <SecretsSetting guardrails={guardrails} onChange={setGuardrails} organizationMasksPersonal={Boolean(view.organization_limits.mask_personal_data)} organizationStrict={Boolean(view.organization_limits.strict_citations)} organizationRefuses={view.organization_limits.secrets_for_cloud === "refuse"} />
+    <div className="rm-ai-block">
+      <h4>Changes</h4>
+      <ChangeLimitFields ceiling={view.organization_limits} guardrails={guardrails} onChange={setGuardrails} />
+    </div>
+    <div className="rm-ai-block">
+      <h4>Welcome</h4>
+      <WelcomeFields onChange={setWelcome} value={welcome} />
+    </div>
+    <div className="rm-ai-block">
+      <h4>Outside agents</h4>
+      <McpPolicy guardrails={guardrails} onChange={setGuardrails} />
+    </div>
+    <div className="rm-ai-block">
+      <h4>Routines</h4>
+      <RoutineLimits guardrails={guardrails} onChange={setGuardrails} />
+    </div>
+    <div className="rm-ai-block">
+      <h4>Safety</h4>
+      <SecretsSetting guardrails={guardrails} onChange={setGuardrails} organizationMasksPersonal={Boolean(view.organization_limits.mask_personal_data)} organizationStrict={Boolean(view.organization_limits.strict_citations)} organizationRefuses={view.organization_limits.secrets_for_cloud === "refuse"} />
+    </div>
+    <div className="rm-ai-block">
+      <h4>Budgets and memory</h4>
+      <BudgetFields guardrails={guardrails} onChange={setGuardrails} />
+      <PersonalMemoryPolicy guardrails={guardrails} onChange={setGuardrails} />
+    </div>
     <ClosedFolders closed={guardrails.closed_folder_ids ?? []} folders={view.folders} onChange={(closed_folder_ids) => setGuardrails((current) => ({ ...current, closed_folder_ids }))} />
     <Button busy={isBusy} disabled={!dirty} type="submit" variant="main">Save</Button>
   </form>;

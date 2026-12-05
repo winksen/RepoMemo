@@ -2,6 +2,20 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.77 (2026-12-05)
+
+The AI and CAIRN panel uses the width of the page, and the model table no longer cuts its last column.
+
+### Fixed
+- The model table of a workspace's *AI and CAIRN* panel cut *Who may use it* and the *From your organization* mark; each column now has room, and the table scrolls sideways only on a narrow window.
+- The panel's fields sit side by side, what CAIRN may do is listed in columns, and the limits are grouped in titled blocks (Changes, Welcome, Outside agents, Routines, Safety, Budgets and memory).
+
+### Try it
+- Open Settings as an administrator at a wide and a narrow window; change who may use a model and save.
+
+### Checks
+- `npm run typecheck` and the version and docs checks pass; `styles:check` reports what it did before. Nothing was looked at in the app.
+
 ## V0.11.76 (2026-12-05)
 
 The Danger zone is a bordered list: what each action does on the left, its button on the right.

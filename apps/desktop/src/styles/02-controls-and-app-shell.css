@@ -437,6 +437,27 @@
 .shared-ai-settings .shared-settings-group > .rm-panel-heading > .rm-button { margin-left: auto; }
 .shared-ai-settings .shared-eyebrow { margin: 6px 0; }
 .shared-ai-settings .rm-table thead th { background: var(--color-surface-3); }
+/* The panel's forms use its whole width: fields and blocks side by side, the rest across. */
+.shared-ai-settings .rm-ai-form { grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); align-items: start; gap: 18px 24px; max-width: none; }
+.shared-ai-settings .rm-ai-form > .rm-table-box,
+.shared-ai-settings .rm-ai-form > .shared-settings-group,
+.shared-ai-settings .rm-ai-form > .rm-ai-wide { grid-column: 1 / -1; }
+.shared-ai-settings .rm-ai-form > .rm-button { grid-column: 1 / -1; justify-self: start; }
+.rm-ai-block { display: grid; align-content: start; gap: 12px; min-width: 0; padding: 16px; border: 1px solid var(--color-border); border-radius: 10px; }
+.rm-ai-block h4 { margin: 0; font-size: 13px; font-weight: 700; }
+.shared-ai-settings .rm-ai-form > .shared-settings-group { grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); align-items: start; }
+.shared-ai-settings .rm-ai-form > .shared-settings-group > .rm-panel-heading { grid-column: 1 / -1; }
+.shared-ai-settings .rm-ai-form > .shared-settings-group > div:not(.rm-panel-heading) { display: grid; align-content: start; gap: 8px; }
+/* The model table gives each column room for its words; "Who may use it" holds a dropdown, not a row action. */
+.rm-model-table .rm-table { min-width: 760px; }
+.rm-model-table .rm-table th:first-child { width: 64px; }
+.rm-model-table .rm-table th:nth-child(2) { width: auto; }
+.rm-model-table .rm-table th:nth-child(3) { width: 110px; }
+.rm-model-table .rm-table th:nth-child(4) { width: 130px; }
+.rm-model-table .rm-table th:nth-child(5) { width: 100px; }
+.rm-model-table .rm-table th:last-child,
+.rm-model-table .rm-table td:last-child { width: 260px; text-align: left; }
+.rm-model-table .rm-dropdown-trigger { width: 100%; }
 
 /* CAIRN thinking (V0.9.147): one line of text with a soft light travelling through it, in greys only; it holds still for people who reduce motion. */
 .shared-thinking { display: inline-block; margin: 0; font-size: 14px; font-weight: 600; background: linear-gradient(100deg, var(--color-text-subtle) 30%, var(--color-text) 50%, var(--color-text-subtle) 70%) 100% 0 / 250% 100% no-repeat; -webkit-background-clip: text; background-clip: text; color: transparent; animation: shared-thinking-sweep 1.8s linear infinite; }
