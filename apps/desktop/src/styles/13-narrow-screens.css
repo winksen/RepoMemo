@@ -15,8 +15,6 @@
 /* ===== The folded rail: the wrapper keeps the wide layout as it was ===== */
 .shared-rail-toggle { display: none; }
 .shared-rail-body { display: flex; flex: 1; flex-direction: column; min-height: 0; }
-.shared-assistant-fab-label { display: none; }
-.shared-assistant-backdrop { display: none; }
 
 /* ===== Tablets and below ===== */
 @media (max-width: 900px) {
@@ -34,13 +32,6 @@
   .shared-home-rail[data-open="true"] .shared-rail-body { padding-top: 10px; }
 
   /* The assistant: a floating button, and a sheet over the bottom of the page. */
-  .shared-assistant-dock.sheet.collapsed { position: fixed; right: 16px; bottom: max(16px, env(safe-area-inset-bottom)); z-index: var(--layer-float); width: auto !important; padding: 0; background: transparent; border: 0; }
-  .shared-assistant-dock.sheet.collapsed .rm-button { flex-direction: row; gap: 8px; width: auto; height: 46px; padding: 0 18px; background: var(--color-surface); border: 1px solid var(--color-border-strong); border-radius: 999px; box-shadow: var(--shadow-floating); }
-  .shared-assistant-dock.sheet.collapsed .shared-assistant-fab-label { display: inline; font-size: 13px; font-weight: 700; }
-  .shared-assistant-dock.sheet:not(.collapsed) { position: fixed; right: 0; bottom: 0; left: 0; z-index: var(--layer-sheet-panel); width: 100% !important; height: min(88dvh, 760px); padding-bottom: env(safe-area-inset-bottom); border: 0; border-radius: 16px 16px 0 0; box-shadow: var(--shadow-floating); outline: none; }
-  .shared-assistant-dock.sheet:not(.collapsed)::before { content: ""; align-self: center; flex: none; width: 36px; height: 4px; margin-top: 8px; background: var(--color-border-strong); border-radius: 999px; }
-  .shared-assistant-dock.sheet .shared-assistant-dock-body { flex: 1; height: auto; min-height: 0; }
-  .shared-assistant-backdrop { position: fixed; inset: 0; z-index: var(--layer-sheet); display: block; padding: 0; background: color-mix(in srgb, black 45%, transparent); border: 0; cursor: default; }
 
   /* Wrapping rather than widening. */
   .shared-detail-shell, .shared-detail-panel, .shared-artifact-entry, .shared-search-result, .shared-person, .rm-system-facts, .shared-doc-title { overflow-wrap: anywhere; }
@@ -61,15 +52,15 @@
   .shared-home-header { gap: 6px; padding: 0 8px; }
   .shared-brand-full { height: 28px; max-width: 128px; object-fit: contain; object-position: left center; }
   .shared-header-actions, .shared-user-menu, .shared-account-controls { gap: 4px; min-width: 0; }
-  .shared-button-label { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
-  .shared-account-controls button, .rm-button.shared-user-signout { justify-content: center; min-width: 40px; min-height: 40px; padding: 0 !important; }
+
+  .shared-account-controls button { justify-content: center; min-width: 40px; min-height: 40px; padding: 0 !important; }
 
   /* One column. */
   .rm-page-header h1 { max-width: none; overflow-wrap: anywhere; }
   .rm-page-header { gap: 12px; }
   .shared-page-content > .rm-page-header, .shared-detail-shell > .rm-page-header { margin-bottom: 20px; }
   .shared-metric-visuals, .shared-task-create-fields, .shared-task-board, .shared-retrieval-filter-row, .shared-profile-identity dl, .shared-member-list:has(.shared-member-card), .shared-artifact-manager.grid { grid-template-columns: minmax(0, 1fr); }
-  .shared-create-workspace > div { min-width: 0; }
+
   .shared-organization-member-form .rm-field:first-child { flex-basis: 100%; }
   .rm-page-header .rm-button { align-self: stretch; }
 

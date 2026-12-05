@@ -1,10 +1,4 @@
-/*
- * Blueprint refinement
- *
- * This file intentionally sits after the earlier implementation passes. It
- * standardizes the visual grammar without changing RepoMemo's workflows or
- * its research-canvas layout.
- */
+/* Navigation, buttons, cards, toasts, the note editor, dialogs, menus, the document viewer and the assistant. */
 
 :root {
   color-scheme: light;
@@ -125,50 +119,6 @@ select:focus-visible {
 
 /* One action language: quiet ghost pills, cobalt primary pills, and outlined
  * card actions. The class names are retained to avoid behavior changes. */
-.button {
-  min-height: 36px;
-  padding: 0 16px;
-  border: 2px solid transparent;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1;
-  transition: color 180ms var(--ease-standard), background 180ms var(--ease-standard), border-color 180ms var(--ease-standard), box-shadow 180ms var(--ease-standard);
-}
-
-.button.primary {
-  color: var(--color-on-accent);
-  background: var(--color-accent);
-  border-color: var(--color-accent);
-  box-shadow: 0 2px 5px color-mix(in srgb, var(--color-accent) 20%, transparent);
-}
-
-.button.primary:hover:not(:disabled) {
-  color: var(--color-on-accent);
-  background: var(--color-accent-hover);
-  border-color: var(--color-accent-hover);
-  box-shadow: 0 3px 8px color-mix(in srgb, var(--color-accent) 24%, transparent);
-}
-
-.button.secondary {
-  color: var(--color-text-muted);
-  background: transparent;
-  border-color: var(--color-border);
-}
-
-.button.secondary:hover:not(:disabled) {
-  color: var(--color-on-accent);
-  background: var(--color-accent);
-  border-color: var(--color-accent);
-}
-
-.button:disabled {
-  color: var(--color-text-subtle);
-  background: var(--color-surface-3);
-  border-color: transparent;
-  box-shadow: none;
-  opacity: .62;
-}
 
 .icon-button {
   width: 36px;
@@ -191,13 +141,6 @@ select:focus-visible {
 
 /* Cards and working regions use neutral surfaces, generous corners, and
  * borders rather than a stack of slightly different shadows. */
-.notice,
-.empty-state {
-  background: var(--color-surface-2);
-  border: 2px solid transparent;
-  border-radius: 16px;
-  box-shadow: none;
-}
 
 /* Interface labels remain readable UI copy, not terminal-style decoration. */
 
@@ -226,20 +169,6 @@ textarea.rm-textarea:focus {
 
 :root[data-theme="dark"] body {
   background: var(--color-canvas);
-}
-
-:root[data-theme="dark"] .sidebar,
-:root[data-theme="dark"] .panel {
-  background: var(--color-surface);
-}
-
-:root[data-theme="dark"] .button.secondary {
-  background: var(--color-surface);
-  border-color: var(--color-border);
-}
-
-:root[data-theme="dark"] .button.secondary:hover:not(:disabled) {
-  border-color: var(--color-accent);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -450,16 +379,7 @@ body,
 /* Workspace assistant */
 .shared-layout-body { display: flex; flex: 1; min-height: 0; }
 .shared-layout-body > .shared-layout-content { min-width: 0; }
-.shared-assistant-dock { position: relative; display: flex; flex: none; flex-direction: column; min-height: 0; background: var(--color-surface); border-left: 1px solid var(--color-border); }
-.shared-assistant-dock.collapsed { align-items: center; width: 52px; padding-top: 10px; }
-.shared-assistant-dock.collapsed .rm-button { flex-direction: column; gap: 8px; width: 36px; height: auto; padding: 10px 0; }
-.shared-assistant-dock-body { display: flex; flex: 1; flex-direction: column; min-height: 0; width: 100%; }
-.shared-assistant-dock-body[hidden] { display: none; }
-.shared-assistant-resize { position: absolute; top: 0; bottom: 0; left: -3px; z-index: var(--layer-raised); width: 6px; cursor: col-resize; }
-.shared-assistant-resize:hover, .shared-assistant-resize:focus-visible { background: var(--color-border-strong); outline: none; }
-body.shared-dock-resizing { cursor: col-resize; user-select: none; }
-.shared-assistant-dock-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px; padding: 0 12px 0 16px; border-bottom: 1px solid var(--color-border); font-size: 13px; font-weight: 700; }
-.shared-assistant-dock-header > span { display: inline-flex; align-items: center; gap: 8px; }
+
 .shared-assistant { display: flex; flex: 1; flex-direction: column; min-height: 0; padding: 0 16px; }
 .shared-assistant-toolbar { display: flex; align-items: center; gap: 4px; padding: 10px 0; border-bottom: 1px solid var(--color-border); }
 .shared-assistant-toolbar strong { flex: 1; min-width: 0; overflow: hidden; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
@@ -471,11 +391,7 @@ body.shared-dock-resizing { cursor: col-resize; user-select: none; }
 .shared-assistant-thread { display: grid; flex: 1; align-content: start; gap: 28px; min-height: 0; padding: 16px 0; overflow-y: auto; }
 @media (max-width: 900px) {
   .shared-layout-body { flex-direction: column; }
-  .shared-assistant-dock { width: 100% !important; border-top: 1px solid var(--color-border); border-left: 0; }
-  .shared-assistant-dock.collapsed { align-items: flex-start; padding: 8px 12px; }
-  .shared-assistant-dock.collapsed .rm-button { flex-direction: row; width: auto; padding: 8px 12px; }
-  .shared-assistant-dock-body { height: 70vh; }
-  .shared-assistant-resize { display: none; }
+
   .shared-assistant-chats li .rm-icon-button { opacity: 1; }
 }
 .shared-assistant-intro { display: grid; gap: 7px; place-items: start; padding: 36px 0 12px; color: var(--color-text-muted); }

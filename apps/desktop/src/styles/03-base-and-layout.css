@@ -1,0 +1,105 @@
+/* The page's base: the body, the older layout rules that still apply and the library's blocks. Later parts override earlier ones. */
+
+/* ===== Buttons ===== */
+
+.icon-button {
+  display: inline-grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  color: var(--color-text-muted);
+  background: var(--color-surface-2);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.icon-button:hover {
+  color: var(--color-text);
+  background: var(--color-surface-3);
+}
+
+/* ===== Lists / rows ===== */
+
+/* ===== Notices / banners ===== */
+
+/* ===== Search ===== */
+
+mark {
+  padding: 0 2px;
+  color: var(--color-text);
+  background: var(--color-surface-3);
+  border-radius: 2px;
+}
+
+/* Pre-query state (compact, working, not a full-panel empty state) */
+
+/* ===== Status badges (solid fills + white text) ===== */
+
+/* ===== Empty states (compact, never blank a whole panel) ===== */
+
+/* ===== Animation ===== */
+.spin {
+  animation: spin 900ms linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ===== Narrow viewports ===== */
+@media (max-width: 1120px) {
+  body {
+    min-width: 0;
+  }
+  }
+
+body {
+  min-width: 720px;
+  font-variation-settings: "CASL" 0, "CRSV" 0, "MONO" 0;
+}
+
+.icon-button {
+  border-radius: 3px;
+}
+
+.icon-button {
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border);
+}
+
+@media (max-width: 900px) {
+  body {
+    min-width: 0;
+  }
+  }
+
+/* Artifact library: searchable blocks make a large local archive easier to scan. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+:root {
+  color-scheme: light;
+}
+
+body {
+  min-width: 760px;
+  background: var(--color-canvas);
+  font-family: var(--font-ui);
+  font-variation-settings: normal;
+}
+
+
+@media (max-width: 900px) {
+  body { min-width: 0; }
+}

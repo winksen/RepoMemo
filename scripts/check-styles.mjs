@@ -45,6 +45,24 @@ for (const path of stylesheets(option("--dir") ?? src)) {
   if (lines > LIMIT) problems.push(`${relative(root, path)} has ${lines} lines (limit ${LIMIT}); split it where a section starts`);
 }
 
+/** The `shared-*` classes the source names: whole, or as a prefix an expression completes (`shared-rail-${tab}`). */
+function* sources(directory) {
+  for (const entry of readdirSync(directory)) {
+    if (entry === "styles" || entry === "test") continue;
+    const path = join(directory, entry);
+    if (statSync(path).isDirectory()) yield* sources(path);
+    else if (/\.(ts|tsx|html)$/.test(entry)) yield path;
+  }
+}
+
+export function unnamedClasses(css, source) {
+  const named = new Set(source.match(/shared-[\w-]+/g) ?? []);
+  const prefixes = [...source.matchAll(/(shared-[\w-]*-)\$\{/g)].map((match) => match[1]);
+  const selectors = css.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\{[^{}]*\}/g, "{}");
+  const classes = new Set([...selectors.matchAll(/\.(shared-[\w-]+)/g)].map((match) => match[1]));
+  return [...classes].filter((name) => !named.has(name) && !prefixes.some((prefix) => name.startsWith(prefix))).sort();
+}
+
 const files = readdirSync(stylesDir).filter((name) => /^\d\d-.*\.css$/.test(name)).sort();
 const index = readFileSync(join(stylesDir, "index.ts"), "utf8");
 const imported = [...index.matchAll(/^import "\.\/([^"]+\.css)";$/gm)].map((match) => match[1]);
@@ -132,6 +150,13 @@ for (const kind of ["bare element", "raw colour", "raw layer", "control height"]
   if (!caught.has(kind)) problems.push(`the style check no longer catches a planted ${kind}`);
 }
 if (violationsIn("02-clean.css", CLEAN).length) problems.push("the style check refuses a clean stylesheet");
+
+// A `shared-*` class no source file names is a rule nothing uses (V0.11.64). Only the app's own styles are judged this way.
+if (!option("--dir")) {
+  const source = [...sources(src)].map((path) => readFileSync(path, "utf8")).join("\n");
+  const css = files.map((file) => readFileSync(join(stylesDir, file), "utf8")).join("\n");
+  for (const name of unnamedClasses(css, source)) problems.push(`the class .${name} is styled but no source file names it; remove its rules`);
+}
 
 const violations = files.flatMap((file) => violationsIn(file, readFileSync(join(stylesDir, file), "utf8"))).sort();
 

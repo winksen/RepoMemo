@@ -2,6 +2,24 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.64 (2026-12-05)
+
+A code health release with no intended visible change.
+
+### Added
+- `npm run styles:check` fails on a `shared-*` class that no source file names.
+
+### Changed
+- The stylesheets named after design eras are renamed and regrouped by what they style, in the same cascade order; the largest is split in two, so every file is under 1,000 lines.
+- Rules for classes no component uses are removed (about 470 lines), the old dashboard layout among them.
+
+### Try it
+- Walk the main screens (organizations, a workspace's tabs, a file, a memory card, CAIRN, System), wide and narrow, light and dark: they should look as before.
+
+### Checks
+- The web typecheck, the docs check, and a comparison of the style check before and after (no new violation).
+- The web tests were not run and the screens were not looked at, so a rule removed by mistake would only show by walking them.
+
 ## V0.11.63 (2026-12-05)
 
 A code health release with no visible change.

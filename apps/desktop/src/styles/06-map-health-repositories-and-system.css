@@ -1,3 +1,5 @@
+/* Knowledge map, workspace health, evidence, repositories, system pages, setup, accessibility and the desktop app. */
+
 .shared-assistant-footnote span { display: inline-flex; align-items: center; gap: 6px; }
 .shared-assistant-footnote button { padding: 0; color: var(--color-text-muted); background: none; border: 0; cursor: pointer; font: inherit; text-decoration: underline; }
 .shared-assistant-footnote button:disabled { cursor: default; opacity: 0.5; }
@@ -155,8 +157,6 @@
 .shared-artifact-browser-summary { display: flex; flex-wrap: wrap; align-items: center; min-width: 0; }
 .shared-artifact-browser-summary .shared-folder-path { margin-bottom: 0; }
 .shared-artifact-browser-summary .shared-folder-path + span::before { margin: 0 8px; color: var(--color-text-subtle); content: "•"; }
-
-.rm-button.shared-user-signout:hover:not(:disabled), .rm-button.shared-user-signout:focus-visible { border-color: var(--color-danger); }
 
 /* Repositories: connected git repositories and their sync state. */
 .rm-repos { display: grid; gap: 20px; max-width: 1160px; }
