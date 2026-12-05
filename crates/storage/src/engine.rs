@@ -1,0 +1,235 @@
+//! Opening the database and what the engine does for every area.
+
+use super::*;
+
+impl StorageEngine {
+    pub async fn open(config: StorageConfig) -> Result<Self> {
+        tokio::fs::create_dir_all(&config.data_dir).await?;
+
+        let db_dir = config.db_dir.clone().unwrap_or_else(|| config.data_dir.clone());
+        tokio::fs::create_dir_all(&db_dir).await?;
+        let blob_dir = config.blob_dir.clone().unwrap_or_else(|| config.data_dir.join("blobs"));
+        tokio::fs::create_dir_all(&blob_dir).await?;
+        // Received files wait beside the stored ones when those are elsewhere, so storing one stays a rename.
+        let staging_dir = match config.blob_dir {
+            Some(_) => blob_dir.join(STAGING_DIR),
+            None => config.data_dir.join("tmp"),
+        };
+        let backup_dir = config
+            .backup_dir
+            .clone()
+            .unwrap_or_else(|| config.data_dir.join("backups"));
+        // Files that were being received when the last process stopped.
+        let _ = tokio::fs::remove_dir_all(&staging_dir).await;
+
+        let secrets = SecretBox::load(&config.data_dir, config.master_key.as_deref())?;
+
+        let db_path = db_dir.join(DATABASE_FILE);
+        // WAL with `synchronous = NORMAL` never corrupts the database; at worst
+        // the last transactions before a power loss are rolled back.
+        let options = SqliteConnectOptions::new()
+            .filename(&db_path)
+            .create_if_missing(true)
+            .foreign_keys(true)
+            .journal_mode(SqliteJournalMode::Wal)
+            .synchronous(SqliteSynchronous::Normal)
+            .busy_timeout(BUSY_TIMEOUT);
+
+        // SQLite lets one writer in at a time anyway: a single connection
+        // makes writers wait in line here instead of failing with "database
+        // is locked", and the readers below never wait for it (WAL).
+        let pool = SqlitePoolOptions::new()
+            .max_connections(1)
+            .connect_with(options.clone())
+            .await?;
+
+        // A database from a newer release is refused before anything is changed (V0.4.36).
+        newer::refuse_newer_database(&pool, &db_dir).await?;
+        MIGRATOR.run(&pool).await?;
+        newer::leave_marker(&db_dir);
+
+        // The readers do the searching, so they get a larger page cache, memory-mapped reads and
+        // temporary tables in memory; the connection that writes keeps SQLite's defaults.
+        let mut read_options = options
+            .read_only(true)
+            .create_if_missing(false)
+            .pragma("temp_store", "MEMORY");
+        if config.read_cache_mb > 0 {
+            // A negative `cache_size` is a size in KiB.
+            read_options = read_options.pragma("cache_size", format!("-{}", u64::from(config.read_cache_mb) * 1024));
+        }
+        if config.read_mmap_mb > 0 {
+            read_options = read_options.pragma("mmap_size", (u64::from(config.read_mmap_mb) * 1024 * 1024).to_string());
+        }
+        let read_pool = SqlitePoolOptions::new()
+            .max_connections(config.read_connections.clamp(1, 64))
+            .connect_with(read_options)
+            .await?;
+
+        let engine = Self {
+            pool,
+            read_pool,
+            data_dir: config.data_dir,
+            db_dir,
+            blob_dir,
+            staging_dir,
+            backup_dir,
+            secrets,
+            blob_lock: Arc::new(tokio::sync::Mutex::new(())),
+            vectors: Arc::new(vectors::VectorCache::new(
+                config.vector_index_mb,
+                config.vector_half_precision,
+            )),
+            vector_changes: Arc::new(vectors::VectorChanges::default()),
+            job_observer: Arc::new(RwLock::new(None)),
+            activity_observer: Arc::new(RwLock::new(None)),
+            account_observer: Arc::new(RwLock::new(None)),
+        };
+        let sealed = engine.seal_plaintext_provider_keys().await?;
+        if sealed > 0 {
+            tracing::info!(count = sealed, "Encrypted AI provider API keys stored in plain text");
+        }
+        Ok(engine)
+    }
+
+    /// Folds the write-ahead log back and closes every connection, so the
+    /// environment folder can be left, moved or attached again. Clones of
+    /// this engine fail afterwards.
+    pub async fn close(&self) {
+        if let Err(error) = self.optimize().await {
+            tracing::warn!(error = %error, "Could not fold the write-ahead log before closing");
+        }
+        self.read_pool.close().await;
+        self.pool.close().await;
+    }
+
+    /// SQLite's full integrity check, used by isolated restore drills.
+    pub async fn check_integrity(&self) -> Result<()> {
+        let verdict: String = sqlx::query_scalar("PRAGMA integrity_check")
+            .fetch_one(self.reader())
+            .await?;
+        if verdict != "ok" {
+            bail!("Restored database failed integrity_check: {verdict}");
+        }
+        Ok(())
+    }
+
+    /// A connection for statements that only read.
+    pub(crate) fn reader(&self) -> &SqlitePool {
+        &self.read_pool
+    }
+
+    /// Checks that the database answers, for readiness probes.
+    pub async fn ping(&self) -> Result<()> {
+        sqlx::query_scalar::<_, i64>("SELECT 1")
+            .fetch_one(self.reader())
+            .await?;
+        Ok(())
+    }
+
+    /// Lets SQLite refresh its query-planner statistics and folds the
+    /// write-ahead log back into the database file, so the log does not grow
+    /// without bound on a server that is never idle. Safe to run at any time.
+    pub async fn optimize(&self) -> Result<()> {
+        sqlx::query("PRAGMA optimize").execute(&self.pool).await?;
+        sqlx::query("PRAGMA wal_checkpoint(TRUNCATE)")
+            .execute(&self.pool)
+            .await?;
+        Ok(())
+    }
+
+    pub fn data_dir(&self) -> &Path {
+        &self.data_dir
+    }
+
+    /// The folder that holds the database file.
+    pub fn db_dir(&self) -> &Path {
+        &self.db_dir
+    }
+
+    /// The folder backups are made in.
+    pub fn backup_dir(&self) -> &Path {
+        &self.backup_dir
+    }
+
+    pub fn blob_dir(&self) -> &Path {
+        &self.blob_dir
+    }
+
+    /// Install a job observer that receives every job insert/update. Replaces
+    /// any previously registered observer. The default is unset (no-op).
+    pub fn set_job_observer(&self, observer: Arc<dyn JobObserver>) {
+        if let Ok(mut guard) = self.job_observer.write() {
+            *guard = Some(observer);
+        }
+    }
+
+    /// Install an activity observer that receives every workspace activity
+    /// insert. Replaces any previously registered observer.
+    pub fn set_activity_observer(&self, observer: Arc<dyn ActivityObserver>) {
+        if let Ok(mut guard) = self.activity_observer.write() {
+            *guard = Some(observer);
+        }
+    }
+
+    /// Install the observer of what happens to accounts. Replaces any previously registered observer.
+    pub fn set_account_observer(&self, observer: Arc<dyn AccountObserver>) {
+        if let Ok(mut guard) = self.account_observer.write() {
+            *guard = Some(observer);
+        }
+    }
+
+    pub(crate) fn emit_account(&self, user_id: &str, change: AccountChange) {
+        if let Ok(guard) = self.account_observer.read() {
+            if let Some(observer) = guard.as_ref() {
+                observer.on_account_change(user_id, change);
+            }
+        }
+    }
+
+    pub(crate) fn emit_job(&self, job: &IndexingJobStatus) {
+        if let Ok(guard) = self.job_observer.read() {
+            if let Some(observer) = guard.as_ref() {
+                observer.on_job_changed(job);
+            }
+        }
+    }
+
+    pub(crate) fn emit_activity(&self, event: &WorkspaceActivityEvent) {
+        if let Ok(guard) = self.activity_observer.read() {
+            if let Some(observer) = guard.as_ref() {
+                observer.on_activity_recorded(event);
+            }
+        }
+    }
+
+    pub fn content_hash(bytes: &[u8]) -> String {
+        let digest = Sha256::digest(bytes);
+        hex::encode(digest)
+    }
+
+    pub fn blob_path_for_hash(&self, content_hash: &str) -> PathBuf {
+        self.blob_path(content_hash)
+    }
+
+    pub(crate) async fn count_for_workspace(&self, table: &str, workspace_id: &str) -> Result<i64> {
+        let sql = format!("SELECT COUNT(*) FROM {table} WHERE workspace_id = ?1");
+        let count = sqlx::query_scalar::<_, i64>(&sql)
+            .bind(workspace_id)
+            .fetch_one(self.reader())
+            .await?;
+
+        Ok(count)
+    }
+
+    pub(crate) fn blob_path(&self, content_hash: &str) -> PathBuf {
+        self.blob_dir
+            .join(&content_hash[0..2])
+            .join(&content_hash[2..4])
+            .join(content_hash)
+    }
+
+    pub(crate) fn blob_storage_uri(&self, content_hash: &str) -> String {
+        format!("blobs/{}/{}/{}", &content_hash[0..2], &content_hash[2..4], content_hash)
+    }
+}

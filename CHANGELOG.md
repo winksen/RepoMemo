@@ -2,6 +2,20 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.63 (2026-12-05)
+
+A code health release with no visible change.
+
+### Changed
+- `apps/server/src/system.rs` is split into settings, overview, users and log views; CAIRN's loop (`agent/run.rs`) gives its tool catalogue, window budgets, protocol-endpoint tools and tests files of their own; the storage engine's `lib.rs` is split into the engine, rows, helpers and embeddings.
+
+### Try it
+- Nothing to try on screen. The System pages, CAIRN and sign-in behave as before.
+
+### Checks
+- `cargo check -p repomemo-server --tests`, `cargo check -p repomemo-storage --tests`, and the route, docs, container and migration checks.
+- The Rust tests were not run.
+
 ## V0.11.62 (2026-12-05)
 
 A code health release with no visible change.
