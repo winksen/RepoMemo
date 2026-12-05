@@ -2,7 +2,13 @@
 
 > **Audience:** product owners, new teammates, and anyone who needs to know *what RepoMemo does* without reading code.
 > **Companion:** [TECHNICAL_MINDMAP.md](TECHNICAL_MINDMAP.md) covers *how* it works, for engineers. [ROADMAP.md](ROADMAP.md) covers what has shipped and what comes next.
-> **Scope:** reflects the code at `V0.11.64` (2026-12-05). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+> **Scope:** reflects the code at `V0.11.65` (2026-12-05). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+
+## V0.11.65 — Browser journeys are written to run in CI against the server image.
+
+- No change to the product: CI has an advisory job that walks the main journeys in a browser against the server image, with a scripted AI provider. It has not been seen to run yet.
+
+Checks: Syntax and container checks only; the journeys have never been run.
 
 ## V0.11.64 — Stylesheets are named for what they style, and rules nothing uses are gone.
 

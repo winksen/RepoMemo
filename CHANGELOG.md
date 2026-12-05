@@ -2,6 +2,20 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.65 (2026-12-05)
+
+A release about checking, with no change to the product.
+
+### Added
+- An advisory CI job, *Browser journeys*, that walks sign in, a new workspace, an upload, search, Ask with a citation, verifying a memory card, a CAIRN answer and a confirmed proposal, a task moved on the board, a project with a milestone and a publication preview, with a scripted AI provider. Traces and screenshots of a failed run are kept.
+
+### Try it
+- Push and look at the *Browser journeys (advisory)* job; expect to correct it before it passes.
+
+### Checks
+- A syntax check of the new scripts and the container, route and docs checks.
+- The journeys and the CI job have never been run. They are written from the source, so expect failures on the first runs; the job is advisory for that reason.
+
 ## V0.11.64 (2026-12-05)
 
 A code health release with no intended visible change.

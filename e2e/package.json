@@ -1,0 +1,12 @@
+{
+  "name": "repomemo-browser-journeys",
+  "private": true,
+  "type": "module",
+  "description": "Browser journeys against the server image, for CI only (V0.11.65).",
+  "scripts": {
+    "journeys": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2"
+  }
+}

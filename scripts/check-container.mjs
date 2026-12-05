@@ -50,6 +50,7 @@ for (const pattern of ["Dockerfile", "docker/Caddyfile.edge", "docker/Caddyfile.
 const pinnedFiles = [
   ["docker-compose.yml", compose],
   ["docker-compose.build.yml", composeBuild],
+  ["docker-compose.e2e.yml", read("docker-compose.e2e.yml")],
   ...["deploy/api.yml", ...readdirSync("deploy").filter((name) => name.endsWith(".sh")).map((name) => `deploy/${name}`), ...readdirSync("deploy/direct/service").map((name) => `deploy/direct/service/${name}`), "deploy/init.ps1", "deploy/monitoring/prometheus.yml", ".env.example"].map((path) => [path, read(path)]),
 ];
 problems.push(...pinProblems({ workflows, dockerfile, others: pinnedFiles }));

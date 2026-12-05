@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.11 → 1.0 (polish)
 
-> **Current:** `V0.11.64` (2026-12-05)
+> **Current:** `V0.11.65` (2026-12-05)
 
 > **Theme:** Polish before 1.0: finish the owed screens, close the review's findings, make the product faster and calmer · **Baseline:** the 0.10 pilot line (V0.10.0 to V0.10.11) · **Related:** [Roadmap](ROADMAP.md#the-011x-line-polish-before-10) · [Polish review](analysis/2026-11-25-polish-review.md) · [Polish plan](plans/2026-11-25-0.11-polish.md)
 
@@ -86,7 +86,7 @@
 | **V0.11.62** | 🧪 2026-12-05 | BH. Code health | 🔧 | Server routes by area | Declare the server's routes in one router per area merged in place of the single function | The same routes and layers apply and the server tests pass unchanged |
 | **V0.11.63** | 🧪 2026-12-05 | BH. Code health | 🔧 | Large modules split | Split the system, agent loop and storage engine modules by concern | No behaviour changes and no module passes about 1,200 lines |
 | **V0.11.64** | 🧪 2026-12-05 | BH. Code health | 🔧 | Stylesheets by component | Regroup the era-named stylesheets by what they style, remove unused rules and check for them | The app looks the same and the style check fails on an unused class |
-| **V0.11.65** | 🔜 | BH. Code health | 📘 | Browser journeys in CI | Walk the core journeys in a browser against the server image with a scripted provider in CI | Sign-in to publication preview passes in CI with traces kept on failure |
+| **V0.11.65** | 🧪 2026-12-05 | BH. Code health | 📘 | Browser journeys in CI | Walk the core journeys in a browser against the server image with a scripted provider in CI | Sign-in to publication preview passes in CI with traces kept on failure |
 | **V0.11.66** | 🔜 | BI. Closing | 🔒 | 0.11 security review | Review the new screens, streams, request ids, in-memory token and new routes for disclosure and bypass | No open high or medium finding remains, and fixes are rows inserted before this one |
 | **V0.11.67** | 🔜 | BI. Closing | 📘 | Polish line evidence | Walk every 0.11 row and repeat the pilot journeys 0.11 changed | Every row is ✅ or narrowed in the guides |
 | **V0.11.68** | 🔜 | BI. Closing | 📘 | Release candidate | Freeze the final candidate and repeat affected checks on its exact commit (formerly V0.10.12) | Documentation, release notes, migrations, CI and manual records name the same candidate; a subsequent code change invalidates affected sign-offs |

@@ -1,0 +1,14 @@
+# Only for the browser journeys in CI (V0.11.65): a scripted AI provider on the stack's network.
+services:
+  scripted-provider:
+    image: node:22-bookworm-slim@sha256:a6385bc33f0f9d6a08482c87f52baee537a9184e2b47dea1ed97caac62f8960c
+    command: ["node", "/e2e/scripted-provider.mjs"]
+    volumes:
+      - ./e2e/scripted-provider.mjs:/e2e/scripted-provider.mjs:ro
+    networks:
+      - repomemo
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/v1/models').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
