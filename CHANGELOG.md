@@ -2,6 +2,24 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.39 (2026-12-02)
+
+Responses now switch off browser features the app never uses and keep other sites from embedding them.
+
+### Added
+- **Three headers** on every API answer and web file: `Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()`, `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Resource-Policy: same-site`. The public pages keep their own content security policy.
+
+### Changed
+- Signed file links (`/v1/shared-files/…`) answer `Cross-Origin-Resource-Policy: cross-origin`, since the desktop app's window shows files from another origin. A web app served from a **different site** than the API (not just another port) can no longer load other resources of the API in `<img>` or `<iframe>` tags.
+
+### Try it
+- `curl -I` the server's `/` and a `/v1` route: the three headers are there.
+- Open a PDF preview and an image in the web app and the desktop app: they still show.
+
+### Checks
+- Not run: any test or build. `cargo check -p repomemo-server --tests`, `node scripts/check-routes.mjs` and `node scripts/check-docs.mjs` pass apart from two links of an untracked file that is not mine. The new test was not run and no browser or desktop window was tried with the new headers.
+- Upgrading: no setting. Try file previews in the desktop app and in a split web and API deployment after upgrading.
+
 ## V0.11.38 (2026-12-02)
 
 A change to the audit trail now shows.

@@ -505,6 +505,7 @@ pub struct HeaderPolicy {
 /// own. The API only serves JSON, server-sent events and file downloads to
 /// script, so nothing needs to be framed, sniffed, cached or sent a referrer.
 pub async fn security_headers(State(policy): State<HeaderPolicy>, request: Request, next: Next) -> Response {
+    let isolation = isolation_headers(request.uri().path());
     let mut response = next.run(request).await;
     let headers = response.headers_mut();
     if policy.hsts {
@@ -525,12 +526,44 @@ pub async fn security_headers(State(policy): State<HeaderPolicy>, request: Reque
     for (name, value) in defaults {
         headers.entry(name).or_insert_with(|| HeaderValue::from_static(value));
     }
+    for (name, value) in isolation {
+        headers
+            .entry(HeaderName::from_static(name))
+            .or_insert_with(|| HeaderValue::from_static(value));
+    }
     response
+}
+
+/// The browser features the pages never use, switched off.
+pub(crate) const PERMISSIONS_POLICY: &str = "camera=(), microphone=(), geolocation=(), payment=(), usb=()";
+
+/// The isolation headers of a response (V0.11.39). Resources may be loaded by the same site only, so another site cannot embed
+/// them; a signed file link is the exception, since the desktop app's window, on another origin, shows files through it.
+pub(crate) fn isolation_headers(path: &str) -> [(&'static str, &'static str); 3] {
+    let resource = if path.starts_with("/v1/shared-files/") {
+        "cross-origin"
+    } else {
+        "same-site"
+    };
+    [
+        ("permissions-policy", PERMISSIONS_POLICY),
+        ("cross-origin-opener-policy", "same-origin"),
+        ("cross-origin-resource-policy", resource),
+    ]
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn isolation_headers_keep_resources_to_the_site_except_signed_file_links() {
+        let api = isolation_headers("/v1/workspaces");
+        assert_eq!(api[1], ("cross-origin-opener-policy", "same-origin"));
+        assert_eq!(api[2], ("cross-origin-resource-policy", "same-site"));
+        assert!(api[0].1.contains("camera=()"));
+        assert_eq!(isolation_headers("/v1/shared-files/t/a.pdf")[2].1, "cross-origin");
+    }
 
     #[test]
     fn rate_limiter_counts_per_key_and_window() {

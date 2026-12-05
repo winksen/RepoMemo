@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.11 → 1.0 (polish)
 
-> **Current:** `V0.11.38` (2026-12-02)
+> **Current:** `V0.11.39` (2026-12-02)
 
 > **Theme:** Polish before 1.0: finish the owed screens, close the review's findings, make the product faster and calmer · **Baseline:** the 0.10 pilot line (V0.10.0 to V0.10.11) · **Related:** [Roadmap](ROADMAP.md#the-011x-line-polish-before-10) · [Polish review](analysis/2026-11-25-polish-review.md) · [Polish plan](plans/2026-11-25-0.11-polish.md)
 
@@ -60,7 +60,7 @@
 | **V0.11.36** | 🧪 2026-12-02 | BE. Security | 🔒 | Nothing left in the browser | Key console history and CAIRN's last chat by account and remove them at sign-out | The next person on the browser sees no command or chat of the last |
 | **V0.11.37** | 🧪 2026-12-02 | BE. Security | 🔒 | Signed-in devices | List a person's sessions in Profile and let them end one | Ending one session signs out that device only, and nobody can end another person's session |
 | **V0.11.38** | 🧪 2026-12-02 | BE. Security | 🔒 | Tamper-evident audit | Chain audit events by hash and verify the chain from the console and System › Audit | An edited event is reported as the first break, and the export carries the hashes |
-| **V0.11.39** | 🔜 | BE. Security | 🔒 | Isolation headers | Add Permissions-Policy, Cross-Origin-Opener-Policy and Cross-Origin-Resource-Policy to the API and web files | The headers are on both and the public site keeps its own policy |
+| **V0.11.39** | 🧪 2026-12-02 | BE. Security | 🔒 | Isolation headers | Add Permissions-Policy, Cross-Origin-Opener-Policy and Cross-Origin-Resource-Policy to the API and web files | The headers are on both and the public site keeps its own policy |
 | **V0.11.40** | 🔜 | BE. Security | 🔒 | Unanswered questions without their words | List upkeep's unanswered questions as a count and shared words, never a person's text (CR-4) | No writer can read another person's question |
 | **V0.11.41** | 🔜 | BE. Security | 🔒 | Sharing says what it may show | Mark replies made with personal memory and say how many a chat holds before it is shared (CR-5) | The owner is told before sharing a chat that restates their preferences |
 | **V0.11.42** | 🔜 | BE. Security | 🔒 | Daily cap on event routines | Limit each event routine to a set number of runs a day (CR-7) | A flood of files stops at the cap and the routine's chat says so |

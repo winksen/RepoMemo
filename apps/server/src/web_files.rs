@@ -105,6 +105,13 @@ pub(crate) async fn respond(config: &ServerConfig, root: &Path, method: Method, 
     headers.insert(header::X_CONTENT_TYPE_OPTIONS, HeaderValue::from_static("nosniff"));
     headers.insert(header::X_FRAME_OPTIONS, HeaderValue::from_static("DENY"));
     headers.insert(header::REFERRER_POLICY, HeaderValue::from_static("no-referrer"));
+    // The same isolation as the API's answers (V0.11.39).
+    for (name, value) in crate::security::isolation_headers("/") {
+        headers.insert(
+            axum::http::HeaderName::from_static(name),
+            HeaderValue::from_static(value),
+        );
+    }
     if kind.starts_with("text/html") {
         // The policy the build wrote beside the page.
         if let Ok(policy) = tokio::fs::read_to_string(root.join("content-security-policy.txt")).await {
