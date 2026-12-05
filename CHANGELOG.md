@@ -2,6 +2,19 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.76 (2026-12-05)
+
+The Danger zone is a bordered list: what each action does on the left, its button on the right.
+
+### Changed
+- *Danger zone* shows one row for each action, with the button on the right, inside a red border. On a narrow window the button moves under the text.
+
+### Try it
+- Open Settings as the owner at a wide and a narrow window and look over the five rows; rename the workspace from its row.
+
+### Checks
+- `npm run typecheck` and the version and docs checks pass. Nothing was looked at in the app.
+
 ## V0.11.75 (2026-12-05)
 
 People & Activity is pinned beside Settings at the right end of the tab row, as an icon.

@@ -92,31 +92,29 @@ export function DangerZone({ page }: { page: WorkspacePage }) {
     <section className="shared-settings-panel shared-danger-zone">
       <PanelHeading icon={Warning} iconSize={28} iconWeight="fill" title="Danger zone" />
       <p className="shared-muted-copy">Only the owner sees this. These actions change the workspace for everyone in it.</p>
-      <div className="shared-settings-group">
-        <h3 className="shared-part-title">Name</h3>
-        <form className="shared-workspace-rename" onSubmit={rename}><Field label="Workspace name" required><Input onChange={(event) => setWorkspaceName(event.target.value)} value={workspaceName} /></Field><Button busy={isSubmitting} type="submit" variant="secondary"><Pencil size={ICON_SIZE.md} /> Rename</Button></form>
-      </div>
-      <div className="shared-settings-group shared-settings-part">
-        <h3 className="shared-part-title">Archive</h3>
-        <p className="shared-muted-copy">{archived ? "This workspace is archived: everyone can read it, nobody can change it, and its routines and syncs are stopped." : "Keeps everything and makes the workspace read-only. Routines, reminders and syncs stop until it is restored."}</p>
-        {archived
-          ? <Button className="shared-danger-action" disabled={isSubmitting} onClick={() => void setArchived(false)} variant="secondary"><ArrowCounterClockwise size={ICON_SIZE.md} /> Restore workspace</Button>
-          : <Button className="shared-danger-action" disabled={isSubmitting} onClick={() => setAsking("archive")} variant="secondary"><Archive size={ICON_SIZE.md} /> Archive workspace</Button>}
-      </div>
-      <div className="shared-settings-group shared-settings-part">
-        <h3 className="shared-part-title">Full cleanup</h3>
-        <p className="shared-muted-copy">Removes everything stored here and keeps the empty workspace with its members and settings.</p>
-        <Button className="shared-danger-action" disabled={isSubmitting} onClick={() => setAsking("cleanup")} variant="secondary"><Broom size={ICON_SIZE.md} /> Clean up workspace</Button>
-      </div>
-      <div className="shared-settings-group shared-settings-part">
-        <h3 className="shared-part-title">Transfer ownership</h3>
-        <p className="shared-muted-copy">Hand the workspace to one of its members. You stay on as an administrator.</p>
-        <Button className="shared-danger-action" disabled={isSubmitting} onClick={() => { setNewOwner(""); setAsking("transfer"); }} variant="secondary"><UserSwitch size={ICON_SIZE.md} /> Transfer ownership</Button>
-      </div>
-      <div className="shared-settings-group shared-settings-part">
-        <h3 className="shared-part-title">Delete workspace</h3>
-        <p className="shared-muted-copy">Deletion removes its shared evidence, memory, and memberships.</p>
-        <Button className="shared-danger-action" disabled={isSubmitting} onClick={() => setAsking("delete")} variant="secondary"><Trash size={ICON_SIZE.md} /> Delete workspace</Button>
+      <div className="shared-danger-list">
+        <div className="shared-danger-row">
+          <div><h3 className="shared-part-title">Rename workspace</h3><p className="shared-muted-copy">The name everyone sees, and the one you type to confirm the actions below.</p></div>
+          <form className="shared-workspace-rename" onSubmit={rename}><Field label="Workspace name" required><Input onChange={(event) => setWorkspaceName(event.target.value)} value={workspaceName} /></Field><Button busy={isSubmitting} type="submit" variant="secondary"><Pencil size={ICON_SIZE.md} /> Rename</Button></form>
+        </div>
+        <div className="shared-danger-row">
+          <div><h3 className="shared-part-title">Archive workspace</h3><p className="shared-muted-copy">{archived ? "This workspace is archived: everyone can read it, nobody can change it, and its routines and syncs are stopped." : "Keeps everything and makes the workspace read-only. Routines, reminders and syncs stop until it is restored."}</p></div>
+          {archived
+            ? <Button className="shared-danger-action" disabled={isSubmitting} onClick={() => void setArchived(false)} variant="secondary"><ArrowCounterClockwise size={ICON_SIZE.md} /> Restore workspace</Button>
+            : <Button className="shared-danger-action" disabled={isSubmitting} onClick={() => setAsking("archive")} variant="secondary"><Archive size={ICON_SIZE.md} /> Archive workspace</Button>}
+        </div>
+        <div className="shared-danger-row">
+          <div><h3 className="shared-part-title">Full cleanup</h3><p className="shared-muted-copy">Removes everything stored here and keeps the empty workspace with its members and settings.</p></div>
+          <Button className="shared-danger-action" disabled={isSubmitting} onClick={() => setAsking("cleanup")} variant="secondary"><Broom size={ICON_SIZE.md} /> Clean up workspace</Button>
+        </div>
+        <div className="shared-danger-row">
+          <div><h3 className="shared-part-title">Transfer ownership</h3><p className="shared-muted-copy">Hand the workspace to one of its members. You stay on as an administrator.</p></div>
+          <Button className="shared-danger-action" disabled={isSubmitting} onClick={() => { setNewOwner(""); setAsking("transfer"); }} variant="secondary"><UserSwitch size={ICON_SIZE.md} /> Transfer ownership</Button>
+        </div>
+        <div className="shared-danger-row">
+          <div><h3 className="shared-part-title">Delete workspace</h3><p className="shared-muted-copy">Deletion removes its shared evidence, memory, and memberships. There is no going back.</p></div>
+          <Button className="shared-danger-action" disabled={isSubmitting} onClick={() => setAsking("delete")} variant="secondary"><Trash size={ICON_SIZE.md} /> Delete workspace</Button>
+        </div>
       </div>
       <TypeToConfirmDialog action="Archive workspace" busy={isSubmitting} description="Everyone keeps read access. Nobody can change anything, and routines, reminders and syncs stop." onClose={() => setAsking(null)} onConfirm={() => void setArchived(true)} open={asking === "archive"} phrase={phrase} title={`Archive ${workspace.workspace.name}?`} warning="Only the owner can undo this, from this page." />
       <TypeToConfirmDialog action="Clean up workspace" busy={isSubmitting} description="Files, folders, repository and tracker links, memory cards, tasks, projects, chats, published pages and trash are removed for good. Members, settings and the activity history stay." onClose={() => setAsking(null)} onConfirm={() => void cleanUp()} open={asking === "cleanup"} phrase={phrase} title={`Clean up ${workspace.workspace.name}?`}>

@@ -422,7 +422,13 @@
 .shared-part-heading { display: flex; align-items: baseline; gap: 10px; }
 .shared-part-heading > span { color: var(--color-text-subtle); font-size: 12px; }
 .shared-settings-part { padding-top: 6px; }
-.shared-danger-zone .shared-danger-action { justify-self: start; }
+.shared-danger-list { border: 1px solid var(--color-danger); border-radius: 10px; }
+.shared-danger-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px 24px; padding: 14px 16px; }
+.shared-danger-row + .shared-danger-row { border-top: 1px solid var(--color-border); }
+.shared-danger-row > div { display: grid; flex: 1 1 320px; gap: 4px; }
+.shared-danger-row .shared-muted-copy { margin: 0; }
+.shared-danger-row .shared-workspace-rename { flex: 0 1 460px; align-items: center; }
+.shared-danger-row .shared-workspace-rename .rm-field-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .rm-type-confirm-warning { margin: 0; color: var(--color-danger); font-size: 13px; }
 .shared-ai-settings .shared-settings-group { padding-top: 6px; }
 .shared-ai-settings .shared-settings-group > .rm-panel-heading { justify-content: flex-start; align-items: baseline; flex-wrap: wrap; gap: 10px; margin: 0; }
