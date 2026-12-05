@@ -111,6 +111,14 @@ export function saveSharedWorkspaceColor(accessToken: string, workspaceId: strin
   }, accessToken);
 }
 
+/** Archives a workspace or restores it (owner only). */
+export function setSharedWorkspaceArchived(accessToken: string, workspaceId: string, archived: boolean) {
+  return request<{ archived_at: string | null }>(`/v1/workspaces/${workspaceId}/archive`, {
+    method: "PUT",
+    body: JSON.stringify({ archived }),
+  }, accessToken);
+}
+
 export function deleteSharedWorkspace(accessToken: string, workspaceId: string): Promise<void> {
   return request<void>(`/v1/workspaces/${workspaceId}`, { method: "DELETE" }, accessToken);
 }

@@ -402,6 +402,7 @@ async fn inviter_subject(state: &AppState, user_id: &str) -> Result<Option<Authe
         is_app_admin: access.is_app_admin,
         is_cairn_admin: access.is_cairn_admin,
         token: None,
+        writes: false,
     }))
 }
 

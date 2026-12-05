@@ -75,7 +75,7 @@ impl StorageEngine {
     /// The workspaces whose upkeep is on and that were not run since `cutoff`.
     pub async fn workspaces_due_for_upkeep(&self, cutoff: &str) -> Result<Vec<String>> {
         Ok(sqlx::query_scalar(
-            "SELECT workspace_id FROM agent_upkeep_settings WHERE enabled = 1 AND (last_run_at IS NULL OR last_run_at < ?1)",
+            "SELECT workspace_id FROM agent_upkeep_settings WHERE enabled = 1 AND (last_run_at IS NULL OR last_run_at < ?1) AND workspace_id NOT IN (SELECT id FROM workspaces WHERE json_extract(settings_json, '$.archived_at') IS NOT NULL)",
         )
         .bind(cutoff)
         .fetch_all(self.reader())

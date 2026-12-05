@@ -2,6 +2,22 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.73 (2026-12-05)
+
+The owner can archive a workspace: it is kept whole and read-only, and can be restored.
+
+### Added
+- *Danger zone* has *Archive workspace*, confirmed by typing `organization/workspace`, and *Restore workspace*.
+- An archived workspace is read-only for everyone: changes and CAIRN chats are refused, routines, recurring tasks, reminders, chat digests, memory upkeep and automatic syncs stop. Reading, search, Ask and export still work.
+- The rail lists archived workspaces under *Archived*.
+- `PUT /v1/workspaces/{id}/archive` with `{archived}`, for the owner.
+
+### Try it
+- Archive a workspace as its owner; as a member, try to add a note and to open it; then restore it and add the note.
+
+### Checks
+- `cargo check --tests` and clippy for the server and storage crates, `npm run typecheck`, the route and docs checks pass; clippy still reports the two unused imports in `crates/api`. No test was run and nothing was tried in the app.
+
 ## V0.11.72 (2026-12-05)
 
 Critical workspace actions ask the owner to type the organization and workspace name, and ownership can be handed over from the Danger zone.

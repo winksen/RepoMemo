@@ -376,6 +376,7 @@ async fn run_routine_with(state: &AppState, routine: &AgentRoutine, prompt: Opti
         is_app_admin: false,
         is_cairn_admin: false,
         token: None,
+        writes: false,
     };
     let result = crate::agent::run_routine_message(
         state,

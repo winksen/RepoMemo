@@ -3860,3 +3860,22 @@ async fn an_edited_or_removed_audit_event_is_the_first_break() {
     drop(storage);
     let _ = std::fs::remove_dir_all(data_dir);
 }
+
+#[tokio::test]
+async fn archiving_a_workspace_marks_it_until_it_is_restored() {
+    let (storage, root) = temp_storage("archive").await;
+    let workspace = storage.create_workspace("Atlas").await.unwrap();
+    assert!(!storage.workspace_is_archived(&workspace.id).await.unwrap());
+    let first = storage.set_workspace_archived(&workspace.id, true).await.unwrap();
+    assert!(storage.workspace_is_archived(&workspace.id).await.unwrap());
+    assert_eq!(
+        storage.set_workspace_archived(&workspace.id, true).await.unwrap(),
+        first
+    );
+    assert_eq!(
+        storage.set_workspace_archived(&workspace.id, false).await.unwrap(),
+        None
+    );
+    assert!(!storage.workspace_is_archived(&workspace.id).await.unwrap());
+    let _ = std::fs::remove_dir_all(root);
+}

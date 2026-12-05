@@ -5,6 +5,28 @@ pub(crate) async fn require_workspace_read(
     subject: &AuthenticatedSubject,
     workspace_id: &str,
 ) -> Result<WorkspaceRole, ApiError> {
+    let role = require_workspace_membership(state, subject, workspace_id).await?;
+    // Every other check goes through this one, so an archived workspace is read-only everywhere.
+    if subject.writes
+        && state
+            .storage
+            .workspace_is_archived(workspace_id)
+            .await
+            .map_err(ApiError::internal)?
+    {
+        return Err(ApiError::conflict(
+            "This workspace is archived and read-only. Its owner can restore it from Settings.",
+        ));
+    }
+    Ok(role)
+}
+
+/// The caller's role, archived or not.
+async fn require_workspace_membership(
+    state: &AppState,
+    subject: &AuthenticatedSubject,
+    workspace_id: &str,
+) -> Result<WorkspaceRole, ApiError> {
     let role = if subject.token_reaches(workspace_id) {
         effective_workspace_role(state, &subject.user_id, subject.is_system_admin, workspace_id).await?
     } else {
@@ -136,7 +158,8 @@ pub(crate) async fn require_workspace_owner(
     subject: &AuthenticatedSubject,
     workspace_id: &str,
 ) -> Result<WorkspaceRole, ApiError> {
-    let role = require_workspace_read(state, subject, workspace_id).await?;
+    // The owner acts on an archived workspace too: restores it, empties it, hands it over or deletes it.
+    let role = require_workspace_membership(state, subject, workspace_id).await?;
     if !matches!(role, WorkspaceRole::Owner) {
         return Err(ApiError::forbidden());
     }
@@ -241,8 +264,14 @@ impl FromRequestParts<AppState> for ReadingSubject {
     type Rejection = ApiError;
 
     async fn from_request_parts(parts: &mut Parts, state: &AppState) -> Result<Self, Self::Rejection> {
-        authenticate(parts, state).await.map(Self)
+        let mut subject = authenticate(parts, state).await?;
+        subject.writes = false;
+        Ok(Self(subject))
     }
+}
+
+fn changes_something(method: &Method) -> bool {
+    !matches!(*method, Method::GET | Method::HEAD)
 }
 
 /// Who is calling, from a session's JWT or a personal access token, with no
@@ -291,6 +320,7 @@ pub(crate) async fn authenticate(parts: &Parts, state: &AppState) -> Result<Auth
         is_app_admin: access.is_app_admin,
         is_cairn_admin: access.is_cairn_admin,
         token: None,
+        writes: changes_something(&parts.method),
     })
 }
 
@@ -347,5 +377,6 @@ pub(crate) async fn authenticate_personal_token(
             mcp,
             workspaces,
         }),
+        writes: changes_something(&parts.method),
     })
 }

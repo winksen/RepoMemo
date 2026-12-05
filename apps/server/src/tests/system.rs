@@ -1552,6 +1552,7 @@ fn cairn_administration_is_open_to_cairn_and_system_administrators_and_read_by_a
             is_app_admin: app,
             is_cairn_admin: cairn,
             token,
+            writes: false,
         };
     let token = |system: bool| crate::TokenGrant {
         token_id: "token".to_owned(),

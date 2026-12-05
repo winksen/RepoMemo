@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.11 → 1.0 (polish)
 
-> **Current:** `V0.11.72` (2026-12-05)
+> **Current:** `V0.11.73` (2026-12-05)
 
 > **Theme:** Polish before 1.0: finish the owed screens, close the review's findings, make the product faster and calmer · **Baseline:** the 0.10 pilot line (V0.10.0 to V0.10.11) · **Related:** [Roadmap](ROADMAP.md#the-011x-line-polish-before-10) · [Polish review](analysis/2026-11-25-polish-review.md) · [Polish plan](plans/2026-11-25-0.11-polish.md)
 
@@ -94,6 +94,7 @@
 | **V0.11.70** | 🧪 2026-12-05 | BJ. Look and feel | 🔧 | Grouped AI settings | Put a workspace's AI and CAIRN settings in one panel drawn like Customization | Every AI setting of a workspace is inside the panel and saves as before |
 | **V0.11.71** | 🧪 2026-12-05 | BJ. Look and feel | 🔧 | Danger zone panel | Draw the owner's actions at the bottom of Settings as a *Danger zone* panel like Customization | The owner renames and deletes from the panel and nobody else sees it |
 | **V0.11.72** | 🧪 2026-12-05 | BJ. Look and feel | 🔧 | Typed confirmations | Confirm deleting and handing over a workspace by typing its organization and name, and hand over from the Danger zone | Neither action runs before the phrase is typed |
+| **V0.11.73** | 🧪 2026-12-05 | BJ. Look and feel | 🔧 | Workspace archive | Let the owner archive a workspace (read-only, background work stopped) and restore it | An archived workspace refuses every change and runs nothing by itself until restored |
 
 ## Verification and handoff
 

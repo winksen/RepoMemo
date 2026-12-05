@@ -164,6 +164,10 @@ impl RepoSyncRunner {
         source: &RepoSource,
         actor_user_id: Option<String>,
     ) -> anyhow::Result<Option<IndexingJobStatus>> {
+        // An archived workspace is not synced by itself (a person cannot ask: the route refuses).
+        if actor_user_id.is_none() && self.core.storage().workspace_is_archived(&source.workspace_id).await? {
+            return Ok(None);
+        }
         let newly_running = self
             .running
             .lock()

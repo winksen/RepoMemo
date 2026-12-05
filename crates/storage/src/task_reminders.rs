@@ -29,6 +29,7 @@ impl StorageEngine {
               ON membership.workspace_id = task.workspace_id AND membership.user_id = task.assignee_user_id
              AND (membership.expires_at IS NULL OR membership.expires_at > ?1)
             WHERE task.status != 'done' AND task.due_at IS NOT NULL AND task.assignee_user_id IS NOT NULL
+              AND task.workspace_id NOT IN (SELECT id FROM workspaces WHERE json_extract(settings_json, '$.archived_at') IS NOT NULL)
             ORDER BY task.due_at ASC, task.id ASC
             LIMIT 1000
             "#,

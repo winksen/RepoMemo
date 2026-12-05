@@ -477,6 +477,47 @@ pub(crate) async fn update_workspace_color(
     Ok(Json(WorkspaceColorResponse { color }))
 }
 
+#[derive(Debug, serde::Deserialize)]
+pub(crate) struct ArchiveWorkspaceRequest {
+    archived: bool,
+}
+
+#[derive(Debug, serde::Serialize)]
+pub(crate) struct ArchiveWorkspaceResponse {
+    archived_at: Option<String>,
+}
+
+/// Archives a workspace (kept whole, read-only) or restores it. The owner only.
+pub(crate) async fn set_workspace_archived(
+    ManagingSubject(subject): ManagingSubject,
+    State(state): State<AppState>,
+    Path(workspace_id): Path<String>,
+    Json(request): Json<ArchiveWorkspaceRequest>,
+) -> Result<Json<ArchiveWorkspaceResponse>, ApiError> {
+    require_workspace_owner(&state, &subject, &workspace_id).await?;
+    let archived_at = state
+        .storage
+        .set_workspace_archived(&workspace_id, request.archived)
+        .await
+        .map_err(map_storage_error)?;
+    let (action, summary) = if request.archived {
+        ("workspace_archived", "Archived the workspace: it is now read-only.")
+    } else {
+        ("workspace_restored", "Restored the workspace from the archive.")
+    };
+    record_workspace_activity(
+        &state,
+        &workspace_id,
+        &subject.user_id,
+        action,
+        "workspace",
+        Some(&workspace_id),
+        summary.to_owned(),
+    )
+    .await;
+    Ok(Json(ArchiveWorkspaceResponse { archived_at }))
+}
+
 pub(crate) async fn delete_workspace(
     ManagingSubject(subject): ManagingSubject,
     State(state): State<AppState>,
@@ -685,7 +726,21 @@ pub(crate) async fn workspace_capabilities(
 ) -> Result<Json<WorkspaceCapabilities>, ApiError> {
     let role = require_workspace_read(&state, &subject, &workspace_id).await?;
     let may_use_ai = ai_access::role_may_use_ai(&state, &workspace_id, &role).await?;
-    Ok(Json(capabilities_for_role(role, may_use_ai)))
+    let mut capabilities = capabilities_for_role(role, may_use_ai);
+    if state
+        .storage
+        .workspace_is_archived(&workspace_id)
+        .await
+        .map_err(map_storage_error)?
+    {
+        capabilities.can_write_content = false;
+        capabilities.can_delete_content = false;
+        capabilities.can_create_tasks = false;
+        capabilities.can_comment = false;
+        capabilities.can_use_ai = false;
+        capabilities.can_generate_ai_overview = false;
+    }
+    Ok(Json(capabilities))
 }
 
 pub(crate) async fn workspace_knowledge_map(

@@ -28,6 +28,7 @@ import { ADMIN_WORKSPACE_SECTIONS, type WorkspaceSection } from "./constants";
 import { apiMessage } from "./format";
 import { WorkspaceIcon } from "./workspaceIcons";
 import { workspaceColorKey, workspaceColorProps } from "./workspaceColors";
+import { archivedAt } from "./workspaceArchive";
 import { OrganizationCairnPanel } from "./cairn-admin/OrganizationCairnPanel";
 import { navigate, routePath, workspaceHomePath } from "./router";
 import { ICON_SIZE } from "../components/ui/icon";
@@ -131,14 +132,18 @@ export function OrganizationRail({
   workspaces?: SharedWorkspace[];
 }) {
   if (!workspaces) return <div className="shared-rail-navigation" />;
-  const entries = workspaces.map((workspace) => {
+  const entry = (workspace: SharedWorkspace) => {
     const organization = organizations.find((entry) => entry.id === workspace.organization_id);
     return { id: workspace.workspace.id, name: workspace.workspace.name, title: organization ? `${organization.name} / ${workspace.workspace.name}` : workspace.workspace.name, subtitle: organization ? <><OrganizationIcon organization={organization} size={15} weight="fill" /><span>{organization.name}</span></> : undefined, colorProps: workspaceColorProps(workspaceColorKey(workspace.workspace)), icon: (active: boolean) => <span className="shared-rail-chip"><WorkspaceIcon size={18} weight={active ? "fill" : "regular"} workspace={workspace.workspace} /></span>, onSelect: () => navigate(workspaceHomePath(workspace.workspace.id)), prefetch: workspaceHomePath(workspace.workspace.id) };
-  });
+  };
+  // Archived workspaces are listed apart, after the ones in use.
+  const entries = workspaces.filter((workspace) => !archivedAt(workspace.workspace)).map(entry);
+  const archived = workspaces.filter((workspace) => archivedAt(workspace.workspace)).map(entry);
   return <div className="shared-rail-navigation">
     <RailSection label="Workspaces" name="workspaces">
       {entries.length ? <RailList activeId={workspaceId} items={entries} /> : <p className="shared-rail-empty">No accessible workspaces yet.</p>}
     </RailSection>
+    {archived.length ? <RailSection label="Archived" name="workspaces"><RailList activeId={workspaceId} items={archived} /></RailSection> : null}
   </div>;
 }
 

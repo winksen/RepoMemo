@@ -257,6 +257,7 @@ impl StorageEngine {
             WHERE a.next_review_at IS NOT NULL AND a.next_review_at <= ?1
               AND COALESCE(artifact.id, card.id) IS NOT NULL
               AND (r.last_sent_at IS NULL OR r.due_at IS NOT a.next_review_at OR r.last_sent_at <= ?2)
+              AND a.workspace_id NOT IN (SELECT id FROM workspaces WHERE json_extract(settings_json, '$.archived_at') IS NOT NULL)
               AND NOT EXISTS (
                 SELECT 1 FROM review_snoozes AS s
                 WHERE s.user_id = a.reviewer_user_id AND s.workspace_id = a.workspace_id

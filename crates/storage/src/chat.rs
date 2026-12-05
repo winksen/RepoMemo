@@ -118,7 +118,7 @@ impl StorageEngine {
     /// Every destination that is on, for the digest pass.
     pub async fn list_enabled_chat_destinations(&self) -> Result<Vec<ChatDestination>> {
         Ok(sqlx::query_as::<_, Row>(&format!(
-            "SELECT {COLUMNS} FROM chat_destinations WHERE enabled = 1 ORDER BY created_at ASC"
+            "SELECT {COLUMNS} FROM chat_destinations WHERE enabled = 1 AND workspace_id NOT IN (SELECT id FROM workspaces WHERE json_extract(settings_json, '$.archived_at') IS NOT NULL) ORDER BY created_at ASC"
         ))
         .fetch_all(self.reader())
         .await?

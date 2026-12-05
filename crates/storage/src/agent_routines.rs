@@ -151,7 +151,7 @@ impl StorageEngine {
     /// The active routines whose date has come, oldest first.
     pub async fn due_agent_routines(&self, today: &str) -> Result<Vec<AgentRoutine>> {
         let rows = sqlx::query(&format!(
-            "{SELECT} WHERE routine.state = 'active' AND routine.event_kind IS NULL AND routine.next_run_date <= ?1 ORDER BY routine.next_run_date, routine.created_at LIMIT 50"
+            "{SELECT} WHERE routine.state = 'active' AND routine.event_kind IS NULL AND routine.next_run_date <= ?1 AND routine.workspace_id NOT IN (SELECT id FROM workspaces WHERE json_extract(settings_json, '$.archived_at') IS NOT NULL) ORDER BY routine.next_run_date, routine.created_at LIMIT 50"
         ))
         .bind(today)
         .fetch_all(self.reader())
@@ -162,7 +162,7 @@ impl StorageEngine {
     /// The active routines that run on an event.
     pub async fn event_agent_routines(&self) -> Result<Vec<AgentRoutine>> {
         let rows = sqlx::query(&format!(
-            "{SELECT} WHERE routine.state = 'active' AND routine.event_kind IS NOT NULL ORDER BY routine.created_at LIMIT 200"
+            "{SELECT} WHERE routine.state = 'active' AND routine.event_kind IS NOT NULL AND routine.workspace_id NOT IN (SELECT id FROM workspaces WHERE json_extract(settings_json, '$.archived_at') IS NOT NULL) ORDER BY routine.created_at LIMIT 200"
         ))
         .fetch_all(self.reader())
         .await?;

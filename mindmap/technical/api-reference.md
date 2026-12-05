@@ -2,7 +2,7 @@
 
 > **Branch of:** [TECHNICAL_MINDMAP.md §5](../TECHNICAL_MINDMAP.md#5-http-api-reference-214-operations-under-v1) · **Generated** from the router and the handler signatures by `node scripts/list-routes.mjs --markdown`; the guard column is read from the handler bodies, so check a route's handler before relying on a row · **Status:** kept current by `npm run docs:check`, which fails when a route of the server has no row. For a script, start with [Using the API from scripts](../../docs/API.md).
 
-207 routes of the main router (method and path pairs), plus the platform routes (`/v1/platform/*`, [environment.rs](../../apps/server/src/environment.rs), served before an environment is attached) and the avatar routes (`/v1/users/{id}/avatar`, `/v1/profile/avatar`, [avatars.rs](../../apps/server/src/avatars.rs)).
+208 routes of the main router (method and path pairs), plus the platform routes (`/v1/platform/*`, [environment.rs](../../apps/server/src/environment.rs), served before an environment is attached) and the avatar routes (`/v1/users/{id}/avatar`, `/v1/profile/avatar`, [avatars.rs](../../apps/server/src/avatars.rs)).
 
 ## Conventions
 
@@ -216,6 +216,7 @@
 | PUT | `/v1/workspaces/{workspace_id}` | managing | require_workspace_owner | UpdateWorkspaceRequest | Workspace |
 | DELETE | `/v1/workspaces/{workspace_id}` | managing | require_workspace_owner | — | status |
 | PUT | `/v1/workspaces/{workspace_id}/icon` | managing | require_workspace_admin | UpdateWorkspaceIconRequest | WorkspaceIconResponse |
+| PUT | `/v1/workspaces/{workspace_id}/archive` | managing | require_workspace_owner | ArchiveWorkspaceRequest | ArchiveWorkspaceResponse |
 | PUT | `/v1/workspaces/{workspace_id}/color` | managing | require_workspace_admin | UpdateWorkspaceColorRequest | WorkspaceColorResponse |
 | GET | `/v1/templates` | auth | — | — | Vec<TemplateSummary> |
 | GET | `/v1/templates/{template_id}` | auth | — | — | TemplateDetail |

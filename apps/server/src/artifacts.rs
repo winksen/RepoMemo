@@ -286,10 +286,12 @@ pub(crate) async fn rendered_preview_pdf(
 /// fetch without the user's session. It grants read access to one artifact for
 /// a few minutes and nothing else.
 pub(crate) async fn create_file_link(
-    subject: AuthenticatedSubject,
+    mut subject: AuthenticatedSubject,
     State(state): State<AppState>,
     Path(artifact_id): Path<String>,
 ) -> Result<Json<FileLinkResponse>, ApiError> {
+    // Opening a file changes nothing, so an archived workspace still allows it.
+    subject.writes = false;
     let summary = state
         .storage
         .get_artifact_summary(&artifact_id)

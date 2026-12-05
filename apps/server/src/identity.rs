@@ -384,6 +384,7 @@ async fn resolve_identity(
         is_app_admin: false,
         is_cairn_admin: false,
         token: None,
+        writes: false,
     };
     let token = serde_json::from_value(json!({"token":invitation})).map_err(ApiError::internal)?;
     let _ = access::accept_invitation(SessionSubject(subject), State(state.clone()), Json(token)).await?;

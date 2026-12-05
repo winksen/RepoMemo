@@ -374,7 +374,7 @@ impl StorageEngine {
     pub async fn make_due_recurring_tasks(&self, today: NaiveDate) -> Result<Vec<CollaborationTask>> {
         let today_text = today.format("%Y-%m-%d").to_string();
         let due = sqlx::query(&format!(
-            "{SELECT_RECURRING} WHERE recurring.status = 'active' AND recurring.processed_through < ?1 ORDER BY recurring.created_at ASC"
+            "{SELECT_RECURRING} WHERE recurring.status = 'active' AND recurring.processed_through < ?1 AND recurring.workspace_id NOT IN (SELECT id FROM workspaces WHERE json_extract(settings_json, '$.archived_at') IS NOT NULL) ORDER BY recurring.created_at ASC"
         ))
         .bind(&today_text)
         .fetch_all(self.reader())

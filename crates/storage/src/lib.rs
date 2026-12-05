@@ -93,6 +93,7 @@ mod trash;
 mod users;
 mod vectors;
 mod workflow;
+mod workspace_archive;
 mod workspace_cairn;
 pub use access::{PasswordReset, PersonalTokenGrant, StoredInvitation, PERSONAL_TOKEN_PREFIX};
 pub use accounts::{Anonymization, Deactivation, OwnedPlace, FORMER_MEMBER};

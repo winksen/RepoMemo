@@ -813,6 +813,8 @@ pub(crate) struct AuthenticatedSubject {
     /// Set when the request came with a personal access token instead of a
     /// browser session.
     pub(crate) token: Option<TokenGrant>,
+    /// Whether the request changes something (not a GET, a HEAD or a POST that only reads): refused in an archived workspace.
+    pub(crate) writes: bool,
 }
 
 /// What a personal access token used for a request may do.
