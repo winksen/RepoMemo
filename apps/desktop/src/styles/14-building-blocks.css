@@ -371,3 +371,6 @@ th > .rm-badge,
 /* Dropping files (V0.11.53): the zone is outlined while files are dragged over it. */
 .rm-drop-zone { position: relative; }
 .rm-drop-hint { position: absolute; inset: 0; z-index: var(--layer-raised); display: grid; place-items: center; padding: 12px; color: var(--color-text); background: color-mix(in srgb, var(--color-surface) 90%, transparent); border: 2px dashed var(--color-text-muted); border-radius: 8px; pointer-events: none; }
+
+/* Jump to latest (V0.11.54): held at the foot of the thread while the reader is further up. */
+.rm-jump-latest { position: sticky; bottom: 8px; z-index: var(--layer-raised); justify-self: center; }

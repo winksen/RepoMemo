@@ -2,7 +2,13 @@
 
 > **Audience:** product owners, new teammates, and anyone who needs to know *what RepoMemo does* without reading code.
 > **Companion:** [TECHNICAL_MINDMAP.md](TECHNICAL_MINDMAP.md) covers *how* it works, for engineers. [ROADMAP.md](ROADMAP.md) covers what has shipped and what comes next.
-> **Scope:** reflects the code at `V0.11.53` (2026-12-05). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+> **Scope:** reflects the code at `V0.11.54` (2026-12-05). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+
+## V0.11.54 — CAIRN's thread follows new content only while you are at the bottom, with Jump to latest otherwise.
+
+- Reading earlier messages is no longer interrupted by new ones: the chat follows only while you are at its end, and otherwise shows *Jump to latest* with how many are new. Sending a message takes you to the end.
+
+Checks: `npm run typecheck` passes; the new tests were not run; not opened in a browser.
 
 ## V0.11.53 — Files can be dropped on the Evidence tab, a folder or CAIRN's message box to upload them.
 

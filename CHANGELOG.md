@@ -2,6 +2,23 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.54 (2026-12-05)
+
+CAIRN no longer pulls you down while you read back.
+
+### Added
+- *Jump to latest*, with the number of new messages, when you have scrolled up in a CAIRN chat.
+
+### Changed
+- The thread scrolls with new content only while you are within a few lines of the end; your own message, and opening another chat, go to the end.
+
+### Try it
+- Scroll up in a long chat while an answer is on its way: the page stays put and the button counts the answer. Click it.
+
+### Checks
+- Not run: any test or build. `npm run typecheck`, `node scripts/check-routes.mjs` and `node scripts/check-docs.mjs` pass apart from two links of an untracked file that is not mine. Tests were added and not run; nothing was opened in a browser.
+- Upgrading: nothing to do; no setting, route or storage changed.
+
 ## V0.11.53 (2026-12-05)
 
 Drag and drop now uploads.

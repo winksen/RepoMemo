@@ -39,6 +39,7 @@ import { ASSISTANT_NAME } from "../lib/assistantName";
 import { submitShortcutLabel } from "../lib/submitShortcut";
 import { useOptimisticAction } from "../lib/useOptimisticAction";
 import { DropHint, useFileDrop } from "./useFileDrop";
+import { jumpLabel, useFollowThread } from "./useFollowThread";
 
 /** A new line, for the fields an ability asks. */
 const NL = String.fromCharCode(10);
@@ -220,7 +221,8 @@ export function AssistantPanel({ accessToken, composerHeader, hideChatList = fal
     if (requestedChatId) void openChat(requestedChatId);
     else startNewChat();
   }, [requestedChatId]);
-  useEffect(() => { threadEnd.current?.scrollIntoView({ block: "end", behavior: "smooth" }); }, [turns.length, isBusy]);
+  const threadBox = useRef<HTMLDivElement>(null);
+  const latest = useFollowThread(threadBox, threadEnd, turns.length + turns.filter((turn) => turn.reply).length, activeId, isBusy);
 
   // Commands from the command palette wait until the capabilities are loaded and the chat is idle.
   useAssistantCommands({
@@ -315,6 +317,8 @@ export function AssistantPanel({ accessToken, composerHeader, hideChatList = fal
   }
 
   async function run(turn: ThreadTurn) {
+    // What the person sends is shown, wherever they had scrolled to.
+    latest.follow();
     const token = view.current;
     const conversationId = activeId;
     setTurns((current) => [...current.filter((entry) => entry.key !== turn.key), { ...turn, status: "pending", reply: undefined }]);
@@ -642,7 +646,7 @@ export function AssistantPanel({ accessToken, composerHeader, hideChatList = fal
       <RoutinesPanel accessToken={accessToken} canWrite={canUpload} workspaceId={workspaceId} />
     </nav> : null}
     <div className="shared-assistant-main">
-      <div className="shared-assistant-thread" role="log" aria-live="polite" aria-busy={isBusy || isLoadingChat}>
+      <div className="shared-assistant-thread" ref={threadBox} role="log" aria-live="polite" aria-busy={isBusy || isLoadingChat}>
         {isLoadingChat ? <LoadingState label="Loading chat" /> : turns.length ? turns.map((turn) => <article className="shared-assistant-turn" key={turn.key}>
           <div className="shared-assistant-request"><p>{turn.label}</p>{turn.request.capability ? <span>{capabilityLabel(capabilities, turn.request.capability)}</span> : null}</div>
           {turn.status === "pending" ? <div className="shared-assistant-live"><p aria-live="polite" className="shared-thinking-row" role="status"><CairnLoader /><span className="shared-thinking">CAIRN is thinking…</span></p>{turn.steps?.length ? <ol>{turn.steps.map((step, index) => <li key={`${index}-${step}`}>{step}</li>)}</ol> : null}{turn.runId ? <Button onClick={() => void cancelSharedAgentRun(accessToken, turn.runId as string).catch(() => undefined)} variant="secondary">Stop</Button> : null}</div> : null}
@@ -659,6 +663,7 @@ export function AssistantPanel({ accessToken, composerHeader, hideChatList = fal
           <span>Pick an action below or just type. Requests are matched to one of these actions; anything else gets a short reply for now. Chats are saved so you can come back to them.</span>
         </div>}
         <div ref={threadEnd} />
+        {latest.away ? <div className="rm-jump-latest"><Button onClick={latest.jump} variant="secondary">{jumpLabel(latest.unseen)}</Button></div> : null}
       </div>
       {held && brief ? <CairnBriefNotice accessToken={accessToken} brief={brief} onPrepare={() => void prepareBrief()} workspaceId={workspaceId} /> : variant === "page" ? <form className="shared-assistant-composer shared-assistant-composer-page" onSubmit={submit} {...composerDrop.props}>
         {composerDrop.dragging ? <DropHint>Drop to attach files</DropHint> : null}
