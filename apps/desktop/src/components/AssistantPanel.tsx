@@ -42,6 +42,7 @@ import { DropHint, useFileDrop } from "./useFileDrop";
 import { jumpLabel, useFollowThread } from "./useFollowThread";
 import { AnswerActions } from "./AnswerActions";
 import { sendsMessage } from "../lib/shortcuts";
+import { announce, spokenText } from "../lib/announce";
 
 /** A new line, for the fields an ability asks. */
 const NL = String.fromCharCode(10);
@@ -331,7 +332,10 @@ export function AssistantPanel({ accessToken, composerHeader, hideChatList = fal
       if (live) {
         const started = await startSharedAgentRun(accessToken, workspaceId, turn.request, conversationId ?? undefined, scopeAll);
         setTurns((current) => current.map((entry) => entry.key === turn.key ? { ...entry, runId: started.run_id, steps: [] } : entry));
-        response = await streamSharedAgentRun(accessToken, started.run_id, (step: AgentStep) => setTurns((current) => current.map((entry) => entry.key === turn.key ? { ...entry, steps: [...(entry.steps ?? []), step.summary] } : entry)), new AbortController().signal);
+        response = await streamSharedAgentRun(accessToken, started.run_id, (step: AgentStep) => {
+          setTurns((current) => current.map((entry) => entry.key === turn.key ? { ...entry, steps: [...(entry.steps ?? []), step.summary] } : entry));
+          if (token === view.current) announce(step.summary);
+        }, new AbortController().signal);
       } else {
         response = await sendSharedAgentMessage(accessToken, workspaceId, turn.request, conversationId ?? undefined, scopeAll);
       }
@@ -344,11 +348,13 @@ export function AssistantPanel({ accessToken, composerHeader, hideChatList = fal
         onChatChange?.(conversation.id);
       }
       setTurns((current) => current.map((entry) => entry.key === turn.key ? { ...storedTurn(saved), fresh: true } : entry));
+      announce(`${ASSISTANT_NAME} answered. ${spokenText(saved.reply.reply_markdown)}`);
     } catch (error) {
       if (error instanceof SharedApiError && error.code === "cairn_not_ready") refreshBrief();
       showToast("error", apiMessage(error, `${ASSISTANT_NAME} could not reply.`));
       if (token !== view.current) return;
       setTurns((current) => current.map((entry) => entry.key === turn.key ? { ...entry, status: "failed" } : entry));
+      announce("No reply. The request did not complete.");
     }
   }
 
@@ -648,7 +654,7 @@ export function AssistantPanel({ accessToken, composerHeader, hideChatList = fal
       <RoutinesPanel accessToken={accessToken} canWrite={canUpload} workspaceId={workspaceId} />
     </nav> : null}
     <div className="shared-assistant-main">
-      <div className="shared-assistant-thread" ref={threadBox} role="log" aria-live="polite" aria-busy={isBusy || isLoadingChat}>
+      <div aria-busy={isBusy || isLoadingChat} aria-label="Conversation" className="shared-assistant-thread" ref={threadBox} role="group">
         {isLoadingChat ? <LoadingState label="Loading chat" /> : turns.length ? turns.map((turn) => <article className="shared-assistant-turn" key={turn.key}>
           <div className="shared-assistant-request"><p>{turn.label}</p>{turn.request.capability ? <span>{capabilityLabel(capabilities, turn.request.capability)}</span> : null}</div>
           {turn.status === "pending" ? <div className="shared-assistant-live"><p aria-live="polite" className="shared-thinking-row" role="status"><CairnLoader /><span className="shared-thinking">CAIRN is thinking…</span></p>{turn.steps?.length ? <ol>{turn.steps.map((step, index) => <li key={`${index}-${step}`}>{step}</li>)}</ol> : null}{turn.runId ? <Button onClick={() => void cancelSharedAgentRun(accessToken, turn.runId as string).catch(() => undefined)} variant="secondary">Stop</Button> : null}</div> : null}

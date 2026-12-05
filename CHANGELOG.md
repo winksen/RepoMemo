@@ -2,6 +2,23 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.58 (2026-12-05)
+
+CAIRN is calmer with a screen reader.
+
+### Changed
+- The chat thread is no longer a live region. Each step's one-line summary, the finished answer (without Markdown marks) and a failed request are announced once through the page announcer.
+
+### Fixed
+- Screen readers no longer re-read parts of the CAIRN thread as it updates.
+
+### Try it
+- With NVDA or VoiceOver, ask CAIRN a question in agent mode: you hear each step, then the answer, once.
+
+### Checks
+- The web typecheck and the route and docs checks.
+- The tests were added and not run, and nothing was tried with a screen reader.
+
 ## V0.11.57 (2026-12-05)
 
 See the keyboard shortcuts in one place.
