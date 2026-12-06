@@ -112,6 +112,8 @@ pub(crate) struct UsageView {
     rows: Vec<UsageRow>,
     /// The people and figures of every group together, withheld when fewer than five people made the runs.
     total: UsageRow,
+    /// What the server did on its own: search vectors, image descriptions and workspace briefs (V0.11.82).
+    background: Vec<repomemo_storage::BackgroundUsage>,
 }
 
 fn row_of(group: repomemo_storage::UsageGroup) -> UsageRow {
@@ -197,7 +199,13 @@ pub(crate) async fn usage(
             / runs;
         sum
     };
+    let background = state
+        .storage
+        .background_ai_usage(days, organizations.as_deref())
+        .await
+        .map_err(map_storage_error)?;
     Ok(Json(UsageView {
+        background,
         days,
         rows: groups.into_iter().map(row_of).collect(),
         total: row_of(total_people),

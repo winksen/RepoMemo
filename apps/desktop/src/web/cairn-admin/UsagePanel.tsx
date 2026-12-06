@@ -1,16 +1,19 @@
 import { useState } from "react";
-import { DownloadSimple } from "@phosphor-icons/react";
+import { Cpu, DownloadSimple } from "@phosphor-icons/react";
 import { getCairnUsage } from "../../lib/sharedApi";
 import { cairnAdminKeys } from "../../lib/queryClient";
 import type { CairnUsageRow } from "../../types";
 import { Button } from "../../components/ui/button";
 import { Dropdown } from "../../components/ui/dropdown";
 import { EmptyState } from "../../components/ui/empty-state";
+import { PanelHeading } from "../../components/ui/panel-heading";
 import { SkeletonList } from "../../components/ui/skeleton";
 import { Table } from "../../components/ui/table";
 import { useSystemData } from "../system/shared";
 
 const HEADERS = ["Organization", "Workspace", "Model", "People", "Runs", "Tokens", "Failures", "Fallbacks", "Steps per run", "Seconds per run"];
+
+const WORK: Record<string, string> = { embedding: "Search vectors", vision: "Image descriptions", cairn_init: "Workspace briefs" };
 
 function cells(row: CairnUsageRow): (string | number)[] {
   const figure = (value: number | null, digits = 0) => (value === null ? "" : digits ? value.toFixed(digits) : value);
@@ -43,6 +46,15 @@ export function UsagePanel({ accessToken }: { accessToken: string }) {
         {cells(row).map((value, column) => column === 0 ? <th key={column} scope="row">{value}</th> : <td key={column}>{value === "" ? <span className="shared-muted-copy">{column === 4 ? "Fewer than 5 people" : "—"}</span> : value}</td>)}
       </tr>)}</tbody>
     </Table> : <EmptyState description="Runs appear here once CAIRN is used." title="No CAIRN run in this period" /> : isLoading ? <SkeletonList label="Loading usage" /> : null}
+    {usage?.background?.length ? <>
+      <PanelHeading description="Work the server does on its own" icon={Cpu} title="Background AI" />
+      <Table className="rm-dense-table">
+        <thead><tr><th scope="col">Organization</th><th scope="col">Workspace</th><th scope="col">Work</th><th scope="col">Calls</th><th scope="col">Held back</th><th scope="col">Tokens (estimated)</th></tr></thead>
+        <tbody>{usage.background.map((row) => <tr key={`${row.organization_name}-${row.workspace_name}-${row.kind}`}>
+          <th scope="row">{row.organization_name}</th><td>{row.workspace_name}</td><td>{WORK[row.kind] ?? row.kind}</td><td>{row.calls}</td><td>{row.refused}</td><td>{row.tokens}</td>
+        </tr>)}</tbody>
+      </Table>
+    </> : null}
     <p className="shared-muted-copy">Figures only: no message, chat name or person. A group of fewer than five people shows its size and nothing else.</p>
   </section>;
 }

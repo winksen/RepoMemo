@@ -102,7 +102,7 @@ pub use agent_routines::{next_run_on_or_after, NewRoutine, EVENT_DEBOUNCE_MINUTE
 pub use agent_runs::NewAgentRun;
 pub use agent_shares::neutralize_for_copy;
 pub use agent_upkeep::{AskedQuestion, NewUpkeepFinding, UPKEEP_OPEN_MAX, UPKEEP_PER_PASS_MAX};
-pub use ai_usage::{AiSpend, AiUsageRow};
+pub use ai_usage::{AiSpend, AiUsageRow, BackgroundUsage};
 pub use approvals::{StoredApproval, StoredImportedApproval};
 pub use archive_import::{ImportedWorkspace, PendingPassage};
 pub use audit_chain::{event_hash, AuditBreak, AuditVerification, SealedFields};

@@ -2,7 +2,13 @@
 
 > **Audience:** product owners, new teammates, and anyone who needs to know *what RepoMemo does* without reading code.
 > **Companion:** [TECHNICAL_MINDMAP.md](TECHNICAL_MINDMAP.md) covers *how* it works, for engineers. [ROADMAP.md](ROADMAP.md) covers what has shipped and what comes next.
-> **Scope:** reflects the code at `V0.11.81` (2026-12-05). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+> **Scope:** reflects the code at `V0.11.82` (2026-12-05). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+
+## V0.11.82 — Background AI counts under CAIRN.
+
+- Search vectors and image descriptions count (as estimated tokens) in the organization's monthly CAIRN token budget and show under Usage; a spent budget pauses them and leaves search to keywords.
+
+Checks: `cargo check` with tests and clippy pass (two unused imports in `agent.rs` were there before); `npm run typecheck` and the routes, types, migrations, version and docs checks pass. Tests were not run, the migration was not applied to a database and nothing was looked at in the app.
 
 ## V0.11.81 — Job switches hold outside a chat.
 

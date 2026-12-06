@@ -2,6 +2,18 @@
 
 use super::*;
 
+/// What the server did on its own for one workspace and one kind of work over a period (V0.11.82).
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct BackgroundUsage {
+    pub organization_name: String,
+    pub workspace_name: String,
+    pub kind: String,
+    pub calls: i64,
+    pub refused: i64,
+    /// Estimated: providers report none for search vectors or image descriptions.
+    pub tokens: i64,
+}
+
 /// What a request to spend calls was told.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct AiSpend {
@@ -114,6 +126,60 @@ impl StorageEngine {
         })
     }
 
+    /// Adds the estimated tokens of a call to today's figures; the call itself is counted by `spend_ai_calls` (V0.11.82).
+    pub async fn record_ai_tokens(&self, workspace_id: &str, kind: &str, tokens: i64) -> Result<()> {
+        sqlx::query(
+            r#"INSERT INTO ai_usage_daily (workspace_id, day, kind, calls, refused, tokens) VALUES (?1, ?2, ?3, 0, 0, ?4)
+               ON CONFLICT(workspace_id, day, kind) DO UPDATE SET tokens = tokens + excluded.tokens"#,
+        )
+        .bind(workspace_id)
+        .bind(today())
+        .bind(kind)
+        .bind(tokens.max(0))
+        .execute(&self.pool)
+        .await?;
+        Ok(())
+    }
+
+    /// The background work of the last `days` days in the organizations given (every organization for `None`).
+    pub async fn background_ai_usage(
+        &self,
+        days: i64,
+        organizations: Option<&[String]>,
+    ) -> Result<Vec<BackgroundUsage>> {
+        let since = (Utc::now() - chrono::Duration::days(days.max(1) - 1))
+            .format("%Y-%m-%d")
+            .to_string();
+        let wanted = serde_json::to_string(&organizations.unwrap_or_default())?;
+        Ok(sqlx::query_as::<_, (String, String, String, i64, i64, i64)>(
+            r#"SELECT COALESCE(o.name, ''), w.name, u.kind, SUM(u.calls), SUM(u.refused), SUM(u.tokens)
+               FROM ai_usage_daily u
+               JOIN workspaces w ON w.id = u.workspace_id
+               LEFT JOIN workspace_organizations wo ON wo.workspace_id = u.workspace_id
+               LEFT JOIN organizations o ON o.id = wo.organization_id
+               WHERE u.day >= ?1 AND (?2 = 1 OR wo.organization_id IN (SELECT value FROM json_each(?3)))
+               GROUP BY u.workspace_id, u.kind
+               ORDER BY 1, 2, 3"#,
+        )
+        .bind(since)
+        .bind(organizations.is_none())
+        .bind(wanted)
+        .fetch_all(self.reader())
+        .await?
+        .into_iter()
+        .map(
+            |(organization_name, workspace_name, kind, calls, refused, tokens)| BackgroundUsage {
+                organization_name,
+                workspace_name,
+                kind,
+                calls,
+                refused,
+                tokens,
+            },
+        )
+        .collect())
+    }
+
     /// The usage of the last `days` days, newest first.
     pub async fn ai_usage_days(&self, workspace_id: &str, days: i64) -> Result<Vec<AiUsageRow>> {
         let since = (Utc::now() - chrono::Duration::days(days.clamp(1, 90) - 1))
@@ -188,6 +254,10 @@ mod tests {
         // The counts are stored: a new engine on the same data sees them and refuses the same way.
         drop(storage);
         let storage = StorageEngine::open(StorageConfig::new(dir.clone())).await.unwrap();
+        // Estimated tokens are kept beside the calls without spending any (V0.11.82).
+        storage.record_ai_tokens(&workspace.id, "vision", 40).await.unwrap();
+        let background = storage.background_ai_usage(7, None).await.unwrap();
+        assert!(background.iter().any(|row| row.kind == "vision" && row.tokens == 40));
         let after = storage.spend_ai_calls(&workspace.id, "embedding", 1, 3).await.unwrap();
         assert!(!after.allowed, "the day's calls were not forgotten");
         assert_eq!(after.spent_today, 3);

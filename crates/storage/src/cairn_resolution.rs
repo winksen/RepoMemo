@@ -407,8 +407,8 @@ impl StorageEngine {
         })
     }
 
-    /// The monthly token budget of a workspace's organization and what it used this month, counted from the stored runs (V0.9.97);
-    /// none when the organization sets no budget.
+    /// The monthly token budget of a workspace's organization and what it used this month, counted from the stored runs (V0.9.97)
+    /// and the estimated tokens of its background work (V0.11.82); none when the organization sets no budget.
     pub async fn organization_budget(&self, workspace_id: &str) -> Result<Option<OrganizationBudget>> {
         let Some(organization_id) = self.workspace_organization(workspace_id).await? else {
             return Ok(None);
@@ -437,10 +437,18 @@ impl StorageEngine {
         .bind(&organization_id)
         .fetch_one(self.reader())
         .await?;
+        let background: i64 = sqlx::query_scalar(
+            "SELECT COALESCE(SUM(tokens), 0) FROM ai_usage_daily
+             WHERE day >= ?1 AND workspace_id IN (SELECT workspace_id FROM workspace_organizations WHERE organization_id = ?2)",
+        )
+        .bind(month_start.format("%Y-%m-%d").to_string())
+        .bind(&organization_id)
+        .fetch_one(self.reader())
+        .await?;
         Ok(Some(OrganizationBudget {
             organization_id,
             limit,
-            used,
+            used: used + background,
             at_budget: guardrails.at_budget.unwrap_or_else(|| "stop".to_owned()),
             month: month_start.format("%Y-%m").to_string(),
         }))

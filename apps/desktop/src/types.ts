@@ -1035,6 +1035,16 @@ export interface CairnUsageRow {
   average_seconds: number | null;
 }
 
+/** What the server did on its own for a workspace, by kind of work, with estimated tokens (V0.11.82). */
+export interface CairnBackgroundUsage {
+  organization_name: string;
+  workspace_name: string;
+  kind: string;
+  calls: number;
+  refused: number;
+  tokens: number;
+}
+
 /** A CAIRN run budget: a run-time setting a CAIRN administrator changes, applied to the next run (V0.9.74). */
 export interface CairnBudget {
   key: string;

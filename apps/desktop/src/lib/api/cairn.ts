@@ -15,6 +15,7 @@ import type {
   CairnPreferences,
   CairnPlaybook,
   CairnTool,
+  CairnBackgroundUsage,
   CairnUsageRow,
   Guardrails,
   Welcome,
@@ -220,7 +221,7 @@ export function previewCairnRetention(accessToken: string, organizationId: strin
   return request(`/v1/organizations/${encodeURIComponent(organizationId)}/cairn/retention-preview`, { method: "POST", body: JSON.stringify(guardrails) }, accessToken);
 }
 
-export function getCairnUsage(accessToken: string, days: number): Promise<{ days: number; rows: CairnUsageRow[]; total: CairnUsageRow }> {
+export function getCairnUsage(accessToken: string, days: number): Promise<{ days: number; rows: CairnUsageRow[]; total: CairnUsageRow; background?: CairnBackgroundUsage[] }> {
   return request(`/v1/cairn/admin/usage?days=${days}`, {}, accessToken);
 }
 

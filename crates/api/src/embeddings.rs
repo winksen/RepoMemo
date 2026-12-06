@@ -17,6 +17,11 @@ const EMBED_BATCH: i64 = 32;
 /// their own, often far earlier; this keeps requests a sane size.
 const EMBED_TEXT_CHARS: usize = 6_000;
 
+/// Rough tokens of a text of this many characters: providers report none for search vectors or image descriptions.
+pub(crate) fn estimated_tokens(characters: usize) -> i64 {
+    characters.div_ceil(4) as i64
+}
+
 /// Result of a background embedding pass.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum EmbeddingRun {
@@ -130,7 +135,7 @@ impl RepoMemoCore {
         if missing <= 0 {
             return Ok(EmbeddingRun::UpToDate);
         }
-        let provider = provider_from_settings(settings)?;
+        let provider = provider_from_settings(settings.clone())?;
         let job = self
             .storage
             .create_job(workspace_id, None, "embedding", "embedding_chunks", Some(missing))
@@ -151,6 +156,18 @@ impl RepoMemoCore {
             if batch.is_empty() {
                 break;
             }
+            if !self.organization_budget_allows(workspace_id, &settings).await? {
+                self.storage
+                    .update_indexing_job(
+                        &job.id,
+                        "failed",
+                        "organization_budget_used",
+                        completed as i64,
+                        Some("Your organization used its monthly CAIRN token budget. Embedding continues next month, and keyword search keeps working."),
+                    )
+                    .await?;
+                return Ok(EmbeddingRun::BudgetSpent(completed));
+            }
             let spend = self.spend_ai_call(workspace_id, "embedding").await?;
             if !spend.allowed {
                 let reason = format!(
@@ -169,6 +186,7 @@ impl RepoMemoCore {
                 return Ok(EmbeddingRun::BudgetSpent(completed));
             }
             let texts = batch.iter().map(embedding_text).collect::<Vec<_>>();
+            let tokens = estimated_tokens(texts.iter().map(|text| text.chars().count()).sum());
             let vectors = match provider.embed(texts, json!({})).await {
                 Ok(vectors) => vectors,
                 Err(error) => {
@@ -179,6 +197,7 @@ impl RepoMemoCore {
                     bail!("{reason}");
                 }
             };
+            self.storage.record_ai_tokens(workspace_id, "embedding", tokens).await?;
             let count = batch.len();
             self.storage
                 .upsert_embeddings(
@@ -239,8 +258,15 @@ impl RepoMemoCore {
                 None => return Ok(None),
             },
         };
+        // A spent organization budget leaves the search to keywords (V0.11.82).
+        if !self.organization_budget_allows(workspace_id, &settings).await? {
+            return Ok(None);
+        }
         let model = settings.embedding_model_name().to_owned();
         let provider = provider_from_settings(settings)?;
+        self.storage
+            .record_ai_tokens(workspace_id, "embedding", estimated_tokens(query.chars().count()))
+            .await?;
         let vector = provider
             .embed(vec![query.to_owned()], json!({}))
             .await?

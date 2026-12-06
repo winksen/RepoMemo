@@ -2,6 +2,24 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.82 (2026-12-05)
+
+Search vectors and image descriptions now count in CAIRN's usage and in the organization's monthly token budget.
+
+### Changed
+- The estimated tokens of search vectors and image descriptions are kept per day and counted in the organization's monthly CAIRN token budget.
+- Once that budget is spent, embedding and image descriptions wait until next month and search uses keywords only; with *keep to local models*, models on your own network go on.
+- CAIRN administration › Usage has a *Background AI* table: calls, calls held back and estimated tokens by workspace and kind of work.
+- Migration `0114` adds the token count; an upgraded server starts it from zero.
+
+### Try it
+- With an embedding model set, add files and search, then open CAIRN administration › Usage and read *Background AI*.
+- Set a very small monthly token budget for an organization: search should say it uses keywords only, and an uploaded image should say why it was not described.
+- Set that budget to keep to local models and check that a local embedding model goes on.
+
+### Checks
+- `cargo check` with tests and clippy pass (two unused imports in `agent.rs` were there before); `npm run typecheck` and the routes, types, migrations, version and docs checks pass. Tests were not run, the migration was not applied to a database and nothing was looked at in the app.
+
 ## V0.11.81 (2026-12-05)
 
 A CAIRN job that is turned off is also refused on the API routes that do the same work.

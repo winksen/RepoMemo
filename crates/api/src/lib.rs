@@ -164,6 +164,21 @@ impl RepoMemoCore {
             .await
     }
 
+    /// Whether the organization's monthly CAIRN token budget still lets a model be called for this workspace (V0.11.82). Once
+    /// spent, nothing is, except a model on the organization's network when it chose to keep to those.
+    pub(crate) async fn organization_budget_allows(
+        &self,
+        workspace_id: &str,
+        settings: &ProviderSettings,
+    ) -> Result<bool> {
+        let Some(budget) = self.storage.organization_budget(workspace_id).await? else {
+            return Ok(true);
+        };
+        Ok(budget.used < budget.limit
+            || (budget.at_budget == "local_only"
+                && !repomemo_ai::is_cloud_connection(&settings.provider_type, settings.base_url.as_deref())))
+    }
+
     pub fn background_ai_budget(&self) -> &BackgroundAiBudget {
         &self.ai_budget
     }
@@ -918,6 +933,15 @@ impl RepoMemoCore {
             let mut key = None;
             if *by_meaning && !request.query.trim().is_empty() {
                 if let Ok(Some(settings)) = self.embedding_provider_for_workspace(&request.workspace_id).await {
+                    // A spent organization budget leaves the search to keywords (V0.11.82).
+                    if !self
+                        .organization_budget_allows(&request.workspace_id, &settings)
+                        .await
+                        .unwrap_or(true)
+                    {
+                        keys.push(None);
+                        continue;
+                    }
                     let shared = format!(
                         "{}\u{1f}{}\u{1f}{}\u{1f}{}\u{1f}{}",
                         settings.provider_type,
@@ -938,6 +962,14 @@ impl RepoMemoCore {
                                 .map(|vector| (model, vector)),
                             Err(_) => None,
                         };
+                        let _ = self
+                            .storage
+                            .record_ai_tokens(
+                                &request.workspace_id,
+                                "embedding",
+                                embeddings::estimated_tokens(request.query.chars().count()),
+                            )
+                            .await;
                         shared_embeddings.insert(shared.clone(), embedded);
                     }
                     key = Some(shared);
@@ -1538,6 +1570,12 @@ impl RepoMemoCore {
         let (output, stage) = if matches!(summary.artifact_type, ArtifactType::Image) {
             match self.vision_provider_for_workspace(&summary.workspace_id).await? {
                 Some(settings) => {
+                    if !self
+                        .organization_budget_allows(&summary.workspace_id, &settings)
+                        .await?
+                    {
+                        bail!("Your organization used its monthly CAIRN token budget. Images are described again next month.");
+                    }
                     let spend = self.spend_ai_call(&summary.workspace_id, "vision").await?;
                     if !spend.allowed {
                         bail!(
@@ -1564,6 +1602,14 @@ impl RepoMemoCore {
                                 .clone()
                                 .unwrap_or_else(|| "application/octet-stream".to_owned()),
                         })
+                        .await?;
+                    // The image itself is counted as a thousand tokens beside the words of its description.
+                    self.storage
+                        .record_ai_tokens(
+                            &summary.workspace_id,
+                            "vision",
+                            1_000 + embeddings::estimated_tokens(description.chars().count()),
+                        )
                         .await?;
                     (
                         index_image_description(summary, &description),

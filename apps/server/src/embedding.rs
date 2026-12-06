@@ -142,7 +142,7 @@ async fn embed_workspace(core: &RepoMemoCore, workspace_id: &str) -> bool {
             tracing::info!(workspace_id = %workspace_id, count, "Embedding cancelled");
         }
         Ok(EmbeddingRun::BudgetSpent(count)) => {
-            tracing::warn!(target: "audit", workspace_id = %workspace_id, count, "Embedding paused: the workspace used its daily allowance of background AI calls");
+            tracing::warn!(target: "audit", workspace_id = %workspace_id, count, "Embedding paused: the daily allowance of background AI calls or the organization's token budget is used");
         }
         Ok(EmbeddingRun::NotConfigured | EmbeddingRun::UpToDate) => {}
         Err(error) => {
