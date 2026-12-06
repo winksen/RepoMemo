@@ -192,7 +192,7 @@ pub(crate) const SETTINGS: &[SettingSpec] = &[
     SettingSpec { key: "cairn_max_run_seconds", group: "AI", label: "CAIRN time per request", description: "The longest one CAIRN request takes in Agent mode before it answers with what it has.", kind: SettingKind::Integer, min: 10, max: 600, unit: "seconds", options: &[] },
     SettingSpec { key: "cairn_max_run_tokens", group: "AI", label: "CAIRN tokens per request", description: "The most tokens, read and written, one CAIRN request uses in Agent mode before it answers with what it has. 0 sets no limit.", kind: SettingKind::Integer, min: 0, max: 2_000_000, unit: "tokens", options: &[] },
     SettingSpec { key: "cairn_background_max_files", group: "AI", label: "CAIRN files per analysis", description: "The most files one analysis reads in a CAIRN request in Agent mode, in batches of eight; the analysis ends partial, listing the files not read.", kind: SettingKind::Integer, min: 8, max: 1_000, unit: "files", options: &[] },
-    SettingSpec { key: "cairn_trace_days", group: "Background", label: "CAIRN run history", description: "What CAIRN did for each answer (its steps, not their text) is kept this long, personal to the person who asked. 0 keeps it forever.", kind: SettingKind::Integer, min: 0, max: 3_650, unit: "days", options: &[] },
+    SettingSpec { key: "cairn_trace_days", group: "AI", label: "CAIRN run history", description: "What CAIRN did for each answer (its steps, not their text) is kept this long, personal to the person who asked. 0 keeps it forever.", kind: SettingKind::Integer, min: 0, max: 3_650, unit: "days", options: &[] },
 ];
 
 pub(crate) fn spec(key: &str) -> Option<&'static SettingSpec> {
@@ -507,9 +507,11 @@ pub(crate) async fn update_settings(
     settings_response(&state).await.map(Json)
 }
 
-/// The CAIRN run budgets a CAIRN administrator edits (V0.9.74). They are run-time system settings, so a change applies to the next
-/// run, and each has a fixed maximum that the setting's range holds.
+/// The AI limits and budgets a CAIRN administrator edits (V0.9.74; every AI setting since V0.11.80). They are run-time system
+/// settings, so a change applies to the next run, and each has a fixed maximum that the setting's range holds.
 pub(crate) const CAIRN_BUDGET_KEYS: &[&str] = &[
+    "ai_requests_per_hour",
+    "background_ai_per_day",
     "cairn_max_steps",
     "cairn_max_run_seconds",
     "cairn_max_run_tokens",
@@ -632,7 +634,7 @@ pub(crate) async fn change_cairn_budgets(
         state,
         subject,
         "cairn_budgets_changed",
-        format!("Changed CAIRN run budgets: {changes}."),
+        format!("Changed CAIRN limits and budgets: {changes}."),
     )
     .await;
     Ok(())

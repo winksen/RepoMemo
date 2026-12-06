@@ -1659,7 +1659,7 @@ async fn the_cairn_administration_page_shows_each_person_only_what_they_may_open
             .iter()
             .any(|organization| organization["name"] == "Page Org"));
         let overview = &view["overview"];
-        assert_eq!(overview["budgets"]["settings"].as_array().unwrap().len(), 5);
+        assert_eq!(overview["budgets"]["settings"].as_array().unwrap().len(), 7);
         assert!(overview["workspaces"]
             .as_array()
             .unwrap()

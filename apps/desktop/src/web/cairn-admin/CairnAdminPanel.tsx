@@ -63,7 +63,7 @@ export function CairnAdminNavigation({ active, onNavigate, sections }: { active:
   </nav>;
 }
 
-/** The run budgets: one number each, changed together and applied to the next run (V0.9.74). A CAIRN administrator edits; others read. */
+/** The server's AI limits and budgets: one number each, changed together and applied to the next run (V0.9.74). A CAIRN administrator edits; others read. */
 function BudgetsPanel({ accessToken, budgets, canChange, onChanged }: { accessToken: string; budgets: CairnBudget[]; canChange: boolean; onChanged: () => void }) {
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [isBusy, setIsBusy] = useState(false);
@@ -79,7 +79,7 @@ function BudgetsPanel({ accessToken, budgets, canChange, onChanged }: { accessTo
     finally { setIsBusy(false); }
   }
   return <section className="shared-settings-group">
-    <PanelHeading description="A change applies to the next run" icon={ShieldCheck} title="Run budgets" />
+    <PanelHeading description="A change applies to the next run" icon={ShieldCheck} title="Limits and budgets" />
     <form className="rm-system-budget-form" onSubmit={(event) => {
       event.preventDefault();
       const values: Record<string, number> = {};
@@ -141,8 +141,6 @@ function OverviewSection({ accessToken, onChanged, view }: { accessToken: string
     <section className="shared-settings-group">
       <PanelHeading description="Set in the server's environment" icon={ShieldCheck} title="Other limits" />
       <Facts items={[
-        ["Background AI calls per workspace and day", budgets.background_ai_per_day.toLocaleString()],
-        ["AI requests per person and hour", budgets.ai_requests_per_hour ? budgets.ai_requests_per_hour.toLocaleString() : "Unlimited"],
         ["Models passed by the live evaluation", budgets.eval_passed_models.length ? budgets.eval_passed_models.join(", ") : "None named"],
       ]} />
     </section>

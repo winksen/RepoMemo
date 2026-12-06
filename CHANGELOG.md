@@ -2,6 +2,22 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.80 (2026-12-05)
+
+Every AI limit of the server is set with CAIRN: the AI group of System settings moved to the CAIRN administration page.
+
+### Changed
+- *Limits and budgets* on the CAIRN administration's Overview now holds *AI requests per person*, *Background AI calls per workspace*, CAIRN's steps, time, tokens and files per request, and its run history.
+- System › Settings no longer lists them; its *AI* section opens the CAIRN administration.
+- CAIRN administrators can now change the two request limits, which only system administrators could change before.
+
+### Try it
+- As a system administrator, open System › Settings and follow *Open CAIRN administration*; change and restore *AI requests per person*.
+- As a CAIRN administrator, do the same; as an app administrator, check the values are read-only.
+
+### Checks
+- `cargo check` with tests, `npm run typecheck`, and the routes, version and docs checks pass. Tests were not run and nothing was looked at in the app.
+
 ## V0.11.79 (2026-12-05)
 
 CAIRN writes repository summaries: the repository page opens a chat, and the summary is saved there once you confirm it.

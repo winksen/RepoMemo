@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { MailSettingsPanel } from "../../components/MailSettingsPanel";
 import { IdentitySettings } from "../../components/IdentitySettings";
-import { SlidersHorizontal as Adjustments, WarningCircle as AlertCircle, CheckCircle as CircleCheck, ArrowClockwise as Rotate, HardDrives as Server, Plugs as Unplug } from "@phosphor-icons/react";
+import { SlidersHorizontal as Adjustments, WarningCircle as AlertCircle, CheckCircle as CircleCheck, ArrowClockwise as Rotate, HardDrives as Server, Plugs as Unplug, Sparkle } from "@phosphor-icons/react";
 import {
   detachEnvironment,
   getPlatformStatus,
@@ -19,6 +19,7 @@ import { SkeletonList } from "../../components/ui/skeleton";
 import { showToast } from "../../components/ui/toast";
 import { ICON_SIZE } from "../../components/ui/icon";
 import { apiMessage, formatTime } from "../format";
+import { cairnAdminPath, navigate } from "../router";
 import { Facts, useSystemData } from "./shared";
 import { SettingControl, settingProblem } from "./SettingControl";
 import { systemKeys } from "../../lib/queryClient";
@@ -62,7 +63,8 @@ export function SettingsSection({ accessToken, session }: { accessToken: string;
 
   const groups = useMemo(() => {
     const byGroup = new Map<string, SystemSetting[]>();
-    for (const setting of settings?.settings ?? []) byGroup.set(setting.group, [...(byGroup.get(setting.group) ?? []), setting]);
+    // AI settings are changed with CAIRN's, on its administration page (V0.11.80).
+    for (const setting of (settings?.settings ?? []).filter((entry) => entry.group !== "AI")) byGroup.set(setting.group, [...(byGroup.get(setting.group) ?? []), setting]);
     return [...byGroup.entries()];
   }, [settings]);
   const changed = Object.keys(draft).length;
@@ -121,6 +123,11 @@ export function SettingsSection({ accessToken, session }: { accessToken: string;
         </div>;
       })}</div>
     </section>)}
+    <section className="shared-settings-group">
+      <PanelHeading icon={Sparkle} title="AI" />
+      <p className="shared-muted-copy">Every AI limit and budget of the server is set with CAIRN.</p>
+      <div><Button onClick={() => navigate(cairnAdminPath("overview"))} variant="secondary">Open CAIRN administration</Button></div>
+    </section>
     <MailSettingsPanel accessToken={accessToken} canChange={session.is_system_admin === true} />
     {session.is_system_admin ? <IdentitySettings accessToken={accessToken} /> : null}
     {session.is_system_admin ? <EnvironmentGroup accessToken={accessToken} /> : null}
