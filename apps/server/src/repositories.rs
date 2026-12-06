@@ -718,6 +718,12 @@ pub(crate) async fn summarize_repository(
 ) -> Result<Json<RepoSummary>, ApiError> {
     let repository = load_repository(&state, &source_id).await?;
     let role = require_workspace_write(&state, &subject, &repository.workspace_id).await?;
+    crate::cairn_tools::ensure_job_on(
+        &state,
+        &repository.workspace_id,
+        repomemo_domain::AgentCapability::SummarizeRepository,
+    )
+    .await?;
     let provider = text_provider(&state, &repository.workspace_id)
         .await?
         .ok_or_else(|| {

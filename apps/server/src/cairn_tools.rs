@@ -5,7 +5,7 @@
 use axum::Json;
 use serde::Serialize;
 
-use crate::{ApiError, AuthenticatedSubject};
+use crate::{map_storage_error, ApiError, AppState, AuthenticatedSubject};
 
 #[derive(Debug, Serialize)]
 pub(crate) struct SwitchableTool {
@@ -51,6 +51,32 @@ pub(crate) fn job_id(capability: repomemo_domain::AgentCapability) -> String {
         .ok()
         .and_then(|value| value.as_str().map(str::to_owned))
         .unwrap_or_default()
+}
+
+/// Refuses a route that does one of CAIRN's jobs outside a chat while that job is turned off for the workspace (V0.11.81), so the
+/// switch holds for API clients too.
+pub(crate) async fn ensure_job_on(
+    state: &AppState,
+    workspace_id: &str,
+    capability: repomemo_domain::AgentCapability,
+) -> Result<(), ApiError> {
+    let id = job_id(capability);
+    let off = state
+        .storage
+        .tools_off_for_workspace(workspace_id)
+        .await
+        .map_err(map_storage_error)?;
+    match off.iter().find(|(name, _)| *name == id) {
+        None => Ok(()),
+        Some((_, by)) => {
+            let who = if *by == "organization" {
+                "Your organization turned off"
+            } else {
+                "This workspace's administrators turned off"
+            };
+            Err(ApiError::forbidden_because(format!("{who} “{}”.", label_of(&id))))
+        }
+    }
 }
 
 /// The names of a request, checked against what can be turned off, without repeats.

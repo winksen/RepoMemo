@@ -2,6 +2,19 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.81 (2026-12-05)
+
+A CAIRN job that is turned off is also refused on the API routes that do the same work.
+
+### Fixed
+- `/ask`, `/ai-overview` and the repository summary route answered while *Ask a question*, *Workspace overview* or *Summarize a repository* was turned off for the workspace; they now answer `403` and say who turned it off.
+
+### Try it
+- Turn off *Ask a question* under *What CAIRN may do*, then call `POST /v1/workspaces/{id}/ask` with an API token.
+
+### Checks
+- `cargo check` with tests, clippy and the version and docs checks pass. The new assertion compiles; tests were not run.
+
 ## V0.11.80 (2026-12-05)
 
 Every AI limit of the server is set with CAIRN: the AI group of System settings moved to the CAIRN administration page.

@@ -3531,12 +3531,21 @@ async fn an_organization_and_a_workspace_turn_off_jobs_and_a_workspace_cannot_tu
         "PUT",
         workspace_uri.clone(),
         &root,
-        json!({"guardrails": {"tools_off": ["manage_files"]}, "expected_version": 0}),
+        json!({"guardrails": {"tools_off": ["manage_files", "ask_question"]}, "expected_version": 0}),
     )
     .await;
     assert_eq!(saved.status(), 200);
     let view = response_json(send("GET", workspace_uri, &root, Value::Null).await).await;
     assert_eq!(view["organization_tools_off"], json!(["find_files"]));
+    // The switch holds for the route outside a chat too (V0.11.81).
+    let asked = send(
+        "POST",
+        format!("/v1/workspaces/{workspace_id}/ask"),
+        &root,
+        json!({"question": "What is here?"}),
+    )
+    .await;
+    assert_eq!(asked.status(), 403);
     let capabilities = response_json(
         send(
             "GET",

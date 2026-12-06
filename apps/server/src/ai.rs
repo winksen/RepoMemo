@@ -6,6 +6,12 @@ pub(crate) async fn generate_workspace_ai_overview(
     Path(workspace_id): Path<String>,
 ) -> Result<Json<WorkspaceAiOverview>, ApiError> {
     let role = require_workspace_read(&state, &subject, &workspace_id).await?;
+    crate::cairn_tools::ensure_job_on(
+        &state,
+        &workspace_id,
+        repomemo_domain::AgentCapability::WorkspaceOverview,
+    )
+    .await?;
     let provider = crate::agent::text_provider_for_role(&state, &workspace_id, &role).await?;
 
     let Some(provider) = provider else {
@@ -52,6 +58,7 @@ pub(crate) async fn ask_workspace(
     Json(request): Json<AskWorkspaceRequest>,
 ) -> Result<Json<AskAnswer>, ApiError> {
     let role = require_workspace_read(&state, &subject, &workspace_id).await?;
+    crate::cairn_tools::ensure_job_on(&state, &workspace_id, repomemo_domain::AgentCapability::AskQuestion).await?;
     let provider = crate::agent::text_provider_for_role(&state, &workspace_id, &role)
         .await?
         .ok_or_else(|| {
