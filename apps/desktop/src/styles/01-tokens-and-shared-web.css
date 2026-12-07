@@ -329,11 +329,15 @@ input[type="file"] {
 
 .shared-detail-shell { min-width: 0; min-height: 100%; overflow: visible; }
 .shared-detail-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
-.shared-metrics-dashboard { display: grid; gap: 18px; margin: 28px 0; padding: 22px 0; border-top: 1px solid var(--color-border); border-bottom: 1px solid var(--color-border); }
-.shared-metrics-dashboard .rm-panel-heading { margin-bottom: 0; }
-.shared-metric-highlights { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--color-border); border-radius: 10px; }
-.shared-metric-highlights > div { display: grid; gap: 4px; min-width: 0; padding: 15px; border-right: 1px solid var(--color-border); }
-.shared-metric-highlights > div:nth-child(3n) { border-right: 0; }
+.shared-metrics-dashboard { display: grid; gap: 16px; margin: 24px 0; }
+.shared-metrics-dashboard > article, .shared-metrics-dashboard .shared-metric-panel { display: grid; align-content: start; gap: 16px; min-width: 0; padding: 18px; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 12px; }
+.shared-metrics-dashboard .shared-overview-head > span { color: var(--color-text-muted); font-size: 12px; }
+.shared-metrics-dashboard h2 { margin: 0; color: var(--color-text); font-size: 17px; font-weight: 700; letter-spacing: -0.01em; }
+.shared-metrics-dashboard .shared-metric-panel h3 { color: var(--color-text); font-size: 17px; font-weight: 700; letter-spacing: -0.01em; }
+.shared-metrics-dashboard .shared-metric-visuals { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.shared-metrics-dashboard .shared-metric-timeline { grid-column: auto; }
+.shared-metric-highlights { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.shared-metric-highlights > div { display: grid; gap: 4px; min-width: 0; padding: 14px 16px; background: var(--color-surface-2); border-radius: 10px; }
 .shared-metric-highlights span,
 .shared-metric-highlights small,
 .shared-metric-panel > div > span { color: var(--color-text-subtle); font-size: 11px; line-height: 1.45; }

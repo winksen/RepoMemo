@@ -2,6 +2,20 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.85 (2026-12-07)
+
+The Overview's getting-started button sits in the header, and the Workspace pulse has the layout of the cards above it.
+
+### Changed
+- *Getting started* is in the header, level with the workspace's title, and the line under the Overview's header is gone.
+- *Workspace pulse* is a card with its figures as tiles, followed by cards for indexing coverage, team access, activity and recent activity, two to a row.
+
+### Try it
+- Open a workspace's Overview and compare the button with the title; read the pulse on a wide and a narrow window.
+
+### Checks
+- `npm run typecheck` passes. Nothing was looked at in the app.
+
 ## V0.11.84 (2026-12-07)
 
 The getting-started checklist is a button at the top right of a workspace's Overview.
