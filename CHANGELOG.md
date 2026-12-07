@@ -2,6 +2,20 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.84 (2026-12-07)
+
+The getting-started checklist is a button at the top right of a workspace's Overview.
+
+### Changed
+- *Getting started (2 of 4)* is a button on the right above the Overview's tiles; it opens the steps in a menu, with the sample workspace button under them while steps are left.
+- The checklist no longer takes room on the page and its lines are gone. *Hide, all done* is in the menu once every step is done; before that there is nothing to hide.
+
+### Try it
+- Open a workspace's Overview, press the button and read the steps; with all steps done, hide it and reload.
+
+### Checks
+- `npm run typecheck` passes. Tests were updated, not run, and nothing was looked at in the app.
+
 ## V0.11.83 (2026-12-07)
 
 The Overview pages of a workspace and of an organization now have the layout of the dashboard.

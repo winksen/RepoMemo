@@ -36,7 +36,9 @@ export function OverviewSection({ page }: { page: WorkspacePage }) {
   return (
 <>
         {isSample ? <SampleWorkspaceNotice accessToken={accessToken} canDelete={page.canManageWorkspace} onDeleted={page.onWorkspaceDeleted} workspaceId={workspaceId} /> : null}
-        <OnboardingChecklist accessToken={accessToken} key={workspaceId} sampleOrganizationId={isSample ? undefined : workspace.organization_id} workspaceId={workspaceId} />
+        <div className="shared-overview-toolbar">
+          <OnboardingChecklist accessToken={accessToken} key={workspaceId} sampleOrganizationId={isSample ? undefined : workspace.organization_id} workspaceId={workspaceId} />
+        </div>
         <dl className="shared-dashboard-summary">
           <div><span aria-hidden="true" className="shared-org-card-mark"><Files size={28} weight="fill" /></span><dt>Evidence</dt><dd>{tile(overview?.artifact_count)}</dd><span>stored artifacts</span></div>
           <div><span aria-hidden="true" className="shared-org-card-mark"><Database size={28} weight="fill" /></span><dt>Indexed</dt><dd>{tile(coverage === null ? null : `${coverage}%`)}</dd><span>{workspaceMetrics ? `${workspaceMetrics.indexed_artifact_count} of ${workspaceMetrics.artifact_count} files` : "of the files"}</span></div>

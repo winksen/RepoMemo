@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.11 → 1.0 (polish)
 
-> **Current:** `V0.11.83` (2026-12-07)
+> **Current:** `V0.11.84` (2026-12-07)
 
 > **Theme:** Polish before 1.0: finish the owed screens, close the review's findings, make the product faster and calmer · **Baseline:** the 0.10 pilot line (V0.10.0 to V0.10.11) · **Related:** [Roadmap](ROADMAP.md#the-011x-line-polish-before-10) · [Polish review](analysis/2026-11-25-polish-review.md) · [Polish plan](plans/2026-11-25-0.11-polish.md)
 
@@ -105,6 +105,7 @@
 | **V0.11.81** | 🧪 2026-12-05 | BJ. Look and feel | 🔧 | CAIRN job switches | Refuse the older AI routes while their CAIRN job is off | A switched-off job answers 403 on its route |
 | **V0.11.82** | 🧪 2026-12-05 | BJ. Look and feel | 🔧 | AI actions in CAIRN | Count embeddings and image descriptions in CAIRN's usage and token budget | Background work shows in Usage and stops when the budget is spent |
 | **V0.11.83** | 🧪 2026-12-07 | BJ. Look and feel | 🔧 | Overview pages | Give a workspace's and an organization's Overview the dashboard's layout | Tiles, an evidence donut and an evidence-added chart on both
+| **V0.11.84** | 🧪 2026-12-07 | BJ. Look and feel | 🔧 | Overview pages | Make the getting-started checklist a button with a menu at the top right of the Overview | The checklist no longer sits in the page
 
 ## Verification and handoff
 

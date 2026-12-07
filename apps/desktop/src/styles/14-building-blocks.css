@@ -206,13 +206,19 @@ th > .rm-badge,
 .rm-option > svg { flex: none; }
 
 /* The getting-started checklist (V0.6.1) */
-.rm-checklist { display: grid; gap: 12px; margin: 16px 0; padding: 16px 0; border-top: 1px solid var(--color-border); border-bottom: 1px solid var(--color-border); }
+.shared-overview-toolbar { display: flex; justify-content: flex-end; margin-bottom: 16px; }
+.shared-overview-toolbar:empty { display: none; }
+.rm-checklist-popover { z-index: var(--layer-popover); display: grid; gap: 14px; width: min(460px, calc(100vw - 24px)); max-height: var(--radix-popover-content-available-height); padding: 16px; overflow-y: auto; color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 12px; box-shadow: var(--shadow-floating); }
+.rm-checklist-popover[data-state="open"] { animation: rm-pop-in 150ms cubic-bezier(0.22, 1, 0.36, 1); }
+.rm-checklist-popover[data-state="closed"] { animation: rm-pop-out 110ms ease-in forwards; }
+.rm-checklist-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.rm-checklist-head strong { font-size: 15px; }
+.rm-checklist-head span { color: var(--color-text-muted); font-size: 12px; }
 .rm-checklist-steps { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
 .rm-checklist-steps li { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: start; }
 .rm-checklist-steps li > div { display: grid; gap: 2px; }
 .rm-checklist-steps li[data-done="true"] strong { color: var(--color-text-muted); }
 .rm-checklist-state { color: var(--color-text-muted); font-size: 12px; }
-.rm-checklist-collapsed { margin: 12px 0; }
 
 /* Review ownership (V0.6.6) */
 .rm-review-owner-form { display: grid; gap: 12px; max-width: 480px; }

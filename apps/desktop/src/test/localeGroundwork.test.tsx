@@ -1,5 +1,5 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 // The browser tsconfig intentionally omits Node types; these imports run in Vitest only.
 // @ts-expect-error Node type declarations are outside the browser bundle.
 import { readFileSync } from "node:fs";
@@ -59,7 +59,7 @@ describe("the message catalogue", () => {
     expect(t("onboarding.progress", { done: 2, total: 4 })).toBe("2 of 4 done");
     setMessages({ "onboarding.progress": "{done} von {total} erledigt" });
     expect(t("onboarding.progress", { done: 2, total: 4 })).toBe("2 von 4 erledigt");
-    expect(t("onboarding.hide")).toBe("Hide for now");
+    expect(t("onboarding.hideComplete")).toBe("Hide, all done");
     setMessages(null);
     expect(t("onboarding.progress", { done: 1, total: 3 })).toBe("1 of 3 done");
   });
@@ -81,10 +81,10 @@ describe("a test language proves the core journeys read their words from the cat
     vi.mocked(getSharedOnboarding).mockResolvedValue({ steps: [{ id: "add_evidence", title: "Add evidence", detail: "Upload a file.", done: true }], done_count: 1, total_count: 2, dismissed: false, template_name: "General" });
     marked();
     render(<OnboardingChecklist accessToken="t" workspaceId="w1" />);
+    fireEvent.click(await screen.findByRole("button", { name: "«Getting started (1 of 2)»" }));
     expect(await screen.findByText("«Getting started with General»")).toBeTruthy();
     expect(screen.getByText("«1 of 2 done»")).toBeTruthy();
     expect(screen.getByText("«Done»")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "«Hide for now»" })).toBeTruthy();
   });
 
   it("My work", async () => {

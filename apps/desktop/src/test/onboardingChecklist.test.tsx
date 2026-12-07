@@ -27,36 +27,33 @@ describe("OnboardingChecklist", () => {
   beforeEach(() => vi.clearAllMocks());
   afterEach(cleanup);
 
-  it("shows the steps with what is done, taken from the workspace rather than from clicks", async () => {
+  const open = async () => fireEvent.click(await screen.findByRole("button", { name: /Getting started \(2 of 4\)/ }));
+
+  it("is a button with the progress, and opens the steps taken from the workspace rather than from clicks", async () => {
     vi.mocked(getSharedOnboarding).mockResolvedValue(onboarding());
     render(<OnboardingChecklist accessToken="t" workspaceId="w1" />);
+    expect(screen.queryByText("Save a memory card that cites it")).toBeNull();
+    await open();
     expect(await screen.findByText("Save a memory card that cites it")).toBeTruthy();
     expect(screen.getByText("2 of 4 done")).toBeTruthy();
     expect(screen.getAllByText("Done")).toHaveLength(2);
     expect(screen.getAllByText("To do")).toHaveLength(2);
   });
 
-  it("can be hidden, and shown again from a single button", async () => {
+  it("offers no way to hide it until every step is done, and then hides it", async () => {
     vi.mocked(getSharedOnboarding).mockResolvedValue(onboarding());
+    render(<OnboardingChecklist accessToken="t" workspaceId="w1" />);
+    await open();
+    await screen.findByText("Make it searchable");
+    expect(screen.queryByRole("button", { name: /Hide/ })).toBeNull();
+    cleanup();
+    vi.mocked(getSharedOnboarding).mockResolvedValue(onboarding({ done_count: 4, steps: onboarding().steps.map((step) => ({ ...step, done: true })) }));
     vi.mocked(setSharedOnboardingDismissed).mockResolvedValue(undefined);
     render(<OnboardingChecklist accessToken="t" workspaceId="w1" />);
-    fireEvent.click(await screen.findByRole("button", { name: "Hide for now" }));
+    fireEvent.click(await screen.findByRole("button", { name: /Getting started \(4 of 4\)/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "Hide, all done" }));
     await waitFor(() => expect(setSharedOnboardingDismissed).toHaveBeenCalledWith("t", "w1", true));
-    fireEvent.click(await screen.findByRole("button", { name: /Show the getting-started checklist \(2 of 4\)/ }));
-    await waitFor(() => expect(setSharedOnboardingDismissed).toHaveBeenLastCalledWith("t", "w1", false));
-    expect(await screen.findByText("Make it searchable")).toBeTruthy();
-  });
-
-  it("keeps keyboard focus on the button that replaces the one that was pressed", async () => {
-    vi.mocked(getSharedOnboarding).mockResolvedValue(onboarding());
-    vi.mocked(setSharedOnboardingDismissed).mockResolvedValue(undefined);
-    render(<OnboardingChecklist accessToken="t" workspaceId="w1" />);
-    fireEvent.click(await screen.findByRole("button", { name: "Hide for now" }));
-    const show = await screen.findByRole("button", { name: /Show the getting-started checklist/ });
-    await waitFor(() => expect(document.activeElement).toBe(show));
-    fireEvent.click(show);
-    const hide = await screen.findByRole("button", { name: "Hide for now" });
-    await waitFor(() => expect(document.activeElement).toBe(hide));
+    await waitFor(() => expect(screen.queryByRole("button", { name: /Getting started/ })).toBeNull());
   });
 
   it("stays out of the way once finished and dismissed", async () => {

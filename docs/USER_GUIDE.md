@@ -137,7 +137,7 @@ Every save of a memory card is kept as a numbered revision with who saved it and
 
 ### Getting started in a new workspace
 
-The Overview opens with a **Getting started** checklist: add evidence, make it searchable, save a memory card that cites it and (optionally) bring in a teammate. A step is checked when the thing exists in the workspace, so it works without an AI provider or mail. **Hide for now** hides it for you only; **Show the getting-started checklist** brings it back.
+The Overview has a **Getting started** button at its top right; it opens a checklist: add evidence, make it searchable, save a memory card that cites it and (optionally) bring in a teammate. A step is checked when the thing exists in the workspace, so it works without an AI provider or mail. Once every step is done, **Hide, all done** hides the button for you only.
 
 ### Recovering an unsaved edit
 
