@@ -34,5 +34,5 @@ export function useCairnBrief(accessToken: string, workspaceId: string) {
     void prepare();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [brief?.state, brief?.required, workspaceId]);
-  return { brief, held: Boolean(brief?.required), prepare, refresh: () => void query.refetch() };
+  return { brief, held: Boolean(brief?.required), loaded: !query.isLoading, prepare, refresh: () => void query.refetch() };
 }

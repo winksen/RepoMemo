@@ -155,7 +155,7 @@ export function AssistantPanel({ accessToken, composerHeader, hideChatList = fal
   });
   useErrorToast(capabilitiesQuery.error ?? chatsQuery.error, `${ASSISTANT_NAME} is unavailable.`);
   // CAIRN answers in a workspace only once an administrator approved its brief (V0.9.159).
-  const { brief, held, prepare: prepareBrief, refresh: refreshBrief } = useCairnBrief(accessToken, workspaceId);
+  const { brief, held, loaded: briefLoaded, prepare: prepareBrief, refresh: refreshBrief } = useCairnBrief(accessToken, workspaceId);
   const [template] = useTemplate(accessToken, workspaceId);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [turns, setTurns] = useState<ThreadTurn[]>([]);
@@ -228,9 +228,10 @@ export function AssistantPanel({ accessToken, composerHeader, hideChatList = fal
   const threadBox = useRef<HTMLDivElement>(null);
   const latest = useFollowThread(threadBox, threadEnd, turns.length + turns.filter((turn) => turn.reply).length, activeId, isBusy);
 
-  // Commands from the command palette wait until the capabilities are loaded and the chat is idle.
+  // Commands from the command palette wait until the capabilities are loaded and the chat is idle, and until the workspace's brief is
+  // known and approved: a chat that is held for the brief review sends nothing, wherever it is drawn (V0.11.87).
   useAssistantCommands({
-    ready: Boolean(capabilities) && !isBusy && !isLoadingChat,
+    ready: Boolean(capabilities) && briefLoaded && !held && !isBusy && !isLoadingChat,
     handle: (queued) => {
       const label = queued.message.trim() || (queued.capability ? capabilityLabel(capabilities, queued.capability) : "");
       if (queued.capability === "workspace_overview" || queued.capability === "summarize_chat" || (queued.message.trim() && label)) {

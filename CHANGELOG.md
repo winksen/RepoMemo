@@ -2,6 +2,21 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.87 (2026-12-07)
+
+CAIRN's floating button is clearer, and a briefing waits for the brief review wherever the chat is.
+
+### Changed
+- The CAIRN button at the bottom right is a neutral bordered button, wider, over a fade to the page's background so it stands out on any content.
+- A request made to CAIRN (such as *Brief me with CAIRN*) now waits until the workspace's brief is known and approved. Before, the chat in the panel could send it while CAIRN's page still asked for the brief to be reviewed; now both show the same review and the request is sent once the brief is approved.
+
+### Try it
+- In a workspace whose brief is not approved, press *Brief me with CAIRN*: the panel should show the brief review, not an answer; approve it and the briefing should start.
+- Look at the button over the page's content in the dark and the light theme.
+
+### Checks
+- `npm run typecheck` passes. Tests were not run and nothing was looked at in the app.
+
 ## V0.11.86 (2026-12-07)
 
 The AI workspace overview is a card, and *Brief me with CAIRN* answers in a panel at the bottom right.

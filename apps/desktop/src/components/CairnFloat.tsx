@@ -23,7 +23,7 @@ export function CairnFloat({ accessToken, hidden, workspaces }: { accessToken: s
   const workspace = workspaces.find((entry) => entry.workspace.id === workspaceId);
   if (!started || hidden || !workspaceId || !workspace) return null;
   return <>
-    {open ? null : <Button className="shared-cairn-float-launcher" onClick={() => setCairnFloatOpen(true)} type="button" variant="main"><CairnIcon size={ICON_SIZE.lg} /> {ASSISTANT_NAME}</Button>}
+    {open ? null : <div className="shared-cairn-float-dock"><Button className="shared-cairn-float-launcher" onClick={() => setCairnFloatOpen(true)} type="button" variant="secondary"><CairnIcon size={ICON_SIZE.lg} /> {ASSISTANT_NAME}</Button></div>}
     <section aria-label={`${ASSISTANT_NAME} chat`} className="shared-cairn-float" hidden={!open} onKeyDown={(event) => { if (event.key === "Escape") setCairnFloatOpen(false); }}>
       <header className="shared-cairn-float-head">
         <CairnIcon size={ICON_SIZE.lg} />
