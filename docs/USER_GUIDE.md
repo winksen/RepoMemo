@@ -382,7 +382,7 @@ sequenceDiagram
     end
 ```
 
-**Ask CAIRN** on the Retrieval page opens a new CAIRN chat with your question; the answer and its sources stay there, where you can follow up, export it, or say *save that as a memory* to turn it into a memory card. The **AI workspace overview** on the Overview page opens the same way.
+**Ask CAIRN** on the Retrieval page opens a new CAIRN chat with your question; the answer and its sources stay there, where you can follow up, export it, or say *save that as a memory* to turn it into a memory card. The **AI workspace overview** on the Overview page starts the same chat in a panel at the bottom right, so you stay on the page; minimize it to a CAIRN button, or choose **Open in CAIRN** to continue on CAIRN's page.
 
 ### Cairn, the assistant
 

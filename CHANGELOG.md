@@ -2,6 +2,23 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.86 (2026-12-07)
+
+The AI workspace overview is a card, and *Brief me with CAIRN* answers in a panel at the bottom right.
+
+### Changed
+- *AI workspace overview* has the look of the cards above it, with its title and text closer together.
+- *Brief me with CAIRN* opens CAIRN's chat as a panel at the bottom right of the page, so you stay on the Overview. It starts the same briefing in a new chat in that workspace.
+- *Minimize* (or Escape) leaves a CAIRN button at the bottom right that opens the panel again with the chat as it was; *Open in CAIRN* continues the same chat on CAIRN's page. The panel is not drawn on CAIRN's own pages.
+- Other pages that ask CAIRN (Retrieval, repositories) still open CAIRN's page.
+
+### Try it
+- Press *Brief me with CAIRN* on an Overview, wait for the answer, minimize the panel and open it again, then use *Open in CAIRN*.
+- Go to another page of the workspace with the panel open and check it stays.
+
+### Checks
+- `npm run typecheck` passes. Tests were not run and nothing was looked at in the app.
+
 ## V0.11.85 (2026-12-07)
 
 The Overview's getting-started button sits in the header, and the Workspace pulse has the layout of the cards above it.

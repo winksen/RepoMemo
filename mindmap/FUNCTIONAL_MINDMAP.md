@@ -30,7 +30,7 @@ Checks: `cargo check` with tests and clippy pass (two unused imports in `agent.r
 
 ## V0.11.78 — Ask and the AI overview run as CAIRN chats.
 
-- Ask your evidence and the AI workspace overview open a new CAIRN chat; the pages keep no answer boxes.
+- Ask your evidence opens a new CAIRN chat; the AI workspace overview's *Brief me with CAIRN* starts it in a panel at the bottom right (V0.11.86), which can be minimized to a CAIRN button and continued on CAIRN's page with *Open in CAIRN*; the pages keep no answer boxes.
 
 Checks: `npm run typecheck` and the routes, version and docs checks pass. Web tests were not run and nothing was looked at in the app.
 

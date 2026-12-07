@@ -388,3 +388,15 @@ th > .rm-badge,
 .rm-sample-notice p {
   margin: 0;
 }
+
+.shared-metrics-dashboard h2 { display: flex; align-items: center; gap: 10px; }
+.shared-metrics-dashboard > article > .shared-muted-copy { margin: -6px 0 0; }
+.shared-cairn-float-launcher { position: fixed; right: 24px; bottom: 24px; z-index: var(--layer-sheet); box-shadow: var(--shadow-floating); }
+.shared-cairn-float { position: fixed; right: 24px; bottom: 24px; z-index: var(--layer-sheet); display: flex; flex-direction: column; width: min(440px, calc(100vw - 32px)); height: min(660px, calc(100vh - 48px)); overflow: hidden; color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 14px; box-shadow: var(--shadow-floating); }
+.shared-cairn-float[hidden] { display: none; }
+.shared-cairn-float-head { display: flex; align-items: center; gap: 10px; padding: 10px 12px 10px 16px; border-bottom: 1px solid var(--color-border); }
+.shared-cairn-float-head > div { display: grid; flex: 1; min-width: 0; }
+.shared-cairn-float-head strong { font-size: 14px; }
+.shared-cairn-float-head span { overflow: hidden; color: var(--color-text-muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.shared-cairn-float-body { display: flex; flex: 1; min-height: 0; padding: 0 12px 12px; }
+.shared-cairn-float-body > .shared-assistant { width: 100%; max-width: none; padding: 0; }

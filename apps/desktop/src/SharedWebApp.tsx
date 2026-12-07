@@ -7,6 +7,7 @@ FORM: The established RepoMemo operate composition, adapted into a protected bro
 */
 
 import { QuickAskDialog } from "./components/QuickAskDialog";
+import { CairnFloat } from "./components/CairnFloat";
 import { onQuickAskRequest } from "./lib/cairnBridge";
 import { cairnContextWorkspace, rememberedCairnWorkspace } from "./web/cairn";
 import { ServerUnreachable } from "./components/ServerUnreachable";
@@ -470,6 +471,7 @@ function SharedWebAppContent() {
     >
       <ErrorBoundary onDashboard={() => navigate("/dashboard")} page={pathname} resetKey={pageKey(route)} scope="page">{renderPage()}</ErrorBoundary>
     </SharedShell>
+    <CairnFloat accessToken={accessToken} hidden={route.name === "cairn" || route.name === "cairn-admin"} workspaces={workspaces} />
     <QuickAskDialog onClose={() => setQuickAsk(false)} open={quickAsk} organizations={organizations} workspaces={workspaces} />
     <NewOrganizationDialog
       accessToken={accessToken}

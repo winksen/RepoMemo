@@ -1,3 +1,4 @@
+import { openCairnFloat } from "../lib/cairnFloat";
 import { sendToAssistant, type AssistantCommand } from "../lib/assistantBridge";
 import { rememberCairnWorkspace } from "./cairn";
 import { cairnPath, navigate } from "./router";
@@ -10,4 +11,13 @@ export function askCairn(workspaceId: string, command: AssistantCommand) {
   rememberCairnWorkspace(workspaceId);
   sendToAssistant(command);
   navigate(cairnPath(null));
+}
+
+/**
+ * Starts an AI job in CAIRN's floating chat (V0.11.86): the same new chat in this workspace, answered in a panel at the bottom
+ * right so the person stays on the page. *Open in CAIRN* in the panel continues it on CAIRN's page.
+ */
+export function askCairnHere(workspaceId: string, command: AssistantCommand) {
+  rememberCairnWorkspace(workspaceId);
+  openCairnFloat(workspaceId, command);
 }

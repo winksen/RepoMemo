@@ -1,8 +1,7 @@
 import { useMemo } from "react";
 import { Brain, Code, Database, File, Files, HardDrives, ListChecks, Users } from "@phosphor-icons/react";
-import { askCairn } from "../askCairn";
+import { askCairnHere } from "../askCairn";
 import { Button } from "../../components/ui/button";
-import { PanelHeading } from "../../components/ui/panel-heading";
 import { formatBytes } from "../format";
 import { pulseCard, pulseCardIds } from "./pulseCards";
 import { MetricBars, MetricTimeline } from "../common";
@@ -57,10 +56,12 @@ export function OverviewSection({ page }: { page: WorkspacePage }) {
             <MetricBars emptyLabel="Workspace changes will be summarized here." items={workspaceMetrics?.activity_actions ?? []} title="Recent activity" />
           </div>
         </section>
-        <section className="shared-ai-overview">
-          <PanelHeading icon={Brain} title="AI workspace overview" />
-          <p className="shared-muted-copy">CAIRN writes a short project briefing from the indexed evidence in a new chat, with its sources. Ask follow-up questions there, export the answer or save it as a memory.</p>
-          <div className="shared-ai-actions"><Button disabled={isLoading || !capabilities?.can_generate_ai_overview} onClick={() => askCairn(workspaceId, { capability: "workspace_overview", message: "" })} type="button" variant="secondary"><Brain size={ICON_SIZE.md} /> Brief me with CAIRN</Button></div>
+        <section aria-labelledby="ai-overview-heading" className="shared-metrics-dashboard">
+          <article>
+            <div className="shared-overview-head"><h2 id="ai-overview-heading"><Brain size={ICON_SIZE.lg} /> AI workspace overview</h2></div>
+            <p className="shared-muted-copy">CAIRN writes a short project briefing from the indexed evidence in a new chat, with its sources. Ask follow-up questions there, export the answer or save it as a memory.</p>
+            <div className="shared-ai-actions"><Button disabled={isLoading || !capabilities?.can_generate_ai_overview} onClick={() => askCairnHere(workspaceId, { capability: "workspace_overview", message: "" })} type="button" variant="secondary"><Brain size={ICON_SIZE.md} /> Brief me with CAIRN</Button></div>
+          </article>
         </section>
 </>
   );
