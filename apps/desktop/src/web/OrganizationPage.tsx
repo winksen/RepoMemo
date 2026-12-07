@@ -1,4 +1,4 @@
-import { Pulse as Activity, SquaresFour as Dashboard, Gear as Settings, Stack as Layers, type Icon as IconComponent } from "@phosphor-icons/react";
+import { Pulse as Activity, Brain, Files, ListChecks, SquaresFour as Dashboard, Gear as Settings, Stack as Layers, Users, type Icon as IconComponent } from "@phosphor-icons/react";
 import { Button } from "../components/ui/button";
 import { PanelHeading } from "../components/ui/panel-heading";
 import { Skeleton } from "../components/ui/skeleton";
@@ -6,7 +6,9 @@ import { Table } from "../components/ui/table";
 import { getSharedOrganizationOverview } from "../lib/sharedApi";
 import { accountKeys } from "../lib/queryClient";
 import { useServerState } from "../lib/useServerState";
-import { type Organization, type OrganizationOverview, type WorkspaceMetricBreakdown } from "../types";
+import { type Organization, type OrganizationOverview, type SharedWorkspace, type WorkspaceMetricBreakdown } from "../types";
+import type { DashboardWorkspaceFigures } from "../lib/sharedApi";
+import { DashboardOverview } from "./DashboardOverview";
 import { ICON_SIZE } from "../components/ui/icon";
 import { MetricBars, MetricTimeline } from "./common";
 import { useTabIndicator } from "./tabIndicator";
@@ -47,26 +49,32 @@ export function barsBy(overview: OrganizationOverview, figure: "artifact_count" 
     .sort((left, right) => right.value - left.value);
 }
 
-/** The Overview tab: totals, how the figures divide between the workspaces, recent activity and a row for each workspace. */
-export function OrganizationOverviewTab({ accessToken, onOpenWorkspace, organization }: { accessToken: string; onOpenWorkspace: (workspaceId: string) => void; organization: Organization }) {
+/**
+ * The Overview tab: totals, how the evidence divides between the workspaces and how much was stored lately (the dashboard's two
+ * cards, narrowed to this organization), recent activity and a row for each workspace. The cards need the dashboard's figures
+ * and the organization's workspaces; without them the evidence is drawn as bars.
+ */
+export function OrganizationOverviewTab({ accessToken, figures, figuresLoading = false, onOpenWorkspace, organization, workspaces }: { accessToken: string; figures?: Record<string, DashboardWorkspaceFigures>; figuresLoading?: boolean; onOpenWorkspace: (workspaceId: string) => void; organization: Organization; workspaces?: SharedWorkspace[] }) {
   const [overview, , query] = useServerState<OrganizationOverview | null>({
     key: accountKeys.organizationOverview(organization.id), fetch: () => getSharedOrganizationOverview(accessToken, organization.id), initial: null, staleTime: 15_000,
   });
   const loading = overview === null && query.isLoading;
   const figure = (value: number | undefined) => loading || value === undefined ? <Skeleton height={22} width={48} /> : value.toLocaleString();
   const hasActivity = Boolean(overview?.activity_by_day.length);
+  const cards = figures && workspaces?.length ? { figures, workspaces } : null;
   return <section aria-busy={loading} className="shared-organization-overview" aria-label="Organization overview">
     <dl className="shared-dashboard-summary">
-      <div><dt>Workspaces</dt><dd>{figure(overview?.workspace_count)}</dd><span>you can open</span></div>
-      <div><dt>People</dt><dd>{figure(overview?.member_count)}</dd><span>in the organization</span></div>
-      <div><dt>Evidence</dt><dd>{figure(overview?.artifact_count)}</dd><span>stored artifacts</span></div>
-      <div><dt>Memory</dt><dd>{figure(overview?.memory_card_count)}</dd><span>durable team records</span></div>
-      <div><dt>Active tasks</dt><dd>{figure(overview?.active_task_count)}</dd><span>open or in progress</span></div>
+      <div><span aria-hidden="true" className="shared-org-card-mark"><Layers size={28} weight="fill" /></span><dt>Workspaces</dt><dd>{figure(overview?.workspace_count)}</dd><span>you can open</span></div>
+      <div><span aria-hidden="true" className="shared-org-card-mark"><Users size={28} weight="fill" /></span><dt>People</dt><dd>{figure(overview?.member_count)}</dd><span>in the organization</span></div>
+      <div><span aria-hidden="true" className="shared-org-card-mark"><Files size={28} weight="fill" /></span><dt>Evidence</dt><dd>{figure(overview?.artifact_count)}</dd><span>stored artifacts</span></div>
+      <div><span aria-hidden="true" className="shared-org-card-mark"><Brain size={28} weight="fill" /></span><dt>Memory</dt><dd>{figure(overview?.memory_card_count)}</dd><span>durable team records</span></div>
+      <div><span aria-hidden="true" className="shared-org-card-mark"><ListChecks size={28} weight="fill" /></span><dt>Active tasks</dt><dd>{figure(overview?.active_task_count)}</dd><span>open or in progress</span></div>
     </dl>
     {query.isError && !overview ? <p className="shared-muted-copy">The overview could not be loaded. Try the tab again in a moment.</p> : null}
     {overview ? <>
+      {cards ? <DashboardOverview figures={cards.figures} isLoading={figuresLoading} workspaces={cards.workspaces} /> : null}
       <div className="shared-metric-visuals">
-        <MetricBars emptyLabel="Evidence appears when a workspace has files." items={barsBy(overview, "artifact_count")} summary={`${overview.artifact_count.toLocaleString()} in all`} title="Evidence by workspace" />
+        {cards ? null : <MetricBars emptyLabel="Evidence appears when a workspace has files." items={barsBy(overview, "artifact_count")} summary={`${overview.artifact_count.toLocaleString()} in all`} title="Evidence by workspace" />}
         <MetricBars emptyLabel="Memory cards appear when a workspace keeps some." items={barsBy(overview, "memory_card_count")} summary={`${overview.memory_card_count.toLocaleString()} in all`} title="Memory by workspace" />
         <MetricBars emptyLabel="Open tasks appear here." items={barsBy(overview, "active_task_count")} summary={`${overview.active_task_count.toLocaleString()} open`} title="Active tasks by workspace" />
         {hasActivity ? <MetricTimeline items={overview.activity_by_day} title="Activity, last 30 days" /> : null}

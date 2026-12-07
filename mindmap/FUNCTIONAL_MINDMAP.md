@@ -2821,6 +2821,8 @@ The template is chosen when the workspace is created (the form on the dashboard 
 
 ### Workspace pulse (Overview)
 
+**Layout (V0.11.83).** The Overview opens as the dashboard does: five tiles (evidence, indexed share, memory, active tasks, people), then *Evidence breakdown* (a donut divided by type, by size or by language; a slice or its list entry brings it forward) beside *Evidence added* (files or data stored in the last 30 days against the 30 before, from the dashboard's figures for the workspace). An organization's Overview has the same two cards narrowed to its workspaces.
+
 This is a live snapshot computed on each visit:
 
 - **Index coverage**: the percentage of artifacts that are indexed. Pending artifacts are counted and their size is shown.

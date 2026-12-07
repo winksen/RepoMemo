@@ -127,7 +127,8 @@ export function SharedWorkspaceHome({
   // Administration is for administrators: anyone else who reaches its address sees the Overview.
   const activeSection: OrganizationSection = section === "administration" && !canManageOrganization ? "overview" : section;
   // The same request as the dashboard's, so the list below can say which template each workspace uses.
-  const [figures] = useDashboardFigures(accessToken, workspaces);
+  const [figures, , figuresQuery] = useDashboardFigures(accessToken, workspaces);
+  const figuresLoading = figuresQuery.isLoading;
 
   return (
     <SharedLayout
@@ -141,7 +142,7 @@ export function SharedWorkspaceHome({
         <div className="shared-page-content">
           <PageHeader icon={currentOrganization && !showOrganizationForm ? <OrganizationIcon organization={currentOrganization} size={30} weight="fill" /> : undefined} actions={!showOrganizationForm && canManageOrganization ? <Button onClick={() => openNewWorkspace(organizationId)} type="button" variant="secondary"><Plus size={ICON_SIZE.md} /> New workspace</Button> : null} description={showOrganizationForm ? "Create a separate team boundary for its own shared workspaces and members." : activeSection === "overview" ? currentOrganization?.description || "How the organization and its workspaces are doing." : activeSection === "workspaces" ? "Workspaces are server-authoritative and available only to their members." : "Members, templates and invitations."} title={showOrganizationForm ? "Create an organization" : currentOrganization ? currentOrganization.name : "Set up your team"} />
           {showOrganizationForm ? <div className="shared-empty-state"><Building size={26} /><strong>No organizations yet</strong>{session.can_create_organizations === false ? <span>Ask a system administrator to create one or to invite you to one.</span> : <><span>Create an organization to start a shared workspace boundary.</span><Button onClick={openNewOrganization} type="button" variant="main"><Plus size={ICON_SIZE.md} /> Create organization</Button></>}</div> : <>
-            {activeSection === "overview" && currentOrganization ? <OrganizationOverviewTab accessToken={accessToken} onOpenWorkspace={(workspaceId) => navigate(workspaceHomePath(workspaceId))} organization={currentOrganization} /> : null}
+            {activeSection === "overview" && currentOrganization ? <OrganizationOverviewTab accessToken={accessToken} figures={figures} figuresLoading={figuresLoading} onOpenWorkspace={(workspaceId) => navigate(workspaceHomePath(workspaceId))} organization={currentOrganization} workspaces={workspaces.filter((workspace) => workspace.organization_id === currentOrganization.id)} /> : null}
             {activeSection === "workspaces" ? <>
             {canManageOrganization ? <WorkspaceImport accessToken={accessToken} key={`import-${organizationId}`} onImported={(workspace) => setWorkspaces((current) => [workspace, ...current])} organizationId={organizationId} /> : null}
             <div className="shared-org-cards">{workspaces.filter((workspace) => workspace.organization_id === organizationId).map((entry) => {

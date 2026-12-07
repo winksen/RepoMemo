@@ -329,10 +329,6 @@ input[type="file"] {
 
 .shared-detail-shell { min-width: 0; min-height: 100%; overflow: visible; }
 .shared-detail-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
-.shared-evidence-summary { display: flex; gap: 0; margin: 24px 0; border: 1px solid var(--color-border); border-radius: 10px; }
-.shared-evidence-summary span { flex: 1; padding: 13px 16px; color: var(--color-text-muted); border-right: 1px solid var(--color-border); font-size: 12px; }
-.shared-evidence-summary span:last-child { border-right: 0; }
-.shared-evidence-summary strong { margin-right: 5px; color: var(--color-text); font-size: 17px; }
 .shared-metrics-dashboard { display: grid; gap: 18px; margin: 28px 0; padding: 22px 0; border-top: 1px solid var(--color-border); border-bottom: 1px solid var(--color-border); }
 .shared-metrics-dashboard .rm-panel-heading { margin-bottom: 0; }
 .shared-metric-highlights { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--color-border); border-radius: 10px; }

@@ -86,9 +86,6 @@
   .shared-organization-member-form { align-items: stretch; flex-direction: column; }
   .shared-organization-member-actions .rm-dropdown-trigger { min-width: 0; }
   .shared-detail-shell { margin-top: 10px; }
-  .shared-evidence-summary { flex-direction: column; }
-  .shared-evidence-summary span { border-right: 0; border-bottom: 1px solid var(--color-border); }
-  .shared-evidence-summary span:last-child { border-bottom: 0; }
   .shared-metric-highlights { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .shared-metric-highlights > div { border-right: 1px solid var(--color-border); border-bottom: 1px solid var(--color-border); }
   .shared-metric-highlights > div:nth-child(even) { border-right: 0; }

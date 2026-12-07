@@ -2,6 +2,22 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.83 (2026-12-07)
+
+The Overview pages of a workspace and of an organization now have the layout of the dashboard.
+
+### Changed
+- A workspace's Overview opens on five tiles (evidence, indexed share, memory, active tasks, people) and two cards: *Evidence breakdown*, a donut you can divide by type, by size or by language, and *Evidence added*, the files or data stored in the last 30 days against the 30 before.
+- The three bar panels for types, storage and languages are now the donut's choices; the pulse cards, indexing coverage, activity and team panels stay below.
+- An organization's Overview has icons on its tiles and the dashboard's two cards narrowed to its workspaces; its memory, tasks and activity bars stay.
+
+### Try it
+- Open a workspace's Overview: pick each choice of the breakdown menu, click a slice or its entry in the list, then switch *Evidence added* between files and data.
+- Open an organization's Overview and click a workspace in the donut to narrow the bars to it.
+
+### Checks
+- `npm run typecheck` passes. Tests were not run and nothing was looked at in the app.
+
 ## V0.11.82 (2026-12-05)
 
 Search vectors and image descriptions now count in CAIRN's usage and in the organization's monthly token budget.

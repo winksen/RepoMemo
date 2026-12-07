@@ -75,18 +75,18 @@ function shares(workspaces: SharedWorkspace[], figures: Record<string, Dashboard
 }
 
 /** A part of the whole as a percent: under 1 is said as such, so a small workspace is never shown as nothing. */
-function percentText(value: number, total: number): string {
+export function percentText(value: number, total: number): string {
   if (!total || !value) return "0%";
   const percent = (value / total) * 100;
   return percent < 1 ? "<1%" : `${Math.round(percent)}%`;
 }
 
 /** The middle of the ring, its thickness, and how far a slice in focus grows on each side. */
-const RADIUS = 60;
-const STROKE = 20;
-const FOCUS = 2;
+export const RADIUS = 60;
+export const STROKE = 20;
+export const FOCUS = 2;
 /** The space between two slices, as an angle. */
-const GAP_ANGLE = 0.045;
+export const GAP_ANGLE = 0.045;
 /** The rounding of a slice's corners. */
 const CORNER = 4;
 
@@ -97,7 +97,7 @@ const polar = (cx: number, cy: number, radius: number, angle: number): [number, 
  * a circle that touches the straight side and the curved one, so the slice stays one shape however thin it is: the rounding
  * shrinks for a slice too narrow to take it.
  */
-function slicePath(cx: number, cy: number, inner: number, outer: number, from: number, to: number): string {
+export function slicePath(cx: number, cy: number, inner: number, outer: number, from: number, to: number): string {
   const rounding = Math.max(0, Math.min(CORNER, (outer - inner) / 2 - 0.1, ((to - from) * inner) / 2 - 0.1));
   const outerTurn = Math.asin(rounding / (outer - rounding));
   const innerTurn = Math.asin(rounding / (inner + rounding));
@@ -236,14 +236,14 @@ const MOCK_CURRENT = Array.from({ length: PERIOD }, (_, index) => 5 + 3 * Math.s
 const MOCK_PREVIOUS = Array.from({ length: PERIOD }, (_, index) => 4 + 2.5 * Math.sin(index / 2.6 + 1) + Math.sin(index / 1.1));
 
 /** The least height of what a card draws below its title, so a loading card is as tall as a drawn one. */
-const BODY_HEIGHT = 380;
+export const BODY_HEIGHT = 380;
 
 const WIDTH = 640;
 const HEIGHT = 290;
 const MARGIN = { left: 40, right: 6, top: 12, bottom: 26 };
 
 /** What the trend adds up for each day. Another way to look is one more entry here. */
-interface TrendMetric {
+export interface TrendMetric {
   key: "count" | "bytes";
   label: string;
   /** After the total: "files stored", "of data stored". */
@@ -251,7 +251,7 @@ interface TrendMetric {
   format: (value: number) => string;
 }
 
-const TREND_METRICS: TrendMetric[] = [
+export const TREND_METRICS: TrendMetric[] = [
   { key: "count", label: "Files stored", caption: "files stored", format: (value) => formatNumber(value) },
   { key: "bytes", label: "Data stored", caption: "of data stored", format: formatBytes },
 ];
@@ -270,7 +270,7 @@ function barPath(x: number, y: number, width: number, height: number, rounding: 
 }
 
 /** Each day of the last 30 as a bar, with the same day of the 30 before beside it, and the change between the two. */
-function EvidenceChart({ figures, metric, scope }: { figures: DashboardWorkspaceFigures[]; metric: TrendMetric; scope: string }) {
+export function EvidenceChart({ figures, metric, scope }: { figures: DashboardWorkspaceFigures[]; metric: TrendMetric; scope: string }) {
   const [hover, setHover] = useState<number | null>(null);
   const series = useMemo(() => evidenceSeries(figures, Date.now(), metric.key), [figures, metric.key]);
   const change = changeSincePrevious(series);
@@ -339,12 +339,12 @@ function EvidenceChart({ figures, metric, scope }: { figures: DashboardWorkspace
 }
 
 /** The loading ring over a card: what is under it stays in place, so the card keeps its height. */
-function Switching() {
+export function Switching() {
   return <div aria-label="Loading" className="shared-overview-switching" role="status"><svg aria-hidden="true" viewBox="0 0 100 100"><circle cx="50" cy="50" fill="none" r="38" strokeWidth="9" /><circle className="shared-overview-spin" cx="50" cy="50" fill="none" r="38" strokeDasharray="60 180" strokeLinecap="round" strokeWidth="9" /></svg></div>;
 }
 
 /** Whether a card shows its loading ring, and how to show it: for a moment, and not at all when the system asks for reduced motion. */
-function useBriefSwitch(): [boolean, () => void] {
+export function useBriefSwitch(): [boolean, () => void] {
   const [on, setOn] = useState(false);
   const timer = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(timer.current), []);

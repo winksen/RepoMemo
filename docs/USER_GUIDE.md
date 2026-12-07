@@ -205,7 +205,7 @@ A workspace is one body of knowledge: a project, a service, a team's runbooks. I
 
 | Section | What it's for |
 |---|---|
-| **Overview** | A live "pulse": how much is indexed, what's fresh, tasks at risk, charts, plus an optional AI briefing for newcomers |
+| **Overview** | A live "pulse": how much is indexed, what's fresh, tasks at risk, charts (the evidence divided by type, size or language, and what was stored lately), plus an optional AI briefing for newcomers |
 | **Evidence** | Everything you've stored, in folders |
 | **Documents** | The same, filtered to Word, Excel, PowerPoint, PDF and email |
 | **Repositories** | Linked git repositories and their files |
