@@ -2,6 +2,19 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.108 (2026-12-09)
+
+The two-step code cannot be guessed on a reset link.
+
+### Changed
+- Finishing a password reset with a wrong two-step code counts as a failed sign-in of the account and, at five wrong codes, locks that link; both refuse with a wait time while locked. The link stays locked until the lockout ends rather than being used up.
+
+### Try it
+- On an account with two-step sign-in, open a reset link and enter wrong codes: after five the page should ask you to wait.
+
+### Checks
+- `cargo check -p repomemo-server` passes. Tests were not run and nothing was looked at in the app.
+
 ## V0.11.107 (2026-12-09)
 
 Replayed webhook calls are recognised by their body.
