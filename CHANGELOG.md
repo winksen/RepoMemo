@@ -2,6 +2,19 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.100 (2026-12-09)
+
+CAIRN's search no longer comes back empty for a question.
+
+### Changed
+- CAIRN's `search_evidence` (and so every MCP agent) searches with every word first; when fewer than three passages match, the passages carrying any meaningful word follow, after the strict ones. The Retrieval page keeps its precise every-word search. No migration.
+
+### Try it
+- Ask CAIRN "how do we rotate the signing keys" in a workspace whose runbook says only *rotate signing keys*: it should find the runbook.
+
+### Checks
+- `cargo check -p repomemo-api` and `cargo clippy -p repomemo-retrieval -- -D warnings` pass (the api crate already warns about unused re-exports in `agent.rs`). Tests were not run and nothing was looked at in the app.
+
 ## V0.11.99 (2026-12-09)
 
 Words with inner punctuation are found.
