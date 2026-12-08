@@ -2,6 +2,19 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.109 (2026-12-09)
+
+Administrators cannot revive an expired guest administrator.
+
+### Changed
+- Changing a guest's end date now also checks the guest list, which keeps expired memberships, so an administrator can no longer bring back an outside administrator whose access had ended. Owners can still do it.
+
+### Try it
+- As a workspace administrator, try to renew an expired guest who was an administrator: it should be refused. As an owner it should still work.
+
+### Checks
+- `cargo check -p repomemo-server` passes. Tests were not run and nothing was looked at in the app.
+
 ## V0.11.108 (2026-12-09)
 
 The two-step code cannot be guessed on a reset link.

@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.11 → 1.0 (polish)
 
-> **Current:** `V0.11.108` (2026-12-08)
+> **Current:** `V0.11.109` (2026-12-08)
 
 > **Theme:** Polish before 1.0: finish the owed screens, close the review's findings, make the product faster and calmer · **Baseline:** the 0.10 pilot line (V0.10.0 to V0.10.11) · **Related:** [Roadmap](ROADMAP.md#the-011x-line-polish-before-10) · [Polish review](analysis/2026-11-25-polish-review.md) · [Polish plan](plans/2026-11-25-0.11-polish.md)
 
@@ -130,6 +130,7 @@
 | **V0.11.106** | 🧪 2026-12-09 | BK. Retrieval and hardening | 🔒 | Recurring tasks | Leave a recurring task's occurrence unassigned when its assignee is no longer a current member of the workspace (audit SA-11) | A removed member or an expired guest is not assigned or mailed by a recurring task
 | **V0.11.107** | 🧪 2026-12-09 | BK. Retrieval and hardening | 🔒 | Inbound webhooks | Treat a signed call with a body already received in the last hour as a repeat, whatever its delivery id (audit SA-16) | A captured signed call replayed with a new delivery id starts no second sync
 | **V0.11.108** | 🧪 2026-12-09 | BK. Retrieval and hardening | 🔒 | Password reset | Count a wrong two-step code on the reset path against the account and the link, and refuse while either is locked (audit SA-4) | Wrong codes on one reset link lock the link and the account, as failed sign-ins do
+| **V0.11.109** | 🧪 2026-12-09 | BK. Retrieval and hardening | 🔒 | Guest access | Refuse a workspace administrator renewing or clearing the end date of an expired outside administrator (audit SA-10) | An expired guest administrator stays expired unless an owner acts
 
 ## Verification and handoff
 
