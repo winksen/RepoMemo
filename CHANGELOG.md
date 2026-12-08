@@ -2,6 +2,20 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.105 (2026-12-09)
+
+Passages of documents are no longer tens of thousands of characters.
+
+### Changed
+- Documents, plain text and code without a grammar (JSON, YAML, SQL, HTML and so on) are cut into passages of at most about 1,800 characters, or 100 lines, whichever comes first; a single longer line is cut at a space. Before, a document with long lines made huge passages that only keyword search could see.
+- The indexer version is 6: every file is re-indexed in the background after the upgrade. Search keeps working meanwhile; passages whose text is unchanged keep their identity.
+
+### Try it
+- After upgrading, wait for the indexing queue to empty, then search for a sentence from the end of a long PDF paragraph in *Retrieval*: the passage shown should be short and contain it.
+
+### Checks
+- `cargo clippy -p repomemo-indexer --tests -- -D warnings` passes; a unit test was added and not run. Nothing was looked at in the app.
+
 ## V0.11.104 (2026-12-09)
 
 CAIRN routines respect the budgets.
