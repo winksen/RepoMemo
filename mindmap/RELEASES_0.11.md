@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.11 → 1.0 (polish)
 
-> **Current:** `V0.11.91` (2026-12-08)
+> **Current:** `V0.11.92` (2026-12-08)
 
 > **Theme:** Polish before 1.0: finish the owed screens, close the review's findings, make the product faster and calmer · **Baseline:** the 0.10 pilot line (V0.10.0 to V0.10.11) · **Related:** [Roadmap](ROADMAP.md#the-011x-line-polish-before-10) · [Polish review](analysis/2026-11-25-polish-review.md) · [Polish plan](plans/2026-11-25-0.11-polish.md)
 
@@ -113,6 +113,7 @@
 | **V0.11.89** | 🧪 2026-12-08 | BJ. Look and feel | 🔧 | Dashboard | Drive both dashboard charts from one menu and make the card shorter | One menu, a shorter card
 | **V0.11.90** | 🧪 2026-12-08 | BJ. Look and feel | 🔧 | Dashboard | Show the tiles as a figure and its name, and add a period (7, 30 or 90 days) to both dashboard charts | The charts can look further back
 | **V0.11.91** | 🧪 2026-12-08 | BJ. Look and feel | 🔧 | Dashboard | Open the search across workspaces in a dialog from a header button, and list organizations with their workspaces as cards | The dashboard ends with the same cards as the organization pages
+| **V0.11.92** | 🧪 2026-12-08 | BJ. Look and feel | 🔧 | Dashboard | List the organizations as the cards of the Organizations page, with the search button at the top right of that section | The dashboard ends with the Organizations page's cards
 
 ## Verification and handoff
 

@@ -20,6 +20,7 @@ import { navigate, organizationPath, workspaceHomePath } from "./router";
 import { useOrganizationNavigation } from "./navigation";
 import { CrossWorkspaceSearch } from "./CrossSearch";
 import { OrganizationAdministration, OrganizationRail } from "./Organization";
+import { OrganizationCard } from "./Organizations";
 import { cardFigures, headlineText, templateName, useDashboardFigures } from "./dashboardFigures";
 import { ICON_SIZE } from "../components/ui/icon";
 import { DashboardOverview } from "./DashboardOverview";
@@ -56,6 +57,7 @@ export function SharedDashboard({
 }) {
   const [error, setError] = useState<string | null>(null);
   const [searching, setSearching] = useState(false);
+  const organizationNavigation = useOrganizationNavigation();
   // The figures come from the query cache: shown at once when the page was open
   // before, refetched on every visit, and again when the workspace list changes.
   const [metricsByWorkspace, , figuresQuery] = useDashboardFigures(accessToken, workspaces);
@@ -70,7 +72,7 @@ export function SharedDashboard({
 
   return <SharedLayout apiAvailable={apiAvailable} onNavigate={navigate} session={session} signOut={signOut} sidebar={<OrganizationRail organizations={organizations} workspaces={workspaces} />}>
     <section className="shared-page-content shared-dashboard-page" aria-busy={isLoading}>
-      <PageHeader actions={workspaces.length ? <Button onClick={() => setSearching(true)} type="button" variant="secondary"><Search size={ICON_SIZE.md} /> Search all workspaces</Button> : null} description="Accessible organizations, workspaces, and the evidence your teams are building." title="Dashboard" />
+      <PageHeader description="Accessible organizations, workspaces, and the evidence your teams are building." title="Dashboard" />
       <Toast kind="error" message={error} />
       <dl className="shared-dashboard-summary is-counts">
         <div><span aria-hidden="true" className="shared-org-card-mark"><Building size={28} weight="fill" /></span><dt>Organizations</dt><dd>{organizations.length}</dd></div>
@@ -83,17 +85,12 @@ export function SharedDashboard({
       <Dialog className="shared-cross-search-dialog" description="One search over the evidence and memory of every workspace you can read." footer={<DialogCancel label="Close" onClick={() => setSearching(false)} />} onClose={() => setSearching(false)} open={searching} size="lg" title="Search all workspaces">
         <CrossWorkspaceSearch accessToken={accessToken} heading={false} />
       </Dialog>
-      <section className="shared-dashboard-ledger" aria-label="Organization workspaces">
-        {organizations.length ? organizations.map((organization) => {
-          const organizationWorkspaces = workspaces.filter((entry) => entry.organization_id === organization.id);
-          const organizationMetrics = organizationWorkspaces.map((entry) => metricsByWorkspace[entry.workspace.id]).filter((metrics): metrics is DashboardWorkspaceFigures => Boolean(metrics));
-          const activeTasks = organizationMetrics.reduce((total, metrics) => total + metrics.active_task_count, 0);
-          const artifacts = organizationMetrics.reduce((total, metrics) => total + metrics.artifact_count, 0);
-          return <section className="shared-dashboard-organization" key={organization.id}>
-            <div className="shared-dashboard-organization-heading"><div><span className="shared-org-card-mark"><OrganizationIcon organization={organization} size={24} weight="fill" /></span><div><h2>{organization.name}</h2><p>{organizationWorkspaces.length} workspace{organizationWorkspaces.length === 1 ? "" : "s"}{organizationMetrics.length ? ` · ${artifacts} artifacts · ${activeTasks} active tasks` : ""}{organization.guest ? " · Guest: only the workspaces you were added to" : ""}</p></div></div><Button onClick={() => navigate(`/spaces?organization=${encodeURIComponent(organization.id)}`)} type="button" variant="secondary">View workspaces <ChevronRight size={ICON_SIZE.md} /></Button></div>
-            {organizationWorkspaces.length ? <div className="shared-org-cards">{organizationWorkspaces.map((entry) => <WorkspaceCard entry={entry} figure={metricsByWorkspace[entry.workspace.id]} key={entry.workspace.id} onOpen={() => onOpenWorkspace(entry)} />)}</div> : <p className="shared-muted-copy">No accessible workspaces in this organization yet.</p>}
-          </section>;
-        }) : <div className="shared-empty-state"><Building size={26} /><strong>No organizations yet</strong>{session.can_create_organizations === false ? <span>Ask a system administrator to create one or to invite you to one.</span> : <><span>Create an organization to start a shared workspace boundary.</span><Button onClick={() => navigate("/orgs/new")} type="button" variant="main"><Plus size={ICON_SIZE.md} /> Create organization</Button></>}</div>}
+      <section className="shared-dashboard-ledger" aria-label="Organizations and their workspaces">
+        <div className="shared-dashboard-ledger-head">
+          <div><h2>Organizations</h2><p>Every organization you belong to, with its workspaces. Open one to see its overview.</p></div>
+          {workspaces.length ? <Button onClick={() => setSearching(true)} type="button" variant="secondary"><Search size={ICON_SIZE.md} /> Search all workspaces</Button> : null}
+        </div>
+        {organizations.length ? <div className="shared-org-cards">{organizations.map((organization) => <OrganizationCard key={organization.id} onOpen={() => organizationNavigation.selectOrganization(organization.id)} organization={organization} workspaces={workspaces} />)}</div> : <div className="shared-empty-state"><Building size={26} /><strong>No organizations yet</strong>{session.can_create_organizations === false ? <span>Ask a system administrator to create one or to invite you to one.</span> : <><span>Create an organization to start a shared workspace boundary.</span><Button onClick={() => navigate("/orgs/new")} type="button" variant="main"><Plus size={ICON_SIZE.md} /> Create organization</Button></>}</div>}
       </section>
     </section>
   </SharedLayout>;

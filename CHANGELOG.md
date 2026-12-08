@@ -2,6 +2,20 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.92 (2026-12-08)
+
+The dashboard lists organizations as the Organizations page does.
+
+### Changed
+- The bottom of the dashboard is one *Organizations* section: each organization is a card as on the Organizations page (icon, role, name, description, workspace count and its first workspaces), and a card opens that organization. The per-organization grids of workspace cards from V0.11.91 are gone.
+- *Search all workspaces* moved from the page header to the top right of this section. It still opens the dialog.
+
+### Try it
+- On the dashboard, scroll to *Organizations*: the cards should match the Organizations page, and *Search all workspaces* sits at the top right of the section.
+
+### Checks
+- `npm run typecheck` passes. Tests were not run and nothing was looked at in the app.
+
 ## V0.11.91 (2026-12-08)
 
 The search across workspaces opens in a dialog, and the dashboard lists workspaces as cards.
