@@ -413,14 +413,18 @@ pub fn prepare_question_fts_query(query: &str) -> Option<String> {
     (!tokens.is_empty()).then(|| tokens.join(" OR "))
 }
 
+/// The words of a query, one per whitespace-separated token. A token with inner punctuation (`user.service`, `multi-tenant`,
+/// `v2.3`, `api/v1`) comes back as its pieces joined by a space, which the caller quotes as a phrase: the index tokenizer splits
+/// on that punctuation too, so the phrase finds what the glued word (`userservice`) never could.
 fn fts_tokens(query: &str) -> impl Iterator<Item = String> + '_ {
     query
         .split_whitespace()
         .map(|token| {
             token
-                .chars()
-                .filter(|character| character.is_alphanumeric() || *character == '_')
-                .collect::<String>()
+                .split(|character: char| !(character.is_alphanumeric() || character == '_'))
+                .filter(|piece| !piece.is_empty())
+                .collect::<Vec<_>>()
+                .join(" ")
         })
         .filter(|token| !token.is_empty())
 }
@@ -507,6 +511,12 @@ mod tests {
     fn strips_fts_operators_and_empty_input() {
         assert_eq!(prepare_fts_query(" OR *** "), Some("\"OR\"*".to_owned()));
         assert_eq!(prepare_fts_query(" -- "), None);
+        // Inner punctuation splits the word into a phrase, as the index tokenizer splits it.
+        assert_eq!(
+            prepare_fts_query("user.service v2.3"),
+            Some("\"user service\"* AND \"v2 3\"*".to_owned())
+        );
+        assert_eq!(prepare_fts_query("multi-tenant"), Some("\"multi tenant\"*".to_owned()));
     }
 
     fn result(artifact: &str, chunk: &str, score: f64) -> SearchResult {
