@@ -2,6 +2,21 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.88 (2026-12-08)
+
+The dashboard's two charts share one card, with the workspace list beneath both.
+
+### Changed
+- *Evidence by workspace* and *Evidence added* sit side by side in a single card. The list of workspaces moved under both, centred: choosing a workspace there brings its slice forward and narrows *Evidence added* to it, so the list now visibly belongs to both charts.
+- On narrow screens the two charts stack and the list stays at the bottom.
+
+### Try it
+- On the dashboard, choose a workspace in the centred list: the donut highlights it and the bars change to that workspace. Choose it again to return to all workspaces.
+- Switch what each chart shows with its menu; the list keeps its choice.
+
+### Checks
+- `npm run typecheck` passes. Tests were not run and nothing was looked at in the app.
+
 ## V0.11.87 (2026-12-07)
 
 CAIRN's floating button is clearer, and a briefing waits for the brief review wherever the chat is.

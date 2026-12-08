@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.11 → 1.0 (polish)
 
-> **Current:** `V0.11.87` (2026-12-07)
+> **Current:** `V0.11.88` (2026-12-08)
 
 > **Theme:** Polish before 1.0: finish the owed screens, close the review's findings, make the product faster and calmer · **Baseline:** the 0.10 pilot line (V0.10.0 to V0.10.11) · **Related:** [Roadmap](ROADMAP.md#the-011x-line-polish-before-10) · [Polish review](analysis/2026-11-25-polish-review.md) · [Polish plan](plans/2026-11-25-0.11-polish.md)
 
@@ -109,6 +109,7 @@
 | **V0.11.85** | 🧪 2026-12-07 | BJ. Look and feel | 🔧 | Overview pages | Put the getting-started button in the header and lay the Workspace pulse out as cards | The Overview reads as one layout
 | **V0.11.86** | 🧪 2026-12-07 | BJ. Look and feel | 🔧 | Overview pages | Make the AI workspace overview a card and answer Brief me with CAIRN in a panel at the bottom right | CAIRN's chat opens without leaving the page
 | **V0.11.87** | 🧪 2026-12-07 | BJ. Look and feel | 🔧 | Overview pages | Make CAIRN's floating button neutral over a fade, and hold requests until the brief is approved | The panel and CAIRN's page show the same state
+| **V0.11.88** | 🧪 2026-12-08 | BJ. Look and feel | 🔧 | Dashboard | Put the dashboard's two charts in one card with the workspace list centred beneath both | One list scopes both charts
 
 ## Verification and handoff
 

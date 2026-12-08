@@ -500,6 +500,15 @@
 .shared-dashboard-overview { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 24px 0; }
 .shared-dashboard-overview article { display: grid; align-content: start; gap: 16px; min-width: 0; padding: 18px; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 12px; }
 .shared-dashboard-overview h2 { margin: 0; color: var(--color-text); font-size: 17px; font-weight: 700; letter-spacing: -0.01em; }
+/* The dashboard's two charts share one card, and the list of workspaces that scopes both sits beneath them, centred. */
+.shared-dashboard-overview.is-joined { gap: 20px 32px; padding: 18px; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 12px; }
+.shared-dashboard-overview.is-joined article { padding: 0; background: transparent; border: 0; border-radius: 0; }
+.shared-overview-picker { grid-column: 1 / -1; padding-top: 14px; border-top: 1px solid var(--color-border); }
+.shared-overview-donut-legend { display: flex; justify-content: center; }
+.shared-overview-donut-legend .shared-overview-legend { display: flex; flex-wrap: wrap; justify-content: center; width: auto; max-width: 100%; }
+.shared-overview-donut-legend .shared-overview-legend li { min-width: 160px; }
+.shared-overview-donut-legend.is-empty .shared-overview-legend { opacity: 0.55; }
+.shared-overview-donut-legend.is-empty .shared-overview-legend button { cursor: default; }
 .shared-overview-trend { display: grid; gap: 14px; }
 .shared-overview-trend-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
 .shared-overview-trend-figure { display: grid; justify-items: start; gap: 6px; }
@@ -568,5 +577,5 @@
 .shared-overview-legend-value { color: var(--color-text-muted); font-size: 12px; font-variant-numeric: tabular-nums; font-weight: 600; }
 @media (max-width: 1100px) { .shared-overview-trend { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 520px) { .shared-overview-legend { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 900px) { .shared-dashboard-overview { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 900px) { .shared-dashboard-overview { grid-template-columns: minmax(0, 1fr); } .shared-dashboard-overview.is-joined { gap: 20px; } }
 @media (prefers-reduced-motion: reduce) { .shared-overview-switching .shared-overview-spin { animation: none; } .shared-overview-donut figure circle, .shared-overview-donut figure path, .shared-overview-legend button { transition: none; } .shared-overview-other { animation: none !important; } }

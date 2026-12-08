@@ -127,39 +127,43 @@ function Tile({ filled = false, part, size }: { filled?: boolean; part: Part; si
   </span>;
 }
 
+/** What of the donut is drawn: all of it (the workspace pages), or only the ring or only the list of workspaces (the dashboard draws the list beneath both its cards). */
+type DonutPart = "all" | "figure" | "legend";
+const wrapperClass = (part: DonutPart) => (part === "legend" ? "shared-overview-donut-legend" : "shared-overview-donut");
+
 /** The shape of the greyed ring that stands in when there is nothing to divide: it keeps the card as tall as with data. */
 const MOCK_FRACTIONS = [0.46, 0.27, 0.17, 0.1];
 
-function EmptyDonut({ metric, rows }: { metric: Metric; rows: Share[] }) {
+function EmptyDonut({ metric, part, rows }: { metric: Metric; part: DonutPart; rows: Share[] }) {
   let start = 0;
   const slices = MOCK_FRACTIONS.map((fraction) => {
     const slice = { from: start * 2 * Math.PI - Math.PI / 2, to: (start + fraction) * 2 * Math.PI - Math.PI / 2 };
     start += fraction;
     return slice;
   });
-  return <div className="shared-overview-donut is-empty">
-    <figure>
+  return <div className={`${wrapperClass(part)} is-empty`}>
+    {part === "legend" ? null : <figure>
       <svg aria-label={`${metric.empty} stored yet`} role="img" viewBox="-34 -30 208 196">
         {slices.map(({ from, to }) => <path className="shared-overview-mock" d={slicePath(70, 70, RADIUS - STROKE / 2, RADIUS + STROKE / 2, from + GAP_ANGLE / 2, to - GAP_ANGLE / 2)} key={from} />)}
         <text className="shared-overview-donut-value" style={{ fontSize: 15 }} textAnchor="middle" x="70" y="70">Nothing yet</text>
         <text className="shared-overview-donut-unit" textAnchor="middle" x="70" y="86">{metric.empty} stored</text>
       </svg>
-    </figure>
-    <ul aria-label="Workspaces" className="shared-overview-legend">
+    </figure>}
+    {part === "figure" ? null : <ul aria-label="Workspaces" className="shared-overview-legend">
       {rows.map((row) => <li key={row.id}>
         <button disabled type="button">
           <Tile part={row} size={ICON_SIZE.lg} />
           <span className="shared-overview-legend-text"><strong>{row.label}</strong><span className="shared-overview-legend-value">{metric.format(0)}</span></span>
         </button>
       </li>)}
-    </ul>
+    </ul>}
   </div>;
 }
 
 /** The share each workspace holds, as a donut; choosing a workspace in the list brings its slice forward, and choosing "Other" opens a menu of the workspaces in it. */
-function Donut({ metric, onSelect, selected, rows }: { metric: Metric; onSelect: (id: string | null) => void; selected: string | null; rows: Share[] }) {
+function Donut({ metric, onSelect, part = "all", selected, rows }: { metric: Metric; onSelect: (id: string | null) => void; part?: DonutPart; selected: string | null; rows: Share[] }) {
   const total = rows.reduce((sum, row) => sum + row.value, 0);
-  if (!total) return <EmptyDonut metric={metric} rows={rows} />;
+  if (!total) return <EmptyDonut metric={metric} part={part} rows={rows} />;
   const named = rows.filter((row) => row.value > 0);
   let start = 0;
   const slices = named.map((row) => {
@@ -173,8 +177,8 @@ function Donut({ metric, onSelect, selected, rows }: { metric: Metric; onSelect:
   const shown = metric.format(chosen ? chosen.value : total);
   const description = slices.map(({ row, fraction }) => `${row.label} ${metric.format(row.value)} (${Math.round(fraction * 100)}%)`).join(", ");
   const toggle = (id: string) => onSelect(chosen?.id === id ? null : id);
-  return <div className="shared-overview-donut">
-    <figure>
+  return <div className={wrapperClass(part)}>
+    {part === "legend" ? null : <figure>
       <svg aria-label={`${metric.label}: ${description}`} role="img" viewBox="-34 -30 208 196">
         {slices.map(({ row, fraction, from, to }) => {
           const focus = chosen?.id === row.id ? FOCUS : 0;
@@ -198,8 +202,8 @@ function Donut({ metric, onSelect, selected, rows }: { metric: Metric; onSelect:
         <text className="shared-overview-donut-value" style={{ fontSize: shown.length <= 4 ? 27 : shown.length <= 6 ? 21 : 16 }} textAnchor="middle" x="70" y="72">{shown}</text>
         <text className="shared-overview-donut-unit" textAnchor="middle" x="70" y="88">{chosen ? `${percentText(chosen.value, total)} of all` : metric.unit}</text>
       </svg>
-    </figure>
-    <ul aria-label="Workspaces" className="shared-overview-legend">
+    </figure>}
+    {part === "figure" ? null : <ul aria-label="Workspaces" className="shared-overview-legend">
       {rows.map((row) => {
         const button = <button aria-expanded={row.id === OTHER ? chosen?.id === OTHER : undefined} aria-haspopup={row.id === OTHER ? "dialog" : undefined} aria-pressed={chosen?.id === row.id} onClick={() => toggle(row.id)} type="button">
           <Tile filled={chosen?.id === row.id} part={row} size={ICON_SIZE.lg} />
@@ -227,7 +231,7 @@ function Donut({ metric, onSelect, selected, rows }: { metric: Metric; onSelect:
           </PopoverPrimitive.Root>
         </li>;
       })}
-    </ul>
+    </ul>}
   </div>;
 }
 
@@ -380,11 +384,11 @@ export function DashboardOverview({ figures, isLoading, workspaces }: {
   }, [chosen, figures, workspaces]);
   if (!workspaces.length) return null;
   const loading = <Skeleton height={BODY_HEIGHT} width="100%" />;
-  return <section aria-label="Overview of your workspaces" className="shared-dashboard-overview">
+  return <section aria-label="Overview of your workspaces" className="shared-dashboard-overview is-joined">
     <article>
       <div className="shared-overview-head"><h2>Evidence by workspace</h2><Dropdown aria-label="Chart the workspaces by" className="shared-overview-metric" onValueChange={(key) => { if (key === metricKey) return; setMetricKey(key); setSelected(null); switchDonut(); }} options={METRICS.map((entry) => ({ label: entry.label, value: entry.key }))} value={metric.key} /></div>
       {isLoading ? loading : <div className="shared-overview-body" data-switching={switchingDonut ? "true" : undefined}>
-        <Donut metric={metric} onSelect={setSelected} rows={rows} selected={selected} />
+        <Donut metric={metric} onSelect={setSelected} part="figure" rows={rows} selected={selected} />
         {switchingDonut ? <Switching /> : null}
       </div>}
     </article>
@@ -395,5 +399,8 @@ export function DashboardOverview({ figures, isLoading, workspaces }: {
         {switchingTrend ? <Switching /> : null}
       </div>}
     </article>
+    <footer className="shared-overview-picker">
+      {isLoading ? <Skeleton height={56} width="100%" /> : <Donut metric={metric} onSelect={setSelected} part="legend" rows={rows} selected={selected} />}
+    </footer>
   </section>;
 }
