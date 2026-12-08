@@ -233,6 +233,42 @@ async fn reason_not_to_run(state: &AppState, routine: &AgentRoutine) -> Option<S
     }
 }
 
+/// Why a routine's run is skipped today although the routine is fine: its owner's daily budget or the organization's monthly one is
+/// spent (audit SA-7). A routine is not paused for it; its next date comes as usual and its owner is told.
+async fn budget_refusal(state: &AppState, routine: &AgentRoutine) -> Option<String> {
+    let role = state
+        .storage
+        .workspace_role_for_user(&routine.owner_id, &routine.workspace_id)
+        .await
+        .ok()
+        .flatten()?;
+    let is_admin = matches!(role, WorkspaceRole::Owner | WorkspaceRole::Admin);
+    if let Ok(budget) = state
+        .storage
+        .person_budget(&routine.workspace_id, &routine.owner_id, is_admin)
+        .await
+    {
+        if !budget.allows_a_run() {
+            return Some(budget.refusal());
+        }
+    }
+    let budget = state
+        .storage
+        .organization_budget(&routine.workspace_id)
+        .await
+        .ok()
+        .flatten()?;
+    if budget.used < budget.limit {
+        return None;
+    }
+    let cloud = match crate::agent::text_provider(state, &routine.workspace_id).await {
+        Ok(Some(provider)) => repomemo_ai::is_cloud_connection(&provider.provider_type, provider.base_url.as_deref()),
+        _ => true,
+    };
+    (budget.at_budget != "local_only" || cloud)
+        .then(|| "Your organization used its monthly CAIRN token budget: CAIRN answers again next month.".to_owned())
+}
+
 /// Runs one routine as its owner, with read tools only, into its own chat, and tells the owner. Returns the routine as it is after.
 pub(crate) async fn run_routine(state: &AppState, routine: &AgentRoutine) -> AgentRoutine {
     run_routine_with(state, routine, None).await
@@ -367,6 +403,22 @@ async fn run_routine_with(state: &AppState, routine: &AgentRoutine, prompt: Opti
             .get_agent_routine(&routine.id)
             .await
             .unwrap_or_else(|_| routine.clone());
+    }
+    if let Some(reason) = budget_refusal(state, routine).await {
+        let after = state
+            .storage
+            .record_agent_routine_run(&routine.id, true, None, "")
+            .await
+            .unwrap_or_else(|_| routine.clone());
+        notify(
+            state,
+            routine,
+            "A CAIRN routine was skipped",
+            &format!("{}: {reason}", routine.title),
+            None,
+        )
+        .await;
+        return after;
     }
     let subject = AuthenticatedSubject {
         user_id: routine.owner_id.clone(),
