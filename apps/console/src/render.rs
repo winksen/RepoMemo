@@ -93,29 +93,31 @@ pub fn greeting(paint: &Paint, welcome: &Welcome, server: &str) -> String {
 /// A command's answer: its summary, then its facts or table.
 /// One log event on one line, for `logs --follow`.
 pub fn log_line(paint: &Paint, record: &Value) -> String {
-    let text = |key: &str| record[key].as_str().unwrap_or_default();
-    let level = match text("level") {
-        "error" => paint.error(text("level")),
-        "warn" => paint.warning(text("level")),
+    let text = |key: &str| safe(record[key].as_str().unwrap_or_default());
+    let level_text = text("level");
+    let level = match level_text.as_str() {
+        "error" => paint.error(&level_text),
+        "warn" => paint.warning(&level_text),
         other => paint.muted(other),
     };
     let fields = text("fields");
     format!(
         "{} {:<5} {} {}{}",
-        paint.muted(text("timestamp")),
+        paint.muted(&text("timestamp")),
         level,
-        paint.accent(text("category")),
+        paint.accent(&text("category")),
         text("message"),
         if fields.is_empty() {
             String::new()
         } else {
-            format!("  {}", paint.muted(fields))
+            format!("  {}", paint.muted(&fields))
         }
     )
 }
 
 pub fn answer(paint: &Paint, response: &Value) -> String {
-    let summary = response["summary"].as_str().unwrap_or_default();
+    let summary = safe(response["summary"].as_str().unwrap_or_default());
+    let summary = summary.as_str();
     let mut out = if response["dry_run"] == true {
         format!("{} {}\n", paint.warning(&paint.bold("DRY RUN")), paint.warning(summary))
     } else {
@@ -149,7 +151,22 @@ fn cell(value: &Value) -> String {
         Value::Bool(yes) => (if *yes { "yes" } else { "no" }).to_owned(),
         other => other.to_string(),
     };
-    text.replace(['\r', '\n'], " ")
+    safe(&text)
+}
+
+/// Text that came from the server (a display name, a workspace name, a job's error) made safe to print: a line break or a tab
+/// becomes a space and any other control character, the escape that starts a terminal sequence included, is shown as `\u{..}`
+/// instead of being obeyed. Otherwise a person's name could rewrite or hide lines of an administrator's terminal.
+pub fn safe(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for character in text.chars() {
+        match character {
+            '\r' | '\n' | '\t' => out.push(' '),
+            control if control.is_control() => out.push_str(&format!("\\u{{{:x}}}", control as u32)),
+            other => out.push(other),
+        }
+    }
+    out
 }
 
 fn width(text: &str) -> usize {
@@ -266,6 +283,12 @@ mod tests {
         assert_eq!(answer(&PLAIN, &facts), "Up.\n  Version  0.1.0\n  Running  yes\n");
         let dry = json!({"summary": "Would stop it.", "dry_run": true, "view": {"kind": "text"}, "data": null});
         assert_eq!(answer(&PLAIN, &dry), "DRY RUN Would stop it.\n");
+    }
+
+    #[test]
+    fn server_text_cannot_carry_terminal_escapes() {
+        assert_eq!(safe("a\x1b[2Jb\x07\r\nc\t"), "a\\u{1b}[2Jb\\u{7}  c ");
+        assert_eq!(safe("Zoë 日本"), "Zoë 日本");
     }
 
     #[test]

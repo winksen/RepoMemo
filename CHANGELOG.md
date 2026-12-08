@@ -2,6 +2,21 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.102 (2026-12-09)
+
+The console no longer obeys terminal escapes inside other people's text.
+
+### Changed
+- The console prints every control character of server text (summaries, table cells, facts and log lines) as a visible escape, and line breaks and tabs as spaces, so a display name can no longer rewrite or hide lines of an administrator's terminal.
+- Registering or changing a display name refuses control and text-direction characters, as workspace and organization names already did.
+
+### Try it
+- Try to save a display name containing a line break or a right-to-left mark in your profile: it should be refused.
+- Run `users list` on a server where a name already holds an escape sequence: it should appear as text.
+
+### Checks
+- `cargo clippy -p repomemo-console --tests -- -D warnings` and `cargo check -p repomemo-server` pass; a console unit test was added and not run. Nothing was looked at in the app.
+
 ## V0.11.101 (2026-12-09)
 
 CAIRN sees more than one file.
