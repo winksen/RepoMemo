@@ -79,6 +79,9 @@ impl RetrievalService {
         let used_embeddings = !semantic.is_empty();
         let mut fused = fuse_by_rank(keyword, semantic);
         self.rank(&request.workspace_id, profile, &mut fused).await;
+        if mode == KeywordMode::AllTermsThenAny {
+            fused = cap_passages_per_file(fused, limit as usize);
+        }
         fused.truncate(limit as usize);
         Ok((fused, used_embeddings))
     }
@@ -397,6 +400,42 @@ pub enum KeywordMode {
     AllTermsThenAny,
 }
 
+/// The most passages one file may take of a model's result list while other files wait.
+const PASSAGES_PER_FILE: usize = 3;
+
+/// Keeps at most [`PASSAGES_PER_FILE`] passages of each file among the first `limit`, so one long file whose passages all match does
+/// not take every place. The passages left out follow only if places remain; the order is the ranked one.
+fn cap_passages_per_file(ranked: Vec<SearchResult>, limit: usize) -> Vec<SearchResult> {
+    if ranked.len() <= PASSAGES_PER_FILE {
+        return ranked;
+    }
+    let mut taken = std::collections::HashMap::<String, usize>::new();
+    let mut keep = vec![false; ranked.len()];
+    let mut kept = 0;
+    for (index, hit) in ranked.iter().enumerate() {
+        let count = taken.entry(hit.artifact_id.clone()).or_default();
+        if *count < PASSAGES_PER_FILE && kept < limit {
+            *count += 1;
+            keep[index] = true;
+            kept += 1;
+        }
+    }
+    for flag in keep.iter_mut() {
+        if kept >= limit {
+            break;
+        }
+        if !*flag {
+            *flag = true;
+            kept += 1;
+        }
+    }
+    ranked
+        .into_iter()
+        .zip(keep)
+        .filter_map(|(hit, wanted)| wanted.then_some(hit))
+        .collect()
+}
+
 /// Fewer passages than this with every word of a query make an [`KeywordMode::AllTermsThenAny`] search broaden.
 const BROADEN_BELOW: usize = 3;
 
@@ -488,6 +527,22 @@ mod tests {
             last_author: None,
             last_changed_at: None,
         }
+    }
+
+    #[test]
+    fn one_file_cannot_take_every_place_of_a_models_list() {
+        let ranked = ["a", "a", "a", "a", "a", "b", "c"]
+            .iter()
+            .enumerate()
+            .map(|(index, file)| {
+                let mut found = hit(&format!("chunk-{index}"));
+                found.artifact_id = (*file).to_owned();
+                found
+            })
+            .collect::<Vec<_>>();
+        let capped = super::cap_passages_per_file(ranked, 5);
+        let ids = capped.iter().map(|found| found.chunk_id.as_str()).collect::<Vec<_>>();
+        assert_eq!(ids, ["chunk-0", "chunk-1", "chunk-2", "chunk-5", "chunk-6"]);
     }
 
     #[test]
