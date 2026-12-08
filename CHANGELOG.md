@@ -2,6 +2,19 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.94 (2026-12-09)
+
+Task and project cards match the app's other cards.
+
+### Changed
+- Task and project cards have a 14 px radius, more padding, larger type and a border that firms on hover or focus, with a wider gap between them. The board's cards share the look.
+
+### Try it
+- Open the *Tasks* and *Projects* tabs: the cards should look like the Overview's tiles, and the board should still fit its columns.
+
+### Checks
+- Nothing was built or run; the change was not looked at in the app.
+
 ## V0.11.93 (2026-12-09)
 
 The Memory tab lists its cards as tiles.
