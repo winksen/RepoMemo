@@ -20,7 +20,7 @@ export const CROSS_SEARCH_TYPES: ArtifactType[] = ["note", "markdown_doc", "code
 const ANY = "__any__";
 
 /** One search over every workspace the account can read; each result names its workspace. */
-export function CrossWorkspaceSearch({ accessToken }: { accessToken: string }) {
+export function CrossWorkspaceSearch({ accessToken, heading = true }: { accessToken: string; /** The section's own title; left out where a dialog already has it. */ heading?: boolean }) {
   const [query, setQuery] = useState("");
   const [type, setType] = useState(ANY);
   const [language, setLanguage] = useState("");
@@ -57,7 +57,7 @@ export function CrossWorkspaceSearch({ accessToken }: { accessToken: string }) {
   const total = (found?.results.length ?? 0) + cards.length;
   const places = found ? `${found.workspaces.length} ${found.workspaces.length === 1 ? "workspace" : "workspaces"}` : "";
   return <section aria-label="Search all workspaces" className="shared-cross-search">
-    <PanelHeading icon={Search} title="Search all workspaces" />
+    {heading ? <PanelHeading icon={Search} title="Search all workspaces" /> : null}
     <form className="shared-retrieval-search" onSubmit={(event) => void run(event)}>
       <div className="shared-retrieval-filter-row">
         <Input aria-label="Search every workspace you can read" onChange={(event) => setQuery(event.target.value)} placeholder="Search the evidence and memory of every workspace you can read" value={query} />

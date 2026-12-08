@@ -2,6 +2,21 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.91 (2026-12-08)
+
+The search across workspaces opens in a dialog, and the dashboard lists workspaces as cards.
+
+### Changed
+- *Search all workspaces* is a button at the right of the dashboard's header. It opens the same search (kind of file, language, dates, memory cards, results) in a dialog, so the page no longer carries the form.
+- Under the charts, each organization is a heading (its icon, name and counts, and *View workspaces*) over its workspaces as the cards of the Workspaces tab, replacing the old list of rows. Both places draw the same card.
+
+### Try it
+- On the dashboard, press *Search all workspaces*, search, and open a result; Escape or *Close* closes the dialog.
+- Look at the organizations at the bottom of the dashboard and open a workspace from its card.
+
+### Checks
+- `npm run typecheck` passes. Tests were not run and nothing was looked at in the app.
+
 ## V0.11.90 (2026-12-08)
 
 The dashboard's charts take a period, and its tiles are a figure and its name.

@@ -1,7 +1,7 @@
 import { Skeleton } from "../components/ui/skeleton";
-import { type FormEvent, useEffect, useMemo, useState } from "react";
-import { Brain, Buildings as Building, CaretRight as ChevronRight, Files, ListChecks, SquaresFour as Dashboard, CircleNotch as Loader, Plus, LockKey as Shield, Stack as Layers } from "@phosphor-icons/react";
-import { createSharedOrganization, type DashboardWorkspaceFigures } from "../lib/sharedApi";
+import { useEffect, useMemo, useState } from "react";
+import { Brain, Buildings as Building, CaretRight as ChevronRight, Files, ListChecks, MagnifyingGlass as Search, Plus, LockKey as Shield, Stack as Layers } from "@phosphor-icons/react";
+import { type DashboardWorkspaceFigures } from "../lib/sharedApi";
 import { WorkspaceImport } from "../components/WorkspaceImport";
 import { openNewOrganization, openNewWorkspace } from "../lib/newWorkspaceBridge";
 import { OrganizationOverviewTab, OrganizationTopbar } from "./OrganizationPage";
@@ -12,8 +12,8 @@ import { type OrganizationSection } from "./constants";
 import { type Organization, type SharedSession, type SharedWorkspace } from "../types";
 import { Button } from "../components/ui/button";
 import { PageHeader } from "../components/ui/page-header";
-import { Input } from "../components/ui/input";
-import { Toast, showToast } from "../components/ui/toast";
+import { Dialog, DialogCancel } from "../components/ui/dialog";
+import { Toast } from "../components/ui/toast";
 import { SharedLayout } from "../components/SharedLayout";
 import { apiMessage } from "./format";
 import { navigate, organizationPath, workspaceHomePath } from "./router";
@@ -24,6 +24,18 @@ import { cardFigures, headlineText, templateName, useDashboardFigures } from "./
 import { ICON_SIZE } from "../components/ui/icon";
 import { DashboardOverview } from "./DashboardOverview";
 import { WorkspaceIcon } from "./workspaceIcons";
+
+/** A workspace as a card, as the Workspaces tab of an organization draws it and as the dashboard lists it under its organization. */
+function WorkspaceCard({ entry, figure, onOpen }: { entry: SharedWorkspace; figure: DashboardWorkspaceFigures | undefined; onOpen: () => void }) {
+  const about = [templateName(figure), headlineText(figure?.template)].filter(Boolean).join(" · ");
+  return <Button className="shared-org-card shared-workspace-card" onClick={onOpen} type="button" variant="secondary" {...workspaceColorProps(workspaceColorKey(entry.workspace))}>
+    <span className="shared-org-card-head"><span className="shared-org-card-mark"><WorkspaceIcon size={28} weight="fill" workspace={entry.workspace} /></span><Badge>{entry.role}</Badge></span>
+    <strong>{entry.workspace.name}</strong>
+    {about ? <span className="shared-org-card-count">{about}</span> : null}
+    <span className="shared-org-card-description">Created {new Date(entry.workspace.created_at).toLocaleDateString()}</span>
+    <ChevronRight className="shared-org-card-arrow" size={ICON_SIZE.lg} />
+  </Button>;
+}
 
 export function SharedDashboard({
   accessToken,
@@ -43,6 +55,7 @@ export function SharedDashboard({
   workspaces: SharedWorkspace[];
 }) {
   const [error, setError] = useState<string | null>(null);
+  const [searching, setSearching] = useState(false);
   // The figures come from the query cache: shown at once when the page was open
   // before, refetched on every visit, and again when the workspace list changes.
   const [metricsByWorkspace, , figuresQuery] = useDashboardFigures(accessToken, workspaces);
@@ -57,7 +70,7 @@ export function SharedDashboard({
 
   return <SharedLayout apiAvailable={apiAvailable} onNavigate={navigate} session={session} signOut={signOut} sidebar={<OrganizationRail organizations={organizations} workspaces={workspaces} />}>
     <section className="shared-page-content shared-dashboard-page" aria-busy={isLoading}>
-      <PageHeader description="Accessible organizations, workspaces, and the evidence your teams are building." title="Dashboard" />
+      <PageHeader actions={workspaces.length ? <Button onClick={() => setSearching(true)} type="button" variant="secondary"><Search size={ICON_SIZE.md} /> Search all workspaces</Button> : null} description="Accessible organizations, workspaces, and the evidence your teams are building." title="Dashboard" />
       <Toast kind="error" message={error} />
       <dl className="shared-dashboard-summary is-counts">
         <div><span aria-hidden="true" className="shared-org-card-mark"><Building size={28} weight="fill" /></span><dt>Organizations</dt><dd>{organizations.length}</dd></div>
@@ -67,7 +80,9 @@ export function SharedDashboard({
         <div><span aria-hidden="true" className="shared-org-card-mark"><Brain size={28} weight="fill" /></span><dt>Memory</dt><dd>{isLoading ? <Skeleton height={22} width={48} /> : summary.memory}</dd></div>
       </dl>
       <DashboardOverview figures={metricsByWorkspace} isLoading={isLoading} workspaces={workspaces} />
-      {workspaces.length ? <CrossWorkspaceSearch accessToken={accessToken} /> : null}
+      <Dialog className="shared-cross-search-dialog" description="One search over the evidence and memory of every workspace you can read." footer={<DialogCancel label="Close" onClick={() => setSearching(false)} />} onClose={() => setSearching(false)} open={searching} size="lg" title="Search all workspaces">
+        <CrossWorkspaceSearch accessToken={accessToken} heading={false} />
+      </Dialog>
       <section className="shared-dashboard-ledger" aria-label="Organization workspaces">
         {organizations.length ? organizations.map((organization) => {
           const organizationWorkspaces = workspaces.filter((entry) => entry.organization_id === organization.id);
@@ -75,11 +90,8 @@ export function SharedDashboard({
           const activeTasks = organizationMetrics.reduce((total, metrics) => total + metrics.active_task_count, 0);
           const artifacts = organizationMetrics.reduce((total, metrics) => total + metrics.artifact_count, 0);
           return <section className="shared-dashboard-organization" key={organization.id}>
-            <div className="shared-dashboard-organization-heading"><div><span className="shared-dashboard-organization-mark"><Building size={ICON_SIZE.md} /></span><div><h2>{organization.name}</h2><p>{organizationWorkspaces.length} workspace{organizationWorkspaces.length === 1 ? "" : "s"}{organizationMetrics.length ? ` · ${artifacts} artifacts · ${activeTasks} active tasks` : ""}{organization.guest ? " · Guest: only the workspaces you were added to" : ""}</p></div></div><Button onClick={() => navigate(`/spaces?organization=${encodeURIComponent(organization.id)}`)} type="button" variant="secondary">View workspaces <ChevronRight size={ICON_SIZE.md} /></Button></div>
-            {organizationWorkspaces.length ? <div className="shared-dashboard-workspace-list">{organizationWorkspaces.map((entry) => {
-              const metrics = metricsByWorkspace[entry.workspace.id];
-              return <Button className="shared-dashboard-workspace" key={entry.workspace.id} onClick={() => onOpenWorkspace(entry)} type="button" variant="secondary"><span className="shared-workspace-icon"><WorkspaceIcon size={ICON_SIZE.md} workspace={entry.workspace} /></span><span><strong>{entry.workspace.name}</strong><small>{entry.role} access{templateName(metrics) ? ` · ${templateName(metrics)}` : ""} · updated {new Date(entry.workspace.updated_at).toLocaleDateString()}</small></span><span className="shared-dashboard-workspace-metrics">{metrics ? cardFigures(metrics).map((figure) => figure.headline ? <b key={figure.key}>{figure.text}</b> : <span key={figure.key}>{figure.text}</span>) : <Skeleton height={13} width={120} />}</span><ChevronRight size={ICON_SIZE.md} /></Button>;
-            })}</div> : <p className="shared-muted-copy">No accessible workspaces in this organization yet.</p>}
+            <div className="shared-dashboard-organization-heading"><div><span className="shared-org-card-mark"><OrganizationIcon organization={organization} size={24} weight="fill" /></span><div><h2>{organization.name}</h2><p>{organizationWorkspaces.length} workspace{organizationWorkspaces.length === 1 ? "" : "s"}{organizationMetrics.length ? ` · ${artifacts} artifacts · ${activeTasks} active tasks` : ""}{organization.guest ? " · Guest: only the workspaces you were added to" : ""}</p></div></div><Button onClick={() => navigate(`/spaces?organization=${encodeURIComponent(organization.id)}`)} type="button" variant="secondary">View workspaces <ChevronRight size={ICON_SIZE.md} /></Button></div>
+            {organizationWorkspaces.length ? <div className="shared-org-cards">{organizationWorkspaces.map((entry) => <WorkspaceCard entry={entry} figure={metricsByWorkspace[entry.workspace.id]} key={entry.workspace.id} onOpen={() => onOpenWorkspace(entry)} />)}</div> : <p className="shared-muted-copy">No accessible workspaces in this organization yet.</p>}
           </section>;
         }) : <div className="shared-empty-state"><Building size={26} /><strong>No organizations yet</strong>{session.can_create_organizations === false ? <span>Ask a system administrator to create one or to invite you to one.</span> : <><span>Create an organization to start a shared workspace boundary.</span><Button onClick={() => navigate("/orgs/new")} type="button" variant="main"><Plus size={ICON_SIZE.md} /> Create organization</Button></>}</div>}
       </section>
@@ -145,17 +157,7 @@ export function SharedWorkspaceHome({
             {activeSection === "overview" && currentOrganization ? <OrganizationOverviewTab accessToken={accessToken} figures={figures} figuresLoading={figuresLoading} onOpenWorkspace={(workspaceId) => navigate(workspaceHomePath(workspaceId))} organization={currentOrganization} workspaces={workspaces.filter((workspace) => workspace.organization_id === currentOrganization.id)} /> : null}
             {activeSection === "workspaces" ? <>
             {canManageOrganization ? <WorkspaceImport accessToken={accessToken} key={`import-${organizationId}`} onImported={(workspace) => setWorkspaces((current) => [workspace, ...current])} organizationId={organizationId} /> : null}
-            <div className="shared-org-cards">{workspaces.filter((workspace) => workspace.organization_id === organizationId).map((entry) => {
-              const figure = figures[entry.workspace.id];
-              const about = [templateName(figure), headlineText(figure?.template)].filter(Boolean).join(" \u00b7 ");
-              return <Button className="shared-org-card shared-workspace-card" key={entry.workspace.id} onClick={() => onOpenWorkspace(entry)} type="button" variant="secondary" {...workspaceColorProps(workspaceColorKey(entry.workspace))}>
-                <span className="shared-org-card-head"><span className="shared-org-card-mark"><WorkspaceIcon size={28} weight="fill" workspace={entry.workspace} /></span><Badge>{entry.role}</Badge></span>
-                <strong>{entry.workspace.name}</strong>
-                {about ? <span className="shared-org-card-count">{about}</span> : null}
-                <span className="shared-org-card-description">Created {new Date(entry.workspace.created_at).toLocaleDateString()}</span>
-                <ChevronRight className="shared-org-card-arrow" size={ICON_SIZE.lg} />
-              </Button>;
-            })}</div>
+            <div className="shared-org-cards">{workspaces.filter((workspace) => workspace.organization_id === organizationId).map((entry) => <WorkspaceCard entry={entry} figure={figures[entry.workspace.id]} key={entry.workspace.id} onOpen={() => onOpenWorkspace(entry)} />)}</div>
             {workspaces.filter((workspace) => workspace.organization_id === organizationId).length === 0 ? <div className="shared-empty-state"><Layers size={26} /><strong>No workspaces yet</strong><span>Create the first shared workspace for {currentOrganization?.name}.</span></div> : null}
             </> : null}
             {activeSection === "administration" ? <>
