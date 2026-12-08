@@ -528,12 +528,16 @@ async fn read_archive(
         }
     }
     let mut seen = HashSet::new();
+    let mut unknown = 0_u64;
     let mut read = 0_u64;
     let budget = manifest.blob_bytes();
     progress.stage("storing_files", budget);
     while let Some((name, bytes)) = reader.next_entry(budget.min(BLOB_MAX_BYTES)).map_err(damaged)? {
         let Some(hash) = name.strip_prefix(ARCHIVE_BLOB_PREFIX) else {
-            warnings.push(format!("{name} is not something this server knows and was skipped."));
+            unknown += 1;
+            if unknown <= 20 {
+                warnings.push(format!("{name} is not something this server knows and was skipped."));
+            }
             continue;
         };
         let Some(size) = expected.get(hash) else {
@@ -555,6 +559,9 @@ async fn read_archive(
                 .await
                 .map_err(ApiError::internal)?;
         }
+    }
+    if unknown > 20 {
+        warnings.push(format!("{} more unknown entries were skipped.", unknown - 20));
     }
     if problems.is_empty() {
         let missing = expected.keys().filter(|hash| !seen.contains(**hash)).count();
