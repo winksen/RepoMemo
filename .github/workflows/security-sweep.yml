@@ -1,0 +1,197 @@
+# The weekly security sweep (V0.12.0). CI reads the dependencies and the images on every push, but a new advisory against code
+# that did not change, or a new CVE in a base image that was already released, stays unseen until the next commit. This workflow
+# reads main and the released images again every Monday, and adds the scans that are too slow or too noisy to block a pull
+# request: the whole git history for secrets, the workflows themselves, the desktop crate's dependencies, development tools, and
+# a static analysis of the code.
+#
+# Nothing here blocks a merge. A red job is a finding to triage the same week into the open release index (`mindmap/RELEASES_*.md`),
+# or to accept with a reason and a date (deny.toml, .trivyignore, .gitleaksignore). GitHub mails the failure of a scheduled run to
+# the person who last changed this file. Run it by hand from the Actions tab at any time ("Run workflow").
+#
+# The report-only jobs (static analysis, misconfiguration) keep their findings as artifacts and in the run's summary; the monthly
+# security sweep reads them (`.claude/skills/security-sweep/SKILL.md`, docs/SECURITY_SWEEPS.md).
+#
+# Every action is pinned to a commit and every image to a digest (scripts/pins.mjs). Dependabot keeps the actions current; the
+# scanner images below are updated by hand, with their tag kept in front of the digest.
+
+name: Security sweep
+
+on:
+  schedule:
+    - cron: "17 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-sweep
+  cancel-in-progress: false
+
+env:
+  TRIVY_IMAGE: ghcr.io/aquasecurity/trivy:0.75.0@sha256:af6acf9a6b85dfe389a1941505c0ce9efef52a4719635e1a962f022a3d855daa
+  GITLEAKS_IMAGE: ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+  ZIZMOR_IMAGE: ghcr.io/zizmorcore/zizmor:1.33.1@sha256:ecd3ffe6158de1322e05a044ed43749bee12b1dccb7e1a7859bc6ac4b2a1c516
+  SEMGREP_IMAGE: semgrep/semgrep:1.187.0@sha256:0c8dfa7aa1ca8c50233ec9110e8cd88d139dedd603d56507493f74c6f4b3e062
+
+jobs:
+  # The same policy as CI (deny.toml), over the whole workspace: CI leaves the desktop crate out of its Rust jobs, so the Tauri
+  # tree (updater, webview, HTTP plugin) is only read here.
+  rust-advisories:
+    name: Rust advisories (desktop included)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: EmbarkStudios/cargo-deny-action@3c6349835b2b7b196a839186cb8b78e02f7b5f25 # v2.1.1
+        with:
+          command: check advisories sources
+
+  # CI blocks on production dependencies at high. The development tools (the test runner, the dev server, the bundler) run on
+  # every developer's machine and in CI, so they are read too, here and at moderate.
+  npm-advisories:
+    name: npm advisories (development tools included)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Production dependencies, at the level CI blocks on
+        run: npm audit --omit=dev --audit-level=high
+      - name: Every dependency, at moderate
+        run: npm audit --audit-level=moderate
+
+  # Secrets in every commit, not only the current tree: a key removed in a later commit is still in the history.
+  # A finding that is a test fixture is accepted by its fingerprint in .gitleaksignore, with a comment saying why.
+  secrets:
+    name: Secrets in the history
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: gitleaks over every commit
+        run: |
+          docker run --rm --user "$(id -u):$(id -g)" \
+            --env GIT_CONFIG_COUNT=1 --env GIT_CONFIG_KEY_0=safe.directory --env GIT_CONFIG_VALUE_0='*' \
+            --volume "$PWD:/repo" --workdir /repo \
+            "$GITLEAKS_IMAGE" git /repo --redact --no-banner --exit-code 1 \
+            --report-format json --report-path /repo/gitleaks.json
+      - name: Keep the report
+        if: always()
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+        with:
+          name: gitleaks-report
+          path: gitleaks.json
+          if-no-files-found: ignore
+
+  # The tree as it is on main: known vulnerabilities in both lockfiles and secrets fail the job; the misconfiguration checks of
+  # the Dockerfile and the other infrastructure files are reported.
+  tree:
+    name: Trivy over the tree
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Vulnerabilities and secrets
+        run: |
+          docker run --rm --volume "$PWD:/work" --workdir /work "$TRIVY_IMAGE" fs \
+            --scanners vuln,secret --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 \
+            --ignorefile /work/.trivyignore /work
+      - name: Misconfiguration (reported)
+        if: always()
+        run: |
+          docker run --rm --volume "$PWD:/work" --workdir /work "$TRIVY_IMAGE" config \
+            --severity MEDIUM,HIGH,CRITICAL --format table --output /work/misconfig.txt /work
+          { echo '## Misconfiguration'; echo '```'; cat misconfig.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Keep the report
+        if: always()
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+        with:
+          name: trivy-config-report
+          path: misconfig.txt
+          if-no-files-found: ignore
+
+  # The images people run were scanned when they were built; a CVE published since then is only seen by reading them again.
+  released-images:
+    name: Released images, read again
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - name: The latest release
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if tag="$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName 2>/dev/null)"; then
+            echo "tag=${tag#v}" >> "$GITHUB_OUTPUT"
+          else
+            echo "No release yet: nothing to read." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Read each image
+        if: steps.release.outputs.tag != ''
+        env:
+          TRIVY_USERNAME: ${{ github.actor }}
+          TRIVY_PASSWORD: ${{ github.token }}
+          VERSION: ${{ steps.release.outputs.tag }}
+        run: |
+          owner="${GITHUB_REPOSITORY_OWNER,,}"
+          curl --fail --silent --show-error --location --output .trivyignore \
+            "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/v${VERSION}/.trivyignore" || : > .trivyignore
+          failed=0
+          for name in server converter edge web; do
+            echo "## repomemo-$name:$VERSION" >> "$GITHUB_STEP_SUMMARY"
+            docker run --rm --env TRIVY_USERNAME --env TRIVY_PASSWORD --volume "$PWD:/work" --workdir /work \
+              "$TRIVY_IMAGE" image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 \
+              --ignorefile /work/.trivyignore --format table \
+              "ghcr.io/${owner}/repomemo-${name}:${VERSION}" | tee -a "$GITHUB_STEP_SUMMARY" || failed=1
+          done
+          exit "$failed"
+
+  # The workflows are code that holds the release secrets: unpinned actions, template injection, dangerous triggers, tokens
+  # persisted in the checkout and over-broad permissions.
+  workflows:
+    name: GitHub Actions (zizmor)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: zizmor over .github/workflows
+        run: |
+          docker run --rm --volume "$PWD:/work:ro" --workdir /work "$ZIZMOR_IMAGE" \
+            --offline --min-severity medium /work/.github/workflows
+
+  # Static analysis of the Rust, TypeScript and React code, the Dockerfile and the workflows. Reported, not failing: its
+  # generic rules have false positives, and the monthly sweep triages what is new.
+  static-analysis:
+    name: Static analysis (Semgrep, reported)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Semgrep
+        run: |
+          docker run --rm --volume "$PWD:/src" --workdir /src "$SEMGREP_IMAGE" semgrep scan \
+            --metrics=off --config p/rust --config p/typescript --config p/react --config p/secrets \
+            --config p/dockerfile --config p/github-actions \
+            --exclude node_modules --exclude target --exclude 'apps/desktop/src/test' \
+            --sarif --output /src/semgrep.sarif || true
+          count="$(node -p "require('./semgrep.sarif').runs.reduce((n, run) => n + run.results.length, 0)" 2>/dev/null || echo '?')"
+          echo "Semgrep reported ${count} results; the SARIF file is in the run's artifacts." >> "$GITHUB_STEP_SUMMARY"
+      - name: Keep the report
+        if: always()
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+        with:
+          name: semgrep-sarif
+          path: semgrep.sarif
+          if-no-files-found: ignore

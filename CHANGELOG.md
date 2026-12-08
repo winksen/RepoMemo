@@ -2,6 +2,22 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.114 (2026-12-09)
+
+The ship plan for V0.11.114 to V0.11.274 is recorded, with the security sweep that V0.12.0 planned.
+
+### Changed
+- The [ship plan](mindmap/plans/2026-12-09-0.11-ship.md) and its commit briefs name every row to the 1.0 candidate, the decisions taken on 2026-12-09 and the fold of the open 0.12 rows into the 0.11 line.
+- The indexing and knowledge study and the 0.12 security audit are in `mindmap/`, and the audit has a status column naming the row that closes each finding.
+- The weekly *Security sweep* workflow, `npm run security:scan`, the `/security-sweep` skill and [SECURITY_SWEEPS.md](docs/SECURITY_SWEEPS.md) are added. No product code changes.
+
+### Try it
+- Open the [release index](mindmap/RELEASES_0.11.md) and check that each finding of the audit names one row.
+- Run the *Security sweep* workflow by hand on main: it should finish and write its findings as the sweep guide says.
+
+### Checks
+- `npm run container:check` passes. `npm run docs:check` reports 8 problems that were already there (the two mindmaps still describe V0.11.82, and six 0.12 rows are marked done without a changelog entry); the two broken links this row added were fixed. Nothing was built or started and tests were not run.
+
 ## V0.11.113 (2026-12-09)
 
 A listed system-administrator address cannot be claimed by changing an email.
