@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.11 → 1.0 (polish)
 
-> **Current:** `V0.11.111` (2026-12-08)
+> **Current:** `V0.11.112` (2026-12-08)
 
 > **Theme:** Polish before 1.0: finish the owed screens, close the review's findings, make the product faster and calmer · **Baseline:** the 0.10 pilot line (V0.10.0 to V0.10.11) · **Related:** [Roadmap](ROADMAP.md#the-011x-line-polish-before-10) · [Polish review](analysis/2026-11-25-polish-review.md) · [Polish plan](plans/2026-11-25-0.11-polish.md)
 
@@ -133,6 +133,7 @@
 | **V0.11.109** | 🧪 2026-12-09 | BK. Retrieval and hardening | 🔒 | Guest access | Refuse a workspace administrator renewing or clearing the end date of an expired outside administrator (audit SA-10) | An expired guest administrator stays expired unless an owner acts
 | **V0.11.110** | 🧪 2026-12-09 | BK. Retrieval and hardening | 🔒 | Remote hosts | A bare `*` in the allowed hosts no longer admits loopback, private or numeric addresses; those must be named (audit SA-14) | With `REPOMEMO_GIT_ALLOWED_HOSTS=*`, a repository, tracker or webhook host on the private network is refused unless named
 | **V0.11.111** | 🧪 2026-12-09 | BK. Retrieval and hardening | 🔒 | Workspace import | Bound what a workspace archive may make the server read: at most a million entries, non-file entries read past without being held, and at most 20 unknown-entry warnings (audit SA-8, in part) | An archive of millions of empty or unknown entries is refused instead of holding a worker
+| **V0.11.112** | 🧪 2026-12-09 | BK. Retrieval and hardening | ✨ | CAIRN evidence | The three best passages of a CAIRN evidence search come with the end of the passage before and the start of the one after, under the same heading (study KC4) | CAIRN reads a matched passage with its surroundings; the citation stays on the matched passage
 
 ## Verification and handoff
 
