@@ -34,12 +34,12 @@ export function OverviewSection({ page }: { page: WorkspacePage }) {
   return (
 <>
         {isSample ? <SampleWorkspaceNotice accessToken={accessToken} canDelete={page.canManageWorkspace} onDeleted={page.onWorkspaceDeleted} workspaceId={workspaceId} /> : null}
-        <dl className="shared-dashboard-summary">
-          <div><span aria-hidden="true" className="shared-org-card-mark"><Files size={28} weight="fill" /></span><dt>Evidence</dt><dd>{tile(overview?.artifact_count)}</dd><span>stored artifacts</span></div>
-          <div><span aria-hidden="true" className="shared-org-card-mark"><Database size={28} weight="fill" /></span><dt>Indexed</dt><dd>{tile(coverage === null ? null : `${coverage}%`)}</dd><span>{workspaceMetrics ? `${workspaceMetrics.indexed_artifact_count} of ${workspaceMetrics.artifact_count} files` : "of the files"}</span></div>
-          <div><span aria-hidden="true" className="shared-org-card-mark"><Brain size={28} weight="fill" /></span><dt>Memory</dt><dd>{tile(overview?.memory_card_count)}</dd><span>durable team records</span></div>
-          <div><span aria-hidden="true" className="shared-org-card-mark"><ListChecks size={28} weight="fill" /></span><dt>Active tasks</dt><dd>{tile(workspaceMetrics ? workspaceMetrics.open_task_count + workspaceMetrics.in_progress_task_count : null)}</dd><span>open or in progress</span></div>
-          <div><span aria-hidden="true" className="shared-org-card-mark"><Users size={28} weight="fill" /></span><dt>People</dt><dd>{tile(workspaceMetrics?.member_count)}</dd><span>with workspace access</span></div>
+        <dl className="shared-dashboard-summary is-counts">
+          <div><span aria-hidden="true" className="shared-org-card-mark"><Files size={28} weight="fill" /></span><dt>Evidence</dt><dd>{tile(overview?.artifact_count)}</dd></div>
+          <div><span aria-hidden="true" className="shared-org-card-mark"><Database size={28} weight="fill" /></span><dt>Indexed</dt><dd>{tile(coverage === null ? null : `${coverage}%`)}</dd></div>
+          <div><span aria-hidden="true" className="shared-org-card-mark"><Brain size={28} weight="fill" /></span><dt>Memory</dt><dd>{tile(overview?.memory_card_count)}</dd></div>
+          <div><span aria-hidden="true" className="shared-org-card-mark"><ListChecks size={28} weight="fill" /></span><dt>Active tasks</dt><dd>{tile(workspaceMetrics ? workspaceMetrics.open_task_count + workspaceMetrics.in_progress_task_count : null)}</dd></div>
+          <div><span aria-hidden="true" className="shared-org-card-mark"><Users size={28} weight="fill" /></span><dt>People</dt><dd>{tile(workspaceMetrics?.member_count)}</dd></div>
         </dl>
         <WorkspaceEvidenceCards breakdowns={breakdowns} figures={figures[workspaceId] ?? null} loadingBreakdowns={loading} loadingFigures={figuresQuery.isLoading} />
         <section aria-labelledby="workspace-metrics-heading" className="shared-metrics-dashboard">

@@ -1,7 +1,9 @@
 import type { DashboardWorkspaceFigures } from "../lib/sharedApi";
 
-/** The days the evidence chart shows: the last `PERIOD` and the `PERIOD` before them, to set the two side by side. */
+/** The days the evidence chart shows by default: the last `PERIOD` and the `PERIOD` before them, to set the two side by side. */
 export const PERIOD = 30;
+/** The periods a person can choose; the server returns twice the longest. */
+export const PERIODS = [7, 30, 90] as const;
 
 export interface EvidenceSeries {
   /** The last `PERIOD` days, oldest first, as `YYYY-MM-DD` (UTC, as the server counts them). */
@@ -18,15 +20,21 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const dayOf = (time: number) => new Date(time).toISOString().slice(0, 10);
 
 /** What the workspaces named stored per day (`count` of files, or their `bytes`), the last two periods ending on `now`. A day nobody stored on is zero. */
-export function evidenceSeries(figures: DashboardWorkspaceFigures[], now: number = Date.now(), measure: "count" | "bytes" = "count"): EvidenceSeries {
+export function evidenceSeries(figures: DashboardWorkspaceFigures[], now: number = Date.now(), measure: "count" | "bytes" = "count", period: number = PERIOD): EvidenceSeries {
   const counts = new Map<string, number>();
   for (const entry of figures) for (const stored of entry.evidence_by_day ?? []) counts.set(stored.day, (counts.get(stored.day) ?? 0) + (stored[measure] ?? 0));
-  const axis = Array.from({ length: PERIOD * 2 }, (_, index) => dayOf(now - (PERIOD * 2 - 1 - index) * DAY_MS));
+  const axis = Array.from({ length: period * 2 }, (_, index) => dayOf(now - (period * 2 - 1 - index) * DAY_MS));
   const values = axis.map((day) => counts.get(day) ?? 0);
-  const previous = values.slice(0, PERIOD);
-  const current = values.slice(PERIOD);
+  const previous = values.slice(0, period);
+  const current = values.slice(period);
   const sum = (list: number[]) => list.reduce((total, value) => total + value, 0);
-  return { days: axis.slice(PERIOD), current, previous, currentTotal: sum(current), previousTotal: sum(previous) };
+  return { days: axis.slice(period), current, previous, currentTotal: sum(current), previousTotal: sum(previous) };
+}
+
+/** What one workspace stored (files, or bytes) in the last `days` days, today included. */
+export function storedWithin(figures: DashboardWorkspaceFigures, measure: "count" | "bytes", days: number, now: number = Date.now()): number {
+  const first = dayOf(now - (days - 1) * DAY_MS);
+  return (figures.evidence_by_day ?? []).reduce((total, stored) => (stored.day >= first ? total + (stored[measure] ?? 0) : total), 0);
 }
 
 /** How much the last period differs from the one before, as a whole percent; `null` when the one before was empty. */

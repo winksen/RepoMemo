@@ -504,6 +504,7 @@ Checks: No code changed; the version is set everywhere to 0.11.0.
 
 ## V0.9.176 — The evidence trend is a bar chart with a menu, a loading ring and a greyed empty drawing, like the donut.
 
+- **Period (V0.11.90).** A second menu sets the period of both charts to 7, 30 or 90 days; the donut divides what each workspace stored in it.
 - **Bars** for the last 30 days with the 30 before beside them; the menu charts files stored or data stored (`bytes` on each day of `evidence_by_day`).
 
 Checks: Not run: any test or build; `cargo check -p repomemo-server` and `npm run typecheck` pass; not opened in a browser.

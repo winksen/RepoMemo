@@ -2,6 +2,25 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.90 (2026-12-08)
+
+The dashboard's charts take a period, and its tiles are a figure and its name.
+
+### Changed
+- A second menu on the dashboard's card chooses the period of both charts: the last 7, 30 (as before) or 90 days. The donut then divides what each workspace stored in that period (files or data, as the other menu says), and the bars set that period beside the one before it.
+- The tiles at the top of the dashboard, an organization's overview and a workspace's Overview show the figure with its name beneath it (for example *9* over *Organizations*), without the longer description that was cut short.
+- The menu that charts both is named *Files stored* or *Data stored*, as the donut now divides what was stored in the period, not the workspace's total.
+
+### Upgrading
+- The dashboard answer now carries 180 days of `evidence_by_day` (it carried 60) to serve the 90-day period set beside the 90 before. Restart the server after upgrading; nothing else changes.
+
+### Try it
+- On the dashboard, choose *Last 7 days* and *Last 90 days*: the donut's figures and the bars change together, and a workspace chosen in the list stays chosen.
+- Check the five tiles at the top at a narrow width: names should no longer be cut short.
+
+### Checks
+- `npm run typecheck` passes. Tests and `cargo check` were not run and nothing was looked at in the app.
+
 ## V0.11.89 (2026-12-08)
 
 One menu drives both dashboard charts, and the card is shorter.

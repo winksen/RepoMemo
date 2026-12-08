@@ -504,6 +504,7 @@
 .shared-dashboard-overview.is-joined { gap: 12px 32px; padding: 14px 18px; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 12px; }
 .shared-dashboard-overview.is-joined .shared-overview-body { min-height: 0; }
 .shared-dashboard-overview.is-joined article { gap: 10px; padding: 0; background: transparent; border: 0; border-radius: 0; }
+.shared-overview-controls { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .shared-overview-picker { grid-column: 1 / -1; padding-top: 8px; border-top: 1px solid var(--color-border); }
 .shared-overview-donut-legend { display: flex; justify-content: center; }
 .shared-overview-donut-legend .shared-overview-legend { display: flex; flex-wrap: wrap; justify-content: center; width: auto; max-width: 100%; }

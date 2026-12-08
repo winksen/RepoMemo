@@ -230,8 +230,8 @@ pub(crate) async fn list_workspaces(
         .map_err(ApiError::internal)
 }
 
-/// How many days of stored files the dashboard returns: the last 30 and the 30 before.
-const DASHBOARD_DAYS: i64 = 60;
+/// How many days of stored files the dashboard returns: twice the longest period its charts can show (90 days), so a period is set beside the one before it.
+const DASHBOARD_DAYS: i64 = 180;
 
 /// The figures the dashboard shows for every workspace the caller can open,
 /// in one request (the page used to ask for each workspace's metrics).
@@ -296,7 +296,7 @@ pub(crate) async fn dashboard(
             );
         }
     }
-    // Two periods of 30 days, so the page can set the last 30 beside the 30 before.
+    // Two periods of 90 days, so the page can set any period it offers (7, 30 or 90 days) beside the one before it.
     let since_day = (chrono::Utc::now() - chrono::Duration::days(DASHBOARD_DAYS - 1))
         .format("%Y-%m-%d")
         .to_string();

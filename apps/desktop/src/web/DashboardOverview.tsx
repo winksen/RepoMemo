@@ -8,7 +8,7 @@ import { Skeleton } from "../components/ui/skeleton";
 import { ICON_SIZE } from "../components/ui/icon";
 import { formatDayMonth, formatNumber } from "../lib/locale";
 import { formatBytes } from "./format";
-import { changeSincePrevious, evidenceSeries, niceScale, PERIOD } from "./dashboardSeries";
+import { changeSincePrevious, evidenceSeries, niceScale, PERIOD, PERIODS, storedWithin } from "./dashboardSeries";
 import { workspaceColorKey, workspaceColorProps } from "./workspaceColors";
 import { WorkspaceIcon } from "./workspaceIcons";
 
@@ -29,13 +29,12 @@ interface Metric {
   unit: string;
   /** In the middle of the greyed ring, when there is nothing to divide. */
   empty: string;
-  of: (figures: DashboardWorkspaceFigures) => number;
   format: (value: number) => string;
 }
 
 const METRICS: Metric[] = [
-  { key: "artifacts", trend: "count", label: "Number of artifacts", unit: "artifacts", empty: "No artifacts", of: (figures) => figures.artifact_count, format: (value) => formatNumber(value) },
-  { key: "size", trend: "bytes", label: "Workspace size", unit: "in total", empty: "No files", of: (figures) => figures.artifact_bytes ?? 0, format: formatBytes },
+  { key: "artifacts", trend: "count", label: "Files stored", unit: "files added", empty: "No files", format: (value) => formatNumber(value) },
+  { key: "size", trend: "bytes", label: "Data stored", unit: "added", empty: "No data", format: formatBytes },
 ];
 
 /** A workspace's part of the whole. */
@@ -58,9 +57,9 @@ interface Share extends Part {
   members: Part[];
 }
 
-function shares(workspaces: SharedWorkspace[], figures: Record<string, DashboardWorkspaceFigures>, metric: Metric): Share[] {
+function shares(workspaces: SharedWorkspace[], figures: Record<string, DashboardWorkspaceFigures>, valueOf: (figures: DashboardWorkspaceFigures) => number): Share[] {
   const rows = workspaces
-    .map((entry) => ({ entry, value: figures[entry.workspace.id] ? metric.of(figures[entry.workspace.id]) : 0 }))
+    .map((entry) => ({ entry, value: figures[entry.workspace.id] ? valueOf(figures[entry.workspace.id]) : 0 }))
     .sort((left, right) => right.value - left.value || left.entry.workspace.name.localeCompare(right.entry.workspace.name));
   const total = rows.reduce((sum, row) => sum + row.value, 0);
   // With nothing to divide there is no share to speak of; every workspace is named, and the donut says so.
@@ -238,8 +237,8 @@ function Donut({ metric, onSelect, part = "all", selected, rows }: { metric: Met
 }
 
 /** Bars drawn greyed when nothing was stored in either period, so the card keeps its height. */
-const MOCK_CURRENT = Array.from({ length: PERIOD }, (_, index) => 5 + 3 * Math.sin(index / 3.2) + 1.5 * Math.sin(index / 1.4));
-const MOCK_PREVIOUS = Array.from({ length: PERIOD }, (_, index) => 4 + 2.5 * Math.sin(index / 2.6 + 1) + Math.sin(index / 1.1));
+const mockCurrent = (period: number) => Array.from({ length: period }, (_, index) => 5 + 3 * Math.sin(index / 3.2) + 1.5 * Math.sin(index / 1.4));
+const mockPrevious = (period: number) => Array.from({ length: period }, (_, index) => 4 + 2.5 * Math.sin(index / 2.6 + 1) + Math.sin(index / 1.1));
 
 /** The least height of what a card draws below its title, so a loading card is as tall as a drawn one. */
 export const BODY_HEIGHT = 380;
@@ -276,43 +275,44 @@ function barPath(x: number, y: number, width: number, height: number, rounding: 
 }
 
 /** Each day of the last 30 as a bar, with the same day of the 30 before beside it, and the change between the two. */
-export function EvidenceChart({ figures, metric, scope }: { figures: DashboardWorkspaceFigures[]; metric: TrendMetric; scope: string }) {
+export function EvidenceChart({ figures, metric, period = PERIOD, scope }: { figures: DashboardWorkspaceFigures[]; metric: TrendMetric; /** The days in each of the two periods set side by side. */ period?: number; scope: string }) {
   const [hover, setHover] = useState<number | null>(null);
-  const series = useMemo(() => evidenceSeries(figures, Date.now(), metric.key), [figures, metric.key]);
+  const series = useMemo(() => evidenceSeries(figures, Date.now(), metric.key, period), [figures, metric.key, period]);
   const change = changeSincePrevious(series);
   const empty = series.currentTotal === 0 && series.previousTotal === 0;
-  const current = empty ? MOCK_CURRENT : series.current;
-  const previous = empty ? MOCK_PREVIOUS : series.previous;
+  const current = empty ? mockCurrent(period) : series.current;
+  const previous = empty ? mockPrevious(period) : series.previous;
   const { divisor, suffix } = axisUnit(metric, Math.max(...current, ...previous));
   const { top, ticks } = niceScale(Math.max(...current, ...previous) / divisor);
   const plotWidth = WIDTH - MARGIN.left - MARGIN.right;
   const plotHeight = HEIGHT - MARGIN.top - MARGIN.bottom;
-  const slot = plotWidth / PERIOD;
+  const slot = plotWidth / period;
   const group = slot * 0.74;
   const barWidth = group / 2 - 0.5;
   const slotX = (index: number) => MARGIN.left + index * slot;
   const y = (value: number) => MARGIN.top + plotHeight * (1 - value / divisor / top);
-  const labelled = [0, 7, 14, 21, PERIOD - 1];
+  const labelCount = Math.min(5, period);
+  const labelled = Array.from({ length: labelCount }, (_, index) => Math.round((index * (period - 1)) / (labelCount - 1)));
 
   function track(event: PointerEvent<SVGRectElement>) {
     const box = event.currentTarget.getBoundingClientRect();
-    setHover(Math.min(PERIOD - 1, Math.max(0, Math.floor(((event.clientX - box.left) / box.width) * PERIOD))));
+    setHover(Math.min(period - 1, Math.max(0, Math.floor(((event.clientX - box.left) / box.width) * period))));
   }
 
-  const summary = `${metric.format(series.currentTotal)} ${metric.caption} in the last ${PERIOD} days, ${metric.format(series.previousTotal)} in the ${PERIOD} days before`;
+  const summary = `${metric.format(series.currentTotal)} ${metric.caption} in the last ${period} days, ${metric.format(series.previousTotal)} in the ${period} days before`;
   return <div className="shared-overview-trend">
     <div className="shared-overview-trend-top">
       <div className="shared-overview-trend-figure">
         <span className="shared-overview-scope">{scope}</span>
         <strong>{metric.format(series.currentTotal)}</strong>
-        <span className="shared-overview-trend-caption">{metric.caption} in the last {PERIOD} days</span>
+        <span className="shared-overview-trend-caption">{metric.caption} in the last {period} days</span>
         {change === null
-          ? <span className="shared-overview-delta">{series.currentTotal ? `Nothing in the ${PERIOD} days before` : "Nothing stored yet"}</span>
-          : <span className="shared-overview-delta">{change >= 0 ? <ArrowUp color="var(--color-success)" size={ICON_SIZE.sm} weight="bold" /> : <ArrowDown color="var(--color-danger)" size={ICON_SIZE.sm} weight="bold" />}<b>{Math.abs(change)}%</b> vs. the {PERIOD} days before</span>}
+          ? <span className="shared-overview-delta">{series.currentTotal ? `Nothing in the ${period} days before` : "Nothing stored yet"}</span>
+          : <span className="shared-overview-delta">{change >= 0 ? <ArrowUp color="var(--color-success)" size={ICON_SIZE.sm} weight="bold" /> : <ArrowDown color="var(--color-danger)" size={ICON_SIZE.sm} weight="bold" />}<b>{Math.abs(change)}%</b> vs. the {period} days before</span>}
       </div>
       <ul aria-hidden="true" className="shared-overview-key">
-        <li><span className="shared-overview-swatch is-current" />Last {PERIOD} days</li>
-        <li><span className="shared-overview-swatch is-previous" />The {PERIOD} before</li>
+        <li><span className="shared-overview-swatch is-current" />Last {period} days</li>
+        <li><span className="shared-overview-swatch is-previous" />The {period} before</li>
       </ul>
     </div>
     <div className={empty ? "shared-overview-plot is-empty" : "shared-overview-plot"}>
@@ -331,14 +331,14 @@ export function EvidenceChart({ figures, metric, scope }: { figures: DashboardWo
             {now > 0 ? <path className="shared-overview-bar is-current" d={barPath(left + barWidth + 1, y(now), barWidth, y(0) - y(now), 3)} /> : null}
           </g>;
         })}
-        {labelled.map((index) => <text className="shared-overview-axis" key={index} textAnchor={index === 0 ? "start" : index === PERIOD - 1 ? "end" : "middle"} x={index === 0 ? slotX(index) : index === PERIOD - 1 ? slotX(index) + slot : slotX(index) + slot / 2} y={HEIGHT - 6}>{formatDayMonth(`${series.days[index]}T12:00:00Z`)}</text>)}
+        {labelled.map((index) => <text className="shared-overview-axis" key={index} textAnchor={index === 0 ? "start" : index === period - 1 ? "end" : "middle"} x={index === 0 ? slotX(index) : index === period - 1 ? slotX(index) + slot : slotX(index) + slot / 2} y={HEIGHT - 6}>{formatDayMonth(`${series.days[index]}T12:00:00Z`)}</text>)}
         <rect fill="transparent" height={plotHeight} onPointerLeave={() => setHover(null)} onPointerMove={empty ? undefined : track} width={plotWidth} x={MARGIN.left} y={MARGIN.top} />
       </svg>
-      {empty ? <p className="shared-overview-empty-note">No files stored in the last {PERIOD * 2} days</p> : null}
+      {empty ? <p className="shared-overview-empty-note">No files stored in the last {period * 2} days</p> : null}
       {hover !== null && !empty ? <div className="shared-overview-tip" style={{ left: `${((slotX(hover) + slot / 2) / WIDTH) * 100}%` }}>
         <strong>{formatDayMonth(`${series.days[hover]}T12:00:00Z`)}</strong>
         <span>{metric.format(series.current[hover])} stored</span>
-        <small>{metric.format(series.previous[hover])} the same day {PERIOD} days earlier</small>
+        <small>{metric.format(series.previous[hover])} the same day {period} days earlier</small>
       </div> : null}
     </div>
   </div>;
@@ -373,10 +373,14 @@ export function DashboardOverview({ figures, isLoading, workspaces }: {
 }) {
   const [selected, setSelected] = useState<string | null>(null);
   const [metricKey, setMetricKey] = useState(METRICS[0].key);
+  const [days, setDays] = useState<number>(PERIOD);
   const [switching, switchCharts] = useBriefSwitch();
   const metric = METRICS.find((entry) => entry.key === metricKey) ?? METRICS[0];
   const trend = TREND_METRICS.find((entry) => entry.key === metric.trend) ?? TREND_METRICS[0];
-  const rows = useMemo(() => shares(workspaces, figures, metric), [workspaces, figures, metric]);
+  const rows = useMemo(() => {
+    const now = Date.now();
+    return shares(workspaces, figures, (entry) => storedWithin(entry, metric.trend, days, now));
+  }, [workspaces, figures, metric, days]);
   const chosen = rows.find((row) => row.id === selected) ?? null;
   const inScope = useMemo(() => {
     const ids = new Set(chosen ? chosen.ids : workspaces.map((entry) => entry.workspace.id));
@@ -393,9 +397,12 @@ export function DashboardOverview({ figures, isLoading, workspaces }: {
       </div>}
     </article>
     <article>
-      <div className="shared-overview-head"><h2>Evidence added</h2><Dropdown aria-label="Chart both by" className="shared-overview-metric" onValueChange={(key) => { if (key === metricKey) return; setMetricKey(key); setSelected(null); switchCharts(); }} options={METRICS.map((entry) => ({ label: entry.label, value: entry.key }))} value={metric.key} /></div>
+      <div className="shared-overview-head"><h2>Evidence added</h2><div className="shared-overview-controls">
+        <Dropdown aria-label="Chart both by" className="shared-overview-metric" onValueChange={(key) => { if (key === metricKey) return; setMetricKey(key); setSelected(null); switchCharts(); }} options={METRICS.map((entry) => ({ label: entry.label, value: entry.key }))} value={metric.key} />
+        <Dropdown aria-label="Period of both charts" className="shared-overview-metric" onValueChange={(key) => { if (Number(key) === days) return; setDays(Number(key)); switchCharts(); }} options={PERIODS.map((entry) => ({ label: `Last ${entry} days`, value: String(entry) }))} value={String(days)} />
+      </div></div>
       {isLoading ? loading : <div className="shared-overview-body" data-switching={switching ? "true" : undefined}>
-        <EvidenceChart figures={inScope} metric={trend} scope={chosen ? chosen.label : "All workspaces"} />
+        <EvidenceChart figures={inScope} metric={trend} period={days} scope={chosen ? chosen.label : "All workspaces"} />
         {switching ? <Switching /> : null}
       </div>}
     </article>
