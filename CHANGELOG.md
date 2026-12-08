@@ -2,6 +2,19 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.107 (2026-12-09)
+
+Replayed webhook calls are recognised by their body.
+
+### Changed
+- Besides the delivery id, a webhook call's body is remembered for an hour: the signature covers the body, so the same body sent again with another id, or none, is answered "already received" and starts nothing.
+
+### Try it
+- Send the same signed webhook body twice with different delivery ids: the second answer should be *already received*.
+
+### Checks
+- `cargo check -p repomemo-server` passes. Tests were not run and nothing was looked at in the app.
+
 ## V0.11.106 (2026-12-09)
 
 Recurring tasks stop assigning people who left.

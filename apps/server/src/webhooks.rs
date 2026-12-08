@@ -331,6 +331,23 @@ async fn authenticate(
     {
         return Ok(Delivery::Repeated);
     }
+    // The signature covers the body, not the delivery id, so a captured call replayed with a new id (or none) is the same body: it is
+    // a repeat too (audit SA-16).
+    {
+        use sha2::{Digest, Sha256};
+        let digest = Sha256::digest(body)
+            .iter()
+            .map(|byte| format!("{byte:02x}"))
+            .collect::<String>();
+        if state
+            .guards
+            .auth
+            .check(&format!("delivery-body:{source_id}:{digest}"), Quota::per_hour(1))
+            .is_err()
+        {
+            return Ok(Delivery::Repeated);
+        }
+    }
     state
         .guards
         .auth
