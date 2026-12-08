@@ -2,6 +2,20 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.89 (2026-12-08)
+
+One menu drives both dashboard charts, and the card is shorter.
+
+### Changed
+- The two menus above the dashboard charts are one, at the top right of the card. *Number of artifacts* shows the donut by artifacts and the bars as files stored; *Workspace size* shows the donut by size and the bars as data stored.
+- The card is shorter: tighter spacing and no fixed minimum height, with the charts drawn at the same size.
+
+### Try it
+- Change the menu: both charts switch together, and the workspace you chose in the list is cleared.
+
+### Checks
+- `npm run typecheck` passes. Tests were not run and nothing was looked at in the app.
+
 ## V0.11.88 (2026-12-08)
 
 The dashboard's two charts share one card, with the workspace list beneath both.

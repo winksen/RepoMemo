@@ -21,6 +21,8 @@ const OTHER = "other";
 /** What the donut divides between the workspaces. Another way to look at them is one more entry here. */
 interface Metric {
   key: string;
+  /** What "Evidence added" adds up when this is chosen, so one menu drives both charts. */
+  trend: "count" | "bytes";
   /** In the menu that chooses it. */
   label: string;
   /** Under the total, in the middle of the ring. */
@@ -32,8 +34,8 @@ interface Metric {
 }
 
 const METRICS: Metric[] = [
-  { key: "artifacts", label: "Number of artifacts", unit: "artifacts", empty: "No artifacts", of: (figures) => figures.artifact_count, format: (value) => formatNumber(value) },
-  { key: "size", label: "Workspace size", unit: "in total", empty: "No files", of: (figures) => figures.artifact_bytes ?? 0, format: formatBytes },
+  { key: "artifacts", trend: "count", label: "Number of artifacts", unit: "artifacts", empty: "No artifacts", of: (figures) => figures.artifact_count, format: (value) => formatNumber(value) },
+  { key: "size", trend: "bytes", label: "Workspace size", unit: "in total", empty: "No files", of: (figures) => figures.artifact_bytes ?? 0, format: formatBytes },
 ];
 
 /** A workspace's part of the whole. */
@@ -371,11 +373,9 @@ export function DashboardOverview({ figures, isLoading, workspaces }: {
 }) {
   const [selected, setSelected] = useState<string | null>(null);
   const [metricKey, setMetricKey] = useState(METRICS[0].key);
-  const [trendKey, setTrendKey] = useState<TrendMetric["key"]>(TREND_METRICS[0].key);
-  const [switchingDonut, switchDonut] = useBriefSwitch();
-  const [switchingTrend, switchTrend] = useBriefSwitch();
+  const [switching, switchCharts] = useBriefSwitch();
   const metric = METRICS.find((entry) => entry.key === metricKey) ?? METRICS[0];
-  const trend = TREND_METRICS.find((entry) => entry.key === trendKey) ?? TREND_METRICS[0];
+  const trend = TREND_METRICS.find((entry) => entry.key === metric.trend) ?? TREND_METRICS[0];
   const rows = useMemo(() => shares(workspaces, figures, metric), [workspaces, figures, metric]);
   const chosen = rows.find((row) => row.id === selected) ?? null;
   const inScope = useMemo(() => {
@@ -386,17 +386,17 @@ export function DashboardOverview({ figures, isLoading, workspaces }: {
   const loading = <Skeleton height={BODY_HEIGHT} width="100%" />;
   return <section aria-label="Overview of your workspaces" className="shared-dashboard-overview is-joined">
     <article>
-      <div className="shared-overview-head"><h2>Evidence by workspace</h2><Dropdown aria-label="Chart the workspaces by" className="shared-overview-metric" onValueChange={(key) => { if (key === metricKey) return; setMetricKey(key); setSelected(null); switchDonut(); }} options={METRICS.map((entry) => ({ label: entry.label, value: entry.key }))} value={metric.key} /></div>
-      {isLoading ? loading : <div className="shared-overview-body" data-switching={switchingDonut ? "true" : undefined}>
+      <div className="shared-overview-head"><h2>Evidence by workspace</h2></div>
+      {isLoading ? loading : <div className="shared-overview-body" data-switching={switching ? "true" : undefined}>
         <Donut metric={metric} onSelect={setSelected} part="figure" rows={rows} selected={selected} />
-        {switchingDonut ? <Switching /> : null}
+        {switching ? <Switching /> : null}
       </div>}
     </article>
     <article>
-      <div className="shared-overview-head"><h2>Evidence added</h2><Dropdown aria-label="Chart the evidence added by" className="shared-overview-metric" onValueChange={(key) => { if (key === trendKey) return; setTrendKey(key as TrendMetric["key"]); switchTrend(); }} options={TREND_METRICS.map((entry) => ({ label: entry.label, value: entry.key }))} value={trend.key} /></div>
-      {isLoading ? loading : <div className="shared-overview-body" data-switching={switchingTrend ? "true" : undefined}>
+      <div className="shared-overview-head"><h2>Evidence added</h2><Dropdown aria-label="Chart both by" className="shared-overview-metric" onValueChange={(key) => { if (key === metricKey) return; setMetricKey(key); setSelected(null); switchCharts(); }} options={METRICS.map((entry) => ({ label: entry.label, value: entry.key }))} value={metric.key} /></div>
+      {isLoading ? loading : <div className="shared-overview-body" data-switching={switching ? "true" : undefined}>
         <EvidenceChart figures={inScope} metric={trend} scope={chosen ? chosen.label : "All workspaces"} />
-        {switchingTrend ? <Switching /> : null}
+        {switching ? <Switching /> : null}
       </div>}
     </article>
     <footer className="shared-overview-picker">
