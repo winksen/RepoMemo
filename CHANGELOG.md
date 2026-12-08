@@ -2,6 +2,19 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.95 (2026-12-09)
+
+People & Activity matches the app's cards.
+
+### Changed
+- Member cards are white tiles with a 14 px radius that firm their border on hover; the *Your access* summary is a card; the activity history is one card of rows with its markers inside the card.
+
+### Try it
+- Open *People & Activity* from the icon at the right of the tabs: members, the access summary and the history should be cards like the Overview's.
+
+### Checks
+- Nothing was built or run; the change was not looked at in the app.
+
 ## V0.11.94 (2026-12-09)
 
 Task and project cards match the app's other cards.
