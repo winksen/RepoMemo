@@ -3827,3 +3827,26 @@ async fn a_folder_closed_to_cairn_is_never_found_by_it_and_shows_a_lock() {
     assert!(files.to_string().contains("Secret plan"));
     let _ = std::fs::remove_dir_all(data_dir);
 }
+
+#[tokio::test]
+async fn a_listed_address_registered_after_it_was_listed_is_not_promoted_by_a_restart() {
+    let data_dir = temp_data_dir("system-admin-restart");
+    let mut config = ServerConfig::for_test(data_dir.clone());
+    config.system_admin_emails = vec!["listed@example.com".to_owned()];
+    // The first start records the address; nobody has it yet.
+    let app = router(config.clone()).await.unwrap();
+    let _ = register_account(&app, "first@example.com").await;
+    let (listed, _) = register_account(&app, "listed@example.com").await;
+    drop(app);
+    // The next start finds an account with the listed address that was made after the listing was first seen.
+    let app = router(config).await.unwrap();
+    let session = response_json(
+        app.clone()
+            .oneshot(auth_request("GET", "/v1/session", &listed))
+            .await
+            .unwrap(),
+    )
+    .await;
+    assert_eq!(session["is_system_admin"], false);
+    let _ = std::fs::remove_dir_all(data_dir);
+}

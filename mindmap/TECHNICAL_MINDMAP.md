@@ -6,6 +6,7 @@
 
 ## V0.11.82 — Background AI counts under CAIRN.
 
+- Migration `0115_promoted_admins.sql` (`system_admin_promotions`: address, `first_seen_at`, `user_id`, `promoted_at`), locked, V0.11.121 (audit SA-2). `promote_system_admins` records each address in `REPOMEMO_SYSTEM_ADMIN_EMAILS` at the first start that sees it and promotes only an account that has a verified address and was made before that moment, once; the start log names an address that was left out. The table is server state (not in the archive), and anonymizing a person clears its `user_id`.
 - Migration `0114_ai_usage_tokens.sql` (`ai_usage_daily.tokens`), locked. `organization_budget` adds those tokens; `organization_budget_allows` guards the embedding pass, query embeddings and image descriptions; `background_ai_usage` feeds `GET /v1/cairn/admin/usage`.
 
 Checks: `cargo check` with tests and clippy pass (two unused imports in `agent.rs` were there before); `npm run typecheck` and the routes, types, migrations, version and docs checks pass. Tests were not run, the migration was not applied to a database and nothing was looked at in the app.
