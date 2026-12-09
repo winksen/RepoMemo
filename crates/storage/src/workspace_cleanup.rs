@@ -18,6 +18,7 @@ const CONTENT_TABLES: &[&str] = &[
     "memory_cards",
     "agent_routines",
     "agent_runs",
+    "agent_run_reservations",
     "agent_corrections",
     "agent_conversation_shares",
     "assistant_conversations",

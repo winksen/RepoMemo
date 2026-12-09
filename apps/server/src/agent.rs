@@ -652,6 +652,7 @@ pub(crate) async fn run_message(
         .capability
         .and_then(|capability| switched_off_reply(&tools_off, capability))
         .or(ability_refusal);
+    let mut reservation: Option<crate::run_reservation::RunReservation> = None;
     let outcome = if let Some(reply) = refused_job {
         repomemo_api::AgentOutcome {
             reply,
@@ -674,6 +675,12 @@ pub(crate) async fn run_message(
             trace: None,
         }
     } else {
+        // From here the model may be called: the run is reserved, so the budgets count it and the person has only this one
+        // unfinished (V0.11.235). Dropping the request on the way releases it in the guard.
+        if provider_id.is_some() && !live.read_only {
+            reservation =
+                Some(crate::run_reservation::RunReservation::take(state, &subject.user_id, &workspace_id).await?);
+        }
         state
             .core
             .run_agent_with(
@@ -827,6 +834,12 @@ _Ability: {name}, version {version}_",
     let ran_loop = loop_trace.is_some();
     let mut trace = loop_trace
         .unwrap_or_else(|| agent_run_trace(&message, &reply, (ended_at - started_at).num_milliseconds().max(0)));
+    // A job the AI wrote has no provider count: it is charged by the length of what went in and what came out, so Jobs mode
+    // is no longer free of the budgets (V0.11.235).
+    if !ran_loop && reply.generated && trace.input_tokens == 0 && trace.output_tokens == 0 {
+        trace.input_tokens = estimated_tokens(message.message.chars().count());
+        trace.output_tokens = estimated_tokens(reply.reply_markdown.chars().count());
+    }
     // What steered the run is the first thing its trace says: the organization's instructions, then the ability.
     let mut notes: Vec<String> = Vec::new();
     if let (Some(version), true) = (instructions_version, ran_loop) {
@@ -877,6 +890,10 @@ _Ability: {name}, version {version}_",
         .await
     {
         tracing::warn!(error = %format!("{error:#}"), "A CAIRN run trace could not be stored");
+    }
+    // The run is stored, so its real tokens count and the reservation is released.
+    if let Some(held) = reservation.take() {
+        held.finish().await;
     }
     if reply.generated {
         record_workspace_activity(
@@ -1395,6 +1412,19 @@ async fn conversation_memory(
             .await
         {
             Ok(fresh) => {
+                // The summary call is the model's too: its estimated tokens go to the workspace's day (V0.11.235).
+                let read: usize = fallen
+                    .iter()
+                    .map(|(_, turn)| turn.question.chars().count() + turn.answer.chars().count())
+                    .sum();
+                let _ = state
+                    .storage
+                    .record_ai_tokens(
+                        workspace_id,
+                        "chat_summary",
+                        estimated_tokens(read + fresh.text.chars().count()),
+                    )
+                    .await;
                 if let Err(error) = state.storage.set_agent_summary(conversation_id, Some(&fresh)).await {
                     tracing::warn!(error = %format!("{error:#}"), "A CAIRN chat summary could not be stored");
                 }
@@ -1614,6 +1644,11 @@ pub(crate) async fn text_provider(state: &AppState, workspace_id: &str) -> Resul
         .await?
         .resolved
         .map(|resolved| resolved.provider))
+}
+
+/// Rough tokens of a text of this many characters, for work whose provider reports none.
+fn estimated_tokens(characters: usize) -> i64 {
+    characters.div_ceil(4) as i64
 }
 
 #[cfg(test)]

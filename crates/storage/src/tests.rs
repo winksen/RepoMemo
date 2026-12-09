@@ -3900,3 +3900,57 @@ async fn cleaning_up_a_workspace_empties_it_and_keeps_it() {
     assert!(storage.workspace_exists(&workspace.id).await.unwrap());
     let _ = std::fs::remove_dir_all(root);
 }
+
+#[tokio::test]
+async fn a_person_has_one_unfinished_run_and_it_counts_against_the_budget() {
+    let (storage, data_dir) = temp_storage("run-reservation").await;
+    let user = storage
+        .create_user("runner@example.com", "Runner", "hash")
+        .await
+        .unwrap();
+    let other = storage.create_user("other@example.com", "Other", "hash").await.unwrap();
+    let workspace = storage.create_workspace("Runs").await.unwrap();
+    let mut policy = crate::WorkspaceCairnPolicy::default();
+    policy.guardrails.daily_runs_per_person = Some(3);
+    policy.guardrails.daily_tokens_per_person = Some(100_000);
+    storage
+        .save_workspace_cairn_settings(&workspace.id, 0, &policy, None)
+        .await
+        .unwrap();
+
+    let before = storage.person_budget(&workspace.id, &user.id, false).await.unwrap();
+    assert_eq!((before.runs_used, before.tokens_used), (0, 0));
+    let first = storage
+        .reserve_agent_run(&user.id, &workspace.id, 4_000)
+        .await
+        .unwrap()
+        .expect("the first run is reserved");
+    // The run that has not finished is counted, and its person cannot start another.
+    let during = storage.person_budget(&workspace.id, &user.id, false).await.unwrap();
+    assert_eq!((during.runs_used, during.tokens_used), (1, 4_000));
+    assert!(storage
+        .reserve_agent_run(&user.id, &workspace.id, 4_000)
+        .await
+        .unwrap()
+        .is_none());
+    // Someone else is not held up by it.
+    assert!(storage
+        .reserve_agent_run(&other.id, &workspace.id, 4_000)
+        .await
+        .unwrap()
+        .is_some());
+    // Releasing it frees the person and the budget.
+    assert!(storage.release_agent_run(&first).await.unwrap());
+    assert!(!storage.release_agent_run(&first).await.unwrap(), "released once");
+    let after = storage.person_budget(&workspace.id, &user.id, false).await.unwrap();
+    assert_eq!((after.runs_used, after.tokens_used), (0, 0));
+    assert!(storage
+        .reserve_agent_run(&user.id, &workspace.id, 4_000)
+        .await
+        .unwrap()
+        .is_some());
+    // A starting server forgets what a stopped one left.
+    assert_eq!(storage.clear_agent_run_reservations().await.unwrap(), 2);
+    assert_eq!(storage.agent_run_reservation_count(&user.id).await.unwrap(), 0);
+    let _ = std::fs::remove_dir_all(data_dir);
+}

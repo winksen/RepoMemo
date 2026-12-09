@@ -84,6 +84,8 @@ impl StorageEngine {
             activity_observer: Arc::new(RwLock::new(None)),
             account_observer: Arc::new(RwLock::new(None)),
         };
+        // A starting server owns its database alone: a run that was waiting for a model when the last one stopped is gone.
+        engine.clear_agent_run_reservations().await?;
         let sealed = engine.seal_plaintext_provider_keys().await?;
         if sealed > 0 {
             tracing::info!(count = sealed, "Encrypted AI provider API keys stored in plain text");

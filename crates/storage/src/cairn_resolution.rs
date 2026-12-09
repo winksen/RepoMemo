@@ -395,7 +395,22 @@ impl StorageEngine {
             .bind(organization_id.as_deref().unwrap_or(""))
             .fetch_one(self.reader())
             .await?;
-            (row.get::<i64, _>("runs"), row.get::<i64, _>("tokens"))
+            // The runs that are still waiting for the model count too (V0.11.235).
+            let waiting = sqlx::query(
+                "SELECT COUNT(*) AS runs, COALESCE(SUM(tokens), 0) AS tokens
+                 FROM agent_run_reservations
+                 WHERE user_id = ?1
+                   AND (workspace_id = ?2 OR workspace_id IN (SELECT workspace_id FROM workspace_organizations WHERE organization_id = ?3))",
+            )
+            .bind(user_id)
+            .bind(workspace_id)
+            .bind(organization_id.as_deref().unwrap_or(""))
+            .fetch_one(self.reader())
+            .await?;
+            (
+                row.get::<i64, _>("runs") + waiting.get::<i64, _>("runs"),
+                row.get::<i64, _>("tokens") + waiting.get::<i64, _>("tokens"),
+            )
         };
         Ok(PersonBudget {
             runs_limit,
@@ -445,10 +460,18 @@ impl StorageEngine {
         .bind(&organization_id)
         .fetch_one(self.reader())
         .await?;
+        // Runs still waiting for the model hold their reserved tokens (V0.11.235).
+        let waiting: i64 = sqlx::query_scalar(
+            "SELECT COALESCE(SUM(tokens), 0) FROM agent_run_reservations
+             WHERE workspace_id IN (SELECT workspace_id FROM workspace_organizations WHERE organization_id = ?1)",
+        )
+        .bind(&organization_id)
+        .fetch_one(self.reader())
+        .await?;
         Ok(Some(OrganizationBudget {
             organization_id,
             limit,
-            used: used + background,
+            used: used + background + waiting,
             at_budget: guardrails.at_budget.unwrap_or_else(|| "stop".to_owned()),
             month: month_start.format("%Y-%m").to_string(),
         }))

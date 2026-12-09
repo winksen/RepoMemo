@@ -1,3 +1,4 @@
 # The released PostgreSQL migrations: the SHA-256 of each file (line ends as LF), as migrations.lock does for SQLite's.
 # release  migration  sha256
 0.11.167  0001_baseline.sql  c2a2069069dc6b253e1a3ccff53b554f6dfd9d9fc9e78c77bb589324c3f10543
+0.11.235  0116_agent_run_reservations.sql  ec248db4f0b47f903f594131afa0d13c11150719215506188f87cbb35c4b6bb7
