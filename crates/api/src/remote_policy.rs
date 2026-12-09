@@ -186,7 +186,8 @@ impl RemoteGitPolicy {
         let port = repository.port.unwrap_or_else(|| repository.scheme.default_port());
         self.allowed.iter().any(|entry| {
             if entry == "*" {
-                return true;
+                // `*` opens the public internet; a private or loopback host has to be named (audit SA-14).
+                return !is_local_or_private(&repository.host);
             }
             let (host, entry_port) = split_entry(entry);
             if entry_port.is_some_and(|wanted| wanted != port) {
@@ -200,6 +201,36 @@ impl RemoteGitPolicy {
             }
         })
     }
+}
+
+/// Whether a host is loopback, private or written as a number in a form the resolver would read as an address
+/// (`2130706433`, `0177.0.0.1`, `0x7f.1`), so a bare `*` in the allowed hosts does not reach inside the network.
+fn is_local_or_private(host: &str) -> bool {
+    let host = host.trim_end_matches('.');
+    if host == "localhost" || host.ends_with(".localhost") || host.ends_with(".local") || host.ends_with(".internal") {
+        return true;
+    }
+    if let Ok(address) = host.parse::<IpAddr>() {
+        return match address {
+            IpAddr::V4(v4) => v4.is_loopback() || v4.is_private() || v4.is_unspecified() || v4.is_link_local(),
+            IpAddr::V6(v6) => {
+                v6.is_loopback()
+                    || v6.is_unspecified()
+                    || (v6.segments()[0] & 0xfe00) == 0xfc00
+                    || (v6.segments()[0] & 0xffc0) == 0xfe80
+                    || v6
+                        .to_ipv4_mapped()
+                        .is_some_and(|v4| v4.is_loopback() || v4.is_private() || v4.is_unspecified())
+            }
+        };
+    }
+    // Only digits, dots and hex marks: not a name, whatever it resolves to.
+    !host.is_empty()
+        && host.split('.').all(|part| {
+            !part.is_empty()
+                && part.chars().all(|c| c.is_ascii_hexdigit() || c == 'x')
+                && part.chars().next().is_some_and(|c| c.is_ascii_digit())
+        })
 }
 
 /// An allowed-host entry as its host and the port it is limited to, if any:
@@ -417,6 +448,19 @@ mod tests {
         assert!(any.check("https://metadata.google.internal/computeMetadata").is_err());
         assert!(any.check("https://[fe80::1]/x/y").is_err());
         assert!(any.check("https://git.example.com/acme/app").is_ok());
+        for local in [
+            "https://127.0.0.1/a/b",
+            "https://10.0.0.5/a/b",
+            "https://localhost/a/b",
+            "https://[::1]/a/b",
+            "https://2130706433/a/b",
+            "https://0x7f.1/a/b",
+            "https://0177.0.0.1/a/b",
+            "https://intranet.internal/a/b",
+        ] {
+            assert!(any.check(local).is_err(), "{local} needs naming under *");
+        }
+        assert!(policy(&["*", "localhost"]).check("https://localhost/a/b").is_ok());
         let named = policy(&["10.1.2.3"]);
         assert!(named.check("https://10.1.2.3/acme/app").is_ok());
         assert!(named.check("https://10.1.2.4/acme/app").is_err());
