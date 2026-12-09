@@ -1,4 +1,4 @@
-import { useCallback, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { cn } from "../../lib/utils";
 import { navigate } from "../../web/router";
 
@@ -25,8 +25,16 @@ export function openSection(key: string): void {
 /** A list of sections at the left and the open one at the right, its key in the address (`?section=`) so a link opens it. */
 export function SectionedSettings({ label, sections, selected }: { label: string; sections: SettingsSection[]; /** The open key when the address does not say, which is the first. */ selected?: string }) {
   const keys = sections.map((section) => section.key);
-  const open = selected && keys.includes(selected) ? selected : currentSectionKey(keys);
-  const choose = useCallback((key: string) => openSection(key), []);
+  // The address is what opens a section, so a move of the address (a link, Back) moves the page.
+  const [search, setSearch] = useState(() => window.location.search);
+  useEffect(() => {
+    const follow = () => setSearch(window.location.search);
+    window.addEventListener("popstate", follow);
+    return () => window.removeEventListener("popstate", follow);
+  }, []);
+  const asked = new URLSearchParams(search).get("section");
+  const open = asked && keys.includes(asked) ? asked : selected && keys.includes(selected) ? selected : keys[0];
+  const choose = (key: string) => openSection(key);
   const current = sections.find((section) => section.key === open) ?? sections[0];
   return <div className="rm-sectioned-settings">
     <nav aria-label={label}>
