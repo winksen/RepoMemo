@@ -2,6 +2,22 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.135 (2026-12-09)
+
+The repository page's language chart is now the shared donut card.
+
+### Changed
+- `components/LanguageChart.tsx` draws through `DonutCard`: the same slices and colours (the "Other" slice in the subtle grey), and the middle of the ring now shows the total size, or the chosen language's share. Choosing a language in the list brings its slice forward; each row still says its file count, size and share. `DonutCard` gains an optional `detail` note before a row's value.
+- The old ring and legend styles of the language chart are removed; the swatch style stays.
+- The structure table and the rest of the repository page, and the repository settings, are unchanged.
+
+### Try it
+- Open a repository's page: the Languages ring has the shared look, with percentages around the ring.
+- Choose a language in the list: its slice grows and the middle shows its share; choose it again to release it.
+
+### Checks
+- `npm run typecheck` passes. Tests were not run (no test covered the old chart). Nothing was looked at in the app, so the card's size inside the narrow Languages column is not checked. A language list with one language draws a full ring.
+
 ## V0.11.134 (2026-12-09)
 
 The project page opens with five figure tiles: status, tasks, done, health and target date. It has no weekly trend, because the page does not load the project's tasks.
