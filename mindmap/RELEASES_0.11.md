@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.11 → 1.0 (polish)
 
-> **Current:** `V0.11.103` (2026-12-08)
+> **Current:** `V0.11.104` (2026-12-08)
 
 > **Theme:** Polish before 1.0: finish the owed screens, close the review's findings, make the product faster and calmer · **Baseline:** the 0.10 pilot line (V0.10.0 to V0.10.11) · **Related:** [Roadmap](ROADMAP.md#the-011x-line-polish-before-10) · [Polish review](analysis/2026-11-25-polish-review.md) · [Polish plan](plans/2026-11-25-0.11-polish.md)
 
@@ -125,6 +125,7 @@
 | **V0.11.101** | 🧪 2026-12-09 | BK. Retrieval and hardening | 🔧 | CAIRN search | Keep at most three passages of one file among CAIRN's results while other files wait | A long file whose passages all match no longer fills CAIRN's whole result list
 | **V0.11.102** | 🧪 2026-12-09 | BK. Retrieval and hardening | 🔒 | Console output and display names | Show every control character of server text as a visible escape in the console, and refuse control and text-direction characters in display names (audit SA-6) | A display name with an escape sequence is refused, and an existing one prints as text in `users list`
 | **V0.11.103** | 🧪 2026-12-09 | BK. Retrieval and hardening | 🔒 | Password checks | Count a wrong current password on change-password and change-email against the account's sign-in limit (audit SA-13) | Ten wrong current passwords lock both routes for the account as a sign-in lockout does
+| **V0.11.104** | 🧪 2026-12-09 | BK. Retrieval and hardening | 🔒 | CAIRN routines | Skip a scheduled or event routine's run, with a notice, when its owner's daily budget or the organization's monthly budget is spent (audit SA-7) | At the organization's cap with stop, a routine does not call the model and its owner is told
 
 ## Verification and handoff
 

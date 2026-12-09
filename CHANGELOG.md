@@ -2,6 +2,19 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.104 (2026-12-09)
+
+CAIRN routines respect the budgets.
+
+### Changed
+- Before a routine runs, the owner's daily budget of runs and tokens and the organization's monthly token budget are checked as for a chat message. A spent budget skips the run: no model call, a notice *A CAIRN routine was skipped* with the reason, the next date as usual, and the routine is not paused. With *local only* at the cap, a routine on a network model still runs.
+
+### Try it
+- Set a very low daily run budget, use it up in a chat, then run a routine with *Run now*: it should be skipped with a notice instead of answering.
+
+### Checks
+- `cargo check -p repomemo-server` passes. Tests were not run and nothing was looked at in the app.
+
 ## V0.11.103 (2026-12-09)
 
 Guessing the current password through a stolen session is limited.
