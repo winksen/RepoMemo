@@ -2,6 +2,19 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.99 (2026-12-09)
+
+Words with inner punctuation are found.
+
+### Changed
+- The keyword query no longer glues a word's pieces together (`user.service` became `userservice` and found nothing): it searches them as a phrase, the way the index tokenizer cut them. This applies to every search that uses the keyword index: the Retrieval page, Ask, CAIRN and MCP. No migration.
+
+### Try it
+- Search for `multi-tenant` or `v2.3` in *Retrieval* with a file that contains them: it should now be found.
+
+### Checks
+- `cargo check -p repomemo-retrieval` passes and a case was added to the query unit test. Tests were not run and nothing was looked at in the app.
+
 ## V0.11.98 (2026-12-09)
 
 Repositories and Health match the app's cards.
