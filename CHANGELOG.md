@@ -2,6 +2,22 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.149 (2026-12-09)
+
+Eight empty states lost a line that only said again what their title says.
+
+### Changed
+- `EmptyState` already takes its `description` as optional, so the block needed no change. Of the 42 empty states with a description, eight only restated the title and now have none: no organization yet (twice), no workspace yet (twice, in CAIRN's memory and setup), no routine yet, no CAIRN run in this period, nothing has been changed yet, and no notifications.
+- The other 34 stay: each says what to do (create one above), why the list is empty (it may still be indexing), or what the thing is (what a milestone or an update is).
+- The words check of V0.11.151 will count what is left.
+
+### Try it
+- Open CAIRN administration, Usage, in a period with no run: the card says only "No CAIRN run in this period".
+- Open Notifications with none: the card says only "No notifications".
+
+### Checks
+- `npm run typecheck` passes. Tests were not run; no test looks for the removed sentences (searched under `src/test`). Nothing was looked at in the app.
+
 ## V0.11.148 (2026-12-09)
 
 Dialogs have three widths, 420, 560 and 760 px, and the search-everywhere dialog now uses the large one.

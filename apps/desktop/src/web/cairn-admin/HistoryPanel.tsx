@@ -16,6 +16,6 @@ export function HistoryPanel({ accessToken }: { accessToken: string }) {
       <tbody>{events.map((event) => <tr key={event.id}>
         <th scope="row">{formatTime(event.at)}</th><td>{event.who}</td><td><code>{event.action}</code></td><td>{event.detail}</td>
       </tr>)}</tbody>
-    </Table> : <EmptyState description="Changes to connections, models, budgets and the organization and workspace settings appear here." title="Nothing has been changed yet" /> : isLoading ? <SkeletonList label="Loading the history" /> : null}
+    </Table> : <EmptyState title="Nothing has been changed yet" /> : isLoading ? <SkeletonList label="Loading the history" /> : null}
   </section>;
 }

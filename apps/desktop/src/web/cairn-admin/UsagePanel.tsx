@@ -73,7 +73,7 @@ export function UsagePanel({ accessToken }: { accessToken: string }) {
       <tbody>{[...usage.rows, usage.total].map((row, index) => <tr key={`${row.organization}-${row.workspace}-${row.model}-${index}`}>
         {cells(row).map((value, column) => column === 0 ? <th key={column} scope="row">{value}</th> : <td key={column}>{value === "" ? <span className="shared-muted-copy">{column === 4 ? "Fewer than 5 people" : "—"}</span> : value}</td>)}
       </tr>)}</tbody>
-    </Table> : <EmptyState description="Runs appear here once CAIRN is used." title="No CAIRN run in this period" /> : isLoading ? <SkeletonList label="Loading usage" /> : null}
+    </Table> : <EmptyState title="No CAIRN run in this period" /> : isLoading ? <SkeletonList label="Loading usage" /> : null}
     {usage?.background?.length ? <>
       <PanelHeading description="Work the server does on its own" icon={Cpu} title="Background AI" />
       <Table className="rm-dense-table">

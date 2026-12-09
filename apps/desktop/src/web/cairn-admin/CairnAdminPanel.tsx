@@ -101,7 +101,7 @@ function BudgetsPanel({ accessToken, budgets, canChange, onChanged }: { accessTo
 function OrganizationsSection({ accessToken, view }: { accessToken: string; view: CairnAdminView }) {
   const [chosen, setChosen] = useState<string>(view.organizations[0]?.id ?? "");
   const organization = view.organizations.find((entry) => entry.id === chosen) ?? view.organizations[0];
-  if (!organization) return <EmptyState description="Create an organization first." title="No organization yet" />;
+  if (!organization) return <EmptyState title="No organization yet" />;
   return <>
     {view.organizations.length > 1 ? <Dropdown aria-label="Organization" onValueChange={setChosen} options={view.organizations.map((entry) => ({ label: entry.name, value: entry.id }))} value={organization.id} /> : null}
     <OrganizationCairnPanel accessToken={accessToken} canChange={view.can_change} key={organization.id} organizationId={organization.id} organizationName={organization.name} />
@@ -112,7 +112,7 @@ function OrganizationsSection({ accessToken, view }: { accessToken: string; view
 function AbilitiesSection({ accessToken, view }: { accessToken: string; view: CairnAdminView }) {
   const [chosen, setChosen] = useState<string>(view.organizations[0]?.id ?? "");
   const organization = view.organizations.find((entry) => entry.id === chosen) ?? view.organizations[0];
-  if (!organization) return <EmptyState description="Create an organization first." title="No organization yet" />;
+  if (!organization) return <EmptyState title="No organization yet" />;
   return <>
     {view.organizations.length > 1 ? <Dropdown aria-label="Organization" onValueChange={setChosen} options={view.organizations.map((entry) => ({ label: entry.name, value: entry.id }))} value={organization.id} /> : null}
     <AbilitiesPanel accessToken={accessToken} canChange={view.can_change} key={organization.id} scope="organization" scopeId={organization.id} scopeName={organization.name} />

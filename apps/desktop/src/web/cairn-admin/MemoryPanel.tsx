@@ -25,6 +25,6 @@ export function MemoryPanel({ accessToken }: { accessToken: string }) {
         <td>{row.last_written ? formatTime(row.last_written) : <span className="shared-muted-copy">Never</span>}</td>
         <td>{row.playbooks.toLocaleString()}</td>
       </tr>)}</tbody>
-    </Table> : <EmptyState description="Workspaces of an organization appear here with the cards and playbooks they hold." title="No workspace yet" /> : isLoading ? <SkeletonList label="Loading the memory overview" /> : null}
+    </Table> : <EmptyState title="No workspace yet" /> : isLoading ? <SkeletonList label="Loading the memory overview" /> : null}
   </section>;
 }
