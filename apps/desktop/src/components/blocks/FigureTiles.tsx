@@ -17,8 +17,8 @@ export interface FigureTile {
 /** The row of counts at the top of a dashboard, an organization or a workspace. */
 export function FigureTiles({ tiles }: { tiles: FigureTile[] }) {
   if (!tiles.length) return null;
-  // The row is laid out for five; a row of another length shares the width evenly.
-  return <dl className={tiles.some((tile) => tile.note) ? "shared-dashboard-summary" : "shared-dashboard-summary is-counts"} style={tiles.length === 5 ? undefined : { gridTemplateColumns: `repeat(${tiles.length}, minmax(0, 1fr))` }}>
+  // The row is laid out for five; a row of another length shares the width evenly (the styles key on data-count, so the narrow-screen rule still wins).
+  return <dl className={tiles.some((tile) => tile.note) ? "shared-dashboard-summary" : "shared-dashboard-summary is-counts"} data-count={tiles.length === 5 ? undefined : tiles.length}>
     {tiles.map(({ icon: Icon, label, note, value }) => <div key={label}>
       {Icon ? <span aria-hidden="true" className="shared-org-card-mark"><Icon size={28} weight="fill" /></span> : null}
       <dt>{label}</dt>
