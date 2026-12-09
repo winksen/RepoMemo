@@ -1,6 +1,6 @@
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { SafeMarkdown } from "../components/SafeMarkdown";
-import { ArrowLeft, FileText, MarkdownLogo as Markdown, PencilSimple as Pencil, Trash } from "@phosphor-icons/react";
+import { ArrowLeft, Clock, ClockCounterClockwise, Files, FileText, MarkdownLogo as Markdown, PencilSimple as Pencil, Trash } from "@phosphor-icons/react";
 import { deleteSharedMemoryCard, exportSharedMemoryCard, getSharedMemoryCard, SharedApiError, updateSharedMemoryCard } from "../lib/sharedApi";
 import { type ArtifactSummary, type MemoryCardDetail, type Organization, type SharedSession, type SharedWorkspace } from "../types";
 import { Button } from "../components/ui/button";
@@ -10,7 +10,8 @@ import { useConfirm } from "../components/ui/confirm-dialog";
 import { EmptyState } from "../components/ui/empty-state";
 import { Field } from "../components/ui/field";
 import { Input } from "../components/ui/input";
-import { SkeletonList } from "../components/ui/skeleton";
+import { SkeletonList, SkeletonTiles } from "../components/ui/skeleton";
+import { FigureTiles } from "../components/blocks";
 import { MentionTextarea } from "../components/MentionTextarea";
 import { Toast, showToast } from "../components/ui/toast";
 import { SharedLayout } from "../components/SharedLayout";
@@ -24,7 +25,7 @@ import { useServerState } from "../lib/useServerState";
 import { useArtifactPicker } from "./workspace/data";
 import { useUnsavedChanges } from "../lib/unsavedChanges";
 import { LEDGER_ACTIONS, LIVE_REFRESH_DELAY_MS, type WorkspaceSection } from "./constants";
-import { apiMessage, citationLines } from "./format";
+import { apiMessage, citationLines, formatTime } from "./format";
 import { navigate } from "./router";
 import { OrganizationRail, WorkspaceTopbar } from "./Organization";
 import { ICON_SIZE } from "../components/ui/icon";
@@ -270,7 +271,13 @@ export function SharedMemoryCardDetail({
     <SharedRecordLayout accessToken={accessToken} activeSection="memory" apiAvailable={apiAvailable} organization={organization} organizations={organizations} session={session} signOut={signOut} title={card?.card.title ?? "Memory card"} subtitle={card ? `Source: ${card.card.source}` : "Loading durable team memory…"} workspace={workspace} workspaces={workspaces}>
       <div className="shared-detail-actions">{canWrite ? <><Button disabled={isLoading || isMutating} onClick={() => { if (!isEditing) startEditing(); else void canLeave().then((leave) => { if (leave) setIsEditing(false); }); }} variant="secondary"><Pencil size={ICON_SIZE.md} /> {isEditing ? "Cancel edit" : "Edit"}</Button><Button className="shared-danger-action" disabled={isLoading || isMutating} onClick={() => void removeCard()} variant="secondary"><Trash size={ICON_SIZE.md} /> Delete</Button></> : null}<Button busy={isExporting} disabled={isLoading || isMutating} onClick={() => void exportCard()} variant="main"><FileText size={ICON_SIZE.md} /> Export Markdown</Button></div>
       <Toast kind="error" message={error} />
-      {!card && isLoading ? <SkeletonList label="Loading the memory card" /> : null}
+      {card ? <FigureTiles tiles={[
+        { icon: FileText, label: "Source", value: card.card.source },
+        { icon: Files, label: "Linked evidence", value: card.evidence.length },
+        { icon: ClockCounterClockwise, label: "Revision", value: card.revision },
+        { icon: Clock, label: "Last change", value: formatTime(card.card.updated_at) },
+      ]} /> : isLoading ? <SkeletonTiles count={4} label="Loading the memory card" /> : null}
+      {!card && isLoading ? <SkeletonList label="Loading the card text" /> : null}
       {card?.review.length ? <section className="shared-record-panel shared-review-panel"><h2>Needs review</h2><p className="shared-muted-copy">Evidence this card cites has changed since it was written. Check what it says, edit it or its evidence, or confirm it as it is.</p><ul>{card.review.map((reason, index) => <li key={`${reason.kind}-${index}`}>{reason.detail}{reason.artifact_id ? <> <button className="shared-assistant-citation" onClick={() => onOpenArtifact(reason.artifact_id!)} type="button">Open</button></> : null}</li>)}</ul>{canWrite ? <Button busy={isMutating} onClick={() => void confirmCard()} variant="secondary">Confirm as it is</Button> : null}</section> : null}
       {!isEditing && draft && canWrite ? <section aria-live="polite" className="shared-record-panel" role="status"><h2>Unsaved edit found</h2><p className="shared-muted-copy">An edit of this card from {new Date(draft.savedAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })} was not saved. It is kept in this browser tab only and nothing has been published.</p><div className="shared-detail-actions"><Button onClick={restoreDraft} type="button" variant="main">Continue editing</Button><Button onClick={dropDraft} type="button" variant="secondary">Discard it</Button></div></section> : null}
       {isEditing && hasConflict && card ? <section aria-live="polite" className="shared-record-panel shared-review-panel" role="alert"><h2>Someone else saved this card</h2><p className="shared-muted-copy">Your changes were not saved. The card is now at revision {card.revision}; you started from revision {baseRevision}. Your text is still in the form below.</p><details open><summary>Their version</summary><p><strong>{card.card.title}</strong></p><pre className="shared-version-text">{card.card.body_markdown}</pre></details><div className="shared-detail-actions"><Button onClick={useTheirs} type="button" variant="secondary">Use their version</Button><Button onClick={keepMine} type="button" variant="secondary">Keep mine and save over theirs</Button></div></section> : null}
