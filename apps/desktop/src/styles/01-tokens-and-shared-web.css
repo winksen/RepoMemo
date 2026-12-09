@@ -250,7 +250,7 @@ input[type="file"] {
 .shared-detail-shell { padding: var(--shared-content-inset); }
 .shared-page-content { min-height: 100%; }
 .shared-dashboard-page { max-width: none; padding-top: 14px; }
-.shared-dashboard-page .rm-page-header { margin-bottom: 12px; padding-bottom: 0; border-bottom: 0; }
+.shared-dashboard-page .rm-page-header { margin-bottom: 12px; }
 .shared-dashboard-page .rm-page-header h1 { position: relative; top: 8px; }
 .shared-dashboard-summary { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; margin: 0; }
 .shared-dashboard-summary > div { display: grid; grid-template-columns: auto auto minmax(0, 1fr); grid-template-rows: auto auto; align-items: center; column-gap: 14px; row-gap: 2px; min-width: 0; padding: 14px 16px; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 14px; }

@@ -20,6 +20,7 @@ import { SegmentedControl } from "../components/ui/segmented-control";
 import { Switch } from "../components/ui/switch";
 import { showToast } from "../components/ui/toast";
 import { useFormState } from "../lib/useFormState";
+import { PageHeader } from "../components/ui/page-header";
 import { DonutCard, FigureTiles, type DonutRow } from "../components/blocks";
 import { Files } from "@phosphor-icons/react";
 
@@ -287,5 +288,16 @@ describe("DonutCard", () => {
   it("draws a greyed ring when there is nothing to divide", () => {
     render(<DonutCard legendLabel="Parts" mark={() => null} metric={metric} onSelect={vi.fn()} rows={[{ id: "a", label: "Alpha", value: 0, color: "red" }]} selected={null} />);
     expect(screen.getByRole("img", { name: "No files" })).toBeTruthy();
+  });
+});
+
+describe("PageHeader", () => {
+  it("puts controls before the actions and drops the rule when flat", () => {
+    const { container } = render(<PageHeader actions={<button type="button">Act</button>} controls={<span>Menu</span>} flat title="Overview" />);
+    const root = container.querySelector(".rm-page-header");
+    expect(root?.classList.contains("is-flat")).toBe(true);
+    const end = container.querySelector(".rm-page-header-actions");
+    expect(end?.firstElementChild?.className).toBe("rm-page-header-controls");
+    expect(end?.lastElementChild?.textContent).toBe("Act");
   });
 });
