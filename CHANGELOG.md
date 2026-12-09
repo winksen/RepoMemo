@@ -2,6 +2,24 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.235 (2026-12-09)
+
+A CAIRN run is now counted from the moment the model is about to be called, a person has at most one unfinished run, and Jobs mode and the chat summary no longer cost nothing.
+
+### Changed
+- New migration 0116 (SQLite and PostgreSQL): `agent_run_reservations`. A run is reserved just before the model is called and released when its run is stored; the person's daily budget and the organization's monthly budget count what is reserved (4,000 tokens a run), so many runs started at once can no longer slip under the budget before the first one finishes.
+- A person has at most one unfinished run: a second answers 429 `run_in_progress` ("CAIRN is still answering your last message"). A reservation older than 30 minutes is forgotten, and a starting server clears all of them.
+- A request that is dropped mid-run (a closed tab, a timeout) releases its reservation in a drop guard and counts the reserved tokens as `cairn_run_interrupted` in the workspace's AI usage.
+- A job the AI wrote (Jobs mode) records tokens estimated from the length of the question and the answer instead of zero, and the chat-summary call records its estimated tokens as `chat_summary`.
+- Different from the brief: the reservation is its own table, not a `running` row of `agent_runs`, because that table needs a conversation that does not exist yet on a first message.
+
+### Try it
+- With a daily run limit of 1, start a long CAIRN answer and send a second message from another tab: it is refused with a clear message instead of running.
+- Close the tab during an answer and ask again at once: the new message runs.
+
+### Checks
+- `cargo check -p repomemo-server -p repomemo-storage --tests` and `cargo fmt --all` pass, and `npm run migrations:check` passes with the new migration locked in both sets. Two tests were written, not run: `a_person_has_one_unfinished_run_and_it_counts_against_the_budget` (storage) and `a_dropped_request_releases_its_reservation` (server): run `cargo test -p repomemo-storage a_person_has_one` and `cargo test -p repomemo-server a_dropped_request`. The 429 over HTTP and the budget at a real model call are not covered.
+
 ## V0.11.234 (2026-12-09)
 
 A stolen session can no longer mint an administrator token on its own, every new token is announced to its owner, and signing out everywhere or changing the password can revoke the tokens too.

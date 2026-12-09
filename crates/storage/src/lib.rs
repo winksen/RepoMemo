@@ -24,6 +24,7 @@ mod access;
 mod accounts;
 mod activity;
 mod agent_corrections;
+mod agent_reservations;
 mod agent_routines;
 mod agent_runs;
 mod agent_shares;
