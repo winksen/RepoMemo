@@ -223,6 +223,16 @@ page's own version, and add to this list when a new one is added.
   with the exact date and time in a tooltip. Dates and sizes in text come from
   `web/format.ts` (`formatDate`, `formatTime`, `formatBytes`, `formatDuration`),
   never from a local function.
+- **`FigureTiles`** (in `components/blocks/`): the row of counts at the top of a
+  dashboard or an Overview: an icon, a name and a number, a skeleton while a
+  number is not known. Pass the tiles as data; do not write the `dl` by hand.
+- **`DonutCard`**: how a whole divides between its parts, as a ring with its
+  list. Choosing a part brings its slice forward; a row that gathers the small
+  ones opens a menu of what is in it. With nothing to divide a greyed ring
+  stands in. The geometry (`slicePath`, `barPath`) is in `chartGeometry.ts`.
+- **`TrendCard`**: each day of a period as a bar beside the same day of the
+  period before, with the change between the two. Pair it with **`PeriodMenu`**,
+  the one menu that chooses 7, 30 or 90 days.
 - **Option list** (`rm-option-list` with `rm-option` rows): the rows of any list
   you pick from by keyboard or mouse: the command palette, mention suggestions,
   the folder picker and the chat list. One row height (the control height), one

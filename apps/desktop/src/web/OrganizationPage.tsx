@@ -9,6 +9,7 @@ import { useServerState } from "../lib/useServerState";
 import { type Organization, type OrganizationOverview, type SharedWorkspace, type WorkspaceMetricBreakdown } from "../types";
 import type { DashboardWorkspaceFigures } from "../lib/sharedApi";
 import { DashboardOverview } from "./DashboardOverview";
+import { FigureTiles } from "../components/blocks";
 import { ICON_SIZE } from "../components/ui/icon";
 import { MetricBars, MetricTimeline } from "./common";
 import { useTabIndicator } from "./tabIndicator";
@@ -63,13 +64,13 @@ export function OrganizationOverviewTab({ accessToken, figures, figuresLoading =
   const hasActivity = Boolean(overview?.activity_by_day.length);
   const cards = figures && workspaces?.length ? { figures, workspaces } : null;
   return <section aria-busy={loading} className="shared-organization-overview" aria-label="Organization overview">
-    <dl className="shared-dashboard-summary is-counts">
-      <div><span aria-hidden="true" className="shared-org-card-mark"><Layers size={28} weight="fill" /></span><dt>Workspaces</dt><dd>{figure(overview?.workspace_count)}</dd></div>
-      <div><span aria-hidden="true" className="shared-org-card-mark"><Users size={28} weight="fill" /></span><dt>People</dt><dd>{figure(overview?.member_count)}</dd></div>
-      <div><span aria-hidden="true" className="shared-org-card-mark"><Files size={28} weight="fill" /></span><dt>Evidence</dt><dd>{figure(overview?.artifact_count)}</dd></div>
-      <div><span aria-hidden="true" className="shared-org-card-mark"><Brain size={28} weight="fill" /></span><dt>Memory</dt><dd>{figure(overview?.memory_card_count)}</dd></div>
-      <div><span aria-hidden="true" className="shared-org-card-mark"><ListChecks size={28} weight="fill" /></span><dt>Active tasks</dt><dd>{figure(overview?.active_task_count)}</dd></div>
-    </dl>
+    <FigureTiles tiles={[
+      { icon: Layers, label: "Workspaces", value: loading ? null : overview?.workspace_count },
+      { icon: Users, label: "People", value: loading ? null : overview?.member_count },
+      { icon: Files, label: "Evidence", value: loading ? null : overview?.artifact_count },
+      { icon: Brain, label: "Memory", value: loading ? null : overview?.memory_card_count },
+      { icon: ListChecks, label: "Active tasks", value: loading ? null : overview?.active_task_count },
+    ]} />
     {query.isError && !overview ? <p className="shared-muted-copy">The overview could not be loaded. Try the tab again in a moment.</p> : null}
     {overview ? <>
       {cards ? <DashboardOverview figures={cards.figures} isLoading={figuresLoading} workspaces={cards.workspaces} /> : null}

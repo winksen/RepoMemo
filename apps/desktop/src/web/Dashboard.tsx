@@ -24,6 +24,7 @@ import { OrganizationCard } from "./Organizations";
 import { cardFigures, headlineText, templateName, useDashboardFigures } from "./dashboardFigures";
 import { ICON_SIZE } from "../components/ui/icon";
 import { DashboardOverview } from "./DashboardOverview";
+import { FigureTiles } from "../components/blocks";
 import { WorkspaceIcon } from "./workspaceIcons";
 
 /** A workspace as a card, as the Workspaces tab of an organization draws it and as the dashboard lists it under its organization. */
@@ -74,13 +75,13 @@ export function SharedDashboard({
     <section className="shared-page-content shared-dashboard-page" aria-busy={isLoading}>
       <PageHeader description="Accessible organizations, workspaces, and the evidence your teams are building." title="Dashboard" />
       <Toast kind="error" message={error} />
-      <dl className="shared-dashboard-summary is-counts">
-        <div><span aria-hidden="true" className="shared-org-card-mark"><Building size={28} weight="fill" /></span><dt>Organizations</dt><dd>{organizations.length}</dd></div>
-        <div><span aria-hidden="true" className="shared-org-card-mark"><Layers size={28} weight="fill" /></span><dt>Workspaces</dt><dd>{workspaces.length}</dd></div>
-        <div><span aria-hidden="true" className="shared-org-card-mark"><ListChecks size={28} weight="fill" /></span><dt>Active tasks</dt><dd>{isLoading ? <Skeleton height={22} width={48} /> : summary.tasks}</dd></div>
-        <div><span aria-hidden="true" className="shared-org-card-mark"><Files size={28} weight="fill" /></span><dt>Evidence</dt><dd>{isLoading ? <Skeleton height={22} width={48} /> : summary.artifacts}</dd></div>
-        <div><span aria-hidden="true" className="shared-org-card-mark"><Brain size={28} weight="fill" /></span><dt>Memory</dt><dd>{isLoading ? <Skeleton height={22} width={48} /> : summary.memory}</dd></div>
-      </dl>
+      <FigureTiles tiles={[
+        { icon: Building, label: "Organizations", value: organizations.length },
+        { icon: Layers, label: "Workspaces", value: workspaces.length },
+        { icon: ListChecks, label: "Active tasks", value: isLoading ? null : summary.tasks },
+        { icon: Files, label: "Evidence", value: isLoading ? null : summary.artifacts },
+        { icon: Brain, label: "Memory", value: isLoading ? null : summary.memory },
+      ]} />
       <DashboardOverview figures={metricsByWorkspace} isLoading={isLoading} workspaces={workspaces} />
       <Dialog className="shared-cross-search-dialog" description="One search over the evidence and memory of every workspace you can read." footer={<DialogCancel label="Close" onClick={() => setSearching(false)} />} onClose={() => setSearching(false)} open={searching} size="lg" title="Search all workspaces">
         <CrossWorkspaceSearch accessToken={accessToken} heading={false} />

@@ -20,6 +20,8 @@ import { SegmentedControl } from "../components/ui/segmented-control";
 import { Switch } from "../components/ui/switch";
 import { showToast } from "../components/ui/toast";
 import { useFormState } from "../lib/useFormState";
+import { DonutCard, FigureTiles, type DonutRow } from "../components/blocks";
+import { Files } from "@phosphor-icons/react";
 
 // Radix measures and scrolls; jsdom has neither.
 beforeAll(() => {
@@ -261,5 +263,29 @@ describe("useFormState", () => {
     rerender({ name: "Grace" });
     expect(result.current.isDirty).toBe(false);
     expect(result.current.values.name).toBe("Grace");
+  });
+});
+
+describe("FigureTiles", () => {
+  it("shows a number, a string as it is, and a skeleton while a figure is unknown", () => {
+    const { container } = render(<FigureTiles tiles={[{ icon: Files, label: "Evidence", value: 1234 }, { icon: Files, label: "Indexed", value: "80%" }, { icon: Files, label: "Memory", value: null }]} />);
+    expect(screen.getByText("Evidence").nextElementSibling?.textContent).toBe((1234).toLocaleString());
+    expect(screen.getByText("Indexed").nextElementSibling?.textContent).toBe("80%");
+    expect(container.querySelector("dd .rm-skeleton, dd [aria-hidden]")).not.toBeNull();
+  });
+});
+
+describe("DonutCard", () => {
+  const rows: DonutRow[] = [{ id: "a", label: "Alpha", value: 3, color: "red" }, { id: "b", label: "Beta", value: 1, color: "blue" }];
+  const metric = { label: "Files", unit: "files", empty: "No files", format: (value: number) => String(value) };
+  it("lists each part and selects one on a click", () => {
+    const onSelect = vi.fn();
+    render(<DonutCard legendLabel="Parts" mark={() => null} metric={metric} onSelect={onSelect} rows={rows} selected={null} />);
+    fireEvent.click(screen.getByRole("button", { name: /Alpha/ }));
+    expect(onSelect).toHaveBeenCalledWith("a");
+  });
+  it("draws a greyed ring when there is nothing to divide", () => {
+    render(<DonutCard legendLabel="Parts" mark={() => null} metric={metric} onSelect={vi.fn()} rows={[{ id: "a", label: "Alpha", value: 0, color: "red" }]} selected={null} />);
+    expect(screen.getByRole("img", { name: "No files" })).toBeTruthy();
   });
 });

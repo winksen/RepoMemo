@@ -2,6 +2,22 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.125 (2026-12-09)
+
+The Overview's figure tiles, donut card, trend card and period menu are now shared blocks, and the dashboard and both Overviews use them.
+
+### Changed
+- New `components/blocks/`: `FigureTiles` (icon, name and number, a skeleton while unknown), `DonutCard` (a ring and its list, a menu for the row that gathers the small ones, a greyed ring when empty), `TrendCard` (bars for a period beside the period before) and `PeriodMenu` (7, 30 or 90 days), with the ring and bar geometry in `chartGeometry.ts`.
+- `DashboardOverview` keeps its names (`EvidenceChart`, `slicePath` and the rest) and draws through the blocks; the dashboard, the organization Overview and the workspace Overview write their tiles with `FigureTiles`.
+- DESIGN.md lists the three blocks and the period menu; `buildingBlocks.test.tsx` has tests for the tiles and the donut card.
+
+### Try it
+- Open the dashboard, an organization and a workspace Overview: the tiles, the donut and the bars should look exactly as before, and the period menu should still change both charts.
+- Choose a workspace in the donut list and then Other: the slice comes forward and the menu opens, as before.
+
+### Checks
+- `npm run typecheck` passes. Tests were not run: the new ones are in `src/test/buildingBlocks.test.tsx` (`npx vitest run src/test/buildingBlocks.test.tsx`). Nothing was looked at in the app. The workspace Overview's own charts in `OverviewCharts.tsx` still use the dashboard re-exports and move onto the blocks in a later row.
+
 ## V0.11.124 (2026-12-09)
 
 Document readers are held behind one limit for the whole server, previews are kept, and a reader ends when its request goes.
