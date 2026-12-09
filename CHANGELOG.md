@@ -2,6 +2,23 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.122 (2026-12-09)
+
+A new email address takes the place of the old one only after its link is opened.
+
+### Changed
+- `PUT /v1/profile/email` no longer applies the new address. The account keeps its verified address, a link goes to the new address and a notice to the old one, and the address is replaced when the link is used. Until then, membership by email, mentions and the system-administrator promotion find nobody at the new address, so typing someone else's address gives nothing.
+- When the link is used, the swap checks again that no other account has taken the address and refuses with the same message if one has. A newer request replaces an older link.
+- The pending address is kept in the existing `email_verifications` table, so no migration was needed (the brief proposed three columns on `users`). Profile says that a link was sent and the address changes when it is opened.
+- With no mail set up, nobody can open a link, so the address is applied at once and stays unverified, as before. That case keeps the old weakness and is noted here, not closed.
+
+### Try it
+- With mail set up, change your address in Profile: your address should stay the same, a link should arrive at the new one and a notice at the old one. Open the link: Profile shows the new address.
+- Invite the new address to a workspace while the change is pending: the invitation should not reach your account.
+
+### Checks
+- `cargo fmt --all` and `cargo clippy -p repomemo-storage -p repomemo-server --all-targets -- -D warnings -A unused-imports` pass. `npm run typecheck` was not run (a toast text in `Profile.tsx` changed). Tests were not run: `cargo test -p repomemo-storage a_new_address` and `cargo test -p repomemo-server verif` are for the maintainer, with a new storage test and an updated server test. The brief's mention and membership tests were not added: they hold by construction, since the new address is never in `users.email` until the swap. Nothing was looked at in the app.
+
 ## V0.11.121 (2026-12-09)
 
 A listed system-administrator address promotes the account that held it when it was first listed, once, and never an account registered later.

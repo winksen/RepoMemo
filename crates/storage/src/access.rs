@@ -674,8 +674,8 @@ impl StorageEngine {
     }
 
     /// Uses a link, once: the account whose address it was made for is
-    /// verified. `None` when the link is unknown, used, expired, or the
-    /// account's address is no longer the one it was sent to.
+    /// verified, and a new address it was made for becomes the account's address. `None` when the link is unknown, used,
+    /// expired, or made for an address that is neither the account's nor its pending one (it was replaced).
     pub async fn consume_email_verification(&self, raw: &str) -> Result<Option<(String, String)>> {
         let now = Utc::now().to_rfc3339();
         let mut tx = self.pool.begin().await?;
@@ -693,9 +693,28 @@ impl StorageEngine {
             .bind(&user_id)
             .fetch_optional(&mut *tx)
             .await?;
-        if current.as_deref() != Some(email.as_str()) {
+        let Some(current) = current else {
             tx.commit().await?;
             return Ok(None);
+        };
+        if current != email {
+            // A new address waiting for its link (V0.11.122): it replaces the account's address only now, when the
+            // mailbox has proved it. Someone else may have taken it in the meantime.
+            let taken = sqlx::query_scalar::<_, String>("SELECT id FROM users WHERE email = ?1 AND id != ?2")
+                .bind(&email)
+                .bind(&user_id)
+                .fetch_optional(&mut *tx)
+                .await?;
+            if taken.is_some() {
+                tx.commit().await?;
+                repomemo_domain::bail_conflict!("An account already uses that email address.");
+            }
+            sqlx::query("UPDATE users SET email = ?2, updated_at = ?3 WHERE id = ?1")
+                .bind(&user_id)
+                .bind(&email)
+                .bind(&now)
+                .execute(&mut *tx)
+                .await?;
         }
         sqlx::query("UPDATE users SET email_unverified_at = NULL WHERE id = ?1")
             .bind(&user_id)
@@ -703,6 +722,21 @@ impl StorageEngine {
             .await?;
         tx.commit().await?;
         Ok(Some((user_id, email)))
+    }
+
+    /// Refuses an address another account uses, and returns it normalized. The account's own address is not applied:
+    /// a new address waits for its link (V0.11.122), so membership and mentions keep resolving only verified addresses.
+    pub async fn check_new_email_free(&self, user_id: &str, email: &str) -> Result<String> {
+        let email = normalize_new_email(email)?;
+        let taken = sqlx::query_scalar::<_, String>("SELECT id FROM users WHERE email = ?1 AND id != ?2")
+            .bind(&email)
+            .bind(user_id)
+            .fetch_optional(&self.pool)
+            .await?;
+        if taken.is_some() {
+            repomemo_domain::bail_conflict!("An account already uses that email address.");
+        }
+        Ok(email)
     }
 
     /// Gives the account another address, unverified. Pending links stop working.
@@ -1045,6 +1079,48 @@ mod tests {
         storage.change_user_email(&user.id, "other@example.com").await.unwrap();
         assert!(!storage.email_is_verified(&user.id).await.unwrap());
         assert!(storage.consume_email_verification(&old).await.unwrap().is_none());
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[tokio::test]
+    async fn a_new_address_replaces_the_old_one_only_when_its_link_is_used() {
+        let (storage, dir) = storage().await;
+        let user = storage.create_user("owner@example.com", "Owner", "hash").await.unwrap();
+        let other = storage.create_user("other@example.com", "Other", "hash").await.unwrap();
+        // Asking for a new address changes nothing: lookups by the new address find nobody.
+        let wanted = storage
+            .check_new_email_free(&user.id, "Wanted@Example.com")
+            .await
+            .unwrap();
+        let (token, _) = storage.create_email_verification(&user.id, &wanted, 24).await.unwrap();
+        assert!(storage
+            .find_user_by_email("wanted@example.com")
+            .await
+            .unwrap()
+            .is_none());
+        assert!(storage.find_user_by_email("owner@example.com").await.unwrap().is_some());
+        assert!(storage.email_is_verified(&user.id).await.unwrap());
+        assert!(storage
+            .check_new_email_free(&user.id, "other@example.com")
+            .await
+            .is_err());
+        // The link swaps the address, once.
+        let used = storage.consume_email_verification(&token).await.unwrap().unwrap();
+        assert_eq!(used.1, "wanted@example.com");
+        assert!(storage
+            .find_user_by_email("wanted@example.com")
+            .await
+            .unwrap()
+            .is_some());
+        assert!(storage.find_user_by_email("owner@example.com").await.unwrap().is_none());
+        assert!(storage.consume_email_verification(&token).await.unwrap().is_none());
+        // Someone who took the address meanwhile wins: the link is refused.
+        let (late, _) = storage
+            .create_email_verification(&other.id, "mine@example.com", 24)
+            .await
+            .unwrap();
+        storage.change_user_email(&user.id, "mine@example.com").await.unwrap();
+        assert!(storage.consume_email_verification(&late).await.is_err());
         let _ = std::fs::remove_dir_all(dir);
     }
 }

@@ -130,9 +130,9 @@ export function SharedProfile({
     await run(async () => {
       const user = await changeEmailAddress(accessToken, { email: newEmail, currentPassword: emailPassword });
       onSessionUserUpdated(user);
-      setProfile((current) => current ? { ...current, user, email_verified: false } : current);
+      setProfile((current) => current ? { ...current, user } : current);
       setNewEmail(""); setEmailPassword("");
-    }, { success: "Your address was changed. A link to confirm it was sent there." });
+    }, { success: "A link was sent to the new address. It replaces your address when you open it." });
   }
 
   async function changePassword(event: FormEvent<HTMLFormElement>) {
