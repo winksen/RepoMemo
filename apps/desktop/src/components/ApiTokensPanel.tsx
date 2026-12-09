@@ -112,7 +112,7 @@ export function ApiTokensPanel({ accessToken, isAdministrator }: { accessToken: 
       <Field label="Expires after">{(control) => <Dropdown id={control.id} onValueChange={setExpiry} options={EXPIRY_OPTIONS} value={expiry} />}</Field>
       {scope === "system" ? null : <Switch checked={limited} label="Limit to chosen workspaces" onCheckedChange={setLimited} />}
       {limited && scope !== "system" ? <TokenWorkspacePicker chosen={chosen} onChange={setChosen} workspaces={workspaces} /> : null}
-      <Button busy={isBusy} disabled={!name.trim() || (limited && scope !== "system" && chosen.length === 0)} type="submit" variant="secondary"><Plus size={ICON_SIZE.md} /> Create token</Button>
+      <Button busy={isBusy} disabled={!name.trim() || (limited && scope !== "system" && chosen.length === 0)} type="submit" variant="secondary">Create token</Button>
     </form>
     {scope === "admin" ? <p className="shared-muted-copy">An admin token acts as you: it can invite, change roles and delete workspaces. Keep it short-lived. <LearnMore topic="admin-tokens-detail" /></p> : null}
     {tokens?.length ? <ul className="rm-tokens-list">{tokens.map((token) => {

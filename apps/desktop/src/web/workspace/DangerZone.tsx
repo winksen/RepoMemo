@@ -93,7 +93,7 @@ export function DangerZone({ page }: { page: WorkspacePage }) {
       <div className="shared-danger-list">
         <div className="shared-danger-row">
           <div><h3 className="shared-part-title">Rename workspace</h3><p className="shared-muted-copy">The name everyone sees, and the one you type to confirm the actions below.</p></div>
-          <form className="shared-workspace-rename" onSubmit={rename}><Field label="Workspace name" required><Input onChange={(event) => setWorkspaceName(event.target.value)} value={workspaceName} /></Field><Button busy={isSubmitting} type="submit" variant="secondary"><Pencil size={ICON_SIZE.md} /> Rename</Button></form>
+          <form className="shared-workspace-rename" onSubmit={rename}><Field label="Workspace name" required><Input onChange={(event) => setWorkspaceName(event.target.value)} value={workspaceName} /></Field><Button busy={isSubmitting} type="submit" variant="secondary">Rename</Button></form>
         </div>
         <div className="shared-danger-row">
           <div><h3 className="shared-part-title">Archive workspace</h3><p className="shared-muted-copy">{archived ? "This workspace is archived: everyone can read it, nobody can change it, and its routines and syncs are stopped." : "Keeps everything and makes the workspace read-only. Routines, reminders and syncs stop until it is restored."}</p></div>

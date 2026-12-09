@@ -40,7 +40,7 @@ export function SharedOrganizations({
 }) {
   const organizationNavigation = useOrganizationNavigation();
   const canCreate = session.can_create_organizations !== false;
-  const create = canCreate ? <Button onClick={organizationNavigation.startCreatingOrganization} type="button" variant="secondary"><Plus size={ICON_SIZE.md} /> New organization</Button> : null;
+  const create = canCreate ? <Button onClick={organizationNavigation.startCreatingOrganization} type="button" variant="secondary">Create organization</Button> : null;
   return <SharedLayout apiAvailable={apiAvailable} onNavigate={navigate} session={session} signOut={signOut} sidebar={<OrganizationRail organizations={organizations} workspaces={workspaces} />}>
     <section className="shared-page-content shared-orgs-page">
       <PageHeader actions={organizations.length ? create : null} flat description="Every organization you belong to. Open one to manage its members, templates and workspaces." title="Organizations" />

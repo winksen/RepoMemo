@@ -73,7 +73,7 @@ export function PasswordResetPage({ onAuthenticated, token }: { onAuthenticated:
             <Field label="New password" required><Input autoComplete="new-password" autoFocus maxLength={1024} minLength={12} onChange={(event) => setPassword(event.target.value)} placeholder="At least 12 characters" type="password" value={password} /></Field>
             <Field label="Repeat it" required><Input autoComplete="new-password" maxLength={1024} minLength={12} onChange={(event) => setConfirmation(event.target.value)} type="password" value={confirmation} /></Field>
             {needsCode ? <Field label="Authentication code" hint="From your authenticator app, or a recovery code. With neither, ask a system administrator." required><Input autoComplete="one-time-code" onChange={(event) => setMfaCode(event.target.value)} value={mfaCode} /></Field> : null}
-            <Button busy={isBusy} type="submit" variant="main"><Key size={ICON_SIZE.md} /> Save the new password</Button>
+            <Button busy={isBusy} type="submit" variant="main">Save the new password</Button>
           </form>
         </>}
       </div>

@@ -46,7 +46,7 @@ export function OrganizationStep({ accessToken, created, onBack, onCreated, onNe
       {workspace.trim() ? <TemplatePicker disabled={isBusy} name="setup-template" onChange={setTemplateId} templates={templates} value={templateId} /> : null}
       <div className="rm-setup-actions">
         <Button disabled={isBusy} onClick={onBack} variant="secondary"><ArrowLeft size={ICON_SIZE.md} /> Back</Button>
-        <span className="rm-setup-actions-end"><Button disabled={isBusy} onClick={onNext} variant="secondary">Skip</Button><Button busy={isBusy} disabled={!organization.trim()} type="submit" variant="main"><Building size={ICON_SIZE.md} /> Create and continue</Button></span>
+        <span className="rm-setup-actions-end"><Button disabled={isBusy} onClick={onNext} variant="secondary">Skip</Button><Button busy={isBusy} disabled={!organization.trim()} type="submit" variant="main">Create and continue</Button></span>
       </div>
     </form>}
   </>;

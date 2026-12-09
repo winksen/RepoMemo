@@ -83,7 +83,7 @@ export function PlatformSetup({ folder, onAttached, pinned }: { folder: string; 
           </ul>
           <form className="shared-setup-form" onSubmit={unlock}>
             <Field label="Code" required><Input autoComplete="one-time-code" autoFocus onChange={(event) => setCode(event.target.value)} placeholder="ABCD-EFGH-JKLM" spellCheck={false} value={code} /></Field>
-            <div className="rm-setup-actions"><span /><Button busy={isBusy} disabled={!code.trim()} type="submit" variant="main"><Key size={ICON_SIZE.md} /> Unlock</Button></div>
+            <div className="rm-setup-actions"><span /><Button busy={isBusy} disabled={!code.trim()} type="submit" variant="main">Unlock</Button></div>
           </form>
         </> : <>
           <div className="rm-platform-heading"><h3>Existing environments</h3><Button busy={isBusy} onClick={() => void load()} variant="secondary"><Refresh size={ICON_SIZE.sm} /> Refresh</Button></div>
@@ -97,7 +97,7 @@ export function PlatformSetup({ folder, onAttached, pinned }: { folder: string; 
           <form className="shared-setup-form rm-platform-create" onSubmit={create}>
             <h3>Create a new environment</h3>
             <Field hint={<>It is created as <code>{folder}/{name.trim() || "name"}</code>. Letters, digits, "-", "_" and "." only.</>} label="Name" required><Input maxLength={48} onChange={(event) => setName(event.target.value)} pattern="[A-Za-z0-9][A-Za-z0-9._\-]*" placeholder="main" spellCheck={false} value={name} /></Field>
-            <div className="rm-setup-actions"><span /><Button busy={isBusy} disabled={!name.trim()} type="submit" variant="main"><FolderPlus size={ICON_SIZE.md} /> Create and use</Button></div>
+            <div className="rm-setup-actions"><span /><Button busy={isBusy} disabled={!name.trim()} type="submit" variant="main">Create and use</Button></div>
           </form>
         </>}
       </section>
