@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.11 → 1.0 (polish)
 
-> **Current:** `V0.11.139` (2026-12-09) · **Next:** V0.11.140, the [ship plan](plans/2026-12-09-0.11-ship.md)
+> **Current:** `V0.11.140` (2026-12-09) · **Next:** V0.11.141, the [ship plan](plans/2026-12-09-0.11-ship.md)
 
 > **Theme:** Polish before 1.0: finish the owed screens, close the review's findings, make the product faster and calmer · **Baseline:** the 0.10 pilot line (V0.10.0 to V0.10.11) · **Related:** [Roadmap](ROADMAP.md#the-011x-line-polish-before-10) · [Polish review](analysis/2026-11-25-polish-review.md) · [Polish plan](plans/2026-11-25-0.11-polish.md) · [Ship plan](plans/2026-12-09-0.11-ship.md) · [Commit briefs](plans/ship-briefs/README.md) · [Indexing study](analysis/2026-12-02-indexing-and-knowledge-study.md) · [Security audit](security/2026-12-02-0.12-security-audit.md)
 
@@ -163,7 +163,7 @@
 | **V0.11.137** | 🧪 2026-12-09 | BO. Pages in the Overview's style | 🔧 | CAIRN page | Lay CAIRN's page out with its chats as cards grouped by day, the thread at a reading width, and the message box fixed at the bottom | CAIRN reads as the rest of the app at 960 px and on a wide window, and the inbox stays pinned |
 | **V0.11.138** | 🧪 2026-12-09 | BO. Pages in the Overview's style | 🔧 | CAIRN administration | Draw every CAIRN administration panel in the settings block with a section list, and Usage as a donut by kind and a trend of tokens by day with the period menu | Usage's figures match the server's and every setting saves as before |
 | **V0.11.139** | 🧪 2026-12-09 | BO. Pages in the Overview's style | 🔧 | System overview | Give System › Overview tiles (people, workspaces, storage used, jobs waiting, last backup) and trend cards (sign-ins and finished jobs by day) | A system administrator reads the server's state from the tiles without opening another page |
-| **V0.11.140** | 🔜 | BO. Pages in the Overview's style | 🔧 | System lists | Put System › Users, Jobs, Logs and Audit in the table block, with their filters in the page header and row actions on the right | The four pages read alike, and filters and paging survive a reload |
+| **V0.11.140** | 🧪 2026-12-09 | BO. Pages in the Overview's style | 🔧 | System lists | Put System › Users, Jobs, Logs and Audit in the table block, with their filters in the page header and row actions on the right | The four pages read alike, and filters and paging survive a reload |
 | **V0.11.141** | 🔜 | BO. Pages in the Overview's style | 🔧 | Backups and maintenance | Show backups as cards (state, size, sealed or not, restore) and the maintenance actions as rows like the Danger zone's | A backup is restored from its card and each maintenance action takes one row |
 | **V0.11.142** | 🔜 | BO. Pages in the Overview's style | 🔧 | System settings | Draw System › Settings in the settings block with a section list matching the guide's groups | Every system setting is reachable from the list and saves as before |
 | **V0.11.143** | 🔜 | BO. Pages in the Overview's style | 🔧 | Organization settings | Lay an organization's settings (members, templates, sign-in, CAIRN, danger) out with a section list and the settings block | An organization administrator reaches every setting from the list |

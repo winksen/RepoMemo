@@ -2,6 +2,22 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.140 (2026-12-09)
+
+The filters of the System lists (Users, Jobs, Logs, Audit) are kept in the address, so a reload or a pasted link keeps them.
+
+### Changed
+- New `lib/useAddressState.ts`: a piece of page state that reads `?key=` of the address when the page opens and writes changes back by replacing the history entry (a value equal to its default leaves the address clean, other parameters are kept).
+- Users keeps its filter (`q`) and sort (`sort`) there; Jobs its status (`status`); Logs its source, level, category, workspace and search (`source`, `level`, `category`, `workspace`, `q`); Audit its dates and the identity-only switch (`from`, `to`, `identity`).
+- Not done: moving the filters into the page header. The System pages share one header drawn by `SystemAdminPanel`, and each list keeps its toolbar above its table; moving them is a larger change than the address and is left for a later row.
+
+### Try it
+- Open System, Users, type a name in the filter and choose a sort, then reload: both are still set, and the address shows `?q=…&sort=…`.
+- Open System, Logs, choose Errors only, copy the address into a new tab: the same level is chosen.
+
+### Checks
+- `npm run typecheck` passes. Tests were not run: the new ones are in `src/test/useAddressState.test.tsx` (`npx vitest run src/test/useAddressState.test.tsx`). Nothing was looked at in the app. The address is read once when a page opens, so Back does not undo a filter (the entry is replaced, not added).
+
 ## V0.11.139 (2026-12-09)
 
 The System overview draws its five tiles through `FigureTiles`, and the block gains a note line under the figure.

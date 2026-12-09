@@ -18,6 +18,7 @@ import { ActionMenu } from "../../components/ui/action-menu";
 import { Badge } from "../../components/ui/badge";
 import { Button } from "../../components/ui/button";
 import { DataTable } from "../../components/blocks";
+import { useAddressState } from "../../lib/useAddressState";
 import { Dialog, DialogCancel } from "../../components/ui/dialog";
 import { EmptyState } from "../../components/ui/empty-state";
 import { Field } from "../../components/ui/field";
@@ -75,8 +76,8 @@ type UserAction = { kind: "grant" | "revoke" | "grant-app" | "revoke-app" | "gra
 
 export function UsersSection({ accessToken, session }: { accessToken: string; session: SharedSession }) {
   const [users, isLoading, reload] = useSystemData<SystemUser[]>(systemKeys.users(), () => listSystemUsers(accessToken));
-  const [filter, setFilter] = useState("");
-  const [sort, setSort] = useState("name");
+  const [filter, setFilter] = useAddressState("q", "");
+  const [sort, setSort] = useAddressState("sort", "name");
   const [pending, setPending] = useState<UserAction | null>(null);
   const [resetLink, setResetLink] = useState<{ user: SystemUser; url: string; expiresAt: string } | null>(null);
   const [isBusy, setIsBusy] = useState(false);

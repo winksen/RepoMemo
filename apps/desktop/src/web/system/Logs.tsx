@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useAddressState } from "../../lib/useAddressState";
 import type { ReactNode } from "react";
 import { SlidersHorizontal as Adjustments, DownloadSimple as Download, HardDrives as Server } from "@phosphor-icons/react";
 import { downloadSystemLogFile, getSystemLogFiles, getSystemLogs } from "../../lib/sharedApi";
@@ -22,11 +23,11 @@ const LIVE_SOURCE = "live";
 const LEVEL_LABELS: Record<string, string> = { off: "off", error: "errors", warn: "warnings", info: "information", debug: "debug", trace: "trace" };
 
 export function LogsSection({ accessToken, canDownload, onOpenSettings, workspaces }: { accessToken: string; canDownload: boolean; onOpenSettings: () => void; workspaces: SharedWorkspace[] }) {
-  const [source, setSource] = useState(LIVE_SOURCE);
-  const [level, setLevel] = useState("info");
-  const [category, setCategory] = useState("all");
-  const [workspace, setWorkspace] = useState("all");
-  const [query, setQuery] = useState("");
+  const [source, setSource] = useAddressState("source", LIVE_SOURCE);
+  const [level, setLevel] = useAddressState("level", "info");
+  const [category, setCategory] = useAddressState("category", "all");
+  const [workspace, setWorkspace] = useAddressState("workspace", "all");
+  const [query, setQuery] = useAddressState("q", "");
   const [follow, setFollow] = useState(true);
   const isLive = source === LIVE_SOURCE;
   // The search is sent a moment after the last key, not on every key.

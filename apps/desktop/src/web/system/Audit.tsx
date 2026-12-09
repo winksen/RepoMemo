@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useAddressFlag, useAddressState } from "../../lib/useAddressState";
 import { DownloadSimple as Download } from "@phosphor-icons/react";
 import { downloadSystemAuditExport, listSystemAuditEvents, verifySystemAuditChain, type AuditVerification } from "../../lib/sharedApi";
 import type { SystemAuditEvent } from "../../types";
@@ -30,10 +31,10 @@ export function AuditSection({ accessToken, canExport }: { accessToken: string; 
   const [events, isLoading, reload] = useSystemData<SystemAuditEvent[]>(systemKeys.audit(), () => listSystemAuditEvents(accessToken));
   const paging = usePagedList(events ?? []);
   const [format, setFormat] = useState<"jsonl" | "csv">("jsonl");
-  const [from, setFrom] = useState("");
-  const [to, setTo] = useState("");
+  const [from, setFrom] = useAddressState("from", "");
+  const [to, setTo] = useAddressState("to", "");
   const [isExporting, setIsExporting] = useState(false);
-  const [identityOnly, setIdentityOnly] = useState(false);
+  const [identityOnly, setIdentityOnly] = useAddressFlag("identity", false);
 
   async function checkChain() {
     try {
