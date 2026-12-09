@@ -1,6 +1,6 @@
 import { formatDateTimeValue, formatDateValue, formatDayMonth } from "../lib/locale";
 import { Code, MarkdownLogo as Markdown, Note } from "@phosphor-icons/react";
-import { SharedApiError } from "../lib/sharedApi";
+import { errorText, withRequestReference } from "../lib/errorText";
 import { type ArtifactSummary, type ArtifactType, type Citation, type CollaborationTask, type WorkspaceActivityEvent } from "../types";
 import { DOCUMENT_KIND_LABEL, documentKindOf } from "../lib/documents";
 import { type FileCategory } from "./constants";
@@ -173,19 +173,11 @@ const UNREACHABLE = "The shared API could not be reached. Confirm that the serve
 
 /** The message of an error, for a toast; `fallback` when it has none (a thrown string, an empty message). */
 export function apiMessage(error: unknown, fallback: string = UNREACHABLE): string {
-  if (error && typeof error === "object" && "message" in error) {
-    const message = String((error as SharedApiError).message);
-    // A failure on the server's side ends with the request's reference, which its toast offers to copy (V0.11.6).
-    if (message) return withReference(message, error as SharedApiError);
-  }
-  return fallback;
+  return errorText(error, fallback);
 }
 
 /** `message` with the server's reference for a request that failed on its side (a 5xx with an `X-Request-Id`). */
-export function withReference(message: string, error: { status?: number; requestId?: string }): string {
-  if (!error.requestId || error.status === undefined || error.status < 500) return message;
-  return `${message.replace(/\s+$/, "")} Reference ${error.requestId}.`;
-}
+export const withReference = withRequestReference;
 
 /** "Ana · 3 Mar 2026": who last changed a repository file, and when. */
 export function lastChangeLabel(author: string | null | undefined, at: string | null | undefined): string {

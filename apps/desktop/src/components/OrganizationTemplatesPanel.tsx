@@ -49,7 +49,7 @@ export function OrganizationTemplatesPanel({ accessToken, canManage, organizatio
     setIsSaving(true);
     try {
       const saved = await saveSharedOrganizationTemplate(accessToken, organizationId, definition, note);
-      showToast("success", `Saved ${saved.name}, version ${saved.version}. Workspaces of this organization can adopt it now.`);
+      showToast("success", `Saved ${saved.name}, version ${saved.version}.`);
       setDefinition("");
       setNote("");
       await load();

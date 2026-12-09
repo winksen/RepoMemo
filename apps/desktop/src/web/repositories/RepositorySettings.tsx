@@ -162,7 +162,7 @@ export function RepositorySettings({
     try {
       await deleteSharedRepositoryWebhook(accessToken, repository.id);
       setWebhookSecret(null);
-      showToast("success", "Push webhooks were turned off for this repository.");
+      showToast("success", "Push webhooks turned off.");
       await load();
     } catch (error) {
       showToast("error", apiMessage(error, "The webhook could not be removed."));

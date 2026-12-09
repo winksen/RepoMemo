@@ -63,7 +63,7 @@ export function BackupsPanel({ accessToken, canChange }: { accessToken: string; 
   async function remove() {
     if (!deleting) return;
     setIsBusy(true);
-    try { await deleteSystemBackup(accessToken, deleting); setDeleting(null); showToast("success", "The backup was deleted."); await reload(); }
+    try { await deleteSystemBackup(accessToken, deleting); setDeleting(null); showToast("success", "Backup deleted."); await reload(); }
     catch (error) { showToast("error", apiMessage(error, "The backup could not be deleted.")); }
     finally { setIsBusy(false); }
   }

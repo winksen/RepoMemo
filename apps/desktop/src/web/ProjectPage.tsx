@@ -63,7 +63,7 @@ export function SharedProjectPage({ accessToken, apiAvailable, onBack, onOpenArt
       await updateSharedProject(accessToken, project.id, { name: form.name.trim(), goal: form.goal.trim(), status: form.status as "active" | "on_hold" | "done", ownerUserId: form.owner, targetDate: form.targetDate });
       setForm(null);
       await refresh();
-      showToast("success", "Project saved.");
+      showToast("success", "Saved.");
     } catch (error) {
       showToast("error", apiMessage(error, "The project could not be saved."));
     } finally { setBusy(false); }

@@ -54,7 +54,7 @@ export function ModelsPanel({ accessToken, canChange }: { accessToken: string; c
     setIsBusy(true);
     try {
       await changeCairnModel(accessToken, draft.model.id, { display_name: draft.displayName, tool_mode: draft.toolMode, context_tokens: Number(draft.contextTokens) || 0, vision: draft.vision, enabled: draft.enabled, fallback_model_id: draft.fallbackId === NO_FALLBACK ? null : draft.fallbackId, expected_version: draft.model.version });
-      showToast("success", `${draft.displayName} was saved.`);
+      showToast("success", `Saved ${draft.displayName}.`);
       setDraft(null);
       await reload();
     } catch (error) { showToast("error", apiMessage(error, "The model could not be saved.")); }

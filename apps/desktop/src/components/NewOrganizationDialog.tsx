@@ -68,7 +68,7 @@ export function NewOrganizationDialog({ accessToken, onClose, onCreated, open }:
         showToast("warning", `${organization.name} was created, but its first workspace could not be: ${apiMessage(requestError)} Create it from the organization's page.`);
       }
     }
-    showToast("success", `${organization.name} was created.`);
+    showToast("success", `Created ${organization.name}.`);
     onCreated(organization, workspace);
     onClose();
     setBusy(false);

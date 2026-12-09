@@ -64,7 +64,7 @@ export function DangerZone({ page }: { page: WorkspacePage }) {
     setIsExporting(true);
     try {
       const { blob, filename } = await downloadSharedWorkspaceArchive(accessToken, workspaceId);
-      if (await saveBlob(blob, filename)) showToast("success", "The workspace archive was downloaded.");
+      if (await saveBlob(blob, filename)) showToast("success", "Archive downloaded.");
     } catch (requestError) { showToast("error", apiMessage(requestError, "The workspace could not be exported.")); } finally { setIsExporting(false); }
   }
 

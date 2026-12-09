@@ -50,7 +50,7 @@ export function NewWorkspaceDialog({ accessToken, defaultOrganizationId, onClose
       const created = await createSharedWorkspace(accessToken, organizationId, name.trim(), templates.length > 1 ? setup.templateId : undefined, setup.restricted);
       // The icon and the color are settings of the new workspace, saved once it exists.
       const { workspace, failed } = await applyWorkspaceLook(accessToken, created, setup);
-      showToast("success", `${workspace.workspace.name} was created.`);
+      showToast("success", `Created ${workspace.workspace.name}.`);
       if (failed.length) showToast("warning", lookWarning(failed));
       onCreated(workspace);
       onClose();

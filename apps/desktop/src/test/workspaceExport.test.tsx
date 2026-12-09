@@ -25,7 +25,7 @@ describe("WorkspaceExportSettings", () => {
     try {
       render(<WorkspaceExportSettings accessToken="t" workspaceId="w1" />);
       fireEvent.click(screen.getByRole("button", { name: /download archive/i }));
-      await waitFor(() => expect(showToast).toHaveBeenCalledWith("success", "The workspace archive was downloaded."));
+      await waitFor(() => expect(showToast).toHaveBeenCalledWith("success", "Archive downloaded."));
       expect(downloadSharedWorkspaceArchive).toHaveBeenCalledWith("t", "w1");
       expect(clicked).toEqual(["repomemo-docs-20261016.tar.gz"]);
     } finally { HTMLAnchorElement.prototype.click = click; }
