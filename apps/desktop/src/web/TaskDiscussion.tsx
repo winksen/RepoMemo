@@ -145,7 +145,7 @@ export function TaskDiscussion({ accessToken, canModerate, canWrite, task, userI
       {canWrite ? (
         <form className="shared-comment-form" onSubmit={(event) => void add(event)}>
           <Field hint={submitHint()} label="New comment" required>{(control) => <MentionTextarea accessToken={accessToken} id={control.id} onValueChange={setBody} placeholder="Add context, or type @ to mention a teammate…" required value={body} workspaceId={workspaceId} />}</Field>
-          <Button busy={busy} type="submit" variant="main"><MessageCircle size={ICON_SIZE.md} /> Add comment</Button>
+          <Button busy={busy} type="submit" variant="main">Add comment</Button>
         </form>
       ) : null}
     </section>

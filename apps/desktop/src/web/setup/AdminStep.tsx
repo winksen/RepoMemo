@@ -39,7 +39,7 @@ export function AdminStep({ code, onBack, onCodeRejected, onCreated }: { code: s
       <Field label="Email" required><Input autoComplete="email" onChange={(event) => setEmail(event.target.value)} placeholder="admin@company.com" type="email" value={email} /></Field>
       <Field label="Password" required><Input autoComplete="new-password" minLength={12} onChange={(event) => setPassword(event.target.value)} placeholder="At least 12 characters" type="password" value={password} /></Field>
       <Field label="Confirm password" required><Input autoComplete="new-password" minLength={12} onChange={(event) => setConfirmation(event.target.value)} type="password" value={confirmation} /></Field>
-      <div className="rm-setup-actions"><Button disabled={isBusy} onClick={onBack} variant="secondary"><ArrowLeft size={ICON_SIZE.md} /> Back</Button><Button busy={isBusy} type="submit" variant="main"><UserShield size={ICON_SIZE.md} /> Create administrator</Button></div>
+      <div className="rm-setup-actions"><Button disabled={isBusy} onClick={onBack} variant="secondary"><ArrowLeft size={ICON_SIZE.md} /> Back</Button><Button busy={isBusy} type="submit" variant="main">Create administrator</Button></div>
     </form>
   </>;
 }

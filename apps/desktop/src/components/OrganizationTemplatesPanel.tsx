@@ -63,7 +63,7 @@ export function OrganizationTemplatesPanel({ accessToken, canManage, organizatio
       {templates === null ? null : templates.length === 0 ? <p className="shared-muted-copy">This organization has no templates of its own yet.</p> : <ul aria-label="Organization templates" className="shared-version-list">
         {templates.map((template) => <li key={template.id}>
           <div><strong>{template.name}</strong><small>{template.id} · version {template.version} · saved {when(template.saved_at)}{template.saved_by ? ` by ${template.saved_by.display_name}` : ""}{template.note ? ` · ${template.note}` : ""}</small></div>
-          {canManage ? <Button onClick={() => void edit(template)} type="button" variant="secondary">New version</Button> : null}
+          {canManage ? <Button onClick={() => void edit(template)} type="button" variant="secondary">Add version</Button> : null}
         </li>)}
       </ul>}
       {canManage ? <form className="rm-organization-template-form" onSubmit={(event) => { event.preventDefault(); void save(); }}>

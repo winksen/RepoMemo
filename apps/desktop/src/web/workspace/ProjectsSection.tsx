@@ -71,7 +71,7 @@ export function ProjectsSection({ page }: { page: WorkspacePage }) {
       <PanelHeading
         actions={<>
           <Switch checked={showArchived} label="Show archived" onCheckedChange={setShowArchived} />
-          {canWrite ? <Button onClick={() => setCreating(true)} type="button" variant="main">New project</Button> : null}
+          {canWrite ? <Button onClick={() => setCreating(true)} type="button" variant="main">Create project</Button> : null}
         </>}
         description={<>{projects.length} {showArchived ? "archived" : projects.length === 1 ? "project" : "projects"}</>}
         icon={Briefcase}
@@ -86,7 +86,7 @@ export function ProjectsSection({ page }: { page: WorkspacePage }) {
             <div className="shared-task-context"><span>{project.owner?.display_name ?? "No owner"}</span><span>{projectProgress(project)}</span>{project.health ? <span>{project.health.replace("_", " ")}</span> : null}</div>
           </article>
         ))}</div>
-      ) : query.isLoading ? null : <EmptyState action={canWrite && !showArchived ? <Button onClick={() => setCreating(true)} type="button" variant="main">New project</Button> : null} description={showArchived ? "Archived projects appear here." : "A project groups tasks around a goal, with an owner and a target date."} icon={<Briefcase size={25} />} title={showArchived ? "Nothing archived" : "No projects yet"} />}
+      ) : query.isLoading ? null : <EmptyState action={canWrite && !showArchived ? <Button onClick={() => setCreating(true)} type="button" variant="main">Create project</Button> : null} description={showArchived ? "Archived projects appear here." : "A project groups tasks around a goal, with an owner and a target date."} icon={<Briefcase size={25} />} title={showArchived ? "Nothing archived" : "No projects yet"} />}
       <Dialog
         footer={<><DialogCancel onClick={() => setCreating(false)} /><Button busy={busy} disabled={!name.trim()} type="submit" variant="main">Create project</Button></>}
         onClose={() => setCreating(false)}

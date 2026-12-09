@@ -57,7 +57,7 @@ export function PersonalMemoryPanel({ accessToken }: { accessToken: string }) {
       <ConfirmDialog action="Delete everything" danger description="Every entry CAIRN remembers about you is deleted. This cannot be undone." onCancel={() => setClearing(false)} onConfirm={() => { setClearing(false); void act(async () => { const result = await deleteAllPersonalMemory(accessToken); showToast("success", `${result.deleted} ${result.deleted === 1 ? "entry was" : "entries were"} deleted.`); }, "Your memory could not be deleted."); }} open={clearing} title="Delete everything CAIRN remembers about you?" />
       <form onSubmit={(event) => { event.preventDefault(); if (!draft.trim()) return; void act(async () => { await addPersonalMemory(accessToken, draft); setDraft(""); }, "That could not be added."); }}>
         <Field label="Add something"><Input maxLength={280} onChange={(event) => setDraft(event.target.value)} placeholder="For example: I work on the billing project" value={draft} /></Field>
-        <Button busy={busy} type="submit" variant="secondary"><Plus size={ICON_SIZE.md} /> Add</Button>
+        <Button busy={busy} type="submit" variant="secondary">Add</Button>
       </form>
     </> : null}
   </section>;

@@ -2,6 +2,22 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.156 (2026-12-09)
+
+Buttons whose label already says the action lose their icon, and four "New …" buttons now start with a verb.
+
+### Changed
+- Twenty buttons lose an icon that repeated their label (a plus before *Create token*, a pencil before *Save memory*, a key before *Change password* and the like). Kept: the back and continue arrows (they show a direction), the primary action of a page, *Search*, *Sign out* and every icon-only button, which all keep their `aria-label`.
+- *New project*, *New workspace*, *New organization* and *New version* buttons now read *Create project*, *Create workspace*, *Create organization* and *Add version*. The items of the Create menu keep *New …*: in a menu the verb is the menu's.
+- No icon-only button lacks a label (searched: every `IconButton` has `label` or `aria-label`), and no keyboard shortcut was named in a label, so the shortcut sheet is unchanged.
+
+### Try it
+- Open Organizations, a workspace's Projects and CAIRN with no workspace: the buttons read Create organization, Create project and Create workspace.
+- Open API tokens and Profile: the buttons are text only.
+
+### Checks
+- `npm run typecheck` passes. Tests were not run; the tests that look up *Create token* and *Add comment* find them by name, which an icon does not change. Nothing was looked at in the app.
+
 ## V0.11.155 (2026-12-09)
 
 Every failed request now says one plain sentence through one table, and the wordiest success toasts say only the fact.

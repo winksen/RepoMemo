@@ -80,7 +80,7 @@ export function RepositoriesPanel({
       <FolderCode size={25} />
       <strong>No repositories yet</strong>
       <span>{canManage ? "Add a repository link in this workspace's Settings. Its committed files are indexed and kept in step with each sync." : "Owners and administrators can link a git repository to this workspace in Settings."}</span>
-      {canManage ? <Button onClick={onOpenSettings} type="button" variant="main"><Plus size={ICON_SIZE.sm} /> Add a repository link</Button> : null}
+      {canManage ? <Button onClick={onOpenSettings} type="button" variant="main">Add a repository link</Button> : null}
     </div>}
   </section>;
 }

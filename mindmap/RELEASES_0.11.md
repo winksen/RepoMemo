@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.11 → 1.0 (polish)
 
-> **Current:** `V0.11.155` (2026-12-09) · **Next:** V0.11.156, the [ship plan](plans/2026-12-09-0.11-ship.md)
+> **Current:** `V0.11.156` (2026-12-09) · **Next:** V0.11.157, the [ship plan](plans/2026-12-09-0.11-ship.md)
 
 > **Theme:** Polish before 1.0: finish the owed screens, close the review's findings, make the product faster and calmer · **Baseline:** the 0.10 pilot line (V0.10.0 to V0.10.11) · **Related:** [Roadmap](ROADMAP.md#the-011x-line-polish-before-10) · [Polish review](analysis/2026-11-25-polish-review.md) · [Polish plan](plans/2026-11-25-0.11-polish.md) · [Ship plan](plans/2026-12-09-0.11-ship.md) · [Commit briefs](plans/ship-briefs/README.md) · [Indexing study](analysis/2026-12-02-indexing-and-knowledge-study.md) · [Security audit](security/2026-12-02-0.12-security-audit.md)
 
@@ -179,7 +179,7 @@
 | **V0.11.153** | 🧪 2026-12-09 | BP. Less noise | 🔧 | Help text: administration | Cut the help text of CAIRN administration, System and the organization's settings to one line each, with *Learn more* links | `words:check` owes nothing for administration screens |
 | **V0.11.154** | 🧪 2026-12-09 | BP. Less noise | 🔧 | Help text: everything else | Cut the help text of Profile, the file, card, task and project pages, connectors and the sign-in pages | `words:check` has an empty owed list and an empty exception list |
 | **V0.11.155** | 🧪 2026-12-09 | BP. Less noise | 🔧 | Toasts and errors | Keep toasts to one short sentence with no *Successfully*, and turn the server's error codes into plain sentences from one table, with the request id kept | No toast passes one line at 960 px and an unknown code still shows the server's message |
-| **V0.11.156** | 🔜 | BP. Less noise | 🔧 | Labels and buttons | Make button labels start with a verb in sentence case, and drop icons from buttons whose words say it all, keeping them on icon-only and primary actions | No button carries both an icon and a label that repeats it, and every icon-only button has a name |
+| **V0.11.156** | 🧪 2026-12-09 | BP. Less noise | 🔧 | Labels and buttons | Make button labels start with a verb in sentence case, and drop icons from buttons whose words say it all, keeping them on icon-only and primary actions | No button carries both an icon and a label that repeats it, and every icon-only button has a name |
 | **V0.11.157** | 🔜 | BP. Less noise | 🔧 | One mark for CAIRN | Replace the sparkle icons and AI pills with CAIRN's mark, and label generated text *Written by CAIRN* in one style everywhere | No sparkle icon is left, and generated text looks the same on every page |
 | **V0.11.158** | 🔜 | BP. Less noise | 🔧 | No frames inside frames | Remove cards inside cards, double borders and decorative shadows; keep shadows for menus, dialogs and toasts | The style check fails on a card class nested in another, and no page draws two borders around one thing |
 | **V0.11.159** | 🔜 | BP. Less noise | 🔧 | Say it once | Remove headings that repeat their tab's name, counts shown twice, and description lines that restate their title | Each page names a thing once, and the page inventory records what was removed |
