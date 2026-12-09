@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { Sparkle } from "@phosphor-icons/react";
 import { listCairnPlaybooks, listOrganizationAbilitiesForWorkspace, makeAbilityFromPlaybook, setWorkspaceAbility } from "../../lib/sharedApi";
 import { cairnAdminKeys } from "../../lib/queryClient";
 import type { CairnAbility, CairnPlaybook } from "../../types";
@@ -10,6 +9,7 @@ import { showToast } from "../../components/ui/toast";
 import { apiMessage } from "../format";
 import { useSystemData } from "../system/shared";
 import { AbilitiesPanel } from "./AbilitiesPanel";
+import { CairnIcon } from "../../components/CairnIcon";
 
 /**
  * A workspace's abilities (V0.9.106): the ones its organization teaches, each turned on or off for this workspace, and the
@@ -41,11 +41,11 @@ export function WorkspaceAbilities({ accessToken, workspaceId, workspaceName }: 
   }
   return <>
     {shared && shared.length ? <section className="shared-settings-group">
-      <PanelHeading description="Taught by your organization; turn off the ones this workspace does not want" icon={Sparkle} title="Organization abilities" />
+      <PanelHeading description="Taught by your organization; turn off the ones this workspace does not want" icon={CairnIcon} title="Organization abilities" />
       {shared.map(({ ability, on }) => <Checkbox checked={on && ability.enabled} description={ability.enabled ? `${ability.command} · ${ability.description || `version ${ability.version}`}` : `${ability.command} · turned off by the organization`} disabled={isBusy || !ability.enabled} key={ability.id} label={ability.name} onCheckedChange={(next) => void change(ability, next)} />)}
     </section> : null}
     {playbooks && playbooks.length ? <section className="shared-settings-group">
-      <PanelHeading description="Verified playbooks of this workspace. An ability made from one keeps the link, so each shows the other" icon={Sparkle} title="Playbooks" />
+      <PanelHeading description="Verified playbooks of this workspace. An ability made from one keeps the link, so each shows the other" icon={CairnIcon} title="Playbooks" />
       {playbooks.map((playbook) => <div className="rm-system-budget-row" key={playbook.artifact_id}>
         <span><strong>{playbook.name}</strong><small className="shared-muted-copy"> · {playbook.description}</small></span>
         {playbook.ability_command ? <span className="shared-muted-copy">Ability {playbook.ability_command}</span> : <Button busy={isBusy} onClick={() => void makeAbility(playbook)} type="button" variant="secondary">Make an ability</Button>}

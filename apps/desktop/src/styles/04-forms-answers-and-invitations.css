@@ -140,3 +140,4 @@ body { min-width: 760px; background: var(--color-bg); font-family: var(--font-ui
 
 /* Sign-in page hints */
 .shared-auth-hint { margin: 12px 0 0; color: var(--color-text-muted); font-size: 12px; line-height: 1.5; }
+.shared-generated-label { display: inline-flex; align-items: center; gap: 4px; color: var(--color-text-muted); font-size: 12px; }

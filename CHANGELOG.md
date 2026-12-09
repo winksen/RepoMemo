@@ -2,6 +2,23 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.157 (2026-12-09)
+
+CAIRN has one mark wherever it acts, the sparkle icon is gone, and text CAIRN wrote carries one label, Written by CAIRN.
+
+### Changed
+- The twelve places that drew a sparkle now draw `CairnIcon` where CAIRN is involved (the AI and CAIRN settings, the ability lists, the Administer CAIRN button, CAIRN in an organization and in a workspace, the repository summary button, the AI activity filter) and nothing where the icon only decorated (the System AI settings heading, the knowledge map's *By meaning* tile). `PanelHeading` and `SettingsPanel` accept CAIRN's mark as an icon.
+- New `components/GeneratedLabel.tsx` reads *Written by CAIRN* (with an optional detail) and is shown on a repository summary and on every chat reply CAIRN generated, in place of the old name line; a reply answered without AI keeps its name line and its reason.
+- `words:check` now owes nothing and fails on a new `Sparkle` import. `scripts/words-owed.json` is empty.
+
+### Try it
+- Open a repository with a summary: *Written by CAIRN* is above it.
+- Ask CAIRN a question: the reply says *Written by CAIRN* (and *· read N earlier messages* when it did).
+- Look for a sparkle anywhere in the app: there is none.
+
+### Checks
+- `npm run typecheck`, `npm run words:check` pass. New web test `test/generatedLabel.test.tsx` was not run. `npm run styles:check` fails with 48 findings (stale baseline entries and unused classes) that were already there before this release; it is not caused by it. Nothing was looked at in the app; the summary of a digest and the Overview do not exist yet, so the label is not on them.
+
 ## V0.11.156 (2026-12-09)
 
 Buttons whose label already says the action lose their icon, and four "New …" buttons now start with a verb.

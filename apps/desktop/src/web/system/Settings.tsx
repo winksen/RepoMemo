@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { MailSettingsPanel } from "../../components/MailSettingsPanel";
 import { IdentitySettings } from "../../components/IdentitySettings";
-import { SlidersHorizontal as Adjustments, WarningCircle as AlertCircle, CheckCircle as CircleCheck, ArrowClockwise as Rotate, HardDrives as Server, Plugs as Unplug, Sparkle } from "@phosphor-icons/react";
+import { SlidersHorizontal as Adjustments, WarningCircle as AlertCircle, CheckCircle as CircleCheck, ArrowClockwise as Rotate, HardDrives as Server, Plugs as Unplug } from "@phosphor-icons/react";
 import {
   detachEnvironment,
   getPlatformStatus,
@@ -131,7 +131,7 @@ export function SettingsSection({ accessToken, session }: { accessToken: string;
         </section>
       })),
       { key: "ai", label: "AI", content: <section className="shared-settings-group">
-        <PanelHeading icon={Sparkle} title="AI" />
+        <PanelHeading title="AI" />
         <p className="shared-muted-copy">Every AI limit and budget of the server is set with CAIRN.</p>
         <div><Button onClick={() => navigate(cairnAdminPath("overview"))} variant="secondary">Open CAIRN administration</Button></div>
       </section> },

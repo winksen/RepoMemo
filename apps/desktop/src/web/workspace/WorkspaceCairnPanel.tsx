@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Cloud, HardDrives, Sparkle } from "@phosphor-icons/react";
+import { Cloud, HardDrives } from "@phosphor-icons/react";
 import { chooseWorkspaceModel, getWorkspaceCairn, saveWorkspaceCairn } from "../../lib/sharedApi";
 import { ConfirmDialog } from "../../components/ui/confirm-dialog";
 import type { PurposeChoice } from "../../types";
@@ -29,6 +29,7 @@ import { PersonalMemoryPolicy } from "../cairn-admin/PersonalMemoryPolicy";
 import { WorkspaceAbilities } from "../cairn-admin/WorkspaceAbilities";
 import { WelcomeFields, questionsFromText, sameWelcome } from "../cairn-admin/WelcomeFields";
 import type { Guardrails } from "../../types";
+import { CairnIcon } from "../../components/CairnIcon";
 
 const TOOL_LABELS: Record<string, string> = { none: "No tools", json: "Tools as JSON", native: "Native tools" };
 
@@ -40,7 +41,7 @@ export function WorkspaceCairnPanel({ accessToken, embeddingStatus, workspaceId 
   const [view, isLoading, reload] = useSystemData<WorkspaceCairnView>(cairnAdminKeys.workspace(workspaceId), () => getWorkspaceCairn(accessToken, workspaceId), { failure: "The workspace's models could not be loaded." });
   return <>
   <section className="shared-settings-group">
-    <PanelHeading description={view?.organization_decided ? "Chosen by your organization" : "Your organization has not chosen yet"} icon={Sparkle} title="Models for CAIRN, Ask and summaries" />
+    <PanelHeading description={view?.organization_decided ? "Chosen by your organization" : "Your organization has not chosen yet"} icon={CairnIcon} title="Models for CAIRN, Ask and summaries" />
     {view ? <PurposeModels accessToken={accessToken} onChanged={() => void reload()} status={embeddingStatus} view={view} workspaceId={workspaceId} /> : null}
     {view ? <Editor accessToken={accessToken} key={`${workspaceId}:${view.version}:${view.models.map((model) => model.id).join()}`} onSaved={() => void reload()} view={view} workspaceId={workspaceId} /> : isLoading ? <SkeletonList label="Loading the workspace's models" /> : null}
   </section>

@@ -7,7 +7,7 @@ import { rememberCairnWorkspace } from "../web/cairn";
 import { CairnButton } from "./CairnButton";
 import { NotificationsMenu } from "./NotificationsMenu";
 import { UserMenu } from "./UserMenu";
-import { Bell, Buildings as Building, CaretDown as ChevronDown, MagnifyingGlass as Search, Sparkle, SignOut as Logout, Moon, HardDrives as Server, LockKey as Shield, Sun, UserCircle } from "@phosphor-icons/react";
+import { Bell, Buildings as Building, CaretDown as ChevronDown, MagnifyingGlass as Search, SignOut as Logout, Moon, HardDrives as Server, LockKey as Shield, Sun, UserCircle } from "@phosphor-icons/react";
 import type { SharedSession } from "../types";
 import { openCommandPalette } from "../lib/assistantBridge";
 import { MAIN_CONTENT_ID } from "../web/RouteAnnouncer";
@@ -19,6 +19,7 @@ import { DesktopServerNote } from "./DesktopServerNote";
 import { lastSignIn } from "../lib/signedIn";
 import { resolveTheme, setThemeChoice, useResolvedTheme, type Theme } from "../lib/theme";
 import { ICON_SIZE } from "./ui/icon";
+import { CairnIcon } from "./CairnIcon";
 
 export type { Theme };
 export const initialSharedTheme = () => resolveTheme();
@@ -172,7 +173,7 @@ export function ShellContent({ children }: { children: ReactNode }) {
 function CairnAdministrationButton({ onNavigate }: { onNavigate: (to: string) => void }) {
   const inAdmin = window.location.pathname === "/cairn/admin" || window.location.pathname.startsWith("/cairn/admin/");
   return <section aria-label="Administration" className="shared-rail-system">
-    <Tooltip content="Administer CAIRN" side="right"><Button aria-current={inAdmin ? "page" : undefined} className={`shared-rail-organization${inAdmin ? " active" : ""}`} onClick={() => onNavigate("/cairn/admin")} type="button" variant="secondary"><Sparkle size={ICON_SIZE.lg} weight={inAdmin ? "fill" : "regular"} /><span>Administration</span></Button></Tooltip>
+    <Tooltip content="Administer CAIRN" side="right"><Button aria-current={inAdmin ? "page" : undefined} className={`shared-rail-organization${inAdmin ? " active" : ""}`} onClick={() => onNavigate("/cairn/admin")} type="button" variant="secondary"><CairnIcon size={ICON_SIZE.lg} weight={inAdmin ? "fill" : "regular"} /><span>Administration</span></Button></Tooltip>
   </section>;
 }
 

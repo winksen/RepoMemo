@@ -1,5 +1,5 @@
 import { type FormEvent, useMemo, useState } from "react";
-import { Sparkle as Sparkles, ChartLineUp as Timeline, Users } from "@phosphor-icons/react";
+import { ChartLineUp as Timeline, Users } from "@phosphor-icons/react";
 import { SharedApiError, transferSharedWorkspaceOwnership, removeSharedWorkspaceMember, upsertSharedWorkspaceMember } from "../../lib/sharedApi";
 import { type WorkspaceMember, type WorkspaceRole } from "../../types";
 import { UserAvatar } from "../../components/UserAvatar";
@@ -22,6 +22,7 @@ import { useActivity, useActivityCalendar, useCapabilities, useMembers } from ".
 import { type WorkspacePage, sectionState } from "./page";
 import { ICON_SIZE } from "../../components/ui/icon";
 import { LearnMore } from "../../components/ui/learn-more";
+import { CairnIcon } from "../../components/CairnIcon";
 
 export function PeopleSection({ page }: { page: WorkspacePage }) {
   const { accessToken, workspace, workspaceId, session, canWrite, canManageMembers, canAssignAdmin, canManageWorkspace, organizationName, isSubmitting, setIsSubmitting, setError, load } = page;
@@ -107,8 +108,8 @@ export function PeopleSection({ page }: { page: WorkspacePage }) {
             <div className="shared-activity-section">
               <ContributionCalendar items={activityCalendar?.activity_by_day ?? []} title="Workspace activity" total={activityCalendar?.total_activity_count} />
               <PanelHeading description={visibleActivity.length} icon={Timeline} title="Activity history" />
-              <SegmentedControl aria-label="Activity type" className="shared-activity-filter" onValueChange={setActivityKind} options={[{ count: userActivity.length, icon: <Users size={ICON_SIZE.sm} />, label: "User activity", value: "user" }, { count: aiActivity.length, icon: <Sparkles size={ICON_SIZE.sm} />, label: "AI activity", value: "ai" }]} value={activityKind} />
-              {visibleActivity.length ? <div className="shared-activity-list">{visibleActivity.map((event) => <article key={event.id}><div><strong>{event.summary}</strong><span>{activityKind === "ai" ? `Requested by ${event.actor?.display_name ?? "Unknown"}` : (event.actor?.display_name ?? "System")} · {event.action.replace(/_/g, " ")}</span></div><time dateTime={event.created_at}>{formatTime(event.created_at)}</time></article>)}</div> : <EmptyState description={activityKind === "ai" ? "Assistant questions and generated answers will appear here." : "New workspace changes will appear here."} icon={activityKind === "ai" ? <Sparkles size={25} /> : <Timeline size={25} />} title={activityKind === "ai" ? "No AI activity yet" : "No recorded activity yet"} />}
+              <SegmentedControl aria-label="Activity type" className="shared-activity-filter" onValueChange={setActivityKind} options={[{ count: userActivity.length, icon: <Users size={ICON_SIZE.sm} />, label: "User activity", value: "user" }, { count: aiActivity.length, icon: <CairnIcon size={ICON_SIZE.sm} />, label: "AI activity", value: "ai" }]} value={activityKind} />
+              {visibleActivity.length ? <div className="shared-activity-list">{visibleActivity.map((event) => <article key={event.id}><div><strong>{event.summary}</strong><span>{activityKind === "ai" ? `Requested by ${event.actor?.display_name ?? "Unknown"}` : (event.actor?.display_name ?? "System")} · {event.action.replace(/_/g, " ")}</span></div><time dateTime={event.created_at}>{formatTime(event.created_at)}</time></article>)}</div> : <EmptyState description={activityKind === "ai" ? "Assistant questions and generated answers will appear here." : "New workspace changes will appear here."} icon={activityKind === "ai" ? <CairnIcon size={25} /> : <Timeline size={25} />} title={activityKind === "ai" ? "No AI activity yet" : "No recorded activity yet"} />}
             </div>
 </>
   );
