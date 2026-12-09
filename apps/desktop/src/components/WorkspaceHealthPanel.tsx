@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
+import { FilterTiles } from "./blocks";
 import { CircleDashed as Unconnected, Code, Copy, FileX as FileAlert, LinkBreak as LinkOff, ArrowsClockwise as Refresh, Stethoscope, StackSimple as Versions } from "@phosphor-icons/react";
 import { applySharedHealthAction, getSharedWorkspaceHealth, SharedApiError } from "../lib/sharedApi";
 import type { HealthAction, HealthDetector, HealthEvidence, HealthFinding, WorkspaceHealth } from "../types";
@@ -71,6 +72,7 @@ export function WorkspaceHealthPanel({
   const [health, setHealth] = useState<WorkspaceHealth | null>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [pending, setPending] = useState<string | null>(null);
+  const [filter, setFilter] = useState("all");
 
   async function load() {
     setIsRefreshing(true);
@@ -113,16 +115,21 @@ export function WorkspaceHealthPanel({
       <span>{health.findings.length ? `${health.findings.length} finding${health.findings.length === 1 ? "" : "s"}` : "No findings"} across {health.checked_file_count.toLocaleString()} file{health.checked_file_count === 1 ? "" : "s"} in use</span>
       <Button disabled={isRefreshing} onClick={() => void load()} type="button" variant="secondary"><Refresh size={ICON_SIZE.sm} /> Check again</Button>
     </div>
+    <FilterTiles label="Filter the findings" onSelect={(key) => setFilter((current) => (current === key ? "all" : key))} selected={filter} tiles={[
+      { key: "all", label: "Findings", value: health.findings.length },
+      { key: "warning", label: "Need attention", value: warnings.length },
+      { key: "info", label: "For information", value: info.length },
+    ]} />
     {!canAct ? <p className="rm-map-notice">You can review findings. Only workspace owners and administrators can act on them.</p> : null}
 
-    <section className="rm-map-section" aria-labelledby="rm-health-findings-title">
+    {filter !== "info" ? <section className="rm-map-section" aria-labelledby="rm-health-findings-title">
       <PanelHeading icon={Stethoscope} id="rm-health-findings-title" title="Needs attention" />
       {warnings.length
         ? <ul className="rm-health-list">{warnings.map((finding) => <FindingCard accessToken={accessToken} busy={pending === finding.fingerprint} canAct={canAct} finding={finding} key={finding.fingerprint} onAct={act} onOpenArtifact={onOpenArtifact} onRetryFinished={() => void load()} />)}</ul>
         : <p className="shared-muted-copy">Nothing needs attention. Findings you act on or dismiss stay hidden until the files change.</p>}
-    </section>
+    </section> : null}
 
-    {info.length ? <section className="rm-map-section" aria-labelledby="rm-health-info-title">
+    {info.length && filter !== "warning" ? <section className="rm-map-section" aria-labelledby="rm-health-info-title">
       <PanelHeading icon={Unconnected} id="rm-health-info-title" title="For information" />
       <p className="rm-map-intro">A weak signal: a file unlike the rest can be the most valuable one here. Check that it belongs; nothing is suggested for removal.</p>
       <ul className="rm-health-list">{info.map((finding) => <FindingCard accessToken={accessToken} busy={pending === finding.fingerprint} canAct={canAct} finding={finding} key={finding.fingerprint} onAct={act} onOpenArtifact={onOpenArtifact} onRetryFinished={() => void load()} />)}</ul>

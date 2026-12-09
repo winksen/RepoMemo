@@ -123,6 +123,17 @@ th > .rm-badge,
 .rm-sectioned-settings-body { display: grid; gap: 20px; min-width: 0; }
 @media (max-width: 760px) { .rm-sectioned-settings { grid-template-columns: minmax(0, 1fr); } .rm-sectioned-settings > nav { position: static; grid-auto-flow: column; overflow-x: auto; } }
 
+/* FilterTiles: count tiles that act as filters. */
+.rm-filter-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.rm-filter-tile { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 12px 14px; color: var(--color-text-muted); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 12px; cursor: pointer; font: inherit; text-align: left; }
+.rm-filter-tile:hover { background: var(--color-surface-2); }
+.rm-filter-tile:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.rm-filter-tile.is-pressed { color: var(--color-text); border-color: var(--color-border-strong); box-shadow: inset 0 0 0 1px var(--color-border-strong); }
+.rm-filter-tile > span:last-child { display: grid; min-width: 0; }
+.rm-filter-tile strong { color: var(--color-text); font-size: 22px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.1; }
+.rm-filter-tile.is-pressed strong { font-weight: 800; }
+.rm-filter-tile .shared-org-card-mark { width: 40px; height: 40px; border-radius: 10px; }
+
 /* Table: a box that scrolls sideways, a sticky header past a height, numbers in tabular figures. */
 .rm-table-box { position: relative; max-height: min(70vh, 640px); overflow: auto; }
 .rm-table { width: 100%; border-collapse: collapse; font-size: 13px; }

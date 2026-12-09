@@ -22,7 +22,7 @@ import { showToast } from "../components/ui/toast";
 import { useFormState } from "../lib/useFormState";
 import { PageHeader } from "../components/ui/page-header";
 import { SkeletonChart, SkeletonTiles } from "../components/ui/skeleton";
-import { currentSectionKey, DataTable, SectionedSettings, type DataColumn, SettingsPanel } from "../components/blocks";
+import { currentSectionKey, DataTable, FilterTiles, SectionedSettings, type DataColumn, SettingsPanel } from "../components/blocks";
 import { DonutCard, FigureTiles, type DonutRow } from "../components/blocks";
 import { Files } from "@phosphor-icons/react";
 
@@ -353,5 +353,16 @@ describe("DataTable", () => {
     expect(screen.getByText("None")).toBeTruthy();
     rerender(<DataTable<Person> actions={() => [{ label: "Open", onSelect: () => undefined }]} actionsLabel={(row) => `Actions for ${row.name}`} columns={columns} empty={{ title: "None" }} rowKey={(row) => row.id} rows={rows} />);
     expect(screen.getByRole("button", { name: "Actions for Beta" })).toBeTruthy();
+  });
+});
+
+describe("FilterTiles", () => {
+  it("marks the pressed tile and reports the one chosen", () => {
+    const onSelect = vi.fn();
+    render(<FilterTiles label="Filter" onSelect={onSelect} selected="all" tiles={[{ key: "all", label: "Waiting", value: 3 }, { key: "files", label: "Files", value: 2 }]} />);
+    expect(screen.getByRole("button", { name: /Waiting/ }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("button", { name: /Files/ }).getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(screen.getByRole("button", { name: /Files/ }));
+    expect(onSelect).toHaveBeenCalledWith("files");
   });
 });

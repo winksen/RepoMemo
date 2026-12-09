@@ -8,6 +8,7 @@ import { queryClient, workspaceKeys } from "../lib/queryClient";
 import { Button } from "./ui/button";
 import { FeedbackNotice } from "./ui/feedback-notice";
 import { Dropdown } from "./ui/dropdown";
+import { FilterTiles } from "./blocks";
 import { showToast } from "./ui/toast";
 import { ICON_SIZE } from "./ui/icon";
 import { apiMessage } from "../web/format";
@@ -87,6 +88,7 @@ export function ReviewQueuePanel({
 }) {
   const [queue, setQueue] = useState<ReviewQueue | null>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [filter, setFilter] = useState("all");
   const [loadError, setLoadError] = useState<string | null>(null);
   const optimistic = useOptimisticAction();
 
@@ -163,6 +165,9 @@ export function ReviewQueuePanel({
   }
 
   const count = queue.items.length;
+  const upkeepCount = queue.items.filter((item) => item.kind === "upkeep").length;
+  const shown = filter === "all" ? queue.items : queue.items.filter((item) => item.kind === filter);
+  const toggleFilter = (key: string) => setFilter((current) => (current === key ? "all" : key));
   const snoozed = queue.snoozed ?? [];
   return <section className="rm-health" aria-busy={isRefreshing}>
     {loadError ? <FeedbackNotice action="Try again" detail={loadError} kind="error" onAction={() => void load()} title="Review queue could not be refreshed" /> : null}
@@ -170,8 +175,15 @@ export function ReviewQueuePanel({
       <span>{count ? `${count} ${count === 1 ? "item" : "items"} waiting · ${queue.evidence_count} ${queue.evidence_count === 1 ? "file" : "files"} · ${queue.memory_card_count} memory ${queue.memory_card_count === 1 ? "card" : "cards"} · ${queue.finding_count} ${queue.finding_count === 1 ? "finding" : "findings"}` : "Nothing is waiting"}{snoozed.length ? ` · ${snoozed.length} snoozed` : ""}</span>
       <Button disabled={isRefreshing} onClick={() => void load()} type="button" variant="secondary"><Refresh size={ICON_SIZE.sm} /> Refresh</Button>
     </div>
+    {count ? <FilterTiles label="Filter the review queue" onSelect={toggleFilter} selected={filter} tiles={[
+      { key: "all", label: "Waiting", value: count },
+      { key: "evidence", label: "Files", value: queue.evidence_count },
+      { key: "memory_card", label: "Memory cards", value: queue.memory_card_count },
+      { key: "health_finding", label: "Health findings", value: queue.finding_count },
+      ...(upkeepCount ? [{ key: "upkeep", label: "Memory upkeep", value: upkeepCount }] : []),
+    ]} /> : null}
     {count ? <ul aria-label="Review queue" className="rm-health-list">
-      {queue.items.map((item) => {
+      {shown.map((item) => {
         const kind = KINDS[item.kind];
         const cannotResolve = item.resolver === "admin" ? !isWorkspaceAdmin : !canWrite;
         return <li className="rm-health-card" key={`${item.kind}-${item.id}`}>

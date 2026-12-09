@@ -2,6 +2,23 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.146 (2026-12-09)
+
+The review queue and the workspace health page open with count tiles that filter the list under them.
+
+### Changed
+- New `FilterTiles` block (`components/blocks/FilterTiles.tsx`): count tiles that are buttons with `aria-pressed`; the pressed one has a stronger border and a heavier figure, no colour. Pressing it again shows everything.
+- `ReviewQueuePanel.tsx` shows Waiting, Files, Memory cards, Health findings (and Memory upkeep when there is some) as filter tiles; the list shows the chosen kind. The counts are the queue's own.
+- `WorkspaceHealthPanel.tsx` shows Findings, Need attention and For information as filter tiles, and the page shows only the chosen part. The checks table is unchanged.
+- DESIGN.md lists the block and a test covers the pressed state and the choice.
+
+### Try it
+- Open Review: press *Memory cards*: only memory cards stay in the list and the tile looks pressed; press it again: all come back.
+- Open Health: press *For information*: the needs-attention section hides; press *Need attention*: the information section hides.
+
+### Checks
+- `npm run typecheck` passes. Tests were not run: the new one is in `src/test/buildingBlocks.test.tsx`; the existing review and health tests should be run too, since the tiles add words ("Files", "Findings") to those pages. Nothing was looked at in the app.
+
 ## V0.11.145 (2026-12-09)
 
 An unread notification is shown in a heavier weight instead of a shade or a coloured dot, and says "Unread" to a screen reader.

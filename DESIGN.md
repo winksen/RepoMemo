@@ -250,6 +250,11 @@ page's own version, and add to this list when a new one is added.
   row hover, an actions column on the right through `ActionMenu`, an `EmptyState`
   in place of the rows and `Pagination`. Rows arrive already filtered; filters
   live in the page header or a toolbar above. New data tables use it.
+- **`FilterTiles`**: count tiles that filter the list under them. Each is a button
+  with `aria-pressed`; the one pressed is told apart by a stronger border and a
+  heavier figure, never a colour, and pressing it again shows everything. Use it
+  where a summary of counts and a list of the same things sit together (the review
+  queue, workspace health).
 - **Option list** (`rm-option-list` with `rm-option` rows): the rows of any list
   you pick from by keyboard or mouse: the command palette, mention suggestions,
   the folder picker and the chat list. One row height (the control height), one
