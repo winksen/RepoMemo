@@ -11,6 +11,7 @@ import { Field } from "./ui/field";
 import { Input } from "./ui/input";
 import { Textarea } from "./ui/textarea";
 import { showToast } from "./ui/toast";
+import { LearnMore } from "./ui/learn-more";
 
 const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
@@ -64,7 +65,7 @@ export function RoutinesPanel({ accessToken, canWrite, workspaceId }: { accessTo
 
   return <section aria-label={`${ASSISTANT_NAME} routines`} className="shared-assistant-routines">
     <h4>Routines</h4>
-    <p className="shared-muted-copy">A routine runs a request on a schedule as its owner, with read tools only, and posts the answer in a chat of its own and tells its owner.</p>
+    <p className="shared-muted-copy">Runs a request on a schedule, with read tools only. <LearnMore topic="routines-detail" /></p>
     {routines?.length ? <ul className="rm-option-list">{routines.map((routine) => <li className="rm-option-row" key={routine.id}>
       <span className="rm-option-text"><strong>{routine.title}</strong><small>{describe(routine)} · {routine.owner_name} · {routine.state === "paused" ? `paused: ${routine.pause_reason ?? ""}` : `next ${routine.next_run_date}`}</small></span>
       <Button disabled={busy || routine.state === "paused"} onClick={() => void act(() => runSharedRoutine(accessToken, workspaceId, routine.id), "The routine could not run.", "The routine ran.")} title="Only its owner can run it now" type="button" variant="secondary">Run now</Button>

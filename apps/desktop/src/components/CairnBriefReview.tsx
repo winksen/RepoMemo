@@ -68,7 +68,7 @@ export function CairnBriefReview({ accessToken, onClose, open, workspaceId, work
       <Button busy={busy === "approve"} disabled={busy !== null || !draft.sections.length} type="submit" variant="main">Approve</Button>
     </> : null}
   </>;
-  return <Dialog description="This is what CAIRN believes about the workspace. Correct or remove what is wrong; only what you approve is given to CAIRN." footer={footer} onClose={onClose} onSubmit={() => { if (draft) void decide("approve"); }} open={open} size="lg" title={`Review ${ASSISTANT_NAME}'s brief${workspaceName ? ` of ${workspaceName}` : ""}`}>
+  return <Dialog description="What CAIRN believes about the workspace. Only what you approve is given to it." footer={footer} onClose={onClose} onSubmit={() => { if (draft) void decide("approve"); }} open={open} size="lg" title={`Review ${ASSISTANT_NAME}'s brief${workspaceName ? ` of ${workspaceName}` : ""}`}>
     {draft ? <div className="shared-brief-sections">
       {status?.approved ? <p className="shared-muted-copy">The brief approved {status.approved.approved_at ? formatTime(status.approved.approved_at) : "earlier"} stays in force until you approve this one.{status.changes_since ? ` ${status.changes_since.toLocaleString()} ${status.changes_since === 1 ? "change" : "changes"} to the workspace since then.` : ""}</p> : null}
       {draft.sections.map((section) => {

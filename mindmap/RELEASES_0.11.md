@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.11 → 1.0 (polish)
 
-> **Current:** `V0.11.153` (2026-12-09) · **Next:** V0.11.154, the [ship plan](plans/2026-12-09-0.11-ship.md)
+> **Current:** `V0.11.154` (2026-12-09) · **Next:** V0.11.155, the [ship plan](plans/2026-12-09-0.11-ship.md)
 
 > **Theme:** Polish before 1.0: finish the owed screens, close the review's findings, make the product faster and calmer · **Baseline:** the 0.10 pilot line (V0.10.0 to V0.10.11) · **Related:** [Roadmap](ROADMAP.md#the-011x-line-polish-before-10) · [Polish review](analysis/2026-11-25-polish-review.md) · [Polish plan](plans/2026-11-25-0.11-polish.md) · [Ship plan](plans/2026-12-09-0.11-ship.md) · [Commit briefs](plans/ship-briefs/README.md) · [Indexing study](analysis/2026-12-02-indexing-and-knowledge-study.md) · [Security audit](security/2026-12-02-0.12-security-audit.md)
 
@@ -177,7 +177,7 @@
 | **V0.11.151** | 🧪 2026-12-09 | BP. Less noise | 📘 | Words rule | Add the words rule to DESIGN.md (one line of help per panel, at most 120 characters; the rest in the guide behind *Learn more*) and `npm run words:check`, run in CI, with today's offenders as an owed list naming their rows | The check fails on a new long help text, and the owed list names V0.11.152 to V0.11.154 |
 | **V0.11.152** | 🧪 2026-12-09 | BP. Less noise | 🔧 | Help text: workspace | Cut the help text of the workspace tabs and the workspace's Settings to one line each, with *Learn more* to the matching guide section | `words:check` owes nothing for workspace screens and the guide holds what was cut |
 | **V0.11.153** | 🧪 2026-12-09 | BP. Less noise | 🔧 | Help text: administration | Cut the help text of CAIRN administration, System and the organization's settings to one line each, with *Learn more* links | `words:check` owes nothing for administration screens |
-| **V0.11.154** | 🔜 | BP. Less noise | 🔧 | Help text: everything else | Cut the help text of Profile, the file, card, task and project pages, connectors and the sign-in pages | `words:check` has an empty owed list and an empty exception list |
+| **V0.11.154** | 🧪 2026-12-09 | BP. Less noise | 🔧 | Help text: everything else | Cut the help text of Profile, the file, card, task and project pages, connectors and the sign-in pages | `words:check` has an empty owed list and an empty exception list |
 | **V0.11.155** | 🔜 | BP. Less noise | 🔧 | Toasts and errors | Keep toasts to one short sentence with no *Successfully*, and turn the server's error codes into plain sentences from one table, with the request id kept | No toast passes one line at 960 px and an unknown code still shows the server's message |
 | **V0.11.156** | 🔜 | BP. Less noise | 🔧 | Labels and buttons | Make button labels start with a verb in sentence case, and drop icons from buttons whose words say it all, keeping them on icon-only and primary actions | No button carries both an icon and a label that repeats it, and every icon-only button has a name |
 | **V0.11.157** | 🔜 | BP. Less noise | 🔧 | One mark for CAIRN | Replace the sparkle icons and AI pills with CAIRN's mark, and label generated text *Written by CAIRN* in one style everywhere | No sparkle icon is left, and generated text looks the same on every page |

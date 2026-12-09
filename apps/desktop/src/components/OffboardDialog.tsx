@@ -47,7 +47,7 @@ export function OffboardDialog({ accessToken, candidates, onClose, onDone, user 
     finally { setBusy(false); }
   }
   return <Dialog
-    description="Hands over what they own and their open tasks and reviews, then deactivates the account: sessions and tokens end and the invitations they sent are withdrawn. What they wrote stays attributed to them."
+    description="Hands over their work, then deactivates the account: sessions and tokens end. What they wrote stays theirs."
     footer={<><DialogCancel onClick={onClose} /><Button busy={busy} disabled={!preview || preview.last_system_administrator || (hasWork && !recipient)} type="submit" variant="danger">Offboard account</Button></>}
     onClose={onClose}
     onSubmit={() => void offboard()}
@@ -62,7 +62,7 @@ export function OffboardDialog({ accessToken, candidates, onClose, onDone, user 
         <li>{preview.open_tasks ? `${preview.open_tasks} open task${preview.open_tasks === 1 ? "" : "s"} or review${preview.open_tasks === 1 ? "" : "s"} assigned` : "No open tasks or reviews"}{preview.tasks.slice(0, 5).map((task) => <span key={task.id}><br />{task.review ? "Review" : "Task"} · {task.workspace} · {task.title}</span>)}</li>
         <li>{preview.sessions} active session{preview.sessions === 1 ? "" : "s"}, {preview.personal_tokens} personal token{preview.personal_tokens === 1 ? "" : "s"} and {preview.invitations} pending invitation{preview.invitations === 1 ? "" : "s"} sent end now</li>
       </ul>
-      {hasWork ? <Field label="Hand everything over to" required hint="Must be able to open each workspace with open tasks and be a member of each place that changes owner. The check happens before anything changes.">{(control) => <Dropdown id={control.id} onValueChange={setRecipient} options={[{ label: "Choose a person", value: "" }, ...people.map((person) => ({ label: `${person.display_name} · ${person.email}`, value: person.id }))]} value={recipient} />}</Field> : null}
+      {hasWork ? <Field label="Hand everything over to" required hint="Must open each workspace with open tasks and belong to each place that changes owner.">{(control) => <Dropdown id={control.id} onValueChange={setRecipient} options={[{ label: "Choose a person", value: "" }, ...people.map((person) => ({ label: `${person.display_name} · ${person.email}`, value: person.id }))]} value={recipient} />}</Field> : null}
     </>}
   </Dialog>;
 }

@@ -2,6 +2,23 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.154 (2026-12-09)
+
+The last help texts over 120 characters are cut, so the words check owes only the sparkle icons that V0.11.157 replaces.
+
+### Changed
+- About twenty help texts of the remaining panels (API tokens, invitations, linked provider, offboarding, personal memory, routines, token inventory, two-step sign-in, memory approval and review, mentions, sessions, repository links, task CSV, workflow states, server setup) are 120 characters or fewer. Their longer text moved word for word into `docs/USER_GUIDE.md`, section 15, and a paragraph that was cut ends with Learn more.
+- Kept as notices, shortened: an admin token acts as you and should be short-lived; an invitation link works once for one address; two-step sign-in does not apply to provider sign-in.
+- `scripts/words-owed.json` now holds only the 12 `Sparkle` imports (V0.11.157).
+
+### Try it
+- Open Profile › Security: the sessions and two-step lines are one sentence each.
+- Create an admin API token: the notice says it acts as you.
+- Open a memory card with a changed citation: the review line is one sentence.
+
+### Checks
+- `npm run typecheck` passes, `npm run words:check` and `npm run words:test` pass. One web test mentions an independent-review sentence, but only as a mocked server reason, not text of the panel. Tests were not run. Nothing was looked at in the app.
+
 ## V0.11.153 (2026-12-09)
 
 Twenty-one help texts of the administration panels are cut to one short sentence, and the longer text moved into the user guide.

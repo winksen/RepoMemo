@@ -37,7 +37,7 @@ export function PersonalMemoryPanel({ accessToken }: { accessToken: string }) {
 
   return <section className="shared-profile-panel" id="cairn-memory">
     <PanelHeading description={memory ? `${memory.entries.length} of 40` : undefined} icon={Brain} title={`${ASSISTANT_NAME} memory`} />
-    <p className="shared-muted-copy">What {ASSISTANT_NAME} remembers about you, such as the language you prefer. It uses this only in your own requests, never in anyone else's, and it adds something only when you confirm it in a chat.</p>
+    <p className="shared-muted-copy">What {ASSISTANT_NAME} remembers about you. Used only in your own requests, and added only when you confirm it in a chat.</p>
     {memory ? <>
       <Checkbox checked={memory.enabled} disabled={busy} label={`Let ${ASSISTANT_NAME} remember things about me`} onCheckedChange={(enabled) => void act(() => setPersonalMemoryEnabled(accessToken, enabled), "The setting could not be saved.")} />
       {memory.entries.length ? <ul className="shared-personal-memory">{memory.entries.map((entry) => <li key={entry.id}>

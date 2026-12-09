@@ -8,6 +8,7 @@ import { invalidateKeys, workspaceInvalidation } from "../lib/queryClient";
 import { CSV_TASK_FIELDS, exportSharedTasksCsv, importSharedTasksCsv, type CsvImportReportView, type CsvTaskField, type TaskListFilters } from "../lib/sharedApi";
 import { saveBlob } from "../lib/saveBlob";
 import { apiMessage } from "./format";
+import { LearnMore } from "../components/ui/learn-more";
 
 const NO_COLUMN = "__none__";
 const FIELD_LABELS: Record<CsvTaskField, string> = { title: "Title", description: "Description", status: "Status", priority: "Priority", assignee: "Assignee (email)", due_at: "Due date", project: "Project", labels: "Labels", external_id: "Id in the other tool" };
@@ -89,10 +90,10 @@ export function TaskCsv({ accessToken, canWrite, filters, workspaceId }: { acces
   return (
     <details className="shared-task-labels">
       <summary>Import and export (CSV)</summary>
-      <p className="shared-muted-copy">Export the tasks you are looking at as a file a spreadsheet opens safely (a cell that looks like a formula is kept as text).</p>
+      <p className="shared-muted-copy">Exports the tasks you are looking at as a CSV a spreadsheet opens safely. <LearnMore topic="task-csv-detail" /></p>
       <Button busy={busy} onClick={() => void exportNow()} type="button" variant="secondary">Export the list as CSV</Button>
       {canWrite ? <>
-        <p className="shared-muted-copy">To bring tasks from another tool, choose its CSV, match its columns to a task's fields, and read the preview before anything is written.</p>
+        <p className="shared-muted-copy">To bring tasks in, choose a CSV, match its columns and read the preview first.</p>
         <input accept=".csv,text/csv" aria-label="Choose a CSV file" onChange={(event) => void pick(event.target.files?.[0])} ref={input} type="file" />
         {csv !== null ? <>
           <p className="shared-muted-copy">{fileName}: {headers.length} columns. Fields you leave unmatched are found by their usual names.</p>

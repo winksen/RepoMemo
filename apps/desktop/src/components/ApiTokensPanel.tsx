@@ -18,6 +18,7 @@ import { SkeletonList } from "./ui/skeleton";
 import { showToast } from "./ui/toast";
 import { ICON_SIZE } from "./ui/icon";
 import { apiMessage, formatDate } from "../web/format";
+import { LearnMore } from "./ui/learn-more";
 
 const EXPIRY_OPTIONS = [
   { label: "7 days", value: "7" },
@@ -113,7 +114,7 @@ export function ApiTokensPanel({ accessToken, isAdministrator }: { accessToken: 
       {limited && scope !== "system" ? <TokenWorkspacePicker chosen={chosen} onChange={setChosen} workspaces={workspaces} /> : null}
       <Button busy={isBusy} disabled={!name.trim() || (limited && scope !== "system" && chosen.length === 0)} type="submit" variant="secondary"><Plus size={ICON_SIZE.md} /> Create token</Button>
     </form>
-    {scope === "admin" ? <p className="shared-muted-copy">An admin token can invite people, change roles, delete workspaces, repoint AI providers, link repositories, set webhooks, and export or import a workspace, as you. Give it only to a script that needs that, and keep it short-lived.</p> : null}
+    {scope === "admin" ? <p className="shared-muted-copy">An admin token acts as you: it can invite, change roles and delete workspaces. Keep it short-lived. <LearnMore topic="admin-tokens-detail" /></p> : null}
     {tokens?.length ? <ul className="rm-tokens-list">{tokens.map((token) => {
       const expired = token.expires_at <= now;
       return <li className={expired ? "expired" : ""} key={token.id}>

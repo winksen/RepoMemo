@@ -25,6 +25,7 @@ import { STATUS_LABEL, RepoForm, EMPTY_FORM, NO_OFFER, isSshLink, formToken, for
 import { useTemplate } from "../workspace/data";
 import { useRepositories } from "./useRepositories";
 import { RepositoryCheckResult, RepositoryFields } from "./LinkForm";
+import { LearnMore } from "../../components/ui/learn-more";
 
 /** Workspace Settings › Repositories: the workspace's repository links. A
  *  link is checked first, so an administrator sees whether the server can
@@ -201,7 +202,7 @@ export function RepositorySettings({
 
   return <section className="shared-settings-group rm-repo-settings">
     <PanelHeading description={<>{repositories?.length ?? 0} linked</>} icon={GitBranch} title="Repositories" />
-    <p className="shared-muted-copy">Link git repositories to this workspace. RepoMemo reads what a branch has committed, never uncommitted changes or ignored files, and keeps every file in step with each sync. A link is a folder on the server; the server must be able to read it.</p>
+    <p className="shared-muted-copy">Links git repositories. RepoMemo reads what a branch has committed, never uncommitted changes. <LearnMore topic="repository-links-detail" /></p>
 
     {repositories?.length ? <ul className="rm-repo-links">
       {repositories.map((repository) => <li key={repository.id}>

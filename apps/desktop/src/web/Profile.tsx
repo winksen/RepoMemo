@@ -30,6 +30,7 @@ import { navigate } from "./router";
 import { ContributionCalendar } from "./common";
 import { OrganizationRail } from "./Organization";
 import { ICON_SIZE } from "../components/ui/icon";
+import { LearnMore } from "../components/ui/learn-more";
 
 export function SharedProfile({
   accessToken,
@@ -185,7 +186,7 @@ export function SharedProfile({
       </> },
       { key: "security", label: "Security", content: <>
         <div className="shared-profile-layout">
-          <section className="shared-profile-panel"><PanelHeading icon={Logout} title="Sessions" /><p className="shared-muted-copy">Signed in on a shared or lost device? End every session at once, this one included. Changing your password also ends your sessions on other devices.</p><Button disabled={isSubmitting} onClick={() => setIsConfirmingSignOut(true)} type="button" variant="secondary"><Logout size={ICON_SIZE.md} /> Sign out everywhere</Button></section>
+          <section className="shared-profile-panel"><PanelHeading icon={Logout} title="Sessions" /><p className="shared-muted-copy">End every session at once, this one included. Changing your password ends the others. <LearnMore topic="ending-sessions-detail" /></p><Button disabled={isSubmitting} onClick={() => setIsConfirmingSignOut(true)} type="button" variant="secondary"><Logout size={ICON_SIZE.md} /> Sign out everywhere</Button></section>
           <TwoStepPanel accessToken={accessToken} />
           <SessionsPanel accessToken={accessToken} />
           <LinkedProviderPanel accessToken={accessToken} />

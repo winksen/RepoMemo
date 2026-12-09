@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { getSharedArtifactMentions } from "../lib/sharedApi";
 import type { ArtifactMention, ArtifactMentions } from "../types";
 import { artifactTypeLabel } from "./format";
+import { LearnMore } from "../components/ui/learn-more";
 
 const KIND_LABEL: Record<string, string> = {
   file: "names the file",
@@ -51,7 +52,7 @@ export function ArtifactMentionsPanel({
   return <section className="shared-record-panel">
     {mentions.mentioned_in.length ? <>
       <h2>Mentioned in</h2>
-      <p className="shared-muted-copy">Issues and pull requests whose text names this file, its symbols or the commit that last changed it, or that refer to this item by its number or address.</p>
+      <p className="shared-muted-copy">Issues and pull requests that name this file, its symbols or its last commit, or refer to it. <LearnMore topic="mentions-detail" /></p>
       {list(mentions.mentioned_in)}
     </> : null}
     {mentions.mentions.length ? <>

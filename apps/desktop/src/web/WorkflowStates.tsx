@@ -10,6 +10,7 @@ import { createSharedWorkflowState, deleteSharedWorkflowState, listSharedWorkflo
 import { useServerState } from "../lib/useServerState";
 import { TASK_COLUMNS } from "./constants";
 import { apiMessage } from "./format";
+import { LearnMore } from "../components/ui/learn-more";
 
 export function useWorkflow(accessToken: string, workspaceId: string) {
   return useServerState<WorkflowStateView[]>({ key: workspaceKeys.workflow(workspaceId), fetch: () => listSharedWorkflow(accessToken, workspaceId), initial: [] });
@@ -64,7 +65,7 @@ export function WorkflowStates({ accessToken, workspaceId }: { accessToken: stri
   return (
     <details className="shared-task-labels">
       <summary>Workflow states ({states.length})</summary>
-      <p className="shared-muted-copy">Open, In progress, Blocked and Done always exist. A named state belongs to one of them, and reports count by that category.</p>
+      <p className="shared-muted-copy">Open, In progress, Blocked and Done always exist; a named state belongs to one and reports count by it. <LearnMore topic="workflow-states-detail" /></p>
       <ul>{states.map((state) => (
         <li key={state.id}>
           {state.name} <span className="shared-muted-copy">{state.builtin ? "built in" : `counts as ${state.category.replace("_", " ")}`}, {state.task_count} {state.task_count === 1 ? "task" : "tasks"}</span>
