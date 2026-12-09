@@ -2,6 +2,22 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.132 (2026-12-09)
+
+The memory card page opens with four figure tiles: its source, linked evidence, revision and last change.
+
+### Changed
+- `web/MemoryCardDetail.tsx` shows `FigureTiles` under the card's title: Source, Linked evidence (the number of cited files), Revision and Last change, all from the card response the page already loads; while it loads, `SkeletonTiles` and a list skeleton stand in.
+- The approval panel keeps its own panel and the revision history keeps its card (`shared-record-panel`); neither was changed. The edit-conflict, draft and needs-review panels are untouched.
+- Left out: a confidence tile, because most cards have none and the page never showed one.
+
+### Try it
+- Open a memory card: four tiles sit under the title, and Linked evidence matches the list of cited files below.
+- Edit and save the card: the Revision tile goes up by one and Last change updates.
+
+### Checks
+- `npm run typecheck` passes. Tests were not run. Nothing was looked at in the app.
+
 ## V0.11.131 (2026-12-09)
 
 The file page opens with four figure tiles: its kind, size, passages and last change.
