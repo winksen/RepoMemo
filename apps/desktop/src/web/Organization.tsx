@@ -18,6 +18,7 @@ import { OrganizationIconPicker } from "../components/WorkspaceLookPickers";
 import { Toast, showToast } from "../components/ui/toast";
 import { InviteMembers } from "../components/InviteMembers";
 import { OrganizationTemplatesPanel } from "../components/OrganizationTemplatesPanel";
+import { SectionedSettings } from "../components/blocks";
 import { OrganizationIcon, organizationIconKey } from "./organizationIcons";
 import { useTabIndicator } from "./tabIndicator";
 import { WorkspaceMoreMenu } from "../components/WorkspaceMoreMenu";
@@ -102,23 +103,29 @@ export function OrganizationAdministration({
   return <section className="shared-organization-admin" aria-labelledby="organization-admin-title">
     <PanelHeading description={organization.role} icon={Building} id="organization-admin-title" title="Organization administration" />
     <p className="shared-muted-copy">Organization members inherit access to every workspace. Their organization role controls the level of that access.</p>
-    {canRename ? <form className="shared-organization-profile" onSubmit={saveOrganization}>
-      <Field label="Organization name" required><Input onChange={(event) => setOrganizationName(event.target.value)} value={organizationName} /></Field>
-      <Field label="Description"><Textarea maxLength={500} onChange={(event) => setDescription(event.target.value)} placeholder="What this organization is for" rows={3} value={description} /></Field>
-      <div className="shared-organization-profile-icon"><strong>Icon</strong><OrganizationIconPicker onChange={setIcon} value={icon} /></div>
-      <Button busy={isSaving} disabled={organizationName.trim() === organization.name && description.trim() === (organization.description ?? "") && icon === organizationIconKey(organization)} type="submit" variant="secondary">Save profile</Button>
-    </form> : null}
-    <form className="shared-organization-member-form" onSubmit={(event) => { event.preventDefault(); void saveMember(memberEmail, memberRole); }}><Field label="Member email" required><Input onChange={(event) => setMemberEmail(event.target.value)} placeholder="person@example.com" type="email" value={memberEmail} /></Field><Field label="Organization role">{(control) => <Dropdown id={control.id} onValueChange={(value) => setMemberRole(value as OrganizationRole)} options={[{ label: "Member", value: "member" }, ...(canAssignAdmin ? [{ label: "Admin", value: "admin" }] : [])]} value={memberRole} />}</Field><Button busy={isSaving} type="submit" variant="secondary"><Users size={ICON_SIZE.md} /> Add member</Button></form>
     <Toast kind="error" message={error} />
-    <div className="shared-organization-member-list" aria-busy={isLoading}>{isLoading ? <SkeletonList label="Loading organization members" /> : members.map((member) => {
-      const isOwner = member.role === "owner";
-      const protectedMember = isOwner || (organization.role === "admin" && member.role === "admin");
-      const email = member.user.email ?? "";
-      return <article key={member.user.id}><div className="shared-person"><UserAvatar name={member.user.display_name} size={32} userId={member.user.id} /><div><strong>{member.user.display_name}</strong><span>{email}</span></div></div><div className="shared-organization-member-actions">{organization.role === "owner" && !isOwner ? <Button disabled={isSaving} onClick={() => void makeOwner(member)} type="button" variant="secondary">Make owner</Button> : null}{isOwner ? <Badge>Owner</Badge> : <Dropdown aria-label={`Role for ${member.user.display_name}`} disabled={protectedMember || isSaving} onValueChange={(value) => void saveMember(email, value as OrganizationRole)} options={[{ label: "Member", value: "member" }, ...(canAssignAdmin ? [{ label: "Admin", value: "admin" }] : [])]} value={member.role} />}{!protectedMember ? <IconButton disabled={isSaving} label={`Remove ${member.user.display_name} from ${organization.name}`} onClick={() => void removeMember(member)}><Trash size={ICON_SIZE.sm} /></IconButton> : null}</div></article>;
-    })}</div>
-    <OrganizationCairnPanel accessToken={accessToken} canChange={organization.role === "owner" || organization.role === "admin"} key={`cairn-${organization.id}`} organizationId={organization.id} organizationName={organization.name} />
-    <OrganizationTemplatesPanel accessToken={accessToken} canManage={organization.role === "owner" || organization.role === "admin"} key={`templates-${organization.id}`} organizationId={organization.id} />
-    <InviteMembers accessToken={accessToken} initialEmail={inviteEmail} key={`invite-${organization.id}`} roleOptions={[{ label: "Member", value: "member" }, ...(canAssignAdmin ? [{ label: "Admin", value: "admin" }] : [])]} targetId={organization.id} targetLabel="organization" targetType="organization" />
+    <SectionedSettings label="Organization sections" sections={[
+      { key: "general", label: "General", content: <>
+      {canRename ? <form className="shared-organization-profile" onSubmit={saveOrganization}>
+        <Field label="Organization name" required><Input onChange={(event) => setOrganizationName(event.target.value)} value={organizationName} /></Field>
+        <Field label="Description"><Textarea maxLength={500} onChange={(event) => setDescription(event.target.value)} placeholder="What this organization is for" rows={3} value={description} /></Field>
+        <div className="shared-organization-profile-icon"><strong>Icon</strong><OrganizationIconPicker onChange={setIcon} value={icon} /></div>
+        <Button busy={isSaving} disabled={organizationName.trim() === organization.name && description.trim() === (organization.description ?? "") && icon === organizationIconKey(organization)} type="submit" variant="secondary">Save profile</Button>
+      </form> : <p className="shared-muted-copy">Only the organization's owner can change its name, description and icon.</p>}
+      </> },
+      { key: "members", label: "Members", content: <>
+      <form className="shared-organization-member-form" onSubmit={(event) => { event.preventDefault(); void saveMember(memberEmail, memberRole); }}><Field label="Member email" required><Input onChange={(event) => setMemberEmail(event.target.value)} placeholder="person@example.com" type="email" value={memberEmail} /></Field><Field label="Organization role">{(control) => <Dropdown id={control.id} onValueChange={(value) => setMemberRole(value as OrganizationRole)} options={[{ label: "Member", value: "member" }, ...(canAssignAdmin ? [{ label: "Admin", value: "admin" }] : [])]} value={memberRole} />}</Field><Button busy={isSaving} type="submit" variant="secondary"><Users size={ICON_SIZE.md} /> Add member</Button></form>
+      <div className="shared-organization-member-list" aria-busy={isLoading}>{isLoading ? <SkeletonList label="Loading organization members" /> : members.map((member) => {
+        const isOwner = member.role === "owner";
+        const protectedMember = isOwner || (organization.role === "admin" && member.role === "admin");
+        const email = member.user.email ?? "";
+        return <article key={member.user.id}><div className="shared-person"><UserAvatar name={member.user.display_name} size={32} userId={member.user.id} /><div><strong>{member.user.display_name}</strong><span>{email}</span></div></div><div className="shared-organization-member-actions">{organization.role === "owner" && !isOwner ? <Button disabled={isSaving} onClick={() => void makeOwner(member)} type="button" variant="secondary">Make owner</Button> : null}{isOwner ? <Badge>Owner</Badge> : <Dropdown aria-label={`Role for ${member.user.display_name}`} disabled={protectedMember || isSaving} onValueChange={(value) => void saveMember(email, value as OrganizationRole)} options={[{ label: "Member", value: "member" }, ...(canAssignAdmin ? [{ label: "Admin", value: "admin" }] : [])]} value={member.role} />}{!protectedMember ? <IconButton disabled={isSaving} label={`Remove ${member.user.display_name} from ${organization.name}`} onClick={() => void removeMember(member)}><Trash size={ICON_SIZE.sm} /></IconButton> : null}</div></article>;
+      })}</div>
+      <InviteMembers accessToken={accessToken} initialEmail={inviteEmail} key={`invite-${organization.id}`} roleOptions={[{ label: "Member", value: "member" }, ...(canAssignAdmin ? [{ label: "Admin", value: "admin" }] : [])]} targetId={organization.id} targetLabel="organization" targetType="organization" />
+      </> },
+      { key: "ai", label: "AI and CAIRN", content: <OrganizationCairnPanel accessToken={accessToken} canChange={organization.role === "owner" || organization.role === "admin"} key={`cairn-${organization.id}`} organizationId={organization.id} organizationName={organization.name} /> },
+      { key: "templates", label: "Templates", content: <OrganizationTemplatesPanel accessToken={accessToken} canManage={organization.role === "owner" || organization.role === "admin"} key={`templates-${organization.id}`} organizationId={organization.id} /> },
+    ]} />
   </section>;
 }
 

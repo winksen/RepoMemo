@@ -32,24 +32,25 @@ describe("organization administration on the shared pieces", () => {
     vi.mocked(listSharedOrganizationMembers).mockResolvedValue([owner]);
     vi.mocked(listSharedInvitations).mockResolvedValue([]);
     render(<ConfirmProvider><OrganizationAdministration accessToken="t" onOrganizationUpdated={vi.fn()} organization={organization} /></ConfirmProvider>);
+    fireEvent.click(screen.getByRole("button", { name: "Members" }));
     expect(screen.getByRole("status").textContent).toBe("Loading organization members…");
     const owned = await screen.findByText("Owner");
     expect(owned.className).toContain("rm-badge");
+    expect((screen.getByLabelText("Member email") as HTMLInputElement).required).toBe(true);
+    expect(screen.getByLabelText("Organization role").closest(".rm-field")).not.toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "General" }));
     const name = screen.getByLabelText("Organization name") as HTMLInputElement;
     expect(name.required).toBe(true);
     expect(name.closest(".rm-field")).not.toBeNull();
-    expect((screen.getByLabelText("Member email") as HTMLInputElement).required).toBe(true);
-    expect(screen.getByLabelText("Organization role").closest(".rm-field")).not.toBeNull();
   });
 
-  it("keeps Save name off until the name changes", async () => {
+  it("keeps Save profile off until the name changes", async () => {
     vi.mocked(listSharedOrganizationMembers).mockResolvedValue([owner]);
     vi.mocked(listSharedInvitations).mockResolvedValue([]);
     render(<ConfirmProvider><OrganizationAdministration accessToken="t" onOrganizationUpdated={vi.fn()} organization={organization} /></ConfirmProvider>);
-    await screen.findByText("Owner");
-    expect((screen.getByRole("button", { name: "Save name" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: "Save profile" }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.change(screen.getByLabelText("Organization name"), { target: { value: "Acme Engineering" } });
-    expect((screen.getByRole("button", { name: "Save name" }) as HTMLButtonElement).disabled).toBe(false);
+    expect((screen.getByRole("button", { name: "Save profile" }) as HTMLButtonElement).disabled).toBe(false);
   });
 });
 
