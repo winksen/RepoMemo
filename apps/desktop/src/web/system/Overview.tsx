@@ -4,7 +4,8 @@ import type { MaintenanceStatus, SystemOverview, SystemTemplateFiles } from "../
 import { Badge } from "../../components/ui/badge";
 import { Table } from "../../components/ui/table";
 import { PanelHeading } from "../../components/ui/panel-heading";
-import { SkeletonList } from "../../components/ui/skeleton";
+import { SkeletonList, SkeletonTiles } from "../../components/ui/skeleton";
+import { FigureTiles } from "../../components/blocks";
 import { formatBytes, formatDuration, formatTime } from "../format";
 import { useSystemData, count, RefreshButton, Facts, BarStrip } from "./shared";
 import { MaintenancePanel } from "./Maintenance";
@@ -57,18 +58,18 @@ export function TemplatesPanel({ files }: { files: SystemTemplateFiles }) {
 export function OverviewSection({ accessToken }: { accessToken: string }) {
   const [overview, isLoading, reload, setOverview] = useSystemData<SystemOverview>(systemKeys.overview(), () => getSystemOverview(accessToken), { refreshMs: 30_000 });
   const setMaintenance = (next: MaintenanceStatus) => setOverview((current) => current ? { ...current, background: { ...current.background, maintenance: next } } : current);
-  if (!overview) return isLoading ? <SkeletonList label="Loading the system overview" /> : <p className="shared-muted-copy">The overview is not available.</p>;
+  if (!overview) return isLoading ? <><SkeletonTiles label="Loading the system overview" /><SkeletonList label="Loading the system details" /></> : <p className="shared-muted-copy">The overview is not available.</p>;
   const { instance, statistics, storage, background, traffic, protection } = overview;
   const minuteBars = traffic.requests_per_minute_last_hour.map((value, index, all) => ({ label: `${all.length - 1 - index} min ago`, value }));
   return <>
     <div className="rm-system-toolbar"><span className="shared-muted-copy">Refreshes every 30 seconds.</span><RefreshButton isLoading={isLoading} onClick={() => void reload()} /></div>
-    <dl className="shared-dashboard-summary">
-      <div><dt>Users</dt><dd>{count(statistics.user_count)}</dd><span>{count(statistics.users_active_last_7_days)} active this week</span></div>
-      <div><dt>Organizations</dt><dd>{count(statistics.organization_count)}</dd><span>{count(statistics.workspace_count)} workspaces</span></div>
-      <div><dt>Evidence</dt><dd>{count(statistics.artifact_count)}</dd><span>{formatBytes(statistics.artifact_bytes)} · {count(statistics.indexed_artifact_count)} indexed</span></div>
-      <div><dt>Sessions</dt><dd>{count(statistics.active_session_count)}</dd><span>signed in, any device</span></div>
-      <div><dt>Requests</dt><dd>{count(traffic.requests_last_hour)}</dd><span>in the last hour</span></div>
-    </dl>
+    <FigureTiles tiles={[
+      { label: "Users", value: count(statistics.user_count), note: `${count(statistics.users_active_last_7_days)} active this week` },
+      { label: "Organizations", value: count(statistics.organization_count), note: `${count(statistics.workspace_count)} workspaces` },
+      { label: "Evidence", value: count(statistics.artifact_count), note: `${formatBytes(statistics.artifact_bytes)} · ${count(statistics.indexed_artifact_count)} indexed` },
+      { label: "Sessions", value: count(statistics.active_session_count), note: "signed in, any device" },
+      { label: "Requests", value: count(traffic.requests_last_hour), note: "in the last hour" },
+    ]} />
     <div className="rm-system-grid">
       <section className="shared-settings-group">
         <PanelHeading description={<>up {formatDuration(instance.uptime_seconds)}</>} icon={Server} title="Back end" />
