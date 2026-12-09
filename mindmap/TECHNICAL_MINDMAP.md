@@ -1954,7 +1954,7 @@ Checks: `tests/archive_work.rs` compiles; not executed; static checks pass.
 
 ## V0.7.18 — Import and export task CSV with field mapping and a dry-run report.
 
-- Migration 0079 `task_imports` (PK workspace/source_key). `server/task_csv.rs`: a small RFC 4180 reader and `csv_cell` (apostrophe for `=+-@\t\r`), the mapping resolver with aliases, per-row validation, then `storage::import_task_row`: ledger claim (INSERT OR IGNORE), `take_task_number`, the task and its labels in one transaction. Row key `ext:<id>` or `row:<sha256 of import key and content>#n`.
+- Migration 0079 `task_imports` (PK workspace/source_key). `server/task_csv.rs`: a small RFC 4180 reader and `csv_cell` (V0.11.240: every non-empty cell quoted; an apostrophe before `=+-@\t\r` at the start of a cell or after `,` `;` `|` or a tab; `unescape_cell` reverses it; the audit export uses the same function), the mapping resolver with aliases, per-row validation, then `storage::import_task_row`: ledger claim (INSERT OR IGNORE), `take_task_number`, the task and its labels in one transaction. Row key `ext:<id>` or `row:<sha256 of import key and content>#n`.
 
 Checks: `tests/task_csv.rs` and the CSV unit tests compile; not executed; static checks pass.
 

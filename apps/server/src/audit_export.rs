@@ -333,18 +333,10 @@ pub(crate) fn csv_row(event: &SystemAuditEvent) -> String {
     row
 }
 
-/// A CSV cell: quoted when it holds a comma, quote or line break, and made
-/// harmless to a spreadsheet when it would otherwise start a formula.
+/// A CSV cell: always quoted, and made harmless to a spreadsheet when it would otherwise start a formula, at its start or after a
+/// separator (V0.11.240). The one rule is the task export's.
 pub(crate) fn csv_cell(value: &str) -> String {
-    let mut text = value.to_owned();
-    if text.starts_with(['=', '+', '-', '@', '\t', '\r']) {
-        text.insert(0, '\'');
-    }
-    if text.contains([',', '"', '\n', '\r']) {
-        format!("\"{}\"", text.replace('"', "\"\""))
-    } else {
-        text
-    }
+    crate::task_csv::csv_cell(value)
 }
 
 #[cfg(test)]
@@ -370,8 +362,9 @@ mod tests {
 
     #[test]
     fn csv_cells_are_quoted_and_cannot_run_as_formulas() {
-        assert_eq!(csv_cell("plain"), "plain");
+        assert_eq!(csv_cell("plain"), "\"plain\"");
         assert_eq!(csv_cell("a, b"), "\"a, b\"");
+        assert_eq!(csv_cell("a;=1+1"), "\"a;'=1+1\"");
         assert_eq!(csv_cell("say \"hi\""), "\"say \"\"hi\"\"\"");
         assert_eq!(csv_cell("line\nbreak"), "\"line\nbreak\"");
         for formula in ["=SUM(A1:A9)", "+1", "-2", "@cmd", "\tx", "\rx"] {
@@ -384,7 +377,7 @@ mod tests {
             csv_cell("=HYPERLINK(\"http://x\",\"y\")"),
             "\"'=HYPERLINK(\"\"http://x\"\",\"\"y\"\")\""
         );
-        assert_eq!(csv_cell("2026-10-15T10:00:00+00:00"), "2026-10-15T10:00:00+00:00");
+        assert_eq!(csv_cell("2026-10-15T10:00:00+00:00"), "\"2026-10-15T10:00:00+00:00\"");
     }
 
     #[test]
@@ -392,13 +385,13 @@ mod tests {
         let row = csv_row(&event("Changed it."));
         assert_eq!(
             row,
-            "e1,2026-10-15T10:00:00.5+00:00,u1,ada@example.com,\"Ada, the \"\"admin\"\"\",setting_changed,Changed it.,,\r\n"
+            "\"e1\",\"2026-10-15T10:00:00.5+00:00\",\"u1\",\"ada@example.com\",\"Ada, the \"\"admin\"\"\",\"setting_changed\",\"Changed it.\",,\r\n"
         );
         let mut system = event("x");
         system.actor = None;
         assert_eq!(
             csv_row(&system),
-            "e1,2026-10-15T10:00:00.5+00:00,,,,setting_changed,x,,\r\n"
+            "\"e1\",\"2026-10-15T10:00:00.5+00:00\",,,,\"setting_changed\",\"x\",,\r\n"
         );
     }
 

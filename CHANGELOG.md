@@ -2,6 +2,22 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.240 (2026-12-09)
+
+CSV exports of tasks and of the audit log quote every cell and neutralise a formula that starts a cell or follows a separator, in any spreadsheet language.
+
+### Changed
+- `csv_cell` (one function now, used by the task export and the audit export) quotes every non-empty cell, so a comma, semicolon, pipe or tab inside a cell can never split it, whatever list separator the spreadsheet's language uses. An empty cell stays empty.
+- An apostrophe goes before `=`, `+`, `-`, `@`, a tab or a carriage return where it starts the cell and where it follows a comma, semicolon, pipe or tab, so a program that splits a cell at `;` or `|` does not start a formula in the next piece. A formula after a space, or in the middle of a word (`2 + 2 = 4`), is not touched.
+- The task import reverses the same apostrophes, so a file taken out and brought back is the same; a test round-trips values with formulas after each separator.
+- Existing exports change in form, not in content: every cell is now in quotes, and the tests that compared exact text were updated.
+
+### Try it
+- Export tasks with a title like `a;=1+1` and open the file in a spreadsheet set to a semicolon list separator: the cell is text, and importing the file again gives back the same title.
+
+### Checks
+- `cargo check -p repomemo-server --tests` and `cargo fmt --all` pass. Tests written or changed, not run: the unit tests in `task_csv.rs` and `audit_export.rs` (`cargo test -p repomemo-server csv`) and the export assertion in the System audit test. A spreadsheet application was not opened.
+
 ## V0.11.239 (2026-12-09)
 
 A generic webhook sender now signs its time with the body, calls too far from the server's time are refused, and GitHub and GitLab calls without a delivery id are refused.
