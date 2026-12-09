@@ -2,6 +2,19 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.113 (2026-12-09)
+
+A listed system-administrator address cannot be claimed by changing an email.
+
+### Changed
+- `PUT /v1/profile/email` refuses a new address that the operator lists in `REPOMEMO_SYSTEM_ADMIN_EMAILS`, unless it is already the account's own address. The listed person's account is promoted at the next start as before.
+
+### Try it
+- With an address in `REPOMEMO_SYSTEM_ADMIN_EMAILS` that has no account, try changing another account's email to it: it should be refused.
+
+### Checks
+- `cargo check -p repomemo-server` passes. Tests were not run and nothing was looked at in the app.
+
 ## V0.11.112 (2026-12-09)
 
 CAIRN sees a little of the text around the best passages.

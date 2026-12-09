@@ -177,6 +177,19 @@ pub(crate) async fn change_email(
         .await
         .map_err(map_storage_error)?
         .ok_or_else(ApiError::unauthorized)?;
+    // An address the operator lists for system administrators is promoted at the next start, and a new address is
+    // applied before it is proven, so nobody may move onto one (audit SA-2).
+    if current.email.as_deref() != Some(email.as_str())
+        && state
+            .settings()
+            .system_admin_emails
+            .iter()
+            .any(|listed| listed.trim().eq_ignore_ascii_case(&email))
+    {
+        return Err(ApiError::bad_request(
+            "That address cannot be used. Ask a system administrator.",
+        ));
+    }
     let stored = state
         .storage
         .find_user_for_auth(current.email.as_deref().unwrap_or_default())
