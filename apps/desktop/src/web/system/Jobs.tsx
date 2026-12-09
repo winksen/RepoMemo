@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useAddressState } from "../../lib/useAddressState";
 import { Pulse as Activity } from "@phosphor-icons/react";
 import { cancelSharedJob, getSystemOverview, listSystemJobsPage } from "../../lib/sharedApi";
 import type { MaintenanceStatus, SystemJob, SystemOverview } from "../../types";
@@ -21,7 +22,7 @@ import { systemKeys, invalidateKeys } from "../../lib/queryClient";
 import { useServerState } from "../../lib/useServerState";
 
 export function JobsSection({ accessToken, canChange }: { accessToken: string; canChange: boolean }) {
-  const [status, setStatus] = useState("all");
+  const [status, setStatus] = useAddressState("status", "all");
   const [page, setPage] = useState(0);
   const [cursors, setCursors] = useState<(string | null)[]>([null]);
   const cursor = cursors[page] ?? null;
