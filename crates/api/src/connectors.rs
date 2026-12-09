@@ -459,6 +459,9 @@ struct GitHub {
 impl GitHub {
     fn new(api_base: &str, token: Option<String>) -> Result<Self> {
         let http = reqwest::Client::builder()
+            // No environment proxy, and names resolve only to addresses a tracker may use (V0.11.238, audit SA-15).
+            .no_proxy()
+            .dns_resolver(repomemo_ai::checked_dns_resolver())
             .redirect(reqwest::redirect::Policy::none())
             .timeout(REQUEST_TIMEOUT)
             .user_agent("RepoMemo")
