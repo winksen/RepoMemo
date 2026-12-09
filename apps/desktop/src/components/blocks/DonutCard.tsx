@@ -1,5 +1,6 @@
 import * as PopoverPrimitive from "@radix-ui/react-popover";
 import type { CSSProperties, ReactNode } from "react";
+import { EmptyState } from "../ui/empty-state";
 import { ICON_SIZE } from "../ui/icon";
 import { FOCUS, GAP_ANGLE, percentText, RADIUS, slicePath, STROKE } from "./chartGeometry";
 
@@ -29,17 +30,16 @@ export interface DonutMetric {
   unit: string;
   /** Said when there is nothing to divide (for a screen reader). */
   empty: string;
-  /** Under "Nothing yet", in the middle of the greyed ring. */
-  emptyUnit?: string;
+  /** One line saying what fills the ring (`Files you add appear here`), under the empty title. */
+  emptyHint?: string;
+  /** The action that fills it, when the reader can take it (`Add files`). */
+  emptyAction?: ReactNode;
   format: (value: number) => string;
 }
 
 /** What of the card is drawn: all of it, or only the ring or only the list (the dashboard draws the list beneath both its cards). */
 export type DonutPart = "all" | "figure" | "legend";
 const wrapperClass = (part: DonutPart) => (part === "legend" ? "shared-overview-donut-legend" : "shared-overview-donut");
-
-/** The shape of the greyed ring that stands in when there is nothing to divide: it keeps the card as tall as with data. */
-const MOCK_FRACTIONS = [0.46, 0.27, 0.17, 0.1];
 
 interface Props {
   metric: DonutMetric;
@@ -57,25 +57,14 @@ interface Props {
   listWhenEmpty?: boolean;
 }
 
+/** With nothing to divide there is no ring, not a greyed one: a line says what fills it, and the action when the reader has one. */
 function EmptyRing({ metric, part }: { metric: DonutMetric; part: DonutPart }) {
-  let start = 0;
-  const slices = MOCK_FRACTIONS.map((fraction) => {
-    const slice = { from: start * 2 * Math.PI - Math.PI / 2, to: (start + fraction) * 2 * Math.PI - Math.PI / 2 };
-    start += fraction;
-    return slice;
-  });
-  return part === "legend" ? null : <figure>
-    <svg aria-label={metric.empty} role="img" viewBox="-34 -30 208 196">
-      {slices.map(({ from, to }) => <path className="shared-overview-mock" d={slicePath(70, 70, RADIUS - STROKE / 2, RADIUS + STROKE / 2, from + GAP_ANGLE / 2, to - GAP_ANGLE / 2)} key={from} />)}
-      <text className="shared-overview-donut-value" style={{ fontSize: 15 }} textAnchor="middle" x="70" y="70">Nothing yet</text>
-      <text className="shared-overview-donut-unit" textAnchor="middle" x="70" y="86">{metric.emptyUnit ?? metric.unit}</text>
-    </svg>
-  </figure>;
+  return part === "legend" ? null : <EmptyState action={metric.emptyAction} description={metric.emptyHint} title={metric.empty} />;
 }
 
 /**
  * How a whole divides between its parts, as a ring with its list. Choosing a part in the list or on the ring brings its slice
- * forward; a row that gathers the small ones opens a menu of what is in it. With nothing to divide a greyed ring stands in.
+ * forward; a row that gathers the small ones opens a menu of what is in it. With nothing to divide an empty state stands in.
  */
 export function DonutCard({ legendLabel, listWhenEmpty = false, mark, metric, onSelect, part = "all", percent, rows, selected }: Props) {
   const total = rows.reduce((sum, row) => sum + row.value, 0);

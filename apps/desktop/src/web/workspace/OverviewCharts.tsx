@@ -3,6 +3,7 @@ import type { Icon } from "@phosphor-icons/react";
 import type { DashboardWorkspaceFigures } from "../../lib/sharedApi";
 import type { WorkspaceMetricBreakdown } from "../../types";
 import { Dropdown } from "../../components/ui/dropdown";
+import { EmptyState } from "../../components/ui/empty-state";
 import { Skeleton } from "../../components/ui/skeleton";
 import { ICON_SIZE } from "../../components/ui/icon";
 import { formatNumber } from "../../lib/locale";
@@ -49,7 +50,7 @@ function BreakdownDonut({ breakdown, onSelect, selected }: { breakdown: Breakdow
   const total = parts.reduce((sum, part) => sum + part.value, 0);
   const Glyph = breakdown.icon;
   let start = 0;
-  const arcs = (total ? parts.map((part) => part.value / total) : MOCK_FRACTIONS).map((fraction) => {
+  const arcs = parts.map((part) => part.value / total).map((fraction) => {
     const arc = { fraction, from: start * 2 * Math.PI - Math.PI / 2, to: (start + fraction) * 2 * Math.PI - Math.PI / 2 };
     start += fraction;
     return arc;
@@ -59,17 +60,7 @@ function BreakdownDonut({ breakdown, onSelect, selected }: { breakdown: Breakdow
   const toggle = (id: string) => onSelect(chosen?.id === id ? null : id);
   const description = parts.map((part) => `${part.label} ${breakdown.format(part.value)} (${percentText(part.value, total)})`).join(", ");
 
-  if (!total) {
-    return <div className="shared-overview-donut is-empty">
-      <figure>
-        <svg aria-label={breakdown.empty} role="img" viewBox="-34 -30 208 196">
-          {arcs.map(({ from, to }) => <path className="shared-overview-mock" d={slicePath(70, 70, RADIUS - STROKE / 2, RADIUS + STROKE / 2, from + GAP_ANGLE / 2, to - GAP_ANGLE / 2)} key={from} />)}
-          <text className="shared-overview-donut-value" style={{ fontSize: 15 }} textAnchor="middle" x="70" y="70">Nothing yet</text>
-          <text className="shared-overview-donut-unit" textAnchor="middle" x="70" y="86">{breakdown.empty}</text>
-        </svg>
-      </figure>
-    </div>;
-  }
+  if (!total) return <div className="shared-overview-donut is-empty"><EmptyState description="Files you add appear here." title={breakdown.empty} /></div>;
 
   return <div className="shared-overview-donut">
     <figure>

@@ -1,5 +1,6 @@
 import { useState, type PointerEvent } from "react";
 import { ArrowDown, ArrowUp } from "@phosphor-icons/react";
+import { EmptyState } from "../ui/empty-state";
 import { ICON_SIZE } from "../ui/icon";
 import { formatDayMonth, formatNumber } from "../../lib/locale";
 import { changeSincePrevious, niceScale, type EvidenceSeries } from "../../web/dashboardSeries";
@@ -12,7 +13,6 @@ const WIDTH = 640;
 const HEIGHT = 290;
 const MARGIN = { left: 40, right: 6, top: 12, bottom: 26 };
 
-/** Bars drawn greyed when nothing happened in either period, so the card keeps its height. */
 const mockCurrent = (period: number) => Array.from({ length: period }, (_, index) => 5 + 3 * Math.sin(index / 3.2) + 1.5 * Math.sin(index / 1.4));
 const mockPrevious = (period: number) => Array.from({ length: period }, (_, index) => 4 + 2.5 * Math.sin(index / 2.6 + 1) + Math.sin(index / 1.1));
 
@@ -37,8 +37,10 @@ interface Props {
   period: number;
   scope: string;
   series: EvidenceSeries;
-  /** Said under the greyed bars when there is nothing in either period. */
+  /** The empty state's title when there is nothing in either period. */
   emptyNote?: string;
+  /** One line saying what fills the chart, under the title. */
+  emptyHint?: string;
   /** Said once, when there is nothing at all behind the figure. */
   emptyDelta?: string;
   /** In the tip over a day: "stored". */
@@ -46,14 +48,14 @@ interface Props {
 }
 
 /** Each day of a period as a bar, with the same day of the period before beside it, and the change between the two. */
-export function TrendCard({ emptyDelta = "Nothing stored yet", emptyNote, metric, period, scope, series, verb = "stored" }: Props) {
+export function TrendCard({ emptyDelta = "Nothing stored yet", emptyHint, emptyNote, metric, period, scope, series, verb = "stored" }: Props) {
   const [hover, setHover] = useState<number | null>(null);
   const change = changeSincePrevious(series);
   const empty = series.currentTotal === 0 && series.previousTotal === 0;
-  const current = empty ? mockCurrent(period) : series.current;
-  const previous = empty ? mockPrevious(period) : series.previous;
+  const current = series.current;
+  const previous = series.previous;
   const { divisor, suffix } = axisUnit(metric, Math.max(...current, ...previous));
-  const { top, ticks } = niceScale(Math.max(...current, ...previous) / divisor);
+  const { top, ticks } = niceScale(Math.max(1, ...current, ...previous) / divisor);
   const plotWidth = WIDTH - MARGIN.left - MARGIN.right;
   const plotHeight = HEIGHT - MARGIN.top - MARGIN.bottom;
   const slot = plotWidth / period;
@@ -85,7 +87,7 @@ export function TrendCard({ emptyDelta = "Nothing stored yet", emptyNote, metric
         <li><span className="shared-overview-swatch is-previous" />The {period} before</li>
       </ul>
     </div>
-    <div className={empty ? "shared-overview-plot is-empty" : "shared-overview-plot"}>
+    {empty ? <EmptyState description={emptyHint} title={emptyNote ?? "Nothing stored yet"} /> : <div className="shared-overview-plot">
       <svg aria-label={summary} role="img" viewBox={`0 0 ${WIDTH} ${HEIGHT}`}>
         {ticks.map((tick) => <g key={tick}>
           <line className="shared-overview-grid" x1={MARGIN.left} x2={WIDTH - MARGIN.right} y1={MARGIN.top + plotHeight * (1 - tick / top)} y2={MARGIN.top + plotHeight * (1 - tick / top)} />
@@ -103,12 +105,11 @@ export function TrendCard({ emptyDelta = "Nothing stored yet", emptyNote, metric
         {labelled.map((index) => <text className="shared-overview-axis" key={index} textAnchor={index === 0 ? "start" : index === period - 1 ? "end" : "middle"} x={index === 0 ? slotX(index) : index === period - 1 ? slotX(index) + slot : slotX(index) + slot / 2} y={HEIGHT - 6}>{formatDayMonth(`${series.days[index]}T12:00:00Z`)}</text>)}
         <rect fill="transparent" height={plotHeight} onPointerLeave={() => setHover(null)} onPointerMove={empty ? undefined : track} width={plotWidth} x={MARGIN.left} y={MARGIN.top} />
       </svg>
-      {empty && emptyNote ? <p className="shared-overview-empty-note">{emptyNote}</p> : null}
       {hover !== null && !empty ? <div className="shared-overview-tip" style={{ left: `${((slotX(hover) + slot / 2) / WIDTH) * 100}%` }}>
         <strong>{formatDayMonth(`${series.days[hover]}T12:00:00Z`)}</strong>
         <span>{metric.format(series.current[hover])} {verb}</span>
         <small>{metric.format(series.previous[hover])} the same day {period} days earlier</small>
       </div> : null}
-    </div>
+    </div>}
   </div>;
 }

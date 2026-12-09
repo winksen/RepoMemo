@@ -93,7 +93,7 @@ const workspaceRow = (row: Share): DonutRow => ({ id: row.id, label: row.label, 
 function Donut({ metric, onSelect, part = "all", selected, rows }: { metric: Metric; onSelect: (id: string | null) => void; part?: DonutPart; selected: string | null; rows: Share[] }) {
   const byId = new Map<string, Part>();
   for (const row of rows) { byId.set(row.id, row); for (const member of row.members) byId.set(member.id, member); }
-  const donutMetric: DonutMetric = { label: metric.label, unit: metric.unit, empty: `${metric.empty} stored yet`, emptyUnit: `${metric.empty} stored`, format: metric.format };
+  const donutMetric: DonutMetric = { label: metric.label, unit: metric.unit, empty: `${metric.empty} stored yet`, emptyHint: "Files you add appear here.", format: metric.format };
   return <DonutCard legendLabel="Workspaces" listWhenEmpty mark={(row, size, filled) => { const part = byId.get(row.id); return part ? <Tile filled={filled} part={part} size={size} /> : null; }} metric={donutMetric} onSelect={onSelect} part={part} rows={rows.map(workspaceRow)} selected={selected} />;
 }
 

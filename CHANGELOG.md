@@ -2,6 +2,22 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.160 (2026-12-09)
+
+A chart with no data no longer draws a fake one: the donut and the trend show one line saying what fills them.
+
+### Changed
+- `DonutCard` (and the workspace Overview's own ring) draw an `EmptyState` with the metric's `empty` title and an optional `emptyHint` and `emptyAction`, in place of the greyed ring. `emptyUnit` is gone. `TrendCard` draws an `EmptyState` (title from `emptyNote`, line from the new `emptyHint`) in place of the greyed bars; the invented mock series are removed.
+- The dashboard and the Overview say *Files you add appear here.* No action is offered there: the dashboard has no single workspace to add to.
+- The mock-ring and greyed-bar styles and the empty-note style are removed.
+
+### Try it
+- Open the dashboard with no files: the two cards show a title and *Files you add appear here.* with no ring or bars.
+- Open a workspace Overview with no files: the same, in its breakdown card.
+
+### Checks
+- `npm run typecheck` and `npm run styles:check` pass. The DonutCard test that expected a greyed ring is replaced by one that expects no `svg`, and a TrendCard test is added (`test/buildingBlocks.test.tsx`); they were not run. Nothing was looked at in the app: the empty cards may be shorter than cards with data.
+
 ## V0.11.159 (2026-12-09)
 
 Seven panel headings no longer repeat what a tile or the page already says.

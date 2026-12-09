@@ -23,7 +23,7 @@ import { useFormState } from "../lib/useFormState";
 import { PageHeader } from "../components/ui/page-header";
 import { SkeletonChart, SkeletonTiles } from "../components/ui/skeleton";
 import { currentSectionKey, DataTable, FilterTiles, SectionedSettings, type DataColumn, SettingsPanel } from "../components/blocks";
-import { DonutCard, FigureTiles, type DonutRow } from "../components/blocks";
+import { DonutCard, FigureTiles, TrendCard, type DonutRow } from "../components/blocks";
 import { Files } from "@phosphor-icons/react";
 
 // Radix measures and scrolls; jsdom has neither.
@@ -287,9 +287,20 @@ describe("DonutCard", () => {
     fireEvent.click(screen.getByRole("button", { name: /Alpha/ }));
     expect(onSelect).toHaveBeenCalledWith("a");
   });
-  it("draws a greyed ring when there is nothing to divide", () => {
-    render(<DonutCard legendLabel="Parts" mark={() => null} metric={metric} onSelect={vi.fn()} rows={[{ id: "a", label: "Alpha", value: 0, color: "red" }]} selected={null} />);
-    expect(screen.getByRole("img", { name: "No files" })).toBeTruthy();
+  it("draws no ring when there is nothing to divide: it says what fills it", () => {
+    const { container } = render(<DonutCard legendLabel="Parts" mark={() => null} metric={{ ...metric, emptyHint: "Files you add appear here." }} onSelect={vi.fn()} rows={[{ id: "a", label: "Alpha", value: 0, color: "red" }]} selected={null} />);
+    expect(container.querySelector("svg")).toBeNull();
+    expect(screen.getByText("No files")).toBeTruthy();
+    expect(screen.getByText("Files you add appear here.")).toBeTruthy();
+  });
+});
+
+describe("TrendCard", () => {
+  const empty = { current: [0, 0, 0], previous: [0, 0, 0], days: ["2026-12-01", "2026-12-02", "2026-12-03"], currentTotal: 0, previousTotal: 0 };
+  it("draws no bars when nothing happened in either period", () => {
+    const { container } = render(<TrendCard emptyHint="Files you add appear here." emptyNote="No files stored in the last 6 days" metric={{ key: "count", label: "Files", caption: "files added", format: (value: number) => String(value) }} period={3} scope="All" series={empty} />);
+    expect(container.querySelector("svg")).toBeNull();
+    expect(screen.getByText("No files stored in the last 6 days")).toBeTruthy();
   });
 });
 
