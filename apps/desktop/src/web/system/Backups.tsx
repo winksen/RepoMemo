@@ -1,14 +1,13 @@
 import { useEffect, useRef, useState } from "react";
-import { Database, Key } from "@phosphor-icons/react";
+import { ArrowsClockwise, Clock, Database, HardDrives, Key } from "@phosphor-icons/react";
 import { copySystemBackups, createSystemBackup, deleteSystemBackup, getSystemBackups, resealSystemBackup, restoreSystemBackup } from "../../lib/sharedApi";
-import type { BackupsOverview } from "../../types";
+import type { BackupManifest, BackupsOverview } from "../../types";
 import { ActionMenu } from "../../components/ui/action-menu";
 import { Badge } from "../../components/ui/badge";
 import { Button } from "../../components/ui/button";
-import { Table } from "../../components/ui/table";
+import { DataTable, FigureTiles } from "../../components/blocks";
 import { PanelHeading } from "../../components/ui/panel-heading";
 import { Dialog, DialogCancel } from "../../components/ui/dialog";
-import { EmptyState } from "../../components/ui/empty-state";
 import { Field } from "../../components/ui/field";
 import { Input } from "../../components/ui/input";
 import { SkeletonList } from "../../components/ui/skeleton";
@@ -72,6 +71,12 @@ export function BackupsPanel({ accessToken, canChange }: { accessToken: string; 
   return <section className="shared-settings-group">
     <PanelHeading description={running ? `${status?.operation ?? "backup"} running…` : overview ? `${overview.backups.length} kept` : "loading"} icon={Database} title="Backups" />
     <p className="shared-muted-copy">A backup holds a consistent copy of the database, the stored files and the key file, made while the server runs. It sits in the data folder, so copy it to another machine for it to survive a lost disk, or set REPOMEMO_BACKUP_COPY_DIR and the server copies each backup there and checks the copy. Unless it is encrypted, protect it like the data; with REPOMEMO_BACKUP_KEY set, every file in it is sealed and restoring needs that same key, which is kept nowhere in the backup. Restoring never touches the running environment: it creates a new one, which you attach from the environment menu.</p>
+    {overview ? <FigureTiles tiles={[
+      { icon: Database, label: "Backups kept", value: overview.backups.length },
+      { icon: Clock, label: "Latest backup", value: overview.backups.length ? formatTime(overview.backups.reduce((latest, backup) => backup.created_at > latest ? backup.created_at : latest, "")) : "None yet" },
+      { icon: ArrowsClockwise, label: "Automatic", value: overview.interval_hours ? `Every ${overview.interval_hours} h` : "Off" },
+      { icon: HardDrives, label: "Free disk", value: overview.disk_free_bytes != null ? formatBytes(overview.disk_free_bytes) : "Unknown" },
+    ]} /> : null}
     <Facts items={[
       ["Folder", <code key="dir">{overview?.directory ?? "—"}</code>],
       ["Automatic backups", overview ? (overview.interval_hours ? `every ${overview.interval_hours} h, ${overview.keep} kept` : `off, ${overview.keep} kept (Settings › Automatic backups)`) : "—"],
@@ -81,21 +86,26 @@ export function BackupsPanel({ accessToken, canChange }: { accessToken: string; 
       ["Last backup or restore", status?.finished_at ? `${formatTime(status.finished_at)} · ${status.message ?? ""}` : "none since the server started"],
     ]} />
     {canChange ? <div><Button busy={running} disabled={isBusy} onClick={() => void backUp()} variant="main"><Database size={ICON_SIZE.md} /> Back up now</Button>{overview?.copy_directory && overview.backups.some((backup) => !backup.copy) ? <Button disabled={isBusy || running} onClick={() => void copyNow()} variant="secondary">Copy to the second location now</Button> : null}</div> : <p className="shared-muted-copy">Only system administrators make, restore and delete backups.</p>}
-    {overview?.backups.length ? <Table>
-      <thead><tr><th scope="col">Backup</th><th scope="col">Made</th><th scope="col">Version</th><th scope="col">Files</th><th scope="col">Database</th><th scope="col">Key</th>{overview.copy_directory ? <th scope="col">Second copy</th> : null}{canChange ? <th scope="col"><span className="sr-only">Actions</span></th> : null}</tr></thead>
-      <tbody>{overview.backups.map((backup) => <tr key={backup.name}>
-        <th scope="row">{backup.name}<Badge>{backup.trigger}</Badge>{backup.encryption ? <Badge>encrypted</Badge> : null}{backup.sealed_with === "previous" ? <Badge>previous key</Badge> : null}{backup.sealed_with === "neither" ? <Badge>key not available</Badge> : null}</th>
-        <td>{formatTime(backup.created_at)}</td><td>{backup.version}</td>
-        <td>{count(backup.blob_count)} · {formatBytes(backup.blob_bytes)}{backup.missing_blobs ? ` · ${count(backup.missing_blobs)} missing` : ""}</td>
-        <td>{formatBytes(backup.database_bytes)}</td><td>{backup.includes_key ? "included" : "not in it"}</td>
-        {overview.copy_directory ? <td>{backup.copy ? `checked ${formatTime(backup.copy.copied_at)}` : "waiting"}</td> : null}
-        {canChange ? <td><ActionMenu items={[
-          ...(backup.sealed_with === "previous" ? [{ label: "Seal again with the current key", onSelect: () => void reseal(backup.name) }] : []),
-          { label: "Restore as a new environment…", onSelect: () => { setEnvironment(""); setRestoring(backup.name); } },
-          { label: "Delete", onSelect: () => setDeleting(backup.name), destructive: true },
-        ]} label={`Actions for ${backup.name}`} /></td> : null}
-      </tr>)}</tbody>
-    </Table> : overview ? <EmptyState title="No backups yet" /> : <SkeletonList label="Loading backups" />}
+    {overview ? <DataTable<BackupManifest>
+      actions={canChange ? (backup) => [
+        ...(backup.sealed_with === "previous" ? [{ label: "Seal again with the current key", onSelect: () => void reseal(backup.name) }] : []),
+        { label: "Restore as a new environment…", onSelect: () => { setEnvironment(""); setRestoring(backup.name); } },
+        { label: "Delete", onSelect: () => setDeleting(backup.name), destructive: true },
+      ] : undefined}
+      actionsLabel={(backup) => `Actions for ${backup.name}`}
+      columns={[
+        { key: "name", header: "Backup", rowHeader: true, render: (backup) => <>{backup.name}<Badge>{backup.trigger}</Badge>{backup.encryption ? <Badge>encrypted</Badge> : null}{backup.sealed_with === "previous" ? <Badge>previous key</Badge> : null}{backup.sealed_with === "neither" ? <Badge>key not available</Badge> : null}</> },
+        { key: "made", header: "Made", render: (backup) => formatTime(backup.created_at), compare: (left, right) => left.created_at.localeCompare(right.created_at) },
+        { key: "version", header: "Version", render: (backup) => backup.version },
+        { key: "files", header: "Files", render: (backup) => <>{count(backup.blob_count)} · {formatBytes(backup.blob_bytes)}{backup.missing_blobs ? ` · ${count(backup.missing_blobs)} missing` : ""}</> },
+        { key: "database", header: "Database", render: (backup) => formatBytes(backup.database_bytes) },
+        { key: "key", header: "Key", render: (backup) => backup.includes_key ? "included" : "not in it" },
+        ...(overview.copy_directory ? [{ key: "copy", header: "Second copy", render: (backup: BackupManifest) => backup.copy ? `checked ${formatTime(backup.copy.copied_at)}` : "waiting" }] : []),
+      ]}
+      empty={{ title: "No backups yet" }}
+      rowKey={(backup) => backup.name}
+      rows={overview.backups}
+    /> : <SkeletonList label="Loading backups" />}
     <Dialog description="The backup is copied into a new environment folder under workspace-data and checked: it must open. The running environment is not changed. Attach the new one from the environment menu when you want to use it." footer={<><DialogCancel onClick={() => setRestoring(null)} /><Button busy={isBusy} disabled={!environment.trim()} type="submit" variant="main">Restore</Button></>} onClose={() => setRestoring(null)} onSubmit={() => { if (environment.trim()) void restore(); }} open={Boolean(restoring)} title={`Restore ${restoring ?? "the backup"}`}>
       <Field label="New environment name"><Input onChange={(event) => setEnvironment(event.target.value)} placeholder="restored-2026-10" value={environment} /></Field>
     </Dialog>
