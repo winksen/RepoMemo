@@ -2,6 +2,21 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.162 (2026-12-09)
+
+ADR 0011 records how the storage crate will serve PostgreSQL as well as SQLite.
+
+### Changed
+- New `docs/decisions/0011-postgresql-for-team-servers.md` (proposed): one storage crate over an executor `Db` that holds either the SQLite writer and reader pools or a PostgreSQL pool, with a row wrapper that decodes on both; the type map (booleans, `BIGINT`, `BYTEA`, times kept as RFC 3339 text); search with a weighted `tsvector`, `unaccent` and `pg_trgm`; a PostgreSQL baseline schema and two migration sets that `migrations:check` keeps in step; row locks and a retry for the read-then-write sequences; what stays out (several processes, object storage, `pgvector`); PostgreSQL 15 or later.
+- `sqlx::Any` is compared and set aside: it keeps `bool`, integers, `f64`, `String` and `Vec<u8>` but loses `QueryBuilder` typing and statement caching, and one retry cannot be tuned per backend. The pilot (V0.11.169) can still overturn the choice before any other area is ported.
+- The ADR says plainly that a port is not proven by `cargo check`, and leaves how it is proven to decision D20, which is still open.
+
+### Try it
+- Read the ADR and say whether the mechanism and the type map are the ones you want before the code rows start.
+
+### Checks
+- Documentation only: nothing was built or run. `npm run docs:check` still shows its earlier problems.
+
 ## V0.11.161 (2026-12-09)
 
 Archiving a workspace runs at once and offers Undo, instead of asking to type its name first.
