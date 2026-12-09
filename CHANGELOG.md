@@ -2,6 +2,19 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.106 (2026-12-09)
+
+Recurring tasks stop assigning people who left.
+
+### Changed
+- Each occurrence is assigned only if the stored assignee is still a member of the workspace (an expired guest is not), so a removed person no longer learns the task's title and dates by notice or mail. The occurrence is still created, unassigned.
+
+### Try it
+- Remove the assignee of a recurring task from the workspace, then wait for its next occurrence: it should appear unassigned.
+
+### Checks
+- `cargo check -p repomemo-storage` passes. Tests were not run and nothing was looked at in the app.
+
 ## V0.11.105 (2026-12-09)
 
 Passages of documents are no longer tens of thousands of characters.

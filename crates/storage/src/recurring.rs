@@ -422,7 +422,9 @@ impl StorageEngine {
                 sqlx::query(
                     "INSERT INTO workspace_tasks (id, workspace_id, title, description, status, priority, assignee_user_id,
                         created_by_user_id, artifact_id, due_at, completed_at, created_at, updated_at, project_id, number)
-                     VALUES (?1, ?2, ?3, ?4, 'open', ?5, ?6, ?7, NULL, ?8, NULL, ?9, ?9, ?10, ?11)",
+                     VALUES (?1, ?2, ?3, ?4, 'open', ?5,
+                        (SELECT ?6 WHERE EXISTS (SELECT 1 FROM workspace_memberships wm WHERE wm.workspace_id = ?2 AND wm.user_id = ?6 AND (wm.expires_at IS NULL OR wm.expires_at > ?9))),
+                        ?7, NULL, ?8, NULL, ?9, ?9, ?10, ?11)",
                 )
                 .bind(&task_id)
                 .bind(&workspace_id)
