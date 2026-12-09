@@ -2,6 +2,21 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.96 (2026-12-09)
+
+Retrieval matches the app's cards.
+
+### Changed
+- Each search hit is a card with the Overview's radius and padding, and its border firms on hover.
+- *Saved searches* and *Ask your evidence* are bordered cards instead of sections between lines.
+- A memory card's minimum height is on its tile, not on the button inside, so the style check no longer lists it.
+
+### Try it
+- Open *Retrieval*, run a search and hover a hit; the saved searches and Ask your evidence blocks should be cards.
+
+### Checks
+- Nothing was built or run; the change was not looked at in the app.
+
 ## V0.11.95 (2026-12-09)
 
 People & Activity matches the app's cards.
