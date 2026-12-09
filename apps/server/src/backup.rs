@@ -24,7 +24,7 @@ use chrono::Utc;
 use repomemo_storage::{StorageConfig, StorageEngine, SECRET_KEY_FILE_NAME};
 use serde::{Deserialize, Serialize};
 
-use crate::backup_crypto::{BackupCipher, BackupEncryption, KeyError, SEALED_SUFFIX};
+use crate::backup_crypto::{place, BackupCipher, BackupEncryption, KeyError, SEALED_SUFFIX};
 use crate::quotas::free_disk_bytes;
 use crate::system::{audit, require_full_system_admin, require_system_admin, require_system_change};
 use crate::{ApiError, AppState, AuthenticatedSubject};
@@ -35,6 +35,8 @@ const COPY_RECORD_FILE: &str = "copy.json";
 const DATABASE_FILE: &str = "repomemo.sqlite";
 const PARTIAL_SUFFIX: &str = ".partial";
 const BACKUP_PREFIX: &str = "backup-";
+/// The list of a sealed backup's files and their hashes (V0.11.241). Its own hash is in the manifest, under the MAC.
+const FILE_SUMS: &str = "backup-files.sha256";
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub(crate) struct BackupManifest {
@@ -150,9 +152,31 @@ enum CopyMode<'a> {
     /// A plain copy.
     Plain,
     /// Seals each file into `<name>.enc`.
-    Seal(&'a BackupCipher),
+    Seal(&'a BackupCipher, Bind<'a>),
     /// Opens each `<name>.enc` into `<name>`.
-    Open(&'a BackupCipher),
+    Open(&'a BackupCipher, Bind<'a>),
+}
+
+/// Where the folder being copied sits in its backup, so each sealed file is bound to its place.
+#[derive(Clone, Copy)]
+struct Bind<'a> {
+    /// The backup's name.
+    backup: &'a str,
+    /// The folder's path in the backup (`blobs`), empty for the top.
+    folder: &'a str,
+}
+
+impl Bind<'_> {
+    /// The place of the sealed file at `sealed`, a path under the folder (with the `.enc` suffix).
+    fn context(&self, sealed: &Path) -> Vec<u8> {
+        let relative = sealed.to_string_lossy().replace('\\', "/");
+        let path = if self.folder.is_empty() {
+            relative
+        } else {
+            format!("{}/{relative}", self.folder)
+        };
+        place(self.backup, &path)
+    }
 }
 
 /// A path with `suffix` added to its file name.
@@ -195,8 +219,8 @@ fn copy_files(from: &Path, to: &Path, reuse_from: Option<&Path>, mode: CopyMode<
             // Where the copy goes, and (for a sealed copy) the size it will have.
             let target_child = match mode {
                 CopyMode::Plain => child.clone(),
-                CopyMode::Seal(_) => with_suffix(&child, SEALED_SUFFIX),
-                CopyMode::Open(_) => match child.to_string_lossy().strip_suffix(SEALED_SUFFIX) {
+                CopyMode::Seal(..) => with_suffix(&child, SEALED_SUFFIX),
+                CopyMode::Open(..) => match child.to_string_lossy().strip_suffix(SEALED_SUFFIX) {
                     Some(plain) => PathBuf::from(plain),
                     None => continue,
                 },
@@ -207,7 +231,7 @@ fn copy_files(from: &Path, to: &Path, reuse_from: Option<&Path>, mode: CopyMode<
                 continue;
             };
             let expected_len = match mode {
-                CopyMode::Seal(_) => BackupCipher::sealed_len(size),
+                CopyMode::Seal(..) => BackupCipher::sealed_len(size),
                 _ => size,
             };
             let reusable = reuse_from
@@ -223,8 +247,13 @@ fn copy_files(from: &Path, to: &Path, reuse_from: Option<&Path>, mode: CopyMode<
             }
             let copied = match mode {
                 CopyMode::Plain => std::fs::copy(&source, &target),
-                CopyMode::Seal(cipher) => cipher.seal_file(&source, &target).map_err(into_io_error),
-                CopyMode::Open(cipher) => cipher.open_file(&source, &target).map(|()| size).map_err(into_io_error),
+                CopyMode::Seal(cipher, bind) => cipher
+                    .seal_file(&source, &target, &bind.context(&target_child))
+                    .map_err(into_io_error),
+                CopyMode::Open(cipher, bind) => cipher
+                    .open_file(&source, &target, &bind.context(&child))
+                    .map(|()| size)
+                    .map_err(into_io_error),
             };
             match copied {
                 Ok(copied) => {
@@ -348,29 +377,17 @@ async fn make_backup(state: &AppState, trigger: &str) -> anyhow::Result<BackupMa
     }
 }
 
-/// The cipher new backups are sealed with: none when `REPOMEMO_BACKUP_KEY` is
-/// not set. The salt of the newest backup is kept while the passphrase still
-/// opens it, so unchanged files keep sealing to the same bytes.
-async fn choose_cipher(state: &AppState, root: &Path) -> anyhow::Result<Option<std::sync::Arc<BackupCipher>>> {
+/// The cipher new backups are sealed with: none when `REPOMEMO_BACKUP_KEY` is not set. Every backup gets a salt of its own
+/// (V0.11.241), so its files are not shared with the backup before.
+async fn choose_cipher(state: &AppState, _root: &Path) -> anyhow::Result<Option<std::sync::Arc<BackupCipher>>> {
     use anyhow::Context;
     let Some(passphrase) = state.backup_key.clone() else {
         return Ok(None);
     };
-    let previous = list_backups(root)
-        .into_iter()
-        .next()
-        .and_then(|backup| backup.encryption);
-    let cipher = tokio::task::spawn_blocking(move || {
-        if let Some(previous) = previous {
-            if let Ok(cipher) = BackupCipher::open(&passphrase, &previous) {
-                return Ok(cipher);
-            }
-        }
-        BackupCipher::create(&passphrase)
-    })
-    .await
-    .context("the backup key could not be prepared")?
-    .map_err(|error| anyhow::anyhow!("{error}"))?;
+    let cipher = tokio::task::spawn_blocking(move || BackupCipher::create(&passphrase))
+        .await
+        .context("the backup key could not be prepared")?
+        .map_err(|error| anyhow::anyhow!("{error}"))?;
     Ok(Some(std::sync::Arc::new(cipher)))
 }
 
@@ -390,8 +407,9 @@ async fn fill_backup(
         // The plain snapshot is sealed and removed at once.
         let plain = partial.join(DATABASE_FILE);
         let sealed = partial.join(format!("{DATABASE_FILE}{SEALED_SUFFIX}"));
+        let context = place(name, &format!("{DATABASE_FILE}{SEALED_SUFFIX}"));
         tokio::task::spawn_blocking(move || -> anyhow::Result<()> {
-            cipher.seal_file(&plain, &sealed)?;
+            cipher.seal_file(&plain, &sealed, &context)?;
             std::fs::remove_file(&plain)?;
             Ok(())
         })
@@ -412,9 +430,16 @@ async fn fill_backup(
         .map(|backup| root.join(backup.name));
     let (source, target) = (state.storage.blob_dir().to_path_buf(), partial.join("blobs"));
     let blob_cipher = cipher.clone();
+    let backup_name = name.to_owned();
     let stats = tokio::task::spawn_blocking(move || {
         let mode = match blob_cipher.as_deref() {
-            Some(cipher) => CopyMode::Seal(cipher),
+            Some(cipher) => CopyMode::Seal(
+                cipher,
+                Bind {
+                    backup: &backup_name,
+                    folder: "blobs",
+                },
+            ),
             None => CopyMode::Plain,
         };
         copy_files(
@@ -433,8 +458,9 @@ async fn fill_backup(
         Some(cipher) => {
             let sealed = partial.join(format!("{SECRET_KEY_FILE_NAME}{SEALED_SUFFIX}"));
             let sealed_to = sealed.clone();
+            let context = place(name, &format!("{SECRET_KEY_FILE_NAME}{SEALED_SUFFIX}"));
             let present = key.exists()
-                && tokio::task::spawn_blocking(move || cipher.seal_file(&key, &sealed_to))
+                && tokio::task::spawn_blocking(move || cipher.seal_file(&key, &sealed_to, &context))
                     .await
                     .context("the sealing stopped unexpectedly")?
                     .context("the key file could not be sealed")
@@ -454,8 +480,21 @@ async fn fill_backup(
         }
     };
 
+    // A sealed backup lists its files and their hashes, and the manifest answers for the list.
+    let files_digest = match cipher {
+        Some(_) => {
+            let folder = partial.to_path_buf();
+            Some(
+                tokio::task::spawn_blocking(move || write_file_sums(&folder))
+                    .await
+                    .context("the file list stopped unexpectedly")?
+                    .context("the list of files could not be written")?,
+            )
+        }
+        None => None,
+    };
     let (files, bytes) = crate::backup_copy::folder_totals(partial)?;
-    let manifest = BackupManifest {
+    let mut manifest = BackupManifest {
         name: name.to_owned(),
         created_at: Utc::now().to_rfc3339(),
         version: state.instance.version.to_owned(),
@@ -472,8 +511,111 @@ async fn fill_backup(
         copy: None,
         sealed_with: None,
     };
+    if let (Some(cipher), Some(digest)) = (&cipher, files_digest) {
+        sign_manifest(&mut manifest, cipher, digest);
+    }
     tokio::fs::write(partial.join(MANIFEST_FILE), serde_json::to_vec_pretty(&manifest)?).await?;
     Ok(manifest)
+}
+
+/// Writes the list of a sealed backup's files and the SHA-256 of each (the list itself and the manifest left out);
+/// returns the SHA-256 of the list.
+fn write_file_sums(folder: &Path) -> anyhow::Result<String> {
+    let mut text = String::new();
+    for relative in crate::backup_copy::backup_files(folder)? {
+        if relative == FILE_SUMS {
+            continue;
+        }
+        let (hash, _) = crate::backup_copy::hash_file(&folder.join(&relative))?;
+        text.push_str(&format!("{hash}  {relative}\n"));
+    }
+    std::fs::write(folder.join(FILE_SUMS), &text)?;
+    Ok(sha256_hex(text.as_bytes()))
+}
+
+fn sha256_hex(bytes: &[u8]) -> String {
+    hex::encode(ring::digest::digest(&ring::digest::SHA256, bytes).as_ref())
+}
+
+/// What the manifest's MAC covers: the fields that say what the backup is, and how it was sealed.
+fn manifest_text(manifest: &BackupManifest, encryption: &BackupEncryption) -> String {
+    format!(
+        "repomemo backup manifest\nname={}\ncreated_at={}\nversion={}\ntrigger={}\ndatabase_bytes={}\nblob_count={}\nblob_bytes={}\nmissing_blobs={}\nreused_blobs={}\nincludes_key={}\nfiles={}\nbytes={}\nsalt={}\niterations={}\nformat={}\nkey_check={}\nfiles_digest={}\n",
+        manifest.name,
+        manifest.created_at,
+        manifest.version,
+        manifest.trigger,
+        manifest.database_bytes,
+        manifest.blob_count,
+        manifest.blob_bytes,
+        manifest.missing_blobs,
+        manifest.reused_blobs,
+        manifest.includes_key,
+        manifest.files,
+        manifest.bytes,
+        encryption.salt,
+        encryption.iterations,
+        encryption.format,
+        encryption.key_check,
+        encryption.files_digest.as_deref().unwrap_or_default(),
+    )
+}
+
+/// Gives the manifest its sealing description, the digest of the list of files and the MAC over both.
+fn sign_manifest(manifest: &mut BackupManifest, cipher: &BackupCipher, files_digest: String) {
+    let mut description = cipher.description();
+    description.files_digest = Some(files_digest);
+    let mac = cipher.manifest_mac(manifest_text(manifest, &description).as_bytes());
+    description.manifest_mac = Some(mac);
+    manifest.encryption = Some(description);
+}
+
+/// Before a sealed backup is read (format 2): the manifest is the one the key signed, the list of files is the one it
+/// names, and the folder holds those files and no other, each with the hash the list gives. A file moved in from
+/// another backup, an older copy put back, a file added or taken away, all fail naming the file. Format 1 backups were
+/// made without this and are read as they are (legacy).
+fn verify_sealed_backup(folder: &Path, manifest: &BackupManifest, cipher: &BackupCipher) -> anyhow::Result<()> {
+    use anyhow::{bail, Context};
+    let Some(encryption) = &manifest.encryption else {
+        return Ok(());
+    };
+    if encryption.format < 2 {
+        return Ok(());
+    }
+    let name = &manifest.name;
+    let (Some(mac), Some(digest)) = (&encryption.manifest_mac, &encryption.files_digest) else {
+        bail!("The manifest of {name} has no signature, so it cannot be trusted and nothing was restored.");
+    };
+    if !cipher.manifest_mac_matches(manifest_text(manifest, encryption).as_bytes(), mac) {
+        bail!("The manifest of {name} was changed after the backup was made, so nothing was restored.");
+    }
+    let sums = std::fs::read_to_string(folder.join(FILE_SUMS))
+        .with_context(|| format!("The list of files of {name} ({FILE_SUMS}) is missing or unreadable."))?;
+    if &sha256_hex(sums.as_bytes()) != digest {
+        bail!("The list of files of {name} ({FILE_SUMS}) is not the one the backup was made with, so nothing was restored.");
+    }
+    let listed: std::collections::BTreeMap<&str, &str> = sums
+        .lines()
+        .filter_map(|line| line.split_once("  "))
+        .map(|(hash, path)| (path, hash))
+        .collect();
+    let present = crate::backup_copy::backup_files(folder)?;
+    for path in present.iter().filter(|path| path.as_str() != FILE_SUMS) {
+        if !listed.contains_key(path.as_str()) {
+            bail!("{path} is not one of the files of {name}, so nothing was restored.");
+        }
+    }
+    for (path, hash) in &listed {
+        let file = folder.join(path);
+        if !file.is_file() {
+            bail!("{path} is missing from {name}, so nothing was restored.");
+        }
+        let (found, _) = crate::backup_copy::hash_file(&file)?;
+        if &found != hash {
+            bail!("{path} is not the file {name} was made with (it was changed, or it comes from another backup), so nothing was restored.");
+        }
+    }
+    Ok(())
 }
 
 /// Renames a folder, trying again for a few seconds: on Windows a virus
@@ -673,6 +815,15 @@ async fn restore_backup(state: &AppState, name: &str, environment: &str) -> anyh
             (Some(std::sync::Arc::new(opened)), with_previous)
         }
     };
+    if let Some(cipher) = cipher.clone() {
+        if manifest.name != name {
+            anyhow::bail!("The manifest of this backup names another backup, so nothing was restored.");
+        }
+        let (folder, signed) = (source.clone(), manifest.clone());
+        tokio::task::spawn_blocking(move || verify_sealed_backup(&folder, &signed, &cipher))
+            .await
+            .context("the backup could not be checked")??;
+    }
     let root = crate::environment::environments_root()?;
     let target = root.join(environment);
     let staging = root.join(format!("{environment}.restoring"));
@@ -680,7 +831,7 @@ async fn restore_backup(state: &AppState, name: &str, environment: &str) -> anyh
         anyhow::bail!("An environment named {environment} exists already; choose another name.");
     }
     tokio::fs::create_dir_all(&staging).await?;
-    let copied = copy_into(&source, &staging, cipher).await;
+    let copied = copy_into(&source, &staging, cipher, &manifest.name).await;
     if let Err(error) = copied {
         let _ = tokio::fs::remove_dir_all(&staging).await;
         return Err(error);
@@ -732,7 +883,12 @@ async fn restore_backup(state: &AppState, name: &str, environment: &str) -> anyh
     ))
 }
 
-async fn copy_into(source: &Path, staging: &Path, cipher: Option<std::sync::Arc<BackupCipher>>) -> anyhow::Result<()> {
+async fn copy_into(
+    source: &Path,
+    staging: &Path,
+    cipher: Option<std::sync::Arc<BackupCipher>>,
+    backup: &str,
+) -> anyhow::Result<()> {
     use anyhow::Context;
     match cipher.clone() {
         None => {
@@ -748,14 +904,20 @@ async fn copy_into(source: &Path, staging: &Path, cipher: Option<std::sync::Arc<
         }
         Some(cipher) => {
             let (from, to) = (source.to_path_buf(), staging.to_path_buf());
+            let backup = backup.to_owned();
             tokio::task::spawn_blocking(move || -> anyhow::Result<()> {
                 cipher.open_file(
                     &from.join(format!("{DATABASE_FILE}{SEALED_SUFFIX}")),
                     &to.join(DATABASE_FILE),
+                    &place(&backup, &format!("{DATABASE_FILE}{SEALED_SUFFIX}")),
                 )?;
                 let sealed_key = from.join(format!("{SECRET_KEY_FILE_NAME}{SEALED_SUFFIX}"));
                 if sealed_key.exists() {
-                    cipher.open_file(&sealed_key, &to.join(SECRET_KEY_FILE_NAME))?;
+                    cipher.open_file(
+                        &sealed_key,
+                        &to.join(SECRET_KEY_FILE_NAME),
+                        &place(&backup, &format!("{SECRET_KEY_FILE_NAME}{SEALED_SUFFIX}")),
+                    )?;
                     repomemo_storage::restrict_to_owner(&to.join(SECRET_KEY_FILE_NAME));
                 }
                 Ok(())
@@ -766,9 +928,16 @@ async fn copy_into(source: &Path, staging: &Path, cipher: Option<std::sync::Arc<
         }
     }
     let (from, to) = (source.join("blobs"), staging.join("blobs"));
+    let backup = backup.to_owned();
     tokio::task::spawn_blocking(move || {
         let mode = match cipher.as_deref() {
-            Some(cipher) => CopyMode::Open(cipher),
+            Some(cipher) => CopyMode::Open(
+                cipher,
+                Bind {
+                    backup: &backup,
+                    folder: "blobs",
+                },
+            ),
             None => CopyMode::Plain,
         };
         copy_files(&from, &to, None, mode)
@@ -844,21 +1013,38 @@ async fn tell_keys(state: &AppState, backups: &mut [BackupManifest]) {
     }
 }
 
-/// Seals every file of the backup `from`, which `old` sealed, again with `new` into `to`; returns how many files.
-/// The manifest and the record of a second copy are left to the caller.
-fn reseal_folder(old: &BackupCipher, new: &BackupCipher, from: &Path, to: &Path) -> anyhow::Result<u64> {
+/// Seals every file of the backup `backup` in `from`, which `old` sealed, again with `new` into `to`; returns how many
+/// files. Each is bound to its place in the backup (format 2), whatever format it had. The manifest, the record of a second
+/// copy and the list of files are left to the caller.
+fn reseal_folder(old: &BackupCipher, new: &BackupCipher, backup: &str, from: &Path, to: &Path) -> anyhow::Result<u64> {
+    reseal_folder_at(old, new, backup, "", from, to)
+}
+
+fn reseal_folder_at(
+    old: &BackupCipher,
+    new: &BackupCipher,
+    backup: &str,
+    relative: &str,
+    from: &Path,
+    to: &Path,
+) -> anyhow::Result<u64> {
     std::fs::create_dir_all(to)?;
     let mut files = 0;
     for entry in std::fs::read_dir(from)? {
         let entry = entry?;
         let (path, name) = (entry.path(), entry.file_name().to_string_lossy().into_owned());
         let target = to.join(&name);
+        let here = if relative.is_empty() {
+            name.clone()
+        } else {
+            format!("{relative}/{name}")
+        };
         if entry.file_type()?.is_dir() {
-            files += reseal_folder(old, new, &path, &target)?;
-        } else if name == MANIFEST_FILE || name == COPY_RECORD_FILE {
+            files += reseal_folder_at(old, new, backup, &here, &path, &target)?;
+        } else if name == MANIFEST_FILE || name == COPY_RECORD_FILE || name == FILE_SUMS {
             continue;
         } else if name.ends_with(SEALED_SUFFIX) {
-            old.reseal_file(new, &path, &target)?;
+            old.reseal_file(new, &path, &target, &place(backup, &here))?;
             if name == format!("{SECRET_KEY_FILE_NAME}{SEALED_SUFFIX}") {
                 repomemo_storage::restrict_to_owner(&target);
             }
@@ -891,20 +1077,22 @@ async fn reseal_backup(state: &AppState, name: &str) -> anyhow::Result<String> {
     // The keys are checked first: it must be the previous one that opens the backup.
     let (old, new) = {
         let description = description.clone();
-        tokio::task::spawn_blocking(move || -> Result<(BackupCipher, BackupCipher), String> {
-            if BackupCipher::open(&current, &description).is_ok() {
-                return Err("This backup is sealed with the current key already.".to_owned());
-            }
-            let Some(previous) = previous else {
-                return Err(
-                    "Set REPOMEMO_BACKUP_KEY_PREVIOUS to the key this backup was made with and restart the server."
-                        .to_owned(),
-                );
-            };
-            let old = BackupCipher::open(&previous, &description).map_err(|error| error.to_string())?;
-            let new = BackupCipher::create(&current).map_err(|error| error.to_string())?;
-            Ok((old, new))
-        })
+        tokio::task::spawn_blocking(
+            move || -> Result<(std::sync::Arc<BackupCipher>, BackupCipher), String> {
+                if BackupCipher::open(&current, &description).is_ok() {
+                    return Err("This backup is sealed with the current key already.".to_owned());
+                }
+                let Some(previous) = previous else {
+                    return Err(
+                        "Set REPOMEMO_BACKUP_KEY_PREVIOUS to the key this backup was made with and restart the server."
+                            .to_owned(),
+                    );
+                };
+                let old = BackupCipher::open(&previous, &description).map_err(|error| error.to_string())?;
+                let new = BackupCipher::create(&current).map_err(|error| error.to_string())?;
+                Ok((std::sync::Arc::new(old), new))
+            },
+        )
         .await
         .context("the backup keys could not be prepared")?
         .map_err(|message| anyhow::anyhow!(message))?
@@ -925,20 +1113,33 @@ async fn reseal_backup(state: &AppState, name: &str) -> anyhow::Result<String> {
         }
     }
     let new = std::sync::Arc::new(new);
-    let (from, to, sealer) = (source.clone(), staging.clone(), new.clone());
+    let (from, to, sealer, backup) = (source.clone(), staging.clone(), new.clone(), manifest.name.clone());
     let outcome = async {
-        tokio::task::spawn_blocking(move || reseal_folder(&old, &sealer, &from, &to))
+        // The backup is checked before it is sealed again, so a changed one is not made to look whole.
+        let (checked, signed, opener) = (source.clone(), manifest.clone(), old.clone());
+        if manifest.name != name {
+            anyhow::bail!("The manifest of this backup names another backup, so nothing was sealed again.");
+        }
+        tokio::task::spawn_blocking(move || verify_sealed_backup(&checked, &signed, &opener))
+            .await
+            .context("the backup could not be checked")??;
+        let sealing = old.clone();
+        tokio::task::spawn_blocking(move || reseal_folder(&sealing, &sealer, &backup, &from, &to))
             .await
             .context("the sealing stopped unexpectedly")??;
+        let sums_folder = staging.clone();
+        let digest = tokio::task::spawn_blocking(move || write_file_sums(&sums_folder))
+            .await
+            .context("the file list stopped unexpectedly")??;
         let (files, bytes) = crate::backup_copy::folder_totals(&staging)?;
-        let resealed = BackupManifest {
-            encryption: Some(new.description()),
+        let mut resealed = BackupManifest {
             files,
             bytes,
             copy: None,
             sealed_with: None,
             ..manifest.clone()
         };
+        sign_manifest(&mut resealed, &new, digest);
         tokio::fs::write(staging.join(MANIFEST_FILE), serde_json::to_vec_pretty(&resealed)?).await?;
         anyhow::Ok(files)
     }
@@ -1218,8 +1419,12 @@ mod tests {
         std::fs::write(live.join("ab").join("same"), b"unchanged content").unwrap();
         std::fs::write(live.join("ab").join("empty"), b"").unwrap();
         let cipher = BackupCipher::create("a long enough passphrase for tests").unwrap();
+        let bind = Bind {
+            backup: "backup-20261001-000000",
+            folder: "blobs",
+        };
 
-        let stats = copy_files(&live, &first, None, CopyMode::Seal(&cipher)).unwrap();
+        let stats = copy_files(&live, &first, None, CopyMode::Seal(&cipher, bind)).unwrap();
         assert_eq!((stats.files, stats.bytes, stats.reused), (2, 17, 0));
         assert!(first.join("ab").join("same.enc").is_file());
         assert!(
@@ -1231,11 +1436,11 @@ mod tests {
             .windows(9)
             .any(|window| window == b"unchanged"));
 
-        // The next backup, sealed the same way, shares what has not changed.
-        let stats = copy_files(&live, &second, Some(&first), CopyMode::Seal(&cipher)).unwrap();
+        // The next backup, sealed the same way and in the same place, shares what has not changed.
+        let stats = copy_files(&live, &second, Some(&first), CopyMode::Seal(&cipher, bind)).unwrap();
         assert_eq!((stats.files, stats.reused), (2, 2));
 
-        let stats = copy_files(&first, &opened, None, CopyMode::Open(&cipher)).unwrap();
+        let stats = copy_files(&first, &opened, None, CopyMode::Open(&cipher, bind)).unwrap();
         assert_eq!(stats.files, 2);
         assert_eq!(
             std::fs::read(opened.join("ab").join("same")).unwrap(),
@@ -1246,7 +1451,13 @@ mod tests {
         // Another key opens nothing.
         let other = BackupCipher::create("another passphrase that is long").unwrap();
         let wrong = folder("seal-wrong");
-        assert!(copy_files(&first, &wrong, None, CopyMode::Open(&other)).is_err());
+        assert!(copy_files(&first, &wrong, None, CopyMode::Open(&other, bind)).is_err());
+        // The right key in another place opens nothing either.
+        let elsewhere = Bind {
+            backup: "backup-20261002-000000",
+            folder: "blobs",
+        };
+        assert!(copy_files(&first, &wrong, None, CopyMode::Open(&cipher, elsewhere)).is_err());
         for path in [live, first, second, opened, wrong] {
             let _ = std::fs::remove_dir_all(path);
         }
@@ -1337,18 +1548,22 @@ mod tests {
         std::fs::write(live.join("repomemo.sqlite"), vec![7u8; 200_000]).unwrap();
         let old = BackupCipher::create("the previous backup passphrase").unwrap();
         let new = BackupCipher::create("the current backup passphrase").unwrap();
-        copy_files(&live, &sealed, None, CopyMode::Seal(&old)).unwrap();
+        let bind = Bind {
+            backup: "backup-x",
+            folder: "",
+        };
+        copy_files(&live, &sealed, None, CopyMode::Seal(&old, bind)).unwrap();
         std::fs::write(sealed.join(MANIFEST_FILE), b"{}").unwrap();
         std::fs::write(sealed.join(COPY_RECORD_FILE), b"{}").unwrap();
 
-        let files = reseal_folder(&old, &new, &sealed, &again).unwrap();
+        let files = reseal_folder(&old, &new, "backup-x", &sealed, &again).unwrap();
         assert_eq!(files, 3);
         assert!(!again.join(MANIFEST_FILE).exists());
         assert!(!again.join(COPY_RECORD_FILE).exists());
         assert!(again.join("ab").join("one.enc").is_file());
         // Only the new key opens the new files, and they hold what the old ones held.
-        assert!(copy_files(&again, &folder("reseal-wrong"), None, CopyMode::Open(&old)).is_err());
-        copy_files(&again, &opened, None, CopyMode::Open(&new)).unwrap();
+        assert!(copy_files(&again, &folder("reseal-wrong"), None, CopyMode::Open(&old, bind)).is_err());
+        copy_files(&again, &opened, None, CopyMode::Open(&new, bind)).unwrap();
         assert_eq!(
             std::fs::read(opened.join("ab").join("one")).unwrap(),
             b"first stored file"
@@ -1363,5 +1578,170 @@ mod tests {
         for path in [live, sealed, again, opened] {
             let _ = std::fs::remove_dir_all(path);
         }
+    }
+
+    /// A whole sealed backup of format 2 in `root`: a database, one stored file, the list of files and a signed manifest.
+    fn sealed_backup(root: &Path, name: &str, database: &[u8], cipher: &BackupCipher) -> (PathBuf, BackupManifest) {
+        let folder = root.join(name);
+        std::fs::create_dir_all(folder.join("blobs").join("ab")).unwrap();
+        let plain = root.join(format!("{name}.plain"));
+        std::fs::write(&plain, database).unwrap();
+        cipher
+            .seal_file(
+                &plain,
+                &folder.join("repomemo.sqlite.enc"),
+                &place(name, "repomemo.sqlite.enc"),
+            )
+            .unwrap();
+        let live = root.join(format!("{name}.live"));
+        std::fs::create_dir_all(live.join("ab")).unwrap();
+        std::fs::write(live.join("ab").join("stored"), b"a stored file").unwrap();
+        let bind = Bind {
+            backup: name,
+            folder: "blobs",
+        };
+        copy_files(&live, &folder.join("blobs"), None, CopyMode::Seal(cipher, bind)).unwrap();
+        std::fs::remove_dir_all(&live).unwrap();
+        let digest = write_file_sums(&folder).unwrap();
+        let (files, bytes) = crate::backup_copy::folder_totals(&folder).unwrap();
+        let mut manifest = BackupManifest {
+            name: name.to_owned(),
+            created_at: "2026-10-01T00:00:00+00:00".to_owned(),
+            version: "0.11.241".to_owned(),
+            trigger: "manual".to_owned(),
+            database_bytes: database.len() as u64,
+            blob_count: 1,
+            blob_bytes: 13,
+            missing_blobs: 0,
+            reused_blobs: 0,
+            includes_key: false,
+            encryption: None,
+            files,
+            bytes,
+            copy: None,
+            sealed_with: None,
+        };
+        sign_manifest(&mut manifest, cipher, digest);
+        std::fs::write(
+            folder.join(MANIFEST_FILE),
+            serde_json::to_vec_pretty(&manifest).unwrap(),
+        )
+        .unwrap();
+        (folder, manifest)
+    }
+
+    #[test]
+    fn a_sealed_backup_is_refused_when_a_file_comes_from_another_backup_or_its_manifest_was_edited() {
+        let root = folder("bound");
+        let cipher = BackupCipher::create("a long enough passphrase for tests").unwrap();
+        let (first, first_manifest) = sealed_backup(&root, "backup-20261001-000000", b"the accounts today", &cipher);
+        let (second, _) = sealed_backup(&root, "backup-20261002-000000", b"the accounts after", &cipher);
+        verify_sealed_backup(&first, &first_manifest, &cipher).unwrap();
+
+        // An edited manifest.
+        let mut edited = first_manifest.clone();
+        edited.trigger = "scheduled".to_owned();
+        let message = verify_sealed_backup(&first, &edited, &cipher).unwrap_err().to_string();
+        assert!(message.contains("manifest"), "{message}");
+        let mut unsigned = first_manifest.clone();
+        unsigned.encryption.as_mut().unwrap().manifest_mac = None;
+        assert!(verify_sealed_backup(&first, &unsigned, &cipher).is_err());
+        // A manifest signed by another key.
+        let other = BackupCipher::create("another passphrase that is long").unwrap();
+        assert!(verify_sealed_backup(&first, &first_manifest, &other).is_err());
+
+        // A file from another backup, put in place of this one's.
+        let original = std::fs::read(first.join("repomemo.sqlite.enc")).unwrap();
+        std::fs::copy(second.join("repomemo.sqlite.enc"), first.join("repomemo.sqlite.enc")).unwrap();
+        let message = verify_sealed_backup(&first, &first_manifest, &cipher)
+            .unwrap_err()
+            .to_string();
+        assert!(message.contains("repomemo.sqlite.enc"), "the file is named: {message}");
+        // Even with the list of files rewritten to fit it, the file does not open in this place.
+        let digest = write_file_sums(&first).unwrap();
+        let mut forged = first_manifest.clone();
+        forged.encryption.as_mut().unwrap().files_digest = Some(digest);
+        assert!(
+            verify_sealed_backup(&first, &forged, &cipher).is_err(),
+            "the manifest does not vouch for it"
+        );
+        let to = folder("bound-opened");
+        assert!(cipher
+            .open_file(
+                &first.join("repomemo.sqlite.enc"),
+                &to.join("db"),
+                &place("backup-20261001-000000", "repomemo.sqlite.enc")
+            )
+            .is_err());
+        std::fs::write(first.join("repomemo.sqlite.enc"), original).unwrap();
+        verify_sealed_backup(&first, &first_manifest, &cipher).unwrap();
+
+        // A file added, and a file taken away.
+        std::fs::write(first.join("extra.enc"), b"x").unwrap();
+        let message = verify_sealed_backup(&first, &first_manifest, &cipher)
+            .unwrap_err()
+            .to_string();
+        assert!(message.contains("extra.enc"), "{message}");
+        std::fs::remove_file(first.join("extra.enc")).unwrap();
+        std::fs::remove_file(first.join("blobs").join("ab").join("stored.enc")).unwrap();
+        let message = verify_sealed_backup(&first, &first_manifest, &cipher)
+            .unwrap_err()
+            .to_string();
+        assert!(message.contains("stored.enc"), "{message}");
+        let _ = std::fs::remove_dir_all(root);
+        let _ = std::fs::remove_dir_all(to);
+    }
+
+    #[tokio::test]
+    async fn a_format_1_backup_still_restores_and_a_format_2_one_does_with_its_place() {
+        let root = folder("legacy-restore");
+        let cipher = std::sync::Arc::new(BackupCipher::create("a long enough passphrase for tests").unwrap());
+
+        // A backup as format 1 wrote it: no list of files, no signature, files sealed without a place.
+        let legacy = root.join("backup-20260101-000000");
+        std::fs::create_dir_all(&legacy).unwrap();
+        std::fs::write(
+            legacy.join("repomemo.sqlite.enc"),
+            cipher.seal_legacy_bytes(b"an old database"),
+        )
+        .unwrap();
+        let mut manifest = BackupManifest {
+            name: "backup-20260101-000000".to_owned(),
+            created_at: "2026-01-01T00:00:00+00:00".to_owned(),
+            version: "0.11.240".to_owned(),
+            trigger: "manual".to_owned(),
+            database_bytes: 15,
+            blob_count: 0,
+            blob_bytes: 0,
+            missing_blobs: 0,
+            reused_blobs: 0,
+            includes_key: false,
+            encryption: Some(cipher.description()),
+            files: 1,
+            bytes: 0,
+            copy: None,
+            sealed_with: None,
+        };
+        manifest.encryption.as_mut().unwrap().format = 1;
+        verify_sealed_backup(&legacy, &manifest, &cipher).unwrap();
+        let staging = folder("legacy-staging");
+        copy_into(&legacy, &staging, Some(cipher.clone()), &manifest.name)
+            .await
+            .unwrap();
+        assert_eq!(std::fs::read(staging.join(DATABASE_FILE)).unwrap(), b"an old database");
+
+        // A backup as written now.
+        let (current, current_manifest) = sealed_backup(&root, "backup-20261001-000000", b"a new database", &cipher);
+        verify_sealed_backup(&current, &current_manifest, &cipher).unwrap();
+        let staging = folder("current-staging");
+        copy_into(&current, &staging, Some(cipher.clone()), &current_manifest.name)
+            .await
+            .unwrap();
+        assert_eq!(std::fs::read(staging.join(DATABASE_FILE)).unwrap(), b"a new database");
+        assert_eq!(
+            std::fs::read(staging.join("blobs").join("ab").join("stored")).unwrap(),
+            b"a stored file"
+        );
+        let _ = std::fs::remove_dir_all(root);
     }
 }

@@ -86,7 +86,7 @@ repomemo-console backup list
 2. Attach the new environment in *System › Settings › Environment*, or set `REPOMEMO_SERVER_DATA_DIR=restored-2026-10` and restart.
 3. Sign in; compare *System › Overview* counts with what you expect; run a search.
 
-**Expected:** the restore runs SQLite `integrity_check` before it reports success. **If it fails:** try the second copy, or an older backup; a sealed backup needs `REPOMEMO_BACKUP_KEY` (or `REPOMEMO_BACKUP_KEY_PREVIOUS`). Stored provider keys need the same `REPOMEMO_SECRET_KEY`. For containers' volumes: `deploy/restore-volumes.sh` fills the empty volumes of another stack. Practise once on a spare machine; `npm run backup:drill` runs the generated-fixture drill from a checkout.
+**Expected:** the restore runs SQLite `integrity_check` before it reports success. **If it fails:** try the second copy, or an older backup; a sealed backup is checked first (its manifest, its list of files and each file's hash), and a file that was changed or moved in from another backup is refused by name; a sealed backup needs `REPOMEMO_BACKUP_KEY` (or `REPOMEMO_BACKUP_KEY_PREVIOUS`). Stored provider keys need the same `REPOMEMO_SECRET_KEY`. For containers' volumes: `deploy/restore-volumes.sh` fills the empty volumes of another stack. Practise once on a spare machine; `npm run backup:drill` runs the generated-fixture drill from a checkout.
 
 ## 8. Upgrade
 
