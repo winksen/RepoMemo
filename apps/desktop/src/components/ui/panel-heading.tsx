@@ -1,4 +1,5 @@
-import type { Icon as IconComponent } from "@phosphor-icons/react";
+import type { ComponentType } from "react";
+import type { Icon as IconComponent, IconWeight } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { cn } from "../../lib/utils";
 import { ICON_SIZE } from "./icon";
@@ -10,7 +11,7 @@ export interface PanelHeadingProps {
   /** A muted note at the end of the heading: a count, a state or a short qualifier. */
   description?: ReactNode;
   /** An icon component; it is drawn at the heading's size. */
-  icon?: IconComponent;
+  icon?: IconComponent | ComponentType<{ size?: number | string; weight?: IconWeight }>;
   /** The icon's weight (`fill` for a solid icon) and size in pixels, when the heading wants more than the usual outline. */
   iconWeight?: "regular" | "fill";
   iconSize?: number;

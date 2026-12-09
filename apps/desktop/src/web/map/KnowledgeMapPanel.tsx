@@ -1,6 +1,6 @@
 import { SkeletonList, SkeletonTiles } from "../../components/ui/skeleton";
 import { FigureTiles } from "../../components/blocks";
-import { CheckCircle, Files, Rows, Sparkle, WarningCircle } from "@phosphor-icons/react";
+import { CheckCircle, Files, Rows, WarningCircle } from "@phosphor-icons/react";
 import { useRef, useState } from "react";
 import { useLiveRefresh } from "../../lib/liveEvents";
 import { ArrowsClockwise as Refresh } from "@phosphor-icons/react";
@@ -81,7 +81,7 @@ export function KnowledgeMapPanel({
       { icon: Files, label: "Files", value: map.pipeline.file_count },
       { icon: CheckCircle, label: "Indexed", value: `${percent(map.pipeline.indexed_count, map.pipeline.file_count)}%` },
       { icon: Rows, label: "Passages", value: map.pipeline.passage_count },
-      { icon: Sparkle, label: "By meaning", value: map.pipeline.embedded_count === null ? "Off" : `${percent(map.pipeline.embedded_count, map.pipeline.passage_count)}%` },
+      { label: "By meaning", value: map.pipeline.embedded_count === null ? "Off" : `${percent(map.pipeline.embedded_count, map.pipeline.passage_count)}%` },
       { icon: WarningCircle, label: "Failed", value: map.pipeline.failed_count },
     ]} />
     <Pipeline canConfigure={canConfigure} map={map} onOpenEvidence={onOpenEvidence} onOpenSettings={onOpenSettings} />

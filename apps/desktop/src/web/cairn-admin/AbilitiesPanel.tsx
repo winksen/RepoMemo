@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { PencilSimple, Plus, Power, Sparkle, Trash } from "@phosphor-icons/react";
+import { PencilSimple, Plus, Power, Trash } from "@phosphor-icons/react";
 import { createCairnAbility, deleteCairnAbility, listCairnAbilities, listCairnTools, publishCairnAbility, setCairnAbilityEnabled } from "../../lib/sharedApi";
 import { cairnAdminKeys } from "../../lib/queryClient";
 import type { CairnAbility, CairnTool } from "../../types";
@@ -20,6 +20,7 @@ import { Textarea } from "../../components/ui/textarea";
 import { showToast } from "../../components/ui/toast";
 import { apiMessage, formatTime } from "../format";
 import { useSystemData } from "../system/shared";
+import { CairnIcon } from "../../components/CairnIcon";
 
 interface Draft {
   id: string | null;
@@ -91,7 +92,7 @@ export function AbilitiesPanel({ accessToken, canChange, playbookNames, refreshK
 
   const toolName = (name: string) => tools?.find((tool) => tool.name === name)?.label ?? name;
   return <section className="shared-settings-group">
-    <PanelHeading actions={canChange ? <Button onClick={() => setDraft({ ...BLANK })} type="button" variant="main"><Plus size={ICON_SIZE.md} /> Add ability</Button> : undefined} description={abilities ? `${abilities.length} for ${scopeName}` : undefined} icon={Sparkle} title="Abilities" />
+    <PanelHeading actions={canChange ? <Button onClick={() => setDraft({ ...BLANK })} type="button" variant="main"><Plus size={ICON_SIZE.md} /> Add ability</Button> : undefined} description={abilities ? `${abilities.length} for ${scopeName}` : undefined} icon={CairnIcon} title="Abilities" />
     {abilities ? abilities.length ? <Table className="rm-dense-table">
       <thead><tr><th scope="col">Ability</th><th scope="col">Command</th><th scope="col">Tools</th><th scope="col">Version</th><th scope="col">Last change</th><th scope="col">State</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
       <tbody>{abilities.map((ability) => <tr key={ability.id}>
@@ -107,7 +108,7 @@ export function AbilitiesPanel({ accessToken, canChange, playbookNames, refreshK
           { label: "Delete", icon: <Trash size={ICON_SIZE.sm} />, onSelect: () => setRemoving(ability), destructive: true },
         ]} label={`Actions for ${ability.name}`} /> : null}</td>
       </tr>)}</tbody>
-    </Table> : <EmptyState description={canChange ? "Teach CAIRN a procedure people run with a /command." : "A CAIRN administrator adds them."} icon={<Sparkle size={25} />} title="No ability yet" /> : isLoading ? <SkeletonList label="Loading the abilities" /> : null}
+    </Table> : <EmptyState description={canChange ? "Teach CAIRN a procedure people run with a /command." : "A CAIRN administrator adds them."} icon={<CairnIcon size={25} />} title="No ability yet" /> : isLoading ? <SkeletonList label="Loading the abilities" /> : null}
     <Dialog description="An ability uses only the ticked tools the run already has. Publishing makes a new version." footer={<><DialogCancel onClick={() => setDraft(null)} /><Button busy={isBusy} disabled={!draft?.name.trim() || !draft.command.trim() || !draft.instructions.trim()} type="submit" variant="main">{draft?.id ? "Publish version" : "Add ability"}</Button></>} onClose={() => setDraft(null)} onSubmit={() => void save()} open={Boolean(draft)} title={draft?.id ? "Edit ability" : "Add ability"}>
       {draft ? <>
         <Field label="Name"><Input autoComplete="off" onChange={(event) => setDraft({ ...draft, name: event.target.value })} value={draft.name} /></Field>

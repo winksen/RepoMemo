@@ -1,4 +1,4 @@
-import type { Icon } from "@phosphor-icons/react";
+import type { PanelHeadingProps } from "../ui/panel-heading";
 import type { ReactNode } from "react";
 import { cn } from "../../lib/utils";
 import { PanelHeading } from "../ui/panel-heading";
@@ -10,7 +10,7 @@ interface Props {
   description?: ReactNode;
   /** Actions at the end of the panel, on the right: a save button, a cancel. Saving stays per panel. */
   footer?: ReactNode;
-  icon?: Icon;
+  icon?: PanelHeadingProps["icon"];
   title: ReactNode;
   /** `danger` is for what changes or removes things for everyone: the heading's icon turns red, nothing else is tinted. */
   variant?: "default" | "danger";

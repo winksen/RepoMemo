@@ -3,7 +3,7 @@ import { SafeMarkdown } from "./SafeMarkdown";
 import * as MenuPrimitive from "@radix-ui/react-dropdown-menu";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { BookmarkSimple, Brain, FolderSimple, Notebook, Paperclip, FileMagnifyingGlass as FileSearch, FileText, ClockCounterClockwise as History, SquaresFour as Dashboard, Chat as Message, Question, PencilSimple as Pencil, Plus, ArrowsClockwise as Refresh, MagnifyingGlass as Search, PaperPlaneTilt as Send, Trash, X as Clear, ArrowElbowDownLeft, Sparkle, CaretRight } from "@phosphor-icons/react";
+import { BookmarkSimple, Brain, FolderSimple, Notebook, Paperclip, FileMagnifyingGlass as FileSearch, FileText, ClockCounterClockwise as History, SquaresFour as Dashboard, Chat as Message, Question, PencilSimple as Pencil, Plus, ArrowsClockwise as Refresh, MagnifyingGlass as Search, PaperPlaneTilt as Send, Trash, X as Clear, ArrowElbowDownLeft, CaretRight } from "@phosphor-icons/react";
 import { continueSharedConversation, listSharedWithWorkspace, shareSharedAgentConversation, offerSharedAgentPlaybook, attachSharedAgentFile, confirmSharedAgentProposal, deleteSharedAgentConversation, dismissSharedAgentProposal, getSharedAgentCapabilities, cancelSharedAgentRun, confirmSharedAgentChangeset, dismissSharedAgentChangeset, getSharedAgentConversation, getSharedAgentRun, startSharedAgentRun, streamSharedAgentRun, listSharedAgentConversations, renameSharedAgentConversation, sendSharedAgentMessage, SharedApiError, uploadSharedArtifact } from "../lib/sharedApi";
 import { useCairnBrief } from "../lib/useCairnBrief";
 import { CairnBriefNotice } from "./CairnBriefNotice";
@@ -14,6 +14,7 @@ import { ViewAtCommit } from "../web/common";
 import { useTemplate } from "../web/workspace/data";
 import { orderCapabilities } from "../web/templateAssistant";
 import { CairnIcon } from "./CairnIcon";
+import { GeneratedLabel } from "./GeneratedLabel";
 import { ModelPicker } from "./ModelPicker";
 import { ChatOptions } from "./ChatOptions";
 import { ActionMenu } from "./ui/action-menu";
@@ -702,7 +703,7 @@ export function AssistantPanel({ accessToken, composerHeader, hideChatList = fal
                 {capabilities?.abilities?.length ? <MenuPrimitive.Group>
                   <MenuPrimitive.Label className="rm-action-heading">Abilities</MenuPrimitive.Label>
                   {capabilities.abilities.map((ability) => <MenuPrimitive.Item className="rm-action-item" disabled={isBusy || isLoadingChat || ability.needs_agent_mode} key={ability.id} onSelect={() => { setSelected(null); setDraft(ability.inputs.length ? `${ability.command}${NL}${ability.inputs.map((field) => `${field.label}: `).join(NL)}` : `${ability.command} `); input.current?.focus(); }} title={ability.needs_agent_mode ? `${ability.name} needs Agent mode, which this workspace's model does not run in.` : ability.description || `Run ${ability.name} with ${ability.command}.`}>
-                    <Sparkle size={ICON_SIZE.md} /><span>{ability.name}</span><small className="shared-muted-copy">{ability.command}</small>
+                    <CairnIcon size={ICON_SIZE.md} /><span>{ability.name}</span><small className="shared-muted-copy">{ability.command}</small>
                   </MenuPrimitive.Item>)}
                 </MenuPrimitive.Group> : null}
               </MenuPrimitive.Content>
@@ -894,7 +895,7 @@ function Reply({ accessToken, animate = false, canManage, canSummarize, capabili
   const offerSummary = canSummarize && !(reply.capability === "summarize_file" && reply.generated);
   return <div className="shared-assistant-reply">
     <div className="shared-assistant-reply-meta">
-      <span><CairnIcon size={ICON_SIZE.sm} /> {ASSISTANT_NAME}{earlier > 0 ? ` · read ${earlier} earlier ${earlier === 1 ? "message" : "messages"}` : ""}</span>
+      {reply.generated ? <GeneratedLabel detail={earlier > 0 ? `read ${earlier} earlier ${earlier === 1 ? "message" : "messages"}` : undefined} /> : <span><CairnIcon size={ICON_SIZE.sm} /> {ASSISTANT_NAME}{earlier > 0 ? ` · read ${earlier} earlier ${earlier === 1 ? "message" : "messages"}` : ""}</span>}
       {!reply.generated && reply.ai_unavailable_reason ? <span className="shared-assistant-no-ai" title={reply.ai_unavailable_reason}>Answered without AI · {reply.ai_unavailable_reason}</span> : null}
     </div>
     <div className="shared-markdown"><SafeMarkdown animate={animate}>{reply.reply_markdown}</SafeMarkdown></div>

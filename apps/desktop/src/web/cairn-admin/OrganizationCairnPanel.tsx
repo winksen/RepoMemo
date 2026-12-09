@@ -1,6 +1,6 @@
 import { toolChoiceNote } from "../../components/ModelPicker";
 import { useState } from "react";
-import { Cloud, HardDrives, Sparkle } from "@phosphor-icons/react";
+import { Cloud, HardDrives } from "@phosphor-icons/react";
 import { getOrganizationCairn, getSharedOrganizationOverview, listOrganizationCairnModels, saveOrganizationCairn } from "../../lib/sharedApi";
 import { cairnAdminKeys } from "../../lib/queryClient";
 import type { CairnModel, OrganizationCairnSettings } from "../../types";
@@ -32,6 +32,7 @@ import { PreferenceDefaults, type PreferenceDefaultsValue } from "./PreferenceDe
 import { WelcomeFields, cleanWelcome, sameWelcome } from "./WelcomeFields";
 import type { Welcome } from "../../types";
 import type { Guardrails } from "../../types";
+import { CairnIcon } from "../../components/CairnIcon";
 
 const MODES = [
   { label: "Automatic: Agent only for a model that passed the live evaluation", value: "auto" },
@@ -50,7 +51,7 @@ export function OrganizationCairnPanel({ accessToken, canChange, organizationId,
   const [settings, isLoading, reload] = useSystemData<OrganizationCairnSettings>(cairnAdminKeys.organization(organizationId), () => getOrganizationCairn(accessToken, organizationId), { failure: "The organization's CAIRN settings could not be loaded." });
   const [models] = useSystemData<CairnModel[]>(cairnAdminKeys.organizationModels(organizationId), () => listOrganizationCairnModels(accessToken, organizationId), { failure: "The models could not be loaded.", silentError: !canChange });
   return <section className="shared-settings-group">
-    <PanelHeading description={settings?.updated_at ? `Saved ${formatTime(settings.updated_at)}${settings.updated_by ? ` by ${settings.updated_by}` : ""}` : "Not saved yet"} icon={Sparkle} title={`CAIRN in ${organizationName}`} />
+    <PanelHeading description={settings?.updated_at ? `Saved ${formatTime(settings.updated_at)}${settings.updated_by ? ` by ${settings.updated_by}` : ""}` : "Not saved yet"} icon={CairnIcon} title={`CAIRN in ${organizationName}`} />
     {settings && models ? <Editor accessToken={accessToken} canChange={canChange} key={`${organizationId}:${settings.version}`} models={models} onSaved={() => void reload()} organizationId={organizationId} settings={settings} /> : isLoading ? <SkeletonList label="Loading the organization's CAIRN settings" /> : <EmptyState title="The settings are not available" />}
   </section>;
 }

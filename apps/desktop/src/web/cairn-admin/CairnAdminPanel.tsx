@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { Brain, Buildings, ChartBar, ClockCounterClockwise, Compass, Cpu, ListChecks, ShieldCheck, Sparkle } from "@phosphor-icons/react";
+import { Brain, Buildings, ChartBar, ClockCounterClockwise, Compass, Cpu, ListChecks, ShieldCheck } from "@phosphor-icons/react";
 import { getCairnAdmin, updateCairnBudgets } from "../../lib/sharedApi";
 import { cairnAdminKeys } from "../../lib/queryClient";
 import { useTabIndicator } from "../tabIndicator";
@@ -28,6 +28,7 @@ import { RoutinesPanel } from "./RoutinesPanel";
 import { SetupPanel } from "./SetupPanel";
 import { OrganizationCairnPanel } from "./OrganizationCairnPanel";
 import { Dropdown } from "../../components/ui/dropdown";
+import { CairnIcon } from "../../components/CairnIcon";
 
 export { CAIRN_ADMIN_SECTIONS };
 export type { CairnAdminSection };
@@ -37,7 +38,7 @@ const SECTION_LABELS: Record<CairnAdminSection, { label: string; icon: ReactNode
   models: { label: "Models", icon: <Cpu size={ICON_SIZE.md} />, intro: "The servers CAIRN's models run on, and the models, kept once for the whole server.", empty: "Until the next releases move them, each workspace keeps its own provider in Settings › AI." },
   organizations: { label: "Organizations", icon: <Buildings size={ICON_SIZE.md} />, intro: "Which models each organization uses, and how CAIRN behaves for it.", empty: "Organization settings arrive in a later release." },
   guardrails: { label: "Guardrails", icon: <ShieldCheck size={ICON_SIZE.md} />, intro: "What CAIRN may do, see, send and spend, set once and narrowed by workspaces.", empty: "Guardrails arrive in a later release." },
-  abilities: { label: "Abilities", icon: <Sparkle size={ICON_SIZE.md} />, intro: "Procedures an organization or a workspace teaches CAIRN, run with a command.", empty: "Abilities arrive in a later release." },
+  abilities: { label: "Abilities", icon: <CairnIcon size={ICON_SIZE.md} />, intro: "Procedures an organization or a workspace teaches CAIRN, run with a command.", empty: "Abilities arrive in a later release." },
   memory: { label: "Memory", icon: <Brain size={ICON_SIZE.md} />, intro: "The state of CAIRN's memory, playbooks and routines across workspaces.", empty: "The memory overview arrives in a later release." },
   setup: { label: "Setup", icon: <ListChecks size={ICON_SIZE.md} />, intro: "Where CAIRN's brief of each workspace is: written, waiting for an administrator, approved or failed. CAIRN answers in a workspace only once its brief is approved.", empty: "The setup overview arrives in a later release." },
   usage: { label: "Usage", icon: <ChartBar size={ICON_SIZE.md} />, intro: "How much CAIRN is used and how often it fails, in figures only.", empty: "Usage and health arrive in a later release." },
