@@ -1,3 +1,4 @@
+export { FilterTiles, type FilterTile } from "./FilterTiles";
 export { DataTable, type DataColumn } from "./DataTable";
 export { DonutCard, OTHER_ROW, type DonutMetric, type DonutPart, type DonutRow } from "./DonutCard";
 export { FigureTiles, type FigureTile } from "./FigureTiles";
