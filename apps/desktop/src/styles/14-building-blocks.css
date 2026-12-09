@@ -111,6 +111,18 @@ th > .rm-badge,
 .rm-page-header-back:hover { color: var(--color-text); }
 .rm-page-header-back:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 
+/* SettingsPanel and SectionedSettings: the group of settings and the sections list (DESIGN.md). */
+.rm-settings-panel.is-danger > .rm-panel-heading svg { color: var(--color-danger); }
+.rm-settings-panel-footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.rm-sectioned-settings { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 24px; align-items: start; }
+.rm-sectioned-settings > nav { display: grid; gap: 2px; position: sticky; top: 16px; }
+.rm-sectioned-settings-link { padding: 8px 12px; color: var(--color-text-muted); background: transparent; border: 0; border-radius: 8px; cursor: pointer; font: inherit; font-size: 14px; text-align: left; }
+.rm-sectioned-settings-link:hover { color: var(--color-text); background: var(--color-surface-2); }
+.rm-sectioned-settings-link.is-current { color: var(--color-text); background: var(--color-surface-3); font-weight: 600; }
+.rm-sectioned-settings-link:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.rm-sectioned-settings-body { display: grid; gap: 20px; min-width: 0; }
+@media (max-width: 760px) { .rm-sectioned-settings { grid-template-columns: minmax(0, 1fr); } .rm-sectioned-settings > nav { position: static; grid-auto-flow: column; overflow-x: auto; } }
+
 /* Table: a box that scrolls sideways, a sticky header past a height, numbers in tabular figures. */
 .rm-table-box { position: relative; max-height: min(70vh, 640px); overflow: auto; }
 .rm-table { width: 100%; border-collapse: collapse; font-size: 13px; }

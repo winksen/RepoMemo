@@ -6,7 +6,7 @@ import { workspaceColorKey } from "../web/workspaceColors";
 import { WorkspaceColorPicker, WorkspaceIconPicker } from "./WorkspaceLookPickers";
 import type { Workspace } from "../types";
 import { apiMessage } from "../web/format";
-import { PanelHeading } from "./ui/panel-heading";
+import { SettingsPanel } from "./blocks";
 import { showToast } from "./ui/toast";
 
 /**
@@ -50,14 +50,12 @@ export function WorkspaceCustomization({ accessToken, children, onSaved, workspa
   }
 
   return (
-    <section className="shared-settings-panel">
-      <PanelHeading icon={PaletteIcon} iconSize={28} iconWeight="fill" title="Customization" />
-      <p className="shared-muted-copy">Choose how this workspace looks. Everyone in the organization sees the icon and the color.</p>
+    <SettingsPanel description="Choose how this workspace looks. Everyone in the organization sees the icon and the color." icon={PaletteIcon} title="Customization">
       <div className="shared-new-workspace-look">
         <div><h3 className="shared-part-title">Icon</h3><WorkspaceIconPicker disabled={pending !== null} onChange={(key) => void chooseIcon(key)} value={currentIcon} /></div>
         <div><h3 className="shared-part-title">Main color</h3><WorkspaceColorPicker disabled={pending !== null} onChange={(key) => void chooseColor(key)} value={currentColor} /></div>
       </div>
       {children}
-    </section>
+    </SettingsPanel>
   );
 }

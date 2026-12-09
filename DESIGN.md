@@ -235,6 +235,12 @@ page's own version, and add to this list when a new one is added.
 - **`TrendCard`**: each day of a period as a bar beside the same day of the
   period before, with the change between the two. Pair it with **`PeriodMenu`**,
   the one menu that chooses 7, 30 or 90 days.
+- **`SettingsPanel`**: one group of settings: its title with an icon (through
+  `PanelHeading`), one line, the body and a `footer` of actions on the right.
+  `variant="danger"` is for what changes or removes things for everyone: only the
+  heading icon turns red. Saving stays per panel; do not merge forms.
+- **`SectionedSettings`**: a list of sections at the left and the open one at
+  the right, its key in the address (`?section=`) so a link opens it.
 - **Option list** (`rm-option-list` with `rm-option` rows): the rows of any list
   you pick from by keyboard or mouse: the command palette, mention suggestions,
   the folder picker and the chat list. One row height (the control height), one

@@ -7,7 +7,7 @@ import { Dropdown } from "../../components/ui/dropdown";
 import { Field } from "../../components/ui/field";
 import { ICON_SIZE } from "../../components/ui/icon";
 import { Input } from "../../components/ui/input";
-import { PanelHeading } from "../../components/ui/panel-heading";
+import { SettingsPanel } from "../../components/blocks";
 import { showToast } from "../../components/ui/toast";
 import { saveBlob } from "../../lib/saveBlob";
 import { useUnsavedChanges } from "../../lib/unsavedChanges";
@@ -89,9 +89,7 @@ export function DangerZone({ page }: { page: WorkspacePage }) {
   });
 
   return (
-    <section className="shared-settings-panel shared-danger-zone">
-      <PanelHeading icon={Warning} iconSize={28} iconWeight="fill" title="Danger zone" />
-      <p className="shared-muted-copy">Only the owner sees this. These actions change the workspace for everyone in it.</p>
+    <SettingsPanel className="shared-danger-zone" description="Only the owner sees this. These actions change the workspace for everyone in it." icon={Warning} title="Danger zone" variant="danger">
       <div className="shared-danger-list">
         <div className="shared-danger-row">
           <div><h3 className="shared-part-title">Rename workspace</h3><p className="shared-muted-copy">The name everyone sees, and the one you type to confirm the actions below.</p></div>
@@ -127,6 +125,6 @@ export function DangerZone({ page }: { page: WorkspacePage }) {
           : <p className="shared-muted-copy">This workspace has no other member yet. Add one on the People page first.</p>}
       </TypeToConfirmDialog>
       <TypeToConfirmDialog action="Delete workspace" busy={isSubmitting} description="This permanently removes all shared evidence and memory in this workspace." onClose={() => setAsking(null)} onConfirm={() => void remove()} open={asking === "delete"} phrase={phrase} title={`Delete ${workspace.workspace.name}?`} />
-    </section>
+    </SettingsPanel>
   );
 }
