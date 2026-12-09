@@ -6,7 +6,7 @@ import { Button } from "./button";
 import { ICON_SIZE } from "./icon";
 import { IconButton } from "./icon-button";
 
-/** `sm` 400 px (a question), `md` 520 px (a small form), `lg` 720 px (long content). */
+/** `sm` 420 px (a question), `md` 560 px (a small form), `lg` 760 px (long content): the only three widths of a dialog. */
 export type DialogSize = "sm" | "md" | "lg";
 
 const FIRST_FIELD = "input:not([type=hidden]):not([disabled]):not([readonly]), textarea:not([disabled]):not([readonly]), select:not([disabled]), [role=combobox]:not([disabled])";

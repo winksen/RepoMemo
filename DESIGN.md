@@ -163,8 +163,8 @@ page's own version, and add to this list when a new one is added.
   what it does ("Delete", not "OK") and set `danger` when it cannot be undone.
   `ConfirmProvider` is mounted once in `SharedWebApp`.
 - **`Dialog`**: the one modal: a title, an optional description, a body and a
-  footer of actions, built on Radix. Its `size` is `sm` (400 px, a question),
-  `md` (520 px, a small form; the default when it has a body) or `lg` (720 px,
+  footer of actions, built on Radix. Its `size` is `sm` (420 px, a question),
+  `md` (560 px, a small form; the default when it has a body) or `lg` (760 px,
   long content such as a version or the palette). It focuses its first writable
   field when it opens, Escape closes it, focus returns to what opened it, and
   the footer puts Cancel before the decisive action. A dialog with fields takes

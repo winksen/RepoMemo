@@ -324,9 +324,9 @@ body,
 .rm-dialog { position: fixed; top: 50%; left: 50%; z-index: var(--layer-dialog); display: grid; gap: 12px; max-height: calc(100vh - 48px); padding: 20px; overflow: auto; color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-border-strong); border-radius: 12px; box-shadow: var(--shadow-floating); transform: translate(-50%, -50%); }
 .rm-dialog-title { margin: 0; font-size: 16px; font-weight: 700; }
 .rm-dialog-description { margin: 0; color: var(--color-text-muted); font-size: 13px; line-height: 1.5; }
-.rm-dialog-sm { width: min(400px, calc(100vw - 32px)); }
-.rm-dialog-md { width: min(520px, calc(100vw - 32px)); }
-.rm-dialog-lg { width: min(720px, calc(100vw - 32px)); }
+.rm-dialog-sm { width: min(420px, calc(100vw - 32px)); }
+.rm-dialog-md { width: min(560px, calc(100vw - 32px)); }
+.rm-dialog-lg { width: min(760px, calc(100vw - 32px)); }
 .shared-palette { top: 18vh; transform: translate(-50%, 0); }
 .shared-palette-list { max-height: min(52vh, 420px); }
 .shared-palette-empty { padding: 22px 0; }
