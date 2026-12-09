@@ -9,7 +9,7 @@ import { ThemeToggle } from "./SharedLayout";
 import { Button } from "./ui/button";
 import { Field } from "./ui/field";
 import { Input } from "./ui/input";
-import { LoadingState } from "./ui/loading-state";
+import { SkeletonList } from "./ui/skeleton";
 import { showToast } from "./ui/toast";
 import { ICON_SIZE } from "./ui/icon";
 import { apiMessage, formatTime } from "../web/format";
@@ -116,7 +116,7 @@ export function InvitePage({
           <h2>This link cannot be used</h2>
           <p>{problem}</p>
           <Button onClick={() => window.location.assign(session ? "/dashboard" : "/login")} type="button" variant="secondary">{session ? "Go to the dashboard" : "Go to sign-in"}</Button>
-        </div> : !preview ? <LoadingState label="Checking the invitation" /> : session ? (isInvitedAccount ? <div className="shared-auth-heading">
+        </div> : !preview ? <SkeletonList label="Checking the invitation" rows={2} /> : session ? (isInvitedAccount ? <div className="shared-auth-heading">
           <p className="shared-eyebrow">Signed in as {session.user.display_name}</p>
           <h2>Join {place}</h2>
           <p>You will join as {preview.role}. If you already have a higher role there, you keep it.</p>
