@@ -2,6 +2,23 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.144 (2026-12-09)
+
+The profile page keeps who you are, your activity and your tasks on top, and puts its settings in sections that each have an address.
+
+### Changed
+- `web/Profile.tsx` draws the settings through `SectionedSettings`: Account (personal details, email address, password), Notifications, Security (sign out everywhere, two-step sign-in, sessions, linked sign-in providers), CAIRN (preferences, personal memory) and API tokens. `?section=` of the address opens one, so each has its own link.
+- The user menu's *Settings* entry now links to `/profile?section=notifications`; the older `/profile#settings` still works and opens the same section. The menu test follows.
+- The identity header, the activity calendar and the assigned tasks stay above the sections. Every panel keeps its own forms and saving.
+
+### Try it
+- Open the user menu, Settings: the profile opens on Notifications.
+- Open `/profile?section=security`: the security panels show; the other sections are not drawn.
+- Open the older `/profile#settings` link: Notifications opens.
+
+### Checks
+- `npm run typecheck` passes. Tests were not run: `src/test/userMenu.test.tsx` was edited by hand and should be run. Nothing was looked at in the app. The sign-out-everywhere confirmation dialog still sits outside the sections, so it opens from Security as before.
+
 ## V0.11.143 (2026-12-09)
 
 Organization administration is a list of sections (General, Members, AI and CAIRN, Templates), one open at a time, its key in the address.

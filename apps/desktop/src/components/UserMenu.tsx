@@ -35,7 +35,7 @@ export function UserMenu({ onNavigate, session, signOut }: { onNavigate: (to: st
             </MenuPrimitive.Label>
             <MenuPrimitive.Separator className="shared-user-dropdown-line" />
             <MenuPrimitive.Item className="rm-action-item" onSelect={() => onNavigate("/profile")}><UserCircle size={ICON_SIZE.md} /><span>Profile</span></MenuPrimitive.Item>
-            <MenuPrimitive.Item className="rm-action-item" onSelect={() => onNavigate("/profile#settings")}><Gear size={ICON_SIZE.md} /><span>Settings</span></MenuPrimitive.Item>
+            <MenuPrimitive.Item className="rm-action-item" onSelect={() => onNavigate("/profile?section=notifications")}><Gear size={ICON_SIZE.md} /><span>Settings</span></MenuPrimitive.Item>
             <MenuPrimitive.Item className="rm-action-item" onSelect={openShortcutSheet}><Keyboard size={ICON_SIZE.md} /><span>Keyboard shortcuts</span></MenuPrimitive.Item>
             <MenuPrimitive.Separator className="shared-user-dropdown-line" />
             <MenuPrimitive.RadioGroup aria-label="Theme" onValueChange={(value) => setThemeChoice(value as ThemeChoice)} value={theme}>

@@ -30,7 +30,7 @@ it("opens a menu with the profile, the settings and log out", async () => {
   expect(onNavigate).toHaveBeenCalledWith("/profile");
   open();
   fireEvent.click(await screen.findByRole("menuitem", { name: "Settings" }));
-  expect(onNavigate).toHaveBeenCalledWith("/profile#settings");
+  expect(onNavigate).toHaveBeenCalledWith("/profile?section=notifications");
   open();
   fireEvent.click(await screen.findByRole("menuitem", { name: "Log out" }));
   expect(signOut).toHaveBeenCalledTimes(1);
