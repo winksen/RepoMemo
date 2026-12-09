@@ -2,6 +2,20 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.115 (2026-12-09)
+
+Every page and panel of the web client is listed in one place, with what the next two tracks have to change on it.
+
+### Changed
+- `mindmap/technical/page-inventory.md` lists 52 pages and panels with their address, files, whether they use `PageHeader` and the Overview's cards, the longest help text in characters, whether they have an empty, a loading and an error state, and the row that closes each entry.
+- No product code changes.
+
+### Try it
+- Open the [page inventory](mindmap/technical/page-inventory.md) and check that each route of `apps/desktop/src/web/router.ts` has an entry.
+
+### Checks
+- The figures were read from the source with a throw-away search that is not committed; the help text counts are approximate until V0.11.151 adds the real check. `npm run docs:check` shows only the problems that were already there. Nothing was built or started and tests were not run.
+
 ## V0.11.114 (2026-12-09)
 
 The ship plan for V0.11.114 to V0.11.274 is recorded, with the security sweep that V0.12.0 planned.
