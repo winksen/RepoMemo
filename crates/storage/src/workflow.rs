@@ -111,7 +111,7 @@ impl StorageEngine {
         .bind(workspace_id)
         .bind(&key)
         .bind(except)
-        .fetch_one(&self.pool)
+        .fetch_one(self.db.writer())
         .await?;
         if taken > 0 {
             repomemo_domain::bail_conflict!("A state named \"{name}\" already exists.");
@@ -123,7 +123,7 @@ impl StorageEngine {
         self.check_state_name(workspace_id, name, None).await?;
         let held: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM workflow_states WHERE workspace_id = ?1")
             .bind(workspace_id)
-            .fetch_one(&self.pool)
+            .fetch_one(self.db.writer())
             .await?;
         if held >= MAX_CUSTOM_STATES {
             repomemo_domain::bail_conflict!("A workspace can add at most {MAX_CUSTOM_STATES} states.");
@@ -141,7 +141,7 @@ impl StorageEngine {
         .bind(category)
         .bind(held)
         .bind(now)
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
         self.get_workflow_state(&id).await
     }
@@ -151,7 +151,7 @@ impl StorageEngine {
         let current = self.get_workflow_state(state_id).await?;
         self.check_state_name(&current.workspace_id, name, Some(state_id))
             .await?;
-        let mut transaction = self.pool.begin().await?;
+        let mut transaction = self.db.writer().begin().await?;
         sqlx::query(
             "UPDATE workflow_states SET name = ?2, name_key = ?3, category = ?4, updated_at = ?5 WHERE id = ?1",
         )
@@ -197,7 +197,7 @@ impl StorageEngine {
                 current.name
             );
         }
-        let mut transaction = self.pool.begin().await?;
+        let mut transaction = self.db.writer().begin().await?;
         if let Some((state, category)) = &target {
             move_tasks(&mut transaction, state_id, state.as_deref(), category).await?;
         }

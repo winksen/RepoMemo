@@ -25,7 +25,7 @@ impl StorageEngine {
     /// Ends every session of every user (access tokens stop being accepted,
     /// refresh tokens are revoked). Returns how many accounts were affected.
     pub async fn end_all_sessions(&self) -> Result<u64> {
-        let mut tx = self.pool.begin().await?;
+        let mut tx = self.db.writer().begin().await?;
         let accounts = sqlx::query("UPDATE users SET session_version = session_version + 1")
             .execute(&mut *tx)
             .await?
@@ -52,7 +52,7 @@ impl StorageEngine {
         .bind(password_hash)
         .bind(&now)
         .bind(&now)
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
 
         Ok(SharedUser {
@@ -113,7 +113,7 @@ impl StorageEngine {
         .bind(content_type)
         .bind(data)
         .bind(Utc::now().to_rfc3339())
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
         Ok(())
     }
@@ -131,7 +131,7 @@ impl StorageEngine {
     pub async fn delete_user_avatar(&self, user_id: &str) -> Result<()> {
         sqlx::query("DELETE FROM user_avatars WHERE user_id = ?1")
             .bind(user_id)
-            .execute(&self.pool)
+            .execute(self.db.writer())
             .await?;
         Ok(())
     }
@@ -157,7 +157,7 @@ impl StorageEngine {
             .bind(&display_name)
             .bind(now)
             .bind(user_id)
-            .execute(&self.pool)
+            .execute(self.db.writer())
             .await?;
         if changed.rows_affected() == 0 {
             repomemo_domain::bail_not_found!("User was not found.");
@@ -172,7 +172,7 @@ impl StorageEngine {
             .bind(password_hash)
             .bind(Utc::now().to_rfc3339())
             .bind(user_id)
-            .execute(&self.pool)
+            .execute(self.db.writer())
             .await?;
         if changed.rows_affected() == 0 {
             repomemo_domain::bail_not_found!("User was not found.");
@@ -189,7 +189,7 @@ impl StorageEngine {
             .bind(user_id)
             .bind(now.to_rfc3339())
             .bind((now + chrono::Duration::days(ttl_days)).to_rfc3339())
-            .execute(&self.pool)
+            .execute(self.db.writer())
             .await?;
         Ok(raw)
     }
@@ -231,7 +231,7 @@ impl StorageEngine {
         )
         .bind(&rotated_at)
         .bind(&hash)
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
         if changed.rows_affected() == 0 {
             return Ok(RefreshOutcome::JustRotated);
@@ -259,7 +259,7 @@ impl StorageEngine {
         sqlx::query("UPDATE refresh_tokens SET revoked_at = ?1, revoked_reason = 'signed_out' WHERE token_hash = ?2 AND revoked_at IS NULL")
             .bind(Utc::now().to_rfc3339())
             .bind(hash_refresh_token(raw))
-            .execute(&self.pool)
+            .execute(self.db.writer())
             .await?;
         Ok(())
     }
@@ -272,7 +272,7 @@ impl StorageEngine {
         .bind(Utc::now().to_rfc3339())
         .bind(user_id)
         .bind(reason)
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
         Ok(())
     }
@@ -292,7 +292,7 @@ impl StorageEngine {
     /// accepted and every refresh token is revoked. Returns the new session
     /// version, to stamp on a session issued right after.
     pub async fn end_user_sessions(&self, user_id: &str) -> Result<i64> {
-        let mut tx = self.pool.begin().await?;
+        let mut tx = self.db.writer().begin().await?;
         let version = sqlx::query_scalar::<_, i64>(
             "UPDATE users SET session_version = session_version + 1 WHERE id = ?1 RETURNING session_version",
         )
@@ -348,7 +348,7 @@ impl StorageEngine {
         .bind(Utc::now().to_rfc3339())
         .bind(session_id)
         .bind(user_id)
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?
         .rows_affected()
             == 1)
@@ -357,7 +357,7 @@ impl StorageEngine {
     pub async fn purge_expired_refresh_tokens(&self, cutoff: &str) -> Result<u64> {
         Ok(sqlx::query("DELETE FROM refresh_tokens WHERE expires_at < ?1")
             .bind(cutoff)
-            .execute(&self.pool)
+            .execute(self.db.writer())
             .await?
             .rows_affected())
     }
@@ -366,7 +366,7 @@ impl StorageEngine {
         sqlx::query("UPDATE users SET last_connected_at = ?1 WHERE id = ?2")
             .bind(Utc::now().to_rfc3339())
             .bind(user_id)
-            .execute(&self.pool)
+            .execute(self.db.writer())
             .await?;
         Ok(())
     }

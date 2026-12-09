@@ -165,7 +165,7 @@ impl StorageEngine {
     pub async fn save_mail_settings(&self, update: MailSettingsUpdate, actor_user_id: Option<&str>) -> Result<()> {
         let now = Utc::now().to_rfc3339();
         let current = sqlx::query_scalar::<_, Option<String>>("SELECT password_sealed FROM mail_settings WHERE id = 1")
-            .fetch_optional(&self.pool)
+            .fetch_optional(self.db.writer())
             .await?
             .flatten();
         let sealed = match update.password.as_deref() {
@@ -192,7 +192,7 @@ impl StorageEngine {
         .bind(&update.from_name)
         .bind(&now)
         .bind(actor_user_id)
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
         Ok(())
     }
@@ -217,7 +217,7 @@ impl StorageEngine {
         .bind(body)
         .bind(kind)
         .bind(&now)
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
         self.mail_entry(&id).await
     }
@@ -227,7 +227,7 @@ impl StorageEngine {
             "SELECT id, to_address, subject, kind, status, attempts, last_error, created_at, next_attempt_at, sent_at FROM mail_outbox WHERE id = ?1",
         )
         .bind(id)
-        .fetch_one(&self.pool)
+        .fetch_one(self.db.writer())
         .await?;
         Ok(entry_from_row(&row))
     }
@@ -236,7 +236,7 @@ impl StorageEngine {
     /// so no other pass takes them too.
     pub async fn claim_due_mail(&self, limit: i64) -> Result<Vec<QueuedMail>> {
         let now = Utc::now().to_rfc3339();
-        let mut tx = self.pool.begin().await?;
+        let mut tx = self.db.writer().begin().await?;
         let rows = sqlx::query(
             r#"SELECT id, to_address, subject, body, kind, attempts FROM mail_outbox
                WHERE status = 'queued' AND (next_attempt_at IS NULL OR next_attempt_at <= ?1)
@@ -274,7 +274,7 @@ impl StorageEngine {
         )
         .bind(id)
         .bind(now)
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
         Ok(())
     }
@@ -287,7 +287,7 @@ impl StorageEngine {
         .bind(id)
         .bind(error)
         .bind(next_attempt_at)
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
         Ok(())
     }
@@ -299,7 +299,7 @@ impl StorageEngine {
         )
         .bind(id)
         .bind(error)
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
         Ok(())
     }
@@ -310,7 +310,7 @@ impl StorageEngine {
         Ok(
             sqlx::query("UPDATE mail_outbox SET status = 'queued', next_attempt_at = ?1 WHERE status = 'sending'")
                 .bind(now)
-                .execute(&self.pool)
+                .execute(self.db.writer())
                 .await?
                 .rows_affected(),
         )
@@ -423,7 +423,7 @@ impl StorageEngine {
         )
         .bind(user_id)
         .bind(Utc::now().to_rfc3339())
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
         Ok(())
     }
@@ -434,7 +434,7 @@ impl StorageEngine {
         Ok(
             sqlx::query("DELETE FROM mail_outbox WHERE status IN ('sent', 'failed') AND created_at < ?1")
                 .bind(cutoff)
-                .execute(&self.pool)
+                .execute(self.db.writer())
                 .await?
                 .rows_affected(),
         )

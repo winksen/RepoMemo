@@ -120,7 +120,7 @@ impl StorageEngine {
         .bind(serde_json::to_string(events)?)
         .bind(actor_user_id)
         .bind(&now)
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
         Ok((self.outbound_endpoint(&id).await?, secret))
     }
@@ -170,14 +170,14 @@ impl StorageEngine {
         .bind(events_json)
         .bind(i64::from(enabled))
         .bind(Utc::now().to_rfc3339())
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
         if !enabled {
             sqlx::query(
                 "UPDATE outbound_deliveries SET status = 'cancelled', next_attempt_at = NULL, last_error = 'The endpoint was turned off.' WHERE endpoint_id = ?1 AND status = 'pending'",
             )
             .bind(id)
-            .execute(&self.pool)
+            .execute(self.db.writer())
             .await?;
         }
         self.outbound_endpoint(id).await
@@ -192,7 +192,7 @@ impl StorageEngine {
             .bind(id)
             .bind(sealed)
             .bind(Utc::now().to_rfc3339())
-            .execute(&self.pool)
+            .execute(self.db.writer())
             .await?;
         Ok(secret)
     }
@@ -210,7 +210,7 @@ impl StorageEngine {
         self.outbound_endpoint(id).await?;
         sqlx::query("DELETE FROM outbound_endpoints WHERE id = ?1")
             .bind(id)
-            .execute(&self.pool)
+            .execute(self.db.writer())
             .await?;
         Ok(())
     }
@@ -282,7 +282,7 @@ impl StorageEngine {
         .bind(event_type)
         .bind(payload)
         .bind(&now)
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
         sqlx::query(
             r#"DELETE FROM outbound_deliveries WHERE endpoint_id = ?1 AND id IN (
@@ -290,7 +290,7 @@ impl StorageEngine {
         )
         .bind(endpoint_id)
         .bind(MAX_DELIVERIES_KEPT)
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
         Ok(())
     }
@@ -356,13 +356,13 @@ impl StorageEngine {
         .bind(status_code.map(i64::from))
         .bind(error.map(|text| text.chars().take(300).collect::<String>()))
         .bind(now.to_rfc3339())
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
         if succeeded {
             sqlx::query("UPDATE outbound_endpoints SET last_delivered_at = ?2 WHERE id = ?1")
                 .bind(&delivery.endpoint_id)
                 .bind(now.to_rfc3339())
-                .execute(&self.pool)
+                .execute(self.db.writer())
                 .await?;
         }
         Ok(())
@@ -375,7 +375,7 @@ impl StorageEngine {
         )
         .bind(delivery_id)
         .bind(reason)
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
         Ok(())
     }

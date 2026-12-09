@@ -34,7 +34,7 @@ impl StorageEngine {
             .bind(user_id)
             .bind(sealed)
             .bind(Utc::now().to_rfc3339())
-            .execute(&self.pool)
+            .execute(self.db.writer())
             .await?;
         if changed.rows_affected() == 0 {
             repomemo_domain::bail_conflict!("Two-step sign-in is already on. Turn it off before setting it up again.");
@@ -65,7 +65,7 @@ impl StorageEngine {
             sqlx::query("UPDATE user_mfa SET last_step = ?1 WHERE user_id = ?2 AND last_step < ?1")
                 .bind(step)
                 .bind(user_id)
-                .execute(&self.pool)
+                .execute(self.db.writer())
                 .await?
                 .rows_affected()
                 == 1,
@@ -74,7 +74,7 @@ impl StorageEngine {
 
     /// Turns MFA on after a first valid code, with these recovery code hashes. Returns false if there was no pending enrollment.
     pub async fn enable_mfa(&self, user_id: &str, step: i64, code_hashes: &[String]) -> Result<bool> {
-        let mut tx = self.pool.begin().await?;
+        let mut tx = self.db.writer().begin().await?;
         let changed = sqlx::query("UPDATE user_mfa SET enabled = 1, last_step = ?1, confirmed_at = ?2 WHERE user_id = ?3 AND enabled = 0 AND last_step < ?1")
             .bind(step)
             .bind(Utc::now().to_rfc3339())
@@ -91,7 +91,7 @@ impl StorageEngine {
 
     /// Replaces every recovery code: the old ones, used or not, stop working.
     pub async fn replace_recovery_codes(&self, user_id: &str, code_hashes: &[String]) -> Result<()> {
-        let mut tx = self.pool.begin().await?;
+        let mut tx = self.db.writer().begin().await?;
         replace_codes(&mut tx, user_id, code_hashes).await?;
         tx.commit().await?;
         Ok(())
@@ -105,7 +105,7 @@ impl StorageEngine {
         .bind(Utc::now().to_rfc3339())
         .bind(user_id)
         .bind(code_hash)
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?
         .rows_affected()
             == 1)
@@ -113,7 +113,7 @@ impl StorageEngine {
 
     /// Removes MFA and its recovery codes. Returns whether the account had any.
     pub async fn disable_mfa(&self, user_id: &str) -> Result<bool> {
-        let mut tx = self.pool.begin().await?;
+        let mut tx = self.db.writer().begin().await?;
         sqlx::query("DELETE FROM user_recovery_codes WHERE user_id = ?1")
             .bind(user_id)
             .execute(&mut *tx)
@@ -171,7 +171,7 @@ mod tests {
         assert_eq!((secret.as_str(), enabled), ("JBSWY3DPEHPK3PXP", false));
         let raw: String = sqlx::query_scalar("SELECT secret FROM user_mfa WHERE user_id = ?1")
             .bind(&user.id)
-            .fetch_one(&storage.pool)
+            .fetch_one(storage.db.writer())
             .await
             .unwrap();
         assert!(!raw.contains("JBSWY3DPEHPK3PXP"));

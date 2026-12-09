@@ -282,7 +282,7 @@ impl StorageEngine {
         .bind(&now)
         .bind(actor)
         .bind(acknowledged.then(|| now.clone()))
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
         self.get_cairn_connection(&id).await
     }
@@ -328,7 +328,7 @@ impl StorageEngine {
         .bind(actor)
         .bind(id)
         .bind(expected_version)
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
         let current = self.get_cairn_connection(id).await?;
         Ok(if saved.rows_affected() == 0 {
@@ -347,7 +347,7 @@ impl StorageEngine {
         .bind(Utc::now().to_rfc3339())
         .bind(actor)
         .bind(id)
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
         if saved.rows_affected() == 0 {
             repomemo_domain::bail_not_found!("The connection was not found.");
@@ -377,7 +377,7 @@ impl StorageEngine {
         .bind(Utc::now().to_rfc3339())
         .bind(actor)
         .bind(id)
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
         self.get_cairn_connection(id).await
     }
@@ -395,7 +395,7 @@ impl StorageEngine {
                 );
             }
         }
-        let mut transaction = self.pool.begin().await?;
+        let mut transaction = self.db.writer().begin().await?;
         sqlx::query("UPDATE cairn_models SET fallback_model_id = NULL WHERE fallback_model_id IN (SELECT id FROM cairn_models WHERE connection_id = ?1)")
             .bind(id)
             .execute(&mut *transaction)
@@ -476,7 +476,7 @@ impl StorageEngine {
         .bind(new.enabled)
         .bind(now)
         .bind(actor)
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await;
         match inserted {
             Ok(_) => self.get_cairn_model(&id).await,
@@ -529,7 +529,7 @@ impl StorageEngine {
         .bind(actor)
         .bind(id)
         .bind(expected_version)
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
         let current = self.get_cairn_model(id).await?;
         Ok(if saved.rows_affected() == 0 {
@@ -618,7 +618,7 @@ impl StorageEngine {
         }
         sqlx::query("DELETE FROM cairn_models WHERE id = ?1")
             .bind(id)
-            .execute(&self.pool)
+            .execute(self.db.writer())
             .await?;
         Ok(())
     }
@@ -686,7 +686,7 @@ mod tests {
         let stored =
             sqlx::query_scalar::<_, Option<String>>("SELECT api_key_sealed FROM cairn_connections WHERE id = ?1")
                 .bind(&made.id)
-                .fetch_one(&storage.pool)
+                .fetch_one(storage.db.writer())
                 .await
                 .unwrap()
                 .unwrap();

@@ -73,7 +73,7 @@ impl StorageEngine {
         .bind(location)
         .bind(serde_json::to_string(metadata)?)
         .bind(&now)
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
         self.get_source(&id).await
     }
@@ -129,7 +129,7 @@ impl StorageEngine {
         item: &ConnectorItemWrite,
     ) -> Result<(String, ConnectorItemOutcome)> {
         let now = Utc::now().to_rfc3339();
-        let mut tx = self.pool.begin().await?;
+        let mut tx = self.db.writer().begin().await?;
         let existing = sqlx::query_as::<_, (String, String, String)>(
             "SELECT artifact_id, content_hash, state FROM connector_items WHERE source_id = ?1 AND external_id = ?2",
         )

@@ -92,7 +92,7 @@ impl StorageEngine {
         .bind(&text)
         .bind(source_turn_id)
         .bind(&now)
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
         Ok(PersonalMemoryEntry {
             id,
@@ -112,7 +112,7 @@ impl StorageEngine {
                 .bind(user_id)
                 .bind(text)
                 .bind(Utc::now().to_rfc3339())
-                .execute(&self.pool)
+                .execute(self.db.writer())
                 .await?;
         if done.rows_affected() == 0 {
             repomemo_domain::bail_not_found!("That entry was not found.");
@@ -125,7 +125,7 @@ impl StorageEngine {
         let done = sqlx::query("DELETE FROM agent_personal_memory WHERE id = ?1 AND user_id = ?2")
             .bind(entry_id)
             .bind(user_id)
-            .execute(&self.pool)
+            .execute(self.db.writer())
             .await?;
         if done.rows_affected() == 0 {
             repomemo_domain::bail_not_found!("That entry was not found.");
@@ -137,7 +137,7 @@ impl StorageEngine {
     pub async fn delete_all_personal_memory(&self, user_id: &str) -> Result<u64> {
         let done = sqlx::query("DELETE FROM agent_personal_memory WHERE user_id = ?1")
             .bind(user_id)
-            .execute(&self.pool)
+            .execute(self.db.writer())
             .await?;
         Ok(done.rows_affected())
     }
@@ -149,7 +149,7 @@ impl StorageEngine {
         )
         .bind(user_id)
         .bind(i64::from(enabled))
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
         Ok(())
     }

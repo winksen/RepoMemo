@@ -40,7 +40,7 @@ impl StorageEngine {
         .bind(reason)
         .bind(detail.chars().take(500).collect::<String>())
         .bind(Utc::now().to_rfc3339())
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
         // Anything made public from this source stops being served until a publisher confirms it again (V0.8.17).
         self.mark_source_publications_stale(source_id).await?;
@@ -70,7 +70,7 @@ impl StorageEngine {
     pub async fn release_connector_quarantine(&self, source_id: &str) -> Result<bool> {
         let done = sqlx::query("DELETE FROM connector_quarantine WHERE source_id = ?1")
             .bind(source_id)
-            .execute(&self.pool)
+            .execute(self.db.writer())
             .await?;
         Ok(done.rows_affected() > 0)
     }

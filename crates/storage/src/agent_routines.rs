@@ -116,7 +116,7 @@ impl StorageEngine {
         .bind(Utc::now().to_rfc3339())
         .bind(&routine.event_kind)
         .bind(&routine.event_folder_id)
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
         self.get_agent_routine(&id).await
     }
@@ -143,7 +143,7 @@ impl StorageEngine {
     pub async fn delete_agent_routine(&self, routine_id: &str) -> Result<()> {
         sqlx::query("DELETE FROM agent_routines WHERE id = ?1")
             .bind(routine_id)
-            .execute(&self.pool)
+            .execute(self.db.writer())
             .await?;
         Ok(())
     }
@@ -190,7 +190,7 @@ impl StorageEngine {
         )
         .bind(routine_id)
         .bind(day)
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
         Ok(())
     }
@@ -199,7 +199,7 @@ impl StorageEngine {
         sqlx::query("UPDATE agent_routines SET event_capped_day = ?2 WHERE id = ?1")
             .bind(routine_id)
             .bind(day)
-            .execute(&self.pool)
+            .execute(self.db.writer())
             .await?;
         Ok(())
     }
@@ -219,7 +219,7 @@ impl StorageEngine {
         sqlx::query("UPDATE agent_routines SET event_checked_at = ?2 WHERE id = ?1")
             .bind(routine_id)
             .bind(at)
-            .execute(&self.pool)
+            .execute(self.db.writer())
             .await?;
         Ok(())
     }
@@ -271,7 +271,7 @@ impl StorageEngine {
         sqlx::query("UPDATE agent_routines SET state = 'paused', pause_reason = ?2 WHERE id = ?1")
             .bind(routine_id)
             .bind(reason)
-            .execute(&self.pool)
+            .execute(self.db.writer())
             .await?;
         Ok(())
     }
@@ -285,7 +285,7 @@ impl StorageEngine {
         )
         .bind(routine_id)
         .bind(next)
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
         self.get_agent_routine(routine_id).await
     }
@@ -315,7 +315,7 @@ impl StorageEngine {
         .bind(conversation_id)
         .bind(pause)
         .bind(format!("It failed {ROUTINE_FAILURES_MAX} times in a row: {failure}"))
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
         self.get_agent_routine(routine_id).await
     }

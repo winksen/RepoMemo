@@ -66,7 +66,7 @@ impl StorageEngine {
         .bind(kind)
         .bind(&candidate.due_at)
         .bind(Utc::now().to_rfc3339())
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
         Ok(claimed.rows_affected() > 0)
     }
@@ -78,7 +78,7 @@ impl StorageEngine {
             .bind(&candidate.user_id)
             .bind(kind)
             .bind(&candidate.due_at)
-            .execute(&self.pool)
+            .execute(self.db.writer())
             .await?;
         Ok(())
     }

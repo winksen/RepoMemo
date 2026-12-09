@@ -215,7 +215,7 @@ impl StorageEngine {
         data: &WorkspaceArchiveData,
     ) -> Result<ImportedWorkspace> {
         let mut imported = ImportedWorkspace::default();
-        let mut tx = self.pool.begin().await?;
+        let mut tx = self.db.writer().begin().await?;
         let started = Utc::now();
         let mut tick = 0_i64;
         let mut next_time = || {
@@ -706,7 +706,7 @@ impl StorageEngine {
             Some(chunk) => (chunk, "chunk"),
             None => (artifact_id, "artifact"),
         };
-        let mut tx = self.pool.begin().await?;
+        let mut tx = self.db.writer().begin().await?;
         insert_citation_link_row(
             &mut tx,
             workspace_id,

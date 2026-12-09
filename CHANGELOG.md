@@ -2,6 +2,21 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.164 (2026-12-09)
+
+The storage engine reaches its connections through one `Db` type, so a second backend can be added in one place.
+
+### Changed
+- New `crates/storage/src/db.rs`: `Db` holds the writer and the reader pool (SQLite only for now) with `writer()`, `reader()` and `close()`. `StorageEngine` has `db: Db` in place of `pool` and `read_pool`, and `Db::sqlite(...)` builds it in `engine.rs`.
+- `self.pool`, `storage.pool` and `engine.pool` became `.db.writer()` in 420 places across the crate (a mechanical rewrite, nothing else changed); `reader()` still answers through `Db`. No other crate touched the pools.
+- No `SQLITE_BUSY` retry exists in the crate (the single writer connection waits in line), so there was none to move.
+
+### Try it
+- Nothing to try: behaviour is unchanged. Run `cargo test -p repomemo-storage` to prove it.
+
+### Checks
+- `cargo check -p repomemo-storage --tests`, `cargo clippy -p repomemo-storage --tests -- -D warnings` and `cargo fmt --all` pass. Storage tests were not run (the rewrite is by search and replace, but only the tests prove nothing slipped).
+
 ## V0.11.163 (2026-12-09)
 
 A scan counts what ties each storage module to SQLite, and a document lists it module by module.

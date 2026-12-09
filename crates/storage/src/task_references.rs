@@ -160,7 +160,7 @@ impl StorageEngine {
         self.check_reference_target(&task.workspace_id, kind, target_id).await?;
         let held: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM task_references WHERE task_id = ?1")
             .bind(&task.id)
-            .fetch_one(&self.pool)
+            .fetch_one(self.db.writer())
             .await?;
         if held >= MAX_TASK_REFERENCES {
             repomemo_domain::bail_conflict!("A task can cite at most {MAX_TASK_REFERENCES} items.");
@@ -171,7 +171,7 @@ impl StorageEngine {
         .bind(&task.id)
         .bind(kind)
         .bind(target_id)
-        .fetch_one(&self.pool)
+        .fetch_one(self.db.writer())
         .await?;
         if already > 0 {
             repomemo_domain::bail_conflict!("The task already cites this item.");
@@ -189,13 +189,13 @@ impl StorageEngine {
         .bind(note)
         .bind(added_by)
         .bind(Utc::now().to_rfc3339())
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
         let row = sqlx::query(sqlx::AssertSqlSafe(format!(
             "{SELECT_REFERENCE} WHERE reference.id = ?1"
         )))
         .bind(&id)
-        .fetch_one(&self.pool)
+        .fetch_one(self.db.writer())
         .await?;
         Ok(task_reference_from(&row))
     }
@@ -204,7 +204,7 @@ impl StorageEngine {
         let removed = sqlx::query("DELETE FROM task_references WHERE id = ?1 AND task_id = ?2")
             .bind(reference_id)
             .bind(task_id)
-            .execute(&self.pool)
+            .execute(self.db.writer())
             .await?;
         if removed.rows_affected() == 0 {
             repomemo_domain::bail_not_found!("The reference was not found.");
@@ -222,7 +222,7 @@ impl StorageEngine {
         .bind(task_id)
         .bind(Uuid::new_v4().to_string())
         .bind(Utc::now().to_rfc3339())
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
         Ok(())
     }

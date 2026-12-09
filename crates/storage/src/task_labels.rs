@@ -64,7 +64,7 @@ impl StorageEngine {
     pub async fn create_task_label(&self, workspace_id: &str, name: &str, color: &str) -> Result<TaskLabel> {
         let held: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM task_labels WHERE workspace_id = ?1")
             .bind(workspace_id)
-            .fetch_one(&self.pool)
+            .fetch_one(self.db.writer())
             .await?;
         if held >= MAX_LABELS_PER_WORKSPACE {
             repomemo_domain::bail_conflict!("A workspace can have at most {MAX_LABELS_PER_WORKSPACE} labels.");
@@ -81,7 +81,7 @@ impl StorageEngine {
         .bind(name.to_lowercase())
         .bind(color)
         .bind(now)
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await
         .map_err(anyhow::Error::from);
         match inserted {
@@ -102,7 +102,7 @@ impl StorageEngine {
                 .bind(name.to_lowercase())
                 .bind(color)
                 .bind(Utc::now().to_rfc3339())
-                .execute(&self.pool)
+                .execute(self.db.writer())
                 .await
                 .map_err(anyhow::Error::from);
         match updated {
@@ -118,7 +118,7 @@ impl StorageEngine {
     pub async fn delete_task_label(&self, label_id: &str) -> Result<()> {
         let removed = sqlx::query("DELETE FROM task_labels WHERE id = ?1")
             .bind(label_id)
-            .execute(&self.pool)
+            .execute(self.db.writer())
             .await?;
         if removed.rows_affected() == 0 {
             repomemo_domain::bail_not_found!("Label was not found.");
@@ -128,7 +128,7 @@ impl StorageEngine {
 
     /// Moves every task of `from` to `into` (a task that has both keeps one) and removes `from`.
     pub async fn merge_task_labels(&self, from: &str, into: &str) -> Result<TaskLabel> {
-        let mut transaction = self.pool.begin().await?;
+        let mut transaction = self.db.writer().begin().await?;
         sqlx::query(
             "INSERT OR IGNORE INTO task_label_links (task_id, label_id, created_at)
              SELECT task_id, ?2, created_at FROM task_label_links WHERE label_id = ?1",
@@ -160,13 +160,13 @@ impl StorageEngine {
             let found: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM task_labels WHERE id = ?1 AND workspace_id = ?2")
                 .bind(id)
                 .bind(&task.workspace_id)
-                .fetch_one(&self.pool)
+                .fetch_one(self.db.writer())
                 .await?;
             if found == 0 {
                 repomemo_domain::bail_invalid!("Every label must belong to the task's workspace.");
             }
         }
-        let mut transaction = self.pool.begin().await?;
+        let mut transaction = self.db.writer().begin().await?;
         sqlx::query("DELETE FROM task_label_links WHERE task_id = ?1")
             .bind(&task.id)
             .execute(&mut *transaction)

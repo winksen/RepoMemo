@@ -88,7 +88,7 @@ impl StorageEngine {
         .bind(workspace_id)
         .bind((now - chrono::Duration::days(OPEN_RETENTION_DAYS)).to_rfc3339())
         .bind((now - chrono::Duration::days(CLOSED_RETENTION_DAYS)).to_rfc3339())
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
         Ok(())
     }
@@ -98,7 +98,7 @@ impl StorageEngine {
     /// that an answer built on it was reported as wrong. A file in any other state is left as it is. `true` when it was flagged.
     pub async fn flag_answer_source(&self, workspace_id: &str, artifact_id: &str, note: &str) -> Result<bool> {
         let now = Utc::now().to_rfc3339();
-        let mut tx = self.pool.begin().await?;
+        let mut tx = self.db.writer().begin().await?;
         let before: Option<String> =
             sqlx::query_scalar("SELECT status FROM artifact_lifecycle WHERE artifact_id = ?1 AND workspace_id = ?2")
                 .bind(artifact_id)
@@ -171,7 +171,7 @@ impl StorageEngine {
         .bind(artifact_id)
         .bind(note)
         .bind(Utc::now().to_rfc3339())
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
         self.search_feedback(workspace_id, &id).await
     }
@@ -221,7 +221,7 @@ impl StorageEngine {
         target_id: Option<&str>,
         note: &str,
     ) -> Result<StoredSearchFeedback> {
-        let mut tx = self.pool.begin().await?;
+        let mut tx = self.db.writer().begin().await?;
         if let (Some(kind), Some(target)) = (resolution_kind, target_id) {
             let table = if kind == "memory_card" {
                 "memory_cards"

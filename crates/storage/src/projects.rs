@@ -101,7 +101,7 @@ impl StorageEngine {
         .bind(created_by)
         .bind(project.target_date)
         .bind(&now)
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
         self.get_project(&id).await
     }
@@ -119,7 +119,7 @@ impl StorageEngine {
         .bind(project.owner_user_id)
         .bind(project.target_date)
         .bind(Utc::now().to_rfc3339())
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
         if changed.rows_affected() == 0 {
             // Either it does not exist (not found) or it is archived (a conflict the caller words).
@@ -143,7 +143,7 @@ impl StorageEngine {
         }
         .bind(project_id)
         .bind(now)
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
         if changed.rows_affected() == 0 {
             repomemo_domain::bail_not_found!("Project was not found.");

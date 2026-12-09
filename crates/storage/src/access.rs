@@ -155,7 +155,7 @@ impl StorageEngine {
         let id = Uuid::new_v4().to_string();
         let raw = new_secret();
         let now = Utc::now();
-        let mut tx = self.pool.begin().await?;
+        let mut tx = self.db.writer().begin().await?;
         sqlx::query(
             "UPDATE invitations SET revoked_at = ?1 WHERE email = ?2 AND target_type = ?3 AND target_id = ?4 AND accepted_at IS NULL AND revoked_at IS NULL",
         )
@@ -249,7 +249,7 @@ impl StorageEngine {
         )
         .bind(Utc::now().to_rfc3339())
         .bind(id)
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
         Ok(changed.rows_affected() > 0)
     }
@@ -264,7 +264,7 @@ impl StorageEngine {
         .bind(&now)
         .bind(user_id)
         .bind(id)
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
         Ok(changed.rows_affected() > 0)
     }
@@ -274,7 +274,7 @@ impl StorageEngine {
     pub async fn unmark_invitation_accepted(&self, id: &str) -> Result<()> {
         sqlx::query("UPDATE invitations SET accepted_at = NULL, accepted_by_user_id = NULL WHERE id = ?1")
             .bind(id)
-            .execute(&self.pool)
+            .execute(self.db.writer())
             .await?;
         Ok(())
     }
@@ -292,7 +292,7 @@ impl StorageEngine {
         let raw = new_secret();
         let now = Utc::now();
         let expires_at = (now + Duration::hours(ttl_hours)).to_rfc3339();
-        let mut tx = self.pool.begin().await?;
+        let mut tx = self.db.writer().begin().await?;
         sqlx::query("DELETE FROM password_resets WHERE user_id = ?1 AND used_at IS NULL")
             .bind(user_id)
             .execute(&mut *tx)
@@ -338,7 +338,7 @@ impl StorageEngine {
         )
         .bind(&now)
         .bind(hash_secret(raw.trim()))
-        .fetch_optional(&self.pool)
+        .fetch_optional(self.db.writer())
         .await?;
         Ok(user_id)
     }
@@ -347,12 +347,12 @@ impl StorageEngine {
     pub async fn purge_expired_access_links(&self, cutoff: &str) -> Result<u64> {
         let invitations = sqlx::query("DELETE FROM invitations WHERE expires_at < ?1")
             .bind(cutoff)
-            .execute(&self.pool)
+            .execute(self.db.writer())
             .await?
             .rows_affected();
         let resets = sqlx::query("DELETE FROM password_resets WHERE expires_at < ?1")
             .bind(cutoff)
-            .execute(&self.pool)
+            .execute(self.db.writer())
             .await?
             .rows_affected();
         Ok(invitations + resets)
@@ -404,7 +404,7 @@ impl StorageEngine {
             last_used_at: None,
             workspaces: workspaces.map(<[String]>::to_vec),
         };
-        let mut tx = self.pool.begin().await?;
+        let mut tx = self.db.writer().begin().await?;
         sqlx::query(
             "INSERT INTO personal_access_tokens (id, user_id, name, token_hash, prefix, scope, created_at, expires_at, restricted, mcp) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
         )
@@ -452,7 +452,7 @@ impl StorageEngine {
 
     /// Limits one of the user's tokens to these workspaces (replacing an earlier choice). Returns whether it existed.
     pub async fn set_token_workspaces(&self, user_id: &str, token_id: &str, workspaces: &[String]) -> Result<bool> {
-        let mut tx = self.pool.begin().await?;
+        let mut tx = self.db.writer().begin().await?;
         let changed = sqlx::query(
             "UPDATE personal_access_tokens SET restricted = 1 WHERE id = ?1 AND user_id = ?2 AND revoked_at IS NULL",
         )
@@ -521,7 +521,7 @@ impl StorageEngine {
         )
         .bind(Utc::now().to_rfc3339())
         .bind(token_id)
-        .fetch_optional(&self.pool)
+        .fetch_optional(self.db.writer())
         .await?)
     }
 
@@ -549,7 +549,7 @@ impl StorageEngine {
         .bind(Utc::now().to_rfc3339())
         .bind(token_id)
         .bind(user_id)
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
         Ok(changed.rows_affected() > 0)
     }
@@ -560,7 +560,7 @@ impl StorageEngine {
             sqlx::query("UPDATE personal_access_tokens SET revoked_at = ?1 WHERE user_id = ?2 AND revoked_at IS NULL")
                 .bind(Utc::now().to_rfc3339())
                 .bind(user_id)
-                .execute(&self.pool)
+                .execute(self.db.writer())
                 .await?
                 .rows_affected(),
         )
@@ -602,7 +602,7 @@ impl StorageEngine {
             sqlx::query("UPDATE personal_access_tokens SET last_used_at = ?1 WHERE id = ?2")
                 .bind(now.to_rfc3339())
                 .bind(&token_id)
-                .execute(&self.pool)
+                .execute(self.db.writer())
                 .await?;
         }
         Ok(Some(PersonalTokenGrant {
@@ -631,7 +631,7 @@ impl StorageEngine {
         sqlx::query("UPDATE users SET email_unverified_at = ?2 WHERE id = ?1 AND email_unverified_at IS NULL")
             .bind(user_id)
             .bind(Utc::now().to_rfc3339())
-            .execute(&self.pool)
+            .execute(self.db.writer())
             .await?;
         Ok(())
     }
@@ -639,7 +639,7 @@ impl StorageEngine {
     pub async fn mark_email_verified(&self, user_id: &str) -> Result<()> {
         sqlx::query("UPDATE users SET email_unverified_at = NULL WHERE id = ?1")
             .bind(user_id)
-            .execute(&self.pool)
+            .execute(self.db.writer())
             .await?;
         Ok(())
     }
@@ -654,7 +654,7 @@ impl StorageEngine {
         let raw = new_secret();
         let now = Utc::now();
         let expires_at = (now + Duration::hours(ttl_hours)).to_rfc3339();
-        let mut tx = self.pool.begin().await?;
+        let mut tx = self.db.writer().begin().await?;
         sqlx::query("DELETE FROM email_verifications WHERE user_id = ?1 AND used_at IS NULL")
             .bind(user_id)
             .execute(&mut *tx)
@@ -678,7 +678,7 @@ impl StorageEngine {
     /// expired, or made for an address that is neither the account's nor its pending one (it was replaced).
     pub async fn consume_email_verification(&self, raw: &str) -> Result<Option<(String, String)>> {
         let now = Utc::now().to_rfc3339();
-        let mut tx = self.pool.begin().await?;
+        let mut tx = self.db.writer().begin().await?;
         let found = sqlx::query_as::<_, (String, String)>(
             "UPDATE email_verifications SET used_at = ?1 WHERE token_hash = ?2 AND used_at IS NULL AND expires_at > ?1 RETURNING user_id, email",
         )
@@ -731,7 +731,7 @@ impl StorageEngine {
         let taken = sqlx::query_scalar::<_, String>("SELECT id FROM users WHERE email = ?1 AND id != ?2")
             .bind(&email)
             .bind(user_id)
-            .fetch_optional(&self.pool)
+            .fetch_optional(self.db.writer())
             .await?;
         if taken.is_some() {
             repomemo_domain::bail_conflict!("An account already uses that email address.");
@@ -745,13 +745,13 @@ impl StorageEngine {
         let taken = sqlx::query_scalar::<_, String>("SELECT id FROM users WHERE email = ?1 AND id != ?2")
             .bind(&email)
             .bind(user_id)
-            .fetch_optional(&self.pool)
+            .fetch_optional(self.db.writer())
             .await?;
         if taken.is_some() {
             repomemo_domain::bail_conflict!("An account already uses that email address.");
         }
         let now = Utc::now().to_rfc3339();
-        let mut tx = self.pool.begin().await?;
+        let mut tx = self.db.writer().begin().await?;
         sqlx::query("UPDATE users SET email = ?2, email_unverified_at = ?3, updated_at = ?3 WHERE id = ?1")
             .bind(user_id)
             .bind(&email)
@@ -813,7 +813,7 @@ impl StorageEngine {
         .bind(kind)
         .bind(channel)
         .bind(Utc::now().to_rfc3339())
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
         Ok(())
     }
@@ -830,7 +830,7 @@ impl StorageEngine {
         until: &str,
     ) -> Result<()> {
         let now = Utc::now().to_rfc3339();
-        let mut tx = self.pool.begin().await?;
+        let mut tx = self.db.writer().begin().await?;
         sqlx::query("DELETE FROM review_snoozes WHERE user_id = ?1 AND workspace_id = ?2 AND until <= ?3")
             .bind(user_id)
             .bind(workspace_id)
@@ -883,7 +883,7 @@ impl StorageEngine {
         .bind(workspace_id)
         .bind(kind)
         .bind(item_id)
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
         Ok(())
     }

@@ -268,7 +268,7 @@ impl StorageEngine {
         let held: i64 =
             sqlx::query_scalar("SELECT COUNT(*) FROM recurring_tasks WHERE workspace_id = ?1 AND status != 'stopped'")
                 .bind(workspace_id)
-                .fetch_one(&self.pool)
+                .fetch_one(self.db.writer())
                 .await?;
         if held >= MAX_RECURRING_TASKS {
             repomemo_domain::bail_conflict!("A workspace can have at most {MAX_RECURRING_TASKS} recurring tasks.");
@@ -301,7 +301,7 @@ impl StorageEngine {
         .bind(processed_through)
         .bind(created_by)
         .bind(now)
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
         self.get_recurring_task(&id).await
     }
@@ -337,7 +337,7 @@ impl StorageEngine {
         .bind(&schedule.start_date)
         .bind(recurring.missed_policy)
         .bind(Utc::now().to_rfc3339())
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
         if changed.rows_affected() == 0 {
             self.get_recurring_task(recurring_id).await?;
@@ -365,7 +365,7 @@ impl StorageEngine {
         .bind(status)
         .bind(yesterday)
         .bind(now)
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
         self.get_recurring_task(recurring_id).await
     }
@@ -398,7 +398,7 @@ impl StorageEngine {
             let creator: Option<String> = row
                 .get::<Option<String>, _>("creator_id")
                 .or_else(|| row.get::<Option<String>, _>("assignee_id"));
-            let mut transaction = self.pool.begin().await?;
+            let mut transaction = self.db.writer().begin().await?;
             let now = Utc::now().to_rfc3339();
             let mut new_task_id = None;
             for date in &pending {

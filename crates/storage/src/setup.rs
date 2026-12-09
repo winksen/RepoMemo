@@ -66,7 +66,7 @@ impl StorageEngine {
         let now = Utc::now().to_rfc3339();
         let email = normalize_new_email(email)?;
         let display_name = display_name.trim().to_owned();
-        let mut tx = self.pool.begin().await?;
+        let mut tx = self.db.writer().begin().await?;
         let inserted = sqlx::query(
             r#"
             INSERT INTO users (id, email, display_name, password_hash, created_at, updated_at, is_system_admin)
@@ -112,7 +112,7 @@ impl StorageEngine {
         )
         .bind(Utc::now().to_rfc3339())
         .bind(completed_by_user_id)
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?
         .rows_affected();
         Ok(changed > 0)
@@ -171,7 +171,7 @@ mod tests {
             .unwrap()
             .is_none());
 
-        storage.pool.close().await;
+        storage.db.writer().close().await;
         let _ = std::fs::remove_dir_all(data_dir);
     }
 
@@ -188,7 +188,7 @@ mod tests {
             .await
             .unwrap()
             .is_none());
-        storage.pool.close().await;
+        storage.db.writer().close().await;
         let _ = std::fs::remove_dir_all(data_dir);
     }
 }

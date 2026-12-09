@@ -129,7 +129,7 @@ impl StorageEngine {
         let id = Uuid::new_v4().to_string();
         let now = Utc::now().to_rfc3339();
         let completed_at = (task.status == "done").then(|| now.clone());
-        let mut transaction = self.pool.begin().await?;
+        let mut transaction = self.db.writer().begin().await?;
         let number = take_task_number(&mut transaction, workspace_id).await?;
         sqlx::query(
             r#"
@@ -198,7 +198,7 @@ impl StorageEngine {
                     let category: Option<String> =
                         sqlx::query_scalar("SELECT category FROM workflow_states WHERE id = ?1")
                             .bind(id)
-                            .fetch_optional(&self.pool)
+                            .fetch_optional(self.db.writer())
                             .await?;
                     category
                         .filter(|category| *category == task.status)
@@ -231,7 +231,7 @@ impl StorageEngine {
         .bind(milestone_id)
         .bind(parent_task_id)
         .bind(state_id)
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
         if saved.rows_affected() == 0 {
             return Ok(TaskUpdate::Stale(Box::new(self.get_collaboration_task(task_id).await?)));
@@ -241,7 +241,7 @@ impl StorageEngine {
     }
 
     pub async fn delete_collaboration_task(&self, task_id: &str) -> Result<()> {
-        let mut transaction = self.pool.begin().await?;
+        let mut transaction = self.db.writer().begin().await?;
         // Remember the number, so a link to the task says it was deleted and the number is not reused.
         sqlx::query(
             "INSERT OR IGNORE INTO workspace_task_tombstones (workspace_id, number, deleted_at)
@@ -312,7 +312,7 @@ impl StorageEngine {
         let now = Utc::now().to_rfc3339();
         sqlx::query("INSERT INTO workspace_saved_searches (id, workspace_id, created_by_user_id, name, query, artifact_types_json, languages_json, source_ids_json, result_limit, shared, created_at, updated_at) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,0,?10,?10)")
             .bind(&id).bind(workspace_id).bind(user_id).bind(search.name).bind(search.query)
-            .bind(serde_json::to_string(&search.artifact_types)?).bind(serde_json::to_string(&search.languages)?).bind(serde_json::to_string(&search.source_ids)?).bind(search.result_limit).bind(now).execute(&self.pool).await?;
+            .bind(serde_json::to_string(&search.artifact_types)?).bind(serde_json::to_string(&search.languages)?).bind(serde_json::to_string(&search.source_ids)?).bind(search.result_limit).bind(now).execute(self.db.writer()).await?;
         self.get_saved_search(&id).await
     }
 
@@ -327,7 +327,7 @@ impl StorageEngine {
             .bind(search_id)
             .bind(shared)
             .bind(Utc::now().to_rfc3339())
-            .execute(&self.pool)
+            .execute(self.db.writer())
             .await?;
         if changed.rows_affected() == 0 {
             repomemo_domain::bail_not_found!("Saved search was not found.");
@@ -338,7 +338,7 @@ impl StorageEngine {
     pub async fn delete_saved_search(&self, search_id: &str) -> Result<()> {
         let changed = sqlx::query("DELETE FROM workspace_saved_searches WHERE id = ?1")
             .bind(search_id)
-            .execute(&self.pool)
+            .execute(self.db.writer())
             .await?;
         if changed.rows_affected() == 0 {
             repomemo_domain::bail_not_found!("Saved search was not found.");
@@ -404,7 +404,7 @@ impl StorageEngine {
             .bind(user_id)
             .bind(title)
             .bind(now)
-            .execute(&self.pool)
+            .execute(self.db.writer())
             .await?;
         self.get_agent_conversation(&id, user_id).await
     }
@@ -419,7 +419,7 @@ impl StorageEngine {
             .bind(conversation_id)
             .bind(user_id)
             .bind(title)
-            .execute(&self.pool)
+            .execute(self.db.writer())
             .await?;
         if changed.rows_affected() == 0 {
             repomemo_domain::bail_not_found!("Assistant conversation was not found.");
@@ -431,7 +431,7 @@ impl StorageEngine {
         let changed = sqlx::query("DELETE FROM assistant_conversations WHERE id = ?1 AND user_id = ?2")
             .bind(conversation_id)
             .bind(user_id)
-            .execute(&self.pool)
+            .execute(self.db.writer())
             .await?;
         if changed.rows_affected() == 0 {
             repomemo_domain::bail_not_found!("Assistant conversation was not found.");
@@ -461,7 +461,7 @@ impl StorageEngine {
         sqlx::query("UPDATE assistant_conversations SET summary_json = ?2 WHERE id = ?1")
             .bind(conversation_id)
             .bind(json)
-            .execute(&self.pool)
+            .execute(self.db.writer())
             .await?;
         Ok(())
     }
@@ -489,7 +489,7 @@ impl StorageEngine {
         sqlx::query("UPDATE assistant_turns SET reply_json = ?2 WHERE id = ?1")
             .bind(turn_id)
             .bind(serde_json::to_string(reply)?)
-            .execute(&self.pool)
+            .execute(self.db.writer())
             .await?;
         Ok(())
     }
@@ -505,7 +505,7 @@ impl StorageEngine {
     ) -> Result<AgentTurn> {
         let id = Uuid::new_v4().to_string();
         let now = Utc::now().to_rfc3339();
-        let mut transaction = self.pool.begin().await?;
+        let mut transaction = self.db.writer().begin().await?;
         sqlx::query("INSERT INTO assistant_turns (id, conversation_id, position, label, request_json, reply_json, created_at) VALUES (?1, ?2, (SELECT COALESCE(MAX(position), 0) + 1 FROM assistant_turns WHERE conversation_id = ?2), ?3, ?4, ?5, ?6)")
             .bind(&id)
             .bind(conversation_id)
@@ -549,7 +549,7 @@ impl StorageEngine {
         .bind(task_id)
         .fetch_one(self.reader())
         .await?;
-        sqlx::query("INSERT INTO workspace_task_checklist_items (id,task_id,workspace_id,created_by_user_id,body,position,created_at,updated_at) VALUES (?1,?2,?3,?4,?5,?6,?7,?7)").bind(&id).bind(task_id).bind(workspace_id).bind(user_id).bind(item.body).bind(position).bind(now).execute(&self.pool).await?;
+        sqlx::query("INSERT INTO workspace_task_checklist_items (id,task_id,workspace_id,created_by_user_id,body,position,created_at,updated_at) VALUES (?1,?2,?3,?4,?5,?6,?7,?7)").bind(&id).bind(task_id).bind(workspace_id).bind(user_id).bind(item.body).bind(position).bind(now).execute(self.db.writer()).await?;
         self.get_task_checklist_item(&id).await
     }
 
@@ -565,14 +565,14 @@ impl StorageEngine {
         completed: bool,
     ) -> Result<TaskChecklistItem> {
         let now = Utc::now().to_rfc3339();
-        sqlx::query("UPDATE workspace_task_checklist_items SET completed_at=?1, completed_by_user_id=?2, updated_at=?3 WHERE id=?4").bind(if completed { Some(now.clone()) } else { None }).bind(if completed { Some(user_id) } else { None }).bind(now).bind(item_id).execute(&self.pool).await?;
+        sqlx::query("UPDATE workspace_task_checklist_items SET completed_at=?1, completed_by_user_id=?2, updated_at=?3 WHERE id=?4").bind(if completed { Some(now.clone()) } else { None }).bind(if completed { Some(user_id) } else { None }).bind(now).bind(item_id).execute(self.db.writer()).await?;
         self.get_task_checklist_item(item_id).await
     }
 
     pub async fn delete_task_checklist_item(&self, item_id: &str) -> Result<()> {
         let changed = sqlx::query("DELETE FROM workspace_task_checklist_items WHERE id=?1")
             .bind(item_id)
-            .execute(&self.pool)
+            .execute(self.db.writer())
             .await?;
         if changed.rows_affected() == 0 {
             repomemo_domain::bail_not_found!("Checklist item was not found.");
@@ -652,7 +652,7 @@ impl StorageEngine {
         .bind(body)
         .bind(&now)
         .bind(&now)
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
         self.get_artifact_comment(&id).await
     }
@@ -662,7 +662,7 @@ impl StorageEngine {
             .bind(body)
             .bind(Utc::now().to_rfc3339())
             .bind(comment_id)
-            .execute(&self.pool)
+            .execute(self.db.writer())
             .await?;
         self.get_artifact_comment(comment_id).await
     }
@@ -670,7 +670,7 @@ impl StorageEngine {
     pub async fn delete_artifact_comment(&self, comment_id: &str) -> Result<()> {
         let result = sqlx::query("DELETE FROM artifact_comments WHERE id = ?1")
             .bind(comment_id)
-            .execute(&self.pool)
+            .execute(self.db.writer())
             .await?;
         if result.rows_affected() == 0 {
             repomemo_domain::bail_not_found!("Artifact comment was not found.");
@@ -692,7 +692,7 @@ impl StorageEngine {
         .bind(artifact_id)
         .bind(&artifact.workspace_id)
         .bind(now)
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
 
         let row = sqlx::query_as::<_, ArtifactLifecycleRow>(
@@ -756,7 +756,7 @@ impl StorageEngine {
         .bind(actor_user_id)
         .bind(&now)
         .bind(&lifecycle.superseded_by_artifact_id)
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
 
         let action = if lifecycle.status == "superseded" {
@@ -772,7 +772,7 @@ impl StorageEngine {
             .bind(action)
             .bind(detail)
             .bind(now)
-            .execute(&self.pool)
+            .execute(self.db.writer())
             .await?;
         self.get_artifact_lifecycle(artifact_id).await
     }
@@ -813,7 +813,7 @@ impl StorageEngine {
         .bind(notification.body)
         .bind(notification.href)
         .bind(now)
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
         self.emit_account(
             &notification.user_id,
@@ -853,7 +853,7 @@ impl StorageEngine {
         .bind(now)
         .bind(notification_id)
         .bind(user_id)
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
         if result.rows_affected() == 0 {
             repomemo_domain::bail_not_found!("Notification was not found.");
@@ -865,7 +865,7 @@ impl StorageEngine {
         sqlx::query("UPDATE workspace_notifications SET read_at = ?1 WHERE user_id = ?2 AND read_at IS NULL")
             .bind(Utc::now().to_rfc3339())
             .bind(user_id)
-            .execute(&self.pool)
+            .execute(self.db.writer())
             .await?;
         Ok(())
     }

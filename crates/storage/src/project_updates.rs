@@ -265,7 +265,7 @@ impl StorageEngine {
                     sqlx::query_scalar("SELECT title FROM artifacts WHERE id = ?1")
                 }
                 .bind(id)
-                .fetch_optional(&self.pool)
+                .fetch_optional(self.db.writer())
                 .await?;
                 links.push((kind, id.clone(), title.unwrap_or_default()));
             }
@@ -280,7 +280,7 @@ impl StorageEngine {
             None => vec!["This is the project's first update.".to_owned()],
         };
         let id = Uuid::new_v4().to_string();
-        let mut transaction = self.pool.begin().await?;
+        let mut transaction = self.db.writer().begin().await?;
         sqlx::query(
             "INSERT INTO project_updates (id, project_id, workspace_id, author_user_id, health, summary, reason, snapshot_json, changes_json, created_at)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
@@ -318,7 +318,7 @@ impl StorageEngine {
         .bind(update_id)
         .bind(Utc::now().to_rfc3339())
         .bind(by)
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
         if changed.rows_affected() == 0 {
             self.get_project_update(update_id).await?;

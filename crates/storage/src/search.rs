@@ -134,7 +134,7 @@ impl StorageEngine {
         embeddings: Vec<(String, Vec<f32>)>,
     ) -> Result<()> {
         let now = Utc::now().to_rfc3339();
-        let mut tx = self.pool.begin().await?;
+        let mut tx = self.db.writer().begin().await?;
         for (chunk_id, vector) in &embeddings {
             if vector.is_empty() {
                 continue;
@@ -554,7 +554,7 @@ impl StorageEngine {
     /// removed. Keyword search is unaffected; meaning search has nothing to
     /// look at until the pass has run.
     pub async fn clear_workspace_embeddings(&self, workspace_id: &str) -> Result<u64> {
-        let mut tx = self.pool.begin().await?;
+        let mut tx = self.db.writer().begin().await?;
         let removed = sqlx::query("DELETE FROM chunk_embeddings WHERE workspace_id = ?1")
             .bind(workspace_id)
             .execute(&mut *tx)

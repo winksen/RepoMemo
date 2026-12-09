@@ -63,7 +63,7 @@ impl StorageEngine {
         .bind(source_artifact_id)
         .bind(user_id)
         .bind(now)
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
         self.publication(&id).await
     }
@@ -126,7 +126,7 @@ impl StorageEngine {
             .bind(id)
             .bind(status)
             .bind(Utc::now().to_rfc3339())
-            .execute(&self.pool)
+            .execute(self.db.writer())
             .await?;
         self.publication(id).await
     }
@@ -146,7 +146,7 @@ impl StorageEngine {
         .bind(body_markdown)
         .bind(snapshot_hash)
         .bind(Utc::now().to_rfc3339())
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
         self.publication(id).await
     }
@@ -158,7 +158,7 @@ impl StorageEngine {
         )
         .bind(source_id)
         .bind(Utc::now().to_rfc3339())
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
         Ok(done.rows_affected())
     }

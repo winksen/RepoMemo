@@ -67,7 +67,7 @@ impl StorageEngine {
         )
         .bind(workspace_id)
         .bind(i64::from(enabled))
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
         Ok(())
     }
@@ -86,7 +86,7 @@ impl StorageEngine {
         sqlx::query("UPDATE agent_upkeep_settings SET last_run_at = ?2 WHERE workspace_id = ?1")
             .bind(workspace_id)
             .bind(Utc::now().to_rfc3339())
-            .execute(&self.pool)
+            .execute(self.db.writer())
             .await?;
         Ok(())
     }
@@ -114,7 +114,7 @@ impl StorageEngine {
         .bind(&finding.evidence)
         .bind(&finding.artifact_id)
         .bind(Utc::now().to_rfc3339())
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
         Ok(done.rows_affected() > 0)
     }
@@ -135,7 +135,7 @@ impl StorageEngine {
         )
         .bind(finding_id)
         .bind(workspace_id)
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
         if done.rows_affected() == 0 {
             repomemo_domain::bail_not_found!("That finding was not found.");

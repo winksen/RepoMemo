@@ -23,7 +23,7 @@ impl StorageEngine {
         .bind(action)
         .bind(actor_user_id)
         .bind(Utc::now().to_rfc3339())
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
         Ok(())
     }
@@ -99,7 +99,7 @@ impl StorageEngine {
         .bind(progress_total)
         .bind(&now)
         .bind(&now)
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
 
         let job = self.get_indexing_job(&id).await?;
@@ -134,7 +134,7 @@ impl StorageEngine {
         .bind(error_message)
         .bind(&now)
         .bind(job_id)
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
 
         let job = self.get_indexing_job(job_id).await?;
@@ -159,7 +159,7 @@ impl StorageEngine {
         )
         .bind(&now)
         .bind(job_id)
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?
         .rows_affected();
 
@@ -183,7 +183,7 @@ impl StorageEngine {
         )
         .bind(message)
         .bind(Utc::now().to_rfc3339())
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?
         .rows_affected())
     }
@@ -195,7 +195,7 @@ impl StorageEngine {
             "DELETE FROM indexing_jobs WHERE status IN ('completed', 'failed', 'cancelled') AND updated_at < ?1",
         )
         .bind(cutoff)
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?
         .rows_affected())
     }
@@ -207,7 +207,7 @@ impl StorageEngine {
         sqlx::query("UPDATE indexing_jobs SET started_by = ?1 WHERE id = ?2")
             .bind(user_id)
             .bind(job_id)
-            .execute(&self.pool)
+            .execute(self.db.writer())
             .await?;
         Ok(())
     }
