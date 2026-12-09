@@ -2,6 +2,23 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.239 (2026-12-09)
+
+A generic webhook sender now signs its time with the body, calls too far from the server's time are refused, and GitHub and GitLab calls without a delivery id are refused.
+
+### Changed
+- The generic sender's signature (`X-RepoMemo-Signature`) covers `<timestamp>.<body>`, with the time in `X-RepoMemo-Timestamp`; a call more than five minutes from the server's time is refused (`401`, the same answer as any call that cannot be verified), and moving the timestamp invalidates the signature.
+- The old signature of the body alone, which carries no time and so can be replayed within the hour by changing nothing, is accepted only while `REPOMEMO_WEBHOOK_LEGACY_SIGNATURE=1`. The setting is temporary, documented as such, and off by default: a sender that was never updated stops working until it signs the time or the operator turns the setting on.
+- A GitHub or GitLab call signed right but with no delivery id (`X-GitHub-Delivery`, `X-Gitlab-Event-UUID`) is refused with `400`: both send one with every call, and one without it cannot be told from a replay.
+- New section 5a of the API guide explains each sender's replay protection, and the setting is in the settings table.
+- The repository-webhook test and the connector-webhook test now send a body and a delivery id of their own with every call (they sent the same body several times, which the repeated-body guard of V0.11.107 answers as already received) and cover the new refusals.
+
+### Try it
+- Send a generic webhook signed over `<timestamp>.<body>` with a current time: it queues a sync. Send the same call with the time an hour old, or signed over the body only: `401`.
+
+### Checks
+- `cargo check -p repomemo-server --tests` and `cargo fmt --all` pass. Tests written or changed, not run: the signature unit test in `webhooks.rs` (`cargo test -p repomemo-server signatures_are_checked`), and the two HTTP tests that send webhooks (`cargo test -p repomemo-server webhook`). The HTTP tests were already out of step with V0.11.107's repeated-body rule when they were changed, so a failure there may come from a case this release did not touch.
+
 ## V0.11.238 (2026-12-09)
 
 Calls to AI providers and trackers no longer go through an environment proxy, and a tracker's host name is checked where it resolves.

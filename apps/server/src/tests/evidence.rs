@@ -1653,35 +1653,51 @@ async fn push_webhooks_queue_a_sync_only_when_they_are_signed_right() {
         assert_eq!(status, 401);
     }
 
-    // GitHub: a ping answers, a push queues a sync (or is absorbed by one).
-    let github = |event: &str| {
-        vec![
-            ("x-hub-signature-256", signature(&secret, push)),
-            ("x-github-event", event.to_owned()),
-        ]
+    // GitHub: a ping answers, a push queues a sync (or is absorbed by one). Each call has a body and a delivery id of its own,
+    // since a repeat of either is only noted as received, and a call without a delivery id is refused (V0.11.239).
+    let numbered = std::cell::Cell::new(0usize);
+    let github = |event: &str, delivery: Option<&str>| -> (Vec<(&'static str, String)>, &'static str) {
+        numbered.set(numbered.get() + 1);
+        let body: &'static str =
+            Box::leak(format!(r#"{{"ref":"refs/heads/main","call":{}}}"#, numbered.get()).into_boxed_str());
+        let id = delivery.map_or_else(|| format!("auto-{}", numbered.get()), str::to_owned);
+        (
+            vec![
+                ("x-hub-signature-256", signature(&secret, body)),
+                ("x-github-event", event.to_owned()),
+                ("x-github-delivery", id),
+            ],
+            body,
+        )
     };
-    let (status, body) = send(hook_path.clone(), github("ping"), push).await;
+    let (headers, body_text) = github("ping", None);
+    let (status, body) = send(hook_path.clone(), headers, body_text).await;
     assert_eq!((status, body["note"].as_str()), (200, Some("pong")));
-    let (status, body) = send(hook_path.clone(), github("push"), push).await;
+    let (headers, body_text) = github("push", None);
+    let (status, body) = send(hook_path.clone(), headers, body_text).await;
     assert_eq!(status, 202);
     assert!(body["queued"].is_boolean());
-    let (status, body) = send(hook_path.clone(), github("issues"), push).await;
+    let (headers, body_text) = github("issues", None);
+    let (status, body) = send(hook_path.clone(), headers, body_text).await;
     assert_eq!((status, body["queued"].as_bool()), (202, Some(false)));
+    // Signed right but with no delivery id: refused, and nothing is queued.
+    let (mut headers, body_text) = github("push", None);
+    headers.retain(|(name, _)| *name != "x-github-delivery");
+    let (status, _) = send(hook_path.clone(), headers, body_text).await;
+    assert_eq!(status, 400);
 
     // A delivery id is acted on once: the same call again, signed right, is only noted as received.
-    let mut delivered = github("push");
-    delivered.push(("x-github-delivery", "delivery-1".to_owned()));
-    let (status, first) = send(hook_path.clone(), delivered.clone(), push).await;
+    let (delivered, delivered_body) = github("push", Some("delivery-1"));
+    let (status, first) = send(hook_path.clone(), delivered.clone(), delivered_body).await;
     assert_eq!(status, 202);
     assert_ne!(first["note"].as_str(), Some("already received"));
-    let (status, again) = send(hook_path.clone(), delivered, push).await;
+    let (status, again) = send(hook_path.clone(), delivered, delivered_body).await;
     assert_eq!(
         (status, again["queued"].as_bool(), again["note"].as_str()),
         (202, Some(false), Some("already received"))
     );
-    let mut other = github("push");
-    other.push(("x-github-delivery", "delivery-2".to_owned()));
-    let (_, next) = send(hook_path.clone(), other, push).await;
+    let (other, other_body) = github("push", Some("delivery-2"));
+    let (_, next) = send(hook_path.clone(), other, other_body).await;
     assert_ne!(
         next["note"].as_str(),
         Some("already received"),
@@ -1694,17 +1710,52 @@ async fn push_webhooks_queue_a_sync_only_when_they_are_signed_right() {
         vec![
             ("x-gitlab-token", secret.clone()),
             ("x-gitlab-event", "Push Hook".to_owned()),
+            ("x-gitlab-event-uuid", "gitlab-1".to_owned()),
         ],
         push,
     )
     .await;
     assert_eq!(status, 202);
+    // A GitLab call with no delivery id is refused too.
     let (status, _) = send(
         hook_path.clone(),
-        vec![("x-repomemo-signature", signature(&secret, push))],
-        push,
+        vec![
+            ("x-gitlab-token", secret.clone()),
+            ("x-gitlab-event", "Push Hook".to_owned()),
+        ],
+        r#"{"ref":"refs/heads/main","sender":"gitlab-without-id"}"#,
     )
     .await;
+    assert_eq!(status, 400);
+    // A generic sender signs `<timestamp>.<body>`: the old body-only signature and a stale time are refused.
+    let generic_body: &'static str = r#"{"ref":"refs/heads/main","sender":"generic"}"#;
+    let stamp = |at: i64| {
+        let key = ring::hmac::Key::new(ring::hmac::HMAC_SHA256, secret.as_bytes());
+        vec![
+            (
+                "x-repomemo-signature",
+                format!(
+                    "sha256={}",
+                    hex::encode(ring::hmac::sign(&key, format!("{at}.{generic_body}").as_bytes()).as_ref())
+                ),
+            ),
+            ("x-repomemo-timestamp", at.to_string()),
+        ]
+    };
+    let now = chrono::Utc::now().timestamp();
+    let (status, _) = send(
+        hook_path.clone(),
+        vec![("x-repomemo-signature", signature(&secret, generic_body))],
+        generic_body,
+    )
+    .await;
+    assert_eq!(
+        status, 401,
+        "the body-only signature is refused unless the temporary setting allows it"
+    );
+    let (status, _) = send(hook_path.clone(), stamp(now - 3_600), generic_body).await;
+    assert_eq!(status, 401, "a signature made an hour ago is refused");
+    let (status, _) = send(hook_path.clone(), stamp(now), generic_body).await;
     assert_eq!(status, 202);
     let shown =
         response_json(call("GET", format!("/v1/repositories/{source_id}"), owner.clone(), json!({})).await).await;
@@ -1771,7 +1822,8 @@ async fn push_webhooks_queue_a_sync_only_when_they_are_signed_right() {
     )
     .await;
     assert_ne!(renewed["secret"].as_str().unwrap(), secret);
-    let (status, _) = send(hook_path.clone(), github("push"), push).await;
+    let (headers, body_text) = github("push", None);
+    let (status, _) = send(hook_path.clone(), headers, body_text).await;
     assert_eq!(status, 401);
     assert_eq!(
         call(

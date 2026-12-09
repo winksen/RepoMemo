@@ -143,6 +143,18 @@ curl -N -H "$auth" "$REPOMEMO_URL/v1/workspaces/$WORKSPACE_ID/events"
 
 The events are `job` (a background job changed, for example indexing finished), `activity` (something happened in the workspace) and `resync` (re-read the lists you hold). A reader who is not an owner or administrator receives `changed` in place of `activity`, which says what kind of thing changed and not who changed it. Streams are long-lived and exempt from the request timeout; a person may hold `REPOMEMO_MAX_EVENT_STREAMS_PER_USER` open. If you miss events, re-list rather than assume.
 
+## 5a. Webhooks you send to RepoMemo
+
+A repository or connector webhook (`POST /v1/webhooks/repositories/{id}`, `POST /v1/webhooks/connectors/{id}`) is signed with the secret an administrator made, and each sender is protected against a captured call being replayed:
+
+| Sender | Headers | Replay protection |
+|---|---|---|
+| GitHub | `X-Hub-Signature-256: sha256=<HMAC of the body>`, `X-GitHub-Event`, `X-GitHub-Delivery` | A delivery id seen in the last hour is only noted as received. A call without the id is refused (`400`). |
+| GitLab | `X-Gitlab-Token: <secret>`, `X-Gitlab-Event`, `X-Gitlab-Event-UUID` | The same: the id is required and acted on once an hour. |
+| Anything else | `X-RepoMemo-Signature: sha256=<HMAC of "<timestamp>.<body>">`, `X-RepoMemo-Timestamp: <seconds since 1970>`, optionally `X-RepoMemo-Delivery` | A time more than five minutes from the server's is refused (`401`), and a body already received in the last hour is only noted as received. |
+
+For every sender, a call that cannot be verified is answered `401` the same way whether or not the source exists. The generic sender's older signature of the body alone is refused; an operator who still has such a sender sets `REPOMEMO_WEBHOOK_LEGACY_SIGNATURE=1` until it is updated. That setting is temporary and goes at the next minor line.
+
 ## 6. Which routes are for scripts
 
 The reference marks each section by **audience**:
