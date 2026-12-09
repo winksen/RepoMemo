@@ -2,6 +2,20 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.97 (2026-12-09)
+
+The file tiles match the app's cards.
+
+### Changed
+- File tiles have a 1 px border, a 14 px radius and the shadow of the Overview's cards on hover, instead of a 2 px heavy border that turned blue; the selected tile keeps the blue border.
+- The list view is one rounded card of rows.
+
+### Try it
+- Open *Evidence* (or *Documents*) in the grid and the list view: tiles should match the Overview's cards, and a selected tile keeps its blue outline.
+
+### Checks
+- Nothing was built or run; the change was not looked at in the app.
+
 ## V0.11.96 (2026-12-09)
 
 Retrieval matches the app's cards.

@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.11 → 1.0 (polish)
 
-> **Current:** `V0.11.96` (2026-12-08)
+> **Current:** `V0.11.97` (2026-12-08)
 
 > **Theme:** Polish before 1.0: finish the owed screens, close the review's findings, make the product faster and calmer · **Baseline:** the 0.10 pilot line (V0.10.0 to V0.10.11) · **Related:** [Roadmap](ROADMAP.md#the-011x-line-polish-before-10) · [Polish review](analysis/2026-11-25-polish-review.md) · [Polish plan](plans/2026-11-25-0.11-polish.md)
 
@@ -118,6 +118,7 @@
 | **V0.11.94** | 🧪 2026-12-09 | BJ. Look and feel | 🔧 | Tasks and Projects tabs | Give task and project cards the Overview cards' radius, spacing, type sizes and hover | Task cards, the board's cards and the project list read as the same tiles as the Overview's
 | **V0.11.95** | 🧪 2026-12-09 | BJ. Look and feel | 🔧 | People & Activity tab | Draw the member cards, the access summary and the activity history as cards with the Overview cards' radius and hover | The People & Activity tab reads as the Overview's cards do
 | **V0.11.96** | 🧪 2026-12-09 | BJ. Look and feel | 🔧 | Retrieval tab | Draw search hits, the saved searches and Ask your evidence as cards, and keep a memory card's height off its button | The Retrieval tab's hits and panels read as the Overview's cards do
+| **V0.11.97** | 🧪 2026-12-09 | BJ. Look and feel | 🔧 | Evidence and Documents tabs | Draw the file tiles and the file list as cards with the Overview cards' border, radius and hover | Files read as the Overview's cards in both the grid and the list
 
 ## Verification and handoff
 
