@@ -1666,7 +1666,7 @@ async fn unverified_accounts_are_held_back_until_an_invitation_or_a_link_proves_
         .unwrap();
     assert_eq!(allowed.status(), 201);
 
-    // Changing the address asks for the password and starts unverified again.
+    // Changing the address asks for the password; the new address waits for its link (V0.11.122).
     let wrong = app
         .clone()
         .oneshot(json_request(
@@ -1690,8 +1690,32 @@ async fn unverified_accounts_are_held_back_until_an_invitation_or_a_link_proves_
         .unwrap();
     assert_eq!(changed.status(), 200);
     let after = profile(person.clone()).await;
-    assert_eq!(after["user"]["email"], "verify-new@example.com");
-    assert_eq!(after["email_verified"], false);
+    assert_eq!(
+        after["user"]["email"], "verify-person@example.com",
+        "the old address stays until the link is opened"
+    );
+    assert_eq!(after["email_verified"], true);
+    let mut sent_to_new = false;
+    for _ in 0..30 {
+        let listed = response_json(
+            app.clone()
+                .oneshot(auth_request("GET", "/v1/system/mail/outbox", &admin))
+                .await
+                .unwrap(),
+        )
+        .await;
+        if listed
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|entry| entry["kind"] == "email_verification" && entry["to_address"] == "verify-new@example.com")
+        {
+            sent_to_new = true;
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+    }
+    assert!(sent_to_new, "the link goes to the new address");
     let taken = app
         .clone()
         .oneshot(json_request(

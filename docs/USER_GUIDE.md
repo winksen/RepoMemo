@@ -77,7 +77,7 @@ flowchart TD
 2. Create your account (even if registration is closed) or sign in.
 3. You land on your **dashboard**. It opens with totals (organizations, workspaces, active tasks, evidence, memory cards), then an overview of every workspace you can open: a donut of where the evidence is, and a bar chart of what was stored on each of the last 30 days beside the same days of the 30 before. A menu at the top right of each chart changes what it shows (the trend: *Files stored* or *Data stored*). A workspace with under 5% of the evidence is counted in *Other*, and choosing *Other* opens a menu with the workspaces in it and their share. The menu at the top right of the donut's card charts the workspaces by *Number of artifacts* or by *Workspace size*. Choosing a workspace in the donut's list brings its slice forward and narrows the trend to that workspace; choosing it again goes back to all. Below come your organizations and their workspaces.
 
-An invitation link works once, only for your email address, for 7 days.
+An invitation link works once, only for your email address, for 7 days. When you change your email address in Profile, a link goes to the new address and your old address stays until you open it; a notice goes to the old one.
 
 ### Your account
 

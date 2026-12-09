@@ -40,9 +40,14 @@ pub(crate) async fn send_link(state: &AppState, user: &repomemo_domain::SharedUs
     let Some(address) = user.email.as_deref() else {
         return false;
     };
+    send_link_for(state, &user.id, address).await
+}
+
+/// Makes a verification link for `address` (the account's own, or a new one waiting for it) and mails it there.
+async fn send_link_for(state: &AppState, user_id: &str, address: &str) -> bool {
     let Ok((token, _)) = state
         .storage
-        .create_email_verification(&user.id, address, VERIFICATION_TTL_HOURS)
+        .create_email_verification(user_id, address, VERIFICATION_TTL_HOURS)
         .await
     else {
         return false;
@@ -160,8 +165,8 @@ pub(crate) struct ChangeEmailRequest {
     current_password: String,
 }
 
-/// Changes the account's address. The password is asked again, the new
-/// address starts unverified and gets a link; tokens and sessions stay.
+/// Asks to change the account's address. The password is asked again and the link goes to the new address, which
+/// replaces the old one only when the link is opened; tokens and sessions stay.
 pub(crate) async fn change_email(
     SessionSubject(subject): SessionSubject,
     State(state): State<AppState>,
@@ -206,12 +211,39 @@ pub(crate) async fn change_email(
     {
         return Err(ApiError::forbidden_because("The current password is not right."));
     }
-    let user = state
+    if !state.mail.is_ready().await {
+        // Without mail nobody can open a link, so the address is applied as before and stays unverified.
+        let user = state
+            .storage
+            .change_user_email(&subject.user_id, &email)
+            .await
+            .map_err(map_storage_error)?;
+        tracing::info!(target: "audit", user_id = %user.id, "Email address changed");
+        return Ok(Json(user));
+    }
+    // The new address waits for its link: the account keeps its verified address until the mailbox proves the new
+    // one, so no membership, mention or promotion can be reached by typing someone else's address (audit SA-3).
+    let email = state
         .storage
-        .change_user_email(&subject.user_id, &email)
+        .check_new_email_free(&subject.user_id, &email)
         .await
         .map_err(map_storage_error)?;
-    tracing::info!(target: "audit", user_id = %user.id, "Email address changed");
-    send_link(&state, &user).await;
-    Ok(Json(user))
+    if !send_link_for(&state, &subject.user_id, &email).await {
+        return Err(ApiError::bad_request(
+            "The confirmation link could not be sent. Try again shortly.",
+        ));
+    }
+    if let Some(old) = current.email.as_deref() {
+        let _ = state
+            .mail
+            .send_to(
+                old,
+                "Your RepoMemo email address is being changed",
+                &format!("A change of the email address of this RepoMemo account to {email} was asked for. It takes effect only when the link sent to that address is opened. If this was not you, change your password."),
+                "email_change_notice",
+            )
+            .await;
+    }
+    tracing::info!(target: "audit", user_id = %current.id, "Email address change asked for, waiting for its link");
+    Ok(Json(current))
 }
