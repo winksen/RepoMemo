@@ -2,6 +2,21 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.133 (2026-12-09)
+
+The task page opens with five figure tiles: priority, assignee, due date, comments and checklist.
+
+### Changed
+- `web/TaskPage.tsx` shows `FigureTiles` under the task's title: Priority, Assignee, Due, Comments and Checklist (done of total), all from the task detail the page already loads; while it loads, `SkeletonTiles` and a list skeleton stand in.
+- The edit-conflict panel of V0.11.9 is untouched and still shows below the tiles, beside the task's form; the discussion, relations, references and checklist panels are unchanged. The tiles follow the task as it is saved, so they show the other person's values while the conflict panel is open.
+
+### Try it
+- Open a task with a due date, an assignee and a checklist: the five tiles agree with the facts list beside the form.
+- Open the same task in two windows, save a change in one, then save a different change in the other: the conflict panel still appears, and the tiles show the saved task.
+
+### Checks
+- `npm run typecheck` passes. Tests were not run (the conflict tests in `src/test` cover the panel, which is unchanged). Nothing was looked at in the app.
+
 ## V0.11.132 (2026-12-09)
 
 The memory card page opens with four figure tiles: its source, linked evidence, revision and last change.
