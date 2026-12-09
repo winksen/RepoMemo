@@ -11,6 +11,7 @@ import { Input } from "./ui/input";
 import { PanelHeading } from "./ui/panel-heading";
 import { Table } from "./ui/table";
 import { showToast } from "./ui/toast";
+import { LearnMore } from "./ui/learn-more";
 
 interface Guest { user_id: string; email: string | null; display_name: string; role: string; expires_at: string | null; expired: boolean }
 
@@ -33,7 +34,7 @@ export function WorkspaceGuests({ accessToken, workspaceId }: { accessToken: str
   }
   return <section aria-label="Guests" className="shared-settings-group">
     <PanelHeading description={guests.length} icon={Clock} level={3} title="Guests" />
-    <p className="shared-muted-copy">Guests are in this workspace without being in its organization. After the end date they cannot read, search, export or receive events, and their tokens stop reaching it. Renew by choosing a later day (up to a year ahead).</p>
+    <p className="shared-muted-copy">Guests are not in the organization. After the end date they lose access; renew with a later day. <LearnMore topic="guests-detail" /></p>
     <Table>
       <thead><tr><th scope="col">Guest</th><th scope="col">Role</th><th scope="col">Access</th><th scope="col">End date</th></tr></thead>
       <tbody>{guests.map((guest) => <tr key={guest.user_id}>

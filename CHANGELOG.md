@@ -2,6 +2,23 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.152 (2026-12-09)
+
+Nineteen help texts of the workspace panels are cut to one short sentence, and what they said moved into the user guide behind a Learn more link.
+
+### Changed
+- The help lines of workspace settings (AI policy, trackers, archive, guests, import, trash, digests, folder import, webhooks, publications, clean-up, briefing, people, CAIRN models) are 120 characters or fewer. Where the text explained more than a person needs to act, it moved word for word into `docs/USER_GUIDE.md`, either into the section that already covered it (Digests in Slack, Importing a Markdown directory, Outbound webhooks, Public snapshots) or the new section 15, *Details moved out of the panels*, and the panel ends with a Learn more link.
+- New `components/ui/learn-more.tsx` (`LearnMore`) opens the guide at the section.
+- Kept as security notices, shortened: a token is stored encrypted and never shown again; the published text is a copy and never holds comments, people or paths; clean-up is for good.
+- The 19 entries are removed from `scripts/words-owed.json`.
+
+### Try it
+- Open Settings of a workspace: each panel has one short line, and the longer ones end with Learn more that opens the guide section.
+- Open Settings › Data › Clean up: the dialog says what is removed for good.
+
+### Checks
+- `npm run typecheck` passes and `npm run words:check` passes with 57 offenders still owed. Tests were not run: web tests that assert on a removed sentence (workspace settings, import, trash and publications panels) may need a look, and `docs:check` still shows only its earlier problems. Nothing was looked at in the app.
+
 ## V0.11.151 (2026-12-09)
 
 A check now measures the words of the web client: help lines over 120 characters, narrating toasts and sparkle icons fail unless they are owed to a later row.

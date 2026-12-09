@@ -10,6 +10,7 @@ import { showToast } from "../../components/ui/toast";
 import { invalidateKeys, workspaceInvalidation } from "../../lib/queryClient";
 import { importSharedConfluence, importSharedDirectory, type ImportFileInput, type ImportReportView } from "../../lib/sharedApi";
 import { apiMessage } from "../format";
+import { LearnMore } from "../../components/ui/learn-more";
 
 /** The most files and bytes one import takes (the server's limits), so the page can say so before sending. */
 export const IMPORT_MAX_FILES = 500;
@@ -110,7 +111,7 @@ export function ImportPanel({ accessToken, workspaceId }: { accessToken: string;
   return (
     <section className="shared-settings-group">
       <PanelHeading description="administrators" icon={FolderOpen} title="Import a folder or a wiki" />
-      <p className="shared-muted-copy">Bring a folder of notes (Markdown and text, plus png, jpg, gif, webp and pdf) or an unzipped Confluence HTML export in. The preview comes first and writes nothing. Sending the same folder again updates its files instead of duplicating them.</p>
+      <p className="shared-muted-copy">Imports a folder of notes or a Confluence export. The preview writes nothing. <LearnMore topic="importing-a-markdown-directory" /></p>
       <Field label="What you are importing">{(control) => <Dropdown id={control.id} onValueChange={(value) => { setKind(value as "directory" | "confluence"); setReport(null); }} options={[{ label: "A folder of notes", value: "directory" }, { label: "A Confluence export (HTML)", value: "confluence" }]} value={kind} />}</Field>
       <div
         className="shared-import-drop"

@@ -12,6 +12,7 @@ import { showToast } from "./ui/toast";
 import { ICON_SIZE } from "./ui/icon";
 import { apiMessage } from "../web/format";
 import { formatDateValue } from "../lib/locale";
+import { LearnMore } from "./ui/learn-more";
 
 const when = (value: string) => formatDateValue(value);
 
@@ -49,7 +50,7 @@ export function WorkspaceTrashSettings({ accessToken, canPurge, onRestored, work
   return (
     <section className="shared-settings-group">
       <PanelHeading description="kept 30 days" icon={Trash} title="Trash" />
-      <p className="shared-muted-copy">Deleted memory cards come back with their revisions, approvals and review date; deleted uploaded files come back with the cards that cited them, indexed again. Comments, tasks and earlier versions of a file are not kept, and nothing from a repository or connector is.</p>
+      <p className="shared-muted-copy">Restores deleted memory cards and uploaded files. Comments, tasks and connector data are not kept. <LearnMore topic="what-the-trash-keeps" /></p>
       {items === null ? <p className="shared-muted-copy"><Loader className="rm-spin" size={ICON_SIZE.sm} /> Reading the trash…</p> : items.length === 0 ? <p className="shared-muted-copy">The trash is empty.</p> : <ul aria-label="Deleted items" className="shared-version-list">
         {items.map((item) => <li key={item.id}>
           <div><strong>{item.title}</strong><small>{item.kind === "memory_card" ? "Memory card" : "File"} · deleted {when(item.deleted_at)}{item.deleted_by ? ` by ${item.deleted_by.display_name}` : ""} · removed for good after {when(item.expires_at)}</small></div>

@@ -7,6 +7,7 @@ import { PanelHeading } from "./ui/panel-heading";
 import { Input } from "./ui/input";
 import { showToast } from "./ui/toast";
 import { apiMessage, formatBytes } from "../web/format";
+import { LearnMore } from "./ui/learn-more";
 
 /** What the archive holds, as a sentence. */
 export function describeArchive(report: ArchiveImportReport): string {
@@ -89,7 +90,7 @@ export function WorkspaceImport({ accessToken, onImported, organizationId }: {
   return (
     <section className="shared-settings-group shared-import-workspace">
       <PanelHeading description="from an archive" icon={PackageImport} title="Import a workspace" />
-      <p className="shared-muted-copy">Bring in a workspace exported from RepoMemo as a new workspace. The archive is checked first and nothing is written until you confirm. Comments, tasks and history are credited to you, with the original names kept in the text.</p>
+      <p className="shared-muted-copy">Imports an exported workspace as a new one. Nothing is written until you confirm. <LearnMore topic="importing-a-workspace-archive" /></p>
       <div className="shared-import-row">
         <input accept=".gz,.tgz,application/gzip" aria-label="Workspace archive" disabled={isBusy} onChange={choose} ref={input} type="file" />
         <Button disabled={!file || isBusy} onClick={() => void run(true)} type="button" variant="secondary">{isBusy && !report ? "Checking…" : "Check the archive"}</Button>

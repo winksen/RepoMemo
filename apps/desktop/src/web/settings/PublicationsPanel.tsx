@@ -11,6 +11,7 @@ import { invalidateKeys, workspaceKeys } from "../../lib/queryClient";
 import { getSharedPublicPreview, listSharedPublications, previewSharedPublication, publishSharedArtifact, republishSharedPublication, withdrawSharedPublication, type PublicPreview, type PublicationPreview, type PublicationView } from "../../lib/sharedApi";
 import { useServerState } from "../../lib/useServerState";
 import { apiMessage, formatTime } from "../format";
+import { LearnMore } from "../../components/ui/learn-more";
 
 /** A publication's state in words, with what to do about it. */
 export function publicationWords(publication: Pick<PublicationView, "status" | "original" | "version">): string {
@@ -61,7 +62,7 @@ export function PublishDialog({ accessToken, artifactId, onClose, onDone, republ
 
   return (
     <Dialog
-      description="This is exactly the text that becomes public, as a copy: changing or deleting the original later changes nothing public. Comments, citations, people and file paths are never part of it."
+      description="This text becomes public as a copy. Comments, people and paths are never part of it."
       footer={<><DialogCancel onClick={onClose} /><Button busy={busy} disabled={!preview || !title.trim()} type="submit" variant="main">{republishId ? "Publish again" : "Publish"}</Button></>}
       onClose={onClose}
       onSubmit={() => void publish()}
@@ -103,7 +104,7 @@ export function PublicationsPanel({ accessToken, workspaceId }: { accessToken: s
   return (
     <section className="shared-settings-group">
       <PanelHeading description="administrators" icon={Globe} title="Public pages" />
-      <p className="shared-muted-copy">Publish a snapshot of a text or Markdown file from the file's own page. Anyone can read a published page, with no account. It needs the operator to turn publishing on.</p>
+      <p className="shared-muted-copy">Publishes a snapshot of a file, readable without an account, once the operator allows it. <LearnMore topic="public-snapshots" /></p>
       {publications.length ? <ul>{publications.map((publication) => (
         <li key={publication.id}>
           <strong>{publication.title}</strong> <span className="shared-muted-copy">{publicationWords(publication)} Published {formatTime(publication.published_at)}.</span>

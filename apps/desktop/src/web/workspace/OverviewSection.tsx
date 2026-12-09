@@ -14,6 +14,7 @@ import { SampleWorkspaceNotice } from "../../components/SampleWorkspace";
 import { isSampleWorkspace } from "../../lib/sampleWorkspace";
 import { ICON_SIZE } from "../../components/ui/icon";
 import { FigureTiles } from "../../components/blocks";
+import { LearnMore } from "../../components/ui/learn-more";
 
 export function OverviewSection({ page }: { page: WorkspacePage }) {
   const { accessToken, workspace, workspaceId, isLoading } = page;
@@ -60,7 +61,7 @@ export function OverviewSection({ page }: { page: WorkspacePage }) {
         <section aria-labelledby="ai-overview-heading" className="shared-metrics-dashboard">
           <article>
             <div className="shared-overview-head"><h2 id="ai-overview-heading"><Brain size={ICON_SIZE.lg} /> AI workspace overview</h2></div>
-            <p className="shared-muted-copy">CAIRN writes a short project briefing from the indexed evidence in a new chat, with its sources. Ask follow-up questions there, export the answer or save it as a memory.</p>
+            <p className="shared-muted-copy">CAIRN writes a briefing from the indexed evidence, in a new chat. <LearnMore topic="the-workspace-briefing" /></p>
             <div className="shared-ai-actions"><Button disabled={isLoading || !capabilities?.can_generate_ai_overview} onClick={() => askCairnHere(workspaceId, { capability: "workspace_overview", message: "" })} type="button" variant="secondary"><Brain size={ICON_SIZE.md} /> Brief me with CAIRN</Button></div>
           </article>
         </section>
