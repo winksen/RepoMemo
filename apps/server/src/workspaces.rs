@@ -906,17 +906,24 @@ pub(crate) async fn set_guest_expiry(
     Json(request): Json<GuestExpiryRequest>,
 ) -> Result<Json<Value>, ApiError> {
     let caller = require_workspace_admin(&state, &subject, &workspace_id).await?;
-    if matches!(caller, WorkspaceRole::Admin)
-        && matches!(
-            state
-                .storage
-                .workspace_role_for_user(&user_id, &workspace_id)
-                .await
-                .map_err(map_storage_error)?,
-            Some(WorkspaceRole::Owner | WorkspaceRole::Admin)
-        )
-    {
-        return Err(ApiError::forbidden());
+    if matches!(caller, WorkspaceRole::Admin) {
+        // An expired membership has no effective role, so the guest list (which keeps expired ones) is read too: an
+        // administrator may not renew an outside administrator whose access already ended.
+        let active = state
+            .storage
+            .workspace_role_for_user(&user_id, &workspace_id)
+            .await
+            .map_err(map_storage_error)?;
+        let listed = state
+            .storage
+            .list_workspace_guests(&workspace_id)
+            .await
+            .map_err(map_storage_error)?
+            .iter()
+            .any(|guest| guest["user_id"] == user_id.as_str() && guest["role"] == "admin");
+        if matches!(active, Some(WorkspaceRole::Owner | WorkspaceRole::Admin)) || listed {
+            return Err(ApiError::forbidden());
+        }
     }
     let end = request.expires_at.as_deref().map(guest_end).transpose()?;
     let renewed = state
