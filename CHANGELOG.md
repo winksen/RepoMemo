@@ -2,6 +2,19 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.93 (2026-12-09)
+
+The Memory tab lists its cards as tiles.
+
+### Changed
+- Team memory cards are a grid of tiles (title, a *Needs review* badge when it applies, and up to three lines of the statement) with the border, radius and hover of the Overview's cards, replacing the single column of text rows.
+
+### Try it
+- Open a workspace's *Memory* tab: the cards should be tiles that lift slightly on hover and open the card on click; the pager sits under the grid.
+
+### Checks
+- Nothing was built or run; the change was not looked at in the app.
+
 ## V0.11.92 (2026-12-08)
 
 The dashboard lists organizations as the Organizations page does.

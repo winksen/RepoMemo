@@ -511,10 +511,15 @@ input[type="file"] {
 .shared-ask-evidence .rm-textarea { min-height: 78px; resize: vertical; }
 .shared-memory-search { margin-bottom: 16px; }
 .shared-memory-section { margin-top: 30px; padding-top: 22px; border-top: 1px solid var(--color-border); }
-.shared-memory-list { display: grid; gap: 10px; }
-.shared-memory-list article { display: grid; gap: 3px; }
-.shared-memory-list strong { font-size: 13px; }
-.shared-memory-list span { overflow: hidden; color: var(--color-text-muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+/* Team memory: each card is one tile of a grid, in the style of the Overview's cards. */
+.shared-memory-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+.shared-memory-list article { display: grid; min-width: 0; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 14px; transition: border-color 140ms var(--ease-control), box-shadow 140ms var(--ease-control), transform 140ms var(--ease-control); }
+.shared-memory-list article:hover { border-color: var(--color-border-strong); box-shadow: var(--shadow-block); transform: translateY(-2px); }
+.shared-memory-list article:focus-within { border-color: var(--color-border-strong); }
+.shared-memory-list .rm-button.shared-record-link { display: grid; align-content: start; gap: 6px; min-height: 112px; padding: 16px 18px; border-radius: 14px; }
+.shared-memory-list strong { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 14px; line-height: 1.3; }
+.shared-memory-list span { display: -webkit-box; overflow: hidden; color: var(--color-text-muted); font-size: 12px; line-height: 1.5; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+.shared-memory-list .rm-pagination { grid-column: 1 / -1; }
 .shared-memory-form textarea { min-height: 76px; resize: vertical; }
 .shared-upload-form > div { display: grid; gap: 3px; }
 .shared-upload-form strong { font-size: 14px; }
