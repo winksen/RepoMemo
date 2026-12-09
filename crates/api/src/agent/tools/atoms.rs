@@ -511,7 +511,7 @@ impl RepoMemoCore {
         let filter = parse_filter(&kinds.join(" "));
         let limit = limit.clamp(1, EVIDENCE_SEARCH_MAX);
         let mut found = self
-            .search_workspace(SearchRequest {
+            .search_workspace_broadening(SearchRequest {
                 workspace_id: workspace_id.clone(),
                 query: query.to_owned(),
                 artifact_types: Vec::new(),

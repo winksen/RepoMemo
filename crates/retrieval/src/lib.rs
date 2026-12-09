@@ -27,13 +27,29 @@ impl RetrievalService {
             bail!("Workspace id is required.");
         }
         let fts_query = match mode {
-            KeywordMode::AllTerms => prepare_fts_query(&request.query),
+            KeywordMode::AllTerms | KeywordMode::AllTermsThenAny => prepare_fts_query(&request.query),
             KeywordMode::AnyTerm => prepare_question_fts_query(&request.query),
         };
-        let Some(fts_query) = fts_query else {
-            return Ok(Vec::new());
+        let strict = match fts_query {
+            Some(fts_query) => self.storage.search_chunks(&request, &fts_query).await?,
+            None => Vec::new(),
         };
-        self.storage.search_chunks(&request, &fts_query).await
+        if mode != KeywordMode::AllTermsThenAny || strict.len() >= BROADEN_BELOW {
+            return Ok(strict);
+        }
+        // Too few passages carry every word (often a question with filler words): add those carrying any meaningful word,
+        // after the strict ones, so the strict matches keep their place.
+        let Some(broad_query) = prepare_question_fts_query(&request.query) else {
+            return Ok(strict);
+        };
+        let broad = self.storage.search_chunks(&request, &broad_query).await?;
+        let mut merged = strict;
+        for hit in broad {
+            if !merged.iter().any(|existing| existing.chunk_id == hit.chunk_id) {
+                merged.push(hit);
+            }
+        }
+        Ok(merged)
     }
 
     /// Keyword search, merged with nearest-neighbour search when a query
@@ -376,7 +392,13 @@ pub enum KeywordMode {
     /// more and rarer words come first: for natural-language questions, whose
     /// filler words would otherwise rule out every passage.
     AnyTerm,
+    /// Every word first; when fewer than [`BROADEN_BELOW`] passages carry them all, the passages that carry any
+    /// meaningful word follow. For a model that writes a question where it meant search terms.
+    AllTermsThenAny,
 }
+
+/// Fewer passages than this with every word of a query make an [`KeywordMode::AllTermsThenAny`] search broaden.
+const BROADEN_BELOW: usize = 3;
 
 pub fn prepare_fts_query(query: &str) -> Option<String> {
     let tokens = fts_tokens(query)

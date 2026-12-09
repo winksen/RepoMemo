@@ -874,6 +874,31 @@ impl RepoMemoCore {
         Ok(self.search_workspace_detailed(request, true).await?.0)
     }
 
+    /// [`RepoMemoCore::search_workspace`] for a model: when fewer than three passages carry every word of the query, the passages
+    /// that carry any meaningful word follow, so a question written as search terms does not come back empty.
+    pub async fn search_workspace_broadening(&self, request: SearchRequest) -> Result<Vec<SearchResult>> {
+        if request.query.trim().is_empty() {
+            return Ok(Vec::new());
+        }
+        let embedding = self
+            .query_embedding(&request.workspace_id, None, &request.query)
+            .await
+            .unwrap_or(None);
+        let profile = self.ranking_profile(&request.workspace_id).await;
+        let (results, _) = self
+            .retrieval
+            .hybrid_search(
+                request,
+                KeywordMode::AllTermsThenAny,
+                embedding
+                    .as_ref()
+                    .map(|(model, vector)| (model.as_str(), vector.as_slice())),
+                &profile,
+            )
+            .await?;
+        Ok(results)
+    }
+
     /// Search, saying whether the query was also matched by meaning. With
     /// `by_meaning` false the query is never sent to the workspace's embedding
     /// provider: the search is by keywords only. A search across workspaces
