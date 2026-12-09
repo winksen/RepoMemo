@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.11 → 1.0 (polish)
 
-> **Current:** `V0.11.100` (2026-12-08)
+> **Current:** `V0.11.101` (2026-12-08)
 
 > **Theme:** Polish before 1.0: finish the owed screens, close the review's findings, make the product faster and calmer · **Baseline:** the 0.10 pilot line (V0.10.0 to V0.10.11) · **Related:** [Roadmap](ROADMAP.md#the-011x-line-polish-before-10) · [Polish review](analysis/2026-11-25-polish-review.md) · [Polish plan](plans/2026-11-25-0.11-polish.md)
 
@@ -122,6 +122,7 @@
 | **V0.11.98** | 🧪 2026-12-09 | BJ. Look and feel | 🔧 | Repositories and Health tabs | Give repository and health cards the Overview cards' radius, padding and hover | Both tabs' cards match the Overview's
 | **V0.11.99** | 🧪 2026-12-09 | BK. Retrieval and hardening | 🔧 | Keyword search | Search a word with inner punctuation (user.service, multi-tenant, v2.3, api/v1) as the phrase of its pieces, as the index splits it | A query for user.service finds a passage that says user service
 | **V0.11.100** | 🧪 2026-12-09 | BK. Retrieval and hardening | 🔧 | CAIRN search | When fewer than three passages carry every word, CAIRN's evidence search adds the passages that carry any meaningful word | A question written as search terms no longer comes back empty
+| **V0.11.101** | 🧪 2026-12-09 | BK. Retrieval and hardening | 🔧 | CAIRN search | Keep at most three passages of one file among CAIRN's results while other files wait | A long file whose passages all match no longer fills CAIRN's whole result list
 
 ## Verification and handoff
 
