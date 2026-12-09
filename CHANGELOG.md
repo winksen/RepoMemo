@@ -2,6 +2,21 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.166 (2026-12-09)
+
+A PostgreSQL baseline schema equal to SQLite's after migration 0115 is in the crate, with its own migrator.
+
+### Changed
+- New `crates/storage/migrations/postgres/0001_baseline.sql` (118 tables, 111 indexes): made by applying all 115 SQLite migrations to an in-memory database and converting what `sqlite_master` holds. `INTEGER` became `BIGINT`, `REAL` `DOUBLE PRECISION`, `BLOB` `BYTEA`; `AUTOINCREMENT` became an identity column; tables are in foreign-key order (no cycles); partial indexes carry over; `users.email` is unique without regard to case through an index on `lower(email)` in place of `COLLATE NOCASE`. The FTS5 tables, their shadow tables and triggers are left out (V0.11.182 and V0.11.183). The migrations seed no rows, so nothing but the schema is copied.
+- `POSTGRES_MIGRATOR` (`sqlx::migrate!("./migrations/postgres")`) sits beside the SQLite one in `lib.rs`; nothing selects it yet because the engine has no PostgreSQL connection until the executor grows one.
+- Changed from ADR 0011's first draft: flags stay `BIGINT` holding 0 or 1, not `BOOLEAN`. The code binds and reads them as integers, the scan finds only a lower bound of them, and a mismatch would show only when run on PostgreSQL. The ADR says so.
+
+### Try it
+- Read the baseline, or run it on a PostgreSQL 15 database with `psql -f` to see that it creates the schema.
+
+### Checks
+- `cargo clippy -p repomemo-storage --tests -- -D warnings` and `cargo fmt --all` pass, and `npm run migrations:check` passes (115 SQLite files unchanged). The baseline was never run on PostgreSQL: no PostgreSQL is installed here, so its syntax is unproven until a database applies it.
+
 ## V0.11.165 (2026-12-09)
 
 Helpers write the few constructs SQLite and PostgreSQL spell differently, and the four `INSERT OR REPLACE` statements are explicit upserts.
