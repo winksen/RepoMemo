@@ -2,6 +2,23 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.142 (2026-12-09)
+
+System settings is a list of sections, one open at a time, with the unsaved changes kept while you move between them.
+
+### Changed
+- `web/system/Settings.tsx` draws through `SectionedSettings`: one section for each group the server names its settings by, then AI, Mail, Sign-in providers and Environment (system administrators only), and Set by the server. `?section=` of the address opens one.
+- The save bar stays above the sections and the draft lives in the page, so changes made in one section are kept, and saved together, while another is open; leaving the page with unsaved changes still asks first. `SettingControl.tsx` is unchanged.
+- The sections follow the groups the server reports for its settings, not the headings of DEVELOPMENT_COMMANDS: the page builds them from the response, so a new group appears without a code change.
+
+### Try it
+- Open System, Settings: a list of sections at the left. Change a value in one section, open another, and come back: the change is still marked unsaved; Save writes it.
+- Open a link ending in `?section=mail`: Mail opens.
+- As an app administrator (not a system administrator): the page says it is read only, and Sign-in providers and Environment are not listed.
+
+### Checks
+- `npm run typecheck` passes. Tests were not run. Nothing was looked at in the app. The section keys of the server's groups were not listed against the server's group names.
+
 ## V0.11.141 (2026-12-09)
 
 The backups panel opens with four figure tiles and lists its backups in the shared data table.
