@@ -20,13 +20,14 @@
 use std::collections::{HashMap, HashSet};
 use std::io::BufReader;
 use std::path::{Path as FsPath, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
 use axum::{
     body::Body,
     extract::{Path, Query, State},
-    http::StatusCode,
+    http::{header, HeaderMap, StatusCode},
     response::{IntoResponse, Response},
     Json,
 };
@@ -140,6 +141,11 @@ impl ImportJobs {
         Ok(id)
     }
 
+    /// Gives a slot back without a result: an import that was answered directly, or whose request went away.
+    fn release(&self, id: &str) {
+        self.lock().remove(id);
+    }
+
     fn update(&self, id: &str, change: impl FnOnce(&mut ImportJobStatus)) {
         if let Some(job) = self.lock().get_mut(id) {
             change(&mut job.status);
@@ -187,6 +193,75 @@ impl ImportJobs {
             .get(id)
             .filter(|job| job.owner == user_id || is_system_admin)
             .map(|job| job.status.clone())
+    }
+}
+
+/// A place among the server's running imports, given back when it is dropped (an import that waits for its answer, a
+/// dry run, a request that is cancelled), unless the job goes on in the background.
+struct ImportSlot {
+    jobs: ImportJobs,
+    id: String,
+    held: bool,
+}
+
+impl ImportSlot {
+    fn take(jobs: &ImportJobs, owner: &str) -> Result<Self, ApiError> {
+        Ok(Self {
+            jobs: jobs.clone(),
+            id: jobs.start(owner)?,
+            held: true,
+        })
+    }
+
+    /// The job goes on by itself: it ends with its own `finish`.
+    fn keep(mut self) -> String {
+        self.held = false;
+        self.id.clone()
+    }
+}
+
+impl Drop for ImportSlot {
+    fn drop(&mut self) {
+        if self.held {
+            self.jobs.release(&self.id);
+        }
+    }
+}
+
+/// Stops the blocking read of an archive when the request that wanted it goes away.
+struct CancelOnDrop(Arc<AtomicBool>);
+
+impl Drop for CancelOnDrop {
+    fn drop(&mut self) {
+        self.0.store(true, Ordering::Relaxed);
+    }
+}
+
+type FileReader = ArchiveReader<BufReader<std::fs::File>>;
+
+/// Reads the archive's entries on a blocking thread, one at a time, so decompressing never holds an async worker.
+struct EntryReader(Option<FileReader>);
+
+impl EntryReader {
+    async fn next(&mut self, max_entry_bytes: u64) -> Result<Option<(String, Vec<u8>)>, ApiError> {
+        let mut reader = self
+            .0
+            .take()
+            .ok_or_else(|| ApiError::internal("the archive reader was lost"))?;
+        let (reader, entry) = tokio::task::spawn_blocking(move || {
+            let entry = reader.next_entry(max_entry_bytes);
+            (reader, entry)
+        })
+        .await
+        .map_err(ApiError::internal)?;
+        self.0 = Some(reader);
+        entry.map_err(damaged)
+    }
+
+    fn limit_unpacked(&mut self, more: u64) {
+        if let Some(reader) = self.0.as_mut() {
+            reader.limit_unpacked(more);
+        }
     }
 }
 
@@ -250,6 +325,7 @@ pub(crate) async fn import_workspace(
     ManagingSubject(subject): ManagingSubject,
     State(state): State<AppState>,
     Query(query): Query<ImportQuery>,
+    headers: HeaderMap,
     body: Body,
 ) -> Result<Response, ApiError> {
     crate::verification::require_verified(&state, &subject.user_id).await?;
@@ -264,23 +340,26 @@ pub(crate) async fn import_workspace(
     consume_heavy_quota(&state, &subject)?;
     let started = std::time::Instant::now();
 
-    // A background import takes its place first, so a person's second archive, or one more than the server
-    // takes at once, is refused before the body is read (V0.3.26) and not after two gibibytes were sent.
-    let job = if query.background {
-        Some(state.import_jobs.start(&subject.user_id)?)
-    } else {
-        None
-    };
+    // An archive that announces its size is refused before it is read when it is too large, or when the disk could
+    // not take it and keep its floor of free space (V0.11.123).
+    check_room_to_receive(&state, &headers)?;
+    // Every import, a dry run and one that waits for its answer included, takes its place first, so a person's second
+    // archive, or one more than the server takes at once, is refused before the body is read (V0.3.26) and not after
+    // two gibibytes were sent. The place is given back when the import ends or its request goes away.
+    let slot = ImportSlot::take(&state.import_jobs, &subject.user_id)?;
     let temporary = match receive(&state, body).await {
         Ok(temporary) => temporary,
         Err(error) => {
-            if let Some(id) = &job {
-                state.import_jobs.finish(id, None, Some(error.message.clone()));
+            if query.background {
+                state
+                    .import_jobs
+                    .finish(&slot.keep(), None, Some(error.message.clone()));
             }
             return Err(error);
         }
     };
-    if let Some(id) = job {
+    if query.background {
+        let id = slot.keep();
         // The checking and the writing run on their own; this answers as soon as the archive is here.
         let progress = Progress {
             jobs: state.import_jobs.clone(),
@@ -312,6 +391,7 @@ pub(crate) async fn import_workspace(
     }
     let report = read_archive(&state, &subject, &query, &temporary.0, &Progress::none()).await?;
     drop(temporary);
+    drop(slot);
 
     if !report.problems.is_empty() && !query.dry_run {
         return Err(ApiError::bad_request(summarize(&report.problems)));
@@ -348,6 +428,38 @@ pub(crate) async fn import_job(
         .ok_or_else(|| {
             ApiError::not_found("That import was not found. It may have finished long ago, or the server restarted.")
         })
+}
+
+/// Refuses, from the size the request announces, an archive that is too large or that the disk could not take.
+fn check_room_to_receive(state: &AppState, headers: &HeaderMap) -> Result<(), ApiError> {
+    let Some(announced) = headers
+        .get(header::CONTENT_LENGTH)
+        .and_then(|value| value.to_str().ok())
+        .and_then(|value| value.parse::<u64>().ok())
+    else {
+        return Ok(());
+    };
+    let limit = state.max_import_bytes;
+    if announced > limit {
+        return Err(ApiError::new(
+            StatusCode::PAYLOAD_TOO_LARGE,
+            "archive_too_large",
+            format!(
+                "This archive is larger than the {} this server imports. An administrator can raise REPOMEMO_MAX_IMPORT_MB.",
+                format_bytes(limit)
+            ),
+        ));
+    }
+    let floor = state.settings().disk_floor_mb * MIB;
+    if floor > 0 && free_disk_bytes(state.storage.data_dir()).is_some_and(|free| free < floor.saturating_add(announced))
+    {
+        return Err(ApiError::new(
+            StatusCode::INSUFFICIENT_STORAGE,
+            "disk_full",
+            "The server does not have the disk space to receive this archive.",
+        ));
+    }
+    Ok(())
 }
 
 /// Streams the request body into a file in the data folder, refusing more
@@ -423,11 +535,14 @@ async fn read_archive(
 ) -> Result<ArchiveImportReport, ApiError> {
     progress.stage("checking", 0);
     let file = std::fs::File::open(path).map_err(ApiError::internal)?;
-    let mut reader = ArchiveReader::new(BufReader::new(file));
+    // The read runs on blocking threads; if this future is dropped (the request went away) the flag stops it.
+    let cancel = Arc::new(AtomicBool::new(false));
+    let _stop_when_dropped = CancelOnDrop(cancel.clone());
+    let mut reader = EntryReader(Some(ArchiveReader::new(BufReader::new(file)).with_cancel(cancel)));
 
     let (name, bytes) = reader
-        .next_entry(MANIFEST_MAX_BYTES)
-        .map_err(damaged)?
+        .next(MANIFEST_MAX_BYTES)
+        .await?
         .ok_or_else(|| damaged("it is empty"))?;
     if name != ARCHIVE_MANIFEST_ENTRY {
         return Err(damaged("it does not start with a manifest"));
@@ -459,9 +574,11 @@ async fn read_archive(
         ));
     }
 
+    // Everything else in the archive may unpack to what the manifest declares and one part in a hundred more.
+    reader.limit_unpacked(declared.saturating_add(declared / 100));
     let (name, bytes) = reader
-        .next_entry(manifest.data_bytes.min(DATA_MAX_BYTES))
-        .map_err(damaged)?
+        .next(manifest.data_bytes.min(DATA_MAX_BYTES))
+        .await?
         .ok_or_else(|| damaged("its data is missing"))?;
     if name != ARCHIVE_DATA_ENTRY {
         return Err(damaged("its data does not follow its manifest"));
@@ -528,17 +645,15 @@ async fn read_archive(
         }
     }
     let mut seen = HashSet::new();
-    let mut unknown = 0_u64;
     let mut read = 0_u64;
     let budget = manifest.blob_bytes();
     progress.stage("storing_files", budget);
-    while let Some((name, bytes)) = reader.next_entry(budget.min(BLOB_MAX_BYTES)).map_err(damaged)? {
+    while let Some((name, bytes)) = reader.next(budget.min(BLOB_MAX_BYTES)).await? {
         let Some(hash) = name.strip_prefix(ARCHIVE_BLOB_PREFIX) else {
-            unknown += 1;
-            if unknown <= 20 {
-                warnings.push(format!("{name} is not something this server knows and was skipped."));
-            }
-            continue;
+            problems.push(format!(
+                "The archive holds {name}, which this server does not know. An archive carries only what the export writes."
+            ));
+            break;
         };
         let Some(size) = expected.get(hash) else {
             problems.push(format!("The archive holds a file ({hash}) its manifest does not list."));
@@ -559,9 +674,6 @@ async fn read_archive(
                 .await
                 .map_err(ApiError::internal)?;
         }
-    }
-    if unknown > 20 {
-        warnings.push(format!("{} more unknown entries were skipped.", unknown - 20));
     }
     if problems.is_empty() {
         let missing = expected.keys().filter(|hash| !seen.contains(**hash)).count();
@@ -873,6 +985,27 @@ mod tests {
         assert_ne!(again, first);
         jobs.finish(&second, None, None);
         assert_eq!(jobs.status_for(&second, "grace", false).unwrap().status, "done");
+    }
+
+    #[test]
+    fn an_import_that_waits_for_its_answer_holds_a_place_until_it_ends() {
+        let jobs = ImportJobs::default();
+        let first = ImportSlot::take(&jobs, "ada").unwrap();
+        let second = ImportSlot::take(&jobs, "grace").unwrap();
+        // A third import at once, whoever sends it, is refused before its body is read.
+        assert_eq!(
+            ImportSlot::take(&jobs, "alan").err().unwrap().status,
+            StatusCode::TOO_MANY_REQUESTS
+        );
+        // The place comes back when the import ends or its request goes away.
+        drop(first);
+        let third = ImportSlot::take(&jobs, "alan").unwrap();
+        // A background job keeps its place, and its own finish gives it back.
+        let id = second.keep();
+        assert!(jobs.status_for(&id, "grace", false).is_some());
+        drop(third);
+        jobs.finish(&id, None, None);
+        assert!(ImportSlot::take(&jobs, "ada").is_ok());
     }
 
     #[test]

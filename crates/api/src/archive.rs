@@ -9,6 +9,8 @@
 use std::collections::BTreeMap;
 use std::io::{Read, Write};
 use std::path::Path;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
 
 use anyhow::{bail, Context, Result};
 use chrono::Utc;
@@ -155,7 +157,16 @@ pub struct ArchiveReader<R: Read> {
     finished: bool,
     /// Headers read so far, files or not.
     headers: u64,
+    /// Bytes of entries unpacked so far, kept or read past.
+    unpacked: u64,
+    /// The most bytes of entries the archive may unpack to in all, once the manifest has said what it holds.
+    unpack_limit: Option<u64>,
+    /// Set by whoever started the read when its answer is no longer wanted; checked between pieces of an entry.
+    cancel: Option<Arc<AtomicBool>>,
 }
+
+/// Bytes read from the decoder between two looks at the cancellation flag.
+const READ_PIECE: usize = 64 * 1024;
 
 /// The most headers an archive may hold, so a small file of millions of empty entries cannot keep a worker busy.
 const MAX_HEADERS: u64 = 1_000_000;
@@ -166,7 +177,52 @@ impl<R: Read> ArchiveReader<R> {
             decoder: GzDecoder::new(reader),
             finished: false,
             headers: 0,
+            unpacked: 0,
+            unpack_limit: None,
+            cancel: None,
         }
+    }
+
+    /// Stops the read, with an error, when `flag` is set: checked before each entry and every 64 KiB inside one.
+    pub fn with_cancel(mut self, flag: Arc<AtomicBool>) -> Self {
+        self.cancel = Some(flag);
+        self
+    }
+
+    /// From now on the archive may unpack to `more` bytes of entries at the most; one that goes past is refused
+    /// before it is read, so an archive that holds more than its manifest declared cannot keep the server busy.
+    pub fn limit_unpacked(&mut self, more: u64) {
+        self.unpack_limit = Some(self.unpacked.saturating_add(more));
+    }
+
+    fn check_cancel(&self) -> Result<()> {
+        if self.cancel.as_ref().is_some_and(|flag| flag.load(Ordering::Relaxed)) {
+            bail!("the read was stopped because its answer is no longer wanted");
+        }
+        Ok(())
+    }
+
+    /// Reads `size` bytes of the open entry, in pieces, keeping them when `keep` is set.
+    fn take_entry(&mut self, size: u64, keep: bool, name: &str) -> Result<Vec<u8>> {
+        let mut bytes = Vec::new();
+        let mut remaining = size;
+        let mut piece = vec![0u8; READ_PIECE.min(size as usize).max(1)];
+        while remaining > 0 {
+            self.check_cancel()?;
+            let want = (remaining as usize).min(piece.len());
+            let got = self
+                .decoder
+                .read(&mut piece[..want])
+                .with_context(|| format!("the archive is damaged inside {name}"))?;
+            if got == 0 {
+                bail!("the archive ends inside {name}");
+            }
+            if keep {
+                bytes.extend_from_slice(&piece[..got]);
+            }
+            remaining -= got as u64;
+        }
+        Ok(bytes)
     }
 
     /// The next file entry and its bytes, or `None` at the end marker. An
@@ -174,6 +230,7 @@ impl<R: Read> ArchiveReader<R> {
     /// Directories and other non-file entries are skipped.
     pub fn next_entry(&mut self, max_entry_bytes: u64) -> Result<Option<(String, Vec<u8>)>> {
         while !self.finished {
+            self.check_cancel()?;
             let mut block = [0u8; BLOCK];
             self.decoder
                 .read_exact(&mut block)
@@ -197,14 +254,15 @@ impl<R: Read> ArchiveReader<R> {
             if size > max_entry_bytes {
                 bail!("{name} is larger than the {max_entry_bytes} bytes an entry may have");
             }
+            // Every byte of an entry counts, kept or read past, against what the manifest declared.
+            self.unpacked = self.unpacked.saturating_add(size);
+            if self.unpack_limit.is_some_and(|limit| self.unpacked > limit) {
+                bail!("{name} makes the archive unpack to more than its manifest declares");
+            }
             let is_file = matches!(block[156], b'0' | 0);
             if !is_file {
                 // Not kept: read past, never held.
-                let skipped_bytes = std::io::copy(&mut (&mut self.decoder).take(size), &mut std::io::sink())
-                    .with_context(|| format!("the archive is damaged inside {name}"))?;
-                if skipped_bytes != size {
-                    bail!("the archive ends inside {name}");
-                }
+                self.take_entry(size, false, &name)?;
                 let padding = (BLOCK - (size as usize % BLOCK)) % BLOCK;
                 let mut padded = [0u8; BLOCK];
                 self.decoder.read_exact(&mut padded[..padding])?;
@@ -212,14 +270,7 @@ impl<R: Read> ArchiveReader<R> {
             }
             // Grown as the bytes arrive, so a header that claims more than
             // the archive holds costs nothing.
-            let mut bytes = Vec::new();
-            (&mut self.decoder)
-                .take(size)
-                .read_to_end(&mut bytes)
-                .with_context(|| format!("the archive is damaged inside {name}"))?;
-            if bytes.len() as u64 != size {
-                bail!("the archive ends inside {name}");
-            }
+            let bytes = self.take_entry(size, true, &name)?;
             let padding = (BLOCK - (size as usize % BLOCK)) % BLOCK;
             let mut skipped = [0u8; BLOCK];
             self.decoder.read_exact(&mut skipped[..padding])?;
@@ -409,6 +460,28 @@ mod tests {
         let mut encoder = ArchiveEncoder::new();
         encoder.start("long", 2, 0).unwrap();
         assert!(encoder.write(b"123").is_err());
+    }
+
+    #[test]
+    fn an_archive_that_unpacks_past_its_limit_or_is_cancelled_is_refused() {
+        let mut encoder = ArchiveEncoder::new();
+        encoder.add("manifest.json", b"{}", 0).unwrap();
+        encoder.add("blobs/one", &vec![1u8; 5000], 0).unwrap();
+        encoder.add("blobs/two", &vec![2u8; 5000], 0).unwrap();
+        let bytes = encoder.finish().unwrap();
+
+        let mut reader = ArchiveReader::new(bytes.as_slice());
+        assert!(reader.next_entry(10_000).unwrap().is_some());
+        reader.limit_unpacked(5_100);
+        assert!(reader.next_entry(10_000).unwrap().is_some());
+        let refused = reader.next_entry(10_000).unwrap_err().to_string();
+        assert!(refused.contains("blobs/two"), "{refused}");
+
+        let flag = Arc::new(AtomicBool::new(false));
+        let mut reader = ArchiveReader::new(bytes.as_slice()).with_cancel(flag.clone());
+        assert!(reader.next_entry(10_000).unwrap().is_some());
+        flag.store(true, Ordering::Relaxed);
+        assert!(reader.next_entry(10_000).is_err());
     }
 
     #[test]
