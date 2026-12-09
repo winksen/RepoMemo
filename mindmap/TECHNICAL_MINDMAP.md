@@ -1075,6 +1075,7 @@ Checks: fmt and clippy for the touched crates, generated types and typecheck pas
 
 ## V0.9.63 — CAIRN can run a saved request on a schedule.
 
+- Migration `0117_routine_token_workspaces.sql` (and `postgres/0117_…`), locked, V0.11.237 (audit SA-19): `agent_routines.token_workspaces_json`, a JSON list set by `create_routine` from the creating token's workspaces (null for a session or an unlimited token). `routine_token_workspaces` reads it, and `routine_token_grant` gives the routine's synthetic subject a read-only `TokenGrant` carrying those workspaces, so `token_reaches` and the knowledge-workspace check in `run_message` apply to every run. A limit that cannot be read leaves the run reaching nothing.
 - Migration `0096_agent_routines.sql`: `agent_routines` (owner, prompt, `schedule_json`, `next_run_date`, state, `pause_reason`, `failures`, `conversation_id`). `storage/agent_routines.rs`: create (10 a workspace, bounds, `check_schedule`), list, due, pause and resume, `record_agent_routine_run` (three failures pause), `next_run_on_or_after` over `occurrence_dates`.
 - `server/agent_routines.rs`: routes, `run_routine` (checks the owner's role and a text provider, builds the owner's `AuthenticatedSubject`, calls `agent::run_routine_message` with `LiveHooks.read_only`, which makes `can_write` false and clears any proposal, renames the chat, records the run and notifies) and `run_due`, called from `maintenance.rs`. `RoutinesPanel` is in the chat list.
 

@@ -2,6 +2,20 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.237 (2026-12-09)
+
+A routine made with a token limited to chosen workspaces now runs with that limit, including toward the organization's knowledge workspace.
+
+### Changed
+- New migration 0117 (SQLite and PostgreSQL): `agent_routines.token_workspaces_json`. Creating a routine with a limited token stores the token's workspaces; a session or an unlimited token stores none.
+- Each run of the routine gets a read-only grant carrying those workspaces, so the run cannot reach a workspace the token could not, and the organization's knowledge workspace is read only when the token reached it. If the stored limit cannot be read, the run reaches nothing instead of everything.
+
+### Try it
+- Make a token limited to one workspace, create a routine with it there, then check with the owner's session that the routine's runs never name files of another workspace.
+
+### Checks
+- `cargo check -p repomemo-server --tests`, `cargo fmt --all` and `npm run migrations:check` pass (116 and 117 locked in both sets). One test was written, not run: `a_routine_made_with_a_limited_token_keeps_the_tokens_workspaces` (`cargo test -p repomemo-server a_routine_made`). It checks what is stored and that the token cannot make a routine elsewhere; a run that reads across workspaces needs a model and is not covered.
+
 ## V0.11.236 (2026-12-09)
 
 Live CAIRN runs now count against the same limits as other heavy work, and a person's finished runs no longer pile up in memory.

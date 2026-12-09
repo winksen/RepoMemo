@@ -23,6 +23,8 @@ pub struct NewRoutine {
     /// Run on an event instead of a date (V0.9.64): `files_indexed` or `file_outdated`.
     pub event_kind: Option<String>,
     pub event_folder_id: Option<String>,
+    /// The workspaces of the token that made the routine, when it was limited to chosen ones (V0.11.237): every run keeps to them.
+    pub token_workspaces: Option<Vec<String>>,
 }
 
 /// An event routine runs at most once in this many minutes.
@@ -104,7 +106,7 @@ impl StorageEngine {
         };
         let id = Uuid::new_v4().to_string();
         sqlx::query(
-            "INSERT INTO agent_routines (id, workspace_id, owner_id, title, prompt, schedule_json, next_run_date, state, failures, created_at, event_kind, event_folder_id, event_checked_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 'active', 0, ?8, ?9, ?10, ?8)",
+            "INSERT INTO agent_routines (id, workspace_id, owner_id, title, prompt, schedule_json, next_run_date, state, failures, created_at, event_kind, event_folder_id, event_checked_at, token_workspaces_json) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 'active', 0, ?8, ?9, ?10, ?8, ?11)",
         )
         .bind(&id)
         .bind(&routine.workspace_id)
@@ -116,9 +118,21 @@ impl StorageEngine {
         .bind(Utc::now().to_rfc3339())
         .bind(&routine.event_kind)
         .bind(&routine.event_folder_id)
+        .bind(routine.token_workspaces.as_ref().map(serde_json::to_string).transpose()?)
         .execute(self.db.writer())
         .await?;
         self.get_agent_routine(&id).await
+    }
+
+    /// The workspaces a routine's runs are limited to because a limited token made it (V0.11.237); none when it has no limit.
+    pub async fn routine_token_workspaces(&self, routine_id: &str) -> Result<Option<Vec<String>>> {
+        let stored: Option<String> =
+            sqlx::query_scalar("SELECT token_workspaces_json FROM agent_routines WHERE id = ?1")
+                .bind(routine_id)
+                .fetch_optional(self.reader())
+                .await?
+                .flatten();
+        Ok(stored.and_then(|json| serde_json::from_str(&json).ok()))
     }
 
     pub async fn get_agent_routine(&self, routine_id: &str) -> Result<AgentRoutine> {

@@ -114,10 +114,29 @@ pub(crate) async fn create_routine(
             schedule: request.schedule,
             event_kind: request.event_kind,
             event_folder_id: request.event_folder_id,
+            // A limited token's workspaces stay with the routine: it runs later, with no token in front of it (V0.11.237).
+            token_workspaces: subject.token.as_ref().and_then(|grant| grant.workspaces.clone()),
         })
         .await
         .map(|routine| (StatusCode::CREATED, Json(routine)))
         .map_err(map_storage_error)
+}
+
+/// A read-only grant that carries the workspaces of the limited token that made the routine, or none for a routine without that limit.
+async fn routine_token_grant(state: &AppState, routine: &AgentRoutine) -> Option<crate::TokenGrant> {
+    let workspaces = match state.storage.routine_token_workspaces(&routine.id).await {
+        Ok(workspaces) => workspaces?,
+        // A limit that cannot be read is not dropped: the run reaches nothing.
+        Err(_) => Vec::new(),
+    };
+    Some(crate::TokenGrant {
+        token_id: format!("routine:{}", routine.id),
+        read_only: true,
+        admin: false,
+        system: false,
+        mcp: false,
+        workspaces: Some(workspaces),
+    })
 }
 
 /// The routine, when the caller owns it or administers its workspace.
@@ -427,7 +446,8 @@ async fn run_routine_with(state: &AppState, routine: &AgentRoutine, prompt: Opti
         is_system_admin: false,
         is_app_admin: false,
         is_cairn_admin: false,
-        token: None,
+        // The limit of the token that made the routine still applies, the knowledge workspace included (V0.11.237).
+        token: routine_token_grant(state, routine).await,
         writes: false,
     };
     let result = crate::agent::run_routine_message(
