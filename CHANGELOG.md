@@ -2,6 +2,22 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.126 (2026-12-09)
+
+Every page header is now the one `PageHeader` block, with a slot for scope and period menus and a style without the rule under it.
+
+### Changed
+- `PageHeader` gains `controls` (menus at the end of the header, before the actions) and `flat` (no rule under it). Its other props are unchanged, so the ten pages that use it need no edit.
+- The dashboard, the organization Overview, the workspace Overview and the Organizations page use `flat`; the dashboard's own rule override and the workspace's `is-overview` class are gone.
+- DESIGN.md says every page header uses the block, and a test covers the order of controls and actions.
+
+### Try it
+- Open the dashboard, an organization Overview, a workspace Overview and the Organizations page: the headers should look as before, with no rule under them.
+- Open the Evidence or Settings section of a workspace: its header should still have the rule.
+
+### Checks
+- `npm run typecheck` passes. Tests were not run: the new one is in `src/test/buildingBlocks.test.tsx` (`npx vitest run src/test/buildingBlocks.test.tsx`). Nothing was looked at in the app. No page passes `controls` yet: the period menu stays in its cards until a later row moves it.
+
 ## V0.11.125 (2026-12-09)
 
 The Overview's figure tiles, donut card, trend card and period menu are now shared blocks, and the dashboard and both Overviews use them.

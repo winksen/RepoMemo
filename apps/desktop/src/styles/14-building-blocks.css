@@ -104,7 +104,8 @@ th > .rm-badge,
 .rm-page-header-scoped .rm-page-header-icon { color: var(--color-text-muted); }
 .rm-page-header-scope { color: var(--color-text-muted); }
 .rm-page-header p { max-width: 62ch; margin: 12px 0 0; overflow-wrap: anywhere; color: var(--color-text-muted); font-size: 14px; line-height: 1.55; }
-.rm-page-header.is-overview { padding-bottom: 0; border-bottom: 0; }
+.rm-page-header.is-flat { padding-bottom: 0; border-bottom: 0; }
+.rm-page-header-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .rm-page-header-actions { display: flex; flex: 0 0 auto; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .rm-page-header-back { margin: 0 0 8px; padding: 0; color: var(--color-text-muted); background: transparent; border: 0; cursor: pointer; font: inherit; font-size: 13px; }
 .rm-page-header-back:hover { color: var(--color-text); }

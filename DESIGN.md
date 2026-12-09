@@ -198,9 +198,11 @@ page's own version, and add to this list when a new one is added.
   (a count or a state) and optional `actions` (buttons, a status). Panel titles
   are 16 px at most; the page title is the `PageHeader`.
 - **`PageHeader`**: the one header of a page: the title (the page's only `h1`,
-  28 to 32 px), a short description, actions at the end and an optional back
-  link. The dashboard, workspace, artifact, memory card, profile, notifications
-  and System pages use it; a panel inside a page uses `PanelHeading`.
+  28 to 32 px), a short description, `controls` (menus for a scope or a
+  period) and actions at the end, and an optional back link. `flat` removes the
+  rule under it, for a page that goes straight into its cards (the dashboard,
+  both Overviews and the Organizations page). Every page header uses this block;
+  a panel inside a page uses `PanelHeading`.
 - **`Table`** (and the `rm-table` styles): the one look for a data table: a box
   that scrolls sideways on narrow screens, a header that stays in view past
   640 px, a hover on each row and numbers (`className="rm-table-number"`)
