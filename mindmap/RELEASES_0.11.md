@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.11 → 1.0 (polish)
 
-> **Current:** `V0.11.150` (2026-12-09) · **Next:** V0.11.151, the [ship plan](plans/2026-12-09-0.11-ship.md)
+> **Current:** `V0.11.151` (2026-12-09) · **Next:** V0.11.152, the [ship plan](plans/2026-12-09-0.11-ship.md)
 
 > **Theme:** Polish before 1.0: finish the owed screens, close the review's findings, make the product faster and calmer · **Baseline:** the 0.10 pilot line (V0.10.0 to V0.10.11) · **Related:** [Roadmap](ROADMAP.md#the-011x-line-polish-before-10) · [Polish review](analysis/2026-11-25-polish-review.md) · [Polish plan](plans/2026-11-25-0.11-polish.md) · [Ship plan](plans/2026-12-09-0.11-ship.md) · [Commit briefs](plans/ship-briefs/README.md) · [Indexing study](analysis/2026-12-02-indexing-and-knowledge-study.md) · [Security audit](security/2026-12-02-0.12-security-audit.md)
 
@@ -174,7 +174,7 @@
 | **V0.11.148** | 🧪 2026-12-09 | BO. Pages in the Overview's style | 🔧 | Dialogs and palette | Give dialogs three widths, one header and footer actions on the right, and show the command palette's hits with the search hit card | Every dialog uses one of the three widths and the palette's keyboard use is unchanged |
 | **V0.11.149** | 🧪 2026-12-09 | BO. Pages in the Overview's style | 🔧 | Empty states | Use one empty state (icon, one line, one action) on every page and panel | No empty state has a second line, and each one that can offer an action does |
 | **V0.11.150** | 🧪 2026-12-09 | BO. Pages in the Overview's style | 🐞 | Narrow screens and themes | Check every page of this track at 960 px and 390 px and in both themes, and fix overflow, clipped tables and contrast | No page scrolls sideways at either width and every text passes contrast in both themes |
-| **V0.11.151** | 🔜 | BP. Less noise | 📘 | Words rule | Add the words rule to DESIGN.md (one line of help per panel, at most 120 characters; the rest in the guide behind *Learn more*) and `npm run words:check`, run in CI, with today's offenders as an owed list naming their rows | The check fails on a new long help text, and the owed list names V0.11.152 to V0.11.154 |
+| **V0.11.151** | 🧪 2026-12-09 | BP. Less noise | 📘 | Words rule | Add the words rule to DESIGN.md (one line of help per panel, at most 120 characters; the rest in the guide behind *Learn more*) and `npm run words:check`, run in CI, with today's offenders as an owed list naming their rows | The check fails on a new long help text, and the owed list names V0.11.152 to V0.11.154 |
 | **V0.11.152** | 🔜 | BP. Less noise | 🔧 | Help text: workspace | Cut the help text of the workspace tabs and the workspace's Settings to one line each, with *Learn more* to the matching guide section | `words:check` owes nothing for workspace screens and the guide holds what was cut |
 | **V0.11.153** | 🔜 | BP. Less noise | 🔧 | Help text: administration | Cut the help text of CAIRN administration, System and the organization's settings to one line each, with *Learn more* links | `words:check` owes nothing for administration screens |
 | **V0.11.154** | 🔜 | BP. Less noise | 🔧 | Help text: everything else | Cut the help text of Profile, the file, card, task and project pages, connectors and the sign-in pages | `words:check` has an empty owed list and an empty exception list |

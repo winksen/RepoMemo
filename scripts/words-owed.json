@@ -1,0 +1,308 @@
+{
+  "owed": {
+    "components/AiPolicySettings.tsx:55": {
+      "row": "V0.11.152",
+      "text": "Answers, overviews, summaries and the assistant's AI actions"
+    },
+    "components/AiSettingsGroup.tsx:2": {
+      "row": "V0.11.157",
+      "text": "import { Sparkle } from \"@phosphor-icons/react\";"
+    },
+    "components/ApiTokensPanel.tsx:116": {
+      "row": "V0.11.154",
+      "text": "An admin token can invite people, change roles, delete works"
+    },
+    "components/AssistantPanel.tsx:6": {
+      "row": "V0.11.157",
+      "text": "import { BookmarkSimple, Brain, FolderSimple, Notebook, Pape"
+    },
+    "components/CairnBriefReview.tsx:71": {
+      "row": "V0.11.154",
+      "text": "This is what CAIRN believes about the workspace. Correct or "
+    },
+    "components/ConnectorsPanel.tsx:221": {
+      "row": "V0.11.152",
+      "text": "Keep a GitHub repository's or GitLab project's issues and pu"
+    },
+    "components/ConnectorsPanel.tsx:260": {
+      "row": "V0.11.152",
+      "text": "A github.com or gitlab.com repository, or a self-hosted GitH"
+    },
+    "components/ConnectorsPanel.tsx:266": {
+      "row": "V0.11.152",
+      "text": "A read-only token with access to issues; for Jira Cloud, the"
+    },
+    "components/IdentitySettings.tsx:80": {
+      "row": "V0.11.153",
+      "text": "Use a public HTTPS issuer with authorization code, S256 PKCE"
+    },
+    "components/IdentitySettings.tsx:91": {
+      "row": "V0.11.153",
+      "text": "One to five active system administrators, comma-separated, w"
+    },
+    "components/IdentitySettings.tsx:92": {
+      "row": "V0.11.153",
+      "text": "How long a provider sign-in can be renewed before the person"
+    },
+    "components/IdentitySettings.tsx:94": {
+      "row": "V0.11.153",
+      "text": "One per line: group | organization or workspace | target ID "
+    },
+    "components/IdentitySettings.tsx:95": {
+      "row": "V0.11.153",
+      "text": "Shows what signing in with these groups would add, change or"
+    },
+    "components/InviteMembers.tsx:85": {
+      "row": "V0.11.154",
+      "text": "For people without an account, or to send an access link. Yo"
+    },
+    "components/LinkedProviderPanel.tsx:25": {
+      "row": "V0.11.154",
+      "text": "No provider is linked. Linking needs you to be signed in her"
+    },
+    "components/MailSettingsPanel.tsx:99": {
+      "row": "V0.11.153",
+      "text": "The server sends invitations and notices through your mail s"
+    },
+    "components/MemoryApprovalPanel.tsx:54": {
+      "row": "V0.11.154",
+      "text": "{status.approved ? `Revision $ was approved$ $ . Any edit ma"
+    },
+    "components/MemoryApprovalPanel.tsx:68": {
+      "row": "V0.11.154",
+      "text": "Decisions made on the server this workspace was imported fro"
+    },
+    "components/NewWorkspaceDialog.tsx:61": {
+      "row": "V0.11.154",
+      "text": "Only an organization's owners and administrators can create "
+    },
+    "components/OffboardDialog.tsx:50": {
+      "row": "V0.11.154",
+      "text": "Hands over what they own and their open tasks and reviews, t"
+    },
+    "components/OffboardDialog.tsx:65": {
+      "row": "V0.11.154",
+      "text": "Must be able to open each workspace with open tasks and be a"
+    },
+    "components/OrganizationTemplatesPanel.tsx:61": {
+      "row": "V0.11.153",
+      "text": "A template arranges the tabs, names and Overview a workspace"
+    },
+    "components/OrganizationTemplatesPanel.tsx:69": {
+      "row": "V0.11.153",
+      "text": "Paste a template file, for example one exported from a works"
+    },
+    "components/PasswordResetPage.tsx:75": {
+      "row": "V0.11.154",
+      "text": "From your authenticator app, or a recovery code. If you have"
+    },
+    "components/PersonalMemoryPanel.tsx:40": {
+      "row": "V0.11.154",
+      "text": "What remembers about you, such as the language you prefer. I"
+    },
+    "components/RoutinesPanel.tsx:67": {
+      "row": "V0.11.154",
+      "text": "A routine runs a request on a schedule as its owner, with re"
+    },
+    "components/SharedLayout.tsx:10": {
+      "row": "V0.11.157",
+      "text": "import { Bell, Buildings as Building, CaretDown as ChevronDo"
+    },
+    "components/TokenInventory.tsx:33": {
+      "row": "V0.11.154",
+      "text": "Every token that is not revoked or expired. A token limited "
+    },
+    "components/TwoStepPanel.tsx:71": {
+      "row": "V0.11.154",
+      "text": "Adds a six-digit code from an authenticator app to your pass"
+    },
+    "components/WorkspaceExportSettings.tsx:28": {
+      "row": "V0.11.152",
+      "text": "One file with the evidence and its original files, folders, "
+    },
+    "components/WorkspaceGuests.tsx:36": {
+      "row": "V0.11.152",
+      "text": "Guests are in this workspace without being in its organizati"
+    },
+    "components/WorkspaceImport.tsx:92": {
+      "row": "V0.11.152",
+      "text": "Bring in a workspace exported from RepoMemo as a new workspa"
+    },
+    "components/WorkspaceTrashSettings.tsx:52": {
+      "row": "V0.11.152",
+      "text": "Deleted memory cards come back with their revisions, approva"
+    },
+    "web/cairn-admin/AbilitiesPanel.tsx:111": {
+      "row": "V0.11.153",
+      "text": "An ability uses only the tools ticked here, and only those t"
+    },
+    "web/cairn-admin/AbilitiesPanel.tsx:2": {
+      "row": "V0.11.157",
+      "text": "import { PencilSimple, Plus, Power, Sparkle, Trash } from \"@"
+    },
+    "web/cairn-admin/BudgetFields.tsx:22": {
+      "row": "V0.11.153",
+      "text": "Counted from the stored runs of all the organization's works"
+    },
+    "web/cairn-admin/CairnAdminPanel.tsx:2": {
+      "row": "V0.11.157",
+      "text": "import { Brain, Buildings, ChartBar, ClockCounterClockwise, "
+    },
+    "web/cairn-admin/ConnectionsPanel.tsx:113": {
+      "row": "V0.11.153",
+      "text": "The address is checked like a workspace's provider: only the"
+    },
+    "web/cairn-admin/ModelsPanel.tsx:104": {
+      "row": "V0.11.153",
+      "text": "Test fills the tools and the context size from the server. C"
+    },
+    "web/cairn-admin/ModelsPanel.tsx:109": {
+      "row": "V0.11.153",
+      "text": "Answers when this model times out, answers with a server err"
+    },
+    "web/cairn-admin/OrganizationCairnPanel.tsx:104": {
+      "row": "V0.11.153",
+      "text": "Read into every run in the organization's workspaces, after "
+    },
+    "web/cairn-admin/OrganizationCairnPanel.tsx:105": {
+      "row": "V0.11.153",
+      "text": "Its current memory cards and verified playbooks are offered "
+    },
+    "web/cairn-admin/OrganizationCairnPanel.tsx:3": {
+      "row": "V0.11.157",
+      "text": "import { Cloud, HardDrives, Sparkle } from \"@phosphor-icons/"
+    },
+    "web/cairn-admin/SecretsSetting.tsx:22": {
+      "row": "V0.11.153",
+      "text": "An answer about the workspace's content that cites nothing C"
+    },
+    "web/cairn-admin/WorkspaceAbilities.tsx:2": {
+      "row": "V0.11.157",
+      "text": "import { Sparkle } from \"@phosphor-icons/react\";"
+    },
+    "web/map/KnowledgeMapPanel.tsx:3": {
+      "row": "V0.11.157",
+      "text": "import { CheckCircle, Files, Rows, Sparkle, WarningCircle } "
+    },
+    "web/MemoryCardDetail.tsx:281": {
+      "row": "V0.11.154",
+      "text": "Evidence this card cites has changed since it was written. C"
+    },
+    "web/MemoryCardDetail.tsx:283": {
+      "row": "V0.11.154",
+      "text": "Your changes were not saved. The card is now at revision ; y"
+    },
+    "web/Mentions.tsx:54": {
+      "row": "V0.11.154",
+      "text": "Issues and pull requests whose text names this file, its sym"
+    },
+    "web/Profile.tsx:188": {
+      "row": "V0.11.154",
+      "text": "Signed in on a shared or lost device? End every session at o"
+    },
+    "web/repositories/LinkForm.tsx:49": {
+      "row": "V0.11.154",
+      "text": "A folder on the server, anywhere inside the repository, or t"
+    },
+    "web/repositories/RepositoryPage.tsx:3": {
+      "row": "V0.11.157",
+      "text": "import { FolderSimple as FolderCode, GitBranch, GitCommit, A"
+    },
+    "web/repositories/RepositorySettings.tsx:204": {
+      "row": "V0.11.154",
+      "text": "Link git repositories to this workspace. RepoMemo reads what"
+    },
+    "web/settings/ChatDestinationsPanel.tsx:66": {
+      "row": "V0.11.152",
+      "text": "Send a daily digest to a Slack channel. A digest is a count "
+    },
+    "web/settings/ImportPanel.tsx:113": {
+      "row": "V0.11.152",
+      "text": "Bring a folder of notes (Markdown and text, plus png, jpg, g"
+    },
+    "web/settings/OutboundWebhooksPanel.tsx:77": {
+      "row": "V0.11.152",
+      "text": "Send signed events to a system of your own. Events carry ide"
+    },
+    "web/settings/PublicationsPanel.tsx:106": {
+      "row": "V0.11.152",
+      "text": "Publish a snapshot of a text or Markdown file from the file'"
+    },
+    "web/settings/PublicationsPanel.tsx:64": {
+      "row": "V0.11.152",
+      "text": "This is exactly the text that becomes public, as a copy: cha"
+    },
+    "web/setup/ServerSetup.tsx:61": {
+      "row": "V0.11.154",
+      "text": "What the server records and how long log files are kept. Eac"
+    },
+    "web/system/Audit.tsx:60": {
+      "row": "V0.11.153",
+      "text": "Every event of a range of days (UTC), oldest first, for an a"
+    },
+    "web/system/Backups.tsx:73": {
+      "row": "V0.11.153",
+      "text": "A backup holds a consistent copy of the database, the stored"
+    },
+    "web/system/Backups.tsx:109": {
+      "row": "V0.11.153",
+      "text": "The backup is copied into a new environment folder under wor"
+    },
+    "web/system/Maintenance.tsx:29": {
+      "row": "V0.11.153",
+      "text": "Clears expired sessions and old jobs, deletes stored files n"
+    },
+    "web/system/Settings.tsx:4": {
+      "row": "V0.11.157",
+      "text": "import { SlidersHorizontal as Adjustments, WarningCircle as "
+    },
+    "web/system/Users.tsx:208": {
+      "row": "V0.11.153",
+      "text": "Send this link to $ ($ ) through a channel you trust. It let"
+    },
+    "web/TaskCsv.tsx:92": {
+      "row": "V0.11.154",
+      "text": "Export the tasks you are looking at as a file a spreadsheet "
+    },
+    "web/TaskCsv.tsx:95": {
+      "row": "V0.11.154",
+      "text": "To bring tasks from another tool, choose its CSV, match its "
+    },
+    "web/WorkflowStates.tsx:67": {
+      "row": "V0.11.154",
+      "text": "Open, In progress, Blocked and Done always exist. A named st"
+    },
+    "web/workspace/DangerZone.tsx:118": {
+      "row": "V0.11.152",
+      "text": "Files, folders, repository and tracker links, memory cards, "
+    },
+    "web/workspace/OverviewSection.tsx:63": {
+      "row": "V0.11.152",
+      "text": "CAIRN writes a short project briefing from the indexed evide"
+    },
+    "web/workspace/PeopleSection.tsx:100": {
+      "row": "V0.11.152",
+      "text": "Add a registered RepoMemo user or update their role. Adminis"
+    },
+    "web/workspace/PeopleSection.tsx:2": {
+      "row": "V0.11.157",
+      "text": "import { Sparkle as Sparkles, ChartLineUp as Timeline, Users"
+    },
+    "web/workspace/SettingsSection.tsx:54": {
+      "row": "V0.11.152",
+      "text": "Only workspace administrators and the owner can open setting"
+    },
+    "web/workspace/WorkspaceCairnPanel.tsx:103": {
+      "row": "V0.11.152",
+      "text": "Your organization offers no model yet. An organization or CA"
+    },
+    "web/workspace/WorkspaceCairnPanel.tsx:116": {
+      "row": "V0.11.152",
+      "text": "The model this workspace uses unless a person chooses anothe"
+    },
+    "web/workspace/WorkspaceCairnPanel.tsx:2": {
+      "row": "V0.11.157",
+      "text": "import { Cloud, HardDrives, Sparkle } from \"@phosphor-icons/"
+    }
+  }
+}
