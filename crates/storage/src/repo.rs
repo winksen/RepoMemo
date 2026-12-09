@@ -96,10 +96,12 @@ impl StorageEngine {
     }
 
     pub async fn get_source(&self, source_id: &str) -> Result<Source> {
-        let row = sqlx::query_as::<_, SourceRow>(&format!("SELECT {SOURCE_COLUMNS} FROM sources WHERE id = ?1"))
-            .bind(source_id)
-            .fetch_optional(self.reader())
-            .await?;
+        let row = sqlx::query_as::<_, SourceRow>(sqlx::AssertSqlSafe(format!(
+            "SELECT {SOURCE_COLUMNS} FROM sources WHERE id = ?1"
+        )))
+        .bind(source_id)
+        .fetch_optional(self.reader())
+        .await?;
         match row {
             Some(row) => Ok(Source::from(row)),
             None => repomemo_domain::bail_not_found!("Source was not found."),
@@ -112,9 +114,9 @@ impl StorageEngine {
         workspace_id: Option<&str>,
         source_type: SourceType,
     ) -> Result<Vec<Source>> {
-        let rows = sqlx::query_as::<_, SourceRow>(&format!(
+        let rows = sqlx::query_as::<_, SourceRow>(sqlx::AssertSqlSafe(format!(
             "SELECT {SOURCE_COLUMNS} FROM sources WHERE (?1 IS NULL OR workspace_id = ?1) AND type = ?2 ORDER BY created_at ASC"
-        ))
+        )))
         .bind(workspace_id)
         .bind(source_type_to_db(&source_type))
         .fetch_all(self.reader())

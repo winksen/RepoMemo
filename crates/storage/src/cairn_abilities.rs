@@ -137,9 +137,9 @@ impl StorageEngine {
         organization_id: Option<&str>,
         workspace_id: Option<&str>,
     ) -> Result<Vec<CairnAbility>> {
-        let rows = sqlx::query(&format!(
+        let rows = sqlx::query(sqlx::AssertSqlSafe(format!(
             "{SELECT} WHERE (?1 IS NOT NULL AND a.organization_id = ?1) OR (?2 IS NOT NULL AND a.workspace_id = ?2) ORDER BY a.command"
-        ))
+        )))
         .bind(organization_id)
         .bind(workspace_id)
         .fetch_all(self.reader())
@@ -148,7 +148,7 @@ impl StorageEngine {
     }
 
     pub async fn get_cairn_ability(&self, id: &str) -> Result<CairnAbility> {
-        let row = sqlx::query(&format!("{SELECT} WHERE a.id = ?1"))
+        let row = sqlx::query(sqlx::AssertSqlSafe(format!("{SELECT} WHERE a.id = ?1")))
             .bind(id)
             .fetch_optional(self.reader())
             .await?
@@ -268,11 +268,11 @@ impl StorageEngine {
     /// The abilities a workspace offers: its organization's that are on and that the workspace did not turn off, and its own that are on.
     pub async fn abilities_for_workspace(&self, workspace_id: &str) -> Result<Vec<CairnAbility>> {
         let organization_id = self.workspace_organization(workspace_id).await?;
-        let rows = sqlx::query(&format!(
+        let rows = sqlx::query(sqlx::AssertSqlSafe(format!(
             "{SELECT} WHERE a.enabled = 1 AND ((?1 IS NOT NULL AND a.organization_id = ?1
                  AND a.id NOT IN (SELECT ability_id FROM workspace_ability_off WHERE workspace_id = ?2))
                OR a.workspace_id = ?2) ORDER BY a.command"
-        ))
+        )))
         .bind(organization_id)
         .bind(workspace_id)
         .fetch_all(self.reader())
@@ -336,9 +336,9 @@ impl StorageEngine {
 
     /// The abilities a workspace made from its playbooks, by the playbook's file id.
     pub async fn abilities_from_playbooks(&self, workspace_id: &str) -> Result<Vec<CairnAbility>> {
-        let rows = sqlx::query(&format!(
+        let rows = sqlx::query(sqlx::AssertSqlSafe(format!(
             "{SELECT} WHERE a.workspace_id = ?1 AND a.source_playbook_id IS NOT NULL ORDER BY a.command"
-        ))
+        )))
         .bind(workspace_id)
         .fetch_all(self.reader())
         .await?;

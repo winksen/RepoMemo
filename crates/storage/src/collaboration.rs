@@ -60,7 +60,7 @@ pub(crate) async fn take_task_number(connection: &mut sqlx::SqliteConnection, wo
 
 impl StorageEngine {
     pub async fn list_collaboration_tasks(&self, workspace_id: &str) -> Result<Vec<CollaborationTask>> {
-        let rows = sqlx::query_as::<_, CollaborationTaskRow>(&format!(
+        let rows = sqlx::query_as::<_, CollaborationTaskRow>(sqlx::AssertSqlSafe(format!(
             r#"{TASK_SELECT}
             WHERE task.workspace_id = ?1
             ORDER BY
@@ -69,7 +69,7 @@ impl StorageEngine {
               task.due_at IS NULL,
               task.due_at ASC,
               task.updated_at DESC"#
-        ))
+        )))
         .bind(workspace_id)
         .fetch_all(self.reader())
         .await?;
@@ -77,7 +77,7 @@ impl StorageEngine {
     }
 
     pub async fn list_assigned_collaboration_tasks(&self, user_id: &str) -> Result<Vec<CollaborationTask>> {
-        let rows = sqlx::query_as::<_, CollaborationTaskRow>(&format!(
+        let rows = sqlx::query_as::<_, CollaborationTaskRow>(sqlx::AssertSqlSafe(format!(
             r#"{TASK_SELECT}
             JOIN workspace_memberships AS membership
               ON membership.workspace_id = task.workspace_id AND membership.user_id = ?1 AND (membership.expires_at IS NULL OR membership.expires_at > ?2)
@@ -87,7 +87,7 @@ impl StorageEngine {
               task.due_at IS NULL,
               task.due_at ASC,
               task.updated_at DESC"#
-        ))
+        )))
         .bind(user_id)
         .bind(Utc::now().to_rfc3339())
         .fetch_all(self.reader())
@@ -101,9 +101,9 @@ impl StorageEngine {
         workspace_id: &str,
         number: i64,
     ) -> Result<Option<CollaborationTask>> {
-        let row = sqlx::query_as::<_, CollaborationTaskRow>(&format!(
+        let row = sqlx::query_as::<_, CollaborationTaskRow>(sqlx::AssertSqlSafe(format!(
             "{TASK_SELECT} WHERE task.workspace_id = ?1 AND task.number = ?2"
-        ))
+        )))
         .bind(workspace_id)
         .bind(number)
         .fetch_optional(self.reader())
@@ -112,10 +112,11 @@ impl StorageEngine {
     }
 
     pub async fn get_collaboration_task(&self, task_id: &str) -> Result<CollaborationTask> {
-        let row = sqlx::query_as::<_, CollaborationTaskRow>(&format!("{TASK_SELECT} WHERE task.id = ?1"))
-            .bind(task_id)
-            .fetch_one(self.reader())
-            .await?;
+        let row =
+            sqlx::query_as::<_, CollaborationTaskRow>(sqlx::AssertSqlSafe(format!("{TASK_SELECT} WHERE task.id = ?1")))
+                .bind(task_id)
+                .fetch_one(self.reader())
+                .await?;
         Ok(CollaborationTask::from(row))
     }
 
@@ -267,9 +268,9 @@ impl StorageEngine {
         workspace_id: &str,
         number: i64,
     ) -> Result<Option<CollaborationTask>> {
-        let row = sqlx::query_as::<_, CollaborationTaskRow>(&format!(
+        let row = sqlx::query_as::<_, CollaborationTaskRow>(sqlx::AssertSqlSafe(format!(
             "{TASK_SELECT} WHERE task.workspace_id = ?1 AND task.number = ?2"
-        ))
+        )))
         .bind(workspace_id)
         .bind(number)
         .fetch_optional(self.reader())
@@ -346,7 +347,7 @@ impl StorageEngine {
     }
 
     pub async fn list_agent_conversations(&self, workspace_id: &str, user_id: &str) -> Result<Vec<AgentConversation>> {
-        let rows = sqlx::query_as::<_, AgentConversationRow>(&format!("{AGENT_CONVERSATION_SELECT} WHERE conversation.workspace_id = ?1 AND conversation.user_id = ?2 ORDER BY conversation.updated_at DESC"))
+        let rows = sqlx::query_as::<_, AgentConversationRow>(sqlx::AssertSqlSafe(format!("{AGENT_CONVERSATION_SELECT} WHERE conversation.workspace_id = ?1 AND conversation.user_id = ?2 ORDER BY conversation.updated_at DESC")))
             .bind(workspace_id)
             .bind(user_id)
             .fetch_all(self.reader())
@@ -364,9 +365,9 @@ impl StorageEngine {
         offset: i64,
     ) -> Result<Vec<AgentConversation>> {
         let ids = serde_json::to_string(workspace_ids)?;
-        let rows = sqlx::query_as::<_, AgentConversationRow>(&format!(
+        let rows = sqlx::query_as::<_, AgentConversationRow>(sqlx::AssertSqlSafe(format!(
             "{AGENT_CONVERSATION_SELECT} WHERE conversation.user_id = ?1 AND conversation.workspace_id IN (SELECT value FROM json_each(?2)) ORDER BY conversation.updated_at DESC, conversation.id LIMIT ?3 OFFSET ?4"
-        ))
+        )))
         .bind(user_id)
         .bind(ids)
         .bind(limit)
@@ -378,9 +379,9 @@ impl StorageEngine {
 
     /// The conversation when `user_id` owns it; anyone else gets "not found".
     pub async fn get_agent_conversation(&self, conversation_id: &str, user_id: &str) -> Result<AgentConversation> {
-        sqlx::query_as::<_, AgentConversationRow>(&format!(
+        sqlx::query_as::<_, AgentConversationRow>(sqlx::AssertSqlSafe(format!(
             "{AGENT_CONVERSATION_SELECT} WHERE conversation.id = ?1 AND conversation.user_id = ?2"
-        ))
+        )))
         .bind(conversation_id)
         .bind(user_id)
         .fetch_optional(self.reader())

@@ -77,9 +77,9 @@ impl StorageEngine {
                 task_count: held(category),
             })
             .collect();
-        let custom = sqlx::query(&format!(
+        let custom = sqlx::query(sqlx::AssertSqlSafe(format!(
             "{SELECT_STATE} WHERE state.workspace_id = ?1 ORDER BY state.position ASC, state.name_key ASC"
-        ))
+        )))
         .bind(workspace_id)
         .fetch_all(self.reader())
         .await?;
@@ -89,7 +89,7 @@ impl StorageEngine {
 
     /// A state the workspace added. The built-in ones are not rows and answer "not found".
     pub async fn get_workflow_state(&self, state_id: &str) -> Result<WorkflowState> {
-        sqlx::query(&format!("{SELECT_STATE} WHERE state.id = ?1"))
+        sqlx::query(sqlx::AssertSqlSafe(format!("{SELECT_STATE} WHERE state.id = ?1")))
             .bind(state_id)
             .fetch_optional(self.reader())
             .await?

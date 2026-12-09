@@ -140,9 +140,9 @@ impl StorageEngine {
     }
 
     pub async fn list_task_references(&self, task_id: &str) -> Result<Vec<TaskReference>> {
-        let rows = sqlx::query(&format!(
+        let rows = sqlx::query(sqlx::AssertSqlSafe(format!(
             "{SELECT_REFERENCE} WHERE reference.task_id = ?1 ORDER BY reference.created_at ASC, reference.id ASC"
-        ))
+        )))
         .bind(task_id)
         .fetch_all(self.reader())
         .await?;
@@ -191,10 +191,12 @@ impl StorageEngine {
         .bind(Utc::now().to_rfc3339())
         .execute(&self.pool)
         .await?;
-        let row = sqlx::query(&format!("{SELECT_REFERENCE} WHERE reference.id = ?1"))
-            .bind(&id)
-            .fetch_one(&self.pool)
-            .await?;
+        let row = sqlx::query(sqlx::AssertSqlSafe(format!(
+            "{SELECT_REFERENCE} WHERE reference.id = ?1"
+        )))
+        .bind(&id)
+        .fetch_one(&self.pool)
+        .await?;
         Ok(task_reference_from(&row))
     }
 

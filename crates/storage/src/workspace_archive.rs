@@ -11,9 +11,9 @@ pub(crate) const ARCHIVED_WORKSPACE_IDS: &str =
 
 impl StorageEngine {
     pub async fn workspace_is_archived(&self, workspace_id: &str) -> Result<bool> {
-        Ok(sqlx::query_scalar::<_, i64>(&format!(
+        Ok(sqlx::query_scalar::<_, i64>(sqlx::AssertSqlSafe(format!(
             "SELECT COUNT(*) FROM workspaces WHERE id = ?1 AND id IN ({ARCHIVED_WORKSPACE_IDS})"
-        ))
+        )))
         .bind(workspace_id)
         .fetch_one(self.reader())
         .await?

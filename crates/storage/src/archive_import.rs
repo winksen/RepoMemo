@@ -679,9 +679,9 @@ impl StorageEngine {
             .get(TEMPLATE_SETTING)
             .and_then(WorkspaceTemplateRef::from_setting)
         {
-            sqlx::query(&format!(
+            sqlx::query(sqlx::AssertSqlSafe(format!(
                 "UPDATE workspaces SET settings_json = json_set(settings_json, '$.{TEMPLATE_SETTING}', json(?1)) WHERE id = ?2"
-            ))
+            )))
             .bind(serde_json::to_string(&reference)?)
             .bind(workspace_id)
             .execute(&mut *tx)

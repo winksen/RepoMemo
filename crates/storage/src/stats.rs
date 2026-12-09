@@ -131,7 +131,7 @@ impl DashboardCount {
     }
 }
 
-fn push_in<'a, T>(query: &mut QueryBuilder<'a, Sqlite>, column: &str, values: Vec<T>)
+fn push_in<'a, T>(query: &mut QueryBuilder<Sqlite>, column: &str, values: Vec<T>)
 where
     T: 'a + sqlx::Encode<'a, Sqlite> + sqlx::Type<Sqlite> + Send,
 {
@@ -145,7 +145,7 @@ where
     separated.push_unseparated(")");
 }
 
-fn push_artifact_filters<'a>(query: &mut QueryBuilder<'a, Sqlite>, request: &'a ArtifactQuery) {
+fn push_artifact_filters(query: &mut QueryBuilder<Sqlite>, request: &ArtifactQuery) {
     query.push(" WHERE artifacts.workspace_id = ");
     query.push_bind(&request.workspace_id);
     if !request.text.is_empty() {
@@ -240,7 +240,7 @@ fn push_artifact_filters<'a>(query: &mut QueryBuilder<'a, Sqlite>, request: &'a 
 
 /// `AND (path ends in one of these)`, or with `negate` none of them. Only letters and digits of an
 /// extension are used, so what arrives from a client can never be a pattern of its own.
-fn push_extensions<'a>(query: &mut QueryBuilder<'a, Sqlite>, extensions: &[String], negate: bool) {
+fn push_extensions(query: &mut QueryBuilder<Sqlite>, extensions: &[String], negate: bool) {
     let patterns: Vec<String> = extensions
         .iter()
         .map(|extension| {
@@ -618,7 +618,7 @@ mod tests {
         };
         let mut query = QueryBuilder::<Sqlite>::new("SELECT 1 FROM artifacts");
         push_artifact_filters(&mut query, &request);
-        let sql = query.sql().to_owned();
+        let sql = query.sql().as_str().to_owned();
         assert!(sql.contains("instr(lower(artifacts.title), ?"));
         assert!(sql.contains("lower(artifacts.language) IN (?"));
         assert!(sql.contains("artifacts.indexed_at IS NOT NULL"));

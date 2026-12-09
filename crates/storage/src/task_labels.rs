@@ -43,9 +43,9 @@ const SELECT_LABEL: &str = r#"
 
 impl StorageEngine {
     pub async fn list_task_labels(&self, workspace_id: &str) -> Result<Vec<TaskLabel>> {
-        let rows = sqlx::query(&format!(
+        let rows = sqlx::query(sqlx::AssertSqlSafe(format!(
             "{SELECT_LABEL} WHERE label.workspace_id = ?1 ORDER BY label.name_key ASC"
-        ))
+        )))
         .bind(workspace_id)
         .fetch_all(self.reader())
         .await?;
@@ -53,7 +53,7 @@ impl StorageEngine {
     }
 
     pub async fn get_task_label(&self, label_id: &str) -> Result<TaskLabel> {
-        sqlx::query(&format!("{SELECT_LABEL} WHERE label.id = ?1"))
+        sqlx::query(sqlx::AssertSqlSafe(format!("{SELECT_LABEL} WHERE label.id = ?1")))
             .bind(label_id)
             .fetch_optional(self.reader())
             .await?

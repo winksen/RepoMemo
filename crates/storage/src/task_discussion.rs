@@ -28,9 +28,9 @@ fn comment_from(row: &SqliteRow) -> TaskComment {
 
 impl StorageEngine {
     pub async fn list_task_comments(&self, task_id: &str) -> Result<Vec<TaskComment>> {
-        let rows = sqlx::query(&format!(
+        let rows = sqlx::query(sqlx::AssertSqlSafe(format!(
             "{SELECT_COMMENT} WHERE comment.task_id = ?1 ORDER BY comment.created_at ASC, comment.id ASC"
-        ))
+        )))
         .bind(task_id)
         .fetch_all(self.reader())
         .await?;
@@ -47,7 +47,7 @@ impl StorageEngine {
     }
 
     pub async fn get_task_comment(&self, comment_id: &str) -> Result<TaskComment> {
-        sqlx::query(&format!("{SELECT_COMMENT} WHERE comment.id = ?1"))
+        sqlx::query(sqlx::AssertSqlSafe(format!("{SELECT_COMMENT} WHERE comment.id = ?1")))
             .bind(comment_id)
             .fetch_optional(self.reader())
             .await?

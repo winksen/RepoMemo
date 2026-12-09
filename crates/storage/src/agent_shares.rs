@@ -176,10 +176,10 @@ impl StorageEngine {
         conversation_id: &str,
         workspace_id: &str,
     ) -> Result<AgentConversation> {
-        sqlx::query_as::<_, super::AgentConversationRow>(&format!(
+        sqlx::query_as::<_, super::AgentConversationRow>(sqlx::AssertSqlSafe(format!(
             "{} WHERE conversation.id = ?1 AND conversation.workspace_id = ?2 AND EXISTS (SELECT 1 FROM agent_conversation_shares share WHERE share.conversation_id = conversation.id)",
             super::AGENT_CONVERSATION_SELECT
-        ))
+        )))
         .bind(conversation_id)
         .bind(workspace_id)
         .fetch_optional(self.reader())

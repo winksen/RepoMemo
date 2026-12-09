@@ -66,9 +66,9 @@ impl StorageEngine {
             Some(_) => "AND project.status = ?2",
             None => "AND project.status != 'archived' AND ?2 IS NULL",
         };
-        let rows = sqlx::query(&format!(
+        let rows = sqlx::query(sqlx::AssertSqlSafe(format!(
             "{SELECT_PROJECT} WHERE project.workspace_id = ?1 {filter} ORDER BY project.updated_at DESC, project.name ASC"
-        ))
+        )))
         .bind(workspace_id)
         .bind(status)
         .fetch_all(self.reader())
@@ -77,7 +77,7 @@ impl StorageEngine {
     }
 
     pub async fn get_project(&self, project_id: &str) -> Result<Project> {
-        sqlx::query(&format!("{SELECT_PROJECT} WHERE project.id = ?1"))
+        sqlx::query(sqlx::AssertSqlSafe(format!("{SELECT_PROJECT} WHERE project.id = ?1")))
             .bind(project_id)
             .fetch_optional(self.reader())
             .await?

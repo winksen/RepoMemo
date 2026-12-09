@@ -190,10 +190,10 @@ impl StorageEngine {
         include_retracted: bool,
         limit: i64,
     ) -> Result<Vec<ProjectUpdate>> {
-        let rows = sqlx::query(&format!(
+        let rows = sqlx::query(sqlx::AssertSqlSafe(format!(
             "{SELECT_UPDATE} WHERE update_row.project_id = ?1 AND (?2 = 1 OR update_row.retracted_at IS NULL)
              ORDER BY update_row.created_at DESC, update_row.id DESC LIMIT ?3"
-        ))
+        )))
         .bind(project_id)
         .bind(include_retracted)
         .bind(limit)
@@ -208,7 +208,7 @@ impl StorageEngine {
     }
 
     pub async fn get_project_update(&self, update_id: &str) -> Result<ProjectUpdate> {
-        let row = sqlx::query(&format!("{SELECT_UPDATE} WHERE update_row.id = ?1"))
+        let row = sqlx::query(sqlx::AssertSqlSafe(format!("{SELECT_UPDATE} WHERE update_row.id = ?1")))
             .bind(update_id)
             .fetch_optional(self.reader())
             .await?

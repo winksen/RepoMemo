@@ -209,7 +209,7 @@ impl StorageEngine {
 
     /// One brief by id.
     pub async fn get_cairn_brief(&self, brief_id: &str) -> Result<Option<CairnBrief>> {
-        let row = sqlx::query(&brief_select("WHERE b.id = ?1"))
+        let row = sqlx::query(sqlx::AssertSqlSafe(brief_select("WHERE b.id = ?1")))
             .bind(brief_id)
             .fetch_optional(self.reader())
             .await?;
@@ -221,10 +221,12 @@ impl StorageEngine {
 
     /// The brief in force in a workspace: the approved one.
     pub async fn current_cairn_brief(&self, workspace_id: &str) -> Result<Option<CairnBrief>> {
-        let row = sqlx::query(&brief_select("WHERE b.workspace_id = ?1 AND b.state = 'approved'"))
-            .bind(workspace_id)
-            .fetch_optional(self.reader())
-            .await?;
+        let row = sqlx::query(sqlx::AssertSqlSafe(brief_select(
+            "WHERE b.workspace_id = ?1 AND b.state = 'approved'",
+        )))
+        .bind(workspace_id)
+        .fetch_optional(self.reader())
+        .await?;
         match row {
             Some(row) => Ok(Some(self.brief_from(row).await?)),
             None => Ok(None),
@@ -233,12 +235,12 @@ impl StorageEngine {
 
     /// The newest draft that came after the brief in force: being prepared, waiting for review, failed or rejected.
     pub async fn draft_cairn_brief(&self, workspace_id: &str) -> Result<Option<CairnBrief>> {
-        let row = sqlx::query(&brief_select(
+        let row = sqlx::query(sqlx::AssertSqlSafe(brief_select(
             "WHERE b.workspace_id = ?1 AND b.state IN ('preparing', 'ready', 'failed', 'rejected')
                AND b.version > COALESCE((SELECT MAX(version) FROM cairn_briefs
                                          WHERE workspace_id = ?1 AND state IN ('approved', 'superseded')), 0)
              ORDER BY b.version DESC LIMIT 1",
-        ))
+        )))
         .bind(workspace_id)
         .fetch_optional(self.reader())
         .await?;

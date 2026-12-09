@@ -135,14 +135,14 @@ impl StorageEngine {
         } else {
             ("artifact_mentions.to_artifact_id", "artifact_mentions.from_artifact_id")
         };
-        let rows = sqlx::query(&format!(
+        let rows = sqlx::query(sqlx::AssertSqlSafe(format!(
             r#"SELECT artifacts.id, artifacts.title, artifacts.type AS artifact_type, artifacts.path,
                       artifact_mentions.kind, artifact_mentions.label
                FROM artifact_mentions JOIN artifacts ON artifacts.id = {join}
                WHERE {filter} = ?1
                ORDER BY artifacts.updated_at DESC, artifact_mentions.kind, artifact_mentions.label
                LIMIT 200"#
-        ))
+        )))
         .bind(artifact_id)
         .fetch_all(self.reader())
         .await?;

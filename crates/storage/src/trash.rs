@@ -56,7 +56,7 @@ pub struct TrashRestore {
     pub citations: Vec<RestoredCitation>,
 }
 
-async fn json_value(tx: &mut sqlx::Transaction<'_, Sqlite>, sql: &str, id: &str) -> Result<Value> {
+async fn json_value(tx: &mut sqlx::Transaction<'_, Sqlite>, sql: &'static str, id: &str) -> Result<Value> {
     let text: Option<String> = sqlx::query_scalar(sql)
         .bind(id)
         .fetch_optional(&mut **tx)
@@ -97,9 +97,9 @@ async fn target_exists(
         "memory_card" => "memory_cards",
         _ => return Ok(false),
     };
-    Ok(sqlx::query_scalar::<_, i64>(&format!(
+    Ok(sqlx::query_scalar::<_, i64>(sqlx::AssertSqlSafe(format!(
         "SELECT COUNT(*) FROM {table} WHERE id = ?1 AND workspace_id = ?2"
-    ))
+    )))
     .bind(target_id)
     .bind(workspace_id)
     .fetch_one(&mut **tx)

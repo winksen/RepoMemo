@@ -126,9 +126,9 @@ impl StorageEngine {
     }
 
     pub async fn outbound_endpoint(&self, id: &str) -> Result<OutboundEndpoint> {
-        let row = sqlx::query_as::<_, EndpointRow>(&format!(
+        let row = sqlx::query_as::<_, EndpointRow>(sqlx::AssertSqlSafe(format!(
             "SELECT {ENDPOINT_COLUMNS} FROM outbound_endpoints WHERE id = ?1"
-        ))
+        )))
         .bind(id)
         .fetch_optional(self.reader())
         .await?;
@@ -139,9 +139,9 @@ impl StorageEngine {
     }
 
     pub async fn list_outbound_endpoints(&self, workspace_id: &str) -> Result<Vec<OutboundEndpoint>> {
-        Ok(sqlx::query_as::<_, EndpointRow>(&format!(
+        Ok(sqlx::query_as::<_, EndpointRow>(sqlx::AssertSqlSafe(format!(
             "SELECT {ENDPOINT_COLUMNS} FROM outbound_endpoints WHERE workspace_id = ?1 ORDER BY created_at ASC"
-        ))
+        )))
         .bind(workspace_id)
         .fetch_all(self.reader())
         .await?

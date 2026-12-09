@@ -93,10 +93,12 @@ impl StorageEngine {
     }
 
     pub async fn chat_destination(&self, id: &str) -> Result<ChatDestination> {
-        let row = sqlx::query_as::<_, Row>(&format!("SELECT {COLUMNS} FROM chat_destinations WHERE id = ?1"))
-            .bind(id)
-            .fetch_optional(self.reader())
-            .await?;
+        let row = sqlx::query_as::<_, Row>(sqlx::AssertSqlSafe(format!(
+            "SELECT {COLUMNS} FROM chat_destinations WHERE id = ?1"
+        )))
+        .bind(id)
+        .fetch_optional(self.reader())
+        .await?;
         match row {
             Some(row) => Ok(destination_of(row)),
             None => repomemo_domain::bail_not_found!("Destination was not found."),
@@ -104,9 +106,9 @@ impl StorageEngine {
     }
 
     pub async fn list_chat_destinations(&self, workspace_id: &str) -> Result<Vec<ChatDestination>> {
-        Ok(sqlx::query_as::<_, Row>(&format!(
+        Ok(sqlx::query_as::<_, Row>(sqlx::AssertSqlSafe(format!(
             "SELECT {COLUMNS} FROM chat_destinations WHERE workspace_id = ?1 ORDER BY created_at ASC"
-        ))
+        )))
         .bind(workspace_id)
         .fetch_all(self.reader())
         .await?
@@ -117,9 +119,9 @@ impl StorageEngine {
 
     /// Every destination that is on, for the digest pass.
     pub async fn list_enabled_chat_destinations(&self) -> Result<Vec<ChatDestination>> {
-        Ok(sqlx::query_as::<_, Row>(&format!(
+        Ok(sqlx::query_as::<_, Row>(sqlx::AssertSqlSafe(format!(
             "SELECT {COLUMNS} FROM chat_destinations WHERE enabled = 1 AND workspace_id NOT IN (SELECT id FROM workspaces WHERE json_extract(settings_json, '$.archived_at') IS NOT NULL) ORDER BY created_at ASC"
-        ))
+        )))
         .fetch_all(self.reader())
         .await?
         .into_iter()

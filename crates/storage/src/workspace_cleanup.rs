@@ -67,10 +67,12 @@ impl StorageEngine {
         .execute(&mut *tx)
         .await?;
         for table in CONTENT_TABLES {
-            sqlx::query(&format!("DELETE FROM {table} WHERE workspace_id = ?1"))
-                .bind(workspace_id)
-                .execute(&mut *tx)
-                .await?;
+            sqlx::query(sqlx::AssertSqlSafe(format!(
+                "DELETE FROM {table} WHERE workspace_id = ?1"
+            )))
+            .bind(workspace_id)
+            .execute(&mut *tx)
+            .await?;
         }
         tx.commit().await?;
         self.vectors.forget(workspace_id);
