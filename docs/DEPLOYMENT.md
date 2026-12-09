@@ -24,7 +24,7 @@ restoring a backup.
 
 The server is light for a team. As a start:
 
-- **Memory:** 1 GB for the server, plus `REPOMEMO_DOCUMENT_MEMORY_MB` (1,024 by default) for each document being read at once; 64 MB each
+- **Memory:** 1 GB for the server, plus `REPOMEMO_DOCUMENT_MEMORY_MB` (1,024 by default) for each document being read at once (`REPOMEMO_DOCUMENT_READERS` readers at most run together, the number of processors by default; previews are cached under `REPOMEMO_PREVIEW_CACHE_MB`, 256 by default); 64 MB each
   for the web image and the TLS edge; 1 GB for the converter while it makes an Office preview.
 - **Disk:** the stored files, plus the database (roughly a tenth of the text), plus the cached previews, plus **each backup's new files**.
   Keep the free-disk floor (`REPOMEMO_DISK_FLOOR_MB`, 1,024 by default) above the size of one backup. A workspace is limited to 20 GB by

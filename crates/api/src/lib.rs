@@ -1,4 +1,6 @@
 use std::path::{Path, PathBuf};
+use std::sync::atomic::AtomicBool;
+use std::sync::Arc;
 
 use anyhow::{bail, Context, Result};
 use repomemo_ai::{
@@ -30,6 +32,7 @@ mod health;
 mod knowledge_map;
 mod meaning;
 mod mentions;
+mod preview_cache;
 mod remote_policy;
 mod remote_repo;
 mod repo_overview;
@@ -57,14 +60,15 @@ pub use archive::{read_archive_entries, write_workspace_archive, ArchiveEncoder,
 pub use budget::BackgroundAiBudget;
 pub use embeddings::{EmbeddingRebuildPlan, EmbeddingRun};
 pub use health::HealthPlan;
+pub use preview_cache::{set_preview_cache_mb, DEFAULT_PREVIEW_CACHE_MB};
 pub use remote_policy::{RemoteGitPolicy, RemoteRepository, RemoteScheme};
 pub use remote_repo::{looks_remote, CloneLimitHandles, CloneSize, RemoteAuth, RemoteDeployKey, RemoteToken};
 pub use repo_policy::{is_network_path, RepoLinkPolicy};
 pub use repo_sync::RepoHead;
 pub use repomemo_ingestion::{
-    abandoned_readings, killed_readings, reads_in_a_process, recent_readings_of, run_as_document_reader_if_requested,
-    served_mime_type, set_document_memory_limit_mb, set_document_time_limit, set_reader_process, started_readings,
-    LimitedAllocator, ReaderProcess, DEFAULT_MEMORY_LIMIT_MB,
+    abandoned_readings, default_reader_limit, killed_readings, reads_in_a_process, recent_readings_of,
+    run_as_document_reader_if_requested, served_mime_type, set_document_memory_limit_mb, set_document_time_limit,
+    set_reader_limit, set_reader_process, started_readings, LimitedAllocator, ReaderProcess, DEFAULT_MEMORY_LIMIT_MB,
 };
 
 /// Passages Ask puts in front of the model, after reranking a wider pool.
@@ -570,12 +574,26 @@ impl RepoMemoCore {
 
     /// A reading preview of a business document (Word, Excel, PowerPoint, PDF,
     /// OneNote or Outlook message).
+    ///
+    /// The preview is kept by content (V0.11.124), so the same document opened again, by anyone, starts no reader. A
+    /// reader ends when the request that wanted it goes away.
     pub async fn document_preview(&self, artifact_id: &str) -> Result<DocumentPreview> {
-        let (summary, bytes) = self.read_artifact_file(artifact_id).await?;
+        let summary = self.storage.get_artifact_summary(artifact_id).await?;
+        let data_dir = self.storage.data_dir().to_path_buf();
+        if let Some(kept) = preview_cache::cached_preview(&data_dir, &summary.content_hash, &summary.path) {
+            return Ok(kept);
+        }
+        let bytes = self.storage.read_artifact_blob(artifact_id).await?;
         let path = summary.path.clone();
-        tokio::task::spawn_blocking(move || document_preview(Path::new(&path), &bytes))
-            .await
-            .context("the document preview task failed")
+        let stop = Arc::new(AtomicBool::new(false));
+        let _stop_when_dropped = StopOnDrop(stop.clone());
+        let preview = tokio::task::spawn_blocking(move || {
+            repomemo_ingestion::with_reader_cancel(stop, || document_preview(Path::new(&path), &bytes))
+        })
+        .await
+        .context("the document preview task failed")?;
+        preview_cache::keep_preview(&data_dir, &summary.content_hash, &summary.path, &preview);
+        Ok(preview)
     }
 
     pub async fn update_artifact_title(&self, artifact_id: String, title: String) -> Result<ArtifactSummary> {
@@ -1641,10 +1659,13 @@ impl RepoMemoCore {
                         "described_image".to_owned(),
                     )
                 }
-                None => (index_artifact(summary, &bytes)?, "image_metadata_only".to_owned()),
+                None => (
+                    index_off_thread(summary, bytes).await?,
+                    "image_metadata_only".to_owned(),
+                ),
             }
         } else {
-            (index_artifact(summary, &bytes)?, "chunked_text".to_owned())
+            (index_off_thread(summary, bytes).await?, "chunked_text".to_owned())
         };
         self.storage
             .replace_artifact_index(&summary.id, output.chunks, output.symbols, INDEXER_VERSION)
@@ -1823,6 +1844,24 @@ fn sanitize_filename(title: &str, extension: &str) -> String {
         slug.to_ascii_lowercase()
     };
     format!("{slug}.{extension}")
+}
+
+/// Sets the flag when dropped: the request that started a blocking reading went away.
+struct StopOnDrop(Arc<AtomicBool>);
+
+impl Drop for StopOnDrop {
+    fn drop(&mut self) {
+        self.0.store(true, std::sync::atomic::Ordering::Relaxed);
+    }
+}
+
+/// Chunks an artifact on a blocking thread: reading a document can take as long as the reader's time limit, and an async
+/// worker must not wait that long (V0.11.124).
+async fn index_off_thread(summary: &ArtifactSummary, bytes: Vec<u8>) -> Result<repomemo_indexer::IndexArtifactOutput> {
+    let summary = summary.clone();
+    tokio::task::spawn_blocking(move || index_artifact(&summary, &bytes))
+        .await
+        .context("the indexing task failed")?
 }
 
 #[cfg(test)]

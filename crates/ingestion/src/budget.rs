@@ -56,12 +56,19 @@ where
     if abandoned_readings() >= MAX_ABANDONED {
         bail!("Document readers are busy with files that took too long. Try again later.");
     }
+    // One limit on the readers of the whole server; the place is kept until the reading ends, even when abandoned.
+    let wait = (seconds > 0).then(|| Duration::from_secs(seconds));
+    let cancel = crate::gate::current_cancel();
+    let Some(permit) = crate::gate::GATE.acquire(wait, cancel.as_deref()) else {
+        bail!("The {what} is busy with other documents. Try again shortly.");
+    };
     let (sender, receiver) = mpsc::channel();
     let phase = Arc::new(Mutex::new(Phase::Running));
     let worker_phase = phase.clone();
     std::thread::Builder::new()
         .name("document-reader".to_owned())
         .spawn(move || {
+            let _permit = permit;
             let outcome = work();
             let _ = sender.send(outcome);
             if let Ok(mut phase) = worker_phase.lock() {

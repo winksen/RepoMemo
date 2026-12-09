@@ -123,6 +123,15 @@ fn encode_request(kind: RequestKind, name: &str, body: &[u8]) -> Vec<u8> {
 /// instead. `what` names the reader in messages ("document reader").
 pub(crate) fn read_in_process(kind: RequestKind, what: &str, name: &str, body: &[u8]) -> Option<Result<Vec<u8>>> {
     let process = PROCESS.lock().ok()?.clone()?;
+    // One limit on the readers of the whole server: wait for a place, at most as long as a reading may take.
+    let cancel = crate::gate::current_cancel();
+    let seconds = crate::budget::time_limit_seconds();
+    let wait = (seconds > 0).then(|| Duration::from_secs(seconds));
+    let Some(_permit) = crate::gate::GATE.acquire(wait, cancel.as_deref()) else {
+        return Some(Err(anyhow!(
+            "The {what} is busy with other documents. Try again shortly."
+        )));
+    };
     Some(run_child(&process, kind, what, name, body))
 }
 
@@ -166,7 +175,16 @@ fn run_child(process: &ReaderProcess, kind: RequestKind, what: &str, name: &str,
     });
 
     let started = Instant::now();
+    let cancel = crate::gate::current_cancel();
     let status = loop {
+        if cancel.as_ref().is_some_and(|flag| flag.load(Ordering::Relaxed)) {
+            // The request that wanted this reading went away: end the reader now.
+            let _ = child.kill();
+            let _ = child.wait();
+            let _ = writer.join();
+            let _ = reader.join();
+            bail!("The {what} was stopped because its request ended.");
+        }
         match child.try_wait() {
             Ok(Some(status)) => break Some(status),
             Ok(None) => {}
