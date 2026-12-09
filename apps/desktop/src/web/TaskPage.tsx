@@ -5,7 +5,9 @@ import { Dropdown } from "../components/ui/dropdown";
 import { EmptyState } from "../components/ui/empty-state";
 import { Field } from "../components/ui/field";
 import { Input } from "../components/ui/input";
-import { SkeletonList } from "../components/ui/skeleton";
+import { SkeletonList, SkeletonTiles } from "../components/ui/skeleton";
+import { FigureTiles } from "../components/blocks";
+import { CalendarBlank, ChatCircle, Flag, ListChecks, User } from "@phosphor-icons/react";
 import { showToast } from "../components/ui/toast";
 import { MentionTextarea } from "../components/MentionTextarea";
 import { invalidateKeys, workspaceInvalidation, workspaceKeys } from "../lib/queryClient";
@@ -205,7 +207,14 @@ export function SharedTaskPage({ accessToken, apiAvailable, onBack, onOpenArtifa
   return (
     <SharedRecordLayout accessToken={accessToken} activeSection="tasks" apiAvailable={apiAvailable} organization={organization} organizations={organizations} session={session} signOut={signOut} subtitle={task ? `${task.key} · ${task.state_name} · ${workspace.workspace.name}` : "Loading the task…"} title={task?.title ?? taskKey} workspace={workspace} workspaces={workspaces}>
       <div className="shared-detail-actions"><Button onClick={onBack} type="button" variant="secondary">Back to the tasks</Button></div>
-      {!task ? <SkeletonList label="Loading the task" /> : null}
+      {task && detail ? <FigureTiles tiles={[
+        { icon: Flag, label: "Priority", value: task.priority },
+        { icon: User, label: "Assignee", value: task.assignee?.display_name ?? "Unassigned" },
+        { icon: CalendarBlank, label: "Due", value: task.due_at ? formatTaskDueDate(task.due_at) : "None" },
+        { icon: ChatCircle, label: "Comments", value: detail.comment_count },
+        { icon: ListChecks, label: "Checklist", value: detail.checklist.length ? `${detail.checklist.filter((item) => item.completed_at).length} of ${detail.checklist.length}` : "None" },
+      ]} /> : !task ? <SkeletonTiles label="Loading the task" /> : null}
+      {!task ? <SkeletonList label="Loading the task text" /> : null}
       {conflict && currentForm && attemptForm ? (
         <section aria-live="polite" className="shared-record-panel shared-review-panel" role="alert">
           <h2>Someone else changed this task</h2>
