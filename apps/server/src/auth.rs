@@ -566,7 +566,14 @@ pub(crate) async fn change_profile_password(
         .await
         .map_err(ApiError::internal)?
         .ok_or_else(ApiError::unauthorized)?;
-    if !verify_password(&request.current_password, &stored_account.password_hash).await? {
+    if !check_current_password(
+        &state,
+        &subject.user_id,
+        &request.current_password,
+        &stored_account.password_hash,
+    )
+    .await?
+    {
         tracing::warn!(target: "audit", user_id = %subject.user_id, "Password change refused: wrong current password");
         return Err(ApiError::bad_request("Current password is incorrect."));
     }
@@ -794,6 +801,36 @@ pub(crate) async fn hash_password(password: &str) -> Result<String, ApiError> {
     .await
     .map_err(ApiError::internal)?
     .map_err(ApiError::internal)
+}
+
+/// Checks the current password a signed-in person types to change their password or email address. Wrong answers are counted
+/// against the account like failed sign-ins, and the account's checks are refused while it is locked, so a stolen session cannot
+/// be used to guess the password (audit SA-13).
+pub(crate) async fn check_current_password(
+    state: &AppState,
+    user_id: &str,
+    password: &str,
+    stored_hash: &str,
+) -> Result<bool, ApiError> {
+    let key = format!("password-check:{user_id}");
+    let settings = state.settings();
+    if let Some(wait) = state.guards.logins.locked_for(&key) {
+        tracing::warn!(target: "audit", user_id = %user_id, "Password check refused: too many wrong passwords");
+        return Err(too_many_requests(
+            format!("Too many wrong passwords. Try again in {}.", wait_text(wait)),
+            wait,
+        ));
+    }
+    if verify_password(password, stored_hash).await? {
+        state.guards.logins.clear(&key);
+        return Ok(true);
+    }
+    let locked = state
+        .guards
+        .logins
+        .record_failure(&key, settings.login_max_failures, settings.login_lockout);
+    tracing::warn!(target: "audit", user_id = %user_id, locked, "Password check failed");
+    Ok(false)
 }
 
 pub(crate) async fn verify_password(password: &str, stored_hash: &str) -> Result<bool, ApiError> {
