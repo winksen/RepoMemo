@@ -33,6 +33,17 @@ pub(crate) struct UpdateProfileRequest {
 pub(crate) struct ChangePasswordRequest {
     pub(crate) current_password: String,
     pub(crate) new_password: String,
+    /// Also revoke the person's personal access tokens, as signing out everywhere does for sessions.
+    #[serde(default)]
+    pub(crate) revoke_tokens: bool,
+}
+
+/// What *Sign out everywhere* may carry.
+#[derive(Debug, Default, Deserialize)]
+pub(crate) struct LogoutEverywhereRequest {
+    /// Also revoke the person's personal access tokens.
+    #[serde(default)]
+    pub(crate) revoke_tokens: bool,
 }
 
 #[derive(Debug, Deserialize)]

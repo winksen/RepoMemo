@@ -420,7 +420,7 @@ async fn app_administrators_read_the_system_pages_and_changes_need_the_system_sc
             "POST",
             "/v1/profile/tokens",
             &who,
-            json!({"name": "Ops", "scope": scope, "expires_in_days": 7}),
+            json!({"name": "Ops", "scope": scope, "expires_in_days": 7, "current_password": "not-a-real-password"}),
         );
         async move { app.oneshot(request).await.unwrap() }
     };

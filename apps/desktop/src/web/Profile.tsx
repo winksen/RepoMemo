@@ -1,6 +1,6 @@
 import { type ChangeEvent, type FormEvent, useEffect, useRef, useState } from "react";
 import { Camera, ListChecks as Checklist, CaretRight as ChevronRight, Key, SignOut as Logout, PencilSimple as Pencil, Trash, UploadSimple as Upload, UserCircle } from "@phosphor-icons/react";
-import { type NotificationPreference, changeEmailAddress, getNotificationPreferences, resendEmailVerification, setNotificationPreference, changeSharedPassword, deleteSharedAvatar, fetchSharedAvatar, getSharedProfile, listSharedProfileTasks, signOutEverywhere, updateSharedProfile, uploadSharedAvatar } from "../lib/sharedApi";
+import { type NotificationPreference, changeEmailAddress, getNotificationPreferences, resendEmailVerification, setNotificationPreference, changeSharedPassword, deleteSharedAvatar, fetchSharedAvatar, getSharedProfile, listSharedProfileTasks, signOutEverywhere, listPersonalTokens, updateSharedProfile, uploadSharedAvatar } from "../lib/sharedApi";
 import { type CollaborationTask, type Organization, type SharedSession, type SharedUser, type SharedWorkspace, type UserProfile } from "../types";
 import { UserAvatar } from "../components/UserAvatar";
 import { AVATAR_INPUT_TYPES, prepareAvatar } from "../lib/avatarImage";
@@ -8,6 +8,7 @@ import { Button } from "../components/ui/button";
 import { PageHeader } from "../components/ui/page-header";
 import { PanelHeading } from "../components/ui/panel-heading";
 import { openSection, SectionedSettings } from "../components/blocks";
+import { Checkbox } from "../components/ui/checkbox";
 import { Dialog, DialogCancel } from "../components/ui/dialog";
 import { Dropdown } from "../components/ui/dropdown";
 import { EmptyState } from "../components/ui/empty-state";
@@ -77,6 +78,16 @@ export function SharedProfile({
   }, [isLoading]);
   const { isBusy: isSubmitting, run } = useAsyncAction();
   const [isConfirmingSignOut, setIsConfirmingSignOut] = useState(false);
+  // *Also revoke my personal tokens* is ticked by default; the number comes from the token list.
+  const [revokeTokens, setRevokeTokens] = useState(true);
+  const [tokenCount, setTokenCount] = useState(0);
+  useEffect(() => {
+    let active = true;
+    void listPersonalTokens(accessToken).then((tokens) => { if (active) setTokenCount(tokens.filter((token) => token.expires_at > new Date().toISOString()).length); }).catch(() => undefined);
+    return () => { active = false; };
+  }, [accessToken, isConfirmingSignOut]);
+  const revokeLabel = tokenCount === 1 ? "Also revoke my personal token" : `Also revoke my ${tokenCount} personal tokens`;
+  const revokeHint = "Scripts and CI that use them stop working. Leave it unticked to keep them.";
   const [hasAvatar, setHasAvatar] = useState(false);
   const avatarInput = useRef<HTMLInputElement>(null);
 
@@ -142,14 +153,14 @@ export function SharedProfile({
     event.preventDefault();
     if (newPassword !== confirmPassword) { showToast("error", "New password confirmation does not match."); return; }
     await run(async () => {
-      await changeSharedPassword(accessToken, { currentPassword, newPassword });
+      await changeSharedPassword(accessToken, { currentPassword, newPassword, revokeTokens });
       setCurrentPassword(""); setNewPassword(""); setConfirmPassword("");
     }, { success: "Password changed. You were signed out on every other device." });
   }
 
   async function endAllSessions() {
     await run(async () => {
-      await signOutEverywhere(accessToken);
+      await signOutEverywhere(accessToken, revokeTokens);
       setIsConfirmingSignOut(false);
       signOut();
     });
@@ -173,7 +184,7 @@ export function SharedProfile({
             {profile?.email_verified === false ? <Button busy={isSubmitting} onClick={() => void resendVerification()} variant="secondary">Send the link again</Button> : null}
             <form onSubmit={changeEmail}><Field label="New address" required><Input autoComplete="email" onChange={(event) => setNewEmail(event.target.value)} type="email" value={newEmail} /></Field><Field label="Current password" required><Input autoComplete="current-password" onChange={(event) => setEmailPassword(event.target.value)} type="password" value={emailPassword} /></Field><Button busy={isSubmitting} type="submit" variant="secondary">Change address</Button></form>
           </section>
-          <section className="shared-profile-panel"><PanelHeading icon={Key} title="Password" /><form onSubmit={changePassword}><Field label="Current password" required><Input autoComplete="current-password" minLength={12} onChange={(event) => setCurrentPassword(event.target.value)} type="password" value={currentPassword} /></Field><Field label="New password" required><Input autoComplete="new-password" minLength={12} onChange={(event) => setNewPassword(event.target.value)} placeholder="At least 12 characters" type="password" value={newPassword} /></Field><Field label="Confirm new password" required><Input autoComplete="new-password" minLength={12} onChange={(event) => setConfirmPassword(event.target.value)} type="password" value={confirmPassword} /></Field><Button busy={isSubmitting} type="submit" variant="secondary">Change password</Button></form></section>
+          <section className="shared-profile-panel"><PanelHeading icon={Key} title="Password" /><form onSubmit={changePassword}><Field label="Current password" required><Input autoComplete="current-password" minLength={12} onChange={(event) => setCurrentPassword(event.target.value)} type="password" value={currentPassword} /></Field><Field label="New password" required><Input autoComplete="new-password" minLength={12} onChange={(event) => setNewPassword(event.target.value)} placeholder="At least 12 characters" type="password" value={newPassword} /></Field><Field label="Confirm new password" required><Input autoComplete="new-password" minLength={12} onChange={(event) => setConfirmPassword(event.target.value)} type="password" value={confirmPassword} /></Field>{tokenCount > 0 ? <Checkbox checked={revokeTokens} description={revokeHint} label={revokeLabel} onCheckedChange={setRevokeTokens} /> : null}<Button busy={isSubmitting} type="submit" variant="secondary">Change password</Button></form></section>
         </div>
       </> },
       { key: "notifications", label: "Notifications", content: <>
@@ -204,7 +215,7 @@ export function SharedProfile({
         </div>
       </> },
       ]} />
-        <Dialog description="Every device signed in to your account is signed out, including this one. You will need your password to sign in again." footer={<><DialogCancel onClick={() => setIsConfirmingSignOut(false)} /><Button busy={isSubmitting} onClick={() => void endAllSessions()} type="button" variant="main"><Logout size={ICON_SIZE.md} /> Sign out everywhere</Button></>} onClose={() => setIsConfirmingSignOut(false)} open={isConfirmingSignOut} title="Sign out of every session?" />
+        <Dialog description="Every device signed in to your account is signed out, including this one. You will need your password to sign in again." footer={<><DialogCancel onClick={() => setIsConfirmingSignOut(false)} /><Button busy={isSubmitting} onClick={() => void endAllSessions()} type="button" variant="main"><Logout size={ICON_SIZE.md} /> Sign out everywhere</Button></>} onClose={() => setIsConfirmingSignOut(false)} open={isConfirmingSignOut} title="Sign out of every session?">{tokenCount > 0 ? <Checkbox checked={revokeTokens} description={revokeHint} label={revokeLabel} onCheckedChange={setRevokeTokens} /> : null}</Dialog>
     </section>
   </SharedLayout>;
 }

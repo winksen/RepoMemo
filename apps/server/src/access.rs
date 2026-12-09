@@ -829,6 +829,12 @@ pub(crate) struct CreateTokenRequest {
     /// Limit the token to these workspaces; leave out for every workspace its owner can open.
     #[serde(default)]
     workspace_ids: Option<Vec<String>>,
+    /// Needed for a token with the admin or system scope: the owner's current password (audit SA-12).
+    #[serde(default)]
+    current_password: Option<String>,
+    /// Needed besides the password when the account has two-step sign-in.
+    #[serde(default)]
+    mfa_code: Option<String>,
 }
 
 #[derive(Serialize)]
@@ -851,6 +857,16 @@ pub(crate) async fn create_token(
     }
     if !TOKEN_TTL_DAYS.contains(&request.expires_in_days) {
         return Err(ApiError::bad_request("A token lasts 7, 30, 90 or 365 days."));
+    }
+    // A stolen session must not mint a long-lived administrator credential: the password (and the second step) are asked again.
+    if matches!(request.scope.trim(), "admin" | "system") {
+        confirm_token_owner(
+            &state,
+            &subject.user_id,
+            request.current_password.as_deref(),
+            request.mfa_code.as_deref(),
+        )
+        .await?;
     }
     let workspaces = match &request.workspace_ids {
         Some(ids) => {
@@ -875,7 +891,88 @@ pub(crate) async fn create_token(
         .await
         .map_err(map_storage_error)?;
     tracing::info!(target: "audit", user_id = %subject.user_id, token_id = %token.id, scope = %token.scope, "Personal access token created");
+    tell_owner_of_new_token(
+        &state,
+        &subject.user_id,
+        &token.name,
+        &token.scope,
+        request.expires_in_days,
+    )
+    .await;
     Ok((StatusCode::CREATED, Json(CreatedToken { token, secret })))
+}
+
+/// Checks the password, and the two-step code when the account has one, of the person creating an administrator token.
+async fn confirm_token_owner(
+    state: &AppState,
+    user_id: &str,
+    password: Option<&str>,
+    mfa_code: Option<&str>,
+) -> Result<(), ApiError> {
+    let Some(password) = password.filter(|password| !password.is_empty()) else {
+        return Err(ApiError::bad_request(
+            "Creating a token with the admin or system scope needs your current password.",
+        ));
+    };
+    let account = state
+        .storage
+        .find_user(user_id)
+        .await
+        .map_err(ApiError::internal)?
+        .ok_or_else(ApiError::unauthorized)?;
+    let stored = state
+        .storage
+        .find_user_for_auth(account.email.as_deref().unwrap_or_default())
+        .await
+        .map_err(ApiError::internal)?
+        .ok_or_else(ApiError::unauthorized)?;
+    if !crate::auth::check_current_password(state, user_id, password, &stored.password_hash).await? {
+        tracing::warn!(target: "audit", user_id = %user_id, "Administrator token refused: wrong current password");
+        return Err(ApiError::bad_request("Current password is incorrect."));
+    }
+    if !crate::mfa::check_second_factor(state, user_id, mfa_code).await? {
+        tracing::warn!(target: "audit", user_id = %user_id, "Administrator token refused: wrong second step");
+        return Err(crate::mfa::wrong_code());
+    }
+    Ok(())
+}
+
+/// Every new token is announced to its owner by a notification and, when mail is set up, by mail, so one made by a stolen
+/// session does not go unnoticed.
+async fn tell_owner_of_new_token(state: &AppState, user_id: &str, name: &str, scope: &str, days: i64) {
+    let body = format!(
+        "A personal access token named \"{name}\" with the {scope} scope was created for your account. It works for {days} days. If this was not you, revoke it in your profile and change your password."
+    );
+    create_notification(
+        state,
+        NewSharedNotification {
+            user_id: user_id.to_owned(),
+            workspace_id: None,
+            notification_type: "token_created".to_owned(),
+            title: "A personal access token was created".to_owned(),
+            body: body.clone(),
+            href: "/profile".to_owned(),
+        },
+    )
+    .await;
+    let Ok(Some(user)) = state.storage.find_user(user_id).await else {
+        return;
+    };
+    let Some(email) = user.email else {
+        return;
+    };
+    if state.mail.is_ready().await {
+        // A full outbox or a limit is no reason to fail the creation: the notification above is already there.
+        let _ = state
+            .mail
+            .send_to(
+                &email,
+                "A RepoMemo access token was created",
+                &format!("{body}\n"),
+                "token_created",
+            )
+            .await;
+    }
 }
 
 /// The workspaces a token may be limited to: between one and fifty, each one its owner can open now.

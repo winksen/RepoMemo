@@ -44,10 +44,10 @@ export function updateSharedProfile(accessToken: string, displayName: string): P
 }
 
 /** Changes the password. The server ends every other session and returns a fresh one for this tab, which replaces the current tokens. */
-export async function changeSharedPassword(accessToken: string, input: { currentPassword: string; newPassword: string }): Promise<void> {
+export async function changeSharedPassword(accessToken: string, input: { currentPassword: string; newPassword: string; revokeTokens?: boolean }): Promise<void> {
   const response = await request<TokenResponse | null>("/v1/profile/password", {
     method: "POST",
-    body: JSON.stringify({ current_password: input.currentPassword, new_password: input.newPassword }),
+    body: JSON.stringify({ current_password: input.currentPassword, new_password: input.newPassword, revoke_tokens: input.revokeTokens === true }),
   }, accessToken);
   if (response?.access_token) {
     storeTokens(response);
@@ -56,9 +56,9 @@ export async function changeSharedPassword(accessToken: string, input: { current
   }
 }
 
-/** Signs out of every session on every device, this one included. */
-export async function signOutEverywhere(accessToken: string): Promise<void> {
-  await request<void>("/v1/auth/logout-all", { method: "POST" }, accessToken);
+/** Signs out of every session on every device, this one included; `revokeTokens` also revokes the personal access tokens. */
+export async function signOutEverywhere(accessToken: string, revokeTokens = false): Promise<void> {
+  await request<void>("/v1/auth/logout-all", { method: "POST", body: JSON.stringify({ revoke_tokens: revokeTokens }) }, accessToken);
   forgetSession();
 }
 
@@ -144,10 +144,10 @@ export function listPersonalTokens(accessToken: string): Promise<PersonalAccessT
 }
 
 /** Creates a personal access token; its secret is returned only now. */
-export function createPersonalToken(accessToken: string, input: { name: string; scope: "read" | "write" | "admin" | "system" | "mcp"; expiresInDays: number; workspaceIds?: string[] }): Promise<CreatedPersonalToken> {
+export function createPersonalToken(accessToken: string, input: { name: string; scope: "read" | "write" | "admin" | "system" | "mcp"; expiresInDays: number; workspaceIds?: string[]; currentPassword?: string; mfaCode?: string }): Promise<CreatedPersonalToken> {
   return request<CreatedPersonalToken>("/v1/profile/tokens", {
     method: "POST",
-    body: JSON.stringify({ name: input.name, scope: input.scope, expires_in_days: input.expiresInDays, ...(input.workspaceIds ? { workspace_ids: input.workspaceIds } : {}) }),
+    body: JSON.stringify({ name: input.name, scope: input.scope, expires_in_days: input.expiresInDays, ...(input.workspaceIds ? { workspace_ids: input.workspaceIds } : {}), ...(input.currentPassword ? { current_password: input.currentPassword } : {}), ...(input.mfaCode ? { mfa_code: input.mfaCode } : {}) }),
   }, accessToken);
 }
 

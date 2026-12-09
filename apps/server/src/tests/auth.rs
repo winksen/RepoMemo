@@ -1278,7 +1278,7 @@ async fn the_routes_that_grant_access_or_remove_things_need_a_session_or_an_admi
                     "POST",
                     "/v1/profile/tokens".to_owned(),
                     owner,
-                    json!({"name": scope, "scope": scope, "expires_in_days": 7}),
+                    json!({"name": scope, "scope": scope, "expires_in_days": 7, "current_password": "not-a-real-password"}),
                 )
                 .await,
             )
@@ -2517,4 +2517,137 @@ async fn a_password_alone_never_opens_a_session_of_an_account_with_two_step_sign
         200,
         "without the second factor the password is enough again"
     );
+}
+
+#[tokio::test]
+async fn an_administrator_token_needs_the_password_and_every_token_is_announced() {
+    let data_dir = temp_data_dir("token-password");
+    let app = router(ServerConfig::for_test(data_dir.clone())).await.unwrap();
+    let (owner, _) = register_account(&app, "tokens@example.com").await;
+    let make = |body: Value| {
+        let app = app.clone();
+        let owner = owner.clone();
+        async move {
+            app.oneshot(json_request("POST", "/v1/profile/tokens", &owner, body))
+                .await
+                .unwrap()
+        }
+    };
+    // The first account is a system administrator, so the scope is open to it; the password is what a stolen session lacks.
+    assert_eq!(
+        make(json!({"name": "ops", "scope": "admin", "expires_in_days": 7}))
+            .await
+            .status(),
+        400,
+        "an admin token without the password is refused"
+    );
+    assert_eq!(
+        make(
+            json!({"name": "ops", "scope": "system", "expires_in_days": 7, "current_password": "wrong-password-here"})
+        )
+        .await
+        .status(),
+        400,
+        "a wrong password is refused"
+    );
+    assert_eq!(
+        make(json!({"name": "ops", "scope": "admin", "expires_in_days": 7, "current_password": "not-a-real-password"}))
+            .await
+            .status(),
+        201
+    );
+    // A read token needs nothing more, and both are announced in the owner's notifications.
+    assert_eq!(
+        make(json!({"name": "ci", "scope": "read", "expires_in_days": 7}))
+            .await
+            .status(),
+        201
+    );
+    let notifications = response_json(
+        app.clone()
+            .oneshot(auth_request("GET", "/v1/notifications", &owner))
+            .await
+            .unwrap(),
+    )
+    .await;
+    let kinds = notifications.to_string();
+    assert_eq!(
+        kinds.matches("A personal access token was created").count(),
+        2,
+        "one notification for each token: {kinds}"
+    );
+    let _ = std::fs::remove_dir_all(data_dir);
+}
+
+#[tokio::test]
+async fn signing_out_everywhere_can_revoke_the_personal_tokens_too() {
+    let data_dir = temp_data_dir("logout-tokens");
+    let app = router(ServerConfig::for_test(data_dir.clone())).await.unwrap();
+    let (owner, _) = register_account(&app, "revoke@example.com").await;
+    let secret_of = |created: Value| format!("Bearer {}", created["secret"].as_str().unwrap());
+    let mut secrets = Vec::new();
+    for name in ["one", "two"] {
+        let created = response_json(
+            app.clone()
+                .oneshot(json_request(
+                    "POST",
+                    "/v1/profile/tokens",
+                    &owner,
+                    json!({"name": name, "scope": "read", "expires_in_days": 7}),
+                ))
+                .await
+                .unwrap(),
+        )
+        .await;
+        secrets.push(secret_of(created));
+    }
+    // Without the box ticked a token outlives the sessions, as before.
+    let ended = app
+        .clone()
+        .oneshot(json_request("POST", "/v1/auth/logout-all", &owner, json!({})))
+        .await
+        .unwrap();
+    assert_eq!(ended.status(), 204);
+    let login = response_json(
+        app.clone()
+            .oneshot(public_post(
+                "/v1/auth/login",
+                json!({"email": "revoke@example.com", "password": "not-a-real-password"}),
+            ))
+            .await
+            .unwrap(),
+    )
+    .await;
+    let fresh = format!("Bearer {}", login["access_token"].as_str().unwrap());
+    for secret in &secrets {
+        let status = app
+            .clone()
+            .oneshot(auth_request("GET", "/v1/session", secret))
+            .await
+            .unwrap()
+            .status();
+        assert_eq!(status, 200, "a token is kept when the box is not ticked");
+    }
+    // With it ticked, every token ends.
+    let ended = app
+        .clone()
+        .oneshot(json_request(
+            "POST",
+            "/v1/auth/logout-all",
+            &fresh,
+            json!({"revoke_tokens": true}),
+        ))
+        .await
+        .unwrap();
+    assert_eq!(ended.status(), 204);
+    for secret in &secrets {
+        let status = app
+            .clone()
+            .oneshot(auth_request("GET", "/v1/session", secret))
+            .await
+            .unwrap()
+            .status();
+        assert_eq!(status, 401, "a revoked token stops working");
+    }
+    let _ = std::fs::remove_dir_all(data_dir);
 }

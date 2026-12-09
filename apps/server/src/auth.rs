@@ -507,13 +507,24 @@ pub(crate) async fn end_session(
 pub(crate) async fn logout_everywhere(
     SessionSubject(subject): SessionSubject,
     State(state): State<AppState>,
+    body: Option<Json<crate::requests::LogoutEverywhereRequest>>,
 ) -> Result<StatusCode, ApiError> {
     state
         .storage
         .end_user_sessions(&subject.user_id)
         .await
         .map_err(ApiError::internal)?;
-    tracing::info!(target: "audit", user_id = %subject.user_id, "Signed out of every session");
+    let revoke_tokens = body.is_some_and(|Json(request)| request.revoke_tokens);
+    let tokens = if revoke_tokens {
+        state
+            .storage
+            .revoke_user_personal_tokens(&subject.user_id)
+            .await
+            .map_err(ApiError::internal)?
+    } else {
+        0
+    };
+    tracing::info!(target: "audit", user_id = %subject.user_id, tokens_revoked = tokens, "Signed out of every session");
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -588,7 +599,16 @@ pub(crate) async fn change_profile_password(
         .end_user_sessions(&subject.user_id)
         .await
         .map_err(ApiError::internal)?;
-    tracing::info!(target: "audit", user_id = %subject.user_id, "Password changed; other sessions ended");
+    let tokens = if request.revoke_tokens {
+        state
+            .storage
+            .revoke_user_personal_tokens(&subject.user_id)
+            .await
+            .map_err(ApiError::internal)?
+    } else {
+        0
+    };
+    tracing::info!(target: "audit", user_id = %subject.user_id, tokens_revoked = tokens, "Password changed; other sessions ended");
     Ok(Json(issue_session(&state, account).await?))
 }
 

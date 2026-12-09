@@ -2691,7 +2691,7 @@ Guard legend: **pub** = no auth, **auth** = any valid JWT or personal access tok
 | POST | `/v1/auth/login` | pub | `TokenResponse`, 401 `invalid_credentials`, 429 when rate-limited or locked out |
 | POST | `/v1/auth/refresh` | pub | `{refresh_token}` → a new `TokenResponse` with a rotated refresh token; 401 for an unknown, expired or reused token, and *since V0.2.144* **409** for a token rotated less than 30 seconds ago (another tab of the same browser): nothing is revoked and the cookie is left alone, so the caller asks again with the cookie it holds now. For web clients the token comes from the `repomemo_refresh` cookie (`__Secure-repomemo_refresh` over HTTPS, the old name read once and cleared) and the new one is set as a cookie (`refresh_token` is empty in the body) |
 | POST | `/v1/auth/logout` | pub | `{refresh_token}` (or the cookie) → 204, revokes that refresh token and clears the cookie |
-| POST | `/v1/auth/logout-all` | auth | 204. Ends every session of the caller, on every device. Personal access tokens are kept |
+| POST | `/v1/auth/logout-all` | auth | 204. Ends every session of the caller, on every device. Personal access tokens are kept unless the optional body `{revoke_tokens: true}` asks to revoke them too (the web app ticks that by default) |
 | GET, PUT | `/v1/profile/notification-preferences` | A | the choosable kinds (`task_assigned`, `evidence_mention`) with their channel; `PUT {kind, channel}`, `400` for another kind or channel. `profile::delivery` reads it when the notice is made |
 | POST | `/v1/auth/verify-email` | pub | `{token}` → `{email}`; `410` for an unknown, used, expired or outdated link (the account's address changed). Verifies the account the link was made for |
 | POST | `/v1/profile/email/verify` | A | sends the account's link again, 3 an hour (`429`); `{verified, sent}` |
@@ -2702,7 +2702,7 @@ Guard legend: **pub** = no auth, **auth** = any valid JWT or personal access tok
 | POST | `/v1/invitations/preview` | pub | `{token}` → target name, organization, role, inviter, expiry, `account_exists`; 404 unknown, 410 used, withdrawn or expired; rate-limited |
 | POST | `/v1/invitations/accept` | auth (session only) | `{token}` → `{target_type, target_id, organization_id, role}`. The caller's email must be the invited one and the inviter must still be allowed to grant the role; never lowers an existing role → activity `member_joined` |
 | DELETE | `/v1/invitations/{i}` | A / oA of its target | withdraws a pending invitation; 409 when already used or withdrawn |
-| GET, POST | `/v1/profile/tokens` | auth (session only) | list (not revoked, expired included) / create `{name, scope, expires_in_days}` with scope `read`, `write`, `admin` or `system` (administrators only) and 7, 30, 90 or 365 days → `{token, secret}` (secret shown once) |
+| GET, POST | `/v1/profile/tokens` | auth (session only) | list (not revoked, expired included) / create `{name, scope, expires_in_days}` with scope `read`, `write`, `admin` or `system` (administrators only) and 7, 30, 90 or 365 days → `{token, secret}` (secret shown once). An `admin` or `system` token also needs `current_password` (counted against the account like a failed sign-in) and, with two-step sign-in, `mfa_code`. Every new token is announced by a `token_created` notice and, when mail is set up, by mail |
 | DELETE | `/v1/profile/tokens/{t}` | auth (session only) | revokes one of the caller's tokens |
 
 ### System administration ([system.rs](../apps/server/src/system.rs))
@@ -2744,7 +2744,7 @@ Every route requires a system administrator (**S**); changes are recorded in `sy
 | GET | `/v1/system/console` | S | what a console shows when it opens, for the web page and the terminal client alike: `banner`, `tagline`, `tips`, `version`, `user`, `role` and the command catalog (`name`, `usage`, `summary`, `changes`) |
 | GET | `/v1/session` | auth | the user and their workspace memberships |
 | GET, PUT | `/v1/profile` | auth | GET includes a 365-day `activity_by_day` |
-| POST | `/v1/profile/password` | auth | 200 `TokenResponse` for this device; every other session ends. Requires `current_password` |
+| POST | `/v1/profile/password` | auth | 200 `TokenResponse` for this device; every other session ends. Requires `current_password`; `revoke_tokens: true` also revokes the personal access tokens |
 | GET | `/v1/profile/tasks` | auth | tasks assigned to the caller |
 | PUT, DELETE | `/v1/profile/avatar` | auth | PUT takes the raw image (`Content-Type` must match the bytes), 204. DELETE removes it. 20 changes per hour per user |
 | GET | `/v1/users/{user_id}/avatar` | auth | the image, or 204 when there is none or the caller shares no organization or workspace with that user (system administrators see all) |

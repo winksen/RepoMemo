@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { Plugs as ApiIcon, Plus, Trash } from "@phosphor-icons/react";
-import { createPersonalToken, limitPersonalTokenWorkspaces, listPersonalTokens, listSharedWorkspaces, revokePersonalToken } from "../lib/sharedApi";
+import { SharedApiError, createPersonalToken, limitPersonalTokenWorkspaces, listPersonalTokens, listSharedWorkspaces, revokePersonalToken } from "../lib/sharedApi";
 import type { PersonalAccessToken, SharedWorkspace } from "../types";
 import { Switch } from "./ui/switch";
 import { TokenWorkspacePicker } from "./TokenWorkspacePicker";
@@ -55,6 +55,11 @@ export function ApiTokensPanel({ accessToken, isAdministrator }: { accessToken: 
   const [chosen, setChosen] = useState<string[]>([]);
   const [limiting, setLimiting] = useState<PersonalAccessToken | null>(null);
   const [limitChosen, setLimitChosen] = useState<string[]>([]);
+  // An admin or system token asks for the password again, and for the two-step code when the account has one.
+  const [password, setPassword] = useState("");
+  const [mfaCode, setMfaCode] = useState("");
+  const [needsCode, setNeedsCode] = useState(false);
+  const asksForPassword = scope === "admin" || scope === "system";
 
   useEffect(() => {
     listSharedWorkspaces(accessToken).then(setWorkspaces).catch(() => setWorkspaces([]));
@@ -68,13 +73,17 @@ export function ApiTokensPanel({ accessToken, isAdministrator }: { accessToken: 
     event.preventDefault();
     setIsBusy(true);
     try {
-      const created = await createPersonalToken(accessToken, { name: name.trim(), scope, expiresInDays: Number(expiry), ...(limited ? { workspaceIds: chosen } : {}) });
+      const created = await createPersonalToken(accessToken, { name: name.trim(), scope, expiresInDays: Number(expiry), ...(limited ? { workspaceIds: chosen } : {}), ...(asksForPassword ? { currentPassword: password, mfaCode: mfaCode.trim() } : {}) });
       setTokens((current) => [created.token, ...(current ?? [])]);
       setSecret(created.secret);
       setName("");
       setLimited(false);
       setChosen([]);
-    } catch (error) { showToast("error", apiMessage(error, "The token could not be created.")); }
+      setPassword(""); setMfaCode(""); setNeedsCode(false);
+    } catch (error) {
+      if (error instanceof SharedApiError && error.code === "mfa_required") { setNeedsCode(true); setMfaCode(""); }
+      showToast("error", apiMessage(error, "The token could not be created."));
+    }
     finally { setIsBusy(false); }
   }
 
@@ -110,9 +119,11 @@ export function ApiTokensPanel({ accessToken, isAdministrator }: { accessToken: 
       <Field label="Name" required><Input maxLength={80} onChange={(event) => setName(event.target.value)} placeholder="CI release notes" value={name} /></Field>
       <Field label="Access">{(control) => <Dropdown id={control.id} onValueChange={(value) => setScope(value as "read" | "write" | "admin" | "system" | "mcp")} options={isAdministrator ? [...SCOPE_OPTIONS, ADMIN_SCOPE_OPTION, MCP_SCOPE_OPTION, SYSTEM_SCOPE_OPTION] : [...SCOPE_OPTIONS, ADMIN_SCOPE_OPTION, MCP_SCOPE_OPTION]} value={scope} />}</Field>
       <Field label="Expires after">{(control) => <Dropdown id={control.id} onValueChange={setExpiry} options={EXPIRY_OPTIONS} value={expiry} />}</Field>
+      {asksForPassword ? <Field label="Your password" required><Input autoComplete="current-password" onChange={(event) => setPassword(event.target.value)} type="password" value={password} /></Field> : null}
+      {asksForPassword && needsCode ? <Field label="Two-step code" required><Input autoComplete="one-time-code" inputMode="numeric" onChange={(event) => setMfaCode(event.target.value)} value={mfaCode} /></Field> : null}
       {scope === "system" ? null : <Switch checked={limited} label="Limit to chosen workspaces" onCheckedChange={setLimited} />}
       {limited && scope !== "system" ? <TokenWorkspacePicker chosen={chosen} onChange={setChosen} workspaces={workspaces} /> : null}
-      <Button busy={isBusy} disabled={!name.trim() || (limited && scope !== "system" && chosen.length === 0)} type="submit" variant="secondary">Create token</Button>
+      <Button busy={isBusy} disabled={!name.trim() || (asksForPassword && !password) || (limited && scope !== "system" && chosen.length === 0)} type="submit" variant="secondary">Create token</Button>
     </form>
     {scope === "admin" ? <p className="shared-muted-copy">An admin token acts as you: it can invite, change roles and delete workspaces. Keep it short-lived. <LearnMore topic="admin-tokens-detail" /></p> : null}
     {tokens?.length ? <ul className="rm-tokens-list">{tokens.map((token) => {
