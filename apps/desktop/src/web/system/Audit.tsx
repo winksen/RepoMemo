@@ -19,6 +19,7 @@ import { apiMessage, formatTime } from "../format";
 import { useSystemData, count, RefreshButton } from "./shared";
 import { saveBlob } from "../../lib/saveBlob";
 import { systemKeys } from "../../lib/queryClient";
+import { LearnMore } from "../../components/ui/learn-more";
 
 /** What checking the chain found, in words. */
 export function chainWords(found: AuditVerification): string {
@@ -57,7 +58,7 @@ export function AuditSection({ accessToken, canExport }: { accessToken: string; 
   return <>
     {canExport ? <section className="shared-settings-group rm-audit-export">
       <PanelHeading description="JSON lines or CSV" icon={Download} title="Export the audit trail" />
-      <p className="shared-muted-copy">Every event of a range of days (UTC), oldest first, for an auditor or a log store. Leave both days empty for the whole trail. The export is recorded here, and a CSV cell that a spreadsheet could run as a formula is marked with an apostrophe.</p>
+      <p className="shared-muted-copy">Every event of a range of days (UTC), oldest first. Leave both empty for the whole trail. <LearnMore topic="audit-export-detail" /></p>
       <div className="rm-system-toolbar">
         <Field label="Format">{(control) => <Dropdown id={control.id} onValueChange={(value) => setFormat(value === "csv" ? "csv" : "jsonl")} options={[{ label: "JSON lines", value: "jsonl" }, { label: "CSV", value: "csv" }]} value={format} />}</Field>
         <Field label="From"><Input max={to || undefined} onChange={(event) => setFrom(event.target.value)} type="date" value={from} /></Field>

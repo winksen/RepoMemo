@@ -12,6 +12,7 @@ import { Textarea } from "./ui/textarea";
 import { showToast } from "./ui/toast";
 import { apiMessage } from "../web/format";
 import { formatDateValue } from "../lib/locale";
+import { LearnMore } from "./ui/learn-more";
 
 const when = (value: string) => formatDateValue(value);
 
@@ -58,7 +59,7 @@ export function OrganizationTemplatesPanel({ accessToken, canManage, organizatio
   return (
     <section aria-labelledby="organization-templates-title" className="shared-settings-group">
       <PanelHeading description={canManage ? "administrators save them" : "chosen in Settings › Template"} icon={Layout} id="organization-templates-title" title="Organization templates" />
-      <p className="shared-muted-copy">A template arranges the tabs, names and Overview a workspace starts with. It never changes who can see or do anything and never moves content. Saving a new version updates the workspaces that use it; each one keeps its own adjustments.</p>
+      <p className="shared-muted-copy">Arranges the tabs, names and Overview a workspace starts with. It never changes who can do what. <LearnMore topic="organization-templates-detail" /></p>
       {templates === null ? null : templates.length === 0 ? <p className="shared-muted-copy">This organization has no templates of its own yet.</p> : <ul aria-label="Organization templates" className="shared-version-list">
         {templates.map((template) => <li key={template.id}>
           <div><strong>{template.name}</strong><small>{template.id} · version {template.version} · saved {when(template.saved_at)}{template.saved_by ? ` by ${template.saved_by.display_name}` : ""}{template.note ? ` · ${template.note}` : ""}</small></div>
@@ -66,7 +67,7 @@ export function OrganizationTemplatesPanel({ accessToken, canManage, organizatio
         </li>)}
       </ul>}
       {canManage ? <form className="rm-organization-template-form" onSubmit={(event) => { event.preventDefault(); void save(); }}>
-        <Field hint="Paste a template file, for example one exported from a workspace in Settings › Template. Its version must be one more than the newest saved (1 for a new template)." label="Template file (JSON)"><Textarea onChange={(event) => setDefinition(event.target.value)} rows={10} spellCheck={false} value={definition} /></Field>
+        <Field hint="Paste a template file. Its version must be one more than the newest saved." label="Template file (JSON)"><Textarea onChange={(event) => setDefinition(event.target.value)} rows={10} spellCheck={false} value={definition} /></Field>
         <Field label="Note for the history"><Input maxLength={200} onChange={(event) => setNote(event.target.value)} value={note} /></Field>
         <div><Button busy={isSaving} disabled={!definition.trim()} type="submit" variant="main">Save template</Button></div>
       </form> : null}

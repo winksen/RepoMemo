@@ -13,6 +13,7 @@ import { SkeletonList } from "./ui/skeleton";
 import { PanelHeading } from "./ui/panel-heading";
 import { showToast } from "./ui/toast";
 import { useUnsavedChanges } from "../lib/unsavedChanges";
+import { LearnMore } from "./ui/learn-more";
 
 interface Provider { name: string; issuer: string; client_id: string; enabled: boolean; allowed_domains: string[]; checked_at?: string | null; enforced?: boolean; group_claim?: string; group_mappings?: Mapping[]; max_session_hours?: number }
 interface Mapping { group: string; scope: string; target_id: string; role: string }
@@ -77,7 +78,7 @@ export function IdentitySettings({ accessToken }: { accessToken: string }) {
   if (!overview) return failed ? <Button onClick={() => void load()}>Retry provider settings</Button> : <SkeletonList label="Loading identity provider" rows={3} />;
   return <section className="shared-settings-group">
     <PanelHeading icon={IconKey} title="Sign-in provider" description="One OpenID Connect provider for this server" />
-    <p className="shared-muted-copy">Use a public HTTPS issuer with authorization code, S256 PKCE, RS256 and client_secret_post support. All endpoints must share its origin. Password sign-in stays available unless you require the provider below.</p>
+    <p className="shared-muted-copy">Needs a public HTTPS issuer with PKCE. Password sign-in stays unless you require the provider below. <LearnMore topic="provider-sign-in-detail" /></p>
     <p className="shared-muted-copy rm-identity-callback">Register this callback with the provider: <code>{overview.callback_url ?? "Set the server public URL first"}</code></p>
     <form ref={form} onSubmit={event => { event.preventDefault(); void submit(false); }}>
       <fieldset className="rm-identity-fields" disabled={busy}>
@@ -88,11 +89,11 @@ export function IdentitySettings({ accessToken }: { accessToken: string }) {
         <Field label="Allowed email domains" hint="Comma-separated exact domains. This does not grant workspace access or link an existing account."><Input value={domains} onChange={event => { setDomains(event.target.value); setDirty(true); }} /></Field>
         <Switch label="Enable provider" checked={draft.enabled} onCheckedChange={enabled => edit({ enabled, ...(enabled ? {} : { enforced: false }) })} />
         <Switch label="Require provider sign-in" checked={Boolean(draft.enforced)} disabled={!draft.enabled} onCheckedChange={enforced => edit({ enforced })} />
-        {draft.enforced ? <Field label="Break-glass administrators" required hint="One to five active system administrators, comma-separated, who keep password sign-in. You must have linked your own account to this provider first. Each use is recorded in the audit trail."><Input required value={breakGlass} onChange={event => { setBreakGlass(event.target.value); setDirty(true); }} /></Field> : null}
-        <Field label="Provider session limit (hours)" hint="How long a provider sign-in can be renewed before the person must sign in at the provider again (1 to 720, default 12). This is the longest a disabled provider identity keeps access if the provider sends no logout notice."><Input type="number" min={1} max={720} value={draft.max_session_hours || 12} onChange={event => edit({ max_session_hours: Number(event.target.value) })} /></Field>
+        {draft.enforced ? <Field label="Break-glass administrators" required hint="One to five system administrators who keep password sign-in. Each use is audited."><Input required value={breakGlass} onChange={event => { setBreakGlass(event.target.value); setDirty(true); }} /></Field> : null}
+        <Field label="Provider session limit (hours)" hint="Hours before a person must sign in at the provider again (1 to 720, default 12)."><Input type="number" min={1} max={720} value={draft.max_session_hours || 12} onChange={event => edit({ max_session_hours: Number(event.target.value) })} /></Field>
         <Field label="Group claim" hint="The ID-token claim that lists the person's groups. Leave empty for “groups”. A token without it changes no memberships."><Input maxLength={64} value={draft.group_claim ?? ""} onChange={event => edit({ group_claim: event.target.value })} /></Field>
-        <Field label="Group mappings" hint="One per line: group | organization or workspace | target ID | role. Roles: admin or member for an organization; admin, member or viewer for a workspace. Ownership is never mapped, and memberships set directly are never changed or removed."><Textarea rows={4} value={mappings} onChange={event => { setMappings(event.target.value); setDirty(true); }} /></Field>
-        <Field label="Preview for a person" hint="Shows what signing in with these groups would add, change or remove, without doing it. Leave empty to see only who would lose access to a mapping you removed."><Input type="email" placeholder="person@example.com" value={previewEmail} onChange={event => setPreviewEmail(event.target.value)} /></Field>
+        <Field label="Group mappings" hint="One per line: group | organization or workspace | target ID | role. Ownership is never mapped."><Textarea rows={4} value={mappings} onChange={event => { setMappings(event.target.value); setDirty(true); }} /></Field>
+        <Field label="Preview for a person" hint="Shows what these groups would add, change or remove, without doing it."><Input type="email" placeholder="person@example.com" value={previewEmail} onChange={event => setPreviewEmail(event.target.value)} /></Field>
         <Field label="Their provider groups" hint="Comma-separated."><Input value={previewGroups} onChange={event => setPreviewGroups(event.target.value)} /></Field>
         <Button type="button" onClick={() => void preview()} disabled={busy}>Preview group changes</Button>
         {plan ? <ul aria-label="Group mapping preview">{(["add", "change", "remove", "keep"] as const).flatMap(kind => plan[kind].map(c => <li key={`${kind}-${c.scope}-${c.target_id}`}>{kind === "keep" ? "Keep (already held directly)" : kind[0].toUpperCase() + kind.slice(1)}: {c.scope} {c.target_id} as {c.role} via {c.group}</li>))}{Object.values(plan).every(list => list.length === 0) ? <li>No membership changes.</li> : null}</ul> : null}

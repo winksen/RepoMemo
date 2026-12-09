@@ -2,6 +2,23 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.153 (2026-12-09)
+
+Twenty-one help texts of the administration panels are cut to one short sentence, and the longer text moved into the user guide.
+
+### Changed
+- Identity provider, mail, organization templates, CAIRN abilities, budget, connections, models, instructions and knowledge workspace, strict citations, audit export, backups, restore, maintenance and the password reset link now carry a line of 120 characters or fewer. What each said moved word for word into `docs/USER_GUIDE.md`, section 15, and a paragraph that was cut ends with Learn more (a field hint has no room for the link, so its text is in the guide only).
+- Kept as notices, shortened: the backup key is never kept in the backup and a sealed backup needs it; a reset link works once; the connection key is never shown again; break-glass use is audited.
+- The 21 entries are removed from `scripts/words-owed.json`; 24 remain for V0.11.154 and 12 sparkle icons for V0.11.157.
+
+### Try it
+- Open System › Backups: one line above the list, and the restore dialog says a new environment is made.
+- Open CAIRN administration › Models, edit a model: the dialog description is one sentence.
+- Create a password reset link for a user: the dialog still says to send it through a trusted channel.
+
+### Checks
+- `npm run typecheck` passes and `npm run words:check` passes. No test under `src/test` asserts on the removed sentences (searched); tests were not run. Nothing was looked at in the app.
+
 ## V0.11.152 (2026-12-09)
 
 Nineteen help texts of the workspace panels are cut to one short sentence, and what they said moved into the user guide behind a Learn more link.

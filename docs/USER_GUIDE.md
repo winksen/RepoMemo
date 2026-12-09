@@ -740,3 +740,87 @@ Your organization offers no model yet. An organization or CAIRN administrator ch
 ### The workspace default model
 
 The model this workspace uses unless a person chooses another of those it offers. Without one, its own provider answers while the organization offers it, then the organization's default.
+
+### Provider sign-in: detail
+
+Use a public HTTPS issuer with authorization code, S256 PKCE, RS256 and client_secret_post support. All endpoints must share its origin. Password sign-in stays available unless you require the provider below.
+
+### Break-glass administrators
+
+One to five active system administrators, comma-separated, who keep password sign-in. You must have linked your own account to this provider first. Each use is recorded in the audit trail.
+
+### Provider session limit
+
+How long a provider sign-in can be renewed before the person must sign in at the provider again (1 to 720, default 12). This is the longest a disabled provider identity keeps access if the provider sends no logout notice.
+
+### Group mappings
+
+One per line: group | organization or workspace | target ID | role. Roles: admin or member for an organization; admin, member or viewer for a workspace. Ownership is never mapped, and memberships set directly are never changed or removed.
+
+### Preview for a person
+
+Shows what signing in with these groups would add, change or remove, without doing it. Leave empty to see only who would lose access to a mapping you removed.
+
+### Mail settings: detail
+
+The server sends invitations and notices through your mail server over TLS. Mail is never sent in plain text. Servers on a private address need the operator's say (<code>REPOMEMO_SMTP_ALLOWED_HOSTS</code>).
+
+### Organization templates: detail
+
+A template arranges the tabs, names and Overview a workspace starts with. It never changes who can see or do anything and never moves content. Saving a new version updates the workspaces that use it; each one keeps its own adjustments.
+
+### Template file
+
+Paste a template file, for example one exported from a workspace in Settings › Template. Its version must be one more than the newest saved (1 for a new template).
+
+### Abilities
+
+An ability uses only the tools ticked here, and only those the run already has. It never gives CAIRN a tool or a right the person lacks. Publishing makes a new version; the older ones are kept.
+
+### Organization token budget
+
+Counted from the stored runs of all the organization's workspaces, per calendar month. Its owners and admins are told at 80% and at 100%.
+
+### CAIRN connections
+
+The address is checked like a workspace's provider: only the hosts the server allows, and what CAIRN sends there goes only there. The key is never shown again.
+
+### Models
+
+Test fills the tools and the context size from the server. Correct them here when the test is wrong; testing again fills them again.
+
+### Fallback model
+
+Answers when this model times out, answers with a server error or is rate limited, once for the run. A local model never falls back to a cloud one.
+
+### Organization instructions for CAIRN
+
+Read into every run in the organization's workspaces, after the rules and before a workspace's own CAIRN.md. They never change the rules or what a person may do. Each save is a new version, named in the run's trace. At most 4,000 characters.
+
+### Knowledge workspace
+
+Its current memory cards and verified playbooks are offered in the organization's other workspaces, only to the people who can read it.
+
+### Strict citations
+
+An answer about the workspace's content that cites nothing CAIRN read is not shown; CAIRN says it could not ground it and lists what it read.
+
+### Audit export: detail
+
+Every event of a range of days (UTC), oldest first, for an auditor or a log store. Leave both days empty for the whole trail. The export is recorded here, and a CSV cell that a spreadsheet could run as a formula is marked with an apostrophe.
+
+### Backups: detail
+
+A backup holds a consistent copy of the database, the stored files and the key file, made while the server runs. It sits in the data folder, so copy it to another machine for it to survive a lost disk, or set REPOMEMO_BACKUP_COPY_DIR and the server copies each backup there and checks the copy. Unless it is encrypted, protect it like the data; with REPOMEMO_BACKUP_KEY set, every file in it is sealed and restoring needs that same key, which is kept nowhere in the backup. Restoring never touches the running environment: it creates a new one, which you attach from the environment menu.
+
+### Restoring a backup
+
+The backup is copied into a new environment folder under workspace-data and checked: it must open. The running environment is not changed. Attach the new one from the environment menu when you want to use it.
+
+### Maintenance: detail
+
+Clears expired sessions and old jobs, deletes stored files nothing references, retries failed indexing and embeddings, and checkpoints the database.
+
+### Password reset link
+
+Send this link to ${resetLink.user.display_name} (${resetLink.user.email}) through a channel you trust. It lets whoever opens it choose the account's password, once, until ${formatTime(resetLink.expiresAt)}.

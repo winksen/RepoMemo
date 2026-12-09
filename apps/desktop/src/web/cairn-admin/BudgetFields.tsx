@@ -19,7 +19,7 @@ export function BudgetFields({ canExempt, disabled, guardrails, onChange }: { ca
       <Input disabled={disabled} inputMode="numeric" min={1} onChange={(event) => onChange({ ...guardrails, daily_tokens_per_person: parse(event.target.value) })} type="number" value={guardrails.daily_tokens_per_person ?? ""} />
     </Field>
     {canExempt ? <>
-      <Field hint="Counted from the stored runs of all the organization's workspaces, per calendar month. Its owners and admins are told at 80% and at 100%." label="Tokens per month for the organization">
+      <Field hint="Counted per calendar month over all workspaces. Owners and admins are told at 80% and 100%." label="Tokens per month for the organization">
         <Input disabled={disabled} inputMode="numeric" min={1} onChange={(event) => onChange({ ...guardrails, monthly_token_budget: parse(event.target.value) })} type="number" value={guardrails.monthly_token_budget ?? ""} />
       </Field>
       <Field label="At the monthly budget">
