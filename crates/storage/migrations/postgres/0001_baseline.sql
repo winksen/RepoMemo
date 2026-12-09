@@ -1006,8 +1006,6 @@ CREATE TABLE server_setup (
   completed_by_user_id TEXT REFERENCES users(id) ON DELETE SET NULL
 );
 
-CREATE TABLE sqlite_sequence(name,seq);
-
 CREATE TABLE symbols (
   id TEXT PRIMARY KEY,
   artifact_id TEXT NOT NULL REFERENCES artifacts(id) ON DELETE CASCADE,
