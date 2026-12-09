@@ -2,6 +2,21 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.236 (2026-12-09)
+
+Live CAIRN runs now count against the same limits as other heavy work, and a person's finished runs no longer pile up in memory.
+
+### Changed
+- Opening a run's event stream counts in the person's limit of live streams while it is open, as workspace and System streams already did.
+- Starting a run takes one unit of the heavy-request allowance (the one searches and reports use), so a script cannot start runs without limit.
+- At most five finished runs of a person stay in memory, each with every event it sent; the oldest go first, an unfinished run never does.
+
+### Try it
+- Open more run streams than `REPOMEMO_MAX_EVENT_STREAMS_PER_USER` allows: the extra one is refused with the same message as other streams.
+
+### Checks
+- `cargo check -p repomemo-server --tests` and `cargo fmt --all` pass. One test was written, not run: `only_the_newest_five_finished_runs_of_a_person_are_kept` (`cargo test -p repomemo-server only_the_newest`). The stream limit and the heavy allowance are not covered by a test: they reuse the existing guards.
+
 ## V0.11.235 (2026-12-09)
 
 A CAIRN run is now counted from the moment the model is about to be called, a person has at most one unfinished run, and Jobs mode and the chat summary no longer cost nothing.
