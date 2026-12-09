@@ -2,6 +2,23 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.141 (2026-12-09)
+
+The backups panel opens with four figure tiles and lists its backups in the shared data table.
+
+### Changed
+- `web/system/Backups.tsx` shows `FigureTiles`: Backups kept, Latest backup, Automatic (every N hours, or off) and Free disk, all from the overview the panel already loads.
+- The backup list draws through `DataTable`: the same columns (the second-copy column only when a copy folder is set), the same row menu (seal again, restore as a new environment, delete) and the same empty state, and *Made* can now be sorted by its header.
+- The restore dialog keeps its typed environment name, and delete keeps its confirmation: neither was changed. `Maintenance.tsx` is unchanged.
+
+### Try it
+- Open System, Backups: four tiles above the facts, and the table looks as before; click *Made* to sort by date, again to reverse.
+- Choose Restore as a new environment from a row's menu: the name field and confirm button work as before.
+- As a user who cannot change backups, the table has no actions column.
+
+### Checks
+- `npm run typecheck` passes. Tests were not run; `backupKeys` and `systemData` under `src/test` touch this panel and should be run. Nothing was looked at in the app.
+
 ## V0.11.140 (2026-12-09)
 
 The filters of the System lists (Users, Jobs, Logs, Audit) are kept in the address, so a reload or a pasted link keeps them.
