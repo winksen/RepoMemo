@@ -2,6 +2,23 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.116 (2026-12-09)
+
+The advisories that needed an update or a reason are closed, except the two that need a library upgrade of their own.
+
+### Changed
+- `url` 2.5.9 and `cookie` 0.18.3 replace the versions with advisories, and `ws` 8.23.1 replaces the development dependency's.
+- `serde_json` 1.0.157 replaces 1.0.154, which three newer advisories (RUSTSEC-2026-0649, 0650 and 0659) named. It is a compatible update of the lock file only.
+- `deny.toml` accepts RUSTSEC-2026-0620 (`curve25519-dalek`, HS256 only), RUSTSEC-2026-0543 (`chrono`, unmaintained) and the desktop updater's `zip` advisories RUSTSEC-2026-0429, 0545 and 0548, each with its reason and 2027-03-01 as the date to look again.
+- `cargo deny check advisories` still reports `calamine` (RUSTSEC-2026-0436 and the new RUSTSEC-2026-0628, fixed by 0.39) and `libsqlite3-sys` (RUSTSEC-2026-0459). V0.11.117 and V0.11.118 close them, and the advisory job turns green with the second.
+
+### Try it
+- Run `cargo deny check advisories` with and without `--exclude repomemo-desktop`: only the `calamine` and `libsqlite3-sys` errors should remain.
+- Run `npm audit --audit-level=moderate`: it should report 0 vulnerabilities.
+
+### Checks
+- `cargo deny check advisories` was run with and without the desktop crate and reports only the three advisories named above. `npm audit --audit-level=moderate` passes. Only lock files changed, so nothing was compiled or tested, and nothing was looked at in the app.
+
 ## V0.11.115 (2026-12-09)
 
 Every page and panel of the web client is listed in one place, with what the next two tracks have to change on it.
