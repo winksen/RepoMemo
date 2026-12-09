@@ -2,6 +2,21 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.167 (2026-12-09)
+
+`migrations:check` now also guards the PostgreSQL set: its own lock, a file for every later SQLite migration, and the same column names in both.
+
+### Changed
+- New `scripts/postgres-migrations.mjs`, used by `scripts/check-migrations.mjs`: a second lock `crates/storage/postgres.lock` (a released PostgreSQL file is never changed or removed, and a new one must be locked with `--lock`); every SQLite migration numbered after the baseline (0115) must have a PostgreSQL file of the same number; and the two sets, applied in order, must leave the same column names for every table (names only, never types). The SQLite side is read from a real in-memory database, the PostgreSQL side from its CREATE and ALTER statements.
+- The check found `sqlite_sequence`, an internal SQLite table, in the baseline of V0.11.166; it is removed, and the baseline now matches the SQLite schema table for table and column for column. `postgres.lock` records the baseline.
+- New `scripts/check-migrations.test.mjs` (`npm run migrations:test`, run in CI) with a passing case and a failing one for each rule: a missing file, a changed or unlocked file, a column on one side only, and the parser's handling of constraints, alters and renames.
+
+### Try it
+- Run `npm run migrations:check`, then add a SQLite migration 0116 without a PostgreSQL one: it fails and names the file.
+
+### Checks
+- `node --test scripts/check-migrations.test.mjs` passes (six tests) and `npm run migrations:check` passes on the real sets. Still unproven on a real PostgreSQL: the check compares names, not whether the SQL runs there.
+
 ## V0.11.166 (2026-12-09)
 
 A PostgreSQL baseline schema equal to SQLite's after migration 0115 is in the crate, with its own migrator.

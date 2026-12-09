@@ -20,10 +20,15 @@ import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { existsSync } from "node:fs";
+import { postgresProblems } from "./postgres-migrations.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const directory = join(root, "crates", "storage", "migrations");
 const lockPath = join(root, "crates", "storage", "migrations.lock");
+// The PostgreSQL set (ADR 0011) has its own lock: `crates/storage/postgres.lock` records each released file of `migrations/postgres/`.
+const postgresDirectory = join(directory, "postgres");
+const postgresLockPath = join(root, "crates", "storage", "postgres.lock");
 
 const sha256 = (path) => createHash("sha256").update(readFileSync(path, "utf8").replace(/\r\n/g, "\n")).digest("hex");
 
@@ -52,6 +57,10 @@ for (const [name, entry] of locked) {
 }
 
 const unlocked = files.filter((name) => !locked.has(name));
+const postgresFiles = existsSync(postgresDirectory) ? readdirSync(postgresDirectory).filter((name) => name.endsWith(".sql")).sort() : [];
+const postgresLockText = existsSync(postgresLockPath) ? readFileSync(postgresLockPath, "utf8") : "";
+const postgresLocked = new Set(postgresLockText.split(/\r?\n/).filter((line) => line.trim() && !line.startsWith("#")).map((line) => line.trim().split(/\s+/)[1]));
+const postgresUnlocked = postgresFiles.filter((name) => !postgresLocked.has(name));
 
 if (process.argv.includes("--lock")) {
   if (problems.length) {
@@ -61,9 +70,17 @@ if (process.argv.includes("--lock")) {
   const version = JSON.parse(readFileSync(join(root, "package.json"), "utf8")).version;
   const added = unlocked.map((name) => `${version}  ${name}  ${sha256(join(directory, name))}`);
   if (added.length) writeFileSync(lockPath, `${lockText.replace(/\s*$/, "\n")}${added.join("\n")}\n`);
+  const postgresAdded = postgresUnlocked.map((name) => `${version}  ${name}  ${sha256(join(postgresDirectory, name))}`);
+  if (postgresAdded.length) {
+    const header = postgresLockText || "# The released PostgreSQL migrations: the SHA-256 of each file (line ends as LF), as migrations.lock does for SQLite's.\n# release  migration  sha256\n";
+    writeFileSync(postgresLockPath, `${header.replace(/\s*$/, "\n")}${postgresAdded.join("\n")}\n`);
+    console.log(`Locked ${postgresAdded.length} PostgreSQL migration${postgresAdded.length === 1 ? "" : "s"} for ${version}: ${postgresUnlocked.join(", ")}`);
+  }
   console.log(added.length ? `Locked ${added.length} migration${added.length === 1 ? "" : "s"} for ${version}: ${unlocked.join(", ")}` : "Every migration is locked already.");
   process.exit(0);
 }
+
+if (existsSync(postgresDirectory)) problems.push(...await postgresProblems({ sqliteDirectory: directory, postgresDirectory, lockText: postgresLockText }));
 
 for (const name of unlocked) problems.push(`${name} is not in crates/storage/migrations.lock: run node scripts/check-migrations.mjs --lock to record it with this change`);
 
