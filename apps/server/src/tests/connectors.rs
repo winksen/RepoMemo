@@ -742,27 +742,37 @@ async fn a_tracker_that_asks_to_wait_or_refuses_the_token_pauses_the_connector()
             hex::encode(ring::hmac::sign(&key, body.as_bytes()).as_ref())
         )
     };
-    let send = |event: &'static str, signature: String| {
+    // Every call has a body and a delivery id of its own: a repeat of either is only noted as received.
+    let calls = std::sync::atomic::AtomicUsize::new(0);
+    let send = |event: &'static str, signed: bool| {
         let app = app.clone();
         let path = format!("/v1/webhooks/connectors/{source_id}");
+        let n = calls.fetch_add(1, std::sync::atomic::Ordering::SeqCst) + 1;
+        let body = format!(r#"{{"call":{n}}}"#);
+        let signature = if signed {
+            signature(&body)
+        } else {
+            "sha256=00".to_owned()
+        };
         async move {
             let request = Request::builder()
                 .method("POST")
                 .uri(path)
                 .header("x-hub-signature-256", signature)
                 .header("x-github-event", event)
-                .body(Body::from("{}"))
+                .header("x-github-delivery", format!("connector-{n}"))
+                .body(Body::from(body))
                 .unwrap();
             let response = app.oneshot(request).await.unwrap();
             (response.status().as_u16(), response_json(response).await)
         }
     };
-    assert_eq!(send("issues", "sha256=00".to_owned()).await.0, 401);
-    let (status, body) = send("ping", signature("{}")).await;
+    assert_eq!(send("issues", false).await.0, 401);
+    let (status, body) = send("ping", true).await;
     assert_eq!((status, body["note"].as_str()), (200, Some("pong")));
-    let (status, body) = send("push", signature("{}")).await;
+    let (status, body) = send("push", true).await;
     assert_eq!((status, body["queued"].as_bool()), (202, Some(false)));
-    let (status, body) = send("issues", signature("{}")).await;
+    let (status, body) = send("issues", true).await;
     assert_eq!((status, body["queued"].as_bool()), (202, Some(true)), "{body}");
     let after = ready(source_id.clone()).await;
     assert!(after["paused_reason"].is_null(), "{after}");
@@ -834,7 +844,7 @@ async fn a_tracker_that_asks_to_wait_or_refuses_the_token_pauses_the_connector()
         200
     );
     paused(source_id.clone()).await;
-    let (status, body) = send("issues", signature("{}")).await;
+    let (status, body) = send("issues", true).await;
     assert_eq!((status, body["queued"].as_bool()), (202, Some(false)), "{body}");
     assert!(body["note"].as_str().unwrap().contains("paused until"), "{body}");
     let listed = response_json(call("GET", deliveries_uri.clone(), json!({})).await).await;
@@ -878,7 +888,7 @@ async fn a_tracker_that_asks_to_wait_or_refuses_the_token_pauses_the_connector()
             .status(),
         204
     );
-    assert_eq!(send("issues", signature("{}")).await.0, 401);
+    assert_eq!(send("issues", true).await.0, 401);
     let _ = std::fs::remove_dir_all(data_dir);
 }
 
