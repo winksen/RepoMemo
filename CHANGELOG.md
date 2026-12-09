@@ -2,6 +2,22 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.158 (2026-12-09)
+
+A card inside a card can no longer draw its own frame, and only what floats keeps a shadow.
+
+### Changed
+- `scripts/check-styles.mjs` gets a rule: a `*-card` selector inside another `*-card` that sets its own border, background or shadow fails, and a planted nested card must trip it (the check tests its own rules). The styles hold no such selector today, so the list of older findings has none to carry. A nested card made in the markup rather than the styles is not caught; the check reads stylesheets only.
+- The eleven `box-shadow: var(--shadow-block)` declarations on blocks and hovered cards are removed, one empty rule left by that is dropped, and `box-shadow` stays on menus, popovers, dialogs, toasts and the floating CAIRN button.
+- The check was already failing on stale entries of its older-findings list and two unused classes (`.shared-ai-overview`, `.shared-workspace-icon`): the two rules are removed and the list is rewritten (117 entries, one fewer pointer into the styles than before), so `npm run styles:check` passes again. DESIGN.md gets a *Frames* section.
+
+### Try it
+- Open the dashboard, a memory list and the file list: blocks and cards are flat; hovering a card changes its border only.
+- Open a menu, a dialog and the CAIRN launcher: they keep their shadow.
+
+### Checks
+- `npm run styles:check` passes (it failed before this release for the reasons above). Tests were not run, nothing was looked at in the app: the flat cards and segmented control are worth a look in both themes.
+
 ## V0.11.157 (2026-12-09)
 
 CAIRN has one mark wherever it acts, the sparkle icon is gone, and text CAIRN wrote carries one label, Written by CAIRN.

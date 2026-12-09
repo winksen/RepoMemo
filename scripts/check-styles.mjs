@@ -9,7 +9,9 @@
 //   - no hex, rgb or hsl colour outside a `:root` or `[data-theme]` token block;
 //   - no `z-index` that is not a `var(--layer-*)` token (0, -1 and auto are allowed);
 //   - no `height` or `min-height` in pixels on a button, input, select or dropdown trigger:
-//     controls take `var(--control-height)` and its siblings.
+//     controls take `var(--control-height)` and its siblings;
+//   - no frame inside a frame (V0.11.158): a `*-card` container inside another `*-card` container that sets its own border,
+//     background or shadow (a card holds rows, not cards); `box-shadow` itself is for menus, dialogs, toasts and the floating CAIRN button.
 //
 // What the tree already did before these rules is listed in `scripts/styles-baseline.json`. The
 // check fails for anything not in that list (a new violation) and for a listed entry that is gone
@@ -108,6 +110,8 @@ function rules(text) {
 const BARE = /^(input|select|textarea|button)(:[\w-]+(\([^)]*\))?|\[[^\]]*\])*$/;
 const CONTROL_CLASS = /(^|[-_.])(button|btn|input|select|trigger)$/;
 const TOKEN_BLOCK = /^(html)?:root\b|^(html)?\[data-theme/;
+const CARD = /\.[\w-]*-card(?![\w-])/;
+const FRAME = /(?:^|[;\s])(border(?:-(?:top|right|bottom|left))?|background(?:-color)?|box-shadow)\s*:\s*(?!none\b|transparent\b|0\b|inherit\b)[^;]+/;
 const COLOUR = /#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?)\([^)]*\)/g;
 
 /** Every way a stylesheet breaks the rules above, as lines that name the file and the selector. */
@@ -125,6 +129,8 @@ function violationsIn(file, text) {
       const last = selector.split(/[\s>+~]+/).filter(Boolean).pop() ?? "";
       const pure = !/[\s>+~]/.test(selector);
       if (BARE.test(last) && !(inReset && pure)) add("bare element", selector, "style it through its class");
+      const parts = selector.split(/\s*[\s>+~]\s*/).filter(Boolean);
+      if (!inReset && parts.length > 1 && CARD.test(parts.at(-1) ?? "") && parts.slice(0, -1).some((part) => CARD.test(part)) && FRAME.test(rule.body)) add("nested card", selector, "a card inside a card draws no frame of its own");
       if (inReset) continue;
       const isControl = BARE.test(last) ? !last.startsWith("textarea") : (last.match(/\.[\w-]+/g) ?? []).some((name) => CONTROL_CLASS.test(name));
       if (!isControl) continue;
@@ -143,10 +149,10 @@ function violationsIn(file, text) {
 
 // The rules must keep catching what they exist for: a planted stylesheet has to trip each of them,
 // and its clean twin none.
-const PLANTED = [".page-form input { height: 40px; }", ".card { color: #ff0000; z-index: 5; }", ".rm-button.mine { min-height: 30px; }"].join(" ");
-const CLEAN = ":root { --ok: #123456; } .fine { color: var(--color-text); z-index: var(--layer-raised); min-height: var(--control-height); }";
+const PLANTED = [".page-form input { height: 40px; }", ".card { color: #ff0000; z-index: 5; }", ".rm-button.mine { min-height: 30px; }", ".shared-a-card .shared-b-card { border: 1px solid; }"].join(" ");
+const CLEAN = ":root { --ok: #123456; } .shared-a-card .shared-b-card { margin: 0; } .shared-a-card .shared-c-title { border: 1px solid; } .fine { color: var(--color-text); z-index: var(--layer-raised); min-height: var(--control-height); }";
 const caught = new Set(violationsIn("01-planted.css", PLANTED).map((violation) => violation.split(" | ")[0]));
-for (const kind of ["bare element", "raw colour", "raw layer", "control height"]) {
+for (const kind of ["bare element", "raw colour", "raw layer", "control height", "nested card"]) {
   if (!caught.has(kind)) problems.push(`the style check no longer catches a planted ${kind}`);
 }
 if (violationsIn("02-clean.css", CLEAN).length) problems.push("the style check refuses a clean stylesheet");

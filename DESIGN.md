@@ -328,6 +328,10 @@ Before and after, taken from the real offenders:
 | Bring in a workspace exported from RepoMemo as a new workspace, with its files, memory and tasks, as a copy. | Imports an exported workspace as a copy. *Learn more* |
 | `<Sparkle />` before a button that asks CAIRN | the CAIRN mark, or nothing |
 
+## Frames
+
+A card holds rows, not other cards: a `*-card` or `shared-overview-*` container inside another draws no border, background or shadow of its own (`npm run styles:check` fails a nested card selector). `box-shadow` belongs to what floats: menus, popovers, dialogs, toasts and the floating CAIRN button.
+
 ## Do's and don'ts
 
 - Do make the primary task the largest, brightest surface.
