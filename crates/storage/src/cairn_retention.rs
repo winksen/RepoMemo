@@ -34,7 +34,7 @@ impl StorageEngine {
         let count = |sql: String, cutoff: Option<String>| async move {
             match cutoff {
                 None => Ok::<i64, anyhow::Error>(0),
-                Some(cutoff) => Ok(sqlx::query_scalar::<_, i64>(&sql)
+                Some(cutoff) => Ok(sqlx::query_scalar::<_, i64>(sqlx::AssertSqlSafe(sql))
                     .bind(organization_id)
                     .bind(cutoff)
                     .fetch_one(self.reader())
@@ -61,7 +61,7 @@ impl StorageEngine {
             async move {
                 match cutoff {
                     None => Ok::<i64, anyhow::Error>(0),
-                    Some(cutoff) => Ok(sqlx::query(&sql)
+                    Some(cutoff) => Ok(sqlx::query(sqlx::AssertSqlSafe(sql))
                         .bind(organization_id)
                         .bind(cutoff)
                         .execute(&pool)

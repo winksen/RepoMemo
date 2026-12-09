@@ -18,7 +18,7 @@ fn like_pattern(text: &str) -> String {
 }
 
 /// Adds the filters of a query to a builder that already ends in `WHERE <something>`.
-fn push_filters(builder: &mut QueryBuilder<'_, Sqlite>, query: &TaskQuery, requester: &str) {
+fn push_filters(builder: &mut QueryBuilder<Sqlite>, query: &TaskQuery, requester: &str) {
     let now = Utc::now();
     let today = now.format("%Y-%m-%d").to_string();
     if let Some(project) = &query.project_id {
@@ -181,10 +181,10 @@ impl StorageEngine {
 
     /// The views a person can use in a workspace: their own and the ones shared with everyone.
     pub async fn list_task_views(&self, workspace_id: &str, user_id: &str) -> Result<Vec<TaskView>> {
-        let rows = sqlx::query(&format!(
+        let rows = sqlx::query(sqlx::AssertSqlSafe(format!(
             "{SELECT_VIEW} WHERE view.workspace_id = ?1 AND (view.shared = 1 OR view.owner_user_id = ?2)
              ORDER BY view.name COLLATE NOCASE ASC"
-        ))
+        )))
         .bind(workspace_id)
         .bind(user_id)
         .fetch_all(self.reader())
@@ -193,7 +193,7 @@ impl StorageEngine {
     }
 
     pub async fn get_task_view(&self, view_id: &str) -> Result<TaskView> {
-        sqlx::query(&format!("{SELECT_VIEW} WHERE view.id = ?1"))
+        sqlx::query(sqlx::AssertSqlSafe(format!("{SELECT_VIEW} WHERE view.id = ?1")))
             .bind(view_id)
             .fetch_optional(self.reader())
             .await?

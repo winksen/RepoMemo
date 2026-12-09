@@ -281,7 +281,7 @@ pub(crate) fn symbol_kind_from_db(value: &str) -> SymbolKind {
 /// The filters every search shares. `folders` is the folder of the request and
 /// the ones below it, already resolved (empty: no folder filter).
 pub(crate) fn push_search_filters<'a>(
-    query: &mut QueryBuilder<'a, Sqlite>,
+    query: &mut QueryBuilder<Sqlite>,
     request: &'a SearchRequest,
     folders: &'a [String],
 ) {

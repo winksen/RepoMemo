@@ -177,9 +177,9 @@ impl StorageEngine {
     }
 
     pub async fn search_feedback(&self, workspace_id: &str, id: &str) -> Result<StoredSearchFeedback> {
-        sqlx::query(&format!(
+        sqlx::query(sqlx::AssertSqlSafe(format!(
             "{SELECT_FEEDBACK} WHERE feedback.id = ?1 AND feedback.workspace_id = ?2"
-        ))
+        )))
         .bind(id)
         .bind(workspace_id)
         .fetch_optional(self.reader())
@@ -197,11 +197,11 @@ impl StorageEngine {
         status: Option<&str>,
     ) -> Result<Vec<StoredSearchFeedback>> {
         self.purge_search_feedback(workspace_id).await?;
-        let rows = sqlx::query(&format!(
+        let rows = sqlx::query(sqlx::AssertSqlSafe(format!(
             r#"{SELECT_FEEDBACK}
                WHERE feedback.workspace_id = ?1 AND (?2 IS NULL OR feedback.user_id = ?2) AND (?3 IS NULL OR feedback.status = ?3)
                ORDER BY feedback.created_at DESC LIMIT 200"#
-        ))
+        )))
         .bind(workspace_id)
         .bind(only_user)
         .bind(status)
@@ -228,9 +228,9 @@ impl StorageEngine {
             } else {
                 "artifacts"
             };
-            let found = sqlx::query_scalar::<_, i64>(&format!(
+            let found = sqlx::query_scalar::<_, i64>(sqlx::AssertSqlSafe(format!(
                 "SELECT COUNT(*) FROM {table} WHERE id = ?1 AND workspace_id = ?2"
-            ))
+            )))
             .bind(target)
             .bind(workspace_id)
             .fetch_one(&mut *tx)

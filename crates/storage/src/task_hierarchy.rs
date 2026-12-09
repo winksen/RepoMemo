@@ -10,9 +10,9 @@ pub const MAX_TASK_DEPTH: usize = 5;
 impl StorageEngine {
     /// The direct sub-tasks of a task, open ones first.
     pub async fn list_child_tasks(&self, task_id: &str) -> Result<Vec<CollaborationTask>> {
-        let rows = sqlx::query_as::<_, CollaborationTaskRow>(&format!(
+        let rows = sqlx::query_as::<_, CollaborationTaskRow>(sqlx::AssertSqlSafe(format!(
             "{TASK_SELECT} WHERE task.parent_task_id = ?1 ORDER BY CASE WHEN task.status = 'done' THEN 1 ELSE 0 END, task.number ASC"
-        ))
+        )))
         .bind(task_id)
         .fetch_all(self.reader())
         .await?;

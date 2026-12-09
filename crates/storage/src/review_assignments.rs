@@ -68,11 +68,13 @@ fn assignment(row: &SqliteRow) -> ReviewAssignment {
 impl StorageEngine {
     /// Every assignment in a workspace, by `(kind, id)`.
     pub async fn review_assignments(&self, workspace_id: &str) -> Result<HashMap<(String, String), ReviewAssignment>> {
-        let rows = sqlx::query(&format!("{ASSIGNMENT_SELECT} WHERE a.workspace_id = ?2"))
-            .bind(Utc::now().to_rfc3339())
-            .bind(workspace_id)
-            .fetch_all(self.reader())
-            .await?;
+        let rows = sqlx::query(sqlx::AssertSqlSafe(format!(
+            "{ASSIGNMENT_SELECT} WHERE a.workspace_id = ?2"
+        )))
+        .bind(Utc::now().to_rfc3339())
+        .bind(workspace_id)
+        .fetch_all(self.reader())
+        .await?;
         Ok(rows
             .iter()
             .map(assignment)
@@ -81,9 +83,9 @@ impl StorageEngine {
     }
 
     pub async fn review_assignment(&self, kind: &str, item_id: &str) -> Result<Option<ReviewAssignment>> {
-        let row = sqlx::query(&format!(
+        let row = sqlx::query(sqlx::AssertSqlSafe(format!(
             "{ASSIGNMENT_SELECT} WHERE a.item_kind = ?2 AND a.item_id = ?3"
-        ))
+        )))
         .bind(Utc::now().to_rfc3339())
         .bind(kind)
         .bind(item_id)

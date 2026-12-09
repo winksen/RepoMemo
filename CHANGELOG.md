@@ -2,6 +2,23 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.118 (2026-12-09)
+
+The database library is updated to the release whose bundled SQLite closes RUSTSEC-2026-0459.
+
+### Changed
+- `sqlx` moves from 0.8 to 0.9 with the same features, and `libsqlite3-sys` from 0.30 to 0.40, which bundles the fixed SQLite. `cargo deny check advisories` now passes with and without the desktop crate.
+- `sqlx` 0.9 refuses a statement built at run time unless it is wrapped in `sqlx::AssertSqlSafe`. About 85 statements in `crates/storage` were wrapped. Each one is built only from constants, table, column and filter names chosen in the code, and numbered placeholders; none takes text from a request, and values are still bound.
+- `QueryBuilder` no longer takes a lifetime (`stats.rs`, `task_query.rs`, `helpers.rs`), the trash reader takes a `'static` statement, and two tests read the builder's text with `as_str()` and wrap their `PRAGMA`.
+- No migration changed, and no SQL text changed.
+
+### Try it
+- Start the server on an existing environment: it should open, upgrade and show the same workspaces, files and search results.
+- Search a workspace and open Tasks and Review: lists and filters should behave as before.
+
+### Checks
+- `cargo check --workspace --exclude repomemo-desktop --all-targets` passes, `cargo fmt --all` leaves nothing, `cargo deny check advisories` passes with and without the desktop crate, and `node scripts/check-migrations.mjs` passes (114 files unchanged). `cargo clippy -p repomemo-storage --all-targets -- -D warnings` passes. Needs a test run by the maintainer: `cargo test -p repomemo-storage` and `node scripts/upgrade-test.mjs` on an existing environment. Clippy with `-D warnings` on `repomemo-api` still fails on two unused re-exports in `crates/api/src/agent.rs` (lines 45 and 46), which this row did not touch and which were left as they are.
+
 ## V0.11.117 (2026-12-09)
 
 The spreadsheet reader is updated so a crafted `.xls` file can no longer exhaust the server's memory.

@@ -205,9 +205,9 @@ fn today() -> NaiveDate {
 
 impl StorageEngine {
     pub async fn list_recurring_tasks(&self, workspace_id: &str) -> Result<Vec<RecurringTask>> {
-        let rows = sqlx::query(&format!(
+        let rows = sqlx::query(sqlx::AssertSqlSafe(format!(
             "{SELECT_RECURRING} WHERE recurring.workspace_id = ?1 ORDER BY CASE recurring.status WHEN 'active' THEN 0 WHEN 'paused' THEN 1 ELSE 2 END, recurring.title COLLATE NOCASE ASC"
-        ))
+        )))
         .bind(workspace_id)
         .fetch_all(self.reader())
         .await?;
@@ -216,12 +216,14 @@ impl StorageEngine {
     }
 
     pub async fn get_recurring_task(&self, recurring_id: &str) -> Result<RecurringTask> {
-        sqlx::query(&format!("{SELECT_RECURRING} WHERE recurring.id = ?1"))
-            .bind(recurring_id)
-            .fetch_optional(self.reader())
-            .await?
-            .map(|row| recurring_from(&row, today()))
-            .ok_or_else(|| repomemo_domain::not_found!("Recurring task was not found."))
+        sqlx::query(sqlx::AssertSqlSafe(format!(
+            "{SELECT_RECURRING} WHERE recurring.id = ?1"
+        )))
+        .bind(recurring_id)
+        .fetch_optional(self.reader())
+        .await?
+        .map(|row| recurring_from(&row, today()))
+        .ok_or_else(|| repomemo_domain::not_found!("Recurring task was not found."))
     }
 
     /// The occurrences looked at so far, newest first.
@@ -373,9 +375,9 @@ impl StorageEngine {
     /// through are written together, so a crash leaves nothing half made and a second pass makes nothing again.
     pub async fn make_due_recurring_tasks(&self, today: NaiveDate) -> Result<Vec<CollaborationTask>> {
         let today_text = today.format("%Y-%m-%d").to_string();
-        let due = sqlx::query(&format!(
+        let due = sqlx::query(sqlx::AssertSqlSafe(format!(
             "{SELECT_RECURRING} WHERE recurring.status = 'active' AND recurring.processed_through < ?1 AND recurring.workspace_id NOT IN (SELECT id FROM workspaces WHERE json_extract(settings_json, '$.archived_at') IS NOT NULL) ORDER BY recurring.created_at ASC"
-        ))
+        )))
         .bind(&today_text)
         .fetch_all(self.reader())
         .await?;

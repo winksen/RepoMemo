@@ -59,13 +59,13 @@ impl StorageEngine {
         &self,
         organization_id: Option<&str>,
     ) -> Result<Vec<StoredOrganizationTemplate>> {
-        let rows = sqlx::query(&format!(
+        let rows = sqlx::query(sqlx::AssertSqlSafe(format!(
             r#"{SELECT_TEMPLATE}
                WHERE (?1 IS NULL OR saved.organization_id = ?1)
                  AND saved.version = (SELECT MAX(version) FROM organization_templates AS later
                                       WHERE later.organization_id = saved.organization_id AND later.template_id = saved.template_id)
                ORDER BY saved.template_id"#
-        ))
+        )))
         .bind(organization_id)
         .fetch_all(self.reader())
         .await?;
@@ -78,9 +78,9 @@ impl StorageEngine {
         organization_id: &str,
         template_id: &str,
     ) -> Result<Vec<StoredOrganizationTemplate>> {
-        let rows = sqlx::query(&format!(
+        let rows = sqlx::query(sqlx::AssertSqlSafe(format!(
             "{SELECT_TEMPLATE} WHERE saved.organization_id = ?1 AND saved.template_id = ?2 ORDER BY saved.version DESC"
-        ))
+        )))
         .bind(organization_id)
         .bind(template_id)
         .fetch_all(self.reader())

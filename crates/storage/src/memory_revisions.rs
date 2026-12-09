@@ -164,9 +164,9 @@ impl StorageEngine {
     /// Every revision of the card, newest first. This reads the whole history: use it for an export or an archive, and
     /// `memory_revision`, `newest_memory_revision` or `memory_revisions_page` anywhere a request needs less.
     pub async fn memory_revisions(&self, card_id: &str) -> Result<Vec<StoredMemoryRevision>> {
-        let rows = sqlx::query(&format!(
+        let rows = sqlx::query(sqlx::AssertSqlSafe(format!(
             "{REVISION_SELECT} WHERE revision.card_id = ?1 ORDER BY revision.revision DESC"
-        ))
+        )))
         .bind(card_id)
         .fetch_all(self.reader())
         .await?;
@@ -175,9 +175,9 @@ impl StorageEngine {
 
     /// One revision, read directly (V0.6.19).
     pub async fn memory_revision(&self, card_id: &str, revision: i64) -> Result<StoredMemoryRevision> {
-        sqlx::query(&format!(
+        sqlx::query(sqlx::AssertSqlSafe(format!(
             "{REVISION_SELECT} WHERE revision.card_id = ?1 AND revision.revision = ?2"
-        ))
+        )))
         .bind(card_id)
         .bind(revision)
         .fetch_optional(self.reader())
@@ -189,9 +189,9 @@ impl StorageEngine {
 
     /// The card's newest revision, or none for a card that has no revisions, read directly (V0.6.19).
     pub async fn newest_memory_revision(&self, card_id: &str) -> Result<Option<StoredMemoryRevision>> {
-        Ok(sqlx::query(&format!(
+        Ok(sqlx::query(sqlx::AssertSqlSafe(format!(
             "{REVISION_SELECT} WHERE revision.card_id = ?1 ORDER BY revision.revision DESC LIMIT 1"
-        ))
+        )))
         .bind(card_id)
         .fetch_optional(self.reader())
         .await?
@@ -208,9 +208,9 @@ impl StorageEngine {
         limit: i64,
     ) -> Result<(Vec<StoredMemoryRevision>, Option<i64>, i64)> {
         let limit = limit.clamp(1, MAX_REVISION_PAGE);
-        let rows = sqlx::query(&format!(
+        let rows = sqlx::query(sqlx::AssertSqlSafe(format!(
             "{REVISION_SELECT} WHERE revision.card_id = ?1 AND (?2 IS NULL OR revision.revision < ?2) ORDER BY revision.revision DESC LIMIT ?3"
-        ))
+        )))
         .bind(card_id)
         .bind(before)
         .bind(limit + 1)
@@ -266,10 +266,12 @@ impl StorageEngine {
             } else {
                 "artifacts"
             };
-            let exists = sqlx::query_scalar::<_, i64>(&format!("SELECT COUNT(*) FROM {table} WHERE id = ?1"))
-                .bind(&citation.target_id)
-                .fetch_one(&mut *tx)
-                .await?
+            let exists = sqlx::query_scalar::<_, i64>(sqlx::AssertSqlSafe(format!(
+                "SELECT COUNT(*) FROM {table} WHERE id = ?1"
+            )))
+            .bind(&citation.target_id)
+            .fetch_one(&mut *tx)
+            .await?
                 > 0;
             if !exists {
                 skipped.push(citation.clone());
@@ -338,10 +340,12 @@ impl StorageEngine {
             } else {
                 "artifacts"
             };
-            let exists = sqlx::query_scalar::<_, i64>(&format!("SELECT COUNT(*) FROM {table} WHERE id = ?1"))
-                .bind(&citation.target_id)
-                .fetch_one(self.reader())
-                .await?
+            let exists = sqlx::query_scalar::<_, i64>(sqlx::AssertSqlSafe(format!(
+                "SELECT COUNT(*) FROM {table} WHERE id = ?1"
+            )))
+            .bind(&citation.target_id)
+            .fetch_one(self.reader())
+            .await?
                 > 0;
             if !exists {
                 missing.push(citation);

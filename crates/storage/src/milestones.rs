@@ -83,9 +83,9 @@ fn clock() -> (String, String) {
 impl StorageEngine {
     pub async fn list_milestones(&self, project_id: &str) -> Result<Vec<Milestone>> {
         let (today, now) = clock();
-        let rows = sqlx::query(&format!(
+        let rows = sqlx::query(sqlx::AssertSqlSafe(format!(
             "{SELECT_MILESTONE} WHERE milestone.project_id = ?3 ORDER BY milestone.due_date IS NULL, milestone.due_date ASC, milestone.created_at ASC"
-        ))
+        )))
         .bind(&today)
         .bind(&now)
         .bind(project_id)
@@ -96,14 +96,16 @@ impl StorageEngine {
 
     pub async fn get_milestone(&self, milestone_id: &str) -> Result<Milestone> {
         let (today, now) = clock();
-        sqlx::query(&format!("{SELECT_MILESTONE} WHERE milestone.id = ?3"))
-            .bind(&today)
-            .bind(&now)
-            .bind(milestone_id)
-            .fetch_optional(self.reader())
-            .await?
-            .map(|row| milestone_from(&row, &today))
-            .ok_or_else(|| repomemo_domain::not_found!("Milestone was not found."))
+        sqlx::query(sqlx::AssertSqlSafe(format!(
+            "{SELECT_MILESTONE} WHERE milestone.id = ?3"
+        )))
+        .bind(&today)
+        .bind(&now)
+        .bind(milestone_id)
+        .fetch_optional(self.reader())
+        .await?
+        .map(|row| milestone_from(&row, &today))
+        .ok_or_else(|| repomemo_domain::not_found!("Milestone was not found."))
     }
 
     pub async fn create_milestone(

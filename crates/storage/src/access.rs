@@ -190,9 +190,9 @@ impl StorageEngine {
 
     /// Invitations to a target that can still be accepted, newest first.
     pub async fn list_pending_invitations(&self, target_type: &str, target_id: &str) -> Result<Vec<Invitation>> {
-        let rows = sqlx::query_as::<_, InvitationRow>(&format!(
+        let rows = sqlx::query_as::<_, InvitationRow>(sqlx::AssertSqlSafe(format!(
             "SELECT {INVITATION_COLUMNS} FROM invitations i LEFT JOIN users u ON u.id = i.invited_by_user_id WHERE i.target_type = ?1 AND i.target_id = ?2 AND i.accepted_at IS NULL AND i.revoked_at IS NULL AND i.expires_at > ?3 ORDER BY i.created_at DESC"
-        ))
+        )))
         .bind(target_type)
         .bind(target_id)
         .bind(Utc::now().to_rfc3339())
@@ -205,9 +205,9 @@ impl StorageEngine {
     }
 
     pub async fn find_invitation(&self, id: &str) -> Result<Option<StoredInvitation>> {
-        let row = sqlx::query_as::<_, InvitationRow>(&format!(
+        let row = sqlx::query_as::<_, InvitationRow>(sqlx::AssertSqlSafe(format!(
             "SELECT {INVITATION_COLUMNS} FROM invitations i LEFT JOIN users u ON u.id = i.invited_by_user_id WHERE i.id = ?1"
-        ))
+        )))
         .bind(id)
         .fetch_optional(self.reader())
         .await?;
@@ -215,9 +215,9 @@ impl StorageEngine {
     }
 
     pub async fn find_invitation_by_token(&self, raw: &str) -> Result<Option<StoredInvitation>> {
-        let row = sqlx::query_as::<_, InvitationRow>(&format!(
+        let row = sqlx::query_as::<_, InvitationRow>(sqlx::AssertSqlSafe(format!(
             "SELECT {INVITATION_COLUMNS} FROM invitations i LEFT JOIN users u ON u.id = i.invited_by_user_id WHERE i.token_hash = ?1"
-        ))
+        )))
         .bind(hash_secret(raw.trim()))
         .fetch_optional(self.reader())
         .await?;

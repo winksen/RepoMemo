@@ -44,15 +44,15 @@ fn dependency_from(row: &SqliteRow) -> TaskDependency {
 impl StorageEngine {
     /// What blocks a task, and what it blocks.
     pub async fn list_task_dependencies(&self, task_id: &str) -> Result<(Vec<TaskDependency>, Vec<TaskDependency>)> {
-        let blocked_by = sqlx::query(&format!(
+        let blocked_by = sqlx::query(sqlx::AssertSqlSafe(format!(
             "{SELECT_DEPENDENCY} WHERE dependency.blocked_task_id = ?1 ORDER BY blocker.number ASC"
-        ))
+        )))
         .bind(task_id)
         .fetch_all(self.reader())
         .await?;
-        let blocks = sqlx::query(&format!(
+        let blocks = sqlx::query(sqlx::AssertSqlSafe(format!(
             "{SELECT_DEPENDENCY} WHERE dependency.blocker_task_id = ?1 ORDER BY blocked.number ASC"
-        ))
+        )))
         .bind(task_id)
         .fetch_all(self.reader())
         .await?;
@@ -116,10 +116,12 @@ impl StorageEngine {
             );
         }
         for (task, column) in [(&blocked.id, "blocked_task_id"), (&blocker.id, "blocker_task_id")] {
-            let held: i64 = sqlx::query_scalar(&format!("SELECT COUNT(*) FROM task_dependencies WHERE {column} = ?1"))
-                .bind(task)
-                .fetch_one(&self.pool)
-                .await?;
+            let held: i64 = sqlx::query_scalar(sqlx::AssertSqlSafe(format!(
+                "SELECT COUNT(*) FROM task_dependencies WHERE {column} = ?1"
+            )))
+            .bind(task)
+            .fetch_one(&self.pool)
+            .await?;
             if held >= MAX_TASK_DEPENDENCIES {
                 repomemo_domain::bail_conflict!("A task can have at most {MAX_TASK_DEPENDENCIES} links of one kind.");
             }
@@ -137,10 +139,12 @@ impl StorageEngine {
         .bind(Utc::now().to_rfc3339())
         .execute(&self.pool)
         .await?;
-        let row = sqlx::query(&format!("{SELECT_DEPENDENCY} WHERE dependency.id = ?1"))
-            .bind(&id)
-            .fetch_one(&self.pool)
-            .await?;
+        let row = sqlx::query(sqlx::AssertSqlSafe(format!(
+            "{SELECT_DEPENDENCY} WHERE dependency.id = ?1"
+        )))
+        .bind(&id)
+        .fetch_one(&self.pool)
+        .await?;
         Ok(dependency_from(&row))
     }
 

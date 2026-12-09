@@ -214,7 +214,7 @@ impl StorageEngine {
 
     pub(crate) async fn count_for_workspace(&self, table: &str, workspace_id: &str) -> Result<i64> {
         let sql = format!("SELECT COUNT(*) FROM {table} WHERE workspace_id = ?1");
-        let count = sqlx::query_scalar::<_, i64>(&sql)
+        let count = sqlx::query_scalar::<_, i64>(sqlx::AssertSqlSafe(sql))
             .bind(workspace_id)
             .fetch_one(self.reader())
             .await?;

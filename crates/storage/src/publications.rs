@@ -69,10 +69,12 @@ impl StorageEngine {
     }
 
     pub async fn publication(&self, id: &str) -> Result<Publication> {
-        let row = sqlx::query_as::<_, Row>(&format!("SELECT {COLUMNS} FROM publications WHERE id = ?1"))
-            .bind(id)
-            .fetch_optional(self.reader())
-            .await?;
+        let row = sqlx::query_as::<_, Row>(sqlx::AssertSqlSafe(format!(
+            "SELECT {COLUMNS} FROM publications WHERE id = ?1"
+        )))
+        .bind(id)
+        .fetch_optional(self.reader())
+        .await?;
         match row {
             Some(row) => Ok(publication_of(row)),
             None => repomemo_domain::bail_not_found!("Publication was not found."),
@@ -80,9 +82,9 @@ impl StorageEngine {
     }
 
     pub async fn list_publications(&self, workspace_id: &str) -> Result<Vec<Publication>> {
-        Ok(sqlx::query_as::<_, Row>(&format!(
+        Ok(sqlx::query_as::<_, Row>(sqlx::AssertSqlSafe(format!(
             "SELECT {COLUMNS} FROM publications WHERE workspace_id = ?1 ORDER BY published_at DESC"
-        ))
+        )))
         .bind(workspace_id)
         .fetch_all(self.reader())
         .await?
@@ -93,9 +95,9 @@ impl StorageEngine {
 
     /// The published snapshot of a file, if one is live.
     pub async fn live_publication_of(&self, artifact_id: &str) -> Result<Option<Publication>> {
-        let row = sqlx::query_as::<_, Row>(&format!(
+        let row = sqlx::query_as::<_, Row>(sqlx::AssertSqlSafe(format!(
             "SELECT {COLUMNS} FROM publications WHERE source_artifact_id = ?1 AND status = 'published'"
-        ))
+        )))
         .bind(artifact_id)
         .fetch_optional(self.reader())
         .await?;

@@ -783,7 +783,7 @@ async fn read_connections_get_a_larger_cache_memory_mapped_reads_and_memory_temp
             engine.read_pool.clone()
         };
         async move {
-            sqlx::query_scalar::<_, i64>(&format!("PRAGMA {name}"))
+            sqlx::query_scalar::<_, i64>(sqlx::AssertSqlSafe(format!("PRAGMA {name}")))
                 .fetch_one(&pool)
                 .await
                 .unwrap()
