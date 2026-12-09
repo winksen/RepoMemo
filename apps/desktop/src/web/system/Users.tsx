@@ -17,9 +17,7 @@ import type { SharedSession, SystemUser, SystemUserOrganization, SystemUserWorks
 import { ActionMenu } from "../../components/ui/action-menu";
 import { Badge } from "../../components/ui/badge";
 import { Button } from "../../components/ui/button";
-import { Table } from "../../components/ui/table";
-import { Pagination } from "../../components/ui/pagination";
-import { usePagedList } from "../../lib/usePagedList";
+import { DataTable } from "../../components/blocks";
 import { Dialog, DialogCancel } from "../../components/ui/dialog";
 import { EmptyState } from "../../components/ui/empty-state";
 import { Field } from "../../components/ui/field";
@@ -92,7 +90,6 @@ export function UsersSection({ accessToken, session }: { accessToken: string; se
       return left.display_name.localeCompare(right.display_name) || left.email.localeCompare(right.email);
     });
   }, [users, filter, sort]);
-  const paging = usePagedList(visible, `${filter}:${sort}`);
 
   async function confirm() {
     if (!pending) return;
@@ -164,35 +161,43 @@ export function UsersSection({ accessToken, session }: { accessToken: string; se
       <RefreshButton isLoading={isLoading} onClick={() => void reload()} />
     </div>
     {users ? <>
-    <Table className="rm-dense-table rm-users-table">
-      <thead><tr><th scope="col">Person</th><th scope="col">Role</th><th scope="col">Organizations and workspaces</th><th scope="col">Sessions</th><th scope="col">Last connected</th><th scope="col">Joined</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
-      <tbody>{paging.rows.map((user) => <tr className={user.deactivated_at ? "rm-system-row-inactive" : undefined} key={user.id}>
-        <th scope="row"><span className="rm-system-person"><UserAvatar name={user.display_name} size={32} userId={user.id} /><span><strong>{user.display_name}{user.id === session.user.id ? " (you)" : ""}</strong>{!user.two_step && !user.deactivated_at ? <small className="shared-muted-copy">No two-step sign-in</small> : null}<small>{user.email}{user.two_step ? " · two-step on" : ""}</small>{user.deactivated_at ? <small><Tooltip content={`Deactivated ${formatTime(user.deactivated_at)}`}><Badge icon={<UserOff size={ICON_SIZE.sm} />} tone="warning">{user.anonymized_at ? "Anonymized" : "Deactivated"}</Badge></Tooltip></small> : null}</span></span></th>
-        <td>{user.is_system_admin ? <Tooltip content="Administers the server and every organization and workspace"><Badge icon={<ServerCog size={ICON_SIZE.sm} />}>Sys Admin</Badge></Tooltip> : user.is_app_admin ? <Tooltip content="Uses the System pages, without access to every organization and workspace"><Badge icon={<UserCog size={ICON_SIZE.sm} />}>App Admin</Badge></Tooltip> : <Badge icon={<UserIcon size={ICON_SIZE.sm} />}>User</Badge>}{user.is_cairn_admin && !user.is_system_admin ? <> <Tooltip content="Administers CAIRN's models, limits and settings, not the server"><Badge icon={<ShieldCheck size={ICON_SIZE.sm} />}>CAIRN Admin</Badge></Tooltip></> : null}</td>
-        <td><AccessTree user={user} /></td><td>{count(user.active_sessions)}</td><td>{formatTime(user.last_connected_at)}</td><td>{formatTime(user.created_at)}</td>
-        <td>{session.is_system_admin && !user.anonymized_at ? <ActionMenu items={[
-          user.is_system_admin
-            ? { label: "Remove system administrator role", icon: <ShieldOff size={ICON_SIZE.sm} />, onSelect: () => setPending({ kind: "revoke", user }), destructive: true }
-            : { label: "Make system administrator", icon: <ShieldCheck size={ICON_SIZE.sm} />, onSelect: () => setPending({ kind: "grant", user }) },
-          user.is_app_admin
-            ? { label: "Remove app administrator role", icon: <ShieldOff size={ICON_SIZE.sm} />, onSelect: () => setPending({ kind: "revoke-app", user }), destructive: true }
-            : { label: "Make app administrator", icon: <UserCog size={ICON_SIZE.sm} />, onSelect: () => setPending({ kind: "grant-app", user }) },
-          user.is_cairn_admin
-            ? { label: "Remove CAIRN administrator role", icon: <ShieldOff size={ICON_SIZE.sm} />, onSelect: () => setPending({ kind: "revoke-cairn", user }), destructive: true }
-            : { label: "Make CAIRN administrator", icon: <ShieldCheck size={ICON_SIZE.sm} />, onSelect: () => setPending({ kind: "grant-cairn", user }) },
-          { label: "Create password reset link", icon: <Key size={ICON_SIZE.sm} />, onSelect: () => setPending({ kind: "reset", user }) },
-          { label: "Sign out everywhere", icon: <Logout size={ICON_SIZE.sm} />, onSelect: () => setPending({ kind: "sign-out", user }), destructive: true },
-          { label: "Lift sign-in lockout", icon: <LockOpen size={ICON_SIZE.sm} />, onSelect: () => void unlock(user) },
-          user.deactivated_at
-            ? { label: "Reactivate account", icon: <UserCheck size={ICON_SIZE.sm} />, onSelect: () => setPending({ kind: "reactivate", user }) }
-            : { label: "Deactivate account", icon: <UserOff size={ICON_SIZE.sm} />, onSelect: () => setPending({ kind: "deactivate", user }), destructive: true },
-          ...(user.deactivated_at ? [] : [{ label: "Offboard account…", icon: <UserOff size={ICON_SIZE.sm} />, onSelect: () => setOffboarding(user), destructive: true }]),
-          ...(user.two_step && !user.deactivated_at && user.id !== session.user.id ? [{ label: "Remove two-step sign-in…", icon: <Key size={ICON_SIZE.sm} />, onSelect: () => { setConfirmText(""); setPending({ kind: "mfa-reset", user }); }, destructive: true }] : []),
-          ...(user.deactivated_at && !user.anonymized_at ? [{ label: "Anonymize account", icon: <UserOff size={ICON_SIZE.sm} />, onSelect: () => { setConfirmText(""); setPending({ kind: "anonymize", user }); }, destructive: true }] : []),
-        ]} label={`Actions for ${user.display_name}`} /> : null}</td>
-      </tr>)}</tbody>
-    </Table>
-    <Pagination {...paging.props} />
+    <DataTable<SystemUser>
+      actions={(user) => session.is_system_admin && !user.anonymized_at ? [
+        user.is_system_admin
+          ? { label: "Remove system administrator role", icon: <ShieldOff size={ICON_SIZE.sm} />, onSelect: () => setPending({ kind: "revoke", user }), destructive: true }
+          : { label: "Make system administrator", icon: <ShieldCheck size={ICON_SIZE.sm} />, onSelect: () => setPending({ kind: "grant", user }) },
+        user.is_app_admin
+          ? { label: "Remove app administrator role", icon: <ShieldOff size={ICON_SIZE.sm} />, onSelect: () => setPending({ kind: "revoke-app", user }), destructive: true }
+          : { label: "Make app administrator", icon: <UserCog size={ICON_SIZE.sm} />, onSelect: () => setPending({ kind: "grant-app", user }) },
+        user.is_cairn_admin
+          ? { label: "Remove CAIRN administrator role", icon: <ShieldOff size={ICON_SIZE.sm} />, onSelect: () => setPending({ kind: "revoke-cairn", user }), destructive: true }
+          : { label: "Make CAIRN administrator", icon: <ShieldCheck size={ICON_SIZE.sm} />, onSelect: () => setPending({ kind: "grant-cairn", user }) },
+        { label: "Create password reset link", icon: <Key size={ICON_SIZE.sm} />, onSelect: () => setPending({ kind: "reset", user }) },
+        { label: "Sign out everywhere", icon: <Logout size={ICON_SIZE.sm} />, onSelect: () => setPending({ kind: "sign-out", user }), destructive: true },
+        { label: "Lift sign-in lockout", icon: <LockOpen size={ICON_SIZE.sm} />, onSelect: () => void unlock(user) },
+        user.deactivated_at
+          ? { label: "Reactivate account", icon: <UserCheck size={ICON_SIZE.sm} />, onSelect: () => setPending({ kind: "reactivate", user }) }
+          : { label: "Deactivate account", icon: <UserOff size={ICON_SIZE.sm} />, onSelect: () => setPending({ kind: "deactivate", user }), destructive: true },
+        ...(user.deactivated_at ? [] : [{ label: "Offboard account…", icon: <UserOff size={ICON_SIZE.sm} />, onSelect: () => setOffboarding(user), destructive: true }]),
+        ...(user.two_step && !user.deactivated_at && user.id !== session.user.id ? [{ label: "Remove two-step sign-in…", icon: <Key size={ICON_SIZE.sm} />, onSelect: () => { setConfirmText(""); setPending({ kind: "mfa-reset", user }); }, destructive: true }] : []),
+        ...(user.deactivated_at && !user.anonymized_at ? [{ label: "Anonymize account", icon: <UserOff size={ICON_SIZE.sm} />, onSelect: () => { setConfirmText(""); setPending({ kind: "anonymize", user }); }, destructive: true }] : []),
+      ] : null}
+      actionsLabel={(user) => `Actions for ${user.display_name}`}
+      className="rm-dense-table rm-users-table"
+      columns={[
+        { key: "person", header: "Person", rowHeader: true, render: (user) => <span className="rm-system-person"><UserAvatar name={user.display_name} size={32} userId={user.id} /><span><strong>{user.display_name}{user.id === session.user.id ? " (you)" : ""}</strong>{!user.two_step && !user.deactivated_at ? <small className="shared-muted-copy">No two-step sign-in</small> : null}<small>{user.email}{user.two_step ? " · two-step on" : ""}</small>{user.deactivated_at ? <small><Tooltip content={`Deactivated ${formatTime(user.deactivated_at)}`}><Badge icon={<UserOff size={ICON_SIZE.sm} />} tone="warning">{user.anonymized_at ? "Anonymized" : "Deactivated"}</Badge></Tooltip></small> : null}</span></span> },
+        { key: "role", header: "Role", render: (user) => <>{user.is_system_admin ? <Tooltip content="Administers the server and every organization and workspace"><Badge icon={<ServerCog size={ICON_SIZE.sm} />}>Sys Admin</Badge></Tooltip> : user.is_app_admin ? <Tooltip content="Uses the System pages, without access to every organization and workspace"><Badge icon={<UserCog size={ICON_SIZE.sm} />}>App Admin</Badge></Tooltip> : <Badge icon={<UserIcon size={ICON_SIZE.sm} />}>User</Badge>}{user.is_cairn_admin && !user.is_system_admin ? <> <Tooltip content="Administers CAIRN's models, limits and settings, not the server"><Badge icon={<ShieldCheck size={ICON_SIZE.sm} />}>CAIRN Admin</Badge></Tooltip></> : null}</> },
+        { key: "access", header: "Organizations and workspaces", render: (user) => <AccessTree user={user} /> },
+        { key: "sessions", header: "Sessions", render: (user) => count(user.active_sessions) },
+        { key: "connected", header: "Last connected", render: (user) => formatTime(user.last_connected_at) },
+        { key: "joined", header: "Joined", render: (user) => formatTime(user.created_at) },
+      ]}
+      empty={{ title: "No user matches", description: "Try another name or email address." }}
+      pageKey={`${filter}:${sort}`}
+      rowClassName={(user) => user.deactivated_at ? "rm-system-row-inactive" : undefined}
+      rowKey={(user) => user.id}
+      rows={visible}
+    />
     </> : isLoading ? <SkeletonList label="Loading users" /> : <EmptyState title="Users are not available" />}
     <Dialog description={dialog?.description} footer={<><DialogCancel onClick={() => setPending(null)} /><Button busy={isBusy} disabled={(pending?.kind === "anonymize" || pending?.kind === "mfa-reset") && confirmText.trim().toLowerCase() !== pending.user.email.toLowerCase()} type="submit" variant={pending && DESTRUCTIVE_KINDS.has(pending.kind) ? "danger" : "main"}>{dialog?.action}</Button></>} onClose={() => setPending(null)} onSubmit={() => void confirm()} open={Boolean(pending)} title={dialog?.title ?? ""}>
       {pending?.kind === "anonymize" || pending?.kind === "mfa-reset" ? <Field label="Confirm the email address"><Input autoComplete="off" onChange={(event) => setConfirmText(event.target.value)} placeholder={pending.user.email} value={confirmText} /></Field> : null}

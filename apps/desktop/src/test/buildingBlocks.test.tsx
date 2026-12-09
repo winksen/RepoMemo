@@ -22,7 +22,7 @@ import { showToast } from "../components/ui/toast";
 import { useFormState } from "../lib/useFormState";
 import { PageHeader } from "../components/ui/page-header";
 import { SkeletonChart, SkeletonTiles } from "../components/ui/skeleton";
-import { currentSectionKey, SectionedSettings, SettingsPanel } from "../components/blocks";
+import { currentSectionKey, DataTable, SectionedSettings, type DataColumn, SettingsPanel } from "../components/blocks";
 import { DonutCard, FigureTiles, type DonutRow } from "../components/blocks";
 import { Files } from "@phosphor-icons/react";
 
@@ -332,5 +332,26 @@ describe("Skeleton blocks", () => {
   it("announce what loads once, and hide the placeholders", () => {
     render(<><SkeletonTiles label="Loading figures" /><SkeletonChart label="Loading the chart" /></>);
     expect(screen.getAllByRole("status").map((node) => node.textContent)).toEqual(["Loading figures…", "Loading the chart…"]);
+  });
+});
+
+describe("DataTable", () => {
+  const rows = [{ id: "1", name: "Beta" }, { id: "2", name: "Alpha" }];
+  type Person = { id: string; name: string };
+  const columns: DataColumn<Person>[] = [{ key: "name", header: "Name", rowHeader: true, render: (row) => row.name, compare: (left, right) => left.name.localeCompare(right.name) }];
+  it("sorts a sortable column ascending then descending", () => {
+    render(<DataTable<Person> columns={columns} empty={{ title: "None" }} rowKey={(row) => row.id} rows={rows} />);
+    const names = () => screen.getAllByRole("rowheader").map((cell) => cell.textContent);
+    expect(names()).toEqual(["Beta", "Alpha"]);
+    fireEvent.click(screen.getByRole("button", { name: "Name" }));
+    expect(names()).toEqual(["Alpha", "Beta"]);
+    fireEvent.click(screen.getByRole("button", { name: "Name" }));
+    expect(names()).toEqual(["Beta", "Alpha"]);
+  });
+  it("shows the empty state in place of the rows, and an actions column when asked", () => {
+    const { rerender } = render(<DataTable<Person> columns={columns} empty={{ title: "None" }} rowKey={(row) => row.id} rows={[]} />);
+    expect(screen.getByText("None")).toBeTruthy();
+    rerender(<DataTable<Person> actions={() => [{ label: "Open", onSelect: () => undefined }]} actionsLabel={(row) => `Actions for ${row.name}`} columns={columns} empty={{ title: "None" }} rowKey={(row) => row.id} rows={rows} />);
+    expect(screen.getByRole("button", { name: "Actions for Beta" })).toBeTruthy();
   });
 });

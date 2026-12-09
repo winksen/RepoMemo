@@ -2,6 +2,23 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.129 (2026-12-09)
+
+A `DataTable` block gives every data table one look and behaviour, and the System users list is the first to use it.
+
+### Changed
+- New `components/blocks/DataTable.tsx` over `ui/table.tsx`: columns with optional sort (a header button, `aria-sort`, ascending then descending), the sticky header, row hover, an actions column on the right through `ActionMenu`, an `EmptyState` in place of the rows, and `Pagination`.
+- The System users list (`web/system/Users.tsx`) draws through it: same columns, row classes, menu items and permission checks. Its toolbar sort and filter stay where they were and go to the table as already ordered rows. A filter that matches nobody now shows an empty state instead of an empty table.
+- DESIGN.md lists the block and the header button gets its style.
+
+### Try it
+- Open System, Users: the table should look as before, with the same row menu for a system administrator and none for an anonymized account.
+- Type a name nobody has in the filter: the table gives way to "No user matches".
+- Page through a long list and change the filter: the table goes back to the first page.
+
+### Checks
+- `npm run typecheck` passes. Tests were not run: the new ones are in `src/test/buildingBlocks.test.tsx` (`npx vitest run src/test/buildingBlocks.test.tsx`), and the existing Users tests under `src/test` should be run too. Nothing was looked at in the app. No Users column is sortable by header yet, because the list is ordered by its toolbar menu.
+
 ## V0.11.128 (2026-12-09)
 
 Panels that waited on a spinner now show the shape of what is coming, and there are skeletons for figure tiles and charts.

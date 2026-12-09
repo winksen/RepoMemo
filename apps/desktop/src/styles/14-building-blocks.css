@@ -131,6 +131,9 @@ th > .rm-badge,
 .rm-table thead th { position: sticky; top: 0; z-index: var(--layer-raised); color: var(--color-text-muted); background: var(--color-surface); font-size: 12px; font-weight: 600; }
 .rm-table tbody th { font-weight: 600; }
 .rm-table td { font-variant-numeric: tabular-nums; }
+.rm-table-sort { display: inline-flex; align-items: center; gap: 4px; padding: 0; color: inherit; background: transparent; border: 0; cursor: pointer; font: inherit; font-weight: 600; }
+.rm-table-sort:hover { color: var(--color-text); }
+.rm-table-sort:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 .rm-table tbody tr:hover { background: var(--color-surface-2); }
 .rm-table .rm-table-number { text-align: right; font-variant-numeric: tabular-nums; }
 .rm-feedback-notice { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; margin: 12px 0; padding: 12px 14px; color: var(--color-text); background: var(--color-surface-2); border-radius: 8px; }

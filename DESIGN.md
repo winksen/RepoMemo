@@ -245,6 +245,11 @@ page's own version, and add to this list when a new one is added.
   request it shows the shape of what is coming (`SkeletonTiles`, `SkeletonChart`,
   `SkeletonList`, `SkeletonCards`, `PageSkeleton`), never a centred spinner. Each
   says what loads once, as a `status`. A spinner stays inside a button (`busy`).
+- **`DataTable`** (over `Table`): a list of records as columns, with optional sort
+  (a column with `compare` gets a header button and `aria-sort`), a sticky header,
+  row hover, an actions column on the right through `ActionMenu`, an `EmptyState`
+  in place of the rows and `Pagination`. Rows arrive already filtered; filters
+  live in the page header or a toolbar above. New data tables use it.
 - **Option list** (`rm-option-list` with `rm-option` rows): the rows of any list
   you pick from by keyboard or mouse: the command palette, mention suggestions,
   the folder picker and the chat list. One row height (the control height), one
