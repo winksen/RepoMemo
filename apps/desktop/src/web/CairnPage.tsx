@@ -169,6 +169,7 @@ export function SharedCairnPage({ accessToken, chatId, organizations, session, s
     <section className="shared-page-content shared-assistant-page">
       <PageHeader
         actions={<span className="shared-chat-options-host" ref={setOptionsHost} />}
+        flat
         title={chatTitle}
       />
       {chosen

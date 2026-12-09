@@ -2,6 +2,21 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.137 (2026-12-09)
+
+The CAIRN page uses the flat page header, like the Overviews, and its chat and inbox are untouched.
+
+### Changed
+- `web/CairnPage.tsx` passes `flat` to its `PageHeader`: no rule under the title, so the chat goes straight under it as the Overviews' cards do.
+- Not changed on purpose: `AssistantPanel.tsx` (its layout wrappers already fill the page and its 934 lines carry the inbox and the thread), so the inbox stays pinned first (V0.11.29) and the thread keeps *Jump to latest* (V0.11.54). The brief said to touch only its layout wrappers; none needed a change.
+
+### Try it
+- Open CAIRN: the title has no rule under it and the chat starts as before.
+- Open a long chat and scroll up: *Jump to latest* still appears; the inbox still lists first in the chat list.
+
+### Checks
+- `npm run typecheck` passes. Tests were not run. Nothing was looked at in the app.
+
 ## V0.11.136 (2026-12-09)
 
 The knowledge map opens with five figure tiles, and the graph's keyboard use now has a test.
