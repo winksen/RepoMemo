@@ -2,6 +2,22 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.136 (2026-12-09)
+
+The knowledge map opens with five figure tiles, and the graph's keyboard use now has a test.
+
+### Changed
+- `web/map/KnowledgeMapPanel.tsx` shows `FigureTiles` above the pipeline: Files, Indexed, Passages, By meaning (or Off) and Failed, all from the map the page already loads; while it loads, `SkeletonTiles` and a list skeleton stand in.
+- The graph, the selection panel, the coverage and the edge table are unchanged, and so is the graph's keyboard navigation (`RelationGraph.tsx`: each dot is a button reached with Tab and chosen with Enter or Space).
+- New `src/test/knowledgeMapGraph.test.tsx` covers that keyboard use.
+
+### Try it
+- Open a workspace's Knowledge map: five tiles sit between the toolbar and the pipeline and agree with its numbers.
+- Press Tab to reach a dot in the graph and Enter to select it: its neighbours stay lit, and Enter again releases it.
+
+### Checks
+- `npm run typecheck` passes. Tests were not run: the new one is `npx vitest run src/test/knowledgeMapGraph.test.tsx`. Nothing was looked at in the app. The tiles repeat figures that the pipeline stages already show, as the brief asks.
+
 ## V0.11.135 (2026-12-09)
 
 The repository page's language chart is now the shared donut card.

@@ -1,4 +1,6 @@
-import { SkeletonList } from "../../components/ui/skeleton";
+import { SkeletonList, SkeletonTiles } from "../../components/ui/skeleton";
+import { FigureTiles } from "../../components/blocks";
+import { CheckCircle, Files, Rows, Sparkle, WarningCircle } from "@phosphor-icons/react";
 import { useRef, useState } from "react";
 import { useLiveRefresh } from "../../lib/liveEvents";
 import { ArrowsClockwise as Refresh } from "@phosphor-icons/react";
@@ -6,7 +8,7 @@ import { getSharedKnowledgeMap } from "../../lib/sharedApi";
 import type { KnowledgeMap } from "../../types";
 import { Button } from "../../components/ui/button";
 import { ICON_SIZE } from "../../components/ui/icon";
-import { POLL_INTERVAL_MS, POLL_ATTEMPTS } from "./shared";
+import { POLL_INTERVAL_MS, POLL_ATTEMPTS, percent } from "./shared";
 import { Pipeline } from "./Pipeline";
 import { Coverage } from "./Coverage";
 import { RelationGraph } from "./RelationGraph";
@@ -67,7 +69,7 @@ export function KnowledgeMapPanel({
   useLiveRefresh(() => void load(), MAP_ACTIONS);
   const inProgress = isIndexing(map);
   if (!map) {
-    return <section className="rm-map" aria-busy="true"><SkeletonList label="Loading the knowledge map" rows={5} /></section>;
+    return <section className="rm-map" aria-busy="true"><SkeletonTiles label="Loading the knowledge map" /><SkeletonList label="Loading the map sections" rows={5} /></section>;
   }
 
   return <section className="rm-map" aria-busy={isRefreshing}>
@@ -75,6 +77,13 @@ export function KnowledgeMapPanel({
       <span>{inProgress ? "Updating while indexing and embedding run…" : "Up to date"}</span>
       <Button disabled={isRefreshing} onClick={() => void load()} type="button" variant="secondary"><Refresh size={ICON_SIZE.sm} /> Refresh</Button>
     </div>
+    <FigureTiles tiles={[
+      { icon: Files, label: "Files", value: map.pipeline.file_count },
+      { icon: CheckCircle, label: "Indexed", value: `${percent(map.pipeline.indexed_count, map.pipeline.file_count)}%` },
+      { icon: Rows, label: "Passages", value: map.pipeline.passage_count },
+      { icon: Sparkle, label: "By meaning", value: map.pipeline.embedded_count === null ? "Off" : `${percent(map.pipeline.embedded_count, map.pipeline.passage_count)}%` },
+      { icon: WarningCircle, label: "Failed", value: map.pipeline.failed_count },
+    ]} />
     <Pipeline canConfigure={canConfigure} map={map} onOpenEvidence={onOpenEvidence} onOpenSettings={onOpenSettings} />
     <Coverage first={template?.map.coverage_first} map={map} />
     <RelationGraph canConfigure={canConfigure} first={template?.map.relations_first} map={map} onOpenArtifact={onOpenArtifact} onOpenMemoryCard={onOpenMemoryCard} onOpenSettings={onOpenSettings} />
