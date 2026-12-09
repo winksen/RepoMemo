@@ -2,6 +2,21 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.165 (2026-12-09)
+
+Helpers write the few constructs SQLite and PostgreSQL spell differently, and the four `INSERT OR REPLACE` statements are explicit upserts.
+
+### Changed
+- New `crates/storage/src/dialect.rs`: a `Backend` (SQLite or PostgreSQL) and `sql` (turns `?N` into `$N` on PostgreSQL, leaving quoted text alone), `json_text` (`json_extract` or `#>>`), `json_items` (`json_each` or `jsonb_array_elements_text`, with the column called `value` on both), `ci` (`COLLATE NOCASE` or `lower()`), and `insert_ignore` with `on_conflict_ignore`. Unit tests are in the file. Nothing calls them yet: the area rows do.
+- The four `INSERT OR REPLACE` became `INSERT … ON CONFLICT (key) DO UPDATE SET …`, each with the key read from its migration: `review_assignments` (item_kind, item_id) in `archive_import.rs` and `trash.rs`, `onboarding_dismissals` (user_id, workspace_id), `workspace_membership_removals` (workspace_id, user_id). Every column of each table is in the insert, so the update equals the replace.
+- Not done here: `= 1` and `= 0` against flag columns become `= TRUE` and `= FALSE` per module in the area rows, because they must follow the schema's boolean list (V0.11.166).
+
+### Try it
+- Nothing to try in the app. Run `cargo test -p repomemo-storage` to prove the four upserts (review assignments restored from the trash, an archive import, an onboarding dismissal, a removal).
+
+### Checks
+- `cargo check -p repomemo-storage --tests`, `cargo clippy -p repomemo-storage --tests -- -D warnings` and `cargo fmt --all` pass. The dialect unit tests and the storage tests were not run.
+
 ## V0.11.164 (2026-12-09)
 
 The storage engine reaches its connections through one `Db` type, so a second backend can be added in one place.

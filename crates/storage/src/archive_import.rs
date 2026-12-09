@@ -181,10 +181,14 @@ impl StorageEngine {
                 .map(|(_, name)| name.clone())
                 .or_else(|| review.reviewer.as_ref().map(|person| person.name.clone()));
             sqlx::query(
-                r#"INSERT OR REPLACE INTO review_assignments
+                r#"INSERT INTO review_assignments
                    (item_kind, item_id, workspace_id, reviewer_user_id, reviewer_label, next_review_at, last_reviewed_at,
                     assigned_by_user_id, updated_at)
-                   VALUES ('memory_card', ?1, ?2, ?3, ?4, ?5, ?6, NULL, ?7)"#,
+                   VALUES ('memory_card', ?1, ?2, ?3, ?4, ?5, ?6, NULL, ?7)
+                   ON CONFLICT (item_kind, item_id) DO UPDATE SET workspace_id = excluded.workspace_id,
+                    reviewer_user_id = excluded.reviewer_user_id, reviewer_label = excluded.reviewer_label,
+                    next_review_at = excluded.next_review_at, last_reviewed_at = excluded.last_reviewed_at,
+                    assigned_by_user_id = excluded.assigned_by_user_id, updated_at = excluded.updated_at"#,
             )
             .bind(card_id)
             .bind(workspace_id)

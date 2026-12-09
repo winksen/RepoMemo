@@ -1030,7 +1030,7 @@ impl StorageEngine {
         }
         // A member of the workspace's organization comes back with the next organization role
         // change unless this removal is remembered (V0.2.142, review E9).
-        sqlx::query("INSERT OR REPLACE INTO workspace_membership_removals (workspace_id, user_id, removed_at) SELECT ?1, ?2, ?3 WHERE EXISTS (SELECT 1 FROM organization_memberships om JOIN workspace_organizations wo ON wo.organization_id = om.organization_id WHERE wo.workspace_id = ?1 AND om.user_id = ?2)")
+        sqlx::query("INSERT INTO workspace_membership_removals (workspace_id, user_id, removed_at) SELECT ?1, ?2, ?3 WHERE EXISTS (SELECT 1 FROM organization_memberships om JOIN workspace_organizations wo ON wo.organization_id = om.organization_id WHERE wo.workspace_id = ?1 AND om.user_id = ?2) ON CONFLICT (workspace_id, user_id) DO UPDATE SET removed_at = excluded.removed_at")
             .bind(workspace_id)
             .bind(user_id)
             .bind(Utc::now().to_rfc3339())

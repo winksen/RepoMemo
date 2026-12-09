@@ -1,0 +1,167 @@
+//! What differs between SQLite and PostgreSQL in the text of a query (ADR 0011).
+//!
+//! Queries are written once, in SQLite's numbered form (`?1`), and `sql` turns them into PostgreSQL's (`$1`) when the backend asks
+//! for it. The other helpers write the few constructs the two spell differently: JSON, case-insensitive comparison and
+//! "insert unless it is there". Nothing here touches a connection, so it is tested without a database.
+
+use std::borrow::Cow;
+
+/// The databases the engine can run on.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Backend {
+    Sqlite,
+    Postgres,
+}
+
+/// Rewrites the numbered placeholders of `query` for `backend`: `?1` stays on SQLite and becomes `$1` on PostgreSQL. A `?` inside
+/// a quoted string or a quoted identifier is left alone, and so is a `?` that no digit follows.
+pub(crate) fn sql(backend: Backend, query: &str) -> Cow<'_, str> {
+    if backend == Backend::Sqlite || !query.contains('?') {
+        return Cow::Borrowed(query);
+    }
+    let mut out = String::with_capacity(query.len());
+    let mut quote: Option<char> = None;
+    let mut chars = query.chars().peekable();
+    while let Some(c) = chars.next() {
+        match quote {
+            Some(q) => {
+                out.push(c);
+                if c == q {
+                    // A doubled quote stays inside the literal.
+                    if chars.peek() == Some(&q) {
+                        out.push(chars.next().unwrap_or(q));
+                    } else {
+                        quote = None;
+                    }
+                }
+            }
+            None if c == '\'' || c == '"' => {
+                quote = Some(c);
+                out.push(c);
+            }
+            None if c == '?' && chars.peek().is_some_and(char::is_ascii_digit) => out.push('$'),
+            None => out.push(c),
+        }
+    }
+    Cow::Owned(out)
+}
+
+/// The text at a JSON path (`$.a.b`) of a text column, as text. SQLite: `json_extract(col,'$.a.b')`; PostgreSQL:
+/// `(col::jsonb #>> '{a,b}')`.
+pub(crate) fn json_text(backend: Backend, column: &str, path: &str) -> String {
+    match backend {
+        Backend::Sqlite => format!("json_extract({column},'{path}')"),
+        Backend::Postgres => {
+            let keys = path
+                .trim_start_matches('$')
+                .trim_start_matches('.')
+                .split('.')
+                .collect::<Vec<_>>()
+                .join(",");
+            format!("({column}::jsonb #>> '{{{keys}}}')")
+        }
+    }
+}
+
+/// The items of a JSON array at `path`, one row each, in a column named `value` on both databases. SQLite:
+/// `json_each(col,'$.p')`; PostgreSQL: `jsonb_array_elements_text(col::jsonb -> 'p') AS json_each(value)`, so `json_each.value` reads
+/// the same on both.
+pub(crate) fn json_items(backend: Backend, column: &str, path: &str) -> String {
+    match backend {
+        Backend::Sqlite => format!("json_each({column},'{path}')"),
+        Backend::Postgres => {
+            let keys = path
+                .trim_start_matches('$')
+                .trim_start_matches('.')
+                .split('.')
+                .filter(|key| !key.is_empty())
+                .collect::<Vec<_>>();
+            let target = keys
+                .iter()
+                .fold(format!("{column}::jsonb"), |inner, key| format!("({inner} -> '{key}')"));
+            format!("jsonb_array_elements_text({target}) AS json_each(value)")
+        }
+    }
+}
+
+/// `column` compared or ordered without regard to case. SQLite: `col COLLATE NOCASE`; PostgreSQL: `lower(col)`.
+pub(crate) fn ci(backend: Backend, column: &str) -> String {
+    match backend {
+        Backend::Sqlite => format!("{column} COLLATE NOCASE"),
+        Backend::Postgres => format!("lower({column})"),
+    }
+}
+
+/// The start of "insert, or do nothing when the row is there": `INSERT OR IGNORE INTO` on SQLite, `INSERT INTO` on PostgreSQL. Pair
+/// it with `on_conflict_ignore` at the end of the statement.
+pub(crate) fn insert_ignore(backend: Backend) -> &'static str {
+    match backend {
+        Backend::Sqlite => "INSERT OR IGNORE INTO",
+        Backend::Postgres => "INSERT INTO",
+    }
+}
+
+/// The end of an `insert_ignore` statement: nothing on SQLite, `ON CONFLICT DO NOTHING` on PostgreSQL.
+pub(crate) fn on_conflict_ignore(backend: Backend) -> &'static str {
+    match backend {
+        Backend::Sqlite => "",
+        Backend::Postgres => " ON CONFLICT DO NOTHING",
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn placeholders_change_only_on_postgres() {
+        let query = "SELECT a FROM t WHERE x = ?1 AND y = ?2 AND z = ?1";
+        assert_eq!(sql(Backend::Sqlite, query), query);
+        assert_eq!(
+            sql(Backend::Postgres, query),
+            "SELECT a FROM t WHERE x = $1 AND y = $2 AND z = $1"
+        );
+    }
+
+    #[test]
+    fn a_question_mark_in_a_literal_or_without_a_digit_is_left_alone() {
+        assert_eq!(
+            sql(Backend::Postgres, "SELECT '?1', \"?2\", 'it''s ?3', ?4"),
+            "SELECT '?1', \"?2\", 'it''s ?3', $4"
+        );
+        assert_eq!(sql(Backend::Postgres, "SELECT a ? b"), "SELECT a ? b");
+    }
+
+    #[test]
+    fn json_text_reads_a_path_on_both() {
+        assert_eq!(
+            json_text(Backend::Sqlite, "metadata_json", "$.a.b"),
+            "json_extract(metadata_json,'$.a.b')"
+        );
+        assert_eq!(
+            json_text(Backend::Postgres, "metadata_json", "$.a.b"),
+            "(metadata_json::jsonb #>> '{a,b}')"
+        );
+    }
+
+    #[test]
+    fn json_items_name_their_column_value_on_both() {
+        assert_eq!(
+            json_items(Backend::Sqlite, "settings_json", "$.p"),
+            "json_each(settings_json,'$.p')"
+        );
+        assert_eq!(
+            json_items(Backend::Postgres, "settings_json", "$.p"),
+            "jsonb_array_elements_text((settings_json::jsonb -> 'p')) AS json_each(value)"
+        );
+    }
+
+    #[test]
+    fn case_insensitive_and_ignoring_inserts() {
+        assert_eq!(ci(Backend::Sqlite, "name"), "name COLLATE NOCASE");
+        assert_eq!(ci(Backend::Postgres, "name"), "lower(name)");
+        assert_eq!(insert_ignore(Backend::Sqlite), "INSERT OR IGNORE INTO");
+        assert_eq!(insert_ignore(Backend::Postgres), "INSERT INTO");
+        assert_eq!(on_conflict_ignore(Backend::Postgres), " ON CONFLICT DO NOTHING");
+    }
+}
