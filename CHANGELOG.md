@@ -2,6 +2,23 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.145 (2026-12-09)
+
+An unread notification is shown in a heavier weight instead of a shade or a coloured dot, and says "Unread" to a screen reader.
+
+### Changed
+- On the Notifications page an unread notice's title is bold (700) and a read one's regular-medium (500); the grey background and stronger border that marked unread are gone.
+- In the bell's menu the coloured dot is removed and the same weights apply.
+- Both lists add a visually hidden "Unread: " before an unread title, so the state is no longer carried by sight alone.
+- `web/Mentions.tsx` has no read or unread state (it lists the files and issues an item names), so it was not changed.
+
+### Try it
+- Open Notifications with some unread and some read: unread titles are bolder, with the same box and greys; no dot or tint.
+- Open the bell: the same, and the bell's count badge is unchanged.
+
+### Checks
+- `npm run typecheck` passes. Tests were not run (the notification tests look titles up by their text, which the hidden label does not change). Nothing was looked at in the app.
+
 ## V0.11.144 (2026-12-09)
 
 The profile page keeps who you are, your activity and your tasks on top, and puts its settings in sections that each have an address.
