@@ -15,6 +15,15 @@ use uuid::Uuid;
 
 use super::{normalize_email, IndexingJobRow, OrganizationRow, SharedWorkspaceRow, StorageEngine};
 
+/// What promoting the addresses listed for system administrators did.
+#[derive(Debug, Clone, Default)]
+pub struct AdminPromotion {
+    /// Accounts that gained the role.
+    pub promoted: u64,
+    /// Listed addresses with no promotion on record that were not promoted: no account, an unverified one, or one made after the address was first listed.
+    pub left_out: Vec<String>,
+}
+
 /// A setting a system administrator changed, as stored.
 #[derive(Debug, Clone)]
 pub struct StoredSystemSetting {
@@ -122,21 +131,56 @@ impl StorageEngine {
         Ok(())
     }
 
-    /// Makes the accounts with these emails system administrators. Returns
-    /// how many accounts gained the role.
-    pub async fn promote_system_admins(&self, emails: &[String]) -> Result<u64> {
-        let mut promoted = 0;
+    /// Makes the accounts listed by address system administrators, once. The first start that sees an address records
+    /// it; only an account that existed before that moment and has a verified address is promoted, and only once. An
+    /// address registered later, or an account promoted before and demoted since, is left as it is.
+    /// `left_out` names the listed addresses that were not promoted and have no promotion on record, so the start can say what to do.
+    pub async fn promote_system_admins(&self, emails: &[String]) -> Result<AdminPromotion> {
+        let mut report = AdminPromotion::default();
         for email in emails {
             let Ok(email) = normalize_email(email) else {
                 continue;
             };
-            promoted += sqlx::query("UPDATE users SET is_system_admin = 1 WHERE email = ?1 AND is_system_admin = 0")
+            let now = Utc::now().to_rfc3339();
+            sqlx::query("INSERT OR IGNORE INTO system_admin_promotions (email, first_seen_at) VALUES (?1, ?2)")
+                .bind(&email)
+                .bind(&now)
+                .execute(&self.pool)
+                .await?;
+            let (first_seen_at, promoted_at): (String, Option<String>) =
+                sqlx::query_as("SELECT first_seen_at, promoted_at FROM system_admin_promotions WHERE email = ?1")
+                    .bind(&email)
+                    .fetch_one(&self.pool)
+                    .await?;
+            if promoted_at.is_some() {
+                continue;
+            }
+            let account: Option<(String, i64)> = sqlx::query_as(
+                "SELECT id, is_system_admin FROM users WHERE email = ?1 AND email_unverified_at IS NULL AND created_at < ?2",
+            )
+            .bind(&email)
+            .bind(&first_seen_at)
+            .fetch_optional(&self.pool)
+            .await?;
+            let Some((user_id, is_admin)) = account else {
+                report.left_out.push(email);
+                continue;
+            };
+            if is_admin == 0 {
+                report.promoted += sqlx::query("UPDATE users SET is_system_admin = 1 WHERE id = ?1")
+                    .bind(&user_id)
+                    .execute(&self.pool)
+                    .await?
+                    .rows_affected();
+            }
+            sqlx::query("UPDATE system_admin_promotions SET user_id = ?1, promoted_at = ?2 WHERE email = ?3")
+                .bind(&user_id)
+                .bind(&now)
                 .bind(&email)
                 .execute(&self.pool)
-                .await?
-                .rows_affected();
+                .await?;
         }
-        Ok(promoted)
+        Ok(report)
     }
 
     pub async fn organization_exists(&self, organization_id: &str) -> Result<bool> {
@@ -791,9 +835,22 @@ mod tests {
             storage
                 .promote_system_admins(&["admin@example.com".to_owned(), "nobody@example.com".to_owned()])
                 .await
-                .unwrap(),
+                .unwrap()
+                .promoted,
             1
         );
+        // A second start promotes nothing again, and an address registered after it was first listed is never promoted.
+        let later = storage
+            .create_user("nobody@example.com", "Later", "hash")
+            .await
+            .unwrap();
+        let again = storage
+            .promote_system_admins(&["admin@example.com".to_owned(), "nobody@example.com".to_owned()])
+            .await
+            .unwrap();
+        assert_eq!(again.promoted, 0);
+        assert_eq!(again.left_out, vec!["nobody@example.com".to_owned()]);
+        assert!(!storage.user_access(&later.id).await.unwrap().unwrap().is_system_admin);
         let access = storage.user_access(&admin.id).await.unwrap().unwrap();
         assert!(access.is_system_admin);
 

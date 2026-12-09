@@ -2,6 +2,23 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.121 (2026-12-09)
+
+A listed system-administrator address promotes the account that held it when it was first listed, once, and never an account registered later.
+
+### Changed
+- Migration `0115_promoted_admins.sql` adds `system_admin_promotions` (address, `first_seen_at`, `user_id`, `promoted_at`). The first start that sees an address in `REPOMEMO_SYSTEM_ADMIN_EMAILS` records it. Only an account that has a verified address and was made before that moment is promoted, and only once: a later start does not promote an address registered afterwards, or an account that was promoted and then demoted.
+- For a listed address that was not promoted, the start log says so in one line and points to System › Users.
+- Anonymizing a person clears `user_id` in the new table. The workspace archive does not carry it: it is server state.
+- Notes: the verification state of an account is the existing `email_unverified_at` (an account is verified unless it is set), so `created_at` before `first_seen_at` stands for *existed when first listed*. V0.11.120 was not built: the desktop app starts a provider sign-in in its own window and finishes it in the system browser, so a cookie set when the flow starts would never reach the browser that receives the callback, and the row would break desktop sign-in. Binding the callback to its starter for desktop needs a decision (for example a one-time code typed in the app instead of a cookie). The row stays 🔜 and the numbering goes on.
+
+### Try it
+- With `REPOMEMO_SYSTEM_ADMIN_EMAILS=someone@example.com` and no such account, start the server, register that address, restart: the account must not be a system administrator and the start log should say what to do.
+- With an existing, verified account listed for the first time, start the server: it becomes a system administrator once. Remove the role in System › Users and restart: it stays removed.
+
+### Checks
+- `cargo clippy -p repomemo-storage -p repomemo-server --all-targets -- -D warnings -A unused-imports` and `cargo fmt --all` pass, and `node scripts/check-migrations.mjs --lock` locked the migration. Tests were not run: `cargo test -p repomemo-storage promote` and `cargo test -p repomemo-server system_admin` are for the maintainer, with two new assertions (a second start promotes nothing, and a restart does not promote an address registered later). Nothing was looked at in the app.
+
 ## V0.11.119 (2026-12-09)
 
 A provider sign-in that is started but never finished no longer links an identity or grants a group.

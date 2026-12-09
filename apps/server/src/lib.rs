@@ -398,13 +398,12 @@ async fn build_state(
         .collect::<Vec<_>>();
     runtime.load_overrides(&overrides);
 
-    // Only accounts that exist now are promoted; a listed address registered
-    // later is not (see `register`).
-    let promoted = storage.promote_system_admins(&config.system_admin_emails).await?;
-    for email in &config.system_admin_emails {
-        if matches!(storage.find_user_by_email(email).await, Ok(None)) {
-            tracing::warn!(target: "audit", email = ?email, "REPOMEMO_SYSTEM_ADMIN_EMAILS lists an address with no account. Registering it will not make it a system administrator; grant the role in System › Users once the person has an account.");
-        }
+    // Only an account that existed and was verified before its address was first listed is promoted, once (audit SA-2);
+    // a listed address registered later is not.
+    let promotion = storage.promote_system_admins(&config.system_admin_emails).await?;
+    let promoted = promotion.promoted;
+    for email in &promotion.left_out {
+        tracing::warn!(target: "audit", email = ?email, "REPOMEMO_SYSTEM_ADMIN_EMAILS lists an address that was not promoted: it has no verified account from before it was listed. Grant the role from System › Users once the person has an account.");
     }
     if promoted > 0 {
         tracing::info!(target: "audit", count = promoted, "Promoted accounts listed in REPOMEMO_SYSTEM_ADMIN_EMAILS to system administrators");

@@ -322,6 +322,10 @@ impl StorageEngine {
         }
 
         let mut report = Anonymization::default();
+        sqlx::query("UPDATE system_admin_promotions SET user_id = NULL WHERE user_id = ?1")
+            .bind(user_id)
+            .execute(&mut *tx)
+            .await?;
         // Text that names them, while the old values are still known.
         report.summaries_rewritten += sqlx::query(
             "UPDATE workspace_activity SET summary = replace(summary, ?1, 'a former member') WHERE instr(lower(summary), lower(?1)) > 0",

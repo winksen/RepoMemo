@@ -173,7 +173,7 @@ pub use secrets::{restrict_to_owner, KEY_FILE_NAME as SECRET_KEY_FILE_NAME, MIN_
 pub use setup::SetupState;
 pub use staging::{StagedBlob, StagedBlobWriter};
 pub use stats::{ArtifactQuery, ArtifactSort, ArtifactStats, DashboardCount, DashboardCounts, KindFilter};
-pub use system::{StoredSystemSetting, UserAccess};
+pub use system::{AdminPromotion, StoredSystemSetting, UserAccess};
 pub use trash::{RestoredCitation, StoredTrashItem, TrashRestore, TRASH_MAX_ITEMS, TRASH_RETENTION_DAYS};
 pub use users::RefreshOutcome;
 
