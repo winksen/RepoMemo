@@ -2,6 +2,22 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.138 (2026-12-09)
+
+CAIRN administration's usage panel shows figure tiles and a donut of tokens by kind of work. It has no trend by day, because the usage response holds no per-day figures.
+
+### Changed
+- `web/cairn-admin/UsagePanel.tsx` shows `FigureTiles` (Runs, Tokens, Failures, Fallbacks, from the response's total) and a `DonutCard` of tokens by kind: CAIRN's own runs, and each kind of background work (search vectors, image descriptions, workspace briefs). A figure the server withholds (a group of fewer than five people) is left out of the tiles and counts as nothing in the donut. `FigureTiles` draws nothing for an empty list.
+- No trend of tokens by day: the brief asks for it "from what `UsagePanel` already receives", but the response holds totals per organization, workspace and model for the chosen period, with no day. A trend needs a per-day series from the server, which is not added here.
+- The period menu, the CSV export, the table and the privacy note are unchanged.
+
+### Try it
+- Open CAIRN administration, Usage: tiles and a ring sit above the table; choose a kind in the list and its slice comes forward.
+- Choose 30 days: tiles and ring follow. With no CAIRN run the tiles and ring are absent and the empty state shows.
+
+### Checks
+- `npm run typecheck` passes. Tests were not run. Nothing was looked at in the app. The ring counts the response's total tokens and the background tokens as separate kinds; if the server's total already included the background work, the ring would count it twice, which was not checked against the server code.
+
 ## V0.11.137 (2026-12-09)
 
 The CAIRN page uses the flat page header, like the Overviews, and its chat and inbox are untouched.

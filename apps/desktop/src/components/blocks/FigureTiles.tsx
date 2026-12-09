@@ -14,6 +14,7 @@ export interface FigureTile {
 
 /** The row of counts at the top of a dashboard, an organization or a workspace. */
 export function FigureTiles({ tiles }: { tiles: FigureTile[] }) {
+  if (!tiles.length) return null;
   // The row is laid out for five; a row of another length shares the width evenly.
   return <dl className="shared-dashboard-summary is-counts" style={tiles.length === 5 ? undefined : { gridTemplateColumns: `repeat(${tiles.length}, minmax(0, 1fr))` }}>
     {tiles.map(({ icon: Icon, label, value }) => <div key={label}>
