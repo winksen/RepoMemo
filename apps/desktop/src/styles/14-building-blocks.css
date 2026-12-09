@@ -253,6 +253,12 @@ th > .rm-badge,
 .rm-skeleton-row > span { display: grid; flex: 1; gap: 8px; min-width: 0; }
 .rm-skeleton-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
 .rm-skeleton-card { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--color-border); border-radius: 10px; }
+.rm-skeleton-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; }
+.rm-skeleton-tile { display: flex; align-items: center; gap: 14px; padding: 14px 16px; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 14px; }
+.rm-skeleton-tile > span { display: grid; flex: 1; gap: 8px; min-width: 0; }
+.rm-skeleton-chart { display: grid; grid-template-rows: auto 1fr; gap: 16px; padding: 16px; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 14px; }
+.rm-skeleton-bars { display: flex; align-items: flex-end; gap: 6px; min-height: 140px; }
+.rm-skeleton-bars > .rm-skeleton { flex: 1; border-radius: 4px 4px 0 0; }
 .rm-skeleton-page { display: grid; align-content: start; gap: 22px; }
 .rm-skeleton-heading { display: grid; gap: 10px; }
 .rm-skeleton-body { display: grid; gap: 22px; }

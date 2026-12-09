@@ -35,6 +35,23 @@ export function SkeletonCards({ count = 3, label }: { count?: number; label: str
   </div>;
 }
 
+/** The row of figure tiles of a dashboard or an Overview, as placeholders: an icon, a figure and a name in each. */
+export function SkeletonTiles({ count = 5, label }: { count?: number; label: string }) {
+  return <div aria-busy="true" className="rm-skeleton-tiles" role="status">
+    <span className="sr-only">{label}…</span>
+    {Array.from({ length: count }, (_, index) => <div aria-hidden="true" className="rm-skeleton-tile" key={index}><Skeleton height={44} round width={44} /><span><Skeleton height={22} width="40%" /><Skeleton height={12} width="65%" /></span></div>)}
+  </div>;
+}
+
+/** A chart card before its figures: a title line and bars of different heights. */
+export function SkeletonChart({ height = 220, label }: { height?: number; label: string }) {
+  return <div aria-busy="true" className="rm-skeleton-chart" role="status" style={{ minHeight: height }}>
+    <span className="sr-only">{label}…</span>
+    <span aria-hidden="true"><Skeleton height={14} width="32%" /></span>
+    <span aria-hidden="true" className="rm-skeleton-bars">{Array.from({ length: 12 }, (_, index) => <Skeleton height={`${28 + ((index * 37) % 62)}%`} key={index} />)}</span>
+  </div>;
+}
+
 /** A whole page before its content: a heading, a line under it, and the shape of the body. */
 export function PageSkeleton({ label = "Loading the page", variant = "list" }: { label?: string; variant?: "list" | "cards" }) {
   return <section aria-busy="true" className="shared-page-content rm-skeleton-page" role="status">

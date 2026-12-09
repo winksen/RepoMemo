@@ -7,7 +7,7 @@ import { Button } from "./ui/button";
 import { Checkbox } from "./ui/checkbox";
 import { EmptyState } from "./ui/empty-state";
 import { Field, FieldRow } from "./ui/field";
-import { LoadingState } from "./ui/loading-state";
+import { SkeletonList } from "./ui/skeleton";
 import { PanelHeading } from "./ui/panel-heading";
 import { Dropdown } from "./ui/dropdown";
 import { Input } from "./ui/input";
@@ -91,7 +91,7 @@ export function MailSettingsPanel({ accessToken, canChange }: { accessToken: str
     } catch (error) { showToast("error", apiMessage(error, "The test message could not be queued.")); } finally { setAction(null); }
   }
 
-  if (!overview) return <LoadingState label="Loading mail settings" />;
+  if (!overview) return <SkeletonList label="Loading mail settings" rows={4} />;
   const settings = overview.settings;
   const readOnly = !canChange;
   return <section className="shared-settings-group">

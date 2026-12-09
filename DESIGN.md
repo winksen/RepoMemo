@@ -241,6 +241,10 @@ page's own version, and add to this list when a new one is added.
   heading icon turns red. Saving stays per panel; do not merge forms.
 - **`SectionedSettings`**: a list of sections at the left and the open one at
   the right, its key in the address (`?section=`) so a link opens it.
+- **Skeletons** (`ui/skeleton.tsx`): while a page body or a panel loads its first
+  request it shows the shape of what is coming (`SkeletonTiles`, `SkeletonChart`,
+  `SkeletonList`, `SkeletonCards`, `PageSkeleton`), never a centred spinner. Each
+  says what loads once, as a `status`. A spinner stays inside a button (`busy`).
 - **Option list** (`rm-option-list` with `rm-option` rows): the rows of any list
   you pick from by keyboard or mouse: the command palette, mention suggestions,
   the folder picker and the chat list. One row height (the control height), one

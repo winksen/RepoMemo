@@ -23,7 +23,7 @@ import { Dialog, DialogCancel } from "./ui/dialog";
 import { Field } from "./ui/field";
 import { IconButton } from "./ui/icon-button";
 import { Input } from "./ui/input";
-import { LoadingState } from "./ui/loading-state";
+import { SkeletonList } from "./ui/skeleton";
 import { CairnLoader } from "./CairnLoader";
 import { Textarea } from "./ui/textarea";
 import { TOAST_ACTION_MS, dismissToast, showToast } from "./ui/toast";
@@ -657,7 +657,7 @@ export function AssistantPanel({ accessToken, composerHeader, hideChatList = fal
     </nav> : null}
     <div className="shared-assistant-main">
       <div aria-busy={isBusy || isLoadingChat} aria-label="Conversation" className="shared-assistant-thread" ref={threadBox} role="group">
-        {isLoadingChat ? <LoadingState label="Loading chat" /> : turns.length ? turns.map((turn) => <article className="shared-assistant-turn" key={turn.key}>
+        {isLoadingChat ? <SkeletonList label="Loading chat" rows={4} /> : turns.length ? turns.map((turn) => <article className="shared-assistant-turn" key={turn.key}>
           <div className="shared-assistant-request"><p>{turn.label}</p>{turn.request.capability ? <span>{capabilityLabel(capabilities, turn.request.capability)}</span> : null}</div>
           {turn.status === "pending" ? <div className="shared-assistant-live"><p aria-live="polite" className="shared-thinking-row" role="status"><CairnLoader /><span className="shared-thinking">CAIRN is thinking…</span></p>{turn.steps?.length ? <ol>{turn.steps.map((step, index) => <li key={`${index}-${step}`}>{step}</li>)}</ol> : null}{turn.runId ? <Button onClick={() => void cancelSharedAgentRun(accessToken, turn.runId as string).catch(() => undefined)} variant="secondary">Stop</Button> : null}</div> : null}
           {turn.status === "failed" ? <div className="shared-assistant-failed"><span>No reply. The request did not complete and was not saved.</span><Button disabled={isBusy} onClick={() => void run(turn)} variant="secondary"><Refresh size={ICON_SIZE.sm} /> Retry</Button></div> : null}

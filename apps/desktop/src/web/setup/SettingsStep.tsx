@@ -3,7 +3,7 @@ import { ArrowLeft, ArrowRight } from "@phosphor-icons/react";
 import { saveSystemSettings } from "../../lib/sharedApi";
 import type { SystemSetting } from "../../types";
 import { Button } from "../../components/ui/button";
-import { LoadingState } from "../../components/ui/loading-state";
+import { SkeletonList } from "../../components/ui/skeleton";
 import { showToast } from "../../components/ui/toast";
 import { ICON_SIZE } from "../../components/ui/icon";
 import { apiMessage } from "../format";
@@ -66,7 +66,7 @@ export function SettingsStep({ accessToken, description, keys, onBack, onNext, o
           <SettingControl describedBy={`${inputId}-description`} id={inputId} onChange={(next) => edit(setting, next)} setting={setting} value={value} />
         </div>
       </div>;
-    })}</div> : <LoadingState label="Loading settings" />}
+    })}</div> : <SkeletonList label="Loading settings" rows={5} />}
     <div className="rm-setup-actions">
       <Button disabled={isBusy} onClick={onBack} variant="secondary"><ArrowLeft size={ICON_SIZE.md} /> Back</Button>
       <Button busy={isBusy} disabled={!settings || hasProblem} onClick={() => void save()} variant="main"><ArrowRight size={ICON_SIZE.md} /> {changed.length ? "Save and continue" : "Keep these and continue"}</Button>

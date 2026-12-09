@@ -9,7 +9,7 @@ import { Field } from "./ui/field";
 import { Input } from "./ui/input";
 import { Textarea } from "./ui/textarea";
 import { Switch } from "./ui/switch";
-import { LoadingState } from "./ui/loading-state";
+import { SkeletonList } from "./ui/skeleton";
 import { PanelHeading } from "./ui/panel-heading";
 import { showToast } from "./ui/toast";
 import { useUnsavedChanges } from "../lib/unsavedChanges";
@@ -74,7 +74,7 @@ export function IdentitySettings({ accessToken }: { accessToken: string }) {
     } catch (error) { showToast("error", apiMessage(error, "Provider settings could not be checked or saved. Review the fields and try again.")); }
     finally { setAction(null); }
   }
-  if (!overview) return failed ? <Button onClick={() => void load()}>Retry provider settings</Button> : <LoadingState label="Loading identity provider" />;
+  if (!overview) return failed ? <Button onClick={() => void load()}>Retry provider settings</Button> : <SkeletonList label="Loading identity provider" rows={3} />;
   return <section className="shared-settings-group">
     <PanelHeading icon={IconKey} title="Sign-in provider" description="One OpenID Connect provider for this server" />
     <p className="shared-muted-copy">Use a public HTTPS issuer with authorization code, S256 PKCE, RS256 and client_secret_post support. All endpoints must share its origin. Password sign-in stays available unless you require the provider below.</p>

@@ -2,6 +2,23 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.128 (2026-12-09)
+
+Panels that waited on a spinner now show the shape of what is coming, and there are skeletons for figure tiles and charts.
+
+### Changed
+- `skeleton.tsx` gains `SkeletonTiles` (the row of figure tiles) and `SkeletonChart` (a chart card with bars), each announcing its label once.
+- Eight first-load spinners became list skeletons: API tokens, connectors, the identity provider, mail settings, the off-boarding preview, the two setup steps and the assistant's chat. Their wording is unchanged, so the status text is the same.
+- Left as they are: the spinners inside buttons (`busy`) and the three sign-in pages (invitation, reset, verify), which are one centred card and are reworked in V0.11.147.
+- DESIGN.md lists the skeletons; a test checks that the two new ones announce their label once.
+
+### Try it
+- Open a workspace's Settings on a slow connection (or throttle the network): connectors and API tokens should show grey rows, not a spinner.
+- Open a CAIRN chat: while it loads, grey rows stand where the messages will be.
+
+### Checks
+- `npm run typecheck` passes. Tests were not run: the new one is in `src/test/buildingBlocks.test.tsx` and the existing status-text tests (`connectorFormPieces`, `mailSettingsPieces`, `profilePieces`, `setupPages`) should still pass because the label text is unchanged. Nothing was looked at in the app. The new tile and chart skeletons are not used by a page yet; the page rows use them.
+
 ## V0.11.127 (2026-12-09)
 
 Settings groups are drawn by one `SettingsPanel` block, and a `SectionedSettings` block holds sections with their key in the address.

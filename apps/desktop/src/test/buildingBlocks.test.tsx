@@ -21,6 +21,7 @@ import { Switch } from "../components/ui/switch";
 import { showToast } from "../components/ui/toast";
 import { useFormState } from "../lib/useFormState";
 import { PageHeader } from "../components/ui/page-header";
+import { SkeletonChart, SkeletonTiles } from "../components/ui/skeleton";
 import { currentSectionKey, SectionedSettings, SettingsPanel } from "../components/blocks";
 import { DonutCard, FigureTiles, type DonutRow } from "../components/blocks";
 import { Files } from "@phosphor-icons/react";
@@ -324,5 +325,12 @@ describe("SectionedSettings", () => {
     expect(screen.getByText("One")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Second" }));
     expect(window.location.search).toBe("?section=b");
+  });
+});
+
+describe("Skeleton blocks", () => {
+  it("announce what loads once, and hide the placeholders", () => {
+    render(<><SkeletonTiles label="Loading figures" /><SkeletonChart label="Loading the chart" /></>);
+    expect(screen.getAllByRole("status").map((node) => node.textContent)).toEqual(["Loading figures…", "Loading the chart…"]);
   });
 });

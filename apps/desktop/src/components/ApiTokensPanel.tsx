@@ -14,7 +14,7 @@ import { Dropdown } from "./ui/dropdown";
 import { EmptyState } from "./ui/empty-state";
 import { Field } from "./ui/field";
 import { Input } from "./ui/input";
-import { LoadingState } from "./ui/loading-state";
+import { SkeletonList } from "./ui/skeleton";
 import { showToast } from "./ui/toast";
 import { ICON_SIZE } from "./ui/icon";
 import { apiMessage, formatDate } from "../web/format";
@@ -121,7 +121,7 @@ export function ApiTokensPanel({ accessToken, isAdministrator }: { accessToken: 
         {!expired && !token.workspaces && token.scope !== "system" ? <Button aria-label={`Limit ${token.name} to workspaces`} disabled={isBusy} onClick={() => { setLimitChosen([]); setLimiting(token); }} variant="secondary">Limit…</Button> : null}
         <Button aria-label={`Revoke ${token.name}`} disabled={isBusy} onClick={() => setRevoking(token)} variant="secondary"><Trash size={ICON_SIZE.sm} /> {expired ? "Remove" : "Revoke"}</Button>
       </li>;
-    })}</ul> : tokens ? <EmptyState description="Create one above to use the API from a script." title="No tokens yet" /> : <LoadingState label="Loading API tokens" />}
+    })}</ul> : tokens ? <EmptyState description="Create one above to use the API from a script." title="No tokens yet" /> : <SkeletonList label="Loading API tokens" rows={3} />}
     <Dialog description="The token then reaches only these workspaces, and it cannot be made unlimited again; create a new token for that." footer={<><DialogCancel onClick={() => setLimiting(null)} /><Button busy={isBusy} disabled={limitChosen.length === 0} type="submit" variant="main">Limit token</Button></>} onClose={() => setLimiting(null)} onSubmit={() => void limit()} open={limiting !== null} title={limiting ? `Limit ${limiting.name}?` : "Limit token"}>
       <TokenWorkspacePicker chosen={limitChosen} onChange={setLimitChosen} workspaces={workspaces} />
     </Dialog>

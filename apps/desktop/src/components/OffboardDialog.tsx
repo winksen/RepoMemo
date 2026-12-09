@@ -8,7 +8,7 @@ import { Button } from "./ui/button";
 import { Dialog, DialogCancel } from "./ui/dialog";
 import { Dropdown } from "./ui/dropdown";
 import { Field } from "./ui/field";
-import { LoadingState } from "./ui/loading-state";
+import { SkeletonList } from "./ui/skeleton";
 import { showToast } from "./ui/toast";
 
 interface Preview {
@@ -55,7 +55,7 @@ export function OffboardDialog({ accessToken, candidates, onClose, onDone, user 
     size="lg"
     title={`Offboard ${user.display_name}?`}
   >
-    {!preview ? <LoadingState label="Checking what this account holds" /> : <>
+    {!preview ? <SkeletonList label="Checking what this account holds" rows={3} /> : <>
       {preview.last_system_administrator ? <p role="alert">This is the last system administrator. Grant the role to someone else first.</p> : null}
       <ul aria-label="What offboarding involves">
         <li>{preview.owned.length ? `Owns ${preview.owned.map((place) => `${place.kind} “${place.name}”`).join(", ")}` : "Owns nothing"}</li>
