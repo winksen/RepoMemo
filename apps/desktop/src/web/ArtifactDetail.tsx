@@ -4,7 +4,7 @@ import { ArtifactVersionsPanel } from "../components/ArtifactVersionsPanel";
 import { ReviewOwnershipPanel } from "../components/ReviewOwnershipPanel";
 import { CodeOwnersHint } from "../components/CodeOwnersHint";
 import { MentionTextarea } from "../components/MentionTextarea";
-import { ChatCircle as MessageCircle, PencilSimple as Pencil, LockKey as Shield, Stack as Layers, Trash, UploadSimple as Upload } from "@phosphor-icons/react";
+import { ChatCircle as MessageCircle, Clock, Database, File as FileIcon, PencilSimple as Pencil, Rows, LockKey as Shield, Stack as Layers, Trash, UploadSimple as Upload } from "@phosphor-icons/react";
 import { uploadSharedArtifactVersion, createSharedArtifactComment, deleteSharedArtifact, deleteSharedArtifactComment, getSharedArtifact, getSharedArtifactLifecycle, indexSharedArtifact, listSharedArtifactChunks, waitForSharedJob, listSharedArtifactComments, listSharedArtifactLifecycleEvents, updateSharedArtifact, updateSharedArtifactComment, updateSharedArtifactLifecycle } from "../lib/sharedApi";
 import { type ArtifactComment, type ArtifactDetail, type ArtifactLifecycle, type ArtifactLifecycleEvent, type ArtifactLifecycleStatus, type ArtifactSummary, type Chunk, type Organization, type SharedSession, type SharedWorkspace } from "../types";
 import { Badge, type BadgeTone } from "../components/ui/badge";
@@ -17,7 +17,8 @@ import { Dropdown } from "../components/ui/dropdown";
 import { EmptyState } from "../components/ui/empty-state";
 import { Field } from "../components/ui/field";
 import { Input } from "../components/ui/input";
-import { SkeletonList } from "../components/ui/skeleton";
+import { SkeletonList, SkeletonTiles } from "../components/ui/skeleton";
+import { FigureTiles } from "../components/blocks";
 import { Textarea } from "../components/ui/textarea";
 import { ImagePreview, imageSearchability } from "../components/ImagePreview";
 import { isDocumentArtifact } from "../lib/documents";
@@ -33,7 +34,7 @@ import { PublishFileButton } from "./settings/PublicationsPanel";
 import { useServerState } from "../lib/useServerState";
 import { INDEX_POLL_ATTEMPTS, INDEX_POLL_INTERVAL_MS, LIVE_FALLBACK_POLL_MS } from "./constants";
 import { useArtifactPicker, useMembers } from "./workspace/data";
-import { apiMessage, formatTime, lastChangeLabel } from "./format";
+import { apiMessage, formatBytes, formatTime, lastChangeLabel } from "./format";
 import { ArtifactMentionsPanel } from "./Mentions";
 import { PullReviewSummary } from "./PullReview";
 import { SharedRecordLayout } from "./MemoryCardDetail";
@@ -281,6 +282,12 @@ export function SharedArtifactDetail({
       <div className="shared-detail-actions">{isRepositoryFile ? <span className="shared-muted-copy">{isRepositoryItem ? "Kept in step with the repository, last synced at commit" : "Synced from a repository at commit"} <code>{String(artifact?.metadata?.commit ?? "").slice(0, 7)}</code>{artifact?.metadata?.commit ? <> <CopyButton label="Copy the commit hash" value={String(artifact.metadata.commit)} /></> : null}{artifact?.metadata?.last_author ? <> · last changed by {lastChangeLabel(String(artifact.metadata.last_author), String(artifact.metadata.last_changed_at ?? ""))}{artifact.metadata.last_change_commit ? <> in <code>{String(artifact.metadata.last_change_commit).slice(0, 7)}</code></> : null}</> : null}{Array.isArray(artifact?.metadata?.code_owners) && artifact.metadata.code_owners.length ? <CodeOwnersHint accessToken={accessToken} artifactId={artifactId} canWrite={canWrite} hints={(artifact.metadata.code_owners as unknown[]).map(String)} /> : null}</span> : canWrite ? <><Button disabled={isLoading || isMutating} onClick={() => setIsEditing((value) => !value)} variant="secondary"><Pencil size={ICON_SIZE.md} /> {isEditing ? "Cancel edit" : "Edit"}</Button><Button className="shared-danger-action" disabled={isLoading || isMutating} onClick={() => void removeArtifact()} variant="secondary"><Trash size={ICON_SIZE.md} /> Delete</Button></> : null}{canWrite && !isRepositoryFile ? <><input accept={artifact ? `.${artifact.summary.path.split(".").pop() ?? ""}` : undefined} aria-label="New version of this file" hidden onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; if (file) void uploadVersion(file); }} ref={versionInput} type="file" /><Button busy={isMutating} disabled={isLoading || !artifact} onClick={() => versionInput.current?.click()} variant="secondary"><Upload size={ICON_SIZE.md} /> New version</Button></> : null}{canInspectIndex ? <Button disabled={isLoading || !artifact} onClick={() => setShowChunks(true)} variant="secondary"><Layers size={ICON_SIZE.md} /> Indexed chunks</Button> : null}</div>
       <Toast kind="error" message={error} />
       <div className="shared-record-meta"><span>{artifact?.summary.artifact_type ?? "artifact"}</span><span>{artifact?.summary.language ?? "Unspecified language"}</span><span>{artifact?.summary.indexed_at ? "Indexed" : indexingStalled ? "Not indexed" : "Indexing…"}</span>{artifact ? <CopyButton label="Copy the file path" value={artifact.summary.path} /> : null}</div>
+      {artifact ? <FigureTiles tiles={[
+        { icon: FileIcon, label: "Kind", value: artifact.summary.artifact_type.replace(/_/g, " ") },
+        { icon: Database, label: "Size", value: formatBytes(artifact.summary.size_bytes) },
+        { icon: Rows, label: "Passages", value: artifact.summary.indexed_at ? artifact.chunks.length : "Not indexed" },
+        { icon: Clock, label: "Last change", value: formatTime(artifact.summary.updated_at) },
+      ]} /> : isLoading ? <SkeletonTiles count={4} label="Loading the file" /> : null}
       {isEditing ? <form className="shared-record-edit-form" onSubmit={saveArtifact}><Field label="Evidence title" required><Input onChange={(event) => setTitle(event.target.value)} value={title} /></Field><Button busy={isMutating} type="submit" variant="main"><Pencil size={ICON_SIZE.md} /> Save evidence</Button></form> : null}
       {artifact ? <EvidenceProvenance artifact={artifact} lifecycle={lifecycle} /> : null}
       {artifact && indexFailures[artifactId] ? <section className="shared-record-panel"><h2>Indexing failed</h2><p>{indexFailures[artifactId].message}</p>{canWrite ? <RetryIndexButton accessToken={accessToken} artifactId={artifactId} onFinished={() => void load()} /> : <p className="shared-muted-copy">A workspace writer can retry this item.</p>}</section> : null}

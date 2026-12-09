@@ -2,6 +2,22 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.131 (2026-12-09)
+
+The file page opens with four figure tiles: its kind, size, passages and last change.
+
+### Changed
+- `web/ArtifactDetail.tsx` shows `FigureTiles` under the file's title: Kind, Size, Passages (the number of indexed chunks, or "Not indexed") and Last change, all from the detail response the page already loads; while it loads, `SkeletonTiles` stand in.
+- `FigureTiles` shares the width evenly when a row has other than five tiles.
+- Left out: a *Cited by* tile. The detail response does not carry the number of memory cards that cite the file, and the brief asks for no new request. The panels below (versions, lifecycle, discussion, provenance) are unchanged.
+
+### Try it
+- Open a file from a workspace's evidence list: four tiles sit between the header and the provenance panel; a note shows its kind as "note".
+- Open a file that is not indexed yet: Passages reads "Not indexed".
+
+### Checks
+- `npm run typecheck` passes. Tests were not run (`artifactPagePieces` renders only the provenance panel, which is unchanged). Nothing was looked at in the app.
+
 ## V0.11.130 (2026-12-09)
 
 Workspace Settings is now a list of sections with one open at a time, its key in the address.
