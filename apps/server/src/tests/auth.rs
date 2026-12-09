@@ -2651,3 +2651,71 @@ async fn signing_out_everywhere_can_revoke_the_personal_tokens_too() {
     }
     let _ = std::fs::remove_dir_all(data_dir);
 }
+
+#[tokio::test]
+async fn a_routine_made_with_a_limited_token_keeps_the_tokens_workspaces() {
+    let data_dir = temp_data_dir("routine-token");
+    let app = router(ServerConfig::for_test(data_dir.clone())).await.unwrap();
+    let (admin, _) = register_account(&app, "routine-admin@example.com").await;
+    let workspace = create_workspace(&app, &admin).await;
+    let other = create_workspace(&app, &admin).await;
+    let call = |who: String, method: &'static str, uri: String, body: Value| {
+        let app = app.clone();
+        async move { app.oneshot(json_request(method, &uri, &who, body)).await.unwrap() }
+    };
+    let routine = json!({
+        "title": "Weekly digest",
+        "prompt": "What changed this week?",
+        "schedule": {"kind": "weekly", "interval": 1, "weekday": 0, "start_date": "2026-12-09"}
+    });
+    let token = |workspaces: Option<Vec<String>>| {
+        let call = &call;
+        let admin = admin.clone();
+        async move {
+            let mut body = json!({"name": "routine", "scope": "write", "expires_in_days": 7});
+            if let Some(workspaces) = workspaces {
+                body["workspace_ids"] = json!(workspaces);
+            }
+            let made = response_json(call(admin, "POST", "/v1/profile/tokens".into(), body).await).await;
+            format!("Bearer {}", made["secret"].as_str().unwrap())
+        }
+    };
+    let limited = token(Some(vec![workspace.clone()])).await;
+    let unlimited = token(None).await;
+    let uri = format!("/v1/workspaces/{workspace}/agent/routines");
+    let from_limited = call(limited.clone(), "POST", uri.clone(), routine.clone()).await;
+    assert_eq!(from_limited.status(), 201);
+    let from_limited = response_json(from_limited).await;
+    let from_unlimited = response_json(call(unlimited, "POST", uri, routine).await).await;
+    // The limited token's routine remembers its workspaces; the unlimited token's remembers none.
+    let storage = repomemo_storage::StorageEngine::open(repomemo_storage::StorageConfig::new(data_dir.clone()))
+        .await
+        .unwrap();
+    assert_eq!(
+        storage
+            .routine_token_workspaces(from_limited["id"].as_str().unwrap())
+            .await
+            .unwrap(),
+        Some(vec![workspace.clone()])
+    );
+    assert_eq!(
+        storage
+            .routine_token_workspaces(from_unlimited["id"].as_str().unwrap())
+            .await
+            .unwrap(),
+        None
+    );
+    // The token cannot make a routine in a workspace it does not reach.
+    assert_eq!(
+        call(
+            limited,
+            "POST",
+            format!("/v1/workspaces/{other}/agent/routines"),
+            json!({"title": "No", "prompt": "No", "schedule": {"kind": "weekly", "interval": 1, "weekday": 0, "start_date": "2026-12-09"}})
+        )
+        .await
+        .status(),
+        403
+    );
+    let _ = std::fs::remove_dir_all(data_dir);
+}
