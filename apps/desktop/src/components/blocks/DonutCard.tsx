@@ -11,6 +11,8 @@ export interface DonutRow {
   id: string;
   label: string;
   value: number;
+  /** A short note before the value in the list ("12 files"). */
+  detail?: string;
   /** The slice's colour. */
   color: string;
   /** Props that give the slice and its mark an element's own colour, when it has one (a workspace's). */
@@ -135,7 +137,7 @@ export function DonutCard({ legendLabel, listWhenEmpty = false, mark, metric, on
         const isOther = row.id === OTHER_ROW;
         const button = <button aria-expanded={isOther ? chosen?.id === OTHER_ROW : undefined} aria-haspopup={isOther ? "dialog" : undefined} aria-pressed={chosen?.id === row.id} onClick={() => toggle(row.id)} type="button">
           {mark(row, ICON_SIZE.lg, chosen?.id === row.id)}
-          <span className="shared-overview-legend-text"><strong>{row.label}</strong><span className="shared-overview-legend-value">{metric.format(row.value)}</span></span>
+          <span className="shared-overview-legend-text"><strong>{row.label}</strong><span className="shared-overview-legend-value">{row.detail ? `${row.detail} · ` : ""}{metric.format(row.value)}</span></span>
         </button>;
         if (!isOther || !other) return <li key={row.id}>{button}</li>;
         return <li key={row.id}>
