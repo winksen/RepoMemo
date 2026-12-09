@@ -286,8 +286,8 @@
 .shared-notifications-popover-list strong { color: var(--color-text); font-size: 13px; }
 .shared-notifications-popover-list small { overflow: hidden; font-size: 12px; line-height: 1.4; text-overflow: ellipsis; white-space: nowrap; }
 .shared-notifications-popover-list time { color: var(--color-text-subtle); font-size: 11px; }
-.shared-notifications-popover-dot { position: absolute; top: 50%; right: 6px; width: 8px; height: 8px; margin-top: -4px; background: transparent; border-radius: 50%; }
-.shared-notifications-popover-list .is-unread .shared-notifications-popover-dot { background: var(--color-accent); }
+.shared-notifications-popover-list strong { font-weight: 500; }
+.shared-notifications-popover-list .is-unread strong { font-weight: 700; }
 .shared-notifications-popover-list .shared-notification-icon { flex: 0 0 auto; width: 36px; height: 36px; }
 .shared-notifications-popover-list .shared-notification-icon svg { width: 20px; height: 20px; }
 .shared-notifications-popover-empty { margin: 4px 2px; color: var(--color-text-muted); font-size: 13px; }
