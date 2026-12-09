@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.11 → 1.0 (polish)
 
-> **Current:** `V0.11.146` (2026-12-09) · **Next:** V0.11.147, the [ship plan](plans/2026-12-09-0.11-ship.md)
+> **Current:** `V0.11.147` (2026-12-09) · **Next:** V0.11.148, the [ship plan](plans/2026-12-09-0.11-ship.md)
 
 > **Theme:** Polish before 1.0: finish the owed screens, close the review's findings, make the product faster and calmer · **Baseline:** the 0.10 pilot line (V0.10.0 to V0.10.11) · **Related:** [Roadmap](ROADMAP.md#the-011x-line-polish-before-10) · [Polish review](analysis/2026-11-25-polish-review.md) · [Polish plan](plans/2026-11-25-0.11-polish.md) · [Ship plan](plans/2026-12-09-0.11-ship.md) · [Commit briefs](plans/ship-briefs/README.md) · [Indexing study](analysis/2026-12-02-indexing-and-knowledge-study.md) · [Security audit](security/2026-12-02-0.12-security-audit.md)
 
@@ -170,7 +170,7 @@
 | **V0.11.144** | 🧪 2026-12-09 | BO. Pages in the Overview's style | 🔧 | Profile | Lay Profile out with a section list (Account, Security, Devices, Tokens, Notifications, CAIRN memory) and each part in the settings block | Each section has its own address and the user menu's links open it |
 | **V0.11.145** | 🧪 2026-12-09 | BO. Pages in the Overview's style | 🔧 | Notifications and mentions | Show notifications and mentions as cards grouped by day, with their filters in the header and unread shown by weight, not colour | Mark all read and the filters work as before and the pages read as the Overview does |
 | **V0.11.146** | 🧪 2026-12-09 | BO. Pages in the Overview's style | 🔧 | Review and health | Show the review queue and Health as cards grouped by kind, with their counts as tiles and the actions at the right of each card | Dismiss, snooze and Undo work as before and a count tile filters its group |
-| **V0.11.147** | 🔜 | BO. Pages in the Overview's style | 🔧 | Sign-in pages | Draw sign-in, registration, reset, invitation and email verification as one centred card on a plain page, one heading and one line each | Each page fits a 390 px screen without scrolling, and provider buttons keep their order |
+| **V0.11.147** | 🧪 2026-12-09 | BO. Pages in the Overview's style | 🔧 | Sign-in pages | Draw sign-in, registration, reset, invitation and email verification as one centred card on a plain page, one heading and one line each | Each page fits a 390 px screen without scrolling, and provider buttons keep their order |
 | **V0.11.148** | 🔜 | BO. Pages in the Overview's style | 🔧 | Dialogs and palette | Give dialogs three widths, one header and footer actions on the right, and show the command palette's hits with the search hit card | Every dialog uses one of the three widths and the palette's keyboard use is unchanged |
 | **V0.11.149** | 🔜 | BO. Pages in the Overview's style | 🔧 | Empty states | Use one empty state (icon, one line, one action) on every page and panel | No empty state has a second line, and each one that can offer an action does |
 | **V0.11.150** | 🔜 | BO. Pages in the Overview's style | 🐞 | Narrow screens and themes | Check every page of this track at 960 px and 390 px and in both themes, and fix overflow, clipped tables and contrast | No page scrolls sideways at either width and every text passes contrast in both themes |

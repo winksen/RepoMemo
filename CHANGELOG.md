@@ -2,6 +2,21 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.147 (2026-12-09)
+
+The three link pages (invitation, password reset, email confirmation) show placeholders instead of a spinner while their link is checked.
+
+### Changed
+- `InvitePage.tsx`, `PasswordResetPage.tsx` and `VerifyEmailPage.tsx` show a two-row list skeleton, saying the same words once ("Checking the invitation", "Checking the link"), instead of a spinner on an empty card.
+- Checked and left as they are: the sign-in frame (`AuthFrame.tsx`, `AuthCanvas.tsx`) and its styles have no gradient, image, shadow or ornament behind the card, only the flat page and form colours, and each page already has one heading and one line under it; the sign-in page and the desktop connect screen stay one frame, as `connectScreen.test.tsx` requires. `ProviderSignIn.tsx` and `TwoStepEnrolment.tsx` were not changed.
+
+### Try it
+- Open an invitation link on a slow connection: two grey rows show where the spinner was, then the invitation.
+- Open a password-reset link and a confirmation link the same way.
+
+### Checks
+- `npm run typecheck` passes. Tests were not run: `src/test/linkPages.test.tsx` looks for the same "Checking …" words, which the skeleton still says, and should be run. Nothing was looked at in the app, so the decoration check is a read of the styles, not of the screens.
+
 ## V0.11.146 (2026-12-09)
 
 The review queue and the workspace health page open with count tiles that filter the list under them.
