@@ -5,7 +5,7 @@ import type { SetupCheck } from "../../types";
 import { Button } from "../../components/ui/button";
 import { showToast } from "../../components/ui/toast";
 import { ICON_SIZE } from "../../components/ui/icon";
-import { LoadingState } from "../../components/ui/loading-state";
+import { SkeletonList } from "../../components/ui/skeleton";
 import { apiMessage } from "../format";
 import { StepHeading } from "./StepFrame";
 
@@ -36,7 +36,7 @@ export function ChecksStep({ accessToken, onNext, onWarnings }: { accessToken: s
         <Icon aria-hidden="true" className="rm-setup-check-icon" size={ICON_SIZE.lg} />
         <div><strong>{check.label}<small>{CHECK_LABELS[check.status]}</small></strong><p>{check.detail}</p>{check.advice && check.status !== "ok" ? <p className="rm-setup-advice">{check.advice}</p> : null}</div>
       </li>;
-    })}</ul> : <LoadingState label="Checking the server" />}
+    })}</ul> : <SkeletonList label="Checking the server" rows={5} />}
     <div className="rm-setup-actions">
       <Button busy={isBusy} onClick={() => void run()} variant="secondary"><Refresh size={ICON_SIZE.md} /> Check again</Button>
       <Button disabled={!checks} onClick={onNext} variant="main"><ArrowRight size={ICON_SIZE.md} /> {problems ? "Continue anyway" : "Continue"}</Button>

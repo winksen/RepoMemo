@@ -21,7 +21,7 @@ import { Checkbox } from "./ui/checkbox";
 import { Dropdown } from "./ui/dropdown";
 import { Field } from "./ui/field";
 import { Input } from "./ui/input";
-import { LoadingState } from "./ui/loading-state";
+import { SkeletonList } from "./ui/skeleton";
 import { showToast } from "./ui/toast";
 import { ICON_SIZE } from "./ui/icon";
 import { apiMessage, formatTime } from "../web/format";
@@ -253,7 +253,7 @@ export function ConnectorSettings({
           </div>
         </li>;
       })}
-    </ul> : connectors === null ? <LoadingState label="Loading connectors" /> : null}
+    </ul> : connectors === null ? <SkeletonList label="Loading connectors" rows={3} /> : null}
 
     <form className="rm-repo-form" onSubmit={runCheck}>
       <h3>Connect a repository's issues</h3>
