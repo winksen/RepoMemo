@@ -2,6 +2,22 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.139 (2026-12-09)
+
+The System overview draws its five tiles through `FigureTiles`, and the block gains a note line under the figure.
+
+### Changed
+- `FigureTiles` takes an optional `note` under the figure, and its `icon` becomes optional; a row with a note is laid out as the System overview always was (the number first, the note beneath), a row without one as before.
+- `web/system/Overview.tsx` draws Users, Organizations, Evidence, Sessions and Requests through it, with the same figures and notes, and shows `SkeletonTiles` while the first load runs.
+- Every figure comes from the overview response, which holds them all as numbers, so no figure had to be left out. The panels below (back end, storage, background work, traffic, protection) are unchanged.
+
+### Try it
+- Open System, Overview: the five tiles look as before, each with its line under the number.
+- Reload with the network throttled: tile placeholders show until the overview arrives.
+
+### Checks
+- `npm run typecheck` passes. Tests were not run. Nothing was looked at in the app.
+
 ## V0.11.138 (2026-12-09)
 
 CAIRN administration's usage panel shows figure tiles and a donut of tokens by kind of work. It has no trend by day, because the usage response holds no per-day figures.

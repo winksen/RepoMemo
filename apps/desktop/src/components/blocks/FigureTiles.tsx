@@ -6,8 +6,10 @@ import { Skeleton } from "../ui/skeleton";
 export interface FigureTile {
   /** Names the figure under its number. */
   label: string;
-  /** The icon in front, drawn filled at 28 px. */
-  icon: Icon;
+  /** The icon in front, drawn filled at 28 px. A row whose tiles have no icon is laid out with the number first and a `note` under it. */
+  icon?: Icon;
+  /** A muted line under the figure ("12 active this week"). */
+  note?: ReactNode;
   /** A number is formatted for the reader; a string is shown as it is. */
   value: ReactNode | null | undefined;
 }
@@ -16,11 +18,12 @@ export interface FigureTile {
 export function FigureTiles({ tiles }: { tiles: FigureTile[] }) {
   if (!tiles.length) return null;
   // The row is laid out for five; a row of another length shares the width evenly.
-  return <dl className="shared-dashboard-summary is-counts" style={tiles.length === 5 ? undefined : { gridTemplateColumns: `repeat(${tiles.length}, minmax(0, 1fr))` }}>
-    {tiles.map(({ icon: Icon, label, value }) => <div key={label}>
-      <span aria-hidden="true" className="shared-org-card-mark"><Icon size={28} weight="fill" /></span>
+  return <dl className={tiles.some((tile) => tile.note) ? "shared-dashboard-summary" : "shared-dashboard-summary is-counts"} style={tiles.length === 5 ? undefined : { gridTemplateColumns: `repeat(${tiles.length}, minmax(0, 1fr))` }}>
+    {tiles.map(({ icon: Icon, label, note, value }) => <div key={label}>
+      {Icon ? <span aria-hidden="true" className="shared-org-card-mark"><Icon size={28} weight="fill" /></span> : null}
       <dt>{label}</dt>
       <dd>{value === null || value === undefined ? <Skeleton height={22} width={48} /> : typeof value === "number" ? value.toLocaleString() : value}</dd>
+      {note ? <span>{note}</span> : null}
     </div>)}
   </dl>;
 }
