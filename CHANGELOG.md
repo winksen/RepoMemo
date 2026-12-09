@@ -2,6 +2,22 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.148 (2026-12-09)
+
+Dialogs have three widths, 420, 560 and 760 px, and the search-everywhere dialog now uses the large one.
+
+### Changed
+- `rm-dialog-sm`, `-md` and `-lg` are 420, 560 and 760 px (they were 400, 520 and 720); the `Dialog` comment and DESIGN.md say the same.
+- The search-across-workspaces dialog (`size="lg"`) loses its own 880 px width and takes the large one.
+- Not changed: a dialog still picks its size by default (`md` with a body, `sm` without), so no call site had to be edited; the new-workspace dialog keeps its two wider widths in `14-building-blocks.css` because its template gallery lays out in columns that were not re-checked at 760 px, so it is the one dialog off the three widths.
+
+### Try it
+- Open a confirmation (a small question), a form dialog such as renaming a folder and a long one such as the search across workspaces: they are 420, 560 and 760 px wide on a wide window.
+- Open the new-workspace dialog: it looks as before.
+
+### Checks
+- `npm run typecheck` was not needed for a style change and was not run. Tests were not run. Nothing was looked at in the app, so long labels and narrow windows were not checked at the new widths.
+
 ## V0.11.147 (2026-12-09)
 
 The three link pages (invitation, password reset, email confirmation) show placeholders instead of a spinner while their link is checked.

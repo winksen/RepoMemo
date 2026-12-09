@@ -267,7 +267,6 @@ input[type="file"] {
 .shared-dashboard-ledger-head h2 { margin: 0; font-size: 20px; letter-spacing: -0.02em; }
 .shared-dashboard-ledger-head p { margin: 4px 0 0; color: var(--color-text-muted); font-size: 13px; }
 .shared-cross-search { display: grid; gap: 12px; }
-.rm-dialog.shared-cross-search-dialog { width: min(880px, calc(100vw - 32px)); }
 .shared-profile-page { max-width: none; }
 .shared-profile-page > .rm-page-header { margin-bottom: 26px; }
 .shared-profile-layout { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
