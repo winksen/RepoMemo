@@ -2,6 +2,19 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.98 (2026-12-09)
+
+Repositories and Health match the app's cards.
+
+### Changed
+- Repository cards and health cards have a 14 px radius, more padding and a hover border or shadow like the Overview's cards, with more space between them.
+
+### Try it
+- Open *Repositories* and *Health*: the cards should match the Overview's; the health cards keep their coloured left edge.
+
+### Checks
+- Nothing was built or run; the change was not looked at in the app.
+
 ## V0.11.97 (2026-12-09)
 
 The file tiles match the app's cards.
