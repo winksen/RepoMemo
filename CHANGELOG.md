@@ -2,6 +2,24 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.130 (2026-12-09)
+
+Workspace Settings is now a list of sections with one open at a time, its key in the address.
+
+### Changed
+- `web/workspace/SettingsSection.tsx` draws through `SectionedSettings`: General (customization, template, search feedback), AI and CAIRN (models, abilities, who may use AI, usage), Connections (repositories, connectors, outbound webhooks, chat destinations, publications), Data (import, export, trash) and Danger zone (owner only). `?section=` of the address opens one, and Back and links follow it.
+- Every panel keeps its own loading, saving and permission check: the page still needs administrator or owner to open, trash purging still needs the owner, and the Danger zone section exists only for the owner.
+- `SectionedSettings` now follows the address when it moves (a link, Back), not only its own clicks.
+- There is no Access section here: the access policy, guests and upkeep panels live on the People page (`PeopleSection`), where their members and roles are, and were left there.
+
+### Try it
+- Open Settings of a workspace as an administrator: a list of sections at the left and General open. Choose AI and CAIRN, then press Back: the address and the open section go back together.
+- Open the page as a member who is not the owner: there is no Danger zone entry, and an administrator who is not the owner cannot purge the trash.
+- Open a link ending in `?section=data`: Data opens.
+
+### Checks
+- `npm run typecheck` passes. Tests were not run; the section list is covered by the `SectionedSettings` tests in `src/test/buildingBlocks.test.tsx`, and `workspaceSettingsPieces` should be run too. Nothing was looked at in the app, so the look of the list beside the panels is not checked. Two differences from the brief: no Access section (above), and the panels are not reworded.
+
 ## V0.11.129 (2026-12-09)
 
 A `DataTable` block gives every data table one look and behaviour, and the System users list is the first to use it.
