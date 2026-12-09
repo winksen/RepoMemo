@@ -2,6 +2,23 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.150 (2026-12-09)
+
+A figure-tile row of any length now drops to two columns on narrow screens, and the narrow-screen fixes of this track are recorded in the page inventory.
+
+### Changed
+- `FigureTiles` set its column count inline for a row that is not five tiles long, which beat the narrow-screen rule: a four-tile row (the file, memory card, project, backups and knowledge-map pages) stayed four columns on a phone. The count is now a `data-count` attribute keyed in the styles, and the narrow-screen rule names it, so it wins again.
+- The page inventory (`mindmap/technical/page-inventory.md`) gets a section listing this fix and the section list that stacks under 760 px (V0.11.127).
+- Nothing else was found by reading the styles of the new blocks: the filter tiles, the table's sort button, the skeletons and the header controls use only theme tokens, so they follow the dark theme. Only overflow, clipping and contrast were in scope, and no page was restyled.
+
+### Try it
+- Open the file page, the project page or the backups panel on a window under 900 px wide: the tiles are two to a row, not four.
+- Open System, Settings under 760 px: the list of sections is one scrolling row above the open section.
+- Switch to the dark theme on a page with filter tiles (Review): the pressed tile is still told apart by its border.
+
+### Checks
+- `npm run typecheck` passes. Tests were not run. Nothing was looked at in the app: this was a read of the styles, so contrast in the dark theme and clipping of long labels are unverified and worth a pass on a real phone-width window.
+
 ## V0.11.149 (2026-12-09)
 
 Eight empty states lost a line that only said again what their title says.

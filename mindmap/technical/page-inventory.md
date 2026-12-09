@@ -78,3 +78,14 @@ Written at V0.11.115 for the [ship plan](../plans/2026-12-09-0.11-ship.md). It l
 - **Entries with no loading state:** Mentions, System › Usage's empty state, the retrieval and health panels, the people section, the command palette and the sign-in empty states. V0.11.128 (skeletons) and V0.11.149 (empty states) read this list.
 
 Update this file in the row that changes an entry, and keep the `Closed by` columns true.
+
+## Narrow screens and themes (V0.11.150)
+
+Found by reading the styles of the blocks added in V0.11.125 to V0.11.149; nothing was looked at on a screen. Only overflow, clipping and contrast were touched.
+
+| Place | Problem | Fix |
+|---|---|---|
+| Any page with a figure-tile row that is not five long (file, memory card, project, backups, knowledge map: four or five; task: five) | `FigureTiles` set its column count inline, which beat the two-column rule of narrow screens, so a four-tile row stayed four columns on a phone and overflowed | The count is now `data-count` on the row, keyed in `01-tokens-and-shared-web.css`, and the narrow-screen rule names `[data-count]` so it still wins |
+| Settings pages with sections (workspace, organization, profile, System) | The list of sections is a 200 px column beside the open section | Under 760 px it stacks, and the list scrolls sideways as one row (V0.11.127) |
+
+Checked and left: the filter tiles, the sort button of the data table, the skeletons and the page header controls use only theme tokens (`--color-*`), so they follow the dark theme; their text sizes and borders were read, not measured.

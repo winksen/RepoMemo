@@ -78,7 +78,7 @@
   .shared-layout-content { overflow: visible; }
   .shared-workspace-topbar { padding: 0 var(--shared-content-inset); overflow-x: auto; }
   .rm-page-header { align-items: flex-start; flex-direction: column; }
-  .shared-dashboard-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .shared-dashboard-summary, .shared-dashboard-summary[data-count] { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .shared-dashboard-summary > div { padding: 12px 14px; }
   .shared-dashboard-ledger-head { flex-direction: column; }
 
