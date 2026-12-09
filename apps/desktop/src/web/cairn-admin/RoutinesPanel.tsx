@@ -51,6 +51,6 @@ export function RoutinesPanel({ accessToken, canChange }: { accessToken: string;
           ? { label: "Resume", icon: <Play size={ICON_SIZE.sm} />, onSelect: () => void change(row.id, row.title, false) }
           : { label: "Pause", icon: <Pause size={ICON_SIZE.sm} />, onSelect: () => void change(row.id, row.title, true) }]} label={`Actions for ${row.title}`} /> : null}</td>
       </tr>)}</tbody>
-    </Table> : <EmptyState description="Routines that people save in a workspace appear here." title="No routine yet" /> : isLoading ? <SkeletonList label="Loading the routines" /> : null}
+    </Table> : <EmptyState title="No routine yet" /> : isLoading ? <SkeletonList label="Loading the routines" /> : null}
   </section>;
 }

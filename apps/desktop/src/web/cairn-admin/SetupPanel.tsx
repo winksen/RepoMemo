@@ -63,7 +63,7 @@ export function SetupPanel({ accessToken, canChange }: { accessToken: string; ca
             ? <Button onClick={() => void refresh(row.workspace_id)} type="button" variant="secondary">Refresh brief</Button>
             : null) : null}</td>
       </tr>)}</tbody>
-    </Table> : <EmptyState description="Workspaces of an organization appear here with the state of CAIRN's brief." title="No workspace yet" /> : isLoading ? <SkeletonList label="Loading the setup overview" /> : null}
+    </Table> : <EmptyState title="No workspace yet" /> : isLoading ? <SkeletonList label="Loading the setup overview" /> : null}
     {reviewing ? <CairnBriefReview accessToken={accessToken} onClose={() => { setReviewing(null); void reload(); }} open workspaceId={reviewing.id} workspaceName={reviewing.name} /> : null}
   </section>;
 }
