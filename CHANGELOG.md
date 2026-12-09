@@ -2,6 +2,22 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.134 (2026-12-09)
+
+The project page opens with five figure tiles: status, tasks, done, health and target date. It has no weekly trend, because the page does not load the project's tasks.
+
+### Changed
+- `web/ProjectPage.tsx` shows `FigureTiles` under the project's title: Status, Tasks, Done (tasks not open), Health (from the newest update, or "No update yet") and Target date, all from the project the page already loads; while it loads, `SkeletonTiles` and a list skeleton stand in.
+- No weekly trend: the brief asks for a `TrendCard` of tasks done per week, from the task list the page already loads, and "or drop the trend and say so" if it does not. The page loads only the project, whose counts are totals with no dates, and the milestone counts are loaded inside `ProjectMilestones` with no date either. A trend would need a request for the project's tasks or a per-week count on the server, so it is not built here.
+- The milestones, updates and brief panels are unchanged.
+
+### Try it
+- Open a project with some done tasks: Tasks and Done agree with the progress in its subtitle.
+- Publish a health update (on track, at risk): the Health tile follows it after a reload.
+
+### Checks
+- `npm run typecheck` passes. Tests were not run (`projects.test.ts` covers the label and progress helpers, which are unchanged). Nothing was looked at in the app.
+
 ## V0.11.133 (2026-12-09)
 
 The task page opens with five figure tiles: priority, assignee, due date, comments and checklist.

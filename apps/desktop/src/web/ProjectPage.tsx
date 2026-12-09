@@ -4,7 +4,9 @@ import { Dropdown } from "../components/ui/dropdown";
 import { EmptyState } from "../components/ui/empty-state";
 import { Field } from "../components/ui/field";
 import { Input } from "../components/ui/input";
-import { SkeletonList } from "../components/ui/skeleton";
+import { SkeletonList, SkeletonTiles } from "../components/ui/skeleton";
+import { FigureTiles } from "../components/blocks";
+import { CalendarBlank, CheckCircle, Heartbeat, ListChecks, Flag } from "@phosphor-icons/react";
 import { Textarea } from "../components/ui/textarea";
 import { showToast } from "../components/ui/toast";
 import { invalidateKeys, workspaceKeys } from "../lib/queryClient";
@@ -96,7 +98,14 @@ export function SharedProjectPage({ accessToken, apiAvailable, onBack, onOpenArt
     <SharedRecordLayout accessToken={accessToken} activeSection="projects" apiAvailable={apiAvailable} organization={organization} organizations={organizations} session={session} signOut={signOut} subtitle={project ? `${projectStatusLabel(project)} · ${projectProgress(project)}` : "Loading the project…"} title={project?.name ?? "Project"} workspace={workspace} workspaces={workspaces}>
       <div className="shared-detail-actions"><Button onClick={onBack} type="button" variant="secondary">Back to the projects</Button></div>
       {!project && query.error ? <EmptyState action={<Button onClick={onBack} type="button" variant="secondary">Back to the projects</Button>} description={apiMessage(query.error)} title="The project could not be opened" /> : null}
-      {!project && !query.error ? <SkeletonList label="Loading the project" /> : null}
+      {project ? <FigureTiles tiles={[
+        { icon: Flag, label: "Status", value: projectStatusLabel(project) },
+        { icon: ListChecks, label: "Tasks", value: project.task_count },
+        { icon: CheckCircle, label: "Done", value: project.task_count - project.open_task_count },
+        { icon: Heartbeat, label: "Health", value: project.health ? project.health.replace(/_/g, " ") : "No update yet" },
+        { icon: CalendarBlank, label: "Target date", value: project.target_date ?? "None" },
+      ]} /> : !query.error ? <SkeletonTiles label="Loading the project" /> : null}
+      {!project && !query.error ? <SkeletonList label="Loading the project text" /> : null}
       {project && archived ? <section className="shared-record-panel" role="status"><h2>Archived</h2><p className="shared-muted-copy">This project is archived: it is out of the list, and its tasks and history are kept.</p>{canWrite ? <Button busy={busy} onClick={() => void restore()} type="button" variant="main">Restore the project</Button> : null}</section> : null}
       {project && form ? (
         <section className="shared-record-panel">
