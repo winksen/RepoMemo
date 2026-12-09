@@ -692,7 +692,7 @@ async fn templates_are_listed_read_by_members_and_changed_only_by_administrators
                     "POST",
                     "/v1/profile/tokens".to_owned(),
                     owner,
-                    json!({"name": scope, "scope": scope, "expires_in_days": 7}),
+                    json!({"name": scope, "scope": scope, "expires_in_days": 7, "current_password": "not-a-real-password"}),
                 )
                 .await,
             )

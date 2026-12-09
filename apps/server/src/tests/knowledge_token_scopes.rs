@@ -22,7 +22,7 @@ async fn a_write_token_cannot_make_the_administrative_changes_of_the_knowledge_w
                 "POST",
                 "/v1/profile/tokens".to_owned(),
                 owner,
-                json!({"name": scope, "scope": scope, "expires_in_days": 30}),
+                json!({"name": scope, "scope": scope, "expires_in_days": 30, "current_password": "not-a-real-password"}),
             )
             .await;
             format!("Bearer {}", response_json(made).await["secret"].as_str().unwrap())

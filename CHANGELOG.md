@@ -2,6 +2,23 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.234 (2026-12-09)
+
+A stolen session can no longer mint an administrator token on its own, every new token is announced to its owner, and signing out everywhere or changing the password can revoke the tokens too.
+
+### Changed
+- Creating a token with the `admin` or `system` scope now needs the owner's current password in the request, and the two-step code when the account has one. A wrong password counts against the account like a failed sign-in (the same check as changing a password).
+- Every new token sends its owner a `token_created` notice and, when mail is set up, a mail naming the token, its scope and its lifetime.
+- *Sign out everywhere* and *Change password* accept `revoke_tokens`; the Profile dialog and the password form show *Also revoke my N personal tokens*, ticked by default, with a line saying that scripts using them stop working and that leaving it unticked keeps them. API tokens ask for the password (and the code, once the server asks for it) when the scope is admin or system.
+- Four existing tests that mint an admin or system token now send the password; two new tests cover a refused and an accepted admin token with its notices, and revoking on sign-out. `dialect.rs` allows dead code until the queries use it.
+
+### Try it
+- In Profile › API tokens choose *Admin*: the form asks for your password, and your notifications list the new token.
+- Sign out everywhere with the box ticked, then check that a script's token is refused.
+
+### Checks
+- `cargo check -p repomemo-server --tests`, `npm run typecheck` and `cargo fmt --all` pass. The new tests (`an_administrator_token_needs_the_password_and_every_token_is_announced`, `signing_out_everywhere_can_revoke_the_personal_tokens_too`) were written, not run: run `cargo test -p repomemo-server --test mod auth::` (or the name in full). `clippy -D warnings` still fails on the unused re-exports in `crates/api/src/agent.rs`, which were there before.
+
 ## V0.11.167 (2026-12-09)
 
 `migrations:check` now also guards the PostgreSQL set: its own lock, a file for every later SQLite migration, and the same column names in both.

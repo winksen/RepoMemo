@@ -1,3 +1,5 @@
+#![allow(dead_code)] // Used from V0.11.169, when the queries are ported; until then only its tests call it.
+
 //! What differs between SQLite and PostgreSQL in the text of a query (ADR 0011).
 //!
 //! Queries are written once, in SQLite's numbered form (`?1`), and `sql` turns them into PostgreSQL's (`$1`) when the backend asks
