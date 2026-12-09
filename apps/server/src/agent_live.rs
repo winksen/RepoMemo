@@ -21,10 +21,14 @@ const FINISHED_RUN_KEPT: Duration = Duration::from_secs(600);
 const ACCESS_RECHECK: Duration = Duration::from_secs(30);
 /// The most unfinished runs one person has at once.
 const RUNS_PER_PERSON: usize = 1;
+/// The most finished runs one person has in memory (V0.11.236, audit SA-20): each keeps every event it sent, so the oldest go first.
+const FINISHED_RUNS_PER_PERSON: usize = 5;
 
 struct LiveRun {
     owner: String,
     workspace_id: String,
+    /// When the run started, so the oldest finished run of a person is the one that goes.
+    started: std::time::Instant,
     /// What has been sent so far, as (event name, JSON), so a stream that opens late replays it.
     events: Mutex<Vec<(&'static str, String)>>,
     finished: AtomicBool,
@@ -44,6 +48,23 @@ impl LiveRun {
 fn registry() -> &'static Mutex<HashMap<String, Arc<LiveRun>>> {
     static RUNS: OnceLock<Mutex<HashMap<String, Arc<LiveRun>>>> = OnceLock::new();
     RUNS.get_or_init(Mutex::default)
+}
+
+/// Forgets a person's finished runs beyond the newest `FINISHED_RUNS_PER_PERSON`.
+fn evict_finished(runs: &mut HashMap<String, Arc<LiveRun>>, owner: &str) {
+    let mut finished: Vec<(std::time::Instant, String)> = runs
+        .iter()
+        .filter(|(_, run)| run.owner == owner && run.finished.load(Ordering::Relaxed))
+        .map(|(id, run)| (run.started, id.clone()))
+        .collect();
+    if finished.len() <= FINISHED_RUNS_PER_PERSON {
+        return;
+    }
+    finished.sort();
+    let surplus = finished.len() - FINISHED_RUNS_PER_PERSON;
+    for (_, id) in finished.into_iter().take(surplus) {
+        runs.remove(&id);
+    }
 }
 
 fn run_of(run_id: &str, subject: &AuthenticatedSubject) -> Result<Arc<LiveRun>, ApiError> {
@@ -69,10 +90,13 @@ pub(crate) async fn start_agent_run(
     Json(request): Json<AgentMessageRequest>,
 ) -> Result<(StatusCode, Json<StartedRun>), ApiError> {
     require_workspace_read(&state, &subject, &workspace_id).await?;
+    // Starting a run is heavy work: it counts against the same per-minute allowance as a search (V0.11.236).
+    crate::consume_heavy_quota(&state, &subject)?;
     let run_id = uuid::Uuid::new_v4().to_string();
     let run = Arc::new(LiveRun {
         owner: subject.user_id.clone(),
         workspace_id: workspace_id.clone(),
+        started: std::time::Instant::now(),
         events: Mutex::new(Vec::new()),
         finished: AtomicBool::new(false),
         cancel: Arc::new(AtomicBool::new(false)),
@@ -110,6 +134,9 @@ pub(crate) async fn start_agent_run(
         }
         task_run.finished.store(true, Ordering::Relaxed);
         task_run.changed.notify_waiters();
+        if let Ok(mut runs) = registry().lock() {
+            evict_finished(&mut runs, &task_run.owner);
+        }
         tokio::time::sleep(FINISHED_RUN_KEPT).await;
         if let Ok(mut runs) = registry().lock() {
             runs.remove(&task_id);
@@ -127,8 +154,15 @@ pub(crate) async fn agent_run_events(
 ) -> Result<Sse<impl Stream<Item = Result<SseEvent, Infallible>>>, ApiError> {
     let run = run_of(&run_id, &subject)?;
     require_workspace_read(&state, &subject, &run.workspace_id).await?;
+    // A run stream is a live stream like any other: it counts in the person's limit while it is open (V0.11.236).
+    let open = crate::streams::OpenEventStream::new(
+        state.telemetry.clone(),
+        &subject.user_id,
+        state.settings().max_event_streams_per_user,
+    )?;
     let (sender, receiver) = tokio::sync::mpsc::channel::<Result<SseEvent, Infallible>>(32);
     tokio::spawn(async move {
+        let _counted = open;
         let mut sent = 0;
         let mut checked = tokio::time::Instant::now();
         loop {
@@ -188,6 +222,7 @@ mod tests {
         let run = LiveRun {
             owner: "u1".to_owned(),
             workspace_id: "w1".to_owned(),
+            started: std::time::Instant::now(),
             events: Mutex::new(Vec::new()),
             finished: AtomicBool::new(false),
             cancel: Arc::new(AtomicBool::new(false)),
@@ -200,5 +235,43 @@ mod tests {
         assert_eq!(events[0].0, "step");
         assert!(events[0].1.contains("Search evidence"));
         assert_eq!(events[1].0, "done");
+    }
+
+    fn finished_run(owner: &str) -> Arc<LiveRun> {
+        Arc::new(LiveRun {
+            owner: owner.to_owned(),
+            workspace_id: "w1".to_owned(),
+            started: std::time::Instant::now(),
+            events: Mutex::new(Vec::new()),
+            finished: AtomicBool::new(true),
+            cancel: Arc::new(AtomicBool::new(false)),
+            changed: Notify::new(),
+        })
+    }
+
+    #[test]
+    fn only_the_newest_five_finished_runs_of_a_person_are_kept() {
+        let mut runs: HashMap<String, Arc<LiveRun>> = HashMap::new();
+        let mut order = Vec::new();
+        for index in 0..8 {
+            let id = format!("mine-{index}");
+            runs.insert(id.clone(), finished_run("me"));
+            order.push(id);
+            std::thread::sleep(std::time::Duration::from_millis(2));
+        }
+        runs.insert("theirs".to_owned(), finished_run("someone"));
+        // An unfinished run is never evicted.
+        let live = finished_run("me");
+        live.finished.store(false, Ordering::Relaxed);
+        runs.insert("live".to_owned(), live);
+        evict_finished(&mut runs, "me");
+        for id in &order[..3] {
+            assert!(!runs.contains_key(id), "{id} is the oldest and goes");
+        }
+        for id in &order[3..] {
+            assert!(runs.contains_key(id), "{id} is among the newest five");
+        }
+        assert!(runs.contains_key("theirs"), "another person's runs are not touched");
+        assert!(runs.contains_key("live"), "an unfinished run stays");
     }
 }
