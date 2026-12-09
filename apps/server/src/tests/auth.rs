@@ -27,11 +27,17 @@ async fn identity_completion_issues_the_existing_session_once() {
     storage
         .finish_identity_flow(
             "state",
-            &json!({"user_id":user,"version":0,"provider":provider,"confirm":repomemo_storage::identity_confirmation_hash("12345678")}),
+            &json!({"provider":provider,"claims":{"sub":"subject-1"},"context":{"link_user":user,"link_version":0},"confirm":repomemo_storage::identity_confirmation_hash("12345678")}),
             true,
         )
         .await
         .unwrap();
+    // A callback that has finished but is not completed links nothing.
+    assert!(storage
+        .linked_identity_user(&provider.issuer, "subject-1")
+        .await
+        .unwrap()
+        .is_none());
     let response = app
         .clone()
         .oneshot(public_post(
@@ -61,6 +67,15 @@ async fn identity_completion_issues_the_existing_session_once() {
     assert!(session["access_token"].is_string());
     assert!(session["refresh_token"].is_string());
     assert_eq!(session["user"]["id"], user);
+    // The link is made only once the proof and the code have been accepted.
+    assert_eq!(
+        storage
+            .linked_identity_user(&provider.issuer, "subject-1")
+            .await
+            .unwrap()
+            .as_deref(),
+        Some(user)
+    );
     assert_eq!(app.oneshot(complete(Some("12345678"))).await.unwrap().status(), 400);
 }
 

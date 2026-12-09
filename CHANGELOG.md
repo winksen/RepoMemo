@@ -2,6 +2,23 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.119 (2026-12-09)
+
+A provider sign-in that is started but never finished no longer links an identity or grants a group.
+
+### Changed
+- The provider callback now only checks the identity token and keeps its claims, the provider and the flow's context sealed in the flow. Nothing is linked, enrolled, accepted from an invitation or copied from groups there.
+- Those four steps run in `POST /v1/auth/identity/complete`, after the proof and the confirmation code are accepted. The flow is deleted when `complete` takes it, so it cannot be completed twice, and the session version is read there, not at the callback.
+- A refusal that used to appear at the callback (an email already in use, a domain not allowed, a missing invitation) now appears when the confirmation code is entered. The steps are not wrapped in one database transaction: the storage calls stay separate, as before.
+- The test of the finished flow now holds claims and a link context, checks that nothing is linked before `complete`, and that the identity is linked after it.
+
+### Try it
+- Sign in with the provider and enter the confirmation code: you should be signed in as before.
+- Link a provider from Profile, close the provider page without entering the code in RepoMemo, then look at Profile: no identity should be linked.
+
+### Checks
+- `cargo check -p repomemo-server`, `cargo fmt --all` and `cargo clippy -p repomemo-server --all-targets -- -D warnings -A unused-imports` pass (the two unused re-exports in `crates/api/src/agent.rs` are the ones named in V0.11.118). Tests were not run: `cargo test -p repomemo-server identity_completion` is for the maintainer. The brief's second test, a callback against a scripted provider that leaves no link, was not written because the server tests have no scripted provider yet. Nothing was looked at in the app.
+
 ## V0.11.118 (2026-12-09)
 
 The database library is updated to the release whose bundled SQLite closes RUSTSEC-2026-0459.

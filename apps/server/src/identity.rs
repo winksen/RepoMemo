@@ -287,15 +287,9 @@ async fn exchange(state: &AppState, flow: &Value, code: &str) -> Result<Value, A
         .ok_or_else(|| ApiError::bad_request("The provider returned no identity token."))?;
     let keys = fetch_json(&provider.jwks_uri).await?;
     let claims = token_claims(token, &keys, &provider, flow["nonce"].as_str().unwrap_or_default())?;
-    let user_id = resolve_identity(state, &provider, &claims, &flow["context"]).await?;
-    sync_groups(state, &provider, &claims, &user_id).await;
-    let version = state
-        .storage
-        .user_session_version(&user_id)
-        .await
-        .map_err(ApiError::internal)?
-        .ok_or_else(ApiError::unauthorized)?;
-    Ok(json!({"user_id":user_id,"version":version,"provider":provider,"claims":claims}))
+    // The claims are only kept, sealed in the flow. Nothing is linked, enrolled, accepted or synced until `complete`
+    // has seen the proof and the confirmation code, so a callback that is never completed changes nothing.
+    Ok(json!({"provider":provider,"claims":claims,"context":flow["context"]}))
 }
 
 async fn resolve_identity(
@@ -529,16 +523,9 @@ pub(crate) async fn complete(
     if serde_json::to_value(&provider).map_err(ApiError::internal)? != result["provider"] {
         return Err(ApiError::bad_request("Provider settings changed. Start again."));
     }
-    let user_id = result["user_id"].as_str().ok_or_else(ApiError::unauthorized)?;
-    if state
-        .storage
-        .user_access(user_id)
-        .await
-        .map_err(ApiError::internal)?
-        .is_none_or(|a| Some(a.session_version) != result["version"].as_i64())
-    {
-        return Err(ApiError::unauthorized());
-    }
+    let user_id = resolve_identity(&state, &provider, &result["claims"], &result["context"]).await?;
+    let user_id = user_id.as_str();
+    sync_groups(&state, &provider, &result["claims"], user_id).await;
     let user = state
         .storage
         .find_user(user_id)
