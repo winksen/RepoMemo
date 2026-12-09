@@ -824,3 +824,87 @@ Clears expired sessions and old jobs, deletes stored files nothing references, r
 ### Password reset link
 
 Send this link to ${resetLink.user.display_name} (${resetLink.user.email}) through a channel you trust. It lets whoever opens it choose the account's password, once, until ${formatTime(resetLink.expiresAt)}.
+
+### Admin tokens: detail
+
+An admin token can invite people, change roles, delete workspaces, repoint AI providers, link repositories, set webhooks, and export or import a workspace, as you. Give it only to a script that needs that, and keep it short-lived.
+
+### Brief review
+
+This is what CAIRN believes about the workspace. Correct or remove what is wrong; only what you approve is given to CAIRN.
+
+### Invitation links: detail
+
+For people without an account, or to send an access link. You get a link to pass on yourself; it works once, for this email address only, and expires after 7 days. They can create their account from it even when registration is closed.
+
+### Linking a provider
+
+No provider is linked. Linking needs you to be signed in here and to sign in at the provider; matching email addresses alone never link an account.
+
+### Imported approvals
+
+Decisions made on the server this workspace was imported from. They are a record only: nothing is approved here until someone here approves it.
+
+### New workspace
+
+Only an organization's owners and administrators can create its workspaces. Ask one of them, or create an organization of your own.
+
+### Offboarding
+
+Hands over what they own and their open tasks and reviews, then deactivates the account: sessions and tokens end and the invitations they sent are withdrawn. What they wrote stays attributed to them.
+
+### Offboarding recipient
+
+Must be able to open each workspace with open tasks and be a member of each place that changes owner. The check happens before anything changes.
+
+### Reset code
+
+From your authenticator app, or a recovery code. If you have neither, ask a system administrator to remove two-step sign-in.
+
+### Routines: detail
+
+A routine runs a request on a schedule as its owner, with read tools only, and posts the answer in a chat of its own and tells its owner.
+
+### Token reach: detail
+
+Every token that is not revoked or expired. A token limited to workspaces reaches only those; the rest reach every workspace their owner can open, until the owner limits them. Secrets are never shown.
+
+### Two-step sign-in: detail
+
+Adds a six-digit code from an authenticator app to your password. Without a code, even the right password does not sign you in, and neither does a password reset link. It does not apply when you sign in through your organization's provider.
+
+### Needs review
+
+Evidence this card cites has changed since it was written. Check what it says, edit it or its evidence, or confirm it as it is.
+
+### Mentions: detail
+
+Issues and pull requests whose text names this file, its symbols or the commit that last changed it, or that refer to this item by its number or address.
+
+### Ending sessions: detail
+
+Signed in on a shared or lost device? End every session at once, this one included. Changing your password also ends your sessions on other devices.
+
+### Repository link
+
+A folder on the server, anywhere inside the repository, or the https address of a repository on a host the server operator allows.
+
+### Repository links: detail
+
+Link git repositories to this workspace. RepoMemo reads what a branch has committed, never uncommitted changes or ignored files, and keeps every file in step with each sync. A link is a folder on the server; the server must be able to read it.
+
+### Logging setup
+
+What the server records and how long log files are kept. Each kind of log can be fine-tuned later in System › Settings › Logging.
+
+### Task CSV: detail
+
+Export the tasks you are looking at as a file a spreadsheet opens safely (a cell that looks like a formula is kept as text).
+
+### Task CSV import
+
+To bring tasks from another tool, choose its CSV, match its columns to a task's fields, and read the preview before anything is written.
+
+### Workflow states: detail
+
+Open, In progress, Blocked and Done always exist. A named state belongs to one of them, and reports count by that category.

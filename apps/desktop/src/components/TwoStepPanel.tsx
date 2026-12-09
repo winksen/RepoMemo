@@ -12,6 +12,7 @@ import { Field } from "./ui/field";
 import { Input } from "./ui/input";
 import { PanelHeading } from "./ui/panel-heading";
 import { showToast } from "./ui/toast";
+import { LearnMore } from "./ui/learn-more";
 
 interface Status { enabled: boolean; recovery_codes_remaining: number; required?: boolean; deadline?: string | null }
 interface Setup { secret: string; otpauth_url: string }
@@ -68,7 +69,7 @@ export function TwoStepPanel({ accessToken }: { accessToken: string }) {
 
   return <section aria-label="Two-step sign-in" className="shared-profile-panel">
     <PanelHeading description={<Badge>{status.enabled ? "on" : "off"}</Badge>} icon={Shield} title="Two-step sign-in" />
-    <p className="shared-muted-copy">Adds a six-digit code from an authenticator app to your password. Without a code, even the right password does not sign you in, and neither does a password reset link. It does not apply when you sign in through your organization's provider.</p>
+    <p className="shared-muted-copy">Adds a code from an authenticator app to your password. It does not apply to provider sign-in. <LearnMore topic="two-step-sign-in-detail" /></p>
     {codes ? <div role="status">
       <strong>Your recovery codes</strong>
       <p>Each works once if you lose your phone. They are shown only now: keep them somewhere safe, not in this browser.</p>

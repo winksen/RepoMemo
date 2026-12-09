@@ -4,69 +4,13 @@
       "row": "V0.11.157",
       "text": "import { Sparkle } from \"@phosphor-icons/react\";"
     },
-    "components/ApiTokensPanel.tsx:116": {
-      "row": "V0.11.154",
-      "text": "An admin token can invite people, change roles, delete works"
-    },
     "components/AssistantPanel.tsx:6": {
       "row": "V0.11.157",
       "text": "import { BookmarkSimple, Brain, FolderSimple, Notebook, Pape"
     },
-    "components/CairnBriefReview.tsx:71": {
-      "row": "V0.11.154",
-      "text": "This is what CAIRN believes about the workspace. Correct or "
-    },
-    "components/InviteMembers.tsx:85": {
-      "row": "V0.11.154",
-      "text": "For people without an account, or to send an access link. Yo"
-    },
-    "components/LinkedProviderPanel.tsx:25": {
-      "row": "V0.11.154",
-      "text": "No provider is linked. Linking needs you to be signed in her"
-    },
-    "components/MemoryApprovalPanel.tsx:54": {
-      "row": "V0.11.154",
-      "text": "{status.approved ? `Revision $ was approved$ $ . Any edit ma"
-    },
-    "components/MemoryApprovalPanel.tsx:68": {
-      "row": "V0.11.154",
-      "text": "Decisions made on the server this workspace was imported fro"
-    },
-    "components/NewWorkspaceDialog.tsx:61": {
-      "row": "V0.11.154",
-      "text": "Only an organization's owners and administrators can create "
-    },
-    "components/OffboardDialog.tsx:50": {
-      "row": "V0.11.154",
-      "text": "Hands over what they own and their open tasks and reviews, t"
-    },
-    "components/OffboardDialog.tsx:65": {
-      "row": "V0.11.154",
-      "text": "Must be able to open each workspace with open tasks and be a"
-    },
-    "components/PasswordResetPage.tsx:75": {
-      "row": "V0.11.154",
-      "text": "From your authenticator app, or a recovery code. If you have"
-    },
-    "components/PersonalMemoryPanel.tsx:40": {
-      "row": "V0.11.154",
-      "text": "What remembers about you, such as the language you prefer. I"
-    },
-    "components/RoutinesPanel.tsx:67": {
-      "row": "V0.11.154",
-      "text": "A routine runs a request on a schedule as its owner, with re"
-    },
     "components/SharedLayout.tsx:10": {
       "row": "V0.11.157",
       "text": "import { Bell, Buildings as Building, CaretDown as ChevronDo"
-    },
-    "components/TokenInventory.tsx:33": {
-      "row": "V0.11.154",
-      "text": "Every token that is not revoked or expired. A token limited "
-    },
-    "components/TwoStepPanel.tsx:71": {
-      "row": "V0.11.154",
-      "text": "Adds a six-digit code from an authenticator app to your pass"
     },
     "web/cairn-admin/AbilitiesPanel.tsx:2": {
       "row": "V0.11.157",
@@ -88,53 +32,13 @@
       "row": "V0.11.157",
       "text": "import { CheckCircle, Files, Rows, Sparkle, WarningCircle } "
     },
-    "web/MemoryCardDetail.tsx:281": {
-      "row": "V0.11.154",
-      "text": "Evidence this card cites has changed since it was written. C"
-    },
-    "web/MemoryCardDetail.tsx:283": {
-      "row": "V0.11.154",
-      "text": "Your changes were not saved. The card is now at revision ; y"
-    },
-    "web/Mentions.tsx:54": {
-      "row": "V0.11.154",
-      "text": "Issues and pull requests whose text names this file, its sym"
-    },
-    "web/Profile.tsx:188": {
-      "row": "V0.11.154",
-      "text": "Signed in on a shared or lost device? End every session at o"
-    },
-    "web/repositories/LinkForm.tsx:49": {
-      "row": "V0.11.154",
-      "text": "A folder on the server, anywhere inside the repository, or t"
-    },
     "web/repositories/RepositoryPage.tsx:3": {
       "row": "V0.11.157",
       "text": "import { FolderSimple as FolderCode, GitBranch, GitCommit, A"
     },
-    "web/repositories/RepositorySettings.tsx:204": {
-      "row": "V0.11.154",
-      "text": "Link git repositories to this workspace. RepoMemo reads what"
-    },
-    "web/setup/ServerSetup.tsx:61": {
-      "row": "V0.11.154",
-      "text": "What the server records and how long log files are kept. Eac"
-    },
     "web/system/Settings.tsx:4": {
       "row": "V0.11.157",
       "text": "import { SlidersHorizontal as Adjustments, WarningCircle as "
-    },
-    "web/TaskCsv.tsx:92": {
-      "row": "V0.11.154",
-      "text": "Export the tasks you are looking at as a file a spreadsheet "
-    },
-    "web/TaskCsv.tsx:95": {
-      "row": "V0.11.154",
-      "text": "To bring tasks from another tool, choose its CSV, match its "
-    },
-    "web/WorkflowStates.tsx:67": {
-      "row": "V0.11.154",
-      "text": "Open, In progress, Blocked and Done always exist. A named st"
     },
     "web/workspace/PeopleSection.tsx:2": {
       "row": "V0.11.157",

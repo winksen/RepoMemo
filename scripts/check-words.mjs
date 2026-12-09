@@ -118,7 +118,7 @@ function main() {
     console.error(`\nwords:check failed: ${problems.length} problem${problems.length === 1 ? "" : "s"}. Keep a help line to ${LIMIT} characters, or move the rest to the guide.`);
     process.exit(1);
   }
-  console.log(`words:check passed (${all.length} offender${all.length === 1 ? "" : "s"} still owed to V0.11.152 to V0.11.154)`);
+  console.log(`words:check passed (${all.length} offender${all.length === 1 ? "" : "s"} still owed, see words-owed.json)`);
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) main();

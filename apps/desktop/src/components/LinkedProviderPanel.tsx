@@ -22,7 +22,7 @@ export function LinkedProviderPanel({ accessToken }: { accessToken: string }) {
   return <section aria-label="Sign-in provider" className="shared-panel">
     <PanelHeading title="Sign-in provider" />
     {links.length ? <ul>{links.map(([issuer, at]) => <li key={issuer}>{issuer} · linked {formatProfileTime(at)}</li>)}</ul>
-      : <p className="shared-muted-copy">No provider is linked. Linking needs you to be signed in here and to sign in at the provider; matching email addresses alone never link an account.</p>}
+      : <p className="shared-muted-copy">No provider is linked. Matching email addresses alone never link an account.</p>}
     {provider && links.length === 0
       ? <ProviderSignIn keepSession={false} label={`Link ${provider}`} onDone={onDone} start={() => startProviderLink(accessToken)} />
       : null}

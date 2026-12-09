@@ -13,6 +13,7 @@ import { Input } from "./ui/input";
 import { showToast } from "./ui/toast";
 import { ICON_SIZE } from "./ui/icon";
 import { apiMessage, formatDate } from "../web/format";
+import { LearnMore } from "./ui/learn-more";
 
 /**
  * Invites someone who may not have an account yet: the administrator creates
@@ -82,7 +83,7 @@ export function InviteMembers({
 
   return <section className="shared-settings-group rm-invite" aria-label={`Invite to this ${targetLabel}`}>
     <PanelHeading description={<>{invitations?.length ?? 0} pending</>} icon={MailForward} title="Invite by link" />
-    <p className="shared-muted-copy">For people without an account, or to send an access link. You get a link to pass on yourself; it works once, for this email address only, and expires after 7 days. They can create their account from it even when registration is closed.</p>
+    <p className="shared-muted-copy">You get a link to pass on: it works once, for this address only, and expires after 7 days. <LearnMore topic="invitation-links-detail" /></p>
     <form className="rm-invite-form" onSubmit={invite}>
       <Field label="Email to invite" required><Input autoComplete="off" onChange={(event) => setEmail(event.target.value)} placeholder="person@example.com" type="email" value={email} /></Field>
       <Field label="Role for the invited person">{(control) => <Dropdown id={control.id} onValueChange={setRole} options={roleOptions} value={role} />}</Field>

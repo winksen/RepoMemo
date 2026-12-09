@@ -46,7 +46,7 @@ export function RepositoryFields({
   const offeredNote = offeredBy ? <> Filled in from the {offeredBy} template; change or clear them as you like.</> : null;
   const asksForToken = showLink ? isRemoteLink(form.link) && !sshLink : remote && !sshLink;
   return <>
-    {showLink ? <Field hint="A folder on the server, anywhere inside the repository, or the https address of a repository on a host the server operator allows." label="Repository link">
+    {showLink ? <Field hint="A folder on the server, or the https address of a repository on an allowed host." label="Repository link">
       <Input onChange={set("link")} placeholder="C:\code\my-repo, /srv/code/my-repo or https://github.com/acme/app.git" value={form.link} />
     </Field> : null}
     {sshLink ? <>

@@ -52,8 +52,8 @@ export function MemoryApprovalPanel({ accessToken, cardId, isAdmin, updatedAt, w
   return <section aria-labelledby={`approval-${cardId}`} className="shared-record-panel">
     <PanelHeading description={status.approved ? "Approved" : "Not approved"} icon={Approved} id={`approval-${cardId}`} title="Approval" />
     <p className="shared-muted-copy">
-      {status.approved ? `Revision ${status.revision} was approved${status.approved_by ? ` by ${status.approved_by.display_name}` : ""}${status.approved_at ? ` on ${when(status.approved_at)}` : ""}. Any edit makes a new revision that needs a new approval.` : `Revision ${status.revision} has not been approved.`}
-      {status.independent_review ? " This workspace asks for independent review: the person who made a revision cannot approve it." : ""}
+      {status.approved ? `Revision ${status.revision} was approved${status.approved_by ? ` by ${status.approved_by.display_name}` : ""}${status.approved_at ? ` on ${when(status.approved_at)}` : ""}. An edit needs a new approval.` : `Revision ${status.revision} has not been approved.`}
+      {status.independent_review ? " Independent review: the author of a revision cannot approve it." : ""}
     </p>
     {status.cannot_approve_reason && !status.approved ? <p className="shared-muted-copy">{status.cannot_approve_reason}</p> : null}
     <div className="shared-detail-actions">
@@ -65,7 +65,7 @@ export function MemoryApprovalPanel({ accessToken, cardId, isAdmin, updatedAt, w
       {status.history.map((decision, index) => <li key={index}><div><strong>{decision.decision === "approved" ? "Approved" : "Withdrawn"} · revision {decision.revision}</strong><small>{decision.user ? decision.user.display_name : "Unknown"} · {when(decision.created_at)}{decision.note ? ` · ${decision.note}` : ""}</small></div></li>)}
     </ul> : null}
     {status.imported.length ? <>
-      <p className="shared-muted-copy">Decisions made on the server this workspace was imported from. They are a record only: nothing is approved here until someone here approves it.</p>
+      <p className="shared-muted-copy">Decisions from the server this was imported from: a record only, nothing is approved here until someone here approves.</p>
       <ul className="shared-version-list" aria-label="Imported approval decisions">
         {status.imported.map((record, index) => <li key={index}><div><strong>{record.decision === "approved" ? "Approved" : "Withdrawn"} elsewhere · revision {record.revision}</strong><small>{record.person} · {when(record.decided_at)}{record.note ? ` · ${record.note}` : ""}</small></div></li>)}
       </ul>

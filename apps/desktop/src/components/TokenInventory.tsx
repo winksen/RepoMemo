@@ -10,6 +10,7 @@ import { Button } from "./ui/button";
 import { PanelHeading } from "./ui/panel-heading";
 import { Table } from "./ui/table";
 import { showToast } from "./ui/toast";
+import { LearnMore } from "./ui/learn-more";
 
 interface Entry { id: string; display_name: string; email: string | null; name: string; prefix: string; scope: string; expires_at: string; last_used_at: string | null; workspaces: string[] | null }
 
@@ -30,7 +31,7 @@ export function TokenInventory({ accessToken }: { accessToken: string }) {
   if (!tokens?.length) return null;
   return <section aria-label="API token inventory" className="shared-settings-group">
     <PanelHeading description={tokens.length} icon={ApiIcon} title="API token inventory" />
-    <p className="shared-muted-copy">Every token that is not revoked or expired. A token limited to workspaces reaches only those; the rest reach every workspace their owner can open, until the owner limits them. Secrets are never shown.</p>
+    <p className="shared-muted-copy">Every live token. One limited to workspaces reaches only those. Secrets are never shown. <LearnMore topic="token-reach-detail" /></p>
     <Table>
       <thead><tr><th scope="col">Owner</th><th scope="col">Token</th><th scope="col">Scope</th><th scope="col">Reaches</th><th scope="col">Expires</th><th scope="col">Last used</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
       <tbody>{tokens.map((entry) => <tr key={entry.id}>

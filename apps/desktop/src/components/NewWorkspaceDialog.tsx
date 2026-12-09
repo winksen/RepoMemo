@@ -58,7 +58,7 @@ export function NewWorkspaceDialog({ accessToken, defaultOrganizationId, onClose
   }
 
   if (!choices.length) {
-    return <Dialog description="Only an organization's owners and administrators can create its workspaces. Ask one of them, or create an organization of your own." footer={<DialogCancel label="Close" onClick={onClose} />} onClose={onClose} open={open} title="New workspace" />;
+    return <Dialog description="Only an organization's owners and administrators can create workspaces. Ask one of them." footer={<DialogCancel label="Close" onClick={onClose} />} onClose={onClose} open={open} title="New workspace" />;
   }
   const organization = choices.find((entry) => entry.id === organizationId);
   const asName = `${organization?.name ?? "Organization"} / ${name.trim() || "Workspace name"}`;
