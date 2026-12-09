@@ -2,6 +2,24 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.124 (2026-12-09)
+
+Document readers are held behind one limit for the whole server, previews are kept, and a reader ends when its request goes.
+
+### Changed
+- `REPOMEMO_DOCUMENT_READERS` (the number of processors, at least 2) is one limit on the readers of the whole server. Every reading, in a child process or on a thread, waits for a place, at most as long as a reading may take, and is then refused with a message to try again.
+- A document preview is kept by content hash and file extension in `previews/` of the data folder, under `REPOMEMO_PREVIEW_CACHE_MB` (256 by default, 0 turns it off; the oldest previews go first). A preview that says the document could not be read is not kept. Opening the same document again, by anyone, starts no reader.
+- `GET` of a document preview counts against the heavy-request quota, like search and reports.
+- A reading started for a preview ends, its child process killed, when the request that wanted it goes away.
+- Indexing a file, and so restoring one from the trash, which indexes it again, now chunks on a blocking thread, not on an async worker.
+
+### Try it
+- Open the preview of a Word, Excel or PDF file twice: the second should be instant, and a file `previews/<hash>-<ext>.json` should exist in the data folder.
+- Open previews of many heavy documents at once: no more than `REPOMEMO_DOCUMENT_READERS` reader processes should run together and the server should keep answering.
+
+### Checks
+- `cargo fmt --all` and `cargo clippy -p repomemo-ingestion -p repomemo-api -p repomemo-server --all-targets -- -D warnings -A unused-imports` pass. Tests were not run: new tests are `cargo test -p repomemo-ingestion gate` (four callers, three places; a wait ends when it runs out or is cancelled) and `cargo test -p repomemo-api a_preview_is_kept` (a failure is not kept). Two differences from the brief: the gate is a counter with a condition variable, not a `tokio::sync::Semaphore`, because the readers wait on blocking threads; and the quota is charged on every preview request, a cache hit included. Nothing was looked at in the app.
+
 ## V0.11.123 (2026-12-09)
 
 A workspace archive import is bounded in the time it takes and the room it uses, and a client that goes away stops it.

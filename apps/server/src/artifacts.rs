@@ -230,6 +230,8 @@ pub(crate) async fn artifact_document_preview(
         .await
         .map_err(|_| ApiError::bad_request("Artifact was not found."))?;
     require_workspace_read(&state, &subject, &summary.workspace_id).await?;
+    // A preview starts a document reader, so it counts with the other heavy requests (V0.11.124).
+    crate::consume_heavy_quota(&state, &subject)?;
     state
         .core
         .document_preview(&artifact_id)

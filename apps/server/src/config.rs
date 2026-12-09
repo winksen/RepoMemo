@@ -117,6 +117,10 @@ pub struct ServerConfig {
     pub document_time_limit: Duration,
     /// Memory one document reading may use, in MiB; 0 is no limit (`REPOMEMO_DOCUMENT_MEMORY_MB`).
     pub document_memory_mb: u64,
+    /// Readers that may run at once on the whole server (`REPOMEMO_DOCUMENT_READERS`, the number of processors and at least 2).
+    pub document_readers: usize,
+    /// Size the preview cache is held under, in MiB; 0 turns it off (`REPOMEMO_PREVIEW_CACHE_MB`, 256).
+    pub preview_cache_mb: u64,
     /// Whether readings run in a child process (`REPOMEMO_DOCUMENT_READER` = `process`, the default)
     /// or on a thread (`thread`).
     pub document_reader_process: bool,
@@ -462,6 +466,8 @@ impl ServerConfig {
             },
             document_time_limit: Duration::from_secs(env_parse("REPOMEMO_DOCUMENT_TIMEOUT_SECONDS", 60)?),
             document_memory_mb: env_parse("REPOMEMO_DOCUMENT_MEMORY_MB", repomemo_api::DEFAULT_MEMORY_LIMIT_MB)?,
+            document_readers: env_parse("REPOMEMO_DOCUMENT_READERS", repomemo_api::default_reader_limit())?.max(1),
+            preview_cache_mb: env_parse("REPOMEMO_PREVIEW_CACHE_MB", repomemo_api::DEFAULT_PREVIEW_CACHE_MB)?,
             document_reader_process: match env_text("REPOMEMO_DOCUMENT_READER").as_deref() {
                 None | Some("process") => true,
                 Some("thread") => false,
@@ -593,6 +599,8 @@ impl ServerConfig {
             vector_half_precision: false,
             document_time_limit: Duration::from_secs(60),
             document_memory_mb: repomemo_api::DEFAULT_MEMORY_LIMIT_MB,
+            document_readers: repomemo_api::default_reader_limit(),
+            preview_cache_mb: repomemo_api::DEFAULT_PREVIEW_CACHE_MB,
             // The test program cannot act as a reader process.
             document_reader_process: false,
             access_token_ttl_minutes: 60,

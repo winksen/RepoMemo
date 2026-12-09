@@ -444,6 +444,8 @@ async fn build_state(
     repomemo_ai::set_agent_default_models(config.cairn_eval_passed_models.clone());
     repomemo_api::set_document_time_limit(config.document_time_limit);
     repomemo_api::set_document_memory_limit_mb(config.document_memory_mb);
+    repomemo_api::set_reader_limit(config.document_readers);
+    repomemo_api::set_preview_cache_mb(config.preview_cache_mb);
     // Readings run in a child process (this program started as a reader), so
     // a parser that hangs, eats memory or crashes costs only that child.
     let reader = if config.document_reader_process {
