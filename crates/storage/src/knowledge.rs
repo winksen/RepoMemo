@@ -57,7 +57,7 @@ impl StorageEngine {
     pub async fn set_onboarding_dismissed(&self, user_id: &str, workspace_id: &str, dismissed: bool) -> Result<()> {
         if dismissed {
             sqlx::query(
-                "INSERT OR REPLACE INTO onboarding_dismissals (user_id, workspace_id, dismissed_at) VALUES (?1, ?2, ?3)",
+                "INSERT INTO onboarding_dismissals (user_id, workspace_id, dismissed_at) VALUES (?1, ?2, ?3) ON CONFLICT (user_id, workspace_id) DO UPDATE SET dismissed_at = excluded.dismissed_at",
             )
             .bind(user_id)
             .bind(workspace_id)

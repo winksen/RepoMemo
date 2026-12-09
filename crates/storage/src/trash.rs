@@ -549,10 +549,14 @@ async fn restore_card(
         let reviewer = known_user(tx, optional_text(assignment, "reviewer_user_id")).await?;
         let assigned_by = known_user(tx, optional_text(assignment, "assigned_by_user_id")).await?;
         sqlx::query(
-            r#"INSERT OR REPLACE INTO review_assignments
+            r#"INSERT INTO review_assignments
                (item_kind, item_id, workspace_id, reviewer_user_id, reviewer_label, next_review_at, last_reviewed_at,
                 assigned_by_user_id, updated_at)
-               VALUES ('memory_card', ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)"#,
+               VALUES ('memory_card', ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
+                   ON CONFLICT (item_kind, item_id) DO UPDATE SET workspace_id = excluded.workspace_id,
+                    reviewer_user_id = excluded.reviewer_user_id, reviewer_label = excluded.reviewer_label,
+                    next_review_at = excluded.next_review_at, last_reviewed_at = excluded.last_reviewed_at,
+                    assigned_by_user_id = excluded.assigned_by_user_id, updated_at = excluded.updated_at"#,
         )
         .bind(card_id)
         .bind(workspace_id)

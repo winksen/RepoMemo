@@ -51,6 +51,7 @@ mod connector_quarantine;
 mod connectors;
 mod credentials;
 mod db;
+mod dialect;
 mod directory_imports;
 mod environment;
 mod identity;
