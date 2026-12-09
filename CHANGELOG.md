@@ -2,6 +2,21 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.117 (2026-12-09)
+
+The spreadsheet reader is updated so a crafted `.xls` file can no longer exhaust the server's memory.
+
+### Changed
+- `calamine` moves from 0.37 to 0.39, which closes RUSTSEC-2026-0436 and the newer RUSTSEC-2026-0628 (crafted `.xls`, `.xlsb` and `.ods` files causing panics and unbounded allocations). The code that reads a legacy `.xls` did not need a change, so the text written for each sheet is the same and no spreadsheet is indexed again.
+- The lock file also moves `zip` 9.0.5 to 9.9.0 and `typed-path` 0.12.3 to 0.13.0, and adds `cfb` 0.16 and `constant_time_eq`, which `calamine` 0.39 requires.
+
+### Try it
+- Open a legacy `.xls` file in a workspace: its sheets should show the same text as before.
+- Run `cargo deny check advisories`: only the `libsqlite3-sys` advisory should remain, which V0.11.118 closes.
+
+### Checks
+- `cargo check -p repomemo-ingestion`, `cargo clippy -p repomemo-ingestion -- -D warnings` and `cargo fmt --all --check` pass. `cargo deny check advisories` no longer reports `calamine`. The spreadsheet tests (`cargo test -p repomemo-ingestion sheet`) were not run: they are for the maintainer. Nothing was looked at in the app.
+
 ## V0.11.116 (2026-12-09)
 
 The advisories that needed an update or a reason are closed, except the two that need a library upgrade of their own.
