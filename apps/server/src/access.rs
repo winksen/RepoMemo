@@ -717,8 +717,36 @@ pub(crate) async fn complete_password_reset(
         .map_err(map_storage_error)?
     {
         crate::identity::password_sign_in_allowed(&state, &user.user.id).await?;
-        if !crate::mfa::check_second_factor(&state, &user.user.id, request.mfa_code.as_deref()).await? {
-            return Err(crate::mfa::wrong_code());
+        // A wrong second-step code counts as a failed sign-in of the account and of this link, and both refuse while locked, so the
+        // six digits cannot be guessed from many addresses (audit SA-4).
+        let account_key = format!("login:{}", user.user.email.clone().unwrap_or_default().to_lowercase());
+        let link_key = format!("reset-link:{}", request.token);
+        let settings = state.settings();
+        for key in [&account_key, &link_key] {
+            if let Some(wait) = state.guards.logins.locked_for(key) {
+                return Err(crate::security::too_many_requests(
+                    format!(
+                        "Too many wrong codes. Try again in {}.",
+                        crate::security::wait_text(wait)
+                    ),
+                    wait,
+                ));
+            }
+        }
+        match crate::mfa::check_second_factor(&state, &user.user.id, request.mfa_code.as_deref()).await {
+            Ok(true) => {}
+            Ok(false) => {
+                // `|`, not `||`: both counters must see every failure.
+                let locked = state.guards.logins.record_failure(&link_key, 5, settings.login_lockout)
+                    | state.guards.logins.record_failure(
+                        &account_key,
+                        settings.login_max_failures.saturating_mul(5),
+                        settings.login_lockout,
+                    );
+                tracing::warn!(target: "audit", user_id = %user.user.id, client = %client.0, locked, "Password reset refused: wrong second step");
+                return Err(crate::mfa::wrong_code());
+            }
+            Err(error) => return Err(error),
         }
     }
     let user_id = state
