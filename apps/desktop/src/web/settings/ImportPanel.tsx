@@ -110,7 +110,7 @@ export function ImportPanel({ accessToken, workspaceId }: { accessToken: string;
 
   return (
     <section className="shared-settings-group">
-      <PanelHeading description="administrators" icon={FolderOpen} title="Import a folder or a wiki" />
+      <PanelHeading icon={FolderOpen} title="Import a folder or a wiki" />
       <p className="shared-muted-copy">Imports a folder of notes or a Confluence export. The preview writes nothing. <LearnMore topic="importing-a-markdown-directory" /></p>
       <Field label="What you are importing">{(control) => <Dropdown id={control.id} onValueChange={(value) => { setKind(value as "directory" | "confluence"); setReport(null); }} options={[{ label: "A folder of notes", value: "directory" }, { label: "A Confluence export (HTML)", value: "confluence" }]} value={kind} />}</Field>
       <div

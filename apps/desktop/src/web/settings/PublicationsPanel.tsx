@@ -103,7 +103,7 @@ export function PublicationsPanel({ accessToken, workspaceId }: { accessToken: s
 
   return (
     <section className="shared-settings-group">
-      <PanelHeading description="administrators" icon={Globe} title="Public pages" />
+      <PanelHeading icon={Globe} title="Public pages" />
       <p className="shared-muted-copy">Publishes a snapshot of a file, readable without an account, once the operator allows it. <LearnMore topic="public-snapshots" /></p>
       {publications.length ? <ul>{publications.map((publication) => (
         <li key={publication.id}>

@@ -63,7 +63,7 @@ export function ChatDestinationsPanel({ accessToken, workspaceId }: { accessToke
 
   return (
     <section className="shared-settings-group">
-      <PanelHeading description="administrators" icon={ChatCircle} title="Slack digests" />
+      <PanelHeading icon={ChatCircle} title="Slack digests" />
       <p className="shared-muted-copy">Sends a daily digest, a count and a link, to a Slack channel. <LearnMore topic="digests-in-slack" /></p>
       {!data.available ? <p role="status">Chat digests are off: the server's operator has not allowed hooks.slack.com (REPOMEMO_OUTBOUND_HOSTS).</p> : null}
       {data.destinations.length ? <ul>{data.destinations.map((destination) => (

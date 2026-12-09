@@ -2,6 +2,22 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.159 (2026-12-09)
+
+Seven panel headings no longer repeat what a tile or the page already says.
+
+### Changed
+- The organization Overview's *By workspace* heading and the Backups heading no longer show a count that a tile above them shows.
+- Five workspace settings panels (AI use and limit, Slack digests, folder import, outbound webhooks, public pages) no longer say *administrators* in their heading: Settings opens only for administrators and the owner.
+- Each removal is in the page inventory (section *Said once*). No workspace tab repeats its name in a heading under the tab bar, and the System tab *Jobs & maintenance* holds three panels named for what they are, so those stay.
+
+### Try it
+- Open an organization's Overview: the By workspace heading has no count.
+- Open a workspace's Settings: the panel headings carry no *administrators* note.
+
+### Checks
+- `npm run typecheck` passes. No test asserts on the removed notes (searched). Tests were not run; nothing was looked at in the app.
+
 ## V0.11.158 (2026-12-09)
 
 A card inside a card can no longer draw its own frame, and only what floats keeps a shadow.

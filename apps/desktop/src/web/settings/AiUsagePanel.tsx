@@ -61,7 +61,7 @@ export function AiUsagePanel({ accessToken, workspaceId }: { accessToken: string
   const kinds = usage ? totalsByKind(usage.days) : [];
   return (
     <section className="shared-settings-group">
-      <PanelHeading description="administrators" icon={Gauge} title="AI use and limit" />
+      <PanelHeading icon={Gauge} title="AI use and limit" />
       {usage ? <>
         <p>Today: {usage.spent_today} calls{usage.refused_today ? `, ${usage.refused_today} refused at the limit` : ""}{usage.remaining !== null ? `, ${usage.remaining} left` : ""}. {limitWords(usage)}</p>
         {kinds.length ? <table className="shared-task-conflict"><thead><tr><th scope="col">Last 30 days, by kind</th><th scope="col">Calls</th><th scope="col">Refused</th></tr></thead><tbody>{kinds.map((row) => <tr key={row.kind}><th scope="row">{row.kind.replace(/_/g, " ")}</th><td>{row.calls}</td><td>{row.refused}</td></tr>)}</tbody></table> : <p className="shared-muted-copy">No AI calls were made on the server's own in the last 30 days.</p>}
