@@ -109,11 +109,7 @@ pub(crate) async fn update_profile(
     State(state): State<AppState>,
     Json(request): Json<UpdateProfileRequest>,
 ) -> Result<Json<SharedUser>, ApiError> {
-    if request.display_name.trim().is_empty() || request.display_name.trim().len() > 120 {
-        return Err(ApiError::bad_request(
-            "Display name must be between 1 and 120 characters.",
-        ));
-    }
+    crate::auth::validate_display_name(&request.display_name)?;
     state
         .storage
         .update_user_display_name(&subject.user_id, &request.display_name)

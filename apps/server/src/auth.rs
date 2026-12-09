@@ -585,12 +585,31 @@ pub(crate) async fn change_profile_password(
     Ok(Json(issue_session(&state, account).await?))
 }
 
-pub(crate) fn validate_registration(request: &RegisterRequest) -> Result<(), ApiError> {
-    if request.display_name.trim().is_empty() || request.display_name.trim().len() > 120 {
+/// A display name: 1 to 120 bytes once trimmed, with no control character (a terminal escape in a name would be obeyed by an
+/// administrator's console) and no text-direction mark (which reorders the text around it).
+pub(crate) fn validate_display_name(display_name: &str) -> Result<(), ApiError> {
+    let trimmed = display_name.trim();
+    if trimmed.is_empty() || trimmed.len() > 120 {
         return Err(ApiError::bad_request(
             "Display name must be between 1 and 120 characters.",
         ));
     }
+    if trimmed.chars().any(|character| {
+        character.is_control()
+            || matches!(
+                character,
+                '\u{061C}' | '\u{200E}' | '\u{200F}' | '\u{202A}'..='\u{202E}' | '\u{2066}'..='\u{2069}'
+            )
+    }) {
+        return Err(ApiError::bad_request(
+            "Display name must not contain control or text-direction characters.",
+        ));
+    }
+    Ok(())
+}
+
+pub(crate) fn validate_registration(request: &RegisterRequest) -> Result<(), ApiError> {
+    validate_display_name(&request.display_name)?;
     validate_password(&request.password, Some(&request.email))?;
     validate_password_names(&request.password, &request.display_name)
 }
