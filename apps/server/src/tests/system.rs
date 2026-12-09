@@ -1132,7 +1132,7 @@ async fn the_audit_trail_downloads_for_a_date_range_and_the_download_is_audited(
         rows.len() - 1,
         headers["x-total-count"].to_str().unwrap().parse::<usize>().unwrap()
     );
-    assert!(rows.iter().any(|row| row.contains(",maintenance_run,")));
+    assert!(rows.iter().any(|row| row.contains(",\"maintenance_run\",")));
 
     // A date range: today's events by day, none for a day long ago, and refusals.
     let today = chrono::Utc::now().format("%Y-%m-%d").to_string();

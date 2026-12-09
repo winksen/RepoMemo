@@ -88,32 +88,51 @@ pub(crate) fn parse_csv(text: &str) -> Result<Vec<Vec<String>>, String> {
     Ok(rows)
 }
 
-/// One cell for a spreadsheet: text that a spreadsheet would run as a formula (it starts with `=`, `+`, `-`, `@`, a tab or a
-/// carriage return) gets a leading apostrophe so it stays text, and a cell with a comma, a quote or a line break is quoted.
+/// What starts a formula in a spreadsheet.
+const FORMULA_STARTS: [char; 6] = ['=', '+', '-', '@', '\t', '\r'];
+/// What a spreadsheet may split a cell at, whatever its language settings: a comma, a semicolon, a pipe or a tab.
+const SEPARATORS: [char; 4] = [',', ';', '|', '\t'];
+
+/// One cell for a spreadsheet (V0.11.240, audit SA-21). A cell is always quoted, so no separator splits it. Text that a spreadsheet
+/// would run as a formula gets an apostrophe before it, where it starts the cell **or follows a separator** (a program that splits
+/// at `;` or ` | ` would otherwise start a formula in the next piece). An empty cell stays empty.
 pub(crate) fn csv_cell(value: &str) -> String {
-    let mut text = value.to_owned();
-    let formula = text.starts_with(['=', '+', '-', '@', '\t', '\r']);
-    if formula {
-        text.insert(0, '\'');
+    if value.is_empty() {
+        return String::new();
     }
-    if formula || text.contains([',', '"', '\n', '\r']) {
-        format!("\"{}\"", text.replace('"', "\"\""))
-    } else {
-        text
+    let mut text = String::with_capacity(value.len() + 2);
+    text.push('"');
+    let mut boundary = true;
+    for character in value.chars() {
+        if boundary && FORMULA_STARTS.contains(&character) {
+            text.push('\'');
+        }
+        if character == '"' {
+            text.push('"');
+        }
+        text.push(character);
+        boundary = SEPARATORS.contains(&character);
     }
+    text.push('"');
+    text
 }
 
-/// The reverse of the apostrophe the export adds, so a file taken out and brought back is the same.
+/// The reverse of the apostrophes the export adds, so a file taken out and brought back is the same.
 fn unescape_cell(value: &str) -> String {
-    let mut chars = value.chars();
-    if chars.next() == Some('\'') {
-        if let Some(second) = chars.next() {
-            if matches!(second, '=' | '+' | '-' | '@' | '\t' | '\r') {
-                return value[1..].to_owned();
-            }
+    let characters: Vec<char> = value.chars().collect();
+    let mut text = String::with_capacity(value.len());
+    let mut boundary = true;
+    for (index, character) in characters.iter().enumerate() {
+        let before_formula = characters
+            .get(index + 1)
+            .is_some_and(|next| FORMULA_STARTS.contains(next));
+        if boundary && *character == '\'' && before_formula {
+            continue;
         }
+        text.push(*character);
+        boundary = SEPARATORS.contains(character);
     }
-    value.to_owned()
+    text
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------
@@ -612,15 +631,36 @@ mod tests {
 
     #[test]
     fn a_cell_that_a_spreadsheet_could_run_is_written_as_text() {
-        assert_eq!(csv_cell("Plain"), "Plain");
+        assert_eq!(csv_cell("Plain"), "\"Plain\"", "every cell is quoted");
+        assert_eq!(csv_cell(""), "", "an empty cell stays empty");
         assert_eq!(csv_cell("=SUM(A1:A9)"), "\"'=SUM(A1:A9)\"");
         assert_eq!(csv_cell("+1"), "\"'+1\"");
         assert_eq!(csv_cell("-2"), "\"'-2\"");
         assert_eq!(csv_cell("@cmd"), "\"'@cmd\"");
+        assert_eq!(csv_cell("\tx"), "\"'\tx\"");
+        assert_eq!(csv_cell("\rx"), "\"'\rx\"");
         assert_eq!(csv_cell("a, b"), "\"a, b\"");
         assert_eq!(csv_cell("say \"hi\""), "\"say \"\"hi\"\"\"");
         assert_eq!(csv_cell("two\nlines"), "\"two\nlines\"");
         assert_eq!(unescape_cell("'=SUM(A1)"), "=SUM(A1)");
+        // A formula after a separator is neutralised too, with a comma and with a semicolon (and a pipe or a tab).
+        assert_eq!(csv_cell("a,=1+1"), "\"a,'=1+1\"");
+        assert_eq!(csv_cell("a;=1+1"), "\"a;'=1+1\"");
+        assert_eq!(csv_cell("a|@b"), "\"a|'@b\"");
+        assert_eq!(csv_cell("a\t-b"), "\"a\t'-b\"");
+        assert_eq!(
+            csv_cell("a; =1+1"),
+            "\"a; =1+1\"",
+            "after a space it is text for a spreadsheet"
+        );
+        assert_eq!(csv_cell("2 + 2 = 4"), "\"2 + 2 = 4\"", "inside a word nothing changes");
+        for text in ["=SUM(A1)", "a;=1", "a,+1", "x|@y", "plain", "a;b;-c"] {
+            assert_eq!(
+                unescape_cell(csv_cell(text).trim_matches('"')),
+                text,
+                "{text} comes back as it left"
+            );
+        }
         assert_eq!(
             unescape_cell("'quoted"),
             "'quoted",
