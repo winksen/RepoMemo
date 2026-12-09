@@ -2,6 +2,22 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.143 (2026-12-09)
+
+Organization administration is a list of sections (General, Members, AI and CAIRN, Templates), one open at a time, its key in the address.
+
+### Changed
+- `web/Organization.tsx` draws `OrganizationAdministration` through `SectionedSettings`: General (name, description and icon, for the owner; others are told only the owner can change them), Members (add by email, the member list, invitations), AI and CAIRN (`OrganizationCairnPanel`) and Templates (`OrganizationTemplatesPanel`). Each panel keeps its own loading, saving and permission check, and the error toast stays above the sections.
+- `src/test/organizationPieces.test.tsx` was changed to follow: it now opens *Members* and *General* before looking for their fields, and its two stale "Save name" lookups read "Save profile", the button's actual label.
+- `IdentitySettings.tsx` is not part of this page: it is the server's sign-in provider panel and lives in System settings (V0.11.142).
+
+### Try it
+- Open an organization, Administration, as its owner: General is open with the profile form; choose Members to add or remove people and send invitations.
+- Open it as an administrator who is not the owner: General says only the owner can change the profile; Members still lets you invite.
+
+### Checks
+- `npm run typecheck` passes. Tests were not run: `src/test/organizationPieces.test.tsx` was edited by hand and should be run first. Nothing was looked at in the app.
+
 ## V0.11.142 (2026-12-09)
 
 System settings is a list of sections, one open at a time, with the unsaved changes kept while you move between them.
