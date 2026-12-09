@@ -364,9 +364,9 @@ environment from the web app, but only until it restarts; the web app warns
 about this and names the environment it will go back to. `$env:` values last
 for the PowerShell window they were set in, so a restart from the same window
 keeps the pin. The server
-exposes JWT-protected workspace routes. Import the newest collection,
-`docs/api/RepoMemo-Shared-API_v5.postman_collection.json` (the folder is
-git-ignored, so it exists only in local checkouts), into Postman and run its
+exposes JWT-protected workspace routes. Import the collection
+`collections/RepoMemo.postman_collection.json` (rebuild it with
+`node scripts/build-postman-collection.mjs`), set `baseUrl` and `accessToken` in its variables, and run its
 folders in order to exercise authentication, workspace setup, evidence,
 indexing, retrieval, team memory, workspace membership management, and (new in
 v5) invitation links, password reset links and personal access tokens. For the
