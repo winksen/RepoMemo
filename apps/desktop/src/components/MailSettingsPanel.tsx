@@ -15,6 +15,7 @@ import { Switch } from "./ui/switch";
 import { showToast } from "./ui/toast";
 import { ICON_SIZE } from "./ui/icon";
 import { apiMessage } from "../web/format";
+import { LearnMore } from "./ui/learn-more";
 
 function when(value: string | null): string {
   if (!value) return "—";
@@ -96,7 +97,7 @@ export function MailSettingsPanel({ accessToken, canChange }: { accessToken: str
   const readOnly = !canChange;
   return <section className="shared-settings-group">
     <PanelHeading description={settings.enabled ? "on" : settings.configured ? "off" : "not set up"} icon={Mail} title="Mail" />
-    <p className="shared-muted-copy">The server sends invitations and notices through your mail server over TLS. Mail is never sent in plain text. Servers on a private address need the operator's say (<code>REPOMEMO_SMTP_ALLOWED_HOSTS</code>).</p>
+    <p className="shared-muted-copy">Sends invitations and notices through your mail server over TLS, never in plain text. <LearnMore topic="mail-settings-detail" /></p>
     <form className="rm-mail-form" onSubmit={save}>
       <Switch checked={enabled} disabled={readOnly} label="Send mail" onCheckedChange={setEnabled} />
       <Field label="Mail server"><Input disabled={readOnly} onChange={(event) => setHost(event.target.value)} placeholder="smtp.example.com" value={host} /></Field>

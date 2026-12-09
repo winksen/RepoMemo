@@ -16,6 +16,7 @@ import { ICON_SIZE } from "../../components/ui/icon";
 import { apiMessage, formatBytes, formatTime } from "../format";
 import { count, Facts, useSystemData } from "./shared";
 import { systemKeys } from "../../lib/queryClient";
+import { LearnMore } from "../../components/ui/learn-more";
 
 /** Backups of the environment, and restoring one into a new environment folder. */
 export function BackupsPanel({ accessToken, canChange }: { accessToken: string; canChange: boolean }) {
@@ -70,7 +71,7 @@ export function BackupsPanel({ accessToken, canChange }: { accessToken: string; 
   const status = overview?.status;
   return <section className="shared-settings-group">
     <PanelHeading description={running ? `${status?.operation ?? "backup"} running…` : overview ? `${overview.backups.length} kept` : "loading"} icon={Database} title="Backups" />
-    <p className="shared-muted-copy">A backup holds a consistent copy of the database, the stored files and the key file, made while the server runs. It sits in the data folder, so copy it to another machine for it to survive a lost disk, or set REPOMEMO_BACKUP_COPY_DIR and the server copies each backup there and checks the copy. Unless it is encrypted, protect it like the data; with REPOMEMO_BACKUP_KEY set, every file in it is sealed and restoring needs that same key, which is kept nowhere in the backup. Restoring never touches the running environment: it creates a new one, which you attach from the environment menu.</p>
+    <p className="shared-muted-copy">A backup copies the database, files and key file. Copy it off this machine; a sealed one needs its key to restore. <LearnMore topic="backups-detail" /></p>
     {overview ? <FigureTiles tiles={[
       { icon: Database, label: "Backups kept", value: overview.backups.length },
       { icon: Clock, label: "Latest backup", value: overview.backups.length ? formatTime(overview.backups.reduce((latest, backup) => backup.created_at > latest ? backup.created_at : latest, "")) : "None yet" },
@@ -106,7 +107,7 @@ export function BackupsPanel({ accessToken, canChange }: { accessToken: string; 
       rowKey={(backup) => backup.name}
       rows={overview.backups}
     /> : <SkeletonList label="Loading backups" />}
-    <Dialog description="The backup is copied into a new environment folder under workspace-data and checked: it must open. The running environment is not changed. Attach the new one from the environment menu when you want to use it." footer={<><DialogCancel onClick={() => setRestoring(null)} /><Button busy={isBusy} disabled={!environment.trim()} type="submit" variant="main">Restore</Button></>} onClose={() => setRestoring(null)} onSubmit={() => { if (environment.trim()) void restore(); }} open={Boolean(restoring)} title={`Restore ${restoring ?? "the backup"}`}>
+    <Dialog description="Restoring makes a new environment, checked to open. The running one is not changed." footer={<><DialogCancel onClick={() => setRestoring(null)} /><Button busy={isBusy} disabled={!environment.trim()} type="submit" variant="main">Restore</Button></>} onClose={() => setRestoring(null)} onSubmit={() => { if (environment.trim()) void restore(); }} open={Boolean(restoring)} title={`Restore ${restoring ?? "the backup"}`}>
       <Field label="New environment name"><Input onChange={(event) => setEnvironment(event.target.value)} placeholder="restored-2026-10" value={environment} /></Field>
     </Dialog>
     <Dialog description="The backup is deleted from the backups folder. Other backups that share its stored files keep them." footer={<><DialogCancel onClick={() => setDeleting(null)} /><Button busy={isBusy} onClick={() => void remove()} variant="danger">Delete backup</Button></>} onClose={() => setDeleting(null)} open={Boolean(deleting)} title={`Delete ${deleting ?? "the backup"}?`} />

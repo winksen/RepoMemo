@@ -205,6 +205,6 @@ export function UsersSection({ accessToken, session }: { accessToken: string; se
     </Dialog>
     {session.is_system_admin ? <TokenInventory accessToken={accessToken} /> : null}
     {offboarding ? <OffboardDialog accessToken={accessToken} candidates={users ?? []} onClose={() => setOffboarding(null)} onDone={() => { setOffboarding(null); void reload(); }} user={offboarding} /> : null}
-    {resetLink ? <SecretDialog description={`Send this link to ${resetLink.user.display_name} (${resetLink.user.email}) through a channel you trust. It lets whoever opens it choose the account's password, once, until ${formatTime(resetLink.expiresAt)}.`} onClose={() => setResetLink(null)} title="Password reset link" value={resetLink.url} /> : null}
+    {resetLink ? <SecretDialog description={`Send this link through a channel you trust. It lets whoever opens it choose the password, once, until ${formatTime(resetLink.expiresAt)}.`} onClose={() => setResetLink(null)} title="Password reset link" value={resetLink.url} /> : null}
   </>;
 }

@@ -8,6 +8,7 @@ import { showToast } from "../../components/ui/toast";
 import { ICON_SIZE } from "../../components/ui/icon";
 import { apiMessage, formatBytes, formatTime } from "../format";
 import { count, Facts } from "./shared";
+import { LearnMore } from "../../components/ui/learn-more";
 
 export function MaintenancePanel({ accessToken, status, onChanged }: { accessToken: string; status: MaintenanceStatus | null; onChanged: (status: MaintenanceStatus) => void }) {
   const [isRunning, setIsRunning] = useState(false);
@@ -26,7 +27,7 @@ export function MaintenancePanel({ accessToken, status, onChanged }: { accessTok
   const report = status?.last_report;
   return <section className="shared-settings-group">
     <PanelHeading description={status?.running ? "running" : status?.next_run_at ? `next ${formatTime(status.next_run_at)}` : "scheduled runs off"} icon={Tool} title="Maintenance" />
-    <p className="shared-muted-copy">Clears expired sessions and old jobs, deletes stored files nothing references, retries failed indexing and embeddings, and checkpoints the database.</p>
+    <p className="shared-muted-copy">Clears expired sessions and old jobs, deletes unreferenced files, retries failed indexing. <LearnMore topic="maintenance-detail" /></p>
     <Facts items={[
       ["Last run", status?.last_finished_at ? `${formatTime(status.last_finished_at)} (${status.last_trigger ?? "scheduled"})` : "not yet since the server started"],
       ["Stored files removed", report ? `${count(report.blobs_removed)} · ${formatBytes(report.blob_bytes_reclaimed)}` : "—"],

@@ -16,26 +16,6 @@
       "row": "V0.11.154",
       "text": "This is what CAIRN believes about the workspace. Correct or "
     },
-    "components/IdentitySettings.tsx:80": {
-      "row": "V0.11.153",
-      "text": "Use a public HTTPS issuer with authorization code, S256 PKCE"
-    },
-    "components/IdentitySettings.tsx:91": {
-      "row": "V0.11.153",
-      "text": "One to five active system administrators, comma-separated, w"
-    },
-    "components/IdentitySettings.tsx:92": {
-      "row": "V0.11.153",
-      "text": "How long a provider sign-in can be renewed before the person"
-    },
-    "components/IdentitySettings.tsx:94": {
-      "row": "V0.11.153",
-      "text": "One per line: group | organization or workspace | target ID "
-    },
-    "components/IdentitySettings.tsx:95": {
-      "row": "V0.11.153",
-      "text": "Shows what signing in with these groups would add, change or"
-    },
     "components/InviteMembers.tsx:85": {
       "row": "V0.11.154",
       "text": "For people without an account, or to send an access link. Yo"
@@ -43,10 +23,6 @@
     "components/LinkedProviderPanel.tsx:25": {
       "row": "V0.11.154",
       "text": "No provider is linked. Linking needs you to be signed in her"
-    },
-    "components/MailSettingsPanel.tsx:99": {
-      "row": "V0.11.153",
-      "text": "The server sends invitations and notices through your mail s"
     },
     "components/MemoryApprovalPanel.tsx:54": {
       "row": "V0.11.154",
@@ -67,14 +43,6 @@
     "components/OffboardDialog.tsx:65": {
       "row": "V0.11.154",
       "text": "Must be able to open each workspace with open tasks and be a"
-    },
-    "components/OrganizationTemplatesPanel.tsx:61": {
-      "row": "V0.11.153",
-      "text": "A template arranges the tabs, names and Overview a workspace"
-    },
-    "components/OrganizationTemplatesPanel.tsx:69": {
-      "row": "V0.11.153",
-      "text": "Paste a template file, for example one exported from a works"
     },
     "components/PasswordResetPage.tsx:75": {
       "row": "V0.11.154",
@@ -100,49 +68,17 @@
       "row": "V0.11.154",
       "text": "Adds a six-digit code from an authenticator app to your pass"
     },
-    "web/cairn-admin/AbilitiesPanel.tsx:111": {
-      "row": "V0.11.153",
-      "text": "An ability uses only the tools ticked here, and only those t"
-    },
     "web/cairn-admin/AbilitiesPanel.tsx:2": {
       "row": "V0.11.157",
       "text": "import { PencilSimple, Plus, Power, Sparkle, Trash } from \"@"
-    },
-    "web/cairn-admin/BudgetFields.tsx:22": {
-      "row": "V0.11.153",
-      "text": "Counted from the stored runs of all the organization's works"
     },
     "web/cairn-admin/CairnAdminPanel.tsx:2": {
       "row": "V0.11.157",
       "text": "import { Brain, Buildings, ChartBar, ClockCounterClockwise, "
     },
-    "web/cairn-admin/ConnectionsPanel.tsx:113": {
-      "row": "V0.11.153",
-      "text": "The address is checked like a workspace's provider: only the"
-    },
-    "web/cairn-admin/ModelsPanel.tsx:104": {
-      "row": "V0.11.153",
-      "text": "Test fills the tools and the context size from the server. C"
-    },
-    "web/cairn-admin/ModelsPanel.tsx:109": {
-      "row": "V0.11.153",
-      "text": "Answers when this model times out, answers with a server err"
-    },
-    "web/cairn-admin/OrganizationCairnPanel.tsx:104": {
-      "row": "V0.11.153",
-      "text": "Read into every run in the organization's workspaces, after "
-    },
-    "web/cairn-admin/OrganizationCairnPanel.tsx:105": {
-      "row": "V0.11.153",
-      "text": "Its current memory cards and verified playbooks are offered "
-    },
     "web/cairn-admin/OrganizationCairnPanel.tsx:3": {
       "row": "V0.11.157",
       "text": "import { Cloud, HardDrives, Sparkle } from \"@phosphor-icons/"
-    },
-    "web/cairn-admin/SecretsSetting.tsx:22": {
-      "row": "V0.11.153",
-      "text": "An answer about the workspace's content that cites nothing C"
     },
     "web/cairn-admin/WorkspaceAbilities.tsx:2": {
       "row": "V0.11.157",
@@ -184,29 +120,9 @@
       "row": "V0.11.154",
       "text": "What the server records and how long log files are kept. Eac"
     },
-    "web/system/Audit.tsx:60": {
-      "row": "V0.11.153",
-      "text": "Every event of a range of days (UTC), oldest first, for an a"
-    },
-    "web/system/Backups.tsx:73": {
-      "row": "V0.11.153",
-      "text": "A backup holds a consistent copy of the database, the stored"
-    },
-    "web/system/Backups.tsx:109": {
-      "row": "V0.11.153",
-      "text": "The backup is copied into a new environment folder under wor"
-    },
-    "web/system/Maintenance.tsx:29": {
-      "row": "V0.11.153",
-      "text": "Clears expired sessions and old jobs, deletes stored files n"
-    },
     "web/system/Settings.tsx:4": {
       "row": "V0.11.157",
       "text": "import { SlidersHorizontal as Adjustments, WarningCircle as "
-    },
-    "web/system/Users.tsx:208": {
-      "row": "V0.11.153",
-      "text": "Send this link to $ ($ ) through a channel you trust. It let"
     },
     "web/TaskCsv.tsx:92": {
       "row": "V0.11.154",
