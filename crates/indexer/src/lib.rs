@@ -7,6 +7,9 @@ use tree_sitter::{Language, Node, Parser, Tree};
 
 const MARKDOWN_TARGET_CHARS: usize = 1_600;
 const TEXT_WINDOW_LINES: usize = 100;
+/// A line window is also cut at about this many characters, so a document whose paragraphs are single long lines does not become
+/// passages of tens of thousands of characters that meaning search and answers cannot read.
+const TEXT_WINDOW_CHARS: usize = 1_800;
 const CODE_TARGET_CHARS: usize = 1_800;
 /// Code units larger than this are split along their own structure (methods of
 /// a class, items of an impl block) instead of being kept whole.
@@ -16,7 +19,7 @@ const CODE_MAX_NESTING: usize = 3;
 /// Version of the chunking and symbol logic. Bump it whenever a change would
 /// produce different chunks, so stored indexes are refreshed in the background.
 /// Chunks whose text is unchanged keep their identity when re-indexed.
-pub const INDEXER_VERSION: i64 = 5;
+pub const INDEXER_VERSION: i64 = 6;
 
 #[derive(Debug, Clone)]
 pub struct IndexArtifactOutput {
@@ -398,16 +401,61 @@ fn chunk_markdown(summary: &ArtifactSummary, text: &str) -> Vec<Chunk> {
 }
 
 fn chunk_by_line_windows(summary: &ArtifactSummary, text: &str) -> Vec<Chunk> {
-    let lines = numbered_lines(text);
+    let lines = split_long_lines(numbered_lines(text), TEXT_WINDOW_CHARS);
     let mut chunks = Vec::new();
+    let mut window: Vec<Line> = Vec::new();
+    let mut window_chars = 0_usize;
+    let mut index = 0_i64;
 
-    for (index, window) in lines.chunks(TEXT_WINDOW_LINES).enumerate() {
-        if let Some(chunk) = build_chunk(summary, index as i64, window.to_vec(), None) {
-            chunks.push(chunk);
+    for line in lines {
+        let line_chars = line.text.chars().count() + 1;
+        if !window.is_empty() && (window.len() >= TEXT_WINDOW_LINES || window_chars + line_chars > TEXT_WINDOW_CHARS) {
+            if let Some(chunk) = build_chunk(summary, index, std::mem::take(&mut window), None) {
+                chunks.push(chunk);
+                index += 1;
+            }
+            window_chars = 0;
         }
+        window_chars += line_chars;
+        window.push(line);
+    }
+    if let Some(chunk) = build_chunk(summary, index, window, None) {
+        chunks.push(chunk);
     }
 
     chunks
+}
+
+/// Cuts a line longer than `max_chars` into pieces at a space where it can (else at the limit); the pieces keep the line's number.
+fn split_long_lines(lines: Vec<Line>, max_chars: usize) -> Vec<Line> {
+    let mut out = Vec::with_capacity(lines.len());
+    for line in lines {
+        if line.text.chars().count() <= max_chars {
+            out.push(line);
+            continue;
+        }
+        let mut rest: Vec<char> = line.text.chars().collect();
+        while rest.len() > max_chars {
+            let window = &rest[..max_chars];
+            let cut = window
+                .iter()
+                .rposition(|character| character.is_whitespace())
+                .filter(|position| *position > max_chars / 2)
+                .map_or(max_chars, |position| position + 1);
+            out.push(Line {
+                number: line.number,
+                text: rest[..cut].iter().collect(),
+            });
+            rest.drain(..cut);
+        }
+        if !rest.is_empty() {
+            out.push(Line {
+                number: line.number,
+                text: rest.into_iter().collect(),
+            });
+        }
+    }
+    out
 }
 
 /// A run of source rows that belongs to one declaration (or one loose statement).
@@ -867,6 +915,19 @@ mod tests {
         assert_eq!(output.chunks[0].end_line, Some(100));
         assert_eq!(output.chunks[2].start_line, Some(201));
         assert_eq!(output.chunks[2].end_line, Some(205));
+    }
+
+    #[test]
+    fn line_windows_are_cut_by_size_and_a_long_line_at_a_space() {
+        let summary = artifact_summary(ArtifactType::CodeFile, Some("Ruby"));
+        let paragraph = "word ".repeat(2_000);
+        let text = format!("first\n{paragraph}\nlast");
+
+        let output = index_artifact(&summary, text.as_bytes()).unwrap();
+
+        assert!(output.chunks.len() >= 5);
+        assert!(output.chunks.iter().all(|chunk| chunk.text.chars().count() <= 2_000));
+        assert_eq!(output.chunks.last().unwrap().end_line, Some(3));
     }
 
     #[test]
