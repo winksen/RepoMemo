@@ -2,6 +2,23 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.241 (2026-12-09)
+
+Sealed backups are bound to their place and their manifest is signed: a file moved in from another backup, an edited manifest or a changed file list is refused by name at restore.
+
+### Changed
+- Format 2 for sealed files: every chunk's additional data now holds the backup's name and the file's path in the backup, so a sealed file opens only where it was made. Format 1 files still open (legacy reader, no place); sealing a backup again writes format 2.
+- Every backup gets a salt of its own. Brief adaptation: a sealed file is therefore no longer hard-linked from the backup before, so sealed backups take full space (plain backups still share files).
+- The manifest carries a MAC under a key derived from the backup key, and a digest of `backup-files.sha256`, a new list of every file and its hash (kept as a separate file so the manifest stays small).
+- Restore and 'seal again' check the manifest signature, the list, and every file's hash before reading anything, and name the file that is missing, added, changed or from another backup.
+- An iteration count that is not on the known list is refused (it was read from an editable manifest).
+
+### Try it
+- Make two sealed backups, copy repomemo.sqlite.enc of one over the other and restore: it is refused naming the file. Edit manifest.json of a sealed backup: restore is refused. Restore a backup made before this version: it still works.
+
+### Checks
+- `cargo check -p repomemo-server --tests` and `cargo fmt --all` pass. Tests written, not run: `backup_crypto` (place binding, format 1 reading and reseal to format 2, MAC and unknown iterations) and `backup` (swapped file, edited manifest, added or removed file, format 1 and format 2 restore via `copy_into`). No real restore was made.
+
 ## V0.11.240 (2026-12-09)
 
 CSV exports of tasks and of the audit log quote every cell and neutralise a formula that starts a cell or follows a separator, in any spreadsheet language.

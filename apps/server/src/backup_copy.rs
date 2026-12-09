@@ -41,7 +41,7 @@ pub(crate) struct CopyReport {
 
 /// The files of a backup folder (everything but the manifest) as
 /// forward-slash relative paths, sorted.
-fn backup_files(folder: &Path) -> Result<Vec<String>> {
+pub(crate) fn backup_files(folder: &Path) -> Result<Vec<String>> {
     let mut found = Vec::new();
     let mut pending = vec![PathBuf::new()];
     while let Some(relative) = pending.pop() {
@@ -73,7 +73,7 @@ pub(crate) fn folder_totals(folder: &Path) -> Result<(u64, u64)> {
 }
 
 /// SHA-256 (hex) and size of a file, read in pieces.
-fn hash_file(path: &Path) -> Result<(String, u64)> {
+pub(crate) fn hash_file(path: &Path) -> Result<(String, u64)> {
     let mut input = BufReader::new(File::open(path).with_context(|| format!("{} could not be read", path.display()))?);
     let mut digest = Digest::new(&SHA256);
     let mut buffer = vec![0u8; 256 * 1024];
