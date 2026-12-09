@@ -153,13 +153,19 @@ impl ArchiveEncoder {
 pub struct ArchiveReader<R: Read> {
     decoder: GzDecoder<R>,
     finished: bool,
+    /// Headers read so far, files or not.
+    headers: u64,
 }
+
+/// The most headers an archive may hold, so a small file of millions of empty entries cannot keep a worker busy.
+const MAX_HEADERS: u64 = 1_000_000;
 
 impl<R: Read> ArchiveReader<R> {
     pub fn new(reader: R) -> Self {
         Self {
             decoder: GzDecoder::new(reader),
             finished: false,
+            headers: 0,
         }
     }
 
@@ -176,6 +182,10 @@ impl<R: Read> ArchiveReader<R> {
                 self.finished = true;
                 break;
             }
+            self.headers += 1;
+            if self.headers > MAX_HEADERS {
+                bail!("the archive holds more than {MAX_HEADERS} entries");
+            }
             let name_end = block[..NAME_BYTES]
                 .iter()
                 .position(|byte| *byte == 0)
@@ -186,6 +196,19 @@ impl<R: Read> ArchiveReader<R> {
                 .with_context(|| format!("{name} has an unreadable size"))?;
             if size > max_entry_bytes {
                 bail!("{name} is larger than the {max_entry_bytes} bytes an entry may have");
+            }
+            let is_file = matches!(block[156], b'0' | 0);
+            if !is_file {
+                // Not kept: read past, never held.
+                let skipped_bytes = std::io::copy(&mut (&mut self.decoder).take(size), &mut std::io::sink())
+                    .with_context(|| format!("the archive is damaged inside {name}"))?;
+                if skipped_bytes != size {
+                    bail!("the archive ends inside {name}");
+                }
+                let padding = (BLOCK - (size as usize % BLOCK)) % BLOCK;
+                let mut padded = [0u8; BLOCK];
+                self.decoder.read_exact(&mut padded[..padding])?;
+                continue;
             }
             // Grown as the bytes arrive, so a header that claims more than
             // the archive holds costs nothing.
@@ -200,9 +223,7 @@ impl<R: Read> ArchiveReader<R> {
             let padding = (BLOCK - (size as usize % BLOCK)) % BLOCK;
             let mut skipped = [0u8; BLOCK];
             self.decoder.read_exact(&mut skipped[..padding])?;
-            if matches!(block[156], b'0' | 0) {
-                return Ok(Some((name, bytes)));
-            }
+            return Ok(Some((name, bytes)));
         }
         Ok(None)
     }
