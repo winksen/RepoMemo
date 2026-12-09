@@ -17,7 +17,7 @@ export function WorkspaceExportSettings({ accessToken, workspaceId }: { accessTo
     setIsExporting(true);
     try {
       const { blob, filename } = await downloadSharedWorkspaceArchive(accessToken, workspaceId);
-      if (await saveBlob(blob, filename)) showToast("success", "The workspace archive was downloaded.");
+      if (await saveBlob(blob, filename)) showToast("success", "Archive downloaded.");
     } catch (error) {
       showToast("error", apiMessage(error, "The workspace could not be exported."));
     } finally { setIsExporting(false); }

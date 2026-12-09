@@ -2,6 +2,23 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.155 (2026-12-09)
+
+Every failed request now says one plain sentence through one table, and the wordiest success toasts say only the fact.
+
+### Changed
+- New `lib/errorText.ts`: a table from the server's `code` to a sentence (`unauthorized`, `rate_limited`, `internal_error`, `mfa_required`), the server's own message for any other code, a caller's fallback when the server could not be reached, and the request reference kept on a failure of the server's, so the toast can still copy it (V0.11.6).
+- `apiMessage` in `web/format.ts` delegates to it. About 190 of the 216 error toasts already went through `apiMessage`, so they all follow the table now; the rest show a message built on the spot (a failed sync, two passwords that differ) and are unchanged.
+- Twenty success toasts were cut to the fact: *Archive downloaded.*, *Saved.*, *Invitation sent to ana@example.com.* (the link was already on screen), *Models saved.*, *Token replaced.* and the like. Most success toasts already said only the fact and are unchanged.
+
+### Try it
+- Let a session expire and press a button: the toast says *Your session has ended. Sign in again.*
+- Send an invitation: the toast says *Invitation sent to …* and the link is in the dialog.
+- Cause a server failure: the toast still ends with a Reference and offers to copy it.
+
+### Checks
+- `npm run typecheck` passes. New web test `test/errorText.test.ts` (a known code, an unknown code, the fallback, the kept reference) and the edited `workspaceExport` test were not run; run them with `npm run test:web`. Nothing was looked at in the app.
+
 ## V0.11.154 (2026-12-09)
 
 The last help texts over 120 characters are cut, so the words check owes only the sparkle icons that V0.11.157 replaces.

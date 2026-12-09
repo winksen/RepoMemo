@@ -60,7 +60,7 @@ export function InviteMembers({
     try {
       const created = await createSharedInvitation(accessToken, targetType, targetId, { email: email.trim(), role });
       setLink({ email: created.invitation.email, url: appLink(created.path) });
-      if (created.mail === "queued") showToast("success", `The invitation was sent to ${created.invitation.email}. The link is below to copy as well.`);
+      if (created.mail === "queued") showToast("success", `Invitation sent to ${created.invitation.email}.`);
       else if (created.mail === "no_public_address") showToast("warning", "Mail is set up but the server does not know its public address (REPOMEMO_PUBLIC_URL), so nothing was mailed. Pass the link on yourself.");
       else if (created.mail === "rate_limited") showToast("warning", "Too much mail was sent lately, so this invitation was not mailed. Pass the link on yourself, or try again later.");
       else if (created.mail === "failed") showToast("warning", "The invitation could not be queued for mail. Pass the link on yourself.");
@@ -76,7 +76,7 @@ export function InviteMembers({
     try {
       await revokeSharedInvitation(accessToken, invitation.id);
       setInvitations((current) => current?.filter((entry) => entry.id !== invitation.id) ?? current);
-      showToast("success", `The invitation of ${invitation.email} was withdrawn.`);
+      showToast("success", `Invitation to ${invitation.email} withdrawn.`);
     } catch (error) { showToast("error", apiMessage(error, "The invitation could not be withdrawn.")); }
     finally { setIsBusy(false); }
   }

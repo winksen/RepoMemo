@@ -165,7 +165,7 @@ export function ConnectorSettings({
       await setSharedConnectorToken(accessToken, connector.id, newToken.trim());
       setReplacing(null);
       setNewToken("");
-      showToast("success", "The token was replaced.");
+      showToast("success", "Token replaced.");
       await load();
     } catch (error) {
       showToast("error", apiMessage(error, "The token could not be replaced."));
@@ -193,7 +193,7 @@ export function ConnectorSettings({
     try {
       await deleteSharedConnectorWebhook(accessToken, connector.id);
       setHookSecret(null);
-      showToast("success", "Webhooks were turned off for this connector.");
+      showToast("success", "Webhooks turned off.");
       await load();
     } catch (error) {
       showToast("error", apiMessage(error, "The webhook could not be removed."));

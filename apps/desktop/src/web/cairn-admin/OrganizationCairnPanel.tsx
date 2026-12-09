@@ -78,7 +78,7 @@ function Editor({ accessToken, canChange, models, onSaved, organizationId, setti
     setIsBusy(true);
     try {
       await saveOrganizationCairn(accessToken, organizationId, { enabled_model_ids: chosen, default_model_id: defaultId || null, agent_mode: mode, model_roles: limitsFor(roles, chosen), guardrails, instructions, knowledge_workspace_id: knowledgeId === "none" ? null : knowledgeId, preference_defaults: normalizedDefaults(defaults), welcome: cleanWelcome(welcome), expected_version: settings.version });
-      showToast("success", "The organization's CAIRN settings were saved.");
+      showToast("success", "Saved.");
       onSaved();
     } catch (error) { showToast("error", apiMessage(error, "The settings could not be saved.")); }
     finally { setIsBusy(false); }

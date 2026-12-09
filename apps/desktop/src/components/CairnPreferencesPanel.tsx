@@ -61,7 +61,7 @@ export function CairnPreferencesPanel({ accessToken, workspaces }: { accessToken
       const next = await saveCairnPreferences(accessToken, draft);
       setSaved(next);
       setDraft(next);
-      showToast("success", `Your ${ASSISTANT_NAME} preferences were saved.`);
+      showToast("success", "Preferences saved.");
     } catch (error) { showToast("error", apiMessage(error, "Your preferences could not be saved.")); }
     finally { setBusy(false); }
   }

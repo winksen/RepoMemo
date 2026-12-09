@@ -94,7 +94,7 @@ function Editor({ accessToken, onSaved, view, workspaceId }: { accessToken: stri
     setIsBusy(true);
     try {
       await saveWorkspaceCairn(accessToken, workspaceId, { offered_model_ids: offered, default_model_id: defaultId || null, model_roles: limitsFor(roles, offered), guardrails, welcome: cleanWelcome, expected_version: view.version });
-      showToast("success", "The workspace's models were saved.");
+      showToast("success", "Models saved.");
       onSaved();
     } catch (error) { showToast("error", apiMessage(error, "The models could not be saved.")); }
     finally { setIsBusy(false); }

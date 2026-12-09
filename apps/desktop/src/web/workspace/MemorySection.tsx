@@ -43,7 +43,7 @@ export function MemorySection({ page }: { page: WorkspacePage }) {
       });
       setMemoryTitle(""); setMemoryBody(""); setMemoryArtifactIds([]);
       await load();
-      showToast("success", "Memory saved.");
+      showToast("success", "Saved.");
     } catch (requestError) { setError(apiMessage(requestError)); } finally { setIsSubmitting(false); }
   }
 

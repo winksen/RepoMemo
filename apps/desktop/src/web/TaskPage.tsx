@@ -150,7 +150,7 @@ export function SharedTaskPage({ accessToken, apiAvailable, onBack, onOpenArtifa
       setBase(null);
       setForm(null);
       await refresh();
-      showToast("success", "Task saved.");
+      showToast("success", "Saved.");
       return true;
     } catch (error) {
       const refused = taskConflictOf(error);
