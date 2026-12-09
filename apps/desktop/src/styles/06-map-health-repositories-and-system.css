@@ -66,7 +66,6 @@
 .rm-health { display: grid; gap: 28px; max-width: 1160px; }
 .rm-health-list { display: grid; gap: 16px; margin: 0; padding: 0; list-style: none; }
 .rm-health-card { display: grid; gap: 12px; padding: 18px 20px; background: var(--color-surface); border: 1px solid var(--color-border); border-left: 3px solid var(--color-warning); border-radius: 14px; min-width: 0; transition: box-shadow 140ms var(--ease-control); }
-.rm-health-card:hover, .rm-health-card:focus-within { box-shadow: var(--shadow-block); }
 .rm-health-card.info { border-left-color: var(--color-info); }
 .rm-health-card-head { display: grid; gap: 4px; }
 .rm-health-card-head h3 { margin: 0; color: var(--color-text); font-size: 15px; font-weight: 650; line-height: 1.35; overflow-wrap: anywhere; }
@@ -163,7 +162,7 @@
 .rm-repos { display: grid; gap: 20px; max-width: 1160px; }
 .rm-repo-list { display: grid; gap: 16px; margin: 0; padding: 0; list-style: none; }
 .rm-repo-card { display: grid; gap: 14px; padding: 18px 20px; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 14px; min-width: 0; transition: border-color 140ms var(--ease-control), box-shadow 140ms var(--ease-control); }
-.rm-repo-card:hover, .rm-repo-card:focus-within { border-color: var(--color-border-strong); box-shadow: var(--shadow-block); }
+.rm-repo-card:hover, .rm-repo-card:focus-within { border-color: var(--color-border-strong); }
 .rm-repo-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; min-width: 0; }
 .rm-repo-head > div { display: grid; gap: 4px; min-width: 0; }
 .rm-repo-head h3 { margin: 0; color: var(--color-text); font-size: 15px; font-weight: 650; line-height: 1.35; overflow-wrap: anywhere; }
