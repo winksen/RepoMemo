@@ -21,6 +21,7 @@ import { ICON_SIZE } from "../../components/ui/icon";
 import { apiMessage, formatTime } from "../format";
 import { cairnAdminPath, navigate } from "../router";
 import { Facts, useSystemData } from "./shared";
+import { SectionedSettings, type SettingsSection as SectionOfSettings } from "../../components/blocks";
 import { SettingControl, settingProblem } from "./SettingControl";
 import { systemKeys } from "../../lib/queryClient";
 import { useServerState } from "../../lib/useServerState";
@@ -55,6 +56,9 @@ function EnvironmentGroup({ accessToken }: { accessToken: string }) {
     <Dialog description={<>Everyone, you included, is signed out at once and the server stops serving this environment until an administrator with access to the server console attaches one again.{platform?.pinned_environment ? <> <strong>The switch lasts only until the next restart:</strong> this server starts with <code>{platform.pinned_environment}</code> (<code>REPOMEMO_SERVER_DATA_DIR</code>), so a restart goes back to it whatever is chosen now.</> : <> The environment chosen next is remembered for later restarts.</>}</>} footer={<><DialogCancel onClick={() => setIsConfirming(false)} /><Button busy={isBusy} onClick={() => void detach()} variant="danger">Detach environment</Button></>} onClose={() => setIsConfirming(false)} open={isConfirming} title={`Detach ${platform?.environment ?? "the environment"}?`} />
   </section>;
 }
+
+/** A group's name as it reads in the address: `Mail and sign-in` becomes `mail-and-sign-in`. */
+const groupKey = (group: string) => group.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
 export function SettingsSection({ accessToken, session }: { accessToken: string; session: SharedSession }) {
   const [settings, , , setSettings] = useSystemData<SystemSettings>(systemKeys.settings(), () => getSystemSettings(accessToken), { failure: "Settings could not be loaded." });
@@ -107,35 +111,41 @@ export function SettingsSection({ accessToken, session }: { accessToken: string;
   const readOnly = !session.is_system_admin;
   return <>
     {readOnly ? <p className="shared-muted-copy">Read only: only system administrators change these settings.</p> : <div className="rm-system-toolbar"><span className="shared-muted-copy">{changed ? `${changed} unsaved change${changed === 1 ? "" : "s"}` : "No unsaved changes"}</span><div className="rm-system-actions"><Button disabled={!changed || isBusy} onClick={() => setDraft({})} variant="secondary">Discard</Button><Button busy={isBusy} disabled={!changed || hasProblem} onClick={() => void save()} variant="main">Save changes</Button></div></div>}
-    {groups.map(([group, entries]) => <section className="shared-settings-group" key={group}>
-      <PanelHeading icon={Adjustments} title={group} />
-      <div className="rm-system-settings">{entries.map((setting) => {
-        const value = draft[setting.key] ?? setting.value;
-        const inputId = `system-setting-${setting.key}`;
-        return <div className="rm-system-setting" key={setting.key}>
-          <div><label htmlFor={inputId}><strong>{setting.label}</strong></label><p id={`${inputId}-description`}>{setting.description}</p>
-            <small>Server default: {settingValueLabel(setting, setting.default_value)}{setting.overridden ? ` · changed${setting.updated_by ? ` by ${setting.updated_by}` : ""} ${formatTime(setting.updated_at)}` : ""}</small>
-          </div>
-          <div className="rm-system-setting-control">
-            <SettingControl describedBy={`${inputId}-description`} disabled={readOnly} id={inputId} onChange={(next) => edit(setting, next)} setting={setting} value={value} />
-            {setting.overridden && !readOnly ? <Button disabled={isBusy} onClick={() => void reset(setting)} variant="secondary"><Rotate size={ICON_SIZE.sm} /> Use default</Button> : null}
-          </div>
-        </div>;
-      })}</div>
-    </section>)}
-    <section className="shared-settings-group">
-      <PanelHeading icon={Sparkle} title="AI" />
-      <p className="shared-muted-copy">Every AI limit and budget of the server is set with CAIRN.</p>
-      <div><Button onClick={() => navigate(cairnAdminPath("overview"))} variant="secondary">Open CAIRN administration</Button></div>
-    </section>
-    <MailSettingsPanel accessToken={accessToken} canChange={session.is_system_admin === true} />
-    {session.is_system_admin ? <IdentitySettings accessToken={accessToken} /> : null}
-    {session.is_system_admin ? <EnvironmentGroup accessToken={accessToken} /> : null}
-    <section className="shared-settings-group">
-      <PanelHeading description="read only" icon={Server} title="Set by the server environment" />
-      <p className="shared-muted-copy">These are chosen by whoever runs the server, through environment variables, and need a restart to change.</p>
-      <Facts items={settings.environment.map((fact) => [fact.label, fact.value])} />
-    </section>
+    <SectionedSettings label="Server settings sections" sections={[
+      ...groups.map(([group, entries]): SectionOfSettings => ({ key: groupKey(group), label: group, content:
+      <section className="shared-settings-group">
+        <PanelHeading icon={Adjustments} title={group} />
+        <div className="rm-system-settings">{entries.map((setting) => {
+          const value = draft[setting.key] ?? setting.value;
+          const inputId = `system-setting-${setting.key}`;
+          return <div className="rm-system-setting" key={setting.key}>
+            <div><label htmlFor={inputId}><strong>{setting.label}</strong></label><p id={`${inputId}-description`}>{setting.description}</p>
+              <small>Server default: {settingValueLabel(setting, setting.default_value)}{setting.overridden ? ` · changed${setting.updated_by ? ` by ${setting.updated_by}` : ""} ${formatTime(setting.updated_at)}` : ""}</small>
+            </div>
+            <div className="rm-system-setting-control">
+              <SettingControl describedBy={`${inputId}-description`} disabled={readOnly} id={inputId} onChange={(next) => edit(setting, next)} setting={setting} value={value} />
+              {setting.overridden && !readOnly ? <Button disabled={isBusy} onClick={() => void reset(setting)} variant="secondary"><Rotate size={ICON_SIZE.sm} /> Use default</Button> : null}
+            </div>
+          </div>;
+        })}</div>
+        </section>
+      })),
+      { key: "ai", label: "AI", content: <section className="shared-settings-group">
+        <PanelHeading icon={Sparkle} title="AI" />
+        <p className="shared-muted-copy">Every AI limit and budget of the server is set with CAIRN.</p>
+        <div><Button onClick={() => navigate(cairnAdminPath("overview"))} variant="secondary">Open CAIRN administration</Button></div>
+      </section> },
+      { key: "mail", label: "Mail", content: <MailSettingsPanel accessToken={accessToken} canChange={session.is_system_admin === true} /> },
+      ...(session.is_system_admin ? [
+        { key: "sign-in", label: "Sign-in providers", content: <IdentitySettings accessToken={accessToken} /> },
+        { key: "environment", label: "Environment", content: <EnvironmentGroup accessToken={accessToken} /> },
+      ] : []),
+      { key: "server", label: "Set by the server", content: <section className="shared-settings-group">
+        <PanelHeading description="read only" icon={Server} title="Set by the server environment" />
+        <p className="shared-muted-copy">These are chosen by whoever runs the server, through environment variables, and need a restart to change.</p>
+        <Facts items={settings.environment.map((fact) => [fact.label, fact.value])} />
+      </section> },
+    ]} />
   </>;
 }
 
