@@ -71,7 +71,7 @@ type ChainRow = (
 impl StorageEngine {
     /// Seals the events that are not in the chain yet, in the order they were written.
     pub async fn seal_audit_events(&self) -> Result<u64> {
-        let mut transaction = self.pool.begin().await?;
+        let mut transaction = self.db.writer().begin().await?;
         let head: Option<(i64, String)> =
             sqlx::query_as("SELECT seq, hash FROM system_audit_events WHERE seq IS NOT NULL ORDER BY seq DESC LIMIT 1")
                 .fetch_optional(&mut *transaction)

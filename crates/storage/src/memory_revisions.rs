@@ -242,7 +242,7 @@ impl StorageEngine {
         author: Option<&str>,
     ) -> Result<MemoryRestore> {
         let earlier = self.memory_revision(card_id, revision).await?;
-        let mut tx = self.pool.begin().await?;
+        let mut tx = self.db.writer().begin().await?;
         let now = Utc::now().to_rfc3339();
         sqlx::query(
             "UPDATE memory_cards SET title = ?1, body_markdown = ?2, source = ?3, confidence = ?4, updated_at = ?5 WHERE id = ?6",

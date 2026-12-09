@@ -64,14 +64,14 @@ impl StorageEngine {
         }
         .bind(target_id)
         .bind(&project.workspace_id)
-        .fetch_one(&self.pool)
+        .fetch_one(self.db.writer())
         .await?;
         if exists == 0 {
             repomemo_domain::bail_not_found!("The memory card or evidence was not found in this workspace.");
         }
         let held: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM project_references WHERE project_id = ?1")
             .bind(&project.id)
-            .fetch_one(&self.pool)
+            .fetch_one(self.db.writer())
             .await?;
         if held >= MAX_PROJECT_REFERENCES {
             repomemo_domain::bail_conflict!("A project can cite at most {MAX_PROJECT_REFERENCES} items.");
@@ -82,7 +82,7 @@ impl StorageEngine {
         .bind(&project.id)
         .bind(kind)
         .bind(target_id)
-        .fetch_one(&self.pool)
+        .fetch_one(self.db.writer())
         .await?;
         if already > 0 {
             repomemo_domain::bail_conflict!("The project already cites this item.");
@@ -100,13 +100,13 @@ impl StorageEngine {
         .bind(note)
         .bind(added_by)
         .bind(Utc::now().to_rfc3339())
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
         let row = sqlx::query(sqlx::AssertSqlSafe(format!(
             "{SELECT_REFERENCE} WHERE reference.id = ?1"
         )))
         .bind(&id)
-        .fetch_one(&self.pool)
+        .fetch_one(self.db.writer())
         .await?;
         Ok(reference_from(&row))
     }
@@ -115,7 +115,7 @@ impl StorageEngine {
         let removed = sqlx::query("DELETE FROM project_references WHERE id = ?1 AND project_id = ?2")
             .bind(reference_id)
             .bind(project_id)
-            .execute(&self.pool)
+            .execute(self.db.writer())
             .await?;
         if removed.rows_affected() == 0 {
             repomemo_domain::bail_not_found!("The reference was not found.");

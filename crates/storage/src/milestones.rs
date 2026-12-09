@@ -129,7 +129,7 @@ impl StorageEngine {
         .bind(milestone.completion_rule)
         .bind(created_by)
         .bind(now)
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
         self.get_milestone(&id).await
     }
@@ -145,7 +145,7 @@ impl StorageEngine {
         .bind(milestone.due_date)
         .bind(milestone.completion_rule)
         .bind(Utc::now().to_rfc3339())
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
         if changed.rows_affected() == 0 {
             repomemo_domain::bail_not_found!("Milestone was not found.");
@@ -166,7 +166,7 @@ impl StorageEngine {
             .bind(milestone_id)
             .bind(completed.then(|| now.clone()))
             .bind(&now)
-            .execute(&self.pool)
+            .execute(self.db.writer())
             .await?;
         self.get_milestone(milestone_id).await
     }
@@ -175,7 +175,7 @@ impl StorageEngine {
     pub async fn delete_milestone(&self, milestone_id: &str) -> Result<()> {
         let removed = sqlx::query("DELETE FROM project_milestones WHERE id = ?1")
             .bind(milestone_id)
-            .execute(&self.pool)
+            .execute(self.db.writer())
             .await?;
         if removed.rows_affected() == 0 {
             repomemo_domain::bail_not_found!("Milestone was not found.");

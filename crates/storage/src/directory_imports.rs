@@ -58,7 +58,7 @@ impl StorageEngine {
         .bind(artifact_id)
         .bind(source_hash)
         .bind(Utc::now().to_rfc3339())
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
         Ok(())
     }

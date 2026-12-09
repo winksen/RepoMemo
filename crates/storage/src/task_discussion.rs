@@ -68,7 +68,7 @@ impl StorageEngine {
         .bind(author)
         .bind(body)
         .bind(now)
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
         self.get_task_comment(&id).await
     }
@@ -78,7 +78,7 @@ impl StorageEngine {
             .bind(comment_id)
             .bind(body)
             .bind(Utc::now().to_rfc3339())
-            .execute(&self.pool)
+            .execute(self.db.writer())
             .await?;
         if changed.rows_affected() == 0 {
             repomemo_domain::bail_not_found!("Comment was not found.");
@@ -89,7 +89,7 @@ impl StorageEngine {
     pub async fn delete_task_comment(&self, comment_id: &str) -> Result<()> {
         let removed = sqlx::query("DELETE FROM task_comments WHERE id = ?1")
             .bind(comment_id)
-            .execute(&self.pool)
+            .execute(self.db.writer())
             .await?;
         if removed.rows_affected() == 0 {
             repomemo_domain::bail_not_found!("Comment was not found.");
@@ -114,7 +114,7 @@ impl StorageEngine {
             sqlx::query("DELETE FROM task_watchers WHERE task_id = ?1 AND user_id = ?2")
                 .bind(task_id)
                 .bind(user_id)
-                .execute(&self.pool)
+                .execute(self.db.writer())
                 .await?;
         } else {
             sqlx::query(
@@ -125,7 +125,7 @@ impl StorageEngine {
             .bind(user_id)
             .bind(mode)
             .bind(Utc::now().to_rfc3339())
-            .execute(&self.pool)
+            .execute(self.db.writer())
             .await?;
         }
         Ok(())

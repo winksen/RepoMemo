@@ -27,7 +27,7 @@ impl StorageEngine {
     ) -> Result<String> {
         let text = clean_correction(text)?;
         let id = Uuid::new_v4().to_string();
-        let mut transaction = self.pool.begin().await?;
+        let mut transaction = self.db.writer().begin().await?;
         sqlx::query(
             "INSERT INTO agent_corrections (id, workspace_id, user_id, conversation_id, turn_id, text, state, created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'open', ?7)",
         )
@@ -69,7 +69,7 @@ impl StorageEngine {
         sqlx::query("UPDATE agent_corrections SET state = ?2 WHERE turn_id = ?1 AND state = 'open'")
             .bind(turn_id)
             .bind(state)
-            .execute(&self.pool)
+            .execute(self.db.writer())
             .await?;
         Ok(())
     }
@@ -78,7 +78,7 @@ impl StorageEngine {
     pub async fn stop_decision_offers(&self, conversation_id: &str) -> Result<()> {
         sqlx::query("UPDATE assistant_conversations SET decision_offers_off = 1 WHERE id = ?1")
             .bind(conversation_id)
-            .execute(&self.pool)
+            .execute(self.db.writer())
             .await?;
         Ok(())
     }

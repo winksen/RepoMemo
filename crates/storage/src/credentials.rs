@@ -127,7 +127,7 @@ impl StorageEngine {
         .bind(sealed)
         .bind(actor_user_id)
         .bind(&now)
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
         Ok(RepoCredentialInfo {
             kind: kind.to_owned(),
@@ -204,7 +204,7 @@ impl StorageEngine {
         .bind(sealed)
         .bind(actor_user_id)
         .bind(Utc::now().to_rfc3339())
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
         Ok(secret)
     }
@@ -245,7 +245,7 @@ impl StorageEngine {
         sqlx::query("UPDATE repo_webhooks SET last_received_at = ?1 WHERE source_id = ?2")
             .bind(Utc::now().to_rfc3339())
             .bind(source_id)
-            .execute(&self.pool)
+            .execute(self.db.writer())
             .await?;
         Ok(())
     }
@@ -275,7 +275,7 @@ impl StorageEngine {
         .bind(clip(delivery_id, 128))
         .bind(clip(outcome, 16))
         .bind(clip(reason, 400))
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
         sqlx::query(
             r#"DELETE FROM webhook_deliveries WHERE source_id = ?1 AND id NOT IN
@@ -284,7 +284,7 @@ impl StorageEngine {
         )
         .bind(source_id)
         .bind(MAX_DELIVERIES_KEPT)
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
         Ok(id)
     }
@@ -338,7 +338,7 @@ impl StorageEngine {
         .bind(user_id)
         .bind(source_id)
         .bind(id)
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
         Ok(())
     }
@@ -347,7 +347,7 @@ impl StorageEngine {
     pub async fn clear_repo_webhook(&self, source_id: &str) -> Result<bool> {
         Ok(sqlx::query("DELETE FROM repo_webhooks WHERE source_id = ?1")
             .bind(source_id)
-            .execute(&self.pool)
+            .execute(self.db.writer())
             .await?
             .rows_affected()
             > 0)
@@ -357,7 +357,7 @@ impl StorageEngine {
     pub async fn clear_repo_credential(&self, source_id: &str) -> Result<bool> {
         Ok(sqlx::query("DELETE FROM repo_credentials WHERE source_id = ?1")
             .bind(source_id)
-            .execute(&self.pool)
+            .execute(self.db.writer())
             .await?
             .rows_affected()
             > 0)
@@ -382,7 +382,7 @@ mod tests {
         sqlx::query("INSERT INTO sources (id, workspace_id, type, name, root_uri, created_at, updated_at) VALUES (?1, ?2, 'git_repo', 'app', 'https://github.com/acme/app', 'now', 'now')")
             .bind(&source_id)
             .bind(&workspace.workspace.id)
-            .execute(&storage.pool)
+            .execute(storage.db.writer())
             .await
             .unwrap();
 
@@ -419,7 +419,7 @@ mod tests {
         );
         let stored: String = sqlx::query_scalar("SELECT sealed_secret FROM repo_credentials WHERE source_id = ?1")
             .bind(&source_id)
-            .fetch_one(&storage.pool)
+            .fetch_one(storage.db.writer())
             .await
             .unwrap();
         assert!(!stored.contains("ghp_secretvalue"), "the secret is stored sealed");
@@ -439,13 +439,13 @@ mod tests {
         sqlx::query("INSERT INTO sources (id, workspace_id, type, name, root_uri, created_at, updated_at) VALUES (?1, ?2, 'git_repo', 'other', 'https://github.com/acme/other', 'now', 'now')")
             .bind(&other_id)
             .bind(&workspace.workspace.id)
-            .execute(&storage.pool)
+            .execute(storage.db.writer())
             .await
             .unwrap();
         sqlx::query("INSERT INTO repo_credentials (source_id, kind, username, sealed_secret, created_at, updated_at) VALUES (?1, 'token', NULL, ?2, 'now', 'now')")
             .bind(&other_id)
             .bind(&stored)
-            .execute(&storage.pool)
+            .execute(storage.db.writer())
             .await
             .unwrap();
         assert!(storage.open_repo_credential(&other_id).await.unwrap().is_none());
@@ -459,7 +459,7 @@ mod tests {
         assert_eq!(secret.len(), 64);
         let stored: String = sqlx::query_scalar("SELECT sealed_secret FROM repo_webhooks WHERE source_id = ?1")
             .bind(&source_id)
-            .fetch_one(&storage.pool)
+            .fetch_one(storage.db.writer())
             .await
             .unwrap();
         assert!(!stored.contains(&secret));
@@ -493,7 +493,7 @@ mod tests {
             .is_none());
         assert!(storage.clear_repo_webhook(&source_id).await.unwrap());
         assert!(storage.open_repo_webhook_secret(&source_id).await.unwrap().is_none());
-        storage.pool.close().await;
+        storage.db.writer().close().await;
         let _ = std::fs::remove_dir_all(data_dir);
     }
 }

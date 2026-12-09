@@ -112,7 +112,7 @@ async fn fts_search_returns_snippet_and_respects_language_filter() {
     assert_eq!(symbol_results[0].symbol.name, "retrieve_artifact");
     assert_eq!(symbol_results[0].symbol.start_line, Some(7));
 
-    storage.pool.close().await;
+    storage.db.writer().close().await;
     drop(storage);
     let _ = std::fs::remove_dir_all(data_dir);
 }
@@ -273,7 +273,7 @@ async fn reindexing_keeps_unchanged_chunks_and_their_embeddings() {
         1
     );
 
-    storage.pool.close().await;
+    storage.db.writer().close().await;
     drop(storage);
     let _ = std::fs::remove_dir_all(data_dir);
 }
@@ -360,7 +360,7 @@ async fn concurrent_reindexing_of_different_artifacts_does_not_lock_the_database
         }
     }
 
-    storage.pool.close().await;
+    storage.db.writer().close().await;
     drop(storage);
     let _ = std::fs::remove_dir_all(data_dir);
 }
@@ -440,7 +440,7 @@ async fn memory_cards_link_evidence_and_are_searchable() {
         .unwrap();
     assert_eq!(updated.title, "Keep verified evidence");
 
-    storage.pool.close().await;
+    storage.db.writer().close().await;
     drop(storage);
     let _ = std::fs::remove_dir_all(data_dir);
 }
@@ -485,7 +485,7 @@ async fn provider_api_keys_are_encrypted_and_never_follow_a_new_endpoint() {
     );
     let raw: String = sqlx::query_scalar("SELECT metadata_json FROM provider_settings WHERE id = ?1")
         .bind(&saved.id)
-        .fetch_one(&storage.pool)
+        .fetch_one(storage.db.writer())
         .await
         .unwrap();
     assert!(
@@ -510,7 +510,7 @@ async fn provider_api_keys_are_encrypted_and_never_follow_a_new_endpoint() {
     sqlx::query("UPDATE provider_settings SET metadata_json = ?1 WHERE id = ?2")
         .bind(r#"{"purpose":"text","api_key":"legacy-plaintext-key"}"#)
         .bind(&saved.id)
-        .execute(&storage.pool)
+        .execute(storage.db.writer())
         .await
         .unwrap();
     assert_eq!(
@@ -525,7 +525,7 @@ async fn provider_api_keys_are_encrypted_and_never_follow_a_new_endpoint() {
     assert_eq!(storage.seal_plaintext_provider_keys().await.unwrap(), 1);
     let raw: String = sqlx::query_scalar("SELECT metadata_json FROM provider_settings WHERE id = ?1")
         .bind(&saved.id)
-        .fetch_one(&storage.pool)
+        .fetch_one(storage.db.writer())
         .await
         .unwrap();
     assert!(!raw.contains("legacy-plaintext-key"));
@@ -539,7 +539,7 @@ async fn provider_api_keys_are_encrypted_and_never_follow_a_new_endpoint() {
         Some("legacy-plaintext-key")
     );
 
-    storage.pool.close().await;
+    storage.db.writer().close().await;
     drop(storage);
     let _ = std::fs::remove_dir_all(data_dir);
 }
@@ -571,7 +571,7 @@ async fn ending_sessions_bumps_the_version_and_revokes_refresh_tokens() {
         .unwrap();
     assert_eq!(purged, 1);
 
-    storage.pool.close().await;
+    storage.db.writer().close().await;
     drop(storage);
     let _ = std::fs::remove_dir_all(data_dir);
 }
@@ -679,7 +679,7 @@ async fn a_page_of_files_is_read_in_sql_with_the_total() {
         "#,
     )
     .bind(&first.id)
-    .execute(&storage.pool)
+    .execute(storage.db.writer())
     .await
     .unwrap();
 
@@ -724,7 +724,7 @@ async fn a_page_of_files_is_read_in_sql_with_the_total() {
     assert!(storage.repo_artifact_sources_for(&ids).await.unwrap().is_empty());
     assert!(storage.artifact_folder_ids_for(&[]).await.unwrap().is_empty());
 
-    storage.pool.close().await;
+    storage.db.writer().close().await;
     drop(storage);
     let _ = std::fs::remove_dir_all(data_dir);
 }
@@ -768,7 +768,7 @@ async fn job_cursor_pages_keep_filters_and_order() {
     assert!(system_first
         .iter()
         .all(|item| system_next.iter().all(|next| next.id != item.id)));
-    storage.pool.close().await;
+    storage.db.writer().close().await;
     let _ = std::fs::remove_dir_all(data_dir);
 }
 
@@ -778,9 +778,9 @@ async fn job_cursor_pages_keep_filters_and_order() {
 async fn read_connections_get_a_larger_cache_memory_mapped_reads_and_memory_temporaries() {
     let pragma = |engine: &StorageEngine, name: &'static str, writer: bool| {
         let pool = if writer {
-            engine.pool.clone()
+            engine.db.writer().clone()
         } else {
-            engine.read_pool.clone()
+            engine.db.reader().clone()
         };
         async move {
             sqlx::query_scalar::<_, i64>(sqlx::AssertSqlSafe(format!("PRAGMA {name}")))
@@ -807,7 +807,7 @@ async fn read_connections_get_a_larger_cache_memory_mapped_reads_and_memory_temp
         "the writer keeps SQLite's default"
     );
     assert_ne!(pragma(&storage, "mmap_size", true).await, 256 * 1024 * 1024);
-    storage.pool.close().await;
+    storage.db.writer().close().await;
     drop(storage);
     let _ = std::fs::remove_dir_all(data_dir);
 
@@ -819,7 +819,7 @@ async fn read_connections_get_a_larger_cache_memory_mapped_reads_and_memory_temp
     let storage = StorageEngine::open(config).await.unwrap();
     assert_eq!(pragma(&storage, "cache_size", false).await, -64 * 1024);
     assert_eq!(pragma(&storage, "mmap_size", false).await, 0, "memory-mapped reads off");
-    storage.pool.close().await;
+    storage.db.writer().close().await;
     drop(storage);
     let _ = std::fs::remove_dir_all(data_dir);
 
@@ -832,7 +832,7 @@ async fn read_connections_get_a_larger_cache_memory_mapped_reads_and_memory_temp
         -32 * 1024,
         "0 keeps SQLite's default cache"
     );
-    storage.pool.close().await;
+    storage.db.writer().close().await;
     drop(storage);
     let _ = std::fs::remove_dir_all(data_dir);
 }
@@ -891,7 +891,7 @@ async fn the_artifact_query_filters_by_folder_repository_and_kind_and_folders_co
     )
     .bind(&source.id)
     .bind(&ids["main.rs"])
-    .execute(&storage.pool)
+    .execute(storage.db.writer())
     .await
     .unwrap();
 
@@ -992,7 +992,7 @@ async fn the_artifact_query_filters_by_folder_repository_and_kind_and_folders_co
         2
     );
 
-    storage.pool.close().await;
+    storage.db.writer().close().await;
     drop(storage);
     let _ = std::fs::remove_dir_all(data_dir);
 }
@@ -1037,7 +1037,7 @@ async fn the_artifact_query_sorts_by_size_and_dates_and_pages_stably_under_a_sor
         sqlx::query("UPDATE artifacts SET updated_at = ?1, created_at = ?1 WHERE id = ?2")
             .bind(format!("{day}T12:00:00+00:00"))
             .bind(&artifact.id)
-            .execute(&storage.pool)
+            .execute(storage.db.writer())
             .await
             .unwrap();
         ids.insert(path, artifact.id);
@@ -1125,7 +1125,7 @@ async fn the_artifact_query_sorts_by_size_and_dates_and_pages_stably_under_a_sor
     let (after_mid, _) = ask(paged(Some(ids["mid.md"].clone()), 0)).await;
     assert_eq!((after_big[0].as_str(), after_mid[0].as_str()), ("mid.md", "small.md"));
 
-    storage.pool.close().await;
+    storage.db.writer().close().await;
     drop(storage);
     let _ = std::fs::remove_dir_all(data_dir);
 }
@@ -1207,7 +1207,7 @@ async fn unreferenced_blobs_are_collected_after_the_grace_period() {
     );
     assert!(storage.blob_path(&stored[0].1).exists());
 
-    storage.pool.close().await;
+    storage.db.writer().close().await;
     drop(storage);
     let _ = std::fs::remove_dir_all(data_dir);
 }
@@ -1247,7 +1247,7 @@ async fn interrupted_jobs_fail_and_old_finished_jobs_are_pruned() {
     assert_eq!(storage.prune_finished_jobs(&future).await.unwrap(), 2);
     assert!(storage.get_job(&done.id).await.unwrap().is_none());
 
-    storage.pool.close().await;
+    storage.db.writer().close().await;
     drop(storage);
     let _ = std::fs::remove_dir_all(data_dir);
 }
@@ -1269,7 +1269,7 @@ async fn workspace_settings_keep_other_keys() {
     assert_eq!(storage.workspace_settings(&workspace.id).await.unwrap(), settings);
     assert!(storage.workspace_settings("missing").await.is_err());
 
-    storage.pool.close().await;
+    storage.db.writer().close().await;
     drop(storage);
     let _ = std::fs::remove_dir_all(data_dir);
 }
@@ -1373,7 +1373,7 @@ async fn a_workspace_remembers_its_template_and_an_import_keeps_it() {
     storage.set_workspace_template_ref(&workspace.id, None).await.unwrap();
     assert_eq!(storage.workspace_template_ref(&workspace.id).await.unwrap(), None);
 
-    storage.pool.close().await;
+    storage.db.writer().close().await;
     drop(storage);
     let _ = std::fs::remove_dir_all(data_dir);
 }
@@ -1473,7 +1473,7 @@ async fn a_workspace_made_from_a_template_starts_with_its_choice_and_folders_or_
     }
     assert_eq!(storage.list_workspaces().await.unwrap().len(), before);
 
-    storage.pool.close().await;
+    storage.db.writer().close().await;
     drop(storage);
     let _ = std::fs::remove_dir_all(data_dir);
 }
@@ -1537,7 +1537,7 @@ async fn the_times_files_were_last_changed_are_read_for_the_files_asked_about_on
         1
     );
 
-    storage.pool.close().await;
+    storage.db.writer().close().await;
     drop(storage);
     let _ = std::fs::remove_dir_all(data_dir);
 }
@@ -1597,7 +1597,7 @@ async fn the_time_a_file_was_last_marked_verified_is_read_for_verified_files_onl
     assert!(times.contains_key(&ids[0]) && !times.contains_key(&ids[1]));
     assert!(chrono::DateTime::parse_from_rfc3339(&times[&ids[0]]).is_ok());
 
-    storage.pool.close().await;
+    storage.db.writer().close().await;
     drop(storage);
     let _ = std::fs::remove_dir_all(data_dir);
 }
@@ -1748,7 +1748,7 @@ async fn vector_search_uses_the_index_and_agrees_with_a_scan() {
         .is_empty());
     assert_eq!(storage.embedding_count(&workspace.id).await.unwrap(), 0);
 
-    storage.pool.close().await;
+    storage.db.writer().close().await;
     drop(storage);
     let _ = std::fs::remove_dir_all(data_dir);
 }
@@ -1774,7 +1774,7 @@ async fn mail_settings_keep_the_password_sealed_and_the_outbox_retries_then_give
         .await
         .unwrap();
     let raw = sqlx::query_scalar::<_, Option<String>>("SELECT password_sealed FROM mail_settings WHERE id = 1")
-        .fetch_one(&storage.pool)
+        .fetch_one(storage.db.writer())
         .await
         .unwrap()
         .unwrap();
@@ -1806,14 +1806,14 @@ async fn mail_settings_keep_the_password_sealed_and_the_outbox_retries_then_give
     storage.mark_mail_failed(&entry.id, "gave up").await.unwrap();
     let body = sqlx::query_scalar::<_, String>("SELECT body FROM mail_outbox WHERE id = ?1")
         .bind(&entry.id)
-        .fetch_one(&storage.pool)
+        .fetch_one(storage.db.writer())
         .await
         .unwrap();
     assert!(body.is_empty(), "a message that is finished keeps no body");
     let counts = storage.mail_outbox_counts().await.unwrap();
     assert_eq!((counts.queued, counts.failed_last_day), (0, 1));
 
-    storage.pool.close().await;
+    storage.db.writer().close().await;
     drop(storage);
     let _ = std::fs::remove_dir_all(data_dir);
 }
@@ -1990,7 +1990,7 @@ async fn performance_at_scale() {
         .unwrap_or(100_000);
     let seed_id: String = sqlx::query_scalar("SELECT id FROM artifacts WHERE workspace_id = ?1 LIMIT 1")
         .bind(&workspace.id)
-        .fetch_one(&storage.pool)
+        .fetch_one(storage.db.writer())
         .await
         .unwrap();
     sqlx::query(
@@ -2006,7 +2006,7 @@ async fn performance_at_scale() {
     )
     .bind(&seed_id)
     .bind(listed as i64)
-    .execute(&storage.pool)
+    .execute(storage.db.writer())
     .await
     .unwrap();
     let mut samples = Vec::new();
@@ -2032,7 +2032,7 @@ async fn performance_at_scale() {
         page.len()
     );
 
-    storage.pool.close().await;
+    storage.db.writer().close().await;
     drop(storage);
     let _ = std::fs::remove_dir_all(data_dir);
 }
@@ -2116,16 +2116,16 @@ async fn environments_from_older_versions_upgrade_in_place() {
             .unwrap();
         assert_eq!(found.len(), 1, "{version}: full-text search follows the upgrade");
         let integrity: String = sqlx::query_scalar("PRAGMA integrity_check")
-            .fetch_one(&storage.pool)
+            .fetch_one(storage.db.writer())
             .await
             .unwrap();
         assert_eq!(integrity, "ok", "{version}");
         let broken: Vec<_> = sqlx::query("PRAGMA foreign_key_check")
-            .fetch_all(&storage.pool)
+            .fetch_all(storage.db.writer())
             .await
             .unwrap();
         assert!(broken.is_empty(), "{version}: foreign keys hold after the upgrade");
-        storage.pool.close().await;
+        storage.db.writer().close().await;
         drop(storage);
         let _ = std::fs::remove_dir_all(data_dir);
     }
@@ -2267,7 +2267,7 @@ async fn earlier_versions_are_kept_and_their_blobs_survive_collection() {
         .unwrap();
     assert_eq!(collected.removed.len(), 3);
 
-    storage.pool.close().await;
+    storage.db.writer().close().await;
     drop(storage);
     let _ = std::fs::remove_dir_all(data_dir);
 }
@@ -2459,7 +2459,7 @@ async fn a_token_rotated_a_moment_ago_is_refused_without_ending_the_sessions_but
     // Presented long after its rotation, the same token is theft: every session ends.
     sqlx::query("UPDATE refresh_tokens SET replaced_at = '2000-01-01T00:00:00+00:00' WHERE token_hash = ?1")
         .bind(crate::hash_refresh_token(&first))
-        .execute(&storage.pool)
+        .execute(storage.db.writer())
         .await
         .unwrap();
     assert_eq!(storage.consume_refresh_token(&first).await.unwrap(), Refused);
@@ -2478,7 +2478,7 @@ async fn a_token_rotated_a_moment_ago_is_refused_without_ending_the_sessions_but
 
     // An unknown token is just refused.
     assert_eq!(storage.consume_refresh_token("unknown").await.unwrap(), Refused);
-    storage.pool.close().await;
+    storage.db.writer().close().await;
     drop(storage);
     let _ = std::fs::remove_dir_all(data_dir);
 }
@@ -2528,7 +2528,7 @@ async fn new_addresses_and_names_refuse_hidden_characters_but_lookups_stay_lenie
     // What is written to a log is the Debug form, which cannot start a line of its own.
     let hostile = "ada@example.com\nINFO forged line";
     assert!(!format!("{hostile:?}").contains('\n'));
-    storage.pool.close().await;
+    storage.db.writer().close().await;
     drop(storage);
     let _ = std::fs::remove_dir_all(data_dir);
 }
@@ -2584,7 +2584,7 @@ async fn a_snoozed_review_item_is_kept_for_its_person_until_its_date() {
     // A snooze whose date has passed is no longer held, and is cleared when the person snoozes something.
     sqlx::query("UPDATE review_snoozes SET until = ?1 WHERE item_id = 'file-b'")
         .bind(&gone)
-        .execute(&storage.pool)
+        .execute(storage.db.writer())
         .await
         .unwrap();
     let held = storage.review_snoozes(&ada.id, &workspace.id).await.unwrap();
@@ -2595,7 +2595,7 @@ async fn a_snoozed_review_item_is_kept_for_its_person_until_its_date() {
         .unwrap();
     let rows: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM review_snoozes WHERE user_id = ?1")
         .bind(&ada.id)
-        .fetch_one(&storage.pool)
+        .fetch_one(storage.db.writer())
         .await
         .unwrap();
     assert_eq!(rows, 2, "the expired row was cleared");
@@ -2615,12 +2615,12 @@ async fn a_snoozed_review_item_is_kept_for_its_person_until_its_date() {
     storage.delete_workspace(&workspace.id).await.unwrap();
     let rows: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM review_snoozes WHERE workspace_id = ?1")
         .bind(&workspace.id)
-        .fetch_one(&storage.pool)
+        .fetch_one(storage.db.writer())
         .await
         .unwrap();
     assert_eq!(rows, 0);
 
-    storage.pool.close().await;
+    storage.db.writer().close().await;
     drop(storage);
     let _ = std::fs::remove_dir_all(data_dir);
 }
@@ -2727,7 +2727,7 @@ async fn a_memory_card_keeps_the_commit_its_citation_names_and_ignores_one_that_
         );
     }
 
-    storage.pool.close().await;
+    storage.db.writer().close().await;
     drop(storage);
     let _ = std::fs::remove_dir_all(data_dir);
 }
@@ -2892,7 +2892,7 @@ async fn an_archive_carries_earlier_file_versions_and_saved_searches_and_an_impo
         .unwrap();
     assert!(storage.list_saved_searches(&empty.id).await.unwrap().is_empty());
 
-    storage.pool.close().await;
+    storage.db.writer().close().await;
     drop(storage);
     let _ = std::fs::remove_dir_all(data_dir);
 }
@@ -3149,7 +3149,7 @@ async fn a_guest_loses_access_at_the_end_date_and_regains_it_when_renewed() {
 
     sqlx::query("UPDATE workspace_memberships SET expires_at = '2000-01-01T00:00:00+00:00' WHERE user_id = ?1")
         .bind(&guest.id)
-        .execute(&storage.pool)
+        .execute(storage.db.writer())
         .await
         .unwrap();
     assert!(storage
@@ -3816,7 +3816,7 @@ async fn a_person_ends_one_of_their_sessions_and_nobody_elses() {
         storage.consume_refresh_token(&laptop).await.unwrap(),
         crate::RefreshOutcome::Rotated(_)
     ));
-    storage.pool.close().await;
+    storage.db.writer().close().await;
     drop(storage);
     let _ = std::fs::remove_dir_all(data_dir);
 }
@@ -3839,7 +3839,7 @@ async fn an_edited_or_removed_audit_event_is_the_first_break() {
         .all(|event| event.hash.is_some() && event.prev_hash.is_some()));
 
     sqlx::query("UPDATE system_audit_events SET detail = 'two, edited' WHERE detail = 'two'")
-        .execute(&storage.pool)
+        .execute(storage.db.writer())
         .await
         .unwrap();
     let broken = storage.verify_audit_chain().await.unwrap().first_break.unwrap();
@@ -3847,16 +3847,16 @@ async fn an_edited_or_removed_audit_event_is_the_first_break() {
     assert_eq!(broken.id, page.iter().find(|event| event.detail == "two").unwrap().id);
 
     sqlx::query("UPDATE system_audit_events SET detail = 'two' WHERE detail = 'two, edited'")
-        .execute(&storage.pool)
+        .execute(storage.db.writer())
         .await
         .unwrap();
     sqlx::query("DELETE FROM system_audit_events WHERE detail = 'three'")
-        .execute(&storage.pool)
+        .execute(storage.db.writer())
         .await
         .unwrap();
     let broken = storage.verify_audit_chain().await.unwrap().first_break.unwrap();
     assert_eq!(broken.reason, "missing_before");
-    storage.pool.close().await;
+    storage.db.writer().close().await;
     drop(storage);
     let _ = std::fs::remove_dir_all(data_dir);
 }
@@ -3886,14 +3886,14 @@ async fn cleaning_up_a_workspace_empties_it_and_keeps_it() {
     let workspace = storage.create_workspace("Atlas").await.unwrap();
     sqlx::query("INSERT INTO folders (id, workspace_id, parent_id, name, created_at, updated_at) VALUES ('f1', ?1, NULL, 'Notes', '', '')")
         .bind(&workspace.id)
-        .execute(&storage.pool)
+        .execute(storage.db.writer())
         .await
         .unwrap();
     assert!(storage.empty_workspace(&workspace.id, "atlas").await.is_err());
     storage.empty_workspace(&workspace.id, "Atlas").await.unwrap();
     let folders = sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM folders WHERE workspace_id = ?1")
         .bind(&workspace.id)
-        .fetch_one(&storage.pool)
+        .fetch_one(storage.db.writer())
         .await
         .unwrap();
     assert_eq!(folders, 0);

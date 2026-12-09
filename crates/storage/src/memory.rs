@@ -48,14 +48,14 @@ impl StorageEngine {
         .bind(confidence)
         .bind(&now)
         .bind(&now)
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
 
         for citation in citations {
-            insert_citation_link(&self.pool, workspace_id, &id, citation, &now).await?;
+            insert_citation_link(self.db.writer(), workspace_id, &id, citation, &now).await?;
         }
         {
-            let mut connection = self.pool.acquire().await?;
+            let mut connection = self.db.writer().acquire().await?;
             crate::memory_revisions::snapshot_memory_card(&mut connection, &id, None, None, author).await?;
         }
 
@@ -127,7 +127,7 @@ impl StorageEngine {
             }
             None => None,
         };
-        let mut tx = self.pool.begin().await?;
+        let mut tx = self.db.writer().begin().await?;
         if let Some(expected) = expected_revision {
             let newest = sqlx::query_scalar::<_, i64>(
                 "SELECT COALESCE(MAX(revision), 0) FROM memory_card_revisions WHERE card_id = ?1",
@@ -191,7 +191,7 @@ impl StorageEngine {
     /// Deletes a card, keeping it in trash with its history (V0.6.15) under `deleted_by`'s name.
     pub async fn delete_memory_card_by(&self, card_id: &str, deleted_by: Option<&str>) -> Result<()> {
         let detail = self.get_memory_card(card_id).await?;
-        let mut tx = self.pool.begin().await?;
+        let mut tx = self.db.writer().begin().await?;
         crate::trash::trash_memory_card(&mut tx, card_id, deleted_by).await?;
         sqlx::query("DELETE FROM links WHERE workspace_id = ?1 AND from_type = 'memory_card' AND from_id = ?2")
             .bind(&detail.card.workspace_id)

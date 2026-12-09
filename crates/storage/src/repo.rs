@@ -90,7 +90,7 @@ impl StorageEngine {
         .bind(root_path)
         .bind(serde_json::to_string(metadata)?)
         .bind(&now)
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
         self.get_source(&id).await
     }
@@ -147,7 +147,7 @@ impl StorageEngine {
         .bind(serde_json::to_string(metadata)?)
         .bind(&now)
         .bind(indexed)
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
         self.get_source(source_id).await
     }
@@ -157,7 +157,7 @@ impl StorageEngine {
             .bind(source_id)
             .bind(status)
             .bind(Utc::now().to_rfc3339())
-            .execute(&self.pool)
+            .execute(self.db.writer())
             .await?;
         Ok(())
     }
@@ -165,7 +165,7 @@ impl StorageEngine {
     /// Deletes a source with all of its artifacts, chunks and memory links.
     pub async fn delete_source(&self, source_id: &str) -> Result<()> {
         let source = self.get_source(source_id).await?;
-        let mut tx = self.pool.begin().await?;
+        let mut tx = self.db.writer().begin().await?;
         sqlx::query(
             r#"
             DELETE FROM links
@@ -212,7 +212,7 @@ impl StorageEngine {
     pub async fn add_repo_file(&self, workspace_id: &str, source_id: &str, file: RepoFileWrite) -> Result<String> {
         let id = Uuid::new_v4().to_string();
         let now = Utc::now().to_rfc3339();
-        let mut tx = self.pool.begin().await?;
+        let mut tx = self.db.writer().begin().await?;
         sqlx::query(
             r#"
             INSERT INTO artifacts (
@@ -268,7 +268,7 @@ impl StorageEngine {
         file: RepoFileWrite,
     ) -> Result<()> {
         let now = Utc::now().to_rfc3339();
-        let mut tx = self.pool.begin().await?;
+        let mut tx = self.db.writer().begin().await?;
         let (workspace_id, previous_hash) =
             sqlx::query_as::<_, (String, String)>("SELECT workspace_id, content_hash FROM artifacts WHERE id = ?1")
                 .bind(artifact_id)
@@ -361,7 +361,7 @@ impl StorageEngine {
     /// dropped so search and Ask stop returning code that no longer exists.
     pub async fn remove_repo_file(&self, source_id: &str, path: &str, commit_sha: &str) -> Result<()> {
         let now = Utc::now().to_rfc3339();
-        let mut tx = self.pool.begin().await?;
+        let mut tx = self.db.writer().begin().await?;
         let Some((artifact_id, workspace_id)) = sqlx::query_as::<_, (String, String)>(
             r#"
             SELECT repo_files.artifact_id, artifacts.workspace_id
@@ -495,7 +495,7 @@ impl StorageEngine {
         if changes.is_empty() {
             return Ok(0);
         }
-        let mut tx = self.pool.begin().await?;
+        let mut tx = self.db.writer().begin().await?;
         let mut changed = 0;
         for change in changes {
             let updated = sqlx::query(
@@ -554,7 +554,7 @@ impl StorageEngine {
         if owners.is_empty() {
             return Ok(0);
         }
-        let mut tx = self.pool.begin().await?;
+        let mut tx = self.db.writer().begin().await?;
         let mut changed = 0;
         for (path, names) in owners {
             let value = serde_json::to_string(names)?;
@@ -583,7 +583,7 @@ impl StorageEngine {
                  AND json_extract(metadata_json, '$.code_owners') IS NOT NULL"#,
         )
         .bind(source_id)
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?
         .rows_affected())
     }
@@ -697,7 +697,7 @@ impl StorageEngine {
             .bind(&metadata_json)
             .bind(&now)
             .bind(source_id)
-            .execute(&self.pool)
+            .execute(self.db.writer())
             .await?;
             if updated.rows_affected() > 0 {
                 return Ok(id.to_owned());
@@ -722,7 +722,7 @@ impl StorageEngine {
         .bind(size_bytes)
         .bind(&now)
         .bind(&metadata_json)
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
         Ok(id)
     }
@@ -768,7 +768,7 @@ impl StorageEngine {
         .bind(kind)
         .bind(message)
         .bind(Utc::now().to_rfc3339())
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
         Ok(result.rows_affected())
     }
@@ -777,7 +777,7 @@ impl StorageEngine {
         sqlx::query("UPDATE indexing_jobs SET progress_total = ?2 WHERE id = ?1")
             .bind(job_id)
             .bind(total)
-            .execute(&self.pool)
+            .execute(self.db.writer())
             .await?;
         Ok(())
     }

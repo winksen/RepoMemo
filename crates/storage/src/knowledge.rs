@@ -62,13 +62,13 @@ impl StorageEngine {
             .bind(user_id)
             .bind(workspace_id)
             .bind(Utc::now().to_rfc3339())
-            .execute(&self.pool)
+            .execute(self.db.writer())
             .await?;
         } else {
             sqlx::query("DELETE FROM onboarding_dismissals WHERE user_id = ?1 AND workspace_id = ?2")
                 .bind(user_id)
                 .bind(workspace_id)
-                .execute(&self.pool)
+                .execute(self.db.writer())
                 .await?;
         }
         Ok(())

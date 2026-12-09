@@ -121,7 +121,7 @@ impl StorageEngine {
         .bind(user_id)
         .bind(serde_json::to_string(preferences)?)
         .bind(Utc::now().to_rfc3339())
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
         Ok(())
     }

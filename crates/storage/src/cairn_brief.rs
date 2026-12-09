@@ -120,7 +120,7 @@ impl StorageEngine {
         .bind(workspace_id)
         .bind(job_id)
         .bind(Utc::now().to_rfc3339())
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
         if started.rows_affected() == 0 {
             return Ok(None);
@@ -133,7 +133,7 @@ impl StorageEngine {
         sqlx::query("UPDATE cairn_briefs SET job_id = ?2 WHERE id = ?1")
             .bind(brief_id)
             .bind(job_id)
-            .execute(&self.pool)
+            .execute(self.db.writer())
             .await?;
         Ok(())
     }
@@ -151,7 +151,7 @@ impl StorageEngine {
                 );
             }
         }
-        let mut tx = self.pool.begin().await?;
+        let mut tx = self.db.writer().begin().await?;
         let moved = sqlx::query(
             "UPDATE cairn_briefs SET state = 'ready', model = ?2, finished_at = ?3, error = NULL WHERE id = ?1 AND state = 'preparing'",
         )
@@ -190,7 +190,7 @@ impl StorageEngine {
         .bind(brief_id)
         .bind(error)
         .bind(Utc::now().to_rfc3339())
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
         Ok(())
     }
@@ -202,7 +202,7 @@ impl StorageEngine {
         )
         .bind(message)
         .bind(Utc::now().to_rfc3339())
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?
         .rows_affected())
     }
@@ -296,14 +296,14 @@ impl StorageEngine {
                     .bind(brief_id)
                     .bind(key)
                     .bind(body.trim())
-                    .execute(&self.pool)
+                    .execute(self.db.writer())
                     .await?
             }
             None => {
                 sqlx::query("DELETE FROM cairn_brief_sections WHERE brief_id = ?1 AND key = ?2")
                     .bind(brief_id)
                     .bind(key)
-                    .execute(&self.pool)
+                    .execute(self.db.writer())
                     .await?
             }
         };
@@ -313,7 +313,7 @@ impl StorageEngine {
     /// Signs off a draft that waits for review: it becomes the brief in force and the one it replaces is kept as superseded. Returns none
     /// when the draft is not waiting for review.
     pub async fn approve_cairn_brief(&self, brief_id: &str, actor: &str) -> Result<Option<CairnBrief>> {
-        let mut tx = self.pool.begin().await?;
+        let mut tx = self.db.writer().begin().await?;
         let workspace_id: Option<String> =
             sqlx::query_scalar("SELECT workspace_id FROM cairn_briefs WHERE id = ?1 AND state = 'ready'")
                 .bind(brief_id)
@@ -343,7 +343,7 @@ impl StorageEngine {
         )
         .bind(brief_id)
         .bind(Utc::now().to_rfc3339())
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?
         .rows_affected()
             > 0)

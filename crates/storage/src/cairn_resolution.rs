@@ -463,7 +463,7 @@ impl StorageEngine {
         .bind(month)
         .bind(threshold)
         .bind(Utc::now().to_rfc3339())
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
         Ok(claimed.rows_affected() == 1)
     }

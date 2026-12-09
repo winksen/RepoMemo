@@ -113,7 +113,7 @@ impl StorageEngine {
         .bind(settings.enabled)
         .bind(metadata_json)
         .bind(now)
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
         self.get_provider_settings(&id).await
     }
@@ -188,7 +188,7 @@ impl StorageEngine {
             sqlx::query("UPDATE provider_settings SET metadata_json = ?1 WHERE id = ?2")
                 .bind(serde_json::to_string(&metadata)?)
                 .bind(&id)
-                .execute(&self.pool)
+                .execute(self.db.writer())
                 .await?;
             sealed += 1;
         }

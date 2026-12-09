@@ -30,7 +30,7 @@ impl StorageEngine {
         sqlx::query("UPDATE assistant_conversations SET cairn_model_id = ?2 WHERE id = ?1")
             .bind(conversation_id)
             .bind(model_id)
-            .execute(&self.pool)
+            .execute(self.db.writer())
             .await?;
         Ok(())
     }
@@ -38,7 +38,7 @@ impl StorageEngine {
     pub async fn set_agent_conversation_all_workspaces(&self, conversation_id: &str) -> Result<()> {
         sqlx::query("UPDATE assistant_conversations SET all_workspaces = 1 WHERE id = ?1")
             .bind(conversation_id)
-            .execute(&self.pool)
+            .execute(self.db.writer())
             .await?;
         Ok(())
     }
@@ -60,7 +60,7 @@ impl StorageEngine {
             .await?;
         sqlx::query("UPDATE assistant_conversations SET origin = 'inbox' WHERE id = ?1")
             .bind(&created.id)
-            .execute(&self.pool)
+            .execute(self.db.writer())
             .await?;
         self.get_agent_conversation(&created.id, user_id).await
     }
@@ -129,7 +129,7 @@ impl StorageEngine {
         .bind(&conversation.workspace_id)
         .bind(user_id)
         .bind(Utc::now().to_rfc3339())
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
         Ok(())
     }
@@ -139,7 +139,7 @@ impl StorageEngine {
         self.get_agent_conversation(conversation_id, user_id).await?;
         sqlx::query("DELETE FROM agent_conversation_shares WHERE conversation_id = ?1")
             .bind(conversation_id)
-            .execute(&self.pool)
+            .execute(self.db.writer())
             .await?;
         Ok(())
     }

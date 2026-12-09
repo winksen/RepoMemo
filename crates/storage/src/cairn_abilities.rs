@@ -195,7 +195,7 @@ impl StorageEngine {
         }
         let id = Uuid::new_v4().to_string();
         let now = Utc::now().to_rfc3339();
-        let mut tx = self.pool.begin().await?;
+        let mut tx = self.db.writer().begin().await?;
         let inserted = sqlx::query(
             "INSERT INTO cairn_abilities (id, scope, organization_id, workspace_id, name, command, description, created_at, updated_at, created_by, source_playbook_id)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?8, ?9, ?10)",
@@ -239,7 +239,7 @@ impl StorageEngine {
             return Ok(Err(existing));
         }
         let now = Utc::now().to_rfc3339();
-        let mut tx = self.pool.begin().await?;
+        let mut tx = self.db.writer().begin().await?;
         let updated = sqlx::query(
             "UPDATE cairn_abilities SET name = ?2, command = ?3, description = ?4, current_version = current_version + 1, updated_at = ?5
              WHERE id = ?1 AND current_version = ?6",
@@ -318,7 +318,7 @@ impl StorageEngine {
             sqlx::query("DELETE FROM workspace_ability_off WHERE workspace_id = ?1 AND ability_id = ?2")
                 .bind(workspace_id)
                 .bind(ability_id)
-                .execute(&self.pool)
+                .execute(self.db.writer())
                 .await?;
         } else {
             sqlx::query(
@@ -328,7 +328,7 @@ impl StorageEngine {
             .bind(ability_id)
             .bind(Utc::now().to_rfc3339())
             .bind(actor)
-            .execute(&self.pool)
+            .execute(self.db.writer())
             .await?;
         }
         Ok(())
@@ -351,7 +351,7 @@ impl StorageEngine {
             .bind(id)
             .bind(enabled)
             .bind(Utc::now().to_rfc3339())
-            .execute(&self.pool)
+            .execute(self.db.writer())
             .await?;
         if done.rows_affected() == 0 {
             repomemo_domain::bail_not_found!("The ability was not found.");
@@ -362,7 +362,7 @@ impl StorageEngine {
     pub async fn delete_cairn_ability(&self, id: &str) -> Result<()> {
         sqlx::query("DELETE FROM cairn_abilities WHERE id = ?1")
             .bind(id)
-            .execute(&self.pool)
+            .execute(self.db.writer())
             .await?;
         Ok(())
     }

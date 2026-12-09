@@ -57,7 +57,7 @@ impl StorageEngine {
             .guardrails;
         let mut removed = RetentionCounts::default();
         let run = |sql: String, cutoff: Option<String>| {
-            let pool = self.pool.clone();
+            let pool = self.db.writer().clone();
             async move {
                 match cutoff {
                     None => Ok::<i64, anyhow::Error>(0),

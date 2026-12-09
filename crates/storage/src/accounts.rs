@@ -81,7 +81,7 @@ impl StorageEngine {
     /// The server always keeps an active system administrator.
     pub async fn deactivate_user(&self, user_id: &str) -> Result<Option<Deactivation>> {
         let now = Utc::now().to_rfc3339();
-        let mut tx = self.pool.begin().await?;
+        let mut tx = self.db.writer().begin().await?;
         let changed = sqlx::query(
             "UPDATE users SET deactivated_at = ?1, session_version = session_version + 1, updated_at = ?1 WHERE id = ?2 AND deactivated_at IS NULL",
         )
@@ -219,7 +219,7 @@ impl StorageEngine {
     /// they wrote is still theirs; a line in each workspace's activity records the handover. Returns how many moved.
     pub async fn reassign_open_tasks(&self, from: &str, to: &str) -> Result<u64> {
         let now = Utc::now().to_rfc3339();
-        let mut tx = self.pool.begin().await?;
+        let mut tx = self.db.writer().begin().await?;
         let workspaces: Vec<(String, i64)> = sqlx::query_as(
             "SELECT workspace_id, COUNT(*) FROM workspace_tasks WHERE assignee_user_id = ?1 AND status != 'done' GROUP BY workspace_id",
         )
@@ -269,7 +269,7 @@ impl StorageEngine {
         )
         .bind(Utc::now().to_rfc3339())
         .bind(user_id)
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
         Ok(changed.rows_affected() > 0)
     }
@@ -294,7 +294,7 @@ impl StorageEngine {
     /// rewritten.
     pub async fn anonymize_user(&self, user_id: &str) -> Result<Anonymization> {
         let now = Utc::now().to_rfc3339();
-        let mut tx = self.pool.begin().await?;
+        let mut tx = self.db.writer().begin().await?;
         let (email, display_name, deactivated_at, anonymized_at) =
             sqlx::query_as::<_, (String, String, Option<String>, Option<String>)>(
                 "SELECT email, display_name, deactivated_at, anonymized_at FROM users WHERE id = ?1",

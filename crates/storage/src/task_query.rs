@@ -212,7 +212,7 @@ impl StorageEngine {
             sqlx::query_scalar("SELECT COUNT(*) FROM saved_task_views WHERE workspace_id = ?1 AND owner_user_id = ?2")
                 .bind(workspace_id)
                 .bind(owner_user_id)
-                .fetch_one(&self.pool)
+                .fetch_one(self.db.writer())
                 .await?;
         if held >= MAX_VIEWS_PER_USER {
             repomemo_domain::bail_conflict!("You can save at most {MAX_VIEWS_PER_USER} views in a workspace.");
@@ -229,7 +229,7 @@ impl StorageEngine {
         .bind(name)
         .bind(serde_json::to_string(query)?)
         .bind(now)
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
         self.get_task_view(&id).await
     }
@@ -241,7 +241,7 @@ impl StorageEngine {
                 .bind(name)
                 .bind(serde_json::to_string(query)?)
                 .bind(Utc::now().to_rfc3339())
-                .execute(&self.pool)
+                .execute(self.db.writer())
                 .await?;
         if changed.rows_affected() == 0 {
             repomemo_domain::bail_not_found!("View was not found.");
@@ -254,7 +254,7 @@ impl StorageEngine {
             .bind(view_id)
             .bind(shared)
             .bind(Utc::now().to_rfc3339())
-            .execute(&self.pool)
+            .execute(self.db.writer())
             .await?;
         if changed.rows_affected() == 0 {
             repomemo_domain::bail_not_found!("View was not found.");
@@ -265,7 +265,7 @@ impl StorageEngine {
     pub async fn delete_task_view(&self, view_id: &str) -> Result<()> {
         let removed = sqlx::query("DELETE FROM saved_task_views WHERE id = ?1")
             .bind(view_id)
-            .execute(&self.pool)
+            .execute(self.db.writer())
             .await?;
         if removed.rows_affected() == 0 {
             repomemo_domain::bail_not_found!("View was not found.");

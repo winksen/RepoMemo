@@ -102,7 +102,7 @@ impl StorageEngine {
         note: &str,
         saved_by: &str,
     ) -> Result<()> {
-        let mut tx = self.pool.begin().await?;
+        let mut tx = self.db.writer().begin().await?;
         let owner = sqlx::query_scalar::<_, String>(
             "SELECT organization_id FROM organization_templates WHERE template_id = ?1 LIMIT 1",
         )

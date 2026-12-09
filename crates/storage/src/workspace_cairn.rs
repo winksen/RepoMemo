@@ -90,7 +90,7 @@ impl StorageEngine {
             .bind(&json)
             .bind(&now)
             .bind(actor)
-            .execute(&self.pool)
+            .execute(self.db.writer())
             .await?
         } else {
             sqlx::query(
@@ -102,7 +102,7 @@ impl StorageEngine {
             .bind(&now)
             .bind(actor)
             .bind(expected_version)
-            .execute(&self.pool)
+            .execute(self.db.writer())
             .await?
         };
         let current = self.get_workspace_cairn_settings(workspace_id).await?;

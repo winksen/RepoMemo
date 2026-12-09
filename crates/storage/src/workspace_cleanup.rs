@@ -51,7 +51,7 @@ const CONTENT_TABLES: &[&str] = &[
 impl StorageEngine {
     /// Removes everything stored in the workspace, for good. `confirm_name` must be the workspace's name.
     pub async fn empty_workspace(&self, workspace_id: &str, confirm_name: &str) -> Result<()> {
-        let mut tx = self.pool.begin().await?;
+        let mut tx = self.db.writer().begin().await?;
         let name = sqlx::query_scalar::<_, String>("SELECT name FROM workspaces WHERE id = ?1")
             .bind(workspace_id)
             .fetch_optional(&mut *tx)

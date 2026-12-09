@@ -87,7 +87,7 @@ impl StorageEngine {
         .bind(serde_json::to_string(new.digests)?)
         .bind(actor_user_id)
         .bind(now)
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
         self.chat_destination(&id).await
     }
@@ -145,7 +145,7 @@ impl StorageEngine {
         .bind(serde_json::to_string(digests.unwrap_or(&current.digests))?)
         .bind(i64::from(enabled.unwrap_or(current.enabled)))
         .bind(Utc::now().to_rfc3339())
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
         self.chat_destination(id).await
     }
@@ -154,7 +154,7 @@ impl StorageEngine {
         self.chat_destination(id).await?;
         sqlx::query("DELETE FROM chat_destinations WHERE id = ?1")
             .bind(id)
-            .execute(&self.pool)
+            .execute(self.db.writer())
             .await?;
         Ok(())
     }
@@ -177,7 +177,7 @@ impl StorageEngine {
         .bind(kind)
         .bind(window)
         .bind(Utc::now().to_rfc3339())
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
         Ok(done.rows_affected() == 1)
     }
@@ -188,7 +188,7 @@ impl StorageEngine {
             .bind(id)
             .bind(kind)
             .bind(window)
-            .execute(&self.pool)
+            .execute(self.db.writer())
             .await?;
         Ok(())
     }
@@ -200,7 +200,7 @@ impl StorageEngine {
         .bind(id)
         .bind(error.map(|text| text.chars().take(300).collect::<String>()))
         .bind(Utc::now().to_rfc3339())
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
         Ok(())
     }

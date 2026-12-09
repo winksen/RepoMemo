@@ -72,7 +72,7 @@ impl StorageEngine {
         let changed = sqlx::query("UPDATE users SET is_cairn_admin = ?1 WHERE id = ?2 AND anonymized_at IS NULL")
             .bind(enabled)
             .bind(user_id)
-            .execute(&self.pool)
+            .execute(self.db.writer())
             .await?;
         if changed.rows_affected() == 0 {
             repomemo_domain::bail_not_found!("User was not found.");
@@ -85,7 +85,7 @@ impl StorageEngine {
         let changed = sqlx::query("UPDATE users SET is_app_admin = ?1 WHERE id = ?2")
             .bind(enabled)
             .bind(user_id)
-            .execute(&self.pool)
+            .execute(self.db.writer())
             .await?;
         if changed.rows_affected() == 0 {
             repomemo_domain::bail_not_found!("User was not found.");
@@ -104,7 +104,7 @@ impl StorageEngine {
     /// Grants or removes the system-administrator role. The last system
     /// administrator cannot be removed, so the server always keeps one.
     pub async fn set_system_admin(&self, user_id: &str, enabled: bool) -> Result<()> {
-        let mut tx = self.pool.begin().await?;
+        let mut tx = self.db.writer().begin().await?;
         // Take the write lock first so two concurrent removals cannot both
         // see another administrator left.
         let changed = sqlx::query("UPDATE users SET is_system_admin = ?1 WHERE id = ?2")
@@ -145,12 +145,12 @@ impl StorageEngine {
             sqlx::query("INSERT OR IGNORE INTO system_admin_promotions (email, first_seen_at) VALUES (?1, ?2)")
                 .bind(&email)
                 .bind(&now)
-                .execute(&self.pool)
+                .execute(self.db.writer())
                 .await?;
             let (first_seen_at, promoted_at): (String, Option<String>) =
                 sqlx::query_as("SELECT first_seen_at, promoted_at FROM system_admin_promotions WHERE email = ?1")
                     .bind(&email)
-                    .fetch_one(&self.pool)
+                    .fetch_one(self.db.writer())
                     .await?;
             if promoted_at.is_some() {
                 continue;
@@ -160,7 +160,7 @@ impl StorageEngine {
             )
             .bind(&email)
             .bind(&first_seen_at)
-            .fetch_optional(&self.pool)
+            .fetch_optional(self.db.writer())
             .await?;
             let Some((user_id, is_admin)) = account else {
                 report.left_out.push(email);
@@ -169,7 +169,7 @@ impl StorageEngine {
             if is_admin == 0 {
                 report.promoted += sqlx::query("UPDATE users SET is_system_admin = 1 WHERE id = ?1")
                     .bind(&user_id)
-                    .execute(&self.pool)
+                    .execute(self.db.writer())
                     .await?
                     .rows_affected();
             }
@@ -177,7 +177,7 @@ impl StorageEngine {
                 .bind(&user_id)
                 .bind(&now)
                 .bind(&email)
-                .execute(&self.pool)
+                .execute(self.db.writer())
                 .await?;
         }
         Ok(report)
@@ -548,7 +548,7 @@ impl StorageEngine {
         .bind(serde_json::to_string(value)?)
         .bind(Utc::now().to_rfc3339())
         .bind(actor_user_id)
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
         Ok(())
     }
@@ -557,7 +557,7 @@ impl StorageEngine {
     pub async fn delete_system_setting(&self, key: &str) -> Result<bool> {
         Ok(sqlx::query("DELETE FROM system_settings WHERE key = ?1")
             .bind(key)
-            .execute(&self.pool)
+            .execute(self.db.writer())
             .await?
             .rows_affected()
             > 0)
@@ -572,7 +572,7 @@ impl StorageEngine {
         .bind(actor_user_id)
         .bind(action)
         .bind(detail)
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await
         .context("the system audit event could not be recorded")?;
         // Sealed at once, with whatever other writers added (V0.11.38).
@@ -694,7 +694,7 @@ impl StorageEngine {
     pub async fn prune_system_events(&self, cutoff: &str) -> Result<u64> {
         Ok(sqlx::query("DELETE FROM system_audit_events WHERE created_at < ?1")
             .bind(cutoff)
-            .execute(&self.pool)
+            .execute(self.db.writer())
             .await?
             .rows_affected())
     }
@@ -913,7 +913,7 @@ mod tests {
         let events = storage.list_system_events(10).await.unwrap();
         assert_eq!(events[0].actor.as_ref().unwrap().display_name, "Owner");
 
-        storage.pool.close().await;
+        storage.db.writer().close().await;
         let _ = std::fs::remove_dir_all(data_dir);
     }
 }

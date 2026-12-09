@@ -103,7 +103,7 @@ impl StorageEngine {
         )
         .bind(&blocker.id)
         .bind(&blocked.id)
-        .fetch_one(&self.pool)
+        .fetch_one(self.db.writer())
         .await?;
         if repeated > 0 {
             repomemo_domain::bail_conflict!("{} already blocks {}.", blocker.key, blocked.key);
@@ -120,7 +120,7 @@ impl StorageEngine {
                 "SELECT COUNT(*) FROM task_dependencies WHERE {column} = ?1"
             )))
             .bind(task)
-            .fetch_one(&self.pool)
+            .fetch_one(self.db.writer())
             .await?;
             if held >= MAX_TASK_DEPENDENCIES {
                 repomemo_domain::bail_conflict!("A task can have at most {MAX_TASK_DEPENDENCIES} links of one kind.");
@@ -137,13 +137,13 @@ impl StorageEngine {
         .bind(&blocked.id)
         .bind(created_by)
         .bind(Utc::now().to_rfc3339())
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
         let row = sqlx::query(sqlx::AssertSqlSafe(format!(
             "{SELECT_DEPENDENCY} WHERE dependency.id = ?1"
         )))
         .bind(&id)
-        .fetch_one(&self.pool)
+        .fetch_one(self.db.writer())
         .await?;
         Ok(dependency_from(&row))
     }
@@ -160,7 +160,7 @@ impl StorageEngine {
     pub async fn remove_task_dependency(&self, dependency_id: &str) -> Result<()> {
         let removed = sqlx::query("DELETE FROM task_dependencies WHERE id = ?1")
             .bind(dependency_id)
-            .execute(&self.pool)
+            .execute(self.db.writer())
             .await?;
         if removed.rows_affected() == 0 {
             repomemo_domain::bail_not_found!("The dependency was not found.");

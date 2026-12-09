@@ -105,7 +105,7 @@ impl StorageEngine {
         from_artifact_id: &str,
         mentions: &[MentionWrite],
     ) -> Result<usize> {
-        let mut tx = self.pool.begin().await?;
+        let mut tx = self.db.writer().begin().await?;
         sqlx::query("DELETE FROM artifact_mentions WHERE from_artifact_id = ?1")
             .bind(from_artifact_id)
             .execute(&mut *tx)

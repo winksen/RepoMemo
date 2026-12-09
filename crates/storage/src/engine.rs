@@ -67,8 +67,7 @@ impl StorageEngine {
             .await?;
 
         let engine = Self {
-            pool,
-            read_pool,
+            db: db::Db::sqlite(pool, read_pool),
             data_dir: config.data_dir,
             db_dir,
             blob_dir,
@@ -99,8 +98,7 @@ impl StorageEngine {
         if let Err(error) = self.optimize().await {
             tracing::warn!(error = %error, "Could not fold the write-ahead log before closing");
         }
-        self.read_pool.close().await;
-        self.pool.close().await;
+        self.db.close().await;
     }
 
     /// SQLite's full integrity check, used by isolated restore drills.
@@ -116,7 +114,7 @@ impl StorageEngine {
 
     /// A connection for statements that only read.
     pub(crate) fn reader(&self) -> &SqlitePool {
-        &self.read_pool
+        self.db.reader()
     }
 
     /// Checks that the database answers, for readiness probes.
@@ -131,9 +129,9 @@ impl StorageEngine {
     /// write-ahead log back into the database file, so the log does not grow
     /// without bound on a server that is never idle. Safe to run at any time.
     pub async fn optimize(&self) -> Result<()> {
-        sqlx::query("PRAGMA optimize").execute(&self.pool).await?;
+        sqlx::query("PRAGMA optimize").execute(self.db.writer()).await?;
         sqlx::query("PRAGMA wal_checkpoint(TRUNCATE)")
-            .execute(&self.pool)
+            .execute(self.db.writer())
             .await?;
         Ok(())
     }

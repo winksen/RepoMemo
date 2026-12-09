@@ -291,7 +291,7 @@ impl StorageEngine {
             .bind(&json)
             .bind(&now)
             .bind(actor)
-            .execute(&self.pool)
+            .execute(self.db.writer())
             .await?
         } else {
             sqlx::query(
@@ -303,7 +303,7 @@ impl StorageEngine {
             .bind(&now)
             .bind(actor)
             .bind(expected_version)
-            .execute(&self.pool)
+            .execute(self.db.writer())
             .await?
         };
         let current = self.get_organization_cairn_settings(organization_id).await?;

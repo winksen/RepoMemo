@@ -36,7 +36,7 @@ impl StorageEngine {
     /// Stores a run and its steps in one transaction and returns the run's id.
     pub async fn record_agent_run(&self, run: NewAgentRun) -> Result<String> {
         let id = Uuid::new_v4().to_string();
-        let mut transaction = self.pool.begin().await?;
+        let mut transaction = self.db.writer().begin().await?;
         sqlx::query(
             "INSERT INTO agent_runs (id, turn_id, conversation_id, user_id, workspace_id, origin, provider_id, model, tool_mode, state, steps, input_tokens, output_tokens, started_at, ended_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)",
         )
@@ -140,7 +140,7 @@ impl StorageEngine {
     pub async fn prune_agent_runs(&self, cutoff: &str) -> Result<u64> {
         let done = sqlx::query("DELETE FROM agent_runs WHERE started_at < ?1")
             .bind(cutoff)
-            .execute(&self.pool)
+            .execute(self.db.writer())
             .await?;
         Ok(done.rows_affected())
     }

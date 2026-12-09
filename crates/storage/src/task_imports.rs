@@ -51,7 +51,7 @@ impl StorageEngine {
         row: ImportedTaskRow,
     ) -> Result<Option<CollaborationTask>> {
         let now = Utc::now().to_rfc3339();
-        let mut transaction = self.pool.begin().await?;
+        let mut transaction = self.db.writer().begin().await?;
         let claimed = sqlx::query(
             "INSERT OR IGNORE INTO task_imports (workspace_id, source_key, task_id, imported_by_user_id, imported_at)
              VALUES (?1, ?2, NULL, ?3, ?4)",

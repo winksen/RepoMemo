@@ -96,7 +96,7 @@ pub fn valid_group_role(scope: &str, role: &str) -> bool {
 
 impl StorageEngine {
     pub async fn link_identity(&self, issuer: &str, subject: &str, user: &str, version: i64) -> Result<()> {
-        let mut tx = self.pool.begin().await?;
+        let mut tx = self.db.writer().begin().await?;
         let inserted=sqlx::query("INSERT INTO linked_identities (issuer,subject,user_id,created_at) SELECT ?1,?2,id,?3 FROM users WHERE id=?4 AND session_version=?5 AND deactivated_at IS NULL ON CONFLICT DO UPDATE SET confirmed=1 WHERE linked_identities.user_id=excluded.user_id AND linked_identities.subject=excluded.subject AND linked_identities.issuer=excluded.issuer")
             .bind(issuer).bind(subject).bind(Utc::now().to_rfc3339()).bind(user).bind(version).execute(&mut *tx).await?;
         if inserted.rows_affected() != 1 {
@@ -122,7 +122,7 @@ impl StorageEngine {
         let email = normalize_new_email(email)?;
         let id = Uuid::new_v4().to_string();
         let now = Utc::now().to_rfc3339();
-        let mut tx = self.pool.begin().await?;
+        let mut tx = self.db.writer().begin().await?;
         let inserted=sqlx::query("INSERT INTO users (id,email,display_name,password_hash,created_at,updated_at) VALUES (?1,?2,?3,?4,?5,?5) ON CONFLICT DO NOTHING")
             .bind(&id).bind(&email).bind(name).bind(password_hash).bind(&now).execute(&mut *tx).await?;
         if inserted.rows_affected() != 1 {
@@ -159,7 +159,7 @@ impl StorageEngine {
     pub async fn confirm_identity_enrollment(&self, user: &str) -> Result<()> {
         sqlx::query("UPDATE linked_identities SET confirmed=1 WHERE user_id=?1")
             .bind(user)
-            .execute(&self.pool)
+            .execute(self.db.writer())
             .await?;
         Ok(())
     }
@@ -173,7 +173,7 @@ impl StorageEngine {
         let sealed = self
             .secrets
             .seal(&payload.to_string(), &format!("identity_flow:{key}"))?;
-        let mut tx = self.pool.begin().await?;
+        let mut tx = self.db.writer().begin().await?;
         sqlx::query("DELETE FROM identity_flows WHERE expires_at<=?1")
             .bind(Utc::now().timestamp())
             .execute(&mut *tx)
@@ -199,7 +199,7 @@ impl StorageEngine {
     pub async fn take_identity_callback(&self, state: &str) -> Result<Option<Value>> {
         let key = identity_hash(state);
         let sealed: Option<String> = sqlx::query_scalar("UPDATE identity_flows SET phase='exchanging' WHERE state_hash=?1 AND phase='pending' AND expires_at>?2 RETURNING payload")
-            .bind(&key).bind(Utc::now().timestamp()).fetch_optional(&self.pool).await?;
+            .bind(&key).bind(Utc::now().timestamp()).fetch_optional(self.db.writer()).await?;
         sealed
             .map(|s| {
                 Ok(serde_json::from_str(
@@ -218,7 +218,7 @@ impl StorageEngine {
             .bind(sealed)
             .bind(if success { "done" } else { "failed" })
             .bind(key)
-            .execute(&self.pool)
+            .execute(self.db.writer())
             .await?;
         Ok(())
     }
@@ -228,7 +228,7 @@ impl StorageEngine {
     /// own browser yields nothing. Three wrong codes destroy the handoff.
     pub async fn gate_identity_flow(&self, state: &str, proof: &str, code: Option<&str>) -> Result<FlowGate> {
         let key = identity_hash(state);
-        let mut tx = self.pool.begin().await?;
+        let mut tx = self.db.writer().begin().await?;
         let sealed: Option<String> = sqlx::query_scalar("SELECT payload FROM identity_flows WHERE state_hash=?1 AND proof_hash=?2 AND phase='done' AND expires_at>?3")
             .bind(&key).bind(identity_hash(proof)).bind(Utc::now().timestamp()).fetch_optional(&mut *tx).await?;
         let Some(sealed) = sealed else {
@@ -264,7 +264,7 @@ impl StorageEngine {
     /// Only the initiating client knows the proof. Terminal results are single-use.
     pub async fn complete_identity_flow(&self, state: &str, proof: &str) -> Result<Option<(String, Value)>> {
         let key = identity_hash(state);
-        let mut tx = self.pool.begin().await?;
+        let mut tx = self.db.writer().begin().await?;
         let row: Option<(String,String)> = sqlx::query_as("DELETE FROM identity_flows WHERE state_hash=?1 AND proof_hash=?2 AND phase IN ('done','failed') AND expires_at>?3 RETURNING phase,payload")
             .bind(&key).bind(identity_hash(proof)).bind(Utc::now().timestamp()).fetch_optional(&mut *tx).await?;
         if let Some((phase, payload)) = row {
@@ -320,7 +320,7 @@ impl StorageEngine {
         Ok(sqlx::query_scalar(sql)
             .bind(user)
             .bind(target)
-            .fetch_optional(&self.pool)
+            .fetch_optional(self.db.writer())
             .await?)
     }
 
@@ -343,7 +343,7 @@ impl StorageEngine {
         let held: Vec<(String, String, String, String)> =
             sqlx::query_as("SELECT scope,target_id,role,group_name FROM identity_group_grants WHERE user_id=?1")
                 .bind(user)
-                .fetch_all(&self.pool)
+                .fetch_all(self.db.writer())
                 .await?;
         let mut plan = GroupSyncPlan::default();
         for w in &wanted {
@@ -395,7 +395,7 @@ impl StorageEngine {
             if done {
                 sqlx::query("INSERT INTO identity_group_grants (user_id,scope,target_id,role,group_name,created_at) VALUES (?1,?2,?3,?4,?5,?6) ON CONFLICT(user_id,scope,target_id) DO UPDATE SET role=excluded.role,group_name=excluded.group_name")
                     .bind(user).bind(&w.scope).bind(&w.target_id).bind(&w.role).bind(&w.group).bind(Utc::now().to_rfc3339())
-                    .execute(&self.pool).await?;
+                    .execute(self.db.writer()).await?;
             }
         }
         for r in &plan.remove {
@@ -415,7 +415,7 @@ impl StorageEngine {
                     .bind(user)
                     .bind(scope)
                     .bind(target)
-                    .execute(&self.pool)
+                    .execute(self.db.writer())
                     .await?;
             }
         }
@@ -435,7 +435,7 @@ impl StorageEngine {
             .bind(sid)
             .bind(reauth_by)
             .bind(hash_refresh_token(refresh_token))
-            .execute(&self.pool)
+            .execute(self.db.writer())
             .await?;
         Ok(())
     }
@@ -446,7 +446,7 @@ impl StorageEngine {
             "SELECT idp_issuer, idp_sid, reauth_by FROM refresh_tokens WHERE token_hash=?1 AND idp_issuer IS NOT NULL AND reauth_by IS NOT NULL",
         )
         .bind(hash_refresh_token(refresh_token))
-        .fetch_optional(&self.pool)
+        .fetch_optional(self.db.writer())
         .await?)
     }
 
@@ -464,7 +464,7 @@ impl StorageEngine {
                 sqlx::query_scalar::<_, String>("SELECT user_id FROM linked_identities WHERE issuer=?1 AND subject=?2")
                     .bind(issuer)
                     .bind(subject)
-                    .fetch_all(&self.pool)
+                    .fetch_all(self.db.writer())
                     .await?,
             );
         }
@@ -475,7 +475,7 @@ impl StorageEngine {
                 )
                 .bind(issuer)
                 .bind(sid)
-                .fetch_all(&self.pool)
+                .fetch_all(self.db.writer())
                 .await?,
             );
         }
@@ -487,7 +487,7 @@ impl StorageEngine {
     /// Records a logout token's identifier; false when it was already used.
     pub async fn use_identity_logout_token(&self, jti: &str, expires_at: i64) -> Result<bool> {
         let now = Utc::now().timestamp();
-        let mut tx = self.pool.begin().await?;
+        let mut tx = self.db.writer().begin().await?;
         sqlx::query("DELETE FROM identity_logout_tokens WHERE expires_at<=?1")
             .bind(now)
             .execute(&mut *tx)
@@ -542,7 +542,7 @@ impl StorageEngine {
 
     pub async fn save_identity_provider(&self, provider: &IdentityProvider, secret: &str, actor: &str) -> Result<()> {
         let sealed = self.secrets.seal(secret, "identity_provider:1:client_secret")?;
-        let mut tx = self.pool.begin().await?;
+        let mut tx = self.db.writer().begin().await?;
         sqlx::query("INSERT INTO identity_provider (id,configuration,client_secret,updated_at) VALUES (1,?1,?2,?3) ON CONFLICT(id) DO UPDATE SET configuration=excluded.configuration,client_secret=excluded.client_secret,updated_at=excluded.updated_at")
             .bind(serde_json::to_string(provider)?).bind(sealed).bind(Utc::now().to_rfc3339())
             .execute(&mut *tx).await?;
@@ -833,7 +833,7 @@ mod tests {
             .await
             .unwrap();
         sqlx::query("UPDATE identity_flows SET expires_at=0")
-            .execute(&storage.pool)
+            .execute(storage.db.writer())
             .await
             .unwrap();
         assert!(storage.take_identity_callback("expired").await.unwrap().is_none());

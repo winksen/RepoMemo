@@ -88,7 +88,7 @@ impl StorageEngine {
         user_id: &str,
         note: &str,
     ) -> Result<()> {
-        let mut tx = self.pool.begin().await?;
+        let mut tx = self.db.writer().begin().await?;
         let workspace_id = sqlx::query_scalar::<_, String>("SELECT workspace_id FROM memory_cards WHERE id = ?1")
             .bind(card_id)
             .fetch_optional(&mut *tx)

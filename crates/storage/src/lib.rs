@@ -50,6 +50,7 @@ mod collaboration;
 mod connector_quarantine;
 mod connectors;
 mod credentials;
+mod db;
 mod directory_imports;
 mod environment;
 mod identity;
@@ -313,10 +314,8 @@ pub struct BlobCollection {
 
 #[derive(Clone)]
 pub struct StorageEngine {
-    /// The one connection that writes (and runs every transaction).
-    pool: SqlitePool,
-    /// Read-only connections for everything that only looks.
-    read_pool: SqlitePool,
+    /// The connections: the one that writes and the ones that only read (ADR 0011).
+    db: db::Db,
     data_dir: PathBuf,
     db_dir: PathBuf,
     blob_dir: PathBuf,

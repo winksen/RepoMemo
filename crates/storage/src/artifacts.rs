@@ -63,7 +63,7 @@ impl StorageEngine {
         .bind(root_uri)
         .bind(&now)
         .bind(&now)
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
 
         Ok(Source {
@@ -103,7 +103,7 @@ impl StorageEngine {
         .bind(size_bytes)
         .bind(mime_type)
         .bind(Utc::now().to_rfc3339())
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
         Ok(())
     }
@@ -179,7 +179,7 @@ impl StorageEngine {
             )
             .bind(&hash)
             .bind(&cutoff)
-            .execute(&self.pool)
+            .execute(self.db.writer())
             .await?
             .rows_affected();
             if deleted == 0 {
@@ -301,7 +301,7 @@ impl StorageEngine {
         .bind(&now)
         .bind(&now)
         .bind(&metadata_json)
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
 
         let created = result.rows_affected() > 0;
@@ -599,7 +599,7 @@ impl StorageEngine {
             .bind(&title)
             .bind(&now)
             .bind(artifact_id)
-            .execute(&self.pool)
+            .execute(self.db.writer())
             .await?;
         if changed.rows_affected() == 0 {
             repomemo_domain::bail_not_found!("Artifact was not found.");
@@ -614,7 +614,7 @@ impl StorageEngine {
     /// Deletes a file, keeping an uploaded or authored one in trash (V0.6.15) under `deleted_by`'s name.
     pub async fn delete_artifact_by(&self, artifact_id: &str, deleted_by: Option<&str>) -> Result<()> {
         let summary = self.get_artifact_summary(artifact_id).await?;
-        let mut tx = self.pool.begin().await?;
+        let mut tx = self.db.writer().begin().await?;
         crate::trash::trash_artifact(&mut tx, artifact_id, deleted_by).await?;
         sqlx::query(
             "DELETE FROM links WHERE workspace_id = ?1 AND (to_id = ?2 OR (to_type = 'chunk' AND to_id IN (SELECT id FROM chunks WHERE artifact_id = ?2)))",
@@ -666,7 +666,7 @@ impl StorageEngine {
         index_version: i64,
     ) -> Result<()> {
         let now = Utc::now().to_rfc3339();
-        let mut tx = self.pool.begin().await?;
+        let mut tx = self.db.writer().begin().await?;
 
         // Take the write lock before reading. A transaction that starts with a
         // read and then tries to write fails at once with "database is locked"
@@ -923,7 +923,7 @@ impl StorageEngine {
         .bind(name)
         .bind(created_by)
         .bind(&created_at)
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
         self.get_folder(&id).await
     }
@@ -950,7 +950,7 @@ impl StorageEngine {
         sqlx::query("UPDATE folders SET name = ?2 WHERE id = ?1")
             .bind(folder_id)
             .bind(name)
-            .execute(&self.pool)
+            .execute(self.db.writer())
             .await?;
         self.get_folder(folder_id).await
     }
@@ -968,7 +968,7 @@ impl StorageEngine {
         sqlx::query("UPDATE folders SET parent_id = ?2 WHERE id = ?1")
             .bind(folder_id)
             .bind(new_parent_id)
-            .execute(&self.pool)
+            .execute(self.db.writer())
             .await?;
         self.get_folder(folder_id).await
     }
@@ -1149,7 +1149,7 @@ impl StorageEngine {
         let now = Utc::now().to_rfc3339();
         // One transaction: the update comes first, so the write lock is taken
         // at once and a duplicate content leaves no version row behind.
-        let mut tx = self.pool.begin().await?;
+        let mut tx = self.db.writer().begin().await?;
         let updated = sqlx::query(
             "UPDATE artifacts SET content_hash = ?2, size_bytes = ?3, mime_type = COALESCE(?4, mime_type), updated_at = ?5, indexed_at = NULL WHERE id = ?1 AND (?6 IS NULL OR updated_at = ?6)",
         )
@@ -1341,7 +1341,7 @@ impl StorageEngine {
     }
 
     pub async fn delete_folders(&self, folder_ids: &[String]) -> Result<()> {
-        let mut tx = self.pool.begin().await?;
+        let mut tx = self.db.writer().begin().await?;
         for id in folder_ids {
             sqlx::query("DELETE FROM folders WHERE id = ?1")
                 .bind(id)
@@ -1357,7 +1357,7 @@ impl StorageEngine {
         sqlx::query("UPDATE artifacts SET folder_id = ?2 WHERE id = ?1")
             .bind(artifact_id)
             .bind(folder_id)
-            .execute(&self.pool)
+            .execute(self.db.writer())
             .await?;
         Ok(())
     }
@@ -1369,7 +1369,7 @@ impl StorageEngine {
         sqlx::query("UPDATE artifacts SET folder_id = ?2 WHERE id = ?1 AND folder_id IS NULL")
             .bind(artifact_id)
             .bind(folder_id)
-            .execute(&self.pool)
+            .execute(self.db.writer())
             .await?;
         Ok(())
     }
@@ -1421,7 +1421,7 @@ impl StorageEngine {
         .bind(message)
         .bind(attempts)
         .bind(Utc::now().to_rfc3339())
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
         Ok(())
     }
@@ -1524,7 +1524,7 @@ impl StorageEngine {
     pub async fn clear_index_failure(&self, artifact_id: &str) -> Result<()> {
         sqlx::query("DELETE FROM artifact_index_failures WHERE artifact_id = ?1")
             .bind(artifact_id)
-            .execute(&self.pool)
+            .execute(self.db.writer())
             .await?;
         Ok(())
     }

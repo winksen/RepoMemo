@@ -357,7 +357,7 @@ impl StorageEngine {
         let removed = sqlx::query("DELETE FROM trash_items WHERE id = ?1 AND workspace_id = ?2")
             .bind(trash_id)
             .bind(workspace_id)
-            .execute(&self.pool)
+            .execute(self.db.writer())
             .await?
             .rows_affected();
         if removed == 0 {
@@ -378,7 +378,7 @@ impl StorageEngine {
                 .fetch_one(self.reader())
                 .await?;
         let payload: Value = serde_json::from_str(&payload_text)?;
-        let mut tx = self.pool.begin().await?;
+        let mut tx = self.db.writer().begin().await?;
         let mut restore = TrashRestore {
             kind: item.kind.clone(),
             item_id: item.item_id.clone(),
@@ -445,7 +445,7 @@ impl StorageEngine {
         .bind(kind)
         .bind(confidence)
         .bind(Utc::now().to_rfc3339())
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
         Ok(true)
     }

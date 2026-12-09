@@ -68,13 +68,13 @@ impl StorageEngine {
                 .bind(i64::from(limit))
                 .bind(user_id)
                 .bind(Utc::now().to_rfc3339())
-                .execute(&self.pool)
+                .execute(self.db.writer())
                 .await?;
             }
             None => {
                 sqlx::query("DELETE FROM workspace_ai_limits WHERE workspace_id = ?1")
                     .bind(workspace_id)
-                    .execute(&self.pool)
+                    .execute(self.db.writer())
                     .await?;
             }
         }
@@ -97,7 +97,7 @@ impl StorageEngine {
             None => (0, "none"),
         };
         let day = today();
-        let mut tx = self.pool.begin().await?;
+        let mut tx = self.db.writer().begin().await?;
         let spent: i64 = sqlx::query_scalar(
             "SELECT COALESCE(SUM(calls), 0) FROM ai_usage_daily WHERE workspace_id = ?1 AND day = ?2",
         )
@@ -136,7 +136,7 @@ impl StorageEngine {
         .bind(today())
         .bind(kind)
         .bind(tokens.max(0))
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
         Ok(())
     }

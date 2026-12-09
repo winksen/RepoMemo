@@ -23,7 +23,7 @@ impl StorageEngine {
         .bind(subject_id)
         .bind(summary)
         .bind(&created_at)
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
 
         // Emit only if someone is listening. Fetching the joined actor row

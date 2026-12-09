@@ -131,7 +131,7 @@ impl StorageEngine {
         .bind(next_review_at)
         .bind(assigned_by)
         .bind(Utc::now().to_rfc3339())
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
         Ok(())
     }
@@ -146,7 +146,7 @@ impl StorageEngine {
         .bind(item_id)
         .bind(&now)
         .bind(next_review_at)
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
         if changed.rows_affected() == 0 {
             repomemo_domain::bail_not_found!("Nobody is assigned to review that yet.");
@@ -301,7 +301,7 @@ impl StorageEngine {
         .bind(&candidate.workspace_id)
         .bind(&candidate.next_review_at)
         .bind(Utc::now().to_rfc3339())
-        .execute(&self.pool)
+        .execute(self.db.writer())
         .await?;
         Ok(())
     }
