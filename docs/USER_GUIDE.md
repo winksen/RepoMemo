@@ -304,6 +304,8 @@ A workspace archive (format 5) records where tracker items came from (the tracke
 
 ### Public snapshots
 
+Publish a snapshot of a text or Markdown file from the file's own page. Anyone can read a published page, with no account. It needs the operator to turn publishing on.
+
 When the operator has turned on `REPOMEMO_PUBLIC_PUBLISHING`, an administrator can publish a **snapshot** of a text or Markdown file (**API**: `POST /v1/artifacts/{id}/publication-preview`, then `POST /v1/artifacts/{id}/publication` with the preview's `review_token`; on screen: **Publish a snapshot** on the file's page and **Settings › Public pages**). The preview shows exactly the text that would be public and what was taken out: images, raw HTML, email addresses and every link that is not a plain `https` address (its text is kept). Publishing records only that text, under a title and an address that says nothing about the workspace or the file; if the file changed since the preview the request is refused and you preview again. The snapshot is a copy: changing or deleting the original does not change it. Comments, citations, attachments, people and file paths are never part of it, and an item mirrored from a tracker cannot be published. **Controls:** `GET /v1/publications/{id}/public-preview` shows exactly what a reader is served now (nothing once it is withdrawn or stale) and how long a shared cache may keep it (60 seconds); `POST .../withdraw` stops serving it and keeps the record; `POST .../republish` with a fresh preview token replaces the text with the original as it is now and makes it live again. The publications list says whether the original is `current`, has changed (`original_changed`, publish again to update) or is gone (`source_removed`); the snapshot never changes by itself. If a source loses access, snapshots made from it become **stale** and stop being served until you publish again. **Reading:** anyone can open `/public` (an index of live snapshots with a search box), `/public/p/{address}` (one page) and `/public/search?q=`, with no account and no cookie. The pages are plain, responsive HTML made of the snapshot text with every character escaped; they work on a phone and in dark mode. A page that is withdrawn, stale, unknown or malformed is the same plain `404`, so nobody can tell whether it ever existed; search and the index list live snapshots only, so counts and results reveal nothing private. Each address is limited to 120 requests a minute, and a shared cache may keep a page for at most a minute, so a withdrawal is seen everywhere within about that time.
 
 ### Reporting a wrong answer
@@ -311,6 +313,8 @@ When the operator has turned on `REPOMEMO_PUBLIC_PUBLISHING`, an administrator c
 When an answer is wrong or out of date, **report it with a correction** (`POST /v1/workspaces/{id}/search-feedback` with the kind `wrong_answer`, the question, what was wrong and the file it relied on; in CAIRN, press **Wrong answer** under the reply). The workspace's owners see it with the other requests for better evidence, and a **verified** file the answer relied on goes back to *needs review* so its reviewers look at it. Ask only reads your files: a file that contains an instruction is not obeyed, and Ask can take no action. See [Search and Ask](SEARCH_AND_ASK.md#answer-quality-08) for the evaluation set that checks this.
 
 ### Importing a Markdown directory
+
+Bring a folder of notes (Markdown and text, plus png, jpg, gif, webp and pdf) or an unzipped Confluence HTML export in. The preview comes first and writes nothing. Sending the same folder again updates its files instead of duplicating them.
 
 To bring a wiki or a folder of notes in, send its files to `POST /v1/workspaces/{id}/imports/directory` (**Settings › Import a folder or a wiki**, or the **API**): each file's relative `path` and its `text` (Markdown and text) or `base64` (png, jpg, gif, webp and pdf), under a name of your choice for the import (`source_key`). **A dry run is the default** and writes nothing: it says, for every file, whether it would be created, replaced or left as it is, what is wrong with it, and how its links resolve. Folders become folders. A relative link to another file of the import is rewritten to that file's address in the app, so it keeps working; a link to something that is not in the import, one that climbs out of the directory and a `[[wiki link]]` are reported and left as written. An absolute path, one that climbs out, a hidden file, a backslash or an unsupported type is reported and never written. With `dry_run: false` one problem refuses everything unless you ask for `skip_invalid`, which imports the rest. **Send the same directory again** and nothing is made twice: unchanged files are skipped, a changed file is replaced in place (same file, same comments, the earlier text kept as a version), and an import that was interrupted carries on from the files already done. Up to 500 files and 25 MiB at a time; images and PDFs are stored but not read for text.
 
@@ -320,6 +324,8 @@ A space exported from Confluence **as HTML** (Space settings, Export space, HTML
 
 ### Digests in Slack
 
+Send a daily digest to a Slack channel. A digest is a count and a link, such as “3 items are due for review”: no title, no excerpt, no name. Each goes to a channel at most once a day, and nothing is sent when there is nothing to report.
+
 An administrator can send a daily **digest** to a Slack channel (**API**: `/v1/workspaces/{id}/chat-destinations`; **Settings › Slack digests**). The channel's address is a Slack incoming-webhook address; the server's operator must have added `hooks.slack.com` to `REPOMEMO_OUTBOUND_HOSTS`, and the server needs `REPOMEMO_PUBLIC_URL` so a digest can carry a link. A digest is **a count and a link**, such as "3 items are due for review. Sign in to see them: …": no title, no excerpt, no name. Someone who is not a member of the workspace reaches the sign-in page, not content. Two digests exist, *review* (items past their review date) and *projects* (open tasks past their due date). Each goes to a channel at most once a day, nothing is sent when there is nothing to report, and a failed call is retried at the next pass without ever sending twice. The address is kept sealed and never shown again. **Turn it off or remove it** and nothing more is sent; *test* sends a message with no workspace content. Microsoft Teams is not offered: it was deferred because no pilot needed it. Slack channels through an incoming webhook are the only delivery mode (no direct messages, threads or replies).
 
 ### Following up a tracker issue
@@ -327,6 +333,8 @@ An administrator can send a daily **digest** to a Slack channel (**API**: `/v1/w
 A mirrored issue or pull request belongs to the tracker; the work you do about it belongs to you. **Make a follow-up** (`POST /v1/artifacts/{id}/follow-up`; on the item's page: **Follow-ups**) creates a normal task that cites the item, with its own assignee, status, priority and project, and refuses a second open one for the same item unless you ask for another. A task's citations show the tracker's state of the item **as the tracker's** (open, closed or merged, the link and when the tracker last changed it), and an item's page lists the tasks and projects that follow it up, so you can go both ways. Finishing the task never changes the issue, and a change in the tracker never changes the task. If the source loses access and its items are held back, the links show nothing of them.
 
 ### Outbound webhooks
+
+Send signed events to a system of your own. Events carry identifiers and counts, never titles or text. A failed delivery is retried after 30 seconds, 2 minutes, 10 minutes and 1 hour, then given up.
 
 An administrator can send signed events to a system of their own (**Settings › Outbound webhooks**; API: `/v1/workspaces/{id}/outbound-endpoints`). It is **off** until the server's operator names the allowed hosts (`REPOMEMO_OUTBOUND_HOSTS`). An endpoint has an address on that list, the events it wants (`connector.sync_completed`, `connector.sync_failed`, `connector.quarantined`, `connector.released`) and a signing secret that is shown once. Events carry identifiers and counts, never titles or text. Each event has one id, repeated on every retry, so a receiver can drop a duplicate. A failed delivery is retried after 30 seconds, 2 minutes, 10 minutes and 1 hour and then given up; the delivery list shows each attempt. Turning an endpoint off, or the operator removing its host, stops everything still queued for it.
 
@@ -668,3 +676,67 @@ To set expectations:
 | Bring in a codebase | **Settings › Repositories** *(admins)* |
 | Choose the AI models | **Settings › AI** *(admins)*, after a CAIRN administrator adds them and the organization chooses |
 | Run the server | **System** *(system admins)* |
+
+## 15. Details moved out of the panels
+
+The panels keep one short line. What they used to say in full is here, word for word.
+
+### Who may start AI actions
+
+Answers, overviews, summaries and the assistant's AI actions send cited excerpts to the workspace's text provider. Choose which roles may start them. Image descriptions and search vectors are built in the background for everyone and are not affected.
+
+### Issues and pull requests: detail
+
+Keep a GitHub repository's or GitLab project's issues and pull (merge) requests, with their comments, reviews and commits, as searchable and citable evidence. Closed issues and abandoned requests are marked outdated and come back when reopened; merged ones stay. A read-only token is only needed for a private repository or a higher rate limit.
+
+### Tracker address
+
+A github.com or gitlab.com repository, or a self-hosted GitHub Enterprise Server or GitLab one. The server's operator names the hosts a tracker may be on.
+
+### Tracker access token
+
+A read-only token with access to issues; for Jira Cloud, the account's email and an API token written as email:token. It is stored encrypted and never shown again.
+
+### What a workspace archive holds
+
+One file with the evidence and its original files, folders, memory cards with their citations, tasks, comments and each file's lifecycle history, plus a manifest. People are carried by name and address, never by account. Settings that hold secrets (AI provider keys, repository and tracker tokens) are not included.
+
+### Guests: detail
+
+Guests are in this workspace without being in its organization. After the end date they cannot read, search, export or receive events, and their tokens stop reaching it. Renew by choosing a later day (up to a year ahead).
+
+### Importing a workspace archive
+
+Bring in a workspace exported from RepoMemo as a new workspace. The archive is checked first and nothing is written until you confirm. Comments, tasks and history are credited to you, with the original names kept in the text.
+
+### What the trash keeps
+
+Deleted memory cards come back with their revisions, approvals and review date; deleted uploaded files come back with the cards that cited them, indexed again. Comments, tasks and earlier versions of a file are not kept, and nothing from a repository or connector is.
+
+### Publishing dialog
+
+This is exactly the text that becomes public, as a copy: changing or deleting the original later changes nothing public. Comments, citations, people and file paths are never part of it.
+
+### Cleaning up a workspace
+
+Files, folders, repository and tracker links, memory cards, tasks, projects, chats, published pages and trash are removed for good. Members, settings and the activity history stay.
+
+### The workspace briefing
+
+CAIRN writes a short project briefing from the indexed evidence in a new chat, with its sources. Ask follow-up questions there, export the answer or save it as a memory.
+
+### Who may change administrators
+
+Add a registered RepoMemo user or update their role. Administrators cannot create, edit, or remove other administrators; owners retain the final authority.
+
+### Settings access
+
+Only workspace administrators and the owner can open settings. Your current role can still browse shared evidence, memory, and tasks.
+
+### Workspace models
+
+Your organization offers no model yet. An organization or CAIRN administrator chooses them; until then the workspace keeps its own provider below.
+
+### The workspace default model
+
+The model this workspace uses unless a person chooses another of those it offers. Without one, its own provider answers while the organization offers it, then the organization's default.

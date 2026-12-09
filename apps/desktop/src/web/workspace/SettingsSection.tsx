@@ -51,7 +51,7 @@ export function SettingsSection({ page }: { page: WorkspacePage }) {
     return () => window.clearInterval(timer);
   }, [accessToken, embeddingPending, isLive, isSettingsView, workspace.workspace.id]);
 
-  if (!canManageMembers) return <section className="shared-settings-section"><EmptyState description="Only workspace administrators and the owner can open settings. Your current role can still browse shared evidence, memory, and tasks." icon={<Settings size={25} />} title="Administrative access required" /></section>;
+  if (!canManageMembers) return <section className="shared-settings-section"><EmptyState description="Only administrators and the owner can open settings." icon={<Settings size={25} />} title="Administrative access required" /></section>;
   // Every panel is in one section; each keeps its own loading, saving and permission check.
   const sections: SectionOfSettings[] = [
     { key: "general", label: "General", content: <>

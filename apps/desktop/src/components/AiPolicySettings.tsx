@@ -8,6 +8,7 @@ import { Field } from "./ui/field";
 import { Toast } from "./ui/toast";
 import { apiMessage } from "../web/format";
 import { UpkeepSetting } from "./UpkeepSetting";
+import { LearnMore } from "./ui/learn-more";
 
 const OPTIONS: { label: string; value: AiMinRole }[] = [
   { label: "Everyone in the workspace", value: "viewer" },
@@ -52,7 +53,7 @@ export function AiPolicySettings({ accessToken, onSaved, workspaceId }: {
   return (
     <section className="shared-settings-group">
       <PanelHeading description={quota} icon={ShieldLock} title="Who can use AI" />
-      <p className="shared-muted-copy">Answers, overviews, summaries and the assistant's AI actions send cited excerpts to the workspace's text provider. Choose which roles may start them. Image descriptions and search vectors are built in the background for everyone and are not affected.</p>
+      <p className="shared-muted-copy">Choose which roles may start AI actions, which send cited excerpts to the text provider. <LearnMore topic="who-may-start-ai-actions" /></p>
       <div className="shared-ai-provider-form">
         <Field label="AI features available to">{(control) => <Dropdown disabled={!policy || isSaving} id={control.id} onValueChange={(value) => void change(value)} options={OPTIONS} value={policy?.min_role} />}</Field>
         <Toast kind="error" message={error} />

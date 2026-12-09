@@ -100,7 +100,7 @@ function Editor({ accessToken, onSaved, view, workspaceId }: { accessToken: stri
     finally { setIsBusy(false); }
   }
 
-  if (!view.models.length) return <p className="shared-muted-copy">Your organization offers no model yet. An organization or CAIRN administrator chooses them; until then the workspace keeps its own provider below.</p>;
+  if (!view.models.length) return <p className="shared-muted-copy">The organization offers no model yet; until then the workspace keeps its own provider below.</p>;
   return <form className="rm-system-budget-form rm-ai-form" onSubmit={(event) => { event.preventDefault(); void save(); }}>
     <Table className="rm-dense-table rm-model-table">
       <thead><tr><th scope="col">Offer</th><th scope="col">Model</th><th scope="col">Where</th><th scope="col">Tools</th><th scope="col">Context</th><th scope="col">Who may use it</th></tr></thead>
@@ -113,7 +113,7 @@ function Editor({ accessToken, onSaved, view, workspaceId }: { accessToken: stri
         <td><RoleLimitSelect disabled={!offered.includes(model.id)} label={model.display_name} onChange={(limit) => setRoles((current) => withLimit(current, model.id, limit))} roles={roles[model.id]} /></td>
       </tr>)}</tbody>
     </Table>
-    <Field hint="The model this workspace uses unless a person chooses another of those it offers. Without one, its own provider answers while the organization offers it, then the organization's default." label="Workspace default"><Dropdown aria-label="Workspace default model" disabled={offered.length === 0} onValueChange={setPreferred} options={view.models.filter((model) => offered.includes(model.id)).map((model) => ({ label: model.display_name, value: model.id }))} placeholder="Offer models first" value={defaultId} /></Field>
+    <Field hint="The model used unless a person picks another of those offered." label="Workspace default"><Dropdown aria-label="Workspace default model" disabled={offered.length === 0} onValueChange={setPreferred} options={view.models.filter((model) => offered.includes(model.id)).map((model) => ({ label: model.display_name, value: model.id }))} placeholder="Offer models first" value={defaultId} /></Field>
     <ToolSwitches accessToken={accessToken} locked={view.organization_tools_off} off={toolsOff} onChange={setToolsOff} />
     <div className="rm-ai-block">
       <h4>Changes</h4>

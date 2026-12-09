@@ -115,7 +115,7 @@ export function DangerZone({ page }: { page: WorkspacePage }) {
         </div>
       </div>
       <TypeToConfirmDialog action="Archive workspace" busy={isSubmitting} description="Everyone keeps read access. Nobody can change anything, and routines, reminders and syncs stop." onClose={() => setAsking(null)} onConfirm={() => void setArchived(true)} open={asking === "archive"} phrase={phrase} title={`Archive ${workspace.workspace.name}?`} warning="Only the owner can undo this, from this page." />
-      <TypeToConfirmDialog action="Clean up workspace" busy={isSubmitting} description="Files, folders, repository and tracker links, memory cards, tasks, projects, chats, published pages and trash are removed for good. Members, settings and the activity history stay." onClose={() => setAsking(null)} onConfirm={() => void cleanUp()} open={asking === "cleanup"} phrase={phrase} title={`Clean up ${workspace.workspace.name}?`}>
+      <TypeToConfirmDialog action="Clean up workspace" busy={isSubmitting} description="Removes files, memory, tasks, chats and the trash for good. Members, settings and history stay." onClose={() => setAsking(null)} onConfirm={() => void cleanUp()} open={asking === "cleanup"} phrase={phrase} title={`Clean up ${workspace.workspace.name}?`}>
         <p className="shared-muted-copy">Export first to keep a copy. The archive holds files, memory cards, tasks and comments, not chats.</p>
         <div><Button busy={isExporting} onClick={() => void exportFirst()} type="button" variant="secondary"><Download size={ICON_SIZE.md} /> {isExporting ? "Preparing the archive…" : "Download archive"}</Button></div>
       </TypeToConfirmDialog>

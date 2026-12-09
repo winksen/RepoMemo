@@ -27,6 +27,7 @@ import { ICON_SIZE } from "./ui/icon";
 import { apiMessage, formatTime } from "../web/format";
 import { workspaceKeys } from "../lib/queryClient";
 import { useServerState } from "../lib/useServerState";
+import { LearnMore } from "./ui/learn-more";
 
 const STATUS_LABEL: Record<string, string> = {
   pending: "Not synced yet",
@@ -218,7 +219,7 @@ export function ConnectorSettings({
 
   return <section className="shared-settings-group">
     <PanelHeading description={<>{connectors?.length ?? 0} connected</>} icon={GitHub} title="Issues and pull requests" />
-    <p className="shared-muted-copy">Keep a GitHub repository's or GitLab project's issues and pull (merge) requests, with their comments, reviews and commits, as searchable and citable evidence. Closed issues and abandoned requests are marked outdated and come back when reopened; merged ones stay. A read-only token is only needed for a private repository or a higher rate limit.</p>
+    <p className="shared-muted-copy">Keeps issues and pull requests as searchable evidence. A token is needed only for a private repository. <LearnMore topic="issues-and-pull-requests-detail" /></p>
 
     {connectors?.length ? <ul className="rm-repo-links">
       {connectors.map((connector) => {
@@ -257,13 +258,13 @@ export function ConnectorSettings({
 
     <form className="rm-repo-form" onSubmit={runCheck}>
       <h3>Connect a repository's issues</h3>
-      <Field hint="A github.com or gitlab.com repository, or a self-hosted GitHub Enterprise Server or GitLab one. The server's operator names the hosts a tracker may be on." label="Repository address">
+      <Field hint="A github.com or gitlab.com repository, or a host the operator allows." label="Repository address">
         <Input onChange={(event) => setLink(event.target.value)} placeholder="https://github.com/acme/app, https://gitlab.com/group/project or https://acme.atlassian.net/browse/APP" value={link} />
       </Field>
       <Field hint="Needed only for a self-hosted address whose name does not say which it is." label="Tracker">
         {(control) => <Dropdown id={control.id} onValueChange={(value) => setProvider(value === "__detect__" ? "" : value)} options={[{ label: "Detect from the address", value: "__detect__" }, { label: "GitHub", value: "github" }, { label: "GitLab", value: "gitlab" }, { label: "Jira Cloud", value: "jira" }]} value={provider || "__detect__"} />}
       </Field>
-      <Field hint="A read-only token with access to issues; for Jira Cloud, the account's email and an API token written as email:token. It is stored encrypted and never shown again." label="Access token">
+      <Field hint="A read-only token. For Jira Cloud, email:token. It is stored encrypted and never shown again." label="Access token">
         <Input autoComplete="off" onChange={(event) => setToken(event.target.value)} placeholder="Only for a private repository (always for Jira)" type="password" value={token} />
       </Field>
       {checkIsCurrent && check ? <div className="rm-repo-check">

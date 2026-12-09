@@ -21,6 +21,7 @@ import { ContributionCalendar } from "../common";
 import { useActivity, useActivityCalendar, useCapabilities, useMembers } from "./data";
 import { type WorkspacePage, sectionState } from "./page";
 import { ICON_SIZE } from "../../components/ui/icon";
+import { LearnMore } from "../../components/ui/learn-more";
 
 export function PeopleSection({ page }: { page: WorkspacePage }) {
   const { accessToken, workspace, workspaceId, session, canWrite, canManageMembers, canAssignAdmin, canManageWorkspace, organizationName, isSubmitting, setIsSubmitting, setError, load } = page;
@@ -97,7 +98,7 @@ export function PeopleSection({ page }: { page: WorkspacePage }) {
               {canManageMembers ? <WorkspaceAccessPolicy accessToken={accessToken} canChange={canManageWorkspace} workspaceId={workspace.workspace.id} /> : null}
               {canManageMembers ? <WorkspaceGuests accessToken={accessToken} workspaceId={workspace.workspace.id} /> : null}
               {canManageMembers ? <section className="shared-settings-group">
-                <p className="shared-muted-copy">Add a registered RepoMemo user or update their role. Administrators cannot create, edit, or remove other administrators; owners retain the final authority.</p>
+                <p className="shared-muted-copy">Add a registered user or change a role. Only owners change administrators. <LearnMore topic="who-may-change-administrators" /></p>
                 <form className="shared-member-form" onSubmit={saveMember}><Field label="Member email" required><Input onChange={(event) => setMemberEmail(event.target.value)} placeholder="person@example.com" type="email" value={memberEmail} /></Field><Field label="Member role">{(control) => <Dropdown id={control.id} onValueChange={(value) => setMemberRole(value as WorkspaceRole)} options={[{ label: "Viewer", value: "viewer" }, { label: "Member", value: "member" }, ...(canAssignAdmin ? [{ label: "Admin", value: "admin" }] : [])]} value={memberRole} />}</Field><Button busy={isSubmitting} type="submit" variant="secondary">Add / update</Button></form>
               </section> : null}
               {canManageMembers ? <InviteMembers accessToken={accessToken} initialEmail={inviteEmail} key={`invite-${workspace.workspace.id}`} roleOptions={[{ label: "Member", value: "member" }, { label: "Viewer", value: "viewer" }, ...(canAssignAdmin ? [{ label: "Admin", value: "admin" }] : [])]} targetId={workspace.workspace.id} targetLabel="workspace" targetType="workspace" /> : null}

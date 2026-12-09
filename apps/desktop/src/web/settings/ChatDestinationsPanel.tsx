@@ -11,6 +11,7 @@ import { invalidateKeys, workspaceKeys } from "../../lib/queryClient";
 import { createSharedChatDestination, deleteSharedChatDestination, listSharedChatDestinations, sendSharedChatDigest, testSharedChatDestination, updateSharedChatDestination, type ChatDestinations } from "../../lib/sharedApi";
 import { useServerState } from "../../lib/useServerState";
 import { apiMessage, formatTime } from "../format";
+import { LearnMore } from "../../components/ui/learn-more";
 
 /** What a digest is, in words: a count and a link, never a title or a name. */
 export function digestLabel(digest: string): string {
@@ -63,7 +64,7 @@ export function ChatDestinationsPanel({ accessToken, workspaceId }: { accessToke
   return (
     <section className="shared-settings-group">
       <PanelHeading description="administrators" icon={ChatCircle} title="Slack digests" />
-      <p className="shared-muted-copy">Send a daily digest to a Slack channel. A digest is a count and a link, such as “3 items are due for review”: no title, no excerpt, no name. Each goes to a channel at most once a day, and nothing is sent when there is nothing to report.</p>
+      <p className="shared-muted-copy">Sends a daily digest, a count and a link, to a Slack channel. <LearnMore topic="digests-in-slack" /></p>
       {!data.available ? <p role="status">Chat digests are off: the server's operator has not allowed hooks.slack.com (REPOMEMO_OUTBOUND_HOSTS).</p> : null}
       {data.destinations.length ? <ul>{data.destinations.map((destination) => (
         <li key={destination.id}>

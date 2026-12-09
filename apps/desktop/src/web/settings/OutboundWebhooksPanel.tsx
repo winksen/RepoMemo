@@ -12,6 +12,7 @@ import { invalidateKeys, workspaceKeys } from "../../lib/queryClient";
 import { createSharedOutboundEndpoint, deleteSharedOutboundEndpoint, listSharedOutboundDeliveries, listSharedOutboundEndpoints, rotateSharedOutboundSecret, testSharedOutboundEndpoint, updateSharedOutboundEndpoint, type OutboundDelivery, type OutboundEndpoints } from "../../lib/sharedApi";
 import { useServerState } from "../../lib/useServerState";
 import { apiMessage, formatTime } from "../format";
+import { LearnMore } from "../../components/ui/learn-more";
 
 /** A delivery's state in words: what happened and, while it is retried, when it is tried next. */
 export function deliveryWords(delivery: Pick<OutboundDelivery, "status" | "attempts" | "last_status_code" | "last_error" | "next_attempt_at">): string {
@@ -74,7 +75,7 @@ export function OutboundWebhooksPanel({ accessToken, workspaceId }: { accessToke
   return (
     <section className="shared-settings-group">
       <PanelHeading description="administrators" icon={Webhook} title="Outbound webhooks" />
-      <p className="shared-muted-copy">Send signed events to a system of your own. Events carry identifiers and counts, never titles or text. A failed delivery is retried after 30 seconds, 2 minutes, 10 minutes and 1 hour, then given up.</p>
+      <p className="shared-muted-copy">Sends signed events, with identifiers and counts only, to your own system. <LearnMore topic="outbound-webhooks" /></p>
       {!data.available ? <p role="status">Outbound webhooks are off: the server's operator has not named any allowed host (REPOMEMO_OUTBOUND_HOSTS).</p> : null}
       {data.endpoints.length ? <ul>{data.endpoints.map((endpoint) => (
         <li key={endpoint.id}>
