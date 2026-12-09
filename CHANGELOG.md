@@ -2,6 +2,21 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.163 (2026-12-09)
+
+A scan counts what ties each storage module to SQLite, and a document lists it module by module.
+
+### Changed
+- New `scripts/sql-dialect-scan.mjs` with its test `scripts/sql-dialect-scan.test.mjs`, and `npm run sql:scan` and `npm run sql:scan:test`: per file of `crates/storage/src/` it counts queries, `?N` placeholders, `json_extract`, `json_each`, `COLLATE NOCASE`, `INSERT OR IGNORE`, `INSERT OR REPLACE`, `ON CONFLICT`, `rowid`, FTS5, `PRAGMA`, `VACUUM INTO`, `QueryBuilder<Sqlite>`, `SqliteRow`, `.begin()` and flags read as `!= 0`, and lists the columns read as booleans.
+- New `mindmap/technical/postgres-port.md`: the table (34,448 lines, 1,030 queries, 2,894 numbered placeholders, 25 `json_extract`, 31 `INSERT OR IGNORE`, 4 `INSERT OR REPLACE`, 82 `.begin()`, 38 `SqliteRow`: the same figures the brief read by hand), the boolean list, what the scan cannot see, and the owed list (every module).
+- The boolean list holds 15 columns, fewer than the 61 decodes the brief estimated: most flags are read in rows over several lines. The document says it is a lower bound and that V0.11.166 confirms each boolean column from the schema.
+
+### Try it
+- Run `npm run sql:scan` for the per-module counts, and `node scripts/sql-dialect-scan.mjs --markdown` for the tables.
+
+### Checks
+- `node --test scripts/sql-dialect-scan.test.mjs` passes (four tests). Nothing was built; no Rust changed.
+
 ## V0.11.162 (2026-12-09)
 
 ADR 0011 records how the storage crate will serve PostgreSQL as well as SQLite.

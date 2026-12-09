@@ -1,6 +1,6 @@
 {
   "name": "repomemo",
-  "version": "0.11.162",
+  "version": "0.11.163",
   "private": true,
   "description": "Local-first technical memory workspace for teams.",
   "workspaces": [
@@ -22,6 +22,8 @@
     "test:web": "npm --workspace @repomemo/desktop run test",
     "backup:drill": "cargo test -p repomemo-server --lib a_backup_restores_into_a_new_environment_that_opens --locked",
     "styles:check": "node scripts/check-styles.mjs",
+    "sql:scan": "node scripts/sql-dialect-scan.mjs",
+    "sql:scan:test": "node --test scripts/sql-dialect-scan.test.mjs",
     "words:check": "node scripts/check-words.mjs",
     "words:test": "node --test scripts/check-words.test.mjs",
     "container:check": "node scripts/check-container.mjs",
