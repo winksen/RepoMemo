@@ -82,7 +82,7 @@ export function OrganizationOverviewTab({ accessToken, figures, figuresLoading =
         {hasActivity ? <MetricBars emptyLabel="No recent activity." items={barsBy(overview, "activity_count")} summary="last 30 days" title="Activity by workspace" /> : null}
       </div>
       <section className="shared-organization-overview-table">
-        <PanelHeading description={`${overview.workspaces.length} ${overview.workspaces.length === 1 ? "workspace" : "workspaces"}`} icon={Activity} title="By workspace" />
+        <PanelHeading icon={Activity} title="By workspace" />
         {overview.workspaces.length ? <Table>
           <thead><tr><th scope="col">Workspace</th><th className="rm-table-number" scope="col">Evidence</th><th className="rm-table-number" scope="col">Memory</th><th className="rm-table-number" scope="col">Active tasks</th>{hasActivity ? <th className="rm-table-number" scope="col">Activity, 30 days</th> : null}</tr></thead>
           <tbody>{overview.workspaces.map((workspace) => <tr key={workspace.workspace_id}>

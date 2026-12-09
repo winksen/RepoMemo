@@ -70,7 +70,7 @@ export function BackupsPanel({ accessToken, canChange }: { accessToken: string; 
 
   const status = overview?.status;
   return <section className="shared-settings-group">
-    <PanelHeading description={running ? `${status?.operation ?? "backup"} running…` : overview ? `${overview.backups.length} kept` : "loading"} icon={Database} title="Backups" />
+    <PanelHeading description={running ? `${status?.operation ?? "backup"} running…` : undefined} icon={Database} title="Backups" />
     <p className="shared-muted-copy">A backup copies the database, files and key file. Copy it off this machine; a sealed one needs its key to restore. <LearnMore topic="backups-detail" /></p>
     {overview ? <FigureTiles tiles={[
       { icon: Database, label: "Backups kept", value: overview.backups.length },

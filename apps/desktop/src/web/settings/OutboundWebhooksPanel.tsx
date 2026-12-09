@@ -74,7 +74,7 @@ export function OutboundWebhooksPanel({ accessToken, workspaceId }: { accessToke
 
   return (
     <section className="shared-settings-group">
-      <PanelHeading description="administrators" icon={Webhook} title="Outbound webhooks" />
+      <PanelHeading icon={Webhook} title="Outbound webhooks" />
       <p className="shared-muted-copy">Sends signed events, with identifiers and counts only, to your own system. <LearnMore topic="outbound-webhooks" /></p>
       {!data.available ? <p role="status">Outbound webhooks are off: the server's operator has not named any allowed host (REPOMEMO_OUTBOUND_HOSTS).</p> : null}
       {data.endpoints.length ? <ul>{data.endpoints.map((endpoint) => (

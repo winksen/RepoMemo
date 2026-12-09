@@ -89,3 +89,13 @@ Found by reading the styles of the blocks added in V0.11.125 to V0.11.149; nothi
 | Settings pages with sections (workspace, organization, profile, System) | The list of sections is a 200 px column beside the open section | Under 760 px it stacks, and the list scrolls sideways as one row (V0.11.127) |
 
 Checked and left: the filter tiles, the sort button of the data table, the skeletons and the page header controls use only theme tokens (`--color-*`), so they follow the dark theme; their text sizes and borders were read, not measured.
+
+## Said once (V0.11.159)
+
+| Place | Removed | Why |
+|---|---|---|
+| /orgs/:id (Overview), By workspace | the heading's *N workspaces* | the Workspaces tile above it says the count |
+| System › Jobs & maintenance, Backups | the heading's *N kept* | the *Backups kept* tile says it |
+| Workspace › Settings: AI use and limit, Slack digests, Import a folder or a wiki, Outbound webhooks, Public pages | the heading's *administrators* | Settings opens only for administrators and the owner, so each panel said it again |
+
+Checked and left: the System tab *Jobs & maintenance* holds three panels (maintenance, backups, jobs) whose headings name the panel, not the tab, and no workspace tab repeats its name in a heading under the tab bar.
