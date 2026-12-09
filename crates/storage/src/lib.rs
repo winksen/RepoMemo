@@ -193,6 +193,11 @@ const DATABASE_FILE: &str = "repomemo.sqlite";
 pub(crate) const STAGING_DIR: &str = ".incoming";
 static MIGRATOR: sqlx::migrate::Migrator = sqlx::migrate!("./migrations");
 
+/// The same schema for PostgreSQL (ADR 0011): a baseline equal to SQLite's after migration 0115, then every later migration in
+/// both dialects. The backend chooses which of the two runs.
+#[allow(dead_code)]
+static POSTGRES_MIGRATOR: sqlx::migrate::Migrator = sqlx::migrate!("./migrations/postgres");
+
 /// How long SQLite waits for a competing writer before failing with
 /// `database is locked`. Background indexing, embedding and syncs write
 /// concurrently with requests, so the default of a few seconds is too short.
