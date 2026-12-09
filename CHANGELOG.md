@@ -2,6 +2,21 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.238 (2026-12-09)
+
+Calls to AI providers and trackers no longer go through an environment proxy, and a tracker's host name is checked where it resolves.
+
+### Changed
+- The AI provider client builds with `.no_proxy()`, as the webhook and identity clients already did, so `HTTPS_PROXY` or `HTTP_PROXY` on the server cannot redirect provider calls (and their API keys) to another host, and the address checks apply to the provider, not to a proxy.
+- The tracker client (GitHub, GitLab, Jira) builds with `.no_proxy()` too, and resolves names through a checked resolver, new `repomemo_ai::checked_dns_resolver()`: a name that resolves only to link-local, unspecified, multicast or cloud-metadata addresses is refused, now or after it was saved. Private addresses stay allowed, since a self-hosted tracker is usually on the operator's network.
+- Webhooks, chat destinations and identity already used `.no_proxy()` and the pinned client, so they are unchanged.
+
+### Try it
+- Set `HTTPS_PROXY` to an address nothing listens on and start the server: provider connection tests and tracker syncs still reach their hosts.
+
+### Checks
+- `cargo clippy -p repomemo-ai --tests -- -D warnings`, `cargo check -p repomemo-api -p repomemo-server --tests` and `cargo fmt --all` pass. One test was written, not run: `a_provider_is_reached_directly_even_when_the_environment_names_a_proxy` (`cargo test -p repomemo-ai a_provider_is_reached`); it builds a control client in the same window to prove the proxy variable would have broken a client without `.no_proxy()`. The resolver is not tested against a real name.
+
 ## V0.11.237 (2026-12-09)
 
 A routine made with a token limited to chosen workspaces now runs with that limit, including toward the organization's knowledge workspace.

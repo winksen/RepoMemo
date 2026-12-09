@@ -316,7 +316,7 @@ fn permitted_addresses(host: &str, addresses: Vec<SocketAddr>, public_only: bool
 /// Looks provider names up itself, so the address that is checked is the
 /// address that is connected to: a name that resolves somewhere forbidden,
 /// now or after the URL was saved, is not reachable.
-struct CheckedResolver {
+pub struct CheckedResolver {
     public_only: bool,
 }
 
@@ -344,6 +344,9 @@ impl reqwest::dns::Resolve for CheckedResolver {
 /// [`CheckedResolver`].
 fn provider_client(timeout: Duration) -> reqwest::Result<reqwest::Client> {
     reqwest::Client::builder()
+        // An environment proxy would receive the request, and the address checks above would apply to the proxy, not the provider
+        // (V0.11.238, audit SA-15).
+        .no_proxy()
         .timeout(timeout)
         .connect_timeout(CONNECT_TIMEOUT)
         .redirect(reqwest::redirect::Policy::none())
@@ -351,6 +354,13 @@ fn provider_client(timeout: Duration) -> reqwest::Result<reqwest::Client> {
             public_only: endpoint_policy().public_hostnames_only,
         }))
         .build()
+}
+
+/// A name resolver for clients that call hosts an operator named, such as trackers (V0.11.238): a name that resolves only to
+/// forbidden addresses (link-local, unspecified, multicast, cloud metadata) is not reachable, now or after it was saved. Private
+/// addresses stay allowed, since a self-hosted tracker is usually on the operator's own network.
+pub fn checked_dns_resolver() -> Arc<CheckedResolver> {
+    Arc::new(CheckedResolver { public_only: false })
 }
 
 /// The result of a connection test that got no answer (see [`UNREACHABLE`]); the cause stays in the log.
@@ -1296,8 +1306,52 @@ struct OllamaModel {
 mod tests {
     use super::{
         ensure_embeddings, error_message, ollama_chat_body, ollama_chat_response, openrouter_chat_body,
-        openrouter_chat_response, parse_ranking, validate_settings, ChatMessage, ChatRole, GenerateRequest, Usage,
+        openrouter_chat_response, parse_ranking, provider_client, validate_settings, ChatMessage, ChatRole,
+        GenerateRequest, Usage,
     };
+
+    /// Answers one request on a local port and returns the port.
+    async fn local_answer() -> u16 {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let port = listener.local_addr().unwrap().port();
+        tokio::spawn(async move {
+            if let Ok((mut stream, _)) = listener.accept().await {
+                let mut buffer = [0u8; 1024];
+                let _ = stream.read(&mut buffer).await;
+                let _ = stream
+                    .write_all(
+                        b"HTTP/1.1 200 OK
+content-length: 2
+connection: close
+
+ok",
+                    )
+                    .await;
+            }
+        });
+        port
+    }
+
+    #[tokio::test]
+    async fn a_provider_is_reached_directly_even_when_the_environment_names_a_proxy() {
+        // Port 9 (discard) refuses connections here: a client that obeys the proxy variable cannot reach the listener.
+        std::env::set_var("HTTP_PROXY", "http://127.0.0.1:9");
+        std::env::set_var("http_proxy", "http://127.0.0.1:9");
+        let provider = provider_client(std::time::Duration::from_secs(5)).unwrap();
+        let control = reqwest::Client::builder()
+            .timeout(std::time::Duration::from_secs(5))
+            .build()
+            .unwrap();
+        std::env::remove_var("HTTP_PROXY");
+        std::env::remove_var("http_proxy");
+        let port = local_answer().await;
+        let answer = provider.get(format!("http://127.0.0.1:{port}/")).send().await;
+        assert_eq!(answer.expect("reached directly").status(), 200);
+        // The control client built in the same window goes through the proxy and fails: the test would catch a missing no_proxy.
+        let port = local_answer().await;
+        assert!(control.get(format!("http://127.0.0.1:{port}/")).send().await.is_err());
+    }
 
     fn generate_request() -> GenerateRequest {
         GenerateRequest {
