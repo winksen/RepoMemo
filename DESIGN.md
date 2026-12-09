@@ -312,6 +312,22 @@ This applies to hover and focus states too. When asked to change one property of
 a state (for example a danger hover border), change only that property; never add
 a tinted background or recolor the text to match.
 
+## Words
+
+Words are the heaviest part of a page, so they are kept short (decision D8). A help line (`shared-muted-copy`, a field `hint`, a dialog or panel `description`) is **at most 120 characters** and says only what a person needs to act: what the panel changes, or what is missing. The rest moves, word for word, into the guide, behind a *Learn more* link. `npm run words:check` measures it; what is still over is listed in `scripts/words-owed.json` with the row that fixes it, and the list only shrinks.
+
+A toast says the fact, never that it went well: no "Successfully", no "!". Product copy has no "AI-powered", "magic", "seamless" or "effortless", and no sparkle icon: CAIRN has its own mark.
+
+Before and after, taken from the real offenders:
+
+| Before | After |
+|---|---|
+| A routine runs a request on a schedule as its owner, with read tools only, and posts the answer in a chat of its own and tells its owner. | Runs a request on a schedule, with read tools only. *Learn more* |
+| Choose how this workspace looks. Everyone in the organization sees the icon and the color. | Everyone in the organization sees the icon and colour. |
+| Successfully saved your changes! | Saved |
+| Bring in a workspace exported from RepoMemo as a new workspace, with its files, memory and tasks, as a copy. | Imports an exported workspace as a copy. *Learn more* |
+| `<Sparkle />` before a button that asks CAIRN | the CAIRN mark, or nothing |
+
 ## Do's and don'ts
 
 - Do make the primary task the largest, brightest surface.

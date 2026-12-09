@@ -2,6 +2,22 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.151 (2026-12-09)
+
+A check now measures the words of the web client: help lines over 120 characters, narrating toasts and sparkle icons fail unless they are owed to a later row.
+
+### Changed
+- New `scripts/check-words.mjs` with its test `scripts/check-words.test.mjs`: it reads `apps/desktop/src/**/*.tsx` (not tests) and fails a muted line, field hint, panel or dialog description, or `description=` or `hint=` string over 120 characters (only literal text is measured, expressions in braces are left out), the words Successfully, AI-powered, magic, seamless and effortless, a toast that ends with `!`, and a `Sparkle` icon import.
+- New `scripts/words-owed.json`: the 76 offenders of today, each with the row that fixes it (V0.11.152 workspace 19, V0.11.153 administration 21, V0.11.154 the rest 24, V0.11.157 the sparkle icon 12). The check passes while every offender is owed, finds an entry by its line or by its text when the line moved, and fails for an owed entry that is gone.
+- `npm run words:check` and `npm run words:test` are added to `package.json`, and CI's web job runs both. DESIGN.md gets a *Words* section with the rule and five before and after examples.
+
+### Try it
+- Run `npm run words:check`: it passes and says how many offenders are still owed.
+- Add a 130-character `shared-muted-copy` line to any panel and run it again: it fails and names the file and line.
+
+### Checks
+- `node scripts/check-words.mjs` passes and `node --test scripts/check-words.test.mjs` passes (six tests). `npm run typecheck` was not needed: no web source changed. The 120-character limit counts literal text only, so a long sentence built from several template parts can slip under it; the brief asked not to evaluate code.
+
 ## V0.11.150 (2026-12-09)
 
 A figure-tile row of any length now drops to two columns on narrow screens, and the narrow-screen fixes of this track are recorded in the page inventory.

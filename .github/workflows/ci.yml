@@ -93,6 +93,9 @@ jobs:
         run: npm run types:check
       - name: Stylesheets are small and imported in order
         run: npm run styles:check
+      - name: The words of the product are short
+        run: npm run words:check
+      - run: npm run words:test
       - name: Accessibility rules and colour contrast
         run: npm run a11y:check
       - name: Web client tests
