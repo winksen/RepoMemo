@@ -2,6 +2,22 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.161 (2026-12-09)
+
+Archiving a workspace runs at once and offers Undo, instead of asking to type its name first.
+
+### Changed
+- Archive workspace in Settings › Danger runs straight away and the toast offers *Undo*, which calls the restore route that already existed (`setSharedWorkspaceArchived(…, false)`). Its type-the-name dialog is removed.
+- Audit of the other confirmations: trash, move, archive of a project, dismiss, snooze and label removal already ran at once with an Undo toast (V0.11.5 and later). The nine remaining `ConfirmDialog` uses are deleting an ability, a connection, a model or everything CAIRN remembers about a person, rebuilding after a model change, cleaning up, handing over and deleting a workspace: none has an inverse route, so they keep their dialog.
+- Changed action and inverse: archive workspace, restore workspace. A bulk action undone by one Undo was not needed: no listed action is bulk.
+
+### Try it
+- Open Settings › Danger and press Archive workspace: it archives at once and the toast has Undo; press Undo and the workspace is writable again.
+- Press Delete model: it still asks first.
+
+### Checks
+- `npm run typecheck` passes. No test covered the archive dialog (searched). Tests were not run; nothing was looked at in the app.
+
 ## V0.11.160 (2026-12-09)
 
 A chart with no data no longer draws a fake one: the donut and the trend show one line saying what fills them.

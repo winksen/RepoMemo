@@ -24,7 +24,7 @@ export function DangerZone({ page }: { page: WorkspacePage }) {
   const [workspaceName, setWorkspaceName] = useS("workspaceName", workspace.workspace.name);
   const [savedName, setSavedName] = useState(workspace.workspace.name);
   if (savedName !== workspace.workspace.name) { setSavedName(workspace.workspace.name); setWorkspaceName(workspace.workspace.name); }
-  const [asking, setAsking] = useState<"archive" | "cleanup" | "transfer" | "delete" | null>(null);
+  const [asking, setAsking] = useState<"cleanup" | "transfer" | "delete" | null>(null);
   const [newOwner, setNewOwner] = useState("");
   const [members] = useMembers(accessToken, workspaceId, true);
   const candidates = members.filter((member) => member.role !== "owner" && member.user.id !== session.user.id);
@@ -56,7 +56,8 @@ export function DangerZone({ page }: { page: WorkspacePage }) {
     onWorkspaceUpdated({ ...workspace.workspace, settings: { ...(workspace.workspace.settings as object), archived_at: saved.archived_at } });
     // What the person may do here changed with it.
     await load();
-    showToast("success", next ? "Workspace archived." : "Workspace restored.");
+    // Archiving is undone by restoring: the toast offers it (V0.11.161), where a dialog used to ask first.
+    showToast("success", next ? "Workspace archived." : "Workspace restored.", next ? { label: "Undo", run: () => setArchived(false) } : undefined);
   });
 
   const [isExporting, setIsExporting] = useState(false);
@@ -99,7 +100,7 @@ export function DangerZone({ page }: { page: WorkspacePage }) {
           <div><h3 className="shared-part-title">Archive workspace</h3><p className="shared-muted-copy">{archived ? "This workspace is archived: everyone can read it, nobody can change it, and its routines and syncs are stopped." : "Keeps everything and makes the workspace read-only. Routines, reminders and syncs stop until it is restored."}</p></div>
           {archived
             ? <Button className="shared-danger-action" disabled={isSubmitting} onClick={() => void setArchived(false)} variant="secondary"><ArrowCounterClockwise size={ICON_SIZE.md} /> Restore workspace</Button>
-            : <Button className="shared-danger-action" disabled={isSubmitting} onClick={() => setAsking("archive")} variant="secondary"><Archive size={ICON_SIZE.md} /> Archive workspace</Button>}
+            : <Button className="shared-danger-action" disabled={isSubmitting} onClick={() => void setArchived(true)} variant="secondary"><Archive size={ICON_SIZE.md} /> Archive workspace</Button>}
         </div>
         <div className="shared-danger-row">
           <div><h3 className="shared-part-title">Full cleanup</h3><p className="shared-muted-copy">Removes everything stored here and keeps the empty workspace with its members and settings.</p></div>
@@ -114,7 +115,6 @@ export function DangerZone({ page }: { page: WorkspacePage }) {
           <Button className="shared-danger-action" disabled={isSubmitting} onClick={() => setAsking("delete")} variant="secondary"><Trash size={ICON_SIZE.md} /> Delete workspace</Button>
         </div>
       </div>
-      <TypeToConfirmDialog action="Archive workspace" busy={isSubmitting} description="Everyone keeps read access. Nobody can change anything, and routines, reminders and syncs stop." onClose={() => setAsking(null)} onConfirm={() => void setArchived(true)} open={asking === "archive"} phrase={phrase} title={`Archive ${workspace.workspace.name}?`} warning="Only the owner can undo this, from this page." />
       <TypeToConfirmDialog action="Clean up workspace" busy={isSubmitting} description="Removes files, memory, tasks, chats and the trash for good. Members, settings and history stay." onClose={() => setAsking(null)} onConfirm={() => void cleanUp()} open={asking === "cleanup"} phrase={phrase} title={`Clean up ${workspace.workspace.name}?`}>
         <p className="shared-muted-copy">Export first to keep a copy. The archive holds files, memory cards, tasks and comments, not chats.</p>
         <div><Button busy={isExporting} onClick={() => void exportFirst()} type="button" variant="secondary"><Download size={ICON_SIZE.md} /> {isExporting ? "Preparing the archive…" : "Download archive"}</Button></div>
