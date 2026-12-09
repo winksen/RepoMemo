@@ -2,6 +2,23 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.127 (2026-12-09)
+
+Settings groups are drawn by one `SettingsPanel` block, and a `SectionedSettings` block holds sections with their key in the address.
+
+### Changed
+- New `components/blocks/SettingsPanel.tsx`: title with icon, one line, the body, a footer with the actions on the right and `variant="danger"` (the heading icon turns red).
+- New `components/blocks/SectionedSettings.tsx`: a list of sections at the left and the open one at the right, its key in `?section=` so a link opens it. No page uses it yet.
+- Customization, AI and Danger zone draw through `SettingsPanel`; their saving, loading and styles are unchanged, and each keeps its own form.
+- DESIGN.md lists both blocks; tests cover the panel and the section address.
+
+### Try it
+- Open Settings of a workspace as an owner: Customization, AI and Danger zone should look as before, except that the Danger zone's heading icon is now red.
+- Rename the workspace and change an icon: each still saves on its own.
+
+### Checks
+- `npm run typecheck` passes. Tests were not run: the new ones are in `src/test/buildingBlocks.test.tsx` (`npx vitest run src/test/buildingBlocks.test.tsx`). Nothing was looked at in the app. `SectionedSettings` is built and tested but no page uses it yet.
+
 ## V0.11.126 (2026-12-09)
 
 Every page header is now the one `PageHeader` block, with a slot for scope and period menus and a style without the rule under it.

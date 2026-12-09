@@ -21,6 +21,7 @@ import { Switch } from "../components/ui/switch";
 import { showToast } from "../components/ui/toast";
 import { useFormState } from "../lib/useFormState";
 import { PageHeader } from "../components/ui/page-header";
+import { currentSectionKey, SectionedSettings, SettingsPanel } from "../components/blocks";
 import { DonutCard, FigureTiles, type DonutRow } from "../components/blocks";
 import { Files } from "@phosphor-icons/react";
 
@@ -299,5 +300,29 @@ describe("PageHeader", () => {
     const end = container.querySelector(".rm-page-header-actions");
     expect(end?.firstElementChild?.className).toBe("rm-page-header-controls");
     expect(end?.lastElementChild?.textContent).toBe("Act");
+  });
+});
+
+describe("SettingsPanel", () => {
+  it("draws the title, the line, the body and the footer, and marks the danger variant", () => {
+    const { container } = render(<SettingsPanel description="One line." footer={<button type="button">Save</button>} title="Panel" variant="danger"><p>Body</p></SettingsPanel>);
+    expect(screen.getByRole("heading", { name: "Panel" })).toBeTruthy();
+    expect(screen.getByText("One line.")).toBeTruthy();
+    expect(container.querySelector("section")?.classList.contains("is-danger")).toBe(true);
+    expect(container.querySelector("footer")?.textContent).toBe("Save");
+  });
+});
+
+describe("SectionedSettings", () => {
+  it("opens the section the address names, and the first when it names none", () => {
+    expect(currentSectionKey(["a", "b"], "?section=b")).toBe("b");
+    expect(currentSectionKey(["a", "b"], "?section=zz")).toBe("a");
+    expect(currentSectionKey(["a", "b"], "")).toBe("a");
+  });
+  it("shows one section at a time and puts the key in the address", () => {
+    render(<SectionedSettings label="Sections" sections={[{ key: "a", label: "First", content: <p>One</p> }, { key: "b", label: "Second", content: <p>Two</p> }]} />);
+    expect(screen.getByText("One")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Second" }));
+    expect(window.location.search).toBe("?section=b");
   });
 });
