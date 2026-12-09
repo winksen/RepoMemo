@@ -30,6 +30,19 @@ ignore = [
   { id = "RUSTSEC-2026-0367", reason = "zip extracts only archives the updater has verified against a signing key, as the person, not root" },
   { id = "RUSTSEC-2026-0368", reason = "zip extracts only archives the updater has verified against a signing key" },
   { id = "RUSTSEC-2026-0369", reason = "the same zip extraction, applying permissions through symbolic links; same reasoning" },
+  # curve25519-dalek 4.1.3: an AVX-512 arithmetic bug. It arrives through jsonwebtoken's Ed25519 backend; RepoMemo signs
+  # with HS256 only, so no Ed25519 key is ever loaded and none of its arithmetic runs. Same reasoning as RUSTSEC-2023-0071
+  # and RUSTSEC-2026-0387. Added 2026-12-09. Look again: 2027-03-01, or once jsonwebtoken lets the backend be left out.
+  { id = "RUSTSEC-2026-0620", reason = "curve25519-dalek is linked by jsonwebtoken but never used: tokens are HS256" },
+  # chrono 0.4.45 is reported unmaintained. It is a maintenance notice, not a vulnerability, and replacing the date
+  # library is a 2.0 question. Added 2026-12-09. Look again: 2027-03-01.
+  { id = "RUSTSEC-2026-0543", reason = "chrono is reported unmaintained; no vulnerability, a replacement is a 2.0 question" },
+  # zip 4.6.1 (tauri-plugin-updater, desktop only): three more advisories on the same extraction as 0367 to 0369. The updater
+  # extracts only an archive whose signature it has already checked, as the person, never as root. Added 2026-12-09.
+  # Look again: 2027-03-01, or once tauri-plugin-updater uses zip 9.
+  { id = "RUSTSEC-2026-0429", reason = "zip extracts only archives the updater has verified against a signing key; same reasoning as 0367" },
+  { id = "RUSTSEC-2026-0545", reason = "the same zip extraction of verified archives; same reasoning as 0367" },
+  { id = "RUSTSEC-2026-0548", reason = "the same zip extraction of verified archives; same reasoning as 0367" },
 ]
 
 [bans]
