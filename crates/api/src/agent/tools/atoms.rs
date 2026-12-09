@@ -20,6 +20,9 @@ pub(in crate::agent) const CHAT_HITS_MAX: i64 = 5;
 const CHAT_FILES_MAX: usize = 5;
 /// A passage is cut to this many characters in a result.
 const PASSAGE_CHARS: usize = 600;
+/// How many of the best passages of a search come with the text around them, and how much of each side.
+const NEIGHBOUR_PASSAGES: usize = 3;
+const NEIGHBOUR_CHARS: usize = 300;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(in crate::agent) enum EvidenceKind {
@@ -547,8 +550,13 @@ impl RepoMemoCore {
         let states = self.lifecycle_by_file(&workspace_id).await;
         let mut handles = Vec::new();
         let mut lines = Vec::new();
-        for hit in &found {
+        for (position, hit) in found.iter().enumerate() {
             let state = states.get(&hit.artifact_id).map(String::as_str);
+            let around = if position < NEIGHBOUR_PASSAGES {
+                self.neighbour_context(&hit.artifact_id, &hit.chunk_id).await
+            } else {
+                String::new()
+            };
             let handle = ledger.handle_for(
                 EvidenceKind::Passage,
                 &hit.artifact_id,
@@ -576,6 +584,7 @@ impl RepoMemoCore {
                         &hit.snippet.split_whitespace().collect::<Vec<_>>().join(" "),
                         PASSAGE_CHARS,
                     );
+                    let snippet = format!("{snippet}{around}");
                     match source {
                         Some(label) => quote_untrusted(label, &snippet),
                         None => snippet,
@@ -588,6 +597,39 @@ impl RepoMemoCore {
             for_model: bounded(&lines, TOOL_OUTPUT_CHARS),
             handles,
         })
+    }
+
+    /// The end of the passage before a matched one and the start of the passage after it, when they sit under the same
+    /// heading, so a sentence whose subject is next door keeps its meaning. Empty when there is nothing to add. The
+    /// matched passage is still the one cited.
+    async fn neighbour_context(&self, artifact_id: &str, chunk_id: &str) -> String {
+        let Ok(chunks) = self.storage.list_chunks_for_artifact(artifact_id).await else {
+            return String::new();
+        };
+        let Some(at) = chunks.iter().position(|chunk| chunk.id == chunk_id) else {
+            return String::new();
+        };
+        let flat = |text: &str| text.split_whitespace().collect::<Vec<_>>().join(" ");
+        let mut out = String::new();
+        if let Some(before) = at.checked_sub(1).and_then(|index| chunks.get(index)) {
+            if before.heading_path == chunks[at].heading_path {
+                let text = flat(&before.text);
+                let skip = text.chars().count().saturating_sub(NEIGHBOUR_CHARS);
+                let tail: String = text.chars().skip(skip).collect();
+                if !tail.is_empty() {
+                    out.push_str(&format!(" [just before: …{tail}]"));
+                }
+            }
+        }
+        if let Some(after) = chunks.get(at + 1) {
+            if after.heading_path == chunks[at].heading_path {
+                let head = shorten(&flat(&after.text), NEIGHBOUR_CHARS);
+                if !head.is_empty() {
+                    out.push_str(&format!(" [just after: {head}]"));
+                }
+            }
+        }
+        out
     }
 
     /// The file a name, a path or an id means in this workspace: the one file, or what to say instead.

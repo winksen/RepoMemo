@@ -2,6 +2,19 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.112 (2026-12-09)
+
+CAIRN sees a little of the text around the best passages.
+
+### Changed
+- `search_evidence` adds up to 300 characters before and after each of the top three passages when the neighbours sit under the same heading. Handles and citations still point at the matched passage.
+
+### Try it
+- Ask CAIRN a question whose answer sits right after a heading's first paragraph: it should answer from the neighbouring text and cite the matched passage.
+
+### Checks
+- `cargo check -p repomemo-api` passes. Tests were not run and nothing was looked at in the app.
+
 ## V0.11.111 (2026-12-09)
 
 A workspace archive cannot flood the server with entries.
