@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { buildConfig, normalizeServer, packageDesktop, slug } from "./package-desktop.mjs";
+import { buildConfig, installerOverlay, normalizeServer, packageDesktop, slug } from "./package-desktop.mjs";
 
 const example = new URL("../deploy/desktop/repomemo-desktop.example.json", import.meta.url);
 
@@ -57,6 +57,25 @@ test("without Rust: the CI artifact plus the configuration file make a portable 
   assert.equal(JSON.parse(readFileSync(join(out, "repomemo-desktop.json"), "utf8")).server, "https://memo.example.com");
   const sums = readFileSync(join(out, "SHA256SUMS"), "utf8");
   assert.equal(sums.trim().split("\n").length, 3, "the zip, the installer and the file; the sums do not list themselves");
+});
+
+test("an MSI is built around the configuration file, which it installs beside the program", () => {
+  const built = mkdtempSync(join(tmpdir(), "repomemo-built-"));
+  const out = mkdtempSync(join(tmpdir(), "repomemo-out-"));
+  const exe = join(built, "repomemo-desktop.exe");
+  writeFileSync(exe, "program");
+  mkdirSync(join(built, "msi"));
+  writeFileSync(join(built, "msi", "RepoMemo_9.9.9_x64_en-US.msi"), "installer");
+  let overlay;
+  const build = (_server, options) => {
+    overlay = JSON.parse(readFileSync(options.overlay, "utf8"));
+    return { exe, installerFolder: join(built, "nsis"), msiFolder: join(built, "msi") };
+  };
+  const written = packageDesktop({ server: "memo.example.com", name: "Acme Memo", msi: true, out, version: "9.9.9", build });
+  assert.ok(written.includes("RepoMemo-Acme-Memo.msi"));
+  assert.deepEqual(Object.values(overlay.bundle.resources), ["repomemo-desktop.json"]);
+  assert.match(installerOverlay([["a/b.json", "b.json"]]), /"a\/b.json": "b.json"/);
+  assert.throws(() => packageDesktop({ server: "memo.example.com", msi: true, from: built, out, version: "9.9.9" }), /--from/);
 });
 
 test("the portable zip is the same bytes every time", () => {

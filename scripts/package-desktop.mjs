@@ -3,6 +3,7 @@
 //
 //   npm run desktop:package -- --server https://memo.example.com --name "Acme Memo"
 //   npm run desktop:package -- --server https://memo.example.com --name "Acme Memo" --from ./ci-artifact
+//   npm run desktop:package -- --server https://memo.example.com --name "Acme Memo" --msi
 //
 // It makes, in dist-desktop/: a portable folder as a zip (the executable, repomemo-desktop.json, a readme), the Windows installer
 // (when one exists) and the same configuration file next to it for IT to place, and a SHA256SUMS over them.
@@ -11,6 +12,9 @@
 // executable alone talks to that server and no other. With --from FOLDER it builds nothing: it takes repomemo-desktop(.exe) and
 // the *-setup.exe from a folder (the artifact CI uploads, V0.4.49) and adds the configuration file (V0.4.47), which is how an
 // administrator without Rust installed does it. The configuration is checked by the rules the app checks it by.
+//
+// With --msi (V0.11.262) it also builds an MSI that installs for every person of a machine, with the configuration file in the
+// program's folder, for Intune or Group Policy. That takes the build, so it does not go with --from.
 
 import { createHash } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -132,17 +136,26 @@ function findExecutables(folder) {
   return { exe: exe && join(folder, exe), installer: installer && join(folder, installer) };
 }
 
-function buildWithTauri(server) {
+/** The Tauri configuration that has the installers put these files beside the program: `[[path, name there], …]`. */
+export function installerOverlay(files) {
+  return `${JSON.stringify({ bundle: { resources: Object.fromEntries(files) } }, null, 2)}\n`;
+}
+
+function buildWithTauri(server, { msi = false, overlay } = {}) {
   const run = (command, args, cwd) => {
     const result = spawnSync(command, args, { cwd, stdio: "inherit", shell: process.platform === "win32", env: { ...process.env, REPOMEMO_PRESET_SERVER: server } });
     if (result.status !== 0) throw new Error(`${command} ${args.join(" ")} failed (see above); is Rust installed? Or use --from with the app CI builds`);
   };
-  run("npx", ["tauri", "build", "--bundles", "nsis"], join(root, "apps", "desktop"));
-  return { exe: join(root, "target", "release", process.platform === "win32" ? "repomemo-desktop.exe" : "repomemo-desktop"), installerFolder: join(root, "target", "release", "bundle", "nsis") };
+  // A path with a space in it must stay one argument through the Windows shell.
+  const quoted = (path) => (process.platform === "win32" ? `"${path}"` : path);
+  run("npx", ["tauri", "build", "--bundles", msi ? "nsis,msi" : "nsis", ...(overlay ? ["--config", quoted(overlay)] : [])], join(root, "apps", "desktop"));
+  const bundles = join(root, "target", "release", "bundle");
+  return { exe: join(root, "target", "release", process.platform === "win32" ? "repomemo-desktop.exe" : "repomemo-desktop"), installerFolder: join(bundles, "nsis"), msiFolder: join(bundles, "msi") };
 }
 
 /** Makes the handout; returns the files written. */
-export function packageDesktop({ server, name, support, locked = true, certificatePath, from, out, version, mtime = 0, build = buildWithTauri }) {
+export function packageDesktop({ server, name, support, locked = true, certificatePath, from, out, version, mtime = 0, msi = false, build = buildWithTauri }) {
+  if (msi && from) throw new Error("--msi builds the installer around your configuration, so it does not go with --from");
   const certificate = certificatePath ? readCertificate(certificatePath) : undefined;
   const configText = buildConfig({ server, name, support, locked, certificate: certificate?.name });
   const origin = JSON.parse(configText).server;
@@ -151,8 +164,25 @@ export function packageDesktop({ server, name, support, locked = true, certifica
     if (!existsSync(from)) throw new Error(`${from} does not exist`);
     found = findExecutables(from);
   } else {
-    const built = build(origin);
+    let overlay;
+    if (msi) {
+      // The files the installer takes with it, written where the build can read them.
+      const staging = join(out, "msi-files");
+      mkdirSync(staging, { recursive: true });
+      const files = [[CONFIG_FILE, Buffer.from(configText)], ...(certificate ? [[certificate.name, certificate.bytes]] : [])].map(([file, bytes]) => {
+        writeFileSync(join(staging, file), bytes);
+        return [join(staging, file), file];
+      });
+      overlay = join(staging, "tauri.msi.conf.json");
+      writeFileSync(overlay, installerOverlay(files));
+    }
+    const built = build(origin, { msi, overlay });
     found = { exe: built.exe, installer: existsSync(built.installerFolder) ? findExecutables(built.installerFolder).installer : undefined };
+    if (msi) {
+      const made = existsSync(built.msiFolder) ? readdirSync(built.msiFolder).find((file) => file.endsWith(".msi") && file.includes(version)) : undefined;
+      if (!made) throw new Error(`the build made no MSI of version ${version}; the MSI is built on Windows only`);
+      found.msi = join(built.msiFolder, made);
+    }
   }
   if (!found.exe || !existsSync(found.exe)) throw new Error(`no repomemo-desktop executable in ${from ?? "the build"}; build the app or point --from at the folder CI uploads`);
   const label = name ?? "RepoMemo";
@@ -167,6 +197,10 @@ export function packageDesktop({ server, name, support, locked = true, certifica
   if (found.installer) {
     copyFileSync(found.installer, join(out, `${stem}-setup.exe`));
     written.push(`${stem}-setup.exe`);
+  }
+  if (found.msi) {
+    copyFileSync(found.msi, join(out, `${stem}.msi`));
+    written.push(`${stem}.msi`);
   }
   put(CONFIG_FILE, configText);
   if (certificate) put(certificate.name, certificate.bytes);
@@ -192,6 +226,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       certificatePath: arg("certificate"),
       locked: !process.argv.includes("--open"),
       from: arg("from"),
+      msi: process.argv.includes("--msi"),
       out,
       version,
       mtime: Number(process.env.SOURCE_DATE_EPOCH ?? 0),

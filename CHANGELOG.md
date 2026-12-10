@@ -2,6 +2,20 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.262 (2026-12-10)
+
+IT can hand out the desktop app as an MSI already set for their server.
+
+### Changed
+- `npm run desktop:package -- --server … --msi` builds an installer for every person of a machine, with your configuration file in the program's folder.
+- The desktop administrator guide gives the `msiexec` line and the steps for Intune and Group Policy.
+
+### Try it
+- On a Windows machine with Rust, run `npm run desktop:package -- --server https://memo.example.com --name Acme --msi`, install the MSI and check the app opens on that server.
+
+### Checks
+- The packager and its test file pass a syntax check. The new test is written, not run; no MSI was built.
+
 ## V0.11.261 (2026-12-10)
 
 The server has a Windows installer.

@@ -55,6 +55,31 @@ On **macOS** and **Linux** hand out the `.dmg`, the AppImage or the `.deb` with 
 
 App and server must be the same release line (`0.4.x`): a window of a different line says so and asks to be updated.
 
+### An MSI for Intune or Group Policy
+
+To install for every person of a machine, with your configuration already in the program's folder, package on a Windows machine with
+Rust installed:
+
+```powershell
+npm run desktop:package -- --server https://memo.example.com --name "Acme Memo" --msi
+```
+
+It writes `RepoMemo-Acme-Memo.msi` in `dist-desktop/`. Installing it needs an administrator:
+
+```powershell
+msiexec /i RepoMemo-Acme-Memo.msi /qn /norestart
+```
+
+`msiexec /x RepoMemo-Acme-Memo.msi /qn` removes it.
+
+- **Intune.** *Apps › Windows › Add*, app type *Line-of-business app*, choose the MSI, set the command-line arguments to `/qn /norestart`
+  and assign it to a group.
+- **Group Policy.** Put the MSI on a share every computer can read. In *Group Policy Management*, make or edit a policy, then
+  *Computer Configuration › Policies › Software Settings › Software installation › New › Package*, give the MSI by its network path and
+  choose *Assigned*. It installs at the next restart.
+
+A newer MSI replaces the older one. Because the program and its configuration sit in `C:\Program Files`, a person cannot change them.
+
 ### A lock the person cannot remove
 
 `locked`, the update feed and the trusted certificate come from `repomemo-desktop.json`. With the per-person installer that file, and
