@@ -857,6 +857,8 @@ export interface TemplateBoost {
   artifact_type: string | null;
   document_kind: string | null;
   path: string | null;
+  /** A label, by name: files that carry it. */
+  label: string | null;
   factor: number;
 }
 
@@ -1918,6 +1920,8 @@ export interface SearchRequest {
   document_after: string | null;
   /** … and on or before this one. */
   document_before: string | null;
+  /** Only files that carry this label. */
+  label_id: string | null;
 }
 
 /** What to offer when a search finds nothing (V0.11.286). */

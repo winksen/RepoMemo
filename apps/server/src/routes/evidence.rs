@@ -99,6 +99,10 @@ pub(super) fn routes() -> Router<AppState> {
             get(list_artifact_lifecycle_events),
         )
         .route(
+            "/v1/artifacts/{artifact_id}/labels",
+            get(task_labels::get_artifact_labels).put(task_labels::set_artifact_labels),
+        )
+        .route(
             "/v1/artifacts/{artifact_id}/kind",
             get(get_artifact_kind).put(set_artifact_kind),
         )

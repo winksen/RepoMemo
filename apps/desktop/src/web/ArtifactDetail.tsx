@@ -39,6 +39,7 @@ import { ArtifactMentionsPanel } from "./Mentions";
 import { PullReviewSummary } from "./PullReview";
 import { SharedRecordLayout } from "./MemoryCardDetail";
 import { ArtifactKindRow } from "./ArtifactKind";
+import { ArtifactLabelsRow } from "./ArtifactLabels";
 import { ICON_SIZE } from "../components/ui/icon";
 import { submitHint } from "../lib/submitShortcut";
 import { useIndexFailures } from "./workspace/data";
@@ -290,7 +291,7 @@ export function SharedArtifactDetail({
         { icon: Clock, label: "Last change", value: formatTime(artifact.summary.updated_at) },
       ]} /> : isLoading ? <SkeletonTiles count={4} label="Loading the file" /> : null}
       {isEditing ? <form className="shared-record-edit-form" onSubmit={saveArtifact}><Field label="Evidence title" required><Input onChange={(event) => setTitle(event.target.value)} value={title} /></Field><Button busy={isMutating} type="submit" variant="main">Save evidence</Button></form> : null}
-      {artifact ? <EvidenceProvenance artifact={artifact} kind={<ArtifactKindRow accessToken={accessToken} artifactId={artifactId} canWrite={canWrite} workspaceId={workspaceId} />} lifecycle={lifecycle} /> : null}
+      {artifact ? <EvidenceProvenance artifact={artifact} kind={<><ArtifactKindRow accessToken={accessToken} artifactId={artifactId} canWrite={canWrite} workspaceId={workspaceId} /><ArtifactLabelsRow accessToken={accessToken} artifactId={artifactId} canWrite={canWrite} workspaceId={workspaceId} /></>} lifecycle={lifecycle} /> : null}
       {artifact && indexFailures[artifactId] ? <section className="shared-record-panel"><h2>Indexing failed</h2><p>{indexFailures[artifactId].message}</p>{canWrite ? <RetryIndexButton accessToken={accessToken} artifactId={artifactId} onFinished={() => void load()} /> : <p className="shared-muted-copy">A workspace writer can retry this item.</p>}</section> : null}
       {artifact?.summary.artifact_type === "pr" ? <PullReviewSummary metadata={artifact.metadata} /> : null}
       {artifact && (isRepositoryFile || artifact.summary.artifact_type === "issue" || artifact.summary.artifact_type === "pr") ? <ArtifactMentionsPanel accessToken={accessToken} artifactId={artifactId} onOpenArtifact={onOpenArtifact} /> : null}

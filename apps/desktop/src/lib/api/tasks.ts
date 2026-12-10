@@ -368,6 +368,14 @@ export function mergeSharedTaskLabels(accessToken: string, fromId: string, intoI
 }
 
 /** Sets the labels of a task: exactly these (ten at most). */
+export function getSharedArtifactLabels(accessToken: string, artifactId: string): Promise<TaskLabel[]> {
+  return request<TaskLabel[]>(`/v1/artifacts/${artifactId}/labels`, {}, accessToken);
+}
+
+export function setSharedArtifactLabels(accessToken: string, artifactId: string, labelIds: string[]): Promise<TaskLabel[]> {
+  return request<TaskLabel[]>(`/v1/artifacts/${artifactId}/labels`, { method: "PUT", body: JSON.stringify({ label_ids: labelIds }) }, accessToken);
+}
+
 export function setSharedTaskLabels(accessToken: string, taskId: string, labelIds: string[]): Promise<TaskLabel[]> {
   return request<TaskLabel[]>(`/v1/tasks/${taskId}/labels`, { method: "PUT", body: JSON.stringify({ label_ids: labelIds }) }, accessToken);
 }

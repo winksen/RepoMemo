@@ -123,6 +123,14 @@ impl RetrievalService {
                 .map(|(artifact_id, (status, _))| (artifact_id, status))
                 .collect();
         }
+        if profile.reads_labels() {
+            let Ok(labels) = self.storage.workspace_artifact_labels(workspace_id).await else {
+                return;
+            };
+            for (artifact_id, _, name) in labels {
+                facts.labels.entry(artifact_id).or_default().push(name);
+            }
+        }
         if profile.reads_ages() {
             let mut ids: Vec<String> = results.iter().map(|result| result.artifact_id.clone()).collect();
             ids.sort();
@@ -157,6 +165,8 @@ pub enum RankingRule {
     DocumentKind { kind: String, factor: f64 },
     /// Passages of files whose path a folder pattern matches ([`path_matches`]).
     Path { pattern: String, factor: f64 },
+    /// Passages of files that carry a label, named in lower case (V0.11.290).
+    Label { name: String, factor: f64 },
     /// Recent evidence (V0.2.180): a file changed just now gets `max_factor`, and the preference halves every
     /// `half_life_days` until it is 1. A file whose age is not known gets 1.
     Recency { half_life_days: f64, max_factor: f64 },
@@ -169,7 +179,8 @@ impl RankingRule {
             RankingRule::Lifecycle { factor, .. }
             | RankingRule::ArtifactType { factor, .. }
             | RankingRule::DocumentKind { factor, .. }
-            | RankingRule::Path { factor, .. } => *factor == 1.0,
+            | RankingRule::Path { factor, .. }
+            | RankingRule::Label { factor, .. } => *factor == 1.0,
             RankingRule::Recency { max_factor, .. } => *max_factor == 1.0,
         }
     }
@@ -185,6 +196,13 @@ impl RankingRule {
                 (document_kind(&result.artifact_type, &result.path) == kind, *factor)
             }
             RankingRule::Path { pattern, factor } => (path_matches(pattern, &result.path), *factor),
+            RankingRule::Label { name, factor } => (
+                facts
+                    .labels
+                    .get(&result.artifact_id)
+                    .is_some_and(|names| names.contains(name)),
+                *factor,
+            ),
             RankingRule::Recency {
                 half_life_days,
                 max_factor,
@@ -278,6 +296,15 @@ impl RankingProfile {
         self
     }
 
+    /// Adds a boost for the files that carry a label.
+    pub fn boost_label(mut self, name: &str, factor: f64) -> Self {
+        self.rules.push(RankingRule::Label {
+            name: name.trim().to_lowercase(),
+            factor,
+        });
+        self
+    }
+
     /// Prefers recent evidence: see [`RankingRule::Recency`].
     pub fn prefer_recent(mut self, half_life_days: f64, max_factor: f64) -> Self {
         self.rules.push(RankingRule::Recency {
@@ -319,6 +346,10 @@ impl RankingProfile {
             .any(|rule| matches!(rule, RankingRule::Lifecycle { .. }))
     }
 
+    fn reads_labels(&self) -> bool {
+        self.rules.iter().any(|rule| matches!(rule, RankingRule::Label { .. }))
+    }
+
     fn reads_ages(&self) -> bool {
         self.rules
             .iter()
@@ -351,6 +382,8 @@ pub struct RankingFacts {
     pub lifecycle: HashMap<String, String>,
     /// Artifact id to how many days ago the file was last changed (V0.2.180).
     pub age_days: HashMap<String, f64>,
+    /// Artifact id to the names of its labels, in lower case.
+    pub labels: HashMap<String, Vec<String>>,
 }
 
 /// Multiplies the score of each passage by what the profile makes of it, then rescales so no score passes 1 and the

@@ -28,7 +28,7 @@ const operationsDetail: TemplateDetail = {
   map: { coverage_first: ["markdown", "note"], relations_first: ["cites"] },
   repositories: { include: [], exclude: ["*.tfstate", "*.log"] },
   health: { detectors: ["stale_evidence", "outdated_evidence_referenced", "stale_memory_citation", "index_failed"], stale_after_days: 90 },
-  ranking: { verified: 1.15, recency: { half_life_days: 90, max_factor: 1.2 }, boosts: [{ artifact_type: "runbook", document_kind: null, path: null, factor: 1.2 }, { artifact_type: null, document_kind: "pdf", path: null, factor: 1.15 }, { artifact_type: null, document_kind: null, path: "docs/adr/**", factor: 1.15 }] },
+  ranking: { verified: 1.15, recency: { half_life_days: 90, max_factor: 1.2 }, boosts: [{ artifact_type: "runbook", document_kind: null, path: null, label: null, factor: 1.2 }, { artifact_type: null, document_kind: "pdf", path: null, label: null, factor: 1.15 }, { artifact_type: null, document_kind: null, path: "docs/adr/**", label: null, factor: 1.15 }] },
 };
 const knowledgeDetail: TemplateDetail = {
   ...operationsDetail,

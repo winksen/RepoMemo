@@ -963,6 +963,8 @@ pub struct TemplateBoost {
     pub artifact_type: Option<String>,
     pub document_kind: Option<String>,
     pub path: Option<String>,
+    /// A label, by name: files that carry it.
+    pub label: Option<String>,
     pub factor: f64,
 }
 
@@ -2128,6 +2130,9 @@ pub struct SearchRequest {
     /// … and on or before this one.
     #[serde(default)]
     pub document_before: Option<String>,
+    /// Only files that carry this label.
+    #[serde(default)]
+    pub label_id: Option<String>,
 }
 
 /// What to offer when a search finds nothing (V0.11.286).

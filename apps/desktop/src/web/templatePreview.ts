@@ -63,6 +63,7 @@ function favoured(ranking: TemplateDetail["ranking"]): string {
   for (const boost of ranking.boosts) {
     const what = boost.artifact_type ? artifactTypeLabel(boost.artifact_type as Parameters<typeof artifactTypeLabel>[0])
       : boost.document_kind ? (FILE_CATEGORIES.find((category) => category.value === boost.document_kind)?.label ?? boost.document_kind)
+      : boost.label ? `files labelled ${boost.label}`
       : boost.path ?? "";
     if (what) parts.push(`${what} by ${byShare(boost.factor)}`);
   }

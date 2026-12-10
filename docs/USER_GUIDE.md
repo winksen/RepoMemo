@@ -346,6 +346,10 @@ A file that says who wrote it and when (Word, Excel, PowerPoint and PDF properti
 
 When one document links to another (a Markdown link, a `[[wiki]]` link or a RepoMemo address), the linked file's page lists it under **Linked from**. **Health** reports links that lead nowhere: to a file that is not there, or to one marked outdated or superseded.
 
+### Labels on files
+
+The labels you make for tasks can be put on files too: on a file's page, **Choose labels**. Filter **Evidence** and **Search** by a label. Labels are made and renamed under **Labels** at the top of the Tasks tab.
+
 ### Versions and lifecycle
 
 - Upload a new version of a file and the **version history** keeps the old ones: see who uploaded each, read it, and compare any two line by line. If a newer version was a mistake, **Restore** an earlier one: it becomes a new version with that content, and nothing in the history is lost.

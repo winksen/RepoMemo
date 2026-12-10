@@ -22,6 +22,8 @@ pub struct ArtifactQuery {
     pub top_level_only: bool,
     /// Leave out the files a repository tracks (they are browsed with the repository).
     pub ledger_only: bool,
+    /// Only the files that carry this label.
+    pub label_id: Option<String>,
     /// Kinds of file, any one of which a file may be (empty for every kind).
     pub kinds: Vec<KindFilter>,
     /// A page of this many files; `None` returns every match.
@@ -191,6 +193,11 @@ fn push_artifact_filters(query: &mut QueryBuilder<Sqlite>, request: &ArtifactQue
         query.push_bind(folder);
     } else if request.top_level_only {
         query.push(" AND artifacts.folder_id IS NULL");
+    }
+    if let Some(label) = &request.label_id {
+        query.push(" AND EXISTS (SELECT 1 FROM artifact_labels WHERE artifact_labels.artifact_id = artifacts.id AND artifact_labels.label_id = ");
+        query.push_bind(label);
+        query.push(")");
     }
     if request.ledger_only {
         query.push(" AND NOT EXISTS (SELECT 1 FROM repo_files WHERE repo_files.artifact_id = artifacts.id)");

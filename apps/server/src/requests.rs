@@ -237,6 +237,9 @@ pub(crate) struct QueryArtifactsRequest {
     /// Only the files that are in no folder.
     #[serde(default)]
     pub(crate) top_level: bool,
+    /// Only the files that carry this label.
+    #[serde(default)]
+    pub(crate) label_id: Option<String>,
     /// Leave out the files a repository tracks.
     #[serde(default)]
     pub(crate) ledger_only: bool,
@@ -286,6 +289,8 @@ pub(crate) struct SearchWorkspaceRequest {
     pub(crate) document_after: Option<String>,
     #[serde(default)]
     pub(crate) document_before: Option<String>,
+    #[serde(default)]
+    pub(crate) label_id: Option<String>,
 }
 
 /// A search over every workspace the caller can read (or those named).

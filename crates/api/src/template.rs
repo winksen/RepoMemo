@@ -140,6 +140,7 @@ pub fn detail_of(template: &TemplateDefinition, custom: bool) -> TemplateDetail 
                         artifact_type: boost.artifact_type,
                         document_kind: boost.document_kind,
                         path: boost.path,
+                        label: boost.label,
                         factor: boost.factor,
                     })
                     .collect(),
@@ -478,6 +479,8 @@ impl RepoMemoCore {
                         profile = profile.boost_document_kind(kind, boost.factor);
                     } else if let Some(pattern) = &boost.path {
                         profile = profile.boost_path(pattern, boost.factor);
+                    } else if let Some(label) = &boost.label {
+                        profile = profile.boost_label(label, boost.factor);
                     }
                 }
                 if let Some(recency) = &ranking.recency {

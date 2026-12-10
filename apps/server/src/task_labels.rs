@@ -185,3 +185,34 @@ pub(crate) async fn set_task_labels(
         .map_err(map_storage_error)?;
     Ok(Json(labels))
 }
+
+/// The labels on a file.
+pub(crate) async fn get_artifact_labels(
+    subject: AuthenticatedSubject,
+    State(state): State<AppState>,
+    Path(artifact_id): Path<String>,
+) -> Result<Json<Vec<TaskLabelTag>>, ApiError> {
+    readable_artifact_summary(&state, &subject, &artifact_id).await?;
+    state
+        .storage
+        .artifact_labels(&artifact_id)
+        .await
+        .map(Json)
+        .map_err(map_storage_error)
+}
+
+/// Replaces the labels on a file (at most ten). Anyone who can edit the file can.
+pub(crate) async fn set_artifact_labels(
+    subject: AuthenticatedSubject,
+    State(state): State<AppState>,
+    Path(artifact_id): Path<String>,
+    Json(request): Json<SetTaskLabelsRequest>,
+) -> Result<Json<Vec<TaskLabelTag>>, ApiError> {
+    let artifact = writable_artifact_summary(&state, &subject, &artifact_id).await?;
+    state
+        .storage
+        .set_artifact_labels(&artifact.workspace_id, &artifact_id, &request.label_ids)
+        .await
+        .map(Json)
+        .map_err(map_storage_error)
+}

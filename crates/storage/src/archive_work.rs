@@ -131,6 +131,16 @@ impl StorageEngine {
                 color: label.color,
             })
             .collect();
+        let mut file_labels: Vec<repomemo_domain::ArchiveFileLabels> = Vec::new();
+        for (artifact_id, label_id, _) in self.workspace_artifact_labels(workspace_id).await? {
+            match file_labels.last_mut() {
+                Some(file) if file.artifact_id == artifact_id => file.label_ids.push(label_id),
+                _ => file_labels.push(repomemo_domain::ArchiveFileLabels {
+                    artifact_id,
+                    label_ids: vec![label_id],
+                }),
+            }
+        }
         let workflow_states = self
             .list_workflow_states(workspace_id)
             .await?
@@ -224,6 +234,7 @@ impl StorageEngine {
             projects,
             milestones,
             labels,
+            file_labels,
             workflow_states,
             task_extras,
             recurring,
@@ -279,6 +290,21 @@ impl StorageEngine {
             .execute(&mut **tx)
             .await?;
             label_map.insert(label.id.as_str(), id);
+        }
+        for file in &work.file_labels {
+            let Some(artifact_id) = artifact_ids.get(&file.artifact_id) else {
+                continue;
+            };
+            for label_id in file.label_ids.iter().filter_map(|id| label_map.get(id.as_str())) {
+                sqlx::query(
+                    "INSERT OR IGNORE INTO artifact_labels (artifact_id, label_id, created_at) VALUES (?1, ?2, ?3)",
+                )
+                .bind(artifact_id)
+                .bind(label_id)
+                .bind(&now)
+                .execute(&mut **tx)
+                .await?;
+            }
         }
         let mut state_map: HashMap<&str, String> = HashMap::new();
         for state in &work.workflow_states {
