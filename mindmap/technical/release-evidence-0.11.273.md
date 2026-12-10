@@ -85,7 +85,7 @@ Each release's *Try it* lines in [CHANGELOG.md](../../CHANGELOG.md) say what to 
 
 - **SW-2**, high: releases are made in one repository and fetched from another (row V0.11.275,
   [the sweep](../security/2026-12-10-security-sweep.md)).
-- SW-4, low: the personal edition trusts whatever answers its port (row V0.11.276).
+- SW-4, low: the personal edition trusted whatever answered its port (fixed in V0.11.276).
 - The three OFL-licensed fonts are allowed by name in the third-party notices; the maintainer has not confirmed it.
 - There is no `LICENSE` file at the root of the repository.
 - Private vulnerability reporting, which `SECURITY.md` sends people to, has to be turned on in the repository's settings.

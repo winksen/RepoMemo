@@ -10,6 +10,7 @@
     "/v1/workspaces/{}/ask": "The Retrieval page asks in a CAIRN chat; this route answers one question for API clients.",
     "/v1/cairn/abilities/{}/versions": "The version history of an ability, read through the API; the administration page shows the current version.",
     "/v1/cairn/models/{}/evaluation": "Attaches an evaluation report to a catalog model, written by the evaluation script (`npm run cairn:eval`); a person does not type one.",
+    "/v1/local/proof": "The desktop shell checks that the server on its port is the one it started, before it signs in; no screen calls it.",
     "/v1/local/session": "The desktop shell signs in with the device secret it keeps; the page never sees the secret, so no screen calls it.",
     "/v1/mcp": "The protocol endpoint for outside agents (MCP); people use CAIRN, not this route.",
     "/v1/project-updates/{}": "The project page reads updates from the list; this route reads one for API clients.",
