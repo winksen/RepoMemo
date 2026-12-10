@@ -373,6 +373,24 @@ impl StorageEngine {
             .collect())
     }
 
+    /// When each of these files last changed (V0.11.277).
+    pub async fn artifact_changed_dates(&self, artifact_ids: &[String]) -> Result<HashMap<String, String>> {
+        if artifact_ids.is_empty() {
+            return Ok(HashMap::new());
+        }
+        let mut builder = QueryBuilder::<Sqlite>::new("SELECT id, updated_at FROM artifacts WHERE id IN (");
+        let mut separated = builder.separated(", ");
+        for artifact_id in artifact_ids {
+            separated.push_bind(artifact_id);
+        }
+        separated.push_unseparated(")");
+        let rows = builder.build().fetch_all(self.reader()).await?;
+        Ok(rows
+            .into_iter()
+            .map(|row| (row.get::<String, _>("id"), row.get::<String, _>("updated_at")))
+            .collect())
+    }
+
     /// The next chunks that have no embedding from `model`, either because
     /// they are new or because the workspace switched embedding models.
     pub async fn chunks_missing_embeddings(

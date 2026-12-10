@@ -33,6 +33,7 @@ mod knowledge_map;
 mod meaning;
 mod mentions;
 mod preview_cache;
+mod provenance;
 mod remote_policy;
 mod remote_repo;
 mod repo_overview;
@@ -1497,12 +1498,31 @@ impl RepoMemoCore {
         }));
         let retrieved_context = ranked;
 
+        let states = self
+            .storage
+            .workspace_lifecycle_states(&request.workspace_id)
+            .await
+            .unwrap_or_default();
+        let changed = self.changed_dates(&retrieved_context).await;
         let context = retrieved_context
             .iter()
             .enumerate()
             .map(|(index, result)| {
                 let text = passage(result).chars().take(ASK_PASSAGE_CHARS).collect::<String>();
-                format!("[{}] {} ({})\n{text}", index + 1, result.title, result.path)
+                let origin = provenance::Origin {
+                    title: &result.title,
+                    path: &result.path,
+                    artifact_type: &result.artifact_type,
+                    start_line: result.start_line,
+                    end_line: result.end_line,
+                    state: states.get(&result.artifact_id).map(|(state, _)| state.as_str()),
+                    changed: changed.get(&result.artifact_id).map(String::as_str),
+                };
+                let text = match provenance::untrusted_label(&result.artifact_type, &result.path) {
+                    Some(label) => provenance::quote_untrusted(label, &text),
+                    None => text,
+                };
+                format!("[{}] {}\n{text}", index + 1, origin.line())
             })
             .collect::<Vec<_>>()
             .join("\n\n");
@@ -1545,6 +1565,19 @@ impl RepoMemoCore {
             confidence,
             warnings,
         })
+    }
+
+    /// When each file behind these results last changed: the commit's date for a repository's file, else when RepoMemo
+    /// last saw it change.
+    pub(crate) async fn changed_dates(&self, results: &[SearchResult]) -> std::collections::HashMap<String, String> {
+        let ids: Vec<String> = results.iter().map(|result| result.artifact_id.clone()).collect();
+        let mut dates = self.storage.artifact_changed_dates(&ids).await.unwrap_or_default();
+        for result in results {
+            if let Some(authored) = &result.last_changed_at {
+                dates.insert(result.artifact_id.clone(), authored.clone());
+            }
+        }
+        dates
     }
 
     async fn import_candidate(
