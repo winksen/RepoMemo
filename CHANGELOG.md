@@ -2,6 +2,21 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.271 (2026-12-10)
+
+Privacy, support and security reporting are written down and one click away.
+
+### Changed
+- `PRIVACY.md` says that RepoMemo sends no telemetry and lists everything that can leave the server, and when.
+- `SUPPORT.md` says where to get help and what to include; `SECURITY.md` says how to report a problem privately.
+- The account menu has About RepoMemo, with the version and links to the three. The README links them too.
+
+### Try it
+- Open the account menu and choose About RepoMemo.
+
+### Checks
+- The web type check and the words and styles checks pass. Private vulnerability reporting still has to be turned on in the repository's settings for SECURITY.md to be true.
+
 ## V0.11.270 (2026-12-10)
 
 Upgrading from 0.x to 1.0 is written down and covered by tests.
