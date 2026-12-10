@@ -6,6 +6,13 @@ import { Dialog, DialogCancel } from "./ui/dialog";
 import { showToast } from "./ui/toast";
 import { apiMessage } from "../web/format";
 
+/** The changelog's part of a release page, as plain text; what follows its rule lists the downloads. */
+function whatIsNew(notes: string | null | undefined): { summary: string; details: string } {
+  const text = (notes ?? "").replace(/\r\n/g, "\n").split("\n---\n")[0].replace(/^#+ /gm, "").replace(/`/g, "").trim();
+  const [summary, ...rest] = text.split("\n");
+  return { summary, details: rest.join("\n").trim() };
+}
+
 /**
  * Looks for a newer version of the app once, when the client is up (V0.4.56), and offers it. The shell looks only where the
  * administrator's file says, or at the project's releases when the person turned that on; an update whose signature does not check is
@@ -33,16 +40,21 @@ export function UpdateOffer() {
     }
   }
 
+  const { summary, details } = whatIsNew(offer?.notes);
+
   return (
     <Dialog
-      description={offer?.notes ? `${offer.notes.split("\n")[0]}` : "A newer version of the RepoMemo app is ready. It is checked against its signature before it is installed, and the app restarts."}
+      description={summary || "A newer version of the RepoMemo app is ready. It is checked against its signature before it is installed, and the app restarts."}
       footer={<>
         <DialogCancel onClick={() => setOffer(null)} />
         <Button busy={isInstalling} onClick={() => void install()} type="button" variant="main">Install and restart</Button>
       </>}
       onClose={() => setOffer(null)}
       open={offer !== null}
+      size={details ? "md" : "sm"}
       title={offer ? `Version ${offer.version} is available` : "Update"}
-    />
+    >
+      {details ? <div aria-label="What is new" className="max-h-64 overflow-y-auto whitespace-pre-wrap text-sm" role="region" tabIndex={0}>{details}</div> : null}
+    </Dialog>
   );
 }

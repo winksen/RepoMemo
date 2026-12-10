@@ -114,7 +114,12 @@ jobs:
           SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)" node scripts/update-feed.mjs --version "$version" --notes release-notes.md --out built/latest.json \
             --platform windows-x86_64 --url "https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/RepoMemo_${version}_x64-setup.exe" \
             --signature "built/RepoMemo_${version}_x64-setup.exe.sig"
-          cat built/latest.json
+          # The personal edition's own, so that it is never replaced by the installer without a server.
+          test -s "built/RepoMemo-Personal_${version}_x64-setup.exe.sig" || { echo "the personal installer was not signed"; exit 1; }
+          SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)" node scripts/update-feed.mjs --version "$version" --notes release-notes.md --out built/latest-personal.json \
+            --platform windows-x86_64 --url "https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/RepoMemo-Personal_${version}_x64-setup.exe" \
+            --signature "built/RepoMemo-Personal_${version}_x64-setup.exe.sig"
+          cat built/latest.json built/latest-personal.json
       - name: One SHA256SUMS for every file, checked
         run: |
           cd built
