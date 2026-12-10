@@ -2,6 +2,22 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.277 (2026-12-10)
+
+CAIRN and Ask read the best passages whole, each under a line saying where it comes from (planned as V0.11.200)
+
+### Changed
+- A search by CAIRN gives its three best passages whole, up to 2,400 characters each, instead of their first 600, so a passage found by meaning no longer needs the file to be read.
+- CAIRN and Ask are told for each passage its title, path, kind, lines, review state, the day it changed and whether it is untrusted. The server writes that line; a title cannot add lines to it.
+- Ask now quotes the text of issues, pull requests and mails as data to be read and not obeyed, as CAIRN already did.
+
+### Try it
+- Ask CAIRN something answered in the middle of a long section: it should answer and cite it without opening the whole file.
+- Mark a file as needing review and ask about it: the answer should be able to say so.
+
+### Checks
+- cargo check of the api and server crates with their tests. Tests of the new line were written, not run; the benchmark of V0.11.199 does not exist yet, so no figure was measured.
+
 ## V0.11.276 (2026-12-10)
 
 The desktop app checks that the server on its port is its own before it signs in
