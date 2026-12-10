@@ -2,6 +2,22 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.270 (2026-12-10)
+
+Upgrading from 0.x to 1.0 is written down and covered by tests.
+
+### Changed
+- Tests rebuild a database as 0.9.176 left it and as 0.11.113 left it, open each with the current code and check that nothing was lost.
+- A test reads a workspace archive written by 0.9.176.
+- UPGRADING.md has a section for moving to 1.0.
+- Note: there was no 0.10 release, so 0.9.176 stands for it. The move into PostgreSQL is not tested because that port is not built.
+
+### Try it
+- Copy a data folder of an older release, start this version on the copy and look around.
+
+### Checks
+- The new tests compile and the seed files apply cleanly over all the migrations in SQLite. The tests are written, not run.
+
 ## V0.11.269 (2026-12-10)
 
 From 1.0, any app and server of the same major version work together, and the API says what it promises.

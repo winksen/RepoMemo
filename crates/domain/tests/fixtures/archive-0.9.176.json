@@ -1,0 +1,126 @@
+{
+  "manifest": {
+    "format": "repomemo-workspace-archive",
+    "format_version": 5,
+    "created_at": "2026-11-29T10:00:00+00:00",
+    "app_version": "0.9.176",
+    "workspace_name": "Atlas",
+    "counts": {
+      "sources": 1,
+      "folders": 1,
+      "artifacts": 1,
+      "blobs": 1,
+      "memory_cards": 1,
+      "citations": 1,
+      "tasks": 1,
+      "checklist_items": 1,
+      "comments": 1,
+      "lifecycle_events": 1,
+      "omitted_citations": 0
+    },
+    "data_sha256": "",
+    "data_bytes": 0,
+    "blobs": [{ "hash": "25b9033a79705adbe5e5e258fee1e70adab08041373f9b0078fc0b9c3ffbe561", "size_bytes": 52 }]
+  },
+  "workspace": {
+    "workspace": { "name": "Atlas", "created_at": "2026-09-03T09:00:00+00:00", "settings": {} },
+    "sources": [{ "id": "s-uploads", "name": "Uploads", "source_type": "upload", "created_at": "2026-09-03T09:10:00+00:00" }],
+    "folders": [{ "id": "f-policies", "parent_id": null, "name": "Policies", "created_at": "2026-09-03T09:12:00+00:00" }],
+    "artifacts": [
+      {
+        "id": "a-refunds",
+        "source_id": "s-uploads",
+        "folder_id": "f-policies",
+        "artifact_type": "markdown_doc",
+        "title": "Refund policy",
+        "path": "refund-policy.md",
+        "content_hash": "25b9033a79705adbe5e5e258fee1e70adab08041373f9b0078fc0b9c3ffbe561",
+        "mime_type": "text/markdown",
+        "language": "Markdown",
+        "size_bytes": 52,
+        "created_at": "2026-09-03T09:15:00+00:00",
+        "updated_at": "2026-09-03T09:15:00+00:00",
+        "metadata": {}
+      }
+    ],
+    "lifecycle": [
+      {
+        "artifact_id": "a-refunds",
+        "status": "verified",
+        "owner": { "name": "Ada", "email": "ada@example.com" },
+        "review_note": "Checked against the policy.",
+        "reviewed_by": { "name": "Ada", "email": "ada@example.com" },
+        "reviewed_at": "2026-09-07T09:00:00+00:00",
+        "superseded_by_artifact_id": null,
+        "created_at": "2026-09-03T09:15:00+00:00",
+        "updated_at": "2026-09-07T09:00:00+00:00",
+        "events": [{ "action": "status_changed", "detail": "active to verified", "actor": null, "created_at": "2026-09-07T09:00:00+00:00" }]
+      }
+    ],
+    "memory_cards": [
+      {
+        "id": "m-dispatch",
+        "title": "Dispatch rhythm",
+        "body_markdown": "Parcels leave every weekday.",
+        "source": "manual",
+        "confidence": null,
+        "created_at": "2026-09-06T09:00:00+00:00",
+        "updated_at": "2026-09-06T09:00:00+00:00",
+        "metadata": {},
+        "citations": [{ "artifact_id": "a-refunds", "chunk": null, "confidence": null }],
+        "revisions": [
+          {
+            "revision": 1,
+            "title": "Dispatch rhythm",
+            "body_markdown": "Parcels leave every weekday.",
+            "source": "manual",
+            "confidence": null,
+            "citations": [{ "artifact_id": "a-refunds", "passage": false, "title": "Refund policy", "path": "refund-policy.md", "confidence": null }],
+            "author": { "name": "Ada", "email": "ada@example.com" },
+            "created_at": "2026-09-06T09:00:00+00:00",
+            "restored_from": null
+          }
+        ],
+        "approvals": [{ "revision": 1, "decision": "approved", "by": { "name": "Grace", "email": "grace@example.com" }, "note": "", "created_at": "2026-09-06T10:00:00+00:00" }],
+        "review": null
+      }
+    ],
+    "tasks": [
+      {
+        "id": "t-check",
+        "title": "Check the policy",
+        "description": "Read it twice.",
+        "status": "open",
+        "priority": "high",
+        "assignee": { "name": "Grace", "email": "grace@example.com" },
+        "created_by": { "name": "Ada", "email": "ada@example.com" },
+        "artifact_id": "a-refunds",
+        "due_at": null,
+        "completed_at": null,
+        "created_at": "2026-09-08T09:00:00+00:00",
+        "updated_at": "2026-09-08T09:00:00+00:00",
+        "checklist": [
+          {
+            "body": "Read the second page",
+            "position": 0,
+            "completed_at": null,
+            "completed_by": null,
+            "created_by": { "name": "Ada", "email": "ada@example.com" },
+            "created_at": "2026-09-08T09:00:00+00:00",
+            "updated_at": "2026-09-08T09:00:00+00:00"
+          }
+        ]
+      }
+    ],
+    "comments": [
+      {
+        "id": "k-right",
+        "artifact_id": "a-refunds",
+        "author": { "name": "Grace", "email": "grace@example.com" },
+        "body": "Looks right to me.",
+        "created_at": "2026-09-09T09:00:00+00:00",
+        "updated_at": "2026-09-09T09:00:00+00:00"
+      }
+    ]
+  }
+}

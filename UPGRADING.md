@@ -19,6 +19,22 @@ Environments from V0.1.40 and later upgrade in place. An older one: open it firs
 
 **Running in containers (V0.2.45 and later):** back up, set `REPOMEMO_VERSION` in `.env` to the new release (or run `deploy/upgrade.sh --version X.Y.Z`), then `docker compose pull && docker compose up -d`; from a checkout, build with `docker-compose.build.yml` instead (V0.4.40). The data volume is kept and migrations run at start; the [production guide](mindmap/technical/operations.md) has the rest.
 
+## To 1.0, from any 0.x
+
+A server of 0.2.0 or later upgrades to 1.0 in place, with the steps above. Nothing needs exporting and nothing is converted by hand.
+
+1. **Back up first.** 1.0 migrates the database when it starts, and an older server then refuses to open it.
+2. **Update the server, then the apps.** A 0.x desktop app asks to be updated when it reaches a 1.0 server. From 1.0 on, any app and
+   server of the same major version work together.
+3. **From 0.9 or earlier,** read *From before V0.9.157* below: CAIRN stays closed in each workspace with a text model until an
+   administrator approves its brief.
+4. **Containers:** set `REPOMEMO_VERSION` to the 1.0 release, or run `deploy/upgrade.sh --version 1.0.0`. A release candidate publishes
+   no images, so `latest` never moves to one.
+5. **Scripts** keep working: 1.0 starts the promise that `/v1` only gains ([Stability](docs/API.md#stability)).
+
+The database stays SQLite. Upgrading is tested from databases made by 0.2.0, 0.9.176 and 0.11.113, and a workspace archive written by
+0.9.176 is still read.
+
 ## What you must do, by the version you come from
 
 ### From before V0.1.64
