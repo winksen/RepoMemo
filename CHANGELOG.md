@@ -2,6 +2,20 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.274 (2026-12-10)
+
+The record the first 1.0 release candidate will be made against, and the steps to make it
+
+### Changed
+- Wrote mindmap/technical/release-candidate-1.0.0-rc.1.md: what has to be settled first, the three steps that make the candidate, and the places for its commit, file hashes and sign-offs.
+- Note: the candidate itself was not made. No tag exists and nothing was pushed; that waits for the maintainer's approval.
+
+### Try it
+- Read the record and settle its first step, the address releases are fetched from, before tagging.
+
+### Checks
+- Documentation only.
+
 ## V0.11.273 (2026-12-10)
 
 The record of what the ship line has been checked for, and what still has to be tried by hand before 1.0
