@@ -131,7 +131,7 @@ pub use logs::{init_logging, log_capture_layer, stderr_line, LogSettings};
 pub use maintenance::MaintenanceSettings;
 pub use runner::{run_server, shutdown_signal};
 pub use security::Quota;
-pub use serve::serve;
+pub use serve::{serve, ConnectionLimits};
 
 /// `repomemo-server service ...`: the Windows service (V0.4.33). Returns the exit code.
 pub fn service_command(words: &[String]) -> i32 {

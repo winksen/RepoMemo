@@ -39,7 +39,7 @@ impl RepoMemoCore {
     /// to trust it. The caller has checked that the person and the token may read the workspace.
     pub async fn mcp_call(&self, workspace_id: &str, name: &str, arguments: &Value) -> Result<String> {
         if !MCP_TOOLS.contains(&name) {
-            anyhow::bail!("There is no tool named \"{name}\".");
+            repomemo_domain::bail_invalid!("There is no tool named \"{name}\".");
         }
         let mut ledger = EvidenceLedger::new(workspace_id);
         let output = match name {

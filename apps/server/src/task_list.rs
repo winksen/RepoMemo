@@ -317,7 +317,11 @@ pub(crate) async fn update_task_view(
     Path(view_id): Path<String>,
     Json(request): Json<SaveTaskViewRequest>,
 ) -> Result<Json<TaskView>, ApiError> {
-    own_view(&state, &subject, &view_id).await?;
+    let view = own_view(&state, &subject, &view_id).await?;
+    // A shared view is what others see, so changing it takes the same right as sharing it.
+    if view.shared {
+        require_workspace_write(&state, &subject, &view.workspace_id).await?;
+    }
     let name = clean_view_name(&request.name)?;
     let mut query = request.query;
     validate_query(&mut query)?;
@@ -335,7 +339,11 @@ pub(crate) async fn set_task_view_sharing(
     Path(view_id): Path<String>,
     Json(request): Json<SetViewSharingRequest>,
 ) -> Result<Json<TaskView>, ApiError> {
-    own_view(&state, &subject, &view_id).await?;
+    let view = own_view(&state, &subject, &view_id).await?;
+    // Putting a view in front of everyone is writing to the workspace (V0.11.244); taking it back is not.
+    if request.shared {
+        require_workspace_write(&state, &subject, &view.workspace_id).await?;
+    }
     state
         .storage
         .set_task_view_sharing(&view_id, request.shared)

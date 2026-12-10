@@ -6,6 +6,16 @@ use crate::*;
 use repomemo_domain::{RecurringDetail, RecurringTask};
 use repomemo_storage::{check_schedule, NewRecurringTask};
 
+/// Whether the person still has a place in the workspace. When it cannot be told, they are not named.
+async fn creator_still_here(state: &AppState, user_id: &str, workspace_id: &str) -> bool {
+    let Ok(Some(access)) = state.storage.user_access(user_id).await else {
+        return false;
+    };
+    crate::effective_workspace_role(state, user_id, access.is_system_admin, workspace_id)
+        .await
+        .is_ok_and(|role| role.is_some())
+}
+
 /// Makes the tasks that are owed today, tells their assignees and writes them to the activity feed. Returns how many were made.
 pub(crate) async fn make_due(state: &AppState) -> anyhow::Result<usize> {
     let tasks = state
@@ -13,17 +23,25 @@ pub(crate) async fn make_due(state: &AppState) -> anyhow::Result<usize> {
         .make_due_recurring_tasks(chrono::Utc::now().date_naive())
         .await?;
     for task in &tasks {
-        notify_task_assignee(state, &task.created_by.id, task).await;
-        record_workspace_activity(
-            state,
-            &task.workspace_id,
-            &task.created_by.id,
-            "task_created",
-            "task",
-            Some(&task.id),
-            format!("A recurring task made {}: {}.", task.key, task.title),
-        )
-        .await;
+        // The person who set the schedule up may have left: then what it does today is nobody's doing (V0.11.244).
+        let creator = creator_still_here(state, &task.created_by.id, &task.workspace_id).await;
+        let actor = creator.then_some(task.created_by.id.as_str());
+        notify_task_assignee(state, actor.unwrap_or_default(), task).await;
+        let summary = format!("A recurring task made {}: {}.", task.key, task.title);
+        if let Err(error) = state
+            .storage
+            .record_workspace_activity(
+                &task.workspace_id,
+                actor,
+                "task_created",
+                "task",
+                Some(&task.id),
+                &summary,
+            )
+            .await
+        {
+            tracing::error!(error = %error, workspace_id = %task.workspace_id, "Failed to record workspace activity");
+        }
     }
     Ok(tasks.len())
 }

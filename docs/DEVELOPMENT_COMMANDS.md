@@ -454,6 +454,9 @@ reader). Do not set them. The performance runs read `REPOMEMO_PERF_PASSAGES`,
 | `REPOMEMO_MAX_IMPORT_MB` | `2048` | Largest workspace archive an import accepts (1–1,048,576). The archive is received into a temporary file in `<data dir>/imports/`, not into memory, so the disk needs that much room while it is read; a proxy in front must allow a body this large on `POST /v1/workspaces/import`. |
 | `REPOMEMO_REQUEST_TIMEOUT_SECONDS` | `120` | How long a request may take before it is answered `408`. Live event streams are not limited. `0` turns it off. |
 | `REPOMEMO_HEADER_TIMEOUT_SECONDS` | `30` | How long a client has to send its request headers; a slower one is disconnected. `0` turns it off. |
+| `REPOMEMO_IDLE_TIMEOUT_SECONDS` | `300` | A connection on which nothing moves either way for this long is closed. Keep it above `REPOMEMO_REQUEST_TIMEOUT_SECONDS`. `0` turns it off. |
+| `REPOMEMO_HTTP2_KEEPALIVE_SECONDS` | `30` | How often an HTTP/2 connection is pinged; one that does not answer within 20 s is closed. `0` turns it off. |
+| `REPOMEMO_MAX_CONNECTIONS` | `1024` | Connections the server holds at once; the next one waits to be accepted. `0` turns the limit off. |
 | `REPOMEMO_MAX_EVENT_STREAMS_PER_USER` | `10` | Live event streams one account may hold open (one per open workspace page or System jobs page). |
 | `REPOMEMO_INDEX_CONCURRENCY` | `2` | Artifacts indexed at once (1–16). Indexing may call a vision provider. |
 | `REPOMEMO_EMBEDDING_CONCURRENCY` | `1` | Workspaces embedded at once (1–8). Raise it only for a provider that can take it. |

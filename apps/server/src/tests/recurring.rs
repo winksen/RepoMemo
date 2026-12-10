@@ -276,11 +276,68 @@ async fn a_schedule_makes_each_occurrence_once_and_stopping_keeps_the_history() 
     run_pass().await;
     assert_eq!(titles().await.len(), 3);
     assert_eq!(
-        response_json(call("GET", recurring, fixture.guest.clone(), Value::Null).await)
+        response_json(call("GET", recurring.clone(), fixture.guest.clone(), Value::Null).await)
             .await
             .as_array()
             .unwrap()
             .len(),
         4
     );
+
+    // Whoever set a schedule up has left: what it makes afterwards is credited to nobody (V0.11.244).
+    let orphan = response_json(
+        make(json!({"title": "Left behind", "paused": true, "schedule": {"kind": "daily", "interval": 1, "start_date": day(0)}})).await,
+    )
+    .await;
+    let member_id = response_json(call("GET", "/v1/session".to_owned(), fixture.member.clone(), Value::Null).await)
+        .await["user"]["id"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    assert_eq!(
+        call(
+            "DELETE",
+            format!("/v1/workspaces/{workspace}/members/{member_id}"),
+            fixture.owner.clone(),
+            Value::Null
+        )
+        .await
+        .status(),
+        204
+    );
+    let orphan_uri = format!("/v1/recurring-tasks/{}", orphan["id"].as_str().unwrap());
+    assert_eq!(
+        call(
+            "POST",
+            format!("{orphan_uri}/resume"),
+            fixture.owner.clone(),
+            Value::Null
+        )
+        .await
+        .status(),
+        200
+    );
+    run_pass().await;
+    let activity = response_json(
+        call(
+            "GET",
+            format!("/v1/workspaces/{workspace}/activity"),
+            fixture.owner.clone(),
+            Value::Null,
+        )
+        .await,
+    )
+    .await;
+    let made = activity
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|event| {
+            event["summary"]
+                .as_str()
+                .is_some_and(|summary| summary.contains("Left behind"))
+                && event["action"] == "task_created"
+        })
+        .expect("the task was made");
+    assert!(made["actor"].is_null(), "{made}");
 }
