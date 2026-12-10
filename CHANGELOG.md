@@ -2,6 +2,23 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.246 (2026-12-10)
+
+Indexing that fails for a passing reason is retried, anything else says so at once, and an administrator can run a failed indexing job again from System.
+
+### Changed
+- Indexing is retried after 30 seconds, 2 minutes and 10 minutes only when the reason can pass: the network, a timeout, a provider that answers 408, 429 or 5xx, a full disk or a busy database. A file that cannot be read or a refused API key is recorded as failed at once.
+- Jobs record which try they are and when the next one is (migration 0118, SQLite and PostgreSQL), and System › Jobs shows both.
+- A failed indexing job has a **Retry** button: it runs that file again, or the whole workspace (`POST /v1/system/jobs/{id}/retry`).
+- Note: jobs made before this release carry no file, so their **Retry** is offered only for whole-workspace passes. Repository syncs, imports and embeddings keep their own buttons.
+
+### Try it
+- Point a workspace's image model at an address that does not answer, upload an image, and watch System › Jobs: the failed job says when it is tried again.
+- Press **Retry** on a failed indexing job.
+
+### Checks
+- `cargo check -p repomemo-server --tests`, `cargo fmt --all` and the web typecheck pass. The classification test is written, not run. PostgreSQL: not run.
+
 ## V0.11.245 (2026-12-10)
 
 Installs are tighter by default: the server container keeps no capability it could take back, the web image believes only the proxy in front of it, the example install names a version, and each preview conversion starts from a clean LibreOffice profile.

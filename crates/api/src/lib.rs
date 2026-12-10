@@ -627,10 +627,12 @@ impl RepoMemoCore {
         } else {
             "extracting_text"
         };
-        let job = self
+        let mut job = self
             .storage
             .create_indexing_job(&summary.workspace_id, Some(&summary.source_id), stage, Some(1))
             .await?;
+        self.storage.set_job_artifact(&job.id, &summary.id).await?;
+        job.artifact_id = Some(summary.id.clone());
         Ok(PendingArtifactIndex { job, summary })
     }
 

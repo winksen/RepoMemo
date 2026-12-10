@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useAddressState } from "../../lib/useAddressState";
 import { Pulse as Activity } from "@phosphor-icons/react";
-import { cancelSharedJob, getSystemOverview, listSystemJobsPage } from "../../lib/sharedApi";
+import { cancelSharedJob, getSystemOverview, listSystemJobsPage, retrySystemJob } from "../../lib/sharedApi";
 import type { MaintenanceStatus, SystemJob, SystemOverview } from "../../types";
 import { Button } from "../../components/ui/button";
 import { Table } from "../../components/ui/table";
@@ -49,6 +49,18 @@ export function JobsSection({ accessToken, canChange }: { accessToken: string; c
     catch (error) { showToast("error", apiMessage(error, "The job could not be cancelled.")); }
   }
 
+  async function retry(job: SystemJob) {
+    try { await retrySystemJob(accessToken, job.id); showToast("success", "The job is running again."); await reload(); }
+    catch (error) { showToast("error", apiMessage(error, "The job could not be run again.")); }
+  }
+
+  /** What happened, which try it was, and when the next one is. */
+  function detail(job: SystemJob): string {
+    const tried = (job.attempts ?? 1) > 1 ? ` (try ${job.attempts})` : "";
+    const next = job.next_attempt_at && Date.parse(job.next_attempt_at) > Date.now() ? ` · tried again ${formatTime(job.next_attempt_at)}` : "";
+    return `${job.error_message ?? job.stage.replace(/_/g, " ")}${tried}${next}`;
+  }
+
   return <>
     <MaintenancePanel accessToken={accessToken} onChanged={setMaintenance} status={overview?.background.maintenance ?? null} />
     <BackupsPanel accessToken={accessToken} canChange={canChange} />
@@ -68,8 +80,8 @@ export function JobsSection({ accessToken, canChange }: { accessToken: string; c
           <td>{job.status}{job.cancel_requested && job.status === "running" ? " (stopping)" : ""}</td>
           <td>{job.progress_total ? `${count(job.progress_current)} / ${count(job.progress_total)}` : count(job.progress_current)}</td>
           <td>{formatTime(job.created_at)}</td><td>{formatTime(job.updated_at)}</td>
-          <td>{job.error_message ?? job.stage.replace(/_/g, " ")}</td>
-          <td>{job.status === "running" && !job.cancel_requested ? <Button onClick={() => void cancel(job)} variant="secondary">Stop</Button> : null}</td>
+          <td>{detail(job)}</td>
+          <td>{job.status === "running" && !job.cancel_requested ? <Button onClick={() => void cancel(job)} variant="secondary">Stop</Button> : canChange && job.retryable ? <Button onClick={() => void retry(job)} variant="secondary">Retry</Button> : null}</td>
         </tr>)}</tbody>
       </Table>
       <Pagination onPageChange={changePage} page={page} pageSize={24} total={result?.total ?? jobs.length} />

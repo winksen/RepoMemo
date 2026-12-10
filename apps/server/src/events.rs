@@ -337,6 +337,9 @@ mod tests {
                 cancel_requested: false,
                 created_at: "2026-01-01T00:00:00Z".to_owned(),
                 updated_at: "2026-01-01T00:00:00Z".to_owned(),
+                attempts: 1,
+                next_attempt_at: None,
+                artifact_id: None,
             },
         });
         assert!(matches!(system.try_recv(), Ok(WorkspaceEvent::Job { .. })));

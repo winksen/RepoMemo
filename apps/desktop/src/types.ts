@@ -1161,6 +1161,12 @@ export interface SystemLogFiles {
 
 export interface SystemJob extends IndexingJobStatus {
   workspace_name: string | null;
+  /** Which try this is, from 1. */
+  attempts?: number;
+  /** When a job that failed for a passing reason is tried again. */
+  next_attempt_at?: string | null;
+  /** A failed job that *Retry* can run again. */
+  retryable?: boolean;
 }
 
 /** One command of the admin console's catalog. */

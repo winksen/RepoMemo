@@ -399,6 +399,9 @@ pub(crate) struct IndexingJobRow {
     pub(crate) cancel_requested: i64,
     pub(crate) created_at: String,
     pub(crate) updated_at: String,
+    pub(crate) attempts: i64,
+    pub(crate) next_attempt_at: Option<String>,
+    pub(crate) artifact_id: Option<String>,
 }
 
 #[derive(Debug, sqlx::FromRow)]
@@ -885,6 +888,9 @@ impl From<IndexingJobRow> for IndexingJobStatus {
             cancel_requested: row.cancel_requested != 0,
             created_at: row.created_at,
             updated_at: row.updated_at,
+            attempts: row.attempts,
+            next_attempt_at: row.next_attempt_at,
+            artifact_id: row.artifact_id,
         }
     }
 }
