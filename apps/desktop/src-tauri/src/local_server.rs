@@ -59,7 +59,8 @@ fn device_secret() -> Result<(String, bool), String> {
 /// Leaves the secret for the server to make the owner from, when it is new or there is no owner yet.
 fn prepare_bootstrap(home: &Path) -> Result<(), String> {
     let (_, is_new) = device_secret()?;
-    if is_new || !home.join("data").exists() {
+    let moved = portable().is_some() && moved_here(home, &this_computer());
+    if is_new || moved || !home.join("data").exists() {
         leave_device_secret(home)?;
     }
     Ok(())
@@ -122,9 +123,42 @@ pub fn rotate(log: &Path, limit: u64, kept: u32) -> std::io::Result<()> {
     fs::rename(log, numbered(1))
 }
 
-/// Where the personal edition keeps everything: `%LOCALAPPDATA%\RepoMemo` on Windows. The data folder is `data` inside
-/// it; its log and secrets are beside that, because the server takes a data folder that holds nothing but its own files.
+/// A file of this name beside the program makes it a portable copy (V0.11.259): everything is kept in its own folder.
+const PORTABLE_MARKER: &str = "portable";
+
+fn portable_folder(program: &Path) -> Option<PathBuf> {
+    let folder = program.parent()?;
+    folder.join(PORTABLE_MARKER).is_file().then(|| folder.to_path_buf())
+}
+
+fn portable() -> Option<PathBuf> {
+    portable_folder(&std::env::current_exe().ok()?)
+}
+
+/// Whether this copy was last used by another person or on another computer, whose credential store holds another
+/// secret. It is noted, so the answer is yes once after each move.
+fn moved_here(home: &Path, here: &str) -> bool {
+    let note = home.join("computer");
+    let moved = fs::read_to_string(&note).map_or(true, |was| was.trim() != here);
+    if moved {
+        let _ = fs::create_dir_all(home);
+        let _ = fs::write(note, here);
+    }
+    moved
+}
+
+fn this_computer() -> String {
+    let named = |name: &str| std::env::var(name).unwrap_or_default();
+    format!("{}/{}", named("COMPUTERNAME"), named("USERNAME"))
+}
+
+/// Where the personal edition keeps everything: `%LOCALAPPDATA%\RepoMemo` on Windows, or a portable copy's own folder.
+/// The data folder is `data` inside it; its log and secrets are beside that, because the server takes a data folder that
+/// holds nothing but its own files.
 pub fn home(app: &AppHandle) -> Result<PathBuf, String> {
+    if let Some(folder) = portable() {
+        return Ok(folder);
+    }
     Ok(app
         .path()
         .local_data_dir()
@@ -493,6 +527,22 @@ mod tests {
         let port = free_port().unwrap();
         assert_ne!(port, 0);
         TcpListener::bind(("127.0.0.1", port)).unwrap();
+    }
+
+    #[test]
+    fn a_marker_beside_the_program_makes_it_portable() {
+        let folder = std::env::temp_dir().join(format!("repomemo-portable-{}", uuid::Uuid::new_v4()));
+        fs::create_dir_all(&folder).unwrap();
+        let program = folder.join("repomemo-desktop.exe");
+        assert_eq!(portable_folder(&program), None);
+        fs::write(folder.join(PORTABLE_MARKER), "").unwrap();
+        assert_eq!(portable_folder(&program), Some(folder.clone()));
+
+        // Carried to another computer, it gives that computer's secret to its owner once.
+        assert!(moved_here(&folder, "one/ana"));
+        assert!(!moved_here(&folder, "one/ana"));
+        assert!(moved_here(&folder, "two/ana"));
+        let _ = fs::remove_dir_all(folder);
     }
 
     #[test]
