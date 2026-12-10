@@ -60,13 +60,27 @@ if ($item -and $item.LinkType -eq "Junction" -and ($item.Target -contains $relea
     Say "$current now points at $release"
 }
 
+# Anyone may make a folder in ProgramData, and whoever owns one can change who reads it. A folder or a settings file that
+# is already there is used only if an administrator made it: the server would obey whatever the file says (V0.11.272).
+function Assert-MadeByAdministrator([string]$Path) {
+    if (-not (Test-Path -LiteralPath $Path)) { return }
+    $owner = (Get-Acl -LiteralPath $Path).GetOwner([Security.Principal.SecurityIdentifier]).Value
+    $trusted = "S-1-5-18", "S-1-5-32-544", [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+    if ($trusted -notcontains $owner) {
+        Fail "$Path was not made by an administrator. Look at it and move it away. If it is yours: icacls `"$Path`" /setowner *S-1-5-32-544"
+    }
+}
+
 # The data folder and its access list.
 New-Item -ItemType Directory -Force -Path $DataDir | Out-Null
+Assert-MadeByAdministrator $DataDir
 & icacls $DataDir /inheritance:r /grant:r "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F" "*S-1-5-19:(OI)(CI)M" | Out-Null
 if ($LASTEXITCODE -ne 0) { Fail "could not set the access list of $DataDir" }
 
 # The settings: made once, never touched again.
 $envFile = Join-Path $DataDir "repomemo.env"
+# Looked at after the access list is set, so none can be slipped in between.
+Assert-MadeByAdministrator $envFile
 function New-Secret {
     $bytes = New-Object byte[] 32
     [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)

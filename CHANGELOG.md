@@ -2,6 +2,24 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.272 (2026-12-10)
+
+The security review before 1.0: two holes in the Windows server installers closed, and one open question about where releases are fetched from
+
+### Changed
+- Reviewed everything new since V0.11.66 by reading it: the personal edition, the installers, setup mode, sign-in and the release workflow. The findings are in mindmap/security/2026-12-10-security-sweep.md.
+- The Windows installers refuse a data folder or settings file that an administrator did not make: any account could prepare one before the server was installed.
+- The Windows installer refuses a PORT that is not a number.
+- The desktop app's sign-in for moving a workspace works only while the app works on this computer, and rustix is updated to 1.1.6.
+- Note: one high finding stays open for the maintainer. The update feeds, the quick start and the container images name the repomemo organization on GitHub, while the code and releases are in another repository. Rows V0.11.275 and V0.11.276 were added.
+
+### Try it
+- On a Windows machine without RepoMemo, sign in as a standard user, make C:/ProgramData/RepoMemo, then install the MSI as an administrator: it should refuse. Move the folder away and install again.
+- Run the MSI with PORT=abc: it should say the port must be a number.
+
+### Checks
+- cargo check of the desktop crate with its tests, a parse of both install scripts and a run of their new ownership check alone, container:check, zizmor, cargo-deny and npm audit. gitleaks is not installed here and was not run; no installer was run.
+
 ## V0.11.271 (2026-12-10)
 
 Privacy, support and security reporting are written down and one click away.

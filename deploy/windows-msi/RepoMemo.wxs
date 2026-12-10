@@ -18,6 +18,9 @@
 
     <!-- msiexec /i repomemo-server.msi PORT=8080 -->
     <Property Id="PORT" Value="3020" Secure="yes" />
+    <!-- PORT goes into a command line that runs as SYSTEM, so it must be a number and nothing else: text that is not one
+         compares false (V0.11.272). -->
+    <Launch Condition="PORT &gt; 0 AND PORT &lt; 65536" Message="PORT must be a port number from 1 to 65535." />
 
     <StandardDirectory Id="ProgramFiles64Folder">
       <Directory Id="PRODUCTFOLDER" Name="RepoMemo">

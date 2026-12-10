@@ -97,6 +97,10 @@ pub async fn move_sign_in(
     password: String,
     code: Option<String>,
 ) -> Result<SignedIn, String> {
+    // The page names the address, so only the window that has a workspace to move may use this (V0.11.272).
+    if !app.state::<Connection>().is_local() {
+        return Err("Only a workspace on this computer can be moved.".to_owned());
+    }
     let origin = connection::normalize_server_url(&server)?;
     let client = client_for(&app.state::<ConfigState>(), &origin)?;
     let response = client
