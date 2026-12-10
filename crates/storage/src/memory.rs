@@ -1,5 +1,15 @@
 use super::*;
 
+/// What was typed as a query of the card index: every word, each as the start of one. Nothing when there is no word.
+fn card_query(typed: &str) -> Option<String> {
+    let words = typed
+        .split(|character: char| !character.is_alphanumeric())
+        .filter(|word| !word.is_empty())
+        .map(|word| format!("\"{word}\"*"))
+        .collect::<Vec<_>>();
+    (!words.is_empty()).then(|| words.join(" "))
+}
+
 impl StorageEngine {
     pub async fn create_memory_card(
         &self,
@@ -280,22 +290,31 @@ impl StorageEngine {
         search: Option<&str>,
     ) -> Result<Vec<MemoryCardSummary>> {
         let rows = if let Some(search) = search.filter(|value| !value.is_empty()) {
+            // Every word must be in the card's title, its body or the title of a file it cites. The best match is first,
+            // and a word in the title counts most.
+            let Some(words) = card_query(search) else {
+                return Ok(Vec::new());
+            };
             sqlx::query_as::<_, MemoryCardSummaryRow>(
                 r#"
+                WITH found AS (
+                  SELECT card_id, bm25(memory_cards_fts, 4.0, 1.0, 1.0) AS rank
+                  FROM memory_cards_fts
+                  WHERE memory_cards_fts MATCH ?2 AND workspace_id = ?1
+                )
                 SELECT memory_cards.id, memory_cards.workspace_id, memory_cards.title,
                        substr(memory_cards.body_markdown, 1, 220) AS body_excerpt,
-                       memory_cards.source, COUNT(links.id) AS evidence_count,
+                       memory_cards.source,
+                       (SELECT COUNT(*) FROM links
+                        WHERE links.from_type = 'memory_card' AND links.from_id = memory_cards.id) AS evidence_count,
                        memory_cards.created_at, memory_cards.updated_at
-                FROM memory_cards
-                LEFT JOIN links ON links.from_type = 'memory_card' AND links.from_id = memory_cards.id
-                WHERE memory_cards.workspace_id = ?1
-                  AND lower(memory_cards.title || ' ' || memory_cards.body_markdown) LIKE '%' || lower(?2) || '%'
-                GROUP BY memory_cards.id
-                ORDER BY memory_cards.updated_at DESC, memory_cards.title ASC
+                FROM found
+                JOIN memory_cards ON memory_cards.id = found.card_id
+                ORDER BY found.rank, memory_cards.updated_at DESC
                 "#,
             )
             .bind(workspace_id)
-            .bind(search)
+            .bind(words)
             .fetch_all(self.reader())
             .await?
         } else {
