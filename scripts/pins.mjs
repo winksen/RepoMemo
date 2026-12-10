@@ -19,6 +19,30 @@ export function unpinnedActions(workflows) {
   return problems;
 }
 
+/**
+ * Checkout steps of workflows ([[file, text]]) that leave the job's token in the checked-out folder (V0.11.242, audit SA-17):
+ * `actions/checkout` writes it into `.git/config` unless the step says `persist-credentials: false`, and every later step,
+ * a dependency's install script included, can read it there.
+ */
+export function checkoutsKeepingToken(workflows) {
+  const problems = [];
+  for (const [name, text] of workflows) {
+    const lines = text.split(/\r?\n/);
+    for (let index = 0; index < lines.length; index++) {
+      const match = lines[index].match(/^(\s*)(- )?uses:\s*actions\/checkout@/);
+      if (!match) continue;
+      // The step's other keys are the lines indented at least as far as `uses`.
+      const key = " ".repeat(match[1].length + (match[2] ? 2 : 0));
+      let off = false;
+      for (let next = index + 1; next < lines.length && (lines[next].startsWith(key) || lines[next].trim() === ""); next++) {
+        if (/^\s*persist-credentials:\s*false\s*(#.*)?$/.test(lines[next])) off = true;
+      }
+      if (!off) problems.push(`.github/workflows/${name} line ${index + 1} checks out without persist-credentials: false, so the job's token stays in .git/config`);
+    }
+  }
+  return problems;
+}
+
 /** `FROM` lines of a Dockerfile that name no digest (a stage defined earlier, and scratch, are fine). */
 export function unpinnedFroms(dockerfile, label = "the Dockerfile") {
   const problems = [];
@@ -58,5 +82,5 @@ export function unpinnedImages(files) {
 /** Every pin rule over the project's files: workflows, Dockerfile, compose files and the scripts that run images. */
 export function pinProblems({ workflows, dockerfile, others }) {
   const files = [...workflows.map(([name, text]) => [`.github/workflows/${name}`, text]), ["Dockerfile", dockerfile], ...others];
-  return [...unpinnedActions(workflows), ...unpinnedFroms(dockerfile), ...unpinnedImages(files)];
+  return [...unpinnedActions(workflows), ...checkoutsKeepingToken(workflows), ...unpinnedFroms(dockerfile), ...unpinnedImages(files)];
 }

@@ -1,7 +1,7 @@
 // node --test scripts/pins.test.mjs  (npm run pins:test)
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { pinnedImageNames, pinProblems, unpinnedActions, unpinnedFroms, unpinnedImages } from "./pins.mjs";
+import { checkoutsKeepingToken, pinnedImageNames, pinProblems, unpinnedActions, unpinnedFroms, unpinnedImages } from "./pins.mjs";
 
 const sha = "a".repeat(40);
 const digest = `sha256:${"b".repeat(64)}`;
@@ -41,9 +41,21 @@ test("a registry path is a name of its own", () => {
 
 test("the project's own files pass together", () => {
   const problems = pinProblems({
-    workflows: [["ci.yml", `- uses: actions/checkout@${sha}\n  run: docker run prom/prometheus:v3@${digest}`]],
+    workflows: [["ci.yml", `- uses: actions/checkout@${sha}\n  with:\n    persist-credentials: false\n- run: docker run prom/prometheus:v3@${digest}`]],
     dockerfile: `FROM debian:trixie-slim@${digest} AS server\n`,
     others: [["docker-compose.yml", `image: prom/prometheus:v3@${digest}`]],
   });
   assert.deepEqual(problems, []);
+});
+
+test("a checkout must not leave the job's token behind", () => {
+  const step = (rest) => [["a.yml", `    steps:\n      - uses: actions/checkout@${sha} # v4\n${rest}`]];
+  assert.deepEqual(checkoutsKeepingToken(step("        with:\n          persist-credentials: false\n")), []);
+  assert.deepEqual(checkoutsKeepingToken(step("        with:\n          fetch-depth: 0\n          persist-credentials: false\n")), []);
+  assert.equal(checkoutsKeepingToken(step("      - run: npm ci\n")).length, 1);
+  assert.equal(checkoutsKeepingToken(step("        with:\n          persist-credentials: true\n")).length, 1);
+  // The setting of the next step is not this one's.
+  assert.equal(checkoutsKeepingToken(step("      - uses: ./.github/actions/mine\n        with:\n          persist-credentials: false\n")).length, 1);
+  // A step with a name first.
+  assert.equal(checkoutsKeepingToken([["a.yml", `      - name: The code\n        uses: actions/checkout@${sha}\n      - run: ls\n`]]).length, 1);
 });

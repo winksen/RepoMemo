@@ -2,6 +2,21 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.242 (2026-12-10)
+
+No CI checkout leaves the job's token on disk, nothing released is built from a restored cache, and `container:check` refuses a workflow that would do either again for checkouts.
+
+### Changed
+- Every `actions/checkout` step in every workflow says `persist-credentials: false`, so the job's token is not written into `.git/config` where a later step (a dependency's install script included) could read it.
+- zizmor 1.33.1 also reported nine cache-poisoning findings in the release workflows: the npm cache is gone from the jobs that build what is released, and the Rust cache is skipped when the run is a tag (with a zizmor ignore comment, since it does not see the condition).
+- `npm run container:check` now refuses a checkout without the setting (`scripts/pins.mjs`, with a test).
+
+### Try it
+- Run `npm run container:check` after removing one `persist-credentials: false`: it names the file and line.
+
+### Checks
+- `node --test scripts/pins.test.mjs` (6 of 6), `npm run container:check` and `uvx zizmor@1.33.1 --offline --min-severity medium .github/workflows` (no findings) pass. The workflows themselves were not run on GitHub.
+
 ## V0.11.241 (2026-12-09)
 
 Sealed backups are bound to their place and their manifest is signed: a file moved in from another backup, an edited manifest or a changed file list is refused by name at restore.
