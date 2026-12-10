@@ -93,6 +93,8 @@ pub fn run() {
             connection::current_server,
             connection::server_locked,
             connection::server_route,
+            connection::connection_mode,
+            connection::remember_local,
             connection::prepare_server,
             connection::remember_server,
             connection::forget_server,

@@ -1,10 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { ArrowRight, Key, LockKey as Shield } from "@phosphor-icons/react";
 import { getSharedHealth } from "../lib/sharedApi";
 import { pointAtServer } from "../lib/desktopConnection";
 import { checkServerVersion, versionAdvice } from "../lib/versionCheck";
-import { desktopServer } from "../lib/desktop";
+import { desktopServer, localServer } from "../lib/desktop";
 import { normalizeServerAddress } from "../lib/serverAddress";
 import { AuthFrame } from "./AuthFrame";
 import { Button } from "./ui/button";
@@ -28,6 +28,28 @@ export function DesktopConnect({ onConnected, suggestedServer = null, supportUrl
   // The administrator's file (V0.4.47) may offer a server without locking it: it is filled in, and can be changed.
   const [address, setAddress] = useState(suggestedServer ?? "");
   const [isConnecting, setIsConnecting] = useState(false);
+  // The personal edition can also run on this computer (V0.11.252). A file that names a server has made that choice.
+  const [canRunHere, setCanRunHere] = useState(false);
+  const [asksAddress, setAsksAddress] = useState(false);
+  useEffect(() => {
+    if (suggestedServer) return;
+    let cancelled = false;
+    Promise.resolve().then(() => localServer.status()).then((status) => { if (!cancelled) setCanRunHere(Boolean(status?.available)); }, () => undefined);
+    return () => { cancelled = true; };
+  }, [suggestedServer]);
+
+  async function runHere() {
+    setIsConnecting(true);
+    try {
+      await pointAtServer(await localServer.start());
+      await desktopServer.rememberLocal();
+      onConnected();
+    } catch (error) {
+      showToast("error", reason(error) || "RepoMemo could not start on this computer.");
+    } finally {
+      setIsConnecting(false);
+    }
+  }
 
   async function connect(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -61,6 +83,22 @@ export function DesktopConnect({ onConnected, suggestedServer = null, supportUrl
     }
   }
 
+  if (canRunHere && !asksAddress) {
+    return (
+      <AuthFrame copy="Keep your evidence on this computer, or open the RepoMemo server your team runs." eyebrow="Desktop app" formLabel="Where to keep your work" introLabel="RepoMemo desktop" title="Your evidence, on your desktop." trust={[]}>
+        <div className="shared-auth-heading">
+          <p className="shared-eyebrow">Start</p>
+          <h2>Where is your work?</h2>
+          <p>You can switch later.</p>
+        </div>
+        <div className="shared-auth-form">
+          <Button busy={isConnecting} onClick={() => void runHere()} type="button" variant="main">On this computer</Button>
+          <Button disabled={isConnecting} onClick={() => setAsksAddress(true)} type="button" variant="secondary">Connect to a team server</Button>
+        </div>
+      </AuthFrame>
+    );
+  }
+
   return (
     <AuthFrame
       copy="The desktop app opens your RepoMemo server and shows the same pages as the browser. Your workspaces, memory and permissions stay on the server."
@@ -84,6 +122,7 @@ export function DesktopConnect({ onConnected, suggestedServer = null, supportUrl
           <ArrowRight size={ICON_SIZE.md} />
           Connect
         </Button>
+        {canRunHere ? <Button onClick={() => setAsksAddress(false)} type="button" variant="secondary">Back</Button> : null}
       </form>
       {supportUrl ? <p className="shared-auth-hint">Need help? <a href={supportUrl} rel="noreferrer" target="_blank">Ask here</a>.</p> : null}
     </AuthFrame>

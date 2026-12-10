@@ -17,8 +17,20 @@ export const desktopServer = {
   prepare: (address: string) => invoke<string>("prepare_server", { address }),
   /** Keeps the prepared server for the next start. */
   remember: () => invoke<void>("remember_server"),
+  /** `local` when this run is on this computer, `server` when it has a team server, null before a choice (V0.11.252). */
+  mode: () => invoke<"local" | "server" | null>("connection_mode"),
+  /** Keeps *On this computer* for the next start. */
+  rememberLocal: () => invoke<void>("remember_local"),
   /** Forgets the server and its session, and restarts the app so it asks again. */
   forget: () => invoke<void>("forget_server"),
+};
+
+/** The server the personal edition carries (V0.11.251). Other builds answer that there is none. */
+export const localServer = {
+  status: () => invoke<{ available: boolean; running: boolean; problem: string | null }>("local_server_status"),
+  /** Starts it if it is not running, waits until it answers and points the window at it. Answers its address. */
+  start: () => invoke<string>("start_local_server"),
+  openLogs: () => invoke<void>("open_local_logs"),
 };
 
 /** The session's refresh token, kept in the operating system's credential store and nowhere else. */
