@@ -53,7 +53,7 @@ On **macOS** and **Linux** hand out the `.dmg`, the AppImage or the `.deb` with 
 4. **Notices and links.** People get system notifications for the notices they chose and a badge for what waits in Review; the *Open in the
    app* links of the browser open pages in the app. Nothing for you to set up.
 
-App and server must be the same release line (`0.4.x`): a window of a different line says so and asks to be updated.
+App and server must be the same release line (from 1.0 the same major version, `1.x`; before, the same minor, `0.11.x`): a window of a different line says so and asks to be updated.
 
 ### An MSI for Intune or Group Policy
 

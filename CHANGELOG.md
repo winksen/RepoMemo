@@ -2,6 +2,21 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.269 (2026-12-10)
+
+From 1.0, any app and server of the same major version work together, and the API says what it promises.
+
+### Changed
+- The version check compares the major number from 1.0. Before 1.0 it still compares the minor.
+- The API guide has a Stability section: what a 1.x release may add, what it never removes or changes, how deprecations are announced, and that `/v1` stays until 2.0.
+- Note: the server has no version comparison of its own, so only the apps changed. Nothing is deprecated yet, so no route sends the `Deprecation` header.
+
+### Try it
+- Nothing visible until 1.0: today an app of another minor still asks to be updated.
+
+### Checks
+- The web type check passes. The tests are written, not run.
+
 ## V0.11.268 (2026-12-10)
 
 The app updates itself from the releases, and shows what is new first.
