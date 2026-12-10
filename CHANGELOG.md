@@ -2,6 +2,21 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.266 (2026-12-10)
+
+Windows downloads can be checked before they are run, even though they are not signed yet.
+
+### Changed
+- On a release tag every Windows file and server archive gets a GitHub attestation, so `gh attestation verify` says which workflow and commit built it.
+- The desktop administrator guide and the personal edition guide explain how to verify a download and run it past SmartScreen, and how IT can allow it by hash.
+- The server, its installer and the personal installer are signed as soon as the repository has a certificate; nothing else needs changing.
+
+### Try it
+- On a fork, push a tag and run `gh attestation verify` on a downloaded installer.
+
+### Checks
+- Every workflow parses, `zizmor` reports nothing, `container:check` passes and the signing script parses. No workflow was run.
+
 ## V0.11.265 (2026-12-10)
 
 Every download now carries the notices of the open-source code inside it.

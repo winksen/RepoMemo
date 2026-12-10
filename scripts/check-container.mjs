@@ -519,9 +519,12 @@ if (!/\{\$REPOMEMO_HOST/.test(caddyfile)) problems.push("docker/Caddyfile.edge d
 {
   const windows = workflows.find(([name]) => name === "desktop-windows.yml")?.[1] ?? "";
   if (!/HAS_WINDOWS_CERT:\s*\$\{\{\s*secrets\.WINDOWS_CERTIFICATE != ''/.test(windows)) problems.push("the Windows desktop workflow does not sign only when the repository has a certificate");
-  const importStep = /- name: Import the signing certificate[\s\S]*?(?=\n      - name:)/.exec(windows)?.[0] ?? "";
-  if (!/secrets\.WINDOWS_CERTIFICATE\b/.test(importStep) || !/Remove-Item \$pfx/.test(importStep)) problems.push("the signing certificate must be read, and the file removed, in the step that imports it");
-  if ((windows.match(/secrets\.WINDOWS_CERTIFICATE\b/g) ?? []).length !== 2) problems.push("the signing certificate is used outside its import step");
+  // Each job that signs asks whether there is a certificate and reads it in one import step, nowhere else.
+  const importSteps = windows.match(/- name: Import the signing certificate[\s\S]*?(?=\n      - name:)/g) ?? [];
+  if (!importSteps.length || importSteps.some((step) => !/secrets\.WINDOWS_CERTIFICATE\b/.test(step) || !/Remove-Item \$pfx/.test(step))) problems.push("the signing certificate must be read, and the file removed, in the step that imports it");
+  const reads = (text) => (text.match(/secrets\.WINDOWS_CERTIFICATE\b/g) ?? []).length;
+  const asked = (windows.match(/HAS_WINDOWS_CERT:\s*\$\{\{\s*secrets\.WINDOWS_CERTIFICATE != ''/g) ?? []).length;
+  if (reads(windows) !== asked + importSteps.reduce((total, step) => total + reads(step), 0)) problems.push("the signing certificate is used outside its import step");
   if (!/certificateThumbprint/.test(windows) || !/digestAlgorithm = "sha256"/.test(windows) || !/timestampUrl/.test(windows)) problems.push("the build must sign with the certificate's thumbprint, SHA-256 and a timestamp");
   if ((windows.match(/tauri\.signing\.conf\.json/g) ?? []).length < 3) problems.push("both installers must be built with the signing configuration");
   if (!/Get-AuthenticodeSignature/.test(windows) || !/is not validly signed/.test(windows) || !/is not signed \(the repository has no WINDOWS_CERTIFICATE secret\)/.test(windows)) problems.push("the workflow must fail on a bad signature and say plainly that a build is unsigned");
