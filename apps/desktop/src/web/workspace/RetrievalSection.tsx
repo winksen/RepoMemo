@@ -1,6 +1,6 @@
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { Book, Brain, Code, MagnifyingGlass as Search, Trash } from "@phosphor-icons/react";
-import { createSharedSavedSearch, deleteSharedSavedSearch, searchSharedSymbols, searchSharedWorkspace, setSharedSavedSearchSharing } from "../../lib/sharedApi";
+import { createSharedSavedSearch, deleteSharedSavedSearch, searchSharedSymbols, getSharedSearchSuggestion, searchSharedWorkspace, setSharedSavedSearchSharing } from "../../lib/sharedApi";
 import { type ArtifactType, type SymbolSearchResult, type SavedSearch, type SearchResult } from "../../types";
 import { Button } from "../../components/ui/button";
 import { PanelHeading } from "../../components/ui/panel-heading";
@@ -36,6 +36,7 @@ export function RetrievalSection({ page }: { page: WorkspacePage }) {
   const [searchError, setSearchError] = useState<string | null>(null);
   const [isSearching, setIsSearching] = useState(false);
   const [searchedFor, setSearchedFor] = useState("");
+  const [didYouMean, setDidYouMean] = useState<string | null>(null);
   const searchAbort = useRef<AbortController | null>(null);
   useEffect(() => () => searchAbort.current?.abort(), []);
   const [resultsPage, setResultsPage] = useS("resultsPage", 0);
@@ -85,16 +86,17 @@ export function RetrievalSection({ page }: { page: WorkspacePage }) {
   }, [query, retrievalArtifactType, retrievalLanguage, retrievalSourceId, retrievalState, retrievalFolderId, retrievalAfter, retrievalBefore, retrievalAuthor, writtenAfter, writtenBefore, retrievalLimit]);
   useEffect(() => { if (initialUrlSearch.current) { initialUrlSearch.current = false; void performSearch(); } }, []);
 
-  async function performSearch() {
-    if (!query.trim()) return;
+  async function performSearch(text = query) {
+    if (!text.trim()) return;
     searchAbort.current?.abort();
     const controller = new AbortController();
     searchAbort.current = controller;
     setIsSubmitting(true); setError(null); setSearchError(null);
     setIsSearching(true);
     try {
+      setDidYouMean(null);
       const found = await searchSharedWorkspace(accessToken, workspace.workspace.id, {
-        query,
+        query: text,
         signal: controller.signal,
         artifactTypes: retrievalArtifactType === "all" ? [] : [retrievalArtifactType],
         languages: retrievalLanguage === "all" ? [] : [retrievalLanguage],
@@ -110,7 +112,13 @@ export function RetrievalSection({ page }: { page: WorkspacePage }) {
       });
       if (searchAbort.current !== controller) return;
       setResults(found.results);
-      setSearchedFor(query.trim());
+      setSearchedFor(text.trim());
+      if (!found.results.length && !found.timedOut) {
+        // A suggestion is a help: a search that cannot get one still shows its empty result.
+        void getSharedSearchSuggestion(accessToken, workspace.workspace.id, text.trim())
+          .then((suggestion) => { if (searchAbort.current === null || searchAbort.current === controller) setDidYouMean(suggestion.did_you_mean); })
+          .catch(() => {});
+      }
       setSemanticAvailable(found.semanticAvailable);
       setSearchTimedOut(found.timedOut);
     } catch (requestError) { if (!controller.signal.aborted) setSearchError(apiMessage(requestError)); } finally { if (searchAbort.current === controller) { searchAbort.current = null; setIsSubmitting(false); setIsSearching(false); } }
@@ -131,6 +139,7 @@ export function RetrievalSection({ page }: { page: WorkspacePage }) {
     setWrittenBefore("");
     setResults([]);
     setSearchedFor("");
+    setDidYouMean(null);
     setSearchError(null);
     setSemanticAvailable(null);
     setSearchTimedOut(false);
@@ -221,7 +230,7 @@ export function RetrievalSection({ page }: { page: WorkspacePage }) {
               </article>)}</div> : <EmptyState description="Save a private query and its filters for recurring investigations. An owner can share it with the workspace." title="No saved searches" />}
               {canWrite ? <form className="shared-save-search-form" onSubmit={saveCurrentSearch}><Field label="Name for this search" required><Input onChange={(event) => setSavedSearchName(event.target.value)} placeholder="Search name" value={savedSearchName} /></Field><Button busy={isSubmitting} disabled={!query.trim()} type="submit" variant="secondary">Save private search</Button></form> : null}
             </section>
-            <div>{searchError ? <FeedbackNotice action="Try search again" detail={searchError} kind="error" onAction={() => void performSearch()} title="Evidence search failed" /> : null}{searchTimedOut ? <FeedbackNotice action="Search again" detail="Results are incomplete. Narrow the query or filters and try again." kind="partial" onAction={() => void performSearch()} title="Search timed out after five seconds" /> : semanticAvailable === false ? <p className="shared-muted-copy" role="status">Semantic search is unavailable for this query. Results use keyword matches only.</p> : null}<p className="shared-search-result-count" role="status">{isSearching ? `Searching… ${results.length} previous ${results.length === 1 ? "result" : "results"} shown` : searchedFor ? `${results.length} matching evidence ${results.length === 1 ? "result" : "results"} for “${searchedFor}”` : "Search results appear here."}</p>{searchedFor && !isSearching ? <div className="rm-search-feedback"><SearchFeedbackButton accessToken={accessToken} key={searchedFor} query={searchedFor} workspaceId={workspaceId} /></div> : null}{results.length ? <div className="shared-search-results">{paginate(results, resultsPage).map((result) => <article key={result.chunk_id}><SearchHitCard result={result} query={query} onOpen={() => onOpenArtifact(result.artifact_id)} typeLabels={typeLabels} /></article>)}<Pagination onPageChange={setResultsPage} page={resultsPage} total={results.length} /></div> : searchTimedOut ? null : <EmptyState action={searchedFor ? <Button onClick={clearRetrievalFilters} type="button" variant="secondary">Clear filters</Button> : null} description={searchedFor ? "Try another term or remove filters to include more evidence." : "Index one or more artifacts, then search the evidence base from here."} title={searchedFor ? "No evidence matched" : "Search the evidence base"} />}
+            <div>{searchError ? <FeedbackNotice action="Try search again" detail={searchError} kind="error" onAction={() => void performSearch()} title="Evidence search failed" /> : null}{searchTimedOut ? <FeedbackNotice action="Search again" detail="Results are incomplete. Narrow the query or filters and try again." kind="partial" onAction={() => void performSearch()} title="Search timed out after five seconds" /> : semanticAvailable === false ? <p className="shared-muted-copy" role="status">Semantic search is unavailable for this query. Results use keyword matches only.</p> : null}<p className="shared-search-result-count" role="status">{isSearching ? `Searching… ${results.length} previous ${results.length === 1 ? "result" : "results"} shown` : searchedFor ? `${results.length} matching evidence ${results.length === 1 ? "result" : "results"} for “${searchedFor}”` : "Search results appear here."}</p>{searchedFor && !isSearching ? <div className="rm-search-feedback"><SearchFeedbackButton accessToken={accessToken} key={searchedFor} query={searchedFor} workspaceId={workspaceId} /></div> : null}{results.length ? <div className="shared-search-results">{paginate(results, resultsPage).map((result) => <article key={result.chunk_id}><SearchHitCard result={result} query={query} onOpen={() => onOpenArtifact(result.artifact_id)} typeLabels={typeLabels} /></article>)}<Pagination onPageChange={setResultsPage} page={resultsPage} total={results.length} /></div> : searchTimedOut ? null : <>{didYouMean ? <p className="shared-muted-copy" role="status">Did you mean <Button onClick={() => { setQuery(didYouMean); void performSearch(didYouMean); }} type="button" variant="secondary">{didYouMean}</Button></p> : null}<EmptyState action={searchedFor ? <Button onClick={clearRetrievalFilters} type="button" variant="secondary">Clear filters</Button> : null} description={searchedFor ? "Try another term or remove filters to include more evidence." : "Index one or more artifacts, then search the evidence base from here."} title={searchedFor ? "No evidence matched" : "Search the evidence base"} /></>}
               <section className="shared-ask-evidence"><div><Brain size={ICON_SIZE.lg} /><h3>Ask your evidence</h3></div><p>CAIRN answers from the indexed evidence in a new chat, with its sources. Follow up there, export the answer or save it as a memory.</p><form onSubmit={askEvidence}><Field hint={submitHint("asks")} label="Question about the evidence" required><Textarea onChange={(event) => setAskQuestion(event.target.value)} placeholder="What do we know about the current implementation?" value={askQuestion} /></Field><Button disabled={!canAsk} type="submit" variant="secondary"><Brain size={ICON_SIZE.md} /> Ask CAIRN</Button></form></section>
             </div></>
   );

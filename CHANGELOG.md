@@ -2,6 +2,22 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.286 (2026-12-10)
+
+Part of a file or symbol name finds it, and an empty search offers the closest name (planned as V0.11.209)
+
+### Changed
+- A query of up to three words is also matched against file titles, paths and symbol names; such a hit reads Name match.
+- When a search finds nothing, the Retrieval page asks Did you mean with the closest name.
+- Migration 0123 builds the names index. The effect on ranking was not measured: the retrieval benchmark is not built.
+
+### Try it
+- Search for the middle of a function name.
+- Search for a file name with one letter wrong: a Did you mean should appear.
+
+### Checks
+- cargo check of the workspace except the desktop shell, with tests; the client typecheck; words, styles, types and routes; the migration, triggers and queries run against sample rows in an in-memory SQLite. Tests were written, not run.
+
 ## V0.11.285 (2026-12-10)
 
 Camel-case names are found by their words (planned as V0.11.208)

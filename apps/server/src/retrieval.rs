@@ -338,6 +338,23 @@ pub(crate) async fn search_symbols(
     Ok(Json(found))
 }
 
+/// What to try when a search finds nothing: the closest file or symbol name in the workspace.
+pub(crate) async fn suggest_search(
+    subject: AuthenticatedSubject,
+    State(state): State<AppState>,
+    Path(workspace_id): Path<String>,
+    Query(query): Query<SymbolSearchQuery>,
+) -> Result<Json<repomemo_domain::SearchSuggestion>, ApiError> {
+    require_workspace_read(&state, &subject, &workspace_id).await?;
+    consume_heavy_quota(&state, &subject)?;
+    let did_you_mean = state
+        .storage
+        .closest_name(&workspace_id, &query.q)
+        .await
+        .map_err(map_storage_error)?;
+    Ok(Json(repomemo_domain::SearchSuggestion { did_you_mean }))
+}
+
 pub(crate) async fn get_retrieval_facets(
     subject: AuthenticatedSubject,
     State(state): State<AppState>,

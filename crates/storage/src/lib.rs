@@ -83,6 +83,7 @@ mod review_assignments;
 mod search;
 mod search_context;
 mod search_feedback;
+mod search_names;
 mod secrets;
 mod setup;
 mod staging;

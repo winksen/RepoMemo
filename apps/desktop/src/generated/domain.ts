@@ -1920,6 +1920,12 @@ export interface SearchRequest {
   document_before: string | null;
 }
 
+/** What to offer when a search finds nothing (V0.11.286). */
+export interface SearchSuggestion {
+  /** The closest file or symbol name to what was typed, when one is close. */
+  did_you_mean: string | null;
+}
+
 export interface SearchResult {
   artifact_id: string;
   chunk_id: string;
