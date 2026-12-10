@@ -100,6 +100,8 @@ export interface EvidenceView {
   /** A folder, `null` for the top level, `undefined` for anywhere. */
   folderId: string | null | undefined;
   documentsOnly: boolean;
+  /** Only the files that carry this label; empty for every file. */
+  labelId?: string;
   page: number;
 }
 
@@ -110,13 +112,13 @@ export function useEvidencePage(accessToken: string, workspaceId: string, view: 
   const empty = view.documentsOnly && view.categories.length > 0 && documentCategories.length === 0;
   const chosen = view.documentsOnly ? documentCategories : view.categories;
   const kinds = chosen.length ? chosen.map(categoryKind) : view.documentsOnly ? [DOCUMENT_KIND] : [];
-  const filterKey = JSON.stringify([workspaceId, view.query, chosen, view.folderId, view.documentsOnly]);
+  const filterKey = JSON.stringify([workspaceId, view.query, chosen, view.folderId, view.documentsOnly, view.labelId ?? ""]);
   const [cursorState, setCursorState] = useState<{ key: string; values: (string | null)[] }>({ key: filterKey, values: [null] });
   const cursor = cursorState.key === filterKey ? cursorState.values[view.page] ?? null : null;
   const response = useServerState<ArtifactWindow>({
     key: [...workspaceKeys.artifacts(workspaceId), "evidence", { ...view, categories: chosen }],
     fetch: () => querySharedArtifactPage(accessToken, workspaceId, {
-      query: view.query, kinds, folderId: view.folderId, ledgerOnly: true, limit: DEFAULT_PAGE_SIZE, offset: cursor ? 0 : view.page * DEFAULT_PAGE_SIZE, cursor,
+      query: view.query, kinds, folderId: view.folderId, labelId: view.labelId, ledgerOnly: true, limit: DEFAULT_PAGE_SIZE, offset: cursor ? 0 : view.page * DEFAULT_PAGE_SIZE, cursor,
     }),
     initial: { items: [], total: 0 },
     enabled: !empty,

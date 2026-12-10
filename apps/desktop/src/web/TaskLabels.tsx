@@ -64,14 +64,14 @@ export function TaskLabelManager({ accessToken, canWrite, isAdmin, workspaceId }
   const merge = () => attempt(async () => {
     if (!editing || !mergeInto) return;
     const target = labels.find((entry) => entry.id === mergeInto);
-    if (!(await confirm({ action: "Merge", description: `The ${editing.task_count} tasks labelled “${editing.name}” keep a label: they get “${target?.name ?? "the other one"}”. “${editing.name}” is removed.`, title: `Merge “${editing.name}” into “${target?.name ?? ""}”?` }))) return;
+    if (!(await confirm({ action: "Merge", description: `The ${editing.task_count} tasks labelled “${editing.name}” keep a label: they get “${target?.name ?? "the other one"}”, and so do its files. “${editing.name}” is removed.`, title: `Merge “${editing.name}” into “${target?.name ?? ""}”?` }))) return;
     await mergeSharedTaskLabels(accessToken, editing.id, mergeInto);
     setEditing(null);
     setMergeInto("");
     showToast("success", "Labels merged. Every task kept its label.");
   }, "The labels could not be merged.");
   const remove = async (label: TaskLabel) => {
-    if (!(await confirm({ action: "Delete", danger: true, description: `It is taken off its ${label.task_count} tasks. No task is deleted.`, title: `Delete the label “${label.name}”?` }))) return;
+    if (!(await confirm({ action: "Delete", danger: true, description: `It is taken off its ${label.task_count} tasks and any files that carry it. No task or file is deleted.`, title: `Delete the label “${label.name}”?` }))) return;
     await attempt(async () => {
       await deleteSharedTaskLabel(accessToken, label.id);
       setEditing(null);

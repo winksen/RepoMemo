@@ -501,6 +501,7 @@ impl RepoMemoCore {
                 author: None,
                 document_after: None,
                 document_before: None,
+                label_id: None,
                 workspace_id: workspace_id.clone(),
                 query: query.to_owned(),
                 artifact_types: Vec::new(),

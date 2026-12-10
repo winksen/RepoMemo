@@ -137,6 +137,14 @@ impl StorageEngine {
         .bind(into)
         .execute(&mut *transaction)
         .await?;
+        sqlx::query(
+            "INSERT OR IGNORE INTO artifact_labels (artifact_id, label_id, created_at)
+             SELECT artifact_id, ?2, created_at FROM artifact_labels WHERE label_id = ?1",
+        )
+        .bind(from)
+        .bind(into)
+        .execute(&mut *transaction)
+        .await?;
         sqlx::query("DELETE FROM task_labels WHERE id = ?1")
             .bind(from)
             .execute(&mut *transaction)

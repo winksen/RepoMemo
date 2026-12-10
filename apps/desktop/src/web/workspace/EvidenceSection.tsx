@@ -30,6 +30,8 @@ import { submitHint } from "../../lib/submitShortcut";
 import { parseRoute, routePath } from "../router";
 import { fileCategoryIcon } from "../common";
 import { useEvidencePage, useFolders, useIndexFailures, useTemplate } from "./data";
+import { useTaskLabels } from "../TaskLabels";
+import { Dropdown } from "../../components/ui/dropdown";
 import { defaultLedgerView, orderedFileCategories } from "../templateEvidence";
 import { type WorkspacePage, sectionState } from "./page";
 import { ICON_SIZE } from "../../components/ui/icon";
@@ -99,7 +101,11 @@ export function EvidenceSection({ page }: { page: WorkspacePage }) {
   const [reviewResult, setReviewResult] = useState<{ result: BulkArtifactsResult; artifacts: ArtifactSummary[] } | null>(null);
   // The server cuts the page on screen: the files of the folder open (or of the whole ledger while a name or a
   // file type is chosen), the name typed (after a short pause), the types and the page.
-  const hasArtifactFilters = Boolean(artifactQuery.trim() || artifactTypes.length);
+  const [artifactLabel, setArtifactLabel] = useS("artifactLabel", "");
+  const [labels] = useTaskLabels(accessToken, workspaceId);
+  // A label that was deleted or merged away stops filtering.
+  const labelId = labels.some((label) => label.id === artifactLabel) ? artifactLabel : "";
+  const hasArtifactFilters = Boolean(artifactQuery.trim() || artifactTypes.length || labelId);
   const [searchedText, setSearchedText] = useState("");
   useEffect(() => {
     const timer = window.setTimeout(() => setSearchedText(artifactQuery.trim()), 250);
@@ -108,7 +114,8 @@ export function EvidenceSection({ page }: { page: WorkspacePage }) {
   const [evidencePage, , evidenceQuery] = useEvidencePage(accessToken, workspaceId, {
     query: searchedText,
     categories: artifactTypes,
-    folderId: isEvidenceView && !(searchedText || artifactTypes.length) ? currentFolderId : undefined,
+    folderId: isEvidenceView && !(searchedText || artifactTypes.length || labelId) ? currentFolderId : undefined,
+    labelId,
     documentsOnly: isDocumentsView,
     page: artifactPage,
   });
@@ -128,8 +135,8 @@ export function EvidenceSection({ page }: { page: WorkspacePage }) {
   const chooseViewMode = (mode: ArtifactViewMode) => { setViewChosen(true); setArtifactViewMode(mode); };
   const fileCategories = orderedFileCategories(template?.evidence);
   const [folders, setFolders] = useFolders(accessToken, workspaceId);
-  useEffect(() => { setArtifactPage(0); }, [artifactQuery, artifactTypes, currentFolderId, section, workspace.workspace.id]);
-  const hasFolderFilters = Boolean(artifactQuery.trim() || artifactTypes.length);
+  useEffect(() => { setArtifactPage(0); }, [artifactQuery, artifactTypes, labelId, currentFolderId, section, workspace.workspace.id]);
+  const hasFolderFilters = Boolean(artifactQuery.trim() || artifactTypes.length || labelId);
   const folderById = useMemo(() => new Map(folders.map((folder) => [folder.id, folder])), [folders]);
   const folderPath = useMemo(() => {
     const path: Folder[] = [];
@@ -499,6 +506,7 @@ export function EvidenceSection({ page }: { page: WorkspacePage }) {
                     })}
                   </div>
                 </details>
+                {labels.length ? <Dropdown aria-label="Label" onValueChange={setArtifactLabel} options={[{ label: "All labels", value: "" }, ...labels.map((label) => ({ label: label.name, value: label.id }))]} value={labelId} /> : null}
                 {isEvidenceView && canWrite ? <Tooltip content={folderPath.length >= MAX_FOLDER_DEPTH ? `Folders can be nested up to ${MAX_FOLDER_DEPTH} levels deep` : "Create a folder here"}><span className="rm-tooltip-anchor"><Button disabled={folderPath.length >= MAX_FOLDER_DEPTH} onClick={() => setNewFolderOpen((open) => !open)} type="button" variant="secondary"><FolderPlus size={ICON_SIZE.md} /> New folder</Button></span></Tooltip> : null}
               </div>
               {isEvidenceView && newFolderOpen ? <form className="shared-folder-form" onSubmit={addFolder}><Field label="Folder name" required><Input autoFocus maxLength={80} onChange={(event) => setNewFolderName(event.target.value)} placeholder={folderPath.length ? `New folder in ${folderPath[folderPath.length - 1].name}` : "New folder name"} value={newFolderName} /></Field><Button busy={isSubmitting} type="submit" variant="main">Create</Button><Button onClick={() => { setNewFolderOpen(false); setNewFolderName(""); }} variant="secondary">Cancel</Button></form> : null}

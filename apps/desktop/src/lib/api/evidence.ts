@@ -67,6 +67,8 @@ export async function querySharedArtifactPage(accessToken: string, workspaceId: 
   kinds?: ArtifactKindFilter[];
   folderId?: string | null;
   ledgerOnly?: boolean;
+  /** Only the files that carry this label. */
+  labelId?: string;
   limit: number;
   offset: number;
   cursor?: string | null;
@@ -82,6 +84,7 @@ export async function querySharedArtifactPage(accessToken: string, workspaceId: 
       folder_id: typeof input.folderId === "string" ? input.folderId : null,
       top_level: input.folderId === null,
       ledger_only: input.ledgerOnly ?? false,
+      label_id: input.labelId || null,
     }),
   });
   if (!response.ok) {
@@ -513,6 +516,8 @@ export function searchSharedWorkspace(accessToken: string, workspaceId: string, 
   /** `YYYY-MM-DD`, by the document's own properties. */
   documentAfter?: string | null;
   documentBefore?: string | null;
+  /** Only files that carry this label. */
+  labelId?: string | null;
   signal?: AbortSignal;
 }): Promise<{ results: SearchResult[]; semanticAvailable: boolean | null; timedOut: boolean }> {
   let semanticAvailable: boolean | null = null;
@@ -533,6 +538,7 @@ export function searchSharedWorkspace(accessToken: string, workspaceId: string, 
       author: input.author?.trim() || null,
       document_after: input.documentAfter || null,
       document_before: input.documentBefore || null,
+      label_id: input.labelId || null,
     }),
   }, accessToken, (response) => {
     const state = response.headers.get("x-repomemo-semantic-search");

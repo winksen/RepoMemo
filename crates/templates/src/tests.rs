@@ -1260,6 +1260,14 @@ fn a_template_lists_boosts_by_kind_of_evidence_kind_of_document_and_folder() {
 }
 
 #[test]
+fn a_template_boosts_files_by_a_label() {
+    let template = parse(&boosts(r#"[ { "label": "Official", "factor": 1.2 } ]"#)).unwrap();
+    assert_eq!(template.ranking().boosts[0].label.as_deref(), Some("Official"));
+    let issues = parse(&boosts(r#"[ { "label": " ", "factor": 1.2 } ]"#)).unwrap_err();
+    assert_eq!(issues[0].path, "ranking.boosts[0].label");
+}
+
+#[test]
 fn a_boost_names_exactly_one_selector_that_exists_with_a_factor_in_bounds() {
     for (text, path) in [
         (r#"[ { "factor": 1.2 } ]"#, "ranking.boosts[0]"),

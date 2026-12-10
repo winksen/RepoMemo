@@ -319,6 +319,11 @@ pub(crate) fn push_search_filters<'a>(
         query.push(" AND substr(artifacts.updated_at, 1, 10) <= ");
         query.push_bind(before);
     }
+    if let Some(label) = request.label_id.as_deref().filter(|id| !id.is_empty()) {
+        query.push(" AND EXISTS (SELECT 1 FROM artifact_labels WHERE artifact_labels.artifact_id = artifacts.id AND artifact_labels.label_id = ");
+        query.push_bind(label);
+        query.push(")");
+    }
     // What the file's own properties say (V0.11.283). A file that names no author or date matches neither.
     if let Some(author) = request.author.as_deref().map(str::trim).filter(|name| !name.is_empty()) {
         query.push(" AND instr(lower(json_extract(artifacts.metadata_json, '$.document.author')), lower(");

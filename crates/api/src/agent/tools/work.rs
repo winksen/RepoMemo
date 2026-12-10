@@ -595,6 +595,7 @@ impl RepoMemoCore {
                     author: None,
                     document_after: None,
                     document_before: None,
+                    label_id: None,
                     workspace_id: ledger.workspace_id().to_owned(),
                     query: format!("\"{}\"", name.replace('"', " ")),
                     artifact_types: Vec::new(),

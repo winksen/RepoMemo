@@ -397,6 +397,13 @@ pub struct ArchiveLabel {
     pub color: String,
 }
 
+/// The labels on one file, by the archive's own ids.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ArchiveFileLabels {
+    pub artifact_id: String,
+    pub label_ids: Vec<String>,
+}
+
 /// A named workflow state (format 4); the four built-in states are not carried.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ArchiveWorkflowState {
@@ -510,6 +517,8 @@ pub struct ArchiveWork {
     pub milestones: Vec<ArchiveMilestone>,
     #[serde(default)]
     pub labels: Vec<ArchiveLabel>,
+    #[serde(default)]
+    pub file_labels: Vec<ArchiveFileLabels>,
     #[serde(default)]
     pub workflow_states: Vec<ArchiveWorkflowState>,
     #[serde(default)]

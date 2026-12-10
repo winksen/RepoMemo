@@ -524,6 +524,7 @@ pub(crate) async fn query_artifacts(
             in_folder: request.folder_id.filter(|id| !id.is_empty()),
             top_level_only: request.top_level,
             ledger_only: request.ledger_only,
+            label_id: request.label_id.filter(|id| !id.is_empty()),
             kinds: request
                 .kinds
                 .into_iter()
@@ -1566,7 +1567,7 @@ pub(crate) struct CompareVersionsQuery {
 /// The summary of an artifact the caller may read. Every route that names an
 /// artifact starts here: the summary is one row, and no document is read (and
 /// no reader started) before the caller's rights are known.
-async fn readable_artifact_summary(
+pub(crate) async fn readable_artifact_summary(
     state: &AppState,
     subject: &AuthenticatedSubject,
     artifact_id: &str,
@@ -1581,7 +1582,7 @@ async fn readable_artifact_summary(
 }
 
 /// The summary of an artifact the caller may change.
-async fn writable_artifact_summary(
+pub(crate) async fn writable_artifact_summary(
     state: &AppState,
     subject: &AuthenticatedSubject,
     artifact_id: &str,

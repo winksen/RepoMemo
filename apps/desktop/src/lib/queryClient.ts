@@ -85,6 +85,7 @@ export const workspaceKeys = {
   // Detail pages live under their workspace, so a full reload of the workspace refreshes them too.
   artifact: (workspaceId: string, artifactId: string) => ["workspace", workspaceId, "artifact", artifactId] as const,
   artifactComments: (workspaceId: string, artifactId: string) => ["workspace", workspaceId, "artifact", artifactId, "comments"] as const,
+  artifactLabels: (workspaceId: string, artifactId: string) => ["workspace", workspaceId, "artifact", artifactId, "labels"] as const,
   artifactKind: (workspaceId: string, artifactId: string) => ["workspace", workspaceId, "artifact", artifactId, "kind"] as const,
   artifactLifecycle: (workspaceId: string, artifactId: string) => ["workspace", workspaceId, "artifact", artifactId, "lifecycle"] as const,
   artifactLifecycleEvents: (workspaceId: string, artifactId: string) => ["workspace", workspaceId, "artifact", artifactId, "lifecycle-events"] as const,

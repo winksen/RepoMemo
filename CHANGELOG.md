@@ -2,6 +2,22 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.290 (2026-12-10)
+
+Labels on files (planned as V0.11.212)
+
+### Changed
+- A file's page has Labels: the same labels tasks carry, ticked by anyone who can edit.
+- Evidence and Search can be filtered by a label, and a workspace template can rank a label's files higher.
+- A workspace archive carries the labels of its files.
+- Stored in a new table beside the task links rather than by widening them, so no task query changes. Migration 0126.
+
+### Try it
+- Make a label under Labels on the Tasks tab, put it on a file, then choose it in the Label filter on Evidence.
+
+### Checks
+- cargo check of the workspace except the desktop shell, with tests; the client typecheck; words, styles, generated types and routes; the new SQL compiled against the migrations in an in-memory SQLite. Tests were written, not run.
+
 ## V0.11.289 (2026-12-10)
 
 Health reports links that lead nowhere (planned as V0.11.216)

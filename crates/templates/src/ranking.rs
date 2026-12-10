@@ -39,8 +39,8 @@ pub struct Recency {
     pub max_factor: f64,
 }
 
-/// One boost (V0.2.179): a factor for the passages of one kind of evidence, one kind of document or one folder. Exactly
-/// one of the three selectors is given.
+/// One boost (V0.2.179): a factor for the passages of one kind of evidence, one kind of document, one folder or one
+/// label. Exactly one of the four selectors is given.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Boost {
@@ -53,6 +53,9 @@ pub struct Boost {
     /// A folder or file pattern: `/` between folders, `*` inside a name, `**` for any folders. Never a regular expression.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub path: Option<String>,
+    /// A label of the workspace, by name: files that carry it (V0.11.290).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub label: Option<String>,
     /// From 0.8 to 1.3.
     pub factor: f64,
 }
@@ -129,11 +132,12 @@ pub(crate) fn validate(block: &RankingBlock, issues: &mut Vec<TemplateIssue>) {
             boost.artifact_type.is_some(),
             boost.document_kind.is_some(),
             boost.path.is_some(),
+            boost.label.is_some(),
         ];
         if selectors.iter().filter(|given| **given).count() != 1 {
             issues.push(TemplateIssue::new(
                 path.clone(),
-                "a boost names exactly one of artifact_type, document_kind and path",
+                "a boost names exactly one of artifact_type, document_kind, path and label",
             ));
         }
         if let Some(kind) = &boost.artifact_type {
@@ -154,6 +158,14 @@ pub(crate) fn validate(block: &RankingBlock, issues: &mut Vec<TemplateIssue>) {
         }
         if let Some(pattern) = &boost.path {
             issues.extend(pattern_problem(pattern).map(|problem| TemplateIssue::new(format!("{path}.path"), problem)));
+        }
+        if let Some(label) = &boost.label {
+            if label.trim().is_empty() || label.chars().count() > 40 {
+                issues.push(TemplateIssue::new(
+                    format!("{path}.label"),
+                    "a label's name is 1 to 40 characters",
+                ));
+            }
         }
         issues
             .extend(factor_problem(boost.factor).map(|problem| TemplateIssue::new(format!("{path}.factor"), problem)));

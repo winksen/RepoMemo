@@ -36,6 +36,7 @@ mod archive_import;
 mod archive_integrations;
 mod archive_work;
 mod artifact_kinds;
+mod artifact_labels;
 mod artifact_links;
 mod artifacts;
 mod audit_chain;

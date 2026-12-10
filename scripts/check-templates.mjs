@@ -532,9 +532,9 @@ function check(file, input) {
       if (items.length > bounds.boostsMax) add(boosts, "ranking.boosts", `there are ${items.length} boosts; a template lists at most ${bounds.boostsMax}`);
       items.forEach((item, index) => {
         const path = `ranking.boosts[${index}]`;
-        const inner = shape(item, path, ["artifact_type", "document_kind", "path", "factor"]);
-        if (item.kind === "object" && ["artifact_type", "document_kind", "path"].filter((name) => inner(name)).length !== 1) {
-          add(item, path, "a boost names exactly one of artifact_type, document_kind and path");
+        const inner = shape(item, path, ["artifact_type", "document_kind", "path", "label", "factor"]);
+        if (item.kind === "object" && ["artifact_type", "document_kind", "path", "label"].filter((name) => inner(name)).length !== 1) {
+          add(item, path, "a boost names exactly one of artifact_type, document_kind, path and label");
         }
         if (inner("artifact_type")) choice(inner("artifact_type"), `${path}.artifact_type`, lists.artifactTypes, "a kind of evidence");
         if (inner("document_kind")) choice(inner("document_kind"), `${path}.document_kind`, lists.fileTypes, "a kind of document");
