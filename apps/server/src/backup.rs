@@ -794,8 +794,47 @@ pub(crate) fn start_copy(state: &AppState) -> Result<(), ApiError> {
 }
 
 async fn restore_backup(state: &AppState, name: &str, environment: &str) -> anyhow::Result<String> {
+    let restored = restore_into(
+        &backups_root(state).join(name),
+        name,
+        state.backup_key.clone(),
+        state.backup_previous_key.clone(),
+        &crate::environment::environments_root()?,
+        environment,
+    )
+    .await?;
+    Ok(format!(
+        "Restored {name} (made by {}) as the environment {environment}: {}{}. Attach it from the environment menu.",
+        restored.made_by,
+        restored.holds,
+        if restored.with_previous {
+            "; it was opened with REPOMEMO_BACKUP_KEY_PREVIOUS, so seal it again to retire that key"
+        } else {
+            ""
+        }
+    ))
+}
+
+/// A backup that was restored.
+pub(crate) struct Restored {
+    /// The version that made it.
+    pub(crate) made_by: String,
+    /// What is in it, counted after opening it.
+    pub(crate) holds: String,
+    with_previous: bool,
+}
+
+/// Restores the backup in `source` as the new folder `root/environment`, then opens it to prove that it works.
+pub(crate) async fn restore_into(
+    source: &Path,
+    name: &str,
+    key: Option<std::sync::Arc<str>>,
+    previous_key: Option<std::sync::Arc<str>>,
+    root: &Path,
+    environment: &str,
+) -> anyhow::Result<Restored> {
     use anyhow::Context;
-    let source = backups_root(state).join(name);
+    let source = source.to_path_buf();
     let manifest = read_manifest(&source).context("The backup is incomplete or its manifest cannot be read.")?;
     if source.join(crate::backup_copy::SUMS_FILE).exists() {
         crate::backup_copy::verify_copy(&source).context("The backup copy failed its SHA-256 checksums.")?;
@@ -805,9 +844,8 @@ async fn restore_backup(state: &AppState, name: &str, environment: &str) -> anyh
     let (cipher, with_previous) = match manifest.encryption.clone() {
         None => (None, false),
         Some(description) => {
-            let (current, previous) = (state.backup_key.clone(), state.backup_previous_key.clone());
             let (opened, with_previous) = tokio::task::spawn_blocking(move || {
-                open_with_configured(current.as_deref(), previous.as_deref(), &description)
+                open_with_configured(key.as_deref(), previous_key.as_deref(), &description)
             })
             .await
             .context("the backup key could not be prepared")?
@@ -824,7 +862,6 @@ async fn restore_backup(state: &AppState, name: &str, environment: &str) -> anyh
             .await
             .context("the backup could not be checked")??;
     }
-    let root = crate::environment::environments_root()?;
     let target = root.join(environment);
     let staging = root.join(format!("{environment}.restoring"));
     if target.exists() || staging.exists() {
@@ -869,18 +906,14 @@ async fn restore_backup(state: &AppState, name: &str, environment: &str) -> anyh
     let statistics = engine.system_statistics().await;
     engine.close().await;
     let statistics = statistics.context("The restored database could not be read.")?;
-    Ok(format!(
-        "Restored {name} (made by {}) as the environment {environment}: {} workspaces, {} files, {} people{}. Attach it from the environment menu.",
-        manifest.version,
-        statistics.workspace_count,
-        statistics.artifact_count,
-        statistics.user_count,
-        if with_previous {
-            "; it was opened with REPOMEMO_BACKUP_KEY_PREVIOUS, so seal it again to retire that key"
-        } else {
-            ""
-        }
-    ))
+    Ok(Restored {
+        made_by: manifest.version.to_string(),
+        holds: format!(
+            "{} workspaces, {} files, {} people",
+            statistics.workspace_count, statistics.artifact_count, statistics.user_count
+        ),
+        with_previous,
+    })
 }
 
 async fn copy_into(

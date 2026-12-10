@@ -15,7 +15,7 @@ use std::{
 use serde::Serialize;
 use tauri::{AppHandle, Manager, State};
 
-use crate::{config::ConfigState, connection, connection::Connection, notice};
+use crate::{config::ConfigState, connection, connection::Connection, local_backups, notice};
 
 const PROGRAM: &str = if cfg!(windows) {
     "repomemo-server.exe"
@@ -37,9 +37,9 @@ fn new_secret() -> String {
     format!("{}{}", uuid::Uuid::new_v4().simple(), uuid::Uuid::new_v4().simple())
 }
 
-/// The secret kept for this computer, made on the first run. Answers whether it is new.
-fn device_secret() -> Result<(String, bool), String> {
-    let entry = keyring::Entry::new(SECRET_SERVICE, SECRET_ACCOUNT).map_err(|error| error.to_string())?;
+/// A secret of this computer kept under `account`, made the first time it is asked for. Answers whether it is new.
+pub fn kept_secret(account: &str) -> Result<(String, bool), String> {
+    let entry = keyring::Entry::new(SECRET_SERVICE, account).map_err(|error| error.to_string())?;
     match entry.get_password() {
         Ok(secret) => Ok((secret, false)),
         Err(keyring::Error::NoEntry) => {
@@ -51,14 +51,26 @@ fn device_secret() -> Result<(String, bool), String> {
     }
 }
 
+/// The secret kept for this computer, made on the first run. Answers whether it is new.
+fn device_secret() -> Result<(String, bool), String> {
+    kept_secret(SECRET_ACCOUNT)
+}
+
 /// Leaves the secret for the server to make the owner from, when it is new or there is no owner yet.
 fn prepare_bootstrap(home: &Path) -> Result<(), String> {
-    let (secret, is_new) = device_secret()?;
+    let (_, is_new) = device_secret()?;
     if is_new || !home.join("data").exists() {
-        fs::create_dir_all(home).map_err(|error| error.to_string())?;
-        fs::write(home.join("bootstrap"), secret).map_err(|error| error.to_string())?;
+        leave_device_secret(home)?;
     }
     Ok(())
+}
+
+/// Leaves the secret for the next start to give the owner, whatever the database holds: a restored one may come from
+/// another computer.
+pub fn leave_device_secret(home: &Path) -> Result<(), String> {
+    let (secret, _) = device_secret()?;
+    fs::create_dir_all(home).map_err(|error| error.to_string())?;
+    fs::write(home.join("bootstrap"), secret).map_err(|error| error.to_string())
 }
 
 /// A port nothing is listening on, asked of the system. It is never fixed, so no other program can wait on it in advance.
@@ -125,6 +137,25 @@ fn program() -> Option<PathBuf> {
     beside.is_file().then_some(beside)
 }
 
+/// The server beside the app, ready to be given arguments. No setting of a server this person runs for other work
+/// reaches it, and it opens no console window.
+pub fn server_command() -> Result<Command, String> {
+    let mut command = Command::new(program().ok_or("This build of the app does not carry a server.")?);
+    command.stdin(Stdio::null());
+    for (name, _) in std::env::vars_os() {
+        if name.to_string_lossy().starts_with("REPOMEMO_") {
+            command.env_remove(name);
+        }
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        // CREATE_NO_WINDOW: the server is a console program.
+        command.creation_flags(0x0800_0000);
+    }
+    Ok(command)
+}
+
 /// Whether this build carries a server, so *On this computer* can be offered.
 pub fn available() -> bool {
     program().is_some()
@@ -138,8 +169,10 @@ struct Running {
     child: Option<Child>,
     port: Option<u16>,
     restarts: u32,
-    /// The app is closing, so the server ending is expected.
+    /// The app stopped it, so its ending is expected.
     stopping: bool,
+    /// Counts the stops, so that the thread watching an earlier run leaves a later one alone.
+    generation: u32,
     /// Why it is not running, when it should be.
     failed: Option<String>,
     #[cfg(windows)]
@@ -148,7 +181,7 @@ struct Running {
 
 impl Running {
     fn spawn(&mut self, home: &Path, port: u16) -> Result<(), String> {
-        let program = program().ok_or("This build of the app does not carry a server.")?;
+        let mut command = server_command()?;
         let logs = home.join("logs");
         fs::create_dir_all(&logs).map_err(|error| error.to_string())?;
         let log = logs.join("server.log");
@@ -159,28 +192,16 @@ impl Running {
             .open(&log)
             .map_err(|error| error.to_string())?;
         let errors = output.try_clone().map_err(|error| error.to_string())?;
-        let mut command = Command::new(program);
         command
             .args(arguments(port, &home.join("data")))
             .current_dir(home)
-            .stdin(Stdio::null())
             .stdout(output)
-            .stderr(errors);
-        // Settings of a server this person runs for other work must not reach this one.
-        for (name, _) in std::env::vars_os() {
-            if name.to_string_lossy().starts_with("REPOMEMO_") {
-                command.env_remove(name);
-            }
-        }
+            .stderr(errors)
+            .env("REPOMEMO_BACKUP_DIR", local_backups::folder(home))
+            .env("REPOMEMO_BACKUP_KEY", local_backups::key()?);
         let bootstrap = home.join("bootstrap");
         if bootstrap.is_file() {
             command.env("REPOMEMO_BOOTSTRAP_SECRET_FILE", bootstrap);
-        }
-        #[cfg(windows)]
-        {
-            use std::os::windows::process::CommandExt;
-            // CREATE_NO_WINDOW: the server is a console program and must not open one.
-            command.creation_flags(0x0800_0000);
         }
         let child = command
             .spawn()
@@ -201,7 +222,7 @@ impl Running {
     }
 }
 
-/// Ends the server, as the app closes.
+/// Ends the server: as the app closes, or before its data or settings change.
 pub fn stop(app: &AppHandle) {
     let Some(server) = app.try_state::<LocalServer>() else {
         return;
@@ -210,20 +231,21 @@ pub fn stop(app: &AppHandle) {
         return;
     };
     running.stopping = true;
+    running.generation = running.generation.wrapping_add(1);
     if let Some(mut child) = running.child.take() {
         let _ = child.kill();
         let _ = child.wait();
     }
 }
 
-fn watch(app: AppHandle, home: PathBuf) {
+fn watch(app: AppHandle, home: PathBuf, generation: u32) {
     thread::spawn(move || loop {
         thread::sleep(Duration::from_millis(500));
         let server = app.state::<LocalServer>();
         let Ok(mut running) = server.0.lock() else {
             return;
         };
-        if running.stopping {
+        if running.stopping || running.generation != generation {
             return;
         }
         let ended = match running.child.as_mut() {
@@ -322,11 +344,19 @@ pub async fn start_local_server(app: AppHandle) -> Result<String, String> {
         match (running.child.is_some(), running.port) {
             (true, Some(port)) => port,
             _ => {
-                let port = free_port().map_err(|error| error.to_string())?;
+                // The port of an earlier run is taken again when it is still free, so the page's address stays good.
+                let port = match running
+                    .port
+                    .filter(|port| TcpListener::bind(("127.0.0.1", *port)).is_ok())
+                {
+                    Some(port) => port,
+                    None => free_port().map_err(|error| error.to_string())?,
+                };
                 prepare_bootstrap(&home)?;
                 running.restarts = 0;
+                running.stopping = false;
                 running.spawn(&home, port)?;
-                watch(app.clone(), home.clone());
+                watch(app.clone(), home.clone(), running.generation);
                 port
             }
         }

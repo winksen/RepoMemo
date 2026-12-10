@@ -2,6 +2,7 @@ mod config;
 mod connection;
 mod deeplink;
 mod files;
+mod local_backups;
 mod local_models;
 mod local_server;
 mod notice;
@@ -114,7 +115,12 @@ pub fn run() {
             local_server::start_local_server,
             local_server::local_sign_in,
             local_server::open_local_logs,
-            local_models::probe_local_models
+            local_models::probe_local_models,
+            local_backups::local_backups,
+            local_backups::choose_backup_folder,
+            local_backups::export_backup_key,
+            local_backups::backup_key_told,
+            local_backups::restore_local_backup
         ])
         .build(tauri::generate_context!())
         .expect("error while running RepoMemo")

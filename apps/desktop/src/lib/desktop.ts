@@ -43,6 +43,19 @@ export const localModels = {
   probe: () => invoke<FoundModels[]>("probe_local_models"),
 };
 
+export type LocalBackupsInfo = { folder: string; missing: boolean; backups: string[]; key_told: boolean };
+
+/** Backups of the personal edition (V0.11.256). */
+export const localBackups = {
+  info: () => invoke<LocalBackupsInfo>("local_backups"),
+  /** Asks for a folder. The server is stopped when one is chosen; reload to start it again. */
+  chooseFolder: () => invoke<boolean>("choose_backup_folder"),
+  exportKey: () => invoke<boolean>("export_backup_key"),
+  keyTold: () => invoke<void>("backup_key_told"),
+  /** Stops the server and puts the backup back. `key` is for a backup made on another computer. */
+  restore: (name: string, key: string | null) => invoke<string>("restore_local_backup", { name, key }),
+};
+
 /** The session's refresh token, kept in the operating system's credential store and nowhere else. */
 export const sessionStore = {
   save: (refreshToken: string) => invoke<void>("save_session", { refreshToken }),
