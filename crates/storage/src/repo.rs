@@ -359,7 +359,8 @@ impl StorageEngine {
             .await?;
         }
         tx.commit().await?;
-        Ok(())
+        // A renamed file is found by its new name at once, even when it is not read again.
+        self.refresh_search_context(&[artifact_id.to_owned()]).await
     }
 
     /// Marks a file that left the repository tree. The artifact is kept for

@@ -81,6 +81,7 @@ mod recurring;
 mod repo;
 mod review_assignments;
 mod search;
+mod search_context;
 mod search_feedback;
 mod secrets;
 mod setup;

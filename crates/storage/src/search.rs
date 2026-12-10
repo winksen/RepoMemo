@@ -643,7 +643,8 @@ impl StorageEngine {
             LIMIT ?3
             "#,
         )
-        .bind(fts_query)
+        // A mention is looked for in what the passage says, not in its file's name.
+        .bind(format!("{{text heading_path}} : ({fts_query})"))
         .bind(workspace_id)
         .bind(limit)
         .fetch_all(self.reader())
@@ -682,7 +683,7 @@ impl StorageEngine {
               snippet(chunks_fts, 0, '<mark>', '</mark>', ' ... ', 24) AS snippet,
               chunks.start_line,
               chunks.end_line,
-              -bm25(chunks_fts) AS score,
+              -bm25(chunks_fts, 1.0, 2.0, 1.2) AS score,
               sources.name AS source_name
             FROM chunks_fts
             JOIN chunks ON chunks.rowid = chunks_fts.rowid
@@ -696,7 +697,8 @@ impl StorageEngine {
         query.push_bind(&request.workspace_id);
         push_search_filters(&mut query, request, &folders);
 
-        query.push(" ORDER BY bm25(chunks_fts) ASC, artifacts.path ASC LIMIT ");
+        // A match in a heading counts most, then one in the file's title or path, then one in the text.
+        query.push(" ORDER BY bm25(chunks_fts, 1.0, 2.0, 1.2) ASC, artifacts.path ASC LIMIT ");
         query.push_bind(request.limit.unwrap_or(40).clamp(1, 100));
 
         let rows = query
