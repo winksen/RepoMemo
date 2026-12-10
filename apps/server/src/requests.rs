@@ -278,6 +278,14 @@ pub(crate) struct SearchWorkspaceRequest {
     pub(crate) modified_after: Option<String>,
     #[serde(default)]
     pub(crate) modified_before: Option<String>,
+    /// Part of the author's name, as the file's own properties give it.
+    #[serde(default)]
+    pub(crate) author: Option<String>,
+    /// `YYYY-MM-DD`, by the file's own properties.
+    #[serde(default)]
+    pub(crate) document_after: Option<String>,
+    #[serde(default)]
+    pub(crate) document_before: Option<String>,
 }
 
 /// A search over every workspace the caller can read (or those named).

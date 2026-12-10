@@ -592,6 +592,9 @@ impl RepoMemoCore {
         if name.chars().count() >= 4 {
             let mut found = self
                 .search_workspace(SearchRequest {
+                    author: None,
+                    document_after: None,
+                    document_before: None,
                     workspace_id: ledger.workspace_id().to_owned(),
                     query: format!("\"{}\"", name.replace('"', " ")),
                     artifact_types: Vec::new(),

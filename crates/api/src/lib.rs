@@ -1649,6 +1649,7 @@ impl RepoMemoCore {
     async fn index_artifact_inner(&self, summary: &ArtifactSummary) -> Result<ArtifactIndexResult> {
         let bytes = self.storage.read_artifact_blob(&summary.id).await?;
         let kind = repomemo_ingestion::kind_from_rules(&summary.path, &summary.title, std::str::from_utf8(&bytes).ok());
+        let facts = facts_off_thread(&summary.path, bytes.clone()).await;
         let (output, stage) = if matches!(summary.artifact_type, ArtifactType::Image) {
             match self.vision_provider_for_workspace(&summary.workspace_id).await? {
                 Some(settings) => {
@@ -1712,6 +1713,7 @@ impl RepoMemoCore {
         self.storage
             .apply_kind_rule(&summary.id, kind, &plain_kind(&summary.path))
             .await?;
+        self.storage.set_document_facts(&summary.id, facts.as_ref()).await?;
 
         Ok(ArtifactIndexResult { stage })
     }
@@ -1902,6 +1904,16 @@ impl Drop for StopOnDrop {
 /// The kind a file has from its extension alone.
 pub fn plain_kind(path: &str) -> ArtifactType {
     detect_artifact_type(std::path::Path::new(path)).unwrap_or(ArtifactType::File)
+}
+
+/// What a file's properties say. A file whose properties cannot be read is indexed all the same.
+async fn facts_off_thread(path: &str, bytes: Vec<u8>) -> Option<repomemo_domain::DocumentFacts> {
+    let path = PathBuf::from(path);
+    tokio::task::spawn_blocking(move || repomemo_ingestion::document_facts(&path, &bytes))
+        .await
+        .ok()?
+        .ok()
+        .flatten()
 }
 
 async fn index_off_thread(summary: &ArtifactSummary, bytes: Vec<u8>) -> Result<repomemo_indexer::IndexArtifactOutput> {

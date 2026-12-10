@@ -319,6 +319,24 @@ pub(crate) fn push_search_filters<'a>(
         query.push(" AND substr(artifacts.updated_at, 1, 10) <= ");
         query.push_bind(before);
     }
+    // What the file's own properties say (V0.11.283). A file that names no author or date matches neither.
+    if let Some(author) = request.author.as_deref().map(str::trim).filter(|name| !name.is_empty()) {
+        query.push(" AND instr(lower(json_extract(artifacts.metadata_json, '$.document.author')), lower(");
+        query.push_bind(author);
+        query.push(")) > 0");
+    }
+    const DATED: &str = " AND COALESCE(json_extract(artifacts.metadata_json, '$.document.modified'), \
+                         json_extract(artifacts.metadata_json, '$.document.created'))";
+    if let Some(after) = request.document_after.as_deref().filter(|day| !day.is_empty()) {
+        query.push(DATED);
+        query.push(" >= ");
+        query.push_bind(after);
+    }
+    if let Some(before) = request.document_before.as_deref().filter(|day| !day.is_empty()) {
+        query.push(DATED);
+        query.push(" <= ");
+        query.push_bind(before);
+    }
     if !request.artifact_types.is_empty() {
         query.push(" AND artifacts.type IN (");
         let mut separated = query.separated(", ");

@@ -281,7 +281,12 @@ impl StorageEngine {
             UPDATE artifacts
             SET type = CASE WHEN kind_set_by IS NOT NULL OR (kind_rule IS NOT NULL AND NOT ?11) THEN type ELSE ?2 END,
                 title = ?3, path = ?4, content_hash = ?5, mime_type = ?6,
-                language = ?7, size_bytes = ?8, metadata_json = ?9, updated_at = ?10,
+                language = ?7, size_bytes = ?8, updated_at = ?10,
+                -- A file that is not read again keeps what its properties said.
+                metadata_json = CASE
+                  WHEN NOT ?11 AND json_extract(metadata_json, '$.document') IS NOT NULL
+                  THEN json_set(?9, '$.document', json(json_extract(metadata_json, '$.document')))
+                  ELSE ?9 END,
                 indexed_at = CASE WHEN ?11 THEN NULL ELSE indexed_at END
             WHERE id = ?1
             "#,

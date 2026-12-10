@@ -57,6 +57,7 @@ pub const DEFAULT_MEMORY_LIMIT_MB: u64 = 1024;
 pub(crate) enum RequestKind {
     Text = 1,
     Preview = 2,
+    Facts = 3,
     Probe = 255,
 }
 
@@ -308,6 +309,7 @@ pub fn serve_one_reading() {
         match request.kind {
             1 => crate::documents::serve_text(name, &request.body),
             2 => crate::documents::serve_preview(name, &request.body),
+            3 => crate::facts::serve_facts(name, &request.body),
             255 => serve_probe(&request.body),
             _ => bail!("unknown reading"),
         }

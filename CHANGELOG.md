@@ -2,6 +2,22 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.283 (2026-12-10)
+
+A document's own title, author and date show on its page and narrow a search (planned as V0.11.206)
+
+### Changed
+- Title, author and dates are read from Word, Excel, PowerPoint and PDF properties, mail headers and Markdown front matter, and shown on the file page.
+- Search has Written by, Dated from and Dated to filters.
+- The index version is now 11, so existing files are read again in the background.
+
+### Try it
+- Upload a Word document, open it and look for Written by.
+- In Retrieval, search with part of that name in Written by.
+
+### Checks
+- cargo check of the workspace except the desktop shell, with tests; the client typecheck; words, generated types and routes; the new SQL compiled against all migrations in an in-memory SQLite. Tests were written, not run.
+
 ## V0.11.282 (2026-12-10)
 
 Decisions, runbooks, incidents and API specs are recognised, and a writer can say otherwise (planned as V0.11.211)

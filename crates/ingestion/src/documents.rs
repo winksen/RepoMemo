@@ -286,7 +286,7 @@ pub(crate) fn attribute(event: &BytesStart, key: &str) -> Option<String> {
     })
 }
 
-fn push_reference(output: &mut String, reference: &quick_xml::events::BytesRef) {
+pub(crate) fn push_reference(output: &mut String, reference: &quick_xml::events::BytesRef) {
     if let Ok(Some(character)) = reference.resolve_char_ref() {
         output.push(character);
         return;
@@ -296,7 +296,7 @@ fn push_reference(output: &mut String, reference: &quick_xml::events::BytesRef) 
     }
 }
 
-fn xml_reader(bytes: &[u8]) -> Reader<&[u8]> {
+pub(crate) fn xml_reader(bytes: &[u8]) -> Reader<&[u8]> {
     let mut reader = Reader::from_reader(bytes);
     reader.config_mut().trim_text(false);
     reader
@@ -1057,17 +1057,17 @@ fn flush_onenote_run(current: &mut Vec<u16>, runs: &mut Vec<String>) {
 // Outlook messages
 // ---------------------------------------------------------------------------
 
-struct EmailData {
-    subject: Option<String>,
-    from: Option<String>,
+pub(crate) struct EmailData {
+    pub(crate) subject: Option<String>,
+    pub(crate) from: Option<String>,
     to: Vec<String>,
     cc: Vec<String>,
-    date: Option<String>,
+    pub(crate) date: Option<String>,
     body: String,
     attachments: Vec<EmailAttachmentInfo>,
 }
 
-fn read_email(path: &Path, bytes: &[u8]) -> Result<EmailData> {
+pub(crate) fn read_email(path: &Path, bytes: &[u8]) -> Result<EmailData> {
     match extension(path).as_deref() {
         Some("msg") => read_msg(bytes),
         _ => read_eml(bytes),

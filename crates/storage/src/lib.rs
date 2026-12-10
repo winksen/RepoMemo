@@ -55,6 +55,7 @@ mod credentials;
 mod db;
 mod dialect;
 mod directory_imports;
+mod document_facts;
 mod environment;
 mod identity;
 mod jobs;
