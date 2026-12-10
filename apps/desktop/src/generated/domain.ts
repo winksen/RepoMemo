@@ -1726,6 +1726,12 @@ export interface IndexingJobStatus {
   cancel_requested: boolean;
   created_at: string;
   updated_at: string;
+  /** Which try this is, from 1 (V0.11.246). */
+  attempts: number;
+  /** When a job that failed for a passing reason is tried again. */
+  next_attempt_at: string | null;
+  /** The one file the job indexes, when it is for one. */
+  artifact_id: string | null;
 }
 
 export type SymbolKind =
