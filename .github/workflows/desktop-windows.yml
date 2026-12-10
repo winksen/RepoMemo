@@ -200,6 +200,52 @@ jobs:
           Add-Content $env:GITHUB_STEP_SUMMARY "Commit: $env:GITHUB_SHA; ref: $env:GITHUB_REF_NAME"
           if (Test-Path dist-desktop-ci/SHA256SUMS) { Get-Content dist-desktop-ci/SHA256SUMS | Add-Content $env:GITHUB_STEP_SUMMARY } else { Add-Content $env:GITHUB_STEP_SUMMARY "Artifact unavailable" }
 
+  # The personal edition (ADR 0010, V0.11.250): the same app with the server inside it, as an installer of its own. The server is
+  # built first and put where Tauri looks for a program to carry, named for the target.
+  personal:
+    name: Windows x64, personal edition
+    needs: release-tests
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          # Nothing that is released is built from a cache another run could have written (audit SA-17).
+          package-manager-cache: false
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+        with:
+          toolchain: stable
+      # A tag builds what is released, so it never reads the cache; zizmor does not see the condition.
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # zizmor: ignore[cache-poisoning] (v2.9.3)
+        if: github.ref_type != 'tag'
+      - run: npm ci
+      - name: Build the server the app carries
+        shell: pwsh
+        run: |
+          cargo build --release -p repomemo-server
+          New-Item -ItemType Directory -Force apps/desktop/src-tauri/binaries | Out-Null
+          Copy-Item target/release/repomemo-server.exe apps/desktop/src-tauri/binaries/repomemo-server-x86_64-pc-windows-msvc.exe
+      - name: Build the personal installer
+        working-directory: apps/desktop
+        shell: pwsh
+        run: npx tauri build --bundles nsis --config src-tauri/tauri.personal.conf.json
+      - name: Keep it under a name of its own
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist-personal-ci | Out-Null
+          $version = node -p "require('./package.json').version"
+          Copy-Item "target/release/bundle/nsis/RepoMemo_${version}_x64-setup.exe" "dist-personal-ci/RepoMemo-Personal_${version}_x64-setup.exe"
+          Get-ChildItem dist-personal-ci | Format-Table Name, Length
+      - uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+        with:
+          name: desktop-windows-personal-x64
+          path: dist-personal-ci/*
+          if-no-files-found: error
+
   # The update feed (V0.4.56): on a tag, and only when the repository has the signing key, the signed installer and a latest.json that
   # names it are attached to the release, which the app's updater reads. The only job here that writes, and it writes nothing else.
   publish-update:
