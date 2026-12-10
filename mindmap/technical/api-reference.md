@@ -40,6 +40,9 @@
 | POST | `/v1/auth/login` | public | — | LoginRequest | TokenResponse |
 | POST | `/v1/auth/refresh` | public | — | RefreshRequest | TokenResponse |
 | POST | `/v1/auth/logout` | public | — | RefreshRequest | status |
+| POST | `/v1/local/session` | public | personal profile only; 10 a minute | device secret, password with the lock on | TokenResponse |
+| GET | `/v1/local/lock` | session | personal profile only | — | LockStatus |
+| PUT | `/v1/local/lock` | session | personal profile only | password, current password | LockStatus |
 | POST | `/v1/auth/logout-all` | session | — | — | status |
 | GET | `/v1/auth/sessions` | session | one's own | — | Vec<SessionView> (id, renewed, expires, current) |
 | POST | `/v1/auth/sessions/{session_id}/end` | session | one's own (`404` otherwise) | — | status |
@@ -126,6 +129,7 @@
 | GET | `/v1/system/audit` | auth | require_system_admin | — | Vec<SystemAuditEvent |
 | GET | `/v1/system/audit/verify` | auth | require_full_system_admin, require_system_change | — | AuditVerification (checked, head, first break) |
 | GET | `/v1/system/audit/export` | auth | require_full_system_admin, require_system_change | `format`, `from`, `to`, `scope=identity` query | file stream; `scope=identity` returns only identity, sign-in and break-glass events |
+| POST | `/v1/system/jobs/{job_id}/retry` | auth | require_system_admin | — | status |
 | GET | `/v1/system/jobs` | auth | require_system_admin | — | Vec<SystemJob |
 | GET | `/v1/system/maintenance` | auth | require_system_admin | — | MaintenanceStatus |
 | POST | `/v1/system/maintenance/run` | auth | require_system_admin, require_system_change | — | MaintenanceStatus |
