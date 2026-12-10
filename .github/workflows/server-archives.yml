@@ -1,11 +1,15 @@
 # The server as release archives (V0.4.35): built natively for Linux x64, Linux arm64 and Windows x64, packed by
-# scripts/package-server.mjs, and, on a tag, attached to the GitHub release with one SHA256SUMS. Nothing is published by
-# a pull request or a push to a branch; a manual run only keeps the archives as artifacts.
+# scripts/package-server.mjs and kept as artifacts. On a tag, release.yml calls this and puts them in the draft release with
+# one SHA256SUMS (V0.11.267). This workflow publishes nothing.
 name: Server archives
 
 on:
-  push:
-    tags: ["v*"]
+  workflow_call:
+    secrets:
+      WINDOWS_CERTIFICATE:
+        required: false
+      WINDOWS_CERTIFICATE_PASSWORD:
+        required: false
   workflow_dispatch:
 
 permissions:
@@ -54,7 +58,7 @@ jobs:
       - name: The tag is the version
         if: startsWith(github.ref, 'refs/tags/v')
         shell: bash
-        run: test "${GITHUB_REF_NAME}" = "v$(node -p "require('./package.json').version")"
+        run: test "${GITHUB_REF_NAME%-rc.*}" = "v$(node -p "require('./package.json').version")"
       - name: Build the web app (for the page's own host) and the server
         shell: bash
         run: |
@@ -143,44 +147,3 @@ jobs:
           shopt -s nullglob
           files=(dist-server/repomemo-server-*)
           if (( ${#files[@]} )); then sha256sum "${files[@]}" >> "$GITHUB_STEP_SUMMARY"; else echo "Artifact unavailable" >> "$GITHUB_STEP_SUMMARY"; fi
-
-  release:
-    name: Attach to the release
-    needs: build
-    if: startsWith(github.ref, 'refs/tags/v')
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
-        with:
-          path: archives
-          pattern: server-*
-          merge-multiple: true
-      - name: The container files and the quick start script (V0.4.41)
-        run: |
-          version="$(node -p "require('./package.json').version")"
-          sh deploy/package-compose.sh "$version" archives
-          cp deploy/quickstart.sh archives/quickstart.sh
-      - name: One SHA256SUMS for the three archives, the Windows installer, the container files and the script, checked
-        run: |
-          cd archives
-          test "$(ls repomemo-server-*.tar.gz repomemo-server-*.zip | wc -l)" = "3"
-          sha256sum repomemo-server-*.tar.gz repomemo-server-*.zip repomemo-server-*.msi repomemo-compose-*.tar.gz quickstart.sh | sort -k2 > SHA256SUMS
-          sha256sum --check SHA256SUMS
-          cat SHA256SUMS
-      - name: The page, written from the changelog entry of this version
-        run: node scripts/release-notes.mjs --version "${GITHUB_REF_NAME#v}" --repo "$GITHUB_REPOSITORY" > release-notes.md
-      - name: Attach them (the release is made if it is not there; existing files are replaced; the page is always the changelog's)
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
-            gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --notes-file release-notes.md
-          else
-            gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --title "$GITHUB_REF_NAME" --notes-file release-notes.md
-          fi
-          gh release upload "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --clobber archives/repomemo-server-* archives/repomemo-compose-* archives/quickstart.sh archives/SHA256SUMS

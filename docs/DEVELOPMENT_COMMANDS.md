@@ -271,6 +271,20 @@ node scripts/third-party-notices.mjs --out THIRD_PARTY_NOTICES.md
 
 CI fails on a licence that is not on the list in `deny.toml`. The three fonts under the SIL Open Font License are named in the script.
 
+## Make A Release
+
+Check the tag, then push it. `release.yml` builds everything and leaves a **draft** release; nothing is public until you publish it,
+which also pushes the container images.
+
+```powershell
+npm run tag:check -- v1.0.0-rc.1
+```
+
+The draft holds the server archives and Windows installer, the desktop and personal apps, the container files, one `SHA256SUMS`, the
+software bills of materials (`*.cdx.json`), and `latest.json` when the repository has the update key (`REPOMEMO_UPDATE_PUBKEY` and
+`TAURI_SIGNING_PRIVATE_KEY`). A tag ending in `-rc.N` is a candidate of the version in `package.json`: it is marked as a pre-release,
+and publishing it pushes no images. Try a new tag in a fork first.
+
 ## Run It In Containers
 
 The server and a Caddy front door (TLS and the web app) as two containers, with the data in a volume:

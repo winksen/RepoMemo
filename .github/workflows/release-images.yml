@@ -1,13 +1,15 @@
-# The images on the registry (V0.4.37): on a v* tag the checks run, then the four images (server, converter, edge, web) are
-# built natively for amd64 and arm64 and pushed to GHCR as X.Y.Z, X.Y and latest. A pull request or a push to a branch
-# publishes nothing; a manual run builds everything and pushes nothing.
+# The images on the registry (V0.4.37): the checks run, then the four images (server, converter, edge, web) are built
+# natively for amd64 and arm64. They are pushed to GHCR as X.Y.Z, X.Y and latest only when the maintainer publishes the
+# release (V0.11.267). On a tag release.yml calls this to see that they build; that, and a manual run, push nothing. A
+# candidate (a pre-release) pushes nothing either.
 # Provenance (V0.4.38): each joined image gets a signed build attestation and a signed SBOM (SPDX), both kept with the image
 # on the registry and verifiable with `gh attestation verify` (docs/VERIFYING_IMAGES.md).
 name: Release images
 
 on:
-  push:
-    tags: ["v*"]
+  release:
+    types: [published]
+  workflow_call:
   workflow_dispatch:
 
 permissions:
@@ -36,7 +38,7 @@ jobs:
           package-manager-cache: false
       - name: The tag is the version
         if: startsWith(github.ref, 'refs/tags/v')
-        run: test "${GITHUB_REF_NAME}" = "v$(node -p "require('./package.json').version")"
+        run: test "${GITHUB_REF_NAME%-rc.*}" = "v$(node -p "require('./package.json').version")"
       - run: node scripts/set-version.mjs --check
       - run: node scripts/check-container.mjs
       - run: node scripts/check-migrations.mjs
@@ -75,8 +77,9 @@ jobs:
           npm ci --ignore-scripts --no-audit --no-fund
           node scripts/third-party-notices.mjs --out THIRD_PARTY_NOTICES.md
           rm -rf node_modules apps/desktop/node_modules
-      - name: Build it (and, on a tag, push it under a tag of its own architecture)
+      - name: Build it (and, for a published release, push it under a tag of its own architecture)
         env:
+          PUSH: ${{ github.event_name == 'release' && !github.event.release.prerelease }}
           GITHUB_ACTOR_NAME: ${{ github.actor }}
           REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -88,7 +91,7 @@ jobs:
             --build-arg "REPOMEMO_BUILD_DATE=$(git log -1 --format=%cI)" \
             --build-arg "REPOMEMO_IMAGE_TAG=${version}" \
             --tag "${reference}" .
-          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+          if [ "${PUSH}" = "true" ]; then
             printf '%s' "${REGISTRY_TOKEN}" | docker login "${REGISTRY}" --username "${GITHUB_ACTOR_NAME}" --password-stdin
             docker push "${reference}"
           fi
@@ -104,7 +107,7 @@ jobs:
   manifest:
     name: ${{ matrix.image }} tags
     needs: build
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: github.event_name == 'release' && !github.event.release.prerelease
     strategy:
       fail-fast: false
       matrix:

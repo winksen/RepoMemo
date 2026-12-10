@@ -1,0 +1,146 @@
+# One release (V0.11.267). A v* tag builds everything with the other workflows, gathers what they made, and writes a DRAFT
+# release: nothing reaches anyone until the maintainer reads it and presses Publish, which then pushes the container images
+# (release-images.yml). The tag is v<version>, or v<version>-rc.<n> for a candidate, which is marked as a pre-release.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  server:
+    name: Server
+    uses: ./.github/workflows/server-archives.yml
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    secrets:
+      WINDOWS_CERTIFICATE: ${{ secrets.WINDOWS_CERTIFICATE }}
+      WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+
+  windows:
+    name: Windows apps
+    uses: ./.github/workflows/desktop-windows.yml
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    secrets:
+      WINDOWS_CERTIFICATE: ${{ secrets.WINDOWS_CERTIFICATE }}
+      WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+      TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+
+  linux:
+    name: Linux app
+    uses: ./.github/workflows/desktop-linux.yml
+
+  macos:
+    name: macOS app
+    uses: ./.github/workflows/desktop-macos.yml
+    secrets:
+      APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+      APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+      APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+      APPLE_ID: ${{ secrets.APPLE_ID }}
+      APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+
+  # Builds the images to see that they build. It pushes nothing: that happens when the draft is published.
+  images:
+    name: Container images
+    uses: ./.github/workflows/release-images.yml
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+
+  draft:
+    name: Draft the release
+    needs: [server, windows, linux, macos, images]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    # The only job that writes to the repository.
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          # Nothing that is released is built from a cache another run could have written (audit SA-17).
+          package-manager-cache: false
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+        with:
+          toolchain: stable
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          path: built
+          pattern: server-*
+          merge-multiple: true
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          path: built
+          pattern: desktop-*
+          merge-multiple: true
+      - name: The container files and the quick start script (V0.4.41)
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          # Each desktop artifact brought sums of its own; one list is written below.
+          rm -f built/SHA256SUMS
+          sh deploy/package-compose.sh "$version" built
+          cp deploy/quickstart.sh built/quickstart.sh
+      - name: What is inside, as software bills of materials (CycloneDX)
+        run: |
+          cargo install cargo-cyclonedx --locked --version 0.5.10
+          cargo cyclonedx --format json
+          cp apps/server/repomemo-server.cdx.json apps/desktop/src-tauri/repomemo-desktop.cdx.json built/
+          npm sbom --package-lock-only --omit=dev --sbom-format=cyclonedx > built/repomemo-web.cdx.json
+      - name: The page, written from the changelog entry of this version
+        run: node scripts/release-notes.mjs --version "$(node -p "require('./package.json').version")" --repo "$GITHUB_REPOSITORY" > release-notes.md
+      # The update feed (V0.4.56): only when the repository has the update key, from the installer and its signature.
+      - name: The signed update feed
+        if: vars.REPOMEMO_UPDATE_PUBKEY != ''
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          test -s "built/RepoMemo_${version}_x64-setup.exe.sig" || { echo "the build was not signed (no signing key); no update is published"; exit 1; }
+          SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)" node scripts/update-feed.mjs --version "$version" --notes release-notes.md --out built/latest.json \
+            --platform windows-x86_64 --url "https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/RepoMemo_${version}_x64-setup.exe" \
+            --signature "built/RepoMemo_${version}_x64-setup.exe.sig"
+          cat built/latest.json
+      - name: One SHA256SUMS for every file, checked
+        run: |
+          cd built
+          test "$(ls repomemo-server-*.tar.gz repomemo-server-*.zip | wc -l)" = "3"
+          sha256sum -- * | sort -k2 > ../SHA256SUMS
+          mv ../SHA256SUMS SHA256SUMS
+          sha256sum --check SHA256SUMS
+          cat SHA256SUMS
+      - name: The draft (made if it is not there; a published release is never rewritten)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          kind=()
+          case "$GITHUB_REF_NAME" in *-rc.*) kind=(--prerelease) ;; esac
+          if draft="$(gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft 2>/dev/null)"; then
+            test "$draft" = "true" || { echo "$GITHUB_REF_NAME is already published; make a new version instead"; exit 1; }
+            gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --notes-file release-notes.md
+          else
+            gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft "${kind[@]}" --verify-tag --title "$GITHUB_REF_NAME" --notes-file release-notes.md
+          fi
+          gh release upload "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --clobber built/*
+      - name: Build evidence
+        if: always()
+        env:
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          echo "### draft release: ${JOB_STATUS}" >> "$GITHUB_STEP_SUMMARY"
+          echo "Commit: ${GITHUB_SHA}; ref: ${GITHUB_REF_NAME}" >> "$GITHUB_STEP_SUMMARY"
+          if [ -f built/SHA256SUMS ]; then cat built/SHA256SUMS >> "$GITHUB_STEP_SUMMARY"; fi

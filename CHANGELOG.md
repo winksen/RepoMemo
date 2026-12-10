@@ -2,6 +2,21 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.267 (2026-12-10)
+
+One tag now makes one draft release with everything in it.
+
+### Changed
+- A new `release.yml` runs on a version tag, builds the server, the apps and the images with the existing workflows, and gathers them into a draft release with one `SHA256SUMS`, the bills of materials, the signed update feed and notes from the changelog.
+- Nothing is public until you publish the draft. Publishing it is what pushes the container images.
+- A tag such as `v1.0.0-rc.1` is a release candidate of 1.0.0: it is marked as a pre-release and pushes no images.
+
+### Try it
+- In a fork, set the version, push the tag `v<version>-rc.1`, and look through the draft release.
+
+### Checks
+- Every workflow parses, `zizmor` reports nothing and `container:check` passes. No workflow was run, so the draft has never been made.
+
 ## V0.11.266 (2026-12-10)
 
 Windows downloads can be checked before they are run, even though they are not signed yet.
