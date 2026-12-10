@@ -4,7 +4,7 @@ import type { AskAnswer } from "../types";
 
 const answer: AskAnswer = {
   answer_markdown: "A cited answer.",
-  citations: [{ artifact_id: "artifact-1", chunk_id: "chunk-1", title: "Evidence", path: "/notes.md", start_line: 3, end_line: 5, confidence: null, commit: null, last_author: null, last_changed_at: null }],
+  citations: [{ artifact_id: "artifact-1", chunk_id: "chunk-1", title: "Evidence", path: "/notes.md", start_line: 3, end_line: 5, confidence: null, commit: null, last_author: null, last_changed_at: null, locator: null }],
   retrieved_context: [], confidence: null, warnings: [],
 };
 

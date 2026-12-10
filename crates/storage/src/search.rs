@@ -278,6 +278,7 @@ impl StorageEngine {
             .filter_map(|(chunk_id, score)| {
                 let row = found.remove(chunk_id)?;
                 Some(SearchResult {
+                    locator: None,
                     artifact_id: row.artifact_id,
                     chunk_id: row.chunk_id,
                     status: None,
@@ -329,6 +330,7 @@ impl StorageEngine {
                 let vector = decode_embedding(&row.vector_blob)?;
                 let score = cosine_similarity(query, &vector)?;
                 Some(SearchResult {
+                    locator: None,
                     artifact_id: row.artifact_id,
                     chunk_id: row.chunk_id,
                     status: None,
@@ -370,6 +372,26 @@ impl StorageEngine {
         Ok(rows
             .into_iter()
             .map(|row| (row.get::<String, _>("id"), row.get::<String, _>("text")))
+            .collect())
+    }
+
+    /// Where each of these passages is in its file, for the ones that have a place (V0.11.281).
+    pub async fn chunk_locators(&self, chunk_ids: &[String]) -> Result<HashMap<String, String>> {
+        if chunk_ids.is_empty() {
+            return Ok(HashMap::new());
+        }
+        let mut builder = QueryBuilder::<Sqlite>::new(
+            "SELECT id, heading_path FROM chunks WHERE heading_path IS NOT NULL AND heading_path <> '' AND id IN (",
+        );
+        let mut separated = builder.separated(", ");
+        for chunk_id in chunk_ids {
+            separated.push_bind(chunk_id);
+        }
+        separated.push_unseparated(")");
+        let rows = builder.build().fetch_all(self.reader()).await?;
+        Ok(rows
+            .into_iter()
+            .map(|row| (row.get::<String, _>("id"), row.get::<String, _>("heading_path")))
             .collect())
     }
 

@@ -553,6 +553,7 @@ async fn a_failing_model_leaves_the_choice_to_the_keyword_rules_with_a_warning()
 
 fn citation(title: &str, path: &str) -> repomemo_domain::Citation {
     repomemo_domain::Citation {
+        locator: None,
         artifact_id: format!("id-{title}"),
         chunk_id: None,
         title: title.to_owned(),

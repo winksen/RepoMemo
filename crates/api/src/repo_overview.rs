@@ -370,6 +370,7 @@ impl RepoMemoCore {
                 text.push_str(&chunk.text);
                 text.push('\n');
                 citations.push(Citation {
+                    locator: None,
                     artifact_id: file.artifact_id.clone(),
                     chunk_id: Some(chunk.id.clone()),
                     title: file.path.rsplit('/').next().unwrap_or(&file.path).to_owned(),

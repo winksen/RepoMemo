@@ -19,7 +19,19 @@ impl RetrievalService {
     }
 
     pub async fn search(&self, request: SearchRequest) -> Result<Vec<SearchResult>> {
-        self.keyword_search(request, KeywordMode::AllTerms).await
+        let mut found = self.keyword_search(request, KeywordMode::AllTerms).await?;
+        self.locate(&mut found).await;
+        Ok(found)
+    }
+
+    /// Says where each passage is in its file. A search that cannot be told still answers.
+    async fn locate(&self, results: &mut [SearchResult]) {
+        let ids: Vec<String> = results.iter().map(|result| result.chunk_id.clone()).collect();
+        if let Ok(places) = self.storage.chunk_locators(&ids).await {
+            for result in results {
+                result.locator = places.get(&result.chunk_id).cloned();
+            }
+        }
     }
 
     async fn keyword_search(&self, request: SearchRequest, mode: KeywordMode) -> Result<Vec<SearchResult>> {
@@ -83,6 +95,7 @@ impl RetrievalService {
             fused = cap_passages_per_file(fused, limit as usize);
         }
         fused.truncate(limit as usize);
+        self.locate(&mut fused).await;
         Ok((fused, used_embeddings))
     }
 }
@@ -510,6 +523,7 @@ mod tests {
 
     fn hit(chunk_id: &str) -> SearchResult {
         SearchResult {
+            locator: None,
             artifact_id: "a".to_owned(),
             chunk_id: chunk_id.to_owned(),
             status: None,

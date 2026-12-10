@@ -1224,6 +1224,7 @@ impl RepoMemoCore {
             .into_iter()
             .map(|index| &detail.chunks[index])
             .map(|chunk| repomemo_domain::Citation {
+                locator: None,
                 artifact_id: detail.summary.id.clone(),
                 chunk_id: Some(chunk.id.clone()),
                 title: detail.summary.title.clone(),
@@ -1271,6 +1272,7 @@ impl RepoMemoCore {
                     chunk.id, detail.summary.title, detail.summary.path, text
                 ));
                 citations.push(repomemo_domain::Citation {
+                    locator: None,
                     artifact_id: detail.summary.id.clone(),
                     chunk_id: Some(chunk.id),
                     title: detail.summary.title.clone(),
@@ -1542,6 +1544,7 @@ impl RepoMemoCore {
         let citations = retrieved_context
             .iter()
             .map(|result| repomemo_domain::Citation {
+                locator: result.locator.clone(),
                 artifact_id: result.artifact_id.clone(),
                 chunk_id: Some(result.chunk_id.clone()),
                 title: result.title.clone(),
@@ -2250,6 +2253,7 @@ Document {file} section {index} covers topic{} and the deploy_{} function.
                 confidence: None,
                 author_user_id: None,
                 citations: vec![Citation {
+                    locator: None,
                     artifact_id: artifact.id.clone(),
                     chunk_id: None,
                     title: artifact.title,
@@ -2305,6 +2309,7 @@ Document {file} section {index} covers topic{} and the deploy_{} function.
             confidence: None,
             author_user_id: None,
             citations: vec![Citation {
+                locator: None,
                 artifact_id: artifact.id.clone(),
                 chunk_id: Some(chunk_id),
                 title: artifact.title.clone(),

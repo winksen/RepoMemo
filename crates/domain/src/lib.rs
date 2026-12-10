@@ -2114,6 +2114,10 @@ pub struct SearchResult {
     /// For a file of a git repository: when that change was authored.
     #[serde(default)]
     pub last_changed_at: Option<String>,
+    /// Where in its file the passage is, when the file has places: `Page 3`, `Slide 4: Roadmap`, a sheet's name or the
+    /// headings above it (V0.11.281).
+    #[serde(default)]
+    pub locator: Option<String>,
 }
 
 /// An owner that `CODEOWNERS` names for a file, and the member of the workspace it stands for (V0.3.15). An owner
@@ -2236,6 +2240,10 @@ pub struct Citation {
     /// For a file of a git repository: when that change was authored.
     #[serde(default)]
     pub last_changed_at: Option<String>,
+    /// Where in its file the passage is, when the file has places: `Page 3`, `Slide 4: Roadmap`, a sheet's name or the
+    /// headings above it (V0.11.281).
+    #[serde(default)]
+    pub locator: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

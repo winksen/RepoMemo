@@ -162,8 +162,16 @@ export function citationChange(citation: { last_author?: string | null; last_cha
   return day ? `changed on ${day}` : "";
 }
 
-export function citationLines(citation: Pick<Citation, "start_line" | "end_line"> & { commit?: string | null }) {
+/** `page 3` or `slide 4: Roadmap`, when a passage's place is one. */
+export function pageOrSlide(locator: string | null | undefined): string | null {
+  return locator && /^(Page|Slide) \d+/.test(locator) ? locator.charAt(0).toLowerCase() + locator.slice(1) : null;
+}
+
+export function citationLines(citation: Pick<Citation, "start_line" | "end_line"> & { commit?: string | null; locator?: string | null }) {
   const commit = citation.commit ? ` · commit ${citation.commit.slice(0, 7)}` : "";
+  // A page or a slide is how its reader finds it; the lines of the text read out of such a file mean nothing to them.
+  const place = pageOrSlide(citation.locator);
+  if (place) return ` · ${place}${commit}`;
   if (!citation.start_line) return commit;
   const lines = citation.end_line && citation.end_line !== citation.start_line ? ` · lines ${citation.start_line}–${citation.end_line}` : ` · line ${citation.start_line}`;
   return `${lines}${commit}`;

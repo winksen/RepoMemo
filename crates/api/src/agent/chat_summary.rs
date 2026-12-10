@@ -185,6 +185,7 @@ mod tests {
 
     fn cited(artifact: &str, chunk: &str, line: i64) -> Citation {
         Citation {
+            locator: None,
             artifact_id: artifact.to_owned(),
             chunk_id: Some(chunk.to_owned()),
             title: artifact.to_owned(),

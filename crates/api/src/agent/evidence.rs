@@ -160,6 +160,7 @@ mod tests {
 
     fn passage(title: &str) -> Citation {
         Citation {
+            locator: None,
             artifact_id: format!("id-{title}"),
             chunk_id: Some(format!("chunk-{title}")),
             title: title.to_owned(),

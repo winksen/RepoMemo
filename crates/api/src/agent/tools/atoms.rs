@@ -49,6 +49,8 @@ pub(in crate::agent) struct EvidenceItem {
     pub path: String,
     /// `verified`, `needs_review`, `outdated` and so on; `active` when the file was never reviewed.
     pub lifecycle_state: Option<String>,
+    /// Where in its file the passage is: a page, a slide, the headings above it.
+    pub locator: Option<String>,
     /// What kind of untrusted content this is ("an issue"), when it is (V0.9.42).
     pub untrusted: Option<String>,
     /// The lines of the passage, when it has them.
@@ -126,6 +128,7 @@ impl EvidenceLedger {
             title: title.to_owned(),
             path: path.to_owned(),
             lifecycle_state: lifecycle_state.map(str::to_owned),
+            locator: None,
             untrusted: None,
             start_line: None,
             end_line: None,
@@ -185,6 +188,13 @@ impl EvidenceLedger {
     }
 
     /// Records the lines of the passage a handle stands for.
+    /// Where the passage behind a handle is in its file.
+    pub fn set_locator(&mut self, handle: &str, locator: Option<String>) {
+        if let Some(item) = self.items.iter_mut().find(|item| item.handle == handle) {
+            item.locator = locator;
+        }
+    }
+
     pub fn set_lines(&mut self, handle: &str, start_line: Option<i64>, end_line: Option<i64>) {
         if let Some(item) = self.items.iter_mut().find(|item| item.handle == handle) {
             item.start_line = start_line;
@@ -547,6 +557,7 @@ impl RepoMemoCore {
                 state.or(Some("active")),
             );
             ledger.set_lines(&handle, hit.start_line, hit.end_line);
+            ledger.set_locator(&handle, hit.locator.clone());
             let source = untrusted_label(&hit.artifact_type, &hit.path);
             if let Some(label) = source {
                 ledger.mark_untrusted(&handle, label);

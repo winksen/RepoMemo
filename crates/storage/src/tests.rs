@@ -407,6 +407,7 @@ async fn memory_cards_link_evidence_and_are_searchable() {
             "manual",
             None,
             &[Citation {
+                locator: None,
                 artifact_id: artifact.id.clone(),
                 chunk_id: None,
                 title: artifact.title.clone(),
@@ -2744,6 +2745,7 @@ async fn a_memory_card_keeps_the_commit_its_citation_names_and_ignores_one_that_
         .unwrap()
         .artifact;
     let cite = |commit: Option<&str>| Citation {
+        locator: None,
         artifact_id: artifact.id.clone(),
         chunk_id: None,
         title: artifact.title.clone(),

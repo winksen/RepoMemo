@@ -124,6 +124,7 @@ pub(in crate::agent) fn check_answer(ledger: &EvidenceLedger, answer: &str, says
         .filter(|handle| handle.starts_with('E'))
         .filter_map(|handle| ledger.get(handle))
         .map(|item| Citation {
+            locator: item.locator.clone(),
             artifact_id: item.artifact_id.clone(),
             chunk_id: item.chunk_id.clone(),
             title: item.title.clone(),
