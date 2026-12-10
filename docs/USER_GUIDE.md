@@ -344,6 +344,8 @@ RepoMemo tells decisions, runbooks, incident reports and API descriptions apart 
 
 A file that says who wrote it and when (Word, Excel, PowerPoint and PDF properties, a mail's headers, or Markdown front matter) shows that on its page, and search can be narrowed by **Written by** and by the document's own date. An author is the name in the file, not a RepoMemo account.
 
+When one document links to another (a Markdown link, a `[[wiki]]` link or a RepoMemo address), the linked file's page lists it under **Linked from**.
+
 ### Versions and lifecycle
 
 - Upload a new version of a file and the **version history** keeps the old ones: see who uploaded each, read it, and compare any two line by line. If a newer version was a mistake, **Restore** an earlier one: it becomes a new version with that content, and nothing in the history is lost.

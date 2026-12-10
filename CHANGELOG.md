@@ -2,6 +2,21 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.288 (2026-12-10)
+
+A file's page lists the documents that link to it (planned as V0.11.215)
+
+### Changed
+- Markdown links, wiki links and RepoMemo file addresses are read from notes, Markdown and text files, and the linked file shows them under Linked from.
+- Not yet read: task keys, bare paths and names in backticks.
+- Migration 0125. The index version is now 14, so existing files are read again in the background.
+
+### Try it
+- Write a note with a Markdown link to another file, then open that file: Linked from should list the note.
+
+### Checks
+- cargo check of the workspace except the desktop shell, with tests; the client typecheck; words; the migration and the backlink query run against sample rows in an in-memory SQLite. Tests were written, not run.
+
 ## V0.11.287 (2026-12-10)
 
 Matching memory cards show above search results (planned as V0.11.213)

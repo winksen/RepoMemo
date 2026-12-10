@@ -428,8 +428,16 @@ impl RepoMemoCore {
                 })
                 .collect::<Vec<_>>()
         };
+        let mut linked_from = convert(self.storage.artifact_backlinks(artifact_id).await?);
+        for link in &mut linked_from {
+            // A link in text from outside the workspace is said to be one.
+            if crate::provenance::untrusted_label(&link.artifact_type, &link.path).is_some() {
+                link.label = "(text from outside the workspace)".to_owned();
+            }
+        }
+        linked_from.extend(convert(self.storage.artifact_mentions(artifact_id, true).await?));
         Ok(ArtifactMentions {
-            mentioned_in: convert(self.storage.artifact_mentions(artifact_id, true).await?),
+            mentioned_in: linked_from,
             mentions: convert(self.storage.artifact_mentions(artifact_id, false).await?),
         })
     }
