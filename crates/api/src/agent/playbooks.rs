@@ -3,7 +3,7 @@
 //! offered: its name and description go in the prompt and `load_playbook` returns its steps. A playbook is instructions to follow
 //! with the tools the person's role already gives CAIRN; it never grants a tool, and it is not evidence.
 
-use repomemo_domain::{AgentStep, ArtifactSummary, ArtifactType};
+use repomemo_domain::{AgentStep, ArtifactSummary};
 
 use super::shorten;
 use crate::RepoMemoCore;
@@ -102,12 +102,7 @@ pub(in crate::agent) fn offered<'a>(
 ) -> Vec<&'a ArtifactSummary> {
     let mut found: Vec<&ArtifactSummary> = files
         .iter()
-        .filter(|file| {
-            matches!(
-                file.artifact_type,
-                ArtifactType::Note | ArtifactType::MarkdownDoc | ArtifactType::File
-            )
-        })
+        .filter(|file| file.artifact_type.is_written_text())
         .filter(|file| in_playbooks(&file.id) && verified(&file.id))
         .collect();
     found.sort_by(|a, b| b.updated_at.cmp(&a.updated_at));
@@ -343,6 +338,8 @@ impl RepoMemoCore {
 
 #[cfg(test)]
 mod tests {
+    use repomemo_domain::ArtifactType;
+
     use super::*;
 
     const NOTE: &str = "---\nname: Incident review\ndescription: Review an incident\nwhen: after an outage\ntools: [search_evidence, read_file]\n---\n1. Find the timeline.\n2. Read the notes.";

@@ -1648,6 +1648,7 @@ impl RepoMemoCore {
 
     async fn index_artifact_inner(&self, summary: &ArtifactSummary) -> Result<ArtifactIndexResult> {
         let bytes = self.storage.read_artifact_blob(&summary.id).await?;
+        let kind = repomemo_ingestion::kind_from_rules(&summary.path, &summary.title, std::str::from_utf8(&bytes).ok());
         let (output, stage) = if matches!(summary.artifact_type, ArtifactType::Image) {
             match self.vision_provider_for_workspace(&summary.workspace_id).await? {
                 Some(settings) => {
@@ -1707,6 +1708,9 @@ impl RepoMemoCore {
         };
         self.storage
             .replace_artifact_index(&summary.id, output.chunks, output.symbols, INDEXER_VERSION)
+            .await?;
+        self.storage
+            .apply_kind_rule(&summary.id, kind, &plain_kind(&summary.path))
             .await?;
 
         Ok(ArtifactIndexResult { stage })
@@ -1895,6 +1899,11 @@ impl Drop for StopOnDrop {
 
 /// Chunks an artifact on a blocking thread: reading a document can take as long as the reader's time limit, and an async
 /// worker must not wait that long (V0.11.124).
+/// The kind a file has from its extension alone.
+pub fn plain_kind(path: &str) -> ArtifactType {
+    detect_artifact_type(std::path::Path::new(path)).unwrap_or(ArtifactType::File)
+}
+
 async fn index_off_thread(summary: &ArtifactSummary, bytes: Vec<u8>) -> Result<repomemo_indexer::IndexArtifactOutput> {
     let summary = summary.clone();
     tokio::task::spawn_blocking(move || index_artifact(&summary, &bytes))

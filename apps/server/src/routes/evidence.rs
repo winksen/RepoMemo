@@ -98,6 +98,10 @@ pub(super) fn routes() -> Router<AppState> {
             "/v1/artifacts/{artifact_id}/lifecycle/history",
             get(list_artifact_lifecycle_events),
         )
+        .route(
+            "/v1/artifacts/{artifact_id}/kind",
+            get(get_artifact_kind).put(set_artifact_kind),
+        )
         .route("/v1/artifacts/{artifact_id}/index", post(index_artifact))
         .route(
             "/v1/artifacts/{artifact_id}/follow-up",

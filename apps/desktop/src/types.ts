@@ -274,6 +274,8 @@ export type CollaborationTask = Refine<Generated.CollaborationTask, {
 
 export type ArtifactLifecycleStatus = "active" | "needs_review" | "verified" | "outdated" | "superseded";
 
+export type ArtifactKind = Generated.ArtifactKind;
+
 export type ArtifactLifecycle = Refine<Generated.ArtifactLifecycle, {
   status: ArtifactLifecycleStatus;
 }>;

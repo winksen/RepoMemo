@@ -2,6 +2,22 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.282 (2026-12-10)
+
+Decisions, runbooks, incidents and API specs are recognised, and a writer can say otherwise (planned as V0.11.211)
+
+### Changed
+- A file gets its kind from a type line in its front matter, its folder, its name or its title.
+- The file page shows the kind and why, and a writer can change it. No rule or repository sync overrides that choice.
+- Migration 0121. The index version is now 10, so existing files are looked at again in the background.
+
+### Try it
+- Upload a file whose path or front matter makes it a decision: its page should say Kind: Decision and where that came from.
+- Change the kind, then re-index the file: your choice should stay.
+
+### Checks
+- cargo check of the workspace except the desktop shell, with tests; the client typecheck; words, styles, generated types and routes. Tests were written, not run.
+
 ## V0.11.281 (2026-12-10)
 
 Search results and citations say which page or slide a passage is on (planned as V0.11.204)

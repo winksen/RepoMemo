@@ -12,6 +12,7 @@ use repomemo_domain::{ArtifactType, ImportSkippedItem, SourceType};
 mod budget;
 mod documents;
 mod gate;
+mod kinds;
 mod reader;
 pub mod repo;
 pub use budget::{abandoned_readings, set_time_limit as set_document_time_limit};
@@ -20,6 +21,7 @@ pub use documents::{
     started_readings, DocumentKind,
 };
 pub use gate::{default_reader_limit, set_reader_limit, with_reader_cancel};
+pub use kinds::kind_from_rules;
 pub use reader::{
     killed_readings, probe_reader, reads_in_a_process, run_as_document_reader_if_requested, serve_one_reading,
     set_memory_limit_mb as set_document_memory_limit_mb, set_reader_process, LimitedAllocator, Probe, ReaderProcess,

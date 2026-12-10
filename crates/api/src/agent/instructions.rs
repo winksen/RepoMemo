@@ -3,7 +3,7 @@
 //! Only the current text of a note that is not outdated or superseded counts. It steers how CAIRN works for everyone in the
 //! workspace, so it is an ordinary note that writers edit and the workspace's review rules apply to.
 
-use repomemo_domain::{ArtifactSummary, ArtifactType};
+use repomemo_domain::ArtifactSummary;
 
 use super::shorten;
 use crate::RepoMemoCore;
@@ -23,12 +23,7 @@ pub(in crate::agent) fn pick_instructions<'a>(
     files
         .iter()
         .filter(|file| file.title.trim().eq_ignore_ascii_case(INSTRUCTIONS_NOTE))
-        .filter(|file| {
-            matches!(
-                file.artifact_type,
-                ArtifactType::Note | ArtifactType::MarkdownDoc | ArtifactType::File
-            )
-        })
+        .filter(|file| file.artifact_type.is_written_text())
         .filter(|file| !in_a_folder(&file.id) && !retired(&file.id))
         .max_by(|a, b| a.updated_at.cmp(&b.updated_at))
 }
@@ -71,6 +66,8 @@ impl RepoMemoCore {
 
 #[cfg(test)]
 mod tests {
+    use repomemo_domain::ArtifactType;
+
     use super::*;
 
     fn file(id: &str, title: &str, kind: ArtifactType, updated: &str) -> ArtifactSummary {

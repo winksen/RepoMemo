@@ -11,9 +11,10 @@ export function fileCategory(artifact: Pick<ArtifactSummary, "artifact_type" | "
   const documentKind = documentKindOf(artifact);
   if (documentKind) return documentKind;
   if (artifact.artifact_type === "image") return "image";
-  if (artifact.artifact_type === "code_file") return "code";
+  if (artifact.artifact_type === "code_file" || artifact.artifact_type === "api_spec") return "code";
   if (artifact.artifact_type === "note") return "note";
-  if (artifact.artifact_type === "markdown_doc") return "markdown";
+  // A decision or a runbook written in Markdown is still shown as Markdown.
+  if (artifact.artifact_type === "markdown_doc" || /\.mdx?$/i.test(artifact.path)) return "markdown";
   return "text";
 }
 

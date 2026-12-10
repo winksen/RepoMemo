@@ -1294,6 +1294,28 @@ pub enum ArtifactType {
     Repository,
 }
 
+impl ArtifactType {
+    /// Prose a person wrote: what instructions and playbooks may be read from.
+    pub fn is_written_text(&self) -> bool {
+        matches!(
+            self,
+            Self::Note | Self::MarkdownDoc | Self::File | Self::Decision | Self::Runbook | Self::Incident
+        )
+    }
+}
+
+/// What kind of document a file is, and how it got it (V0.11.282).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ArtifactKind {
+    pub artifact_type: ArtifactType,
+    /// The rule that gave it: `front_matter`, `folder`, `file_name` or `title`.
+    pub rule: Option<String>,
+    /// Who chose it, when a person did.
+    pub set_by: Option<String>,
+    /// Whether it may be changed: only documents and code have a kind to choose.
+    pub changeable: bool,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Artifact {
     pub id: String,

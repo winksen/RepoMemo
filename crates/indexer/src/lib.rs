@@ -24,7 +24,7 @@ const SHEET_HEADER_CHARS: usize = 600;
 /// Version of the chunking and symbol logic. Bump it whenever a change would
 /// produce different chunks, so stored indexes are refreshed in the background.
 /// Chunks whose text is unchanged keep their identity when re-indexed.
-pub const INDEXER_VERSION: i64 = 9;
+pub const INDEXER_VERSION: i64 = 10;
 
 #[derive(Debug, Clone)]
 pub struct IndexArtifactOutput {
@@ -93,10 +93,11 @@ pub fn index_artifact(summary: &ArtifactSummary, bytes: &[u8]) -> Result<IndexAr
         None => None,
     };
 
-    let is_markdown = matches!(
-        summary.artifact_type,
-        ArtifactType::MarkdownDoc | ArtifactType::Note | ArtifactType::Decision | ArtifactType::Runbook
-    ) || matches!(summary.language.as_deref(), Some("Markdown"))
+    // A decision or a runbook may be a Word or plain text file, which is cut as one.
+    let is_markdown = matches!(summary.artifact_type, ArtifactType::MarkdownDoc | ArtifactType::Note)
+        || (matches!(summary.artifact_type, ArtifactType::Decision | ArtifactType::Runbook)
+            && !has_extension(&summary.path, &["doc", "docx", "txt"]))
+        || matches!(summary.language.as_deref(), Some("Markdown"))
         // A Word document with heading styles is read with them marked (V0.11.279).
         || (has_extension(&summary.path, &["docx"]) && text.lines().any(|line| parse_markdown_heading(line).is_some()));
     let chunks = if has_extension(&summary.path, &["xlsx", "xlsm", "xls"]) {

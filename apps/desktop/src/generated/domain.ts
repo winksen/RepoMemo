@@ -1155,6 +1155,17 @@ export type ArtifactType =
   | "note"
   | "repository";
 
+/** What kind of document a file is, and how it got it (V0.11.282). */
+export interface ArtifactKind {
+  artifact_type: ArtifactType;
+  /** The rule that gave it: `front_matter`, `folder`, `file_name` or `title`. */
+  rule: string | null;
+  /** Who chose it, when a person did. */
+  set_by: string | null;
+  /** Whether it may be changed: only documents and code have a kind to choose. */
+  changeable: boolean;
+}
+
 export interface Artifact {
   id: string;
   workspace_id: string;

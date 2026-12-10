@@ -35,6 +35,7 @@ mod archive;
 mod archive_import;
 mod archive_integrations;
 mod archive_work;
+mod artifact_kinds;
 mod artifacts;
 mod audit_chain;
 mod cairn_abilities;
