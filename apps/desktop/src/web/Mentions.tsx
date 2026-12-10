@@ -9,12 +9,13 @@ const KIND_LABEL: Record<string, string> = {
   symbol: "names the symbol",
   commit: "names the commit",
   item: "refers to",
+  link: "links here",
 };
 
 function describe(mention: ArtifactMention) {
   const what = KIND_LABEL[mention.kind] ?? mention.kind;
   const label = mention.kind === "commit" ? mention.label.slice(0, 7) : mention.label;
-  return `${what} ${label}`;
+  return label ? `${what} ${label}` : what;
 }
 
 /** Issues and pull requests that name this file, and the files, symbols and
@@ -49,11 +50,19 @@ export function ArtifactMentionsPanel({
     </li>)}
   </ul>;
 
+  const linkedFrom = mentions.mentioned_in.filter((mention) => mention.kind === "link");
+  const mentionedIn = mentions.mentioned_in.filter((mention) => mention.kind !== "link");
+
   return <section className="shared-record-panel">
-    {mentions.mentioned_in.length ? <>
+    {linkedFrom.length ? <>
+      <h2>Linked from</h2>
+      <p className="shared-muted-copy">Documents with a link to this file.</p>
+      {list(linkedFrom)}
+    </> : null}
+    {mentionedIn.length ? <>
       <h2>Mentioned in</h2>
       <p className="shared-muted-copy">Issues and pull requests that name this file, its symbols or its last commit, or refer to it. <LearnMore topic="mentions-detail" /></p>
-      {list(mentions.mentioned_in)}
+      {list(mentionedIn)}
     </> : null}
     {mentions.mentions.length ? <>
       <h2>Mentions</h2>

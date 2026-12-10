@@ -1650,6 +1650,7 @@ impl RepoMemoCore {
         let bytes = self.storage.read_artifact_blob(&summary.id).await?;
         let kind = repomemo_ingestion::kind_from_rules(&summary.path, &summary.title, std::str::from_utf8(&bytes).ok());
         let facts = facts_off_thread(&summary.path, bytes.clone()).await;
+        let text = holds_links(summary).then(|| String::from_utf8_lossy(&bytes).into_owned());
         let (output, stage) = if matches!(summary.artifact_type, ArtifactType::Image) {
             match self.vision_provider_for_workspace(&summary.workspace_id).await? {
                 Some(settings) => {
@@ -1714,6 +1715,13 @@ impl RepoMemoCore {
             .apply_kind_rule(&summary.id, kind, &plain_kind(&summary.path))
             .await?;
         self.storage.set_document_facts(&summary.id, facts.as_ref()).await?;
+        if holds_links(summary) {
+            let links = repomemo_indexer::extract_links(&summary.path, text.as_deref().unwrap_or_default());
+            let links: Vec<(&str, &str)> = links.iter().map(|link| (link.kind, link.target.as_str())).collect();
+            self.storage
+                .replace_artifact_links(&summary.workspace_id, &summary.id, &links)
+                .await?;
+        }
 
         Ok(ArtifactIndexResult { stage })
     }
@@ -1901,6 +1909,16 @@ impl Drop for StopOnDrop {
 
 /// Chunks an artifact on a blocking thread: reading a document can take as long as the reader's time limit, and an async
 /// worker must not wait that long (V0.11.124).
+/// Whether a file's links are read: Markdown, notes and plain text a person wrote. A tracker item's text names things in
+/// its own way, which the mentions follow.
+fn holds_links(summary: &ArtifactSummary) -> bool {
+    let path = summary.path.to_ascii_lowercase();
+    summary.artifact_type.is_written_text()
+        && [".md", ".mdx", ".note", ".txt"]
+            .iter()
+            .any(|extension| path.ends_with(extension))
+}
+
 /// The kind a file has from its extension alone.
 pub fn plain_kind(path: &str) -> ArtifactType {
     detect_artifact_type(std::path::Path::new(path)).unwrap_or(ArtifactType::File)
