@@ -71,7 +71,9 @@ msiexec /i repomemo-server-<version>-windows-x64.msi /qn PORT=3020
 It installs to `C:\Program Files\RepoMemo\server`, makes `C:\ProgramData\RepoMemo` with new secrets in `repomemo.env`, registers and
 starts the service **RepoMemo** and adds a firewall rule for the port. Its last page opens the setup page and shows the setup code
 (later: `msi\show-setup.cmd` in the program folder). The server answers this machine only until you put a front door in front of it.
-A newer installer upgrades in place; removing it leaves the data and `repomemo.env`.
+A newer installer upgrades in place; removing it leaves the data and `repomemo.env`. It stops, and so does
+`service\install.ps1` below, if `C:\ProgramData\RepoMemo` or its settings file is there but was not made by an administrator: look at
+it, then move it away.
 
 ### As a direct install
 

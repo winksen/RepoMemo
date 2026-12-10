@@ -14,8 +14,20 @@ if ($Port -notmatch '^\d{1,5}$' -or [int]$Port -lt 1 -or [int]$Port -gt 65535) {
 $InstallDir = (Resolve-Path $InstallDir).Path.TrimEnd('\')
 $exe = Join-Path $InstallDir "bin\repomemo-server.exe"
 
+# Anyone may make a folder in ProgramData, and whoever owns one can change who reads it. A folder or a settings file that
+# is already there is used only if an administrator made it: the server would obey whatever the file says (V0.11.272).
+function Assert-MadeByAdministrator([string]$Path) {
+    if (-not (Test-Path -LiteralPath $Path)) { return }
+    $owner = (Get-Acl -LiteralPath $Path).GetOwner([Security.Principal.SecurityIdentifier]).Value
+    $trusted = "S-1-5-18", "S-1-5-32-544", [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+    if ($trusted -notcontains $owner) {
+        throw "$Path was not made by an administrator. Look at it and move it away. If it is yours: icacls `"$Path`" /setowner *S-1-5-32-544"
+    }
+}
+
 # The data folder: SYSTEM and Administrators in full, the service account may change.
 New-Item -ItemType Directory -Force -Path $DataDir | Out-Null
+Assert-MadeByAdministrator $DataDir
 & icacls $DataDir /inheritance:r /grant:r "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F" "*S-1-5-19:(OI)(CI)M" | Out-Null
 if ($LASTEXITCODE -ne 0) { throw "could not set the access list of $DataDir" }
 
@@ -26,6 +38,8 @@ function New-Secret([int]$Length = 32) {
 }
 
 $envFile = Join-Path $DataDir "repomemo.env"
+# Looked at after the access list is set, so none can be slipped in between.
+Assert-MadeByAdministrator $envFile
 if (Test-Path $envFile) {
     Say "$envFile exists; leaving it as it is"
 } else {
