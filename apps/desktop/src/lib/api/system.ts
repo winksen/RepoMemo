@@ -170,6 +170,11 @@ export async function listSystemJobsPage(accessToken: string, status: string | u
   return { items, total: Number.isFinite(total) ? total : items.length, nextCursor: response.headers.get("X-Next-Cursor") };
 }
 
+/** Runs a failed indexing job again; the answer is the new job. */
+export function retrySystemJob(accessToken: string, jobId: string): Promise<unknown> {
+  return request(`/v1/system/jobs/${encodeURIComponent(jobId)}/retry`, { method: "POST" }, accessToken);
+}
+
 export function getSystemMaintenance(accessToken: string): Promise<MaintenanceStatus> {
   return request<MaintenanceStatus>("/v1/system/maintenance", {}, accessToken);
 }

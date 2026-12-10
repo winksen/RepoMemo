@@ -1897,6 +1897,15 @@ pub struct IndexingJobStatus {
     pub cancel_requested: bool,
     pub created_at: String,
     pub updated_at: String,
+    /// Which try this is, from 1 (V0.11.246).
+    #[serde(default)]
+    pub attempts: i64,
+    /// When a job that failed for a passing reason is tried again.
+    #[serde(default)]
+    pub next_attempt_at: Option<String>,
+    /// The one file the job indexes, when it is for one.
+    #[serde(default)]
+    pub artifact_id: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

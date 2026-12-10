@@ -17,10 +17,11 @@ use tokio::sync::{Notify, Semaphore};
 
 use crate::embedding::EmbeddingQueue;
 
-/// A failed attempt is retried after each of these delays, then given up on so
-/// an unreachable provider is not hammered forever. Giving up records the
-/// reason for the shared client; the next server start or a provider change
-/// tries again.
+/// An attempt that failed for a passing reason ([`is_passing`]) is retried after
+/// each of these delays, then given up on so an unreachable provider is not
+/// hammered forever. Any other failure would repeat, so it is not retried.
+/// Giving up records the reason for the shared client; the next server start or a
+/// provider change tries again.
 #[cfg(not(test))]
 const RETRY_DELAYS: [Duration; 3] = [
     Duration::from_secs(30),
@@ -366,7 +367,21 @@ async fn index_one(
         manual.lock().await.remove(&request.artifact_id);
         return false;
     }
-    let result = core.index_artifact(request.artifact_id.clone()).await;
+    let attempts = (request.attempt + 1) as i64;
+    let mut job_id = None;
+    let result = match core.begin_index_artifact(request.artifact_id.clone()).await {
+        Ok(pending) => {
+            let id = pending.job.id.clone();
+            if attempts > 1 {
+                if let Err(error) = core.storage().set_job_retry(&id, attempts, None).await {
+                    tracing::error!(error = %error, "Failed to record which try an indexing job is");
+                }
+            }
+            job_id = Some(id);
+            core.finish_index_artifact(pending).await
+        }
+        Err(error) => Err(error),
+    };
     if result.is_ok() {
         embeddings.request(&request.workspace_id);
     }
@@ -391,7 +406,18 @@ async fn index_one(
         }
         Err(error) => {
             let reason = format!("{error:#}");
-            if let Some(delay) = RETRY_DELAYS.get(request.attempt).copied() {
+            let passing = is_passing(&error);
+            if let Some(delay) = RETRY_DELAYS.get(request.attempt).copied().filter(|_| passing) {
+                if let Some(job_id) = &job_id {
+                    let next = chrono::Utc::now() + chrono::Duration::from_std(delay).unwrap_or_default();
+                    if let Err(store_error) = core
+                        .storage()
+                        .set_job_retry(job_id, attempts, Some(&next.to_rfc3339()))
+                        .await
+                    {
+                        tracing::error!(error = %store_error, "Failed to record when indexing is retried");
+                    }
+                }
                 tracing::warn!(
                     error = %reason,
                     artifact_id = %request.artifact_id,
@@ -414,6 +440,7 @@ async fn index_one(
                 error = %reason,
                 artifact_id = %request.artifact_id,
                 attempts = request.attempt + 1,
+                passing,
                 "Automatic indexing failed; giving up until the next restart or provider change"
             );
             if let Err(store_error) = core
@@ -428,6 +455,38 @@ async fn index_one(
     }
 }
 
+/// Whether a failure is likely to pass on its own: the network, a timeout, a provider that is busy or broken for a
+/// moment, a full disk or a busy database. Anything else (a file that cannot be read, a wrong key, a model that does not
+/// exist) would fail the same way again.
+fn is_passing(error: &anyhow::Error) -> bool {
+    use std::io::ErrorKind;
+    error.chain().any(|cause| {
+        if let Some(provider) = cause.downcast_ref::<repomemo_ai::ProviderHttpError>() {
+            return matches!(provider.status, 408 | 429 | 500..=599);
+        }
+        if let Some(request) = cause.downcast_ref::<reqwest::Error>() {
+            return request.is_timeout() || request.is_connect() || request.is_request() || request.is_body();
+        }
+        if let Some(io) = cause.downcast_ref::<std::io::Error>() {
+            return matches!(
+                io.kind(),
+                ErrorKind::TimedOut
+                    | ErrorKind::ConnectionRefused
+                    | ErrorKind::ConnectionReset
+                    | ErrorKind::ConnectionAborted
+                    | ErrorKind::NotConnected
+                    | ErrorKind::BrokenPipe
+                    | ErrorKind::StorageFull
+            );
+        }
+        // What the database says reaches here as text.
+        let text = cause.to_string();
+        text.contains("database or disk is full")
+            || text.contains("database is locked")
+            || text.contains("pool timed out")
+    })
+}
+
 fn forget(queued: &Mutex<HashSet<String>>, artifact_id: &str) {
     if let Ok(mut queued) = queued.lock() {
         queued.remove(artifact_id);
@@ -437,6 +496,27 @@ fn forget(queued: &Mutex<HashSet<String>>, artifact_id: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_a_failure_that_can_pass_is_retried() {
+        let provider = |status| anyhow::Error::new(repomemo_ai::ProviderHttpError::new(status, "refused".to_owned()));
+        for status in [408, 429, 500, 502, 503] {
+            assert!(is_passing(&provider(status)), "{status}");
+            assert!(
+                is_passing(&provider(status).context("while indexing")),
+                "{status} with context"
+            );
+        }
+        for status in [400, 401, 402, 403, 404] {
+            assert!(!is_passing(&provider(status)), "{status}");
+        }
+        let timeout = std::io::Error::from(std::io::ErrorKind::TimedOut);
+        assert!(is_passing(&anyhow::Error::new(timeout)));
+        let full = std::io::Error::from(std::io::ErrorKind::StorageFull);
+        assert!(is_passing(&anyhow::Error::new(full)));
+        assert!(is_passing(&anyhow::anyhow!("database or disk is full")));
+        assert!(!is_passing(&anyhow::anyhow!("This file could not be read.")));
+    }
 
     #[test]
     fn a_busy_workspace_takes_turns_with_another_workspace() {

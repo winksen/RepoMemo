@@ -1072,6 +1072,17 @@ pub(crate) async fn index_workspace(
     Path(workspace_id): Path<String>,
 ) -> Result<(StatusCode, Json<IndexingJobStatus>), ApiError> {
     require_workspace_admin(&state, &subject, &workspace_id).await?;
+    let job = start_workspace_index(&state, &subject.user_id, workspace_id).await?;
+    Ok((StatusCode::ACCEPTED, Json(job)))
+}
+
+/// Starts a re-index of a whole workspace in `user_id`'s name and answers with its running job. The caller has checked
+/// that they may.
+pub(crate) async fn start_workspace_index(
+    state: &AppState,
+    user_id: &str,
+    workspace_id: String,
+) -> Result<IndexingJobStatus, ApiError> {
     let running = state
         .storage
         .list_workspace_jobs(&workspace_id, Some("indexing"), Some("running"), 50)
@@ -1087,12 +1098,12 @@ pub(crate) async fn index_workspace(
         .map_err(map_core_error)?;
     state
         .storage
-        .set_job_started_by(&pending.job.id, &subject.user_id)
+        .set_job_started_by(&pending.job.id, user_id)
         .await
         .map_err(map_storage_error)?;
     let job = pending.job.clone();
     let worker = state.clone();
-    let actor = subject.user_id.clone();
+    let actor = user_id.to_owned();
     tokio::spawn(async move {
         match worker.core.finish_index_workspace(pending).await {
             Ok(finished) => {
@@ -1113,7 +1124,7 @@ pub(crate) async fn index_workspace(
             Err(error) => tracing::warn!(error = %error, workspace_id = %workspace_id, "Workspace re-index failed"),
         }
     });
-    Ok((StatusCode::ACCEPTED, Json(job)))
+    Ok(job)
 }
 
 pub(crate) async fn list_workspace_jobs(
@@ -1698,6 +1709,9 @@ mod reindex_tests {
             cancel_requested: false,
             created_at: String::new(),
             updated_at: String::new(),
+            attempts: 1,
+            next_attempt_at: None,
+            artifact_id: None,
         }
     }
 

@@ -746,7 +746,7 @@ impl StorageEngine {
         let row = sqlx::query_as::<_, IndexingJobRow>(
             r#"
             SELECT id, workspace_id, source_id, kind, status, stage, progress_current,
-                   progress_total, error_message, cancel_requested, created_at, updated_at
+                   progress_total, error_message, cancel_requested, created_at, updated_at, attempts, next_attempt_at, artifact_id
             FROM indexing_jobs
             WHERE source_id = ?1 AND kind = ?2
             ORDER BY created_at DESC

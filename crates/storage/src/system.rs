@@ -447,7 +447,7 @@ impl StorageEngine {
     /// Recent jobs across every workspace, newest first.
     pub async fn list_all_jobs(&self, status: Option<&str>, limit: i64) -> Result<Vec<IndexingJobStatus>> {
         let mut builder = sqlx::QueryBuilder::<sqlx::Sqlite>::new(
-            "SELECT id, workspace_id, source_id, kind, status, stage, progress_current, progress_total, error_message, cancel_requested, created_at, updated_at FROM indexing_jobs",
+            "SELECT id, workspace_id, source_id, kind, status, stage, progress_current, progress_total, error_message, cancel_requested, created_at, updated_at, attempts, next_attempt_at, artifact_id FROM indexing_jobs",
         );
         if let Some(status) = status {
             builder.push(" WHERE status = ").push_bind(status.to_owned());
@@ -470,7 +470,7 @@ impl StorageEngine {
         limit: i64,
     ) -> Result<(Vec<IndexingJobStatus>, i64)> {
         let mut builder = sqlx::QueryBuilder::<sqlx::Sqlite>::new(
-            "SELECT id, workspace_id, source_id, kind, status, stage, progress_current, progress_total, error_message, cancel_requested, created_at, updated_at FROM indexing_jobs WHERE 1=1",
+            "SELECT id, workspace_id, source_id, kind, status, stage, progress_current, progress_total, error_message, cancel_requested, created_at, updated_at, attempts, next_attempt_at, artifact_id FROM indexing_jobs WHERE 1=1",
         );
         if let Some(status) = status {
             builder.push(" AND status = ").push_bind(status.to_owned());

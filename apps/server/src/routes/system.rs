@@ -51,6 +51,7 @@ pub(super) fn routes() -> Router<AppState> {
         .route("/v1/system/audit/export", get(audit_export::export_audit))
         .route("/v1/system/audit/verify", get(audit_export::verify_audit))
         .route("/v1/system/jobs", get(system::jobs))
+        .route("/v1/system/jobs/{job_id}/retry", post(system::retry_job))
         .route("/v1/system/maintenance", get(system::get_maintenance))
         .route("/v1/system/maintenance/run", post(system::run_maintenance))
         .route("/v1/system/backups", get(backup::list).post(backup::create))

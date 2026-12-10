@@ -151,6 +151,48 @@ pub(crate) struct SystemJob {
     #[serde(flatten)]
     job: IndexingJobStatus,
     workspace_name: Option<String>,
+    /// Whether *Retry* can run it again.
+    retryable: bool,
+}
+
+/// A failed indexing job can be run again when what it was for is known: one file, or a whole workspace.
+fn retryable(job: &IndexingJobStatus) -> bool {
+    job.status == "failed" && job.kind == "indexing" && (job.artifact_id.is_some() || job.source_id.is_none())
+}
+
+/// Runs a failed indexing job again (V0.11.246): its one file, or the whole workspace. Answers with the new job.
+pub(crate) async fn retry_job(
+    subject: AuthenticatedSubject,
+    State(state): State<AppState>,
+    Path(job_id): Path<String>,
+) -> Result<(StatusCode, Json<IndexingJobStatus>), ApiError> {
+    require_system_admin(&subject)?;
+    require_system_change(&subject)?;
+    let job = state
+        .storage
+        .get_job(&job_id)
+        .await
+        .map_err(map_storage_error)?
+        .ok_or_else(|| ApiError::not_found("Job was not found."))?;
+    if !retryable(&job) {
+        return Err(ApiError::conflict("Only a failed indexing job can be run again."));
+    }
+    let started = match job.artifact_id.as_deref() {
+        Some(artifact_id) => state
+            .index_queue
+            .enqueue_manual(artifact_id, &subject.user_id)
+            .await
+            .map_err(crate::errors::map_core_error)?,
+        None => crate::artifacts::start_workspace_index(&state, &subject.user_id, job.workspace_id.clone()).await?,
+    };
+    audit(
+        &state,
+        &subject,
+        "job_retried",
+        format!("Ran a failed job again: {job_id}."),
+    )
+    .await;
+    Ok((StatusCode::ACCEPTED, Json(started)))
 }
 
 pub(crate) async fn jobs(
@@ -191,6 +233,7 @@ pub(crate) async fn jobs(
             jobs.into_iter()
                 .map(|job| SystemJob {
                     workspace_name: names.get(&job.workspace_id).cloned(),
+                    retryable: retryable(&job),
                     job,
                 })
                 .collect(),

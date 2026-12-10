@@ -223,6 +223,29 @@ impl StorageEngine {
         )
     }
 
+    /// Records which try a job is and, when it failed for a passing reason, when it is tried again (V0.11.246).
+    pub async fn set_job_retry(&self, job_id: &str, attempts: i64, next_attempt_at: Option<&str>) -> Result<()> {
+        sqlx::query("UPDATE indexing_jobs SET attempts = ?1, next_attempt_at = ?2 WHERE id = ?3")
+            .bind(attempts)
+            .bind(next_attempt_at)
+            .bind(job_id)
+            .execute(self.db.writer())
+            .await?;
+        let job = self.get_indexing_job(job_id).await?;
+        self.emit_job(&job);
+        Ok(())
+    }
+
+    /// Records the one file a job indexes, so a failed job can be run again for it.
+    pub async fn set_job_artifact(&self, job_id: &str, artifact_id: &str) -> Result<()> {
+        sqlx::query("UPDATE indexing_jobs SET artifact_id = ?1 WHERE id = ?2")
+            .bind(artifact_id)
+            .bind(job_id)
+            .execute(self.db.writer())
+            .await?;
+        Ok(())
+    }
+
     pub async fn is_job_cancel_requested(&self, job_id: &str) -> Result<bool> {
         let value = sqlx::query_scalar::<_, i64>("SELECT cancel_requested FROM indexing_jobs WHERE id = ?1")
             .bind(job_id)
@@ -246,7 +269,10 @@ impl StorageEngine {
               error_message,
               cancel_requested,
               created_at,
-              updated_at
+              updated_at,
+              attempts,
+              next_attempt_at,
+              artifact_id
             FROM indexing_jobs
             WHERE id = ?1
             "#,
@@ -281,7 +307,10 @@ impl StorageEngine {
               error_message,
               cancel_requested,
               created_at,
-              updated_at
+              updated_at,
+              attempts,
+              next_attempt_at,
+              artifact_id
             FROM indexing_jobs
             WHERE workspace_id =
             "#,
@@ -313,7 +342,7 @@ impl StorageEngine {
         limit: i64,
     ) -> Result<Vec<IndexingJobStatus>> {
         let mut builder = QueryBuilder::<Sqlite>::new(
-            "SELECT id, workspace_id, source_id, kind, status, stage, progress_current, progress_total, error_message, cancel_requested, created_at, updated_at FROM indexing_jobs WHERE workspace_id = ",
+            "SELECT id, workspace_id, source_id, kind, status, stage, progress_current, progress_total, error_message, cancel_requested, created_at, updated_at, attempts, next_attempt_at, artifact_id FROM indexing_jobs WHERE workspace_id = ",
         );
         builder.push_bind(workspace_id.to_owned());
         if let Some(kind) = kind {
@@ -354,7 +383,10 @@ impl StorageEngine {
               error_message,
               cancel_requested,
               created_at,
-              updated_at
+              updated_at,
+              attempts,
+              next_attempt_at,
+              artifact_id
             FROM indexing_jobs
             WHERE id = ?1
             "#,

@@ -171,3 +171,5 @@ Until 1.0, any route can change between minor releases. The [changelog](../CHANG
 ## 7. The command console
 
 `repomemo-console` is the same API as a command line, for administrators; it reads `REPOMEMO_TOKEN`. Commands that change something preview their effect until you add `--yes`. See [Admin console](../mindmap/technical/admin-console.md). The Postman collection of the whole API is `collections/RepoMemo.postman_collection.json` (import it into Postman, then set `baseUrl` and `accessToken` once in its *Variables*; every folder and request inherits them). Rebuild it with `node scripts/build-postman-collection.mjs` after the API reference changes. The collections in `docs/api/` are old and are not maintained.
+
+**Retrying a job.** `POST /v1/system/jobs/{id}/retry` (system administrator) runs a failed indexing job again and answers `202` with the new job; any other job is `409`. Jobs carry `attempts`, `next_attempt_at` and `artifact_id`, and `GET /v1/system/jobs` adds `retryable`.
