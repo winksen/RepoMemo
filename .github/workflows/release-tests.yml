@@ -24,7 +24,8 @@ jobs:
       - run: npm run test:web
       - name: Tested commit
         if: always()
-        run: echo "Web tests for ${GITHUB_SHA}: ${JOB_STATUS}" >> "$GITHUB_STEP_SUMMARY"
+        run: |
+          echo "Web tests for ${GITHUB_SHA}: ${JOB_STATUS}" >> "$GITHUB_STEP_SUMMARY"
         env:
           JOB_STATUS: ${{ job.status }}
 
@@ -42,6 +43,7 @@ jobs:
       - run: cargo test --workspace --exclude repomemo-desktop --locked
       - name: Tested commit
         if: always()
-        run: echo "Rust tests for ${GITHUB_SHA}: ${JOB_STATUS}" >> "$GITHUB_STEP_SUMMARY"
+        run: |
+          echo "Rust tests for ${GITHUB_SHA}: ${JOB_STATUS}" >> "$GITHUB_STEP_SUMMARY"
         env:
           JOB_STATUS: ${{ job.status }}

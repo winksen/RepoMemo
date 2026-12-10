@@ -57,12 +57,13 @@ jobs:
           npm ci
           VITE_REPOMEMO_API_URL="" npm run build
           cargo build --release --locked -p repomemo-server
+          node scripts/third-party-notices.mjs --out THIRD_PARTY_NOTICES.md
       - name: Pack it
         shell: bash
         run: |
           SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)" node scripts/package-server.mjs \
             --binary "target/release/${{ matrix.binary }}" --web apps/desktop/dist \
-            --os "${{ matrix.os }}" --arch "${{ matrix.arch }}" --out dist-server
+            --os "${{ matrix.os }}" --arch "${{ matrix.arch }}" --out dist-server --notices THIRD_PARTY_NOTICES.md
       - name: The binary is for this platform
         shell: bash
         run: |

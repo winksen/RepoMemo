@@ -58,6 +58,8 @@ jobs:
         shell: bash
         run: test "${GITHUB_REF_NAME}" = "v$(node -p "require('./package.json').version")"
       - run: npm ci
+      - name: The notices the app carries
+        run: node scripts/third-party-notices.mjs --out apps/desktop/src-tauri/THIRD_PARTY_NOTICES.md
       - name: Import the signing certificate (only when the repository has one)
         if: env.HAS_WINDOWS_CERT == 'true'
         shell: pwsh
@@ -82,7 +84,7 @@ jobs:
           $extra = @()
           if ($env:HAS_SIGNING_KEY -eq 'true') { $extra += @('--config', 'src-tauri/tauri.updater.conf.json') }
           if ($env:HAS_WINDOWS_CERT -eq 'true') { $extra += @('--config', 'src-tauri/tauri.signing.conf.json') }
-          npx tauri build --bundles nsis @extra
+          npx tauri build --bundles nsis --config src-tauri/tauri.notices.conf.json @extra
       - name: Keep the portable executable and the installer
         shell: pwsh
         run: |
@@ -107,7 +109,7 @@ jobs:
         run: |
           $extra = @()
           if ($env:HAS_WINDOWS_CERT -eq 'true') { $extra += @('--config', 'src-tauri/tauri.signing.conf.json') }
-          npx tauri build --bundles nsis --config src-tauri/tauri.offline.conf.json @extra
+          npx tauri build --bundles nsis --config src-tauri/tauri.offline.conf.json --config src-tauri/tauri.notices.conf.json @extra
       - name: Keep it under a name of its own
         shell: pwsh
         run: |
@@ -223,6 +225,8 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # zizmor: ignore[cache-poisoning] (v2.9.3)
         if: github.ref_type != 'tag'
       - run: npm ci
+      - name: The notices the app carries
+        run: node scripts/third-party-notices.mjs --out apps/desktop/src-tauri/THIRD_PARTY_NOTICES.md
       - name: Build the server the app carries
         shell: pwsh
         run: |
@@ -232,7 +236,7 @@ jobs:
       - name: Build the personal installer
         working-directory: apps/desktop
         shell: pwsh
-        run: npx tauri build --bundles nsis --config src-tauri/tauri.personal.conf.json
+        run: npx tauri build --bundles nsis --config src-tauri/tauri.personal.conf.json --config src-tauri/tauri.notices.conf.json
       - name: Keep it under a name of its own
         shell: pwsh
         run: |
@@ -248,6 +252,7 @@ jobs:
           New-Item -ItemType Directory -Force $folder | Out-Null
           Copy-Item target/release/repomemo-desktop.exe $folder
           Copy-Item target/release/repomemo-server.exe $folder
+          Copy-Item apps/desktop/src-tauri/THIRD_PARTY_NOTICES.md $folder
           New-Item -ItemType File (Join-Path $folder "portable") | Out-Null
           Compress-Archive -Path $folder -DestinationPath "dist-personal-ci/RepoMemo-Personal_${version}_x64-portable.zip"
       - name: One SHA256SUMS, and the sizes

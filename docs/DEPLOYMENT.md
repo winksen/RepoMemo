@@ -91,7 +91,7 @@ A newer installer upgrades in place; removing it leaves the data and `repomemo.e
 3. **Make the first backup now** (§ 4) and copy it off the machine, before anyone depends on the server.
 4. Optional: mail (for invitations and password resets), AI providers, Office previews (`COMPOSE_PROFILES=previews`), monitoring
    (`COMPOSE_PROFILES=monitoring`). Each is off until you turn it on.
-5. For the desktop app: [DESKTOP_ADMIN.md](DESKTOP_ADMIN.md).
+5. For the desktop app: [DESKTOP_ADMIN.md](DESKTOP_ADMIN.md) (what it writes on a computer: [DESKTOP_FILES.md](DESKTOP_FILES.md)).
 
 ## 4. Backups
 

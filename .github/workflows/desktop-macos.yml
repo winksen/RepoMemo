@@ -55,6 +55,8 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         run: test "${GITHUB_REF_NAME}" = "v$(node -p "require('./package.json').version")"
       - run: npm ci
+      - name: The notices the app carries
+        run: node scripts/third-party-notices.mjs --out apps/desktop/src-tauri/THIRD_PARTY_NOTICES.md
       - name: Build the universal app and the .dmg (signed and notarized when the repository has the credentials)
         working-directory: apps/desktop
         env:
@@ -75,7 +77,7 @@ jobs:
             # Without a certificate the app is signed ad hoc: an Apple-silicon Mac refuses to start a program with no signature at all.
             extra="--config src-tauri/tauri.adhoc.conf.json"
           fi
-          npx tauri build --target universal-apple-darwin --bundles dmg $extra
+          npx tauri build --target universal-apple-darwin --bundles dmg --config src-tauri/tauri.notices.conf.json $extra
       - name: Keep the .dmg
         run: |
           version="$(node -p "require('./package.json').version")"

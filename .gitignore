@@ -38,3 +38,6 @@ deploy/monitoring/metrics-token
 
 # Written in CI from the signing certificate (V0.4.57); never kept
 apps/desktop/src-tauri/tauri.signing.conf.json
+
+# Written by a release build (scripts/third-party-notices.mjs).
+THIRD_PARTY_NOTICES.md
