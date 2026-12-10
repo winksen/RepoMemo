@@ -2,6 +2,22 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.243 (2026-12-10)
+
+A copied refresh token now ends every session at once, two sign-in cookies are refused, a file link stops working when its maker loses the workspace, and signing out leaves nothing of the account behind in the browser.
+
+### Changed
+- A refresh token that was already exchanged and is presented again also moves the account's session version, so the access tokens issued so far stop working immediately, not after they expire.
+- A renewal that carries two sign-in cookies is refused and both are cleared: one of them was planted.
+- A file link (opening a file in a desktop app) asks again, at download, whether the person who made it may still read that workspace.
+- Profile pictures are no longer kept in the browser's cache; signing out empties the page's pictures and renewed tokens, and a renewal that was under way when you signed out is thrown away.
+
+### Try it
+- Sign in as two members, make a file link as one, remove them from the workspace, then open the link: it is refused.
+
+### Checks
+- `cargo check -p repomemo-server -p repomemo-storage --tests`, `cargo fmt --all` and `npm run typecheck` pass. Tests written or extended, not run: the rotation test in storage (`cargo test -p repomemo-storage rotated`), the two-cookie unit test (`cargo test -p repomemo-server ambiguous`), the removed-member file link in the shared workspace flow test, and `apps/desktop/src/test/sessionForget.test.ts`.
+
 ## V0.11.242 (2026-12-10)
 
 No CI checkout leaves the job's token on disk, nothing released is built from a restored cache, and `container:check` refuses a workflow that would do either again for checkouts.

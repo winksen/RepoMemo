@@ -646,6 +646,20 @@ async fn protects_and_serves_shared_evidence_flow() {
     assert!(activity.iter().any(|event| event["action"] == "evidence_stored"));
     assert!(activity.iter().any(|event| event["action"] == "memory_created"));
     let collaborator_id = collaborator["user"]["id"].as_str().unwrap();
+    // A file link the collaborator made while they were a member (V0.11.243).
+    let link = app
+        .clone()
+        .oneshot(json_request(
+            "POST",
+            &format!("/v1/artifacts/{artifact_id}/open-link"),
+            &collaborator_authorization,
+            json!({}),
+        ))
+        .await
+        .unwrap();
+    assert_eq!(link.status(), 200);
+    let link: Value = serde_json::from_slice(&to_bytes(link.into_body(), usize::MAX).await.unwrap()).unwrap();
+    let link_token = link["token"].as_str().unwrap().to_owned();
     let removed = app
         .clone()
         .oneshot(auth_request(
@@ -666,6 +680,17 @@ async fn protects_and_serves_shared_evidence_flow() {
         .await
         .unwrap();
     assert_eq!(collaborator_overview.status(), 403);
+    let by_link = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri(format!("/v1/shared-files/{link_token}/note.md"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(by_link.status(), 401, "the link goes with the membership");
     let renamed_workspace = app
         .clone()
         .oneshot(json_request(

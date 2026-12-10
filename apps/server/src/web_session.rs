@@ -73,6 +73,26 @@ fn cookie_value(headers: &HeaderMap, name: &str) -> Option<String> {
         .find(|value| !value.is_empty())
 }
 
+/// Whether the browser sent two refresh cookies under the name that would be read. A server sets one; a second one was
+/// planted (by another page of the same site, or an older path), and there is no telling which is the person's, so
+/// neither is used (V0.11.243).
+fn ambiguous_cookie(headers: &HeaderMap) -> bool {
+    let count = |name: &str| {
+        headers
+            .get_all(header::COOKIE)
+            .iter()
+            .filter_map(|value| value.to_str().ok())
+            .flat_map(|value| value.split(';'))
+            .filter_map(|pair| pair.trim().strip_prefix(name)?.strip_prefix('='))
+            .filter(|value| !value.is_empty())
+            .count()
+    };
+    match count(SECURE_COOKIE_NAME) {
+        0 => count(COOKIE_NAME) > 1,
+        secure => secure > 1,
+    }
+}
+
 /// The refresh token the browser sent in its cookie: under the `__Secure-` name, or, from a browser that
 /// still holds the cookie an earlier release set, under the old name (it is replaced by the next response).
 pub(crate) fn cookie_token(headers: &HeaderMap) -> Option<String> {
@@ -132,6 +152,23 @@ pub(crate) async fn web_session(State(state): State<AppState>, request: Request,
     }
     let path = request.uri().path().to_owned();
     let mut request = request;
+
+    if request.method() == Method::POST && path == "/v1/auth/refresh" && ambiguous_cookie(request.headers()) {
+        let settings = state.settings();
+        let mut refused = (
+            StatusCode::UNAUTHORIZED,
+            "The browser sent two sign-in cookies. Sign in again.",
+        )
+            .into_response();
+        refused.headers_mut().append(
+            header::SET_COOKIE,
+            set_cookie("", 0, settings.secure_cookies, settings.cookie_same_site),
+        );
+        if settings.secure_cookies {
+            refused.headers_mut().append(header::SET_COOKIE, clear_legacy_cookie());
+        }
+        return refused;
+    }
 
     if request.method() == Method::POST && PRESENTS_TOKEN.contains(&path.as_str()) {
         if cookie_token(request.headers()).is_some() {
@@ -227,6 +264,33 @@ pub(crate) async fn web_session(State(state): State<AppState>, request: Request,
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn two_cookies_of_the_name_that_would_be_read_are_ambiguous() {
+        let with = |value: &'static str| {
+            let mut headers = HeaderMap::new();
+            headers.insert(header::COOKIE, HeaderValue::from_static(value));
+            headers
+        };
+        assert!(!ambiguous_cookie(&HeaderMap::new()));
+        assert!(!ambiguous_cookie(&with("repomemo_refresh=one; theme=dark")));
+        assert!(ambiguous_cookie(&with(
+            "repomemo_refresh=planted; repomemo_refresh=mine"
+        )));
+        assert!(ambiguous_cookie(&with(
+            "__Secure-repomemo_refresh=planted; __Secure-repomemo_refresh=mine"
+        )));
+        // The old name beside the new one is a browser that has not dropped the old cookie yet.
+        assert!(!ambiguous_cookie(&with(
+            "repomemo_refresh=old; __Secure-repomemo_refresh=new"
+        )));
+        // An empty one is a cleared one.
+        assert!(!ambiguous_cookie(&with("repomemo_refresh=; repomemo_refresh=mine")));
+        // Two header lines count like two pairs in one.
+        let mut headers = with("repomemo_refresh=planted");
+        headers.append(header::COOKIE, HeaderValue::from_static("repomemo_refresh=mine"));
+        assert!(ambiguous_cookie(&headers));
+    }
 
     #[test]
     fn the_cookie_is_found_among_others() {

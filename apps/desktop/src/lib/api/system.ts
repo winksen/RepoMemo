@@ -246,8 +246,8 @@ export function runConsoleCommand(accessToken: string, command: string): Promise
 }
 
 // Profile pictures. <img> cannot send the bearer token, so pictures are fetched
-// and shown through object URLs, remembered per user for this page load.
-export const avatarCache = new Map<string, Promise<string | null>>();
+// and shown through object URLs, remembered per user until the session ends.
+export { avatarCache } from "./avatarCache";
 
 /** Public: whether this server still has to be set up. */
 export function getServerSetup(): Promise<ServerSetupStatus> {

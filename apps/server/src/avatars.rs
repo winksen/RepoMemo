@@ -239,7 +239,9 @@ async fn download_avatar(
         header::CONTENT_SECURITY_POLICY,
         HeaderValue::from_static("default-src 'none'; sandbox"),
     );
-    headers.insert(header::CACHE_CONTROL, HeaderValue::from_static("private, max-age=60"));
+    // Not kept by the browser: after signing out, the next person at this computer finds no picture in its cache
+    // (V0.11.243). The web app keeps what it fetched in memory for as long as the session lasts.
+    headers.insert(header::CACHE_CONTROL, HeaderValue::from_static("private, no-store"));
     headers.insert(
         HeaderName::from_static("cross-origin-resource-policy"),
         HeaderValue::from_static("cross-origin"),
