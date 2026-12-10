@@ -116,7 +116,7 @@ A newer installer upgrades in place; removing it leaves the data and `repomemo.e
 5. **Going back:** a migration the new version already ran is not undone; the backup is the way back. The server refuses to start on a
    database written by a newer release, naming both, and changes nothing.
 
-An app and a server must be the same release line: a window of a different line asks to be updated or reloaded.
+An app and a server must be the same release line (from 1.0, the same major version; before, the same minor): a window of a different line asks to be updated or reloaded.
 
 ## 6. When something is wrong
 

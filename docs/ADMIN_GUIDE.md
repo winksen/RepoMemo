@@ -99,7 +99,7 @@ An admin enters an **email address and a role**; RepoMemo emails an **invitation
 
 ## 4. The desktop app
 
-The desktop app is the web client in its own window, showing your server; it keeps only the server's address and the sign-in. To give a team an app that opens on your server with no address to type, package it: [Desktop app administrator guide](DESKTOP_ADMIN.md) (the handout, the configuration file, the optional certificate of a private authority). Where it keeps files on each system: [Desktop files](DESKTOP_FILES.md). The app and the server must be of the same release line; a window of another line asks to be updated or reloaded.
+The desktop app is the web client in its own window, showing your server; it keeps only the server's address and the sign-in. To give a team an app that opens on your server with no address to type, package it: [Desktop app administrator guide](DESKTOP_ADMIN.md) (the handout, the configuration file, the optional certificate of a private authority). Where it keeps files on each system: [Desktop files](DESKTOP_FILES.md). The app and the server must be of the same release line (from 1.0, the same major version; before, the same minor); a window of another line asks to be updated or reloaded.
 
 ## 5. Which guide for the next problem
 

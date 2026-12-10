@@ -1,7 +1,8 @@
 /**
  * Whether this client and the server it reached can work together (V0.4.21). Before 1.0 a new minor release may change
- * the API, so the major and minor numbers must agree; the patch number never matters. A server that does not say
- * its version (earlier than 0.4.3) is taken to be older.
+ * the API, so the major and minor numbers must agree. From 1.0 a minor release only adds (docs/API.md, "Stability"), so
+ * the major number alone must agree (V0.11.269). The patch number never matters. A server that does not say its version
+ * (earlier than 0.4.3) is taken to be older.
  */
 declare const __REPOMEMO_VERSION__: string;
 
@@ -24,9 +25,16 @@ export function checkServerVersion(serverVersion: string | undefined | null, cli
   const server = majorMinor(serverVersion);
   const shown = server ? (serverVersion as string).trim() : null;
   if (!server) return { ok: false, reason: "older", clientVersion, serverVersion: null };
-  if (server[0] === client[0] && server[1] === client[1]) return { ok: true };
+  if (server[0] === client[0] && (client[0] >= 1 || server[1] === client[1])) return { ok: true };
   const serverIsOlder = server[0] < client[0] || (server[0] === client[0] && server[1] < client[1]);
   return { ok: false, reason: serverIsOlder ? "older" : "newer", clientVersion, serverVersion: shown };
+}
+
+/** The releases that work with a client of this version: `1.x` from 1.0, `0.4.x` before. */
+function releaseLine(version: string): string {
+  const parts = majorMinor(version);
+  if (!parts) return version;
+  return parts[0] >= 1 ? `${parts[0]}.x` : `${parts[0]}.${parts[1]}.x`;
 }
 
 /** The sentence that says what is wrong and what to do about it. */
@@ -35,7 +43,7 @@ export function versionAdvice(verdict: Extract<VersionVerdict, { ok: false }>, d
   if (verdict.reason === "older") {
     return {
       title: "This server is too old for this app",
-      body: `This app is version ${verdict.clientVersion} and the server is ${server}. Ask the person who runs the server to update it to ${verdict.clientVersion.replace(/\.\d+$/, ".x")}${desktop ? ", or install the app that matches the server" : ""}.`,
+      body: `This app is version ${verdict.clientVersion} and the server is ${server}. Ask the person who runs the server to update it to ${releaseLine(verdict.clientVersion)}${desktop ? ", or install the app that matches the server" : ""}.`,
     };
   }
   return {

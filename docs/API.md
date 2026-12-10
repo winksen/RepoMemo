@@ -32,6 +32,30 @@ auth="Authorization: Bearer $REPOMEMO_TOKEN"
 - **Write preconditions.** Two writes can say which state they started from, and a write that started from an older state is refused with `409 conflict` instead of overwriting a newer one: a memory card update (`PUT /v1/memory-cards/{id}`) sends `expected_revision` (the newest revision you read), and a new file version (`POST /v1/artifacts/{id}/versions`) sends `X-RepoMemo-Expected-Updated-At` (the file's `updated_at` you read). In both the check is part of the write itself, so a change that lands between your read and your write is still caught. A task update (`PUT /v1/tasks/{id}`) sends `expected_version` (the task's `version`). **A request that sends none of these writes unchecked and overwrites whatever is there.** That unchecked mode exists today and is kept until the compatibility promise of V0.9.43, which will state whether it stays; a script that edits shared content should send the value. Restoring a revision or a version always adds a new one, so it overwrites nothing.
 - **Uploads** send the file bytes as the body with `X-RepoMemo-Filename` (percent-encoded) and, optionally, `X-RepoMemo-Folder-Id`; the limit is `REPOMEMO_MAX_UPLOAD_MB` (10).
 
+## Stability
+
+From 1.0 the routes under `/v1` are a promise: a script written against 1.0 keeps working on every 1.x server, and `/v1` stays until 2.0.
+
+**A 1.x minor release may:**
+- add a route;
+- add a field to a response, or a response header;
+- add a field to a request that can be left out, with the old behaviour when it is;
+- add a value to a list such as a status or a type, so treat one you do not know as unknown rather than as an error;
+- add an error code under a status the route already uses.
+
+**It never:**
+- removes or renames a route, a field or a scope;
+- changes the type or meaning of a field;
+- makes an optional request field required;
+- asks a token for a higher scope than before, except to close a security hole, which the changelog says.
+
+**Deprecation.** Something that will go in 2.0 is announced at least one minor release ahead: in the changelog, and by a `Deprecation`
+header on the responses of the route concerned. Nothing is deprecated today. Writes that send no precondition (*Conventions*) stay for
+all of 1.x.
+
+The web and desktop apps work with any server of the same major version. Upgrade the server first: a newer app may use what an older
+server does not have. Before 1.0, a new minor release may change anything, and the app and the server must be of the same minor.
+
 ## 3. A read workflow: find a workspace and search it
 
 ```bash
