@@ -234,6 +234,8 @@ jobs:
       attestations: write
     env:
       HAS_WINDOWS_CERT: ${{ secrets.WINDOWS_CERTIFICATE != '' }}
+      HAS_SIGNING_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
+      REPOMEMO_UPDATE_PUBKEY: ${{ vars.REPOMEMO_UPDATE_PUBKEY }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -282,8 +284,12 @@ jobs:
       - name: Build the personal installer
         working-directory: apps/desktop
         shell: pwsh
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: |
           $extra = @()
+          if ($env:HAS_SIGNING_KEY -eq 'true') { $extra += @('--config', 'src-tauri/tauri.updater.conf.json') }
           if ($env:HAS_WINDOWS_CERT -eq 'true') { $extra += @('--config', 'src-tauri/tauri.signing.conf.json') }
           npx tauri build --bundles nsis --config src-tauri/tauri.personal.conf.json --config src-tauri/tauri.notices.conf.json @extra
       - name: Keep it under a name of its own
@@ -292,6 +298,7 @@ jobs:
           New-Item -ItemType Directory -Force dist-personal-ci | Out-Null
           $version = node -p "require('./package.json').version"
           Copy-Item "target/release/bundle/nsis/RepoMemo_${version}_x64-setup.exe" "dist-personal-ci/RepoMemo-Personal_${version}_x64-setup.exe"
+          if ($env:HAS_SIGNING_KEY -eq 'true') { Copy-Item "target/release/bundle/nsis/RepoMemo_${version}_x64-setup.exe.sig" "dist-personal-ci/RepoMemo-Personal_${version}_x64-setup.exe.sig" }
       # The portable copy (V0.11.259): the two programs and the marker that keeps everything in their own folder.
       - name: The portable zip
         shell: pwsh

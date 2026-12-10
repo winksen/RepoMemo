@@ -2,6 +2,21 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.268 (2026-12-10)
+
+The app updates itself from the releases, and shows what is new first.
+
+### Changed
+- An update offer shows the release notes before you install it.
+- The personal edition has its own update feed, `latest-personal.json`, so an update replaces the app and its server together; the server is stopped for the installer and started again if the install fails.
+- A portable copy is not updated by an installer. A feed set by an administrator still wins over everything.
+
+### Try it
+- With the update key set in the repository, publish a release, install the one before it, turn on Check for updates and install the offer.
+
+### Checks
+- `cargo check` of the desktop shell, the web type check, `container:check` and `zizmor` pass. The tests are written, not run; no installer was built and no update was installed.
+
 ## V0.11.267 (2026-12-10)
 
 One tag now makes one draft release with everything in it.

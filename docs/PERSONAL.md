@@ -59,6 +59,12 @@ RepoMemo stays in the tray when you close its window. Right-click its icon and c
 
 When your team has a RepoMemo server and you have an account on it, open the workspace's **Danger zone** and choose **Move to a team server…**. You sign in, see what would be imported, and confirm. The copy on your computer is archived with a note saying where it went.
 
+## Updates
+
+Turn on **Check for updates** in the account menu. When a newer release exists, RepoMemo shows what is new; **Install and restart**
+downloads it, checks its signature, and replaces the app and its server together. Your work is not touched. A portable copy is not
+updated this way: unzip the newer one over it.
+
 ## What is not included
 
 The personal edition leaves out what needs more than one person or a reachable server: invitations and other users, email, public links, and access from your phone or another computer. It listens on your computer only.

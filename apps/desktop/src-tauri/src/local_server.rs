@@ -135,6 +135,11 @@ fn portable() -> Option<PathBuf> {
     portable_folder(&std::env::current_exe().ok()?)
 }
 
+/// Whether this copy runs from its own folder rather than being installed.
+pub fn is_portable() -> bool {
+    portable().is_some()
+}
+
 /// Whether this copy was last used by another person or on another computer, whose credential store holds another
 /// secret. It is noted, so the answer is yes once after each move.
 fn moved_here(home: &Path, here: &str) -> bool {
@@ -256,20 +261,22 @@ impl Running {
     }
 }
 
-/// Ends the server: as the app closes, or before its data or settings change.
-pub fn stop(app: &AppHandle) {
+/// Ends the server: as the app closes, or before its program, data or settings change. Says whether one was running.
+pub fn stop(app: &AppHandle) -> bool {
     let Some(server) = app.try_state::<LocalServer>() else {
-        return;
+        return false;
     };
     let Ok(mut running) = server.0.lock() else {
-        return;
+        return false;
     };
     running.stopping = true;
     running.generation = running.generation.wrapping_add(1);
-    if let Some(mut child) = running.child.take() {
-        let _ = child.kill();
-        let _ = child.wait();
-    }
+    let Some(mut child) = running.child.take() else {
+        return false;
+    };
+    let _ = child.kill();
+    let _ = child.wait();
+    true
 }
 
 fn watch(app: AppHandle, home: PathBuf, generation: u32) {

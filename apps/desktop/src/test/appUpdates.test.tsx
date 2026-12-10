@@ -51,10 +51,11 @@ describe("the person's choice", () => {
 describe("an update that is found", () => {
   it("is offered with its version, and the shell is told the person's choice", async () => {
     writeUpdateChoice(true);
-    vi.mocked(appUpdates.check).mockResolvedValue({ version: "0.4.99", notes: "Fixes the thing.\nMore." });
+    vi.mocked(appUpdates.check).mockResolvedValue({ version: "0.4.99", notes: "Fixes the thing.\n\n### Changed\n- More.\n\n---\n\n## What this release holds" });
     render(<UpdateOffer />);
     expect(await screen.findByText("Version 0.4.99 is available")).toBeTruthy();
     expect(screen.getByText("Fixes the thing.")).toBeTruthy();
+    expect(screen.getByRole("region", { name: "What is new" }).textContent).toBe("Changed\n- More.");
     expect(appUpdates.check).toHaveBeenCalledWith(true);
   });
 
