@@ -155,6 +155,12 @@ export const appLinks = {
   },
 };
 
+/** The tray of the personal edition (V0.11.257). */
+export const appTray = {
+  /** Calls `onCapture` when the person chooses *Capture…* there. */
+  onCapture: (onCapture: () => void) => listen("capture", () => onCapture()),
+};
+
 /** An update the shell found and checked the address of (V0.4.56); its signature is checked again before it is installed. */
 export type UpdateInfo = { version: string; notes: string | null };
 

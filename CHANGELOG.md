@@ -2,6 +2,22 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.257 (2026-12-10)
+
+The personal edition stays in the tray, where you can capture a note in one click.
+
+### Changed
+- A tray icon with **Open RepoMemo**, **Capture…** and **Quit**. Closing the window keeps the app there; the first time, a notice says so.
+- **Capture…** takes what you type, or what you copied, and saves it as a note in the `Inbox` folder of the workspace you choose. The one used last comes first.
+- Note: capture opens as a box in the app's own window, not a second window, so it needs no second sign-in and the app lock covers it. There is no global shortcut.
+
+### Try it
+- In the personal edition, copy some text, right-click the tray icon, choose **Capture…** and save.
+- Close the window: the app stays in the tray. **Quit** ends it, and its server with it.
+
+### Checks
+- `cargo check` of the desktop crate (with tests), `cargo fmt --all`, the web typecheck, `words:check` and the stylesheet check pass. Tests are written, not run; the app was not started.
+
 ## V0.11.256 (2026-12-10)
 
 The personal edition backs itself up every day, and can put a backup back.
