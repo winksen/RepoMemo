@@ -2,6 +2,21 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.287 (2026-12-10)
+
+Matching memory cards show above search results (planned as V0.11.213)
+
+### Changed
+- A search on the Retrieval page lists up to five matching memory cards under Team memory, with their Needs review mark.
+- Cards are searched word by word over their title, text and the titles of the files they cite, best match first. The Memory tab, the command palette and CAIRN use the same search.
+- Migration 0124. Fixed a storage test that inserted into a column the folders table does not have.
+
+### Try it
+- Search on the Retrieval page for a word from the body of a memory card.
+
+### Checks
+- cargo check of the workspace except the desktop shell, with tests; the client typecheck; words and styles; the migration, its triggers and the query run against sample rows in an in-memory SQLite. Tests were not run.
+
 ## V0.11.286 (2026-12-10)
 
 Part of a file or symbol name finds it, and an empty search offers the closest name (planned as V0.11.209)

@@ -371,6 +371,7 @@ Search ranks verified evidence a little higher and, by default, leaves outdated 
 - A file's title, path, folders and kind count too (`payments runbook` finds the runbook in your Payments folder), and accents can be left out.
 - Names written in camel case are found by their words: `user by id` finds `getUserById`.
 - A few letters of a file or function name are enough, and when nothing matches, search offers the closest name (**Did you mean**).
+- Memory cards that match show above the passages, under **Team memory**. A card is found by any word of its title or text, or by the title of a file it cites.
 - With an embedding AI provider, search also finds passages **by meaning**, so a differently phrased question still lands.
 - Filter by file type, language, source, folder, evidence state or date. A **Code symbols** box finds where a function, class or method is defined, and in Go, Java, C# and PHP also a constant, a field or a property.
 - Results show highlighted snippets, the path and the line range (the page or the slide for a PDF or a presentation); click to open.
