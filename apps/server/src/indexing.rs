@@ -547,6 +547,36 @@ mod tests {
         assert_eq!(queue.metrics().2, 1);
     }
 
+    /// V0.11.247: one workspace's backlog does not hold up another's single file. With a hundred files waiting for A and
+    /// one for B, B's starts within the first `concurrency + 1` starts, whatever the concurrency.
+    #[test]
+    fn a_hundred_waiting_files_do_not_hold_up_another_workspace() {
+        let request = |workspace_id: &str, artifact_id: String| IndexRequest {
+            attempt: 0,
+            title: artifact_id.clone(),
+            artifact_id,
+            workspace_id: workspace_id.to_owned(),
+            actor_user_id: None,
+            record_activity: false,
+            queued_at: Instant::now(),
+        };
+        for concurrency in [1, 2, 8] {
+            let mut queue = FairIndexQueue::default();
+            for index in 0..100 {
+                queue.push(request("a", format!("a{index}")));
+            }
+            queue.push(request("b", "b1".to_owned()));
+            let first: Vec<String> = (0..concurrency + 1)
+                .filter_map(|_| queue.pop())
+                .map(|request| request.artifact_id)
+                .collect();
+            assert!(
+                first.iter().any(|id| id == "b1"),
+                "concurrency {concurrency}: {first:?}"
+            );
+        }
+    }
+
     /// V0.2.151: a person's re-index of one file is one job however often it is
     /// asked for while the file waits, and the job remembers who started it.
     #[tokio::test]
