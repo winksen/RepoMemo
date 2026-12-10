@@ -2,6 +2,24 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.244 (2026-12-10)
+
+The server's edge is tighter: connections are limited, more disguised addresses are refused, tracker pages are compared by origin, outside agents see no internal error text, and a reader can no longer publish a task view.
+
+### Changed
+- A connection on which nothing moves is closed (5 minutes by default), HTTP/2 connections are pinged, and the server holds at most 1,024 at once: `REPOMEMO_IDLE_TIMEOUT_SECONDS`, `REPOMEMO_HTTP2_KEEPALIVE_SECONDS`, `REPOMEMO_MAX_CONNECTIONS`.
+- Outbound calls also refuse NAT64, 6to4, IPv4-compatible and site-local IPv6 addresses, each of which can lead to an internal IPv4 address.
+- A connector follows a next page only on the tracker's own scheme, host, port and path; a text prefix used to be enough.
+- A failing MCP tool answers a generic sentence with the request id; the details stay in the server log.
+- Sharing a task view, or changing a shared one, needs write access to the workspace.
+- A task made by a recurring schedule whose creator has left records no one as having done it. Note: the task's stored creator field still names them, because the database requires a person there.
+
+### Try it
+- As a read-only member, save a task view and try to share it: it is refused.
+
+### Checks
+- `cargo check` with `--tests` on repomemo-server, repomemo-ai and repomemo-api and `cargo fmt --all` pass. Tests written or extended, not run: the connection idle and limit tests in `serve.rs`, the MCP fault test, the address test in repomemo-ai, the next-page test in repomemo-api, and the task view and recurring server tests.
+
 ## V0.11.243 (2026-12-10)
 
 A copied refresh token now ends every session at once, two sign-in cookies are refused, a file link stops working when its maker loses the workspace, and signing out leaves nothing of the account behind in the browser.

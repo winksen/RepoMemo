@@ -31,11 +31,28 @@ fn text_result(text: String, is_error: bool) -> Value {
     json!({ "content": [{ "type": "text", "text": text }], "isError": is_error })
 }
 
+/// What an outside agent is told when a tool fails (V0.11.244). A mistake in what it asked keeps its words; anything
+/// else is the server's, and its text (paths, SQL, addresses) stays in the log, found by the request id.
+fn tool_fault(error: anyhow::Error, request_id: &str) -> String {
+    let mapped = crate::map_core_error(error);
+    if mapped.status.is_server_error() {
+        format!("The tool could not run. Give this id to the server's administrator: {request_id}")
+    } else {
+        mapped.message
+    }
+}
+
 pub(crate) async fn mcp(
     ReadingSubject(subject): ReadingSubject,
     State(state): State<AppState>,
+    headers: axum::http::HeaderMap,
     Json(request): Json<Value>,
 ) -> Response {
+    let request_id = headers
+        .get(crate::request_id::REQUEST_ID_HEADER)
+        .and_then(|value| value.to_str().ok())
+        .unwrap_or("unknown")
+        .to_owned();
     if !subject.token.as_ref().is_some_and(|token| token.mcp) {
         return crate::ApiError::forbidden_because(
             "The MCP endpoint takes a personal access token with the mcp scope.",
@@ -162,7 +179,7 @@ pub(crate) async fn mcp(
                     .await;
                     reply(&id, text_result(text, false))
                 }
-                Err(error) => reply(&id, text_result(format!("{error:#}"), true)),
+                Err(error) => reply(&id, text_result(tool_fault(error, &request_id), true)),
             }
         }
         _ => failure(&id, -32601, "That method is not supported."),
@@ -273,5 +290,22 @@ async fn propose(state: &AppState, subject: &AuthenticatedSubject, tool: &str, a
             )
         }
         Err(_) => text_result("The proposal could not be stored.".to_owned(), true),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_tool_fault_says_nothing_of_the_server_and_a_mistake_keeps_its_words() {
+        let fault = tool_fault(
+            anyhow::anyhow!("disk error: C:/srv/data/repomemo.sqlite is locked"),
+            "req-123",
+        );
+        assert!(fault.contains("req-123"), "{fault}");
+        assert!(!fault.contains("sqlite") && !fault.contains("C:/"), "{fault}");
+        let mistake = tool_fault(repomemo_domain::invalid!("There is no tool named \"x\"."), "req-123");
+        assert_eq!(mistake, "There is no tool named \"x\".");
     }
 }

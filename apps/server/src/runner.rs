@@ -42,7 +42,12 @@ pub async fn run_server(shutdown: impl Future<Output = ()>) -> i32 {
         return 1;
     }
     let address = config.bind_address;
-    let header_read_timeout = config.header_read_timeout;
+    let limits = crate::ConnectionLimits {
+        header_read_timeout: config.header_read_timeout,
+        idle_timeout: config.idle_timeout,
+        http2_keep_alive: config.http2_keep_alive,
+        max_connections: config.max_connections,
+    };
     let shutdown_grace = config.shutdown_grace;
     let listener = match TcpListener::bind(address).await {
         Ok(listener) => listener,
@@ -69,7 +74,7 @@ pub async fn run_server(shutdown: impl Future<Output = ()>) -> i32 {
     let app = server.router();
     // On a stop: the live streams end, running requests finish within the grace, then the work stops,
     // interrupted jobs are closed and the write-ahead log is folded back (V0.4.6).
-    let served = serve(listener, app, header_read_timeout, shutdown_grace, async {
+    let served = serve(listener, app, limits, shutdown_grace, async {
         shutdown.await;
         server.begin_closing().await;
     })

@@ -216,6 +216,7 @@ fn is_local_or_private(host: &str) -> bool {
             IpAddr::V6(v6) => {
                 v6.is_loopback()
                     || v6.is_unspecified()
+                    || repomemo_ai::is_forbidden_address(&address)
                     || (v6.segments()[0] & 0xfe00) == 0xfc00
                     || (v6.segments()[0] & 0xffc0) == 0xfe80
                     || v6

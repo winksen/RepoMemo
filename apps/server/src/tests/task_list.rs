@@ -340,16 +340,26 @@ async fn the_task_list_pages_and_filters_and_saved_views_are_evaluated_for_the_r
     );
 
     // A reader keeps their own views; the owner of a view removes it.
+    let readers_own = call(
+        "POST",
+        views,
+        fixture.guest.clone(),
+        json!({"name": "Everything blocked", "query": {"status": ["blocked"]}}),
+    )
+    .await;
+    assert_eq!(readers_own.status(), 201);
+    let readers_own = response_json(readers_own).await["id"].as_str().unwrap().to_owned();
     assert_eq!(
         call(
-            "POST",
-            views,
+            "PUT",
+            format!("/v1/task-views/{readers_own}/sharing"),
             fixture.guest.clone(),
-            json!({"name": "Everything blocked", "query": {"status": ["blocked"]}})
+            json!({"shared": true})
         )
         .await
         .status(),
-        201
+        403,
+        "a reader keeps a view to themselves: sharing it writes to the workspace"
     );
     assert_eq!(
         call(

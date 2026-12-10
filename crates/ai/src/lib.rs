@@ -251,11 +251,20 @@ pub fn is_forbidden_address(address: &IpAddr) -> bool {
             if let Some(mapped) = v6.to_ipv4_mapped() {
                 return is_forbidden_address(&IpAddr::V4(mapped));
             }
-            let first = v6.segments()[0];
+            let segments = v6.segments();
+            let first = segments[0];
             v6.is_unspecified()
                 || v6.is_multicast()
                 // fe80::/10 link-local.
                 || (first & 0xffc0) == 0xfe80
+                // fec0::/10, the old site-local range.
+                || (first & 0xffc0) == 0xfec0
+                // Forms that carry an IPv4 address a translator or tunnel would reach, past the checks above:
+                // NAT64 (64:ff9b::/96, and 64:ff9b:1::/48 for local use), 6to4 (2002::/16) and the old
+                // IPv4-compatible ::a.b.c.d (::1, this machine, is judged apart).
+                || (first == 0x0064 && segments[1] == 0xff9b)
+                || first == 0x2002
+                || (segments[..6] == [0; 6] && !v6.is_loopback())
                 // AWS's IPv6 metadata endpoint fd00:ec2::254.
                 || v6.segments() == [0xfd00, 0x0ec2, 0, 0, 0, 0, 0, 0x0254]
         }
@@ -1806,6 +1815,24 @@ ok",
             permitted_addresses("evil.example", vec![at("127.0.0.1:0")], true).is_empty(),
             "a name pointed at loopback is refused"
         );
+    }
+
+    #[test]
+    fn ipv6_forms_that_carry_an_ipv4_address_are_never_called() {
+        use super::is_forbidden_address;
+        for text in [
+            "64:ff9b::a9fe:a9fe",
+            "64:ff9b:1::1",
+            "2002:a9fe:a9fe::1",
+            "::a9fe:a9fe",
+            "::10.0.0.1",
+            "fec0::1",
+        ] {
+            assert!(is_forbidden_address(&text.parse().unwrap()), "{text}");
+        }
+        for text in ["::1", "fd00::1", "2001:4860:4860::8888", "93.184.216.34", "127.0.0.1"] {
+            assert!(!is_forbidden_address(&text.parse().unwrap()), "{text}");
+        }
     }
 
     #[test]

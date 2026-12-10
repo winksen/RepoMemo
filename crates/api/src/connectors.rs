@@ -503,7 +503,7 @@ impl GitHub {
     }
 
     async fn get_once(&self, url: &str) -> Result<(Value, Option<String>)> {
-        if !url.starts_with(&self.api_base) {
+        if !inside_api(url, &self.api_base) {
             repomemo_domain::bail_invalid!("The tracker pointed to an address outside its own API.");
         }
         self.calls.fetch_add(1, Ordering::Relaxed);
@@ -1671,9 +1671,45 @@ impl RepoMemoCore {
     }
 }
 
+/// Whether `url` is inside the API at `base`: the same scheme, host and port, no name or password of its own, and a
+/// path under the base's. Compared as addresses, not as text: `https://api.github.com.example.net` begins with
+/// `https://api.github.com` and is somewhere else (V0.11.244).
+fn inside_api(url: &str, base: &str) -> bool {
+    let (Ok(url), Ok(base)) = (reqwest::Url::parse(url), reqwest::Url::parse(base)) else {
+        return false;
+    };
+    let root = base.path().trim_end_matches('/');
+    url.origin() == base.origin()
+        && url.username().is_empty()
+        && url.password().is_none()
+        && (url.path() == root || url.path().starts_with(&format!("{root}/")))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_next_page_is_followed_only_inside_the_trackers_own_api() {
+        let base = "https://api.github.com";
+        assert!(inside_api("https://api.github.com/repos/a/b/issues?page=2", base));
+        assert!(inside_api("https://api.github.com:443/repos", base));
+        for elsewhere in [
+            "https://api.github.com.example.net/repos",
+            "https://api.github.com@example.net/repos",
+            "https://user:pass@api.github.com/repos",
+            "http://api.github.com/repos",
+            "https://api.github.com:8443/repos",
+            "not an address",
+        ] {
+            assert!(!inside_api(elsewhere, base), "{elsewhere}");
+        }
+        let nested = "https://git.example.com/api/v4";
+        assert!(inside_api("https://git.example.com/api/v4/projects?page=2", nested));
+        assert!(!inside_api("https://git.example.com/api/v4x/projects", nested));
+        assert!(!inside_api("https://git.example.com/other", nested));
+        assert!(!inside_api("https://git.example.com/api/v4/../../other", nested));
+    }
 
     #[test]
     fn links_name_the_api_and_the_repository() {
