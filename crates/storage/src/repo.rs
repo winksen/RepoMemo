@@ -279,7 +279,8 @@ impl StorageEngine {
         sqlx::query(
             r#"
             UPDATE artifacts
-            SET type = ?2, title = ?3, path = ?4, content_hash = ?5, mime_type = ?6,
+            SET type = CASE WHEN kind_set_by IS NOT NULL OR (kind_rule IS NOT NULL AND NOT ?11) THEN type ELSE ?2 END,
+                title = ?3, path = ?4, content_hash = ?5, mime_type = ?6,
                 language = ?7, size_bytes = ?8, metadata_json = ?9, updated_at = ?10,
                 indexed_at = CASE WHEN ?11 THEN NULL ELSE indexed_at END
             WHERE id = ?1

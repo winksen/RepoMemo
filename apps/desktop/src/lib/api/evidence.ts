@@ -6,7 +6,7 @@ import type {
   ArtifactMentions,
   RepoFileAtCommit,
   ArtifactComment,
-  ArtifactLifecycle,
+  ArtifactKind, ArtifactLifecycle,
   ArtifactLifecycleEvent,
   ArtifactSummary,
   ArtifactType,
@@ -148,6 +148,14 @@ export function updateSharedArtifact(accessToken: string, artifactId: string, ti
 
 export function deleteSharedArtifact(accessToken: string, artifactId: string): Promise<void> {
   return request<void>(`/v1/artifacts/${artifactId}`, { method: "DELETE" }, accessToken);
+}
+
+export function getSharedArtifactKind(accessToken: string, artifactId: string): Promise<ArtifactKind> {
+  return request<ArtifactKind>(`/v1/artifacts/${artifactId}/kind`, {}, accessToken);
+}
+
+export function setSharedArtifactKind(accessToken: string, artifactId: string, kind: string): Promise<ArtifactKind> {
+  return request<ArtifactKind>(`/v1/artifacts/${artifactId}/kind`, { method: "PUT", body: JSON.stringify({ kind }) }, accessToken);
 }
 
 export function getSharedArtifactLifecycle(accessToken: string, artifactId: string): Promise<ArtifactLifecycle> {

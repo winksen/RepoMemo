@@ -1021,6 +1021,69 @@ pub(crate) async fn update_artifact_lifecycle(
     Ok(Json(lifecycle))
 }
 
+/// What kind of document a file is, and why.
+pub(crate) async fn get_artifact_kind(
+    subject: AuthenticatedSubject,
+    State(state): State<AppState>,
+    Path(artifact_id): Path<String>,
+) -> Result<Json<repomemo_domain::ArtifactKind>, ApiError> {
+    readable_artifact_summary(&state, &subject, &artifact_id).await?;
+    state
+        .storage
+        .artifact_kind(&artifact_id)
+        .await
+        .map(Json)
+        .map_err(map_storage_error)
+}
+
+/// A writer says what kind of document a file is. The rules leave it alone from then on.
+pub(crate) async fn set_artifact_kind(
+    subject: AuthenticatedSubject,
+    State(state): State<AppState>,
+    Path(artifact_id): Path<String>,
+    Json(request): Json<SetArtifactKindRequest>,
+) -> Result<Json<repomemo_domain::ArtifactKind>, ApiError> {
+    use repomemo_domain::ArtifactType;
+    let artifact = writable_artifact_summary(&state, &subject, &artifact_id).await?;
+    let current = state
+        .storage
+        .artifact_kind(&artifact_id)
+        .await
+        .map_err(map_storage_error)?;
+    if !current.changeable {
+        return Err(ApiError::bad_request("This file's kind cannot be changed."));
+    }
+    let kind = match request.kind.as_str() {
+        "document" => repomemo_api::plain_kind(&artifact.path),
+        "decision" => ArtifactType::Decision,
+        "runbook" => ArtifactType::Runbook,
+        "incident" => ArtifactType::Incident,
+        "api_spec" => ArtifactType::ApiSpec,
+        _ => return Err(ApiError::bad_request("That is not a kind a file can have.")),
+    };
+    state
+        .storage
+        .set_artifact_kind(&artifact_id, &kind, &subject.user_id)
+        .await
+        .map_err(map_storage_error)?;
+    record_workspace_activity(
+        &state,
+        &artifact.workspace_id,
+        &subject.user_id,
+        "evidence_kind_changed",
+        "artifact",
+        Some(&artifact_id),
+        format!("Changed the kind of {}.", artifact.title),
+    )
+    .await;
+    state
+        .storage
+        .artifact_kind(&artifact_id)
+        .await
+        .map(Json)
+        .map_err(map_storage_error)
+}
+
 pub(crate) async fn list_artifact_lifecycle_events(
     subject: AuthenticatedSubject,
     State(state): State<AppState>,

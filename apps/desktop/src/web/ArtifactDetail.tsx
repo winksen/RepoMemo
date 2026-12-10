@@ -1,4 +1,4 @@
-import { type FormEvent, useEffect, useRef, useState } from "react";
+import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { SafeMarkdown } from "../components/SafeMarkdown";
 import { ArtifactVersionsPanel } from "../components/ArtifactVersionsPanel";
 import { ReviewOwnershipPanel } from "../components/ReviewOwnershipPanel";
@@ -38,6 +38,7 @@ import { apiMessage, formatBytes, formatTime, lastChangeLabel } from "./format";
 import { ArtifactMentionsPanel } from "./Mentions";
 import { PullReviewSummary } from "./PullReview";
 import { SharedRecordLayout } from "./MemoryCardDetail";
+import { ArtifactKindRow } from "./ArtifactKind";
 import { ICON_SIZE } from "../components/ui/icon";
 import { submitHint } from "../lib/submitShortcut";
 import { useIndexFailures } from "./workspace/data";
@@ -289,7 +290,7 @@ export function SharedArtifactDetail({
         { icon: Clock, label: "Last change", value: formatTime(artifact.summary.updated_at) },
       ]} /> : isLoading ? <SkeletonTiles count={4} label="Loading the file" /> : null}
       {isEditing ? <form className="shared-record-edit-form" onSubmit={saveArtifact}><Field label="Evidence title" required><Input onChange={(event) => setTitle(event.target.value)} value={title} /></Field><Button busy={isMutating} type="submit" variant="main">Save evidence</Button></form> : null}
-      {artifact ? <EvidenceProvenance artifact={artifact} lifecycle={lifecycle} /> : null}
+      {artifact ? <EvidenceProvenance artifact={artifact} kind={<ArtifactKindRow accessToken={accessToken} artifactId={artifactId} canWrite={canWrite} workspaceId={workspaceId} />} lifecycle={lifecycle} /> : null}
       {artifact && indexFailures[artifactId] ? <section className="shared-record-panel"><h2>Indexing failed</h2><p>{indexFailures[artifactId].message}</p>{canWrite ? <RetryIndexButton accessToken={accessToken} artifactId={artifactId} onFinished={() => void load()} /> : <p className="shared-muted-copy">A workspace writer can retry this item.</p>}</section> : null}
       {artifact?.summary.artifact_type === "pr" ? <PullReviewSummary metadata={artifact.metadata} /> : null}
       {artifact && (isRepositoryFile || artifact.summary.artifact_type === "issue" || artifact.summary.artifact_type === "pr") ? <ArtifactMentionsPanel accessToken={accessToken} artifactId={artifactId} onOpenArtifact={onOpenArtifact} /> : null}
@@ -309,12 +310,13 @@ export function SharedArtifactDetail({
   );
 }
 
-export function EvidenceProvenance({ artifact, lifecycle }: { artifact: ArtifactDetail; lifecycle: ArtifactLifecycle | null }) {
+export function EvidenceProvenance({ artifact, lifecycle, kind }: { artifact: ArtifactDetail; lifecycle: ArtifactLifecycle | null; kind?: ReactNode }) {
   const { summary } = artifact;
   const sourceTime = artifact.source_synced_at;
   return <section aria-label="Evidence provenance" className="shared-record-panel shared-provenance-panel">
     <h2>Evidence provenance</h2>
     <dl className="shared-provenance-list">
+      {kind}
       <div><dt>Source</dt><dd>{summary.source_name} <span className="shared-muted-copy">({summary.source_id})</span></dd></div>
       <div><dt>{sourceTime ? "Source last synced" : "Imported"}</dt><dd><time dateTime={sourceTime ?? summary.created_at}>{formatTime(sourceTime ?? summary.created_at)}</time></dd></div>
       <div><dt>Current content</dt><dd><time dateTime={summary.updated_at}>{formatTime(summary.updated_at)}</time></dd></div>

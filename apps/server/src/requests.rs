@@ -178,6 +178,12 @@ pub(crate) struct UpdateArtifactRequest {
 }
 
 #[derive(Debug, Deserialize)]
+pub(crate) struct SetArtifactKindRequest {
+    /// `document` (what the extension says), `decision`, `runbook`, `incident` or `api_spec`.
+    pub(crate) kind: String,
+}
+
+#[derive(Debug, Deserialize)]
 pub(crate) struct SaveArtifactLifecycleRequest {
     pub(crate) status: String,
     pub(crate) owner_user_id: Option<String>,

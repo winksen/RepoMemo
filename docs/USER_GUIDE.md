@@ -338,6 +338,10 @@ Send signed events to a system of your own. Events carry identifiers and counts,
 
 An administrator can send signed events to a system of their own (**Settings › Outbound webhooks**; API: `/v1/workspaces/{id}/outbound-endpoints`). It is **off** until the server's operator names the allowed hosts (`REPOMEMO_OUTBOUND_HOSTS`). An endpoint has an address on that list, the events it wants (`connector.sync_completed`, `connector.sync_failed`, `connector.quarantined`, `connector.released`) and a signing secret that is shown once. Events carry identifiers and counts, never titles or text. Each event has one id, repeated on every retry, so a receiver can drop a duplicate. A failed delivery is retried after 30 seconds, 2 minutes, 10 minutes and 1 hour and then given up; the delivery list shows each attempt. Turning an endpoint off, or the operator removing its host, stops everything still queued for it.
 
+### What kind of file it is
+
+RepoMemo tells decisions, runbooks, incident reports and API descriptions apart from other files: by a `type:` line in a file's front matter, by its folder (`adr/`, `decisions/`, `runbooks/`, `postmortems/`, `incidents/`), by its name (`0007-use-sqlite.md`, `openapi.yaml`) or by a title starting with ADR, RFC or Postmortem. A file's page says its **Kind** and why. If you can edit the workspace you can change it there, and your choice stays.
+
 ### Versions and lifecycle
 
 - Upload a new version of a file and the **version history** keeps the old ones: see who uploaded each, read it, and compare any two line by line. If a newer version was a mistake, **Restore** an earlier one: it becomes a new version with that content, and nothing in the history is lost.
@@ -364,7 +368,7 @@ Search ranks verified evidence a little higher and, by default, leaves outdated 
 - Type words; they match as prefixes (`auth tok` finds "authentication token").
 - With an embedding AI provider, search also finds passages **by meaning**, so a differently phrased question still lands.
 - Filter by file type, language, source, folder, evidence state or date. A **Code symbols** box finds where a function, class or method is defined, and in Go, Java, C# and PHP also a constant, a field or a property.
-- Results show highlighted snippets, the path and the line range; click to open.
+- Results show highlighted snippets, the path and the line range (the page or the slide for a PDF or a presentation); click to open.
 - **Save a search** to share it with the team.
 - **Dates and numbers** follow your browser's language, so a date reads the way you write it. The product's words are in English only for now; the groundwork for other languages is in place, but no translation is offered or claimed.
 - **Not what you needed?** Under a search, **Tell the owners** sends what you searched for (and a note, if you add one) to the people who can improve the evidence; **This result did not help** does the same for one result. Your search stays on the screen. Anyone who can read the workspace can send one, and they see their own under **Settings › Search requests**, with what answered them. Owners and administrators see everyone's there and answer each with a memory card or a file, or decline it. **The query text is kept only for a while:** 180 days if nobody answers, 30 days after a request is answered or declined; then it is removed. Each person can have 25 open requests in a workspace.
