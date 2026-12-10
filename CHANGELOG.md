@@ -2,6 +2,23 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.252 (2026-12-10)
+
+The personal edition asks once where your work is: on this computer, or on a team server.
+
+### Changed
+- The first screen of the personal edition offers **On this computer** or **Connect to a team server**. A configuration file that names a server skips the question.
+- The choice is remembered, and **Switch to…** next to the server's name asks again. Nothing on this computer is deleted by switching.
+- If the server on this computer does not start, the app says why and offers *Try again*, *Open logs* and a team server instead.
+- Note: signing in to the server on this computer comes in the next two releases.
+
+### Try it
+- In the personal edition build, start the app: it asks where your work is.
+- The other desktop builds look as before.
+
+### Checks
+- `cargo check -p repomemo-desktop --tests`, `cargo fmt --all`, the web typecheck, `words:check` and the stylesheet check pass. The new unit test is written, not run; the app was not started.
+
 ## V0.11.251 (2026-12-10)
 
 The personal edition's app can start, watch and stop the server it carries.

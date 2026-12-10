@@ -5,13 +5,14 @@ import { setFileSaver } from "../lib/saveBlob";
 import { LoadingCanvas } from "../web/common";
 import { navigate } from "../web/router";
 import { showToast } from "./ui/toast";
-import { appLinks, desktopServer, desktopSettings, followPageTitle, installExternalLinkHandler, saveThroughShell, shellNotifier, type DesktopSettings } from "../lib/desktop";
+import { appLinks, desktopServer, desktopSettings, followPageTitle, installExternalLinkHandler, localServer, saveThroughShell, shellNotifier, type DesktopSettings } from "../lib/desktop";
 import { pointAtServer } from "../lib/desktopConnection";
 import { DesktopConfigProblem } from "./DesktopConfigProblem";
 import { DesktopConnect } from "./DesktopConnect";
+import { DesktopLocalProblem } from "./DesktopLocalProblem";
 import { UpdateOffer } from "./UpdateOffer";
 
-type Phase = "starting" | "connect" | "server" | "problem";
+type Phase = "starting" | "connect" | "server" | "problem" | "local-problem";
 
 /** What the app is told when it has no configuration file, or the shell cannot say. */
 const NO_SETTINGS: DesktopSettings = { name: null, supportUrl: null, suggestedServer: null, source: null, problem: null };
@@ -34,6 +35,9 @@ function forgetRetiredChoices() {
 export function DesktopApp() {
   const [phase, setPhase] = useState<Phase>("starting");
   const [settings, setSettings] = useState<DesktopSettings>(NO_SETTINGS);
+  // The server on this computer (V0.11.252): why it did not start, and how many times it was tried.
+  const [localProblem, setLocalProblem] = useState("");
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => installExternalLinkHandler(), []);
   useEffect(() => followPageTitle(), []);
@@ -60,6 +64,19 @@ export function DesktopApp() {
         setPhase("problem");
         return;
       }
+      const mode = await Promise.resolve().then(() => desktopServer.mode()).catch(() => null);
+      if (cancelled) return;
+      if (mode === "local") {
+        try {
+          await pointAtServer(await localServer.start());
+          if (!cancelled) setPhase("server");
+        } catch (error) {
+          if (cancelled) return;
+          setLocalProblem(typeof error === "string" ? error : "It did not answer.");
+          setPhase("local-problem");
+        }
+        return;
+      }
       try {
         const origin = await desktopServer.current();
         if (cancelled) return;
@@ -72,7 +89,7 @@ export function DesktopApp() {
       }
     })();
     return () => { cancelled = true; };
-  }, []);
+  }, [attempt]);
 
   // `repomemo://` links (V0.4.54): the one the app was started with, then any opened while it runs.
   useEffect(() => {
@@ -89,5 +106,6 @@ export function DesktopApp() {
   if (phase === "starting") return <LoadingCanvas label="Starting RepoMemo" />;
   if (phase === "server") return <><SharedWebApp /><UpdateOffer /></>;
   if (phase === "problem") return <DesktopConfigProblem problem={settings.problem ?? ""} />;
+  if (phase === "local-problem") return <DesktopLocalProblem onRetry={() => { setPhase("starting"); setAttempt((count) => count + 1); }} problem={localProblem} />;
   return <DesktopConnect onConnected={() => setPhase("server")} suggestedServer={settings.suggestedServer} supportUrl={settings.supportUrl} />;
 }

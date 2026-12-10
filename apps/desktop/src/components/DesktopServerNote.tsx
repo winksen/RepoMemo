@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { HardDrives as Server } from "@phosphor-icons/react";
 import { sharedApiUrl } from "../lib/sharedApi";
-import { appUpdates, desktopServer, desktopSettings } from "../lib/desktop";
+import { appUpdates, desktopServer, desktopSettings, localServer } from "../lib/desktop";
 import { readUpdateChoice, writeUpdateChoice } from "../lib/updateChoice";
 import { platform } from "../lib/platform";
 import { Button } from "./ui/button";
@@ -17,6 +17,9 @@ export function DesktopServerNote({ signedIn }: { signedIn: boolean }) {
   // An app packaged for one server (V0.4.46) shows it and offers no way to change it; until the shell says, it offers none.
   const [locked, setLocked] = useState(true);
   const [supportUrl, setSupportUrl] = useState<string | null>(null);
+  // The personal edition switches between this computer and a team server (V0.11.252).
+  const [canRunHere, setCanRunHere] = useState(false);
+  const [isLocal, setIsLocal] = useState(false);
   // Looking for updates at the project's releases is the person's to turn on (V0.4.56); the administrator's feed is not.
   const [personChooses, setPersonChooses] = useState(false);
   const [looksForUpdates, setLooksForUpdates] = useState(readUpdateChoice);
@@ -24,12 +27,15 @@ export function DesktopServerNote({ signedIn }: { signedIn: boolean }) {
     if (!platform.choosesServer) return;
     let cancelled = false;
     Promise.resolve().then(() => appUpdates.mode()).then((mode) => { if (!cancelled) setPersonChooses(mode === "optional"); }, () => undefined);
+    Promise.resolve().then(() => localServer.status()).then((status) => { if (!cancelled) setCanRunHere(Boolean(status?.available)); }, () => undefined);
+    Promise.resolve().then(() => desktopServer.mode()).then((mode) => { if (!cancelled) setIsLocal(mode === "local"); }, () => undefined);
     desktopSettings.get().then((found) => { if (!cancelled) setSupportUrl(found.supportUrl); }, () => undefined);
     desktopServer.locked().then((value) => { if (!cancelled) setLocked(value); }, () => { if (!cancelled) setLocked(false); });
     return () => { cancelled = true; };
   }, []);
   if (!platform.choosesServer) return null;
-  const host = sharedApiUrl.replace(/^https?:\/\//, "");
+  const host = isLocal ? "This computer" : sharedApiUrl.replace(/^https?:\/\//, "");
+  const switchLabel = canRunHere ? "Switch to…" : "Change server";
 
   async function change() {
     setIsChanging(true);
@@ -47,19 +53,21 @@ export function DesktopServerNote({ signedIn }: { signedIn: boolean }) {
       <span><Server size={ICON_SIZE.sm} /> <span className="rm-desktop-server-host" title={sharedApiUrl}>{host}</span></span>
       {supportUrl ? <a href={supportUrl} rel="noreferrer" target="_blank">Help</a> : null}
       {personChooses ? <label className="rm-desktop-updates"><input checked={looksForUpdates} onChange={(event) => { setLooksForUpdates(event.target.checked); writeUpdateChoice(event.target.checked); }} type="checkbox" /> Check for updates</label> : null}
-      {locked ? null : <Button onClick={() => setAsking(true)} type="button" variant="secondary">Change server</Button>}
+      {locked ? null : <Button onClick={() => setAsking(true)} type="button" variant="secondary">{switchLabel}</Button>}
     </div>
     <Dialog
-      description={signedIn
+      description={isLocal
+        ? "The app asks again where your work is. What is on this computer stays here."
+        : signedIn
         ? "This signs you out on this computer and forgets the server. Your account and everything in it stay on the server."
         : "The app forgets this server and asks for another address."}
       footer={<>
         <DialogCancel onClick={() => setAsking(false)} />
-        <Button disabled={isChanging} onClick={() => void change()} type="button" variant="main">Change server</Button>
+        <Button disabled={isChanging} onClick={() => void change()} type="button" variant="main">{canRunHere ? "Switch" : "Change server"}</Button>
       </>}
       onClose={() => setAsking(false)}
       open={asking}
-      title="Change server?"
+      title={canRunHere ? "Switch?" : "Change server?"}
     />
   </>;
 }

@@ -41,6 +41,8 @@ const PRESET_SERVER: Option<&str> = option_env!("REPOMEMO_PRESET_SERVER");
 pub struct Connection {
     current: Mutex<Option<String>>,
     locked: AtomicBool,
+    /// The server is the one the app runs on this computer (V0.11.252). Its port changes at each start.
+    local: AtomicBool,
     /// The server whose requests go through the relay of its private certificate authority (V0.4.55), and where the relay is.
     route: Mutex<Option<(String, Route)>>,
 }
@@ -74,10 +76,17 @@ fn ensure_unlocked(connection: &Connection) -> Result<(), String> {
     Ok(())
 }
 
-#[derive(Serialize, Deserialize)]
+/// What an earlier run chose: a team server's address, or this computer.
+#[derive(Default, Serialize, Deserialize)]
 struct SavedServer {
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     server_url: String,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    local: bool,
 }
+
+/// Under this name the credential store keeps the session of the server on this computer, whatever port it has today.
+const LOCAL_SESSION: &str = "this-computer";
 
 /// Turns what a person typed into the origin of a server, or says why it cannot be one.
 ///
@@ -174,6 +183,18 @@ pub fn read_saved_server(app: &AppHandle) -> Option<String> {
     let text = fs::read_to_string(saved_server_path(app).ok()?).ok()?;
     let saved: SavedServer = serde_json::from_str(&text).ok()?;
     normalize_server_url(&saved.server_url).ok()
+}
+
+/// Whether an earlier run chose *On this computer*.
+fn read_saved_local(app: &AppHandle) -> bool {
+    saved_server_path(app)
+        .ok()
+        .and_then(|path| fs::read_to_string(path).ok())
+        .is_some_and(|text| chose_local(&text))
+}
+
+fn chose_local(text: &str) -> bool {
+    serde_json::from_str::<SavedServer>(text).is_ok_and(|saved| saved.local)
 }
 
 /// Lets the window's pages call this address, and no other.
@@ -305,6 +326,15 @@ fn session_entry(origin: &str) -> Result<keyring::Entry, String> {
     keyring::Entry::new(KEYRING_SERVICE, origin).map_err(|error| error.to_string())
 }
 
+/// The name the session of this run is kept under.
+fn session_name(connection: &Connection) -> Result<String, String> {
+    if connection.local.load(Ordering::SeqCst) {
+        Ok(LOCAL_SESSION.to_owned())
+    } else {
+        current_origin(connection)
+    }
+}
+
 /// The address of the server this run talks to, if one is chosen.
 #[tauri::command]
 pub fn current_server(connection: State<'_, Connection>) -> Option<String> {
@@ -330,6 +360,7 @@ pub fn prepare_server(
     let origin = normalize_server_url(&address)?;
     route_server(&app, &connection, &file, &origin)?;
     *connection.current.lock().map_err(|_| "state is locked".to_owned())? = Some(origin.clone());
+    connection.local.store(false, Ordering::SeqCst);
     Ok(origin)
 }
 
@@ -338,7 +369,32 @@ pub fn use_local(app: &AppHandle, connection: &Connection, file: &ConfigState, o
     ensure_unlocked(connection)?;
     route_server(app, connection, file, origin)?;
     *connection.current.lock().map_err(|_| "state is locked".to_owned())? = Some(origin.to_owned());
+    connection.local.store(true, Ordering::SeqCst);
     Ok(())
+}
+
+/// `local` when this run is, or is to be, on this computer; `server` when it has a team server; nothing before a choice.
+#[tauri::command]
+pub fn connection_mode(app: AppHandle, connection: State<'_, Connection>) -> Option<&'static str> {
+    if connection.local.load(Ordering::SeqCst) {
+        Some("local")
+    } else if connection.current_origin_or_none().is_some() {
+        Some("server")
+    } else {
+        read_saved_local(&app).then_some("local")
+    }
+}
+
+/// Keeps *On this computer* for the next start.
+#[tauri::command]
+pub fn remember_local(app: AppHandle, connection: State<'_, Connection>) -> Result<(), String> {
+    ensure_unlocked(&connection)?;
+    let saved = SavedServer {
+        local: true,
+        ..SavedServer::default()
+    };
+    let text = serde_json::to_string_pretty(&saved).map_err(|error| error.to_string())?;
+    fs::write(saved_server_path(&app)?, text).map_err(|error| error.to_string())
 }
 
 /// Keeps the chosen server for the next start.
@@ -346,7 +402,11 @@ pub fn use_local(app: &AppHandle, connection: &Connection, file: &ConfigState, o
 pub fn remember_server(app: AppHandle, connection: State<'_, Connection>) -> Result<(), String> {
     ensure_unlocked(&connection)?;
     let origin = current_origin(&connection)?;
-    let text = serde_json::to_string_pretty(&SavedServer { server_url: origin }).map_err(|error| error.to_string())?;
+    let saved = SavedServer {
+        server_url: origin,
+        ..SavedServer::default()
+    };
+    let text = serde_json::to_string_pretty(&saved).map_err(|error| error.to_string())?;
     fs::write(saved_server_path(&app)?, text).map_err(|error| error.to_string())
 }
 
@@ -354,8 +414,8 @@ pub fn remember_server(app: AppHandle, connection: State<'_, Connection>) -> Res
 #[tauri::command]
 pub fn forget_server(app: AppHandle, connection: State<'_, Connection>) -> Result<(), String> {
     ensure_unlocked(&connection)?;
-    if let Ok(origin) = current_origin(&connection) {
-        if let Ok(entry) = session_entry(&origin) {
+    if let Ok(name) = session_name(&connection) {
+        if let Ok(entry) = session_entry(&name) {
             // Nothing stored is fine.
             let _ = entry.delete_credential();
         }
@@ -363,6 +423,7 @@ pub fn forget_server(app: AppHandle, connection: State<'_, Connection>) -> Resul
     if let Ok(path) = saved_server_path(&app) {
         let _ = fs::remove_file(path);
     }
+    crate::local_server::stop(&app);
     app.restart()
 }
 
@@ -372,7 +433,7 @@ pub fn save_session(connection: State<'_, Connection>, refresh_token: String) ->
     if refresh_token.is_empty() {
         return Ok(());
     }
-    session_entry(&current_origin(&connection)?)?
+    session_entry(&session_name(&connection)?)?
         .set_password(&refresh_token)
         .map_err(|error| error.to_string())
 }
@@ -380,7 +441,7 @@ pub fn save_session(connection: State<'_, Connection>, refresh_token: String) ->
 /// The refresh token kept for the chosen server, if any.
 #[tauri::command]
 pub fn load_session(connection: State<'_, Connection>) -> Result<Option<String>, String> {
-    match session_entry(&current_origin(&connection)?)?.get_password() {
+    match session_entry(&session_name(&connection)?)?.get_password() {
         Ok(token) => Ok(Some(token)),
         Err(keyring::Error::NoEntry) => Ok(None),
         Err(error) => Err(error.to_string()),
@@ -390,7 +451,7 @@ pub fn load_session(connection: State<'_, Connection>) -> Result<Option<String>,
 /// Forgets the refresh token kept for the chosen server.
 #[tauri::command]
 pub fn clear_session(connection: State<'_, Connection>) -> Result<(), String> {
-    match session_entry(&current_origin(&connection)?)?.delete_credential() {
+    match session_entry(&session_name(&connection)?)?.delete_credential() {
         Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
         Err(error) => Err(error.to_string()),
     }
@@ -429,6 +490,14 @@ pub fn open_external(url: String) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_saved_choice_is_this_computer_or_an_address() {
+        assert!(chose_local(r#"{ "local": true }"#));
+        // What every earlier version saved is a team server.
+        assert!(!chose_local(r#"{ "server_url": "https://memo.example.com" }"#));
+        assert!(!chose_local("not json"));
+    }
 
     #[test]
     fn a_bare_host_gets_https_and_loses_the_slash() {
