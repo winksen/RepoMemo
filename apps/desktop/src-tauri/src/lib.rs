@@ -6,6 +6,7 @@ mod local_backups;
 mod local_models;
 mod local_server;
 mod notice;
+mod tray;
 mod trust;
 mod updates;
 
@@ -47,6 +48,7 @@ pub fn run() {
         .manage(deeplink::Links::default())
         .manage(updates::Found::default())
         .manage(local_server::LocalServer::default())
+        .on_window_event(tray::on_window_event)
         .setup(|app| {
             // The administrator's file is read once, first: it decides the server and the name.
             let file = config::load(app.handle());
@@ -73,6 +75,10 @@ pub fn run() {
                 builder = builder.title(name);
             }
             builder.build()?;
+            // Only the personal edition stays in the tray (V0.11.257).
+            if local_server::available() {
+                tray::install(app.handle())?;
+            }
 
             // A link opened while the app runs, and the one that started it (the page takes that one when it is ready).
             let handle = app.handle().clone();

@@ -22,6 +22,16 @@ struct Settings {
     backup_dir: Option<PathBuf>,
     /// The person has been told that a backup cannot be read without its key.
     key_told: bool,
+    /// The person has been told that closing the window leaves the app in the tray (V0.11.257).
+    tray_told: bool,
+}
+
+/// Whether this is the first time the window goes to the tray; it is noted, so the answer is yes once.
+pub fn first_time_in_tray(home: &Path) -> bool {
+    if settings(home).tray_told {
+        return false;
+    }
+    change_settings(home, |settings| settings.tray_told = true).is_ok()
 }
 
 fn settings(home: &Path) -> Settings {
@@ -179,6 +189,14 @@ pub async fn restore_local_backup(app: AppHandle, name: String, key: Option<Stri
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_tray_is_explained_once() {
+        let home = std::env::temp_dir().join(format!("repomemo-home-{}", uuid::Uuid::new_v4()));
+        assert!(first_time_in_tray(&home));
+        assert!(!first_time_in_tray(&home));
+        let _ = fs::remove_dir_all(home);
+    }
 
     #[test]
     fn only_a_backups_own_name_is_restored() {

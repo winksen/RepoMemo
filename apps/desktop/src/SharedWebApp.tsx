@@ -23,6 +23,7 @@ import { platform as clientPlatform } from "./lib/platform";
 import { clearRecents } from "./lib/paletteRecents";
 import { currentAccessToken, holdAccessToken, clearSharedSession, onSharedSessionEnded, sessionEndedElsewhere, getPlatformStatus, getServerSetup, getSharedHealth, getSharedSession, listSharedOrganizations, listSharedWorkspaces, refreshSharedSession } from "./lib/sharedApi";
 import { type Organization, type ServerSetupStatus, type SharedSession, type SharedWorkspace } from "./types";
+import { LocalCapture } from "./components/LocalCapture";
 import { PlatformSetup } from "./components/PlatformSetup";
 import { ServerSetup, ServerSetupWaiting } from "./web/setup/ServerSetup";
 import { InvitePage } from "./components/InvitePage";
@@ -494,6 +495,7 @@ function SharedWebAppContent() {
       open={newWorkspace !== null}
       organizations={organizations}
     />
+    <LocalCapture accessToken={accessToken} workspaces={workspaces} />
     <CommandPalette accessToken={accessToken} userId={session.user.id} assistantWorkspaceId={(route.name === "workspace" ? route.workspaceId : null) ?? cairnContextWorkspace(workspaces, rememberedCairnWorkspace())?.workspace.id ?? null} canAdministerCairn={cairnAdminSections(session, organizations).length > 0} canAdministerSystem={Boolean(session.is_system_admin || session.is_app_admin)} currentWorkspaceId={workspace ? workspace.workspace.id : null} workspaces={workspaces} />
   </>;
 }

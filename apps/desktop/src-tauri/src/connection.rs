@@ -335,6 +335,13 @@ fn session_name(connection: &Connection) -> Result<String, String> {
     }
 }
 
+impl Connection {
+    /// This run talks to the server on this computer.
+    pub fn is_local(&self) -> bool {
+        self.local.load(Ordering::SeqCst)
+    }
+}
+
 /// Keeps the session the shell got from the server on this computer (V0.11.254), where the page looks for one.
 pub fn keep_local_session(connection: &Connection, refresh_token: &str) -> Result<(), String> {
     session_entry(&session_name(connection)?)?
