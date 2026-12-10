@@ -714,19 +714,31 @@ fn sheet_preview(sheet: ParsedSheet) -> SheetPreview {
     }
 }
 
+/// A table this wide or narrower names the column of every cell.
+const NAMED_COLUMNS: usize = 6;
+
+/// A sheet as text: its name, its first row with something in it (the header), then a line for each row after it. In a
+/// narrow table each cell says its column (`Item: R&D; Due: 2023-03-15`), so a row is understood on its own; a wide one
+/// keeps the `a | b | c` form. The indexer repeats the name and the header above each passage (V0.11.278).
 fn sheets_to_text(sheets: &[ParsedSheet]) -> String {
     let mut text = String::new();
     for sheet in sheets {
-        text.push_str(&format!("Sheet: {}\n", sheet.name));
-        for row in &sheet.rows {
-            let cells = row
-                .iter()
-                .filter(|cell| !cell.is_empty())
-                .map(String::as_str)
-                .collect::<Vec<_>>();
-            if !cells.is_empty() {
-                text.push_str(&cells.join(" | "));
+        text.push_str(&format!("Sheet: {}\n", one_line_cell(&sheet.name)));
+        let narrow = sheet.rows.iter().all(|row| row.len() <= NAMED_COLUMNS);
+        let mut filled = sheet
+            .rows
+            .iter()
+            .filter(|row| row.iter().any(|cell| !cell.trim().is_empty()));
+        if let Some(header) = filled.next() {
+            text.push_str(&row_to_text(header, &[]));
+            text.push('\n');
+            let names: &[String] = if narrow { header } else { &[] };
+            for row in filled {
+                text.push_str(&row_to_text(row, names));
                 text.push('\n');
+                if text.len() > MAX_INDEX_CHARS {
+                    break;
+                }
             }
         }
         text.push('\n');
@@ -735,6 +747,31 @@ fn sheets_to_text(sheets: &[ParsedSheet]) -> String {
         }
     }
     text.trim().to_owned()
+}
+
+/// One row on one line: the cells that hold something, each after its column's name when there is one.
+fn row_to_text(row: &[String], names: &[String]) -> String {
+    let cells = row
+        .iter()
+        .enumerate()
+        .filter(|(_, cell)| !cell.trim().is_empty())
+        .map(
+            |(column, cell)| match names.get(column).filter(|name| !name.trim().is_empty()) {
+                Some(name) => format!("{}: {}", one_line_cell(name), one_line_cell(cell)),
+                None => one_line_cell(cell),
+            },
+        )
+        .collect::<Vec<_>>();
+    cells.join(if names.is_empty() { " | " } else { "; " })
+}
+
+/// A cell may hold line breaks; a row may not.
+fn one_line_cell(cell: &str) -> String {
+    cell.split(['\r', '\n'])
+        .map(str::trim)
+        .filter(|part| !part.is_empty())
+        .collect::<Vec<_>>()
+        .join(" ")
 }
 
 // ---------------------------------------------------------------------------
@@ -1335,7 +1372,8 @@ mod tests {
             .unwrap()
             .unwrap();
         assert!(text.contains("Sheet: Budget"));
-        assert!(text.contains("R&D | 2023-03-15 | 12.5"));
+        assert!(text.contains("Item | Due"), "{text}");
+        assert!(text.contains("Item: R&D; Due: 2023-03-15; 12.5"), "{text}");
     }
 
     #[test]
