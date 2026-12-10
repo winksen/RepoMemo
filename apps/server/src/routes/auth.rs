@@ -5,6 +5,7 @@ use crate::*;
 /// The personal edition's own sign-in (V0.11.253). It is added only under that profile, so a team server answers `404`.
 pub(super) fn local_routes() -> Router<AppState> {
     Router::new()
+        .route("/v1/local/proof", get(crate::personal::local_proof))
         .route(
             "/v1/local/session",
             post(crate::personal::local_session).layer(DefaultBodyLimit::max(PUBLIC_BODY_BYTES)),

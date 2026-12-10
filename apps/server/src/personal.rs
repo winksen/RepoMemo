@@ -12,7 +12,7 @@ use std::{
 
 use anyhow::{bail, Context, Result};
 use axum::{
-    extract::State,
+    extract::{Query, State},
     http::{header, HeaderMap},
     Json,
 };
@@ -318,6 +318,44 @@ pub(crate) async fn local_session(
     Ok(Json(issue_session(&state, user).await?))
 }
 
+/// The key the app gave this process when it started it (V0.11.276).
+const PROOF_KEY: &str = "REPOMEMO_LOCAL_PROOF_KEY";
+/// The most of a challenge that is answered.
+const MAX_CHALLENGE_CHARS: usize = 128;
+
+/// `SHA-256` of `key:challenge`. The app computes the same (`local_server.rs`).
+fn proof_of(key: &str, challenge: &str) -> String {
+    hex::encode(Sha256::digest(format!("{key}:{challenge}").as_bytes()))
+}
+
+#[derive(Deserialize)]
+pub(crate) struct ProofQuery {
+    challenge: String,
+}
+
+#[derive(Serialize)]
+pub(crate) struct Proof {
+    proof: String,
+}
+
+/// `GET /v1/local/proof?challenge=`: shows that this is the server the app started, before the app sends it anything.
+/// Another program on the app's port does not know the key, and the answer gives nothing of the key away.
+pub(crate) async fn local_proof(headers: HeaderMap, Query(query): Query<ProofQuery>) -> Result<Json<Proof>, ApiError> {
+    if !from_the_app(&headers) {
+        return Err(ApiError::forbidden_because("Only the app on this computer asks this."));
+    }
+    if query.challenge.len() > MAX_CHALLENGE_CHARS {
+        return Err(ApiError::bad_request("The challenge is too long."));
+    }
+    let key = std::env::var(PROOF_KEY)
+        .ok()
+        .filter(|key| !key.is_empty())
+        .ok_or_else(|| ApiError::not_found("This server was not started by the app."))?;
+    Ok(Json(Proof {
+        proof: proof_of(&key, &query.challenge),
+    }))
+}
+
 /// Refuses anything but the account's own password.
 async fn require_password(state: &AppState, user_id: &str, password: &str) -> Result<(), ApiError> {
     let user = state.storage.find_user(user_id).await.map_err(ApiError::internal)?;
@@ -507,6 +545,15 @@ mod tests {
         );
         assert!(parse_arguments(&["--bind".to_owned()]).is_err());
         assert!(parse_arguments(&["--health".to_owned()]).unwrap().is_empty());
+    }
+
+    /// The same value the app's own test expects.
+    #[test]
+    fn the_proof_is_the_one_the_app_computes() {
+        assert_eq!(
+            proof_of("key", "challenge"),
+            "f910ecf0c0d13cb9ba331f45b38383490b2452ec6461522e9d18e6f09d022fd2"
+        );
     }
 
     #[test]

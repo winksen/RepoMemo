@@ -2,6 +2,19 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.276 (2026-12-10)
+
+The desktop app checks that the server on its port is its own before it signs in
+
+### Changed
+- At every start the app gives its server a new key, and asks it to answer a challenge with it, both when waiting for it to start and just before sending the device secret. Another program that took the port gets nothing (finding SW-4 of the security review).
+
+### Try it
+- Start the personal edition: it should open and sign in as before.
+
+### Checks
+- cargo check of the desktop and server crates with their tests, routes:check and container:check. A test that both sides compute the same answer was written, not run.
+
 ## V0.11.274 (2026-12-10)
 
 The record the first 1.0 release candidate will be made against, and the steps to make it

@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.11 → 1.0 (polish)
 
-> **Current:** `V0.11.274` (2026-12-10) · **Next:** V0.11.275, the [ship plan](plans/2026-12-09-0.11-ship.md)
+> **Current:** `V0.11.276` (2026-12-10) · **Next:** V0.11.277, the [ship plan](plans/2026-12-09-0.11-ship.md)
 
 > **Theme:** Polish before 1.0: finish the owed screens, close the review's findings, make the product faster and calmer · **Baseline:** the 0.10 pilot line (V0.10.0 to V0.10.11) · **Related:** [Roadmap](ROADMAP.md#the-011x-line-polish-before-10) · [Polish review](analysis/2026-11-25-polish-review.md) · [Polish plan](plans/2026-11-25-0.11-polish.md) · [Ship plan](plans/2026-12-09-0.11-ship.md) · [Commit briefs](plans/ship-briefs/README.md) · [Indexing study](analysis/2026-12-02-indexing-and-knowledge-study.md) · [Security audit](security/2026-12-02-0.12-security-audit.md)
 
@@ -299,7 +299,7 @@
 | **V0.11.273** | 🧪 2026-12-10 | BW. Shipping 1.0 | 📘 | Line evidence | Walk every row from V0.11.69 on a running server on each database and in the personal edition, the browser journeys, the capacity figures and the benchmark (was V0.12.29; repeats V0.11.67 for the new rows) | Every row is ✅ or narrowed in the guides with its reason |
 | **V0.11.274** | 🧪 2026-12-10 | BW. Shipping 1.0 | 📘 | Release candidate | Freeze `1.0.0-rc.1` from the release workflow and repeat the affected checks on its exact commit (replaces V0.11.68's candidate) | Documentation, release notes, migrations, CI, artifacts and manual records name the same candidate, and a later code change invalidates the affected sign-offs |
 | **V0.11.275** | 🔜 | BW. Shipping 1.0 | 🔒 | Published addresses | Make the update feeds, the quick start, the container images and the verification commands name the repository that makes the releases, or confirm that the `repomemo` organization is the maintainer's ([SW-2](security/2026-12-10-security-sweep.md)). Before the 1.0 candidate is tagged | Every address a person or an installed app follows belongs to the maintainer |
-| **V0.11.276** | 🔜 | BW. Shipping 1.0 | 🔒 | The app's own server | Have the personal edition check that what answers on its port is the server it started before it sends the device secret ([SW-4](security/2026-12-10-security-sweep.md)) | Another program that takes the port first receives no secret |
+| **V0.11.276** | 🧪 2026-12-10 | BW. Shipping 1.0 | 🔒 | The app's own server | Have the personal edition check that what answers on its port is the server it started before it sends the device secret ([SW-4](security/2026-12-10-security-sweep.md)) | Another program that takes the port first receives no secret |
 
 ## Verification and handoff
 

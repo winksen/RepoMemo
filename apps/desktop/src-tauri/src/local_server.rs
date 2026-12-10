@@ -13,6 +13,7 @@ use std::{
 };
 
 use serde::Serialize;
+use sha2::{Digest, Sha256};
 use tauri::{AppHandle, Manager, State};
 
 use crate::{config::ConfigState, connection, connection::Connection, local_backups, notice};
@@ -207,6 +208,8 @@ pub struct LocalServer(Mutex<Running>);
 struct Running {
     child: Option<Child>,
     port: Option<u16>,
+    /// What this run's server was given to prove it is ours; new at every start.
+    proof_key: String,
     restarts: u32,
     /// The app stopped it, so its ending is expected.
     stopping: bool,
@@ -238,6 +241,8 @@ impl Running {
             .stderr(errors)
             .env("REPOMEMO_BACKUP_DIR", local_backups::folder(home))
             .env("REPOMEMO_BACKUP_KEY", local_backups::key()?);
+        self.proof_key = new_secret();
+        command.env("REPOMEMO_LOCAL_PROOF_KEY", &self.proof_key);
         let bootstrap = home.join("bootstrap");
         if bootstrap.is_file() {
             command.env("REPOMEMO_BOOTSTRAP_SECRET_FILE", bootstrap);
@@ -322,6 +327,41 @@ fn watch(app: AppHandle, home: PathBuf, generation: u32) {
     });
 }
 
+/// What our server answers a challenge with (`personal.rs` in the server computes the same).
+fn proof_of(key: &str, challenge: &str) -> String {
+    hex::encode(Sha256::digest(format!("{key}:{challenge}").as_bytes()))
+}
+
+/// Whether what answers at `origin` is the server this app started: it has to know the key that went to that process and
+/// no other. A program that took the port first, or after the server stopped, does not (V0.11.276).
+async fn is_our_server(app: &AppHandle, client: &reqwest::Client, origin: &str) -> bool {
+    let key = app
+        .state::<LocalServer>()
+        .0
+        .lock()
+        .map(|running| running.proof_key.clone())
+        .unwrap_or_default();
+    if key.is_empty() {
+        return false;
+    }
+    let challenge = new_secret();
+    let Ok(response) = client
+        .get(format!("{origin}/v1/local/proof?challenge={challenge}"))
+        .send()
+        .await
+    else {
+        return false;
+    };
+    if !response.status().is_success() {
+        return false;
+    }
+    let Ok(bytes) = response.bytes().await else {
+        return false;
+    };
+    serde_json::from_slice::<serde_json::Value>(&bytes)
+        .is_ok_and(|answer| answer["proof"].as_str() == Some(proof_of(&key, &challenge).as_str()))
+}
+
 async fn wait_until_healthy(app: &AppHandle, origin: &str) -> Result<(), String> {
     let client = reqwest::Client::builder()
         .no_proxy()
@@ -330,12 +370,7 @@ async fn wait_until_healthy(app: &AppHandle, origin: &str) -> Result<(), String>
         .map_err(|error| error.to_string())?;
     let started = Instant::now();
     while started.elapsed() < START_LIMIT {
-        if client
-            .get(format!("{origin}/health"))
-            .send()
-            .await
-            .is_ok_and(|response| response.status().is_success())
-        {
+        if is_our_server(app, &client, origin).await {
             return Ok(());
         }
         let gave_up = app
@@ -424,11 +459,18 @@ pub async fn local_sign_in(app: AppHandle, password: Option<String>) -> Result<&
     let asked = password.is_some();
     let body = serde_json::to_vec(&serde_json::json!({ "device_secret": secret, "password": password }))
         .map_err(|error| error.to_string())?;
-    let response = reqwest::Client::builder()
+    let client = reqwest::Client::builder()
         .no_proxy()
         .timeout(Duration::from_secs(30))
         .build()
-        .map_err(|error| error.to_string())?
+        .map_err(|error| error.to_string())?;
+    // Asked just before the secret goes: the server may have stopped, and something else taken its port.
+    if !is_our_server(&app, &client, &origin).await {
+        return Err(
+            "What answers on this computer is not RepoMemo's server. Quit the app and open it again.".to_owned(),
+        );
+    }
+    let response = client
         .post(format!("{origin}/v1/local/session"))
         .header("content-type", "application/json")
         .body(body)
@@ -528,6 +570,15 @@ mod job {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The same value the server's own test expects.
+    #[test]
+    fn the_proof_is_the_one_the_server_computes() {
+        assert_eq!(
+            proof_of("key", "challenge"),
+            "f910ecf0c0d13cb9ba331f45b38383490b2452ec6461522e9d18e6f09d022fd2"
+        );
+    }
 
     #[test]
     fn a_free_port_can_be_listened_on() {
