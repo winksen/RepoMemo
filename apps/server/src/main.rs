@@ -34,6 +34,10 @@ fn main() {
     if std::env::args().any(|argument| argument == "--check-config") {
         std::process::exit(repomemo_server::check_config());
     }
+    // `restore-backup` puts a backup in place of the data while no server runs (V0.11.256).
+    if arguments.first().map(String::as_str) == Some("restore-backup") {
+        std::process::exit(repomemo_server::restore_command(&arguments[1..]));
+    }
     // `service install|uninstall|run` is the Windows service (V0.4.33).
     if arguments.first().map(String::as_str) == Some("service") {
         std::process::exit(repomemo_server::service_command(&arguments[1..]));

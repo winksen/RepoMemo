@@ -63,6 +63,67 @@ fn parse_arguments(arguments: &[String]) -> Result<Vec<(&'static str, String)>, 
     Ok(settings)
 }
 
+/// `restore-backup <backup folder> --data <data folder>` (V0.11.256): puts a backup in place of the data. The app runs it
+/// with its server stopped. The data that was there is kept beside it.
+pub fn restore_command(arguments: &[String]) -> i32 {
+    let Some(source) = arguments.first().filter(|argument| !argument.starts_with("--")) else {
+        eprintln!("restore-backup needs the folder of a backup.");
+        return 2;
+    };
+    let outcome = tokio::runtime::Runtime::new()
+        .context("the restore could not be started")
+        .and_then(|runtime| runtime.block_on(restore_over_data(Path::new(source))));
+    match outcome {
+        Ok(message) => {
+            println!("{message}");
+            0
+        }
+        Err(error) => {
+            eprintln!("The restore failed: {}", format!("{error:#}").replace('\n', " "));
+            1
+        }
+    }
+}
+
+async fn restore_over_data(source: &Path) -> Result<String> {
+    let data = data_folder()?;
+    let home = data.parent().context("The data folder has no parent folder.")?;
+    let name = source
+        .file_name()
+        .and_then(|name| name.to_str())
+        .context("That is not the folder of a backup.")?;
+    let key = crate::config::env_secret("REPOMEMO_BACKUP_KEY")?.map(std::sync::Arc::<str>::from);
+    // Left over from a restore that was cut off.
+    for leftover in ["data.restored", "data.restored.restoring"] {
+        let _ = std::fs::remove_dir_all(home.join(leftover));
+    }
+    let restored = crate::backup::restore_into(source, name, key, None, home, "data.restored").await?;
+    let stamp = chrono::Utc::now().format("%Y%m%d-%H%M%S").to_string();
+    let aside = swap_in(&data, &home.join("data.restored"), &stamp)?;
+    let kept = aside.map_or_else(String::new, |aside| {
+        format!(" What was there before is in {}.", aside.display())
+    });
+    Ok(format!("Restored {name}: {}.{kept}", restored.holds))
+}
+
+/// Puts `restored` where `data` is, keeping what was there as `data.before-<stamp>`. If the second move fails, the
+/// first is undone, so there is always a data folder to start with.
+fn swap_in(data: &Path, restored: &Path, stamp: &str) -> Result<Option<PathBuf>> {
+    let aside = data
+        .exists()
+        .then(|| data.with_file_name(format!("data.before-{stamp}")));
+    if let Some(aside) = &aside {
+        std::fs::rename(data, aside).context("the current data could not be put aside")?;
+    }
+    if let Err(error) = std::fs::rename(restored, data) {
+        if let Some(aside) = &aside {
+            let _ = std::fs::rename(aside, data);
+        }
+        return Err(error).context("the restored data could not be put in place");
+    }
+    Ok(aside)
+}
+
 /// Whether the personal profile is asked for.
 pub(crate) fn is_personal() -> Result<bool> {
     match std::env::var("REPOMEMO_PROFILE")
@@ -166,6 +227,13 @@ pub(crate) fn apply(config: &mut ServerConfig) -> Result<()> {
     config.trusted_proxies = Vec::new();
     if std::env::var_os("REPOMEMO_AI_ALLOWED_HOSTS").is_none() {
         config.ai_allowed_hosts = Some(default_ai_hosts());
+    }
+    // A backup every day, two weeks of them.
+    if std::env::var_os("REPOMEMO_BACKUP_INTERVAL_HOURS").is_none() {
+        config.backup_interval_hours = 24;
+    }
+    if std::env::var_os("REPOMEMO_BACKUP_KEEP").is_none() {
+        config.backup_keep = 14;
     }
     // Sized for one person, unless the operator chose a number.
     if std::env::var_os("REPOMEMO_INDEX_CONCURRENCY").is_none() {
@@ -387,6 +455,25 @@ mod tests {
         for address in ["0.0.0.0:3020", "192.168.1.20:3020", "[::]:3020", "[::1]:3020"] {
             assert!(check_address(address.parse().unwrap()).is_err(), "{address}");
         }
+    }
+
+    #[test]
+    fn a_restored_folder_takes_the_place_of_the_data_which_is_kept() {
+        let home = std::env::temp_dir().join(format!("repomemo-swap-{}", uuid::Uuid::new_v4()));
+        let (data, restored) = (home.join("data"), home.join("data.restored"));
+        std::fs::create_dir_all(&data).unwrap();
+        std::fs::create_dir_all(&restored).unwrap();
+        std::fs::write(data.join("which"), "old").unwrap();
+        std::fs::write(restored.join("which"), "from the backup").unwrap();
+
+        let aside = swap_in(&data, &restored, "20261210-000000").unwrap().unwrap();
+        assert_eq!(std::fs::read_to_string(data.join("which")).unwrap(), "from the backup");
+        assert_eq!(std::fs::read_to_string(aside.join("which")).unwrap(), "old");
+
+        // Nothing to put in place: the data stays where it is.
+        assert!(swap_in(&data, &home.join("absent"), "20261210-000001").is_err());
+        assert!(data.join("which").is_file());
+        let _ = std::fs::remove_dir_all(home);
     }
 
     #[test]

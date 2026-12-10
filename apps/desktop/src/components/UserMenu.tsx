@@ -1,8 +1,11 @@
+import { useState } from "react";
 import * as MenuPrimitive from "@radix-ui/react-dropdown-menu";
-import { CaretRight, Check, Desktop, Gear, Keyboard, Moon, SignOut, Sun, UserCircle } from "@phosphor-icons/react";
+import { CaretRight, Check, ClockCounterClockwise, Desktop, Gear, Keyboard, Moon, SignOut, Sun, UserCircle } from "@phosphor-icons/react";
 import { setThemeChoice, useThemeChoice, type ThemeChoice } from "../lib/theme";
 import { openShortcutSheet } from "../lib/shortcuts";
 import { lastSignIn } from "../lib/signedIn";
+import { useLocalMode } from "../lib/useLocalMode";
+import { LocalBackups } from "./LocalBackups";
 import type { SharedSession } from "../types";
 import { ICON_SIZE } from "./ui/icon";
 import { UserAvatar } from "./UserAvatar";
@@ -17,6 +20,8 @@ export function UserMenu({ onNavigate, session, signOut }: { onNavigate: (to: st
   const name = session.user.display_name;
   const since = lastSignIn();
   const theme = useThemeChoice();
+  const local = useLocalMode();
+  const [backups, setBackups] = useState(false);
   return (
     <div className="shared-user-foot">
       <MenuPrimitive.Root>
@@ -37,6 +42,7 @@ export function UserMenu({ onNavigate, session, signOut }: { onNavigate: (to: st
             <MenuPrimitive.Item className="rm-action-item" onSelect={() => onNavigate("/profile")}><UserCircle size={ICON_SIZE.md} /><span>Profile</span></MenuPrimitive.Item>
             <MenuPrimitive.Item className="rm-action-item" onSelect={() => onNavigate("/profile?section=notifications")}><Gear size={ICON_SIZE.md} /><span>Settings</span></MenuPrimitive.Item>
             <MenuPrimitive.Item className="rm-action-item" onSelect={openShortcutSheet}><Keyboard size={ICON_SIZE.md} /><span>Keyboard shortcuts</span></MenuPrimitive.Item>
+            {local ? <MenuPrimitive.Item className="rm-action-item" onSelect={() => setBackups(true)}><ClockCounterClockwise size={ICON_SIZE.md} /><span>Backups and restore…</span></MenuPrimitive.Item> : null}
             <MenuPrimitive.Separator className="shared-user-dropdown-line" />
             <MenuPrimitive.RadioGroup aria-label="Theme" onValueChange={(value) => setThemeChoice(value as ThemeChoice)} value={theme}>
               {THEMES.map(({ value, label, icon: Icon }) => <MenuPrimitive.RadioItem className="rm-action-item" key={value} value={value}><Icon size={ICON_SIZE.md} /><span>{label}</span><MenuPrimitive.ItemIndicator><Check aria-hidden="true" size={ICON_SIZE.sm} /></MenuPrimitive.ItemIndicator></MenuPrimitive.RadioItem>)}
@@ -46,6 +52,7 @@ export function UserMenu({ onNavigate, session, signOut }: { onNavigate: (to: st
           </MenuPrimitive.Content>
         </MenuPrimitive.Portal>
       </MenuPrimitive.Root>
+      {local ? <LocalBackups onClose={() => setBackups(false)} open={backups} /> : null}
     </div>
   );
 }

@@ -2,6 +2,22 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.256 (2026-12-10)
+
+The personal edition backs itself up every day, and can put a backup back.
+
+### Changed
+- A backup is made every day and the last 14 are kept, sealed with a key that only this computer has. The app says so once and offers to save a copy of the key.
+- **Backups and restore…** in the user menu lists them, lets you choose the folder they go to, and restores one. What you had before is kept in a folder beside it.
+- `repomemo-server restore-backup` restores a backup while no server runs.
+
+### Try it
+- In the personal edition, open the user menu and choose **Backups and restore…**: choose a folder, and save the key.
+- Add a note, restore the backup made before it, and see that the note is gone and a `data.before-…` folder holds it.
+
+### Checks
+- `cargo check` of the server and the desktop crate (with tests), `cargo fmt --all`, the web typecheck, `routes:check`, `words:check` and the stylesheet check pass. Tests are written, not run; nothing was backed up or restored.
+
 ## V0.11.255 (2026-12-10)
 
 The personal edition finds the models already running on your computer and offers to use them.

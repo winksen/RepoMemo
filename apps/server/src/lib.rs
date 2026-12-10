@@ -130,7 +130,7 @@ use workspaces::*;
 pub use logs::{init_logging, log_capture_layer, stderr_line, LogSettings};
 
 pub use maintenance::MaintenanceSettings;
-pub use personal::apply_arguments;
+pub use personal::{apply_arguments, restore_command};
 pub use runner::{run_server, shutdown_signal};
 pub use security::Quota;
 pub use serve::{serve, ConnectionLimits};
