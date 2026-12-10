@@ -278,6 +278,7 @@ Checks: `cargo check -p repomemo-server -p repomemo-storage --tests`, `npm run t
 
 ## V0.11.37 — A person can list their signed-in sessions in Profile and end one.
 
+- **Server inside the app (V0.11.250).** `tauri.personal.conf.json` adds `bundle.externalBin: binaries/repomemo-server`, merged only by the `personal` job of `desktop-windows.yml`, which builds the server first. The other desktop builds are unchanged. The window gets no permission to start processes.
 - **Personal profile (V0.11.249).** `apps/server/src/personal.rs`: `REPOMEMO_PROFILE=personal` (or `--profile`, `--bind`, `--data`) binds 127.0.0.1 only, closes registration and mail, skips setup, keeps its session key in `secrets/` beside the data folder, roots environments at the data folder's parent, and makes the owner (`owner@repomemo.local`, system administrator) from a bootstrap file it then deletes.
 - **Fair indexing queue (V0.11.247).** The queue in `indexing.rs` holds one list per workspace and takes them in turn, under one global concurrency, so a large upload in one workspace does not delay another's file.
 - **Jobs that retry (V0.11.246).** `indexing.rs` retries only passing failures (`is_passing`: provider 408/429/5xx, network, timeout, full disk, busy database) after 30 s, 2 min, 10 min; others are recorded at once. Migration 0118 adds `attempts`, `next_attempt_at` and `artifact_id` to `indexing_jobs`. `POST /v1/system/jobs/{id}/retry` (system administrator) runs a failed indexing job again: its one file, or the whole workspace.

@@ -2,6 +2,22 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.250 (2026-12-10)
+
+The Windows workflow builds a second installer, the personal edition, that carries the server inside the desktop app.
+
+### Changed
+- `tauri.personal.conf.json` adds the server as a program the app carries. Only the new `personal` job of the Windows desktop workflow uses it, so the other installers and the macOS and Linux builds are unchanged.
+- That job builds the server, puts it in the app and uploads `RepoMemo-Personal_<version>_x64-setup.exe`.
+- Note: the window gets no permission to start programs (the plan asked for one in `capabilities/default.json`): the app's own code starts the server, which needs none.
+- Note: the app does not start the server yet; that is the next release.
+
+### Try it
+- Run the **Desktop Windows** workflow by hand and check the `desktop-windows-personal-x64` artifact: an installer a good deal larger than the usual one.
+
+### Checks
+- `npm run container:check` and zizmor on the workflows pass. The workflow has not been run.
+
 ## V0.11.249 (2026-12-10)
 
 The server can run as the personal edition: for one person, on this computer only.
