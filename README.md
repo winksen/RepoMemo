@@ -9,13 +9,23 @@
 
 ---
 
+## Install
+
+**[Install RepoMemo](docs/INSTALL.md)**: one table of what to download and which guide to follow.
+
+- **On your own computer** (Windows, no account): [the personal edition](docs/PERSONAL.md).
+- **A server for your team**: [containers](docs/QUICK_START.md), a [Windows installer](docs/DEPLOYMENT.md#with-the-windows-installer) or a [direct install](docs/DEPLOYMENT.md#as-a-direct-install).
+- **Joining a server that exists**: open it in a browser.
+
+To change RepoMemo itself, start from a [development checkout](#development-quick-start).
+
 ## What is RepoMemo?
 
 Engineering knowledge is scattered across code, Markdown docs, Office files, screenshots, runbooks and people's heads. RepoMemo gives a team one place to keep that **evidence**, makes it **searchable**, and turns what the team learns into **durable, cited memory**.
 
 It is **evidence-first**. Storing, browsing, indexing and searching work without AI. AI is an optional layer, and it answers only from your indexed evidence, with a citation to the file and lines it used.
 
-**Current version:** `0.11.263`. Releases before `1.0` may change APIs and storage formats; read the *Upgrading* part of the [changelog](CHANGELOG.md) before you upgrade.
+**Current version:** `0.11.264`. Releases before `1.0` may change APIs and storage formats; read the *Upgrading* part of the [changelog](CHANGELOG.md) before you upgrade.
 
 ## What it does
 
@@ -31,18 +41,6 @@ It is **evidence-first**. Storing, browsing, indexing and searching work without
                                           │
                                           └──► optional AI provider (Ollama / OpenRouter)
 ```
-
-## Choose how to run it
-
-| You want to… | Use | Start here |
-|---|---|---|
-| Run a server for a team | **Containers** (preferred) | [Quick start](docs/QUICK_START.md) |
-| Run a server without containers | **Direct install** (Linux service or Windows) | [Deploying RepoMemo](docs/DEPLOYMENT.md) |
-| Keep your own notes and files, alone, on Windows | **Personal edition**: the app with its server inside | [RepoMemo on your own computer](docs/PERSONAL.md) |
-| Use a server from a desktop window | **Desktop app**, which asks for your server's address | [Desktop files](docs/DESKTOP_FILES.md) |
-| Change RepoMemo itself | **Development checkout** | [Development quick start](#development-quick-start) |
-
-A browser is enough to use a server. The desktop app is the same client in its own window.
 
 ## Find the right guide
 

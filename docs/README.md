@@ -8,6 +8,7 @@ New here? Start with the [README](../README.md) to choose how to run RepoMemo.
 
 | Task | Guide |
 |---|---|
+| Install RepoMemo: what to download and which guide to follow | [Install](INSTALL.md) |
 | Understand what RepoMemo offers, add evidence, search, ask and keep memory | [User guide](USER_GUIDE.md) |
 | Search, Ask, citations and what they prove | [Search, Ask and citations](SEARCH_AND_ASK.md) |
 | Run the review lifecycle: states, comments, tasks, notifications | [Collaboration](COLLABORATION.md) |
