@@ -38,6 +38,12 @@ if [ "$(id -u)" = "0" ]; then
       fi
     fi
   done
+  # The bounding set is emptied too, so nothing the server ever starts can be given a capability back. That needs
+  # SETPCAP; a container started without it drops to the user all the same and says so.
+  if setpriv --bounding-set=-all true 2>/dev/null; then
+    exec setpriv --reuid="$uid" --regid="$uid" --clear-groups --bounding-set=-all repomemo-server "$@"
+  fi
+  say WARN "repomemo: the capability bounding set could not be emptied (add the SETPCAP capability to this container)"
   exec setpriv --reuid="$uid" --regid="$uid" --clear-groups repomemo-server "$@"
 fi
 

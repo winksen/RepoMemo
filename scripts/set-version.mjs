@@ -6,7 +6,7 @@
 //
 // Files: Cargo.toml ([workspace.package]), Cargo.lock (the workspace's own
 // crates), package.json, package-lock.json (root and apps/desktop),
-// apps/desktop/package.json and apps/desktop/src-tauri/tauri.conf.json.
+// apps/desktop/package.json, apps/desktop/src-tauri/tauri.conf.json and .env.example.
 // Only the version strings are rewritten, so formatting and line endings stay.
 
 import { readFileSync, writeFileSync } from "node:fs";
@@ -30,6 +30,8 @@ const targets = [
   { file: "package.json", pattern: /(^\{\s*"name": "repomemo",\s*"version": ")([^"]+)(")/ },
   { file: "apps/desktop/package.json", pattern: /(^\{\s*"name": "@repomemo\/desktop",\s*"version": ")([^"]+)(")/ },
   { file: "apps/desktop/src-tauri/tauri.conf.json", pattern: /("productName": "RepoMemo",\s*"version": ")([^"]+)(")/ },
+  // The release the example install runs (V0.11.245): an example names a version, never `latest`.
+  { file: ".env.example", pattern: /(\nREPOMEMO_VERSION=)(\d+\.\d+\.\d+)()/ },
   {
     file: "package-lock.json",
     pattern: /("name": "(?:repomemo|@repomemo\/desktop)",\s*"version": ")([^"]+)(")/g,

@@ -52,6 +52,7 @@ services:
       - FOWNER
       - SETUID
       - SETGID
+      - SETPCAP
     security_opt:
       - no-new-privileges:true
     environment:
@@ -145,6 +146,9 @@ services:
         condition: service_healthy
     environment:
       REPOMEMO_API_UPSTREAM: server:3020
+      # Whose word about a client's address is taken: the edge, and this machine (a proxy of your own that reaches the
+      # published port). No other container is believed.
+      REPOMEMO_WEB_TRUSTED_PROXIES: ${REPOMEMO_WEB_TRUSTED_PROXIES:-172.29.0.2 172.29.0.1}
       # What the web app is told when it starts (/config.json): the API's address (empty: this host) and the name
       # shown in the browser's tab. No quote or backslash in either.
       REPOMEMO_WEB_API_URL: ${REPOMEMO_WEB_API_URL:-}

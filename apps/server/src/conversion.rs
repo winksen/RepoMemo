@@ -205,13 +205,14 @@ impl Converter {
         }
     }
 
-    /// Writes the settings LibreOffice is started with, over whatever the last document left in
-    /// the profile: the registry of [`PROFILE_SETTINGS`] and the file that turns Java off.
-    async fn write_profile(&self) -> std::io::Result<()> {
-        let user = self.inner.profile_dir.join("user");
+    /// Writes the settings LibreOffice is started with into `profile`: the registry of [`PROFILE_SETTINGS`] and the file
+    /// that turns Java off. Each conversion gets a new, empty profile (V0.11.245), so nothing one document managed to
+    /// leave there is read when the next one is opened.
+    async fn write_profile(&self, profile: &Path) -> std::io::Result<()> {
+        let user = profile.join("user");
         tokio::fs::create_dir_all(&user).await?;
         tokio::fs::write(user.join("registrymodifications.xcu"), profile_registry()).await?;
-        tokio::fs::write(self.inner.profile_dir.join(JAVA_SETTINGS_FILE), JAVA_DISABLED).await
+        tokio::fs::write(profile.join(JAVA_SETTINGS_FILE), JAVA_DISABLED).await
     }
 
     /// The folder that holds the converted PDFs, the work folders and the profile.
@@ -242,7 +243,7 @@ impl Converter {
         if !self.inner.previews {
             return;
         }
-        let mut command = self.command(&soffice, &self.inner.cache_dir.join("tmp"));
+        let mut command = self.command(&soffice, &self.inner.cache_dir.join("tmp"), &self.inner.profile_dir);
         command
             .arg("--version")
             .stdin(std::process::Stdio::null())
@@ -298,11 +299,11 @@ impl Converter {
 
     /// The command that starts LibreOffice: the wrapper (when set), then the
     /// binary, with no secrets of the server's in its environment.
-    fn command(&self, soffice: &Path, work: &Path) -> Command {
+    fn command(&self, soffice: &Path, work: &Path, profile: &Path) -> Command {
         let replace = |argument: &str| {
             argument
                 .replace("{work}", &work.to_string_lossy())
-                .replace("{profile}", &self.inner.profile_dir.to_string_lossy())
+                .replace("{profile}", &profile.to_string_lossy())
         };
         let mut command = match self.inner.wrapper.split_first() {
             Some((program, arguments)) => {
@@ -526,7 +527,9 @@ impl Converter {
         tokio::fs::create_dir_all(&work)
             .await
             .map_err(|error| error.to_string())?;
-        self.write_profile()
+        // Inside the work folder, which is removed when the conversion ends.
+        let profile = work.join("profile");
+        self.write_profile(&profile)
             .await
             .map_err(|error| format!("could not prepare LibreOffice's profile: {error}"))?;
         let input = work.join(format!("input.{extension}"));
@@ -534,7 +537,7 @@ impl Converter {
             .await
             .map_err(|error| error.to_string())?;
 
-        let result = self.run(&soffice, &input, &work).await;
+        let result = self.run(&soffice, &input, &work, &profile).await;
         let output = work.join("input.pdf");
         let finished = match result {
             Ok(()) => match tokio::fs::metadata(&output).await {
@@ -556,18 +559,18 @@ impl Converter {
         finished
     }
 
-    async fn run(&self, soffice: &Path, input: &Path, outdir: &Path) -> Result<(), String> {
-        let mut command = self.command(soffice, outdir);
+    async fn run(&self, soffice: &Path, input: &Path, outdir: &Path, profile: &Path) -> Result<(), String> {
+        let mut command = self.command(soffice, outdir, profile);
         command
             .arg("--headless")
             .arg("--norestore")
             .arg("--nolockcheck")
             .arg("--nodefault")
             .arg("--nologo")
-            .arg(format!("-env:UserInstallation={}", file_uri(&self.inner.profile_dir)))
+            .arg(format!("-env:UserInstallation={}", file_uri(profile)))
             .arg(format!(
                 "-env:UNO_JAVA_JFW_USER_DATA={}",
-                file_uri(&self.inner.profile_dir.join(JAVA_SETTINGS_FILE))
+                file_uri(&profile.join(JAVA_SETTINGS_FILE))
             ))
             .arg("--convert-to")
             .arg("pdf")
@@ -782,7 +785,11 @@ mod tests {
             true,
         );
         assert!(converter.sandboxed());
-        let command = converter.command(Path::new("/usr/bin/soffice"), Path::new("/work/dir"));
+        let command = converter.command(
+            Path::new("/usr/bin/soffice"),
+            Path::new("/work/dir"),
+            Path::new("/work/dir/profile"),
+        );
         let std_command = command.as_std();
         assert_eq!(std_command.get_program().to_string_lossy(), "sandbox");
         let arguments = std_command
@@ -841,14 +848,15 @@ mod tests {
         let data = std::env::temp_dir().join(format!("repomemo-profile-test-{}", std::process::id()));
         let converter = Converter::with_options(&data, None, Vec::new(), true);
         // A document (or an earlier run) left the macro level low and Java on.
-        let user = data.join("previews").join("profile").join("user");
+        let profile = data.join("previews").join("profile");
+        let user = profile.join("user");
         std::fs::create_dir_all(&user).unwrap();
         std::fs::write(
             user.join("registrymodifications.xcu"),
             "<item>MacroSecurityLevel 0</item>",
         )
         .unwrap();
-        converter.write_profile().await.unwrap();
+        converter.write_profile(&profile).await.unwrap();
 
         let registry = std::fs::read_to_string(user.join("registrymodifications.xcu")).unwrap();
         assert!(!registry.contains("MacroSecurityLevel 0"), "the old file is replaced");

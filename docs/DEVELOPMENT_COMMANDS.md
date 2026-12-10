@@ -454,6 +454,7 @@ reader). Do not set them. The performance runs read `REPOMEMO_PERF_PASSAGES`,
 | `REPOMEMO_MAX_IMPORT_MB` | `2048` | Largest workspace archive an import accepts (1–1,048,576). The archive is received into a temporary file in `<data dir>/imports/`, not into memory, so the disk needs that much room while it is read; a proxy in front must allow a body this large on `POST /v1/workspaces/import`. |
 | `REPOMEMO_REQUEST_TIMEOUT_SECONDS` | `120` | How long a request may take before it is answered `408`. Live event streams are not limited. `0` turns it off. |
 | `REPOMEMO_HEADER_TIMEOUT_SECONDS` | `30` | How long a client has to send its request headers; a slower one is disconnected. `0` turns it off. |
+| `REPOMEMO_WEB_TRUSTED_PROXIES` | `127.0.0.1/32` (compose: `172.29.0.2 172.29.0.1`) | Read by the **web image**, not the server: the addresses whose `X-Forwarded-For` it believes, space-separated. With a proxy of your own in front of the web image, name its address. |
 | `REPOMEMO_IDLE_TIMEOUT_SECONDS` | `300` | A connection on which nothing moves either way for this long is closed. Keep it above `REPOMEMO_REQUEST_TIMEOUT_SECONDS`. `0` turns it off. |
 | `REPOMEMO_HTTP2_KEEPALIVE_SECONDS` | `30` | How often an HTTP/2 connection is pinged; one that does not answer within 20 s is closed. `0` turns it off. |
 | `REPOMEMO_MAX_CONNECTIONS` | `1024` | Connections the server holds at once; the next one waits to be accepted. `0` turns the limit off. |

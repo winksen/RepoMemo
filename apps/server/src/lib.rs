@@ -545,6 +545,11 @@ async fn build_state(
     };
     // Asks LibreOffice for its release when previews are on (and only then); nothing is converted before it answers.
     converter.probe_version().await;
+    if matches!(converter.status(), ConverterStatus::Ready) && !converter.sandboxed() {
+        tracing::warn!(
+            "Office previews run LibreOffice with the server's own rights: set REPOMEMO_SOFFICE_WRAPPER to start it in a sandbox (the container install does)"
+        );
+    }
     match converter.status() {
         ConverterStatus::Ready => tracing::info!(
             sandboxed = converter.sandboxed(),
