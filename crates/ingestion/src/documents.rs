@@ -956,15 +956,32 @@ fn legacy_ppt_text(bytes: &[u8]) -> Result<String> {
 // PDF
 // ---------------------------------------------------------------------------
 
+/// A PDF's pages as text (V0.11.280): a line holding only a form feed between two pages, and one blank line where the
+/// page has a break between paragraphs.
+fn pages_to_text(pages: &[String]) -> String {
+    pages
+        .iter()
+        .map(|page| {
+            let page = page.replace('\u{c}', " ");
+            let mut lines: Vec<&str> = Vec::new();
+            for line in page.lines().map(str::trim) {
+                if !line.is_empty() || lines.last().is_some_and(|last| !last.is_empty()) {
+                    lines.push(line);
+                }
+            }
+            if lines.last().is_some_and(|last| last.is_empty()) {
+                lines.pop();
+            }
+            lines.join("\n")
+        })
+        .collect::<Vec<_>>()
+        .join("\n\u{c}\n")
+}
+
 fn pdf_text(bytes: &[u8]) -> Result<String> {
-    let outcome = std::panic::catch_unwind(|| pdf_extract::extract_text_from_mem(bytes));
+    let outcome = std::panic::catch_unwind(|| pdf_extract::extract_text_from_mem_by_pages(bytes));
     match outcome {
-        Ok(Ok(text)) => Ok(text
-            .lines()
-            .map(str::trim)
-            .filter(|line| !line.is_empty())
-            .collect::<Vec<_>>()
-            .join("\n")),
+        Ok(Ok(pages)) => Ok(pages_to_text(&pages)),
         Ok(Err(error)) => {
             // Scanned or encrypted PDFs have no extractable text: keep them
             // stored and viewable instead of failing indexing forever.
@@ -1466,6 +1483,16 @@ mod tests {
             objects.len() + 1
         ));
         pdf.into_bytes()
+    }
+
+    #[test]
+    fn pages_are_kept_apart_with_their_paragraph_breaks() {
+        let pages = [
+            "  Title \n\n\n\nFirst.\n\n".to_owned(),
+            String::new(),
+            "Third".to_owned(),
+        ];
+        assert_eq!(pages_to_text(&pages), "Title\n\nFirst.\n\u{c}\n\n\u{c}\nThird");
     }
 
     #[test]

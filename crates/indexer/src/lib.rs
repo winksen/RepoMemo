@@ -24,7 +24,7 @@ const SHEET_HEADER_CHARS: usize = 600;
 /// Version of the chunking and symbol logic. Bump it whenever a change would
 /// produce different chunks, so stored indexes are refreshed in the background.
 /// Chunks whose text is unchanged keep their identity when re-indexed.
-pub const INDEXER_VERSION: i64 = 8;
+pub const INDEXER_VERSION: i64 = 9;
 
 #[derive(Debug, Clone)]
 pub struct IndexArtifactOutput {
@@ -105,7 +105,11 @@ pub fn index_artifact(summary: &ArtifactSummary, bytes: &[u8]) -> Result<IndexAr
         .then(|| slide_sections(&text))
         .flatten()
     {
-        chunk_slides(summary, slides)
+        chunk_located(summary, slides)
+    } else if has_extension(&summary.path, &["pdf"]) {
+        chunk_located(summary, page_sections(&text))
+    } else if has_extension(&summary.path, &["eml", "msg"]) {
+        chunk_located(summary, mail_sections(&text))
     } else if is_markdown {
         chunk_markdown(summary, &text)
     } else {
@@ -473,10 +477,35 @@ fn slide_sections(text: &str) -> Option<Vec<(String, Vec<Line>)>> {
     (!slides.is_empty()).then_some(slides)
 }
 
-/// A presentation's passages (V0.11.279): none spans two slides, and each says which slide it is from.
-fn chunk_slides(summary: &ArtifactSummary, slides: Vec<(String, Vec<Line>)>) -> Vec<Chunk> {
+/// A PDF's pages, each `Page N` and its lines (V0.11.280). A line holding only a form feed ends a page.
+fn page_sections(text: &str) -> Vec<(String, Vec<Line>)> {
+    let mut pages = vec![("Page 1".to_owned(), Vec::new())];
+    for line in numbered_lines(text) {
+        if line.text == "\u{c}" {
+            pages.push((format!("Page {}", pages.len() + 1), Vec::new()));
+        } else if let Some((_, lines)) = pages.last_mut() {
+            lines.push(line);
+        }
+    }
+    pages
+}
+
+/// A mail as its headers, then its body: the first blank line parts them.
+fn mail_sections(text: &str) -> Vec<(String, Vec<Line>)> {
+    let mut lines = numbered_lines(text);
+    let end = lines
+        .iter()
+        .position(|line| line.text.trim().is_empty())
+        .unwrap_or(lines.len());
+    let body = lines.split_off(end);
+    vec![("Headers".to_owned(), lines), ("Message".to_owned(), body)]
+}
+
+/// The passages of a document that has places of its own: slides, pages, a mail's parts. None spans two, and each says
+/// where it is from (V0.11.279).
+fn chunk_located(summary: &ArtifactSummary, sections: Vec<(String, Vec<Line>)>) -> Vec<Chunk> {
     let mut chunks = Vec::new();
-    for (title, lines) in slides {
+    for (title, lines) in sections {
         for window in split_section_by_chars(split_long_lines(lines, TEXT_WINDOW_CHARS), MARKDOWN_TARGET_CHARS) {
             if let Some(mut chunk) = build_chunk(summary, chunks.len() as i64, window, Some(title.clone())) {
                 chunk.metadata["locator"] = json!(title.to_lowercase());
@@ -1012,6 +1041,19 @@ fn content_hash(bytes: &[u8]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn pages_and_a_mails_parts_are_sections_of_their_own() {
+        let pages = page_sections("One\n\u{c}\n\n\u{c}\nThree");
+        assert_eq!(pages.len(), 3);
+        assert_eq!(pages[2].0, "Page 3");
+        assert_eq!(pages[2].1[0].text, "Three");
+        assert_eq!(pages[2].1[0].number, 5);
+
+        let mail = mail_sections("Subject: Hi\nFrom: a@example.com\n\nHello.");
+        assert_eq!(mail[0].1.len(), 2);
+        assert_eq!(mail[1].1.last().unwrap().text, "Hello.");
+    }
 
     #[test]
     fn a_passage_never_spans_two_slides() {

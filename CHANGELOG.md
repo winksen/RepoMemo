@@ -2,6 +2,21 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.280 (2026-12-10)
+
+PDF passages know their page, and a mail's headers stand apart from its body (planned as V0.11.203)
+
+### Changed
+- A PDF is read page by page: no passage spans two pages, each says which page it is from, and breaks between paragraphs are kept.
+- A mail is read as its headers, then its message.
+- The index version is now 9, so stored files are indexed again in the background.
+
+### Try it
+- Upload a PDF of several pages and search for something on a later one: the result should be under that page.
+
+### Checks
+- cargo check of the indexer, ingestion and api crates with their tests. Tests were written, not run.
+
 ## V0.11.279 (2026-12-10)
 
 Word headings and slides give passages their own structure (planned as V0.11.202)
