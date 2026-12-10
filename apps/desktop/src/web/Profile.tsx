@@ -16,6 +16,7 @@ import { Field } from "../components/ui/field";
 import { Input } from "../components/ui/input";
 import { showToast } from "../components/ui/toast";
 import { TwoStepPanel } from "../components/TwoStepPanel";
+import { LocalLockPanel } from "../components/LocalLockPanel";
 import { SessionsPanel } from "../components/SessionsPanel";
 import { LinkedProviderPanel } from "../components/LinkedProviderPanel";
 import { ApiTokensPanel } from "../components/ApiTokensPanel";
@@ -198,6 +199,7 @@ export function SharedProfile({
       { key: "security", label: "Security", content: <>
         <div className="shared-profile-layout">
           <section className="shared-profile-panel"><PanelHeading icon={Logout} title="Sessions" /><p className="shared-muted-copy">End every session at once, this one included. Changing your password ends the others. <LearnMore topic="ending-sessions-detail" /></p><Button disabled={isSubmitting} onClick={() => setIsConfirmingSignOut(true)} type="button" variant="secondary"><Logout size={ICON_SIZE.md} /> Sign out everywhere</Button></section>
+          <LocalLockPanel accessToken={accessToken} />
           <TwoStepPanel accessToken={accessToken} />
           <SessionsPanel accessToken={accessToken} />
           <LinkedProviderPanel accessToken={accessToken} />

@@ -18,11 +18,12 @@ use axum::{
 };
 use rand_core::{OsRng, RngCore};
 use repomemo_storage::StorageEngine;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
 use crate::{
-    auth::issue_session,
+    access_control::SessionSubject,
+    auth::{hash_password, issue_session, validate_password, verify_password},
     config::ServerConfig,
     security::{too_many_requests, wait_text, Quota},
     ApiError, AppState, TokenResponse,
@@ -183,6 +184,9 @@ fn from_the_app(headers: &HeaderMap) -> bool {
 #[derive(Deserialize)]
 pub(crate) struct LocalSessionRequest {
     device_secret: String,
+    /// Asked for when the lock is on.
+    #[serde(default)]
+    password: Option<String>,
 }
 
 /// `POST /v1/local/session` (V0.11.253): the personal edition's sign-in. The app presents the device secret it keeps and
@@ -221,8 +225,99 @@ pub(crate) async fn local_session(
         tracing::warn!(target: "audit", "Device sign-in refused: unknown secret");
         return Err(ApiError::unauthorized());
     };
+    if state.storage.device_lock(&user.id).await.map_err(ApiError::internal)? {
+        let Some(password) = request.password.as_deref() else {
+            return Err(ApiError::forbidden_because("Enter your password."));
+        };
+        require_password(&state, &user.id, password).await?;
+    }
     tracing::info!(target: "audit", user_id = %user.id, "Signed in by the device");
     Ok(Json(issue_session(&state, user).await?))
+}
+
+/// Refuses anything but the account's own password.
+async fn require_password(state: &AppState, user_id: &str, password: &str) -> Result<(), ApiError> {
+    let user = state.storage.find_user(user_id).await.map_err(ApiError::internal)?;
+    let email = user.and_then(|user| user.email).ok_or_else(ApiError::unauthorized)?;
+    let account = state
+        .storage
+        .find_user_for_auth(&email)
+        .await
+        .map_err(ApiError::internal)?
+        .ok_or_else(ApiError::unauthorized)?;
+    if !verify_password(password, &account.password_hash).await? {
+        tracing::warn!(target: "audit", user_id = %user_id, "Wrong password for the app's lock");
+        return Err(ApiError::forbidden_because("That password is not right."));
+    }
+    Ok(())
+}
+
+#[derive(Serialize)]
+pub(crate) struct LockStatus {
+    enabled: bool,
+}
+
+#[derive(Deserialize)]
+pub(crate) struct LockRequest {
+    /// The new password; nothing turns the lock off.
+    #[serde(default)]
+    password: Option<String>,
+    /// The password now, asked for while the lock is on.
+    #[serde(default)]
+    current_password: Option<String>,
+}
+
+pub(crate) async fn get_lock(
+    SessionSubject(subject): SessionSubject,
+    State(state): State<AppState>,
+) -> Result<Json<LockStatus>, ApiError> {
+    let enabled = state
+        .storage
+        .device_lock(&subject.user_id)
+        .await
+        .map_err(ApiError::internal)?;
+    Ok(Json(LockStatus { enabled }))
+}
+
+/// `PUT /v1/local/lock` (V0.11.254): turns the app's lock on, changes its password, or turns it off.
+pub(crate) async fn put_lock(
+    SessionSubject(subject): SessionSubject,
+    State(state): State<AppState>,
+    Json(request): Json<LockRequest>,
+) -> Result<Json<LockStatus>, ApiError> {
+    let locked = state
+        .storage
+        .device_lock(&subject.user_id)
+        .await
+        .map_err(ApiError::internal)?;
+    if locked {
+        state
+            .guards
+            .auth
+            .check("local-lock", Quota::per_minute(SESSIONS_PER_MINUTE))
+            .map_err(|wait| too_many_requests(format!("Too many tries. Try again in {}.", wait_text(wait)), wait))?;
+        require_password(
+            &state,
+            &subject.user_id,
+            request.current_password.as_deref().unwrap_or_default(),
+        )
+        .await?;
+    }
+    let hash = match request.password.as_deref() {
+        Some(password) => {
+            validate_password(password, Some(OWNER_EMAIL))?;
+            Some(hash_password(password).await?)
+        }
+        None => None,
+    };
+    state
+        .storage
+        .set_device_lock(&subject.user_id, hash.as_deref())
+        .await
+        .map_err(crate::errors::map_storage_error)?;
+    Ok(Json(LockStatus {
+        enabled: hash.is_some(),
+    }))
 }
 
 /// Makes the one account of a personal install when the desktop app has left its secret in `file`, then removes the

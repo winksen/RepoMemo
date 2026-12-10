@@ -64,6 +64,35 @@ async fn the_device_secret_signs_the_owner_in_and_nothing_else_does() {
         .unwrap();
     assert_eq!(register.status(), 403);
 
+    // With the lock on, the secret alone signs nobody in.
+    let session = app.clone().oneshot(sign_in(&secret, None)).await.unwrap();
+    let token = response_json(session).await["access_token"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let lock = app
+        .clone()
+        .oneshot(json_request(
+            "PUT",
+            "/v1/local/lock",
+            &format!("Bearer {token}"),
+            json!({ "password": "a long enough passphrase" }),
+        ))
+        .await
+        .unwrap();
+    assert_eq!(lock.status(), 200);
+    let alone = app.clone().oneshot(sign_in(&secret, None)).await.unwrap();
+    assert_eq!(alone.status(), 403);
+    let both = app
+        .clone()
+        .oneshot(public_post(
+            "/v1/local/session",
+            json!({ "device_secret": secret, "password": "a long enough passphrase" }),
+        ))
+        .await
+        .unwrap();
+    assert_eq!(both.status(), 200);
+
     // Ten tries a minute, the refused ones counted.
     let mut last = 0;
     for _ in 0..10 {

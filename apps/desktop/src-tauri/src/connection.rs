@@ -335,6 +335,21 @@ fn session_name(connection: &Connection) -> Result<String, String> {
     }
 }
 
+/// Keeps the session the shell got from the server on this computer (V0.11.254), where the page looks for one.
+pub fn keep_local_session(connection: &Connection, refresh_token: &str) -> Result<(), String> {
+    session_entry(&session_name(connection)?)?
+        .set_password(refresh_token)
+        .map_err(|error| error.to_string())
+}
+
+/// Forgets that session.
+pub fn drop_local_session(connection: &Connection) -> Result<(), String> {
+    match session_entry(&session_name(connection)?)?.delete_credential() {
+        Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
+        Err(error) => Err(error.to_string()),
+    }
+}
+
 /// The address of the server this run talks to, if one is chosen.
 #[tauri::command]
 pub fn current_server(connection: State<'_, Connection>) -> Option<String> {
