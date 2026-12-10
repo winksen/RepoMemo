@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import type { ArchiveImportReport } from "../types";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 
 /** Whether this page runs inside the desktop app's window (it then talks to a chosen server through the shell). */
@@ -153,6 +154,18 @@ export const appLinks = {
     ]);
     return () => stops.forEach((stop) => stop());
   },
+};
+
+export type TeamSignIn = { needs_code: boolean; origin: string; organizations: { id: string; name: string }[] };
+
+/** Moving a workspace from this computer to a team server (V0.11.258); the shell does the work. */
+export const teamMove = {
+  signIn: (server: string, email: string, password: string, code: string | null) => invoke<TeamSignIn>("move_sign_in", { server, email, password, code }),
+  /** Exports the workspace and asks the team server what importing it would do. */
+  check: (workspaceId: string, localToken: string, organizationId: string) => invoke<ArchiveImportReport>("move_check", { workspaceId, localToken, organizationId }),
+  send: (organizationId: string) => invoke<ArchiveImportReport>("move_import", { organizationId }),
+  /** Signs out of the team server and removes the archive. */
+  end: () => invoke<void>("move_end"),
 };
 
 /** The tray of the personal edition (V0.11.257). */

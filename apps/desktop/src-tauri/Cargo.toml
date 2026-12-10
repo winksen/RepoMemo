@@ -29,7 +29,8 @@ http-body-util.workspace = true
 hyper.workspace = true
 hyper-util.workspace = true
 reqwest = { workspace = true, features = ["stream"] }
-tokio.workspace = true
+# io-util: writing a workspace's archive to disk as it arrives (V0.11.258).
+tokio = { workspace = true, features = ["io-util"] }
 uuid.workspace = true
 
 # The session of a server connection is kept in the operating system's credential store (V0.2.49).
