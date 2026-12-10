@@ -349,21 +349,24 @@ pub(crate) async fn shared_file_by_link(
         return Err(ApiError::unauthorized());
     }
     // A link made for someone whose account has since been deactivated.
-    if !claims.uid.is_empty()
-        && state
-            .storage
-            .user_access(&claims.uid)
-            .await
-            .map_err(ApiError::internal)?
-            .is_none()
-    {
-        return Err(ApiError::unauthorized());
-    }
+    let access = state
+        .storage
+        .user_access(&claims.uid)
+        .await
+        .map_err(ApiError::internal)?
+        .ok_or_else(ApiError::unauthorized)?;
     let summary = state
         .storage
         .get_artifact_summary(&claims.sub)
         .await
         .map_err(|_| ApiError::unauthorized())?;
+    // And one made for someone who has since lost the workspace (V0.11.243): asked now, not when the link was made.
+    if effective_workspace_role(&state, &claims.uid, access.is_system_admin, &summary.workspace_id)
+        .await?
+        .is_none()
+    {
+        return Err(ApiError::unauthorized());
+    }
     let bytes = state
         .storage
         .read_artifact_blob(&claims.sub)

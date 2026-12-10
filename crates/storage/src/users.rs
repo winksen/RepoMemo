@@ -196,7 +196,9 @@ impl StorageEngine {
 
     /// Consumes a refresh token: its user when it is good, otherwise why not (see [`RefreshOutcome`]).
     /// Presenting a token that was revoked for any reason but a rotation less than 30 seconds ago is
-    /// reuse, and revokes every refresh token of that user.
+    /// reuse, and revokes every refresh token of that user. When the token had been rotated, someone holds
+    /// a copy of it, so the session version moves on too and every access token already issued stops working
+    /// (V0.11.243).
     pub async fn consume_refresh_token(&self, raw: &str) -> Result<RefreshOutcome> {
         let hash = hash_refresh_token(raw);
         let now = Utc::now();
@@ -219,6 +221,21 @@ impl StorageEngine {
                 && replaced_at.as_deref().is_some_and(|at| at >= recent.as_str());
             if just_rotated {
                 return Ok(RefreshOutcome::JustRotated);
+            }
+            if revoked_reason.as_deref() == Some("rotated") {
+                // Once for each copied token: marked first, so presenting it again signs nobody out a second time.
+                let marked = sqlx::query(
+                    "UPDATE refresh_tokens SET revoked_reason = 'reuse' WHERE token_hash = ?1 AND revoked_reason = 'rotated'",
+                )
+                .bind(&hash)
+                .execute(self.db.writer())
+                .await?;
+                if marked.rows_affected() > 0 {
+                    sqlx::query("UPDATE users SET session_version = session_version + 1 WHERE id = ?1")
+                        .bind(&user_id)
+                        .execute(self.db.writer())
+                        .await?;
+                }
             }
             self.revoke_user_refresh_tokens(&user_id, "reuse").await?;
             return Ok(RefreshOutcome::Refused);

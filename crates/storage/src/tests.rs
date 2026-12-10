@@ -2462,11 +2462,24 @@ async fn a_token_rotated_a_moment_ago_is_refused_without_ending_the_sessions_but
         .execute(storage.db.writer())
         .await
         .unwrap();
+    let version_before = storage.user_session_version(&user.id).await.unwrap().unwrap();
     assert_eq!(storage.consume_refresh_token(&first).await.unwrap(), Refused);
     assert_eq!(
         storage.consume_refresh_token(&second).await.unwrap(),
         Refused,
         "reuse ended every session"
+    );
+    let version_after = storage.user_session_version(&user.id).await.unwrap().unwrap();
+    assert_eq!(
+        version_after,
+        version_before + 1,
+        "and every access token issued so far"
+    );
+    // The same copy presented again signs nobody out a second time.
+    assert_eq!(storage.consume_refresh_token(&first).await.unwrap(), Refused);
+    assert_eq!(
+        storage.user_session_version(&user.id).await.unwrap().unwrap(),
+        version_after
     );
 
     // A token revoked for another reason is reuse at once: signing out, then presenting it again.

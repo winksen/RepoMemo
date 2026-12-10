@@ -4,6 +4,7 @@ import type {
   SharedUser,
 } from "../../types";
 import { forgetAccount } from "../accountStorage";
+import { forgetAvatars } from "./avatarCache";
 import { clearAllDrafts } from "../drafts";
 import { queryClient } from "../queryClient";
 import { openExternal, sessionStore } from "../desktop";
@@ -116,8 +117,14 @@ export function storeTokens(response: { access_token: string; refresh_token?: st
   if (desktopSession && response.refresh_token) void sessionStore.save(response.refresh_token).catch(() => undefined);
 }
 
+// Counts the sessions this page has let go of, so a renewal that was under way when one ended is not kept.
+let sessionsEnded = 0;
+
 export function forgetSession(keepStoredToken = false) {
   // Nothing of the account may outlive its session in this tab.
+  sessionsEnded += 1;
+  refreshedTokens.clear();
+  forgetAvatars();
   forgetAccount();
   queryClient.clear();
   clearAllDrafts();
@@ -221,6 +228,7 @@ export function refreshSharedSession(staleAccessToken?: string): Promise<string 
   // A token kept by an earlier version is sent once, so the server can move it into the cookie.
   const legacyToken = desktopSession ? null : readStorage("localStorage", REFRESH_STORAGE_KEY);
   if (!desktopSession && !legacyToken && readStorage("localStorage", SESSION_MARKER_KEY) === null) return Promise.resolve(null);
+  const session = sessionsEnded;
   refreshInFlight = (async () => {
     try {
       // In the desktop app the credential store is the only place a session is kept between runs.
@@ -246,6 +254,16 @@ export function refreshSharedSession(staleAccessToken?: string): Promise<string 
         return null;
       }
       const tokens = await response.json() as TokenResponse;
+      // Signed out while this was under way: the answer is dropped, and the session it opened is ended too.
+      if (session !== sessionsEnded) {
+        void httpFetch(`${API_URL}/v1/auth/logout`, {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json", ...Object.fromEntries([clientHeader()]) },
+          body: JSON.stringify(tokens.refresh_token ? { refresh_token: tokens.refresh_token } : {}),
+        }).catch(() => undefined);
+        return null;
+      }
       storeTokens(tokens);
       if (staleAccessToken) refreshedTokens.set(staleAccessToken, tokens.access_token);
       return tokens.access_token;
