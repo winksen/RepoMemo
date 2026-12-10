@@ -72,6 +72,36 @@ jobs:
             linux-arm64) file "$file" | grep -q "aarch64" ;;
             windows-x64) file "$file" | grep -q "x86-64" ;;
           esac
+      # The Windows installer (V0.11.261), from the files of the archive just packed.
+      - name: The Windows installer
+        if: matrix.os == 'windows'
+        shell: pwsh
+        run: |
+          $version = node -p "require('./package.json').version"
+          $unpacked = Join-Path $env:RUNNER_TEMP "unpacked"
+          Expand-Archive -Path (Get-Item "dist-server/repomemo-server-*.zip").FullName -DestinationPath $unpacked
+          $source = (Get-ChildItem $unpacked -Directory | Select-Object -First 1).FullName
+          dotnet tool install --global wix --version 5.0.2
+          wix extension add --global WixToolset.Util.wixext/5.0.2
+          wix extension add --global WixToolset.UI.wixext/5.0.2
+          wix build deploy/windows-msi/RepoMemo.wxs -arch x64 -d "Version=$version" -d "Source=$source" -b deploy/windows-msi -ext WixToolset.Util.wixext -ext WixToolset.UI.wixext -pdbtype none -o "dist-server/repomemo-server-${version}-windows-x64.msi"
+          if ($LASTEXITCODE -ne 0) { throw "the installer did not build" }
+      - name: The installer installs a server that answers, and removing it keeps the data
+        if: matrix.os == 'windows'
+        shell: pwsh
+        run: |
+          $msi = (Get-Item "dist-server/repomemo-server-*.msi").FullName
+          $run = Start-Process msiexec -ArgumentList "/i", "`"$msi`"", "/qn", "/l*v", "install.log" -Wait -PassThru
+          if ($run.ExitCode -ne 0) { Get-Content install.log -Tail 80; throw "msiexec exited with code $($run.ExitCode)" }
+          $healthy = $false
+          foreach ($attempt in 1..60) {
+            try { Invoke-WebRequest http://127.0.0.1:3020/health -UseBasicParsing | Out-Null; $healthy = $true; break } catch { Start-Sleep -Seconds 2 }
+          }
+          if (-not $healthy) { throw "the installed server did not answer" }
+          $run = Start-Process msiexec -ArgumentList "/x", "`"$msi`"", "/qn" -Wait -PassThru
+          if ($run.ExitCode -ne 0) { throw "removing it exited with code $($run.ExitCode)" }
+          if (Get-Service -Name RepoMemo -ErrorAction SilentlyContinue) { throw "the service is still registered" }
+          if (-not (Test-Path (Join-Path $env:ProgramData "RepoMemo\repomemo.env"))) { throw "removing it took the settings" }
       - uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
         with:
           name: server-${{ matrix.os }}-${{ matrix.arch }}
@@ -110,11 +140,11 @@ jobs:
           version="$(node -p "require('./package.json').version")"
           sh deploy/package-compose.sh "$version" archives
           cp deploy/quickstart.sh archives/quickstart.sh
-      - name: One SHA256SUMS for the three archives, the container files and the script, checked
+      - name: One SHA256SUMS for the three archives, the Windows installer, the container files and the script, checked
         run: |
           cd archives
           test "$(ls repomemo-server-*.tar.gz repomemo-server-*.zip | wc -l)" = "3"
-          sha256sum repomemo-server-*.tar.gz repomemo-server-*.zip repomemo-compose-*.tar.gz quickstart.sh | sort -k2 > SHA256SUMS
+          sha256sum repomemo-server-*.tar.gz repomemo-server-*.zip repomemo-server-*.msi repomemo-compose-*.tar.gz quickstart.sh | sort -k2 > SHA256SUMS
           sha256sum --check SHA256SUMS
           cat SHA256SUMS
       - name: The page, written from the changelog entry of this version

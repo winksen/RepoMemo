@@ -49,6 +49,19 @@ docker compose logs server                         # the first-run setup code
 Keep a copy of `REPOMEMO_SECRET_KEY` from `.env` somewhere safe: without it the stored AI provider keys and repository tokens must be
 entered again. The page [QUICK_START.md](QUICK_START.md) has the careful way to do the first command.
 
+### With the Windows installer
+
+Download `repomemo-server-<version>-windows-x64.msi` and run it as an administrator, or silently:
+
+```powershell
+msiexec /i repomemo-server-<version>-windows-x64.msi /qn PORT=3020
+```
+
+It installs to `C:\Program Files\RepoMemo\server`, makes `C:\ProgramData\RepoMemo` with new secrets in `repomemo.env`, registers and
+starts the service **RepoMemo** and adds a firewall rule for the port. Its last page opens the setup page and shows the setup code
+(later: `msi\show-setup.cmd` in the program folder). The server answers this machine only until you put a front door in front of it.
+A newer installer upgrades in place; removing it leaves the data and `repomemo.env`.
+
 ### As a direct install
 
 1. Download the archive for your system and `SHA256SUMS` from the release, and check it (`sha256sum --check --ignore-missing SHA256SUMS`).
