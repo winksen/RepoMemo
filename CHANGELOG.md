@@ -2,6 +2,20 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.248 (2026-12-10)
+
+The personal edition is designed: one installer where the desktop app runs its own server on this computer (ADR 0010).
+
+### Changed
+- New decision record `docs/decisions/0010-personal-edition.md`: how the server inside the app starts, restarts and stops, its port and data folder, the fixed settings, signing in with a device secret, updates, what is left out and how to move to a team server.
+- It names the threats of a server on loopback (another local process, a web page in a browser, a program taking the port) and the answer to each.
+
+### Try it
+- Read `docs/decisions/0010-personal-edition.md` and say whether anything in it should differ before it is built.
+
+### Checks
+- Documentation only.
+
 ## V0.11.247 (2026-12-10)
 
 A large upload in one workspace does not delay another workspace's files, and a test now holds that.
