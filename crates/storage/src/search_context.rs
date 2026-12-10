@@ -44,11 +44,16 @@ impl StorageEngine {
             let Some((title, path, kind, folders)) = found else {
                 continue;
             };
-            sqlx::query("UPDATE chunks SET context = ?2 WHERE artifact_id = ?1 AND context IS NOT ?2")
-                .bind(artifact_id)
-                .bind(context_of(&title, &path, folders.as_deref().unwrap_or_default(), &kind))
-                .execute(self.db.writer())
-                .await?;
+            // Each passage adds the words of its own identifiers (V0.11.285).
+            sqlx::query(
+                "UPDATE chunks SET context = ?2 || COALESCE(' ' || json_extract(metadata_json, '$.identifiers'), '') \
+                 WHERE artifact_id = ?1 \
+                 AND context IS NOT ?2 || COALESCE(' ' || json_extract(metadata_json, '$.identifiers'), '')",
+            )
+            .bind(artifact_id)
+            .bind(context_of(&title, &path, folders.as_deref().unwrap_or_default(), &kind))
+            .execute(self.db.writer())
+            .await?;
         }
         Ok(())
     }

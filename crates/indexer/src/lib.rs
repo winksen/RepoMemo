@@ -24,7 +24,7 @@ const SHEET_HEADER_CHARS: usize = 600;
 /// Version of the chunking and symbol logic. Bump it whenever a change would
 /// produce different chunks, so stored indexes are refreshed in the background.
 /// Chunks whose text is unchanged keep their identity when re-indexed.
-pub const INDEXER_VERSION: i64 = 12;
+pub const INDEXER_VERSION: i64 = 13;
 
 #[derive(Debug, Clone)]
 pub struct IndexArtifactOutput {
@@ -123,6 +123,14 @@ pub fn index_artifact(summary: &ArtifactSummary, bytes: &[u8]) -> Result<IndexAr
         .as_ref()
         .map(|tree| symbols_from_tree(tree, summary, &text))
         .unwrap_or_default();
+
+    // The words inside a passage's identifiers are searched beside its text (V0.11.285).
+    let mut chunks = chunks;
+    for chunk in &mut chunks {
+        if let Some(words) = identifier_words(&chunk.text) {
+            chunk.metadata["identifiers"] = json!(words);
+        }
+    }
 
     Ok(IndexArtifactOutput {
         chunks,
@@ -443,6 +451,49 @@ fn chunk_by_line_windows(summary: &ArtifactSummary, text: &str) -> Vec<Chunk> {
     }
 
     chunks
+}
+
+/// The most words one passage's identifiers add to the search index.
+const MAX_IDENTIFIER_WORDS: usize = 200;
+
+/// The words inside the camel-case names of a passage: `getUserById` gives `get user by id`. Names joined by `_` or `-`
+/// need nothing, since the index already reads their parts as words.
+fn identifier_words(text: &str) -> Option<String> {
+    let mut seen = std::collections::HashSet::new();
+    let mut words: Vec<String> = Vec::new();
+    for token in text.split(|character: char| !character.is_alphanumeric()) {
+        let parts = camel_parts(token);
+        if parts.len() < 2 {
+            continue;
+        }
+        for part in parts {
+            let word = part.to_lowercase();
+            if word.len() > 1 && words.len() < MAX_IDENTIFIER_WORDS && seen.insert(word.clone()) {
+                words.push(word);
+            }
+        }
+    }
+    (!words.is_empty()).then(|| words.join(" "))
+}
+
+/// A name cut where a capital starts a word: `parseHTTPResponse` is `parse`, `HTTP`, `Response`.
+fn camel_parts(name: &str) -> Vec<&str> {
+    let characters: Vec<(usize, char)> = name.char_indices().collect();
+    let mut parts = Vec::new();
+    let mut start = 0;
+    for index in 1..characters.len() {
+        let (at, character) = characters[index];
+        let before = characters[index - 1].1;
+        let after_is_lower = characters.get(index + 1).is_some_and(|(_, next)| next.is_lowercase());
+        if character.is_uppercase()
+            && (before.is_lowercase() || before.is_ascii_digit() || (before.is_uppercase() && after_is_lower))
+        {
+            parts.push(&name[start..at]);
+            start = at;
+        }
+    }
+    parts.push(&name[start..]);
+    parts
 }
 
 fn has_extension(path: &str, extensions: &[&str]) -> bool {
@@ -1042,6 +1093,16 @@ fn content_hash(bytes: &[u8]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn camel_case_names_give_their_words() {
+        assert_eq!(camel_parts("parseHTTPResponse"), ["parse", "HTTP", "Response"]);
+        assert_eq!(
+            identifier_words("let user = getUserById(id); // PaymentService").as_deref(),
+            Some("get user by id payment service")
+        );
+        assert_eq!(identifier_words("plain words and snake_case_names"), None);
+    }
 
     #[test]
     fn pages_and_a_mails_parts_are_sections_of_their_own() {

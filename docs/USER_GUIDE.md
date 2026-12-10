@@ -369,6 +369,7 @@ Search ranks verified evidence a little higher and, by default, leaves outdated 
 
 - Type words; they match as prefixes (`auth tok` finds "authentication token").
 - A file's title, path, folders and kind count too (`payments runbook` finds the runbook in your Payments folder), and accents can be left out.
+- Names written in camel case are found by their words: `user by id` finds `getUserById`.
 - With an embedding AI provider, search also finds passages **by meaning**, so a differently phrased question still lands.
 - Filter by file type, language, source, folder, evidence state or date. A **Code symbols** box finds where a function, class or method is defined, and in Go, Java, C# and PHP also a constant, a field or a property.
 - Results show highlighted snippets, the path and the line range (the page or the slide for a PDF or a presentation); click to open.
