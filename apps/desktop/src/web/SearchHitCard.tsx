@@ -20,6 +20,7 @@ export function SearchHitCard({ result, query, onOpen, workspaceName, typeLabels
 }) {
   const match = result.match_kind === "keyword_and_semantic" ? "Keyword and semantic match"
     : result.match_kind === "semantic" ? "Semantic match"
+    : result.match_kind === "name" ? "Name match"
     : result.match_kind === "keyword" ? `Keyword match: “${query.trim()}”` : "Match type unavailable";
   return <Button className="shared-search-result" onClick={onOpen} type="button" variant="secondary">
     <span className="shared-search-result-heading"><strong>{result.title}</strong>{result.status ? <span className={`shared-search-status shared-search-status-${result.status}`}>{STATUS_LABELS[result.status] ?? result.status}</span> : null}</span>

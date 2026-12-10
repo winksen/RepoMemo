@@ -89,7 +89,13 @@ impl RetrievalService {
             None => Vec::new(),
         };
         let used_embeddings = !semantic.is_empty();
-        let mut fused = fuse_by_rank(keyword, semantic);
+        // A few words may be a name: a file's title or path, or a symbol (V0.11.286). A longer question is not.
+        let names = if deep.query.split_whitespace().count() <= NAME_WORDS {
+            self.storage.search_chunks_by_name(&deep).await.unwrap_or_default()
+        } else {
+            Vec::new()
+        };
+        let mut fused = fuse_with_names(keyword, semantic, names);
         self.rank(&request.workspace_id, profile, &mut fused).await;
         if mode == KeywordMode::AllTermsThenAny {
             fused = cap_passages_per_file(fused, limit as usize);
@@ -374,16 +380,30 @@ const RRF_K: f64 = 60.0;
 /// Merges ranked lists into one ordered by the sum of `1 / (k + rank)`. A
 /// passage found by keyword search keeps its highlighted snippet.
 pub fn fuse_by_rank(keyword: Vec<SearchResult>, semantic: Vec<SearchResult>) -> Vec<SearchResult> {
-    let lists = usize::from(!keyword.is_empty()) + usize::from(!semantic.is_empty());
+    fuse_with_names(keyword, semantic, Vec::new())
+}
+
+/// The most words a query may have to be looked up as a name too.
+const NAME_WORDS: usize = 3;
+
+/// [`fuse_by_rank`] with a third list: the files whose names hold the query, exact before prefix before the rest.
+pub fn fuse_with_names(
+    keyword: Vec<SearchResult>,
+    semantic: Vec<SearchResult>,
+    names: Vec<SearchResult>,
+) -> Vec<SearchResult> {
+    let lists = usize::from(!keyword.is_empty()) + usize::from(!semantic.is_empty()) + usize::from(!names.is_empty());
     let best = lists.max(1) as f64 / (RRF_K + 1.0);
     let mut fused: Vec<SearchResult> = Vec::new();
-    for list in [keyword, semantic] {
+    for list in [keyword, semantic, names] {
         for (rank, mut result) in list.into_iter().enumerate() {
             let contribution = 1.0 / (RRF_K + rank as f64 + 1.0);
             match fused.iter_mut().find(|item| item.chunk_id == result.chunk_id) {
                 Some(existing) => {
                     existing.score += contribution;
-                    existing.match_kind = "keyword_and_semantic".to_owned();
+                    if existing.match_kind == "keyword" && result.match_kind == "semantic" {
+                        existing.match_kind = "keyword_and_semantic".to_owned();
+                    }
                 }
                 None => {
                     result.score = contribution;

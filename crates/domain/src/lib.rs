@@ -2130,6 +2130,13 @@ pub struct SearchRequest {
     pub document_before: Option<String>,
 }
 
+/// What to offer when a search finds nothing (V0.11.286).
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct SearchSuggestion {
+    /// The closest file or symbol name to what was typed, when one is close.
+    pub did_you_mean: Option<String>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct SearchResult {
     pub artifact_id: String,
