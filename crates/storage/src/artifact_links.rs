@@ -38,6 +38,17 @@ impl StorageEngine {
         Ok(())
     }
 
+    /// Every link of a workspace: the linking file, the kind and the target.
+    pub async fn workspace_links(&self, workspace_id: &str) -> Result<Vec<(String, String, String)>> {
+        Ok(sqlx::query_as::<_, (String, String, String)>(
+            "SELECT from_artifact_id, kind, target FROM artifact_links WHERE workspace_id = ?1 \
+             ORDER BY from_artifact_id, kind, target",
+        )
+        .bind(workspace_id)
+        .fetch_all(self.reader())
+        .await?)
+    }
+
     /// The documents that link to a file, the most recently changed first.
     pub async fn artifact_backlinks(&self, artifact_id: &str) -> Result<Vec<MentionRow>> {
         let rows = sqlx::query(sqlx::AssertSqlSafe(format!(

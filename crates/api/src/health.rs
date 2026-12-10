@@ -159,6 +159,10 @@ impl RepoMemoCore {
                     .await?,
             );
         }
+        if plan.runs(HealthDetector::BrokenLink) {
+            let links = self.storage.workspace_links(workspace_id).await?;
+            findings.extend(broken_links(&links, &artifacts, &retired));
+        }
         if plan.runs(HealthDetector::StaleMemoryCitation) {
             findings.extend(self.stale_memory_citations(workspace_id, &by_id).await?);
         }
@@ -721,7 +725,7 @@ mod plan_tests {
     use chrono::{Duration, TimeZone, Utc};
     use repomemo_domain::{ArtifactSummary, ArtifactType, HealthAction, HealthDetector};
 
-    use super::{stale_files, HealthPlan, MAX_STALE_FINDINGS};
+    use super::{broken_links, stale_files, HealthPlan, MAX_STALE_FINDINGS};
 
     #[test]
     fn a_plan_runs_what_the_template_names_in_its_order_and_skips_what_it_does_not_know() {
@@ -776,6 +780,25 @@ mod plan_tests {
             updated_at: updated_at.to_rfc3339(),
             indexed_at: None,
         }
+    }
+
+    #[test]
+    fn a_link_to_nothing_or_to_a_retired_file_is_reported() {
+        let now = Utc.with_ymd_and_hms(2026, 10, 22, 12, 0, 0).unwrap();
+        let artifacts = [
+            file("guide", ArtifactType::MarkdownDoc, now),
+            file("old", ArtifactType::MarkdownDoc, now),
+        ];
+        let retired = std::collections::HashSet::from(["old".to_owned()]);
+        let link = |kind: &str, target: &str| ("guide".to_owned(), kind.to_owned(), target.to_owned());
+        let fine = [link("path", "runbooks/guide.md"), link("name", "runbook guide")];
+        assert!(broken_links(&fine, &artifacts, &retired).is_empty());
+
+        let broken = [link("path", "runbooks/old.md"), link("path", "runbooks/gone.md")];
+        let found = broken_links(&broken, &artifacts, &retired);
+        assert_eq!(found.len(), 1, "one finding for the document");
+        assert!(found[0].detail.contains("Runbook old is marked outdated or superseded"));
+        assert!(found[0].detail.contains("runbooks/gone.md matches no file"));
     }
 
     #[test]
@@ -923,6 +946,94 @@ pub(crate) fn stale_files(
             ],
         })
         .collect()
+}
+
+/// The links of documents in use that lead nowhere: to no file at all, or only to files marked outdated or superseded.
+/// One finding for each such document. A link matches a file as it does when backlinks are listed.
+fn broken_links(
+    links: &[(String, String, String)],
+    artifacts: &[ArtifactSummary],
+    retired: &HashSet<String>,
+) -> Vec<HealthFinding> {
+    let mut matching: HashMap<(&str, String), Vec<&ArtifactSummary>> = HashMap::new();
+    for artifact in artifacts {
+        let title = artifact.title.to_lowercase();
+        let short = title.replace(".md", "");
+        matching.entry(("id", artifact.id.clone())).or_default().push(artifact);
+        matching
+            .entry(("path", artifact.path.to_lowercase()))
+            .or_default()
+            .push(artifact);
+        if short != title {
+            matching.entry(("name", short)).or_default().push(artifact);
+        }
+        matching.entry(("name", title)).or_default().push(artifact);
+    }
+    let mut broken: BTreeMap<&str, Vec<(&str, String)>> = BTreeMap::new();
+    for (from, kind, target) in links {
+        if retired.contains(from) {
+            continue;
+        }
+        let reason = match matching.get(&(kind.as_str(), target.clone())) {
+            None if kind == "id" => "a link to a file that is no longer here".to_owned(),
+            None => format!("the link to {target} matches no file"),
+            Some(found) if found.iter().all(|file| retired.contains(&file.id)) => {
+                format!("{} is marked outdated or superseded", found[0].title)
+            }
+            Some(_) => continue,
+        };
+        broken.entry(from).or_default().push((target, reason));
+    }
+    broken
+        .into_iter()
+        .filter_map(|(from, found)| {
+            let document = artifacts.iter().find(|artifact| artifact.id == from)?;
+            let targets = found.iter().map(|(target, _)| *target).collect::<Vec<_>>();
+            let reasons = found
+                .iter()
+                .take(EVIDENCE_PER_FINDING)
+                .map(|(_, reason)| reason.as_str())
+                .collect::<Vec<_>>()
+                .join("; ");
+            let more = found.len().saturating_sub(EVIDENCE_PER_FINDING);
+            let more = if more > 0 {
+                format!(", and {more} more")
+            } else {
+                String::new()
+            };
+            Some(HealthFinding {
+                fingerprint: format!(
+                    "{}:{}:{}",
+                    HealthDetector::BrokenLink.as_str(),
+                    document.id,
+                    targets.join(",")
+                ),
+                detector: HealthDetector::BrokenLink,
+                severity: HealthSeverity::Warning,
+                title: format!("{} has links that lead nowhere", document.title),
+                detail: format!(
+                    "{}{more}. Open the file and point them at current evidence.",
+                    sentence_start(&reasons)
+                ),
+                files: vec![health_file(document)],
+                evidence: Vec::new(),
+                keep_artifact_id: None,
+                actions: vec![
+                    HealthAction::NeedsReview,
+                    HealthAction::CreateTask,
+                    HealthAction::Dismiss,
+                ],
+            })
+        })
+        .collect()
+}
+
+fn sentence_start(text: &str) -> String {
+    let mut characters = text.chars();
+    characters
+        .next()
+        .map(|first| first.to_uppercase().chain(characters).collect())
+        .unwrap_or_default()
 }
 
 fn health_file(artifact: &ArtifactSummary) -> HealthFile {

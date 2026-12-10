@@ -2153,6 +2153,7 @@ export type HealthDetector =
   | "duplicate_content"
   | "removed_symbol_mentioned"
   | "outdated_evidence_referenced"
+  | "broken_link"
   | "index_failed"
   | "stale_memory_citation"
   | "unconnected"

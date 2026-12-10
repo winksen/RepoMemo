@@ -7,23 +7,25 @@ use crate::TemplateIssue;
 /// The health checks, by the id the API uses (`HealthDetector` in the domain crate; a test in the api crate matches
 /// on every one), in the order Workspace Health has always listed them. `stale_evidence` (V0.2.182) is the one a
 /// workspace does not run unless its template names it.
-pub const HEALTH_DETECTORS: [&str; 8] = [
+pub const HEALTH_DETECTORS: [&str; 9] = [
     "older_version_active",
     "duplicate_content",
     "removed_symbol_mentioned",
     "outdated_evidence_referenced",
+    "broken_link",
     "stale_memory_citation",
     "index_failed",
     "unconnected",
     "stale_evidence",
 ];
 
-/// The checks a workspace runs when its template does not choose: the seven Health has always had.
-pub const DEFAULT_DETECTORS: [&str; 7] = [
+/// The checks a workspace runs when its template does not choose.
+pub const DEFAULT_DETECTORS: [&str; 8] = [
     "older_version_active",
     "duplicate_content",
     "removed_symbol_mentioned",
     "outdated_evidence_referenced",
+    "broken_link",
     "stale_memory_citation",
     "index_failed",
     "unconnected",
@@ -48,7 +50,7 @@ pub struct HealthBlock {
 }
 
 impl HealthBlock {
-    /// The checks that run: the template's list, or the seven that have always run without a block.
+    /// The checks that run: the template's list, or the default ones without a block.
     pub fn resolved(block: Option<&HealthBlock>) -> Vec<String> {
         match block {
             Some(block) => block.detectors.clone(),

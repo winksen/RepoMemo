@@ -48,7 +48,7 @@ const REVIEW_NAMES: Record<string, string> = { evidence: "files", memory_card: "
 /** What each health check is called on the Health page. */
 export const HEALTH_NAMES: Record<string, string> = {
   older_version_active: "Older versions", duplicate_content: "Duplicates", removed_symbol_mentioned: "Removed code",
-  outdated_evidence_referenced: "Outdated references", stale_memory_citation: "Stale memory", index_failed: "Indexing failures", unconnected: "Unconnected",
+  outdated_evidence_referenced: "Outdated references", broken_link: "Broken links", stale_memory_citation: "Stale memory", index_failed: "Indexing failures", unconnected: "Unconnected",
   stale_evidence: "Stale evidence",
 };
 
