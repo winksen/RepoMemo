@@ -2,6 +2,21 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.264 (2026-12-10)
+
+One page says what to download and which guide to follow.
+
+### Changed
+- `docs/INSTALL.md` has one table (who you are, what to download, the guide) and three short paths: your own computer, a team server, joining one.
+- The README opens with it.
+- Fixed what disagreed: the quick start's PowerShell script name, the Windows installer missing from the deployment guide's comparison, and an out-of-date pointer for the desktop app.
+
+### Try it
+- Open the README and follow your line of the install table.
+
+### Checks
+- `docs:check` finds nothing new; its remaining problems are older. Documentation only.
+
 ## V0.11.263 (2026-12-10)
 
 There is a load test that measures how RepoMemo answers 50 and 200 people at once.

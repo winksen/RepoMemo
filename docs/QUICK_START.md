@@ -6,7 +6,7 @@ registry, never a build.
 ## Before you start
 
 - **A host** that runs Linux containers: Docker Engine with Compose v2 on Linux, or Docker Desktop (Linux engine) on Windows and macOS.
-- **`curl`, `tar` and `sh`.** On Windows, run the commands in Git Bash or WSL, or use `deployinit.ps1` (below).
+- **`curl`, `tar` and `sh`.** On Windows, run the commands in Git Bash or WSL, or use `deploy\init.ps1` (below).
 - **A name and open ports for a public install:** a DNS name that points at the host, with ports 80 and 443 open, so Let's Encrypt can issue the
   certificate. Without the edge (`--no-edge`) the web image listens on `127.0.0.1:8080` only, for a proxy of your own.
 - **A release to fetch.** The images and the archive come from a published release; see *What has been tested* at the end of this page.

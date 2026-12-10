@@ -9,8 +9,9 @@ what to do in what order.
 | | **Containers** (preferred) | **Direct install** |
 | --- | --- | --- |
 | What you need | Docker with Compose v2, `curl`, `tar` | a Linux (systemd) or Windows machine, nothing else |
+| On Windows | Docker Desktop with its Linux engine | an [installer](#with-the-windows-installer) (MSI), or the archive |
 | What you get | the server, the web client, an optional TLS front door and an optional converter for Office previews, each in its own locked-down container; healthy-checked; one command to start | the server as a service, serving the web client itself, behind a front door you choose |
-| How it is installed | [QUICK_START.md](QUICK_START.md): one fetched, checksummed script, then `init.sh` | an archive from the release, unpacked, and its installer script |
+| How it is installed | [QUICK_START.md](QUICK_START.md): one fetched, checksummed script, then `init.sh` | on Windows the MSI; elsewhere an archive from the release, unpacked, and its installer script |
 | How it is upgraded | `deploy/upgrade.sh --version X.Y.Z` (backup, pull, wait until healthy, the old version back if not) | the new archive's installer; the old release stays for a way back ([DIRECT_UPGRADE.md](DIRECT_UPGRADE.md)) |
 | Choose it when | you already run containers, or want the least to maintain | you cannot run containers, or want the server under your own service manager |
 
@@ -90,8 +91,7 @@ A newer installer upgrades in place; removing it leaves the data and `repomemo.e
 3. **Make the first backup now** (§ 4) and copy it off the machine, before anyone depends on the server.
 4. Optional: mail (for invitations and password resets), AI providers, Office previews (`COMPOSE_PROFILES=previews`), monitoring
    (`COMPOSE_PROFILES=monitoring`). Each is off until you turn it on.
-5. For the desktop app: [DESKTOP_FILES.md](DESKTOP_FILES.md) and the section *Hand a team the desktop app* of
-   [DEVELOPMENT_COMMANDS.md](DEVELOPMENT_COMMANDS.md).
+5. For the desktop app: [DESKTOP_ADMIN.md](DESKTOP_ADMIN.md).
 
 ## 4. Backups
 
