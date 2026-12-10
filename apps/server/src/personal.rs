@@ -137,6 +137,18 @@ fn random_secret() -> String {
     hex::encode(bytes)
 }
 
+/// LM Studio and a llama.cpp server on their usual ports, which the personal edition may reach besides what every server
+/// may. They are named one by one: `*` would open much more than this computer's model servers.
+const LOCAL_MODEL_HOSTS: [&str; 4] = ["127.0.0.1:1234", "localhost:1234", "127.0.0.1:8080", "localhost:8080"];
+
+fn default_ai_hosts() -> Vec<String> {
+    repomemo_ai::DEFAULT_ALLOWED_HOSTS
+        .iter()
+        .chain(LOCAL_MODEL_HOSTS.iter())
+        .map(|host| (*host).to_owned())
+        .collect()
+}
+
 /// Sets what the profile fixes, whatever the environment says.
 pub(crate) fn apply(config: &mut ServerConfig) -> Result<()> {
     check_address(config.bind_address)?;
@@ -152,6 +164,9 @@ pub(crate) fn apply(config: &mut ServerConfig) -> Result<()> {
     config.public_publishing = false;
     config.trust_proxy = false;
     config.trusted_proxies = Vec::new();
+    if std::env::var_os("REPOMEMO_AI_ALLOWED_HOSTS").is_none() {
+        config.ai_allowed_hosts = Some(default_ai_hosts());
+    }
     // Sized for one person, unless the operator chose a number.
     if std::env::var_os("REPOMEMO_INDEX_CONCURRENCY").is_none() {
         config.index_concurrency = 1;
@@ -372,6 +387,15 @@ mod tests {
         for address in ["0.0.0.0:3020", "192.168.1.20:3020", "[::]:3020", "[::1]:3020"] {
             assert!(check_address(address.parse().unwrap()).is_err(), "{address}");
         }
+    }
+
+    #[test]
+    fn the_model_servers_of_this_computer_are_allowed_by_name() {
+        let hosts = default_ai_hosts();
+        for host in ["127.0.0.1:11434", "127.0.0.1:1234", "127.0.0.1:8080"] {
+            assert!(hosts.iter().any(|allowed| allowed == host), "{host}");
+        }
+        assert!(!hosts.iter().any(|allowed| allowed.contains('*')));
     }
 
     #[test]

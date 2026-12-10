@@ -2,6 +2,21 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.255 (2026-12-10)
+
+The personal edition finds the models already running on your computer and offers to use them.
+
+### Changed
+- **CAIRN administration › Setup** asks Ollama, LM Studio and a llama.cpp server on this computer what they offer, and proposes one model to write with and one to search by. **Use these** adds them.
+- The personal profile may reach those three on this computer without any setting.
+- Without a model server, search, memory and tasks work as before.
+
+### Try it
+- With Ollama running and a model pulled, open **CAIRN administration › Setup** in the personal edition and press **Use these**, then test the models under **Models**.
+
+### Checks
+- `cargo check` of the server and the desktop crate (with tests), `cargo fmt --all`, the web typecheck and `words:check` pass. Tests are written, not run; no model server was asked.
+
 ## V0.11.254 (2026-12-10)
 
 The personal edition signs you in by itself, with an optional password lock.

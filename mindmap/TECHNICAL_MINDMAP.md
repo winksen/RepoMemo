@@ -278,6 +278,7 @@ Checks: `cargo check -p repomemo-server -p repomemo-storage --tests`, `npm run t
 
 ## V0.11.37 — A person can list their signed-in sessions in Profile and end one.
 
+- **Local models (V0.11.255).** The shell's `probe_local_models` asks Ollama (11434), LM Studio (1234) and llama.cpp (8080) on loopback, 500 ms each. CAIRN administration › Setup offers one text and one embedding model per server (`LocalModelsOffer`, `proposeModels`). The personal profile allows those hosts by name.
 - **Signed in by the device (V0.11.254).** The shell makes a 64-character secret, keeps it in the credential store (`com.repomemo.desktop.local`), leaves it in the bootstrap file on the first start, and calls `/v1/local/session` at every start (`local_sign_in`), storing the session the page then resumes. Optional lock: Profile › App lock, `password_lock` (migration 0120).
 - **Device sign-in (V0.11.253).** `POST /v1/local/session {device_secret}`, mounted under the personal profile only: refuses a foreign `Origin`, 10 tries a minute, answers a normal session. Migration 0119 `local_device_secrets` holds the SHA-256; the bootstrap file writes it, and a later bootstrap file replaces it.
 - **First-run choice (V0.11.252).** In a build with the sidecar, `DesktopConnect` offers *On this computer* (default) or a team server; `server.json` keeps `{"local": true}` or the address, and the local session is stored under `this-computer`. A configuration file that names a server hides the choice. `DesktopServerNote` shows *Switch to…*.

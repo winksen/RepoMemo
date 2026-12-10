@@ -12,6 +12,7 @@ import { getCairnSetup, prepareSharedCairnBrief } from "../../lib/sharedApi";
 import { showToast } from "../../components/ui/toast";
 import { apiMessage, formatTime } from "../format";
 import { RefreshButton, useSystemData } from "../system/shared";
+import { LocalModelsOffer } from "./LocalModelsOffer";
 
 const REFRESH_LABELS: Record<string, string> = {
   preparing: "a new brief is being written",
@@ -46,7 +47,7 @@ export function SetupPanel({ accessToken, canChange }: { accessToken: string; ca
       showToast("error", apiMessage(error, "A new brief could not be started."));
     }
   }
-  return <section className="shared-settings-group">
+  return <>{canChange ? <LocalModelsOffer accessToken={accessToken} /> : null}<section className="shared-settings-group">
     <PanelHeading actions={<RefreshButton isLoading={isLoading} onClick={() => void reload()} />} description={rows ? `${waiting} ${waiting === 1 ? "brief waits" : "briefs wait"} for review` : "Loading"} icon={ListChecks} title="CAIRN's brief of each workspace" />
     {rows ? rows.length ? <Table className="rm-dense-table">
       <thead><tr><th scope="col">Organization</th><th scope="col">Workspace</th><th scope="col">Brief</th><th scope="col">Updated</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
@@ -65,5 +66,5 @@ export function SetupPanel({ accessToken, canChange }: { accessToken: string; ca
       </tr>)}</tbody>
     </Table> : <EmptyState title="No workspace yet" /> : isLoading ? <SkeletonList label="Loading the setup overview" /> : null}
     {reviewing ? <CairnBriefReview accessToken={accessToken} onClose={() => { setReviewing(null); void reload(); }} open workspaceId={reviewing.id} workspaceName={reviewing.name} /> : null}
-  </section>;
+  </section></>;
 }
