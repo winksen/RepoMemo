@@ -11,10 +11,22 @@ use std::{
 };
 
 use anyhow::{bail, Context, Result};
+use axum::{
+    extract::State,
+    http::{header, HeaderMap},
+    Json,
+};
 use rand_core::{OsRng, RngCore};
 use repomemo_storage::StorageEngine;
+use serde::Deserialize;
+use sha2::{Digest, Sha256};
 
-use crate::config::ServerConfig;
+use crate::{
+    auth::issue_session,
+    config::ServerConfig,
+    security::{too_many_requests, wait_text, Quota},
+    ApiError, AppState, TokenResponse,
+};
 
 /// The owner's address. Nothing is ever sent to it; it names the account, and a workspace moved to a team server keeps it
 /// as its author.
@@ -149,9 +161,73 @@ pub(crate) fn apply(config: &mut ServerConfig) -> Result<()> {
     Ok(())
 }
 
+/// The desktop app's own pages, as the system's web views name them.
+const APP_ORIGINS: [&str; 3] = ["http://tauri.localhost", "https://tauri.localhost", "tauri://localhost"];
+
+/// Tries of the device secret the server takes in a minute, right or wrong.
+const SESSIONS_PER_MINUTE: u32 = 10;
+
+fn hash_secret(secret: &str) -> String {
+    hex::encode(Sha256::digest(secret.trim().as_bytes()))
+}
+
+/// A browser says which page a request comes from. Only the app's pages may ask, or a caller that is no browser and
+/// says nothing: a web page the person is visiting cannot even try a secret.
+fn from_the_app(headers: &HeaderMap) -> bool {
+    match headers.get(header::ORIGIN) {
+        None => true,
+        Some(origin) => origin.to_str().is_ok_and(|origin| APP_ORIGINS.contains(&origin)),
+    }
+}
+
+#[derive(Deserialize)]
+pub(crate) struct LocalSessionRequest {
+    device_secret: String,
+}
+
+/// `POST /v1/local/session` (V0.11.253): the personal edition's sign-in. The app presents the device secret it keeps and
+/// gets the same session as a sign-in. The route exists in the personal profile only.
+pub(crate) async fn local_session(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(request): Json<LocalSessionRequest>,
+) -> Result<Json<TokenResponse>, ApiError> {
+    if !from_the_app(&headers) {
+        tracing::warn!(target: "audit", "Device sign-in refused: it did not come from the app");
+        return Err(ApiError::forbidden_because(
+            "Only the app on this computer signs in this way.",
+        ));
+    }
+    state
+        .guards
+        .auth
+        .check("local-session", Quota::per_minute(SESSIONS_PER_MINUTE))
+        .map_err(|wait| {
+            too_many_requests(
+                format!("Too many sign-in attempts. Try again in {}.", wait_text(wait)),
+                wait,
+            )
+        })?;
+    let user_id = state
+        .storage
+        .device_secret_user(&hash_secret(&request.device_secret))
+        .await
+        .map_err(ApiError::internal)?;
+    let user = match user_id {
+        Some(id) => state.storage.find_user(&id).await.map_err(ApiError::internal)?,
+        None => None,
+    };
+    let Some(user) = user else {
+        tracing::warn!(target: "audit", "Device sign-in refused: unknown secret");
+        return Err(ApiError::unauthorized());
+    };
+    tracing::info!(target: "audit", user_id = %user.id, "Signed in by the device");
+    Ok(Json(issue_session(&state, user).await?))
+}
+
 /// Makes the one account of a personal install when the desktop app has left its secret in `file`, then removes the
-/// file. On any later start there is an account already, so nothing is made; the file is removed all the same. Answers
-/// whether an account was made.
+/// file. Later, a file means the app has a new secret (the credential store was cleared): the owner signs in with that
+/// one from then on, and no account is made. Answers whether an account was made.
 pub(crate) async fn bootstrap_owner(storage: &StorageEngine, file: &Path) -> Result<bool> {
     let secret = match std::fs::read_to_string(file) {
         Ok(secret) => secret,
@@ -168,11 +244,22 @@ pub(crate) async fn bootstrap_owner(storage: &StorageEngine, file: &Path) -> Res
     let owner = storage.create_setup_admin(OWNER_EMAIL, "Owner", &password_hash).await?;
     if let Some(owner) = &owner {
         storage.complete_setup(Some(&owner.id)).await?;
+        storage.set_device_secret(&owner.id, &hash_secret(&secret)).await?;
         storage
             .record_system_event(
                 Some(&owner.id),
                 "server_setup_admin_created",
                 "Made the owner of this personal install.",
+            )
+            .await?;
+    } else if let Some(existing) = storage.find_user_by_email(OWNER_EMAIL).await? {
+        // Only somebody who can write in the owner's folder can leave this file, and they can read the database already.
+        storage.set_device_secret(&existing.id, &hash_secret(&secret)).await?;
+        storage
+            .record_system_event(
+                Some(&existing.id),
+                "device_secret_replaced",
+                "The app on this computer has a new secret to sign in with.",
             )
             .await?;
     }
@@ -216,6 +303,27 @@ mod tests {
         assert!(parse_arguments(&["--health".to_owned()]).unwrap().is_empty());
     }
 
+    #[test]
+    fn only_the_apps_own_pages_may_ask() {
+        let with = |origin: &str| {
+            let mut headers = HeaderMap::new();
+            headers.insert(header::ORIGIN, origin.parse().unwrap());
+            headers
+        };
+        assert!(from_the_app(&HeaderMap::new()), "the shell sends no origin");
+        assert!(from_the_app(&with("http://tauri.localhost")));
+        assert!(from_the_app(&with("tauri://localhost")));
+        for foreign in [
+            "https://example.com",
+            "http://127.0.0.1:3000",
+            "http://localhost",
+            "null",
+            "http://tauri.localhost.example.com",
+        ] {
+            assert!(!from_the_app(&with(foreign)), "{foreign}");
+        }
+    }
+
     /// The file makes the owner once; a second file makes nobody, and both are removed.
     #[tokio::test]
     async fn the_bootstrap_works_once() {
@@ -223,15 +331,23 @@ mod tests {
         let core = repomemo_api::RepoMemoCore::boot(folder.join("data")).await.unwrap();
         let file = folder.join("bootstrap");
 
-        std::fs::write(&file, random_secret()).unwrap();
+        let first = random_secret();
+        std::fs::write(&file, &first).unwrap();
         assert!(bootstrap_owner(core.storage(), &file).await.unwrap());
         assert!(!file.exists(), "the file is removed");
         assert_eq!(core.storage().system_admin_count().await.unwrap(), 1);
+        let owner = core.storage().device_secret_user(&hash_secret(&first)).await.unwrap();
+        assert!(owner.is_some(), "the secret signs the owner in");
 
-        std::fs::write(&file, random_secret()).unwrap();
+        let second = random_secret();
+        std::fs::write(&file, &second).unwrap();
         assert!(!bootstrap_owner(core.storage(), &file).await.unwrap());
         assert!(!file.exists());
         assert_eq!(core.storage().count_users().await.unwrap(), 1);
+        let again = core.storage().device_secret_user(&hash_secret(&second)).await.unwrap();
+        assert_eq!(again, owner, "the new secret is the owner's");
+        let old = core.storage().device_secret_user(&hash_secret(&first)).await.unwrap();
+        assert!(old.is_none(), "and the old one no longer signs in");
 
         assert!(
             !bootstrap_owner(core.storage(), &file).await.unwrap(),

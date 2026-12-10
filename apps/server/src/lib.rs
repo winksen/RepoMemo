@@ -703,7 +703,7 @@ const JSON_BODY_BYTES: usize = 1024 * 1024;
 
 fn routes(state: AppState, config: &ServerConfig) -> Router {
     Router::new()
-        .merge(routes::by_area())
+        .merge(routes::by_area(config.personal))
         // Every route above answers within the request timeout (review N7).
         // Event streams are added below it: they are meant to stay open.
         .route_layer(TimeoutLayer::with_status_code(

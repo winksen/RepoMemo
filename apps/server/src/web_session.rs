@@ -50,6 +50,7 @@ const ISSUES_SESSION: &[&str] = &[
     "/v1/auth/password-reset",
     "/v1/profile/password",
     "/v1/setup/admin",
+    "/v1/local/session",
 ];
 /// Requests after which this browser has no session.
 const ENDS_SESSION: &[&str] = &["/v1/auth/logout", "/v1/auth/logout-all"];

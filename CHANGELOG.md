@@ -2,6 +2,21 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.253 (2026-12-10)
+
+The personal edition has a sign-in of its own: the app presents a secret kept on this computer, no password.
+
+### Changed
+- `POST /v1/local/session` takes the device secret and answers a normal session. It exists only under the personal profile; a team server answers 404.
+- It refuses a request that comes from a web page, and takes at most 10 tries a minute. The server keeps only a hash of the secret (migration 0119, SQLite and PostgreSQL).
+- Note: if the app ever loses its secret, it leaves a new one in the bootstrap file and the owner signs in with that. The plan said the bootstrap works once: it still creates the account only once.
+
+### Try it
+- Nothing to see yet in the app; the next release signs in with it.
+
+### Checks
+- `cargo check -p repomemo-server --tests`, `cargo fmt --all` and `routes:check` pass. The tests (`tests/personal.rs`, `personal.rs`) are written, not run. PostgreSQL: not run.
+
 ## V0.11.252 (2026-12-10)
 
 The personal edition asks once where your work is: on this computer, or on a team server.

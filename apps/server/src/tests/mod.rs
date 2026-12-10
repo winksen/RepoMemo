@@ -47,6 +47,7 @@ mod operations;
 mod organization_templates;
 mod outbound;
 mod performance;
+mod personal;
 mod project_updates;
 mod projects;
 mod publications;

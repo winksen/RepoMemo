@@ -12,8 +12,10 @@ mod system;
 mod tasks;
 mod workspaces;
 
-pub(crate) fn by_area() -> Router<AppState> {
+pub(crate) fn by_area(personal: bool) -> Router<AppState> {
+    let local = if personal { auth::local_routes() } else { Router::new() };
     Router::new()
+        .merge(local)
         .merge(auth::routes())
         .merge(system::routes())
         .merge(cairn::routes())
