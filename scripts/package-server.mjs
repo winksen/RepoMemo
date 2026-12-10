@@ -37,7 +37,7 @@ function filesUnder(folder) {
 }
 
 /** The entries of the archive: { path, bytes, mode }, in a fixed order. */
-export function layout({ top, os, binary, web, envExample, serviceFiles, version, readme }) {
+export function layout({ top, os, binary, web, envExample, serviceFiles, version, readme, notices }) {
   const entries = [];
   const add = (path, bytes, mode = 0o644) => entries.push({ path: `${top}/${path}`, bytes: Buffer.isBuffer(bytes) ? bytes : Buffer.from(bytes), mode });
   add(`bin/${OSES[os].binary}`, binary, 0o755);
@@ -45,6 +45,7 @@ export function layout({ top, os, binary, web, envExample, serviceFiles, version
   add("config/repomemo.env.example", envExample);
   for (const [path, bytes] of serviceFiles) add(`service/${path}`, bytes, path.endsWith(".sh") ? 0o755 : 0o644);
   add("README.txt", readme);
+  if (notices) add("THIRD_PARTY_NOTICES.md", notices);
   add("VERSION", `${version}\n`);
   // The checksums cover everything above, and are the last file.
   const sums = entries.map((entry) => `${sha256(entry.bytes)}  ${entry.path.slice(top.length + 1)}`).join("\n");
@@ -192,7 +193,7 @@ function arg(name, fallback) {
   return at > 0 && process.argv[at + 1] ? process.argv[at + 1] : fallback;
 }
 
-export function packageServer({ binaryPath, webPath, os, arch, out, version, serviceDir, mtime }) {
+export function packageServer({ binaryPath, webPath, os, arch, out, version, serviceDir, mtime, noticesPath }) {
   if (!OSES[os]) throw new Error(`--os must be linux or windows, not ${os}`);
   if (!ARCHES.includes(arch)) throw new Error(`--arch must be x64 or arm64, not ${arch}`);
   if (!existsSync(binaryPath)) throw new Error(`the server binary ${binaryPath} does not exist; build it first (cargo build --release -p repomemo-server)`);
@@ -208,6 +209,7 @@ export function packageServer({ binaryPath, webPath, os, arch, out, version, ser
     serviceFiles: serviceDir && existsSync(serviceDir) ? filesUnder(serviceDir) : [],
     version,
     readme: readme({ version, os, arch }),
+    notices: noticesPath ? readFileSync(noticesPath) : undefined,
   });
   const archive = OSES[os].extension === "zip" ? buildZip(entries, mtime) : buildTarGz(entries, mtime);
   mkdirSync(out, { recursive: true });
@@ -231,6 +233,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       out: arg("out", join(root, "dist-server")),
       version,
       serviceDir: arg("service-dir", serviceDefault),
+      noticesPath: arg("notices", ""),
       mtime: Number(process.env.SOURCE_DATE_EPOCH ?? 0),
     });
     console.log(`${result.file}: ${result.entries} files, ${result.bytes} bytes`);

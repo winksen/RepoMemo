@@ -70,6 +70,9 @@ RUN apt-get update \
     && mkdir -p /var/lib/repomemo /var/lib/repomemo-previews /run/soffice \
     && chown repomemo:repomemo /var/lib/repomemo /var/lib/repomemo-previews /run/soffice
 COPY --from=build /out/repomemo-server /usr/local/bin/repomemo-server
+# The notices of what others wrote (V0.11.265). A release build writes the file first; a local build may have none, and
+# deny.toml is named beside it so that the line still has something to copy.
+COPY deny.toml THIRD_PARTY_NOTICES.m[d] /usr/share/doc/repomemo/
 COPY --chmod=0755 docker/soffice-wrapper.sh /usr/local/bin/repomemo-soffice-wrapper
 # Starts as root only to give a volume that belongs to someone else to user 10001 and drop to it (V0.4.10).
 COPY --chmod=0755 docker/entrypoint.sh /usr/local/bin/repomemo-entrypoint
@@ -161,6 +164,7 @@ RUN adduser -S -D -H -u 10001 -h /nonexistent repomemo \
     && (setcap -r /usr/bin/caddy || true) \
     && apk del libcap-setcap
 COPY --from=web /build/apps/desktop/dist /srv/web
+COPY deny.toml THIRD_PARTY_NOTICES.m[d] /usr/share/doc/repomemo/
 COPY docker/Caddyfile.web /etc/caddy/Caddyfile
 COPY --chmod=0755 docker/web-entrypoint.sh /usr/local/bin/repomemo-web-entrypoint
 # The policy is the build's, with the API's origin added to connect-src when the container starts

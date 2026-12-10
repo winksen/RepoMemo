@@ -18,6 +18,7 @@ workspace-data
 docs/design
 *.md
 !apps/*/README.md
+!THIRD_PARTY_NOTICES.md
 Dockerfile
 docker-compose.yml
 docker-compose.build.yml

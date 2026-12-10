@@ -2,6 +2,22 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.265 (2026-12-10)
+
+Every download now carries the notices of the open-source code inside it.
+
+### Changed
+- `THIRD_PARTY_NOTICES.md` is written by each release build and put in the server archives and Windows installer, the desktop and personal installers, and the server and web images.
+- CI fails when something shipped has a licence that is not on the list in `deny.toml`.
+- Fixed: `ci.yml` and `release-tests.yml` were not valid YAML, so GitHub could not have run them or any release workflow that calls the tests.
+- Note: the notices come from a script of the repository, not `cargo about`, so one list in `deny.toml` covers both checks. The three bundled fonts are under the SIL Open Font License, which was not on the agreed list; they are allowed by name in the script and wait for the maintainer's yes.
+
+### Try it
+- Run `node scripts/third-party-notices.mjs --out THIRD_PARTY_NOTICES.md` and read the file.
+
+### Checks
+- The script ran here over 960 components and every licence passed. Every workflow parses, `zizmor` reports nothing and `container:check` passes. The tests are written, not run; no build or workflow was run.
+
 ## V0.11.264 (2026-12-10)
 
 One page says what to download and which guide to follow.

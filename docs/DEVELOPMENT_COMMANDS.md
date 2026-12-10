@@ -255,6 +255,22 @@ Dates and numbers a person reads go through one module, `apps/desktop/src/lib/lo
 
 The words of the three core journeys (first value, My work, review) live in the message catalogue, `lib/messages.ts`, under stable keys such as `myWork.empty`; `t(key, {values})` fills in `{name}` values. English is the only catalogue that ships. `setMessages` replaces some or all messages (a test, or a future language), and a key a replacement leaves out falls back to English. **No translated language is shipped or claimed**: the groundwork keeps the strings movable, nothing more.
 
+## Third-Party Notices
+
+Every release build writes `THIRD_PARTY_NOTICES.md` (the crates and npm packages that are shipped, their licences and the texts) and
+puts it in the server archives, the Windows installers, the desktop apps and the server and web images. To check the licences, or to
+read the file:
+
+```powershell
+node scripts/third-party-notices.mjs --check
+```
+
+```powershell
+node scripts/third-party-notices.mjs --out THIRD_PARTY_NOTICES.md
+```
+
+CI fails on a licence that is not on the list in `deny.toml`. The three fonts under the SIL Open Font License are named in the script.
+
 ## Run It In Containers
 
 The server and a Caddy front door (TLS and the web app) as two containers, with the data in a volume:

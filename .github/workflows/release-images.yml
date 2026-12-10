@@ -66,6 +66,15 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - name: The notices the images carry
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          node scripts/third-party-notices.mjs --out THIRD_PARTY_NOTICES.md
+          rm -rf node_modules apps/desktop/node_modules
       - name: Build it (and, on a tag, push it under a tag of its own architecture)
         env:
           GITHUB_ACTOR_NAME: ${{ github.actor }}
