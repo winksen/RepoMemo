@@ -649,6 +649,7 @@ async fn templates_are_listed_read_by_members_and_changed_only_by_administrators
             "duplicate_content",
             "removed_symbol_mentioned",
             "outdated_evidence_referenced",
+            "broken_link",
             "stale_memory_citation",
             "index_failed",
             "unconnected"

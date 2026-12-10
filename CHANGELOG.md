@@ -2,6 +2,20 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.289 (2026-12-10)
+
+Health reports links that lead nowhere (planned as V0.11.216)
+
+### Changed
+- A new Health check, Broken links, lists each document with a link to a file that is not there, or only to files marked outdated or superseded.
+- It runs in workspaces whose template does not name its own checks. A template that does can add broken_link.
+
+### Try it
+- Link a note to a file, mark that file outdated, then open Health: the note should be listed under Broken links.
+
+### Checks
+- cargo check of the workspace except the desktop shell, with tests; the client typecheck; words, styles and generated types. Tests were written, not run.
+
 ## V0.11.288 (2026-12-10)
 
 A file's page lists the documents that link to it (planned as V0.11.215)

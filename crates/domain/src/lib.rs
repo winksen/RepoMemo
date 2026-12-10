@@ -2420,6 +2420,8 @@ pub enum HealthDetector {
     RemovedSymbolMentioned,
     /// A document mentions a file marked outdated or superseded.
     OutdatedEvidenceReferenced,
+    /// A link written in a document that matches no file, or only files marked outdated or superseded.
+    BrokenLink,
     /// A file that could not be indexed, so search never sees it.
     IndexFailed,
     /// A memory card cites evidence that changed, disappeared or was retired.
@@ -2471,6 +2473,7 @@ impl HealthDetector {
             Self::DuplicateContent => "duplicate_content",
             Self::RemovedSymbolMentioned => "removed_symbol_mentioned",
             Self::OutdatedEvidenceReferenced => "outdated_evidence_referenced",
+            Self::BrokenLink => "broken_link",
             Self::IndexFailed => "index_failed",
             Self::StaleMemoryCitation => "stale_memory_citation",
             Self::Unconnected => "unconnected",
@@ -2484,24 +2487,26 @@ impl HealthDetector {
     }
 
     /// Every check there is, in the order they are listed.
-    pub const ALL: [HealthDetector; 8] = [
+    pub const ALL: [HealthDetector; 9] = [
         Self::OlderVersionActive,
         Self::DuplicateContent,
         Self::RemovedSymbolMentioned,
         Self::OutdatedEvidenceReferenced,
+        Self::BrokenLink,
         Self::StaleMemoryCitation,
         Self::IndexFailed,
         Self::Unconnected,
         Self::StaleEvidence,
     ];
 
-    /// The checks a workspace runs when its template does not choose: the seven Health has always had. The check for
-    /// evidence nobody has touched (V0.2.182) is only run where a template asks for it.
-    pub const DEFAULT: [HealthDetector; 7] = [
+    /// The checks a workspace runs when its template does not choose. The check for evidence nobody has touched
+    /// (V0.2.182) is only run where a template asks for it.
+    pub const DEFAULT: [HealthDetector; 8] = [
         Self::OlderVersionActive,
         Self::DuplicateContent,
         Self::RemovedSymbolMentioned,
         Self::OutdatedEvidenceReferenced,
+        Self::BrokenLink,
         Self::StaleMemoryCitation,
         Self::IndexFailed,
         Self::Unconnected,

@@ -344,7 +344,7 @@ RepoMemo tells decisions, runbooks, incident reports and API descriptions apart 
 
 A file that says who wrote it and when (Word, Excel, PowerPoint and PDF properties, a mail's headers, or Markdown front matter) shows that on its page, and search can be narrowed by **Written by** and by the document's own date. An author is the name in the file, not a RepoMemo account.
 
-When one document links to another (a Markdown link, a `[[wiki]]` link or a RepoMemo address), the linked file's page lists it under **Linked from**.
+When one document links to another (a Markdown link, a `[[wiki]]` link or a RepoMemo address), the linked file's page lists it under **Linked from**. **Health** reports links that lead nowhere: to a file that is not there, or to one marked outdated or superseded.
 
 ### Versions and lifecycle
 
