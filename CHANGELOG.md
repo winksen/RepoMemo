@@ -2,6 +2,20 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.247 (2026-12-10)
+
+A large upload in one workspace does not delay another workspace's files, and a test now holds that.
+
+### Changed
+- The indexing queue already took workspaces in turn; this release adds the test the plan asks for: with 100 files waiting for one workspace and 1 for another, the single file starts among the first `concurrency + 1` starts.
+- Note: no behaviour changes.
+
+### Try it
+- Upload a large folder to one workspace, then one file to another: the single file is indexed without waiting for the folder.
+
+### Checks
+- `cargo check -p repomemo-server --tests` and `cargo fmt --all` pass. The test is written, not run.
+
 ## V0.11.246 (2026-12-10)
 
 Indexing that fails for a passing reason is retried, anything else says so at once, and an administrator can run a failed indexing job again from System.
