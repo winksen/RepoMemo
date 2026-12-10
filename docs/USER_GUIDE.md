@@ -920,3 +920,8 @@ To bring tasks from another tool, choose its CSV, match its columns to a task's 
 ### Workflow states: detail
 
 Open, In progress, Blocked and Done always exist. A named state belongs to one of them, and reports count by that category.
+
+## Privacy and help
+
+**About RepoMemo**, in the account menu, shows the version and links to [privacy](../PRIVACY.md) (RepoMemo sends no telemetry),
+[support](../SUPPORT.md) and [how to report a security problem](../SECURITY.md).

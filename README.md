@@ -19,13 +19,15 @@
 
 To change RepoMemo itself, start from a [development checkout](#development-quick-start).
 
+**[Privacy](PRIVACY.md)** (no telemetry, and what leaves your server) · **[Support](SUPPORT.md)** · **[Report a security problem](SECURITY.md)**
+
 ## What is RepoMemo?
 
 Engineering knowledge is scattered across code, Markdown docs, Office files, screenshots, runbooks and people's heads. RepoMemo gives a team one place to keep that **evidence**, makes it **searchable**, and turns what the team learns into **durable, cited memory**.
 
 It is **evidence-first**. Storing, browsing, indexing and searching work without AI. AI is an optional layer, and it answers only from your indexed evidence, with a citation to the file and lines it used.
 
-**Current version:** `0.11.270`. Releases before `1.0` may change APIs and storage formats; read the *Upgrading* part of the [changelog](CHANGELOG.md) before you upgrade.
+**Current version:** `0.11.271`. Releases before `1.0` may change APIs and storage formats; read the *Upgrading* part of the [changelog](CHANGELOG.md) before you upgrade.
 
 ## What it does
 
