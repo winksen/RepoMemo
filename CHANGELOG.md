@@ -2,6 +2,24 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.259 (2026-12-10)
+
+The personal edition has an installer and a portable zip, with checksums.
+
+### Changed
+- The **Desktop Windows** workflow now makes `RepoMemo-Personal_<version>_x64-setup.exe`, a portable zip and `SHA256SUMS`.
+- The portable copy keeps its data, backups and logs in its own folder, and still signs you in after you carry it to another computer.
+- Uninstalling the personal edition asks **Also remove my data?** and keeps it unless you say yes.
+- Note: the installer is not signed, and its size is not measured yet: the workflow has not been run. It prints the sizes in its summary.
+
+### Try it
+- Run the **Desktop Windows** workflow and download the `desktop-windows-personal-x64` artifact.
+- Unzip the portable copy, start it, and see `data` appear beside the program.
+- Install, then uninstall and answer No: your workspaces are still there after installing again.
+
+### Checks
+- `cargo check` of the desktop crate (with tests), `cargo fmt --all` and zizmor pass. Tests are written, not run; no installer was built.
+
 ## V0.11.258 (2026-12-10)
 
 A workspace on your computer can be moved to a team server.

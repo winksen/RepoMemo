@@ -239,7 +239,26 @@ jobs:
           New-Item -ItemType Directory -Force dist-personal-ci | Out-Null
           $version = node -p "require('./package.json').version"
           Copy-Item "target/release/bundle/nsis/RepoMemo_${version}_x64-setup.exe" "dist-personal-ci/RepoMemo-Personal_${version}_x64-setup.exe"
-          Get-ChildItem dist-personal-ci | Format-Table Name, Length
+      # The portable copy (V0.11.259): the two programs and the marker that keeps everything in their own folder.
+      - name: The portable zip
+        shell: pwsh
+        run: |
+          $version = node -p "require('./package.json').version"
+          $folder = Join-Path $env:RUNNER_TEMP "RepoMemo"
+          New-Item -ItemType Directory -Force $folder | Out-Null
+          Copy-Item target/release/repomemo-desktop.exe $folder
+          Copy-Item target/release/repomemo-server.exe $folder
+          New-Item -ItemType File (Join-Path $folder "portable") | Out-Null
+          Compress-Archive -Path $folder -DestinationPath "dist-personal-ci/RepoMemo-Personal_${version}_x64-portable.zip"
+      - name: One SHA256SUMS, and the sizes
+        shell: pwsh
+        run: |
+          Push-Location dist-personal-ci
+          Get-ChildItem -File | Where-Object Name -ne SHA256SUMS | Sort-Object Name | ForEach-Object { "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower())  $($_.Name)" } | Set-Content -Encoding ascii SHA256SUMS
+          Add-Content $env:GITHUB_STEP_SUMMARY "### The personal edition"
+          Get-ChildItem -File | ForEach-Object { Add-Content $env:GITHUB_STEP_SUMMARY ("{0}: {1:N1} MB" -f $_.Name, ($_.Length / 1MB)) }
+          Get-Content SHA256SUMS
+          Pop-Location
       - uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
         with:
           name: desktop-windows-personal-x64
