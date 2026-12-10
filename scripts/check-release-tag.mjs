@@ -4,8 +4,8 @@
 //   node scripts/check-release-tag.mjs v0.6.17      (npm run tag:check -- v0.6.17)
 //   node scripts/check-release-tag.mjs --existing   lists the tags in this clone and says which can start a release
 //
-// A release tag is `v` plus the version in package.json: `v0.6.17` for 0.6.17. That is the form every release workflow
-// starts from (`on: push: tags: ["v*"]`) and checks (`test "$GITHUB_REF_NAME" = "v<package version>"`). The older tags
+// A release tag is `v` plus the version in package.json: `v0.6.17` for 0.6.17, or `v0.6.17-rc.1` for a candidate of it. That
+// is the form release.yml starts from (`on: push: tags: ["v*"]`) and every build checks. The older tags
 // `RM-V0.2.0`, `RM-V0.3.0` and `RM-V0.4.0` stay as history and never start a workflow. Nothing here creates or pushes a tag.
 
 import { execFileSync } from "node:child_process";
@@ -13,14 +13,14 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-export const RELEASE_TAG = /^v(\d+)\.(\d+)\.(\d+)$/;
+export const RELEASE_TAG = /^v(\d+)\.(\d+)\.(\d+)(-rc\.\d+)?$/;
 
 /** What is wrong with `tag` for a release of `version`, or an empty list when it can start one. */
 export function tagProblems(tag, version) {
   const problems = [];
   if (!RELEASE_TAG.test(tag)) {
     problems.push(`"${tag}" is not a release tag: use v<major>.<minor>.<patch>, for example v${version}. A tag that does not start with "v" never starts a release workflow.`);
-  } else if (tag !== `v${version}`) {
+  } else if (tag.replace(/-rc\.\d+$/, "") !== `v${version}`) {
     problems.push(`"${tag}" does not match the product version ${version}: the workflows refuse a tag that is not exactly v${version}.`);
   }
   return problems;

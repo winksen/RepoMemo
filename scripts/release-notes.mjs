@@ -47,6 +47,11 @@ export function releaseNotes({ changelog, version, owner, repo }) {
   lines.push("### Server archives", "");
   for (const [label, os, arch, extension] of ARCHIVES) lines.push(`- ${label}: \`repomemo-server-${version}-${os}-${arch}.${extension}\``);
   lines.push("- `SHA256SUMS`: check a download with `sha256sum --check --ignore-missing SHA256SUMS`", "");
+  lines.push("### Apps", "");
+  lines.push(`- Windows, on your own computer: \`RepoMemo-Personal_${version}_x64-setup.exe\`, or the portable zip`);
+  lines.push(`- Windows, for a team's server: \`RepoMemo_${version}_x64-setup.exe\` (\`_x64-offline.exe\` carries WebView2)`);
+  lines.push("- Linux: an AppImage and a .deb; macOS: a universal .dmg");
+  lines.push(`- The Windows files are not signed yet: [verify and run an unsigned download](https://github.com/${repo}/blob/v${version}/docs/PERSONAL.md#verify-and-run-an-unsigned-download)`, "");
   lines.push("### Installers", "");
   lines.push("- Linux: `sudo sh service/install.sh --generate-secrets --start` from the unpacked archive (a systemd service)");
   lines.push("- Windows: `.\\service\\install.ps1 -GenerateSecrets -Start` from the unpacked archive, in an administrator PowerShell (a Windows service)");

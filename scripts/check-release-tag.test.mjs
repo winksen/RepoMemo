@@ -4,6 +4,7 @@ import { classifyTags, tagProblems } from "./check-release-tag.mjs";
 
 test("a tag that is v plus the product version can start a release", () => {
   assert.deepEqual(tagProblems("v0.6.17", "0.6.17"), []);
+  assert.deepEqual(tagProblems("v1.0.0-rc.1", "1.0.0"), []);
 });
 
 test("the old RM-V form and a tag for another version are refused with the reason", () => {

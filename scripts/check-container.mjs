@@ -329,11 +329,9 @@ if (!/\{\$REPOMEMO_HOST/.test(caddyfile)) problems.push("docker/Caddyfile.edge d
     for (const platform of ["os: linux, arch: x64, runner: ubuntu-latest", "os: linux, arch: arm64, runner: ubuntu-24.04-arm", "os: windows, arch: x64, runner: windows-latest"]) {
       if (!archives.includes(platform)) problems.push(`the server archives are not built for ${platform}`);
     }
-    if (!/tags:\s*\["v\*"\]/.test(archives) || /pull_request/.test(archives)) problems.push("the archives workflow must run on a v* tag (or by hand) and never on a pull request");
-    if (!/test "\$\{GITHUB_REF_NAME\}" = "v\$\(node -p/.test(archives)) problems.push("the archives workflow does not require the tag to be the version");
-    if (!/^  release:\n[\s\S]*?if: startsWith\(github\.ref, 'refs\/tags\/v'\)/m.test(archives) || !/contents: write/.test(archives)) problems.push("only a tag may attach archives to a release, and only that job may write");
-    if (!/sha256sum --check SHA256SUMS/.test(archives) || !/= "3"/.test(archives) || !/gh release upload/.test(archives)) problems.push("the archives workflow does not check three archives against one SHA256SUMS before attaching them");
-    if (/^permissions:\s*\n\s+contents:\s*write/m.test(archives)) problems.push("the archives workflow gives every job write access");
+    if (!/^  workflow_call:/m.test(archives) || /pull_request/.test(archives) || /tags:\s*\["v\*"\]/.test(archives)) problems.push("the archives workflow is called by release.yml (or run by hand), never by a pull request or a tag of its own");
+    if (!/test "\$\{GITHUB_REF_NAME%-rc\.\*\}" = "v\$\(node -p/.test(archives)) problems.push("the archives workflow does not require the tag to be the version");
+    if (/contents:\s*write|gh release|packages:\s*write/.test(archives)) problems.push("the archives workflow publishes or writes; release.yml does that");
   }
 }
 
@@ -344,8 +342,8 @@ if (!/\{\$REPOMEMO_HOST/.test(caddyfile)) problems.push("docker/Caddyfile.edge d
   const release = workflows.find(([name]) => name === "release-images.yml")?.[1] ?? "";
   if (!release) problems.push(".github/workflows/release-images.yml is missing");
   else {
-    if (!/tags:\s*\["v\*"\]/.test(release) || /pull_request/.test(release)) problems.push("the release images workflow must run on a v* tag (or by hand) and never on a pull request");
-    if (!/test "\$\{GITHUB_REF_NAME\}" = "v\$\(node -p/.test(release)) problems.push("the release images workflow does not require the tag to be the version");
+    if (!/^  release:\s*\n\s+types: \[published\]/m.test(release) || !/^  workflow_call:/m.test(release) || /pull_request/.test(release)) problems.push("the release images workflow runs when a release is published, when release.yml calls it or by hand, never on a pull request");
+    if (!/test "\$\{GITHUB_REF_NAME%-rc\.\*\}" = "v\$\(node -p/.test(release)) problems.push("the release images workflow does not require the tag to be the version");
     for (const check of ["set-version.mjs --check", "check-container.mjs", "check-migrations.mjs", "check-docs.mjs", "check-templates.mjs"]) {
       if (!release.includes(check)) problems.push(`the release images workflow does not run ${check} before building`);
     }
@@ -356,7 +354,7 @@ if (!/\{\$REPOMEMO_HOST/.test(caddyfile)) problems.push("docker/Caddyfile.edge d
       if (!release.includes(image)) problems.push(`the release images workflow does not build ${image}`);
     }
     if (!release.includes('--tag "${name}:${version}" --tag "${name}:${minor}" --tag "${name}:latest"')) problems.push("the release images are not named X.Y.Z, X.Y and latest");
-    if (!release.includes('if [ "${GITHUB_REF_TYPE}" = "tag" ]') || !/^  manifest:\n[\s\S]*?if: startsWith\(github\.ref, 'refs\/tags\/v'\)/m.test(release)) problems.push("only a tag may push an image or name it");
+    if (!release.includes("PUSH: ${{ github.event_name == 'release' && !github.event.release.prerelease }}") || !release.includes('if [ "${PUSH}" = "true" ]') || !/^  manifest:\n[\s\S]*?if: github\.event_name == 'release' && !github\.event\.release\.prerelease/m.test(release)) problems.push("only a published release may push an image or name it");
     if (/^permissions:\s*\n\s+(contents|packages):\s*write/m.test(release) || (release.match(/packages: write/g) ?? []).length !== 2) problems.push("only the build and manifest jobs may write packages");
   }
 }
@@ -389,8 +387,8 @@ if (!/\{\$REPOMEMO_HOST/.test(caddyfile)) problems.push("docker/Caddyfile.edge d
   const script = read("deploy/quickstart.sh");
   if (!/sha256sum|shasum/.test(script) || !/nothing was unpacked/.test(script) || script.indexOf("checksum of") > script.indexOf("tar --extract")) problems.push("deploy/quickstart.sh does not check the download before it unpacks it");
   if (!/REPOMEMO_VERSION=\$version/.test(script)) problems.push("deploy/quickstart.sh does not pin the install to the release it fetched");
-  const archives = workflows.find(([name]) => name === "server-archives.yml")?.[1] ?? "";
-  if (!/package-compose\.sh/.test(archives) || !/repomemo-compose-\*\.tar\.gz quickstart\.sh \| sort/.test(archives) || !/archives\/quickstart\.sh archives\/SHA256SUMS/.test(archives)) problems.push("the release does not attach the container files, the quick start script and their sums");
+  const releasing = workflows.find(([name]) => name === "release.yml")?.[1] ?? "";
+  if (!/package-compose\.sh/.test(releasing) || !/cp deploy\/quickstart\.sh built\//.test(releasing) || !/sha256sum -- \* \| sort/.test(releasing)) problems.push("the release does not attach the container files, the quick start script and their sums");
   if (!/deploy\/quickstart\.sh --version 9\.9\.9 --base-url/.test(ci) || !/does not match its sums unpacks nothing/.test(ci)) problems.push("CI does not try the quick start, including a download that does not match its sums");
   if (!existsSync("docs/QUICK_START.md")) problems.push("docs/QUICK_START.md is missing");
 }
@@ -416,10 +414,8 @@ if (!/\{\$REPOMEMO_HOST/.test(caddyfile)) problems.push("docker/Caddyfile.edge d
     if (!/"webviewInstallMode":\s*\{\s*"type":\s*"downloadBootstrapper"/.test(read("apps/desktop/src-tauri/tauri.conf.json"))) problems.push("the installer does not fetch WebView2 when it is missing (webviewInstallMode downloadBootstrapper)");
     if (!/repomemo-desktop\.exe/.test(windows) || !/MainWindowTitle/.test(windows)) problems.push("the Windows desktop workflow neither keeps the portable executable nor starts it to see it open");
     if (!/upload-artifact@[0-9a-f]{40}[\s\S]*desktop-windows-x64/.test(windows)) problems.push("the Windows desktop workflow does not keep its files as the artifact desktop-windows-x64");
-    // Only the update job of V0.4.56 may write, on a tag, once the signing key's public half is set.
-    const buildPart = windows.slice(0, windows.indexOf("\n  publish-update:") > 0 ? windows.indexOf("\n  publish-update:") : undefined);
-    if (/contents:\s*write|gh release|packages:\s*write/.test(buildPart)) problems.push("the Windows desktop build publishes or writes; it only keeps an artifact");
-    if (!/test "\$\{GITHUB_REF_NAME\}" = "v\$\(node -p/.test(windows)) problems.push("the Windows desktop workflow does not require the tag to be the version");
+    if (/contents:\s*write|gh release|packages:\s*write/.test(windows)) problems.push("the Windows desktop build publishes or writes; it only keeps an artifact");
+    if (!/test "\$\{GITHUB_REF_NAME%-rc\.\*\}" = "v\$\(node -p/.test(windows)) problems.push("the Windows desktop workflow does not require the tag to be the version");
   }
 }
 
@@ -507,9 +503,8 @@ if (!/\{\$REPOMEMO_HOST/.test(caddyfile)) problems.push("docker/Caddyfile.edge d
   const updates = read("apps/desktop/src-tauri/src/updates.rs");
   if (!/Mode::Optional && !enabled/.test(updates) || !/Mode::Managed/.test(updates)) problems.push("the app must look for the project's updates only when the person chose, and for the administrator's always");
   if (!/updates::check_update/.test(read("apps/desktop/src-tauri/src/lib.rs"))) problems.push("the shell does not register the update commands");
-  const windows = workflows.find(([name]) => name === "desktop-windows.yml")?.[1] ?? "";
-  const job = windows.slice(windows.indexOf("\n  publish-update:"));
-  if (!/if: startsWith\(github\.ref, 'refs\/tags\/v'\) && vars\.REPOMEMO_UPDATE_PUBKEY != ''/.test(job) || !/contents: write/.test(job) || !/update-feed\.mjs/.test(job)) problems.push("only a tag with the update key may publish the signed update feed");
+  const releasing = workflows.find(([name]) => name === "release.yml")?.[1] ?? "";
+  if (!/if: vars\.REPOMEMO_UPDATE_PUBKEY != ''\n[\s\S]*?update-feed\.mjs/.test(releasing)) problems.push("only a release with the update key may carry the signed update feed");
   if (!/feed:test|update-feed\.test\.mjs/.test(ci)) problems.push("CI does not run the update feed tests");
   if (!/"feed:test":/.test(read("package.json"))) problems.push("package.json has no feed:test script");
 }
@@ -544,7 +539,7 @@ if (!/\{\$REPOMEMO_HOST/.test(caddyfile)) problems.push("docker/Caddyfile.edge d
     if (!/x-scheme-handler\/repomemo/.test(linux)) problems.push("the Linux desktop workflow does not check that the package registers repomemo:// links");
     if (!/upload-artifact@[0-9a-f]{40}[\s\S]*desktop-linux-x64/.test(linux)) problems.push("the Linux desktop workflow does not keep its files as the artifact desktop-linux-x64");
     if (/contents:\s*write|gh release|packages:\s*write/.test(linux)) problems.push("the Linux desktop workflow publishes or writes; it only keeps an artifact");
-    if (!/test "\$\{GITHUB_REF_NAME\}" = "v\$\(node -p/.test(linux)) problems.push("the Linux desktop workflow does not require the tag to be the version");
+    if (!/test "\$\{GITHUB_REF_NAME%-rc\.\*\}" = "v\$\(node -p/.test(linux)) problems.push("the Linux desktop workflow does not require the tag to be the version");
   }
   const shell = read("apps/desktop/src-tauri/tauri.conf.json");
   if (/npm\.cmd/.test(shell)) problems.push("tauri.conf.json runs npm.cmd, which only Windows has");
@@ -564,7 +559,7 @@ if (!/\{\$REPOMEMO_HOST/.test(caddyfile)) problems.push("docker/Caddyfile.edge d
     if (!/tauri\.adhoc\.conf\.json/.test(mac) || !/"signingIdentity":\s*"-"/.test(read("apps/desktop/src-tauri/tauri.adhoc.conf.json"))) problems.push("without a certificate the macOS app must be signed ad hoc");
     if (!/upload-artifact@[0-9a-f]{40}[\s\S]*desktop-macos-universal/.test(mac)) problems.push("the macOS desktop workflow does not keep its files as the artifact desktop-macos-universal");
     if (/contents:\s*write|gh release|packages:\s*write/.test(mac)) problems.push("the macOS desktop workflow publishes or writes; it only keeps an artifact");
-    if (!/test "\$\{GITHUB_REF_NAME\}" = "v\$\(node -p/.test(mac)) problems.push("the macOS desktop workflow does not require the tag to be the version");
+    if (!/test "\$\{GITHUB_REF_NAME%-rc\.\*\}" = "v\$\(node -p/.test(mac)) problems.push("the macOS desktop workflow does not require the tag to be the version");
   }
 }
 
@@ -633,7 +628,9 @@ if (!/\{\$REPOMEMO_HOST/.test(caddyfile)) problems.push("docker/Caddyfile.edge d
 // product name, a secret file has a limit, and the review is written down with none open at medium or above.
 {
   const windows = workflows.find(([name]) => name === "desktop-windows.yml")?.[1] ?? "";
-  const jobEnv = windows.slice(0, windows.indexOf("    steps:")).replace(/HAS_SIGNING_KEY[^\n]*/g, "");
+  // The job's own settings, not the list of secrets the workflow may be called with.
+  const job = windows.search(/^  windows:/m);
+  const jobEnv = windows.slice(job, windows.indexOf("    steps:", job)).replace(/HAS_SIGNING_KEY[^\n]*/g, "");
   if (/TAURI_SIGNING_PRIVATE_KEY/.test(jobEnv)) problems.push("the update signing key is given to the whole Windows job; give it to the step that signs");
   if (!read("docker/web-entrypoint.sh").includes("REPOMEMO_PRODUCT_NAME must be one line of 60 characters")) problems.push("the web image does not check the product name it puts into config.json");
   if (!/MAX_SECRET_FILE_BYTES/.test(read("apps/server/src/config.rs"))) problems.push("a file given as a secret has no size limit");
@@ -661,10 +658,19 @@ if (!/\{\$REPOMEMO_HOST/.test(caddyfile)) problems.push("docker/Caddyfile.edge d
 // The page of a release is written from the changelog (V0.4.39): the workflow that makes the release uses the script, never a
 // sentence typed into it, and the script lists what a release holds.
 {
-  const archives = workflows.find(([name]) => name === "server-archives.yml")?.[1] ?? "";
-  if (archives) {
-    if (!/node scripts\/release-notes\.mjs --version/.test(archives) || !/--notes-file release-notes\.md/.test(archives) || /--notes "/.test(archives)) problems.push("the release page must be written by scripts/release-notes.mjs from the changelog, not typed into the workflow");
-    if (!/gh release edit .* --notes-file/.test(archives)) problems.push("a re-run must rewrite the release page from the changelog too");
+  // One workflow makes the release (V0.11.267): on a tag, from the others, as a draft, and it alone writes.
+  const releasing = workflows.find(([name]) => name === "release.yml")?.[1] ?? "";
+  if (!releasing) problems.push(".github/workflows/release.yml is missing");
+  else {
+    if (!/tags:\s*\["v\*"\]/.test(releasing) || /pull_request/.test(releasing)) problems.push("the release workflow must run on a v* tag and never on a pull request");
+    for (const name of ["server-archives", "desktop-windows", "desktop-linux", "desktop-macos", "release-images"]) {
+      if (!releasing.includes(`uses: ./.github/workflows/${name}.yml`)) problems.push(`the release workflow does not call ${name}.yml`);
+    }
+    if (!/gh release create .*--draft/.test(releasing)) problems.push("the release workflow must make a draft, for the maintainer to publish");
+    if ((releasing.match(/contents: write/g) ?? []).length !== 1 || /^permissions:\s*\n\s+contents:\s*write/m.test(releasing)) problems.push("only the draft job of the release workflow may write");
+    if (!/sha256sum --check SHA256SUMS/.test(releasing) || !/= "3"/.test(releasing) || !/gh release upload/.test(releasing)) problems.push("the release does not check three archives against one SHA256SUMS before attaching them");
+    if (!/node scripts\/release-notes\.mjs --version/.test(releasing) || !/--notes-file release-notes\.md/.test(releasing) || /--notes "/.test(releasing)) problems.push("the release page must be written by scripts/release-notes.mjs from the changelog, not typed into the workflow");
+    if (!/gh release edit .* --notes-file/.test(releasing)) problems.push("a re-run must rewrite the release page from the changelog too");
   }
   const notes = read("scripts/release-notes.mjs");
   for (const needle of ["repomemo-${name}:${version}", "SHA256SUMS", "service/install.sh", "install.ps1", "VERIFYING_IMAGES.md"]) {
