@@ -58,6 +58,7 @@ mod environment;
 mod identity;
 mod jobs;
 mod knowledge;
+mod local_device;
 mod mail;
 mod memory;
 mod memory_revisions;

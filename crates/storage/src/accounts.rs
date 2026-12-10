@@ -425,6 +425,7 @@ impl StorageEngine {
             "DELETE FROM password_resets WHERE user_id = ?1",
             "DELETE FROM personal_access_tokens WHERE user_id = ?1",
             "DELETE FROM refresh_tokens WHERE user_id = ?1",
+            "DELETE FROM local_device_secrets WHERE user_id = ?1",
             "UPDATE workspace_tasks SET assignee_user_id = NULL WHERE assignee_user_id = ?1",
         ] {
             sqlx::query(statement).bind(user_id).execute(&mut *tx).await?;
