@@ -6,7 +6,7 @@ import { CodeOwnersHint } from "../components/CodeOwnersHint";
 import { MentionTextarea } from "../components/MentionTextarea";
 import { ChatCircle as MessageCircle, Clock, Database, File as FileIcon, PencilSimple as Pencil, Rows, LockKey as Shield, Stack as Layers, Trash, UploadSimple as Upload } from "@phosphor-icons/react";
 import { uploadSharedArtifactVersion, createSharedArtifactComment, deleteSharedArtifact, deleteSharedArtifactComment, getSharedArtifact, getSharedArtifactLifecycle, indexSharedArtifact, listSharedArtifactChunks, waitForSharedJob, listSharedArtifactComments, listSharedArtifactLifecycleEvents, updateSharedArtifact, updateSharedArtifactComment, updateSharedArtifactLifecycle } from "../lib/sharedApi";
-import { type ArtifactComment, type ArtifactDetail, type ArtifactLifecycle, type ArtifactLifecycleEvent, type ArtifactLifecycleStatus, type ArtifactSummary, type Chunk, type Organization, type SharedSession, type SharedWorkspace } from "../types";
+import { type ArtifactComment, type ArtifactDetail, type ArtifactLifecycle, type ArtifactLifecycleEvent, type ArtifactLifecycleStatus, type ArtifactSummary, type Chunk, type DocumentFacts, type Organization, type SharedSession, type SharedWorkspace } from "../types";
 import { Badge, type BadgeTone } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
 import { CopyButton } from "../components/ui/copy-button";
@@ -313,10 +313,16 @@ export function SharedArtifactDetail({
 export function EvidenceProvenance({ artifact, lifecycle, kind }: { artifact: ArtifactDetail; lifecycle: ArtifactLifecycle | null; kind?: ReactNode }) {
   const { summary } = artifact;
   const sourceTime = artifact.source_synced_at;
+  // What the file's own properties say (V0.11.283): its words, not RepoMemo's.
+  const document = (artifact.metadata?.document ?? {}) as Partial<DocumentFacts>;
+  const dated = document.modified ?? document.created;
   return <section aria-label="Evidence provenance" className="shared-record-panel shared-provenance-panel">
     <h2>Evidence provenance</h2>
     <dl className="shared-provenance-list">
       {kind}
+      {document.title ? <div><dt>Document title</dt><dd>{document.title}</dd></div> : null}
+      {document.author ? <div><dt>Written by</dt><dd>{document.author}</dd></div> : null}
+      {dated ? <div><dt>Document dated</dt><dd>{dated}</dd></div> : null}
       <div><dt>Source</dt><dd>{summary.source_name} <span className="shared-muted-copy">({summary.source_id})</span></dd></div>
       <div><dt>{sourceTime ? "Source last synced" : "Imported"}</dt><dd><time dateTime={sourceTime ?? summary.created_at}>{formatTime(sourceTime ?? summary.created_at)}</time></dd></div>
       <div><dt>Current content</dt><dd><time dateTime={summary.updated_at}>{formatTime(summary.updated_at)}</time></dd></div>

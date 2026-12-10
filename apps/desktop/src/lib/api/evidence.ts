@@ -508,6 +508,11 @@ export function searchSharedWorkspace(accessToken: string, workspaceId: string, 
   /** `YYYY-MM-DD` */
   modifiedAfter?: string | null;
   modifiedBefore?: string | null;
+  /** Part of the author's name in the document's own properties. */
+  author?: string | null;
+  /** `YYYY-MM-DD`, by the document's own properties. */
+  documentAfter?: string | null;
+  documentBefore?: string | null;
   signal?: AbortSignal;
 }): Promise<{ results: SearchResult[]; semanticAvailable: boolean | null; timedOut: boolean }> {
   let semanticAvailable: boolean | null = null;
@@ -525,6 +530,9 @@ export function searchSharedWorkspace(accessToken: string, workspaceId: string, 
       folder_id: input.folderId || null,
       modified_after: input.modifiedAfter || null,
       modified_before: input.modifiedBefore || null,
+      author: input.author?.trim() || null,
+      document_after: input.documentAfter || null,
+      document_before: input.documentBefore || null,
     }),
   }, accessToken, (response) => {
     const state = response.headers.get("x-repomemo-semantic-search");

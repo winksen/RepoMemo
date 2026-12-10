@@ -342,6 +342,8 @@ An administrator can send signed events to a system of their own (**Settings ›
 
 RepoMemo tells decisions, runbooks, incident reports and API descriptions apart from other files: by a `type:` line in a file's front matter, by its folder (`adr/`, `decisions/`, `runbooks/`, `postmortems/`, `incidents/`), by its name (`0007-use-sqlite.md`, `openapi.yaml`) or by a title starting with ADR, RFC or Postmortem. A file's page says its **Kind** and why. If you can edit the workspace you can change it there, and your choice stays.
 
+A file that says who wrote it and when (Word, Excel, PowerPoint and PDF properties, a mail's headers, or Markdown front matter) shows that on its page, and search can be narrowed by **Written by** and by the document's own date. An author is the name in the file, not a RepoMemo account.
+
 ### Versions and lifecycle
 
 - Upload a new version of a file and the **version history** keeps the old ones: see who uploaded each, read it, and compare any two line by line. If a newer version was a mistake, **Restore** an earlier one: it becomes a new version with that content, and nothing in the history is lost.

@@ -48,6 +48,9 @@ export function RetrievalSection({ page }: { page: WorkspacePage }) {
   const [retrievalFolderId, setRetrievalFolderId] = useS("retrievalFolderId", urlFilters.get("folder") ?? "all");
   const [retrievalAfter, setRetrievalAfter] = useS("retrievalAfter", urlFilters.get("after") ?? "");
   const [retrievalBefore, setRetrievalBefore] = useS("retrievalBefore", urlFilters.get("before") ?? "");
+  const [retrievalAuthor, setRetrievalAuthor] = useS("retrievalAuthor", urlFilters.get("author") ?? "");
+  const [writtenAfter, setWrittenAfter] = useS("writtenAfter", urlFilters.get("written_after") ?? "");
+  const [writtenBefore, setWrittenBefore] = useS("writtenBefore", urlFilters.get("written_before") ?? "");
   const [symbolQuery, setSymbolQuery] = useS("symbolQuery", "");
   const [symbolResults, setSymbolResults] = useS<SymbolSearchResult[] | null>("symbolResults", null);
   const [retrievalLimit, setRetrievalLimit] = useS("retrievalLimit", ["10", "20", "50"].includes(urlFilters.get("limit") ?? "") ? urlFilters.get("limit")! : "20");
@@ -65,7 +68,7 @@ export function RetrievalSection({ page }: { page: WorkspacePage }) {
   useEffect(() => { setResultsPage(0); }, [results]);
   useEffect(() => {
     const url = new URL(window.location.href);
-    for (const key of ["q", "type", "language", "source", "state", "folder", "after", "before", "limit"]) url.searchParams.delete(key);
+    for (const key of ["q", "type", "language", "source", "state", "folder", "after", "before", "author", "written_after", "written_before", "limit"]) url.searchParams.delete(key);
     if (query.trim()) url.searchParams.set("q", query.trim());
     if (retrievalArtifactType !== "all") url.searchParams.set("type", retrievalArtifactType);
     if (retrievalLanguage !== "all") url.searchParams.set("language", retrievalLanguage);
@@ -74,9 +77,12 @@ export function RetrievalSection({ page }: { page: WorkspacePage }) {
     if (retrievalFolderId !== "all") url.searchParams.set("folder", retrievalFolderId);
     if (retrievalAfter) url.searchParams.set("after", retrievalAfter);
     if (retrievalBefore) url.searchParams.set("before", retrievalBefore);
+    if (retrievalAuthor.trim()) url.searchParams.set("author", retrievalAuthor.trim());
+    if (writtenAfter) url.searchParams.set("written_after", writtenAfter);
+    if (writtenBefore) url.searchParams.set("written_before", writtenBefore);
     if (retrievalLimit !== "20") url.searchParams.set("limit", retrievalLimit);
     window.history.replaceState(window.history.state, "", url);
-  }, [query, retrievalArtifactType, retrievalLanguage, retrievalSourceId, retrievalState, retrievalFolderId, retrievalAfter, retrievalBefore, retrievalLimit]);
+  }, [query, retrievalArtifactType, retrievalLanguage, retrievalSourceId, retrievalState, retrievalFolderId, retrievalAfter, retrievalBefore, retrievalAuthor, writtenAfter, writtenBefore, retrievalLimit]);
   useEffect(() => { if (initialUrlSearch.current) { initialUrlSearch.current = false; void performSearch(); } }, []);
 
   async function performSearch() {
@@ -98,6 +104,9 @@ export function RetrievalSection({ page }: { page: WorkspacePage }) {
         folderId: retrievalFolderId === "all" ? null : retrievalFolderId,
         modifiedAfter: retrievalAfter || null,
         modifiedBefore: retrievalBefore || null,
+        author: retrievalAuthor || null,
+        documentAfter: writtenAfter || null,
+        documentBefore: writtenBefore || null,
       });
       if (searchAbort.current !== controller) return;
       setResults(found.results);
@@ -117,6 +126,9 @@ export function RetrievalSection({ page }: { page: WorkspacePage }) {
     setRetrievalFolderId("all");
     setRetrievalAfter("");
     setRetrievalBefore("");
+    setRetrievalAuthor("");
+    setWrittenAfter("");
+    setWrittenBefore("");
     setResults([]);
     setSearchedFor("");
     setSearchError(null);
@@ -188,6 +200,9 @@ export function RetrievalSection({ page }: { page: WorkspacePage }) {
                 <Field label="Folder">{(control) => <Dropdown id={control.id} onValueChange={setRetrievalFolderId} options={[{ label: "All folders", value: "all" }, ...folders.map((folder) => ({ label: folder.name, value: folder.id }))]} value={retrievalFolderId} />}</Field>
                 <Field label="Updated from"><Input onChange={(event) => setRetrievalAfter(event.target.value)} type="date" value={retrievalAfter} /></Field>
                 <Field label="Updated to"><Input onChange={(event) => setRetrievalBefore(event.target.value)} type="date" value={retrievalBefore} /></Field>
+                <Field label="Written by"><Input onChange={(event) => setRetrievalAuthor(event.target.value)} placeholder="Author in the file" value={retrievalAuthor} /></Field>
+                <Field label="Dated from"><Input onChange={(event) => setWrittenAfter(event.target.value)} type="date" value={writtenAfter} /></Field>
+                <Field label="Dated to"><Input onChange={(event) => setWrittenBefore(event.target.value)} type="date" value={writtenBefore} /></Field>
                 <Field label="Results">{(control) => <Dropdown id={control.id} onValueChange={setRetrievalLimit} options={[{ label: "10 results", value: "10" }, { label: "20 results", value: "20" }, { label: "50 results", value: "50" }]} value={retrievalLimit} />}</Field>
                 <Button busy={isSubmitting} type="submit" variant="main"><Search size={ICON_SIZE.md} /> Search</Button>
                 {results.length ? <Button disabled={isSubmitting} onClick={clearRetrievalFilters} variant="secondary">Clear</Button> : null}

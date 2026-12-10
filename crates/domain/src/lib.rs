@@ -1304,6 +1304,17 @@ impl ArtifactType {
     }
 }
 
+/// What a document says about itself (V0.11.283). All of it is the file's own text: an author is a name, never an account.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DocumentFacts {
+    pub title: Option<String>,
+    pub author: Option<String>,
+    /// `YYYY-MM-DD`.
+    pub created: Option<String>,
+    /// `YYYY-MM-DD`.
+    pub modified: Option<String>,
+}
+
 /// What kind of document a file is, and how it got it (V0.11.282).
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ArtifactKind {
@@ -2108,6 +2119,15 @@ pub struct SearchRequest {
     /// … and on or before this one.
     #[serde(default)]
     pub modified_before: Option<String>,
+    /// Only documents whose own properties name an author containing this.
+    #[serde(default)]
+    pub author: Option<String>,
+    /// Only documents dated on or after this day (`YYYY-MM-DD`) by their own properties …
+    #[serde(default)]
+    pub document_after: Option<String>,
+    /// … and on or before this one.
+    #[serde(default)]
+    pub document_before: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

@@ -1155,6 +1155,16 @@ export type ArtifactType =
   | "note"
   | "repository";
 
+/** What a document says about itself (V0.11.283). All of it is the file's own text: an author is a name, never an account. */
+export interface DocumentFacts {
+  title: string | null;
+  author: string | null;
+  /** `YYYY-MM-DD`. */
+  created: string | null;
+  /** `YYYY-MM-DD`. */
+  modified: string | null;
+}
+
 /** What kind of document a file is, and how it got it (V0.11.282). */
 export interface ArtifactKind {
   artifact_type: ArtifactType;
@@ -1902,6 +1912,12 @@ export interface SearchRequest {
   modified_after: string | null;
   /** … and on or before this one. */
   modified_before: string | null;
+  /** Only documents whose own properties name an author containing this. */
+  author: string | null;
+  /** Only documents dated on or after this day (`YYYY-MM-DD`) by their own properties … */
+  document_after: string | null;
+  /** … and on or before this one. */
+  document_before: string | null;
 }
 
 export interface SearchResult {

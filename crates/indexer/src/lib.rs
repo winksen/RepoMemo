@@ -24,7 +24,7 @@ const SHEET_HEADER_CHARS: usize = 600;
 /// Version of the chunking and symbol logic. Bump it whenever a change would
 /// produce different chunks, so stored indexes are refreshed in the background.
 /// Chunks whose text is unchanged keep their identity when re-indexed.
-pub const INDEXER_VERSION: i64 = 10;
+pub const INDEXER_VERSION: i64 = 11;
 
 #[derive(Debug, Clone)]
 pub struct IndexArtifactOutput {
