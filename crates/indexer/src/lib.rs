@@ -24,7 +24,7 @@ const SHEET_HEADER_CHARS: usize = 600;
 /// Version of the chunking and symbol logic. Bump it whenever a change would
 /// produce different chunks, so stored indexes are refreshed in the background.
 /// Chunks whose text is unchanged keep their identity when re-indexed.
-pub const INDEXER_VERSION: i64 = 7;
+pub const INDEXER_VERSION: i64 = 8;
 
 #[derive(Debug, Clone)]
 pub struct IndexArtifactOutput {
@@ -96,9 +96,16 @@ pub fn index_artifact(summary: &ArtifactSummary, bytes: &[u8]) -> Result<IndexAr
     let is_markdown = matches!(
         summary.artifact_type,
         ArtifactType::MarkdownDoc | ArtifactType::Note | ArtifactType::Decision | ArtifactType::Runbook
-    ) || matches!(summary.language.as_deref(), Some("Markdown"));
-    let chunks = if is_spreadsheet(&summary.path) {
+    ) || matches!(summary.language.as_deref(), Some("Markdown"))
+        // A Word document with heading styles is read with them marked (V0.11.279).
+        || (has_extension(&summary.path, &["docx"]) && text.lines().any(|line| parse_markdown_heading(line).is_some()));
+    let chunks = if has_extension(&summary.path, &["xlsx", "xlsm", "xls"]) {
         chunk_sheets(summary, &text)
+    } else if let Some(slides) = has_extension(&summary.path, &["pptx"])
+        .then(|| slide_sections(&text))
+        .flatten()
+    {
+        chunk_slides(summary, slides)
     } else if is_markdown {
         chunk_markdown(summary, &text)
     } else {
@@ -433,11 +440,51 @@ fn chunk_by_line_windows(summary: &ArtifactSummary, text: &str) -> Vec<Chunk> {
     chunks
 }
 
-fn is_spreadsheet(path: &str) -> bool {
-    let lower = path.to_ascii_lowercase();
-    [".xlsx", ".xlsm", ".xls"]
-        .iter()
-        .any(|extension| lower.ends_with(extension))
+fn has_extension(path: &str, extensions: &[&str]) -> bool {
+    path.rsplit_once('.')
+        .is_some_and(|(_, extension)| extensions.iter().any(|wanted| extension.eq_ignore_ascii_case(wanted)))
+}
+
+/// Whether a line is where a slide starts in the text a presentation is read as: `Slide 4` or `Slide 4: Roadmap`.
+fn is_slide_title(line: &str) -> bool {
+    line.strip_prefix("Slide ").is_some_and(|rest| {
+        let number = rest.split(':').next().unwrap_or_default();
+        !number.is_empty() && number.chars().all(|character| character.is_ascii_digit())
+    })
+}
+
+/// A presentation's slides, each its title and lines. Nothing when the text does not start with a slide.
+fn slide_sections(text: &str) -> Option<Vec<(String, Vec<Line>)>> {
+    let mut slides: Vec<(String, Vec<Line>)> = Vec::new();
+    let mut after_blank = true;
+    for line in numbered_lines(text) {
+        let blank = line.text.trim().is_empty();
+        if after_blank && is_slide_title(&line.text) {
+            slides.push((line.text.clone(), vec![line]));
+        } else {
+            match slides.last_mut() {
+                Some((_, lines)) => lines.push(line),
+                None if blank => {}
+                None => return None,
+            }
+        }
+        after_blank = blank;
+    }
+    (!slides.is_empty()).then_some(slides)
+}
+
+/// A presentation's passages (V0.11.279): none spans two slides, and each says which slide it is from.
+fn chunk_slides(summary: &ArtifactSummary, slides: Vec<(String, Vec<Line>)>) -> Vec<Chunk> {
+    let mut chunks = Vec::new();
+    for (title, lines) in slides {
+        for window in split_section_by_chars(split_long_lines(lines, TEXT_WINDOW_CHARS), MARKDOWN_TARGET_CHARS) {
+            if let Some(mut chunk) = build_chunk(summary, chunks.len() as i64, window, Some(title.clone())) {
+                chunk.metadata["locator"] = json!(title.to_lowercase());
+                chunks.push(chunk);
+            }
+        }
+    }
+    chunks
 }
 
 /// A spreadsheet's passages (V0.11.278): rows of one sheet, each passage under the sheet's name and header row, so a
@@ -965,6 +1012,19 @@ fn content_hash(bytes: &[u8]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_passage_never_spans_two_slides() {
+        let slides = slide_sections("Slide 1: Plan\nShip it\n\nSlide 2\nSlide 3 is next week\nRisks").unwrap();
+        let titles: Vec<&str> = slides.iter().map(|(title, _)| title.as_str()).collect();
+        assert_eq!(
+            titles,
+            ["Slide 1: Plan", "Slide 2"],
+            "a line about a slide does not start one"
+        );
+        assert_eq!(slides[1].1.len(), 3);
+        assert!(slide_sections("Plain text of an old file").is_none());
+    }
 
     #[test]
     fn every_passage_of_a_sheet_repeats_its_name_and_header_and_cites_its_own_rows() {

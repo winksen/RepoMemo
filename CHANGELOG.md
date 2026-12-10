@@ -2,6 +2,22 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.279 (2026-12-10)
+
+Word headings and slides give passages their own structure (planned as V0.11.202)
+
+### Changed
+- A Word document with heading styles is cut at its headings, each passage under its path (Scope > Budget), and each table row stays on one line. A document without them reads as before, and the preview is unchanged.
+- In a PowerPoint file no passage spans two slides, and each says which slide it is from.
+- The index version is now 8, so stored files are indexed again in the background.
+
+### Try it
+- Upload a Word document with headings and search for a sentence under one: the result should show the heading it is under.
+- Do the same with a presentation: the result should name the slide.
+
+### Checks
+- cargo check of the indexer, ingestion and api crates with their tests. Tests were written, not run.
+
 ## V0.11.278 (2026-12-10)
 
 Rows far down a spreadsheet keep their column names (planned as V0.11.205)
