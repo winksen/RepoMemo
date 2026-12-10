@@ -116,3 +116,28 @@ Neither stops someone from running a copy of their own: what an account may do i
   delete a saved sign-in by hand.
 - **Stop one account from using the app:** the account lives on the server. Deactivate it or revoke its sessions there (*System › Users*);
   deleting the app from a computer does not end a session.
+
+## Verify and run an unsigned download
+
+RepoMemo's Windows files are not signed with a code-signing certificate yet, so Windows cannot say who made them. You can check it
+yourself before you run one.
+
+1. **The file is whole.** Compare its SHA-256 with the line for it in the release's `SHA256SUMS`:
+
+   ```powershell
+   Get-FileHash .\RepoMemo_<version>_x64-setup.exe -Algorithm SHA256
+   ```
+
+2. **It was built by this project.** With the [GitHub CLI](https://cli.github.com):
+
+   ```powershell
+   gh attestation verify .\RepoMemo_<version>_x64-setup.exe --repo repomemo/repomemo
+   ```
+
+   It names the workflow, the commit and the tag that built that exact file, and fails for any other file.
+
+3. **Run it.** Windows shows *Windows protected your PC*: choose **More info**, check the file's name, then **Run anyway**.
+
+**For IT:** instead of each person choosing *Run anyway*, allow the file by its hash: in Microsoft Defender for Endpoint add the SHA-256
+as a file indicator with the action *Allow*, or add a file-hash rule in AppLocker or App Control for Business. Each release has new
+hashes.

@@ -32,6 +32,10 @@ jobs:
     needs: release-tests
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 90
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -58,6 +62,13 @@ jobs:
           VITE_REPOMEMO_API_URL="" npm run build
           cargo build --release --locked -p repomemo-server
           node scripts/third-party-notices.mjs --out THIRD_PARTY_NOTICES.md
+      - name: Sign the server (Windows, only when the repository has a certificate)
+        if: matrix.os == 'windows'
+        shell: pwsh
+        env:
+          WINDOWS_CERTIFICATE: ${{ secrets.WINDOWS_CERTIFICATE }}
+          WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+        run: ./scripts/sign-windows.ps1 -Path target/release/repomemo-server.exe
       - name: Pack it
         shell: bash
         run: |
@@ -87,6 +98,13 @@ jobs:
           wix extension add --global WixToolset.UI.wixext/5.0.2
           wix build deploy/windows-msi/RepoMemo.wxs -arch x64 -d "Version=$version" -d "Source=$source" -b deploy/windows-msi -ext WixToolset.Util.wixext -ext WixToolset.UI.wixext -pdbtype none -o "dist-server/repomemo-server-${version}-windows-x64.msi"
           if ($LASTEXITCODE -ne 0) { throw "the installer did not build" }
+      - name: Sign the installer (only when the repository has a certificate)
+        if: matrix.os == 'windows'
+        shell: pwsh
+        env:
+          WINDOWS_CERTIFICATE: ${{ secrets.WINDOWS_CERTIFICATE }}
+          WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+        run: ./scripts/sign-windows.ps1 -Path (Get-Item "dist-server/repomemo-server-*.msi").FullName
       - name: The installer installs a server that answers, and removing it keeps the data
         if: matrix.os == 'windows'
         shell: pwsh
@@ -103,6 +121,12 @@ jobs:
           if ($run.ExitCode -ne 0) { throw "removing it exited with code $($run.ExitCode)" }
           if (Get-Service -Name RepoMemo -ErrorAction SilentlyContinue) { throw "the service is still registered" }
           if (-not (Test-Path (Join-Path $env:ProgramData "RepoMemo\repomemo.env"))) { throw "removing it took the settings" }
+      # Which workflow, commit and tag built each file, signed by GitHub: `gh attestation verify` checks it (V0.11.266).
+      - name: Attest the files
+        if: github.ref_type == 'tag'
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist-server/repomemo-server-*
       - uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
         with:
           name: server-${{ matrix.os }}-${{ matrix.arch }}

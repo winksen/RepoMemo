@@ -32,6 +32,10 @@ jobs:
     needs: release-tests
     runs-on: windows-latest
     timeout-minutes: 90
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
     env:
       # Code signing (V0.4.57) happens only when the repository has a certificate; the certificate itself is read by the one step that signs.
       HAS_WINDOWS_CERT: ${{ secrets.WINDOWS_CERTIFICATE != '' }}
@@ -187,6 +191,12 @@ jobs:
           Get-ChildItem -File | Where-Object Name -ne SHA256SUMS | Sort-Object Name | ForEach-Object { "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower())  $($_.Name)" } | Set-Content -Encoding ascii SHA256SUMS
           Get-Content SHA256SUMS
           Pop-Location
+      # Which workflow, commit and tag built each file, signed by GitHub: `gh attestation verify` checks it (V0.11.266).
+      - name: Attest the files
+        if: github.ref_type == 'tag'
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist-desktop-ci/*
       - uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
         with:
           name: desktop-windows-x64
@@ -209,6 +219,12 @@ jobs:
     needs: release-tests
     runs-on: windows-latest
     timeout-minutes: 90
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    env:
+      HAS_WINDOWS_CERT: ${{ secrets.WINDOWS_CERTIFICATE != '' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -229,14 +245,38 @@ jobs:
         run: node scripts/third-party-notices.mjs --out apps/desktop/src-tauri/THIRD_PARTY_NOTICES.md
       - name: Build the server the app carries
         shell: pwsh
+        run: cargo build --release -p repomemo-server
+      - name: Import the signing certificate for the installer (only when the repository has one)
+        if: env.HAS_WINDOWS_CERT == 'true'
+        shell: pwsh
+        env:
+          WINDOWS_CERTIFICATE: ${{ secrets.WINDOWS_CERTIFICATE }}
+          WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
         run: |
-          cargo build --release -p repomemo-server
+          $pfx = Join-Path $env:RUNNER_TEMP "signing.pfx"
+          [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:WINDOWS_CERTIFICATE))
+          $password = ConvertTo-SecureString $env:WINDOWS_CERTIFICATE_PASSWORD -AsPlainText -Force
+          $certificate = Import-PfxCertificate -FilePath $pfx -CertStoreLocation Cert:/CurrentUser/My -Password $password
+          Remove-Item $pfx
+          @{ bundle = @{ windows = @{ certificateThumbprint = $certificate.Thumbprint; digestAlgorithm = "sha256"; timestampUrl = "http://timestamp.digicert.com" } } } | ConvertTo-Json -Depth 5 | Set-Content apps/desktop/src-tauri/tauri.signing.conf.json
+      - name: Sign the server (only when the repository has a certificate)
+        if: env.HAS_WINDOWS_CERT == 'true'
+        shell: pwsh
+        run: |
+          $signing = Get-Content apps/desktop/src-tauri/tauri.signing.conf.json -Raw | ConvertFrom-Json
+          ./scripts/sign-windows.ps1 -Path target/release/repomemo-server.exe -Thumbprint $signing.bundle.windows.certificateThumbprint
+      - name: Put the server where the installer takes it from
+        shell: pwsh
+        run: |
           New-Item -ItemType Directory -Force apps/desktop/src-tauri/binaries | Out-Null
           Copy-Item target/release/repomemo-server.exe apps/desktop/src-tauri/binaries/repomemo-server-x86_64-pc-windows-msvc.exe
       - name: Build the personal installer
         working-directory: apps/desktop
         shell: pwsh
-        run: npx tauri build --bundles nsis --config src-tauri/tauri.personal.conf.json --config src-tauri/tauri.notices.conf.json
+        run: |
+          $extra = @()
+          if ($env:HAS_WINDOWS_CERT -eq 'true') { $extra += @('--config', 'src-tauri/tauri.signing.conf.json') }
+          npx tauri build --bundles nsis --config src-tauri/tauri.personal.conf.json --config src-tauri/tauri.notices.conf.json @extra
       - name: Keep it under a name of its own
         shell: pwsh
         run: |
@@ -264,6 +304,12 @@ jobs:
           Get-ChildItem -File | ForEach-Object { Add-Content $env:GITHUB_STEP_SUMMARY ("{0}: {1:N1} MB" -f $_.Name, ($_.Length / 1MB)) }
           Get-Content SHA256SUMS
           Pop-Location
+      # Which workflow, commit and tag built each file, signed by GitHub: `gh attestation verify` checks it (V0.11.266).
+      - name: Attest the files
+        if: github.ref_type == 'tag'
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist-personal-ci/*
       - uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
         with:
           name: desktop-windows-personal-x64
