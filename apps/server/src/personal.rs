@@ -1,0 +1,243 @@
+//! The personal edition (ADR 0010, V0.11.249): the server the desktop app runs for one person, on this computer only.
+//!
+//! `REPOMEMO_PROFILE=personal`, or `--profile personal`, fixes the settings that make that safe: the address is
+//! `127.0.0.1` and nothing else, registration is closed, no mail is sent, no address list makes administrators and the
+//! setup pages never appear. The one account, the owner, is made on the first start from a file the app leaves
+//! (`REPOMEMO_BOOTSTRAP_SECRET_FILE`), which is then removed.
+
+use std::{
+    net::{IpAddr, Ipv4Addr, SocketAddr},
+    path::{Path, PathBuf},
+};
+
+use anyhow::{bail, Context, Result};
+use rand_core::{OsRng, RngCore};
+use repomemo_storage::StorageEngine;
+
+use crate::config::ServerConfig;
+
+/// The owner's address. Nothing is ever sent to it; it names the account, and a workspace moved to a team server keeps it
+/// as its author.
+pub(crate) const OWNER_EMAIL: &str = "owner@repomemo.local";
+
+/// What the bootstrap file must hold at the least: a long random secret, not a word somebody typed.
+const MIN_SECRET_CHARS: usize = 32;
+
+/// Reads `--profile`, `--bind` and `--data` into the settings they stand for. The desktop app starts the server with
+/// them; call this before anything reads the environment.
+pub fn apply_arguments(arguments: &[String]) -> Result<(), String> {
+    for (name, value) in parse_arguments(arguments)? {
+        std::env::set_var(name, value);
+    }
+    Ok(())
+}
+
+fn parse_arguments(arguments: &[String]) -> Result<Vec<(&'static str, String)>, String> {
+    let mut settings = Vec::new();
+    let mut rest = arguments.iter();
+    while let Some(argument) = rest.next() {
+        let name = match argument.as_str() {
+            "--profile" => "REPOMEMO_PROFILE",
+            "--bind" => "REPOMEMO_SERVER_ADDR",
+            "--data" => "REPOMEMO_SERVER_DATA_DIR",
+            _ => continue,
+        };
+        match rest.next() {
+            Some(value) if !value.starts_with("--") => settings.push((name, value.clone())),
+            _ => return Err(format!("{argument} needs a value")),
+        }
+    }
+    Ok(settings)
+}
+
+/// Whether the personal profile is asked for.
+pub(crate) fn is_personal() -> Result<bool> {
+    match std::env::var("REPOMEMO_PROFILE")
+        .unwrap_or_default()
+        .trim()
+        .to_ascii_lowercase()
+        .as_str()
+    {
+        "" | "team" => Ok(false),
+        "personal" => Ok(true),
+        other => bail!("REPOMEMO_PROFILE is `personal` or `team`, not `{other}`"),
+    }
+}
+
+/// The personal edition answers this computer only.
+pub(crate) fn check_address(address: SocketAddr) -> Result<()> {
+    if address.ip() != IpAddr::V4(Ipv4Addr::LOCALHOST) {
+        bail!("The personal profile listens on 127.0.0.1 only, not {address}.");
+    }
+    Ok(())
+}
+
+/// The data folder, which the personal profile takes anywhere, but always whole.
+fn data_folder() -> Result<PathBuf> {
+    let value = std::env::var("REPOMEMO_SERVER_DATA_DIR").unwrap_or_default();
+    let folder = PathBuf::from(value.trim());
+    if !folder.is_absolute() {
+        bail!("The personal profile needs the full path of its data folder (--data, or REPOMEMO_SERVER_DATA_DIR).");
+    }
+    Ok(folder)
+}
+
+/// Where environments live under the personal profile: beside the data folder the app chose, instead of `workspace-data`.
+pub(crate) fn environments_root() -> Option<PathBuf> {
+    if !is_personal().unwrap_or(false) {
+        return None;
+    }
+    data_folder().ok()?.parent().map(Path::to_path_buf)
+}
+
+/// The key sessions are signed with. A team server is given one; the personal edition makes its own on the first start
+/// and keeps it beside the data folder (the data folder itself holds the environment and nothing else).
+pub(crate) fn session_secret() -> Result<String> {
+    let folder = data_folder()?;
+    let parent = folder.parent().context("The data folder has no parent folder.")?;
+    kept_secret(&parent.join("secrets").join("session-key"))
+}
+
+fn kept_secret(path: &Path) -> Result<String> {
+    match std::fs::read_to_string(path) {
+        Ok(text) if text.trim().len() >= MIN_SECRET_CHARS => return Ok(text.trim().to_owned()),
+        Ok(_) => {}
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+        Err(error) => return Err(error).with_context(|| format!("{} could not be read", path.display())),
+    }
+    let secret = random_secret();
+    if let Some(folder) = path.parent() {
+        std::fs::create_dir_all(folder).with_context(|| format!("{} could not be made", folder.display()))?;
+    }
+    std::fs::write(path, &secret).with_context(|| format!("{} could not be written", path.display()))?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o600))?;
+    }
+    Ok(secret)
+}
+
+fn random_secret() -> String {
+    let mut bytes = [0_u8; 32];
+    OsRng.fill_bytes(&mut bytes);
+    hex::encode(bytes)
+}
+
+/// Sets what the profile fixes, whatever the environment says.
+pub(crate) fn apply(config: &mut ServerConfig) -> Result<()> {
+    check_address(config.bind_address)?;
+    if config.data_dir.is_none() {
+        bail!("The personal profile needs a data folder (--data, or REPOMEMO_SERVER_DATA_DIR).");
+    }
+    config.personal = true;
+    config.allow_registration = false;
+    config.setup_wizard = false;
+    config.system_admin_emails = Vec::new();
+    config.smtp_allowed_hosts = Vec::new();
+    config.public_url = None;
+    config.public_publishing = false;
+    config.trust_proxy = false;
+    config.trusted_proxies = Vec::new();
+    // Sized for one person, unless the operator chose a number.
+    if std::env::var_os("REPOMEMO_INDEX_CONCURRENCY").is_none() {
+        config.index_concurrency = 1;
+    }
+    if std::env::var_os("REPOMEMO_DOCUMENT_READERS").is_none() {
+        config.document_readers = 2;
+    }
+    Ok(())
+}
+
+/// Makes the one account of a personal install when the desktop app has left its secret in `file`, then removes the
+/// file. On any later start there is an account already, so nothing is made; the file is removed all the same. Answers
+/// whether an account was made.
+pub(crate) async fn bootstrap_owner(storage: &StorageEngine, file: &Path) -> Result<bool> {
+    let secret = match std::fs::read_to_string(file) {
+        Ok(secret) => secret,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(false),
+        Err(error) => return Err(error).context("The bootstrap file could not be read"),
+    };
+    if secret.trim().len() < MIN_SECRET_CHARS {
+        bail!("The bootstrap file must hold at least {MIN_SECRET_CHARS} characters.");
+    }
+    // Nobody types this password: the owner signs in with the device secret, and may set a lock later.
+    let password_hash = crate::auth::hash_password(&random_secret())
+        .await
+        .map_err(|_| anyhow::anyhow!("The owner's password could not be made."))?;
+    let owner = storage.create_setup_admin(OWNER_EMAIL, "Owner", &password_hash).await?;
+    if let Some(owner) = &owner {
+        storage.complete_setup(Some(&owner.id)).await?;
+        storage
+            .record_system_event(
+                Some(&owner.id),
+                "server_setup_admin_created",
+                "Made the owner of this personal install.",
+            )
+            .await?;
+    }
+    std::fs::remove_file(file).context("The bootstrap file could not be removed")?;
+    Ok(owner.is_some())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_this_computer_is_listened_to() {
+        assert!(check_address("127.0.0.1:49152".parse().unwrap()).is_ok());
+        for address in ["0.0.0.0:3020", "192.168.1.20:3020", "[::]:3020", "[::1]:3020"] {
+            assert!(check_address(address.parse().unwrap()).is_err(), "{address}");
+        }
+    }
+
+    #[test]
+    fn the_arguments_the_app_passes_become_settings() {
+        let arguments: Vec<String> = [
+            "--profile",
+            "personal",
+            "--bind",
+            "127.0.0.1:5000",
+            "--data",
+            "C:\\data",
+        ]
+        .map(str::to_owned)
+        .to_vec();
+        assert_eq!(
+            parse_arguments(&arguments).unwrap(),
+            vec![
+                ("REPOMEMO_PROFILE", "personal".to_owned()),
+                ("REPOMEMO_SERVER_ADDR", "127.0.0.1:5000".to_owned()),
+                ("REPOMEMO_SERVER_DATA_DIR", "C:\\data".to_owned()),
+            ]
+        );
+        assert!(parse_arguments(&["--bind".to_owned()]).is_err());
+        assert!(parse_arguments(&["--health".to_owned()]).unwrap().is_empty());
+    }
+
+    /// The file makes the owner once; a second file makes nobody, and both are removed.
+    #[tokio::test]
+    async fn the_bootstrap_works_once() {
+        let folder = std::env::temp_dir().join(format!("repomemo-bootstrap-{}", uuid::Uuid::new_v4()));
+        let core = repomemo_api::RepoMemoCore::boot(folder.join("data")).await.unwrap();
+        let file = folder.join("bootstrap");
+
+        std::fs::write(&file, random_secret()).unwrap();
+        assert!(bootstrap_owner(core.storage(), &file).await.unwrap());
+        assert!(!file.exists(), "the file is removed");
+        assert_eq!(core.storage().system_admin_count().await.unwrap(), 1);
+
+        std::fs::write(&file, random_secret()).unwrap();
+        assert!(!bootstrap_owner(core.storage(), &file).await.unwrap());
+        assert!(!file.exists());
+        assert_eq!(core.storage().count_users().await.unwrap(), 1);
+
+        assert!(
+            !bootstrap_owner(core.storage(), &file).await.unwrap(),
+            "no file, nothing to do"
+        );
+        drop(core);
+        let _ = std::fs::remove_dir_all(folder);
+    }
+}

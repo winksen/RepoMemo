@@ -666,6 +666,9 @@ pub(crate) async fn put_mail(
     Json(request): Json<MailSettingsRequest>,
 ) -> Result<Json<MailOverview>, ApiError> {
     require_full_system_admin(&subject)?;
+    if state.personal {
+        return Err(ApiError::conflict("The personal edition sends no mail."));
+    }
     let update = validate(&request, state.mail.policy())?;
     let (enabled, host, port, security, from) = (
         update.enabled,

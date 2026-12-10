@@ -63,6 +63,7 @@ mod organization_cairn;
 mod organization_templates;
 mod organizations;
 mod outbound;
+mod personal;
 mod profile;
 mod project_updates;
 mod projects;
@@ -129,6 +130,7 @@ use workspaces::*;
 pub use logs::{init_logging, log_capture_layer, stderr_line, LogSettings};
 
 pub use maintenance::MaintenanceSettings;
+pub use personal::apply_arguments;
 pub use runner::{run_server, shutdown_signal};
 pub use security::Quota;
 pub use serve::{serve, ConnectionLimits};
@@ -218,6 +220,8 @@ pub(crate) mod tests_support {
 struct AppState {
     storage: StorageEngine,
     core: RepoMemoCore,
+    /// The personal edition: one account, on this computer.
+    personal: bool,
     jwt_secret: String,
     /// The largest workspace archive an import accepts.
     max_import_bytes: u64,
@@ -420,6 +424,12 @@ async fn build_state(
         tracing::warn!("This server has no system administrator. List one or more account emails in REPOMEMO_SYSTEM_ADMIN_EMAILS and restart.");
     }
 
+    if let Some(file) = config.bootstrap_secret_file.as_deref().filter(|_| config.personal) {
+        if personal::bootstrap_owner(&storage, file).await? {
+            tracing::info!(target: "audit", "Made the owner of this personal install");
+        }
+    }
+
     // Computed once, off the async workers, before the first sign-in needs it.
     tokio::task::spawn_blocking(|| {
         dummy_password_hash();
@@ -606,6 +616,7 @@ async fn build_state(
     let state = AppState {
         storage,
         core,
+        personal: config.personal,
         jwt_secret: config.jwt_secret.clone(),
         max_import_bytes: config.max_import_bytes,
         import_jobs: Default::default(),

@@ -227,13 +227,23 @@ pub struct ServerConfig {
     pub web_dir: Option<PathBuf>,
     /// The name `/config.json` gives the page when the server serves it (`REPOMEMO_PRODUCT_NAME`).
     pub product_name: String,
+    /// The personal edition (`REPOMEMO_PROFILE=personal`, V0.11.249): see [`crate::personal`].
+    pub personal: bool,
+    /// Where the desktop app leaves the secret the owner's account is made from (`REPOMEMO_BOOTSTRAP_SECRET_FILE`).
+    pub bootstrap_secret_file: Option<PathBuf>,
 }
 
 impl ServerConfig {
     pub fn from_env() -> Result<Self> {
-        let jwt_secret = env_secret("REPOMEMO_JWT_SECRET")?.context(
-            "REPOMEMO_JWT_SECRET (or REPOMEMO_JWT_SECRET_FILE) is required; use at least 32 random characters",
-        )?;
+        let personal = crate::personal::is_personal()?;
+        let jwt_secret = match env_secret("REPOMEMO_JWT_SECRET")? {
+            Some(secret) => secret,
+            // The personal edition has no operator to give one: it makes its own.
+            None if personal => crate::personal::session_secret()?,
+            None => bail!(
+                "REPOMEMO_JWT_SECRET (or REPOMEMO_JWT_SECRET_FILE) is required; use at least 32 random characters"
+            ),
+        };
         if jwt_secret.len() < 32 {
             bail!("REPOMEMO_JWT_SECRET must contain at least 32 characters");
         }
@@ -245,6 +255,10 @@ impl ServerConfig {
             .unwrap_or_else(|_| "127.0.0.1:3020".to_owned())
             .parse()
             .context("REPOMEMO_SERVER_ADDR must be a valid socket address")?;
+        // Said before anything about HTTPS: under this profile no other address is possible at all.
+        if personal {
+            crate::personal::check_address(bind_address)?;
+        }
         let data_dir = match std::env::var("REPOMEMO_SERVER_DATA_DIR") {
             Ok(value) if !value.trim().is_empty() => Some(environment::resolve_setting(
                 &environment::environments_root()?,
@@ -407,7 +421,7 @@ impl ServerConfig {
         let maintenance_minutes: u64 = env_parse("REPOMEMO_MAINTENANCE_INTERVAL_MINUTES", 60)?;
         let index_retry_hours: u64 = env_parse("REPOMEMO_INDEX_RETRY_HOURS", 6)?;
 
-        Ok(Self {
+        let mut config = Self {
             service_name: std::env::var("REPOMEMO_SERVICE_NAME").unwrap_or_else(|_| "repomemo-server".to_owned()),
             bind_address,
             data_dir,
@@ -556,7 +570,13 @@ impl ServerConfig {
                 }
                 code => code,
             },
-        })
+            personal: false,
+            bootstrap_secret_file: env_text("REPOMEMO_BOOTSTRAP_SECRET_FILE").map(PathBuf::from),
+        };
+        if personal {
+            crate::personal::apply(&mut config)?;
+        }
+        Ok(config)
     }
 
     #[cfg(test)]
@@ -575,6 +595,8 @@ impl ServerConfig {
             preview_root: None,
             soffice: None,
             soffice_wrapper: Vec::new(),
+            personal: false,
+            bootstrap_secret_file: None,
             secret_key: None,
             backup_key: None,
             backup_previous_key: None,

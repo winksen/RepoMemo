@@ -2,6 +2,22 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.249 (2026-12-10)
+
+The server can run as the personal edition: for one person, on this computer only.
+
+### Changed
+- `REPOMEMO_PROFILE=personal`, or `repomemo-server --profile personal --bind 127.0.0.1:<port> --data <folder>`, fixes the settings: only `127.0.0.1`, registration closed, no mail, no administrator address list, no setup pages, and fewer background workers.
+- The owner's account is made on the first start from `REPOMEMO_BOOTSTRAP_SECRET_FILE`, which is then removed. No session key has to be given: the server makes its own beside the data folder.
+- Note: the plan named `REPOMEMO_REGISTRATION=closed`; the setting is `REPOMEMO_ALLOW_REGISTRATION`, which the profile turns off, and the registration route refuses as well.
+
+### Try it
+- `repomemo-server --profile personal --bind 0.0.0.0:3020 --data C:/temp/rm/data` refuses to start.
+- With `--bind 127.0.0.1:3020` and `REPOMEMO_BOOTSTRAP_SECRET_FILE` pointing at a file of 32 random characters, it starts, the file disappears, and registering an account is refused.
+
+### Checks
+- `cargo check -p repomemo-server --tests`, `cargo fmt --all` and `npm run container:check` pass. The three tests in `personal.rs` are written, not run.
+
 ## V0.11.248 (2026-12-10)
 
 The personal edition is designed: one installer where the desktop app runs its own server on this computer (ADR 0010).
