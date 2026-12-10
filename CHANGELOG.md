@@ -2,6 +2,21 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.263 (2026-12-10)
+
+There is a load test that measures how RepoMemo answers 50 and 200 people at once.
+
+### Changed
+- `scripts/load-test.mjs` fills a workspace with about 100,000 passages, then has 50 and 200 virtual people search, ask, open pages and upload, and prints p50 and p95.
+- The procedure is in the performance page, and the deployment guide has a sizing table waiting for the figures.
+- Note: nothing was measured. The sizing table says so until the maintainer runs the test. Ask without a model is measured as the search a question runs.
+
+### Try it
+- Follow `mindmap/technical/performance.md`, section 5, against a server started for the purpose, and record the table.
+
+### Checks
+- The script and its test file pass a syntax check. The tests are written, not run; no server was started.
+
 ## V0.11.262 (2026-12-10)
 
 IT can hand out the desktop app as an MSI already set for their server.

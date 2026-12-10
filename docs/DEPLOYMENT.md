@@ -34,6 +34,16 @@ The server is light for a team. As a start:
 
 The limits that protect the disk and the server, and how to change them: [the production guide](../mindmap/technical/operations.md), § 5.
 
+### By number of people
+
+These come from `scripts/load-test.mjs` over a workspace of 100,000 passages. The figures are not measured yet; the procedure is in
+[the performance page](../mindmap/technical/performance.md), § 5.
+
+| People at once | Machine it was measured on | Search p95 | Dashboard p95 | Upload of 1 MB p95 |
+|---|---|---|---|---|
+| 50 | *to measure* | *to measure* | *to measure* | *to measure* |
+| 200 | *to measure* | *to measure* | *to measure* | *to measure* |
+
 ## 3. The first hour
 
 ### With containers

@@ -104,3 +104,43 @@ A target that is missed becomes a release of the 0.3 line (it takes the next num
 - **Map and health**: the per-file cache of `crates/api/src/meaning.rs` (P11); a full run recomputes every file's meaning.
 - **A repository sync**: `crates/api/src/repo_sync.rs` reads the tree once, compares hashes with the stored files and indexes only what changed; the last author and date come from one `git log` pass (`crates/git`). A sync with nothing changed should read the tree and stop.
 - **Issues**: the `MAX_PAGES_PER_SYNC` and `MAX_REQUESTS_PER_SYNC` limits of `crates/api/src/connectors.rs`, and indexing, which is the same queue as for files.
+
+---
+
+## 5. Capacity: many people at once (V0.11.263)
+
+The runs above ask one question at a time. This one has 50, then 200, virtual people searching, asking, opening pages and uploading for
+three minutes each, against 100,000 passages. It has not been run: the maintainer runs it and records the figures here.
+
+**Start a server for it** (release build, an empty data folder, never one people work on), with the per-person limits out of the way:
+
+```powershell
+$env:REPOMEMO_HEAVY_REQUESTS_PER_MINUTE = "1000000"
+$env:REPOMEMO_UPLOADS_PER_HOUR = "1000000"
+$env:REPOMEMO_WORKSPACE_STORAGE_MB = "102400"
+```
+
+Set it up in the browser, then run:
+
+```powershell
+$env:REPOMEMO_LOAD_PASSWORD = "the administrator's password"
+node scripts/load-test.mjs --url http://127.0.0.1:3020 --email you@example.com
+```
+
+The first run fills the workspace (about 2,000 documents) and waits for indexing; it prints the workspace's id, and
+`--workspace <id>` reuses it. The last thing printed is the table below. "Ask (retrieval only)" is the search a question runs before a
+model is called, so no model is needed.
+
+**SQLite** — date, commit, machine: *to record*
+
+| What | People | Answered | p50 | p95 | Errors |
+|---|---|---|---|---|---|
+| *to record* | | | | | |
+
+**PostgreSQL** — *to record, once the server runs on it (the PostgreSQL rows of 0.11 are not built).*
+
+| What | People | Answered | p50 | p95 | Errors |
+|---|---|---|---|---|---|
+| *to record* | | | | | |
+
+Then put the p95 figures and the machine in the table of [DEPLOYMENT.md](../../docs/DEPLOYMENT.md), *By number of people*.
