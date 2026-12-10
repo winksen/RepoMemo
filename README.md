@@ -15,7 +15,7 @@ Engineering knowledge is scattered across code, Markdown docs, Office files, scr
 
 It is **evidence-first**. Storing, browsing, indexing and searching work without AI. AI is an optional layer, and it answers only from your indexed evidence, with a citation to the file and lines it used.
 
-**Current version:** `0.11.259`. Releases before `1.0` may change APIs and storage formats; read the *Upgrading* part of the [changelog](CHANGELOG.md) before you upgrade.
+**Current version:** `0.11.260`. Releases before `1.0` may change APIs and storage formats; read the *Upgrading* part of the [changelog](CHANGELOG.md) before you upgrade.
 
 ## What it does
 
@@ -38,6 +38,7 @@ It is **evidence-first**. Storing, browsing, indexing and searching work without
 |---|---|---|
 | Run a server for a team | **Containers** (preferred) | [Quick start](docs/QUICK_START.md) |
 | Run a server without containers | **Direct install** (Linux service or Windows) | [Deploying RepoMemo](docs/DEPLOYMENT.md) |
+| Keep your own notes and files, alone, on Windows | **Personal edition**: the app with its server inside | [RepoMemo on your own computer](docs/PERSONAL.md) |
 | Use a server from a desktop window | **Desktop app**, which asks for your server's address | [Desktop files](docs/DESKTOP_FILES.md) |
 | Change RepoMemo itself | **Development checkout** | [Development quick start](#development-quick-start) |
 

@@ -1,0 +1,79 @@
+# RepoMemo on your own computer
+
+The **personal edition** is RepoMemo for one person on Windows. The app and its server install together; your work stays on your computer, and there is no account to make.
+
+## Install
+
+Take one of the two from the `desktop-windows-personal-x64` build:
+
+| File | What it does |
+|---|---|
+| `RepoMemo-Personal_<version>_x64-setup.exe` | Installs for you only. No administrator rights. |
+| `RepoMemo-Personal_<version>_x64-portable.zip` | Unzip and run `repomemo-desktop.exe`. Everything stays in that folder. |
+
+The downloads are not signed, so Windows SmartScreen warns the first time. Check the file against `SHA256SUMS`:
+
+```powershell
+Get-FileHash .\RepoMemo-Personal_<version>_x64-setup.exe -Algorithm SHA256
+```
+
+If the line matches, choose **More info**, then **Run anyway**.
+
+## First run
+
+Open RepoMemo and choose **On this computer**. It makes your database and signs you in. After that it opens signed in every time.
+
+To have it ask for a password when it opens, turn on **Profile › App lock**. There is no way to recover a forgotten lock password, so keep it somewhere safe.
+
+## Using a local model
+
+RepoMemo works without a model: storing, search, memory and tasks need none. To ask questions and use CAIRN, run a model server on your computer:
+
+| Server | Where RepoMemo looks |
+|---|---|
+| [Ollama](https://ollama.com) | `127.0.0.1:11434` |
+| LM Studio, with its local server on | `127.0.0.1:1234` |
+| llama.cpp's `llama-server` | `127.0.0.1:8080` |
+
+Then open **CAIRN administration › Setup**. Under **Models on this computer**, press **Use these**: it adds one model to write with and, if the server has one, one to search by. Test them under **Models**.
+
+## Backups and the key
+
+A backup is made every day and the last 14 are kept. They are **sealed**: without the backup key they cannot be read, and only your computer has the key.
+
+Open the user menu and choose **Backups and restore…** to:
+
+- **Save the key…** — do this once, and keep the file somewhere other than your backups.
+- **Choose folder…** — send backups to another drive or a synced folder.
+- **Restore…** — go back to a backup. What you had before is kept in a folder named `data.before-<time>`.
+
+On a new computer, install RepoMemo, choose the folder that holds your backups, press **Restore…** and paste the saved key.
+
+## Capture
+
+RepoMemo stays in the tray when you close its window. Right-click its icon and choose **Capture…**: type a note, or let it take what you just copied, pick a workspace and save. It lands in that workspace's `Inbox` folder.
+
+**Quit** in the same menu closes RepoMemo and its server.
+
+## Moving to a team server
+
+When your team has a RepoMemo server and you have an account on it, open the workspace's **Danger zone** and choose **Move to a team server…**. You sign in, see what would be imported, and confirm. The copy on your computer is archived with a note saying where it went.
+
+## What is not included
+
+The personal edition leaves out what needs more than one person or a reachable server: invitations and other users, email, public links, and access from your phone or another computer. It listens on your computer only.
+
+## Where your work is
+
+`%LOCALAPPDATA%\RepoMemo` (or the folder of a portable copy):
+
+| Folder | What is in it |
+|---|---|
+| `data` | Your database and files |
+| `backups` | The daily backups, unless you chose another folder |
+| `logs` | The server's log, also reachable from the app if it fails to start |
+| `secrets` | The key sessions are signed with |
+
+## Uninstalling
+
+Remove **RepoMemo** in Windows' installed apps. It asks **Also remove my data?** — answer No to keep your work for a later install. For a portable copy, quit it and delete the folder.

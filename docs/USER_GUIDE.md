@@ -649,6 +649,18 @@ What the app adds to the pages of the browser:
 
 ---
 
+## 13a. On your own computer: the personal edition
+
+If you are not part of a team server, the personal edition runs everything on your Windows computer, with no account to make:
+
+- It signs you in by itself; **Profile › App lock** adds a password.
+- It backs up every day. **Backups and restore…** in the user menu chooses the folder, saves the backup key and restores.
+- **Capture…** on its tray icon saves a note into a workspace's `Inbox`.
+- A model server already running (Ollama, LM Studio or llama.cpp) is offered under **CAIRN administration › Setup**.
+- A workspace can later be moved to a team server from its **Danger zone**.
+
+Install and the details: [RepoMemo on your own computer](PERSONAL.md).
+
 ## 14. What's not here yet
 
 To set expectations:
