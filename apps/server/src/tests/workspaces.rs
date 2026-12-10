@@ -2234,6 +2234,7 @@ async fn a_local_workspace_archived_by_the_desktop_app_imports_with_its_memory_a
         confidence: None,
         author_user_id: None,
         citations: vec![repomemo_domain::Citation {
+            locator: None,
             artifact_id: note.id.clone(),
             chunk_id: Some(chunk_id),
             title: note.title.clone(),

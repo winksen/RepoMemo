@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { answerCopyText, answerExportMarkdown } from "../lib/answerExport";
 import type { Citation } from "../types";
 
-const citation: Citation = { artifact_id: "a1", chunk_id: "c1", title: "Retry", path: "docs/retry.md", start_line: 3, end_line: 5, confidence: null, commit: null, last_author: null, last_changed_at: null };
+const citation: Citation = { artifact_id: "a1", chunk_id: "c1", title: "Retry", path: "docs/retry.md", start_line: 3, end_line: 5, confidence: null, commit: null, last_author: null, last_changed_at: null, locator: null };
 
 describe("a CAIRN answer taken elsewhere", () => {
   it("copies the text with its sources", () => {

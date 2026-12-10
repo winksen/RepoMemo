@@ -6,7 +6,7 @@ import type { Citation } from "../types";
 
 const cite = (overrides: Partial<Citation> = {}): Citation => ({
   artifact_id: "a1", chunk_id: "c1", title: "ledger.rs", path: "src/ledger.rs", start_line: 3, end_line: 9, confidence: 0.8,
-  commit: null, last_author: null, last_changed_at: null, ...overrides,
+  commit: null, last_author: null, last_changed_at: null, locator: null, ...overrides,
 });
 
 afterEach(cleanup);

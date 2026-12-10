@@ -2,6 +2,20 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.281 (2026-12-10)
+
+Search results and citations say which page or slide a passage is on (planned as V0.11.204)
+
+### Changed
+- A search result, a source under an Ask answer and a citation of CAIRN read page 3 or slide 4 for a PDF or a presentation, instead of line numbers.
+- Note: clicking the citation opens the file but not yet at that page.
+
+### Try it
+- Ask about something on a later page of a PDF: the source should read the page.
+
+### Checks
+- cargo check of the workspace except the desktop shell, with tests; the client typecheck; words, styles and generated types. Tests were not run.
+
 ## V0.11.280 (2026-12-10)
 
 PDF passages know their page, and a mail's headers stand apart from its body (planned as V0.11.203)

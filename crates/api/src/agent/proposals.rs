@@ -218,6 +218,7 @@ mod tests {
             citations: cited
                 .iter()
                 .map(|title| Citation {
+                    locator: None,
                     artifact_id: format!("id-{title}"),
                     chunk_id: None,
                     title: (*title).to_owned(),

@@ -30,7 +30,7 @@ import { Textarea } from "./ui/textarea";
 import { TOAST_ACTION_MS, dismissToast, showToast } from "./ui/toast";
 import { useOptionalConfirm } from "./ui/confirm-dialog";
 import { ICON_SIZE } from "./ui/icon";
-import { apiMessage, citationChange, formatRecentTime } from "../web/format";
+import { apiMessage, citationChange, citationLines, formatRecentTime } from "../web/format";
 import { workspaceKeys } from "../lib/queryClient";
 import { useServerState } from "../lib/useServerState";
 import { useErrorToast } from "../lib/useErrorToast";
@@ -757,7 +757,7 @@ function Evidence({ accessToken, citations, isQuestion, onOpenArtifact, trust }:
   const [showAll, setShowAll] = useState(false);
   const hidden = citations.length - EVIDENCE_PREVIEW_LIMIT;
   const renderCitation = (citation: AgentReply["citations"][number], index: number, onOpen: (artifactId: string) => void) => <span className="shared-assistant-citation-row" key={`${citation.artifact_id}-${citation.chunk_id ?? "artifact"}`}>
-    <button className="shared-assistant-citation" onClick={() => onOpen(citation.artifact_id)} type="button">{/* Answers cite their passages as [1], [2]… in this order. */}{isQuestion ? `[${index + 1}] ` : ""}{citation.title} · {citation.path}{citation.start_line ? ` · line ${citation.start_line}` : ""}</button>
+    <button className="shared-assistant-citation" onClick={() => onOpen(citation.artifact_id)} type="button">{/* Answers cite their passages as [1], [2]… in this order. */}{isQuestion ? `[${index + 1}] ` : ""}{citation.title} · {citation.path}{citationLines({ ...citation, end_line: null, commit: null })}</button>
     {citationChange(citation) ? <small className="shared-citation-change">{citationChange(citation)}</small> : null}
     {badgeOf(citation.artifact_id) ? <small className="shared-citation-change">{badgeOf(citation.artifact_id)}</small> : null}
     <ViewAtCommit accessToken={accessToken} citation={citation} />
@@ -917,7 +917,7 @@ function Reply({ accessToken, animate = false, canManage, canSummarize, capabili
       <Button className="shared-assistant-file" onClick={() => onOpenArtifact(file.id)} type="button" variant="secondary"><FileText size={ICON_SIZE.md} /><span><strong>{file.title}</strong><small>{file.path}</small></span></Button>
       {offerSummary ? <Button disabled={isBusy || !file.indexed_at} onClick={() => onSummarize(file.id, file.title)} title={file.indexed_at ? `Summarize ${file.title}` : "This file is not indexed yet"} type="button" variant="secondary">Summarize</Button> : null}
     </li>)}</ul> : null}
-    {reply.matches.length ? <div className="shared-search-results">{reply.matches.map((match) => <article key={match.chunk_id}><Button className="shared-search-result" onClick={() => onOpenArtifact(match.artifact_id)} type="button" variant="secondary"><span className="shared-search-result-heading"><strong>{match.title}</strong><span>{match.source_name}</span></span><p>{match.snippet}</p><span className="shared-search-result-path">{match.path}{match.start_line ? ` · line ${match.start_line}` : ""}</span></Button></article>)}</div> : null}
+    {reply.matches.length ? <div className="shared-search-results">{reply.matches.map((match) => <article key={match.chunk_id}><Button className="shared-search-result" onClick={() => onOpenArtifact(match.artifact_id)} type="button" variant="secondary"><span className="shared-search-result-heading"><strong>{match.title}</strong><span>{match.source_name}</span></span><p>{match.snippet}</p><span className="shared-search-result-path">{match.path}{citationLines({ ...match, end_line: null, commit: null })}</span></Button></article>)}</div> : null}
     {(reply.memory_cards ?? []).length ? <ul className="shared-assistant-memories">{(reply.memory_cards ?? []).map((card) => <li key={card.id}>
       <strong>{card.title}</strong>{card.needs_review ? <span className="shared-assistant-memory-flag">Needs review</span> : null}
       <p>{card.body_excerpt}</p>

@@ -241,6 +241,7 @@ impl RepoMemoCore {
                 })
                 .await?;
             let cite = repomemo_domain::Citation {
+                locator: None,
                 artifact_id: file.id.clone(),
                 chunk_id: Some(first.id.clone()),
                 title: file.title.clone(),

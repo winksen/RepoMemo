@@ -1914,6 +1914,11 @@ export interface SearchResult {
   last_author: string | null;
   /** For a file of a git repository: when that change was authored. */
   last_changed_at: string | null;
+  /**
+   * Where in its file the passage is, when the file has places: `Page 3`, `Slide 4: Roadmap`, a sheet's name or the
+   * headings above it (V0.11.281).
+   */
+  locator: string | null;
 }
 
 /**
@@ -2002,6 +2007,11 @@ export interface Citation {
   last_author: string | null;
   /** For a file of a git repository: when that change was authored. */
   last_changed_at: string | null;
+  /**
+   * Where in its file the passage is, when the file has places: `Page 3`, `Slide 4: Roadmap`, a sheet's name or the
+   * headings above it (V0.11.281).
+   */
+  locator: string | null;
 }
 
 export interface SummaryResult {

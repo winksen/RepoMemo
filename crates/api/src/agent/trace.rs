@@ -177,6 +177,7 @@ mod tests {
 
     fn citation(id: &str, title: &str) -> Citation {
         Citation {
+            locator: None,
             artifact_id: id.to_owned(),
             chunk_id: Some(format!("{id}-c")),
             title: title.to_owned(),

@@ -898,6 +898,7 @@ impl From<IndexingJobRow> for IndexingJobStatus {
 impl From<SearchResultRow> for SearchResult {
     fn from(row: SearchResultRow) -> Self {
         Self {
+            locator: None,
             artifact_id: row.artifact_id,
             chunk_id: row.chunk_id,
             status: None,

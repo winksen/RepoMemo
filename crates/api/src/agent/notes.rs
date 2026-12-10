@@ -209,6 +209,7 @@ mod tests {
             question: question.to_owned(),
             answer: answer.to_owned(),
             citations: vec![Citation {
+                locator: None,
                 artifact_id: "a".to_owned(),
                 chunk_id: None,
                 title: "Retry policy".to_owned(),
