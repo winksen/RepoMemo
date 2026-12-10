@@ -19,7 +19,7 @@ use repomemo_domain::{DocumentPreview, EmailAttachmentInfo, SheetPreview, SlideP
 
 use super::budget::within_budget;
 use super::reader::{read_in_process, RequestKind};
-use super::{extension, extract_word_text, read_zip_member, zip_entry_names};
+use super::{extension, extract_word_outline, extract_word_text, read_zip_member, zip_entry_names};
 
 const MAX_SHEET_ROWS: usize = 50_000;
 const MAX_SHEET_COLUMNS: usize = 256;
@@ -150,7 +150,7 @@ fn read_document_text(path: &Path, bytes: &[u8]) -> Result<Option<String>> {
         return Ok(None);
     };
     let text = match kind {
-        DocumentKind::Word => return extract_word_text(path, bytes),
+        DocumentKind::Word => return extract_word_outline(path, bytes),
         DocumentKind::Excel => sheets_to_text(&read_sheets(path, bytes)?),
         DocumentKind::PowerPoint => match extension(path).as_deref() {
             Some("ppt") => legacy_ppt_text(bytes)?,
@@ -273,7 +273,7 @@ fn local(name: &str) -> &str {
     name.rsplit(':').next().unwrap_or(name)
 }
 
-fn attribute(event: &BytesStart, key: &str) -> Option<String> {
+pub(crate) fn attribute(event: &BytesStart, key: &str) -> Option<String> {
     event.attributes().flatten().find_map(|attribute| {
         (local(attribute.key.as_ref()) == key)
             .then(|| {

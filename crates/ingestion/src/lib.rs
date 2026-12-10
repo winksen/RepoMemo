@@ -333,28 +333,80 @@ pub fn detect_mime(path: &Path) -> Option<String> {
 /// WordDocument stream, which covers the common text-only Word layouts.
 pub fn extract_word_text(path: &Path, bytes: &[u8]) -> Result<Option<String>> {
     match extension(path).as_deref() {
-        Some("docx") => extract_docx_text(bytes).map(Some),
+        Some("docx") => extract_docx_text(bytes, false).map(Some),
         Some("doc") => extract_legacy_doc_text(bytes).map(Some),
         _ => Ok(None),
     }
 }
 
+/// A Word document as it is indexed (V0.11.279): its headings marked as in Markdown (`## Budget`), so each starts a
+/// passage under its path, and each table row on one line. A document without heading styles or tables reads as
+/// [`extract_word_text`] does.
+pub(crate) fn extract_word_outline(path: &Path, bytes: &[u8]) -> Result<Option<String>> {
+    match extension(path).as_deref() {
+        Some("docx") => extract_docx_text(bytes, true).map(Some),
+        _ => extract_word_text(path, bytes),
+    }
+}
+
 const MAX_WORD_XML_BYTES: u64 = 16 * 1024 * 1024;
 
-fn extract_docx_text(bytes: &[u8]) -> Result<String> {
+fn extract_docx_text(bytes: &[u8], outline: bool) -> Result<String> {
     let document_xml =
         read_zip_member(bytes, "word/document.xml").context("could not read word/document.xml from the DOCX file")?;
     let mut reader = Reader::from_reader(document_xml.as_slice());
     reader.config_mut().trim_text(false);
     let mut buffer = Vec::new();
     let mut text = String::new();
+    // Where the paragraph being read starts, the heading level its style gives it, and how deep in table rows it is.
+    let mut paragraph_at = 0;
+    let mut heading: Option<usize> = None;
+    let mut rows = 0_usize;
 
     loop {
         match reader.read_event_into(&mut buffer) {
             Ok(Event::Start(event)) if word_tag(event.name().as_ref(), "p") => {
-                if !text.is_empty() && !text.ends_with('\n') {
+                if rows > 0 {
+                    // A paragraph inside a cell stays on its row's line.
+                    if !text.is_empty() && !text.ends_with(['\n', ' ']) {
+                        text.push(' ');
+                    }
+                } else if !text.is_empty() && !text.ends_with('\n') {
                     text.push('\n');
                 }
+                paragraph_at = text.len();
+                heading = None;
+            }
+            Ok(Event::Start(event)) | Ok(Event::Empty(event))
+                if outline
+                    && heading.is_none()
+                    && (word_tag(event.name().as_ref(), "pStyle") || word_tag(event.name().as_ref(), "outlineLvl")) =>
+            {
+                heading = heading_level(&event);
+            }
+            Ok(Event::End(event)) if outline && word_tag(event.name().as_ref(), "p") => {
+                if let Some(level) = heading.take() {
+                    if rows == 0 && !text[paragraph_at..].trim().is_empty() {
+                        text.insert_str(paragraph_at, &format!("{} ", "#".repeat(level.min(6))));
+                    }
+                }
+            }
+            Ok(Event::Start(event)) if outline && word_tag(event.name().as_ref(), "tr") => {
+                if rows == 0 && !text.is_empty() && !text.ends_with('\n') {
+                    text.push('\n');
+                }
+                rows += 1;
+            }
+            Ok(Event::End(event)) if rows > 0 && word_tag(event.name().as_ref(), "tc") => {
+                text.truncate(text.trim_end_matches(' ').len());
+                text.push_str(" | ");
+            }
+            Ok(Event::End(event)) if rows > 0 && word_tag(event.name().as_ref(), "tr") => {
+                rows -= 1;
+                if text.ends_with(" | ") {
+                    text.truncate(text.len() - 3);
+                }
+                text.push('\n');
             }
             Ok(Event::Empty(event)) if word_tag(event.name().as_ref(), "tab") => text.push('\t'),
             Ok(Event::Empty(event))
@@ -375,6 +427,25 @@ fn extract_docx_text(bytes: &[u8]) -> Result<String> {
         bail!("The DOCX file contains no readable body text.");
     }
     Ok(text)
+}
+
+/// The heading level a paragraph property gives: the style `Heading1` to `Heading9`, or an outline level, where 0 is the
+/// top.
+fn heading_level(event: &quick_xml::events::BytesStart) -> Option<usize> {
+    let value = documents::attribute(event, "val")?;
+    if word_tag(event.name().as_ref(), "pStyle") {
+        value
+            .strip_prefix("Heading")?
+            .parse()
+            .ok()
+            .filter(|level| (1..=9).contains(level))
+    } else {
+        value
+            .parse::<usize>()
+            .ok()
+            .filter(|level| *level < 9)
+            .map(|level| level + 1)
+    }
 }
 
 fn word_tag(name: &str, local_name: &str) -> bool {
@@ -641,6 +712,16 @@ mod tests {
             .unwrap();
 
         assert_eq!(text, "Project brief\nSearchable evidence");
+    }
+
+    #[test]
+    fn headings_are_marked_and_table_rows_kept_whole_for_indexing_only() {
+        let xml = br#"<?xml version="1.0"?><w:document xmlns:w="urn:word"><w:body><w:p><w:pPr><w:pStyle w:val="Heading2"/></w:pPr><w:r><w:t>Budget</w:t></w:r></w:p><w:tbl><w:tr><w:tc><w:p><w:r><w:t>Item</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>Cost</w:t></w:r></w:p></w:tc></w:tr></w:tbl><w:p><w:r><w:t>Approved.</w:t></w:r></w:p></w:body></w:document>"#;
+        let file = stored_docx(xml);
+        let indexed = extract_word_outline(Path::new("plan.docx"), &file).unwrap().unwrap();
+        assert_eq!(indexed, "## Budget\nItem | Cost\nApproved.");
+        let shown = extract_word_text(Path::new("plan.docx"), &file).unwrap().unwrap();
+        assert_eq!(shown, "Budget\nItem\nCost\nApproved.");
     }
 
     fn stored_docx(xml: &[u8]) -> Vec<u8> {
