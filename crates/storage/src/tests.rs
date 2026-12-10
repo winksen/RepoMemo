@@ -2272,6 +2272,81 @@ async fn earlier_versions_are_kept_and_their_blobs_survive_collection() {
     let _ = std::fs::remove_dir_all(data_dir);
 }
 
+/// The last migrations of V0.9.176 (the release before 0.11; there was no 0.10) and of V0.11.113.
+const V0_9_176_LAST_MIGRATION: i64 = 110;
+const V0_11_113_LAST_MIGRATION: i64 = 114;
+
+/// An environment as an earlier release left it: for each step, the migrations up to that release's last and then the rows
+/// it wrote. Then opened by the current code, which runs the rest.
+async fn upgraded_from(steps: &[(i64, &'static str)]) -> (std::path::PathBuf, StorageEngine) {
+    use sqlx::sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePoolOptions};
+
+    let data_dir = std::env::temp_dir().join(format!(
+        "repomemo-upgrade-test-{}",
+        SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos()
+    ));
+    std::fs::create_dir_all(&data_dir).unwrap();
+    let options = SqliteConnectOptions::new()
+        .filename(data_dir.join("repomemo.sqlite"))
+        .create_if_missing(true)
+        .foreign_keys(true)
+        .journal_mode(SqliteJournalMode::Wal);
+    let pool = SqlitePoolOptions::new()
+        .max_connections(1)
+        .connect_with(options)
+        .await
+        .unwrap();
+    for (last, rows) in steps {
+        let mut released = sqlx::migrate::Migrator::DEFAULT;
+        released.migrations = std::borrow::Cow::Owned(
+            super::MIGRATOR
+                .migrations
+                .iter()
+                .filter(|migration| migration.version <= *last)
+                .cloned()
+                .collect(),
+        );
+        released.run(&pool).await.unwrap();
+        sqlx::raw_sql(*rows).execute(&pool).await.unwrap();
+    }
+    pool.close().await;
+    let storage = StorageEngine::open(StorageConfig::new(data_dir.clone())).await.unwrap();
+    (data_dir, storage)
+}
+
+/// V0.11.270: a database saved by 0.9.176, and one saved by 0.11.113, open and keep what they held.
+#[tokio::test]
+async fn databases_of_0_9_176_and_of_0_11_113_upgrade_and_keep_their_data() {
+    const V0_2_0: &str = include_str!("../tests/fixtures/v0.2.0-seed.sql");
+    const V0_9: &str = include_str!("../tests/fixtures/v0.9.176-seed.sql");
+    const V0_11: &str = include_str!("../tests/fixtures/v0.11.113-seed.sql");
+    let nine = [(V0_2_0_LAST_MIGRATION, V0_2_0), (V0_9_176_LAST_MIGRATION, V0_9)];
+    let eleven = [nine[0], nine[1], (V0_11_113_LAST_MIGRATION, V0_11)];
+
+    for steps in [&nine[..], &eleven[..]] {
+        let (data_dir, storage) = upgraded_from(steps).await;
+        let data = storage.export_workspace_data("w-atlas").await.unwrap();
+        assert_eq!(data.artifacts.len(), 2);
+        assert_eq!(data.memory_cards.len(), 1);
+        assert_eq!(data.tasks.len(), 1);
+        assert_eq!(data.comments.len(), 1);
+        let (projects, labels, calls): (i64, i64, i64) = sqlx::query_as(
+            "SELECT (SELECT COUNT(*) FROM workspace_projects), (SELECT COUNT(*) FROM task_labels), (SELECT SUM(calls) FROM ai_usage_daily)",
+        )
+        .fetch_one(storage.reader())
+        .await
+        .unwrap();
+        assert_eq!((projects, labels, calls), (1, 1, 4));
+        let (applied,): (i64,) = sqlx::query_as("SELECT COUNT(*) FROM _sqlx_migrations WHERE success = 1")
+            .fetch_one(storage.reader())
+            .await
+            .unwrap();
+        assert_eq!(applied as usize, super::MIGRATOR.migrations.len());
+        storage.close().await;
+        let _ = std::fs::remove_dir_all(data_dir);
+    }
+}
+
 /// The last migration of RepoMemo 0.2.0 (the tag `RM-V0.2.0`). Every release after it only adds migrations.
 const V0_2_0_LAST_MIGRATION: i64 = 24;
 
