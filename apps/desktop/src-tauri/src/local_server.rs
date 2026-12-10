@@ -27,6 +27,39 @@ const START_LIMIT: Duration = Duration::from_secs(30);
 /// The log of an earlier run is put aside once it is this large, and this many are kept.
 const LOG_LIMIT: u64 = 5 * 1024 * 1024;
 const LOGS_KEPT: u32 = 3;
+/// Where the system's credential store keeps the secret this computer signs in with (V0.11.254). It is written to no
+/// file but the one the server reads and removes on its first start.
+const SECRET_SERVICE: &str = "com.repomemo.desktop.local";
+const SECRET_ACCOUNT: &str = "device-secret";
+
+/// A long secret from the system's random source.
+fn new_secret() -> String {
+    format!("{}{}", uuid::Uuid::new_v4().simple(), uuid::Uuid::new_v4().simple())
+}
+
+/// The secret kept for this computer, made on the first run. Answers whether it is new.
+fn device_secret() -> Result<(String, bool), String> {
+    let entry = keyring::Entry::new(SECRET_SERVICE, SECRET_ACCOUNT).map_err(|error| error.to_string())?;
+    match entry.get_password() {
+        Ok(secret) => Ok((secret, false)),
+        Err(keyring::Error::NoEntry) => {
+            let secret = new_secret();
+            entry.set_password(&secret).map_err(|error| error.to_string())?;
+            Ok((secret, true))
+        }
+        Err(error) => Err(error.to_string()),
+    }
+}
+
+/// Leaves the secret for the server to make the owner from, when it is new or there is no owner yet.
+fn prepare_bootstrap(home: &Path) -> Result<(), String> {
+    let (secret, is_new) = device_secret()?;
+    if is_new || !home.join("data").exists() {
+        fs::create_dir_all(home).map_err(|error| error.to_string())?;
+        fs::write(home.join("bootstrap"), secret).map_err(|error| error.to_string())?;
+    }
+    Ok(())
+}
 
 /// A port nothing is listening on, asked of the system. It is never fixed, so no other program can wait on it in advance.
 pub fn free_port() -> std::io::Result<u16> {
@@ -290,6 +323,7 @@ pub async fn start_local_server(app: AppHandle) -> Result<String, String> {
             (true, Some(port)) => port,
             _ => {
                 let port = free_port().map_err(|error| error.to_string())?;
+                prepare_bootstrap(&home)?;
                 running.restarts = 0;
                 running.spawn(&home, port)?;
                 watch(app.clone(), home.clone());
@@ -299,8 +333,51 @@ pub async fn start_local_server(app: AppHandle) -> Result<String, String> {
     };
     let origin = format!("http://127.0.0.1:{port}");
     wait_until_healthy(&app, &origin).await?;
+    // The server removes it once read; nothing of it is left either way.
+    let _ = fs::remove_file(home.join("bootstrap"));
     connection::use_local(&app, &app.state::<Connection>(), &app.state::<ConfigState>(), &origin)?;
     Ok(origin)
+}
+
+/// Signs in to the server on this computer with the secret kept for it, and keeps the session where the page looks for
+/// one. Answers `signed-in`, or `password` when the lock is on and none was given. The page never sees the secret.
+#[tauri::command]
+pub async fn local_sign_in(app: AppHandle, password: Option<String>) -> Result<&'static str, String> {
+    let origin = app
+        .state::<Connection>()
+        .current_origin_or_none()
+        .ok_or("The server on this computer is not running.")?;
+    // A session of an earlier run must not get past the lock.
+    connection::drop_local_session(&app.state::<Connection>())?;
+    let (secret, _) = device_secret()?;
+    let asked = password.is_some();
+    let body = serde_json::to_vec(&serde_json::json!({ "device_secret": secret, "password": password }))
+        .map_err(|error| error.to_string())?;
+    let response = reqwest::Client::builder()
+        .no_proxy()
+        .timeout(Duration::from_secs(30))
+        .build()
+        .map_err(|error| error.to_string())?
+        .post(format!("{origin}/v1/local/session"))
+        .header("content-type", "application/json")
+        .body(body)
+        .send()
+        .await
+        .map_err(|error| format!("The server did not answer: {error}"))?;
+    match response.status().as_u16() {
+        200 => {}
+        403 if !asked => return Ok("password"),
+        403 => return Err("That password is not right.".to_owned()),
+        429 => return Err("Too many tries. Wait a minute.".to_owned()),
+        status => return Err(format!("The server on this computer refused to sign in ({status}).")),
+    }
+    let bytes = response.bytes().await.map_err(|error| error.to_string())?;
+    let session: serde_json::Value = serde_json::from_slice(&bytes).map_err(|error| error.to_string())?;
+    let token = session["refresh_token"]
+        .as_str()
+        .ok_or("The server's answer had no session.")?;
+    connection::keep_local_session(&app.state::<Connection>(), token)?;
+    Ok("signed-in")
 }
 
 /// Opens the folder of the server's log, for the person to read or send.
@@ -386,6 +463,14 @@ mod tests {
         let port = free_port().unwrap();
         assert_ne!(port, 0);
         TcpListener::bind(("127.0.0.1", port)).unwrap();
+    }
+
+    #[test]
+    fn a_secret_is_long_and_never_the_same() {
+        let first = new_secret();
+        assert_eq!(first.len(), 64);
+        assert!(first.chars().all(|character| character.is_ascii_hexdigit()));
+        assert_ne!(first, new_secret());
     }
 
     #[test]

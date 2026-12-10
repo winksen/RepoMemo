@@ -53,6 +53,7 @@ export function DesktopServerNote({ signedIn }: { signedIn: boolean }) {
       <span><Server size={ICON_SIZE.sm} /> <span className="rm-desktop-server-host" title={sharedApiUrl}>{host}</span></span>
       {supportUrl ? <a href={supportUrl} rel="noreferrer" target="_blank">Help</a> : null}
       {personChooses ? <label className="rm-desktop-updates"><input checked={looksForUpdates} onChange={(event) => { setLooksForUpdates(event.target.checked); writeUpdateChoice(event.target.checked); }} type="checkbox" /> Check for updates</label> : null}
+      {isLocal && !signedIn ? <Button onClick={() => window.location.reload()} type="button" variant="main">Open RepoMemo</Button> : null}
       {locked ? null : <Button onClick={() => setAsking(true)} type="button" variant="secondary">{switchLabel}</Button>}
     </div>
     <Dialog

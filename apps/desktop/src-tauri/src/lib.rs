@@ -111,6 +111,7 @@ pub fn run() {
             updates::install_update,
             local_server::local_server_status,
             local_server::start_local_server,
+            local_server::local_sign_in,
             local_server::open_local_logs
         ])
         .build(tauri::generate_context!())

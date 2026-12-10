@@ -174,4 +174,4 @@ Until 1.0, any route can change between minor releases. The [changelog](../CHANG
 
 **Retrying a job.** `POST /v1/system/jobs/{id}/retry` (system administrator) runs a failed indexing job again and answers `202` with the new job; any other job is `409`. Jobs carry `attempts`, `next_attempt_at` and `artifact_id`, and `GET /v1/system/jobs` adds `retryable`.
 
-**Device sign-in (personal edition only).** `POST /v1/local/session` with `{"device_secret": "…"}` answers the same session as a sign-in. A team server answers `404`; a request whose `Origin` is not the desktop app's is `403`; more than 10 tries a minute is `429`.
+**Device sign-in (personal edition only).** `POST /v1/local/session` with `{"device_secret": "…"}` answers the same session as a sign-in. A team server answers `404`; a request whose `Origin` is not the desktop app's is `403`; more than 10 tries a minute is `429`. With the app's lock on it also needs `password`, else `403`. `GET` and `PUT /v1/local/lock` (`{"password", "current_password"}`; a null password turns it off) read and set the lock.

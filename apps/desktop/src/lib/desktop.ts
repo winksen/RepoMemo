@@ -31,6 +31,8 @@ export const localServer = {
   /** Starts it if it is not running, waits until it answers and points the window at it. Answers its address. */
   start: () => invoke<string>("start_local_server"),
   openLogs: () => invoke<void>("open_local_logs"),
+  /** Signs in with the secret the shell keeps (V0.11.254). `password` means the lock is on and one is needed. */
+  signIn: (password: string | null) => invoke<"signed-in" | "password">("local_sign_in", { password }),
 };
 
 /** The session's refresh token, kept in the operating system's credential store and nowhere else. */

@@ -2,6 +2,22 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.254 (2026-12-10)
+
+The personal edition signs you in by itself, with an optional password lock.
+
+### Changed
+- On the first run the app makes a long secret, keeps it in Windows Credential Manager, and signs in with it at every start. You never type an account or a password.
+- **Profile › App lock** asks for a password when RepoMemo opens. With it on, the secret alone signs nobody in (migration 0120, SQLite and PostgreSQL).
+- If you sign out in the app, **Open RepoMemo** signs you back in.
+
+### Try it
+- In the personal edition build, choose *On this computer*: you arrive signed in.
+- Turn on **Profile › App lock**, close the app and open it again: it asks for the password.
+
+### Checks
+- `cargo check` of the server and the desktop crate (with tests), `cargo fmt --all`, the web typecheck, `routes:check`, `words:check` and the stylesheet check pass. Tests are written, not run; the app was not started.
+
 ## V0.11.253 (2026-12-10)
 
 The personal edition has a sign-in of its own: the app presents a secret kept on this computer, no password.

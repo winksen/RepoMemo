@@ -10,9 +10,10 @@ import { pointAtServer } from "../lib/desktopConnection";
 import { DesktopConfigProblem } from "./DesktopConfigProblem";
 import { DesktopConnect } from "./DesktopConnect";
 import { DesktopLocalProblem } from "./DesktopLocalProblem";
+import { DesktopUnlock } from "./DesktopUnlock";
 import { UpdateOffer } from "./UpdateOffer";
 
-type Phase = "starting" | "connect" | "server" | "problem" | "local-problem";
+type Phase = "starting" | "connect" | "server" | "problem" | "local-problem" | "unlock";
 
 /** What the app is told when it has no configuration file, or the shell cannot say. */
 const NO_SETTINGS: DesktopSettings = { name: null, supportUrl: null, suggestedServer: null, source: null, problem: null };
@@ -69,7 +70,8 @@ export function DesktopApp() {
       if (mode === "local") {
         try {
           await pointAtServer(await localServer.start());
-          if (!cancelled) setPhase("server");
+          const outcome = await localServer.signIn(null);
+          if (!cancelled) setPhase(outcome === "password" ? "unlock" : "server");
         } catch (error) {
           if (cancelled) return;
           setLocalProblem(typeof error === "string" ? error : "It did not answer.");
@@ -107,5 +109,6 @@ export function DesktopApp() {
   if (phase === "server") return <><SharedWebApp /><UpdateOffer /></>;
   if (phase === "problem") return <DesktopConfigProblem problem={settings.problem ?? ""} />;
   if (phase === "local-problem") return <DesktopLocalProblem onRetry={() => { setPhase("starting"); setAttempt((count) => count + 1); }} problem={localProblem} />;
-  return <DesktopConnect onConnected={() => setPhase("server")} suggestedServer={settings.suggestedServer} supportUrl={settings.supportUrl} />;
+  if (phase === "unlock") return <DesktopUnlock onUnlocked={() => setPhase("server")} />;
+  return <DesktopConnect onChoseLocal={() => { setPhase("starting"); setAttempt((count) => count + 1); }} onConnected={() => setPhase("server")} suggestedServer={settings.suggestedServer} supportUrl={settings.supportUrl} />;
 }
