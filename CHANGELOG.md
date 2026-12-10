@@ -2,6 +2,22 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.251 (2026-12-10)
+
+The personal edition's app can start, watch and stop the server it carries.
+
+### Changed
+- The app starts the server beside it on a free port of this computer, waits for it to answer, starts it once more if it stops (and says so), and ends it when it closes; on Windows the server also ends if the app crashes.
+- Data lives in `%LOCALAPPDATA%/RepoMemo/data`; what the server prints goes to `logs/server.log` beside it.
+- Note: the log sits beside the data folder, not inside it as planned, because the server only accepts a data folder that holds nothing but its own files.
+- Note: nothing in the app calls this yet; the first-run choice comes next.
+
+### Try it
+- Nothing to see yet in the app.
+
+### Checks
+- `cargo check -p repomemo-desktop --tests`, clippy on the new file, `cargo fmt --all` and `npm run container:check` pass. The unit tests (port, restart rule, log rotation) are written, not run; the app was not started.
+
 ## V0.11.250 (2026-12-10)
 
 The Windows workflow builds a second installer, the personal edition, that carries the server inside the desktop app.

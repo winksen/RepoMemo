@@ -2,6 +2,7 @@ mod config;
 mod connection;
 mod deeplink;
 mod files;
+mod local_server;
 mod notice;
 mod trust;
 mod updates;
@@ -43,6 +44,7 @@ pub fn run() {
         .manage(Connection::default())
         .manage(deeplink::Links::default())
         .manage(updates::Found::default())
+        .manage(local_server::LocalServer::default())
         .setup(|app| {
             // The administrator's file is read once, first: it decides the server and the name.
             let file = config::load(app.handle());
@@ -104,8 +106,17 @@ pub fn run() {
             deeplink::take_pending_link,
             updates::update_mode,
             updates::check_update,
-            updates::install_update
+            updates::install_update,
+            local_server::local_server_status,
+            local_server::start_local_server,
+            local_server::open_local_logs
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running RepoMemo");
+        .build(tauri::generate_context!())
+        .expect("error while running RepoMemo")
+        .run(|app, event| {
+            // The server the app started ends with it (V0.11.251).
+            if let tauri::RunEvent::Exit = event {
+                local_server::stop(app);
+            }
+        });
 }

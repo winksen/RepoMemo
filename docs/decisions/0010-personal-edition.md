@@ -21,7 +21,7 @@ The desktop app carries `repomemo-server` as a Tauri sidecar (`bundle.externalBi
 3. **One restart.** If the sidecar exits while the app runs, it is started once more and the person is told. A second exit shows the error with *Open logs*. There is no restart loop.
 4. **Stop.** The sidecar is stopped when the app quits. On Windows it also belongs to a job object, so it ends with the app even when the app crashes.
 
-Its log goes to `data\logs\server.log`, rotated.
+What it prints goes to `logs\server.log` beside the data folder, put aside when it grows large. It is not inside the data folder because the server only takes one that holds nothing but its own files.
 
 ### The port
 
