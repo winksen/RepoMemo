@@ -278,6 +278,7 @@ Checks: `cargo check -p repomemo-server -p repomemo-storage --tests`, `npm run t
 
 ## V0.11.37 — A person can list their signed-in sessions in Profile and end one.
 
+- **The app runs its own server (V0.11.251).** `local_server.rs` in the desktop crate starts the sidecar beside the app on a free loopback port under `%LOCALAPPDATA%/RepoMemo` (data in `data/`, output in `logs/server.log`, rotated), waits up to 30 s for `/health`, restarts it once, kills it on `RunEvent::Exit` and holds it in a Windows job object. Commands: `local_server_status`, `start_local_server`, `open_local_logs`.
 - **Server inside the app (V0.11.250).** `tauri.personal.conf.json` adds `bundle.externalBin: binaries/repomemo-server`, merged only by the `personal` job of `desktop-windows.yml`, which builds the server first. The other desktop builds are unchanged. The window gets no permission to start processes.
 - **Personal profile (V0.11.249).** `apps/server/src/personal.rs`: `REPOMEMO_PROFILE=personal` (or `--profile`, `--bind`, `--data`) binds 127.0.0.1 only, closes registration and mail, skips setup, keeps its session key in `secrets/` beside the data folder, roots environments at the data folder's parent, and makes the owner (`owner@repomemo.local`, system administrator) from a bootstrap file it then deletes.
 - **Fair indexing queue (V0.11.247).** The queue in `indexing.rs` holds one list per workspace and takes them in turn, under one global concurrency, so a large upload in one workspace does not delay another's file.

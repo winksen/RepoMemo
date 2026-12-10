@@ -35,6 +35,8 @@ uuid.workspace = true
 # The session of a server connection is kept in the operating system's credential store (V0.2.49).
 [target.'cfg(windows)'.dependencies]
 keyring = { workspace = true, features = ["windows-native"] }
+# The job that ends the personal edition's server with the app (V0.11.251).
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_System_JobObjects", "Win32_System_Threading"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 keyring = { workspace = true, features = ["apple-native"] }

@@ -333,6 +333,14 @@ pub fn prepare_server(
     Ok(origin)
 }
 
+/// Points this run at the server the app started for itself (V0.11.251). Refused in an app set up for another server.
+pub fn use_local(app: &AppHandle, connection: &Connection, file: &ConfigState, origin: &str) -> Result<(), String> {
+    ensure_unlocked(connection)?;
+    route_server(app, connection, file, origin)?;
+    *connection.current.lock().map_err(|_| "state is locked".to_owned())? = Some(origin.to_owned());
+    Ok(())
+}
+
 /// Keeps the chosen server for the next start.
 #[tauri::command]
 pub fn remember_server(app: AppHandle, connection: State<'_, Connection>) -> Result<(), String> {

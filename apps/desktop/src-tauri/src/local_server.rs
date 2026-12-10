@@ -1,0 +1,433 @@
+//! The server inside the personal edition (ADR 0010, V0.11.251). It is a program beside the app: started on a free
+//! loopback port, waited for, started once more if it stops, and ended with the app. The other builds do not carry it,
+//! and everything here then answers that there is no local server.
+
+use std::{
+    fs,
+    net::TcpListener,
+    path::{Path, PathBuf},
+    process::{Child, Command, Stdio},
+    sync::Mutex,
+    thread,
+    time::{Duration, Instant},
+};
+
+use serde::Serialize;
+use tauri::{AppHandle, Manager, State};
+
+use crate::{config::ConfigState, connection, connection::Connection, notice};
+
+const PROGRAM: &str = if cfg!(windows) {
+    "repomemo-server.exe"
+} else {
+    "repomemo-server"
+};
+/// How long the first start may take: it makes the database.
+const START_LIMIT: Duration = Duration::from_secs(30);
+/// The log of an earlier run is put aside once it is this large, and this many are kept.
+const LOG_LIMIT: u64 = 5 * 1024 * 1024;
+const LOGS_KEPT: u32 = 3;
+
+/// A port nothing is listening on, asked of the system. It is never fixed, so no other program can wait on it in advance.
+pub fn free_port() -> std::io::Result<u16> {
+    Ok(TcpListener::bind(("127.0.0.1", 0))?.local_addr()?.port())
+}
+
+/// What to do when the server stops while the app runs: start it once more, and no more than once.
+#[derive(Debug, PartialEq, Eq)]
+pub enum Next {
+    Restart,
+    GiveUp,
+}
+
+pub fn after_exit(restarts: u32) -> Next {
+    if restarts == 0 {
+        Next::Restart
+    } else {
+        Next::GiveUp
+    }
+}
+
+/// What the server is started with: the personal profile, this port on loopback, and where its data is.
+pub fn arguments(port: u16, data: &Path) -> Vec<String> {
+    vec![
+        "--profile".to_owned(),
+        "personal".to_owned(),
+        "--bind".to_owned(),
+        format!("127.0.0.1:{port}"),
+        "--data".to_owned(),
+        data.to_string_lossy().into_owned(),
+    ]
+}
+
+/// Puts a log that has grown past `limit` aside as `.1`, moving older ones along and dropping the oldest of `kept`.
+pub fn rotate(log: &Path, limit: u64, kept: u32) -> std::io::Result<()> {
+    if fs::metadata(log).map_or(true, |meta| meta.len() <= limit) {
+        return Ok(());
+    }
+    let numbered = |number: u32| {
+        let mut name = log.as_os_str().to_owned();
+        name.push(format!(".{number}"));
+        PathBuf::from(name)
+    };
+    let _ = fs::remove_file(numbered(kept));
+    for number in (1..kept).rev() {
+        let _ = fs::rename(numbered(number), numbered(number + 1));
+    }
+    fs::rename(log, numbered(1))
+}
+
+/// Where the personal edition keeps everything: `%LOCALAPPDATA%\RepoMemo` on Windows. The data folder is `data` inside
+/// it; its log and secrets are beside that, because the server takes a data folder that holds nothing but its own files.
+pub fn home(app: &AppHandle) -> Result<PathBuf, String> {
+    Ok(app
+        .path()
+        .local_data_dir()
+        .map_err(|error| error.to_string())?
+        .join("RepoMemo"))
+}
+
+fn program() -> Option<PathBuf> {
+    let beside = std::env::current_exe().ok()?.parent()?.join(PROGRAM);
+    beside.is_file().then_some(beside)
+}
+
+/// Whether this build carries a server, so *On this computer* can be offered.
+pub fn available() -> bool {
+    program().is_some()
+}
+
+#[derive(Default)]
+pub struct LocalServer(Mutex<Running>);
+
+#[derive(Default)]
+struct Running {
+    child: Option<Child>,
+    port: Option<u16>,
+    restarts: u32,
+    /// The app is closing, so the server ending is expected.
+    stopping: bool,
+    /// Why it is not running, when it should be.
+    failed: Option<String>,
+    #[cfg(windows)]
+    job: Option<job::Job>,
+}
+
+impl Running {
+    fn spawn(&mut self, home: &Path, port: u16) -> Result<(), String> {
+        let program = program().ok_or("This build of the app does not carry a server.")?;
+        let logs = home.join("logs");
+        fs::create_dir_all(&logs).map_err(|error| error.to_string())?;
+        let log = logs.join("server.log");
+        let _ = rotate(&log, LOG_LIMIT, LOGS_KEPT);
+        let output = fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(&log)
+            .map_err(|error| error.to_string())?;
+        let errors = output.try_clone().map_err(|error| error.to_string())?;
+        let mut command = Command::new(program);
+        command
+            .args(arguments(port, &home.join("data")))
+            .current_dir(home)
+            .stdin(Stdio::null())
+            .stdout(output)
+            .stderr(errors);
+        // Settings of a server this person runs for other work must not reach this one.
+        for (name, _) in std::env::vars_os() {
+            if name.to_string_lossy().starts_with("REPOMEMO_") {
+                command.env_remove(name);
+            }
+        }
+        let bootstrap = home.join("bootstrap");
+        if bootstrap.is_file() {
+            command.env("REPOMEMO_BOOTSTRAP_SECRET_FILE", bootstrap);
+        }
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            // CREATE_NO_WINDOW: the server is a console program and must not open one.
+            command.creation_flags(0x0800_0000);
+        }
+        let child = command
+            .spawn()
+            .map_err(|error| format!("The server could not be started: {error}"))?;
+        #[cfg(windows)]
+        {
+            if self.job.is_none() {
+                self.job = job::Job::new();
+            }
+            if let Some(job) = &self.job {
+                job.add(&child);
+            }
+        }
+        self.child = Some(child);
+        self.port = Some(port);
+        self.failed = None;
+        Ok(())
+    }
+}
+
+/// Ends the server, as the app closes.
+pub fn stop(app: &AppHandle) {
+    let Some(server) = app.try_state::<LocalServer>() else {
+        return;
+    };
+    let Ok(mut running) = server.0.lock() else {
+        return;
+    };
+    running.stopping = true;
+    if let Some(mut child) = running.child.take() {
+        let _ = child.kill();
+        let _ = child.wait();
+    }
+}
+
+fn watch(app: AppHandle, home: PathBuf) {
+    thread::spawn(move || loop {
+        thread::sleep(Duration::from_millis(500));
+        let server = app.state::<LocalServer>();
+        let Ok(mut running) = server.0.lock() else {
+            return;
+        };
+        if running.stopping {
+            return;
+        }
+        let ended = match running.child.as_mut() {
+            Some(child) => matches!(child.try_wait(), Ok(Some(_))),
+            None => return,
+        };
+        if !ended {
+            continue;
+        }
+        running.child = None;
+        let port = running.port.unwrap_or_default();
+        let restarted = match after_exit(running.restarts) {
+            Next::Restart => {
+                running.restarts += 1;
+                running.spawn(&home, port)
+            }
+            Next::GiveUp => Err("The server stopped again.".to_owned()),
+        };
+        match restarted {
+            Ok(()) => {
+                drop(running);
+                let _ = notice::notify(
+                    app.clone(),
+                    "RepoMemo started its server again".to_owned(),
+                    "It had stopped. If this happens again, open the logs.".to_owned(),
+                );
+            }
+            Err(reason) => {
+                running.failed = Some(reason);
+                return;
+            }
+        }
+    });
+}
+
+async fn wait_until_healthy(app: &AppHandle, origin: &str) -> Result<(), String> {
+    let client = reqwest::Client::builder()
+        .no_proxy()
+        .timeout(Duration::from_secs(2))
+        .build()
+        .map_err(|error| error.to_string())?;
+    let started = Instant::now();
+    while started.elapsed() < START_LIMIT {
+        if client
+            .get(format!("{origin}/health"))
+            .send()
+            .await
+            .is_ok_and(|response| response.status().is_success())
+        {
+            return Ok(());
+        }
+        let gave_up = app
+            .state::<LocalServer>()
+            .0
+            .lock()
+            .ok()
+            .and_then(|running| running.failed.clone());
+        if let Some(reason) = gave_up {
+            return Err(reason);
+        }
+        tokio::time::sleep(Duration::from_millis(250)).await;
+    }
+    Err("The server did not answer within 30 seconds.".to_owned())
+}
+
+#[derive(Serialize)]
+pub struct LocalStatus {
+    /// This build carries a server.
+    available: bool,
+    running: bool,
+    /// Why it is not running, when it was started and stopped.
+    problem: Option<String>,
+}
+
+#[tauri::command]
+pub fn local_server_status(server: State<'_, LocalServer>) -> LocalStatus {
+    let (running, problem) = server
+        .0
+        .lock()
+        .map(|running| (running.child.is_some(), running.failed.clone()))
+        .unwrap_or((false, None));
+    LocalStatus {
+        available: available(),
+        running,
+        problem,
+    }
+}
+
+/// Starts the server if it is not running, waits until it answers, points this window at it and says where it is.
+#[tauri::command]
+pub async fn start_local_server(app: AppHandle) -> Result<String, String> {
+    let home = home(&app)?;
+    let port = {
+        let server = app.state::<LocalServer>();
+        let mut running = server.0.lock().map_err(|_| "state is locked".to_owned())?;
+        match (running.child.is_some(), running.port) {
+            (true, Some(port)) => port,
+            _ => {
+                let port = free_port().map_err(|error| error.to_string())?;
+                running.restarts = 0;
+                running.spawn(&home, port)?;
+                watch(app.clone(), home.clone());
+                port
+            }
+        }
+    };
+    let origin = format!("http://127.0.0.1:{port}");
+    wait_until_healthy(&app, &origin).await?;
+    connection::use_local(&app, &app.state::<Connection>(), &app.state::<ConfigState>(), &origin)?;
+    Ok(origin)
+}
+
+/// Opens the folder of the server's log, for the person to read or send.
+#[tauri::command]
+pub fn open_local_logs(app: AppHandle) -> Result<(), String> {
+    let logs = home(&app)?.join("logs");
+    let program = if cfg!(windows) {
+        "explorer"
+    } else if cfg!(target_os = "macos") {
+        "open"
+    } else {
+        "xdg-open"
+    };
+    Command::new(program)
+        .arg(logs)
+        .spawn()
+        .map(|_| ())
+        .map_err(|error| error.to_string())
+}
+
+/// A Windows job that ends every process in it when its last handle closes, which happens when the app ends, however it
+/// ends: a crash of the app does not leave the server running.
+#[cfg(windows)]
+mod job {
+    use std::{mem::size_of, os::windows::io::AsRawHandle, process::Child, ptr};
+
+    use windows_sys::Win32::{
+        Foundation::{CloseHandle, HANDLE},
+        System::JobObjects::{
+            AssignProcessToJobObject, CreateJobObjectW, JobObjectExtendedLimitInformation, SetInformationJobObject,
+            JOBOBJECT_EXTENDED_LIMIT_INFORMATION, JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
+        },
+    };
+
+    pub struct Job(HANDLE);
+
+    // SAFETY: a job handle is a value the system accepts from any thread.
+    unsafe impl Send for Job {}
+
+    impl Job {
+        pub fn new() -> Option<Self> {
+            // SAFETY: no name and default security are allowed; the handle is checked and closed on drop.
+            let handle = unsafe { CreateJobObjectW(ptr::null(), ptr::null()) };
+            if handle.is_null() {
+                return None;
+            }
+            let job = Self(handle);
+            // SAFETY: the structure is plain data, for which all zeroes means "no limit".
+            let mut limits: JOBOBJECT_EXTENDED_LIMIT_INFORMATION = unsafe { std::mem::zeroed() };
+            limits.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+            // SAFETY: the pointer and the length describe `limits`, which outlives the call.
+            let set = unsafe {
+                SetInformationJobObject(
+                    job.0,
+                    JobObjectExtendedLimitInformation,
+                    ptr::from_ref(&limits).cast(),
+                    size_of::<JOBOBJECT_EXTENDED_LIMIT_INFORMATION>() as u32,
+                )
+            };
+            (set != 0).then_some(job)
+        }
+
+        pub fn add(&self, child: &Child) -> bool {
+            // SAFETY: both handles are open: the job's is ours and the child's lives as long as `child`.
+            unsafe { AssignProcessToJobObject(self.0, child.as_raw_handle() as HANDLE) != 0 }
+        }
+    }
+
+    impl Drop for Job {
+        fn drop(&mut self) {
+            // SAFETY: the handle was made by `new` and is closed once.
+            unsafe { CloseHandle(self.0) };
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_free_port_can_be_listened_on() {
+        let port = free_port().unwrap();
+        assert_ne!(port, 0);
+        TcpListener::bind(("127.0.0.1", port)).unwrap();
+    }
+
+    #[test]
+    fn the_server_is_started_again_once() {
+        assert_eq!(after_exit(0), Next::Restart);
+        assert_eq!(after_exit(1), Next::GiveUp);
+        assert_eq!(after_exit(7), Next::GiveUp);
+    }
+
+    #[test]
+    fn the_server_is_told_the_profile_the_port_and_the_folder() {
+        assert_eq!(
+            arguments(50_123, Path::new("C:/home/data")),
+            [
+                "--profile",
+                "personal",
+                "--bind",
+                "127.0.0.1:50123",
+                "--data",
+                "C:/home/data"
+            ]
+        );
+    }
+
+    #[test]
+    fn a_large_log_is_put_aside_and_only_a_few_are_kept() {
+        let folder = std::env::temp_dir().join(format!("repomemo-logs-{}", uuid::Uuid::new_v4()));
+        fs::create_dir_all(&folder).unwrap();
+        let log = folder.join("server.log");
+        for round in 0..5 {
+            fs::write(&log, format!("round {round} {}", "x".repeat(32))).unwrap();
+            rotate(&log, 16, 3).unwrap();
+        }
+        assert!(!log.exists());
+        let read = |name: &str| fs::read_to_string(folder.join(name)).unwrap();
+        assert!(read("server.log.1").starts_with("round 4"));
+        assert!(read("server.log.3").starts_with("round 2"));
+        assert!(!folder.join("server.log.4").exists());
+
+        fs::write(&log, "small").unwrap();
+        rotate(&log, 16, 3).unwrap();
+        assert!(log.exists(), "a small log is left where it is");
+        let _ = fs::remove_dir_all(folder);
+    }
+}
