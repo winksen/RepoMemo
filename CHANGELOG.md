@@ -2,6 +2,22 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.273 (2026-12-10)
+
+The record of what the ship line has been checked for, and what still has to be tried by hand before 1.0
+
+### Changed
+- Wrote mindmap/technical/release-evidence-0.11.273.md: every static check and its result, the rows built and not built since V0.11.69, a nine-step walk to do by hand, and what is open before 1.0.
+- Regenerated the client types, which had been missing the three job fields added with retries, and made the client's own job type agree.
+- Added the error for a missing session secret to the troubleshooting page.
+- Note: no walkthrough was performed and no row is marked done. A PostgreSQL walk is not possible, because that backend is not built.
+
+### Try it
+- Work through the walk in the record, starting with pushing a branch so CI runs the tests.
+
+### Checks
+- cargo check and clippy over the workspace, cargo fmt, the client typecheck and the repository's check scripts; their results are in the record, including the four that fail. No test was run.
+
 ## V0.11.272 (2026-12-10)
 
 The security review before 1.0: two holes in the Windows server installers closed, and one open question about where releases are fetched from

@@ -21,6 +21,7 @@ Printed as the first line of the log and on standard error; `--check-config` pri
 
 | You see | Cause | Remedy |
 | --- | --- | --- |
+| `REPOMEMO_JWT_SECRET (or REPOMEMO_JWT_SECRET_FILE) is required; use at least 32 random characters` | A team server was started with no secret to sign sessions with. | Set one of the two to 32 or more random characters; `deploy/init.sh` does this. The personal edition makes its own. |
 | `REPOMEMO_JWT_SECRET must contain at least 32 characters` | The secret is empty or short. | Set 32 or more random characters (`openssl rand -hex 32`); `deploy/init.sh` does this. |
 | `REPOMEMO_JWT_SECRET is too repetitive; use at least 32 random characters` | The secret is long but is one character or a pattern repeated. | Use random characters. |
 | `REPOMEMO_SECRET_KEY must contain at least` | The key that seals stored provider keys and tokens is empty or short. | Set 32 or more random characters, and keep a copy: without it the stored keys must be entered again. |

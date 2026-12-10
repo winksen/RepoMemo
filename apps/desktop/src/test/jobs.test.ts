@@ -10,6 +10,7 @@ const job = (status: string): IndexingJobStatus => ({
   id: "j1", workspace_id: "w1", source_id: "s1", kind: "indexing", status, stage: "extracting_text",
   progress_current: status === "completed" ? 1 : 0, progress_total: 1, error_message: null, cancel_requested: false,
   created_at: "2026-10-14T00:00:00Z", updated_at: "2026-10-14T00:00:00Z",
+  attempts: 1, next_attempt_at: null, artifact_id: null,
 });
 
 afterEach(() => { vi.restoreAllMocks(); vi.useRealTimers(); });
