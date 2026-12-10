@@ -2,6 +2,22 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.284 (2026-12-10)
+
+Search finds a file by its title, path, folder and kind, with or without accents (planned as V0.11.207)
+
+### Changed
+- A search word that is only in a file's title, path, folder name or kind now finds the file.
+- Accents are ignored in keyword search.
+- Migration 0122 rebuilds the keyword index; on a large database the first start takes longer. The index version is now 12: titles and paths of existing files count once each has been indexed again.
+
+### Try it
+- Search for the name of a folder: the files in it should be found.
+- Search for an accented word without its accent.
+
+### Checks
+- cargo check of the workspace except the desktop shell, with tests; the migration and the new queries run against sample rows in an in-memory SQLite. Tests were written, not run.
+
 ## V0.11.283 (2026-12-10)
 
 A document's own title, author and date show on its page and narrow a search (planned as V0.11.206)

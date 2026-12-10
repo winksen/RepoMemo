@@ -604,6 +604,7 @@ impl StorageEngine {
         if changed.rows_affected() == 0 {
             repomemo_domain::bail_not_found!("Artifact was not found.");
         }
+        self.refresh_search_context(&[artifact_id.to_owned()]).await?;
         self.get_artifact_summary(artifact_id).await
     }
 
@@ -828,6 +829,8 @@ impl StorageEngine {
             .await?;
 
         tx.commit().await?;
+        self.refresh_search_context(std::slice::from_ref(&artifact_id.to_owned()))
+            .await?;
         if let Some(workspace_id) = workspace_id {
             self.vector_changes.touch(&workspace_id, [artifact_id]);
         }
@@ -952,6 +955,8 @@ impl StorageEngine {
             .bind(name)
             .execute(self.db.writer())
             .await?;
+        self.refresh_search_context(&self.folder_subtree(folder_id).await?.1)
+            .await?;
         self.get_folder(folder_id).await
     }
 
@@ -969,6 +974,8 @@ impl StorageEngine {
             .bind(folder_id)
             .bind(new_parent_id)
             .execute(self.db.writer())
+            .await?;
+        self.refresh_search_context(&self.folder_subtree(folder_id).await?.1)
             .await?;
         self.get_folder(folder_id).await
     }
@@ -1359,7 +1366,7 @@ impl StorageEngine {
             .bind(folder_id)
             .execute(self.db.writer())
             .await?;
-        Ok(())
+        self.refresh_search_context(&[artifact_id.to_owned()]).await
     }
 
     /// Places an unfiled artifact in a folder. An artifact that already sits in
@@ -1371,7 +1378,7 @@ impl StorageEngine {
             .bind(folder_id)
             .execute(self.db.writer())
             .await?;
-        Ok(())
+        self.refresh_search_context(&[artifact_id.to_owned()]).await
     }
 
     /// Artifact id to folder id for every artifact in the workspace that sits

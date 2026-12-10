@@ -54,7 +54,9 @@ impl StorageEngine {
             .bind(artifact_id)
             .bind(artifact_type_to_db(plain)),
         };
-        query.execute(self.db.writer()).await?;
+        if query.execute(self.db.writer()).await?.rows_affected() > 0 {
+            self.refresh_search_context(&[artifact_id.to_owned()]).await?;
+        }
         Ok(())
     }
 
@@ -66,6 +68,6 @@ impl StorageEngine {
             .bind(user_id)
             .execute(self.db.writer())
             .await?;
-        Ok(())
+        self.refresh_search_context(&[artifact_id.to_owned()]).await
     }
 }
