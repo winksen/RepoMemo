@@ -5,6 +5,7 @@ mod files;
 mod local_backups;
 mod local_models;
 mod local_server;
+mod move_workspace;
 mod notice;
 mod tray;
 mod trust;
@@ -48,6 +49,7 @@ pub fn run() {
         .manage(deeplink::Links::default())
         .manage(updates::Found::default())
         .manage(local_server::LocalServer::default())
+        .manage(move_workspace::Moving::default())
         .on_window_event(tray::on_window_event)
         .setup(|app| {
             // The administrator's file is read once, first: it decides the server and the name.
@@ -126,7 +128,11 @@ pub fn run() {
             local_backups::choose_backup_folder,
             local_backups::export_backup_key,
             local_backups::backup_key_told,
-            local_backups::restore_local_backup
+            local_backups::restore_local_backup,
+            move_workspace::move_sign_in,
+            move_workspace::move_check,
+            move_workspace::move_import,
+            move_workspace::move_end
         ])
         .build(tauri::generate_context!())
         .expect("error while running RepoMemo")

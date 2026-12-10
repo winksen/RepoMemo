@@ -2,6 +2,21 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.258 (2026-12-10)
+
+A workspace on your computer can be moved to a team server.
+
+### Changed
+- In a workspace's **Danger zone**, **Move to a team server…** signs you in there, shows what the import would bring and any problems, then imports it.
+- The copy on your computer is archived, with a note saying where it went.
+- The archive is written to disk and sent from there, so a large workspace does not fill memory. The team server's import limits apply.
+
+### Try it
+- In the personal edition, open a workspace's Danger zone, choose **Move to a team server…**, sign in to a team server, press **Check**, then **Move**.
+
+### Checks
+- `cargo check` of the desktop crate (with tests), `cargo fmt --all`, the web typecheck and `words:check` pass. Tests are written, not run; no workspace was moved.
+
 ## V0.11.257 (2026-12-10)
 
 The personal edition stays in the tray, where you can capture a note in one click.

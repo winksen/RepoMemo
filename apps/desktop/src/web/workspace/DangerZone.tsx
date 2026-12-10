@@ -1,5 +1,6 @@
 import { type FormEvent, useState } from "react";
 import { Archive, ArrowCounterClockwise, Broom, DownloadSimple as Download, PencilSimple as Pencil, Trash, UserSwitch, Warning } from "@phosphor-icons/react";
+import { MoveWorkspace } from "../../components/MoveWorkspace";
 import { cleanUpSharedWorkspace, deleteSharedWorkspace, downloadSharedWorkspaceArchive, setSharedWorkspaceArchived, transferSharedWorkspaceOwnership, updateSharedWorkspace } from "../../lib/sharedApi";
 import { TypeToConfirmDialog, workspacePhrase } from "../../components/TypeToConfirmDialog";
 import { Button } from "../../components/ui/button";
@@ -102,6 +103,7 @@ export function DangerZone({ page }: { page: WorkspacePage }) {
             ? <Button className="shared-danger-action" disabled={isSubmitting} onClick={() => void setArchived(false)} variant="secondary"><ArrowCounterClockwise size={ICON_SIZE.md} /> Restore workspace</Button>
             : <Button className="shared-danger-action" disabled={isSubmitting} onClick={() => void setArchived(true)} variant="secondary"><Archive size={ICON_SIZE.md} /> Archive workspace</Button>}
         </div>
+        {archived ? null : <MoveWorkspace accessToken={accessToken} onMoved={() => void setArchived(true)} workspaceId={workspaceId} workspaceName={workspace.workspace.name} />}
         <div className="shared-danger-row">
           <div><h3 className="shared-part-title">Full cleanup</h3><p className="shared-muted-copy">Removes everything stored here and keeps the empty workspace with its members and settings.</p></div>
           <Button className="shared-danger-action" disabled={isSubmitting} onClick={() => setAsking("cleanup")} variant="secondary"><Broom size={ICON_SIZE.md} /> Clean up workspace</Button>

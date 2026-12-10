@@ -14,6 +14,7 @@
     "src/lib/useLocalMode.ts": "Asking the shell whether this window is the personal edition",
     "src/web/cairn-admin/LocalModelsOffer.tsx": "The model servers on this computer, which only the app can look for",
     "src/components/LocalCapture.tsx": "Capture from the tray: a browser has no tray",
+    "src/components/MoveWorkspace.tsx": "Moving a workspace off this computer to a team server: a browser is already on one",
     "src/components/UpdateOffer.tsx": "Offering a newer version of the app: a browser page is always the server's latest",
     "src/lib/desktop.ts": "The calls to the shell, and the one place the runtime is detected",
     "src/lib/desktopConnection.ts": "Pointing the client at the server the shell allowed, through the shell's transport or its relay",
