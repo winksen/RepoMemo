@@ -35,6 +35,14 @@ export const localServer = {
   signIn: (password: string | null) => invoke<"signed-in" | "password">("local_sign_in", { password }),
 };
 
+/** A model server that answered on this computer (V0.11.255). */
+export type FoundModels = { name: string; kind: "ollama" | "openai_compatible"; base_url: string; models: string[] };
+
+export const localModels = {
+  /** Asks Ollama, LM Studio and llama.cpp on their usual loopback ports. */
+  probe: () => invoke<FoundModels[]>("probe_local_models"),
+};
+
 /** The session's refresh token, kept in the operating system's credential store and nowhere else. */
 export const sessionStore = {
   save: (refreshToken: string) => invoke<void>("save_session", { refreshToken }),
