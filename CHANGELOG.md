@@ -2,6 +2,25 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.245 (2026-12-10)
+
+Installs are tighter by default: the server container keeps no capability it could take back, the web image believes only the proxy in front of it, the example install names a version, and each preview conversion starts from a clean LibreOffice profile.
+
+### Changed
+- The server's entrypoint empties the capability bounding set before the server starts. The compose files add `SETPCAP` for that; a container without it starts as before and says so in its log.
+- The web image believes forwarded client addresses only from `REPOMEMO_WEB_TRUSTED_PROXIES`: the compose file names the edge and this machine. **Check this if your own proxy reaches the web image from another address**, or every visitor will look like that proxy.
+- `.env.example` names the release instead of `latest`, and `npm run version:set` keeps it current. The compose file's own fallback stays `latest`.
+- Every Office preview conversion gets a new LibreOffice profile, removed with it; the server warns at start when previews run without `REPOMEMO_SOFFICE_WRAPPER`.
+- The desktop app freezes the JavaScript prototype, and the desktop administrator's guide explains how to make a server lock a person cannot remove.
+- Note: the brief placed the preview change in `crates/ingestion`; it lives in `apps/server/src/conversion.rs`.
+
+### Try it
+- `docker compose up -d`, then `docker compose exec server grep CapBnd /proc/1/status`: the set is all zeros.
+- Open the desktop app and use it: with the frozen prototype, every screen should still work.
+
+### Checks
+- `npm run container:check`, `cargo check -p repomemo-server --tests`, `cargo fmt --all` and `node scripts/set-version.mjs --check` pass. Not run: any container, LibreOffice, or the desktop app; the profile and wrapper unit tests.
+
 ## V0.11.244 (2026-12-10)
 
 The server's edge is tighter: connections are limited, more disguised addresses are refused, tracker pages are compared by origin, outside agents see no internal error text, and a reader can no longer publish a task view.

@@ -170,13 +170,16 @@ const entrypoint = read("docker/entrypoint.sh");
 if (!/ENTRYPOINT \["repomemo-entrypoint"\]/.test(dockerfile)) problems.push("the server image does not start repomemo-entrypoint");
 if (!dockerfile.includes("docker/entrypoint.sh")) problems.push("the Dockerfile does not copy docker/entrypoint.sh");
 if (!/exec setpriv --reuid="\$uid" --regid="\$uid" --clear-groups repomemo-server/.test(entrypoint)) problems.push("docker/entrypoint.sh does not drop to the unprivileged user before it runs the server");
+// And leaves nothing to gain back (V0.11.245): the bounding set is emptied, which takes SETPCAP.
+if (!/--clear-groups --bounding-set=-all repomemo-server/.test(entrypoint) || !/^\s+-\s*SETPCAP\s*$/m.test(serverBlock ?? "")) problems.push("the server's entrypoint does not empty the capability bounding set (setpriv --bounding-set=-all, with SETPCAP in docker-compose.yml)");
+if (/REPOMEMO_WEB_TRUSTED_PROXIES:private_ranges/.test(webCaddyfile)) problems.push("docker/Caddyfile.web believes every private address about the client's; name the proxy's");
 if (!/uid=10001\b/.test(entrypoint) || !/useradd[^\n]*--uid 10001/.test(dockerfile)) problems.push("the entrypoint and the Dockerfile do not name the same unprivileged user (10001)");
 if (!/chown -R/.test(entrypoint)) problems.push("docker/entrypoint.sh does not give a volume to the unprivileged user");
 {
   const serverStage = dockerfile.slice(dockerfile.indexOf("AS server"), dockerfile.indexOf("AS converter"));
   if (/^USER\s+(root|0)/m.test(serverStage)) problems.push("the server stage sets USER root; the entrypoint drops the privilege itself");
 }
-if (!/^\s+cap_add:\s*\n(\s+-\s*(CHOWN|DAC_OVERRIDE|FOWNER|SETUID|SETGID)\s*\n)+/m.test(serverBlock ?? "")) problems.push("docker-compose.yml: the server needs CHOWN, DAC_OVERRIDE, FOWNER, SETUID and SETGID for its entrypoint, and no more");
+if (!/^\s+cap_add:\s*\n(\s+-\s*(CHOWN|DAC_OVERRIDE|FOWNER|SETUID|SETGID|SETPCAP)\s*\n)+/m.test(serverBlock ?? "")) problems.push("docker-compose.yml: the server needs CHOWN, DAC_OVERRIDE, FOWNER, SETUID and SETGID for its entrypoint, and no more");
 if (/^\s+-\s*(SYS_ADMIN|NET_ADMIN|NET_RAW|SYS_PTRACE|ALL)\s*$/m.test((serverBlock ?? "").split("cap_add:")[1] ?? "")) problems.push("docker-compose.yml: the server adds a capability beyond its entrypoint's");
 if (/^\s*(ENV|ARG)\s+\S*(SECRET|PASSWORD|TOKEN|JWT)\S*=/im.test(dockerfile)) problems.push("the Dockerfile bakes a secret into an image");
 
@@ -235,7 +238,7 @@ const walk = (folder) => {
 };
 walk("apps/server/src");
 const sourceText = serverSource.join("\n");
-const composeOnly = new Set(["REPOMEMO_HOST", "REPOMEMO_VERSION", "REPOMEMO_CONVERTER_IMAGE", "REPOMEMO_REGISTRY", "REPOMEMO_WEB_API_URL", "REPOMEMO_PRODUCT_NAME", "REPOMEMO_API_UPSTREAM", "REPOMEMO_WEB_PORT", "REPOMEMO_TLS_DIR", "REPOMEMO_METRICS_TOKEN_FILE"]);
+const composeOnly = new Set(["REPOMEMO_HOST", "REPOMEMO_VERSION", "REPOMEMO_CONVERTER_IMAGE", "REPOMEMO_REGISTRY", "REPOMEMO_WEB_API_URL", "REPOMEMO_PRODUCT_NAME", "REPOMEMO_API_UPSTREAM", "REPOMEMO_WEB_PORT", "REPOMEMO_TLS_DIR", "REPOMEMO_METRICS_TOKEN_FILE", "REPOMEMO_WEB_TRUSTED_PROXIES"]);
 const used = new Set([...compose.matchAll(/\b(REPOMEMO_[A-Z0-9_]+)\b/g)].map((match) => match[1]));
 for (const name of used) {
   if (!composeOnly.has(name) && !sourceText.includes(`"${name}"`)) problems.push(`docker-compose.yml sets ${name}, which the server does not read`);

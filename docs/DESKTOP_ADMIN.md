@@ -55,6 +55,20 @@ On **macOS** and **Linux** hand out the `.dmg`, the AppImage or the `.deb` with 
 
 App and server must be the same release line (`0.4.x`): a window of a different line says so and asks to be updated.
 
+### A lock the person cannot remove
+
+`locked`, the update feed and the trusted certificate come from `repomemo-desktop.json`. With the per-person installer that file, and
+the program, sit in folders the person can write, so the lock is a convenience, not a boundary against them. For a managed lock, use one
+of these:
+
+- **The address compiled in.** Package with Rust (`--server`, or `REPOMEMO_PRESET_SERVER`): the program talks to that server and no other,
+  whatever any file says.
+- **A folder the person cannot write.** Unpack the portable zip, with its configuration file beside the program, into a folder only
+  administrators can change (`C:\Program Files\RepoMemo`, `/opt/repomemo`, `/Applications` on a managed Mac). The file beside the program
+  is read before the one in the person's own folder.
+
+Neither stops someone from running a copy of their own: what an account may do is decided by the server.
+
 ## 4. Keep it current
 
 - **Your own feed (managed).** Give the app `"updates": { "feed": "https://updates.example.com/latest.json", "publicKey": "<your key>" }` in the
