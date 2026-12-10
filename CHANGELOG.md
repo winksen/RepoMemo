@@ -2,6 +2,21 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.278 (2026-12-10)
+
+Rows far down a spreadsheet keep their column names (planned as V0.11.205)
+
+### Changed
+- A sheet's first row with something in it is its header. Each passage holds up to 40 rows and starts with the sheet's name and that header.
+- In a table of six columns or fewer, each row names its columns (Item: R&D; Due: 2023-03-15), so it reads on its own.
+- The index version is now 7, so stored files are indexed again in the background.
+
+### Try it
+- Upload a spreadsheet with a few hundred rows and search for a value near the bottom: the passage shown should name its columns.
+
+### Checks
+- cargo check of the indexer, ingestion and api crates with their tests. Tests were written and one updated, not run.
+
 ## V0.11.277 (2026-12-10)
 
 CAIRN and Ask read the best passages whole, each under a line saying where it comes from (planned as V0.11.200)

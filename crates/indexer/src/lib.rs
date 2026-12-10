@@ -15,11 +15,16 @@ const CODE_TARGET_CHARS: usize = 1_800;
 /// a class, items of an impl block) instead of being kept whole.
 const CODE_SPLIT_CHARS: usize = 3_600;
 const CODE_MAX_NESTING: usize = 3;
+/// The rows of a spreadsheet in one passage: this many, or about this many characters, whichever comes first.
+const SHEET_ROWS: usize = 40;
+const SHEET_TARGET_CHARS: usize = 1_600;
+/// The header repeated above each passage is cut to this many characters.
+const SHEET_HEADER_CHARS: usize = 600;
 
 /// Version of the chunking and symbol logic. Bump it whenever a change would
 /// produce different chunks, so stored indexes are refreshed in the background.
 /// Chunks whose text is unchanged keep their identity when re-indexed.
-pub const INDEXER_VERSION: i64 = 6;
+pub const INDEXER_VERSION: i64 = 7;
 
 #[derive(Debug, Clone)]
 pub struct IndexArtifactOutput {
@@ -92,7 +97,9 @@ pub fn index_artifact(summary: &ArtifactSummary, bytes: &[u8]) -> Result<IndexAr
         summary.artifact_type,
         ArtifactType::MarkdownDoc | ArtifactType::Note | ArtifactType::Decision | ArtifactType::Runbook
     ) || matches!(summary.language.as_deref(), Some("Markdown"));
-    let chunks = if is_markdown {
+    let chunks = if is_spreadsheet(&summary.path) {
+        chunk_sheets(summary, &text)
+    } else if is_markdown {
         chunk_markdown(summary, &text)
     } else {
         tree.as_ref()
@@ -424,6 +431,81 @@ fn chunk_by_line_windows(summary: &ArtifactSummary, text: &str) -> Vec<Chunk> {
     }
 
     chunks
+}
+
+fn is_spreadsheet(path: &str) -> bool {
+    let lower = path.to_ascii_lowercase();
+    [".xlsx", ".xlsm", ".xls"]
+        .iter()
+        .any(|extension| lower.ends_with(extension))
+}
+
+/// A spreadsheet's passages (V0.11.278): rows of one sheet, each passage under the sheet's name and header row, so a
+/// figure in row 300 still says what it is.
+fn chunk_sheets(summary: &ArtifactSummary, text: &str) -> Vec<Chunk> {
+    sheet_passages(text)
+        .into_iter()
+        .enumerate()
+        .filter_map(|(index, (sheet, lines))| build_chunk(summary, index as i64, lines, Some(sheet)))
+        .collect()
+}
+
+/// The passages of the text a spreadsheet is read as: `Sheet: <name>`, the header, one line a row, a blank line between
+/// sheets. Each is the sheet's name and its lines. The name and header above a later passage carry the number of its first
+/// row, so the lines a passage cites are its rows' own.
+fn sheet_passages(text: &str) -> Vec<(String, Vec<Line>)> {
+    let mut passages = Vec::new();
+    let mut lines = numbered_lines(text).into_iter().peekable();
+    while let Some(title) = lines.next() {
+        if title.text.trim().is_empty() {
+            continue;
+        }
+        let name = title.text.strip_prefix("Sheet: ").unwrap_or(&title.text).to_owned();
+        let header = lines.next_if(|line| !line.text.trim().is_empty());
+        let mut rows = Vec::new();
+        while let Some(row) = lines.next_if(|line| !line.text.trim().is_empty()) {
+            rows.push(row);
+        }
+        let mut top = vec![title];
+        if let Some(mut header) = header {
+            if header.text.chars().count() > SHEET_HEADER_CHARS {
+                header.text = header.text.chars().take(SHEET_HEADER_CHARS).collect();
+            }
+            top.push(header);
+        }
+        let mut groups: Vec<Vec<Line>> = Vec::new();
+        let mut chars = 0;
+        for row in split_long_lines(rows, SHEET_TARGET_CHARS) {
+            let length = row.text.chars().count() + 1;
+            match groups.last_mut() {
+                Some(group) if group.len() < SHEET_ROWS && chars + length <= SHEET_TARGET_CHARS => {
+                    chars += length;
+                    group.push(row);
+                }
+                _ => {
+                    chars = length;
+                    groups.push(vec![row]);
+                }
+            }
+        }
+        if groups.is_empty() {
+            passages.push((name, top));
+            continue;
+        }
+        for (position, rows) in groups.into_iter().enumerate() {
+            let first = rows.first().map_or(1, |row| row.number);
+            let mut passage: Vec<Line> = top
+                .iter()
+                .map(|line| Line {
+                    number: if position == 0 { line.number } else { first },
+                    text: line.text.clone(),
+                })
+                .collect();
+            passage.extend(rows);
+            passages.push((name.clone(), passage));
+        }
+    }
+    passages
 }
 
 /// Cuts a line longer than `max_chars` into pieces at a space where it can (else at the limit); the pieces keep the line's number.
@@ -883,6 +965,29 @@ fn content_hash(bytes: &[u8]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn every_passage_of_a_sheet_repeats_its_name_and_header_and_cites_its_own_rows() {
+        let mut text = "Sheet: Sales\nRegion | Total\n".to_owned();
+        for row in 1..=100 {
+            text.push_str(&format!("Region: r{row}; Total: {row}\n"));
+        }
+        text.push_str("\nSheet: Notes\nNote");
+        let passages = sheet_passages(&text);
+        assert_eq!(passages.len(), 4);
+        for (name, lines) in &passages[..3] {
+            assert_eq!(name, "Sales");
+            assert_eq!(lines[0].text, "Sheet: Sales");
+            assert_eq!(lines[1].text, "Region | Total");
+            assert!(lines.len() <= SHEET_ROWS + 2);
+        }
+        // The first starts at the sheet's name, the second at its own first row (line 43).
+        assert_eq!(passages[0].1[0].number, 1);
+        assert_eq!(passages[1].1[0].number, 43);
+        assert_eq!(passages[1].1.last().unwrap().number, 82);
+        assert_eq!(passages[3].0, "Notes");
+        assert_eq!(passages[3].1.len(), 2);
+    }
     use repomemo_domain::ArtifactType;
 
     #[test]
