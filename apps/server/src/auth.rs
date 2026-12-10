@@ -155,6 +155,12 @@ pub(crate) async fn register(
     Json(request): Json<RegisterRequest>,
 ) -> Result<Response, ApiError> {
     check_auth_quota(&state, &client, AuthAction::SignIn)?;
+    // Whatever the settings or an invitation say: a personal install has one account.
+    if state.personal {
+        return Err(ApiError::forbidden_because(
+            "This is a personal install: it has one account.",
+        ));
+    }
     if setup::setup_pending(&state).await? {
         return Err(ApiError::forbidden_because(
             "This server is not set up yet. Its administrator must finish the setup first.",

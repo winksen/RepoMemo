@@ -16,6 +16,12 @@ fn main() {
     if repomemo_git::remote::run_as_askpass_if_requested() {
         return;
     }
+    // `--profile`, `--bind` and `--data` are how the desktop app starts its own server (V0.11.249).
+    let arguments: Vec<String> = std::env::args().skip(1).collect();
+    if let Err(message) = repomemo_server::apply_arguments(&arguments) {
+        eprintln!("{message}");
+        std::process::exit(2);
+    }
     // `--health` is the container's health check: ask this machine's server, exit 0 or 1.
     if std::env::args().any(|argument| argument == "--health") {
         std::process::exit(repomemo_server::health_probe());
@@ -29,7 +35,6 @@ fn main() {
         std::process::exit(repomemo_server::check_config());
     }
     // `service install|uninstall|run` is the Windows service (V0.4.33).
-    let arguments: Vec<String> = std::env::args().skip(1).collect();
     if arguments.first().map(String::as_str) == Some("service") {
         std::process::exit(repomemo_server::service_command(&arguments[1..]));
     }

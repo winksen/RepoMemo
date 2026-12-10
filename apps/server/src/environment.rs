@@ -91,6 +91,10 @@ pub(crate) struct Host {
 
 /// The absolute `workspace-data` folder for the current working directory.
 pub fn environments_root() -> Result<PathBuf> {
+    // The personal edition's one environment is wherever the desktop app put it.
+    if let Some(root) = crate::personal::environments_root() {
+        return Ok(root);
+    }
     Ok(std::env::current_dir()
         .context("the working directory cannot be read")?
         .join(ENVIRONMENTS_DIR))
