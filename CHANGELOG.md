@@ -2,6 +2,23 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.261 (2026-12-10)
+
+The server has a Windows installer.
+
+### Changed
+- `repomemo-server-<version>-windows-x64.msi` installs the server, makes its data folder and secrets, registers and starts the service and adds a firewall rule. Its last page opens the setup page and shows the setup code.
+- A newer installer upgrades in place; removing it keeps your data and settings.
+- `msiexec /i … /qn PORT=8080` installs silently on another port.
+- Note: built with WiX 5, which uses the WiX 4 file format. The setup code is written into the settings file, because a Windows service has no console to print one on.
+
+### Try it
+- Run the **Server archives** workflow by hand: it builds the MSI, installs it on the runner, waits for the server to answer and removes it.
+- Download the `server-windows-x64` artifact and install the MSI on a test machine.
+
+### Checks
+- zizmor and `container:check` pass, the PowerShell scripts parse and the WiX file is well-formed XML. The installer has not been built or run.
+
 ## V0.11.260 (2026-12-10)
 
 There is a guide to RepoMemo on your own computer.
