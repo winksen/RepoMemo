@@ -29,6 +29,7 @@ mod codeowners;
 mod connectors;
 mod decisions;
 mod embeddings;
+mod glossary;
 mod health;
 mod knowledge_map;
 mod meaning;

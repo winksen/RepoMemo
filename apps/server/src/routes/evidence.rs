@@ -8,6 +8,22 @@ pub(super) fn routes() -> Router<AppState> {
         .route("/v1/workspaces/{workspace_id}/connections", get(workspace_connections))
         .route("/v1/workspaces/{workspace_id}/decisions", get(workspace_decisions))
         .route(
+            "/v1/workspaces/{workspace_id}/glossary",
+            get(list_glossary).post(create_glossary_term),
+        )
+        .route(
+            "/v1/workspaces/{workspace_id}/glossary/suggest",
+            post(suggest_glossary_terms),
+        )
+        .route(
+            "/v1/workspaces/{workspace_id}/glossary/{term_id}",
+            axum::routing::patch(update_glossary_term).delete(delete_glossary_term),
+        )
+        .route(
+            "/v1/workspaces/{workspace_id}/glossary/{term_id}/approve",
+            post(approve_glossary_term),
+        )
+        .route(
             "/v1/workspaces/{workspace_id}/typed-links",
             post(add_typed_link).delete(remove_typed_link),
         )

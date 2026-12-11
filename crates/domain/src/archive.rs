@@ -404,6 +404,16 @@ pub struct ArchiveFileLabels {
     pub label_ids: Vec<String>,
 }
 
+/// An approved glossary term (V0.11.301). Who proposed or approved it is not carried.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ArchiveGlossaryTerm {
+    pub term: String,
+    #[serde(default)]
+    pub synonyms: Vec<String>,
+    #[serde(default)]
+    pub definition: String,
+}
+
 /// A named workflow state (format 4); the four built-in states are not carried.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ArchiveWorkflowState {
@@ -527,6 +537,8 @@ pub struct ArchiveWork {
     pub recurring: Vec<ArchiveRecurring>,
     #[serde(default)]
     pub updates: Vec<ArchiveProjectUpdate>,
+    #[serde(default)]
+    pub glossary: Vec<ArchiveGlossaryTerm>,
 }
 
 /// The content of `workspace.json`.

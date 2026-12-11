@@ -2,6 +2,21 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.301 (2026-12-10)
+
+Glossary terms (planned as V0.11.231)
+
+### Changed
+- A workspace has a glossary: terms with synonyms, a definition and a state, proposed or approved. Routes list, add, edit, approve and delete them, and one proposes terms from the approved brief's vocabulary and from memory cards titled like a name.
+- Archives carry approved terms without who proposed or approved them; anonymizing or removing an account clears those two columns.
+- Migration 0129 (both forms; the PostgreSQL form was not run). No screen yet: the Glossary view in Memory is the next row.
+
+### Try it
+- Call POST /v1/workspaces/<id>/glossary/suggest in a workspace with memory cards titled like names, then GET /v1/workspaces/<id>/glossary.
+
+### Checks
+- cargo check of the workspace except the desktop shell, with tests; the client typecheck; words, styles, routes, generated types; the table, its unique name and the clearing tried on an in-memory SQLite. Tests of the term check and the heuristics were written, not run.
+
 ## V0.11.300 (2026-12-10)
 
 CAIRN knows decisions (planned as V0.11.230)

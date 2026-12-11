@@ -178,6 +178,15 @@ pub(crate) struct UpdateArtifactRequest {
 }
 
 #[derive(Debug, Deserialize)]
+pub(crate) struct GlossaryTermRequest {
+    pub(crate) term: String,
+    #[serde(default)]
+    pub(crate) synonyms: Vec<String>,
+    #[serde(default)]
+    pub(crate) definition: String,
+}
+
+#[derive(Debug, Deserialize)]
 pub(crate) struct SetDecisionRequest {
     /// `proposed`, `accepted`, `superseded` or `rejected`.
     pub(crate) status: String,

@@ -239,6 +239,16 @@ impl StorageEngine {
             task_extras,
             recurring,
             updates,
+            glossary: self
+                .list_glossary(workspace_id, true)
+                .await?
+                .into_iter()
+                .map(|term| repomemo_domain::ArchiveGlossaryTerm {
+                    term: term.term,
+                    synonyms: term.synonyms,
+                    definition: term.definition,
+                })
+                .collect(),
         })
     }
 
@@ -305,6 +315,10 @@ impl StorageEngine {
                 .execute(&mut **tx)
                 .await?;
             }
+        }
+        for term in &work.glossary {
+            // A name the new workspace already has is left as it is.
+            self.insert_imported_term(&mut **tx, workspace_id, term, &now).await?;
         }
         let mut state_map: HashMap<&str, String> = HashMap::new();
         for state in &work.workflow_states {

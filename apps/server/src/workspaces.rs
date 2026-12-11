@@ -802,6 +802,138 @@ pub(crate) async fn workspace_connections(
         .map_err(map_core_error)
 }
 
+/// The glossary of a workspace, proposed terms included (V0.11.301).
+pub(crate) async fn list_glossary(
+    subject: AuthenticatedSubject,
+    State(state): State<AppState>,
+    Path(workspace_id): Path<String>,
+) -> Result<Json<Vec<repomemo_domain::GlossaryTerm>>, ApiError> {
+    require_workspace_read(&state, &subject, &workspace_id).await?;
+    state
+        .storage
+        .list_glossary(&workspace_id, false)
+        .await
+        .map(Json)
+        .map_err(map_storage_error)
+}
+
+/// A person who can edit adds a term; it is approved at once.
+pub(crate) async fn create_glossary_term(
+    subject: AuthenticatedSubject,
+    State(state): State<AppState>,
+    Path(workspace_id): Path<String>,
+    Json(request): Json<GlossaryTermRequest>,
+) -> Result<(StatusCode, Json<repomemo_domain::GlossaryTerm>), ApiError> {
+    require_workspace_write(&state, &subject, &workspace_id).await?;
+    let term = state
+        .storage
+        .create_glossary_term(
+            &workspace_id,
+            &request.term,
+            &request.synonyms,
+            &request.definition,
+            &[],
+            true,
+            Some(&subject.user_id),
+        )
+        .await
+        .map_err(map_storage_error)?;
+    record_workspace_activity(
+        &state,
+        &workspace_id,
+        &subject.user_id,
+        "glossary_term_added",
+        "glossary",
+        Some(&term.id),
+        format!("Added the term {}.", term.term),
+    )
+    .await;
+    Ok((StatusCode::CREATED, Json(term)))
+}
+
+pub(crate) async fn update_glossary_term(
+    subject: AuthenticatedSubject,
+    State(state): State<AppState>,
+    Path((workspace_id, term_id)): Path<(String, String)>,
+    Json(request): Json<GlossaryTermRequest>,
+) -> Result<Json<repomemo_domain::GlossaryTerm>, ApiError> {
+    require_workspace_write(&state, &subject, &workspace_id).await?;
+    state
+        .storage
+        .update_glossary_term(
+            &workspace_id,
+            &term_id,
+            &request.term,
+            &request.synonyms,
+            &request.definition,
+        )
+        .await
+        .map(Json)
+        .map_err(map_storage_error)
+}
+
+pub(crate) async fn approve_glossary_term(
+    subject: AuthenticatedSubject,
+    State(state): State<AppState>,
+    Path((workspace_id, term_id)): Path<(String, String)>,
+) -> Result<Json<repomemo_domain::GlossaryTerm>, ApiError> {
+    require_workspace_write(&state, &subject, &workspace_id).await?;
+    let term = state
+        .storage
+        .approve_glossary_term(&workspace_id, &term_id, &subject.user_id)
+        .await
+        .map_err(map_storage_error)?;
+    record_workspace_activity(
+        &state,
+        &workspace_id,
+        &subject.user_id,
+        "glossary_term_approved",
+        "glossary",
+        Some(&term.id),
+        format!("Approved the term {}.", term.term),
+    )
+    .await;
+    Ok(Json(term))
+}
+
+pub(crate) async fn delete_glossary_term(
+    subject: AuthenticatedSubject,
+    State(state): State<AppState>,
+    Path((workspace_id, term_id)): Path<(String, String)>,
+) -> Result<StatusCode, ApiError> {
+    require_workspace_write(&state, &subject, &workspace_id).await?;
+    if state
+        .storage
+        .delete_glossary_term(&workspace_id, &term_id)
+        .await
+        .map_err(map_storage_error)?
+    {
+        Ok(StatusCode::NO_CONTENT)
+    } else {
+        Err(ApiError::not_found("That term was not found."))
+    }
+}
+
+/// Proposes terms from the approved brief's vocabulary and from memory cards titled like a name. The answer is the glossary.
+pub(crate) async fn suggest_glossary_terms(
+    subject: AuthenticatedSubject,
+    State(state): State<AppState>,
+    Path(workspace_id): Path<String>,
+) -> Result<Json<Vec<repomemo_domain::GlossaryTerm>>, ApiError> {
+    require_workspace_write(&state, &subject, &workspace_id).await?;
+    state
+        .core
+        .suggest_glossary(&workspace_id)
+        .await
+        .map_err(map_core_error)?;
+    state
+        .storage
+        .list_glossary(&workspace_id, false)
+        .await
+        .map(Json)
+        .map_err(map_storage_error)
+}
+
 /// The decisions of a workspace, each with its status, who decided, what it replaced and what names it (V0.11.297).
 pub(crate) async fn workspace_decisions(
     subject: AuthenticatedSubject,

@@ -326,6 +326,15 @@ impl StorageEngine {
             .bind(user_id)
             .execute(&mut *tx)
             .await?;
+        // Who proposed or approved a glossary term (V0.11.301).
+        sqlx::query("UPDATE glossary_terms SET proposed_by = NULL WHERE proposed_by = ?1")
+            .bind(user_id)
+            .execute(&mut *tx)
+            .await?;
+        sqlx::query("UPDATE glossary_terms SET approved_by = NULL WHERE approved_by = ?1")
+            .bind(user_id)
+            .execute(&mut *tx)
+            .await?;
         // Text that names them, while the old values are still known.
         report.summaries_rewritten += sqlx::query(
             "UPDATE workspace_activity SET summary = replace(summary, ?1, 'a former member') WHERE instr(lower(summary), lower(?1)) > 0",

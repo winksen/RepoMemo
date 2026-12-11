@@ -2406,6 +2406,28 @@ pub enum KnowledgeEdgeKind {
     Supersedes,
 }
 
+/// What a glossary term rests on: a memory card or a brief.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct GlossaryEvidence {
+    /// `card` or `brief`.
+    pub kind: String,
+    pub id: String,
+}
+
+/// One term of a workspace's glossary (V0.11.301). `state` is `proposed` or `approved`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct GlossaryTerm {
+    pub id: String,
+    pub term: String,
+    pub synonyms: Vec<String>,
+    pub definition: String,
+    pub evidence: Vec<GlossaryEvidence>,
+    pub state: String,
+    pub approved_at: Option<String>,
+    pub created_at: String,
+    pub updated_at: String,
+}
+
 /// What a decision file says about itself (V0.11.297), kept in its metadata under `decision`. `origin` is `front_matter`, `adr`
 /// (read from the lines of an architecture decision record) or `person` (set by hand; indexing leaves it alone).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

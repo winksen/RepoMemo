@@ -2142,6 +2142,26 @@ export type KnowledgeEdgeKind =
   | "links"
   | "supersedes";
 
+/** What a glossary term rests on: a memory card or a brief. */
+export interface GlossaryEvidence {
+  /** `card` or `brief`. */
+  kind: string;
+  id: string;
+}
+
+/** One term of a workspace's glossary (V0.11.301). `state` is `proposed` or `approved`. */
+export interface GlossaryTerm {
+  id: string;
+  term: string;
+  synonyms: string[];
+  definition: string;
+  evidence: GlossaryEvidence[];
+  state: string;
+  approved_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
 /**
  * What a decision file says about itself (V0.11.297), kept in its metadata under `decision`. `origin` is `front_matter`, `adr`
  * (read from the lines of an architecture decision record) or `person` (set by hand; indexing leaves it alone).

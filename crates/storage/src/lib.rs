@@ -61,6 +61,7 @@ mod dialect;
 mod directory_imports;
 mod document_facts;
 mod environment;
+mod glossary;
 mod identity;
 mod jobs;
 mod knowledge;

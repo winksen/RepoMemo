@@ -6,6 +6,7 @@ import type {
   Connection,
   DecisionEntry,
   DecisionRecord,
+  GlossaryTerm,
   KnowledgeMap,
   HealthAction,
   HealthActionResult,
@@ -182,6 +183,35 @@ export function getSharedKnowledgeMap(accessToken: string, workspaceId: string):
 /** What a file, card, task, project or folder is connected to (V0.11.293). */
 export function getSharedConnections(accessToken: string, workspaceId: string, kind: string, id: string): Promise<Connection[]> {
   return request<Connection[]>(`/v1/workspaces/${workspaceId}/connections?${new URLSearchParams({ kind, id })}`, {}, accessToken);
+}
+
+/** The workspace's glossary, proposed terms included (V0.11.301). */
+export function getSharedGlossary(accessToken: string, workspaceId: string): Promise<GlossaryTerm[]> {
+  return request<GlossaryTerm[]>(`/v1/workspaces/${workspaceId}/glossary`, {}, accessToken);
+}
+
+export interface GlossaryTermInput { term: string; synonyms: string[]; definition: string }
+
+/** Adds a term; it is approved at once. */
+export function createSharedGlossaryTerm(accessToken: string, workspaceId: string, input: GlossaryTermInput): Promise<GlossaryTerm> {
+  return request<GlossaryTerm>(`/v1/workspaces/${workspaceId}/glossary`, { method: "POST", body: JSON.stringify(input) }, accessToken);
+}
+
+export function updateSharedGlossaryTerm(accessToken: string, workspaceId: string, termId: string, input: GlossaryTermInput): Promise<GlossaryTerm> {
+  return request<GlossaryTerm>(`/v1/workspaces/${workspaceId}/glossary/${termId}`, { method: "PATCH", body: JSON.stringify(input) }, accessToken);
+}
+
+export function approveSharedGlossaryTerm(accessToken: string, workspaceId: string, termId: string): Promise<GlossaryTerm> {
+  return request<GlossaryTerm>(`/v1/workspaces/${workspaceId}/glossary/${termId}/approve`, { method: "POST", body: "{}" }, accessToken);
+}
+
+export function deleteSharedGlossaryTerm(accessToken: string, workspaceId: string, termId: string): Promise<void> {
+  return request<void>(`/v1/workspaces/${workspaceId}/glossary/${termId}`, { method: "DELETE" }, accessToken);
+}
+
+/** Proposes terms from the brief's vocabulary and from cards titled like a name; answers with the glossary. */
+export function suggestSharedGlossary(accessToken: string, workspaceId: string): Promise<GlossaryTerm[]> {
+  return request<GlossaryTerm[]>(`/v1/workspaces/${workspaceId}/glossary/suggest`, { method: "POST", body: "{}" }, accessToken);
 }
 
 /** The decisions of a workspace, each with its status, date, deciders and what it replaced (V0.11.297). */
