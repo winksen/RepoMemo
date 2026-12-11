@@ -434,3 +434,12 @@ th > .rm-badge,
 .shared-cairn-float-head span { overflow: hidden; color: var(--color-text-muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
 .shared-cairn-float-body { display: flex; flex: 1; min-height: 0; padding: 0 12px 12px; }
 .shared-cairn-float-body > .shared-assistant { width: 100%; max-width: none; padding: 0; }
+
+/* The glossary (V0.11.302): the A to Z list in Memory, and a defined term in running text. */
+.shared-glossary-toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+.shared-glossary-toolbar .rm-search-field { flex: 1 1 220px; min-width: 0; }
+.shared-glossary-list { display: grid; gap: 10px; margin: 6px 0 16px; padding: 0; list-style: none; }
+.shared-glossary-term { display: grid; gap: 4px; padding: 10px 12px; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 10px; }
+.shared-glossary-term p { margin: 0; }
+.shared-glossary-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.rm-term { text-decoration: underline dotted; text-underline-offset: 3px; cursor: help; }

@@ -356,7 +356,7 @@ The **Decisions** tab lists the files that hold a decision record: a status badg
 
 ### The glossary
 
-A workspace keeps a glossary of the names and terms its people use, each with synonyms and a definition. A term is *proposed* until someone who can edit approves it; terms a person adds are approved at once. **Suggest terms** proposes them from the vocabulary of CAIRN’s approved brief and from memory cards titled like a name (two to four words, no verb). Approved terms travel in archives, without who proposed or approved them. The screen for it is in the Memory tab (the next release).
+A workspace keeps a glossary of the names and terms its people use, each with synonyms and a definition. A term is *proposed* until someone who can edit approves it; terms a person adds are approved at once. **Suggest terms** proposes them from the vocabulary of CAIRN’s approved brief and from memory cards titled like a name (two to four words, no verb). Approved terms travel in archives, without who proposed or approved them. In the Memory tab, the **Glossary** view lists the approved terms from A to Z with a search; proposed terms sit under their own heading with Approve and Dismiss, and **Add a term**, **Edit** and **Delete** are there for people who can edit. On a memory card and on a note, the first use of an approved term in each paragraph is underlined with dots and shows its definition on hover or focus; code, links and headings are left alone.
 
 ### CAIRN and decisions
 

@@ -1,6 +1,26 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { SafeMarkdown, externalHost } from "../components/SafeMarkdown";
+import { SafeMarkdown, externalHost, termPattern } from "../components/SafeMarkdown";
+import type { GlossaryTerm } from "../types";
+
+const term = (name: string, definition: string, synonyms: string[] = [], state = "approved"): GlossaryTerm => ({ id: name, term: name, synonyms, definition, evidence: [], state, approved_at: null, created_at: "", updated_at: "" });
+
+describe("glossary definitions", () => {
+  it("shows a definition once for each term in a paragraph, and never inside code, a link or a heading", () => {
+    const html = render(<SafeMarkdown terms={[term("Cold storage", "Slow, cheap disks.", ["archive tier"])]}>{"# Cold storage\n\nCold storage holds old files; cold storage is slow. See `cold storage` and [cold storage](/x).\n\nThe archive tier again."}</SafeMarkdown>).container.innerHTML;
+    expect(html.match(/rm-term/g)?.length).toBe(2);
+    expect(html).not.toMatch(/<h1[^>]*><span class="rm-term"/);
+    expect(html).not.toMatch(/<code[^>]*><span class="rm-term"/);
+  });
+
+  it("matches whole words only, the longest name first, and ignores proposed terms and terms with no definition", () => {
+    const found = termPattern([term("cold", "A"), term("cold storage", "B"), term("hot", "C", [], "proposed"), term("warm", "")])!;
+    expect("cold storage and coldly".match(found.pattern)).toEqual(["cold storage"]);
+    expect(found.definitions.has("hot")).toBe(false);
+    expect(found.definitions.has("warm")).toBe(false);
+    expect(termPattern([])).toBeNull();
+  });
+});
 
 describe("SafeMarkdown", () => {
   it("does not render an image, so nothing is requested for it", () => {

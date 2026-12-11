@@ -1,5 +1,5 @@
 import {
-  getSharedReviewQueue, getSharedRetrievalFacets, getSharedWorkspaceActivityCalendar, getSharedWorkspaceCapabilities, getSharedWorkspaceMetrics,
+  getSharedGlossary, getSharedReviewQueue, getSharedRetrievalFacets, getSharedWorkspaceActivityCalendar, getSharedWorkspaceCapabilities, getSharedWorkspaceMetrics,
   getSharedTemplate, getSharedWorkspaceOverview, getSharedWorkspaceTemplate, listSharedArtifactWindow, listSharedCollaborationTasks, listSharedFolders, listSharedIndexFailures,
   listSharedMemoryCards, listSharedSavedSearches, listSharedTemplates, listSharedWorkspaceActivity, listSharedWorkspaceAiProviders,
   listSharedWorkspaceJobs, listSharedWorkspaceMembers, querySharedArtifactPage, querySharedArtifacts, ARTIFACT_WINDOW,
@@ -13,7 +13,7 @@ import { serverKeys, workspaceKeys } from "../../lib/queryClient";
 import { useServerState } from "../../lib/useServerState";
 import {
   type ArtifactIndexFailure, type ArtifactSummary, type CollaborationTask, type Folder, type IndexingJobStatus,
-  type MemoryCardSummary, type RetrievalFacets, type ReviewQueue, type SavedSearch, type SharedAiProviderSettings, type TemplateDetail, type TemplateSummary,
+  type GlossaryTerm, type MemoryCardSummary, type RetrievalFacets, type ReviewQueue, type SavedSearch, type SharedAiProviderSettings, type TemplateDetail, type TemplateSummary,
   type WorkspaceActivityCalendar, type WorkspaceActivityEvent, type WorkspaceCapabilities, type WorkspaceMember,
   type TaskView, type WorkspaceMetrics, type WorkspaceOverview, type WorkspaceTemplateView,
 } from "../../types";
@@ -177,6 +177,14 @@ export function useFolders(accessToken: string, workspaceId: string) {
   return useServerState<Folder[]>({
     key: workspaceKeys.folders(workspaceId), fetch: () => listSharedFolders(accessToken, workspaceId), initial: [],
   });
+}
+
+/** The workspace's approved glossary terms, for the pages that show definitions on hover (V0.11.302). */
+export function useGlossaryTerms(accessToken: string, workspaceId: string): GlossaryTerm[] {
+  const [terms] = useServerState<GlossaryTerm[]>({
+    key: workspaceKeys.glossary(workspaceId), fetch: () => getSharedGlossary(accessToken, workspaceId), initial: [], staleTime: 60_000,
+  });
+  return terms;
 }
 
 export function useMemoryCards(accessToken: string, workspaceId: string) {

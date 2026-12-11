@@ -2,6 +2,21 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.302 (2026-12-10)
+
+Glossary in Memory (planned as V0.11.232)
+
+### Changed
+- The Memory tab has a Glossary view beside Cards: an A to Z list with a search, add and edit in a dialog, and proposed terms under their own heading with Approve and Dismiss, plus a button that suggests terms.
+- On a memory card and on a note, the first use of an approved term in each paragraph shows its definition on hover and on focus; code, links and headings are left alone.
+- Known limit: definitions show only on memory cards and notes, not in other files, chat answers or the Overview.
+
+### Try it
+- In Memory choose Glossary, add a term with a definition, then write it in a memory card's text: it is underlined with dots and shows the definition on hover.
+
+### Checks
+- The client typecheck; words and styles. Tests of the grouping and the definitions were written, not run.
+
 ## V0.11.301 (2026-12-10)
 
 Glossary terms (planned as V0.11.231)

@@ -1,4 +1,6 @@
-import type { ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
+import type { GlossaryTerm } from "../types";
+import { Tooltip } from "./ui/tooltip";
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 
@@ -93,7 +95,71 @@ function revealWords() {
   };
 }
 
-/** `animate` eases the words in one by one: for an answer that has just arrived, not for one read back from the history. */
-export function SafeMarkdown({ animate = false, children }: { animate?: boolean; children: string }) {
-  return <ReactMarkdown components={components} rehypePlugins={animate ? [revealWords] : []} remarkPlugins={[remarkGfm]}>{children}</ReactMarkdown>;
+/** One expression for every name and synonym of the approved terms, longest first, so "cold storage" wins over "cold". */
+export function termPattern(terms: GlossaryTerm[]): { pattern: RegExp; definitions: Map<string, string> } | null {
+  const definitions = new Map<string, string>();
+  for (const term of terms) {
+    if (term.state !== "approved" || !term.definition.trim()) continue;
+    for (const name of [term.term, ...term.synonyms]) if (name.trim() && !definitions.has(name.toLowerCase())) definitions.set(name.toLowerCase(), term.definition);
+  }
+  if (!definitions.size) return null;
+  const names = [...definitions.keys()].sort((left, right) => right.length - left.length).map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  return { pattern: new RegExp(`(?<![\\p{L}\\p{N}_])(${names.join("|")})(?![\\p{L}\\p{N}_])`, "giu"), definitions };
+}
+
+/** The elements whose words are never defined: code, links and headings. */
+const NO_TERMS = new Set(["pre", "code", "a", "h1", "h2", "h3", "h4", "h5", "h6"]);
+/** The elements that hold a paragraph of words: each term is marked once in each. */
+const PARAGRAPHS = new Set(["p", "li", "td", "th", "blockquote"]);
+
+/**
+ * A rehype step that marks the first use of each approved term in each paragraph (V0.11.302), so the page can show its definition. It
+ * reads text only: never code, a link or a heading.
+ */
+export function defineTerms(found: { pattern: RegExp; definitions: Map<string, string> }) {
+  return () => (tree: HastNode) => {
+    const mark = (node: HastNode, seen: Set<string>) => {
+      if (!node.children || NO_TERMS.has(node.tagName ?? "")) return;
+      const own = PARAGRAPHS.has(node.tagName ?? "") ? new Set<string>() : seen;
+      node.children = node.children.flatMap((child): HastNode[] => {
+        if (child.type !== "text") { mark(child, own); return [child]; }
+        const text = child.value ?? "";
+        const pieces: HastNode[] = [];
+        let from = 0;
+        for (const match of text.matchAll(found.pattern)) {
+          const key = match[0].toLowerCase();
+          if (own.has(key)) continue;
+          own.add(key);
+          if (match.index > from) pieces.push({ type: "text", value: text.slice(from, match.index) });
+          pieces.push({ type: "element", tagName: "span", properties: { className: ["rm-term"], dataDefinition: found.definitions.get(key) ?? "" }, children: [{ type: "text", value: match[0] }] });
+          from = match.index + match[0].length;
+        }
+        if (!pieces.length) return [child];
+        if (from < text.length) pieces.push({ type: "text", value: text.slice(from) });
+        return pieces;
+      });
+    };
+    mark(tree, new Set());
+  };
+}
+
+const withTerms: Components = {
+  ...components,
+  span({ node, children, className, ...rest }) {
+    const definition = (node?.properties as Record<string, unknown> | undefined)?.dataDefinition;
+    if (typeof definition === "string" && definition) {
+      return <Tooltip content={definition}><span className="rm-term" tabIndex={0}>{children}</span></Tooltip>;
+    }
+    return <span className={className} {...rest}>{children}</span>;
+  },
+};
+
+/**
+ * `animate` eases the words in one by one: for an answer that has just arrived, not for one read back from the history. `terms` are the
+ * workspace's glossary: each approved term, at its first use in a paragraph, shows its definition on hover and on focus.
+ */
+export function SafeMarkdown({ animate = false, children, terms }: { animate?: boolean; children: string; terms?: GlossaryTerm[] }) {
+  const found = useMemo(() => (terms ? termPattern(terms) : null), [terms]);
+  const plugins = [...(found ? [defineTerms(found)] : []), ...(animate ? [revealWords] : [])];
+  return <ReactMarkdown components={found ? withTerms : components} rehypePlugins={plugins} remarkPlugins={[remarkGfm]}>{children}</ReactMarkdown>;
 }
