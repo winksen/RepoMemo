@@ -32,6 +32,8 @@ mod health;
 mod knowledge_map;
 mod meaning;
 mod mentions;
+mod relations;
+pub use relations::EdgeReader;
 mod preview_cache;
 mod provenance;
 mod remote_policy;

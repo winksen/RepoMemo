@@ -63,6 +63,7 @@ mod environment;
 mod identity;
 mod jobs;
 mod knowledge;
+mod knowledge_edges;
 mod local_device;
 mod mail;
 mod memory;

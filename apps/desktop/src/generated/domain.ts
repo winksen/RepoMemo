@@ -2140,6 +2140,19 @@ export type KnowledgeEdgeKind =
   | "similar"
   | "cites";
 
+/**
+ * One relation between two things of a workspace (V0.11.292). The kinds are `file`, `card`, `task`, `project` and
+ * `folder`; `origin` is `stated`, `text` or `structure`.
+ */
+export interface KnowledgeRelation {
+  source_kind: string;
+  source_id: string;
+  target_kind: string;
+  target_id: string;
+  relation: string;
+  origin: string;
+}
+
 export interface KnowledgeEdge {
   source: string;
   target: string;

@@ -2,6 +2,21 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.292 (2026-12-10)
+
+One model for relations (planned as V0.11.217)
+
+### Changed
+- A database view, knowledge_edges, reads every stored relation (citations, mentions, document links, task and project references, superseded files, folders) as source, target, relation and origin.
+- edges_for returns a file, card, task, project or folder's relations; for CAIRN and agents it leaves out any relation that touches a closed folder.
+- Nothing on screen changes yet; the map and file page use it next. Migration 0128.
+
+### Try it
+- Nothing to try by hand yet.
+
+### Checks
+- cargo check of the workspace except the desktop shell, with tests; generated types and typecheck; the view run against one sample row of each source in an in-memory SQLite (PostgreSQL form not run). Tests were written, not run.
+
 ## V0.11.291 (2026-12-10)
 
 Team memory by meaning (planned as V0.11.214)

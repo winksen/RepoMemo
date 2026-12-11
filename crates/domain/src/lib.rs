@@ -2402,6 +2402,18 @@ pub enum KnowledgeEdgeKind {
     Cites,
 }
 
+/// One relation between two things of a workspace (V0.11.292). The kinds are `file`, `card`, `task`, `project` and
+/// `folder`; `origin` is `stated`, `text` or `structure`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct KnowledgeRelation {
+    pub source_kind: String,
+    pub source_id: String,
+    pub target_kind: String,
+    pub target_id: String,
+    pub relation: String,
+    pub origin: String,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct KnowledgeEdge {
     pub source: String,
