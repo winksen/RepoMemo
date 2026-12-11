@@ -32,6 +32,30 @@ pub(crate) struct BriefStatus {
     error: Option<String>,
     /// How much of the workspace changed since the brief in force was approved. Only for people who can sign off.
     changes_since: Option<i64>,
+    /// How far the files moved on since it was approved. Only for people who can sign off.
+    drift: Option<BriefDrift>,
+}
+
+/// The share of a workspace's files, added or retired since the brief was approved, from which the brief may be out of date.
+const DRIFT_SHARE: f64 = 0.2;
+
+/// How far a workspace moved on from its approved brief (V0.11.295).
+#[derive(Debug, Serialize, PartialEq)]
+pub(crate) struct BriefDrift {
+    added: i64,
+    retired: i64,
+    files: i64,
+    drifted: bool,
+}
+
+/// Whether the files added and retired are a fifth or more of the workspace's files. A workspace with no file has not drifted.
+pub(crate) fn drift_of(added: i64, retired: i64, files: i64) -> BriefDrift {
+    BriefDrift {
+        added,
+        retired,
+        files,
+        drifted: files > 0 && (added + retired) as f64 >= DRIFT_SHARE * files as f64,
+    }
 }
 
 fn state_name(state: BriefState) -> &'static str {
@@ -74,6 +98,20 @@ pub(crate) async fn status_for(state: &AppState, workspace_id: &str, signer: boo
         ),
         _ => None,
     };
+    let drift = match (&approved, signer) {
+        (Some(approved), true) => {
+            let (added, retired, files) = state
+                .storage
+                .brief_drift_counts(
+                    workspace_id,
+                    approved.approved_at.as_deref().unwrap_or(&approved.created_at),
+                )
+                .await
+                .map_err(map_storage_error)?;
+            Some(drift_of(added, retired, files))
+        }
+        _ => None,
+    };
     Ok(BriefStatus {
         state: overall,
         required,
@@ -82,6 +120,7 @@ pub(crate) async fn status_for(state: &AppState, workspace_id: &str, signer: boo
         draft: draft.filter(|_| signer),
         error: error.filter(|_| signer),
         changes_since,
+        drift,
     })
 }
 
@@ -276,4 +315,17 @@ pub(crate) async fn reject_brief(
     }
     record(&state, &subject, &workspace_id, "cairn_brief_rejected", &draft).await;
     Ok(Json(status_for(&state, &workspace_id, true).await?))
+}
+
+#[cfg(test)]
+mod drift_tests {
+    use super::drift_of;
+
+    #[test]
+    fn a_fifth_of_the_files_added_or_retired_makes_the_brief_drift() {
+        assert!(!drift_of(5, 4, 50).drifted, "9 of 50 is less than a fifth");
+        assert!(drift_of(6, 4, 50).drifted, "10 of 50 is a fifth");
+        assert!(drift_of(0, 3, 10).drifted);
+        assert!(!drift_of(0, 0, 0).drifted, "a workspace with no file has not drifted");
+    }
 }

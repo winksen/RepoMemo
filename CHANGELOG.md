@@ -2,6 +2,20 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.295 (2026-12-10)
+
+Brief drift notice (planned as V0.11.225)
+
+### Changed
+- Owners and administrators see a notice on the Overview when the files added and retired since CAIRN's brief was approved are a fifth or more of the workspace, with a button to prepare a new brief.
+- Approving a new brief clears it. The share is a constant for now.
+
+### Try it
+- In a workspace with a few files and an approved brief, add files until they are a fifth of the workspace: the Overview shows the notice.
+
+### Checks
+- cargo check of the workspace except the desktop shell, with tests; the client typecheck; words, styles and routes. Tests were written, not run.
+
 ## V0.11.294 (2026-12-10)
 
 Related files, memory and symbols for agents (planned as V0.11.219)

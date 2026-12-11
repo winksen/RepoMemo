@@ -265,6 +265,21 @@ impl StorageEngine {
         .await?)
     }
 
+    /// The files added and the files retired (marked outdated or superseded) since a time, and how many files the workspace has
+    /// now (V0.11.295).
+    pub async fn brief_drift_counts(&self, workspace_id: &str, since: &str) -> Result<(i64, i64, i64)> {
+        Ok(sqlx::query_as::<_, (i64, i64, i64)>(
+            "SELECT (SELECT COUNT(*) FROM artifacts WHERE workspace_id = ?1 AND created_at > ?2),
+                    (SELECT COUNT(*) FROM artifact_lifecycle WHERE workspace_id = ?1 AND updated_at > ?2
+                       AND status IN ('outdated', 'superseded')),
+                    (SELECT COUNT(*) FROM artifacts WHERE workspace_id = ?1)",
+        )
+        .bind(workspace_id)
+        .bind(since)
+        .fetch_one(self.reader())
+        .await?)
+    }
+
     /// Whether a workspace has an approved brief, which is what opens CAIRN there.
     pub async fn cairn_ready(&self, workspace_id: &str) -> Result<bool> {
         Ok(sqlx::query_scalar::<_, i64>(

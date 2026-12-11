@@ -15,6 +15,7 @@ import { isSampleWorkspace } from "../../lib/sampleWorkspace";
 import { ICON_SIZE } from "../../components/ui/icon";
 import { FigureTiles } from "../../components/blocks";
 import { LearnMore } from "../../components/ui/learn-more";
+import { CairnBriefDriftNotice } from "../../components/CairnBriefDriftNotice";
 
 export function OverviewSection({ page }: { page: WorkspacePage }) {
   const { accessToken, workspace, workspaceId, isLoading } = page;
@@ -35,6 +36,7 @@ export function OverviewSection({ page }: { page: WorkspacePage }) {
   const coverage = workspaceMetrics ? (workspaceMetrics.artifact_count ? Math.round((workspaceMetrics.indexed_artifact_count / workspaceMetrics.artifact_count) * 100) : 0) : null;
   return (
 <>
+        {page.canManageWorkspace ? <CairnBriefDriftNotice accessToken={accessToken} workspaceId={workspaceId} /> : null}
         {isSample ? <SampleWorkspaceNotice accessToken={accessToken} canDelete={page.canManageWorkspace} onDeleted={page.onWorkspaceDeleted} workspaceId={workspaceId} /> : null}
         <FigureTiles tiles={[
           { icon: Files, label: "Evidence", value: tile(overview?.artifact_count) },

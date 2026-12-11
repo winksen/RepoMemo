@@ -1379,6 +1379,8 @@ export interface CairnBriefStatus {
   error: string | null;
   /** How much of the workspace changed since the brief in force was approved. Only for people who can sign off. */
   changes_since?: number | null;
+  /** Files added and retired since the approval, against the files now; `drifted` from a fifth. Only for people who can sign off. */
+  drift?: { added: number; retired: number; files: number; drifted: boolean } | null;
 }
 
 /** Where CAIRN's brief is in one workspace, for the administration's Setup section (V0.9.160). The state only, never the text. */

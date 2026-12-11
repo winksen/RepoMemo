@@ -346,6 +346,10 @@ A file that says who wrote it and when (Word, Excel, PowerPoint and PDF properti
 
 When one document links to another (a Markdown link, a `[[wiki]]` link or a RepoMemo address), the linked file's page lists it under **Linked from**. **Health** reports links that lead nowhere: to a file that is not there, or to one marked outdated or superseded.
 
+### When CAIRN's brief may be out of date
+
+On the Overview, owners and administrators see a notice when the files added and retired since CAIRN's brief was approved are a fifth or more of the workspace. **Refresh the brief** writes a new one to review; CAIRN keeps answering from the approved brief until you approve it, and approving clears the notice.
+
 ### Connections
 
 A file's page has a **Connections** card: the memory cards that cite it, the documents that link to it, the files it replaces or that replace it, and the tasks and projects that refer to it. It shows only when there is something to list. The knowledge map can draw **Document links** and **Replaced files** too, each with its own toggle. **Linked from** now shows on every file, not only repository files and issues.
