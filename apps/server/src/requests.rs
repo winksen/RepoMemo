@@ -184,6 +184,15 @@ pub(crate) struct SetArtifactKindRequest {
 }
 
 #[derive(Debug, Deserialize)]
+pub(crate) struct TypedLinkRequest {
+    pub(crate) from_kind: String,
+    pub(crate) from_id: String,
+    pub(crate) to_kind: String,
+    pub(crate) to_id: String,
+    pub(crate) relation: String,
+}
+
+#[derive(Debug, Deserialize)]
 pub(crate) struct SaveArtifactLifecycleRequest {
     pub(crate) status: String,
     pub(crate) owner_user_id: Option<String>,

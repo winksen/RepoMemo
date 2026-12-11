@@ -7,6 +7,10 @@ pub(super) fn routes() -> Router<AppState> {
         .route("/v1/workspaces/{workspace_id}/ask", post(ask_workspace))
         .route("/v1/workspaces/{workspace_id}/connections", get(workspace_connections))
         .route(
+            "/v1/workspaces/{workspace_id}/typed-links",
+            post(add_typed_link).delete(remove_typed_link),
+        )
+        .route(
             "/v1/workspaces/{workspace_id}/knowledge-map",
             get(workspace_knowledge_map),
         )

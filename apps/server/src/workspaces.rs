@@ -802,6 +802,92 @@ pub(crate) async fn workspace_connections(
         .map_err(map_core_error)
 }
 
+/// States a typed link between two files or memory cards of the workspace (V0.11.296). The person must be able to change it.
+/// `supersedes` marks the replaced file the way its lifecycle form does. Answers with the connections of the link's source.
+pub(crate) async fn add_typed_link(
+    subject: AuthenticatedSubject,
+    State(state): State<AppState>,
+    Path(workspace_id): Path<String>,
+    Json(request): Json<TypedLinkRequest>,
+) -> Result<Json<Vec<repomemo_domain::Connection>>, ApiError> {
+    require_workspace_write(&state, &subject, &workspace_id).await?;
+    let from = (request.from_kind.as_str(), request.from_id.as_str());
+    let to = (request.to_kind.as_str(), request.to_id.as_str());
+    if request.relation == "supersedes" {
+        if from.0 != "file" || to.0 != "file" {
+            return Err(ApiError::bad_request("Only a file can replace a file."));
+        }
+        for id in [from.1, to.1] {
+            let file = state
+                .storage
+                .get_artifact_summary(id)
+                .await
+                .map_err(map_storage_error)?;
+            if file.workspace_id != workspace_id {
+                return Err(ApiError::bad_request("Both files must be in this workspace."));
+            }
+        }
+        state
+            .storage
+            .supersede_artifact(to.1, from.1, Some(&subject.user_id))
+            .await
+            .map_err(map_storage_error)?;
+    } else {
+        state
+            .storage
+            .add_typed_link(&workspace_id, from, to, &request.relation, &subject.user_id)
+            .await
+            .map_err(map_storage_error)?;
+    }
+    record_workspace_activity(
+        &state,
+        &workspace_id,
+        &subject.user_id,
+        "typed_link_added",
+        request.from_kind.as_str(),
+        Some(&request.from_id),
+        format!("Linked two things: {}.", request.relation.replace('_', " ")),
+    )
+    .await;
+    state
+        .core
+        .connections(&workspace_id, from.0, from.1, repomemo_api::EdgeReader::Person)
+        .await
+        .map(Json)
+        .map_err(map_core_error)
+}
+
+/// Takes a typed link away. The answer is the source's connections.
+pub(crate) async fn remove_typed_link(
+    subject: AuthenticatedSubject,
+    State(state): State<AppState>,
+    Path(workspace_id): Path<String>,
+    Query(request): Query<TypedLinkRequest>,
+) -> Result<Json<Vec<repomemo_domain::Connection>>, ApiError> {
+    require_workspace_write(&state, &subject, &workspace_id).await?;
+    let from = (request.from_kind.as_str(), request.from_id.as_str());
+    let to = (request.to_kind.as_str(), request.to_id.as_str());
+    if request.relation == "supersedes" {
+        state
+            .storage
+            .restore_superseded(to.1, from.1, &subject.user_id)
+            .await
+            .map_err(map_storage_error)?;
+    } else {
+        state
+            .storage
+            .remove_typed_link(&workspace_id, from, to, &request.relation)
+            .await
+            .map_err(map_storage_error)?;
+    }
+    state
+        .core
+        .connections(&workspace_id, from.0, from.1, repomemo_api::EdgeReader::Person)
+        .await
+        .map(Json)
+        .map_err(map_core_error)
+}
+
 pub(crate) async fn workspace_knowledge_map(
     subject: AuthenticatedSubject,
     State(state): State<AppState>,

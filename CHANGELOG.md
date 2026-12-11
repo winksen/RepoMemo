@@ -2,6 +2,23 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.296 (2026-12-10)
+
+Typed links between files (planned as V0.11.226)
+
+### Changed
+- A file's page has Link to…: replaces, amends, depends on, implements, decides, contradicts or points to another file, and Remove on a link a person stated.
+- Replacing a file marks the other superseded through the same lifecycle path the lifecycle form uses.
+- A Markdown file's front matter supersedes: and amends: are read at indexing (the version is now 15, so files are indexed again in the background).
+- Known limits: links to or from memory cards are in the API but have no screen; archives do not carry the new links yet; a front matter supersedes: marks the file but is not undone when the line is removed.
+
+### Try it
+- Open a file, choose Link to…, pick Amends and another file: it appears under Connections on both files. Choose Replaces: the other file shows as superseded.
+- Put supersedes: followed by another file's path in a Markdown file's front matter and index it again.
+
+### Checks
+- cargo check of the workspace except the desktop shell, with tests; the client typecheck; words, styles, routes; the lookup and the relations view tried on an in-memory SQLite. Tests were written, not run.
+
 ## V0.11.295 (2026-12-10)
 
 Brief drift notice (planned as V0.11.225)

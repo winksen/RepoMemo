@@ -27,7 +27,7 @@ const SHEET_HEADER_CHARS: usize = 600;
 mod links;
 pub use links::{extract_links, DocumentLink};
 
-pub const INDEXER_VERSION: i64 = 14;
+pub const INDEXER_VERSION: i64 = 15;
 
 #[derive(Debug, Clone)]
 pub struct IndexArtifactOutput {

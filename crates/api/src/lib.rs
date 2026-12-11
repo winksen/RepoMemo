@@ -1723,6 +1723,8 @@ impl RepoMemoCore {
             self.storage
                 .replace_artifact_links(&summary.workspace_id, &summary.id, &links)
                 .await?;
+            self.read_front_matter_links(summary, text.as_deref().unwrap_or_default())
+                .await?;
         }
 
         Ok(ArtifactIndexResult { stage })
@@ -1919,6 +1921,44 @@ fn holds_links(summary: &ArtifactSummary) -> bool {
         && [".md", ".mdx", ".note", ".txt"]
             .iter()
             .any(|extension| path.ends_with(extension))
+}
+
+impl RepoMemoCore {
+    /// The files a document's front matter says it replaces (`supersedes:`) or amends (`amends:`) (V0.11.296). A file that
+    /// cannot be found by that name is left out; indexing it again after the other file arrives finds it.
+    async fn read_front_matter_links(&self, summary: &ArtifactSummary, text: &str) -> Result<()> {
+        let fields = repomemo_ingestion::front_matter_fields(text);
+        let mut typed: Vec<(&str, String)> = Vec::new();
+        let mut replaces: Vec<String> = Vec::new();
+        for (name, value) in &fields {
+            let relation = match name.as_str() {
+                "supersedes" => "supersedes",
+                "amends" => "amends",
+                _ => continue,
+            };
+            for reference in repomemo_ingestion::front_matter_list(value) {
+                let found = self
+                    .storage
+                    .file_named(&summary.workspace_id, &summary.path, &reference)
+                    .await?;
+                if let Some(id) = found.filter(|id| *id != summary.id) {
+                    if relation == "supersedes" {
+                        replaces.push(id);
+                    } else {
+                        typed.push((relation, id));
+                    }
+                }
+            }
+        }
+        let links: Vec<(&str, &str)> = typed.iter().map(|(relation, id)| (*relation, id.as_str())).collect();
+        self.storage
+            .replace_front_matter_links(&summary.workspace_id, &summary.id, &links)
+            .await?;
+        for old in replaces {
+            self.storage.supersede_artifact(&old, &summary.id, None).await?;
+        }
+        Ok(())
+    }
 }
 
 /// The kind a file has from its extension alone.

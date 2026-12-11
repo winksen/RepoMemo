@@ -12,6 +12,7 @@ use repomemo_domain::{ArtifactType, ImportSkippedItem, SourceType};
 mod budget;
 mod documents;
 mod facts;
+mod front_matter;
 mod gate;
 mod kinds;
 mod reader;
@@ -22,6 +23,7 @@ pub use documents::{
     started_readings, DocumentKind,
 };
 pub use facts::document_facts;
+pub use front_matter::{front_matter_fields, front_matter_list};
 pub use gate::{default_reader_limit, set_reader_limit, with_reader_cancel};
 pub use kinds::kind_from_rules;
 pub use reader::{

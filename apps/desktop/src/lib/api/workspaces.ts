@@ -182,6 +182,29 @@ export function getSharedConnections(accessToken: string, workspaceId: string, k
   return request<Connection[]>(`/v1/workspaces/${workspaceId}/connections?${new URLSearchParams({ kind, id })}`, {}, accessToken);
 }
 
+/** The words of a typed link: how one thing relates to another (V0.11.296). */
+export const TYPED_RELATIONS = [
+  { value: "supersedes", label: "Replaces" },
+  { value: "amends", label: "Amends" },
+  { value: "depends_on", label: "Depends on" },
+  { value: "implements", label: "Implements" },
+  { value: "decides", label: "Decides" },
+  { value: "contradicts", label: "Contradicts" },
+  { value: "see_also", label: "See also" },
+] as const;
+
+export interface TypedLinkEnds { from_kind: string; from_id: string; to_kind: string; to_id: string; relation: string }
+
+/** States a typed link; answers with the source's connections. */
+export function addSharedTypedLink(accessToken: string, workspaceId: string, ends: TypedLinkEnds): Promise<Connection[]> {
+  return request<Connection[]>(`/v1/workspaces/${workspaceId}/typed-links`, { method: "POST", body: JSON.stringify(ends) }, accessToken);
+}
+
+/** Takes a typed link away; answers with the source's connections. */
+export function removeSharedTypedLink(accessToken: string, workspaceId: string, ends: TypedLinkEnds): Promise<Connection[]> {
+  return request<Connection[]>(`/v1/workspaces/${workspaceId}/typed-links?${new URLSearchParams({ ...ends })}`, { method: "DELETE" }, accessToken);
+}
+
 /** What waits for a person in the workspace: files to review, stale memory cards and open health findings. */
 export function getSharedReviewQueue(accessToken: string, workspaceId: string): Promise<import("../../types").ReviewQueue> {
   return request<import("../../types").ReviewQueue>(`/v1/workspaces/${workspaceId}/review`, {}, accessToken);

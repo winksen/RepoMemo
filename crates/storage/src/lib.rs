@@ -102,6 +102,7 @@ mod task_query;
 mod task_references;
 mod task_reminders;
 mod trash;
+mod typed_links;
 mod users;
 mod vectors;
 mod workflow;

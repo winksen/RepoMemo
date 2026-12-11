@@ -25,6 +25,18 @@ fn connection_phrase(connection: &repomemo_domain::Connection) -> &'static str {
         "superseded_by" => "replaces this file",
         "references" if from => "refers to this file",
         "references" => "is referred to by this file",
+        "amends" if from => "amends this file",
+        "amends" => "is amended here",
+        "depends_on" if from => "depends on this file",
+        "depends_on" => "is depended on here",
+        "implements" if from => "implements this file",
+        "implements" => "is implemented here",
+        "decides" if from => "decides this file",
+        "decides" => "is decided here",
+        "contradicts" if from => "contradicts this file",
+        "contradicts" => "is contradicted here",
+        "see_also" if from => "points to this file",
+        "see_also" => "is pointed to here",
         _ => "is related to this file",
     }
 }
