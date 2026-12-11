@@ -346,6 +346,10 @@ A file that says who wrote it and when (Word, Excel, PowerPoint and PDF properti
 
 When one document links to another (a Markdown link, a `[[wiki]]` link or a RepoMemo address), the linked file's page lists it under **Linked from**. **Health** reports links that lead nowhere: to a file that is not there, or to one marked outdated or superseded.
 
+### Team memory by meaning
+
+Where a workspace has an embedding provider, its memory cards are embedded in the background, and CAIRN finds the cards that fit a question by what they mean as well as by their words. Without a provider only the words are used. CAIRN starts a run with at most eight cards, the ones whose evidence still holds first, instead of reading every card.
+
 ### Labels on files
 
 The labels you make for tasks can be put on files too: on a file's page, **Choose labels**. Filter **Evidence** and **Search** by a label. Labels are made and renamed under **Labels** at the top of the Tasks tab.

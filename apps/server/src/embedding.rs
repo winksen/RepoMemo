@@ -130,6 +130,9 @@ async fn run_worker(
 
 /// A pass processes at most 64 chunks before yielding the worker to another workspace.
 async fn embed_workspace(core: &RepoMemoCore, workspace_id: &str) -> bool {
+    if let Err(error) = core.embed_missing_cards(workspace_id).await {
+        tracing::warn!(workspace_id = %workspace_id, error = %format!("{error:#}"), "Embedding memory cards failed");
+    }
     match core.embed_missing_chunks_limited(workspace_id, Some(2)).await {
         Ok(EmbeddingRun::Embedded(count)) => {
             tracing::info!(workspace_id = %workspace_id, count, "Embedded chunks for semantic search");

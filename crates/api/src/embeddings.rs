@@ -13,6 +13,8 @@ use crate::RepoMemoCore;
 
 /// Chunks sent to the provider per request.
 const EMBED_BATCH: i64 = 32;
+/// The most batches of memory cards embedded in one pass.
+const CARD_BATCHES: usize = 10;
 /// Longest text embedded per chunk. Embedding models truncate long input on
 /// their own, often far earlier; this keeps requests a sane size.
 const EMBED_TEXT_CHARS: usize = 6_000;
@@ -232,6 +234,44 @@ impl RepoMemoCore {
             .update_indexing_job(&job.id, "completed", "embedded_chunks", completed as i64, None)
             .await?;
         Ok(EmbeddingRun::Embedded(completed))
+    }
+
+    /// Embeds the memory cards that have no current vector, under the same budgets as passages (V0.11.291). Returns how
+    /// many were embedded.
+    pub async fn embed_missing_cards(&self, workspace_id: &str) -> Result<usize> {
+        let Some(settings) = self.embedding_provider_for_workspace(workspace_id).await? else {
+            return Ok(0);
+        };
+        let model = settings.embedding_model_name().to_owned();
+        let mut embedded = 0;
+        for _ in 0..CARD_BATCHES {
+            let batch = self
+                .storage
+                .memory_cards_missing_embeddings(workspace_id, &model, EMBED_BATCH)
+                .await?;
+            if batch.is_empty()
+                || !self.organization_budget_allows(workspace_id, &settings).await?
+                || !self.spend_ai_call(workspace_id, "embedding").await?.allowed
+            {
+                break;
+            }
+            let texts = batch
+                .iter()
+                .map(|(_, _, text)| text.chars().take(EMBED_TEXT_CHARS).collect::<String>())
+                .collect::<Vec<_>>();
+            let tokens = estimated_tokens(texts.iter().map(|text| text.chars().count()).sum());
+            let vectors = provider_from_settings(settings.clone())?
+                .embed(texts, json!({}))
+                .await?;
+            self.storage.record_ai_tokens(workspace_id, "embedding", tokens).await?;
+            for ((card_id, updated_at, _), vector) in batch.iter().zip(&vectors) {
+                self.storage
+                    .upsert_memory_card_embedding(workspace_id, &model, card_id, updated_at, vector)
+                    .await?;
+                embedded += 1;
+            }
+        }
+        Ok(embedded)
     }
 
     /// The vector of a search query and the model that produced it. Uses the

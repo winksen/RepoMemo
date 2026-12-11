@@ -452,6 +452,7 @@ pub(crate) async fn create_memory_card(
         })
         .await
         .map_err(map_core_error)?;
+    state.embedding_queue.request(&workspace_id);
     crate::notify_mentions(
         &state,
         &subject.user_id,
@@ -515,6 +516,7 @@ pub(crate) async fn update_memory_card(
         })
         .await
         .map_err(map_core_error)?;
+    state.embedding_queue.request(&workspace_id);
     crate::notify_mentions(
         &state,
         &subject.user_id,

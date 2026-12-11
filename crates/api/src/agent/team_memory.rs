@@ -10,7 +10,9 @@ use super::{words_of, FILLER_WORDS, QUESTION_WORDS};
 use crate::RepoMemoCore;
 
 /// The most cards a run starts with.
-pub const TEAM_MEMORY_CARDS: usize = 5;
+pub const TEAM_MEMORY_CARDS: usize = 8;
+/// The most cards weighed by their words before the best are kept.
+const CARD_CANDIDATES: i64 = 30;
 /// The most cards of the organization's knowledge workspace added to a run's (V0.9.110).
 pub const KNOWLEDGE_CARDS: usize = 3;
 /// The most characters of a card's text given to the model.
@@ -34,32 +36,21 @@ pub(in crate::agent) fn significant_words(message: &str) -> Vec<String> {
     words
 }
 
-/// The cards that match the message, at most [`TEAM_MEMORY_CARDS`]: a card whose evidence still holds before one that needs review,
-/// then the card matching more of the words, then the one with more evidence.
-pub(in crate::agent) fn rank_cards(cards: Vec<MemoryCardSummary>, words: &[String]) -> Vec<MemoryCardSummary> {
-    if words.is_empty() {
-        return Vec::new();
+/// Merges the cards found by words with those found by meaning, by rank: a card found both ways comes before one found
+/// only one way at the same place.
+fn fuse_ids(by_words: &[String], by_meaning: &[String]) -> Vec<String> {
+    let mut scored: Vec<(&String, f64)> = Vec::new();
+    for list in [by_words, by_meaning] {
+        for (rank, id) in list.iter().enumerate() {
+            let score = 1.0 / (60.0 + rank as f64);
+            match scored.iter_mut().find(|(known, _)| *known == id) {
+                Some((_, total)) => *total += score,
+                None => scored.push((id, score)),
+            }
+        }
     }
-    let mut scored = cards
-        .into_iter()
-        .filter_map(|card| {
-            let text = format!("{} {}", card.title, card.body_excerpt).to_lowercase();
-            let score = words.iter().filter(|word| text.contains(word.as_str())).count();
-            (score > 0).then_some((score, card))
-        })
-        .collect::<Vec<_>>();
-    scored.sort_by(|(score_a, a), (score_b, b)| {
-        a.needs_review
-            .cmp(&b.needs_review)
-            .then(score_b.cmp(score_a))
-            .then(b.evidence_count.cmp(&a.evidence_count))
-            .then(b.updated_at.cmp(&a.updated_at))
-    });
-    scored
-        .into_iter()
-        .take(TEAM_MEMORY_CARDS)
-        .map(|(_, card)| card)
-        .collect()
+    scored.sort_by(|left, right| right.1.total_cmp(&left.1));
+    scored.into_iter().map(|(id, _)| id.clone()).collect()
 }
 
 /// The *Team memory* block of the system message, one line a card.
@@ -84,6 +75,29 @@ pub(in crate::agent) fn team_memory_block(cards: &[(String, MemoryCardSummary)],
 }
 
 impl RepoMemoCore {
+    /// The cards of a workspace that answer a message, those whose evidence still holds first and the better match
+    /// before the others.
+    async fn cards_for(&self, workspace_id: &str, words: &[String], message: &str) -> Option<Vec<MemoryCardSummary>> {
+        let by_words = self
+            .storage
+            .memory_card_ids_by_words(workspace_id, words, CARD_CANDIDATES)
+            .await
+            .ok()?;
+        // Meaning is a help: without a provider, or when it fails, the words decide.
+        let by_meaning = match self.query_embedding(workspace_id, None, message).await {
+            Ok(Some((model, vector))) => self
+                .storage
+                .memory_card_ids_by_meaning(workspace_id, &model, &vector, TEAM_MEMORY_CARDS)
+                .await
+                .unwrap_or_default(),
+            _ => Vec::new(),
+        };
+        let ids = fuse_ids(&by_words, &by_meaning);
+        let mut cards = self.storage.memory_cards_by_ids(workspace_id, &ids).await.ok()?;
+        cards.sort_by_key(|card| card.needs_review);
+        Some(cards)
+    }
+
     /// The memory cards that match a message, given handles in the run's ledger, as the block for the prompt; none when no card
     /// matches or the cards cannot be read.
     pub(in crate::agent) async fn team_memory(
@@ -92,15 +106,18 @@ impl RepoMemoCore {
         workspace_id: &str,
         message: &str,
     ) -> Option<String> {
-        let cards = self.storage.list_memory_cards(workspace_id).await.ok()?;
         let words = significant_words(message);
-        let mut found = rank_cards(cards, &words);
+        if words.is_empty() {
+            return None;
+        }
+        let mut found = self.cards_for(workspace_id, &words, message).await?;
+        found.truncate(TEAM_MEMORY_CARDS);
         // The organization's knowledge workspace adds its current cards, after the workspace's own (V0.9.110).
         if let Some(knowledge) = ledger.knowledge_workspace().map(str::to_owned) {
-            if let Ok(shared) = self.storage.list_memory_cards(&knowledge).await {
-                let current = shared.into_iter().filter(|card| !card.needs_review).collect();
-                let added: Vec<MemoryCardSummary> = rank_cards(current, &words)
+            if let Some(shared) = self.cards_for(&knowledge, &words, message).await {
+                let added: Vec<MemoryCardSummary> = shared
                     .into_iter()
+                    .filter(|card| !card.needs_review)
                     .take(KNOWLEDGE_CARDS)
                     .filter(|card| !found.iter().any(|known| known.id == card.id))
                     .collect();
@@ -145,31 +162,13 @@ mod tests {
     }
 
     #[test]
-    fn current_cards_come_first_then_the_better_match_and_at_most_five() {
-        let words = vec!["retries".to_owned(), "policy".to_owned()];
-        let cards = vec![
-            card("old", "Retry policy", "retries policy from last year", true, 5),
-            card(
-                "best",
-                "Retries policy",
-                "Retries are capped at five by policy",
-                false,
-                1,
-            ),
-            card("some", "Policy", "Escalation policy", false, 9),
-            card("none", "Billing", "Invoices go out monthly", false, 3),
-        ];
-        let ranked = rank_cards(cards, &words);
+    fn a_card_found_by_words_and_by_meaning_comes_first() {
+        let ids = |list: &[&str]| list.iter().map(|id| (*id).to_owned()).collect::<Vec<_>>();
         assert_eq!(
-            ranked.iter().map(|c| c.id.as_str()).collect::<Vec<_>>(),
-            ["best", "some", "old"]
+            fuse_ids(&ids(&["words", "both"]), &ids(&["meaning", "both"])),
+            ids(&["both", "words", "meaning"])
         );
-        let many = (0..9)
-            .map(|n| card(&format!("c{n}"), "Retries", "retries", false, n))
-            .collect();
-        assert_eq!(rank_cards(many, &words).len(), TEAM_MEMORY_CARDS);
-        assert!(rank_cards(Vec::new(), &words).is_empty());
-        assert!(rank_cards(vec![card("a", "Retries", "x", false, 0)], &[]).is_empty());
+        assert!(fuse_ids(&[], &[]).is_empty());
     }
 
     #[test]

@@ -346,6 +346,43 @@ impl StorageEngine {
             .collect())
     }
 
+    /// The summaries of these cards of a workspace, in the order the ids are given.
+    pub async fn memory_cards_by_ids(&self, workspace_id: &str, ids: &[String]) -> Result<Vec<MemoryCardSummary>> {
+        if ids.is_empty() {
+            return Ok(Vec::new());
+        }
+        let mut query = QueryBuilder::<Sqlite>::new(
+            "SELECT memory_cards.id, memory_cards.workspace_id, memory_cards.title, \
+                    substr(memory_cards.body_markdown, 1, 220) AS body_excerpt, memory_cards.source, \
+                    (SELECT COUNT(*) FROM links \
+                     WHERE links.from_type = 'memory_card' AND links.from_id = memory_cards.id) AS evidence_count, \
+                    memory_cards.created_at, memory_cards.updated_at \
+             FROM memory_cards WHERE memory_cards.workspace_id = ",
+        );
+        query.push_bind(workspace_id);
+        query.push(" AND memory_cards.id IN (");
+        let mut separated = query.separated(", ");
+        for id in ids {
+            separated.push_bind(id);
+        }
+        separated.push_unseparated(")");
+        let rows = query
+            .build_query_as::<MemoryCardSummaryRow>()
+            .fetch_all(self.reader())
+            .await?;
+        let mut review = self.memory_review_reasons(workspace_id, None).await?;
+        let mut cards = rows
+            .into_iter()
+            .map(|row| {
+                let mut summary = MemoryCardSummary::from(row);
+                summary.needs_review = review.remove(&summary.id).is_some_and(|reasons| !reasons.is_empty());
+                summary
+            })
+            .collect::<Vec<_>>();
+        cards.sort_by_key(|card| ids.iter().position(|id| *id == card.id));
+        Ok(cards)
+    }
+
     /// Memory cards whose evidence changed, with why, the longest-waiting
     /// first (by when the card was last written).
     pub async fn memory_cards_needing_review(

@@ -2,6 +2,21 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.291 (2026-12-10)
+
+Team memory by meaning (planned as V0.11.214)
+
+### Changed
+- Where a workspace has an embedding provider, memory cards are embedded in the background (same daily allowance and organization budget as passages) and again when a card changes.
+- CAIRN's team memory merges the cards that match by words with those that match by meaning and loads only the best eight, current ones first, in place of every card of the workspace.
+- Not done: Ask does not get cards, and the Memory tab and Retrieval page still search by words. Migration 0127.
+
+### Try it
+- With an embedding provider set, save a card titled Retry policy, wait for embedding, then ask CAIRN about how many times a failed payment is attempted again: the card should be offered.
+
+### Checks
+- cargo check of the workspace except the desktop shell, with tests; the migration and the card queries run against sample rows in an in-memory SQLite. Nothing was run against a real embedding provider. Tests were written, not run.
+
 ## V0.11.290 (2026-12-10)
 
 Labels on files (planned as V0.11.212)
