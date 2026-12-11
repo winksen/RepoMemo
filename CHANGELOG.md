@@ -2,6 +2,21 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.303 (2026-12-10)
+
+Glossary for CAIRN and MCP (planned as V0.11.233)
+
+### Changed
+- CAIRN is given the approved glossary, at most 60 terms with a definition, the most recently changed first, next to its brief and marked as no evidence.
+- Over MCP, recall_memory adds the approved terms a question names, with their definitions.
+- Not built: widening a search word to a term's other names (any-word mode). It is gated on the benchmark's paraphrase group, which cannot be run here, so searching is as it was. The prompt takes the terms by most recent change, as no use is recorded for a term.
+
+### Try it
+- Approve a term with a definition, ask CAIRN what the term means, and call recall_memory over MCP with the term in the question.
+
+### Checks
+- cargo check of the workspace except the desktop shell, with tests; words. Tests of the prompt block and the term matching were written, not run.
+
 ## V0.11.302 (2026-12-10)
 
 Glossary in Memory (planned as V0.11.232)

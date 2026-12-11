@@ -1191,18 +1191,41 @@ impl RepoMemoCore {
                 .await
                 .unwrap_or_default()
         };
+        let terms = self
+            .storage
+            .list_glossary(&workspace_id, true)
+            .await
+            .unwrap_or_default();
+        let defined = crate::glossary::matching_terms(&terms, question, &words)
+            .into_iter()
+            .take(10)
+            .map(|term| {
+                format!(
+                    "- {}: {}",
+                    term.term,
+                    term.definition.split_whitespace().collect::<Vec<_>>().join(" ")
+                )
+            })
+            .collect::<Vec<_>>();
+        let glossary = if defined.is_empty() {
+            String::new()
+        } else {
+            format!("\n\nGlossary:\n{}", defined.join("\n"))
+        };
         if cards.is_empty() {
-            return Ok(ToolOutput::text("There is no memory card about that."));
+            return Ok(ToolOutput::text(if glossary.is_empty() {
+                "There is no memory card about that.".to_owned()
+            } else {
+                format!("There is no memory card about that.{glossary}")
+            }));
         }
         let with_handles = cards
             .into_iter()
             .take(crate::agent::team_memory::TEAM_MEMORY_CARDS)
             .map(|card| (ledger.card_handle_for(&card), card))
             .collect::<Vec<_>>();
-        Ok(ToolOutput::text(crate::agent::team_memory::team_memory_block(
-            &with_handles,
-            &workspace_id,
-        )))
+        let block = crate::agent::team_memory::team_memory_block(&with_handles, &workspace_id);
+        Ok(ToolOutput::text(format!("{block}{glossary}")))
     }
 
     /// What is known about a file apart from its text: its state, who owns and reviews it, its versions, where it came from

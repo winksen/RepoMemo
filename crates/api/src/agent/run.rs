@@ -778,6 +778,16 @@ The person chose the job “{label}” from the menu. Call the tool {name} first
         if let Some(block) = self.approved_brief_block(&request.workspace_id).await {
             system = format!("{system}\n\n{block}");
         }
+        // The team's approved glossary sits next to the brief (V0.11.303).
+        if let Some(block) = crate::glossary::glossary_block(
+            &self
+                .storage
+                .list_glossary(&request.workspace_id, true)
+                .await
+                .unwrap_or_default(),
+        ) {
+            system = format!("{system}\n\n{block}");
+        }
         if let Some(block) = playbooks_block(&playbooks) {
             system = format!("{system}\n\n{block}");
         }
