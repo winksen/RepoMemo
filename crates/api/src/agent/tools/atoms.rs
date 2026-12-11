@@ -577,6 +577,11 @@ impl RepoMemoCore {
         let whole = self.storage.chunk_texts(&best).await.unwrap_or_default();
         let changed = self.changed_dates(&found).await;
         let mut handles = Vec::new();
+        let decisions = self
+            .storage
+            .decision_statuses(ledger.workspace_id())
+            .await
+            .unwrap_or_default();
         let mut lines = Vec::new();
         for (position, hit) in found.iter().enumerate() {
             let state = states.get(&hit.artifact_id).map(String::as_str);
@@ -600,6 +605,7 @@ impl RepoMemoCore {
                 ledger.mark_untrusted(&handle, label);
             }
             let origin = Origin {
+                decision: decisions.get(&hit.artifact_id).map(String::as_str),
                 title: &hit.title,
                 path: &hit.path,
                 artifact_type: &hit.artifact_type,
@@ -1015,6 +1021,74 @@ impl RepoMemoCore {
             for_model: bounded(&lines, TOOL_OUTPUT_CHARS),
             handles,
         })
+    }
+
+    /// The workspace's decisions (V0.11.300), the accepted ones first, each with who decided, when, what it replaced and what replaced it.
+    pub(in crate::agent) async fn tool_list_decisions(
+        &self,
+        ledger: &mut EvidenceLedger,
+        status: &str,
+        text: &str,
+    ) -> Result<ToolOutput> {
+        let status = status.trim().to_ascii_lowercase();
+        let words = text.trim().to_lowercase();
+        let mut found = self
+            .decisions(ledger.workspace_id(), crate::EdgeReader::Agent)
+            .await?
+            .into_iter()
+            .filter(|entry| status.is_empty() || entry.status == status)
+            .filter(|entry| {
+                words.is_empty()
+                    || entry.title.to_lowercase().contains(&words)
+                    || entry.path.to_lowercase().contains(&words)
+            })
+            .collect::<Vec<_>>();
+        let rank = |status: &str| match status {
+            "accepted" => 0,
+            "proposed" => 1,
+            "rejected" => 2,
+            _ => 3,
+        };
+        found.sort_by_key(|entry| rank(&entry.status));
+        if found.is_empty() {
+            return Ok(ToolOutput::text("No decision matches."));
+        }
+        let mut lines = vec![format!(
+            "{} {}:",
+            found.len(),
+            if found.len() == 1 { "decision" } else { "decisions" }
+        )];
+        for entry in found.iter().take(RELATED_MAX) {
+            let state = (entry.status == "superseded").then_some("superseded");
+            let handle = ledger.handle_for(
+                EvidenceKind::File,
+                &entry.artifact_id,
+                None,
+                &entry.title,
+                &entry.path,
+                state,
+            );
+            let mut line = format!("[{handle}] {} ({}) · {}", entry.title, entry.path, entry.status);
+            if let Some(day) = &entry.decided_on {
+                line.push_str(&format!(" · decided {day}"));
+            }
+            if !entry.deciders.is_empty() {
+                line.push_str(&format!(" · by {}", entry.deciders.join(", ")));
+            }
+            if let Some(newer) = &entry.superseded_by {
+                line.push_str(&format!(" · replaced by {}", newer.title));
+            }
+            if !entry.replaces.is_empty() {
+                let earlier = entry
+                    .replaces
+                    .iter()
+                    .map(|earlier| earlier.title.as_str())
+                    .collect::<Vec<_>>();
+                line.push_str(&format!(" · replaces {}", earlier.join(", ")));
+            }
+            lines.push(line);
+        }
+        Ok(ToolOutput::text(lines.join("\n")))
     }
 
     /// What a file is connected to (V0.11.294): the memory cards that cite it, the documents that link to it, the files it
@@ -1737,5 +1811,67 @@ The retries here are private to another workspace.",
         assert_eq!(bounded(&lines[..2], 1_000), format!("{}\n{}", lines[0], lines[1]));
         let long = vec!["y".repeat(500)];
         assert!(bounded(&long, 50).chars().count() <= 50);
+    }
+    /// V0.11.300: the decisions tool lists the accepted decision before the one it replaced, says what replaced what, and never shows a
+    /// decision in a closed folder.
+    #[tokio::test]
+    async fn list_decisions_puts_the_accepted_decision_first_and_hides_a_closed_folder() {
+        let (core, data_dir) = core("list-decisions").await;
+        let workspace = core.create_workspace("Decisions".to_owned()).await.unwrap();
+        let old = note(&core, &workspace.id, "Use SQLite.md", "Status: Accepted").await;
+        let new = note(&core, &workspace.id, "Use Postgres.md", "Status: Accepted").await;
+        let secret = note(&core, &workspace.id, "Use a vault.md", "Status: Accepted").await;
+        for (file, status) in [(&old, "accepted"), (&new, "accepted"), (&secret, "accepted")] {
+            let record = repomemo_domain::DecisionRecord {
+                status: status.to_owned(),
+                decided_on: Some("2026-03-01".to_owned()),
+                deciders: vec!["Ana".to_owned()],
+                origin: "person".to_owned(),
+            };
+            core.storage.set_decision_by_person(&file.id, &record).await.unwrap();
+        }
+        core.storage.supersede_artifact(&old.id, &new.id, None).await.unwrap();
+
+        let mut ledger = EvidenceLedger::new(&workspace.id);
+        let listed = core.tool_list_decisions(&mut ledger, "", "").await.unwrap();
+        let lines = listed.for_model.lines().collect::<Vec<_>>();
+        assert!(
+            lines[1].contains("Use Postgres.md") && lines[1].contains("replaces Use SQLite.md"),
+            "{}",
+            listed.for_model
+        );
+        assert!(
+            lines.iter().any(|line| line.contains("Use SQLite.md")
+                && line.contains("superseded")
+                && line.contains("replaced by Use Postgres.md")),
+            "{}",
+            listed.for_model
+        );
+        let only = core.tool_list_decisions(&mut ledger, "superseded", "").await.unwrap();
+        assert!(
+            only.for_model.contains("Use SQLite.md") && !only.for_model.contains("Use Postgres.md"),
+            "{}",
+            only.for_model
+        );
+
+        let folder = core
+            .storage
+            .create_folder(&workspace.id, None, "Vault", None)
+            .await
+            .unwrap();
+        core.storage
+            .set_artifact_folder(&secret.id, Some(&folder.id))
+            .await
+            .unwrap();
+        let policy: repomemo_storage::WorkspaceCairnPolicy =
+            serde_json::from_value(json!({ "guardrails": { "closed_folder_ids": [folder.id] } })).unwrap();
+        core.storage
+            .save_workspace_cairn_settings(&workspace.id, 0, &policy, None)
+            .await
+            .unwrap();
+        let mut ledger = EvidenceLedger::new(&workspace.id);
+        let listed = core.tool_list_decisions(&mut ledger, "", "").await.unwrap();
+        assert!(!listed.for_model.contains("vault"), "{}", listed.for_model);
+        let _ = std::fs::remove_dir_all(data_dir);
     }
 }

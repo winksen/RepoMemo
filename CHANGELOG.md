@@ -2,6 +2,21 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.300 (2026-12-10)
+
+CAIRN knows decisions (planned as V0.11.230)
+
+### Changed
+- CAIRN has a list_decisions tool: the accepted decisions first, each with its date, deciders, what it replaced and what replaced it, filtered by status or words. Decisions in a folder closed to CAIRN are never listed.
+- CAIRN is told to prefer the accepted decision and name the one it replaced. A passage from a decision file says its status in its source line.
+- A memory card that cites a replaced decision says so in its Workspace Health finding. Deviation: this reuses the stale memory citation check instead of adding a ninth check, which would have listed the same card twice; it applies to every card, not only approved ones.
+
+### Try it
+- Ask CAIRN which decisions are accepted, with two decisions in the workspace where the newer replaced the older: the answer names both and cites the newer first.
+
+### Checks
+- cargo check of the workspace except the desktop shell, with tests; words. The test of the tool (accepted first, the replaced one named, a closed folder hidden) and the provenance test were written, not run.
+
 ## V0.11.299 (2026-12-10)
 
 Write a decision (planned as V0.11.229)

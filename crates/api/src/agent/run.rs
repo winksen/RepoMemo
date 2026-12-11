@@ -340,6 +340,7 @@ impl RepoMemoCore {
             "load_playbook" => arg_text(arguments, "name"),
             "record_correction" => arg_text(arguments, "statement"),
             "offer_decision_card" => arg_text(arguments, "title"),
+            "list_decisions" => arg_text(arguments, "text"),
             "workspace_brief" => String::new(),
             _ => subject.clone(),
         };
@@ -379,6 +380,10 @@ impl RepoMemoCore {
             "query_files" => self.tool_query_files(ledger, arguments).await,
             "file_facts" => self.tool_file_facts(ledger, &arg_text(arguments, "file")).await,
             "related" => self.tool_related(ledger, &arg_text(arguments, "file")).await,
+            "list_decisions" => {
+                self.tool_list_decisions(ledger, &arg_text(arguments, "status"), &arg_text(arguments, "text"))
+                    .await
+            }
             "workspace_brief" => self.tool_workspace_brief(ledger).await,
             "search_chats" => {
                 self.tool_search_chats(ledger, user_id, &arg_text(arguments, "query"))

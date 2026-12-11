@@ -1509,6 +1509,11 @@ impl RepoMemoCore {
             .await
             .unwrap_or_default();
         let changed = self.changed_dates(&retrieved_context).await;
+        let decisions = self
+            .storage
+            .decision_statuses(&request.workspace_id)
+            .await
+            .unwrap_or_default();
         let context = retrieved_context
             .iter()
             .enumerate()
@@ -1522,6 +1527,7 @@ impl RepoMemoCore {
                     end_line: result.end_line,
                     state: states.get(&result.artifact_id).map(|(state, _)| state.as_str()),
                     changed: changed.get(&result.artifact_id).map(String::as_str),
+                    decision: decisions.get(&result.artifact_id).map(String::as_str),
                 };
                 let text = match provenance::untrusted_label(&result.artifact_type, &result.path) {
                     Some(label) => provenance::quote_untrusted(label, &text),

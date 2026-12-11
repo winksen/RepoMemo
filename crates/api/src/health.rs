@@ -490,6 +490,14 @@ impl RepoMemoCore {
             .into_iter()
             .map(|card| (card.id, card.title))
             .collect::<HashMap<_, _>>();
+        let replaced_decisions = self
+            .storage
+            .decision_statuses(workspace_id)
+            .await?
+            .into_iter()
+            .filter(|(_, status)| status == "superseded")
+            .map(|(id, _)| id)
+            .collect::<HashSet<_>>();
         let mut findings = Vec::new();
         for (card_id, mut found) in reasons {
             let Some(title) = titles.get(&card_id) else {
@@ -513,7 +521,16 @@ impl RepoMemoCore {
                 ),
                 detector: HealthDetector::StaleMemoryCitation,
                 severity: HealthSeverity::Warning,
-                title: format!("Memory card \"{title}\" may be out of date"),
+                title: if found.iter().any(|reason| {
+                    reason
+                        .artifact_id
+                        .as_ref()
+                        .is_some_and(|id| replaced_decisions.contains(id))
+                }) {
+                    format!("Memory card \"{title}\" cites a decision that was replaced")
+                } else {
+                    format!("Memory card \"{title}\" may be out of date")
+                },
                 detail: format!(
                     "{} Open the card to check what it says against its evidence, then edit or confirm it.",
                     found

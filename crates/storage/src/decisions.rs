@@ -87,6 +87,23 @@ impl StorageEngine {
             .collect())
     }
 
+    /// The status of every decision file of a workspace, by file id; a file that was replaced is `superseded`.
+    pub async fn decision_statuses(&self, workspace_id: &str) -> Result<HashMap<String, String>> {
+        Ok(self
+            .decision_rows(workspace_id)
+            .await?
+            .into_iter()
+            .map(|row| {
+                let status = if row.superseded_by.is_some() {
+                    "superseded".to_owned()
+                } else {
+                    row.record.status
+                };
+                (row.artifact_id, status)
+            })
+            .collect())
+    }
+
     /// How many tasks, projects and memory cards name each decision file: `(tasks, projects, cards)` by file id.
     pub async fn decision_citations(&self, workspace_id: &str) -> Result<HashMap<String, (i64, i64, i64)>> {
         let rows = sqlx::query_as::<_, (String, String, i64)>(

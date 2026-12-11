@@ -71,6 +71,8 @@ pub(crate) struct Origin<'a> {
     pub state: Option<&'a str>,
     /// When the file last changed, as a date and time.
     pub changed: Option<&'a str>,
+    /// The status of a file that is a decision: `accepted`, `proposed`, `superseded` or `rejected` (V0.11.300).
+    pub decision: Option<&'a str>,
 }
 
 impl Origin<'_> {
@@ -87,6 +89,9 @@ impl Origin<'_> {
         }
         if let Some(state) = self.state.filter(|state| *state != "active") {
             out.push_str(&format!(" · {}", state.replace('_', " ")));
+        }
+        if let Some(decision) = self.decision {
+            out.push_str(&format!(" · decision {decision}"));
         }
         if let Some(day) = self.changed.and_then(|changed| changed.get(..10)) {
             out.push_str(&format!(" · changed {day}"));
@@ -112,6 +117,7 @@ mod tests {
             end_line: Some(9),
             state: Some("needs_review"),
             changed: Some("2026-11-02T10:00:00Z"),
+            decision: None,
         };
         assert_eq!(
             origin.line(),
@@ -121,6 +127,8 @@ mod tests {
         origin.state = Some("active");
         origin.changed = None;
         assert_eq!(origin.line(), "Failover (ops/failover.md) · md");
+        origin.decision = Some("accepted");
+        assert_eq!(origin.line(), "Failover (ops/failover.md) · md · decision accepted");
     }
 
     #[test]
@@ -133,6 +141,7 @@ mod tests {
             end_line: None,
             state: None,
             changed: None,
+            decision: None,
         };
         let line = origin.line();
         assert!(!line.contains('\n'));
