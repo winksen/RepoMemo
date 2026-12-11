@@ -77,7 +77,12 @@ pub(in crate::agent) fn team_memory_block(cards: &[(String, MemoryCardSummary)],
 impl RepoMemoCore {
     /// The cards of a workspace that answer a message, those whose evidence still holds first and the better match
     /// before the others.
-    async fn cards_for(&self, workspace_id: &str, words: &[String], message: &str) -> Option<Vec<MemoryCardSummary>> {
+    pub(in crate::agent) async fn cards_for(
+        &self,
+        workspace_id: &str,
+        words: &[String],
+        message: &str,
+    ) -> Option<Vec<MemoryCardSummary>> {
         let by_words = self
             .storage
             .memory_card_ids_by_words(workspace_id, words, CARD_CANDIDATES)

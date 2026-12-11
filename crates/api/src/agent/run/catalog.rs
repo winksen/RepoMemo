@@ -199,6 +199,12 @@ pub(crate) fn loop_tools(can_write: bool, offer_decisions: bool, playbooks: bool
             json!({ "type": "object", "properties": { "file": { "type": "string" } }, "required": ["file"] }),
         ),
         atom(
+            "related",
+            "Related files",
+            "What one file is connected to. Use it to follow a file outward: the memory cards that cite it, the documents that link to it, the files it replaces or that replace it, and the tasks and projects that refer to it. To read its words use read_file; for its review state use file_facts. Returns one line per connection, each with a handle when it is a file.",
+            json!({ "type": "object", "properties": { "file": { "type": "string" } }, "required": ["file"] }),
+        ),
+        atom(
             "workspace_brief",
             "Workspace brief",
             "What the workspace holds. Use it for a quick sense of the workspace before choosing other tools. For one kind of file use list_files; for sizes or folder totals use query_files. Returns the number of files, their review states and the main folders.",

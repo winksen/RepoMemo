@@ -2,6 +2,21 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.294 (2026-12-10)
+
+Related files, memory and symbols for agents (planned as V0.11.219)
+
+### Changed
+- CAIRN has a related tool: what a file is connected to, with the other files as citable handles.
+- The MCP endpoint gains related, recall_memory (words and meaning) and find_symbol, with the same limits as the other read tools; a closed folder's files never appear.
+- Not tested by hand: the closed-folder rule is covered by a unit test of the relation filter only.
+
+### Try it
+- Ask CAIRN what a file is connected to. List the MCP tools with a token that has the mcp scope: related, recall_memory and find_symbol should be there.
+
+### Checks
+- cargo check of the workspace except the desktop shell, with tests. Not run: CAIRN, the MCP endpoint, tests.
+
 ## V0.11.293 (2026-12-10)
 
 Map and Connections card (planned as V0.11.218)

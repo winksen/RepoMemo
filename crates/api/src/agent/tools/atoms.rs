@@ -8,6 +8,27 @@ use crate::agent::tools::find::CLOSEST_SHOWN;
 use crate::agent::*;
 use crate::provenance::{kind_label, whole_passage, Origin};
 
+/// The most connections or definitions a tool lists.
+const RELATED_MAX: usize = 30;
+
+/// How the other end of a connection stands to the file, in words.
+fn connection_phrase(connection: &repomemo_domain::Connection) -> &'static str {
+    let from = connection.direction == "from";
+    match connection.relation.as_str() {
+        "cites" if from => "cites this file",
+        "cites" => "is cited by this file",
+        "links_to" if from => "links to this file",
+        "links_to" => "is linked from this file",
+        "mentions" if from => "names this file",
+        "mentions" => "is named by this file",
+        "superseded_by" if from => "was replaced by this file",
+        "superseded_by" => "replaces this file",
+        "references" if from => "refers to this file",
+        "references" => "is referred to by this file",
+        _ => "is related to this file",
+    }
+}
+
 /// The most characters one tool result gives the model.
 pub(in crate::agent) const TOOL_OUTPUT_CHARS: usize = 6_000;
 /// The most passages one search returns.
@@ -982,6 +1003,120 @@ impl RepoMemoCore {
             for_model: bounded(&lines, TOOL_OUTPUT_CHARS),
             handles,
         })
+    }
+
+    /// What a file is connected to (V0.11.294): the memory cards that cite it, the documents that link to it, the files it
+    /// replaces or that replace it, and the tasks and projects that refer to it. A closed folder's files never appear.
+    pub(in crate::agent) async fn tool_related(&self, ledger: &mut EvidenceLedger, file: &str) -> Result<ToolOutput> {
+        let summary = match self.tool_file(ledger, file).await? {
+            Ok(summary) => summary,
+            Err(problem) => return Ok(ToolOutput::text(problem)),
+        };
+        let workspace_id = ledger.workspace_id().to_owned();
+        let connections = self
+            .connections(&workspace_id, "file", &summary.id, crate::EdgeReader::Agent)
+            .await?;
+        if connections.is_empty() {
+            return Ok(ToolOutput::text(format!(
+                "{} is not connected to anything yet.",
+                summary.title
+            )));
+        }
+        let mut lines = vec![format!("Connected to {}:", summary.title)];
+        for connection in connections.iter().take(RELATED_MAX) {
+            let how = connection_phrase(connection);
+            if connection.kind == "file" {
+                let Ok(other) = self.storage.get_artifact_summary(&connection.id).await else {
+                    continue;
+                };
+                let handle = ledger.handle_for(EvidenceKind::File, &other.id, None, &other.title, &other.path, None);
+                if let Some(label) = untrusted_label(&other.artifact_type, &other.path) {
+                    ledger.mark_untrusted(&handle, label);
+                }
+                lines.push(format!("[{handle}] {} ({}) {how}", other.title, other.path));
+            } else {
+                let kind = match connection.kind.as_str() {
+                    "card" => "memory card",
+                    other => other,
+                };
+                lines.push(format!("{kind} “{}” {how}", connection.title));
+            }
+        }
+        Ok(ToolOutput::text(lines.join("\n")))
+    }
+
+    /// Where a function, class or method is defined, by name (V0.11.294), for an outside agent.
+    pub(in crate::agent) async fn tool_find_symbol(
+        &self,
+        ledger: &mut EvidenceLedger,
+        name: &str,
+    ) -> Result<ToolOutput> {
+        let name = name.trim_matches(|c: char| c == '`' || c == '(' || c == ')' || c.is_whitespace());
+        if name.is_empty() {
+            return Ok(ToolOutput::text("Give the name of the function, class or method."));
+        }
+        let workspace_id = ledger.workspace_id().to_owned();
+        let closed = self.storage.closed_artifact_ids(&workspace_id).await?;
+        let found: Vec<_> = self
+            .search_symbols(workspace_id, name.to_owned())
+            .await?
+            .into_iter()
+            .filter(|hit| !closed.contains(&hit.symbol.artifact_id))
+            .collect();
+        if found.is_empty() {
+            return Ok(ToolOutput::text(format!(
+                "No indexed code defines a symbol named like “{name}”."
+            )));
+        }
+        let mut lines = vec![format!("Definitions named like “{name}”:")];
+        for hit in found.iter().take(RELATED_MAX) {
+            let handle = ledger.handle_for(
+                EvidenceKind::File,
+                &hit.symbol.artifact_id,
+                None,
+                &hit.path,
+                &hit.path,
+                None,
+            );
+            let at = hit.symbol.start_line.map(|line| format!(":{line}")).unwrap_or_default();
+            lines.push(format!(
+                "[{handle}] `{}` ({:?}) in {}{at}",
+                hit.symbol.name, hit.symbol.kind, hit.path
+            ));
+        }
+        Ok(ToolOutput::text(lines.join("\n")))
+    }
+
+    /// The team's memory cards that answer a question (V0.11.294), the current ones first, for an outside agent; the
+    /// newest cards when no words are given.
+    pub(in crate::agent) async fn tool_recall_memory(
+        &self,
+        ledger: &mut EvidenceLedger,
+        question: &str,
+    ) -> Result<ToolOutput> {
+        let workspace_id = ledger.workspace_id().to_owned();
+        let words = crate::agent::team_memory::significant_words(question);
+        let cards = if words.is_empty() {
+            let mut newest = self.storage.list_memory_cards(&workspace_id).await?;
+            newest.truncate(crate::agent::team_memory::TEAM_MEMORY_CARDS);
+            newest
+        } else {
+            self.cards_for(&workspace_id, &words, question)
+                .await
+                .unwrap_or_default()
+        };
+        if cards.is_empty() {
+            return Ok(ToolOutput::text("There is no memory card about that."));
+        }
+        let with_handles = cards
+            .into_iter()
+            .take(crate::agent::team_memory::TEAM_MEMORY_CARDS)
+            .map(|card| (ledger.card_handle_for(&card), card))
+            .collect::<Vec<_>>();
+        Ok(ToolOutput::text(crate::agent::team_memory::team_memory_block(
+            &with_handles,
+            &workspace_id,
+        )))
     }
 
     /// What is known about a file apart from its text: its state, who owns and reviews it, its versions, where it came from

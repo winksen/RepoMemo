@@ -328,7 +328,7 @@ impl RepoMemoCore {
         let subject = arg_text(arguments, "subject");
         let described = match tool.name {
             "search_evidence" => arg_text(arguments, "query"),
-            "read_file" | "file_facts" => arg_text(arguments, "file"),
+            "read_file" | "file_facts" | "related" => arg_text(arguments, "file"),
             "list_files" => arg_text(arguments, "filter"),
             "query_files" => arg_text(arguments, "text"),
             "search_chats" => arg_text(arguments, "query"),
@@ -378,6 +378,7 @@ impl RepoMemoCore {
             }
             "query_files" => self.tool_query_files(ledger, arguments).await,
             "file_facts" => self.tool_file_facts(ledger, &arg_text(arguments, "file")).await,
+            "related" => self.tool_related(ledger, &arg_text(arguments, "file")).await,
             "workspace_brief" => self.tool_workspace_brief(ledger).await,
             "search_chats" => {
                 self.tool_search_chats(ledger, user_id, &arg_text(arguments, "query"))

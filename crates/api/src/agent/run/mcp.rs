@@ -3,12 +3,15 @@
 use super::*;
 
 /// The read tools an outside agent may use over MCP (V0.9.66): the same tools CAIRN reads with, each taking the workspace it is about.
-pub(crate) const MCP_TOOLS: [&str; 5] = [
+pub(crate) const MCP_TOOLS: [&str; 8] = [
     "search_evidence",
     "read_file",
     "list_files",
     "query_files",
     "file_facts",
+    "related",
+    "recall_memory",
+    "find_symbol",
 ];
 
 /// What MCP lists: the read tools' definitions, with the workspace added to each.
@@ -71,6 +74,15 @@ impl RepoMemoCore {
                 .await?
             }
             "query_files" => self.tool_query_files(&mut ledger, arguments).await?,
+            "related" => self.tool_related(&mut ledger, &arg_text(arguments, "file")).await?,
+            "recall_memory" => {
+                self.tool_recall_memory(&mut ledger, &arg_text(arguments, "subject"))
+                    .await?
+            }
+            "find_symbol" => {
+                self.tool_find_symbol(&mut ledger, &arg_text(arguments, "subject"))
+                    .await?
+            }
             _ => self.tool_file_facts(&mut ledger, &arg_text(arguments, "file")).await?,
         };
         let mut text = output.for_model;

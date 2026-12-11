@@ -401,13 +401,16 @@ async fn a_correction_is_recorded_with_one_memory_offer_and_a_viewer_gets_no_car
 fn mcp_lists_only_the_read_tools_and_each_takes_a_workspace() {
     let specs = mcp_tool_specs();
     let names = specs.iter().map(|spec| spec.name.as_str()).collect::<Vec<_>>();
-    assert_eq!(names.len(), 5);
+    assert_eq!(names.len(), 8);
     for name in [
         "search_evidence",
         "read_file",
         "list_files",
         "query_files",
         "file_facts",
+        "related",
+        "recall_memory",
+        "find_symbol",
     ] {
         assert!(names.contains(&name), "{name}");
     }
