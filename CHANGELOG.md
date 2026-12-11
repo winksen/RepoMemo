@@ -2,6 +2,21 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.299 (2026-12-10)
+
+Write a decision (planned as V0.11.229)
+
+### Changed
+- Write a decision on the Decisions tab opens the note editor with Context, Decision, Consequences and Alternatives, and saves a proposed decision in a decisions folder that it creates when missing.
+- A decision's page shows its status, date and deciders, with Accept and Reject for people who can edit; the activity records who settled it.
+- The record is set by hand when it is written, so changing the status line in the file later does not move it: use Accept or Reject.
+
+### Try it
+- On the Decisions tab choose Write a decision, give a title and save: its page opens with Decision: proposed. Choose Accept and see the badge change on the tab.
+
+### Checks
+- The client typecheck; words and styles. The test of the document's front matter and template was written, not run.
+
 ## V0.11.298 (2026-12-10)
 
 Decisions tab (planned as V0.11.228)

@@ -10,6 +10,8 @@ import { getSharedDecisions } from "../../lib/sharedApi";
 import { useServerState } from "../../lib/useServerState";
 import type { DecisionEntry } from "../../types";
 import { type WorkspacePage } from "./page";
+import { WriteDecisionDialog } from "./WriteDecision";
+import { invalidateKeys } from "../../lib/queryClient";
 
 export type DecisionFilter = "all" | "proposed" | "accepted" | "superseded" | "rejected";
 
@@ -74,7 +76,8 @@ function DecisionCard({ decision, onOpen }: { decision: DecisionEntry; onOpen: (
  * projects and memory cards name each. A decision that was replaced is folded under the one that replaced it.
  */
 export function DecisionsSection({ page }: { page: WorkspacePage }) {
-  const { accessToken, workspaceId, onOpenArtifact } = page;
+  const { accessToken, workspaceId, canWrite, onOpenArtifact } = page;
+  const [writing, setWriting] = useState(false);
   const [filter, setFilter] = useState<DecisionFilter>("all");
   const [open, setOpen] = useState<Set<string>>(new Set());
   const [decisions, , query] = useServerState<DecisionEntry[]>({ key: workspaceKeys.decisions(workspaceId), fetch: () => getSharedDecisions(accessToken, workspaceId), initial: [] });
@@ -83,7 +86,7 @@ export function DecisionsSection({ page }: { page: WorkspacePage }) {
   return (
     <div className="shared-task-workspace">
       <PanelHeading
-        actions={<SegmentedControl aria-label="Show decisions by status" onValueChange={setFilter} options={[{ label: "All", value: "all" }, { label: "Accepted", value: "accepted" }, { label: "Proposed", value: "proposed" }, { label: "Superseded", value: "superseded" }, { label: "Rejected", value: "rejected" }]} value={filter} />}
+        actions={<>{canWrite ? <Button onClick={() => setWriting(true)} type="button" variant="main">Write a decision</Button> : null}<SegmentedControl aria-label="Show decisions by status" onValueChange={setFilter} options={[{ label: "All", value: "all" }, { label: "Accepted", value: "accepted" }, { label: "Proposed", value: "proposed" }, { label: "Superseded", value: "superseded" }, { label: "Rejected", value: "rejected" }]} value={filter} /></>}
         description={<>{decisions.length} {decisions.length === 1 ? "decision" : "decisions"}</>}
         icon={Scales}
         title="Decisions"
@@ -93,7 +96,8 @@ export function DecisionsSection({ page }: { page: WorkspacePage }) {
         {earlier.length ? <Button aria-expanded={open.has(decision.artifact_id)} onClick={() => toggle(decision.artifact_id)} type="button" variant="secondary">{open.has(decision.artifact_id) ? "Hide" : "Show"} {earlier.length} earlier {earlier.length === 1 ? "decision" : "decisions"}</Button> : null}
         {open.has(decision.artifact_id) ? earlier.map((entry) => <DecisionCard decision={entry} key={entry.artifact_id} onOpen={onOpenArtifact} />) : null}
       </div>)}</div>
-        : query.isLoading ? null : <EmptyState description={decisions.length ? "No decision has that status." : "A file of the kind decision, such as an architecture decision record in a decisions folder, is listed here with its status, date and deciders."} icon={<Scales size={25} />} title={decisions.length ? "No decisions to show" : "No decisions yet"} />}
+        : query.isLoading ? null : <EmptyState action={canWrite && !decisions.length ? <Button onClick={() => setWriting(true)} type="button" variant="main">Write a decision</Button> : null} description={decisions.length ? "No decision has that status." : "A file of the kind decision, such as an architecture decision record in a decisions folder, is listed here with its status, date and deciders."} icon={<Scales size={25} />} title={decisions.length ? "No decisions to show" : "No decisions yet"} />}
+      <WriteDecisionDialog accessToken={accessToken} onClose={() => setWriting(false)} onSaved={(id) => { setWriting(false); void invalidateKeys([workspaceKeys.decisions(workspaceId)]); onOpenArtifact(id); }} open={writing} workspaceId={workspaceId} />
     </div>
   );
 }

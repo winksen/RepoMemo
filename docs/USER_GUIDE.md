@@ -354,6 +354,10 @@ On the Overview, owners and administrators see a notice when the files added and
 
 The **Decisions** tab lists the files that hold a decision record: a status badge, the day, who decided, and how many tasks, projects and memory cards name it. Filter by status; a decision that another one replaced is folded under the newer one (*Show 2 earlier decisions*). The Software engineering and Product and decisions templates show it among the tabs; Operations and Knowledge base keep it under *More*.
 
+### Writing a decision
+
+**Write a decision** (on the Decisions tab, for people who can edit) opens the note editor with the sections of a decision record: Context, Decision, Consequences and Alternatives. It is saved in the workspace’s `decisions` folder, which is made if it is missing, with the status *proposed*. On the file’s page, **Accept** or **Reject** settles a proposed decision; the activity records who did it.
+
 ### Decision records
 
 A file of the kind *decision* holds a record: its status (proposed, accepted, superseded or rejected), the day it was decided and who decided. They are read from its front matter (`status:`, `date:`, `deciders:`) or from the lines of an architecture decision record (`Status: Accepted`, or a Status heading), and a writer can set them by hand, which indexing then leaves alone. A decision that another one replaced counts as superseded.
