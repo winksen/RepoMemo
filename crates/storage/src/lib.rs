@@ -56,6 +56,7 @@ mod connector_quarantine;
 mod connectors;
 mod credentials;
 mod db;
+mod decisions;
 mod dialect;
 mod directory_imports;
 mod document_facts;
@@ -141,6 +142,7 @@ pub use connector_quarantine::StoredQuarantine;
 pub(crate) use connector_quarantine::NOT_QUARANTINED;
 pub use connectors::{ConnectorItemOutcome, ConnectorItemWrite};
 pub use credentials::{RepoCredentialInfo, RepoSecret, RepoWebhookInfo};
+pub use decisions::DecisionRow;
 pub use directory_imports::ImportedFile;
 pub use environment::{inspect_environment, inspect_environment_split, EnvironmentState};
 pub use identity::{

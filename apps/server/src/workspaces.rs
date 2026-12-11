@@ -802,6 +802,21 @@ pub(crate) async fn workspace_connections(
         .map_err(map_core_error)
 }
 
+/// The decisions of a workspace, each with its status, who decided, what it replaced and what names it (V0.11.297).
+pub(crate) async fn workspace_decisions(
+    subject: AuthenticatedSubject,
+    State(state): State<AppState>,
+    Path(workspace_id): Path<String>,
+) -> Result<Json<Vec<repomemo_domain::DecisionEntry>>, ApiError> {
+    require_workspace_read(&state, &subject, &workspace_id).await?;
+    state
+        .core
+        .decisions(&workspace_id, repomemo_api::EdgeReader::Person)
+        .await
+        .map(Json)
+        .map_err(map_core_error)
+}
+
 /// States a typed link between two files or memory cards of the workspace (V0.11.296). The person must be able to change it.
 /// `supersedes` marks the replaced file the way its lifecycle form does. Answers with the connections of the link's source.
 pub(crate) async fn add_typed_link(

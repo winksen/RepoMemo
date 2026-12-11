@@ -1037,6 +1037,111 @@ pub(crate) async fn get_artifact_kind(
         .map_err(map_storage_error)
 }
 
+/// What a decision file says about itself, or nothing when the file holds no record (V0.11.297).
+pub(crate) async fn get_artifact_decision(
+    subject: AuthenticatedSubject,
+    State(state): State<AppState>,
+    Path(artifact_id): Path<String>,
+) -> Result<Json<Option<repomemo_domain::DecisionRecord>>, ApiError> {
+    readable_artifact_summary(&state, &subject, &artifact_id).await?;
+    state
+        .storage
+        .decision_of(&artifact_id)
+        .await
+        .map(Json)
+        .map_err(map_storage_error)
+}
+
+/// A writer sets what a file says as a decision: its status, when it was decided and by whom. Marking it superseded names
+/// the decision that replaces it, and the file is marked replaced the way its lifecycle form does. Indexing leaves the
+/// record alone afterwards.
+pub(crate) async fn set_artifact_decision(
+    subject: AuthenticatedSubject,
+    State(state): State<AppState>,
+    Path(artifact_id): Path<String>,
+    Json(request): Json<SetDecisionRequest>,
+) -> Result<Json<repomemo_domain::DecisionRecord>, ApiError> {
+    let artifact = writable_artifact_summary(&state, &subject, &artifact_id).await?;
+    let status = request.status.trim().to_ascii_lowercase();
+    if !["proposed", "accepted", "superseded", "rejected"].contains(&status.as_str()) {
+        return Err(ApiError::bad_request("That is not a status a decision has."));
+    }
+    let decided_on = request
+        .decided_on
+        .map(|day| day.trim().to_owned())
+        .filter(|day| !day.is_empty());
+    if let Some(day) = decided_on.as_deref() {
+        if chrono::NaiveDate::parse_from_str(day, "%Y-%m-%d").is_err() {
+            return Err(ApiError::bad_request("A decision's date is written 2026-03-01."));
+        }
+    }
+    let deciders: Vec<String> = request
+        .deciders
+        .into_iter()
+        .map(|name| name.trim().to_owned())
+        .filter(|name| !name.is_empty())
+        .take(20)
+        .collect();
+    if deciders.iter().any(|name| name.chars().count() > 80) {
+        return Err(ApiError::bad_request("A decider's name is at most 80 characters."));
+    }
+    let lifecycle = state
+        .storage
+        .get_artifact_lifecycle(&artifact_id)
+        .await
+        .map_err(map_storage_error)?;
+    if status == "superseded" {
+        let successor = request
+            .superseded_by_artifact_id
+            .filter(|id| !id.trim().is_empty())
+            .or(lifecycle.superseded_by_artifact_id.clone())
+            .ok_or_else(|| ApiError::bad_request("Choose the decision that replaces this one."))?;
+        let replacement = state
+            .storage
+            .get_artifact_summary(&successor)
+            .await
+            .map_err(map_storage_error)?;
+        if replacement.workspace_id != artifact.workspace_id {
+            return Err(ApiError::bad_request("The replacement must be in this workspace."));
+        }
+        state
+            .storage
+            .supersede_artifact(&artifact_id, &successor, Some(&subject.user_id))
+            .await
+            .map_err(map_storage_error)?;
+    } else if lifecycle.status == "superseded" {
+        if let Some(successor) = lifecycle.superseded_by_artifact_id.as_deref() {
+            state
+                .storage
+                .restore_superseded(&artifact_id, successor, &subject.user_id)
+                .await
+                .map_err(map_storage_error)?;
+        }
+    }
+    let record = repomemo_domain::DecisionRecord {
+        status,
+        decided_on,
+        deciders,
+        origin: "person".to_owned(),
+    };
+    state
+        .storage
+        .set_decision_by_person(&artifact_id, &record)
+        .await
+        .map_err(map_storage_error)?;
+    record_workspace_activity(
+        &state,
+        &artifact.workspace_id,
+        &subject.user_id,
+        "decision_set",
+        "artifact",
+        Some(&artifact_id),
+        format!("Set {} as {}.", artifact.title, record.status),
+    )
+    .await;
+    Ok(Json(record))
+}
+
 /// A writer says what kind of document a file is. The rules leave it alone from then on.
 pub(crate) async fn set_artifact_kind(
     subject: AuthenticatedSubject,

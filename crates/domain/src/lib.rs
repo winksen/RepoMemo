@@ -2406,6 +2406,43 @@ pub enum KnowledgeEdgeKind {
     Supersedes,
 }
 
+/// What a decision file says about itself (V0.11.297), kept in its metadata under `decision`. `origin` is `front_matter`, `adr`
+/// (read from the lines of an architecture decision record) or `person` (set by hand; indexing leaves it alone).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DecisionRecord {
+    /// `proposed`, `accepted`, `superseded` or `rejected`.
+    pub status: String,
+    pub decided_on: Option<String>,
+    pub deciders: Vec<String>,
+    pub origin: String,
+}
+
+/// A decision named by its file.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DecisionRef {
+    pub id: String,
+    pub title: String,
+}
+
+/// One decision of a workspace, as the Decisions page lists it (V0.11.297).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DecisionEntry {
+    pub artifact_id: String,
+    pub title: String,
+    pub path: String,
+    pub status: String,
+    pub decided_on: Option<String>,
+    pub deciders: Vec<String>,
+    /// The decision that replaced this one, when it is a decision file too.
+    pub superseded_by: Option<DecisionRef>,
+    /// The decisions this one replaced, the newest first.
+    pub replaces: Vec<DecisionRef>,
+    /// How many tasks, projects and memory cards name this decision.
+    pub tasks: i64,
+    pub projects: i64,
+    pub cards: i64,
+}
+
 /// What a thing is connected to, as its page lists it (V0.11.293).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Connection {

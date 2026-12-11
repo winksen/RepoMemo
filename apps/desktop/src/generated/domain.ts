@@ -2142,6 +2142,42 @@ export type KnowledgeEdgeKind =
   | "links"
   | "supersedes";
 
+/**
+ * What a decision file says about itself (V0.11.297), kept in its metadata under `decision`. `origin` is `front_matter`, `adr`
+ * (read from the lines of an architecture decision record) or `person` (set by hand; indexing leaves it alone).
+ */
+export interface DecisionRecord {
+  /** `proposed`, `accepted`, `superseded` or `rejected`. */
+  status: string;
+  decided_on: string | null;
+  deciders: string[];
+  origin: string;
+}
+
+/** A decision named by its file. */
+export interface DecisionRef {
+  id: string;
+  title: string;
+}
+
+/** One decision of a workspace, as the Decisions page lists it (V0.11.297). */
+export interface DecisionEntry {
+  artifact_id: string;
+  title: string;
+  path: string;
+  status: string;
+  decided_on: string | null;
+  deciders: string[];
+  /** The decision that replaced this one, when it is a decision file too. */
+  superseded_by: DecisionRef | null;
+  /** The decisions this one replaced, the newest first. */
+  replaces: DecisionRef[];
+  /** How many tasks, projects and memory cards name this decision. */
+  tasks: number;
+  projects: number;
+  cards: number;
+}
+
 /** What a thing is connected to, as its page lists it (V0.11.293). */
 export interface Connection {
   /** `from` when the other end points at this thing, `to` when this thing points at it. */

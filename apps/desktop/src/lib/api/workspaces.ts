@@ -4,6 +4,8 @@ import type {
   AiMinRole,
   AiPolicy,
   Connection,
+  DecisionEntry,
+  DecisionRecord,
   KnowledgeMap,
   HealthAction,
   HealthActionResult,
@@ -180,6 +182,21 @@ export function getSharedKnowledgeMap(accessToken: string, workspaceId: string):
 /** What a file, card, task, project or folder is connected to (V0.11.293). */
 export function getSharedConnections(accessToken: string, workspaceId: string, kind: string, id: string): Promise<Connection[]> {
   return request<Connection[]>(`/v1/workspaces/${workspaceId}/connections?${new URLSearchParams({ kind, id })}`, {}, accessToken);
+}
+
+/** The decisions of a workspace, each with its status, date, deciders and what it replaced (V0.11.297). */
+export function getSharedDecisions(accessToken: string, workspaceId: string): Promise<DecisionEntry[]> {
+  return request<DecisionEntry[]>(`/v1/workspaces/${workspaceId}/decisions`, {}, accessToken);
+}
+
+/** What a file says as a decision, if it holds a record. */
+export function getSharedArtifactDecision(accessToken: string, artifactId: string): Promise<DecisionRecord | null> {
+  return request<DecisionRecord | null>(`/v1/artifacts/${artifactId}/decision`, {}, accessToken);
+}
+
+/** A writer sets a file's decision record. Marking it superseded names the decision that replaces it. */
+export function setSharedArtifactDecision(accessToken: string, artifactId: string, body: { status: string; decided_on: string | null; deciders: string[]; superseded_by_artifact_id?: string | null }): Promise<DecisionRecord> {
+  return request<DecisionRecord>(`/v1/artifacts/${artifactId}/decision`, { method: "PUT", body: JSON.stringify(body) }, accessToken);
 }
 
 /** The words of a typed link: how one thing relates to another (V0.11.296). */

@@ -2,6 +2,21 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.297 (2026-12-10)
+
+Decision records (planned as V0.11.227)
+
+### Changed
+- A file of the kind decision holds a record in its metadata: status, date and deciders, read from its front matter or from an architecture decision record's lines, or set by a writer, whose record indexing then leaves alone.
+- New routes: the workspace's decisions with their chains of replacements and the number of tasks, projects and cards that name each, and the record of one file (read and set). Marking a decision superseded names its successor and uses the lifecycle's own path.
+- No screen yet: the Decisions tab is the next row. A record set by hand on a repository file is lost when the repository changes the file.
+
+### Try it
+- Set a file's kind to decision and index it with Status: Accepted in it, then read GET /v1/workspaces/<id>/decisions.
+
+### Checks
+- cargo check of the workspace except the desktop shell, with tests; the client typecheck; words, routes, generated types; the queries tried on an in-memory SQLite. Tests were written, not run.
+
 ## V0.11.296 (2026-12-10)
 
 Typed links between files (planned as V0.11.226)

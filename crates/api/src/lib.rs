@@ -27,6 +27,7 @@ mod archive;
 mod budget;
 mod codeowners;
 mod connectors;
+mod decisions;
 mod embeddings;
 mod health;
 mod knowledge_map;
@@ -1713,6 +1714,7 @@ impl RepoMemoCore {
         self.storage
             .replace_artifact_index(&summary.id, output.chunks, output.symbols, INDEXER_VERSION)
             .await?;
+        let is_decision = matches!(kind, Some((ArtifactType::Decision, _)));
         self.storage
             .apply_kind_rule(&summary.id, kind, &plain_kind(&summary.path))
             .await?;
@@ -1724,6 +1726,13 @@ impl RepoMemoCore {
                 .replace_artifact_links(&summary.workspace_id, &summary.id, &links)
                 .await?;
             self.read_front_matter_links(summary, text.as_deref().unwrap_or_default())
+                .await?;
+        }
+        // A file that is a decision by its kind holds its record: its status, date and deciders.
+        if holds_links(summary) {
+            let record = is_decision.then(|| repomemo_ingestion::read_decision(text.as_deref().unwrap_or_default()));
+            self.storage
+                .set_decision_from_text(&summary.id, record.as_ref())
                 .await?;
         }
 

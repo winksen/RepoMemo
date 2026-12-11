@@ -178,6 +178,17 @@ pub(crate) struct UpdateArtifactRequest {
 }
 
 #[derive(Debug, Deserialize)]
+pub(crate) struct SetDecisionRequest {
+    /// `proposed`, `accepted`, `superseded` or `rejected`.
+    pub(crate) status: String,
+    pub(crate) decided_on: Option<String>,
+    #[serde(default)]
+    pub(crate) deciders: Vec<String>,
+    /// The decision that replaces this one; required for `superseded`.
+    pub(crate) superseded_by_artifact_id: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
 pub(crate) struct SetArtifactKindRequest {
     /// `document` (what the extension says), `decision`, `runbook`, `incident` or `api_spec`.
     pub(crate) kind: String,
