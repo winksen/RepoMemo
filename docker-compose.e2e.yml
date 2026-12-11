@@ -1,7 +1,7 @@
 # Only for the browser journeys in CI (V0.11.65): a scripted AI provider on the stack's network.
 services:
   scripted-provider:
-    image: node:22-bookworm-slim@sha256:a6385bc33f0f9d6a08482c87f52baee537a9184e2b47dea1ed97caac62f8960c
+    image: node:26-bookworm-slim@sha256:c54438ba7af5c051f986abcbd084d07111a0c442343f3c27941806a4dddcb57c
     command: ["node", "/e2e/scripted-provider.mjs"]
     volumes:
       - ./e2e/scripted-provider.mjs:/e2e/scripted-provider.mjs:ro
