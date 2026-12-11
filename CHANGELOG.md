@@ -2,6 +2,22 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.298 (2026-12-10)
+
+Decisions tab (planned as V0.11.228)
+
+### Changed
+- A Decisions tab lists the files that hold a decision record, with a status filter, the date, the deciders and how many tasks, projects and memory cards name each; replaced decisions fold under the newer one.
+- The four built-in templates are at version 2: Software engineering and Product and decisions show the tab, Operations and Knowledge base keep it under More.
+- The empty state describes where decisions come from; its Write a decision button arrives with the next row.
+- The test that checks the first four templates' tabs had been missing the Projects tab since V0.11.17; it is corrected.
+
+### Try it
+- Open a workspace made from Software engineering: a Decisions tab sits after Memory. Add an ADR with Status: Accepted in a decisions folder and see it listed.
+
+### Checks
+- cargo check of the workspace except the desktop shell, with tests; the client typecheck; words, styles, routes; the templates check (only the three TemplateArt.tsx problems that were already there). Tests were written, not run.
+
 ## V0.11.297 (2026-12-10)
 
 Decision records (planned as V0.11.227)

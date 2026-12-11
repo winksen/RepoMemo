@@ -2,7 +2,7 @@
   "format": 1,
   "meta": {
     "id": "product-decisions",
-    "version": 1,
+    "version": 2,
     "name": "Product and decisions",
     "summary": "Specs, decisions, research and meeting notes.",
     "icon": "compass"
@@ -14,7 +14,7 @@
     { "name": "Meeting notes" }
   ],
   "sections": {
-    "order": ["overview", "memory", "evidence", "retrieval", "tasks", "review", "documents"],
+    "order": ["overview", "memory", "decisions", "evidence", "retrieval", "tasks", "review", "documents"],
     "more": ["health", "map", "repositories"],
     "landing": "memory"
   },

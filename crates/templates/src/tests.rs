@@ -536,7 +536,7 @@ fn names(sections: &[String]) -> Vec<&str> {
 }
 
 #[test]
-fn a_template_without_a_sections_block_arranges_the_twelve_as_they_always_were() {
+fn a_template_without_a_sections_block_arranges_every_section_as_they_always_were() {
     let usual = general().sections();
     assert_eq!(names(&usual.primary), WORKSPACE_SECTIONS);
     assert!(usual.more.is_empty());
@@ -565,6 +565,7 @@ fn the_order_leads_and_a_section_named_nowhere_follows_in_the_usual_order() {
             "retrieval",
             "health",
             "memory",
+            "decisions",
             "tasks",
             "projects",
             "people",
@@ -2220,7 +2221,9 @@ fn the_four_first_templates_put_their_lesser_sections_under_more() {
                 "health",
                 "review",
                 "memory",
+                "decisions",
                 "tasks",
+                "projects",
                 "people",
                 "settings",
             ],
@@ -2236,21 +2239,24 @@ fn the_four_first_templates_put_their_lesser_sections_under_more() {
                 "retrieval",
                 "tasks",
                 "memory",
+                "projects",
                 "people",
                 "settings",
             ],
-            &["map", "repositories", "documents"],
+            &["map", "repositories", "documents", "decisions"],
         ),
         (
             "product-decisions",
             &[
                 "overview",
                 "memory",
+                "decisions",
                 "evidence",
                 "retrieval",
                 "tasks",
                 "review",
                 "documents",
+                "projects",
                 "people",
                 "settings",
             ],
@@ -2267,10 +2273,11 @@ fn the_four_first_templates_put_their_lesser_sections_under_more() {
                 "health",
                 "memory",
                 "tasks",
+                "projects",
                 "people",
                 "settings",
             ],
-            &["map", "repositories"],
+            &["map", "repositories", "decisions"],
         ),
     ];
     for (id, primary, more) in expected {

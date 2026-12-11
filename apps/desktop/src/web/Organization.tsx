@@ -1,5 +1,5 @@
 import { type FormEvent, type ReactNode, useEffect, useState } from "react";
-import { Book, Buildings as Building, Graph as MapIcon, ListChecks as Checklist, Eye as ReviewIcon, FileText, GitBranch as RepositoryIcon, SquaresFour as Dashboard, MagnifyingGlass as Search, Gear as Settings, Stethoscope as HealthIcon, Trash, Users, type Icon as IconComponent } from "@phosphor-icons/react";
+import { Book, Buildings as Building, Scales, Graph as MapIcon, ListChecks as Checklist, Eye as ReviewIcon, FileText, GitBranch as RepositoryIcon, SquaresFour as Dashboard, MagnifyingGlass as Search, Gear as Settings, Stethoscope as HealthIcon, Trash, Users, type Icon as IconComponent } from "@phosphor-icons/react";
 import { SharedApiError, listSharedOrganizationMembers, removeSharedOrganizationMember, transferSharedOrganizationOwnership, updateSharedOrganization, upsertSharedOrganizationMember } from "../lib/sharedApi";
 import { type Organization, type OrganizationMember, type OrganizationRole, type SharedWorkspace } from "../types";
 import { UserAvatar } from "../components/UserAvatar";
@@ -188,6 +188,7 @@ const TABS: Record<WorkspaceSection, { label: string; icon: IconComponent }> = {
   health: { label: "Health", icon: HealthIcon },
   review: { label: "Review", icon: ReviewIcon },
   memory: { label: "Memory", icon: Book },
+  decisions: { label: "Decisions", icon: Scales },
   tasks: { label: "Tasks", icon: Checklist },
   projects: { label: "Projects", icon: Checklist },
   people: { label: "People & Activity", icon: Users },

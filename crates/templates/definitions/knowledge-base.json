@@ -2,7 +2,7 @@
   "format": 1,
   "meta": {
     "id": "knowledge-base",
-    "version": 1,
+    "version": 2,
     "name": "Knowledge base",
     "summary": "Policies, contracts, reports and other business documents.",
     "icon": "book"
@@ -15,7 +15,7 @@
   ],
   "sections": {
     "order": ["overview", "documents", "retrieval", "evidence", "review", "health", "memory", "tasks"],
-    "more": ["map", "repositories"],
+    "more": ["map", "repositories", "decisions"],
     "landing": "documents"
   },
   "labels": {

@@ -350,6 +350,10 @@ When one document links to another (a Markdown link, a `[[wiki]]` link or a Repo
 
 On the Overview, owners and administrators see a notice when the files added and retired since CAIRN's brief was approved are a fifth or more of the workspace. **Refresh the brief** writes a new one to review; CAIRN keeps answering from the approved brief until you approve it, and approving clears the notice.
 
+### Decisions
+
+The **Decisions** tab lists the files that hold a decision record: a status badge, the day, who decided, and how many tasks, projects and memory cards name it. Filter by status; a decision that another one replaced is folded under the newer one (*Show 2 earlier decisions*). The Software engineering and Product and decisions templates show it among the tabs; Operations and Knowledge base keep it under *More*.
+
 ### Decision records
 
 A file of the kind *decision* holds a record: its status (proposed, accepted, superseded or rejected), the day it was decided and who decided. They are read from its front matter (`status:`, `date:`, `deciders:`) or from the lines of an architecture decision record (`Status: Accepted`, or a Status heading), and a writer can set them by hand, which indexing then leaves alone. A decision that another one replaced counts as superseded.

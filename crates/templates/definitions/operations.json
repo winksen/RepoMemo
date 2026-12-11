@@ -2,7 +2,7 @@
   "format": 1,
   "meta": {
     "id": "operations",
-    "version": 1,
+    "version": 2,
     "name": "Operations and incidents",
     "summary": "Runbooks, incidents, postmortems and on-call knowledge.",
     "icon": "heartbeat"
@@ -15,7 +15,7 @@
   ],
   "sections": {
     "order": ["overview", "evidence", "review", "health", "retrieval", "tasks", "memory"],
-    "more": ["map", "repositories", "documents"],
+    "more": ["map", "repositories", "documents", "decisions"],
     "landing": "review"
   },
   "labels": {
