@@ -36,4 +36,52 @@ impl StorageEngine {
             )
             .collect())
     }
+
+    /// The links between files of a workspace that the map draws: source, target and relation (`links_to`, `mentions`
+    /// or `superseded_by`).
+    pub async fn file_edges(&self, workspace_id: &str) -> Result<Vec<(String, String, String)>> {
+        Ok(sqlx::query_as::<_, (String, String, String)>(
+            "SELECT DISTINCT source_id, target_id, relation FROM knowledge_edges \
+             WHERE workspace_id = ?1 AND source_kind = 'file' AND target_kind = 'file' \
+               AND relation IN ('links_to', 'mentions', 'superseded_by') \
+             ORDER BY source_id, target_id LIMIT 5000",
+        )
+        .bind(workspace_id)
+        .fetch_all(self.reader())
+        .await?)
+    }
+
+    /// The names of things of one kind in a workspace, by id. A thing that is gone has no entry.
+    pub async fn relation_titles(
+        &self,
+        workspace_id: &str,
+        kind: &str,
+        ids: &[String],
+    ) -> Result<std::collections::HashMap<String, String>> {
+        let (table, column) = match kind {
+            "file" => ("artifacts", "title"),
+            "card" => ("memory_cards", "title"),
+            "task" => ("workspace_tasks", "title"),
+            "project" => ("workspace_projects", "name"),
+            "folder" => ("folders", "name"),
+            _ => return Ok(Default::default()),
+        };
+        if ids.is_empty() {
+            return Ok(Default::default());
+        }
+        let mut query = QueryBuilder::<Sqlite>::new(format!("SELECT id, {column} FROM {table} WHERE workspace_id = "));
+        query.push_bind(workspace_id);
+        query.push(" AND id IN (");
+        let mut separated = query.separated(", ");
+        for id in ids {
+            separated.push_bind(id);
+        }
+        separated.push_unseparated(")");
+        Ok(query
+            .build_query_as::<(String, String)>()
+            .fetch_all(self.reader())
+            .await?
+            .into_iter()
+            .collect())
+    }
 }

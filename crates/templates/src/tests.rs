@@ -1546,7 +1546,7 @@ fn the_map_puts_nothing_first_unless_a_template_chooses() {
     assert_eq!(chosen.map_emphasis().relations_first, ["cites"]);
     assert_eq!(parse(&serde_json::to_string(&chosen).unwrap()).unwrap(), chosen);
     assert!(!serde_json::to_string(&general()).unwrap().contains("\"map\""));
-    assert_eq!(MAP_RELATIONS, ["similar", "cites"]);
+    assert_eq!(MAP_RELATIONS, ["similar", "cites", "links", "supersedes"]);
 }
 
 #[test]

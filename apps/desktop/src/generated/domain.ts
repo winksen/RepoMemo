@@ -2138,7 +2138,21 @@ export interface KnowledgeNode {
 
 export type KnowledgeEdgeKind =
   | "similar"
-  | "cites";
+  | "cites"
+  | "links"
+  | "supersedes";
+
+/** What a thing is connected to, as its page lists it (V0.11.293). */
+export interface Connection {
+  /** `from` when the other end points at this thing, `to` when this thing points at it. */
+  direction: string;
+  relation: string;
+  origin: string;
+  /** `file`, `card`, `task`, `project` or `folder`. */
+  kind: string;
+  id: string;
+  title: string;
+}
 
 /**
  * One relation between two things of a workspace (V0.11.292). The kinds are `file`, `card`, `task`, `project` and

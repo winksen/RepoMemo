@@ -177,6 +177,30 @@ impl RepoMemoCore {
                 weight: 1.0,
             });
         }
+        // Links between documents, and files replaced by newer ones; a repository's files count as the repository.
+        let mut seen = HashSet::new();
+        for (source, target, relation) in self.storage.file_edges(workspace_id).await? {
+            let source = folded_into.get(&source).cloned().unwrap_or(source);
+            let target = folded_into.get(&target).cloned().unwrap_or(target);
+            let supersedes = relation == "superseded_by";
+            if source == target
+                || !visible.contains(&source)
+                || !visible.contains(&target)
+                || !seen.insert((supersedes, source.clone(), target.clone()))
+            {
+                continue;
+            }
+            edges.push(KnowledgeEdge {
+                source,
+                target,
+                kind: if supersedes {
+                    KnowledgeEdgeKind::Supersedes
+                } else {
+                    KnowledgeEdgeKind::Links
+                },
+                weight: 1.0,
+            });
+        }
         let mut cards = cards.into_iter().collect::<Vec<_>>();
         cards.sort_by(|a, b| a.1.cmp(&b.1));
         nodes.extend(cards.into_iter().map(|(id, title)| KnowledgeNode {

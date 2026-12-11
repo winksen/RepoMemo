@@ -5,6 +5,7 @@ use crate::*;
 pub(super) fn routes() -> Router<AppState> {
     Router::new()
         .route("/v1/workspaces/{workspace_id}/ask", post(ask_workspace))
+        .route("/v1/workspaces/{workspace_id}/connections", get(workspace_connections))
         .route(
             "/v1/workspaces/{workspace_id}/knowledge-map",
             get(workspace_knowledge_map),

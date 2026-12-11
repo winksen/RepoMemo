@@ -775,6 +775,33 @@ pub(crate) async fn workspace_capabilities(
     Ok(Json(capabilities))
 }
 
+/// What a file, memory card, task, project or folder is connected to (V0.11.293).
+#[derive(Debug, serde::Deserialize)]
+pub(crate) struct ConnectionsQuery {
+    kind: String,
+    id: String,
+}
+
+pub(crate) async fn workspace_connections(
+    subject: AuthenticatedSubject,
+    State(state): State<AppState>,
+    Path(workspace_id): Path<String>,
+    Query(query): Query<ConnectionsQuery>,
+) -> Result<Json<Vec<repomemo_domain::Connection>>, ApiError> {
+    require_workspace_read(&state, &subject, &workspace_id).await?;
+    if !["file", "card", "task", "project", "folder"].contains(&query.kind.as_str()) {
+        return Err(ApiError::bad_request(
+            "That is not a kind of thing that has connections.",
+        ));
+    }
+    state
+        .core
+        .connections(&workspace_id, &query.kind, &query.id, repomemo_api::EdgeReader::Person)
+        .await
+        .map(Json)
+        .map_err(map_core_error)
+}
+
 pub(crate) async fn workspace_knowledge_map(
     subject: AuthenticatedSubject,
     State(state): State<AppState>,

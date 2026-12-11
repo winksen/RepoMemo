@@ -15,6 +15,9 @@ export function SelectionPanel({ edges, nodeById, onOpenArtifact, onOpenMemoryCa
     .sort((a, b) => b.weight - a.weight);
   const similar = linked("similar");
   const cites = linked("cites");
+  const links = linked("links");
+  const newer = edges.filter((edge) => edge.kind === "supersedes" && edge.source === selected.id).map((edge) => nodeById.get(edge.target)).filter((node): node is KnowledgeNode => Boolean(node));
+  const older = edges.filter((edge) => edge.kind === "supersedes" && edge.target === selected.id).map((edge) => nodeById.get(edge.source)).filter((node): node is KnowledgeNode => Boolean(node));
 
   if (selected.kind === "memory") {
     return <aside className="rm-map-selection">
@@ -39,6 +42,17 @@ export function SelectionPanel({ edges, nodeById, onOpenArtifact, onOpenMemoryCa
     {similarityAvailable ? <>
       <h3>Closest by meaning</h3>
       {similar.length ? <ul>{similar.map(({ node, weight }) => <li key={node.id}><button onClick={() => onSelect(node.id)} type="button">{node.title}</button><span>{Math.round(weight * 100)}% similar</span></li>)}</ul> : <p className="rm-map-muted">No file is notably close to this one.</p>}
+    </> : null}
+    {links.length ? <>
+      <h3>Linked with</h3>
+      <ul>{links.map(({ node }) => <li key={node.id}><button onClick={() => onSelect(node.id)} type="button">{node.title}</button></li>)}</ul>
+    </> : null}
+    {newer.length || older.length ? <>
+      <h3>Replaced and replacing</h3>
+      <ul>
+        {newer.map((node) => <li key={`newer-${node.id}`}><button onClick={() => onSelect(node.id)} type="button">{node.title}</button><span>replaces this file</span></li>)}
+        {older.map((node) => <li key={`older-${node.id}`}><button onClick={() => onSelect(node.id)} type="button">{node.title}</button><span>replaced by this file</span></li>)}
+      </ul>
     </> : null}
     {cites.length ? <>
       <h3>Cited by memory</h3>

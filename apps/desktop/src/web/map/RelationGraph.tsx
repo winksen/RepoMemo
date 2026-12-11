@@ -27,6 +27,8 @@ import { orderLinks } from "./emphasis";
 export function RelationGraph({ canConfigure, first, map, onOpenArtifact, onOpenMemoryCard, onOpenSettings }: { canConfigure: boolean; first?: string[]; map: KnowledgeMap; onOpenArtifact: (artifactId: string) => void; onOpenMemoryCard: (cardId: string) => void; onOpenSettings: () => void }) {
   const [showSimilar, setShowSimilar] = useState(true);
   const [showCites, setShowCites] = useState(true);
+  const [showLinks, setShowLinks] = useState(true);
+  const [showSupersedes, setShowSupersedes] = useState(true);
   const [view, setView] = useState<"graph" | "table">("graph");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [tooltip, setTooltip] = useState<HoverTip | null>(null);
@@ -47,7 +49,7 @@ export function RelationGraph({ canConfigure, first, map, onOpenArtifact, onOpen
     CANVAS_WIDTH,
     CANVAS_HEIGHT,
   ), [map.nodes, map.edges]);
-  const edges = map.edges.filter((edge) => (edge.kind === "similar" ? showSimilar : showCites) && positions.has(edge.source) && positions.has(edge.target));
+  const edges = map.edges.filter((edge) => ({ similar: showSimilar, cites: showCites, links: showLinks, supersedes: showSupersedes })[edge.kind] && positions.has(edge.source) && positions.has(edge.target));
   const neighbours = useMemo(() => {
     if (!selectedId) return null;
     const ids = new Set([selectedId]);
@@ -173,7 +175,7 @@ export function RelationGraph({ canConfigure, first, map, onOpenArtifact, onOpen
   }
 
   function similarityOpacity(edge: KnowledgeEdge) {
-    if (edge.kind === "cites") return 0.7;
+    if (edge.kind !== "similar") return 0.7;
     const span = maxWeight - minWeight;
     return 0.25 + 0.55 * (span > 0 ? (edge.weight - minWeight) / span : 1);
   }
@@ -184,6 +186,8 @@ export function RelationGraph({ canConfigure, first, map, onOpenArtifact, onOpen
     <div className="rm-map-filters">
       <Tooltip content={map.similarity_available ? "Lines between similar files" : "Needs AI for search"}><label><input checked={showSimilar && map.similarity_available} disabled={!map.similarity_available} onChange={(event) => setShowSimilar(event.target.checked)} type="checkbox" /> Similar content</label></Tooltip>
       <label><input checked={showCites} onChange={(event) => setShowCites(event.target.checked)} type="checkbox" /> Memory links</label>
+      <label><input checked={showLinks} onChange={(event) => setShowLinks(event.target.checked)} type="checkbox" /> Document links</label>
+      <label><input checked={showSupersedes} onChange={(event) => setShowSupersedes(event.target.checked)} type="checkbox" /> Replaced files</label>
       <SegmentedControl aria-label="Map view" onValueChange={setView} options={[{ icon: <Graph size={ICON_SIZE.md} />, name: "Graph view", value: "graph" }, { icon: <List size={ICON_SIZE.md} />, name: "Table view", value: "table" }]} value={view} />
     </div>
     {!map.similarity_available ? <p className="rm-map-notice">Lines between similar files appear once AI for search is set up and passages are embedded.{canConfigure ? <> <button onClick={onOpenSettings} type="button">Open Settings</button></> : null}</p> : null}

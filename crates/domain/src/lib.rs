@@ -2400,6 +2400,23 @@ pub enum KnowledgeEdgeKind {
     Similar,
     /// A memory card citing a file or one of its passages.
     Cites,
+    /// A document linking to another file, or an issue naming it (V0.11.293).
+    Links,
+    /// A file replaced by a newer one (V0.11.293).
+    Supersedes,
+}
+
+/// What a thing is connected to, as its page lists it (V0.11.293).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Connection {
+    /// `from` when the other end points at this thing, `to` when this thing points at it.
+    pub direction: String,
+    pub relation: String,
+    pub origin: String,
+    /// `file`, `card`, `task`, `project` or `folder`.
+    pub kind: String,
+    pub id: String,
+    pub title: String,
 }
 
 /// One relation between two things of a workspace (V0.11.292). The kinds are `file`, `card`, `task`, `project` and

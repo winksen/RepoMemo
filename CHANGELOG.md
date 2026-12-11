@@ -2,6 +2,22 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.293 (2026-12-10)
+
+Map and Connections card (planned as V0.11.218)
+
+### Changed
+- A file's page has a Connections card: what cites, links to, replaces or refers to it, from the one model of relations.
+- The knowledge map draws links between documents and replaced files, each with a toggle, in its table and in a selected dot's panel. Templates may name links and supersedes in relations_first.
+- Fixes V0.11.288: Linked from now shows on every file, not only repository files and issues.
+- The map does not yet filter by origin, and cards, tasks and projects in the Connections card are not links.
+
+### Try it
+- Link one note to another, open the second: Linked from lists the first. Mark a file replaced by another and open the Connections card; the Knowledge map shows both lines when Document links and Replaced files are on.
+
+### Checks
+- cargo check of the workspace except the desktop shell, with tests; the client typecheck; words, styles, generated types and routes. Not run: the app, the map, tests.
+
 ## V0.11.292 (2026-12-10)
 
 One model for relations (planned as V0.11.217)

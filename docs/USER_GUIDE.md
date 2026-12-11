@@ -346,6 +346,10 @@ A file that says who wrote it and when (Word, Excel, PowerPoint and PDF properti
 
 When one document links to another (a Markdown link, a `[[wiki]]` link or a RepoMemo address), the linked file's page lists it under **Linked from**. **Health** reports links that lead nowhere: to a file that is not there, or to one marked outdated or superseded.
 
+### Connections
+
+A file's page has a **Connections** card: the memory cards that cite it, the documents that link to it, the files it replaces or that replace it, and the tasks and projects that refer to it. It shows only when there is something to list. The knowledge map can draw **Document links** and **Replaced files** too, each with its own toggle. **Linked from** now shows on every file, not only repository files and issues.
+
 ### Team memory by meaning
 
 Where a workspace has an embedding provider, its memory cards are embedded in the background, and CAIRN finds the cards that fit a question by what they mean as well as by their words. Without a provider only the words are used. CAIRN starts a run with at most eight cards, the ones whose evidence still holds first, instead of reading every card.

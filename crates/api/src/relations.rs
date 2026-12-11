@@ -4,7 +4,7 @@
 use std::collections::HashSet;
 
 use anyhow::Result;
-use repomemo_domain::KnowledgeRelation;
+use repomemo_domain::{Connection, KnowledgeRelation};
 
 use crate::RepoMemoCore;
 
@@ -52,6 +52,75 @@ impl RepoMemoCore {
         let closed_folders = self.storage.closed_folder_ids(workspace_id).await?;
         Ok(visible_relations(relations, &closed_files, &closed_folders))
     }
+
+    /// What a thing is connected to, named, for its page.
+    pub async fn connections(
+        &self,
+        workspace_id: &str,
+        kind: &str,
+        id: &str,
+        reader: EdgeReader,
+    ) -> Result<Vec<Connection>> {
+        let relations = self.edges_for(workspace_id, kind, id, reader).await?;
+        let mut titles = std::collections::HashMap::new();
+        for other in ["file", "card", "task", "project", "folder"] {
+            let mut ids: Vec<String> = relations
+                .iter()
+                .flat_map(|relation| {
+                    [
+                        (&relation.source_kind, &relation.source_id),
+                        (&relation.target_kind, &relation.target_id),
+                    ]
+                })
+                .filter(|(found, _)| found.as_str() == other)
+                .map(|(_, found_id)| found_id.clone())
+                .collect();
+            ids.sort();
+            ids.dedup();
+            for (found_id, title) in self.storage.relation_titles(workspace_id, other, &ids).await? {
+                titles.insert((other.to_owned(), found_id), title);
+            }
+        }
+        Ok(connections_from(kind, id, relations, &titles))
+    }
+}
+
+/// What a thing is connected to, from its relations: the other end of each, named. Where a file lives is not a
+/// connection to list. A thing the workspace no longer holds is left out.
+pub(crate) fn connections_from(
+    kind: &str,
+    id: &str,
+    relations: Vec<KnowledgeRelation>,
+    titles: &std::collections::HashMap<(String, String), String>,
+) -> Vec<Connection> {
+    let mut found: Vec<Connection> = relations
+        .into_iter()
+        .filter(|relation| relation.origin != "structure")
+        .filter_map(|relation| {
+            let outgoing = relation.source_kind == kind && relation.source_id == id;
+            let (other_kind, other_id) = if outgoing {
+                (relation.target_kind, relation.target_id)
+            } else {
+                (relation.source_kind, relation.source_id)
+            };
+            if other_kind == kind && other_id == id {
+                return None;
+            }
+            let title = titles.get(&(other_kind.clone(), other_id.clone()))?.clone();
+            Some(Connection {
+                direction: if outgoing { "to" } else { "from" }.to_owned(),
+                relation: relation.relation,
+                origin: relation.origin,
+                kind: other_kind,
+                id: other_id,
+                title,
+            })
+        })
+        .collect();
+    found.sort_by(|left, right| {
+        (&left.relation, &left.direction, &left.title).cmp(&(&right.relation, &right.direction, &right.title))
+    });
+    found
 }
 
 #[cfg(test)]
@@ -67,6 +136,33 @@ mod tests {
             relation: "cites".to_owned(),
             origin: "stated".to_owned(),
         }
+    }
+
+    #[test]
+    fn a_page_lists_the_other_end_of_each_relation_by_name_and_not_where_files_live() {
+        let mut structure = relation(("file", "a"), ("folder", "f"));
+        structure.origin = "structure".to_owned();
+        let titles = std::collections::HashMap::from([
+            (("card".to_owned(), "c1".to_owned()), "Retry policy".to_owned()),
+            (("file".to_owned(), "b".to_owned()), "Guide".to_owned()),
+        ]);
+        let found = connections_from(
+            "file",
+            "a",
+            vec![
+                relation(("card", "c1"), ("file", "a")),
+                relation(("file", "a"), ("file", "b")),
+                relation(("file", "a"), ("file", "gone")),
+                structure,
+            ],
+            &titles,
+        );
+        assert_eq!(found.len(), 2);
+        assert_eq!(
+            (found[0].direction.as_str(), found[0].title.as_str()),
+            ("from", "Retry policy")
+        );
+        assert_eq!((found[1].direction.as_str(), found[1].title.as_str()), ("to", "Guide"));
     }
 
     #[test]

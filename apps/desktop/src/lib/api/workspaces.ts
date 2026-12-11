@@ -3,6 +3,7 @@
 import type {
   AiMinRole,
   AiPolicy,
+  Connection,
   KnowledgeMap,
   HealthAction,
   HealthActionResult,
@@ -174,6 +175,11 @@ export function getSharedWorkspaceCapabilities(accessToken: string, workspaceId:
 
 export function getSharedKnowledgeMap(accessToken: string, workspaceId: string): Promise<KnowledgeMap> {
   return request<KnowledgeMap>(`/v1/workspaces/${workspaceId}/knowledge-map`, {}, accessToken);
+}
+
+/** What a file, card, task, project or folder is connected to (V0.11.293). */
+export function getSharedConnections(accessToken: string, workspaceId: string, kind: string, id: string): Promise<Connection[]> {
+  return request<Connection[]>(`/v1/workspaces/${workspaceId}/connections?${new URLSearchParams({ kind, id })}`, {}, accessToken);
 }
 
 /** What waits for a person in the workspace: files to review, stale memory cards and open health findings. */
