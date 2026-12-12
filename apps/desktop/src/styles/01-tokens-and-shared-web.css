@@ -138,10 +138,6 @@ input[type="file"] {
   grid-template-columns: minmax(0, 1.08fr) minmax(440px, 0.92fr);
 }
 
-.shared-auth-canvas.is-centered { grid-template-columns: minmax(0, 1fr); }
-.is-centered .shared-auth-form-region { background: var(--color-canvas); }
-.is-centered .shared-brand { justify-content: center; margin-bottom: 28px; }
-.is-centered .shared-auth-heading { text-align: center; }
 .shared-auth-forgot { display: flex; justify-content: flex-end; margin-top: -8px; font-size: 12px; }
 
 .shared-auth-intro {
@@ -164,6 +160,8 @@ input[type="file"] {
 .rm-button.shared-brand { min-height: 32px; padding: 0 4px; color: var(--color-text); background: transparent; border: 0; border-radius: 7px; }
 .rm-button.shared-brand:hover:not(:disabled) { color: var(--color-text); background: transparent; border-color: transparent; }
 .shared-brand-full { display: block; width: auto; height: 36px; flex: 0 0 auto; }
+.shared-brand.is-large .shared-brand-full { height: 72px; }
+.shared-auth-intro .shared-slogan { margin-top: 20px; color: var(--color-text); font-family: var(--font-display); font-size: 28px; font-weight: 400; line-height: 1.2; }
 :root[data-theme="dark"] .shared-brand-full { filter: invert(1); }
 .shared-eyebrow { margin: 52px 0 10px; color: var(--color-accent-text); font-size: 12px; font-weight: 700; }
 .shared-auth-intro h1,

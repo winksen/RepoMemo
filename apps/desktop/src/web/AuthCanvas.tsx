@@ -1,4 +1,5 @@
 import { type FormEvent, useEffect, useState } from "react";
+import { ChatCircleText, MagnifyingGlass, Users } from "@phosphor-icons/react";
 import { DesktopServerNote } from "../components/DesktopServerNote";
 import { SharedApiError, fetchSignInProvider, loginSharedUser, requestPasswordResetMail, signUpSharedUser, startProviderFlow } from "../lib/sharedApi";
 import { Button } from "../components/ui/button";
@@ -12,6 +13,7 @@ import { AuthFrame } from "../components/AuthFrame";
 import { type AuthMode } from "./constants";
 import { apiMessage } from "./format";
 import { navigate } from "./router";
+import { ICON_SIZE } from "../components/ui/icon";
 
 export function AuthCanvas({
   apiAvailable,
@@ -97,7 +99,17 @@ export function AuthCanvas({
   const signingIn = mode === "sign-in";
 
   return (
-    <AuthFrame formLabel="Account access">
+    <AuthFrame
+      copy="Keep your team's files, decisions and notes in one place, and get answers that show where they come from."
+      formLabel="Account access"
+      introLabel="About RepoMemo"
+      slogan="Evidence for All"
+      trust={[
+        { icon: <MagnifyingGlass size={ICON_SIZE.md} />, title: "Find it fast", text: "Search everything your team has saved." },
+        { icon: <ChatCircleText size={ICON_SIZE.md} />, title: "Answers with sources", text: "Ask a question and check where the answer comes from." },
+        { icon: <Users size={ICON_SIZE.md} />, title: "Work together", text: "Share notes, tasks and decisions with your team." },
+      ]}
+    >
       {setupPending || enforced ? null : <SegmentedControl aria-label="Account action" fill onValueChange={(next) => { navigate(next === "sign-in" ? "/login" : "/register"); setMode(next); setError(null); }} options={[{ label: "Sign in", value: "sign-in" }, { label: "Create account", value: "sign-up" }]} value={mode} />}
       <div className="shared-auth-heading">
         <h2>{setupPending ? "Finish setup" : signingIn ? "Welcome back" : "Create your account"}</h2>

@@ -2,6 +2,19 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.307 (2026-12-12)
+
+Split sign-in page with the slogan
+
+### Changed
+- The sign-in page has two sides again: on the left a larger logo, *Evidence for All* and three plain points about what RepoMemo does; on the right the form.
+
+### Try it
+- Open `/login` signed out, in the light and the dark theme.
+
+### Checks
+- Typecheck, styles, words and version checks. Tests not run.
+
 ## V0.11.306 (2026-12-12)
 
 Loading placeholders shaped like their content

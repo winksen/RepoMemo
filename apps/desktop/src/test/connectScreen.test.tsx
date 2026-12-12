@@ -61,12 +61,6 @@ describe("the frame", () => {
     expect(canvas?.querySelector('section.shared-auth-form-region[aria-label="The form"] .shared-auth-form-shell form')).not.toBeNull();
   });
 
-  it("stands the form alone, under the brand, without an introduction", () => {
-    const { container } = render(<AuthFrame formLabel="The form"><form aria-label="inside" /></AuthFrame>);
-    expect(container.querySelector("main.shared-auth-canvas.is-centered .shared-auth-form-shell .shared-brand")).not.toBeNull();
-    expect(container.querySelector(".shared-auth-intro")).toBeNull();
-  });
-
   it("is what the connect screen shows", () => {
     const { container } = render(<DesktopConnect onConnected={() => undefined} />);
     expect(container.querySelector("main.shared-auth-canvas .shared-auth-intro h1")?.textContent).toBe("Your team's evidence, on your desktop.");
