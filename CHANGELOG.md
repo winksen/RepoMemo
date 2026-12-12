@@ -2,6 +2,20 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.311 (2026-12-12)
+
+Map drawn in named groups, with a why on every line
+
+### Changed
+- The knowledge map draws files that belong together in boxes named after what they share, with a line style for each kind of link.
+- Clicking a line says why its two ends are linked. A search box finds a file, **Only its neighbours** shows one file and what touches it, and files with no link are listed beside the map.
+
+### Try it
+- Open a workspace's **Map**: click a line, search for a file, tick **Only its neighbours**, switch link filters.
+
+### Checks
+- typecheck, styles, words and version checks. Tests, the new one for the grouping included, were not run; nothing was seen in a browser.
+
 ## V0.11.310 (2026-12-12)
 
 Map relations read from the files, with reasons

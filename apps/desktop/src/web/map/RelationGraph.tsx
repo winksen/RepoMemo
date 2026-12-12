@@ -1,10 +1,9 @@
 import type { MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Graph, List, Minus, Plus, Crosshair as Recenter } from "@phosphor-icons/react";
-import { layoutGraph } from "../../lib/forceLayout";
 import type { KnowledgeEdge, KnowledgeMap, KnowledgeNode } from "../../types";
 import { Button } from "../../components/ui/button";
-import { Table } from "../../components/ui/table";
+import { Combobox } from "../../components/ui/combobox";
 import { PanelHeading } from "../../components/ui/panel-heading";
 import { SegmentedControl } from "../../components/ui/segmented-control";
 import { ICON_SIZE } from "../../components/ui/icon";
@@ -20,7 +19,8 @@ import {
   shorten,
   HoverTip,
 } from "./shared";
-import { SelectionPanel } from "./SelectionPanel";
+import { LinkPanel, SelectionPanel } from "./SelectionPanel";
+import { arrangeClusters } from "./clusters";
 import { EdgeTable } from "./EdgeTable";
 import { orderLinks } from "./emphasis";
 
@@ -34,18 +34,30 @@ export function RelationGraph({ canConfigure, first, map, onOpenArtifact, onOpen
   const drag = useRef<{ x: number; y: number; moved: boolean; active: boolean } | null>(null);
   const [vp, setViewport] = useState({ k: 1, x: 0, y: 0 });
   const [hoveredId, setHoveredId] = useState<string | null>(null);
+  /** The two ends of the line that was clicked. */
+  const [pair, setPair] = useState<[string, string] | null>(null);
+  const [focused, setFocused] = useState(false);
 
   const nodeById = useMemo(() => new Map(map.nodes.map((node) => [node.id, node])), [map.nodes]);
   const maxPassages = useMemo(() => Math.max(1, ...map.nodes.map((node) => node.passage_count)), [map.nodes]);
   const radius = (node: KnowledgeNode) => node.kind === "memory" ? 7 : 5 + 9 * Math.sqrt(node.passage_count / maxPassages);
+  // The dot whose surroundings are shown alone, when asked for.
+  const focusId = useMemo(() => focused && selectedId && map.edges.some((edge) => edge.source === selectedId || edge.target === selectedId) ? selectedId : null, [focused, selectedId, map.edges]);
   // Layout uses every link, so toggling a link type hides lines without
   // moving the dots the reader has already learned.
-  const positions = useMemo(() => layoutGraph(
-    map.nodes.map((node) => ({ id: node.id, radius: radius(node) })),
-    map.edges.map((edge) => ({ source: edge.source, target: edge.target, strength: edge.kind === "similar" ? Math.max(edge.weight, 0.2) : 0.6 })),
-    CANVAS_WIDTH,
-    CANVAS_HEIGHT,
-  ), [map.nodes, map.edges]);
+  const { positions, clusters } = useMemo(() => {
+    const around = focusId ? new Set(map.edges.flatMap((edge) => edge.source === focusId || edge.target === focusId ? [edge.source, edge.target] : [])) : null;
+    return arrangeClusters(
+      map.nodes.filter((node) => !around || around.has(node.id)).map((node) => ({ id: node.id, radius: radius(node), title: node.title })),
+      map.edges,
+      CANVAS_WIDTH,
+    );
+  }, [map.nodes, map.edges, focusId]);
+  const unlinked = useMemo(() => {
+    const linked = new Set(map.edges.flatMap((edge) => [edge.source, edge.target]));
+    return map.nodes.filter((node) => !linked.has(node.id));
+  }, [map.nodes, map.edges]);
+  const options = useMemo(() => map.nodes.map((node) => ({ value: node.id, label: node.title, description: node.path ?? undefined })), [map.nodes]);
   const edges = map.edges.filter((edge) => !hiddenKinds.has(edge.kind) && positions.has(edge.source) && positions.has(edge.target));
   const neighbours = useMemo(() => {
     if (!selectedId) return null;
@@ -65,6 +77,8 @@ export function RelationGraph({ canConfigure, first, map, onOpenArtifact, onOpen
   const [minWeight, maxWeight] = similarWeights.length ? [Math.min(...similarWeights), Math.max(...similarWeights)] : [0, 1];
   const selected = selectedId ? nodeById.get(selectedId) ?? null : null;
   const fileCount = map.nodes.filter((node) => node.kind === "file").length;
+  const pairLinks = pair ? map.edges.filter((edge) => (edge.source === pair[0] && edge.target === pair[1]) || (edge.source === pair[1] && edge.target === pair[0])) : [];
+  const select = (id: string | null) => { setPair(null); setSelectedId(id); };
 
   useEffect(() => { if (selectedId && !nodeById.has(selectedId)) setSelectedId(null); }, [nodeById, selectedId]);
 
@@ -97,11 +111,10 @@ export function RelationGraph({ canConfigure, first, map, onOpenArtifact, onOpen
 
   /** Frame every dot with a little breathing room. */
   function fitView(instant = false) {
-    const points = [...positions.values()];
-    if (!points.length) { animateTo({ k: 1, x: 0, y: 0 }, instant); return; }
-    const pad = 60;
-    const minX = Math.min(...points.map((p) => p.x)) - pad, maxX = Math.max(...points.map((p) => p.x)) + pad;
-    const minY = Math.min(...points.map((p) => p.y)) - pad, maxY = Math.max(...points.map((p) => p.y)) + pad;
+    if (!clusters.length) { animateTo({ k: 1, x: 0, y: 0 }, instant); return; }
+    const pad = 24;
+    const minX = Math.min(...clusters.map((c) => c.x)) - pad, maxX = Math.max(...clusters.map((c) => c.x + c.width)) + pad;
+    const minY = Math.min(...clusters.map((c) => c.y)) - pad, maxY = Math.max(...clusters.map((c) => c.y + c.height)) + pad;
     const k = Math.min(CANVAS_WIDTH / (maxX - minX), CANVAS_HEIGHT / (maxY - minY), 3);
     const w = CANVAS_WIDTH / k, h = CANVAS_HEIGHT / k;
     animateTo({ k, x: (minX + maxX) / 2 - w / 2, y: (minY + maxY) / 2 - h / 2 }, instant);
@@ -110,7 +123,7 @@ export function RelationGraph({ canConfigure, first, map, onOpenArtifact, onOpen
 
   // Selecting a dot, from the canvas, the side panel or the table, glides to it.
   useEffect(() => {
-    const point = selectedId ? positions.get(selectedId) : null;
+    const point = selectedId && !focusId ? positions.get(selectedId) : null;
     if (!point) return;
     const k = Math.min(Math.max(vpRef.current.k, 2.2), 4);
     animateTo({ k, x: point.x - CANVAS_WIDTH / k / 2, y: point.y - CANVAS_HEIGHT / k / 2 });
@@ -120,7 +133,7 @@ export function RelationGraph({ canConfigure, first, map, onOpenArtifact, onOpen
   function zoomBy(factor: number, fx = 0.5, fy = 0.5) {
     stopAnimation();
     setViewport((current) => {
-      const k = Math.min(Math.max(current.k * factor, 0.4), 8);
+      const k = Math.min(Math.max(current.k * factor, 0.2), 8);
       const px = current.x + (CANVAS_WIDTH / current.k) * fx;
       const py = current.y + (CANVAS_HEIGHT / current.k) * fy;
       return { k, x: px - (CANVAS_WIDTH / k) * fx, y: py - (CANVAS_HEIGHT / k) * fy };
@@ -179,11 +192,13 @@ export function RelationGraph({ canConfigure, first, map, onOpenArtifact, onOpen
 
   return <section className="rm-map-section" aria-labelledby="rm-map-graph-title">
     <PanelHeading description={<>{fileCount} files · {edges.length} links</>} icon={Graph} id="rm-map-graph-title" title="How your content connects" />
-    <p className="rm-map-intro">Each dot is a file, or a whole git repository (ringed dot) with all of its files; bigger dots hold more passages. A line joins files that quote the same number, share uncommon words, are versions of one document or sit in one folder, and a memory card (◆) to what it cites. Select a dot to read why.</p>
+    <p className="rm-map-intro">Files that belong together are drawn in one box, named after what they share. Each dot is a file, or a whole git repository (ringed dot); a diamond is a memory card. Select a dot to read how it is related, or a line to read why its two ends are linked.</p>
     <div className="rm-map-filters">
+      <Combobox aria-label="Find on the map" className="rm-map-find" emptyLabel="No file or card matches" onValueChange={(id) => { select(id); setView("graph"); }} options={options} placeholder="Find a file…" value={selectedId ?? ""} />
+      {selected && neighbours && map.edges.some((edge) => edge.source === selected.id || edge.target === selected.id) ? <label><input checked={focused} onChange={() => setFocused((current) => !current)} type="checkbox" /> Only its neighbours</label> : null}
       {(Object.keys(LINK_KINDS) as KnowledgeEdge["kind"][]).map((kind) => {
         const off = kind === "similar" && !map.similarity_available;
-        return <label key={kind} title={off ? "Needs AI for search" : LINK_KINDS[kind].label}><input checked={!off && !hiddenKinds.has(kind)} disabled={off} onChange={() => setHiddenKinds((current) => { const next = new Set(current); if (!next.delete(kind)) next.add(kind); return next; })} type="checkbox" /> {LINK_KINDS[kind].filter}</label>;
+        return <label key={kind} title={off ? "Needs AI for search" : LINK_KINDS[kind].label}><input checked={!off && !hiddenKinds.has(kind)} disabled={off} onChange={() => setHiddenKinds((current) => { const next = new Set(current); if (!next.delete(kind)) next.add(kind); return next; })} type="checkbox" /> <i aria-hidden="true" className={`rm-map-line ${kind}`} /> {LINK_KINDS[kind].filter}</label>;
       })}
       <SegmentedControl aria-label="Map view" onValueChange={setView} options={[{ icon: <Graph size={ICON_SIZE.md} />, name: "Graph view", value: "graph" }, { icon: <List size={ICON_SIZE.md} />, name: "Table view", value: "table" }]} value={view} />
     </div>
@@ -196,19 +211,19 @@ export function RelationGraph({ canConfigure, first, map, onOpenArtifact, onOpen
       <span><i className="rm-map-dot hollow" /> Not indexed yet</span>
     </div>
     {!map.nodes.length ? <div className="shared-empty-state"><Graph size={25} /><strong>Nothing to map yet</strong><span>Add files in Evidence or Documents; they appear here once stored.</span></div>
-      : view === "table" ? <EdgeTable edges={edges} first={first} nodeById={nodeById} onSelect={(id) => { setSelectedId(id); setView("graph"); }} />
+      : view === "table" ? <EdgeTable edges={edges} first={first} nodeById={nodeById} onSelect={(id) => { select(id); setView("graph"); }} />
       : <div className="rm-map-graph">
         <div className="rm-map-canvas" ref={canvas} onMouseLeave={() => setTooltip(null)}>
           <div className="rm-map-zoom" role="group" aria-label="Zoom">
             <Button aria-label="Zoom in" onClick={() => zoomBy(1.4)} type="button" variant="secondary"><Plus size={ICON_SIZE.sm} /></Button>
             <Button aria-label="Zoom out" onClick={() => zoomBy(1 / 1.4)} type="button" variant="secondary"><Minus size={ICON_SIZE.sm} /></Button>
-            <Button aria-label="Fit all dots" onClick={() => fitView()} type="button" variant="secondary"><Recenter size={ICON_SIZE.sm} /></Button>
+            <Button aria-label="Fit the whole map" onClick={() => fitView()} type="button" variant="secondary"><Recenter size={ICON_SIZE.sm} /></Button>
           </div>
           {/* a11y-allow: click a click on the empty canvas only clears the selection; the dots and the table view are the keyboard paths */}
           <svg
             aria-label={`Graph of ${fileCount} files and ${edges.length} links. Scroll to zoom, drag to move. Use the table view for a text version.`}
             className={drag.current?.moved && drag.current.active ? "panning" : ""}
-            onClick={() => { if (!wasDragged()) setSelectedId(null); }}
+            onClick={() => { if (!wasDragged()) select(null); }}
             onPointerCancel={onPointerUp}
             onPointerDown={onPointerDown}
             onPointerMove={onPointerMove}
@@ -217,11 +232,21 @@ export function RelationGraph({ canConfigure, first, map, onOpenArtifact, onOpen
             role="img"
             viewBox={`${vp.x} ${vp.y} ${CANVAS_WIDTH / vp.k} ${CANVAS_HEIGHT / vp.k}`}
           >
+            <g>{clusters.map((cluster) => <g className="rm-map-cluster" key={cluster.key}>
+              <rect height={cluster.height} rx={14} width={cluster.width} x={cluster.x} y={cluster.y} />
+              <text fontSize={12 / vp.k} x={cluster.x + 12} y={cluster.y + 18}>{shorten(cluster.label, 34)}</text>
+            </g>)}</g>
             <g>{orderLinks(edges, first, true).map((edge) => {
               const from = positions.get(edge.source)!;
               const to = positions.get(edge.target)!;
-              const active = !selectedId || edge.source === selectedId || edge.target === selectedId;
-              return <line className={`rm-map-edge ${edge.kind}`} key={`${edge.kind}-${edge.source}-${edge.target}`} opacity={active ? similarityOpacity(edge) : 0.06} x1={from.x} x2={to.x} y1={from.y} y2={to.y} />;
+              const clicked = pairLinks.includes(edge);
+              const active = pair ? clicked : !selectedId || edge.source === selectedId || edge.target === selectedId;
+              const ends = { x1: from.x, x2: to.x, y1: from.y, y2: to.y };
+              return <g key={`${edge.kind}-${edge.source}-${edge.target}`}>
+                <line className={`rm-map-edge ${edge.kind}${clicked ? " clicked" : ""}`} opacity={clicked ? 1 : active ? similarityOpacity(edge) : 0.06} {...ends} />
+                {/* a11y-allow: click the dot's panel and the table view give the same reasons by keyboard */}
+                <line className="rm-map-edge-hit" onClick={(event) => { event.stopPropagation(); if (!wasDragged()) { setSelectedId(null); setPair([edge.source, edge.target]); } }} {...ends} />
+              </g>;
             })}</g>
             <g>{map.nodes.map((node) => {
               const point = positions.get(node.id);
@@ -229,14 +254,14 @@ export function RelationGraph({ canConfigure, first, map, onOpenArtifact, onOpen
               const size = radius(node);
               const dimmed = neighbours !== null && !neighbours.has(node.id);
               const showLabel = node.id === selectedId || node.id === hoveredId || (!selectedId && labelled.has(node.id)) || (neighbours?.has(node.id) ?? false) || (vp.k >= 2.2 && !dimmed);
-              const select = () => { if (!wasDragged()) setSelectedId(node.id === selectedId ? null : node.id); };
+              const toggle = () => { if (!wasDragged()) select(node.id === selectedId ? null : node.id); };
               return <g
                 aria-label={`${node.kind === "memory" ? "Memory card" : node.artifact_type === "repository" ? "Repository" : "File"} ${node.title}`}
                 aria-pressed={node.id === selectedId}
                 className={`rm-map-node${dimmed ? " dimmed" : ""}${node.id === selectedId ? " selected" : ""}`}
                 key={node.id}
-                onClick={(event) => { event.stopPropagation(); select(); }}
-                onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); select(); } }}
+                onClick={(event) => { event.stopPropagation(); toggle(); }}
+                onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); toggle(); } }}
                 onMouseLeave={() => setHoveredId(null)}
                 onMouseMove={(event) => { setHoveredId(node.id); hover(event, node); }}
                 role="button"
@@ -256,9 +281,17 @@ export function RelationGraph({ canConfigure, first, map, onOpenArtifact, onOpen
               </g>;
             })}</g>
           </svg>
+          {clusters.length ? null : <p className="rm-map-empty">Nothing is linked yet. Files join the map when they quote the same number, share words, are versions of one document or sit in one folder.</p>}
           {tooltip ? <div className="rm-map-tooltip" role="tooltip" style={{ left: tooltip.x, top: tooltip.y }}>{tooltip.content}</div> : null}
         </div>
-        <SelectionPanel edges={map.edges} nodeById={nodeById} onOpenArtifact={onOpenArtifact} onOpenMemoryCard={onOpenMemoryCard} onSelect={setSelectedId} selected={selected} similarityAvailable={map.similarity_available} />
+        <div className="rm-map-side">
+          {pairLinks.length ? <LinkPanel links={pairLinks} nodeById={nodeById} onSelect={select} />
+            : <SelectionPanel edges={map.edges} nodeById={nodeById} onOpenArtifact={onOpenArtifact} onOpenMemoryCard={onOpenMemoryCard} onSelect={select} selected={selected} similarityAvailable={map.similarity_available} />}
+          {unlinked.length ? <div className="rm-map-selection rm-map-unlinked">
+            <h3>Not connected ({unlinked.length})</h3>
+            <ul>{unlinked.map((node) => <li key={node.id}><button aria-pressed={node.id === selectedId} className="rm-map-link" onClick={() => select(node.id)} type="button">{node.title}</button></li>)}</ul>
+          </div> : null}
+        </div>
       </div>}
   </section>;
 }

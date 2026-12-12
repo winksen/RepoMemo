@@ -2,11 +2,20 @@ import { Book, ArrowSquareOut as ExternalLink } from "@phosphor-icons/react";
 import type { KnowledgeEdge, KnowledgeNode } from "../../types";
 import { Button } from "../../components/ui/button";
 import { ICON_SIZE } from "../../components/ui/icon";
-import { GROUP_LABEL, fileGroup, percent } from "./shared";
+import { GROUP_LABEL, LINK_KINDS, fileGroup, percent } from "./shared";
+
+/** Why the two ends of a clicked line are linked. */
+export function LinkPanel({ links, nodeById, onSelect }: { links: KnowledgeEdge[]; nodeById: Map<string, KnowledgeNode>; onSelect: (id: string) => void }) {
+  return <aside className="rm-map-selection">
+    <span className="rm-map-stage-step">Why are these linked?</span>
+    <ul className="rm-map-reasons">{[links[0].source, links[0].target].map((id) => <li key={id}><button onClick={() => onSelect(id)} type="button">{nodeById.get(id)?.title ?? "Unknown"}</button></li>)}</ul>
+    <ul className="rm-map-reasons">{links.map((edge) => <li key={edge.kind}><strong>{LINK_KINDS[edge.kind].label}</strong><span>{edge.kind === "similar" ? `${Math.round(edge.weight * 100)}% similar` : edge.reason}</span></li>)}</ul>
+  </aside>;
+}
 
 export function SelectionPanel({ edges, nodeById, onOpenArtifact, onOpenMemoryCard, onSelect, selected, similarityAvailable }: { edges: KnowledgeEdge[]; nodeById: Map<string, KnowledgeNode>; onOpenArtifact: (artifactId: string) => void; onOpenMemoryCard: (cardId: string) => void; onSelect: (id: string) => void; selected: KnowledgeNode | null; similarityAvailable: boolean }) {
   if (!selected) {
-    return <aside className="rm-map-selection"><p className="rm-map-muted">Select a dot to see what it is connected to. Use Tab and Enter to move through dots with the keyboard.</p></aside>;
+    return <aside className="rm-map-selection"><p className="rm-map-muted">Select a dot to see what it is connected to, or a line to see why. Use Tab and Enter to move through dots with the keyboard.</p></aside>;
   }
   const linked = (kind: KnowledgeEdge["kind"]) => edges
     .filter((edge) => edge.kind === kind && (edge.source === selected.id || edge.target === selected.id))

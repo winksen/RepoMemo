@@ -3332,6 +3332,7 @@ The backup drill exercises a checksum-verified second copy, isolated restore, da
 ## V0.11.310 — The knowledge map relates files by what they say.
 
 - Without AI, files are linked when they quote the same number or e-mail address (in at most six files; dates and amounts do not count), share at least three uncommon words, carry one name apart from version, date or copy marks, or sit in one folder of at most eight files. Each link says why.
+- V0.11.311: the map draws linked files in named groups, explains a clicked line, finds a file by name, shows one file’s neighbours alone and lists unconnected files to the side.
 
 ## V0.4.104 — Documentation checked
 
