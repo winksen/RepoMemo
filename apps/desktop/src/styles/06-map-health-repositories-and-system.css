@@ -107,6 +107,12 @@
 .rm-map-edge.cites { stroke: var(--color-text-muted); }
 .rm-map-edge.links { stroke: var(--color-text-muted); stroke-dasharray: 5 3; }
 .rm-map-edge.supersedes { stroke: var(--color-text-muted); stroke-dasharray: 1 3; stroke-width: 1.5; }
+.rm-map-edge.reference { stroke: var(--color-accent); stroke-width: 1.5; }
+.rm-map-edge.subject { stroke: var(--viz-code); }
+.rm-map-edge.version { stroke: var(--viz-notes); stroke-width: 1.5; }
+.rm-map-edge.folder { stroke: var(--color-border-strong); stroke-dasharray: 2 4; }
+.rm-map-selection .rm-map-reasons li { display: grid; justify-content: stretch; gap: 2px; }
+.rm-map-selection .rm-map-reasons li span { white-space: normal; overflow-wrap: anywhere; }
 .rm-map-node { cursor: pointer; outline: none; transition: opacity 120ms var(--ease-standard); }
 .rm-map-node.dimmed { opacity: 0.2; }
 .rm-map-hit { fill: transparent; }

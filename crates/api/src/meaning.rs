@@ -423,6 +423,7 @@ pub(crate) fn edges_from_similarity(pairs: &PairSimilarity) -> Vec<KnowledgeEdge
                     target: pairs.ids[i.max(j)].clone(),
                     kind: KnowledgeEdgeKind::Similar,
                     weight: pairs.at(i, j),
+                    reason: None,
                 });
             }
         }

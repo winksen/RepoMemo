@@ -796,12 +796,20 @@ mod tests {
             KnowledgeEdgeKind::Cites => "cites",
             KnowledgeEdgeKind::Links => "links",
             KnowledgeEdgeKind::Supersedes => "supersedes",
+            KnowledgeEdgeKind::Reference => "reference",
+            KnowledgeEdgeKind::Subject => "subject",
+            KnowledgeEdgeKind::Version => "version",
+            KnowledgeEdgeKind::Folder => "folder",
         };
         let every = [
             KnowledgeEdgeKind::Similar,
             KnowledgeEdgeKind::Cites,
             KnowledgeEdgeKind::Links,
             KnowledgeEdgeKind::Supersedes,
+            KnowledgeEdgeKind::Reference,
+            KnowledgeEdgeKind::Subject,
+            KnowledgeEdgeKind::Version,
+            KnowledgeEdgeKind::Folder,
         ];
         let named: Vec<&str> = every.iter().map(id).collect();
         assert_eq!(named, repomemo_templates::MAP_RELATIONS);

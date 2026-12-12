@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { KnowledgeNode } from "../../types";
+import type { KnowledgeEdge, KnowledgeNode } from "../../types";
 
 /** Files are coloured by one of three groups: past three hues, dots that can
  *  sit next to any other dot stop being distinguishable for colour-blind
@@ -10,6 +10,18 @@ export const GROUP_LABEL: Record<FileGroup, string> = {
   documents: "Documents & images",
   notes: "Notes & text",
   code: "Code & config",
+};
+
+/** Each kind of link: the name of its filter and what one link of it says in the table. */
+export const LINK_KINDS: Record<KnowledgeEdge["kind"], { filter: string; label: string }> = {
+  reference: { filter: "Same reference", label: "Quote the same number or address" },
+  subject: { filter: "Same subject", label: "Share uncommon words" },
+  version: { filter: "Versions", label: "Versions of one document" },
+  folder: { filter: "Same folder", label: "In the same folder" },
+  similar: { filter: "Similar content", label: "Similar content" },
+  cites: { filter: "Memory links", label: "Memory cites file" },
+  links: { filter: "Document links", label: "Document links to file" },
+  supersedes: { filter: "Replaced files", label: "Replaced by a newer file" },
 };
 
 export const CANVAS_WIDTH = 900;

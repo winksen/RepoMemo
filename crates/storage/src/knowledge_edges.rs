@@ -51,6 +51,41 @@ impl StorageEngine {
         .await?)
     }
 
+    /// The opening of every indexed file of a workspace (its first passages), by file.
+    pub async fn chunk_openings(&self, workspace_id: &str) -> Result<std::collections::HashMap<String, String>> {
+        let rows = sqlx::query_as::<_, (String, String)>(
+            "SELECT artifact_id, text FROM chunks WHERE workspace_id = ?1 AND chunk_index < 20 \
+             ORDER BY artifact_id, chunk_index",
+        )
+        .bind(workspace_id)
+        .fetch_all(self.reader())
+        .await?;
+        let mut openings = std::collections::HashMap::<String, String>::new();
+        for (artifact_id, text) in rows {
+            let opening = openings.entry(artifact_id).or_default();
+            opening.push_str(&text);
+            opening.push('\n');
+        }
+        Ok(openings)
+    }
+
+    /// The folder of every file that sits in one: its id and name, by file.
+    pub async fn file_folders(
+        &self,
+        workspace_id: &str,
+    ) -> Result<std::collections::HashMap<String, (String, String)>> {
+        Ok(sqlx::query_as::<_, (String, String, String)>(
+            "SELECT artifacts.id, folders.id, folders.name FROM artifacts \
+             JOIN folders ON folders.id = artifacts.folder_id WHERE artifacts.workspace_id = ?1",
+        )
+        .bind(workspace_id)
+        .fetch_all(self.reader())
+        .await?
+        .into_iter()
+        .map(|(file, folder, name)| (file, (folder, name)))
+        .collect())
+    }
+
     /// The names of things of one kind in a workspace, by id. A thing that is gone has no entry.
     pub async fn relation_titles(
         &self,

@@ -3329,6 +3329,10 @@ The backup drill exercises a checksum-verified second copy, isolated restore, da
 
 - The CAIRN button and its menu left the top bar; a floating button opens the chat on any page but CAIRN's own. The *Quick question* dialog is removed, as the panel does the same without leaving the page.
 
+## V0.11.310 — The knowledge map relates files by what they say.
+
+- Without AI, files are linked when they quote the same number or e-mail address (in at most six files; dates and amounts do not count), share at least three uncommon words, carry one name apart from version, date or copy marks, or sit in one folder of at most eight files. Each link says why.
+
 ## V0.4.104 — Documentation checked
 
 - The documentation check now fails on a dead link in any guide, a wrong version in the README, a command example that does not exist, Compose v1 syntax, a second quick start URL, and a Node or Rust prerequisite that disagrees with the project files.

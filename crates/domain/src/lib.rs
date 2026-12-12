@@ -2404,6 +2404,14 @@ pub enum KnowledgeEdgeKind {
     Links,
     /// A file replaced by a newer one (V0.11.293).
     Supersedes,
+    /// Two files quoting the same number or address (V0.11.310).
+    Reference,
+    /// Two files whose uncommon words overlap (V0.11.310).
+    Subject,
+    /// One document under names that differ by version, date or copy marks (V0.11.310).
+    Version,
+    /// Two files put in the same small folder (V0.11.310).
+    Folder,
 }
 
 /// What a glossary term rests on: a memory card or a brief.
@@ -2497,6 +2505,9 @@ pub struct KnowledgeEdge {
     pub kind: KnowledgeEdgeKind,
     /// Cosine similarity for `similar`; 1 for `cites`.
     pub weight: f64,
+    /// Why the two are linked, for links read from the files themselves.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
 }
 
 /// A deterministic check the Workspace Health page runs. None of them call

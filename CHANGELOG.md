@@ -2,6 +2,20 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.310 (2026-12-12)
+
+Map relations read from the files, with reasons
+
+### Added
+- The knowledge map links files without AI: they quote the same number or e-mail address, share uncommon words, are one document under version or copy names, or sit in one small folder. Selecting a dot, or the table view, says why.
+- Templates can name the four new kinds in `relations_first`.
+
+### Try it
+- Restart the server, open a workspace's **Map**, select a dot and read *Related, and why*; switch the link filters on and off.
+
+### Checks
+- cargo check of the server and templates with their tests; typecheck, styles, words, types and version checks. Tests, the new one for the relations included, were not run.
+
 ## V0.11.309 (2026-12-12)
 
 CAIRN button at the bottom right

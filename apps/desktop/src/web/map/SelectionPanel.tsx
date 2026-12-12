@@ -14,6 +14,12 @@ export function SelectionPanel({ edges, nodeById, onOpenArtifact, onOpenMemoryCa
     .filter((entry): entry is { node: KnowledgeNode; weight: number } => Boolean(entry.node))
     .sort((a, b) => b.weight - a.weight);
   const similar = linked("similar");
+  // What the files themselves say, each with its reason.
+  const read = edges
+    .filter((edge) => edge.reason && (edge.source === selected.id || edge.target === selected.id))
+    .map((edge) => ({ edge, node: nodeById.get(edge.source === selected.id ? edge.target : edge.source) }))
+    .filter((entry): entry is { edge: KnowledgeEdge; node: KnowledgeNode } => Boolean(entry.node))
+    .sort((a, b) => b.edge.weight - a.edge.weight);
   const cites = linked("cites");
   const links = linked("links");
   const newer = edges.filter((edge) => edge.kind === "supersedes" && edge.source === selected.id).map((edge) => nodeById.get(edge.target)).filter((node): node is KnowledgeNode => Boolean(node));
@@ -42,6 +48,10 @@ export function SelectionPanel({ edges, nodeById, onOpenArtifact, onOpenMemoryCa
     {similarityAvailable ? <>
       <h3>Closest by meaning</h3>
       {similar.length ? <ul>{similar.map(({ node, weight }) => <li key={node.id}><button onClick={() => onSelect(node.id)} type="button">{node.title}</button><span>{Math.round(weight * 100)}% similar</span></li>)}</ul> : <p className="rm-map-muted">No file is notably close to this one.</p>}
+    </> : null}
+    {read.length ? <>
+      <h3>Related, and why</h3>
+      <ul className="rm-map-reasons">{read.map(({ edge, node }) => <li key={`${edge.kind}-${node.id}`}><button onClick={() => onSelect(node.id)} type="button">{node.title}</button><span>{edge.reason}</span></li>)}</ul>
     </> : null}
     {links.length ? <>
       <h3>Linked with</h3>

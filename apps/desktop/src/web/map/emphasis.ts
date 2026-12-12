@@ -12,12 +12,12 @@ export function orderCoverage<T extends { label: string }>(rows: T[], first: str
   return rows.map((row, index) => ({ row, index })).sort((a, b) => rank(a.row) - rank(b.row) || a.index - b.index).map(({ row }) => row);
 }
 
-/** How early a kind of link comes: the template's preferred kinds first, in its order; `similar`, `cites`, `links` and `supersedes` in that order otherwise. */
+/** How early a kind of link comes: the template's preferred kinds first, in its order; `similar`, `cites`, `links`, `supersedes`, then those read from the files, otherwise. */
 export function relationRank(kind: string, first: string[] | null | undefined): number {
   const wanted = first ?? [];
   const at = wanted.indexOf(kind);
   if (at !== -1) return at;
-  return wanted.length + ["similar", "cites", "links", "supersedes"].indexOf(kind);
+  return wanted.length + ["similar", "cites", "links", "supersedes", "reference", "subject", "version", "folder"].indexOf(kind);
 }
 
 /** The links ordered so the preferred kinds come first (a table) or last (drawn on top of the others). */

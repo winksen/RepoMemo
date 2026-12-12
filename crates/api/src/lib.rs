@@ -35,6 +35,7 @@ mod knowledge_map;
 mod meaning;
 mod mentions;
 mod relations;
+mod text_relations;
 pub use relations::EdgeReader;
 mod preview_cache;
 mod provenance;

@@ -557,7 +557,7 @@ flowchart TD
     Q --> A["Fix it: verify, edit, supersede,<br/>make a task, or dismiss"]
 ```
 
-**Knowledge map.** Shows the pipeline (stored → indexed → passages → searchable by meaning), coverage by file type, and a graph linking files that are **similar** and cards that **cite** them. Repositories appear as one ringed dot.
+**Knowledge map.** Shows the pipeline (stored → indexed → passages → searchable by meaning), coverage by file type, and a graph linking files that quote the same reference number or address, share uncommon words, are versions of one document or sit in the same small folder (none of which needs AI), files that are **similar** in meaning (which does), and cards that **cite** them. Every link read from the files says why. Repositories appear as one ringed dot.
 
 **Health checks.** Admins see findings and can act on them:
 

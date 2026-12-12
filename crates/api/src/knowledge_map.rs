@@ -17,6 +17,7 @@ use repomemo_domain::{
 };
 
 use crate::meaning::Comparison;
+use crate::text_relations::{text_relations, TextFile};
 use crate::RepoMemoCore;
 
 /// Files drawn in the graph. Past this the graph is unreadable and the
@@ -175,6 +176,7 @@ impl RepoMemoCore {
                 target: artifact_id,
                 kind: KnowledgeEdgeKind::Cites,
                 weight: 1.0,
+                reason: None,
             });
         }
         // Links between documents, and files replaced by newer ones; a repository's files count as the repository.
@@ -199,8 +201,24 @@ impl RepoMemoCore {
                     KnowledgeEdgeKind::Links
                 },
                 weight: 1.0,
+                reason: None,
             });
         }
+        // What the files themselves say: shared references and words, versions and small folders.
+        let openings = self.storage.chunk_openings(workspace_id).await?;
+        let folders = self.storage.file_folders(workspace_id).await?;
+        let read = nodes
+            .iter()
+            // A repository is one node for all its files: its words would link it to everything.
+            .filter(|node| node.artifact_type != Some(ArtifactType::Repository))
+            .map(|node| TextFile {
+                id: &node.id,
+                title: &node.title,
+                folder: folders.get(&node.id).map(|(id, name)| (id.as_str(), name.as_str())),
+                text: openings.get(&node.id).map_or("", String::as_str),
+            })
+            .collect::<Vec<_>>();
+        edges.extend(text_relations(&read));
         let mut cards = cards.into_iter().collect::<Vec<_>>();
         cards.sort_by(|a, b| a.1.cmp(&b.1));
         nodes.extend(cards.into_iter().map(|(id, title)| KnowledgeNode {

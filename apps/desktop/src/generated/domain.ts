@@ -2140,7 +2140,11 @@ export type KnowledgeEdgeKind =
   | "similar"
   | "cites"
   | "links"
-  | "supersedes";
+  | "supersedes"
+  | "reference"
+  | "subject"
+  | "version"
+  | "folder";
 
 /** What a glossary term rests on: a memory card or a brief. */
 export interface GlossaryEvidence {
@@ -2229,6 +2233,8 @@ export interface KnowledgeEdge {
   kind: KnowledgeEdgeKind;
   /** Cosine similarity for `similar`; 1 for `cites`. */
   weight: number;
+  /** Why the two are linked, for links read from the files themselves. */
+  reason: string | null;
 }
 
 /**

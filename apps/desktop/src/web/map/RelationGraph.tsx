@@ -7,11 +7,11 @@ import { Button } from "../../components/ui/button";
 import { Table } from "../../components/ui/table";
 import { PanelHeading } from "../../components/ui/panel-heading";
 import { SegmentedControl } from "../../components/ui/segmented-control";
-import { Tooltip } from "../../components/ui/tooltip";
 import { ICON_SIZE } from "../../components/ui/icon";
 import {
   FileGroup,
   GROUP_LABEL,
+  LINK_KINDS,
   CANVAS_WIDTH,
   CANVAS_HEIGHT,
   LABELLED_FILES,
@@ -25,10 +25,7 @@ import { EdgeTable } from "./EdgeTable";
 import { orderLinks } from "./emphasis";
 
 export function RelationGraph({ canConfigure, first, map, onOpenArtifact, onOpenMemoryCard, onOpenSettings }: { canConfigure: boolean; first?: string[]; map: KnowledgeMap; onOpenArtifact: (artifactId: string) => void; onOpenMemoryCard: (cardId: string) => void; onOpenSettings: () => void }) {
-  const [showSimilar, setShowSimilar] = useState(true);
-  const [showCites, setShowCites] = useState(true);
-  const [showLinks, setShowLinks] = useState(true);
-  const [showSupersedes, setShowSupersedes] = useState(true);
+  const [hiddenKinds, setHiddenKinds] = useState<ReadonlySet<string>>(new Set());
   const [view, setView] = useState<"graph" | "table">("graph");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [tooltip, setTooltip] = useState<HoverTip | null>(null);
@@ -49,7 +46,7 @@ export function RelationGraph({ canConfigure, first, map, onOpenArtifact, onOpen
     CANVAS_WIDTH,
     CANVAS_HEIGHT,
   ), [map.nodes, map.edges]);
-  const edges = map.edges.filter((edge) => ({ similar: showSimilar, cites: showCites, links: showLinks, supersedes: showSupersedes })[edge.kind] && positions.has(edge.source) && positions.has(edge.target));
+  const edges = map.edges.filter((edge) => !hiddenKinds.has(edge.kind) && positions.has(edge.source) && positions.has(edge.target));
   const neighbours = useMemo(() => {
     if (!selectedId) return null;
     const ids = new Set([selectedId]);
@@ -182,15 +179,15 @@ export function RelationGraph({ canConfigure, first, map, onOpenArtifact, onOpen
 
   return <section className="rm-map-section" aria-labelledby="rm-map-graph-title">
     <PanelHeading description={<>{fileCount} files · {edges.length} links</>} icon={Graph} id="rm-map-graph-title" title="How your content connects" />
-    <p className="rm-map-intro">Each dot is a file, or a whole git repository (ringed dot) with all of its files; bigger dots hold more passages. A line joins items whose content means similar things, or a memory card (◆) to what it cites.</p>
+    <p className="rm-map-intro">Each dot is a file, or a whole git repository (ringed dot) with all of its files; bigger dots hold more passages. A line joins files that quote the same number, share uncommon words, are versions of one document or sit in one folder, and a memory card (◆) to what it cites. Select a dot to read why.</p>
     <div className="rm-map-filters">
-      <Tooltip content={map.similarity_available ? "Lines between similar files" : "Needs AI for search"}><label><input checked={showSimilar && map.similarity_available} disabled={!map.similarity_available} onChange={(event) => setShowSimilar(event.target.checked)} type="checkbox" /> Similar content</label></Tooltip>
-      <label><input checked={showCites} onChange={(event) => setShowCites(event.target.checked)} type="checkbox" /> Memory links</label>
-      <label><input checked={showLinks} onChange={(event) => setShowLinks(event.target.checked)} type="checkbox" /> Document links</label>
-      <label><input checked={showSupersedes} onChange={(event) => setShowSupersedes(event.target.checked)} type="checkbox" /> Replaced files</label>
+      {(Object.keys(LINK_KINDS) as KnowledgeEdge["kind"][]).map((kind) => {
+        const off = kind === "similar" && !map.similarity_available;
+        return <label key={kind} title={off ? "Needs AI for search" : LINK_KINDS[kind].label}><input checked={!off && !hiddenKinds.has(kind)} disabled={off} onChange={() => setHiddenKinds((current) => { const next = new Set(current); if (!next.delete(kind)) next.add(kind); return next; })} type="checkbox" /> {LINK_KINDS[kind].filter}</label>;
+      })}
       <SegmentedControl aria-label="Map view" onValueChange={setView} options={[{ icon: <Graph size={ICON_SIZE.md} />, name: "Graph view", value: "graph" }, { icon: <List size={ICON_SIZE.md} />, name: "Table view", value: "table" }]} value={view} />
     </div>
-    {!map.similarity_available ? <p className="rm-map-notice">Lines between similar files appear once AI for search is set up and passages are embedded.{canConfigure ? <> <button onClick={onOpenSettings} type="button">Open Settings</button></> : null}</p> : null}
+    {!map.similarity_available ? <p className="rm-map-notice">Lines between files that only mean alike appear once AI for search is set up and passages are embedded.{canConfigure ? <> <button onClick={onOpenSettings} type="button">Open Settings</button></> : null}</p> : null}
     {map.hidden_file_count ? <p className="rm-map-notice">Showing the {fileCount} largest files; {map.hidden_file_count} smaller ones are left out to keep the map readable.</p> : null}
     <div className="rm-map-legend" aria-label="Graph legend" role="group">
       {(Object.keys(GROUP_LABEL) as FileGroup[]).map((group) => <span key={group}><i className={`rm-map-dot ${group}`} /> {GROUP_LABEL[group]}</span>)}
