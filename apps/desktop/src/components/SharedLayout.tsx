@@ -4,7 +4,6 @@ import { applyWorkspaceColor } from "../web/workspaceColors";
 import { ASSISTANT_NAME } from "../lib/assistantName";
 import { parseRoute } from "../web/router";
 import { rememberCairnWorkspace } from "../web/cairn";
-import { CairnButton } from "./CairnButton";
 import { NotificationsMenu } from "./NotificationsMenu";
 import { UserMenu } from "./UserMenu";
 import { Bell, Buildings as Building, CaretDown as ChevronDown, MagnifyingGlass as Search, SignOut as Logout, Moon, HardDrives as Server, LockKey as Shield, Sun, UserCircle } from "@phosphor-icons/react";
@@ -74,7 +73,6 @@ function LayoutFrame({ accessToken, cairnAdmin = false, chatsOnly = false, sessi
             <CreateMenu canCreateOrganization={session.can_create_organizations !== false} defaultOrganizationId={defaultOrganizationId} />
             <ThemeToggle />
             {accessToken ? <NotificationsMenu accessToken={accessToken} onNavigate={onNavigate} userId={session.user.id} /> : <IconButton className="shared-notifications-link" label="Notifications" onClick={() => onNavigate("/notifications")} size="sm"><Bell size={ICON_SIZE.md} /></IconButton>}
-            <CairnButton onNavigate={onNavigate} />
           </div>
         </div>
       </div>

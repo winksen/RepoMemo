@@ -3325,6 +3325,10 @@ The backup drill exercises a checksum-verified second copy, isolated restore, da
 
 - **System > Settings > Instance** takes a logo, a name and a description; the sign-in page shows them beside the form, to anyone who can open it.
 
+## V0.11.309 — CAIRN is at the bottom right of every page.
+
+- The CAIRN button and its menu left the top bar; a floating button opens the chat on any page but CAIRN's own. The *Quick question* dialog is removed, as the panel does the same without leaving the page.
+
 ## V0.4.104 — Documentation checked
 
 - The documentation check now fails on a dead link in any guide, a wrong version in the README, a command example that does not exist, Compose v1 syntax, a second quick start URL, and a Node or Rust prerequisite that disagrees with the project files.

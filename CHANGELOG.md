@@ -2,6 +2,22 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.309 (2026-12-12)
+
+CAIRN button at the bottom right
+
+### Changed
+- CAIRN is a button with a shadow at the bottom right of every page but its own. It opens the chat in the workspace on screen, or the one last worked in; **Open in CAIRN** in the panel leads to CAIRN's page.
+
+### Removed
+- The CAIRN button and its menu in the top bar, and the *Quick question* dialog that only that menu opened.
+
+### Try it
+- Open a workspace and use the button; minimize and reopen the chat; check that messages appear above the button.
+
+### Checks
+- Typecheck, styles, words and version checks. Tests were updated, not run.
+
 ## V0.11.308 (2026-12-12)
 
 Instance logo, name and description on the sign-in page

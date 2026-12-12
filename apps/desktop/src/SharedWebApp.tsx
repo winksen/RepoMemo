@@ -6,9 +6,7 @@ FIRST VIEWPORT: A calm explanatory field balances a focused access form; after a
 FORM: The established RepoMemo operate composition, adapted into a protected browser session with direct API-state feedback.
 */
 
-import { QuickAskDialog } from "./components/QuickAskDialog";
 import { CairnFloat } from "./components/CairnFloat";
-import { onQuickAskRequest } from "./lib/cairnBridge";
 import { cairnContextWorkspace, rememberedCairnWorkspace } from "./web/cairn";
 import { ServerUnreachable } from "./components/ServerUnreachable";
 import { NewWorkspaceDialog } from "./components/NewWorkspaceDialog";
@@ -75,7 +73,6 @@ function SharedWebAppContent() {
   // The New workspace dialog, opened from the + menu and from an organization page (`lib/newWorkspaceBridge.ts`).
   const [newWorkspace, setNewWorkspace] = useState<{ organizationId?: string } | null>(null);
   const [newOrganization, setNewOrganization] = useState(false);
-  const [quickAsk, setQuickAsk] = useState(false);
   const [pathname, setPathname] = useState(currentPathname);
   // Invitation and reset links carry their secret in the fragment (`/invite#<secret>`), never sent to a server.
   const [linkSecret, setLinkSecret] = useState(currentLinkSecret);
@@ -93,7 +90,6 @@ function SharedWebAppContent() {
     setWorkspaces((current) => [created, ...current.filter((entry) => entry.workspace.id !== created.workspace.id)]);
     navigate(workspaceHomePath(created.workspace.id));
   }), []);
-  useEffect(() => onQuickAskRequest(() => setQuickAsk(true)), []);
 
   useEffect(() => {
     // An older server has no platform routes and is always attached.
@@ -472,8 +468,7 @@ function SharedWebAppContent() {
     >
       <ErrorBoundary onDashboard={() => navigate("/dashboard")} page={pathname} resetKey={pageKey(route)} scope="page">{renderPage()}</ErrorBoundary>
     </SharedShell>
-    <CairnFloat accessToken={accessToken} hidden={route.name === "cairn" || route.name === "cairn-admin"} workspaces={workspaces} />
-    <QuickAskDialog onClose={() => setQuickAsk(false)} open={quickAsk} organizations={organizations} workspaces={workspaces} />
+    <CairnFloat accessToken={accessToken} currentWorkspaceId={routedWorkspaceId} hidden={route.name === "cairn" || route.name === "cairn-admin"} workspaces={workspaces} />
     <NewOrganizationDialog
       accessToken={accessToken}
       onClose={() => setNewOrganization(false)}

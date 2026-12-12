@@ -268,11 +268,8 @@
 .rm-button.shared-rail-workspace .shared-rail-chip { color: var(--color-text); background: linear-gradient(135deg, color-mix(in srgb, var(--color-accent) 22%, var(--color-surface-3)), color-mix(in srgb, var(--color-accent) 30%, var(--color-surface-2))); transition: background 160ms var(--ease-control), color 160ms var(--ease-control); }
 .rm-button.shared-rail-workspace .shared-rail-sub svg { color: var(--color-text); }
 
-/* The top bar (V0.8.61): a smaller logo, CAIRN as a button with its name and a menu for the quick ways in, and the notifications as a dropdown. */
+/* The top bar (V0.8.61): a smaller logo, and the notifications as a dropdown. */
 .shared-home-header .shared-brand-full { height: 28px; }
-.shared-cairn-split { display: inline-flex; align-items: stretch; }
-.shared-account-controls .shared-cairn-main { min-height: 36px; padding: 0 14px 0 12px; border-right-width: 0; border-radius: 8px 0 0 8px; }
-.shared-account-controls .shared-cairn-caret { min-height: 36px; min-width: 30px; padding: 0 6px; border-radius: 0 8px 8px 0; }
 .shared-notifications-link { position: relative; }
 .shared-notifications-count { position: absolute; top: -5px; right: -5px; display: grid; min-width: 16px; height: 16px; padding: 0 4px; place-items: center; color: var(--color-on-accent); background: var(--color-accent); border-radius: 999px; font-size: 10px; font-weight: 700; line-height: 1; }
 .shared-notifications-popover { z-index: var(--layer-popover); display: grid; gap: 8px; width: min(380px, calc(100vw - 24px)); max-height: min(520px, calc(100vh - 80px)); padding: 12px; overflow: auto; color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-border-strong); border-radius: 12px; box-shadow: var(--shadow-floating); }
@@ -295,10 +292,9 @@
 
 /* The top bar's controls share one height (V0.8.62), and the person's menu is the foot of the sidebar. */
 .shared-header-actions, .shared-user-menu, .shared-account-controls { align-items: center; }
-.shared-account-controls > *, .shared-cairn-split { height: 36px; }
+.shared-account-controls > * { height: 36px; }
 .shared-account-controls button, .shared-account-controls .rm-icon-button { box-sizing: border-box; min-height: 36px; height: 36px; }
 .shared-account-controls .rm-icon-button { width: 36px; min-width: 36px; padding: 0; }
-.shared-account-controls .shared-cairn-caret { width: 30px; min-width: 30px; }
 .shared-user-foot { margin-top: auto; padding-top: 12px; border-top: 1px solid var(--color-border); }
 .shared-user-trigger { display: flex; align-items: center; gap: 10px; width: 100%; padding: 6px 8px; color: var(--color-text); background: transparent; border: 0; border-radius: 10px; cursor: pointer; font: inherit; text-align: left; }
 .shared-user-trigger:hover, .shared-user-trigger[data-state="open"] { background: var(--color-surface-2); }
@@ -315,7 +311,7 @@
 .shared-user-dropdown-line { height: 1px; margin: 4px 0; background: var(--color-border); }
 .shared-user-dropdown-out { color: var(--color-danger); }
 
-/* The top bar (V0.8.63): the logo, a search bar in the middle, the controls on the right with CAIRN last, all the same height.
+/* The top bar (V0.8.63): the logo, a search bar in the middle, the controls on the right, all the same height.
    Both sidebars are 288 px, and a workspace's chip is smaller so more of them fit. */
 .shared-home-header { display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 560px) minmax(0, 1fr); align-items: center; gap: 16px; }
 .shared-home-header > .shared-brand { justify-self: start; }
@@ -329,8 +325,6 @@
 .shared-home-header .shared-account-controls .rm-button,
 .shared-home-header .shared-account-controls .rm-icon-button { box-sizing: border-box; height: 36px; min-height: 36px; max-height: 36px; padding-block: 0; line-height: 1; }
 .shared-home-header .shared-account-controls .rm-icon-button { width: 36px; min-width: 36px; padding-inline: 0; }
-.shared-home-header .shared-account-controls .shared-cairn-caret { width: 30px; min-width: 30px; }
-.shared-home-header .shared-account-controls .shared-cairn-main { padding-inline: 12px 14px; }
 .rm-button.shared-rail-workspace { min-height: 48px; padding: 5px 10px; gap: 10px; }
 .rm-button.shared-rail-workspace .shared-rail-chip { width: 36px; height: 36px; border-radius: 6px; }
 @media (max-width: 900px) {
@@ -339,14 +333,11 @@
   .shared-search-bar { width: 36px; justify-self: center; justify-content: center; padding: 0; }
 }
 
-/* CAIRN's button and menu act as one control on hover, and the search bar is drawn like the other controls: transparent with a grey border (V0.8.64). */
-.shared-home-header .shared-account-controls .shared-cairn-caret { border-left-width: 2px; }
-.shared-home-header .shared-cairn-split:hover .shared-cairn-main,
-.shared-home-header .shared-cairn-split:hover .shared-cairn-caret { border-color: var(--color-accent); }
+/* The search bar is drawn like the other controls: transparent with a grey border (V0.8.64). */
 .shared-search-bar { background: transparent; border: 2px solid var(--color-border); border-radius: 8px; transition: border-color 110ms var(--ease-control); }
 .shared-search-bar:hover { background: transparent; border-color: var(--color-accent); }
 
-/* Cairn's sidebar, more compact, each workspace with its icon (V0.8.65); the open page of CAIRN in the bar has no fill. */
+/* Cairn's sidebar, more compact, each workspace with its icon (V0.8.65). */
 .shared-cairn-group { margin-top: 8px; gap: 0; }
 .shared-cairn-group-head { padding-left: 6px; }
 .shared-cairn-group-toggle { gap: 8px; padding: 3px 0; font-size: 13px; }
@@ -354,7 +345,6 @@
 .shared-cairn-group-icon { display: grid; flex: 0 0 auto; width: 22px; height: 22px; place-items: center; color: var(--color-text); background: var(--color-surface-3); border-radius: 6px; }
 .shared-cairn-group-toggle { color: var(--color-text); }
 .rm-button.shared-cairn-chat { min-height: 28px; padding: 0 10px 0 36px; font-size: 13px; font-weight: 600; }
-.shared-home-header .shared-cairn-main[aria-current="page"] { background: transparent; }
 /* The chat options, a dropdown at the top right of the chat. */
 .shared-chat-options { z-index: var(--layer-popover); display: grid; gap: 12px; width: min(340px, calc(100vw - 24px)); max-height: min(520px, calc(100vh - 80px)); padding: 14px; overflow: auto; color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-border-strong); border-radius: 12px; box-shadow: var(--shadow-floating); }
 .shared-chat-options-facts { display: grid; gap: 8px; margin: 0; }
@@ -397,14 +387,10 @@
 .shared-home-header .shared-search-bar { background: var(--color-surface); border: 2px solid transparent; box-shadow: none; transition: border-color 110ms var(--ease-control); }
 .shared-home-header .shared-header-actions .rm-button:hover:not(:disabled),
 .shared-home-header .shared-header-actions .rm-icon-button:hover:not(:disabled),
-.shared-home-header .shared-search-bar:hover,
-.shared-home-header .shared-cairn-split:hover .shared-cairn-main,
-.shared-home-header .shared-cairn-split:hover .shared-cairn-caret { background: var(--color-surface); border-color: var(--color-accent); }
-.shared-home-header .shared-header-actions .shared-cairn-main { border-right-width: 0; }
-.shared-home-header .shared-header-actions .shared-cairn-caret { border-left-width: 0; }
-.shared-home-header .shared-cairn-main[aria-current="page"] { background: var(--color-surface); }
+.shared-home-header .shared-search-bar:hover { background: var(--color-surface); border-color: var(--color-accent); }
 .shared-home-header .shared-search-bar kbd { background: var(--color-surface-2); border-color: transparent; }
-.shared-home-header .shared-header-actions [data-state="open"], .shared-home-header .shared-header-actions [aria-expanded="true"], .shared-home-header .shared-cairn-split:has([data-state="open"]) .shared-cairn-main { border-color: var(--color-accent); }
+.shared-home-header .shared-header-actions [data-state="open"],
+.shared-home-header .shared-header-actions [aria-expanded="true"] { border-color: var(--color-accent); }
 
 /* The Customization section (V0.9.19): one panel on a greyer level, a big title, and a plain text title for each part (icon, color, template). */
 .shared-settings-panel { display: grid; gap: 20px; padding: 22px; background: var(--color-surface-3); border-radius: 16px; }

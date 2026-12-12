@@ -3,10 +3,10 @@ import { sendToAssistant, type AssistantCommand } from "./assistantBridge";
 
 /**
  * CAIRN's floating chat (V0.11.86): a panel at the bottom right of any page, so a briefing or a question is answered without
- * leaving the page. It starts when something asks for it and stays as a button until the session ends.
+ * leaving the page. Its chat starts when the button or a page asks for it, and is kept until the session ends.
  */
 interface FloatState {
-  /** Whether it was ever asked for: before that there is no button. */
+  /** Whether a chat was ever asked for. */
   started: boolean;
   open: boolean;
   workspaceId: string | null;

@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.11 → 1.0 (polish)
 
-> **Current:** `V0.11.308` (2026-12-12) · **Next:** V0.11.309, the [ship plan](plans/2026-12-09-0.11-ship.md)
+> **Current:** `V0.11.309` (2026-12-12) · **Next:** V0.11.310, the [ship plan](plans/2026-12-09-0.11-ship.md)
 
 > **Theme:** Polish before 1.0: finish the owed screens, close the review's findings, make the product faster and calmer · **Baseline:** the 0.10 pilot line (V0.10.0 to V0.10.11) · **Related:** [Roadmap](ROADMAP.md#the-011x-line-polish-before-10) · [Polish review](analysis/2026-11-25-polish-review.md) · [Polish plan](plans/2026-11-25-0.11-polish.md) · [Ship plan](plans/2026-12-09-0.11-ship.md) · [Commit briefs](plans/ship-briefs/README.md) · [Indexing study](analysis/2026-12-02-indexing-and-knowledge-study.md) · [Security audit](security/2026-12-02-0.12-security-audit.md)
 
@@ -307,6 +307,7 @@
 | **V0.11.306** | 🧪 2026-12-12 | BX. Interface fixes | 🔧 | Loading placeholders shaped like their content | Fix the oval placeholders and give tables, forms, texts, charts and the map placeholders shaped like their content | While a page loads, its placeholders show the layout that is about to appear |
 | **V0.11.307** | 🧪 2026-12-12 | BX. Interface fixes | 🔧 | Split sign-in page with the slogan | Bring back the split sign-in page with a larger logo, the slogan and three plain points in place of the technical ones | A visitor learns what RepoMemo is for without reading anything technical |
 | **V0.11.308** | 🧪 2026-12-12 | BX. Interface fixes | ✨ | Instance logo, name and description on the sign-in page | Let system administrators set a logo, a name and a description for the installation and show them on the sign-in page | A visitor sees whose RepoMemo this is before signing in, and only a system administrator can change it |
+| **V0.11.309** | 🧪 2026-12-12 | BX. Interface fixes | 🔧 | CAIRN button at the bottom right | Move CAIRN from the top bar to a button that is always at the bottom right | The top bar has no CAIRN control, and CAIRN can be opened from any page |
 
 ## Verification and handoff
 
