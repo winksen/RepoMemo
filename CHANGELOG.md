@@ -2,6 +2,21 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.304 (2026-12-12)
+
+Simpler sign-in page
+
+### Changed
+- The sign-in and registration page is a single centered form. The introduction, the three lines about server boundary, session token and membership, and the server health line are gone.
+- **Forgot password?** is a link under the password that opens a dialog with the email address, already filled in if you typed one.
+- The buttons read *Sign in* and *Create account*. A server that cannot be reached is reported in a message instead of a status line.
+
+### Try it
+- Open `/login` signed out, try both tabs and *Forgot password?*, in the light and the dark theme.
+
+### Checks
+- Typecheck, styles, words and version checks. Tests were updated, not run.
+
 ## V0.11.303 (2026-12-10)
 
 Glossary for CAIRN and MCP (planned as V0.11.233)

@@ -138,6 +138,12 @@ input[type="file"] {
   grid-template-columns: minmax(0, 1.08fr) minmax(440px, 0.92fr);
 }
 
+.shared-auth-canvas.is-centered { grid-template-columns: minmax(0, 1fr); }
+.is-centered .shared-auth-form-region { background: var(--color-canvas); }
+.is-centered .shared-brand { justify-content: center; margin-bottom: 28px; }
+.is-centered .shared-auth-heading { text-align: center; }
+.shared-auth-forgot { display: flex; justify-content: flex-end; margin-top: -8px; font-size: 12px; }
+
 .shared-auth-intro {
   display: flex;
   flex-direction: column;
@@ -177,8 +183,6 @@ input[type="file"] {
 .shared-auth-form,
 .shared-setup-form { display: grid; gap: 16px; }
 
-.shared-api-note { margin: 22px 0 0; color: var(--color-text-subtle); font-size: 12px; }
-.shared-api-note code { color: var(--color-text-muted); font-family: var(--font-mono); }
 .shared-loading { justify-content: center; gap: 10px; height: 100vh; color: var(--color-text-muted); }
 
 .shared-home { display: grid; grid-template-rows: 46px minmax(0, 1fr); height: 100dvh; min-height: 0; padding: 8px; overflow: hidden; }

@@ -1,8 +1,8 @@
 import { type FormEvent, useEffect, useState } from "react";
-import { ArrowRight, Key, LockKey as Shield, Users } from "@phosphor-icons/react";
 import { DesktopServerNote } from "../components/DesktopServerNote";
-import { SharedApiError, fetchSignInProvider, loginSharedUser, requestPasswordResetMail, sharedApiUrl, signUpSharedUser, startProviderFlow } from "../lib/sharedApi";
+import { SharedApiError, fetchSignInProvider, loginSharedUser, requestPasswordResetMail, signUpSharedUser, startProviderFlow } from "../lib/sharedApi";
 import { Button } from "../components/ui/button";
+import { Dialog, DialogCancel } from "../components/ui/dialog";
 import { Field } from "../components/ui/field";
 import { SegmentedControl } from "../components/ui/segmented-control";
 import { Input } from "../components/ui/input";
@@ -12,7 +12,6 @@ import { AuthFrame } from "../components/AuthFrame";
 import { type AuthMode } from "./constants";
 import { apiMessage } from "./format";
 import { navigate } from "./router";
-import { ICON_SIZE } from "../components/ui/icon";
 
 export function AuthCanvas({
   apiAvailable,
@@ -35,6 +34,8 @@ export function AuthCanvas({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(initialError);
   const [forgotOpen, setForgotOpen] = useState(false);
+  const [forgotEmail, setForgotEmail] = useState("");
+  const [isSendingLink, setIsSendingLink] = useState(false);
   const [needsCode, setNeedsCode] = useState(false);
   const [mfaCode, setMfaCode] = useState("");
   const [provider, setProvider] = useState<string | null>(null);
@@ -79,63 +80,54 @@ export function AuthCanvas({
     }
   }
 
-  async function forgot() {
-    if (!email.trim()) { setError("Enter your email address first."); return; }
-    setIsSubmitting(true);
-    setError(null);
+  async function sendResetLink() {
+    if (!forgotEmail.trim()) { showToast("error", "Enter your email address."); return; }
+    setIsSendingLink(true);
     try {
-      const answer = await requestPasswordResetMail(email.trim());
+      const answer = await requestPasswordResetMail(forgotEmail.trim());
       showToast("success", answer.message);
       setForgotOpen(false);
     } catch (requestError) {
-      setError(apiMessage(requestError));
+      showToast("error", apiMessage(requestError));
     } finally {
-      setIsSubmitting(false);
+      setIsSendingLink(false);
     }
   }
 
+  const signingIn = mode === "sign-in";
+
   return (
-    <AuthFrame
-      copy="Sign in to the server-authoritative workspace. Your browser only receives data allowed by your signed session."
-      eyebrow="Shared workspace"
-      formLabel="Account access"
-      introLabel="RepoMemo shared mode"
-      title="One evidence base for the team."
-      trust={[
-        { icon: <Shield size={ICON_SIZE.md} />, title: "Server boundary", text: "Shared data is requested through the protected API." },
-        { icon: <Key size={ICON_SIZE.md} />, title: "Session token", text: "Access expires and is kept only for this browser session." },
-        { icon: <Users size={ICON_SIZE.md} />, title: "Membership-aware", text: "Workspace access is scoped to the signed-in account." },
-      ]}
-    >
+    <AuthFrame formLabel="Account access">
       {setupPending || enforced ? null : <SegmentedControl aria-label="Account action" fill onValueChange={(next) => { navigate(next === "sign-in" ? "/login" : "/register"); setMode(next); setError(null); }} options={[{ label: "Sign in", value: "sign-in" }, { label: "Create account", value: "sign-up" }]} value={mode} />}
-      {setupPending ? <div className="shared-auth-heading">
-        <p className="shared-eyebrow">Server setup</p>
-        <h2>Finish setting up RepoMemo</h2>
-        <p>This server's setup is not finished. Sign in as the system administrator created during setup to complete it. Nobody else can sign in or register until then.</p>
-      </div> : <div className="shared-auth-heading">
-        <p className="shared-eyebrow">{mode === "sign-in" ? "Welcome back" : "Start a shared workspace"}</p>
-        <h2>{mode === "sign-in" ? "Continue to RepoMemo" : "Create your account"}</h2>
-        <p>{mode === "sign-in" ? "Use the credentials registered with this server." : "Your account will be the initial owner of any organization you create."}</p>
-      </div>}
-      {mode === "sign-in" && provider ? <ProviderSignIn label={`Continue with ${provider}`} onDone={(session) => onAuthenticated(session.access_token)} start={() => startProviderFlow()} /> : null}
-      {passwordHidden ? <p className="shared-auth-hint">This server requires {provider}. <Button onClick={() => setBreakGlass(true)} type="button" variant="secondary">Administrator break-glass sign-in</Button></p> : <form className="shared-auth-form" onSubmit={submit}>
-        {mode === "sign-up" ? <Field label="Display name" required><Input autoComplete="name" onChange={(event) => setDisplayName(event.target.value)} placeholder="Ada Lovelace" value={displayName} /></Field> : null}
+      <div className="shared-auth-heading">
+        <h2>{setupPending ? "Finish setup" : signingIn ? "Welcome back" : "Create your account"}</h2>
+        <p>{setupPending ? "Sign in with the administrator account to finish setting up RepoMemo." : signingIn ? "Sign in to continue to RepoMemo." : "Enter your details to get started."}</p>
+      </div>
+      {signingIn && provider ? <ProviderSignIn label={`Continue with ${provider}`} onDone={(session) => onAuthenticated(session.access_token)} start={() => startProviderFlow()} /> : null}
+      {passwordHidden ? <p className="shared-auth-hint">Sign in with {provider} to continue. <Button className="shared-link-button" onClick={() => setBreakGlass(true)} type="button" variant="secondary">Administrator sign-in</Button></p> : <form className="shared-auth-form" onSubmit={submit}>
+        {mode === "sign-up" ? <Field label="Name" required><Input autoComplete="name" onChange={(event) => setDisplayName(event.target.value)} placeholder="Ada Lovelace" value={displayName} /></Field> : null}
         <Field label="Email" required><Input autoComplete="email" onChange={(event) => setEmail(event.target.value)} placeholder="you@company.com" type="email" value={email} /></Field>
-        <Field label="Password" required><Input autoComplete={mode === "sign-up" ? "new-password" : "current-password"} minLength={12} onChange={(event) => setPassword(event.target.value)} placeholder="At least 12 characters" type="password" value={password} /></Field>
-        {mode === "sign-in" && needsCode ? <Field label="Authentication code" hint="From your authenticator app, or one of your recovery codes." required><Input autoComplete="one-time-code" autoFocus onChange={(event) => setMfaCode(event.target.value)} value={mfaCode} /></Field> : null}
-        <Toast kind="error" message={error} />
-        <Button busy={isSubmitting} type="submit" variant="main">
-          <ArrowRight size={ICON_SIZE.md} />
-          {mode === "sign-in" ? "Sign in to shared mode" : "Create account and continue"}
-        </Button>
+        <Field label="Password" required><Input autoComplete={signingIn ? "current-password" : "new-password"} minLength={12} onChange={(event) => setPassword(event.target.value)} placeholder={signingIn ? undefined : "At least 12 characters"} type="password" value={password} /></Field>
+        {signingIn ? <div className="shared-auth-forgot"><Button className="shared-link-button" onClick={() => { setForgotEmail(email); setForgotOpen(true); }} type="button" variant="secondary">Forgot password?</Button></div> : null}
+        {signingIn && needsCode ? <Field label="Authentication code" hint="From your authenticator app, or one of your recovery codes." required><Input autoComplete="one-time-code" autoFocus onChange={(event) => setMfaCode(event.target.value)} value={mfaCode} /></Field> : null}
+        <Button busy={isSubmitting} type="submit" variant="main">{signingIn ? "Sign in" : "Create account"}</Button>
       </form>}
-      {mode === "sign-in" && !passwordHidden ? <div className="shared-auth-hint">
-        {forgotOpen
-          ? <p>We will send a link to <strong>{email.trim() || "the address above"}</strong> if an account uses it and this server sends mail. It works once, for one hour. <Button busy={isSubmitting} onClick={() => void forgot()} variant="secondary">Send the link</Button> <Button onClick={() => setForgotOpen(false)} variant="secondary">Cancel</Button></p>
-          : <p>Forgot your password? <Button onClick={() => setForgotOpen(true)} variant="secondary">Get a link by email</Button>, or ask a system administrator of this server for a reset link (System › Users).</p>}
-      </div> : <p className="shared-auth-hint">Invited by a teammate? Open the invitation link you received instead: it creates the account with the right access.</p>}
-      <p className="shared-api-note">API {apiAvailable === true ? "healthy" : apiAvailable === false ? "unreachable" : "checking"} · <code>{sharedApiUrl || "this address"}</code></p>
+      <Toast kind="error" message={error ?? (apiAvailable === false ? "Can't reach the server. Try again in a moment." : null)} />
+      {signingIn ? null : <p className="shared-auth-hint">Invited by a teammate? Open your invitation link instead.</p>}
       <DesktopServerNote signedIn={false} />
+      <Dialog
+        description="We'll email you a link to reset it. Nothing arriving? Ask your administrator."
+        footer={<>
+          <DialogCancel onClick={() => setForgotOpen(false)} />
+          <Button busy={isSendingLink} type="submit" variant="main">Send reset link</Button>
+        </>}
+        onClose={() => setForgotOpen(false)}
+        onSubmit={() => void sendResetLink()}
+        open={forgotOpen}
+        title="Reset your password"
+      >
+        <Field label="Email" required><Input autoComplete="email" onChange={(event) => setForgotEmail(event.target.value)} placeholder="you@company.com" type="email" value={forgotEmail} /></Field>
+      </Dialog>
     </AuthFrame>
   );
 }
