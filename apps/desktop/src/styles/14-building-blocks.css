@@ -259,28 +259,41 @@ th > .rm-badge,
 
 /* Skeletons: grey placeholders with a slow shimmer where content will be (V0.8.26). Reduced motion stops the shimmer. */
 .rm-skeleton { display: block; max-width: 100%; background: linear-gradient(90deg, var(--color-surface-2) 0%, color-mix(in srgb, var(--color-border) 70%, var(--color-surface-2)) 50%, var(--color-surface-2) 100%); background-size: 300% 100%; border-radius: 6px; animation: rm-skeleton-shimmer 1.5s ease-in-out infinite; }
-.rm-skeleton-round { border-radius: 50%; }
 @keyframes rm-skeleton-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
 .rm-skeleton-text { display: grid; gap: 8px; }
 .rm-skeleton-list { display: grid; gap: 4px; }
 .rm-skeleton-row { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 10px 0; border-bottom: 1px solid var(--color-border); }
-.rm-skeleton-row > span { display: grid; flex: 1; gap: 8px; min-width: 0; }
+.rm-skeleton-row > span:not(.rm-skeleton) { display: grid; flex: 1; gap: 8px; min-width: 0; }
 .rm-skeleton-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
 .rm-skeleton-card { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--color-border); border-radius: 10px; }
 .rm-skeleton-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; }
 .rm-skeleton-tile { display: flex; align-items: center; gap: 14px; padding: 14px 16px; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 14px; }
-.rm-skeleton-tile > span { display: grid; flex: 1; gap: 8px; min-width: 0; }
+.rm-skeleton-tile > span:not(.rm-skeleton) { display: grid; flex: 1; gap: 8px; min-width: 0; }
 .rm-skeleton-chart { display: grid; grid-template-rows: auto 1fr; gap: 16px; padding: 16px; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 14px; }
 .rm-skeleton-bars { display: flex; align-items: flex-end; gap: 6px; min-height: 140px; }
 .rm-skeleton-bars > .rm-skeleton { flex: 1; border-radius: 4px 4px 0 0; }
 .rm-skeleton-page { display: grid; align-content: start; gap: 22px; }
+.rm-skeleton-mark { flex: none; border-radius: 12px; }
+.rm-skeleton-document { display: grid; gap: 14px; padding: 18px; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 12px; }
+.rm-skeleton-table { display: grid; border: 1px solid var(--color-border); border-radius: 10px; }
+.rm-skeleton-table-row { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); align-items: center; gap: 16px; min-height: 44px; padding: 0 14px; }
+.rm-skeleton-table-row + .rm-skeleton-table-row { border-top: 1px solid var(--color-border); }
+.rm-skeleton-form { display: grid; gap: 16px; }
+.rm-skeleton-form > span { display: grid; justify-items: start; gap: 8px; }
+.rm-skeleton-donut { display: flex; flex-wrap: wrap; align-content: center; align-items: center; justify-content: center; gap: 32px; }
+.rm-skeleton-ring { width: 200px; height: 200px; border-radius: 50%; mask: radial-gradient(circle, transparent 62px, var(--color-text) 63px); }
+.rm-skeleton-legend { display: grid; gap: 14px; }
+.rm-skeleton-graph { padding: 16px; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 12px; }
+.rm-skeleton-graph svg { display: block; width: 100%; max-height: 260px; fill: var(--color-surface-3); stroke: var(--color-border); stroke-width: 1.5; animation: rm-skeleton-pulse 1.5s ease-in-out infinite; }
+@keyframes rm-skeleton-pulse { 50% { opacity: 0.5; } }
+.shared-dashboard-overview .rm-skeleton-chart { padding: 0; background: transparent; border: 0; }
 .rm-skeleton-heading { display: grid; gap: 10px; }
 .rm-skeleton-body { display: grid; gap: 22px; }
 .rm-skeleton-bar-actions { display: inline-flex; gap: 8px; margin-left: auto; }
 .rm-skeleton-rail { display: grid; gap: 10px; margin-top: 18px; }
 /* Skeletons wait before they show, so a load that is quick (or a page already in memory) never flashes one:
    the group starts invisible and fades in after the delay. Reduced motion removes the animation, so it shows at once. */
-.rm-skeleton-list, .rm-skeleton-cards, .rm-skeleton-page { animation: rm-skeleton-reveal 200ms var(--ease-standard, ease-out) 220ms backwards; }
+.rm-skeleton-list, .rm-skeleton-cards, .rm-skeleton-page, .rm-skeleton-document, .rm-skeleton-table, .rm-skeleton-form, .rm-skeleton-graph { animation: rm-skeleton-reveal 200ms var(--ease-standard, ease-out) 220ms backwards; }
 @keyframes rm-skeleton-reveal { from { opacity: 0; } to { opacity: 1; } }
 /* Content eases in: the page fades, and what arrives inside it (a list replacing its skeleton, a section once its data is there)
    rises a few pixels as it fades. Only newly mounted elements animate, so content already on screen stays still. */

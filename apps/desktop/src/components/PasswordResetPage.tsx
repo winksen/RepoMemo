@@ -7,7 +7,7 @@ import { ThemeToggle } from "./SharedLayout";
 import { Button } from "./ui/button";
 import { Field } from "./ui/field";
 import { Input } from "./ui/input";
-import { SkeletonList } from "./ui/skeleton";
+import { SkeletonForm } from "./ui/skeleton";
 import { showToast } from "./ui/toast";
 import { ICON_SIZE } from "./ui/icon";
 import { apiMessage } from "../web/format";
@@ -62,7 +62,7 @@ export function PasswordResetPage({ onAuthenticated, token }: { onAuthenticated:
           <h2>This link cannot be used</h2>
           <p>{problem}</p>
           <Button onClick={() => window.location.assign("/login")} type="button" variant="secondary">Go to sign-in</Button>
-        </div> : !preview ? <SkeletonList label="Checking the link" rows={2} /> : <>
+        </div> : !preview ? <SkeletonForm label="Checking the link" /> : <>
           <div className="shared-auth-heading">
             <p className="shared-eyebrow">{preview.display_name}</p>
             <h2>New password for {preview.email ?? preview.display_name}</h2>

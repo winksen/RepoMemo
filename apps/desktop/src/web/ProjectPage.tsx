@@ -4,7 +4,7 @@ import { Dropdown } from "../components/ui/dropdown";
 import { EmptyState } from "../components/ui/empty-state";
 import { Field } from "../components/ui/field";
 import { Input } from "../components/ui/input";
-import { SkeletonList, SkeletonTiles } from "../components/ui/skeleton";
+import { SkeletonDocument, SkeletonTiles } from "../components/ui/skeleton";
 import { FigureTiles } from "../components/blocks";
 import { CalendarBlank, CheckCircle, Heartbeat, ListChecks, Flag } from "@phosphor-icons/react";
 import { Textarea } from "../components/ui/textarea";
@@ -105,7 +105,7 @@ export function SharedProjectPage({ accessToken, apiAvailable, onBack, onOpenArt
         { icon: Heartbeat, label: "Health", value: project.health ? project.health.replace(/_/g, " ") : "No update yet" },
         { icon: CalendarBlank, label: "Target date", value: project.target_date ?? "None" },
       ]} /> : !query.error ? <SkeletonTiles label="Loading the project" /> : null}
-      {!project && !query.error ? <SkeletonList label="Loading the project text" /> : null}
+      {!project && !query.error ? <SkeletonDocument label="Loading the project text" /> : null}
       {project && archived ? <section className="shared-record-panel" role="status"><h2>Archived</h2><p className="shared-muted-copy">This project is archived: it is out of the list, and its tasks and history are kept.</p>{canWrite ? <Button busy={busy} onClick={() => void restore()} type="button" variant="main">Restore the project</Button> : null}</section> : null}
       {project && form ? (
         <section className="shared-record-panel">

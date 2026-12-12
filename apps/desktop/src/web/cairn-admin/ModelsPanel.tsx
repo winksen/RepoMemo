@@ -16,7 +16,7 @@ import { Field } from "../../components/ui/field";
 import { ICON_SIZE } from "../../components/ui/icon";
 import { Input } from "../../components/ui/input";
 import { PanelHeading } from "../../components/ui/panel-heading";
-import { SkeletonList } from "../../components/ui/skeleton";
+import { SkeletonTable } from "../../components/ui/skeleton";
 import { Table } from "../../components/ui/table";
 import { Tooltip } from "../../components/ui/tooltip";
 import { showToast } from "../../components/ui/toast";
@@ -99,7 +99,7 @@ export function ModelsPanel({ accessToken, canChange }: { accessToken: string; c
           { label: "Delete", icon: <Trash size={ICON_SIZE.sm} />, onSelect: () => setRemoving(model), destructive: true },
         ]} label={`Actions for ${model.display_name}`} /> : null}</td>
       </tr>)}</tbody>
-    </Table> : <EmptyState description={canChange ? "Add a connection above, then find the models its server offers." : "A CAIRN administrator adds them."} icon={<Cpu size={25} />} title="No model yet" /> : isLoading ? <SkeletonList label="Loading the models" /> : null}
+    </Table> : <EmptyState description={canChange ? "Add a connection above, then find the models its server offers." : "A CAIRN administrator adds them."} icon={<Cpu size={25} />} title="No model yet" /> : isLoading ? <SkeletonTable label="Loading the models" /> : null}
     {finding ? <FindModels accessToken={accessToken} connection={finding} onAdded={() => void reload()} onClose={() => setFinding(null)} /> : null}
     <Dialog description="Test fills the tools and context size from the server; correct them here if it is wrong." footer={<><DialogCancel onClick={() => setDraft(null)} /><Button busy={isBusy} disabled={!draft?.displayName.trim()} type="submit" variant="main">Save model</Button></>} onClose={() => setDraft(null)} onSubmit={() => void save()} open={Boolean(draft)} title="Edit model">
       {draft ? <>
@@ -156,6 +156,6 @@ function FindModels({ accessToken, connection, onAdded, onClose }: { accessToken
           <td><Button busy={busy === model.model_id} disabled={already} onClick={() => void add(model.model_id)} type="button" variant="secondary">{already ? "Added" : "Add"}</Button></td>
         </tr>;
       })}</tbody>
-    </Table> : <EmptyState icon={<MagnifyingGlass size={25} />} title={available.length ? "No model matches" : "The server lists no model"} /> : isLoading ? <SkeletonList label="Asking the server" /> : <EmptyState description="Check the connection with Test connection, or add a model by the name its server knows it by." title="The server could not be asked" />}
+    </Table> : <EmptyState icon={<MagnifyingGlass size={25} />} title={available.length ? "No model matches" : "The server lists no model"} /> : isLoading ? <SkeletonTable label="Asking the server" /> : <EmptyState description="Check the connection with Test connection, or add a model by the name its server knows it by." title="The server could not be asked" />}
   </Dialog>;
 }

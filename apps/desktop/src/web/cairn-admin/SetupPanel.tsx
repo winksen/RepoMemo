@@ -5,7 +5,7 @@ import { Badge } from "../../components/ui/badge";
 import { Button } from "../../components/ui/button";
 import { EmptyState } from "../../components/ui/empty-state";
 import { PanelHeading } from "../../components/ui/panel-heading";
-import { SkeletonList } from "../../components/ui/skeleton";
+import { SkeletonTable } from "../../components/ui/skeleton";
 import { Table } from "../../components/ui/table";
 import { cairnAdminKeys } from "../../lib/queryClient";
 import { getCairnSetup, prepareSharedCairnBrief } from "../../lib/sharedApi";
@@ -64,7 +64,7 @@ export function SetupPanel({ accessToken, canChange }: { accessToken: string; ca
             ? <Button onClick={() => void refresh(row.workspace_id)} type="button" variant="secondary">Refresh brief</Button>
             : null) : null}</td>
       </tr>)}</tbody>
-    </Table> : <EmptyState title="No workspace yet" /> : isLoading ? <SkeletonList label="Loading the setup overview" /> : null}
+    </Table> : <EmptyState title="No workspace yet" /> : isLoading ? <SkeletonTable label="Loading the setup overview" /> : null}
     {reviewing ? <CairnBriefReview accessToken={accessToken} onClose={() => { setReviewing(null); void reload(); }} open workspaceId={reviewing.id} workspaceName={reviewing.name} /> : null}
   </section></>;
 }

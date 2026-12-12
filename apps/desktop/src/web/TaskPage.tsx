@@ -5,7 +5,7 @@ import { Dropdown } from "../components/ui/dropdown";
 import { EmptyState } from "../components/ui/empty-state";
 import { Field } from "../components/ui/field";
 import { Input } from "../components/ui/input";
-import { SkeletonList, SkeletonTiles } from "../components/ui/skeleton";
+import { SkeletonDocument, SkeletonTiles } from "../components/ui/skeleton";
 import { FigureTiles } from "../components/blocks";
 import { CalendarBlank, ChatCircle, Flag, ListChecks, User } from "@phosphor-icons/react";
 import { showToast } from "../components/ui/toast";
@@ -214,7 +214,7 @@ export function SharedTaskPage({ accessToken, apiAvailable, onBack, onOpenArtifa
         { icon: ChatCircle, label: "Comments", value: detail.comment_count },
         { icon: ListChecks, label: "Checklist", value: detail.checklist.length ? `${detail.checklist.filter((item) => item.completed_at).length} of ${detail.checklist.length}` : "None" },
       ]} /> : !task ? <SkeletonTiles label="Loading the task" /> : null}
-      {!task ? <SkeletonList label="Loading the task text" /> : null}
+      {!task ? <SkeletonDocument label="Loading the task text" /> : null}
       {conflict && currentForm && attemptForm ? (
         <section aria-live="polite" className="shared-record-panel shared-review-panel" role="alert">
           <h2>Someone else changed this task</h2>

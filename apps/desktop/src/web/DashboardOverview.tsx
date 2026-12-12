@@ -3,7 +3,7 @@ import { DotsThree } from "@phosphor-icons/react";
 import type { DashboardWorkspaceFigures } from "../lib/sharedApi";
 import type { SharedWorkspace } from "../types";
 import { Dropdown } from "../components/ui/dropdown";
-import { Skeleton } from "../components/ui/skeleton";
+import { Skeleton, SkeletonChart, SkeletonDonut } from "../components/ui/skeleton";
 import { ICON_SIZE } from "../components/ui/icon";
 import { BODY_HEIGHT, DonutCard, FOCUS, GAP_ANGLE, OTHER_ROW, PeriodMenu, percentText, RADIUS, slicePath, STROKE, TrendCard, type DonutMetric, type DonutPart, type DonutRow, type TrendMetric } from "../components/blocks";
 import { formatNumber } from "../lib/locale";
@@ -152,11 +152,10 @@ export function DashboardOverview({ figures, isLoading, workspaces }: {
     return Object.values(figures).filter((entry) => ids.has(entry.workspace_id));
   }, [chosen, figures, workspaces]);
   if (!workspaces.length) return null;
-  const loading = <Skeleton height={BODY_HEIGHT} width="100%" />;
   return <section aria-label="Overview of your workspaces" className="shared-dashboard-overview is-joined">
     <article>
       <div className="shared-overview-head"><h2>Evidence by workspace</h2></div>
-      {isLoading ? loading : <div className="shared-overview-body" data-switching={switching ? "true" : undefined}>
+      {isLoading ? <SkeletonDonut height={BODY_HEIGHT} label="Loading evidence by workspace" /> : <div className="shared-overview-body" data-switching={switching ? "true" : undefined}>
         <Donut metric={metric} onSelect={setSelected} part="figure" rows={rows} selected={selected} />
         {switching ? <Switching /> : null}
       </div>}
@@ -166,7 +165,7 @@ export function DashboardOverview({ figures, isLoading, workspaces }: {
         <Dropdown aria-label="Chart both by" className="shared-overview-metric" onValueChange={(key) => { if (key === metricKey) return; setMetricKey(key); setSelected(null); switchCharts(); }} options={METRICS.map((entry) => ({ label: entry.label, value: entry.key }))} value={metric.key} />
         <PeriodMenu label="Period of both charts" onChange={(next) => { setDays(next); switchCharts(); }} periods={PERIODS} value={days} />
       </div></div>
-      {isLoading ? loading : <div className="shared-overview-body" data-switching={switching ? "true" : undefined}>
+      {isLoading ? <SkeletonChart height={BODY_HEIGHT} label="Loading evidence added" /> : <div className="shared-overview-body" data-switching={switching ? "true" : undefined}>
         <EvidenceChart figures={inScope} metric={trend} period={days} scope={chosen ? chosen.label : "All workspaces"} />
         {switching ? <Switching /> : null}
       </div>}

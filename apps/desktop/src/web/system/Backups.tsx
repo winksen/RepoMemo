@@ -10,7 +10,7 @@ import { PanelHeading } from "../../components/ui/panel-heading";
 import { Dialog, DialogCancel } from "../../components/ui/dialog";
 import { Field } from "../../components/ui/field";
 import { Input } from "../../components/ui/input";
-import { SkeletonList } from "../../components/ui/skeleton";
+import { SkeletonTable } from "../../components/ui/skeleton";
 import { showToast } from "../../components/ui/toast";
 import { ICON_SIZE } from "../../components/ui/icon";
 import { apiMessage, formatBytes, formatTime } from "../format";
@@ -106,7 +106,7 @@ export function BackupsPanel({ accessToken, canChange }: { accessToken: string; 
       empty={{ title: "No backups yet" }}
       rowKey={(backup) => backup.name}
       rows={overview.backups}
-    /> : <SkeletonList label="Loading backups" />}
+    /> : <SkeletonTable label="Loading backups" />}
     <Dialog description="Restoring makes a new environment, checked to open. The running one is not changed." footer={<><DialogCancel onClick={() => setRestoring(null)} /><Button busy={isBusy} disabled={!environment.trim()} type="submit" variant="main">Restore</Button></>} onClose={() => setRestoring(null)} onSubmit={() => { if (environment.trim()) void restore(); }} open={Boolean(restoring)} title={`Restore ${restoring ?? "the backup"}`}>
       <Field label="New environment name"><Input onChange={(event) => setEnvironment(event.target.value)} placeholder="restored-2026-10" value={environment} /></Field>
     </Dialog>

@@ -15,7 +15,7 @@ import { Field } from "../../components/ui/field";
 import { ICON_SIZE } from "../../components/ui/icon";
 import { Input } from "../../components/ui/input";
 import { PanelHeading } from "../../components/ui/panel-heading";
-import { SkeletonList } from "../../components/ui/skeleton";
+import { SkeletonTable } from "../../components/ui/skeleton";
 import { showToast } from "../../components/ui/toast";
 import { Table } from "../../components/ui/table";
 import { apiMessage, formatTime } from "../format";
@@ -109,7 +109,7 @@ export function ConnectionsPanel({ accessToken, canChange }: { accessToken: stri
           { label: "Delete", icon: <Trash size={ICON_SIZE.sm} />, onSelect: () => setRemoving(connection), destructive: true },
         ]} label={`Actions for ${connection.name}`} /> : null}</td>
       </tr>)}</tbody>
-    </Table> : <EmptyState description={canChange ? "Add the Ollama, OpenRouter or OpenAI-compatible server CAIRN's models run on." : "A CAIRN administrator adds them."} icon={<Plugs size={25} />} title="No connection yet" /> : isLoading ? <SkeletonList label="Loading the connections" /> : null}
+    </Table> : <EmptyState description={canChange ? "Add the Ollama, OpenRouter or OpenAI-compatible server CAIRN's models run on." : "A CAIRN administrator adds them."} icon={<Plugs size={25} />} title="No connection yet" /> : isLoading ? <SkeletonTable label="Loading the connections" /> : null}
     <Dialog description="The address must be on a host the server allows. The key is never shown again." footer={<><DialogCancel onClick={() => setDraft(null)} /><Button busy={isBusy} disabled={!draft?.name.trim()} type="submit" variant="main">{draft?.id ? "Save connection" : "Add connection"}</Button></>} onClose={() => setDraft(null)} onSubmit={() => void save()} open={Boolean(draft)} title={draft?.id ? "Edit connection" : "Add connection"}>
       {draft ? <>
         <Field label="Kind"><Dropdown aria-label="Kind of connection" disabled={Boolean(draft.id)} onValueChange={(kind) => setDraft({ ...draft, kind })} options={KINDS} value={draft.kind} /></Field>

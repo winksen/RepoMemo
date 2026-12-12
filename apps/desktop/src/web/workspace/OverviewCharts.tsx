@@ -4,7 +4,7 @@ import type { DashboardWorkspaceFigures } from "../../lib/sharedApi";
 import type { WorkspaceMetricBreakdown } from "../../types";
 import { Dropdown } from "../../components/ui/dropdown";
 import { EmptyState } from "../../components/ui/empty-state";
-import { Skeleton } from "../../components/ui/skeleton";
+import { SkeletonChart, SkeletonDonut } from "../../components/ui/skeleton";
 import { ICON_SIZE } from "../../components/ui/icon";
 import { formatNumber } from "../../lib/locale";
 import { BODY_HEIGHT, EvidenceChart, FOCUS, GAP_ANGLE, percentText, RADIUS, slicePath, STROKE, Switching, TREND_METRICS, useBriefSwitch, type TrendMetric } from "../DashboardOverview";
@@ -119,19 +119,18 @@ export function WorkspaceEvidenceCards({ breakdowns, figures, loadingBreakdowns,
   const [switchingTrend, switchTrend] = useBriefSwitch();
   const breakdown = breakdowns.find((entry) => entry.key === breakdownKey) ?? breakdowns[0];
   const trend = TREND_METRICS.find((entry) => entry.key === trendKey) ?? TREND_METRICS[0];
-  const loading = <Skeleton height={BODY_HEIGHT} width="100%" />;
   const trendFigures = useMemo(() => (figures ? [figures] : []), [figures]);
   return <section aria-label="Overview of this workspace's evidence" className="shared-dashboard-overview">
     <article>
       <div className="shared-overview-head"><h2>Evidence breakdown</h2><Dropdown aria-label="Divide the evidence by" className="shared-overview-metric" onValueChange={(key) => { if (key === breakdownKey) return; setBreakdownKey(key); setSelected(null); switchDonut(); }} options={breakdowns.map((entry) => ({ label: entry.label, value: entry.key }))} value={breakdown.key} /></div>
-      {loadingBreakdowns ? loading : <div className="shared-overview-body" data-switching={switchingDonut ? "true" : undefined}>
+      {loadingBreakdowns ? <SkeletonDonut height={BODY_HEIGHT} label="Loading the evidence breakdown" /> : <div className="shared-overview-body" data-switching={switchingDonut ? "true" : undefined}>
         <BreakdownDonut breakdown={breakdown} onSelect={setSelected} selected={selected} />
         {switchingDonut ? <Switching /> : null}
       </div>}
     </article>
     <article>
       <div className="shared-overview-head"><h2>Evidence added</h2><Dropdown aria-label="Chart the evidence added by" className="shared-overview-metric" onValueChange={(key) => { if (key === trendKey) return; setTrendKey(key as TrendMetric["key"]); switchTrend(); }} options={TREND_METRICS.map((entry) => ({ label: entry.label, value: entry.key }))} value={trend.key} /></div>
-      {loadingFigures ? loading : <div className="shared-overview-body" data-switching={switchingTrend ? "true" : undefined}>
+      {loadingFigures ? <SkeletonChart height={BODY_HEIGHT} label="Loading evidence added" /> : <div className="shared-overview-body" data-switching={switchingTrend ? "true" : undefined}>
         <EvidenceChart figures={trendFigures} metric={trend} scope="This workspace" />
         {switchingTrend ? <Switching /> : null}
       </div>}

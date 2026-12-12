@@ -14,7 +14,7 @@ import { Field } from "../../components/ui/field";
 import { ICON_SIZE } from "../../components/ui/icon";
 import { Input } from "../../components/ui/input";
 import { PanelHeading } from "../../components/ui/panel-heading";
-import { SkeletonList } from "../../components/ui/skeleton";
+import { SkeletonTable } from "../../components/ui/skeleton";
 import { Table } from "../../components/ui/table";
 import { Textarea } from "../../components/ui/textarea";
 import { showToast } from "../../components/ui/toast";
@@ -108,7 +108,7 @@ export function AbilitiesPanel({ accessToken, canChange, playbookNames, refreshK
           { label: "Delete", icon: <Trash size={ICON_SIZE.sm} />, onSelect: () => setRemoving(ability), destructive: true },
         ]} label={`Actions for ${ability.name}`} /> : null}</td>
       </tr>)}</tbody>
-    </Table> : <EmptyState description={canChange ? "Teach CAIRN a procedure people run with a /command." : "A CAIRN administrator adds them."} icon={<CairnIcon size={25} />} title="No ability yet" /> : isLoading ? <SkeletonList label="Loading the abilities" /> : null}
+    </Table> : <EmptyState description={canChange ? "Teach CAIRN a procedure people run with a /command." : "A CAIRN administrator adds them."} icon={<CairnIcon size={25} />} title="No ability yet" /> : isLoading ? <SkeletonTable label="Loading the abilities" /> : null}
     <Dialog description="An ability uses only the ticked tools the run already has. Publishing makes a new version." footer={<><DialogCancel onClick={() => setDraft(null)} /><Button busy={isBusy} disabled={!draft?.name.trim() || !draft.command.trim() || !draft.instructions.trim()} type="submit" variant="main">{draft?.id ? "Publish version" : "Add ability"}</Button></>} onClose={() => setDraft(null)} onSubmit={() => void save()} open={Boolean(draft)} title={draft?.id ? "Edit ability" : "Add ability"}>
       {draft ? <>
         <Field label="Name"><Input autoComplete="off" onChange={(event) => setDraft({ ...draft, name: event.target.value })} value={draft.name} /></Field>

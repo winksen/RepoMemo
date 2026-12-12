@@ -9,7 +9,7 @@ import { Field } from "./ui/field";
 import { Input } from "./ui/input";
 import { Textarea } from "./ui/textarea";
 import { Switch } from "./ui/switch";
-import { SkeletonList } from "./ui/skeleton";
+import { SkeletonForm } from "./ui/skeleton";
 import { PanelHeading } from "./ui/panel-heading";
 import { showToast } from "./ui/toast";
 import { useUnsavedChanges } from "../lib/unsavedChanges";
@@ -75,7 +75,7 @@ export function IdentitySettings({ accessToken }: { accessToken: string }) {
     } catch (error) { showToast("error", apiMessage(error, "Provider settings could not be checked or saved. Review the fields and try again.")); }
     finally { setAction(null); }
   }
-  if (!overview) return failed ? <Button onClick={() => void load()}>Retry provider settings</Button> : <SkeletonList label="Loading identity provider" rows={3} />;
+  if (!overview) return failed ? <Button onClick={() => void load()}>Retry provider settings</Button> : <SkeletonForm label="Loading identity provider" />;
   return <section className="shared-settings-group">
     <PanelHeading icon={IconKey} title="Sign-in provider" description="One OpenID Connect provider for this server" />
     <p className="shared-muted-copy">Needs a public HTTPS issuer with PKCE. Password sign-in stays unless you require the provider below. <LearnMore topic="provider-sign-in-detail" /></p>

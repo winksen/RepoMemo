@@ -8,7 +8,7 @@ import { ASSISTANT_NAME } from "../lib/assistantName";
 import { Button } from "./ui/button";
 import { Dialog, DialogCancel } from "./ui/dialog";
 import { EmptyState } from "./ui/empty-state";
-import { SkeletonList } from "./ui/skeleton";
+import { SkeletonDocument } from "./ui/skeleton";
 import { Textarea } from "./ui/textarea";
 import { showToast } from "./ui/toast";
 
@@ -85,6 +85,6 @@ export function CairnBriefReview({ accessToken, onClose, open, workspaceId, work
         </section>;
       })}
       {draft.sections.length ? null : <p className="shared-muted-copy">Every section was removed. Reject the brief and prepare a new one.</p>}
-    </div> : status ? <EmptyState description={status.state === "approved" ? "A brief is already in force here. Nothing waits for review." : "No brief waits for review in this workspace."} title="Nothing to review" /> : <SkeletonList label="Loading the brief" />}
+    </div> : status ? <EmptyState description={status.state === "approved" ? "A brief is already in force here. Nothing waits for review." : "No brief waits for review in this workspace."} title="Nothing to review" /> : <SkeletonDocument label="Loading the brief" />}
   </Dialog>;
 }

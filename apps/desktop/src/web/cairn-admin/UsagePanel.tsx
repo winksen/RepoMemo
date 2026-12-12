@@ -7,7 +7,7 @@ import { Button } from "../../components/ui/button";
 import { Dropdown } from "../../components/ui/dropdown";
 import { EmptyState } from "../../components/ui/empty-state";
 import { PanelHeading } from "../../components/ui/panel-heading";
-import { SkeletonList, SkeletonTiles } from "../../components/ui/skeleton";
+import { SkeletonTable, SkeletonTiles } from "../../components/ui/skeleton";
 import { DonutCard, FigureTiles, type DonutRow } from "../../components/blocks";
 import { formatNumber } from "../../lib/locale";
 import { Table } from "../../components/ui/table";
@@ -73,7 +73,7 @@ export function UsagePanel({ accessToken }: { accessToken: string }) {
       <tbody>{[...usage.rows, usage.total].map((row, index) => <tr key={`${row.organization}-${row.workspace}-${row.model}-${index}`}>
         {cells(row).map((value, column) => column === 0 ? <th key={column} scope="row">{value}</th> : <td key={column}>{value === "" ? <span className="shared-muted-copy">{column === 4 ? "Fewer than 5 people" : "—"}</span> : value}</td>)}
       </tr>)}</tbody>
-    </Table> : <EmptyState title="No CAIRN run in this period" /> : isLoading ? <SkeletonList label="Loading usage" /> : null}
+    </Table> : <EmptyState title="No CAIRN run in this period" /> : isLoading ? <SkeletonTable label="Loading usage" /> : null}
     {usage?.background?.length ? <>
       <PanelHeading description="Work the server does on its own" icon={Cpu} title="Background AI" />
       <Table className="rm-dense-table">

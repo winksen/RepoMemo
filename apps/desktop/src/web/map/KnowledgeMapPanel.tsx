@@ -1,4 +1,4 @@
-import { SkeletonList, SkeletonTiles } from "../../components/ui/skeleton";
+import { SkeletonGraph, SkeletonTiles } from "../../components/ui/skeleton";
 import { FigureTiles } from "../../components/blocks";
 import { CheckCircle, Files, Rows, WarningCircle } from "@phosphor-icons/react";
 import { useRef, useState } from "react";
@@ -69,7 +69,7 @@ export function KnowledgeMapPanel({
   useLiveRefresh(() => void load(), MAP_ACTIONS);
   const inProgress = isIndexing(map);
   if (!map) {
-    return <section className="rm-map" aria-busy="true"><SkeletonTiles label="Loading the knowledge map" /><SkeletonList label="Loading the map sections" rows={5} /></section>;
+    return <section className="rm-map" aria-busy="true"><SkeletonTiles label="Loading the knowledge map" /><SkeletonGraph label="Loading the map sections" /></section>;
   }
 
   return <section className="rm-map" aria-busy={isRefreshing}>

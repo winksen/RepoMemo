@@ -4,7 +4,7 @@ import { cairnAdminKeys } from "../../lib/queryClient";
 import { Badge } from "../../components/ui/badge";
 import { EmptyState } from "../../components/ui/empty-state";
 import { PanelHeading } from "../../components/ui/panel-heading";
-import { SkeletonList } from "../../components/ui/skeleton";
+import { SkeletonTable } from "../../components/ui/skeleton";
 import { Table } from "../../components/ui/table";
 import { formatTime } from "../format";
 import { RefreshButton, useSystemData } from "../system/shared";
@@ -25,6 +25,6 @@ export function MemoryPanel({ accessToken }: { accessToken: string }) {
         <td>{row.last_written ? formatTime(row.last_written) : <span className="shared-muted-copy">Never</span>}</td>
         <td>{row.playbooks.toLocaleString()}</td>
       </tr>)}</tbody>
-    </Table> : <EmptyState title="No workspace yet" /> : isLoading ? <SkeletonList label="Loading the memory overview" /> : null}
+    </Table> : <EmptyState title="No workspace yet" /> : isLoading ? <SkeletonTable label="Loading the memory overview" /> : null}
   </section>;
 }

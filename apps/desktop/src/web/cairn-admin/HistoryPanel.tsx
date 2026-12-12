@@ -1,7 +1,7 @@
 import { getCairnHistory } from "../../lib/sharedApi";
 import { cairnAdminKeys } from "../../lib/queryClient";
 import { EmptyState } from "../../components/ui/empty-state";
-import { SkeletonList } from "../../components/ui/skeleton";
+import { SkeletonTable } from "../../components/ui/skeleton";
 import { Table } from "../../components/ui/table";
 import { formatTime } from "../format";
 import { RefreshButton, useSystemData } from "../system/shared";
@@ -16,6 +16,6 @@ export function HistoryPanel({ accessToken }: { accessToken: string }) {
       <tbody>{events.map((event) => <tr key={event.id}>
         <th scope="row">{formatTime(event.at)}</th><td>{event.who}</td><td><code>{event.action}</code></td><td>{event.detail}</td>
       </tr>)}</tbody>
-    </Table> : <EmptyState title="Nothing has been changed yet" /> : isLoading ? <SkeletonList label="Loading the history" /> : null}
+    </Table> : <EmptyState title="Nothing has been changed yet" /> : isLoading ? <SkeletonTable label="Loading the history" /> : null}
   </section>;
 }

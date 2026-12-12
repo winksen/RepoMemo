@@ -13,7 +13,7 @@ import { Field } from "../../components/ui/field";
 import { Textarea } from "../../components/ui/textarea";
 import { ICON_SIZE } from "../../components/ui/icon";
 import { PanelHeading } from "../../components/ui/panel-heading";
-import { SkeletonList } from "../../components/ui/skeleton";
+import { SkeletonForm } from "../../components/ui/skeleton";
 import { Table } from "../../components/ui/table";
 import { showToast } from "../../components/ui/toast";
 import { Tooltip } from "../../components/ui/tooltip";
@@ -52,7 +52,7 @@ export function OrganizationCairnPanel({ accessToken, canChange, organizationId,
   const [models] = useSystemData<CairnModel[]>(cairnAdminKeys.organizationModels(organizationId), () => listOrganizationCairnModels(accessToken, organizationId), { failure: "The models could not be loaded.", silentError: !canChange });
   return <section className="shared-settings-group">
     <PanelHeading description={settings?.updated_at ? `Saved ${formatTime(settings.updated_at)}${settings.updated_by ? ` by ${settings.updated_by}` : ""}` : "Not saved yet"} icon={CairnIcon} title={`CAIRN in ${organizationName}`} />
-    {settings && models ? <Editor accessToken={accessToken} canChange={canChange} key={`${organizationId}:${settings.version}`} models={models} onSaved={() => void reload()} organizationId={organizationId} settings={settings} /> : isLoading ? <SkeletonList label="Loading the organization's CAIRN settings" /> : <EmptyState title="The settings are not available" />}
+    {settings && models ? <Editor accessToken={accessToken} canChange={canChange} key={`${organizationId}:${settings.version}`} models={models} onSaved={() => void reload()} organizationId={organizationId} settings={settings} /> : isLoading ? <SkeletonForm label="Loading the organization's CAIRN settings" /> : <EmptyState title="The settings are not available" />}
   </section>;
 }
 
