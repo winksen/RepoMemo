@@ -15,6 +15,7 @@ export function AuthFrame({
   title,
   copy,
   trust,
+  aside,
   formLabel,
   children,
 }: {
@@ -25,6 +26,8 @@ export function AuthFrame({
   title?: string;
   copy: string;
   trust: TrustPoint[];
+  /** Below the introduction: what this installation says about itself. */
+  aside?: ReactNode;
   formLabel: string;
   children: ReactNode;
 }) {
@@ -40,6 +43,7 @@ export function AuthFrame({
         <dl className="shared-trust-list">
           {trust.map((point) => <div key={point.title}><dt>{point.icon} {point.title}</dt><dd>{point.text}</dd></div>)}
         </dl>
+        {aside}
       </section>
 
       <section aria-label={formLabel} className="shared-auth-form-region">

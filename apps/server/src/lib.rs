@@ -49,6 +49,7 @@ mod health;
 mod health_probe;
 mod identity;
 mod indexing;
+mod instance;
 mod load;
 mod logs;
 mod mail;

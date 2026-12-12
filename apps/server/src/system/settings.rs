@@ -83,7 +83,8 @@ impl SettingsCell {
     /// skipped.
     pub(crate) fn load_overrides(&self, overrides: &[(String, Value)]) {
         let mut settings = self.defaults.clone();
-        for (key, value) in overrides {
+        // The instance's logo and name are kept in the same table but are no run-time setting.
+        for (key, value) in overrides.iter().filter(|(key, _)| key != crate::instance::KEY) {
             if let Err(message) = apply_setting(&mut settings, key, value) {
                 tracing::warn!(setting = %key, error = %message, "Ignoring an invalid stored system setting");
             }

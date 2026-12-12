@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { MailSettingsPanel } from "../../components/MailSettingsPanel";
+import { InstanceSettings } from "../../components/InstanceSettings";
 import { IdentitySettings } from "../../components/IdentitySettings";
 import { SlidersHorizontal as Adjustments, WarningCircle as AlertCircle, CheckCircle as CircleCheck, ArrowClockwise as Rotate, HardDrives as Server, Plugs as Unplug } from "@phosphor-icons/react";
 import {
@@ -137,6 +138,7 @@ export function SettingsSection({ accessToken, session }: { accessToken: string;
       </section> },
       { key: "mail", label: "Mail", content: <MailSettingsPanel accessToken={accessToken} canChange={session.is_system_admin === true} /> },
       ...(session.is_system_admin ? [
+        { key: "instance", label: "Instance", content: <InstanceSettings accessToken={accessToken} /> },
         { key: "sign-in", label: "Sign-in providers", content: <IdentitySettings accessToken={accessToken} /> },
         { key: "environment", label: "Environment", content: <EnvironmentGroup accessToken={accessToken} /> },
       ] : []),

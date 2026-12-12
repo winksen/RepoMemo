@@ -1,5 +1,6 @@
 // System administration, setup, the console, backups and mail.
 
+import type { Instance } from "./auth";
 import type {
   ServerSetupStatus,
   SetupCheck,
@@ -62,6 +63,10 @@ export function anonymizeSystemUser(accessToken: string, userId: string, confirm
 
 export function reactivateSystemUser(accessToken: string, userId: string): Promise<void> {
   return request<void>(`/v1/system/users/${encodeURIComponent(userId)}/reactivate`, { method: "POST" }, accessToken);
+}
+
+export function saveInstance(accessToken: string, instance: Instance): Promise<Instance> {
+  return request<Instance>("/v1/system/instance", { method: "PUT", body: JSON.stringify(instance) }, accessToken);
 }
 
 export function getSystemSettings(accessToken: string): Promise<SystemSettings> {

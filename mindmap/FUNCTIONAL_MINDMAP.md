@@ -3321,6 +3321,10 @@ The backup drill exercises a checksum-verified second copy, isolated restore, da
 - The technical documentation now has one page that follows an upload, a search, an Ask, a lifecycle change, a backup and a restore from the HTTP route to the data it reads and writes.
 - It also lists the background jobs (indexing, embedding, repository and connector sync, maintenance, backup, mail), how each starts and fails, and the boundaries between the internet, proxy, server, documents, providers and the operator.
 
+## V0.11.308 — A system administrator can name the installation.
+
+- **System > Settings > Instance** takes a logo, a name and a description; the sign-in page shows them beside the form, to anyone who can open it.
+
 ## V0.4.104 — Documentation checked
 
 - The documentation check now fails on a dead link in any guide, a wrong version in the README, a command example that does not exist, Compose v1 syntax, a second quick start URL, and a Node or Rust prerequisite that disagrees with the project files.

@@ -1,7 +1,7 @@
 import { type FormEvent, useEffect, useState } from "react";
 import { ChatCircleText, MagnifyingGlass, Users } from "@phosphor-icons/react";
 import { DesktopServerNote } from "../components/DesktopServerNote";
-import { SharedApiError, fetchSignInProvider, loginSharedUser, requestPasswordResetMail, signUpSharedUser, startProviderFlow } from "../lib/sharedApi";
+import { type Instance, SharedApiError, fetchInstance, fetchSignInProvider, loginSharedUser, requestPasswordResetMail, signUpSharedUser, startProviderFlow } from "../lib/sharedApi";
 import { Button } from "../components/ui/button";
 import { Dialog, DialogCancel } from "../components/ui/dialog";
 import { Field } from "../components/ui/field";
@@ -43,8 +43,10 @@ export function AuthCanvas({
   const [provider, setProvider] = useState<string | null>(null);
   const [enforced, setEnforced] = useState(false);
   const [breakGlass, setBreakGlass] = useState(false);
+  const [instance, setInstance] = useState<Instance | null>(null);
 
   useEffect(() => { void fetchSignInProvider().then((answer) => { setProvider(answer.name); setEnforced(answer.enforced); }).catch(() => setProvider(null)); }, []);
+  useEffect(() => { void fetchInstance().then(setInstance).catch(() => undefined); }, []);
   // Enforced provider sign-in: the password form is only a break-glass door for administrators.
   const passwordHidden = enforced && !breakGlass && !setupPending;
 
@@ -100,6 +102,13 @@ export function AuthCanvas({
 
   return (
     <AuthFrame
+      aside={instance && (instance.logo || instance.name || instance.description) ? <div className="shared-instance">
+        {instance.logo ? <img alt="" src={instance.logo} /> : null}
+        <div>
+          {instance.name ? <h2>{instance.name}</h2> : null}
+          {instance.description ? <p>{instance.description}</p> : null}
+        </div>
+      </div> : null}
       copy="Keep your team's files, decisions and notes in one place, and get answers that show where they come from."
       formLabel="Account access"
       introLabel="About RepoMemo"

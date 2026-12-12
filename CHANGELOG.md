@@ -2,6 +2,23 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.308 (2026-12-12)
+
+Instance logo, name and description on the sign-in page
+
+### Added
+- System administrators set the installation's logo, name and description under **System > Settings > Instance**, and the sign-in page shows them. Anyone who can open that page can read them.
+- `GET /v1/instance` (public) and `PUT /v1/system/instance` (system administrators). No database migration.
+
+### Fixed
+- The README names the current version again.
+
+### Try it
+- Restart the server, save a logo, a name and a description under Settings > Instance, then sign out and open `/login`.
+
+### Checks
+- cargo check of the server with its tests; typecheck, styles, words, routes and version checks. Tests, the new one for the logo check included, were not run.
+
 ## V0.11.307 (2026-12-12)
 
 Split sign-in page with the slogan

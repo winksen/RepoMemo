@@ -45,6 +45,30 @@ pub fn routes() -> Router<AppState> {
 /// Checks the bytes are a PNG, JPEG or static WebP of an acceptable size and
 /// shape. Returns the content type to store.
 pub fn validate_avatar(data: &[u8]) -> Result<&'static str, ApiError> {
+    let (content_type, width, height) = read_picture(data)?;
+    if width != height {
+        return Err(ApiError::bad_request("The picture must be square."));
+    }
+    if !(AVATAR_MIN_SIDE..=AVATAR_MAX_SIDE).contains(&width) {
+        return Err(ApiError::bad_request(format!(
+            "The picture must be between {AVATAR_MIN_SIDE} and {AVATAR_MAX_SIDE} pixels wide."
+        )));
+    }
+    Ok(content_type)
+}
+
+/// An instance's logo: the same kinds of file and size, but of any shape up to 2048 pixels a side.
+pub fn validate_logo(data: &[u8]) -> Result<&'static str, ApiError> {
+    let (content_type, width, height) = read_picture(data)?;
+    if width == 0 || height == 0 || width.max(height) > 2048 {
+        return Err(ApiError::bad_request(
+            "The logo must be at most 2048 pixels on each side.",
+        ));
+    }
+    Ok(content_type)
+}
+
+fn read_picture(data: &[u8]) -> Result<(&'static str, u32, u32), ApiError> {
     if data.is_empty() {
         return Err(ApiError::bad_request("The picture is empty."));
     }
@@ -65,15 +89,7 @@ pub fn validate_avatar(data: &[u8]) -> Result<&'static str, ApiError> {
     };
     let (width, height) =
         dimensions.ok_or_else(|| ApiError::bad_request("The picture is damaged or not a still image."))?;
-    if width != height {
-        return Err(ApiError::bad_request("The picture must be square."));
-    }
-    if !(AVATAR_MIN_SIDE..=AVATAR_MAX_SIDE).contains(&width) {
-        return Err(ApiError::bad_request(format!(
-            "The picture must be between {AVATAR_MIN_SIDE} and {AVATAR_MAX_SIDE} pixels wide."
-        )));
-    }
-    Ok(content_type)
+    Ok((content_type, width, height))
 }
 
 fn png_dimensions(data: &[u8]) -> Option<(u32, u32)> {

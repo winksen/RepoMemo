@@ -122,6 +122,8 @@
 | GET | `/v1/system/settings` | auth | require_system_admin | — | SettingsResponse |
 | PUT | `/v1/system/settings` | session | require_full_system_admin | UpdateSettingsRequest | SettingsResponse |
 | DELETE | `/v1/system/settings/{key}` | session | require_full_system_admin | — | SettingsResponse |
+| GET | `/v1/instance` | public | — | — | Branding (name, description, logo) |
+| PUT | `/v1/system/instance` | session | require_full_system_admin | Branding | Branding |
 | POST | `/v1/system/environment/detach` | session | require_full_system_admin | — | status |
 | GET | `/v1/system/logs` | auth | require_system_admin | — | LogsResponse |
 | GET | `/v1/system/logs/files` | auth | require_system_admin | — | LogFilesResponse |

@@ -69,6 +69,13 @@ export type ProviderFlow = { authorization_url: string; state: string; proof: st
 export type ProviderLink = [issuer: string, linkedAt: string];
 
 /** The enabled sign-in provider's display name (null when the server offers password sign-in only) and whether it replaces passwords. */
+/** What this installation calls itself. Public: the sign-in page shows it. */
+export type Instance = { name: string; description: string; logo: string | null };
+
+export function fetchInstance(): Promise<Instance> {
+  return request<Instance>("/v1/instance");
+}
+
 export async function fetchSignInProvider(): Promise<{ name: string | null; enforced: boolean; logoutUrl: string | null }> {
   const answer = await request<{ name: string | null; enforced?: boolean; logout_url?: string | null }>("/v1/auth/identity");
   return { name: answer.name ?? null, enforced: Boolean(answer.name && answer.enforced), logoutUrl: answer.logout_url ?? null };
