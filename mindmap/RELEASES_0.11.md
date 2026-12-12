@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.11 → 1.0 (polish)
 
-> **Current:** `V0.11.304` (2026-12-12) · **Next:** V0.11.305, the [ship plan](plans/2026-12-09-0.11-ship.md)
+> **Current:** `V0.11.305` (2026-12-12) · **Next:** V0.11.306, the [ship plan](plans/2026-12-09-0.11-ship.md)
 
 > **Theme:** Polish before 1.0: finish the owed screens, close the review's findings, make the product faster and calmer · **Baseline:** the 0.10 pilot line (V0.10.0 to V0.10.11) · **Related:** [Roadmap](ROADMAP.md#the-011x-line-polish-before-10) · [Polish review](analysis/2026-11-25-polish-review.md) · [Polish plan](plans/2026-11-25-0.11-polish.md) · [Ship plan](plans/2026-12-09-0.11-ship.md) · [Commit briefs](plans/ship-briefs/README.md) · [Indexing study](analysis/2026-12-02-indexing-and-knowledge-study.md) · [Security audit](security/2026-12-02-0.12-security-audit.md)
 
@@ -303,6 +303,7 @@
 | **V0.11.302** | 🧪 2026-12-10 | BS. Decisions and glossary | ✨ | Glossary in Memory (planned as V0.11.232) | Add a Glossary view to the Memory tab (A to Z, search, add, edit, approve), and underline approved terms in file and card text with the definition on hover | A reader hovering *PSP* in a note sees its definition, and the view lists every approved term |
 | **V0.11.303** | 🧪 2026-12-10 | BS. Decisions and glossary | 🔧 | Glossary in search and CAIRN (planned as V0.11.233) | Widen any-word queries with approved synonyms, give CAIRN the glossary as orientation, and return terms from MCP `recall_memory` | Searching *payment provider* also finds *PSP*, and the paraphrase group of the benchmark does not drop |
 | **V0.11.304** | 🧪 2026-12-12 | BX. Interface fixes | 🔧 | Simpler sign-in page | Show the sign-in and registration form alone and centered, without the technical introduction and server health line, and move the password reset request into a *Forgot password?* dialog | Someone who is not technical sees only what is needed to sign in, create an account or reset a password |
+| **V0.11.305** | 🧪 2026-12-12 | BX. Interface fixes | 🔧 | Ponytail skill for AI assistants | Add the ponytail skill (skill text and license only, no hooks) and have CLAUDE.md require it | An assistant opening the repository is told to apply the skill |
 
 ## Verification and handoff
 

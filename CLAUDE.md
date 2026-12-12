@@ -1,5 +1,9 @@
 # Guidelines for AI assistants working on RepoMemo
 
+## How to work
+
+- Apply the **ponytail** skill ([.claude/skills/ponytail/SKILL.md](.claude/skills/ponytail/SKILL.md), from <https://github.com/DietrichGebert/ponytail>) to every task in this repository: the smallest complete change, reusing what is here first.
+
 ## Testing and running
 
 - **Never start a server or run a build to test locally.** That means no `repomemo-server`, no Vite dev server, no Tauri app, no `cargo build`, no extra target folders and no smoke binaries. The maintainer runs and tests the application themselves.
