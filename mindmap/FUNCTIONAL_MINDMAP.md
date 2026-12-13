@@ -3329,6 +3329,10 @@ The backup drill exercises a checksum-verified second copy, isolated restore, da
 
 - The CAIRN button and its menu left the top bar; a floating button opens the chat on any page but CAIRN's own. The *Quick question* dialog is removed, as the panel does the same without leaving the page.
 
+## V0.11.322 — Context and usage of a chat.
+
+- Under the message box: how full the chat's context is and the tokens it used. *Tokens per chat* (CAIRN admin and workspace settings, off by default) stops a chat past it; a workspace can only lower the organization's. `GET /v1/agent/conversations/{id}/usage`.
+
 ## V0.11.318 — Export and feedback at the top of the chat.
 
 - *Feedback* opens a dialog and *Export* saves the whole chat as Markdown, both at the top right (in the floating chat, in its bar). Each answer keeps only its copy button. The workspace picker is larger and sits above the message box (V0.11.320). The panel scrolls to the edge of its section with the box held at its foot (V0.11.321).

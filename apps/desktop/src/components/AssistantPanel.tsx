@@ -9,6 +9,7 @@ import { useCairnBrief } from "../lib/useCairnBrief";
 import { CairnBriefNotice } from "./CairnBriefNotice";
 import { ChatFeedback } from "./ChatFeedback";
 import { ChatExport } from "./ChatExport";
+import { ChatUsage } from "./ChatUsage";
 import { hasNoAi } from "./WorkspaceChooser";
 import type { AgentCapabilities, AgentCapability, AgentConversation, AgentMessage, AgentProposal, AgentReply, AgentRun, AgentStep, AgentTurn, AgentTurnResponse, MemoryCardSummary } from "../types";
 import type { SharedConversation } from "../generated/domain";
@@ -210,6 +211,7 @@ export function AssistantPanel({ accessToken, composerHeader, hideChatList = fal
   const activeConversation = conversations.find((conversation) => conversation.id === activeId) ?? null;
   // Offered for the chat once there is an answer: at the top of CAIRN's page, or in the floating chat's bar.
   const exchanges = turns.flatMap((turn) => turn.reply ? [{ question: turn.label, answer: { answer_markdown: turn.reply.reply_markdown, citations: turn.reply.citations } }] : []);
+  const usage = activeId && exchanges.length ? <ChatUsage accessToken={accessToken} conversationId={activeId} key={activeId} replies={exchanges.length} /> : null;
   const chatTools = (iconOnly: boolean) => exchanges.length ? <>
     <ChatFeedback accessToken={accessToken} iconOnly={iconOnly} key={activeId ?? "new"} />
     <ChatExport accessToken={accessToken} exchanges={exchanges} iconOnly={iconOnly} title={activeConversation?.title ?? exchanges[0].question} workspaceId={workspaceId} />
@@ -732,7 +734,7 @@ export function AssistantPanel({ accessToken, composerHeader, hideChatList = fal
         </div>
         <div className="shared-assistant-footer">
           <p className="shared-ai-generated-note">{AI_CAN_BE_WRONG}</p>
-          <div className="shared-assistant-model">{budgetNote(capabilities?.budget)}{capabilities?.models && capabilities.models.length > 1 ? <ModelPicker models={capabilities.models} onChange={setChatModelId} selected={chatModelId} /> : <p>{capabilities ? (capabilities.provider_name ? `Model: ${capabilities.model ?? "provider default"} · ${capabilities.provider_name}` : "No AI provider: file lookup and search only") : ""}</p>}</div>
+          <div className="shared-assistant-model">{usage}{budgetNote(capabilities?.budget)}{capabilities?.models && capabilities.models.length > 1 ? <ModelPicker models={capabilities.models} onChange={setChatModelId} selected={chatModelId} /> : <p>{capabilities ? (capabilities.provider_name ? `Model: ${capabilities.model ?? "provider default"} · ${capabilities.provider_name}` : "No AI provider: file lookup and search only") : ""}</p>}</div>
         </div>
       </form> : <form className="shared-assistant-composer" onSubmit={submit} {...composerDrop.props}>
         {composerDrop.dragging ? <DropHint>Drop to attach files</DropHint> : null}
@@ -746,6 +748,7 @@ export function AssistantPanel({ accessToken, composerHeader, hideChatList = fal
           <Textarea aria-label={`Message ${ASSISTANT_NAME}`} onChange={(event) => setDraft(event.target.value)} onKeyDown={onComposerKey} placeholder={selectedInfo?.placeholder ?? "Ask, search, or name a file…"} ref={input} rows={2} value={draft} />
           <Button aria-label="Send" busy={isBusy} disabled={isLoadingChat || !draft.trim()} type="submit" variant="main"><Send size={ICON_SIZE.md} /></Button>
         </div>
+        {usage}
         <div className="shared-assistant-footnote">
           <span>Enter or {submitShortcutLabel()} sends; Shift+Enter adds a line.</span>
           <span>{capabilities?.provider_name ? <><Brain size={ICON_SIZE.sm} /> AI actions use {capabilities.provider_name}. Search and file lookup stay on the server.</> : "No AI provider is enabled, so file lookup and search are available. An administrator can enable AI in Settings."}</span>

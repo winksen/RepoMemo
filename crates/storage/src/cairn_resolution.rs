@@ -422,6 +422,39 @@ impl StorageEngine {
         })
     }
 
+    /// The most tokens one chat of this workspace may use: the stricter of the organization's and the workspace's (V0.11.322).
+    /// None when neither sets one, or when `is_admin` and the organization exempts its owners and admins.
+    pub async fn chat_token_limit(&self, workspace_id: &str, is_admin: bool) -> Result<Option<i64>> {
+        let mut limit: Option<i64> = None;
+        if let Some(id) = self.workspace_organization(workspace_id).await? {
+            let guardrails = self.get_organization_cairn_settings(&id).await?.policy.guardrails;
+            if is_admin && guardrails.budget_exempt_admins {
+                return Ok(None);
+            }
+            limit = guardrails.tokens_per_chat;
+        }
+        let own = self
+            .get_workspace_cairn_settings(workspace_id)
+            .await?
+            .policy
+            .guardrails
+            .tokens_per_chat;
+        Ok(match (limit, own) {
+            (Some(a), Some(b)) => Some(a.min(b)),
+            (a, b) => a.or(b),
+        })
+    }
+
+    /// The tokens a chat's runs have used.
+    pub async fn chat_tokens_used(&self, conversation_id: &str) -> Result<i64> {
+        Ok(sqlx::query_scalar(
+            "SELECT COALESCE(SUM(input_tokens + output_tokens), 0) FROM agent_runs WHERE conversation_id = ?1",
+        )
+        .bind(conversation_id)
+        .fetch_one(self.reader())
+        .await?)
+    }
+
     /// The monthly token budget of a workspace's organization and what it used this month, counted from the stored runs (V0.9.97)
     /// and the estimated tokens of its background work (V0.11.82); none when the organization sets no budget.
     pub async fn organization_budget(&self, workspace_id: &str) -> Result<Option<OrganizationBudget>> {

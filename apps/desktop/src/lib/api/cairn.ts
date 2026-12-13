@@ -137,6 +137,17 @@ export function renameSharedAgentConversation(accessToken: string, conversationI
   return request<AgentConversation>(`/v1/agent/conversations/${conversationId}`, { method: "PUT", body: JSON.stringify({ title }) }, accessToken);
 }
 
+/** What a chat has used (V0.11.322): its tokens against its limit, and how full its context is. */
+export interface AgentChatUsage {
+  tokens_used: number;
+  tokens_limit: number | null;
+  context_percent: number | null;
+}
+
+export function getAgentChatUsage(accessToken: string, conversationId: string): Promise<AgentChatUsage> {
+  return request<AgentChatUsage>(`/v1/agent/conversations/${conversationId}/usage`, {}, accessToken);
+}
+
 export function deleteSharedAgentConversation(accessToken: string, conversationId: string): Promise<void> {
   return request<void>(`/v1/agent/conversations/${conversationId}`, { method: "DELETE" }, accessToken);
 }

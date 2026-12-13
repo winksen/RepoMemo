@@ -558,6 +558,31 @@ pub(crate) async fn run_message(
                         )
                         .await
                         .map_err(map_storage_error)?;
+                    // A chat past its own limit answers no more; a new chat starts from nothing (V0.11.322).
+                    if let Some(conversation) = &existing {
+                        let limit = state
+                            .storage
+                            .chat_token_limit(
+                                &workspace_id,
+                                subject.is_system_admin || matches!(role, WorkspaceRole::Owner | WorkspaceRole::Admin),
+                            )
+                            .await
+                            .map_err(map_storage_error)?;
+                        if let Some(limit) = limit {
+                            let used = state
+                                .storage
+                                .chat_tokens_used(&conversation.id)
+                                .await
+                                .map_err(map_storage_error)?;
+                            if used >= limit {
+                                return Err(ApiError::new(
+                                    axum::http::StatusCode::TOO_MANY_REQUESTS,
+                                    "chat_limit_used",
+                                    format!("This chat has used its {limit} tokens. Start a new chat to go on."),
+                                ));
+                            }
+                        }
+                    }
                     if !budget.allows_a_run() {
                         return Err(ApiError::new(
                             axum::http::StatusCode::TOO_MANY_REQUESTS,
@@ -1333,6 +1358,58 @@ pub(crate) async fn get_agent_conversation(
     Ok(Json(AgentConversationDetail { conversation, turns }))
 }
 
+/// What a chat has used: its tokens against its limit, and how full the part of the model's window kept for earlier messages is.
+#[derive(serde::Serialize)]
+pub(crate) struct ChatUsage {
+    tokens_used: i64,
+    tokens_limit: Option<i64>,
+    /// Past 100, older messages are summarised. None when no model answers.
+    context_percent: Option<i64>,
+}
+
+/// `GET /v1/agent/conversations/{id}/usage` (V0.11.322).
+pub(crate) async fn get_agent_conversation_usage(
+    subject: AuthenticatedSubject,
+    State(state): State<AppState>,
+    Path(conversation_id): Path<String>,
+) -> Result<Json<ChatUsage>, ApiError> {
+    let conversation = owned_conversation(&state, &subject, &conversation_id).await?;
+    let workspace_id = conversation.workspace_id.clone();
+    let role = require_workspace_read(&state, &subject, &workspace_id).await?;
+    let turns = state
+        .storage
+        .list_agent_turns(&conversation.id)
+        .await
+        .map_err(map_storage_error)?;
+    let window = state
+        .storage
+        .resolve_text_provider_for(&workspace_id, conversation.model_id.as_deref(), Some(role_name(&role)))
+        .await
+        .map_err(map_storage_error)?
+        .resolved
+        .map(|resolved| repomemo_ai::ModelTraits::from_metadata(&resolved.provider.metadata).context_tokens);
+    let characters = turns
+        .iter()
+        .map(|turn| turn.label.chars().count() + turn.reply.reply_markdown.chars().count())
+        .sum();
+    Ok(Json(ChatUsage {
+        tokens_used: state
+            .storage
+            .chat_tokens_used(&conversation.id)
+            .await
+            .map_err(map_storage_error)?,
+        tokens_limit: state
+            .storage
+            .chat_token_limit(
+                &workspace_id,
+                subject.is_system_admin || matches!(role, WorkspaceRole::Owner | WorkspaceRole::Admin),
+            )
+            .await
+            .map_err(map_storage_error)?,
+        context_percent: window.map(|window| estimated_tokens(characters) * 100 / history_budget(window) as i64),
+    }))
+}
+
 pub(crate) async fn rename_agent_conversation(
     subject: AuthenticatedSubject,
     State(state): State<AppState>,
@@ -1381,6 +1458,11 @@ const MAX_TURNS_READ: usize = 200;
 /// was written (the call uses one of the person's AI requests, and is skipped when none is left). A summary that claims turns the
 /// chat no longer has is dropped and rebuilt. Without a provider the router's own small window applies and older turns are dropped.
 #[allow(clippy::too_many_arguments)]
+/// The tokens of earlier messages that go with a new one; past it, older messages are summarised.
+fn history_budget(context_tokens: u32) -> usize {
+    (context_tokens as usize * 40 / 100).max(500)
+}
+
 async fn conversation_memory(
     state: &AppState,
     subject: &AuthenticatedSubject,
@@ -1400,7 +1482,7 @@ async fn conversation_memory(
     else {
         return (history, None, None);
     };
-    let budget = (context_tokens as usize * 40 / 100).max(500);
+    let budget = history_budget(context_tokens);
     let start = history_window_start(&history, budget);
     let stored = state.storage.get_agent_summary(conversation_id).await.ok().flatten();
     let last_position = turns.last().map_or(0, |turn| turn.position);

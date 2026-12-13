@@ -244,6 +244,10 @@ pub(super) fn routes() -> Router<AppState> {
                 .delete(agent::delete_agent_conversation),
         )
         .route(
+            "/v1/agent/conversations/{conversation_id}/usage",
+            get(agent::get_agent_conversation_usage),
+        )
+        .route(
             "/v1/workspaces/{workspace_id}/ai-providers",
             get(list_workspace_ai_providers).put(save_workspace_ai_provider),
         )

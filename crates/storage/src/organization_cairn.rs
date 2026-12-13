@@ -45,6 +45,9 @@ pub struct Guardrails {
     /// The most tokens a person's runs may use in a day (V0.9.96).
     #[serde(default)]
     pub daily_tokens_per_person: Option<i64>,
+    /// The most tokens one chat may use before a new one has to be started (V0.11.322).
+    #[serde(default)]
+    pub tokens_per_chat: Option<i64>,
     /// Owners and admins are not stopped by these budgets (V0.9.96).
     #[serde(default)]
     pub budget_exempt_admins: bool,

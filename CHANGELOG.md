@@ -2,6 +2,20 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.322 (2026-12-13)
+
+A chat shows its context and usage, with an optional token limit per chat
+
+### Added
+- Under the message box, a chat shows how full its context is and the tokens it has used. Past 100% of context, older messages are summarised, as before.
+- **Tokens per chat** in CAIRN admin and workspace settings: a chat that reaches it asks for a new one. Off by default; a workspace can only lower its organization's. Owners and admins are exempt when the organization exempts them from budgets.
+
+### Try it
+- Restart the server. Open a chat: the line under the box shows context and tokens. Set *Tokens per chat* to a small number, send a message twice, and the second is refused.
+
+### Checks
+- cargo check, typecheck, routes, types, styles and words checks. A test of the usage line was added and not run; nothing was seen in a browser.
+
 ## V0.11.321 (2026-12-13)
 
 The CAIRN chat scrolls to the edge of its section, with the message box held at the bottom

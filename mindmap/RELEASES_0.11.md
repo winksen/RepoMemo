@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.11 → 1.0 (polish)
 
-> **Current:** `V0.11.321` (2026-12-13) · **Next:** V0.11.322, the [ship plan](plans/2026-12-09-0.11-ship.md)
+> **Current:** `V0.11.322` (2026-12-13) · **Next:** V0.11.323, the [ship plan](plans/2026-12-09-0.11-ship.md)
 
 > **Theme:** Polish before 1.0: finish the owed screens, close the review's findings, make the product faster and calmer · **Baseline:** the 0.10 pilot line (V0.10.0 to V0.10.11) · **Related:** [Roadmap](ROADMAP.md#the-011x-line-polish-before-10) · [Polish review](analysis/2026-11-25-polish-review.md) · [Polish plan](plans/2026-11-25-0.11-polish.md) · [Ship plan](plans/2026-12-09-0.11-ship.md) · [Commit briefs](plans/ship-briefs/README.md) · [Indexing study](analysis/2026-12-02-indexing-and-knowledge-study.md) · [Security audit](security/2026-12-02-0.12-security-audit.md)
 
@@ -320,6 +320,7 @@
 | **V0.11.319** | 🧪 2026-12-13 | BX. Interface fixes | 💄 | Your own messages in CAIRN are on grey instead of blue | Show the person's own messages on CAIRN's page on grey instead of the accent colour | A sent message has a grey bubble |
 | **V0.11.320** | 🧪 2026-12-13 | BX. Interface fixes | 💄 | The workspace picker is above the message box, and the empty space under it is gone | Put the workspace picker above the message box and remove the empty space under the box | The box sits at the bottom of the page with the picker above it |
 | **V0.11.321** | 🧪 2026-12-13 | BX. Interface fixes | 💄 | The CAIRN chat scrolls to the edge of its section, with the message box held at the bottom | Scroll the whole CAIRN panel to the edge of its section and hold the message box at its foot | The scrollbar is at the section's edge and the box stays visible |
+| **V0.11.322** | 🧪 2026-12-13 | BX. Interface fixes | ✨ | A chat shows its context and usage, with an optional token limit per chat | Show a chat's context and token use under the message box, and add an optional limit of tokens per chat | A chat past its limit is refused with a note to start a new one |
 
 ## Verification and handoff
 

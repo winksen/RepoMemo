@@ -152,6 +152,11 @@ pub(crate) fn checked_guardrails(
             repomemo_storage::MAX_DAILY_TOKENS,
             "The tokens a person may use in a day",
         )?,
+        tokens_per_chat: ranged(
+            given.tokens_per_chat,
+            repomemo_storage::MAX_DAILY_TOKENS,
+            "The tokens one chat may use",
+        )?,
         budget_exempt_admins: given.budget_exempt_admins,
         strict_citations: given.strict_citations,
         mcp_enabled: given.mcp_enabled,

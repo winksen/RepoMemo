@@ -853,6 +853,7 @@ export interface Guardrails {
   /** The most runs and tokens a person may use in a day (V0.9.96). */
   daily_runs_per_person?: number | null;
   daily_tokens_per_person?: number | null;
+  tokens_per_chat?: number | null;
   budget_exempt_admins?: boolean;
   /** The organization's tokens a month (V0.9.97), and what happens at the cap. */
   monthly_token_budget?: number | null;
