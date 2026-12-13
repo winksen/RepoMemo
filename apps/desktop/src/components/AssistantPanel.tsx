@@ -7,6 +7,7 @@ import { BookmarkSimple, Brain, FolderSimple, Notebook, Paperclip, FileMagnifyin
 import { continueSharedConversation, listSharedWithWorkspace, shareSharedAgentConversation, offerSharedAgentPlaybook, attachSharedAgentFile, confirmSharedAgentProposal, deleteSharedAgentConversation, dismissSharedAgentProposal, getSharedAgentCapabilities, cancelSharedAgentRun, confirmSharedAgentChangeset, dismissSharedAgentChangeset, getSharedAgentConversation, getSharedAgentRun, startSharedAgentRun, streamSharedAgentRun, listSharedAgentConversations, renameSharedAgentConversation, sendSharedAgentMessage, SharedApiError, uploadSharedArtifact } from "../lib/sharedApi";
 import { useCairnBrief } from "../lib/useCairnBrief";
 import { CairnBriefNotice } from "./CairnBriefNotice";
+import { ChatFeedback } from "./ChatFeedback";
 import { hasNoAi } from "./WorkspaceChooser";
 import type { AgentCapabilities, AgentCapability, AgentConversation, AgentMessage, AgentProposal, AgentReply, AgentRun, AgentStep, AgentTurn, AgentTurnResponse, MemoryCardSummary } from "../types";
 import type { SharedConversation } from "../generated/domain";
@@ -206,6 +207,7 @@ export function AssistantPanel({ accessToken, composerHeader, hideChatList = fal
   const selectedInfo = capabilities?.capabilities.find((capability) => capability.id === selected) ?? null;
   const canSummarize = capabilities?.capabilities.some((capability) => capability.id === "summarize_file" && capability.available) ?? false;
   const activeConversation = conversations.find((conversation) => conversation.id === activeId) ?? null;
+  const feedback = turns.some((turn) => turn.reply) ? <ChatFeedback accessToken={accessToken} key={activeId ?? "new"} /> : null;
 
   // Once the chats are known, open the one this person had open last time.
   const restoredFor = useRef<string | null>(null);
@@ -665,7 +667,7 @@ export function AssistantPanel({ accessToken, composerHeader, hideChatList = fal
           <div className="shared-assistant-request"><p>{turn.label}</p>{turn.request.capability ? <span>{capabilityLabel(capabilities, turn.request.capability)}</span> : null}</div>
           {turn.status === "pending" ? <div className="shared-assistant-live"><p aria-live="polite" className="shared-thinking-row" role="status"><CairnLoader /><span className="shared-thinking">CAIRN is thinking…</span></p>{turn.steps?.length ? <ol>{turn.steps.map((step, index) => <li key={`${index}-${step}`}>{step}</li>)}</ol> : null}{turn.runId ? <Button onClick={() => void cancelSharedAgentRun(accessToken, turn.runId as string).catch(() => undefined)} variant="secondary">Stop</Button> : null}</div> : null}
           {turn.status === "failed" ? <div className="shared-assistant-failed"><span>No reply. The request did not complete and was not saved.</span><Button disabled={isBusy || readOnly} onClick={() => void run(turn)} variant="secondary"><Refresh size={ICON_SIZE.sm} /> Retry</Button></div> : null}
-          {turn.reply ? <Reply accessToken={accessToken} canSummarize={canSummarize} capabilities={capabilities} canManage={canUpload} deciding={deciding} hiding={hiding} isBusy={isBusy} onActOnCard={actOnCard} onChangeset={(id, action, ids, counts) => void decideChangeset(id, action, ids, counts)} onActOnSelection={(action) => actOnSelection(turn.key, action)} onSelection={(ids) => setSelection((current) => ({ ...current, [turn.key]: ids }))} selection={selection[turn.key] ?? []} onDecide={(proposal, action) => void decide(turn.key, proposal, action)} onPlaybook={() => void offerPlaybook(turn.key)} onWrong={(text) => send({ message: wrongAnswerMessage(text), capability: null }, "Wrong answer")} onOpenArtifact={onOpenArtifact} onSummarize={summarize} animate={Boolean(turn.fresh)} reply={turn.reply} turnId={turn.key} /> : null}
+          {turn.reply ? <Reply accessToken={accessToken} canSummarize={canSummarize} capabilities={capabilities} canManage={canUpload} deciding={deciding} hiding={hiding} isBusy={isBusy} onActOnCard={actOnCard} onChangeset={(id, action, ids, counts) => void decideChangeset(id, action, ids, counts)} onActOnSelection={(action) => actOnSelection(turn.key, action)} onSelection={(ids) => setSelection((current) => ({ ...current, [turn.key]: ids }))} selection={selection[turn.key] ?? []} onDecide={(proposal, action) => void decide(turn.key, proposal, action)} onPlaybook={() => void offerPlaybook(turn.key)} onOpenArtifact={onOpenArtifact} onSummarize={summarize} animate={Boolean(turn.fresh)} reply={turn.reply} turnId={turn.key} /> : null}
           {turn.reply?.reply_markdown.trim() ? <AnswerActions accessToken={accessToken} question={turn.label} reply={turn.reply} workspaceId={workspaceId} /> : null}
         </article>) : readOnly ? null : variant === "page"
           ? <div className="shared-assistant-welcome">
@@ -682,7 +684,7 @@ export function AssistantPanel({ accessToken, composerHeader, hideChatList = fal
       </div>
       {readOnly ? <div className="shared-cairn-held">{composerHeader}<div className="shared-cairn-setup" role="status"><strong>Read-only</strong><p>No AI model is set up for you in this workspace, so {ASSISTANT_NAME} cannot answer here. Its chats stay readable.</p></div></div> : held && brief ? <div className="shared-cairn-held">{composerHeader}<CairnBriefNotice accessToken={accessToken} brief={brief} onPrepare={() => void prepareBrief()} workspaceId={workspaceId} /></div> : variant === "page" ? <form className="shared-assistant-composer shared-assistant-composer-page" onSubmit={submit} {...composerDrop.props}>
         {composerDrop.dragging ? <DropHint>Drop to attach files</DropHint> : null}
-        {composerHeader}
+        {composerHeader || feedback ? <div className="shared-cairn-composer-top">{composerHeader}{feedback}</div> : null}
         <input aria-label="Attach files" className="shared-upload-native-input" hidden multiple onChange={(event) => { const chosen = Array.from(event.target.files ?? []); event.target.value = ""; void uploadFiles(chosen); }} ref={fileInput} type="file" />
         <div className="shared-assistant-box">
           <MenuPrimitive.Root>
@@ -724,6 +726,7 @@ export function AssistantPanel({ accessToken, composerHeader, hideChatList = fal
         </div>
       </form> : <form className="shared-assistant-composer" onSubmit={submit} {...composerDrop.props}>
         {composerDrop.dragging ? <DropHint>Drop to attach files</DropHint> : null}
+        {feedback}
         <div className="shared-assistant-actions" role="group" aria-label={`${ASSISTANT_NAME} actions`}>
           {orderCapabilities(capabilities?.capabilities ?? [], template?.assistant).map((capability) => {
             const Icon = CAPABILITY_ICONS[capability.id];
@@ -865,25 +868,6 @@ function Proposal({ deciding, onDecide, proposal, turnId }: { deciding: string |
   </aside>;
 }
 
-/** The message a *Wrong answer* sends: the person's own words, as the chat route that records a correction reads them (V0.9.53). */
-export function wrongAnswerMessage(text: string): string {
-  return `That answer was wrong: ${text.trim()}`;
-}
-
-/** Under a CAIRN answer (V0.11.30): a short form whose text is sent as a correction, which is kept as the person's own record until someone reviews it. */
-function WrongAnswer({ disabled, onSubmit }: { disabled: boolean; onSubmit: (text: string) => void }) {
-  const [open, setOpen] = useState(false);
-  const [text, setText] = useState("");
-  if (!open) return <div className="shared-assistant-proposal-actions"><Button disabled={disabled} onClick={() => setOpen(true)} type="button" variant="secondary">Wrong answer</Button></div>;
-  return (
-    <form className="shared-assistant-proposal-actions" onSubmit={(event) => { event.preventDefault(); if (text.trim().length < 3) return; onSubmit(text); setText(""); setOpen(false); }}>
-      <input aria-label="What was wrong, and what is right" className="rm-input" maxLength={500} onChange={(event) => setText(event.target.value)} placeholder="What was wrong, and what is right?" value={text} />
-      <Button disabled={disabled || text.trim().length < 3} type="submit" variant="main">Record</Button>
-      <Button onClick={() => setOpen(false)} type="button" variant="secondary">Cancel</Button>
-    </form>
-  );
-}
-
 /** How a reply written with personal memory is marked by the server. */
 const PERSONAL_MEMORY_MARK = "Written with your personal memory in mind";
 
@@ -892,7 +876,7 @@ export function repliesWithPersonalMemory(turns: Array<{ reply?: { warnings?: st
   return turns.filter((turn) => turn.reply?.warnings?.some((warning) => warning.startsWith(PERSONAL_MEMORY_MARK))).length;
 }
 
-function Reply({ accessToken, animate = false, canManage, canSummarize, capabilities, deciding, hiding, isBusy, onActOnCard, onActOnSelection, onChangeset, onDecide, onOpenArtifact, onPlaybook, onWrong, onSelection, onSummarize, reply, selection, turnId }: { accessToken: string; animate?: boolean; canManage: boolean; canSummarize: boolean; capabilities: AgentCapabilities | null; deciding: string | null; hiding: string[]; isBusy: boolean; onActOnCard: (card: MemoryCardSummary, action: "update" | "delete") => void; onActOnSelection: (action: "move" | "trash" | "status") => void; onChangeset: (turnId: string, action: "confirm" | "dismiss", proposalIds: string[], confirmCounts: Record<string, number>) => void; onSelection: (ids: string[]) => void; selection: string[]; onDecide: (proposal: AgentProposal, action: "confirm" | "dismiss", confirmCount?: number) => void; onOpenArtifact: (artifactId: string) => void; onPlaybook: () => void; onWrong: (text: string) => void; onSummarize: (artifactId: string, title: string) => void; reply: AgentReply; turnId: string }) {
+function Reply({ accessToken, animate = false, canManage, canSummarize, capabilities, deciding, hiding, isBusy, onActOnCard, onActOnSelection, onChangeset, onDecide, onOpenArtifact, onPlaybook, onSelection, onSummarize, reply, selection, turnId }: { accessToken: string; animate?: boolean; canManage: boolean; canSummarize: boolean; capabilities: AgentCapabilities | null; deciding: string | null; hiding: string[]; isBusy: boolean; onActOnCard: (card: MemoryCardSummary, action: "update" | "delete") => void; onActOnSelection: (action: "move" | "trash" | "status") => void; onChangeset: (turnId: string, action: "confirm" | "dismiss", proposalIds: string[], confirmCounts: Record<string, number>) => void; onSelection: (ids: string[]) => void; selection: string[]; onDecide: (proposal: AgentProposal, action: "confirm" | "dismiss", confirmCount?: number) => void; onOpenArtifact: (artifactId: string) => void; onPlaybook: () => void; onSummarize: (artifactId: string, title: string) => void; reply: AgentReply; turnId: string }) {
   const earlier = reply.context_turns ?? 0;
   // Found files, or the choices offered when a file name was ambiguous.
   const offerSummary = canSummarize && !(reply.capability === "summarize_file" && reply.generated);
@@ -932,7 +916,6 @@ function Reply({ accessToken, animate = false, canManage, canSummarize, capabili
     </li>)}</ul> : null}
     {reply.changeset ? (hiding.includes(`${turnId}/changeset`) ? null : <Changeset deciding={deciding} onChangeset={(action, ids, counts) => onChangeset(turnId, action, ids, counts)} reply={reply} turnId={turnId} />) : (reply.proposals ?? []).filter((proposal) => !hiding.includes(`${turnId}/${proposal.id}`)).map((proposal) => <Proposal deciding={deciding} key={proposal.id} onDecide={onDecide} proposal={proposal} turnId={turnId} />)}
     {reply.citations.length ? <Evidence accessToken={accessToken} isQuestion={reply.capability === "ask_question" || reply.routing === "agent"} citations={reply.citations} onOpenArtifact={onOpenArtifact} trust={reply.trust} /> : null}
-    {turnId && (reply.capability === "ask_question" || reply.routing === "agent") ? <WrongAnswer disabled={isBusy} onSubmit={onWrong} /> : null}
     {turnId ? <RunTrace accessToken={accessToken} key={turnId} onSavePlaybook={canManage && !(reply.proposals ?? []).length ? onPlaybook : undefined} turnId={turnId} /> : null}
   </div>;
 }

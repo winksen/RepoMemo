@@ -312,7 +312,7 @@ When the operator has turned on `REPOMEMO_PUBLIC_PUBLISHING`, an administrator c
 
 ### Reporting a wrong answer
 
-When an answer is wrong or out of date, **report it with a correction** (`POST /v1/workspaces/{id}/search-feedback` with the kind `wrong_answer`, the question, what was wrong and the file it relied on; in CAIRN, press **Wrong answer** under the reply). The workspace's owners see it with the other requests for better evidence, and a **verified** file the answer relied on goes back to *needs review* so its reviewers look at it. Ask only reads your files: a file that contains an instruction is not obeyed, and Ask can take no action. See [Search and Ask](SEARCH_AND_ASK.md#answer-quality-08) for the evaluation set that checks this.
+When an answer is wrong or out of date, **report it with a correction** (`POST /v1/workspaces/{id}/search-feedback` with the kind `wrong_answer`, the question, what was wrong and the file it relied on; in CAIRN, say so in the chat, for example “that was wrong, the limit is 50”). The workspace's owners see it with the other requests for better evidence, and a **verified** file the answer relied on goes back to *needs review* so its reviewers look at it. Ask only reads your files: a file that contains an instruction is not obeyed, and Ask can take no action. See [Search and Ask](SEARCH_AND_ASK.md#answer-quality-08) for the evaluation set that checks this.
 
 ### Importing a Markdown directory
 
@@ -485,6 +485,8 @@ The chat is a small set of jobs that CAIRN picks from what you write, in three k
 **CAIRN can remember things about you.** Say "remember that I prefer answers in French" and CAIRN offers to keep it; once you confirm, it follows it in your own requests and in no one else's. *Your profile > CAIRN memory* lists what it remembers, where you can edit or delete a line or switch the memory off.
 
 **Ask about your earlier chats.** "What did we decide about retries last week?" makes CAIRN search your own earlier chats in the workspace and answer with a link to the chat it found. It treats what an earlier answer said as a pointer and checks it in the files, and it never reads anyone else's chats.
+
+**Say how CAIRN is doing.** Above the message box, *How is CAIRN doing?* takes a line about the chat. It is kept in what CAIRN remembers about you (*Your profile > CAIRN memory*), where you can edit or delete it, and is read into your later requests while that memory is on.
 
 **Tell CAIRN when it was wrong.** Say "no, the limit is 50, not 20" and CAIRN keeps your correction, offers to save the right fact as a memory card and bears the correction in mind, marked as unreviewed, in your later requests. When you state a decision, it may offer once to save it; dismiss the offer and it stops in that chat.
 

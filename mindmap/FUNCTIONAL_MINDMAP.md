@@ -3329,6 +3329,10 @@ The backup drill exercises a checksum-verified second copy, isolated restore, da
 
 - The CAIRN button and its menu left the top bar; a floating button opens the chat on any page but CAIRN's own. The *Quick question* dialog is removed, as the panel does the same without leaving the page.
 
+## V0.11.317 — Feedback on CAIRN once per chat.
+
+- *How is CAIRN doing?* above the message box replaces *Wrong answer* under each reply; the line is added to the person's CAIRN memory. A correction said in the chat is still recorded.
+
 ## V0.11.315 — CAIRN says which setting would help.
 
 - Under an answer from passages that cites none of them, where CAIRN could not use tools, a line names the setting that would allow it: the model's Tools, the CAIRN mode, or the person's own preference.

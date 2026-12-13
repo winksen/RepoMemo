@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.11 → 1.0 (polish)
 
-> **Current:** `V0.11.316` (2026-12-13) · **Next:** V0.11.317, the [ship plan](plans/2026-12-09-0.11-ship.md)
+> **Current:** `V0.11.317` (2026-12-13) · **Next:** V0.11.318, the [ship plan](plans/2026-12-09-0.11-ship.md)
 
 > **Theme:** Polish before 1.0: finish the owed screens, close the review's findings, make the product faster and calmer · **Baseline:** the 0.10 pilot line (V0.10.0 to V0.10.11) · **Related:** [Roadmap](ROADMAP.md#the-011x-line-polish-before-10) · [Polish review](analysis/2026-11-25-polish-review.md) · [Polish plan](plans/2026-11-25-0.11-polish.md) · [Ship plan](plans/2026-12-09-0.11-ship.md) · [Commit briefs](plans/ship-briefs/README.md) · [Indexing study](analysis/2026-12-02-indexing-and-knowledge-study.md) · [Security audit](security/2026-12-02-0.12-security-audit.md)
 
@@ -315,6 +315,7 @@
 | **V0.11.314** | 🧪 2026-12-13 | BX. Interface fixes | ✨ | A workspace with no AI model is read-only in CAIRN | Show a workspace with no AI model as read-only in CAIRN, with its chats readable, and mark it in the picker and the sidebar | No message can be sent there, and its chats open |
 | **V0.11.315** | 🧪 2026-12-13 | BX. Interface fixes | ✨ | CAIRN says which setting would help | Name the setting that would help under an answer a model without tools could not tie to any source | The answer about the largest file says to set the model's Tools |
 | **V0.11.316** | 🧪 2026-12-13 | BX. Interface fixes | 🐛 | A new CAIRN chat no longer goes blank after the first answer | Stay on a chat CAIRN has just started instead of opening a new one because the list of chats does not have it yet | The first answer of a new chat stays on screen |
+| **V0.11.317** | 🧪 2026-12-13 | BX. Interface fixes | ✨ | One feedback box for the chat instead of Wrong answer under each reply | Replace Wrong answer under each reply with one feedback box for the chat, kept in CAIRN's memory of the person | A saved line shows under the profile's CAIRN memory |
 
 ## Verification and handoff
 

@@ -2,6 +2,20 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.317 (2026-12-13)
+
+One feedback box for the chat instead of Wrong answer under each reply
+
+### Changed
+- **Wrong answer** under each reply is replaced by **How is CAIRN doing?** above the message box. What you write is kept in what CAIRN remembers about you, is read into your later requests, and can be edited or deleted in your profile.
+- Saying in the chat that an answer is wrong still records a correction.
+
+### Try it
+- After an answer, choose **How is CAIRN doing?**, save a line, and find it under your profile's CAIRN memory.
+
+### Checks
+- typecheck, styles, words and version checks; the accessibility check still reports three older problems. Tests were not run; nothing was seen in a browser.
+
 ## V0.11.316 (2026-12-13)
 
 A new CAIRN chat no longer goes blank after the first answer
