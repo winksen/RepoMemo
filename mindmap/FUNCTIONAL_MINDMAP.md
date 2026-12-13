@@ -3329,6 +3329,10 @@ The backup drill exercises a checksum-verified second copy, isolated restore, da
 
 - The CAIRN button and its menu left the top bar; a floating button opens the chat on any page but CAIRN's own. The *Quick question* dialog is removed, as the panel does the same without leaving the page.
 
+## V0.11.318 — Export and feedback at the top of the chat.
+
+- *Feedback* opens a dialog and *Export* saves the whole chat as Markdown, both at the top right (in the floating chat, in its bar). Each answer keeps only its copy button. The workspace picker is larger and sits under the message box.
+
 ## V0.11.317 — Feedback on CAIRN once per chat.
 
 - *How is CAIRN doing?* above the message box replaces *Wrong answer* under each reply; the line is added to the person's CAIRN memory. A correction said in the chat is still recorded.

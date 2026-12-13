@@ -25,7 +25,7 @@ export function useReadOnlySpaces(accessToken: string, workspaces: SharedWorkspa
  * Every workspace is offered; a read-only one says so.
  */
 export function WorkspaceChooser({ editable, onChoose, organizations, readOnly, selected, workspaces }: { editable: boolean; onChoose: (workspaceId: string) => void; organizations: Organization[]; readOnly: (workspaceId: string) => boolean; selected: SharedWorkspace; workspaces: SharedWorkspace[] }) {
-  const face = (entry: SharedWorkspace) => <><span className="shared-cairn-workspace-icon"><WorkspaceIcon size={16} weight="fill" workspace={entry.workspace} /></span><span className="shared-cairn-workspace-name">{workspaceLabel(entry, organizations)}</span>{readOnly(entry.workspace.id) ? <span className="shared-cairn-readonly">Read-only</span> : null}</>;
+  const face = (entry: SharedWorkspace) => <><span className="shared-cairn-workspace-icon"><WorkspaceIcon size={18} weight="fill" workspace={entry.workspace} /></span><span className="shared-cairn-workspace-name">{workspaceLabel(entry, organizations)}</span>{readOnly(entry.workspace.id) ? <span className="shared-cairn-readonly">Read-only</span> : null}</>;
   if (!editable) return <div className="shared-cairn-workspace" title="The workspace this chat draws on">{face(selected)}</div>;
   return <MenuPrimitive.Root>
     <MenuPrimitive.Trigger asChild>

@@ -8,6 +8,7 @@ import { continueSharedConversation, listSharedWithWorkspace, shareSharedAgentCo
 import { useCairnBrief } from "../lib/useCairnBrief";
 import { CairnBriefNotice } from "./CairnBriefNotice";
 import { ChatFeedback } from "./ChatFeedback";
+import { ChatExport } from "./ChatExport";
 import { hasNoAi } from "./WorkspaceChooser";
 import type { AgentCapabilities, AgentCapability, AgentConversation, AgentMessage, AgentProposal, AgentReply, AgentRun, AgentStep, AgentTurn, AgentTurnResponse, MemoryCardSummary } from "../types";
 import type { SharedConversation } from "../generated/domain";
@@ -207,7 +208,12 @@ export function AssistantPanel({ accessToken, composerHeader, hideChatList = fal
   const selectedInfo = capabilities?.capabilities.find((capability) => capability.id === selected) ?? null;
   const canSummarize = capabilities?.capabilities.some((capability) => capability.id === "summarize_file" && capability.available) ?? false;
   const activeConversation = conversations.find((conversation) => conversation.id === activeId) ?? null;
-  const feedback = turns.some((turn) => turn.reply) ? <ChatFeedback accessToken={accessToken} key={activeId ?? "new"} /> : null;
+  // Offered for the chat once there is an answer: at the top of CAIRN's page, or in the floating chat's bar.
+  const exchanges = turns.flatMap((turn) => turn.reply ? [{ question: turn.label, answer: { answer_markdown: turn.reply.reply_markdown, citations: turn.reply.citations } }] : []);
+  const chatTools = (iconOnly: boolean) => exchanges.length ? <>
+    <ChatFeedback accessToken={accessToken} iconOnly={iconOnly} key={activeId ?? "new"} />
+    <ChatExport accessToken={accessToken} exchanges={exchanges} iconOnly={iconOnly} title={activeConversation?.title ?? exchanges[0].question} workspaceId={workspaceId} />
+  </> : null;
 
   // Once the chats are known, open the one this person had open last time.
   const restoredFor = useRef<string | null>(null);
@@ -629,10 +635,11 @@ export function AssistantPanel({ accessToken, composerHeader, hideChatList = fal
     {moveDialog}
     {statusDialog}
     {cardDialog}
-    {optionsHost ? createPortal(<ChatOptions capabilities={capabilities} conversation={activeConversation} onDelete={() => activeConversation && setChatDialog({ kind: "delete", conversation: activeConversation })} onOpenArtifact={onOpenArtifact} onRename={() => { if (activeConversation) { setRenameValue(activeConversation.title); setChatDialog({ kind: "rename", conversation: activeConversation }); } }} replies={turns.map((turn) => turn.reply)} />, optionsHost) : null}
+    {optionsHost ? createPortal(<>{chatTools(false)}<ChatOptions capabilities={capabilities} conversation={activeConversation} onDelete={() => activeConversation && setChatDialog({ kind: "delete", conversation: activeConversation })} onOpenArtifact={onOpenArtifact} onRename={() => { if (activeConversation) { setRenameValue(activeConversation.title); setChatDialog({ kind: "rename", conversation: activeConversation }); } }} replies={turns.map((turn) => turn.reply)} /></>, optionsHost) : null}
     {hideChatList ? null : <div className="shared-assistant-toolbar">
       <strong title={activeConversation?.title ?? "New chat"}>{activeConversation?.title ?? "New chat"}</strong>
       {hideChatList ? null : <>
+        {chatTools(true)}
         <IconButton aria-expanded={showChats} label="Chat history" onClick={() => setShowChats((current) => !current)} size="sm"><History size={ICON_SIZE.md} /></IconButton>
         <IconButton disabled={isBusy} label="New chat" onClick={() => { startNewChat(); setShowChats(false); }} size="sm"><Plus size={ICON_SIZE.md} /></IconButton>
       </>}
@@ -668,7 +675,7 @@ export function AssistantPanel({ accessToken, composerHeader, hideChatList = fal
           {turn.status === "pending" ? <div className="shared-assistant-live"><p aria-live="polite" className="shared-thinking-row" role="status"><CairnLoader /><span className="shared-thinking">CAIRN is thinking…</span></p>{turn.steps?.length ? <ol>{turn.steps.map((step, index) => <li key={`${index}-${step}`}>{step}</li>)}</ol> : null}{turn.runId ? <Button onClick={() => void cancelSharedAgentRun(accessToken, turn.runId as string).catch(() => undefined)} variant="secondary">Stop</Button> : null}</div> : null}
           {turn.status === "failed" ? <div className="shared-assistant-failed"><span>No reply. The request did not complete and was not saved.</span><Button disabled={isBusy || readOnly} onClick={() => void run(turn)} variant="secondary"><Refresh size={ICON_SIZE.sm} /> Retry</Button></div> : null}
           {turn.reply ? <Reply accessToken={accessToken} canSummarize={canSummarize} capabilities={capabilities} canManage={canUpload} deciding={deciding} hiding={hiding} isBusy={isBusy} onActOnCard={actOnCard} onChangeset={(id, action, ids, counts) => void decideChangeset(id, action, ids, counts)} onActOnSelection={(action) => actOnSelection(turn.key, action)} onSelection={(ids) => setSelection((current) => ({ ...current, [turn.key]: ids }))} selection={selection[turn.key] ?? []} onDecide={(proposal, action) => void decide(turn.key, proposal, action)} onPlaybook={() => void offerPlaybook(turn.key)} onOpenArtifact={onOpenArtifact} onSummarize={summarize} animate={Boolean(turn.fresh)} reply={turn.reply} turnId={turn.key} /> : null}
-          {turn.reply?.reply_markdown.trim() ? <AnswerActions accessToken={accessToken} question={turn.label} reply={turn.reply} workspaceId={workspaceId} /> : null}
+          {turn.reply?.reply_markdown.trim() ? <AnswerActions reply={turn.reply} /> : null}
         </article>) : readOnly ? null : variant === "page"
           ? <div className="shared-assistant-welcome">
             <CairnIcon size={56} weight="fill" />
@@ -682,9 +689,8 @@ export function AssistantPanel({ accessToken, composerHeader, hideChatList = fal
         <div ref={threadEnd} />
         {latest.away ? <div className="rm-jump-latest"><Button onClick={latest.jump} variant="secondary">{jumpLabel(latest.unseen)}</Button></div> : null}
       </div>
-      {readOnly ? <div className="shared-cairn-held">{composerHeader}<div className="shared-cairn-setup" role="status"><strong>Read-only</strong><p>No AI model is set up for you in this workspace, so {ASSISTANT_NAME} cannot answer here. Its chats stay readable.</p></div></div> : held && brief ? <div className="shared-cairn-held">{composerHeader}<CairnBriefNotice accessToken={accessToken} brief={brief} onPrepare={() => void prepareBrief()} workspaceId={workspaceId} /></div> : variant === "page" ? <form className="shared-assistant-composer shared-assistant-composer-page" onSubmit={submit} {...composerDrop.props}>
+      {readOnly ? <div className="shared-cairn-held"><div className="shared-cairn-setup" role="status"><strong>Read-only</strong><p>No AI model is set up for you in this workspace, so {ASSISTANT_NAME} cannot answer here. Its chats stay readable.</p></div>{composerHeader}</div> : held && brief ? <div className="shared-cairn-held"><CairnBriefNotice accessToken={accessToken} brief={brief} onPrepare={() => void prepareBrief()} workspaceId={workspaceId} />{composerHeader}</div> : variant === "page" ? <form className="shared-assistant-composer shared-assistant-composer-page" onSubmit={submit} {...composerDrop.props}>
         {composerDrop.dragging ? <DropHint>Drop to attach files</DropHint> : null}
-        {composerHeader || feedback ? <div className="shared-cairn-composer-top">{composerHeader}{feedback}</div> : null}
         <input aria-label="Attach files" className="shared-upload-native-input" hidden multiple onChange={(event) => { const chosen = Array.from(event.target.files ?? []); event.target.value = ""; void uploadFiles(chosen); }} ref={fileInput} type="file" />
         <div className="shared-assistant-box">
           <MenuPrimitive.Root>
@@ -720,13 +726,13 @@ export function AssistantPanel({ accessToken, composerHeader, hideChatList = fal
           </div>
           <IconButton appearance="plain" busy={isBusy} className="shared-assistant-send" disabled={isLoadingChat || !draft.trim()} label="Send" size="sm" type="submit"><ArrowElbowDownLeft size={ICON_SIZE.lg} /></IconButton>
         </div>
+        {composerHeader}
         <div className="shared-assistant-footer">
           <p className="shared-ai-generated-note">{AI_CAN_BE_WRONG}</p>
           <div className="shared-assistant-model">{budgetNote(capabilities?.budget)}{capabilities?.models && capabilities.models.length > 1 ? <ModelPicker models={capabilities.models} onChange={setChatModelId} selected={chatModelId} /> : <p>{capabilities ? (capabilities.provider_name ? `Model: ${capabilities.model ?? "provider default"} · ${capabilities.provider_name}` : "No AI provider: file lookup and search only") : ""}</p>}</div>
         </div>
       </form> : <form className="shared-assistant-composer" onSubmit={submit} {...composerDrop.props}>
         {composerDrop.dragging ? <DropHint>Drop to attach files</DropHint> : null}
-        {feedback}
         <div className="shared-assistant-actions" role="group" aria-label={`${ASSISTANT_NAME} actions`}>
           {orderCapabilities(capabilities?.capabilities ?? [], template?.assistant).map((capability) => {
             const Icon = CAPABILITY_ICONS[capability.id];

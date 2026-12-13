@@ -2,18 +2,24 @@ import { useState } from "react";
 import { ASSISTANT_NAME } from "../lib/assistantName";
 import { addPersonalMemory } from "../lib/sharedApi";
 import { apiMessage } from "../web/format";
+import { CairnIcon } from "./CairnIcon";
 import { Button } from "./ui/button";
+import { Dialog, DialogCancel } from "./ui/dialog";
+import { IconButton } from "./ui/icon-button";
+import { ICON_SIZE } from "./ui/icon";
+import { Textarea } from "./ui/textarea";
 import { showToast } from "./ui/toast";
 
 const PREFIX = "Feedback on your answers: ";
 /** The longest a memory entry may be, as the server holds it. */
 const ENTRY_CHARS = 280;
 
-/** Above the message box: what the person thinks of how CAIRN is doing in the chat, kept in CAIRN's memory of them. */
-export function ChatFeedback({ accessToken }: { accessToken: string }) {
+/** What the person thinks of how CAIRN is doing in the chat, asked in a dialog and kept in CAIRN's memory of them. */
+export function ChatFeedback({ accessToken, iconOnly = false }: { accessToken: string; iconOnly?: boolean }) {
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
   const [saving, setSaving] = useState(false);
+  const room = ENTRY_CHARS - PREFIX.length;
 
   async function save() {
     const said = text.trim();
@@ -31,11 +37,23 @@ export function ChatFeedback({ accessToken }: { accessToken: string }) {
     }
   }
 
-  if (!open) return <Button className="shared-cairn-feedback-ask" onClick={() => setOpen(true)} type="button" variant="secondary">How is {ASSISTANT_NAME} doing?</Button>;
-  // Not a form of its own: it sits inside the message form, so Enter is handled here and must not send the message.
-  return <div className="shared-cairn-feedback">
-    <input aria-label={`How is ${ASSISTANT_NAME} doing?`} autoFocus className="rm-input" maxLength={ENTRY_CHARS - PREFIX.length} onChange={(event) => setText(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); void save(); } if (event.key === "Escape") { event.stopPropagation(); setOpen(false); } }} placeholder="What should it keep doing, or do differently?" value={text} />
-    <Button busy={saving} disabled={text.trim().length < 3} onClick={() => void save()} type="button" variant="main">Save feedback</Button>
-    <Button onClick={() => setOpen(false)} type="button" variant="secondary">Cancel</Button>
-  </div>;
+  return <>
+    {iconOnly
+      ? <IconButton label={`Give ${ASSISTANT_NAME} feedback`} onClick={() => setOpen(true)} size="sm" type="button"><CairnIcon size={ICON_SIZE.md} weight="fill" /></IconButton>
+      : <Button onClick={() => setOpen(true)} type="button" variant="secondary"><CairnIcon size={ICON_SIZE.md} weight="fill" /> Feedback</Button>}
+    <Dialog
+      description="Your note is kept in what it remembers about you, and read into your later requests."
+      footer={<><DialogCancel onClick={() => setOpen(false)} /><Button busy={saving} disabled={text.trim().length < 3} type="submit" variant="main">Save feedback</Button></>}
+      onClose={() => setOpen(false)}
+      onSubmit={() => void save()}
+      open={open}
+      title={`How is ${ASSISTANT_NAME} doing?`}
+    >
+      <div className="shared-cairn-feedback">
+        <CairnIcon size={56} weight="fill" />
+        <Textarea aria-label={`Feedback for ${ASSISTANT_NAME}`} maxLength={room} onChange={(event) => setText(event.target.value)} placeholder="What should it keep doing, or do differently?" rows={4} value={text} />
+        <small>{text.length} / {room}</small>
+      </div>
+    </Dialog>
+  </>;
 }

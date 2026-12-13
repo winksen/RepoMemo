@@ -365,7 +365,12 @@
 /* The chat's title is the page's heading (V0.8.66): one line, cut with an ellipsis when it is long, with the chat's options at the right. */
 .shared-assistant-page .rm-page-header h1 { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .shared-assistant-page .rm-page-header > div:first-child { min-width: 0; }
-.shared-chat-options-host { display: inline-flex; }
+.shared-chat-options-host { display: inline-flex; align-items: center; gap: 4px; padding: 4px; background: var(--color-surface-2); border-radius: 999px; }
+.shared-chat-options-host:empty { display: none; }
+.shared-chat-options-host .rm-button { background: transparent; border-color: transparent; border-radius: 999px; box-shadow: none; }
+.shared-chat-options-host .rm-button:hover:not(:disabled) { background: var(--color-surface); }
+.shared-assistant-page-body .shared-cairn-workspace { gap: 10px; padding: 6px 18px 6px 6px; font-size: 15px; }
+.shared-assistant-page-body .shared-cairn-workspace-icon { width: 36px; height: 36px; }
 
 /* The model sits under the message box. The bar has no fill of its own: its content is on the page's background (V0.8.67). */
 .shared-assistant-model .shared-model-picker { width: auto; max-width: 320px; min-height: 28px; margin: 0; font-size: 12px; }

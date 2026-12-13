@@ -2,6 +2,21 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.318 (2026-12-13)
+
+Export and feedback at the top of the chat, and a larger workspace picker under the box
+
+### Changed
+- **Export** at the top right of a chat saves the whole chat as Markdown, with each answer's sources. It replaces *Export as Markdown* under every answer; each answer keeps its copy button.
+- **Feedback** beside it opens a dialog for how CAIRN is doing. The floating chat has both in its bar.
+- The workspace picker on CAIRN's page is larger and sits under the message box.
+
+### Try it
+- Open a chat with a few answers: use Export and Feedback at the top right, and check the picker under the box.
+
+### Checks
+- typecheck, styles, words and version checks; the accessibility check still reports three older problems. Tests were not run; nothing was seen in a browser.
+
 ## V0.11.317 (2026-12-13)
 
 One feedback box for the chat instead of Wrong answer under each reply

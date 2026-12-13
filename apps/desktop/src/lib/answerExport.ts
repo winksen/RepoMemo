@@ -14,8 +14,10 @@ export async function answerExportMarkdown(
   resolve: (citation: Citation) => Promise<ExportCitationSource>,
   /** Where a citation's title links to; the file's path when not given. */
   link: (citation: Citation) => string = (citation) => citation.path,
+  /** The heading level of the question: deeper when it is one of a chat's. */
+  level = 1,
 ): Promise<string> {
-  const lines = [`# ${question}`, "", answer.answer_markdown.trim(), "", "## Sources", ""];
+  const lines = [`${"#".repeat(level)} ${question}`, "", answer.answer_markdown.trim(), "", `${"#".repeat(level + 1)} Sources`, ""];
   if (answer.citations.length === 0) lines.push("_No sources cited._");
   for (const [index, citation] of answer.citations.entries()) {
     try {
@@ -30,6 +32,24 @@ export async function answerExportMarkdown(
     }
   }
   return `${lines.join("\n")}\n`;
+}
+
+export interface ExportedExchange {
+  question: string;
+  answer: Pick<AskAnswer, "answer_markdown" | "citations">;
+}
+
+/** A whole chat: its title, then each question with its answer and sources. */
+export async function chatExportMarkdown(
+  title: string,
+  exchanges: ExportedExchange[],
+  resolve: (citation: Citation) => Promise<ExportCitationSource>,
+  link?: (citation: Citation) => string,
+): Promise<string> {
+  const parts = [`# ${title}\n`];
+  // One at a time: a long chat must not ask for all its sources at once.
+  for (const { question, answer } of exchanges) parts.push(await answerExportMarkdown(question, answer, resolve, link, 2));
+  return parts.join("\n");
 }
 
 /** An answer as plain text to paste elsewhere, with what it cites (V0.11.55). */
