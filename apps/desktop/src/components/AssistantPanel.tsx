@@ -636,7 +636,7 @@ export function AssistantPanel({ accessToken, composerHeader, hideChatList = fal
       {conversations.length ? <ul className="rm-option-list">{conversations.map((conversation) => {
         const isActive = conversation.id === activeId;
         return <li className={isActive ? "rm-option-row active" : "rm-option-row"} key={conversation.id}>
-          <button aria-current={isActive ? "page" : undefined} className="rm-option" disabled={isBusy} onClick={() => { setShowChats(false); void openChat(conversation.id); }} title={conversation.title} type="button">
+          <button aria-current={isActive ? "page" : undefined} className="rm-option" disabled={isBusy} onClick={() => { setShowChats(false); void openChat(conversation.id); onChatChange?.(conversation.id); }} title={conversation.title} type="button">
             <Message size={ICON_SIZE.sm} />
             <span className="rm-option-text"><strong>{conversation.title}</strong><small>{formatRecentTime(conversation.updated_at)} · {conversation.turn_count} {conversation.turn_count === 1 ? "message" : "messages"}</small></span>
           </button>
@@ -677,7 +677,7 @@ export function AssistantPanel({ accessToken, composerHeader, hideChatList = fal
         <div ref={threadEnd} />
         {latest.away ? <div className="rm-jump-latest"><Button onClick={latest.jump} variant="secondary">{jumpLabel(latest.unseen)}</Button></div> : null}
       </div>
-      {held && brief ? <CairnBriefNotice accessToken={accessToken} brief={brief} onPrepare={() => void prepareBrief()} workspaceId={workspaceId} /> : variant === "page" ? <form className="shared-assistant-composer shared-assistant-composer-page" onSubmit={submit} {...composerDrop.props}>
+      {held && brief ? <div className="shared-cairn-held">{composerHeader}<CairnBriefNotice accessToken={accessToken} brief={brief} onPrepare={() => void prepareBrief()} workspaceId={workspaceId} /></div> : variant === "page" ? <form className="shared-assistant-composer shared-assistant-composer-page" onSubmit={submit} {...composerDrop.props}>
         {composerDrop.dragging ? <DropHint>Drop to attach files</DropHint> : null}
         {composerHeader}
         <input aria-label="Attach files" className="shared-upload-native-input" hidden multiple onChange={(event) => { const chosen = Array.from(event.target.files ?? []); event.target.value = ""; void uploadFiles(chosen); }} ref={fileInput} type="file" />

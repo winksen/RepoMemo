@@ -468,7 +468,7 @@ function SharedWebAppContent() {
     >
       <ErrorBoundary onDashboard={() => navigate("/dashboard")} page={pathname} resetKey={pageKey(route)} scope="page">{renderPage()}</ErrorBoundary>
     </SharedShell>
-    <CairnFloat accessToken={accessToken} currentWorkspaceId={routedWorkspaceId} hidden={route.name === "cairn" || route.name === "cairn-admin"} workspaces={workspaces} />
+    <CairnFloat accessToken={accessToken} currentWorkspaceId={routedWorkspaceId} hidden={route.name === "cairn" || route.name === "cairn-admin"} organizations={organizations} workspaces={workspaces} />
     <NewOrganizationDialog
       accessToken={accessToken}
       onClose={() => setNewOrganization(false)}

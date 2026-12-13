@@ -405,6 +405,7 @@ body,
 .shared-cairn-setup { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 16px; border: 1px solid var(--color-border); border-radius: 12px; color: var(--color-text-muted); font-size: 13px; }
 .shared-cairn-setup strong { color: var(--color-text); font-size: 14px; }
 .shared-cairn-setup p { margin: 0; }
+.shared-cairn-held { display: grid; gap: 10px; padding: 12px 0 16px; }
 .shared-brief-sections { display: grid; gap: 16px; }
 .shared-brief-section { display: grid; gap: 8px; padding-bottom: 16px; border-bottom: 1px solid var(--color-border); }
 .shared-brief-section:last-child { border-bottom: 0; padding-bottom: 0; }

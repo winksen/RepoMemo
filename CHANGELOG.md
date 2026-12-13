@@ -2,6 +2,24 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.313 (2026-12-13)
+
+CAIRN keeps its workspace picker and chats when a space waits for its brief
+
+### Fixed
+- A new chat on CAIRN's page lost the workspace picker when the workspace waited for its brief, so no other one could be chosen.
+- The floating chat stayed on the workspace it was first opened in, after moving to another one.
+- Using a menu inside the floating chat could close the chat.
+
+### Changed
+- The floating chat's header changes workspace, and it lists that workspace's chats and starts new ones.
+
+### Try it
+- On CAIRN's page, pick another workspace while one waits for its review. On a workspace page, open the floating chat, switch workspace and open the chat history.
+
+### Checks
+- typecheck, styles, words and version checks; the accessibility check still reports three older problems. Tests were not run; nothing was seen in a browser.
+
 ## V0.11.312 (2026-12-13)
 
 CAIRN button stays while its chat is open
