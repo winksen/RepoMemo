@@ -1,10 +1,9 @@
-import { useQueries } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { CaretDown as ChevronDown, Plus } from "@phosphor-icons/react";
 import { AssistantPanel } from "../components/AssistantPanel";
 import { ErrorBoundary } from "../components/ErrorBoundary";
 import { SharedLayout } from "../components/SharedLayout";
-import { WorkspaceChooser } from "../components/WorkspaceChooser";
+import { useReadOnlySpaces, WorkspaceChooser } from "../components/WorkspaceChooser";
 import { Button } from "../components/ui/button";
 import { IconButton } from "../components/ui/icon-button";
 import { Tooltip } from "../components/ui/tooltip";
@@ -26,14 +25,15 @@ import { cairnPath, navigate, routePath } from "./router";
 import { WorkspaceIcon } from "./workspaceIcons";
 
 /** One workspace's chats in the sidebar: its name folds them away, and its + starts a chat in it. */
-function CairnGroup({ activeId, chats, workspace }: { activeId: string | null; chats: CairnChat[]; workspace: SharedWorkspace }) {
+function CairnGroup({ activeId, chats, readOnly, workspace }: { activeId: string | null; chats: CairnChat[]; readOnly: boolean; workspace: SharedWorkspace }) {
   const [open, setOpen] = useState(true);
   const [all, setAll] = useState(false);
   const visible = all || chats.length <= GROUP_LIMIT ? chats : chats.slice(0, GROUP_LIMIT);
   return <section aria-label={workspace.workspace.name} className="shared-cairn-group">
     <div className="shared-cairn-group-head">
       <button aria-expanded={open} className="shared-cairn-group-toggle" onClick={() => setOpen((current) => !current)} type="button"><span className="shared-cairn-group-icon"><WorkspaceIcon size={14} weight="fill" workspace={workspace.workspace} /></span><span className="shared-cairn-group-name">{workspace.workspace.name}</span><ChevronDown className="shared-cairn-group-chevron" size={ICON_SIZE.sm} /></button>
-      <IconButton appearance="plain" className="shared-cairn-group-new" label={`New chat in ${workspace.workspace.name}`} onClick={() => { rememberCairnWorkspace(workspace.workspace.id); navigate(cairnPath(null)); }} size="sm"><Plus size={ICON_SIZE.sm} /></IconButton>
+      {readOnly ? <span className="shared-cairn-readonly">Read-only</span>
+        : <IconButton appearance="plain" className="shared-cairn-group-new" label={`New chat in ${workspace.workspace.name}`} onClick={() => { rememberCairnWorkspace(workspace.workspace.id); navigate(cairnPath(null)); }} size="sm"><Plus size={ICON_SIZE.sm} /></IconButton>}
     </div>
     <div hidden={!open}>
       {visible.map(({ conversation }) => <Tooltip content={`${conversation.title} · ${formatRecentTime(conversation.updated_at)}`} key={conversation.id} side="right">
@@ -77,11 +77,12 @@ export function CairnRail({ accessToken, chatId, workspaces }: {
 }) {
   const { chats, loaded } = useCairnChats(accessToken, workspaces);
   const groups = groupCairnChats(chats);
+  const readOnly = useReadOnlySpaces(accessToken, workspaces);
   return <div className="shared-rail-navigation">
     <RailSection label="Chats" name="chats">
       <CairnInboxPin accessToken={accessToken} activeId={chatId} workspaces={workspaces} />
       <Button className="shared-rail-new-chat" onClick={() => navigate(cairnPath(null))} type="button" variant="secondary"><Plus size={ICON_SIZE.md} /> New chat</Button>
-      {groups.length ? groups.map((group) => <CairnGroup activeId={chatId} chats={group.chats} key={group.workspace.workspace.id} workspace={group.workspace} />) : <p className="shared-rail-empty">{loaded ? "Your chats appear here. Only you can see them." : "Loading chats…"}</p>}
+      {groups.length ? groups.map((group) => <CairnGroup activeId={chatId} chats={group.chats} key={group.workspace.workspace.id} readOnly={readOnly(group.workspace.workspace.id)} workspace={group.workspace} />) : <p className="shared-rail-empty">{loaded ? "Your chats appear here. Only you can see them." : "Loading chats…"}</p>}
     </RailSection>
   </div>;
 }
@@ -104,19 +105,10 @@ export function SharedCairnPage({ accessToken, chatId, organizations, session, s
   // For a new chat the person chooses the workspace; the choice is kept for the next one.
   const [startIn, setStartIn] = useState(rememberedCairnWorkspace);
   useEffect(() => onCairnWorkspaceChange(() => setStartIn(rememberedCairnWorkspace())), []);
-  // A workspace can be chosen once its organization has a text AI model; until that is known it is not held back.
-  const abilities = useQueries({
-    queries: workspaces.map((entry) => ({
-      queryKey: workspaceKeys.assistantCapabilities(entry.workspace.id),
-      queryFn: () => getSharedAgentCapabilities(accessToken, entry.workspace.id),
-    })),
-  });
-  const usable = (workspaceId: string) => {
-    const found = abilities[workspaces.findIndex((entry) => entry.workspace.id === workspaceId)]?.data;
-    return !found || Boolean(found.provider_name) || Boolean(found.models?.length);
-  };
-  const choosable = workspaces.filter((entry) => usable(entry.workspace.id));
-  const chosen = open?.workspace ?? cairnContextWorkspace(choosable.length ? choosable : workspaces, startIn);
+  // A new chat starts where CAIRN can answer; a read-only workspace can still be picked, to look at it.
+  const readOnly = useReadOnlySpaces(accessToken, workspaces);
+  const answering = [...workspaces].sort((left, right) => Number(readOnly(left.workspace.id)) - Number(readOnly(right.workspace.id)));
+  const chosen = open?.workspace ?? cairnContextWorkspace(answering, startIn);
   const isNewChat = chatId === null;
   const chosenId = chosen?.workspace.id ?? null;
   // The heading is the chat's title (in the page-title face); a new chat has none yet. The capabilities are the panel's too (the same cache).
@@ -146,7 +138,7 @@ export function SharedCairnPage({ accessToken, chatId, organizations, session, s
         title={chatTitle}
       />
       {chosen
-        ? <div className="shared-assistant-page-body"><ErrorBoundary page="CAIRN" scope="panel"><AssistantPanel accessToken={accessToken} composerHeader={<WorkspaceChooser editable={isNewChat} onChoose={rememberCairnWorkspace} organizations={organizations} selected={chosen} usable={usable} workspaces={workspaces} />} hideChatList key={chosenId} optionsHost={optionsHost} onChatChange={(id) => navigate(cairnPath(id), true)} onOpenArtifact={(artifactId) => navigate(routePath({ name: "artifact", workspaceId: chosen.workspace.id, artifactId }))} requestedChatId={chatId} variant="page" workspaceId={chosen.workspace.id} /></ErrorBoundary></div>
+        ? <div className="shared-assistant-page-body"><ErrorBoundary page="CAIRN" scope="panel"><AssistantPanel accessToken={accessToken} composerHeader={<WorkspaceChooser editable={isNewChat} onChoose={rememberCairnWorkspace} organizations={organizations} readOnly={readOnly} selected={chosen} workspaces={workspaces} />} hideChatList key={chosenId} optionsHost={optionsHost} onChatChange={(id) => navigate(cairnPath(id), true)} onOpenArtifact={(artifactId) => navigate(routePath({ name: "artifact", workspaceId: chosen.workspace.id, artifactId }))} requestedChatId={chatId} variant="page" workspaceId={chosen.workspace.id} /></ErrorBoundary></div>
         : <EmptyState action={<Button onClick={() => openNewWorkspace()} type="button" variant="main">Create workspace</Button>} description={`${ASSISTANT_NAME} works on the evidence of a workspace. Create one, or ask an administrator to add you to one.`} title="No workspace to talk about yet" />}
     </section>
   </SharedLayout>;

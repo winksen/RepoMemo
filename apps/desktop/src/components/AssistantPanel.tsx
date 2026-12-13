@@ -7,6 +7,7 @@ import { BookmarkSimple, Brain, FolderSimple, Notebook, Paperclip, FileMagnifyin
 import { continueSharedConversation, listSharedWithWorkspace, shareSharedAgentConversation, offerSharedAgentPlaybook, attachSharedAgentFile, confirmSharedAgentProposal, deleteSharedAgentConversation, dismissSharedAgentProposal, getSharedAgentCapabilities, cancelSharedAgentRun, confirmSharedAgentChangeset, dismissSharedAgentChangeset, getSharedAgentConversation, getSharedAgentRun, startSharedAgentRun, streamSharedAgentRun, listSharedAgentConversations, renameSharedAgentConversation, sendSharedAgentMessage, SharedApiError, uploadSharedArtifact } from "../lib/sharedApi";
 import { useCairnBrief } from "../lib/useCairnBrief";
 import { CairnBriefNotice } from "./CairnBriefNotice";
+import { hasNoAi } from "./WorkspaceChooser";
 import type { AgentCapabilities, AgentCapability, AgentConversation, AgentMessage, AgentProposal, AgentReply, AgentRun, AgentStep, AgentTurn, AgentTurnResponse, MemoryCardSummary } from "../types";
 import type { SharedConversation } from "../generated/domain";
 import { RoutinesPanel } from "./RoutinesPanel";
@@ -158,6 +159,8 @@ export function AssistantPanel({ accessToken, composerHeader, hideChatList = fal
   // CAIRN answers in a workspace only once an administrator approved its brief (V0.9.159).
   const { brief, held, loaded: briefLoaded, prepare: prepareBrief, refresh: refreshBrief } = useCairnBrief(accessToken, workspaceId);
   const [template] = useTemplate(accessToken, workspaceId);
+  // With no AI model for this person here, the chats can be read and nothing can be asked.
+  const readOnly = hasNoAi(capabilities);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [turns, setTurns] = useState<ThreadTurn[]>([]);
   const [isLoadingChat, setIsLoadingChat] = useState(false);
@@ -232,7 +235,7 @@ export function AssistantPanel({ accessToken, composerHeader, hideChatList = fal
   // Commands from the command palette wait until the capabilities are loaded and the chat is idle, and until the workspace's brief is
   // known and approved: a chat that is held for the brief review sends nothing, wherever it is drawn (V0.11.87).
   useAssistantCommands({
-    ready: Boolean(capabilities) && briefLoaded && !held && !isBusy && !isLoadingChat,
+    ready: Boolean(capabilities) && !readOnly && briefLoaded && !held && !isBusy && !isLoadingChat,
     handle: (queued) => {
       const label = queued.message.trim() || (queued.capability ? capabilityLabel(capabilities, queued.capability) : "");
       if (queued.capability === "workspace_overview" || queued.capability === "summarize_chat" || (queued.message.trim() && label)) {
@@ -362,7 +365,7 @@ export function AssistantPanel({ accessToken, composerHeader, hideChatList = fal
   }
 
   function send(request: AgentMessage, label: string) {
-    if (isBusy || isLoadingChat) return;
+    if (readOnly || isBusy || isLoadingChat) return;
     pendingCounter.current += 1;
     void run({ key: `pending-${pendingCounter.current}`, request: chatModelId && !request.model_id ? { ...request, model_id: chatModelId } : request, label, status: "pending" });
   }
@@ -661,10 +664,10 @@ export function AssistantPanel({ accessToken, composerHeader, hideChatList = fal
         {isLoadingChat ? <SkeletonList label="Loading chat" rows={4} /> : turns.length ? turns.map((turn) => <article className="shared-assistant-turn" key={turn.key}>
           <div className="shared-assistant-request"><p>{turn.label}</p>{turn.request.capability ? <span>{capabilityLabel(capabilities, turn.request.capability)}</span> : null}</div>
           {turn.status === "pending" ? <div className="shared-assistant-live"><p aria-live="polite" className="shared-thinking-row" role="status"><CairnLoader /><span className="shared-thinking">CAIRN is thinking…</span></p>{turn.steps?.length ? <ol>{turn.steps.map((step, index) => <li key={`${index}-${step}`}>{step}</li>)}</ol> : null}{turn.runId ? <Button onClick={() => void cancelSharedAgentRun(accessToken, turn.runId as string).catch(() => undefined)} variant="secondary">Stop</Button> : null}</div> : null}
-          {turn.status === "failed" ? <div className="shared-assistant-failed"><span>No reply. The request did not complete and was not saved.</span><Button disabled={isBusy} onClick={() => void run(turn)} variant="secondary"><Refresh size={ICON_SIZE.sm} /> Retry</Button></div> : null}
+          {turn.status === "failed" ? <div className="shared-assistant-failed"><span>No reply. The request did not complete and was not saved.</span><Button disabled={isBusy || readOnly} onClick={() => void run(turn)} variant="secondary"><Refresh size={ICON_SIZE.sm} /> Retry</Button></div> : null}
           {turn.reply ? <Reply accessToken={accessToken} canSummarize={canSummarize} capabilities={capabilities} canManage={canUpload} deciding={deciding} hiding={hiding} isBusy={isBusy} onActOnCard={actOnCard} onChangeset={(id, action, ids, counts) => void decideChangeset(id, action, ids, counts)} onActOnSelection={(action) => actOnSelection(turn.key, action)} onSelection={(ids) => setSelection((current) => ({ ...current, [turn.key]: ids }))} selection={selection[turn.key] ?? []} onDecide={(proposal, action) => void decide(turn.key, proposal, action)} onPlaybook={() => void offerPlaybook(turn.key)} onWrong={(text) => send({ message: wrongAnswerMessage(text), capability: null }, "Wrong answer")} onOpenArtifact={onOpenArtifact} onSummarize={summarize} animate={Boolean(turn.fresh)} reply={turn.reply} turnId={turn.key} /> : null}
           {turn.reply?.reply_markdown.trim() ? <AnswerActions accessToken={accessToken} question={turn.label} reply={turn.reply} workspaceId={workspaceId} /> : null}
-        </article>) : variant === "page"
+        </article>) : readOnly ? null : variant === "page"
           ? <div className="shared-assistant-welcome">
             <CairnIcon size={56} weight="fill" />
             <strong>{capabilities?.welcome?.greeting || "How can I help?"}</strong>
@@ -677,7 +680,7 @@ export function AssistantPanel({ accessToken, composerHeader, hideChatList = fal
         <div ref={threadEnd} />
         {latest.away ? <div className="rm-jump-latest"><Button onClick={latest.jump} variant="secondary">{jumpLabel(latest.unseen)}</Button></div> : null}
       </div>
-      {held && brief ? <div className="shared-cairn-held">{composerHeader}<CairnBriefNotice accessToken={accessToken} brief={brief} onPrepare={() => void prepareBrief()} workspaceId={workspaceId} /></div> : variant === "page" ? <form className="shared-assistant-composer shared-assistant-composer-page" onSubmit={submit} {...composerDrop.props}>
+      {readOnly ? <div className="shared-cairn-held">{composerHeader}<div className="shared-cairn-setup" role="status"><strong>Read-only</strong><p>No AI model is set up for you in this workspace, so {ASSISTANT_NAME} cannot answer here. Its chats stay readable.</p></div></div> : held && brief ? <div className="shared-cairn-held">{composerHeader}<CairnBriefNotice accessToken={accessToken} brief={brief} onPrepare={() => void prepareBrief()} workspaceId={workspaceId} /></div> : variant === "page" ? <form className="shared-assistant-composer shared-assistant-composer-page" onSubmit={submit} {...composerDrop.props}>
         {composerDrop.dragging ? <DropHint>Drop to attach files</DropHint> : null}
         {composerHeader}
         <input aria-label="Attach files" className="shared-upload-native-input" hidden multiple onChange={(event) => { const chosen = Array.from(event.target.files ?? []); event.target.value = ""; void uploadFiles(chosen); }} ref={fileInput} type="file" />

@@ -3329,6 +3329,10 @@ The backup drill exercises a checksum-verified second copy, isolated restore, da
 
 - The CAIRN button and its menu left the top bar; a floating button opens the chat on any page but CAIRN's own. The *Quick question* dialog is removed, as the panel does the same without leaving the page.
 
+## V0.11.314 — A workspace with no AI model is read-only in CAIRN.
+
+- Its chats stay readable and nothing can be asked; the picker and the sidebar mark it. A new chat starts in a workspace where a model answers. The client holds this: the server still answers such a message by its rules.
+
 ## V0.11.312 — CAIRN's button stays while its chat is open.
 
 - The chat opens above the button with the motion of a dropdown; the button, a click outside, Escape or *Minimize* closes it.

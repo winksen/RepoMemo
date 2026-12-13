@@ -8,7 +8,7 @@ import { cairnPath, navigate, routePath } from "../web/router";
 import { AssistantPanel } from "./AssistantPanel";
 import { CairnIcon } from "./CairnIcon";
 import { ErrorBoundary } from "./ErrorBoundary";
-import { WorkspaceChooser } from "./WorkspaceChooser";
+import { useReadOnlySpaces, WorkspaceChooser } from "./WorkspaceChooser";
 import { Button } from "./ui/button";
 import { IconButton } from "./ui/icon-button";
 import { ICON_SIZE } from "./ui/icon";
@@ -22,6 +22,7 @@ export function CairnFloat({ accessToken, currentWorkspaceId, hidden, organizati
   const { open, started, workspaceId } = useCairnFloat();
   const [chatId, setChatId] = useState<string | null>(null);
   const workspace = workspaces.find((entry) => entry.workspace.id === workspaceId);
+  const readOnly = useReadOnlySpaces(accessToken, workspaces, started);
   const shown = open && !hidden;
   useEffect(() => {
     if (!shown) return;
@@ -47,7 +48,7 @@ export function CairnFloat({ accessToken, currentWorkspaceId, hidden, organizati
     {chat && workspaceId ? <section aria-label={`${ASSISTANT_NAME} chat`} className="shared-cairn-float" data-state={open ? "open" : "closed"} onKeyDown={(event) => { if (event.key === "Escape") setCairnFloatOpen(false); }}>
       <header className="shared-cairn-float-head">
         <CairnIcon size={ICON_SIZE.lg} />
-        <div><strong>{ASSISTANT_NAME}</strong><WorkspaceChooser editable onChoose={(id) => { setChatId(null); openCairnFloat(id); }} organizations={organizations} selected={chat} usable={() => true} workspaces={workspaces} /></div>
+        <div><strong>{ASSISTANT_NAME}</strong><WorkspaceChooser editable onChoose={(id) => { setChatId(null); openCairnFloat(id); }} organizations={organizations} readOnly={readOnly} selected={chat} workspaces={workspaces} /></div>
         <IconButton appearance="plain" label="Open in CAIRN" onClick={() => { rememberCairnWorkspace(workspaceId); navigate(cairnPath(chatId)); }} size="sm" type="button"><ArrowSquareOut size={ICON_SIZE.md} /></IconButton>
         <IconButton appearance="plain" label="Minimize" onClick={() => setCairnFloatOpen(false)} size="sm" type="button"><CaretDown size={ICON_SIZE.md} /></IconButton>
       </header>

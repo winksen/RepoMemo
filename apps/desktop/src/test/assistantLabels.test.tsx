@@ -27,7 +27,7 @@ const reply = (extra: Record<string, unknown>) => ({
   files: [], matches: [], citations: [], warnings: [], ...extra,
 });
 
-async function ask(replyFields: Record<string, unknown>, providerName: string | null = null) {
+async function ask(replyFields: Record<string, unknown>, providerName = "Local model") {
   vi.mocked(getSharedAgentCapabilities).mockResolvedValue({
     provider_name: providerName,
     capabilities: [{ id: "find_files", label: "find files", description: "", placeholder: "", requires_ai: false, available: true }],

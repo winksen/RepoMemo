@@ -63,7 +63,7 @@ function templateWith(assistant: WorkspaceTemplateView["assistant"]): WorkspaceT
 
 function renderPanel() {
   vi.mocked(getSharedAgentCapabilities).mockResolvedValue({
-    provider_name: null,
+    provider_name: "Local model",
     capabilities: ["find_files", "search_content", "ask_question"].map((id) => ({ id, label: id.replace("_", " "), description: "", placeholder: "", requires_ai: false, available: true })),
   } as never);
   vi.mocked(listSharedAgentConversations).mockResolvedValue([]);

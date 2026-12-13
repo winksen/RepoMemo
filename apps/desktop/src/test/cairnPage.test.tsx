@@ -77,7 +77,7 @@ it("shows the workspace above the box as a plain label once the chat has begun",
   expect(screen.getByTitle("The workspace this chat draws on").textContent).toContain("Code");
 });
 
-it("offers a new chat only the workspaces whose organization has a text model, and shows no others (V0.9.147)", async () => {
+it("starts a new chat where a model answers, and lists a workspace without one as read-only (V0.11.314)", async () => {
   vi.mocked(getSharedAgentCapabilities).mockImplementation(async (_token, workspaceId) => (workspaceId === "w1" ? { capabilities: [], provider_name: null } : { capabilities: [], provider_name: "Local model", model: "llama-3" }) as never);
   render(wrap(<SharedCairnPage accessToken="t" chatId={null} organizations={organizations} session={session} signOut={vi.fn()} workspaces={workspaces} />));
   // The first workspace has no model, so the chat starts in the one that has.
@@ -86,5 +86,5 @@ it("offers a new chat only the workspaces whose organization has a text model, a
   trigger.focus();
   fireEvent.keyDown(trigger, { key: "Enter" });
   expect(await screen.findByRole("menuitem", { name: /Pay/ })).toBeTruthy();
-  expect(screen.queryByRole("menuitem", { name: /Code/ })).toBeNull();
+  expect(screen.getByRole("menuitem", { name: /Code/ }).textContent).toContain("Read-only");
 });

@@ -2,6 +2,21 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.314 (2026-12-13)
+
+A workspace with no AI model is read-only in CAIRN
+
+### Changed
+- In a workspace where no AI model answers you, CAIRN shows its chats and takes no message, in the floating chat and on its page. The workspace picker and the chat sidebar mark it **Read-only**.
+- The picker lists every workspace; a new chat still starts in one where a model answers.
+- This is held by the web client: the server still answers such a message by its rules.
+
+### Try it
+- Open CAIRN in a workspace without a text model: the old chats open, and there is no message box. Add a text model and it comes back.
+
+### Checks
+- typecheck, styles, words and version checks. Tests were updated for the new rule and not run; nothing was seen in a browser.
+
 ## V0.11.313 (2026-12-13)
 
 CAIRN keeps its workspace picker and chats when a space waits for its brief
