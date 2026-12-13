@@ -486,6 +486,8 @@ The chat is a small set of jobs that CAIRN picks from what you write, in three k
 
 **Ask about your earlier chats.** "What did we decide about retries last week?" makes CAIRN search your own earlier chats in the workspace and answer with a link to the chat it found. It treats what an earlier answer said as a pointer and checks it in the files, and it never reads anyone else's chats.
 
+**Choosing a model.** When several models are offered, pick one under the message box. A workspace where nobody has chosen its models offers every text model of the same connection as its own; where an organization or workspace has chosen, a new model has to be ticked there first.
+
 **Context and usage.** Under the message box, a chat shows how full its context is (past 100%, older messages are summarised) and the tokens it has used. An administrator can set *Tokens per chat*; a chat that reaches it asks you to start a new one.
 
 **Say how CAIRN is doing.** At the top right of a chat, *Feedback* takes a note about it. It is kept in what CAIRN remembers about you (*Your profile > CAIRN memory*), where you can edit or delete it, and is read into your later requests while that memory is on. *Export* beside it saves the whole chat as a Markdown file, with each answer’s sources linked.

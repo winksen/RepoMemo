@@ -1004,7 +1004,15 @@ impl StorageEngine {
                         .and_then(Value::as_str)
                         .map(str::to_owned)
                 });
-            ids.extend(linked);
+            // With nothing decided, the other models of the linked one's connection are offered too: nothing goes anywhere
+            // it does not already go. The linked one stays first, and stays what answers when no model is chosen.
+            if let Some(linked) = linked {
+                if let Ok(model) = self.get_cairn_model(&linked).await {
+                    let others = self.list_cairn_models(Some(&model.connection_id)).await?;
+                    ids.push(linked.clone());
+                    ids.extend(others.into_iter().map(|other| other.id).filter(|id| *id != linked));
+                }
+            }
         } else {
             for model in self.list_cairn_models(None).await? {
                 let by_organization = organization
@@ -1474,6 +1482,16 @@ mod tests {
         assert!(
             !written.contains(&setup.former.id) && !written.contains(&setup.other.id),
             "{written}"
+        );
+        let _ = std::fs::remove_dir_all(&setup.dir);
+    }
+
+    #[tokio::test]
+    async fn with_nothing_decided_a_workspace_offers_the_models_of_its_linked_connection() {
+        let setup = setup(None).await;
+        assert_eq!(
+            setup.storage.offered_text_model_ids(&setup.workspace_id).await.unwrap(),
+            vec![setup.former.id.clone(), setup.other.id.clone()]
         );
         let _ = std::fs::remove_dir_all(&setup.dir);
     }
