@@ -2,6 +2,19 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.316 (2026-12-13)
+
+A new CAIRN chat no longer goes blank after the first answer
+
+### Fixed
+- On CAIRN's page, the first question of a new chat showed it thinking and then an empty new chat: the page took the chat it had just started for a deleted one. The answer was saved and was in the sidebar.
+
+### Try it
+- Start a new chat and ask a question: the answer stays on screen.
+
+### Checks
+- typecheck and version checks. A test was added and not run; nothing was seen in a browser.
+
 ## V0.11.315 (2026-12-13)
 
 CAIRN says which setting would help

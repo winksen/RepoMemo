@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-vi.mock("../components/AssistantPanel", () => ({ AssistantPanel: ({ workspaceId, requestedChatId, composerHeader }: { workspaceId: string; requestedChatId?: string | null; composerHeader?: React.ReactNode }) => <div><div data-testid="panel">cairn for {workspaceId} chat {String(requestedChatId)}</div>{composerHeader}</div> }));
+vi.mock("../components/AssistantPanel", () => ({ AssistantPanel: ({ workspaceId, requestedChatId, composerHeader, onChatChange }: { workspaceId: string; requestedChatId?: string | null; composerHeader?: React.ReactNode; onChatChange?: (id: string) => void }) => <div><button onClick={() => onChatChange?.("fresh")} type="button">start a chat</button><div data-testid="panel">cairn for {workspaceId} chat {String(requestedChatId)}</div>{composerHeader}</div> }));
 vi.mock("../lib/sharedApi", async (original) => ({ ...(await original<typeof import("../lib/sharedApi")>()), listSharedCairnChats: vi.fn(), getSharedAgentCapabilities: vi.fn() }));
 vi.mock("../web/router", async (original) => ({ ...(await original<typeof import("../web/router")>()), navigate: vi.fn() }));
 
@@ -87,4 +87,14 @@ it("starts a new chat where a model answers, and lists a workspace without one a
   fireEvent.keyDown(trigger, { key: "Enter" });
   expect(await screen.findByRole("menuitem", { name: /Pay/ })).toBeTruthy();
   expect(screen.getByRole("menuitem", { name: /Code/ }).textContent).toContain("Read-only");
+});
+
+it("stays on a chat it has just started, before the list of chats has it", async () => {
+  const page = (chatId: string | null) => <SharedCairnPage accessToken="t" chatId={chatId} organizations={organizations} session={session} signOut={vi.fn()} workspaces={workspaces} />;
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const { rerender } = render(<QueryClientProvider client={client}>{page(null)}</QueryClientProvider>);
+  fireEvent.click(await screen.findByRole("button", { name: "start a chat" }));
+  rerender(<QueryClientProvider client={client}>{page("fresh")}</QueryClientProvider>);
+  expect((await screen.findByTestId("panel")).textContent).toContain("chat fresh");
+  expect(navigate).not.toHaveBeenCalledWith("/cairn", true);
 });

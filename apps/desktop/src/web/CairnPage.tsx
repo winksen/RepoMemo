@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CaretDown as ChevronDown, Plus } from "@phosphor-icons/react";
 import { AssistantPanel } from "../components/AssistantPanel";
 import { ErrorBoundary } from "../components/ErrorBoundary";
@@ -118,9 +118,11 @@ export function SharedCairnPage({ accessToken, chatId, organizations, session, s
   });
   const chatTitle = open ? open.conversation.title : chatId ? "Chat" : "New chat";
 
-  // A chat that no longer exists (deleted, or not the person's) opens a new one.
+  // A chat that no longer exists (deleted, or not the person's) opens a new one. One the panel has just started is not in the
+  // list until the list is read again.
+  const started = useRef<string | null>(null);
   useEffect(() => {
-    if (chatId && loaded && !open) navigate(cairnPath(null), true);
+    if (chatId && loaded && !open && chatId !== started.current) navigate(cairnPath(null), true);
   }, [chatId, loaded, open]);
   // The workspace of the chat that is open is where the next new chat starts.
   useEffect(() => { if (open) rememberCairnWorkspace(open.workspace.workspace.id); }, [open?.workspace.workspace.id]);
@@ -138,7 +140,7 @@ export function SharedCairnPage({ accessToken, chatId, organizations, session, s
         title={chatTitle}
       />
       {chosen
-        ? <div className="shared-assistant-page-body"><ErrorBoundary page="CAIRN" scope="panel"><AssistantPanel accessToken={accessToken} composerHeader={<WorkspaceChooser editable={isNewChat} onChoose={rememberCairnWorkspace} organizations={organizations} readOnly={readOnly} selected={chosen} workspaces={workspaces} />} hideChatList key={chosenId} optionsHost={optionsHost} onChatChange={(id) => navigate(cairnPath(id), true)} onOpenArtifact={(artifactId) => navigate(routePath({ name: "artifact", workspaceId: chosen.workspace.id, artifactId }))} requestedChatId={chatId} variant="page" workspaceId={chosen.workspace.id} /></ErrorBoundary></div>
+        ? <div className="shared-assistant-page-body"><ErrorBoundary page="CAIRN" scope="panel"><AssistantPanel accessToken={accessToken} composerHeader={<WorkspaceChooser editable={isNewChat} onChoose={rememberCairnWorkspace} organizations={organizations} readOnly={readOnly} selected={chosen} workspaces={workspaces} />} hideChatList key={chosenId} optionsHost={optionsHost} onChatChange={(id) => { started.current = id; navigate(cairnPath(id), true); }} onOpenArtifact={(artifactId) => navigate(routePath({ name: "artifact", workspaceId: chosen.workspace.id, artifactId }))} requestedChatId={chatId} variant="page" workspaceId={chosen.workspace.id} /></ErrorBoundary></div>
         : <EmptyState action={<Button onClick={() => openNewWorkspace()} type="button" variant="main">Create workspace</Button>} description={`${ASSISTANT_NAME} works on the evidence of a workspace. Create one, or ask an administrator to add you to one.`} title="No workspace to talk about yet" />}
     </section>
   </SharedLayout>;
