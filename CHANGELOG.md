@@ -2,6 +2,19 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.320 (2026-12-13)
+
+The workspace picker is above the message box, and the empty space under it is gone
+
+### Changed
+- On CAIRN's page the workspace picker sits above the message box again, and the box sits lower, without the empty space under it.
+
+### Try it
+- Open CAIRN: the picker is above the box, and the disclaimer line is close to the bottom of the page.
+
+### Checks
+- typecheck, styles, words and version checks; tests were not run and nothing was seen in a browser.
+
 ## V0.11.319 (2026-12-13)
 
 Your own messages in CAIRN are on grey instead of blue

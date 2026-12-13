@@ -689,8 +689,9 @@ export function AssistantPanel({ accessToken, composerHeader, hideChatList = fal
         <div ref={threadEnd} />
         {latest.away ? <div className="rm-jump-latest"><Button onClick={latest.jump} variant="secondary">{jumpLabel(latest.unseen)}</Button></div> : null}
       </div>
-      {readOnly ? <div className="shared-cairn-held"><div className="shared-cairn-setup" role="status"><strong>Read-only</strong><p>No AI model is set up for you in this workspace, so {ASSISTANT_NAME} cannot answer here. Its chats stay readable.</p></div>{composerHeader}</div> : held && brief ? <div className="shared-cairn-held"><CairnBriefNotice accessToken={accessToken} brief={brief} onPrepare={() => void prepareBrief()} workspaceId={workspaceId} />{composerHeader}</div> : variant === "page" ? <form className="shared-assistant-composer shared-assistant-composer-page" onSubmit={submit} {...composerDrop.props}>
+      {readOnly ? <div className="shared-cairn-held">{composerHeader}<div className="shared-cairn-setup" role="status"><strong>Read-only</strong><p>No AI model is set up for you in this workspace, so {ASSISTANT_NAME} cannot answer here. Its chats stay readable.</p></div></div> : held && brief ? <div className="shared-cairn-held">{composerHeader}<CairnBriefNotice accessToken={accessToken} brief={brief} onPrepare={() => void prepareBrief()} workspaceId={workspaceId} /></div> : variant === "page" ? <form className="shared-assistant-composer shared-assistant-composer-page" onSubmit={submit} {...composerDrop.props}>
         {composerDrop.dragging ? <DropHint>Drop to attach files</DropHint> : null}
+        {composerHeader}
         <input aria-label="Attach files" className="shared-upload-native-input" hidden multiple onChange={(event) => { const chosen = Array.from(event.target.files ?? []); event.target.value = ""; void uploadFiles(chosen); }} ref={fileInput} type="file" />
         <div className="shared-assistant-box">
           <MenuPrimitive.Root>
@@ -726,7 +727,6 @@ export function AssistantPanel({ accessToken, composerHeader, hideChatList = fal
           </div>
           <IconButton appearance="plain" busy={isBusy} className="shared-assistant-send" disabled={isLoadingChat || !draft.trim()} label="Send" size="sm" type="submit"><ArrowElbowDownLeft size={ICON_SIZE.lg} /></IconButton>
         </div>
-        {composerHeader}
         <div className="shared-assistant-footer">
           <p className="shared-ai-generated-note">{AI_CAN_BE_WRONG}</p>
           <div className="shared-assistant-model">{budgetNote(capabilities?.budget)}{capabilities?.models && capabilities.models.length > 1 ? <ModelPicker models={capabilities.models} onChange={setChatModelId} selected={chatModelId} /> : <p>{capabilities ? (capabilities.provider_name ? `Model: ${capabilities.model ?? "provider default"} · ${capabilities.provider_name}` : "No AI provider: file lookup and search only") : ""}</p>}</div>

@@ -3331,7 +3331,7 @@ The backup drill exercises a checksum-verified second copy, isolated restore, da
 
 ## V0.11.318 — Export and feedback at the top of the chat.
 
-- *Feedback* opens a dialog and *Export* saves the whole chat as Markdown, both at the top right (in the floating chat, in its bar). Each answer keeps only its copy button. The workspace picker is larger and sits under the message box.
+- *Feedback* opens a dialog and *Export* saves the whole chat as Markdown, both at the top right (in the floating chat, in its bar). Each answer keeps only its copy button. The workspace picker is larger and sits above the message box (V0.11.320).
 
 ## V0.11.317 — Feedback on CAIRN once per chat.
 

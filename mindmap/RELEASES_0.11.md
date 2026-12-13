@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.11 → 1.0 (polish)
 
-> **Current:** `V0.11.319` (2026-12-13) · **Next:** V0.11.320, the [ship plan](plans/2026-12-09-0.11-ship.md)
+> **Current:** `V0.11.320` (2026-12-13) · **Next:** V0.11.321, the [ship plan](plans/2026-12-09-0.11-ship.md)
 
 > **Theme:** Polish before 1.0: finish the owed screens, close the review's findings, make the product faster and calmer · **Baseline:** the 0.10 pilot line (V0.10.0 to V0.10.11) · **Related:** [Roadmap](ROADMAP.md#the-011x-line-polish-before-10) · [Polish review](analysis/2026-11-25-polish-review.md) · [Polish plan](plans/2026-11-25-0.11-polish.md) · [Ship plan](plans/2026-12-09-0.11-ship.md) · [Commit briefs](plans/ship-briefs/README.md) · [Indexing study](analysis/2026-12-02-indexing-and-knowledge-study.md) · [Security audit](security/2026-12-02-0.12-security-audit.md)
 
@@ -318,6 +318,7 @@
 | **V0.11.317** | 🧪 2026-12-13 | BX. Interface fixes | ✨ | One feedback box for the chat instead of Wrong answer under each reply | Replace Wrong answer under each reply with one feedback box for the chat, kept in CAIRN's memory of the person | A saved line shows under the profile's CAIRN memory |
 | **V0.11.318** | 🧪 2026-12-13 | BX. Interface fixes | ✨ | Export and feedback at the top of the chat, and a larger workspace picker under the box | Export the whole chat and give feedback from the top of the chat, and enlarge the workspace picker under the message box | One file holds every exchange of the chat with its sources |
 | **V0.11.319** | 🧪 2026-12-13 | BX. Interface fixes | 💄 | Your own messages in CAIRN are on grey instead of blue | Show the person's own messages on CAIRN's page on grey instead of the accent colour | A sent message has a grey bubble |
+| **V0.11.320** | 🧪 2026-12-13 | BX. Interface fixes | 💄 | The workspace picker is above the message box, and the empty space under it is gone | Put the workspace picker above the message box and remove the empty space under the box | The box sits at the bottom of the page with the picker above it |
 
 ## Verification and handoff
 

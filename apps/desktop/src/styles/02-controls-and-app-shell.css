@@ -181,7 +181,7 @@
 .shared-home-rail .rm-button.active:focus-visible { outline-color: var(--color-border-strong); }
 
 /* The assistant on a page of its own (V0.8.46): the chat fills the page under a heading, centred and no wider than reads well. */
-.shared-assistant-page { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.shared-assistant-page { display: flex; flex-direction: column; height: 100%; min-height: 0; padding-bottom: 0; }
 .shared-assistant-page > .rm-page-header { flex: 0 0 auto; margin-bottom: 12px; }
 
 .shared-assistant-page-body { display: flex; flex: 1; justify-content: center; min-height: 0; padding-bottom: 12px; }
@@ -231,7 +231,7 @@
 
 /* Cairn's message box (V0.8.53, reworked V0.8.54): one box, the actions menu (+) at its left, the text in the middle, Enter at its right,
    all centred on one line; the box grows with its text. No borders on the buttons: a grey fill on hover. */
-.shared-assistant-composer-page { gap: 10px; padding: 12px 0 16px; border-top: 0; }
+.shared-assistant-composer-page { gap: 10px; padding: 12px 0 0; border-top: 0; }
 .shared-assistant-box { display: flex; align-items: center; gap: 6px; padding: 8px 10px; background: var(--color-surface-2); border: 0; border-radius: 18px; }
 .shared-assistant-box .rm-icon-button { flex: 0 0 auto; border: 0; }
 .shared-assistant-box .rm-icon-button:hover:not(:disabled) { background: var(--color-surface-3); border: 0; }
