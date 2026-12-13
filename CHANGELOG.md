@@ -2,6 +2,19 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.315 (2026-12-13)
+
+CAIRN says which setting would help
+
+### Added
+- Under an answer that cites no source, where CAIRN only read passages, a line names the setting that would let it search, sort, count and open files: the model's **Tools**, the **CAIRN mode**, or your own preference.
+
+### Try it
+- Restart the server, keep the model on **No tools** and ask "what's the largest file by size" in a new chat.
+
+### Checks
+- cargo fmt and cargo check of the server with its tests; words and version checks. Tests, the new one included, were not run.
+
 ## V0.11.314 (2026-12-13)
 
 A workspace with no AI model is read-only in CAIRN

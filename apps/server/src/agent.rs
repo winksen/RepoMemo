@@ -449,6 +449,10 @@ pub(crate) async fn run_message(
         }
         _ => None,
     };
+    // Worked out here, while the model is at hand; said only under an answer that needed more (V0.11.315).
+    let tools_tip = provider
+        .as_ref()
+        .and_then(|provider| tools_tip(provider, preferences.mode.as_deref() == Some("jobs")));
     // In Agent mode (V0.9.40) a message is answered by a loop that spends one AI request for each model call, so the quota is
     // not spent up front.
     let mut agent_setup = provider
@@ -756,6 +760,15 @@ _Ability: {name}, version {version}_",
     }
     if let Some(notice) = model_notice {
         reply.warnings.push(notice);
+    }
+    // An answer from passages that cites none of them usually could not find what was asked: say what would let CAIRN look.
+    if let Some(tip) = tools_tip {
+        if reply.generated
+            && reply.capability == Some(AgentCapability::AskQuestion)
+            && !cites_a_source(&reply.reply_markdown)
+        {
+            reply.warnings.push(tip.to_owned());
+        }
     }
     // A routine proposes nothing: nobody is there to confirm it (V0.9.63).
     if live.read_only {
@@ -1562,6 +1575,41 @@ async fn notify_budget(state: &AppState, budget: &repomemo_storage::Organization
     }
 }
 
+/// The setting that would let CAIRN do more than answer from passages here; none when it already works with tools.
+fn tools_tip(provider: &ProviderSettings, prefers_jobs: bool) -> Option<&'static str> {
+    if repomemo_ai::ModelTraits::from_metadata(&provider.metadata).tool_mode == repomemo_ai::ToolMode::None {
+        Some(
+            "A setting can help with this: the model is set to take no tools, so CAIRN only reads the passages a \
+             search found. An administrator can set Tools for this model in CAIRN administration, under Models. CAIRN \
+             can then sort and count files by size or date, and open them.",
+        )
+    } else if crate::ai::cairn_mode_of(provider) != "agent" {
+        Some(
+            "A setting can help with this: CAIRN is set to Jobs here. An administrator can switch it to Agent mode in \
+             the workspace's AI settings or the organization's CAIRN settings, so it can search, count and open files.",
+        )
+    } else if prefers_jobs {
+        Some(
+            "A setting can help with this: your profile asks CAIRN to work in Jobs. Choose Agent mode under Profile, \
+             CAIRN, so it can search, count and open files.",
+        )
+    } else {
+        None
+    }
+}
+
+/// Whether the text cites a source: a bracket holding only numbers, as the answers mark them.
+fn cites_a_source(text: &str) -> bool {
+    text.split('[').skip(1).any(|rest| {
+        rest.split_once(']').is_some_and(|(inside, _)| {
+            inside.bytes().any(|byte| byte.is_ascii_digit())
+                && inside
+                    .bytes()
+                    .all(|byte| byte.is_ascii_digit() || byte == b',' || byte == b' ')
+        })
+    })
+}
+
 /// A message that starts with a `/command`: the command, lower case with its slash, and what follows it.
 fn split_command(message: &str) -> Option<(String, &str)> {
     let trimmed = message.trim_start();
@@ -1649,6 +1697,19 @@ pub(crate) async fn text_provider(state: &AppState, workspace_id: &str) -> Resul
 /// Rough tokens of a text of this many characters, for work whose provider reports none.
 fn estimated_tokens(characters: usize) -> i64 {
     characters.div_ceil(4) as i64
+}
+
+#[cfg(test)]
+mod tools_tip_tests {
+    use super::cites_a_source;
+
+    #[test]
+    fn only_a_numbered_bracket_counts_as_a_citation() {
+        assert!(cites_a_source("The limit is 50 [1, 2]."));
+        assert!(!cites_a_source(
+            "The indexed context does not include file sizes [see above]."
+        ));
+    }
 }
 
 #[cfg(test)]
