@@ -191,7 +191,6 @@
    sets from the workspace's main colour (the app's own when it has none). The dock beside a workspace page is unchanged. */
 .shared-assistant-page .rm-page-header-icon { color: var(--color-accent-text); }
 .shared-assistant-page .shared-assistant-intro strong { color: var(--color-accent-text); }
-.shared-assistant-page .shared-assistant-request p { color: var(--color-on-accent); background: var(--color-accent); }
 .shared-assistant-page .shared-assistant-actions .rm-button.active,
 .shared-assistant-page .shared-assistant-actions .rm-button.active:hover:not(:disabled) { color: var(--color-accent-text); background: var(--color-accent-soft); border-color: var(--color-accent); }
 .shared-assistant-page .shared-assistant-composer { border-top-color: var(--color-accent); }

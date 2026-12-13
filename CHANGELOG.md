@@ -2,6 +2,16 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.319 (2026-12-13)
+
+Your own messages in CAIRN are on grey instead of blue
+
+### Changed
+- On CAIRN's page, what you send is shown on grey, as in the floating chat.
+
+### Checks
+- styles and version checks; nothing was seen in a browser.
+
 ## V0.11.318 (2026-12-13)
 
 Export and feedback at the top of the chat, and a larger workspace picker under the box
