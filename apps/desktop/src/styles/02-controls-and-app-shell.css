@@ -181,10 +181,15 @@
 .shared-home-rail .rm-button.active:focus-visible { outline-color: var(--color-border-strong); }
 
 /* The assistant on a page of its own (V0.8.46): the chat fills the page under a heading, centred and no wider than reads well. */
-.shared-assistant-page { display: flex; flex-direction: column; height: 100%; min-height: 0; padding-bottom: 0; }
+.shared-assistant-page { display: flex; flex-direction: column; height: 100%; min-height: 0; padding-inline: 0; padding-bottom: 0; }
+/* The panel scrolls to the edge of its section, so its scrollbar sits there; what is in it keeps the page's inset. */
+.shared-assistant-page > .rm-page-header, .shared-assistant-page .shared-assistant-thread, .shared-assistant-page .shared-assistant-dock { padding-inline: var(--shared-content-inset); }
+.shared-assistant-page .shared-assistant-main { overflow-y: auto; }
+.shared-assistant-page .shared-assistant-thread { flex: 1 0 auto; overflow: visible; }
+.shared-assistant-page .shared-assistant-dock { position: sticky; bottom: 0; z-index: var(--layer-raised); display: grid; padding-bottom: 12px; background: var(--color-surface); }
 .shared-assistant-page > .rm-page-header { flex: 0 0 auto; margin-bottom: 12px; }
 
-.shared-assistant-page-body { display: flex; flex: 1; justify-content: center; min-height: 0; padding-bottom: 12px; }
+.shared-assistant-page-body { display: flex; flex: 1; justify-content: center; min-height: 0; }
 .shared-assistant-page-body > .shared-assistant { width: 100%; max-width: none; padding: 0; }
 
 /* On the assistant page the chat takes the workspace's colour (V0.8.47): the greys of the dock become the accent, which the page

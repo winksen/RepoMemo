@@ -238,7 +238,9 @@ export function AssistantPanel({ accessToken, composerHeader, hideChatList = fal
     else startNewChat();
   }, [requestedChatId]);
   const threadBox = useRef<HTMLDivElement>(null);
-  const latest = useFollowThread(threadBox, threadEnd, turns.length + turns.filter((turn) => turn.reply).length, activeId, isBusy);
+  // On CAIRN's page the whole panel scrolls, with the box held at its foot; in the floating chat only the conversation does.
+  const mainBox = useRef<HTMLDivElement>(null);
+  const latest = useFollowThread(variant === "page" ? mainBox : threadBox, threadEnd, turns.length + turns.filter((turn) => turn.reply).length, activeId, isBusy);
 
   // Commands from the command palette wait until the capabilities are loaded and the chat is idle, and until the workspace's brief is
   // known and approved: a chat that is held for the brief review sends nothing, wherever it is drawn (V0.11.87).
@@ -668,7 +670,7 @@ export function AssistantPanel({ accessToken, composerHeader, hideChatList = fal
       </> : null}
       <RoutinesPanel accessToken={accessToken} canWrite={canUpload} workspaceId={workspaceId} />
     </nav> : null}
-    <div className="shared-assistant-main">
+    <div className="shared-assistant-main" ref={mainBox}>
       <div aria-busy={isBusy || isLoadingChat} aria-label="Conversation" className="shared-assistant-thread" ref={threadBox} role="group">
         {isLoadingChat ? <SkeletonList label="Loading chat" rows={4} /> : turns.length ? turns.map((turn) => <article className="shared-assistant-turn" key={turn.key}>
           <div className="shared-assistant-request"><p>{turn.label}</p>{turn.request.capability ? <span>{capabilityLabel(capabilities, turn.request.capability)}</span> : null}</div>
@@ -686,9 +688,10 @@ export function AssistantPanel({ accessToken, composerHeader, hideChatList = fal
           <strong>{capabilities?.welcome?.greeting || <>Hi, I&apos;m {ASSISTANT_NAME}. What do you need from this workspace?</>}</strong>
           <span>Pick an action below or just type. Requests are matched to one of these actions; anything else gets a short reply for now. Chats are saved so you can come back to them.</span>
         </div>}
-        <div ref={threadEnd} />
-        {latest.away ? <div className="rm-jump-latest"><Button onClick={latest.jump} variant="secondary">{jumpLabel(latest.unseen)}</Button></div> : null}
+        {variant === "page" ? null : <div ref={threadEnd} />}
       </div>
+      <div className="shared-assistant-dock">
+      {latest.away ? <div className="rm-jump-latest"><Button onClick={latest.jump} variant="secondary">{jumpLabel(latest.unseen)}</Button></div> : null}
       {readOnly ? <div className="shared-cairn-held">{composerHeader}<div className="shared-cairn-setup" role="status"><strong>Read-only</strong><p>No AI model is set up for you in this workspace, so {ASSISTANT_NAME} cannot answer here. Its chats stay readable.</p></div></div> : held && brief ? <div className="shared-cairn-held">{composerHeader}<CairnBriefNotice accessToken={accessToken} brief={brief} onPrepare={() => void prepareBrief()} workspaceId={workspaceId} /></div> : variant === "page" ? <form className="shared-assistant-composer shared-assistant-composer-page" onSubmit={submit} {...composerDrop.props}>
         {composerDrop.dragging ? <DropHint>Drop to attach files</DropHint> : null}
         {composerHeader}
@@ -749,6 +752,8 @@ export function AssistantPanel({ accessToken, composerHeader, hideChatList = fal
         </div>
         <p className="shared-ai-generated-note">{AI_CAN_BE_WRONG}</p>
       </form>}
+      </div>
+      {variant === "page" ? <div ref={threadEnd} /> : null}
     </div>
   </section></StepsOpenContext.Provider>;
 }
