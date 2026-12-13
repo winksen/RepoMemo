@@ -437,11 +437,15 @@ th > .rm-badge,
 
 .shared-metrics-dashboard h2 { display: flex; align-items: center; gap: 10px; }
 .shared-metrics-dashboard > article > .shared-muted-copy { margin: -6px 0 0; }
-.shared-cairn-float-launcher { position: fixed; right: 24px; bottom: 24px; z-index: var(--layer-sheet); min-width: 132px; min-height: 44px; border-radius: 999px; box-shadow: var(--shadow-floating); }
-body:has(.shared-cairn-float-launcher) .shared-page-content { padding-bottom: 88px; }
-body:has(.shared-cairn-float-launcher) .rm-toast-viewport { bottom: 80px; }
-.shared-cairn-float { position: fixed; right: 24px; bottom: 24px; z-index: var(--layer-sheet); display: flex; flex-direction: column; width: min(440px, calc(100vw - 32px)); height: min(660px, calc(100vh - 48px)); overflow: hidden; color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 14px; box-shadow: var(--shadow-floating); }
-.shared-cairn-float[hidden] { display: none; }
+.shared-cairn-float-launcher { position: fixed; right: 32px; bottom: 32px; z-index: var(--layer-sheet); min-width: 152px; min-height: calc(var(--control-height) + 16px); font-size: 15px; border-radius: 999px; box-shadow: var(--shadow-floating); }
+body:has(.shared-cairn-float-launcher) .shared-page-content { padding-bottom: 104px; }
+body:has(.shared-cairn-float-launcher) .rm-toast-viewport { bottom: 96px; }
+.shared-cairn-float { position: fixed; right: 32px; bottom: 96px; z-index: var(--layer-sheet); display: flex; flex-direction: column; width: min(440px, calc(100vw - 48px)); height: min(660px, calc(100vh - 120px)); overflow: hidden; color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 14px; box-shadow: var(--shadow-floating); transform-origin: bottom right; transition: opacity 110ms ease-in, translate 110ms ease-in, scale 110ms ease-in, visibility 110ms; }
+/* Eases like a dropdown, but from the button under it; the chat stays mounted while closed. */
+@keyframes shared-cairn-float-in { from { opacity: 0; translate: 0 8px; scale: 0.98; } to { opacity: 1; translate: 0 0; scale: 1; } }
+.shared-cairn-float[data-state="open"] { animation: shared-cairn-float-in 150ms cubic-bezier(0.22, 1, 0.36, 1); }
+.shared-cairn-float[data-state="closed"] { visibility: hidden; opacity: 0; translate: 0 8px; scale: 0.98; }
+@media (prefers-reduced-motion: reduce) { .shared-cairn-float { transition: none; } .shared-cairn-float[data-state="open"] { animation: none; } }
 .shared-cairn-float-head { display: flex; align-items: center; gap: 10px; padding: 10px 12px 10px 16px; border-bottom: 1px solid var(--color-border); }
 .shared-cairn-float-head > div { display: grid; flex: 1; min-width: 0; }
 .shared-cairn-float-head strong { font-size: 14px; }

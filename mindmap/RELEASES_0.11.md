@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.11 → 1.0 (polish)
 
-> **Current:** `V0.11.311` (2026-12-12) · **Next:** V0.11.312, the [ship plan](plans/2026-12-09-0.11-ship.md)
+> **Current:** `V0.11.312` (2026-12-13) · **Next:** V0.11.313, the [ship plan](plans/2026-12-09-0.11-ship.md)
 
 > **Theme:** Polish before 1.0: finish the owed screens, close the review's findings, make the product faster and calmer · **Baseline:** the 0.10 pilot line (V0.10.0 to V0.10.11) · **Related:** [Roadmap](ROADMAP.md#the-011x-line-polish-before-10) · [Polish review](analysis/2026-11-25-polish-review.md) · [Polish plan](plans/2026-11-25-0.11-polish.md) · [Ship plan](plans/2026-12-09-0.11-ship.md) · [Commit briefs](plans/ship-briefs/README.md) · [Indexing study](analysis/2026-12-02-indexing-and-knowledge-study.md) · [Security audit](security/2026-12-02-0.12-security-audit.md)
 
@@ -310,6 +310,7 @@
 | **V0.11.309** | 🧪 2026-12-12 | BX. Interface fixes | 🔧 | CAIRN button at the bottom right | Move CAIRN from the top bar to a button that is always at the bottom right | The top bar has no CAIRN control, and CAIRN can be opened from any page |
 | **V0.11.310** | 🧪 2026-12-12 | BX. Interface fixes | ✨ | Map relations read from the files, with reasons | Relate files on the knowledge map by shared references, shared uncommon words, versions of a name and small folders, and give each link its reason | Files with no AI set up show links on the map, and each says why |
 | **V0.11.311** | 🧪 2026-12-12 | BX. Interface fixes | ✨ | Map drawn in named groups, with a why on every line | Redraw the knowledge map in named groups with a reason on each line, a search box, a neighbourhood view and a list of unconnected files | Related files read as groups, and a click says why two are linked |
+| **V0.11.312** | 🧪 2026-12-13 | BX. Interface fixes | ✨ | CAIRN button stays while its chat is open | Keep the CAIRN button on screen, larger and with the filled logo, open the chat with a dropdown motion and close it on an outside click | The button toggles the chat, and a click outside closes it |
 
 ## Verification and handoff
 
