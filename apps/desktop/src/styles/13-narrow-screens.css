@@ -37,8 +37,7 @@
   .shared-detail-shell, .shared-detail-panel, .shared-artifact-entry, .shared-search-result, .rm-system-facts, .shared-doc-title { overflow-wrap: anywhere; }
   .shared-detail-shell pre, .shared-markdown pre, .shared-commit-text { max-width: 100%; overflow-x: auto; }
   .shared-detail-shell img, .shared-detail-shell video, .shared-detail-shell canvas { max-width: 100%; height: auto; }
-  .rm-system-toolbar, .shared-doc-toolbar, .shared-artifact-filters, .shared-task-toolbar { flex-wrap: wrap; }
-  .shared-task-toolbar { grid-template-columns: minmax(0, 1fr); }
+  .rm-system-toolbar, .shared-doc-toolbar, .shared-artifact-filters { flex-wrap: wrap; }
   .rm-map-graph { grid-template-columns: minmax(0, 1fr); }
 }
 

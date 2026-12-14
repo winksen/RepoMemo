@@ -3329,6 +3329,10 @@ The backup drill exercises a checksum-verified second copy, isolated restore, da
 
 - The CAIRN button and its menu left the top bar; a floating button opens the chat on any page but CAIRN's own. The *Quick question* dialog is removed, as the panel does the same without leaving the page.
 
+## V0.11.360 — Tasks toolbar.
+
+- Tasks use `Toolbar` (search, status, assignee), `FilterMenu` (priority, label, order) with `FilterChips`, and a `SegmentedControl` for List and Board.
+
 ## V0.11.359 — Limits as sentences.
 
 - `limitRule` writes each CAIRN limit's rule under its field (budgets, change limits, retention, routines), or what holds while it is empty.

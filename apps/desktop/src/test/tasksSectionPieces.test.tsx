@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, fireEvent } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const data = vi.hoisted(() => ({ tasks: [] as unknown[] }));
@@ -60,10 +60,12 @@ describe("tasks on the shared pieces", () => {
     expect(screen.getByRole("button", { name: "Delete Fix login" }).className).toContain("rm-icon-button");
   });
 
-  it("sorts visible tasks by priority and lets the user choose title order", () => {
+  it("sorts visible tasks by priority and lets the user choose title order", async () => {
     data.tasks = [{ ...task, id: "t2", title: "Alpha", priority: "low" }, { ...task, id: "t3", title: "Zulu", priority: "urgent" }];
     renderTasks();
-    expect(screen.getByRole("combobox", { name: "Sort tasks" })).toBeTruthy();
+    // The order is behind Filters (V0.11.360).
+    fireEvent.click(screen.getByRole("button", { name: "Filters" }));
+    expect(await screen.findByRole("combobox", { name: "Sort tasks" })).toBeTruthy();
     expect(Array.from(document.querySelectorAll(".shared-task-card h4"), (title) => title.textContent)).toEqual(["Zulu", "Alpha"]);
     cleanup();
     renderTasks(new Map<string, unknown>([["tasks.taskSort", "title"]]));
