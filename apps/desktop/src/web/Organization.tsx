@@ -1,5 +1,5 @@
 import { type FormEvent, type ReactNode, useEffect, useState } from "react";
-import { Book, Buildings as Building, Scales, Graph as MapIcon, ListChecks as Checklist, Eye as ReviewIcon, FileText, GitBranch as RepositoryIcon, SquaresFour as Dashboard, MagnifyingGlass as Search, Gear as Settings, Stethoscope as HealthIcon, Trash, Users, type Icon as IconComponent } from "@phosphor-icons/react";
+import { Book, Buildings as Building, ChartLine, FolderSimple, Scales, Graph as MapIcon, ListChecks as Checklist, Eye as ReviewIcon, FileText, GitBranch as RepositoryIcon, SquaresFour as Dashboard, MagnifyingGlass as Search, Gear as Settings, Stethoscope as HealthIcon, Trash, Users, type Icon as IconComponent } from "@phosphor-icons/react";
 import { SharedApiError, listSharedOrganizationMembers, removeSharedOrganizationMember, transferSharedOrganizationOwnership, updateSharedOrganization, upsertSharedOrganizationMember } from "../lib/sharedApi";
 import { type Organization, type OrganizationMember, type OrganizationRole, type SharedWorkspace } from "../types";
 import { UserAvatar } from "../components/UserAvatar";
@@ -22,7 +22,7 @@ import { SectionedSettings, Tabs, type TabItem } from "../components/blocks";
 import { OrganizationIcon, organizationIconKey } from "./organizationIcons";
 import { arrangeSections } from "./templateSections";
 import { useReviewQueue, useTemplate } from "./workspace/data";
-import { ADMIN_WORKSPACE_SECTIONS, type WorkspaceSection } from "./constants";
+import { ADMIN_WORKSPACE_SECTIONS, WORKSPACE_GROUPS, workspaceGroupOf, type WorkspaceGroup, type WorkspaceSection } from "./constants";
 import { apiMessage } from "./format";
 import { WorkspaceIcon } from "./workspaceIcons";
 import { workspaceColorKey, workspaceColorProps } from "./workspaceColors";
@@ -192,6 +192,9 @@ const TABS: Record<WorkspaceSection, { label: string; icon: IconComponent }> = {
   settings: { label: "Settings", icon: Settings },
 };
 
+/** The icon of each group of sections in the workspace row. */
+const GROUP_ICONS: Record<WorkspaceGroup, IconComponent> = { overview: Dashboard, files: FolderSimple, knowledge: Book, work: Checklist, insights: ChartLine };
+
 /** The administrators' sections, drawn as icons at the end of the row in this order. */
 const PINNED_SECTIONS: WorkspaceSection[] = ["people", "settings"];
 
@@ -230,13 +233,31 @@ export function WorkspaceTopbar({
       title: name !== TABS[section].label ? TABS[section].label : undefined,
     };
   };
-  // Tabs that do not fit join the template's *More* menu instead of running off the edge.
+  // The sections this person has, in the template's order; each group shows the ones it holds (V0.11.340).
+  const available = [...arranged.tabs, ...arranged.more].filter((section) => !isPinned(section));
+  const groups = WORKSPACE_GROUPS.map((group) => ({ ...group, sections: group.sections.filter((section) => available.includes(section)) })).filter((group) => group.sections.length > 0);
+  const groupTab = (group: (typeof groups)[number]): TabItem => {
+    const Icon = GROUP_ICONS[group.key];
+    const count = group.sections.includes("review") ? waiting : 0;
+    return {
+      icon: (open) => <Icon size={ICON_SIZE.md} weight={open ? "fill" : "regular"} />,
+      key: group.key,
+      label: <>{group.label}{count > 0 ? <span className="shared-workspace-tab-count">{count}<span className="sr-only"> waiting for review</span></span> : null}</>,
+      name: count > 0 ? `${group.label} (${count})` : group.label,
+      prefetch: routePath({ name: "workspace", workspaceId: workspace.workspace.id, section: group.sections[0] }),
+    };
+  };
+  const openGroup = workspaceGroupOf(activeSection);
   return <Tabs
-    active={activeSection}
-    items={arranged.tabs.filter((section) => !isPinned(section)).map(tab)}
+    active={openGroup ?? activeSection}
+    items={groups.map(groupTab)}
     label="Workspace sections"
-    more={arranged.more.filter((section) => !isPinned(section)).map(tab)}
-    onSelect={onNavigate ? (key) => onNavigate(key as WorkspaceSection) : undefined}
+    onSelect={onNavigate ? (key) => {
+      const group = groups.find((entry) => entry.key === key);
+      // A group opens on its first section; choosing the open group again stays where you are.
+      if (group) { if (key !== openGroup) onNavigate(group.sections[0]); }
+      else onNavigate(key as WorkspaceSection);
+    } : undefined}
     pinned={isWorkspaceAdmin ? PINNED_SECTIONS.map((section) => ({ ...tab(section), name: nameOf(section) })) : []}
   />;
 }

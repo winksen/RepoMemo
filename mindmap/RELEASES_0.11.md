@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.11 → 1.0 (polish)
 
-> **Current:** `V0.11.339` (2026-12-14) · **Next:** V0.11.340, the [UX plan](plans/2026-12-14-0.11-ux.md)
+> **Current:** `V0.11.340` (2026-12-14) · **Next:** V0.11.341, the [UX plan](plans/2026-12-14-0.11-ux.md)
 
 > **Theme:** Polish before 1.0: finish the owed screens, close the review's findings, make the product faster and calmer · **Baseline:** the 0.10 pilot line (V0.10.0 to V0.10.11) · **Related:** [Roadmap](ROADMAP.md#the-011x-line-polish-before-10) · [Polish review](analysis/2026-11-25-polish-review.md) · [Polish plan](plans/2026-11-25-0.11-polish.md) · [Ship plan](plans/2026-12-09-0.11-ship.md) · [Commit briefs](plans/ship-briefs/README.md) · [Indexing study](analysis/2026-12-02-indexing-and-knowledge-study.md) · [Security audit](security/2026-12-02-0.12-security-audit.md)
 
@@ -338,7 +338,7 @@
 | **V0.11.337** | 🧪 2026-12-14 | BY. Fitting content | ✨ | Save bar | Add `SaveBar`: a bar held at the foot of a long form while it has changes, with *n unsaved changes*, *Discard* and *Save*, tied to `useUnsavedChanges` | Changing one setting at the top of a long form shows Save without scrolling, and Discard restores the values |
 | **V0.11.338** | 🧪 2026-12-14 | BY. Fitting content | 🔧 | Inputs with units and short fields | Let `Input` carry a prefix or suffix (`tokens`, `per day`, `MB`, `https://`) and let a `Field` be short, medium or full width | No number field in settings is wider than 200 px, and each says its unit |
 | **V0.11.339** | 🧪 2026-12-14 | BY. Fitting content | 🔧 | The style check guards the fit | Make `styles:check` refuse a fixed page width over 480 px and a `nowrap` with neither an ellipsis nor a scroll in a page stylesheet | The check fails on a sample of each and passes on main |
-| **V0.11.340** | 🔜 | BZ. Wayfinding | ✨ | Workspace sections in six groups | Draw the workspace row as Overview, Files, Knowledge, Work and Insights, with People and Settings pinned as today (D1) | The row shows every group at 1280 px with no *More*, and every old address opens the same section |
+| **V0.11.340** | 🧪 2026-12-14 | BZ. Wayfinding | ✨ | Workspace sections in six groups | Draw the workspace row as Overview, Files, Knowledge, Work and Insights, with People and Settings pinned as today (D1) | The row shows every group at 1280 px with no *More*, and every old address opens the same section |
 | **V0.11.341** | 🔜 | BZ. Wayfinding | ✨ | A group's sections under its tab | Show the open group's sections in a smaller row of `Tabs` under the workspace row, with the review count on Knowledge and on Review | Every section is two clicks or fewer from any other, and the count shows on both |
 | **V0.11.342** | 🔜 | BZ. Wayfinding | 🔧 | Templates follow the groups | Apply a template's section names and order inside the groups, and hide a group whose sections the template hides | `npm run templates:check` passes and a renamed section shows its name inside its group |
 | **V0.11.343** | 🔜 | BZ. Wayfinding | ✨ | Breadcrumbs on detail pages | Put Organization › Workspace › Section › Item at the top of task, project, file, memory card and repository pages in place of their Back buttons | Each crumb opens its page, and the last one is the current page |

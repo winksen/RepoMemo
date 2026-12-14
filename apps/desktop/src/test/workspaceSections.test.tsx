@@ -243,3 +243,24 @@ describe("the workspace tabs", () => {
     expect(useReviewQueue).toHaveBeenLastCalledWith("", "w1", false);
   });
 });
+
+describe("the workspace row in groups", () => {
+  it("shows the five groups and the pinned sections, and opens a group on its first section", () => {
+    vi.mocked(useTemplate).mockReturnValue([null, vi.fn(), {} as never]);
+    const onNavigate = vi.fn();
+    render(<WorkspaceTopbar accessToken="t" activeSection="map" onNavigate={onNavigate} workspace={workspace("owner")} />);
+    for (const name of ["Overview", "Files", "Knowledge", "Work", "Insights"]) expect(screen.getByRole("button", { name })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Knowledge" }).getAttribute("aria-current")).toBe("page");
+    expect(screen.getByRole("button", { name: "Settings" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Files" }));
+    expect(onNavigate).toHaveBeenCalledWith("evidence");
+    fireEvent.click(screen.getByRole("button", { name: "Knowledge" }));
+    expect(onNavigate).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the administrators' sections from a member", () => {
+    vi.mocked(useTemplate).mockReturnValue([null, vi.fn(), {} as never]);
+    render(<WorkspaceTopbar accessToken="t" activeSection="overview" onNavigate={vi.fn()} workspace={workspace("member")} />);
+    expect(screen.queryByRole("button", { name: "Settings" })).toBeNull();
+  });
+});

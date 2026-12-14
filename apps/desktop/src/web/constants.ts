@@ -99,6 +99,22 @@ export const WORKSPACE_SECTIONS: WorkspaceSection[] = ["overview", "evidence", "
 
 export const ADMIN_WORKSPACE_SECTIONS = new Set<WorkspaceSection>(["people", "settings"]);
 
+/** The groups of a workspace's sections (V0.11.340): each is a tab of the workspace row; People and Settings are pinned apart. */
+export type WorkspaceGroup = "overview" | "files" | "knowledge" | "work" | "insights";
+
+export const WORKSPACE_GROUPS: ReadonlyArray<{ key: WorkspaceGroup; label: string; sections: WorkspaceSection[] }> = [
+  { key: "overview", label: "Overview", sections: ["overview"] },
+  { key: "files", label: "Files", sections: ["evidence", "documents", "repositories"] },
+  { key: "knowledge", label: "Knowledge", sections: ["memory", "decisions", "map", "review"] },
+  { key: "work", label: "Work", sections: ["tasks", "projects"] },
+  { key: "insights", label: "Insights", sections: ["health", "retrieval"] },
+];
+
+/** The group a section belongs to; People and Settings belong to none. */
+export function workspaceGroupOf(section: WorkspaceSection): WorkspaceGroup | null {
+  return WORKSPACE_GROUPS.find((group) => group.sections.includes(section))?.key ?? null;
+}
+
 export type ItemDialog =
   | { kind: "rename-folder"; folder: Folder }
   | { kind: "delete-folder"; folder: Folder }

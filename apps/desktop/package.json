@@ -1,6 +1,6 @@
 {
   "name": "@repomemo/desktop",
-  "version": "0.11.339",
+  "version": "0.11.340",
   "private": true,
   "type": "module",
   "scripts": {

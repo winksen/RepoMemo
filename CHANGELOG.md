@@ -2,6 +2,21 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.340 (2026-12-14)
+
+Workspace sections in six groups
+
+### Changed
+- A workspace's row shows five groups instead of fourteen tabs: Overview, Files (Evidence, Documents, Repositories), Knowledge (Memory, Decisions, Map, Review), Work (Tasks, Projects) and Insights (Health, Retrieval), with People and Settings pinned at the end as before. A group opens on its first section.
+- The number of items waiting for your review shows on Knowledge.
+- Every section keeps its address, so links and bookmarks open the same place.
+
+### Try it
+- Refresh the page; open a workspace at 1280 px, choose each group, and open an old link such as `/spaces/<id>/map`.
+
+### Checks
+- Type check. The new row tests were written, not run; the page was not looked at.
+
 ## V0.11.339 (2026-12-14)
 
 The style check guards the fit
