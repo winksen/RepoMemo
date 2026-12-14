@@ -3329,6 +3329,10 @@ The backup drill exercises a checksum-verified second copy, isolated restore, da
 
 - The CAIRN button and its menu left the top bar; a floating button opens the chat on any page but CAIRN's own. The *Quick question* dialog is removed, as the panel does the same without leaving the page.
 
+## V0.11.325 — One upload box.
+
+- Files are chosen in one shared box (`FilePicker`) on Evidence, folder import, workspace import and task CSV import; a click, the keyboard and a dropped file all work.
+
 ## V0.11.324 — One dropdown.
 
 - Every dropdown, including the Evidence file types filter and the chat's model picker, takes its size, border and list rows from the shared control tokens.

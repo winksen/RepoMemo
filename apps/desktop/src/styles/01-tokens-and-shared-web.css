@@ -532,9 +532,8 @@ input[type="file"] {
 .shared-memory-list .rm-pagination { grid-column: 1 / -1; }
 .shared-memory-form textarea { min-height: 76px; resize: vertical; }
 .shared-upload-form > div { display: grid; gap: 3px; }
-.shared-upload-form strong { font-size: 14px; }
-.shared-upload-form span { color: var(--color-text-muted); font-size: 12px; line-height: 1.45; }
-.shared-upload-form input[type="file"] { width: 100%; color: var(--color-text-muted); font-size: 12px; }
+.shared-upload-form > div > strong { font-size: 14px; }
+.shared-upload-form > div > span { color: var(--color-text-muted); font-size: 12px; line-height: 1.45; }
 .shared-task-workspace { display: grid; gap: 22px; }
 .shared-task-toolbar { display: grid; grid-template-columns: minmax(180px, 1fr) minmax(150px, 0.35fr) minmax(150px, 0.35fr); gap: 10px; }
 .shared-task-create { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; padding: 20px 0; border-top: 1px solid var(--color-border); border-bottom: 1px solid var(--color-border); }
@@ -558,8 +557,6 @@ input[type="file"] {
 /* V0.11.28: the text of a public page, as plain text. */
 .shared-publication-text { max-height: 320px; margin: 0; padding: 10px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; border: 1px solid var(--color-border); border-radius: 6px; font-size: 13px; }
 /* V0.11.26: a folder dropped or chosen for an import. */
-.shared-import-drop { display: grid; gap: 6px; padding: 14px; border: 1px dashed var(--color-border-strong); border-radius: 8px; }
-.shared-import-drop p { margin: 0; color: var(--color-text-muted); }
 /* V0.11.13: labels, always shown with their name. */
 .shared-label-chip { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; }
 .shared-task-labels { margin: 4px 0; }

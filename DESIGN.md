@@ -215,6 +215,11 @@ page's own version, and add to this list when a new one is added.
   Enter chooses, Escape closes). It looks like a `Dropdown`. Use a `Dropdown` for
   a handful of options and a `Combobox` where scrolling the whole list would be
   slow: files, people, tasks.
+- **`FilePicker`**: the one box for choosing files: an upload icon, a title
+  (what to choose, then what was chosen), one muted line and *Browse*. The
+  native input covers it, so a click, the keyboard and a dropped file work. A
+  hidden input behind a `Button` ("New version", "Change picture", attach in
+  the chat) is the other way; never show a bare file input.
 - **`SearchField`**: the text field for filtering a list: a search icon, a clear
   button once there is text and Escape to clear it. Use it for a filter that
   narrows a list as you type; a search that needs a button to run stays a

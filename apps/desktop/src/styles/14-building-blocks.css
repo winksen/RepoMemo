@@ -460,3 +460,18 @@ body:has(.shared-cairn-float-launcher) .rm-toast-viewport { bottom: 96px; }
 .shared-glossary-term p { margin: 0; }
 .shared-glossary-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .rm-term { text-decoration: underline dotted; text-underline-offset: 3px; cursor: help; }
+
+/* FilePicker: the one file upload box, taken from the Evidence tab. */
+.rm-file-picker { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 78px; padding: 12px; color: var(--color-text); background: var(--color-surface-2); border: var(--control-border) solid var(--color-border); border-radius: 10px; cursor: pointer; transition: border-color 110ms var(--ease-control); }
+.rm-file-picker:hover,
+.rm-file-picker:focus-within { border-color: var(--color-accent); }
+.rm-file-picker:has(input:disabled) { cursor: not-allowed; opacity: 0.58; }
+.rm-file-picker .rm-file-picker-input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; }
+.rm-file-picker-icon { display: grid; width: 38px; height: 38px; place-items: center; color: var(--color-text-muted); background: var(--color-surface-3); border-radius: var(--control-radius); }
+.rm-file-picker-copy { min-width: 0; }
+.rm-file-picker-copy strong,
+.rm-file-picker-copy span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rm-file-picker-copy strong { font-size: 13px; }
+.rm-file-picker-copy span { margin-top: 4px; color: var(--color-text-muted); font-size: 12px; }
+.rm-file-picker-action { padding: 6px 8px; background: var(--color-surface-3); border-radius: 6px; font-size: 12px; font-weight: 700; }
+.shared-import-row .rm-file-picker { flex: 1 1 280px; min-width: 0; }

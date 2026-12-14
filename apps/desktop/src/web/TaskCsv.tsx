@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { Button } from "../components/ui/button";
 import { Dropdown } from "../components/ui/dropdown";
 import { Field } from "../components/ui/field";
+import { FilePicker } from "../components/ui/file-picker";
 import { Switch } from "../components/ui/switch";
 import { showToast } from "../components/ui/toast";
 import { invalidateKeys, workspaceInvalidation } from "../lib/queryClient";
@@ -94,7 +95,7 @@ export function TaskCsv({ accessToken, canWrite, filters, workspaceId }: { acces
       <Button busy={busy} onClick={() => void exportNow()} type="button" variant="secondary">Export the list as CSV</Button>
       {canWrite ? <>
         <p className="shared-muted-copy">To bring tasks in, choose a CSV, match its columns and read the preview first.</p>
-        <input accept=".csv,text/csv" aria-label="Choose a CSV file" onChange={(event) => void pick(event.target.files?.[0])} ref={input} type="file" />
+        <FilePicker accept=".csv,text/csv" aria-label="Choose a CSV file" hint="A header row, then one task per row" onChange={(event) => void pick(event.target.files?.[0])} ref={input} title={fileName || "Choose a CSV file"} />
         {csv !== null ? <>
           <p className="shared-muted-copy">{fileName}: {headers.length} columns. Fields you leave unmatched are found by their usual names.</p>
           <div className="shared-task-label-edit">{CSV_TASK_FIELDS.map((field) => (

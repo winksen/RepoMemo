@@ -4,6 +4,7 @@ import { importSharedWorkspaceArchive } from "../lib/sharedApi";
 import type { ArchiveImportProgress, ArchiveImportReport, SharedWorkspace } from "../types";
 import { Button } from "./ui/button";
 import { PanelHeading } from "./ui/panel-heading";
+import { FilePicker } from "./ui/file-picker";
 import { Input } from "./ui/input";
 import { showToast } from "./ui/toast";
 import { apiMessage, formatBytes } from "../web/format";
@@ -92,7 +93,7 @@ export function WorkspaceImport({ accessToken, onImported, organizationId }: {
       <PanelHeading description="from an archive" icon={PackageImport} title="Import a workspace" />
       <p className="shared-muted-copy">Imports an exported workspace as a new one. Nothing is written until you confirm. <LearnMore topic="importing-a-workspace-archive" /></p>
       <div className="shared-import-row">
-        <input accept=".gz,.tgz,application/gzip" aria-label="Workspace archive" disabled={isBusy} onChange={choose} ref={input} type="file" />
+        <FilePicker accept=".gz,.tgz,application/gzip" aria-label="Workspace archive" disabled={isBusy} hint={file ? formatBytes(file.size) : "An exported workspace (.gz or .tgz)"} onChange={choose} ref={input} title={file?.name ?? "Choose an archive"} />
         <Button disabled={!file || isBusy} onClick={() => void run(true)} type="button" variant="secondary">{isBusy && !report ? "Checking…" : "Check the archive"}</Button>
       </div>
       {progress ? <div className="shared-import-progress" role="status">

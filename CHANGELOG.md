@@ -2,6 +2,20 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.325 (2026-12-14)
+
+Every file upload is the box of the Evidence tab
+
+### Changed
+- Importing a folder, a workspace archive or a task CSV uses the upload box of the Evidence tab instead of the browser's bare file button.
+- The box names what was chosen. Where a button already opens the file window (new version, profile picture, attach in the chat), nothing changed.
+
+### Try it
+- Refresh the page; choose a file in Settings (import a folder), on the organization's workspace import, in a task list's CSV import and on Evidence.
+
+### Checks
+- Type check, styles check and words check. Web tests and the page were not run.
+
 ## V0.11.324 (2026-12-14)
 
 Every dropdown looks and behaves the same

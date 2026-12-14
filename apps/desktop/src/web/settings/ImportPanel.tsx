@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Button } from "../../components/ui/button";
 import { Dropdown } from "../../components/ui/dropdown";
 import { Field } from "../../components/ui/field";
+import { FilePicker } from "../../components/ui/file-picker";
 import { Input } from "../../components/ui/input";
 import { PanelHeading } from "../../components/ui/panel-heading";
 import { Switch } from "../../components/ui/switch";
@@ -114,17 +115,16 @@ export function ImportPanel({ accessToken, workspaceId }: { accessToken: string;
       <p className="shared-muted-copy">Imports a folder of notes or a Confluence export. The preview writes nothing. <LearnMore topic="importing-a-markdown-directory" /></p>
       <Field label="What you are importing">{(control) => <Dropdown id={control.id} onValueChange={(value) => { setKind(value as "directory" | "confluence"); setReport(null); }} options={[{ label: "A folder of notes", value: "directory" }, { label: "A Confluence export (HTML)", value: "confluence" }]} value={kind} />}</Field>
       <div
-        className="shared-import-drop"
         onDragOver={(event) => event.preventDefault()}
         onDrop={(event) => { event.preventDefault(); void filesOfDrop(event.dataTransfer.items).then(choose); }}
       >
-        <p>Drop a folder here, or</p>
-        <input
+        <FilePicker
           aria-label="Choose a folder"
+          hint="Or drop a folder here"
           multiple
           onChange={(event) => choose(Array.from(event.target.files ?? []).map((file) => ({ file, path: (file as File & { webkitRelativePath?: string }).webkitRelativePath || file.name })))}
           ref={(element) => { element?.setAttribute("webkitdirectory", ""); }}
-          type="file"
+          title={chosen.length ? `${chosen.length} files selected` : "Choose a folder"}
         />
       </div>
       {chosen.length ? <p className="shared-muted-copy">{chosen.length} files, {Math.ceil(bytes / 1024)} KB chosen.{problem ? ` ${problem}` : ""}</p> : null}

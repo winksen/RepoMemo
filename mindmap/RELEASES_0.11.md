@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.11 → 1.0 (polish)
 
-> **Current:** `V0.11.324` (2026-12-14) · **Next:** V0.11.325, the [ship plan](plans/2026-12-09-0.11-ship.md)
+> **Current:** `V0.11.325` (2026-12-14) · **Next:** V0.11.326, the [ship plan](plans/2026-12-09-0.11-ship.md)
 
 > **Theme:** Polish before 1.0: finish the owed screens, close the review's findings, make the product faster and calmer · **Baseline:** the 0.10 pilot line (V0.10.0 to V0.10.11) · **Related:** [Roadmap](ROADMAP.md#the-011x-line-polish-before-10) · [Polish review](analysis/2026-11-25-polish-review.md) · [Polish plan](plans/2026-11-25-0.11-polish.md) · [Ship plan](plans/2026-12-09-0.11-ship.md) · [Commit briefs](plans/ship-briefs/README.md) · [Indexing study](analysis/2026-12-02-indexing-and-knowledge-study.md) · [Security audit](security/2026-12-02-0.12-security-audit.md)
 
@@ -323,6 +323,7 @@
 | **V0.11.322** | 🧪 2026-12-13 | BX. Interface fixes | ✨ | A chat shows its context and usage, with an optional token limit per chat | Show a chat's context and token use under the message box, and add an optional limit of tokens per chat | A chat past its limit is refused with a note to start a new one |
 | **V0.11.323** | 🧪 2026-12-13 | BX. Interface fixes | 🐛 | A newly added model can be picked in a chat where no models were chosen | Offer every text model of the linked connection where no models were chosen | A model added to the same connection shows in the chat's picker |
 | **V0.11.324** | 🧪 2026-12-14 | BX. Interface fixes | 💄 | Every dropdown looks and behaves the same | Give every dropdown one style, taken from the design system | No dropdown differs in height, border or list rows |
+| **V0.11.325** | 🧪 2026-12-14 | BX. Interface fixes | 💄 | Every file upload is the box of the Evidence tab | Give every file upload the style of the Evidence tab | No bare file input is visible |
 
 ## Verification and handoff
 

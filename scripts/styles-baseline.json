@@ -17,7 +17,6 @@
   "bare element | 01-tokens-and-shared-web.css | .shared-search-form input | style it through its class",
   "bare element | 01-tokens-and-shared-web.css | .shared-task-context button | style it through its class",
   "bare element | 01-tokens-and-shared-web.css | .shared-task-controls > button | style it through its class",
-  "bare element | 01-tokens-and-shared-web.css | .shared-upload-form input[type=\"file\"] | style it through its class",
   "bare element | 02-controls-and-app-shell.css | .shared-account-controls button | style it through its class",
   "bare element | 02-controls-and-app-shell.css | .shared-assistant-chip button | style it through its class",
   "bare element | 02-controls-and-app-shell.css | .shared-assistant-chip button:hover | style it through its class",
