@@ -2,6 +2,20 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.347 (2026-12-14)
+
+AI settings say where a value comes from
+
+### Changed
+- A workspace's AI settings say where its models come from in one line, "From your organization: Acme · default model …", with *Open its AI settings*, which opens the organization's AI section in one click.
+- The models no longer each carry a *From your organization* badge.
+
+### Try it
+- Refresh the page; open a workspace's Settings › AI and follow *Open its AI settings*.
+
+### Checks
+- Type check and styles check. Web tests and the page were not run.
+
 ## V0.11.346 (2026-12-14)
 
 Every settings area says its scope

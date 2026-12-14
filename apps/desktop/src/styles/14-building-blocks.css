@@ -127,6 +127,11 @@ th > .rm-badge,
 .rm-settings-scope:hover { color: var(--color-text); background: var(--color-surface-3); }
 .rm-settings-scope.is-current { color: var(--color-text); background: var(--color-surface); outline: 1px solid var(--color-border-strong); font-weight: 600; }
 .rm-settings-scope:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+/* InheritedFrom (V0.11.347): where an inherited setting comes from, with a link to where it is set. */
+.rm-inherited { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 12px; color: var(--color-text-muted); font-size: 13px; }
+.rm-inherited strong { color: var(--color-text); font-weight: 600; }
+.rm-inherited-link { margin-left: auto; color: var(--color-text); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+.rm-inherited-link:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; border-radius: 4px; }
 /* Breadcrumb (V0.11.343): Organization › Workspace › Section › Item above a detail page's title. */
 .rm-breadcrumb-list { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 0 0 10px; padding: 0; color: var(--color-text-muted); font-size: 13px; list-style: none; }
 .rm-breadcrumb-item { display: inline-flex; align-items: center; gap: 4px; min-width: 0; overflow-wrap: anywhere; }

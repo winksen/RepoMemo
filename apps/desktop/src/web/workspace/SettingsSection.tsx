@@ -61,7 +61,7 @@ export function SettingsSection({ page }: { page: WorkspacePage }) {
       <SearchFeedbackPanel accessToken={accessToken} canAnswer={canManageMembers} key={`feedback-${workspace.workspace.id}`} workspaceId={workspace.workspace.id} />
     </> },
     { key: "ai", label: "AI and CAIRN", content: <AiSettingsGroup>
-      <WorkspaceCairnPanel accessToken={accessToken} embeddingStatus={embeddingStatus} key={`cairn-${workspace.workspace.id}`} workspaceId={workspace.workspace.id} />
+      <WorkspaceCairnPanel accessToken={accessToken} embeddingStatus={embeddingStatus} key={`cairn-${workspace.workspace.id}`} organization={page.organizationName ? { id: workspace.organization_id, name: page.organizationName } : undefined} workspaceId={workspace.workspace.id} />
       <AiPolicySettings accessToken={accessToken} key={`ai-policy-${workspace.workspace.id}`} onSaved={() => void load()} workspaceId={workspace.workspace.id} />
       <AiUsagePanel accessToken={accessToken} key={`ai-usage-${workspace.workspace.id}`} workspaceId={workspace.workspace.id} />
     </AiSettingsGroup> },

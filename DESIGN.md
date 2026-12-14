@@ -300,6 +300,9 @@ page's own version, and add to this list when a new one is added.
   area naming its scope (*You*, *This workspace*, *This organization*,
   *CAIRN*, *This server*) beside the others the person can open, one click
   each. It goes in the `PageHeader`'s `controls`.
+- **`InheritedFrom`** (in `components/`): a setting a workspace takes from its
+  organization says so in one line ("From your organization: Acme · default
+  model …") with a link to where it is set, instead of repeating the field.
 - **`SectionedSettings`**: a list of sections at the left and the open one at
   the right, its key in the address (`?section=`) so a link opens it.
 - **Skeletons** (`ui/skeleton.tsx`): while a page body or a panel loads its first

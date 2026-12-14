@@ -30,6 +30,8 @@ import { WorkspaceAbilities } from "../cairn-admin/WorkspaceAbilities";
 import { WelcomeFields, questionsFromText, sameWelcome } from "../cairn-admin/WelcomeFields";
 import type { Guardrails } from "../../types";
 import { CairnIcon } from "../../components/CairnIcon";
+import { InheritedFrom } from "../../components/InheritedFrom";
+import { organizationPath } from "../router";
 
 const TOOL_LABELS: Record<string, string> = { none: "No tools", json: "Tools as JSON", native: "Native tools" };
 
@@ -37,11 +39,12 @@ const TOOL_LABELS: Record<string, string> = { none: "No tools", json: "Tools as 
  * Settings › AI: the models of the workspace's organization, marked as coming from it, which of them the workspace offers and its
  * default (V0.9.85). A workspace is shown only what its organization offers, and never other models.
  */
-export function WorkspaceCairnPanel({ accessToken, embeddingStatus, workspaceId }: { accessToken: string; embeddingStatus?: string | null; workspaceId: string }) {
+export function WorkspaceCairnPanel({ accessToken, embeddingStatus, organization, workspaceId }: { accessToken: string; embeddingStatus?: string | null; /** The organization whose models the workspace offers. */ organization?: { id: string; name: string }; workspaceId: string }) {
   const [view, isLoading, reload] = useSystemData<WorkspaceCairnView>(cairnAdminKeys.workspace(workspaceId), () => getWorkspaceCairn(accessToken, workspaceId), { failure: "The workspace's models could not be loaded." });
   return <>
   <section className="shared-settings-group">
-    <PanelHeading description={view?.organization_decided ? "Chosen by your organization" : "Your organization has not chosen yet"} icon={CairnIcon} title="Models for CAIRN, Ask and summaries" />
+    <PanelHeading description={view?.organization_decided ? undefined : "Your organization has not chosen yet"} icon={CairnIcon} title="Models for CAIRN, Ask and summaries" />
+    {organization && view?.organization_decided ? <InheritedFrom href={`${organizationPath(organization.id, "administration")}?section=ai`} linkLabel="Open its AI settings" source={organization.name} value={view.models.find((model) => model.id === view.organization_default_model_id)?.display_name ? `default model ${view.models.find((model) => model.id === view.organization_default_model_id)?.display_name}` : `${view.models.length} model${view.models.length === 1 ? "" : "s"}`} /> : null}
     {view ? <PurposeModels accessToken={accessToken} onChanged={() => void reload()} status={embeddingStatus} view={view} workspaceId={workspaceId} /> : null}
     {view ? <Editor accessToken={accessToken} key={`${workspaceId}:${view.version}:${view.models.map((model) => model.id).join()}`} onSaved={() => void reload()} view={view} workspaceId={workspaceId} /> : isLoading ? <SkeletonForm label="Loading the workspace's models" /> : null}
   </section>
@@ -107,7 +110,7 @@ function Editor({ accessToken, onSaved, view, workspaceId }: { accessToken: stri
       <thead><tr><th scope="col">Offer</th><th scope="col">Model</th><th scope="col">Where</th><th scope="col">Tools</th><th scope="col">Context</th><th scope="col">Who may use it</th></tr></thead>
       <tbody>{view.models.map((model) => <tr key={model.id}>
         <td><Checkbox checked={offered.includes(model.id)} disabled={!model.selectable && !offered.includes(model.id)} label={<span className="sr-only">Offer {model.display_name}</span>} onCheckedChange={(on) => setOffered((current) => on ? [...current, model.id] : current.filter((id) => id !== model.id))} /></td>
-        <th scope="row">{model.display_name} <Badge>From your organization</Badge>{model.answering ? <small className="shared-muted-copy"> · answers now</small> : null}{view.organization_default_model_id === model.id ? <small className="shared-muted-copy"> · organization default</small> : null}</th>
+        <th scope="row">{model.display_name}{model.answering ? <small className="shared-muted-copy"> · answers now</small> : null}{view.organization_default_model_id === model.id ? <small className="shared-muted-copy"> · organization default</small> : null}</th>
         <td><Badge icon={model.locality === "cloud" ? <Cloud size={ICON_SIZE.sm} /> : <HardDrives size={ICON_SIZE.sm} />}>{model.locality === "cloud" ? "Cloud" : "Local"}</Badge></td>
         <td>{TOOL_LABELS[model.tool_mode] ?? model.tool_mode}</td>
         <td>{model.context_tokens ? model.context_tokens.toLocaleString() : <span className="shared-muted-copy">Not tested</span>}</td>

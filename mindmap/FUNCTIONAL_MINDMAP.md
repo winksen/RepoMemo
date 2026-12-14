@@ -3329,6 +3329,10 @@ The backup drill exercises a checksum-verified second copy, isolated restore, da
 
 - The CAIRN button and its menu left the top bar; a floating button opens the chat on any page but CAIRN's own. The *Quick question* dialog is removed, as the panel does the same without leaving the page.
 
+## V0.11.347 — Where an AI value comes from.
+
+- `InheritedFrom` names the organization a workspace's models come from, with a link to its AI section, in place of a badge on each model.
+
 ## V0.11.346 — Settings say their scope.
 
 - `SettingsScopes` in the header of the five settings areas names the scope and links the others the person can open; `SharedWebApp` provides the links and keeps the last workspace and organization administered.
