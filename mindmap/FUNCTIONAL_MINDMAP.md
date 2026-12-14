@@ -3329,6 +3329,10 @@ The backup drill exercises a checksum-verified second copy, isolated restore, da
 
 - The CAIRN button and its menu left the top bar; a floating button opens the chat on any page but CAIRN's own. The *Quick question* dialog is removed, as the panel does the same without leaving the page.
 
+## V0.11.365 — Evidence cards and order.
+
+- Evidence grid cards share one height, and the files can be ordered by date, name or size, sorted by the server (`sort` and `descending` on the artifact query).
+
 ## V0.11.364 — Evidence toolbar.
 
 - Evidence and Documents use `Toolbar` (search, then New folder at the end) with file types and label in `FilterMenu` and `FilterChips`.

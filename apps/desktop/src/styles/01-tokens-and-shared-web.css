@@ -427,7 +427,7 @@ input[type="file"] {
 .shared-artifact-type-menu-panel label:first-of-type { grid-column: 1 / -1; color: var(--color-text); border-bottom: 1px solid var(--color-border); border-radius: 0; }
 .shared-artifact-browser-meta { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--color-text-subtle); font-size: 12px; }
 .shared-artifact-manager { display: grid; gap: 10px; }
-.shared-artifact-manager.grid { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; }
+.shared-artifact-manager.grid { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); grid-auto-rows: 1fr; gap: 14px; }
 .shared-artifact-manager article { min-width: 0; }
 .rm-button.shared-artifact-entry { transition-property: background-color, border-color; }
 .rm-button.shared-artifact-entry { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: start; align-items: start; gap: 10px; width: 100%; min-height: 0; height: 100%; padding: 18px 16px; color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 14px; cursor: pointer; text-align: center; }

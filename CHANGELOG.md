@@ -2,6 +2,23 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.365 (2026-12-14)
+
+Evidence cards of one height
+
+### Changed
+- On Evidence and Documents, the cards of a grid are all one height, with the name cut to one line and the full name in a tooltip.
+- The files can be ordered newest or oldest first, by name, or largest or smallest first, from the order beside the count; the server sorts them, so the order holds across pages.
+
+### API
+- `POST /v1/workspaces/{ws}/artifacts/query` takes `sort` (`title`, `size`, `modified`, `created`) and `descending`.
+
+### Try it
+- Refresh the page; open Evidence in grid view with names of different lengths, then choose *Largest first* and go to the next page.
+
+### Checks
+- Type check, styles check, types check, `cargo check` and `cargo fmt --check` of the server. Tests and the page were not run.
+
 ## V0.11.364 (2026-12-14)
 
 Evidence toolbar

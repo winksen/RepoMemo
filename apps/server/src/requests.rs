@@ -275,6 +275,12 @@ pub(crate) struct QueryArtifactsRequest {
     /// Kinds of file, any one of which a file may be (a view of the evidence section).
     #[serde(default)]
     pub(crate) kinds: Vec<KindRequest>,
+    /// What the files are ordered by (`title`, `size`, `modified`, `created`, V0.11.365); otherwise the newest change first.
+    #[serde(default)]
+    pub(crate) sort: Option<String>,
+    /// With a sort: last in the alphabet, largest or latest first.
+    #[serde(default)]
+    pub(crate) descending: bool,
 }
 
 /// One kind of file: all of these hold together.

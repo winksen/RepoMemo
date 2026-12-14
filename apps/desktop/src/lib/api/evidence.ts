@@ -72,6 +72,9 @@ export async function querySharedArtifactPage(accessToken: string, workspaceId: 
   limit: number;
   offset: number;
   cursor?: string | null;
+  /** What the files are ordered by; the newest change first without one. */
+  sort?: "title" | "size" | "modified";
+  descending?: boolean;
 }): Promise<{ items: ArtifactSummary[]; total: number; nextCursor: string | null }> {
   const params = new URLSearchParams({ limit: String(input.limit), offset: String(input.offset) });
   if (input.cursor) params.set("cursor", input.cursor);
@@ -85,6 +88,8 @@ export async function querySharedArtifactPage(accessToken: string, workspaceId: 
       top_level: input.folderId === null,
       ledger_only: input.ledgerOnly ?? false,
       label_id: input.labelId || null,
+      sort: input.sort ?? null,
+      descending: input.descending ?? false,
     }),
   });
   if (!response.ok) {

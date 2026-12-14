@@ -543,6 +543,8 @@ pub(crate) async fn query_artifacts(
                 page.offset.unwrap_or(0) as i64
             },
             after_id: page.cursor.clone(),
+            sort: request.sort.as_deref().and_then(repomemo_storage::ArtifactSort::parse),
+            descending: request.descending,
             ..Default::default()
         })
         .await
