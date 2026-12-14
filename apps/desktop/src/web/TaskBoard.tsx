@@ -70,7 +70,7 @@ export function TaskBoard({ accessToken, canWrite, filters, workspaceId }: { acc
   if (!board.columns.length) return query.isLoading ? null : <EmptyState title="No board yet" />;
   const options = board.columns.map((column) => ({ label: column.state.name, value: column.state.id }));
   return (
-    <div className="shared-task-board" role="list">
+    <div aria-label="Task board" className="shared-task-board" role="list" tabIndex={0}>
       {board.columns.map((column) => (
         <section
           aria-label={`${column.state.name}, ${column.total} tasks`}

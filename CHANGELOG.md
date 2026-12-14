@@ -2,6 +2,19 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.362 (2026-12-14)
+
+A board that fits
+
+### Changed
+- The task board's columns are one width (280 px) and side by side; a board of many states scrolls sideways inside its panel instead of wrapping into rows or pushing the page. Each column's header keeps its count, and the board can be scrolled with the keyboard once focused.
+
+### Try it
+- Refresh the page; open a workspace's tasks as Board, with eight states if you have them, at 1280 px and at 640 px.
+
+### Checks
+- Type check and styles check. Web tests and the page were not run.
+
 ## V0.11.361 (2026-12-14)
 
 Task rows without three dropdowns

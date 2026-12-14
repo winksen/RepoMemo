@@ -556,7 +556,8 @@ input[type="file"] {
 .shared-task-create-heading strong { color: var(--color-text); font-size: 13px; }
 .shared-task-create-heading span { margin-top: 3px; color: var(--color-text-muted); font-size: 11px; line-height: 1.45; }
 .shared-task-create-fields { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; grid-column: 1 / -1; }
-.shared-task-board { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; align-items: start; }
+/* The board (V0.11.362): columns of one width side by side, scrolling sideways inside the panel rather than wrapping or pushing the page. */
+.shared-task-board { display: grid; grid-auto-columns: 280px; grid-auto-flow: column; gap: 10px; align-items: start; padding-bottom: 8px; overflow-x: auto; overscroll-behavior-x: contain; }
 /* V0.11.7: the Tasks tab is a page of tasks, not four columns of all of them. */
 .shared-task-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; align-items: start; }
 /* V0.11.8: the saved views above the filters. */
