@@ -225,7 +225,9 @@ page's own version, and add to this list when a new one is added.
   owner, dates, path, size). A property with `options` and `onChange` is a
   button that opens a menu of its choices, by mouse or keyboard (Enter, the
   arrows, Escape); without them it is plain text. Use it in the side column
-  of `DetailLayout` instead of a dropdown per property.
+  of `DetailLayout` instead of a dropdown per property. Its menu is
+  `ValueMenu`, which a list row uses for a value it can change in place (a
+  task's state, assignee and priority) instead of a full dropdown.
 - **`Disclosure`**: a part of a form or page closed by default (*Advanced*,
   *More options*) behind a toggle with a turning caret. Opening it is kept for
   the signed-in person under its `id`, so it is still open after a reload.

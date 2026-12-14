@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.11 → 1.0 (polish)
 
-> **Current:** `V0.11.360` (2026-12-14) · **Next:** V0.11.361, the [UX plan](plans/2026-12-14-0.11-ux.md)
+> **Current:** `V0.11.361` (2026-12-14) · **Next:** V0.11.362, the [UX plan](plans/2026-12-14-0.11-ux.md)
 
 > **Theme:** Polish before 1.0: finish the owed screens, close the review's findings, make the product faster and calmer · **Baseline:** the 0.10 pilot line (V0.10.0 to V0.10.11) · **Related:** [Roadmap](ROADMAP.md#the-011x-line-polish-before-10) · [Polish review](analysis/2026-11-25-polish-review.md) · [Polish plan](plans/2026-11-25-0.11-polish.md) · [Ship plan](plans/2026-12-09-0.11-ship.md) · [Commit briefs](plans/ship-briefs/README.md) · [Indexing study](analysis/2026-12-02-indexing-and-knowledge-study.md) · [Security audit](security/2026-12-02-0.12-security-audit.md)
 
@@ -359,7 +359,7 @@
 | **V0.11.358** | 🧪 2026-12-14 | CA. Settings that read | 🔧 | CAIRN models as a table | List models in a `DataTable` with adding and editing in a `Dialog`, instead of inline forms | The models section fits at 1000 px, and editing a model opens it alone |
 | **V0.11.359** | 🧪 2026-12-14 | CA. Settings that read | 🔧 | Limits read as a sentence | Give budgets, change limits, retention and routine limits units and `FieldRow`s, with the resulting rule written under them ("At most 200,000 tokens a day per person") | Every limit says its unit and its rule in words |
 | **V0.11.360** | 🧪 2026-12-14 | CB. Lists and toolbars | 🔧 | Tasks toolbar | Keep search, Status and Assignee in a `Toolbar`, move Priority and Label into `FilterMenu`, switch List and Board with a `SegmentedControl`, and sort from the list's column headers | The toolbar is one line at 1280 px |
-| **V0.11.361** | 🔜 | CB. Lists and toolbars | 🔧 | Task rows without three dropdowns | Show status, assignee and priority on a row as compact values that open a menu, instead of three full dropdowns | A task row fits at 1000 px and its three values still change from the row |
+| **V0.11.361** | 🧪 2026-12-14 | CB. Lists and toolbars | 🔧 | Task rows without three dropdowns | Show status, assignee and priority on a row as compact values that open a menu, instead of three full dropdowns | A task row fits at 1000 px and its three values still change from the row |
 | **V0.11.362** | 🔜 | CB. Lists and toolbars | 🔧 | A board that fits | Give board columns one width, scroll them sideways inside the panel, hold their headers with a count, and show key, title, assignee and priority on a card | A board of eight states scrolls inside its panel, not the page |
 | **V0.11.363** | 🔜 | CB. Lists and toolbars | ✨ | One selection bar | Add `SelectionBar` (*n selected*, actions, *Clear*) in place of the toolbar while items are selected, used by tasks and evidence | Selecting tasks or files shows the same bar |
 | **V0.11.364** | 🔜 | CB. Lists and toolbars | 🔧 | Evidence toolbar | Put the evidence list on `Toolbar` and `FilterMenu` (label, type, state), with the view switch at the end | The toolbar is one line at 1280 px |
