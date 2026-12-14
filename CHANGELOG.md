@@ -2,6 +2,23 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.324 (2026-12-14)
+
+Every dropdown looks and behaves the same
+
+### Changed
+- The file types filter of Evidence has the size, border and list rows of every other dropdown.
+- The model picker of a chat is the standard dropdown, no longer a smaller one.
+
+### Fixed
+- In the memory card, task, checklist and system setting forms, a dropdown could be pulled out of its field and take the accent colour, because of a broken style rule.
+
+### Try it
+- Refresh the page; open File types on Evidence, the model picker under a chat and the dropdowns of a memory card or a task.
+
+### Checks
+- Type check and styles check. Web tests and the page were not run.
+
 ## V0.11.323 (2026-12-13)
 
 A newly added model can be picked in a chat where no models were chosen

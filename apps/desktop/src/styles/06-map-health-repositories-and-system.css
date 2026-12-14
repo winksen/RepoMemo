@@ -168,8 +168,6 @@
 @media (prefers-reduced-motion: reduce) { .rm-map-node { transition: none; } }
 
 /* Evidence page refinements */
-.shared-artifact-type-menu summary { transition: border-color 110ms var(--ease-control); }
-.shared-artifact-type-menu summary:hover { border-color: var(--color-accent); }
 
 .shared-evidence-additions { padding-top: 20px; border-top: 1px solid var(--color-border); }
 .shared-evidence-additions .shared-note-form,

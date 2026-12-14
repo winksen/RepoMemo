@@ -497,7 +497,7 @@ export function EvidenceSection({ page }: { page: WorkspacePage }) {
               <div className="shared-artifact-filters">
                 <SearchField aria-label="Search evidence files" onValueChange={setArtifactQuery} placeholder="Search file name or path" value={artifactQuery} />
                 <details className="shared-artifact-type-menu">
-                  <summary><Filter size={ICON_SIZE.md} /><span>{artifactTypes.length ? `${artifactTypes.length} types` : "File types"}</span><ChevronDown size={ICON_SIZE.md} /></summary>
+                  <summary className="rm-dropdown-trigger"><Filter size={ICON_SIZE.md} /><span>{artifactTypes.length ? `${artifactTypes.length} types` : "File types"}</span><span className="rm-dropdown-icon"><ChevronDown size={ICON_SIZE.md} /></span></summary>
                   <div className="shared-artifact-type-menu-panel">
                     <Checkbox checked={artifactTypes.length === 0} label="All types" onCheckedChange={() => setArtifactTypes([])} />
                     {fileCategories.map((option) => {

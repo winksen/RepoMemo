@@ -91,8 +91,10 @@ it opens above a dialog. `Input` and `Textarea` own all text-entry fields: a
 calm neutral boundary at rest and a solid blue boundary on hover and focus.
 Control-state transitions use the shared ease-in-out curve; buttons never move
 position on hover. A `Button` is `type="button"` unless it says `type="submit"`.
-Do not introduce another button or dropdown treatment without updating this
-system deliberately.
+A filter that picks several values is a disclosure whose summary takes the
+`rm-dropdown-trigger` class, with rows like a dropdown's. No page sets a
+trigger's height, border, corner or text size. Do not introduce another button
+or dropdown treatment without updating this system deliberately.
 
 ### Layers
 

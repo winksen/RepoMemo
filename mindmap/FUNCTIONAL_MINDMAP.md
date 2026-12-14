@@ -3329,6 +3329,10 @@ The backup drill exercises a checksum-verified second copy, isolated restore, da
 
 - The CAIRN button and its menu left the top bar; a floating button opens the chat on any page but CAIRN's own. The *Quick question* dialog is removed, as the panel does the same without leaving the page.
 
+## V0.11.324 — One dropdown.
+
+- Every dropdown, including the Evidence file types filter and the chat's model picker, takes its size, border and list rows from the shared control tokens.
+
 ## V0.11.323 — A newly added model can be picked.
 
 - A workspace with no saved model choice offers every usable text model of its linked model's connection, not only the linked one. Saved organization and workspace lists still decide where they exist.
