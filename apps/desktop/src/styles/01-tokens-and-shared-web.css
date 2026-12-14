@@ -418,19 +418,13 @@ input[type="file"] {
 .shared-record-link { display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; padding: 0; color: inherit; background: transparent; cursor: pointer; text-align: left; }
 .shared-record-link:hover strong { color: var(--color-accent-text); }
 .shared-artifact-browser { display: grid; gap: 14px; }
-.shared-artifact-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.shared-artifact-filters .rm-input { flex: 1 1 280px; min-width: 0; }
-.shared-artifact-type-menu { position: relative; flex: 0 0 auto; }
 /* The file types filter picks several values, so it is a disclosure that looks like a Dropdown. */
-.shared-artifact-type-menu summary { list-style: none; }
-.shared-artifact-type-menu summary::-webkit-details-marker { display: none; }
-.shared-artifact-type-menu .rm-dropdown-icon { transition: transform 110ms var(--ease-control); }
-.shared-artifact-type-menu[open] summary { border-color: var(--color-accent); }
-.shared-artifact-type-menu[open] .rm-dropdown-icon { transform: rotate(180deg); }
-.shared-artifact-type-menu-panel { position: absolute; z-index: var(--layer-sticky); top: calc(100% + 6px); right: 0; display: grid; grid-template-columns: repeat(2, minmax(120px, 1fr)); min-width: 280px; gap: 4px; padding: 6px; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 10px; box-shadow: var(--shadow-floating); }
+/* The file types inside the Filters popover (V0.11.364). */
+.shared-artifact-type-menu-panel { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.shared-artifact-type-menu-panel > legend { grid-column: 1 / -1; margin-bottom: 4px; padding: 0; }
 .shared-artifact-type-menu-panel label { display: flex; align-items: center; gap: 7px; min-width: 0; min-height: var(--control-height); padding: 0 9px; color: var(--color-text); border-radius: 6px; cursor: pointer; font-size: 13px; }
 .shared-artifact-type-menu-panel label:hover { color: var(--color-text); background: var(--color-surface-2); }
-.shared-artifact-type-menu-panel label:first-child { grid-column: 1 / -1; color: var(--color-text); border-bottom: 1px solid var(--color-border); border-radius: 0; }
+.shared-artifact-type-menu-panel label:first-of-type { grid-column: 1 / -1; color: var(--color-text); border-bottom: 1px solid var(--color-border); border-radius: 0; }
 .shared-artifact-browser-meta { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--color-text-subtle); font-size: 12px; }
 .shared-artifact-manager { display: grid; gap: 10px; }
 .shared-artifact-manager.grid { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; }

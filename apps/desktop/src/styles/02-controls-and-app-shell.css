@@ -95,7 +95,6 @@
   .shared-member-form { grid-template-columns: 1fr; }
   .shared-ai-provider-form { grid-template-columns: 1fr; }
   .shared-ask-evidence form { grid-template-columns: 1fr; }
-  .shared-artifact-filters .rm-input { flex-basis: 100%; }
   .shared-evidence-additions { grid-template-columns: 1fr; }
   .shared-retrieval-filter-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .shared-artifact-manager.list .rm-button.shared-artifact-entry { grid-template-columns: auto minmax(0, 1fr); }

@@ -2,6 +2,19 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.364 (2026-12-14)
+
+Evidence toolbar
+
+### Changed
+- The Evidence and Documents toolbar keeps the search, puts file types and label behind *Filters* with the number that are on, and holds *New folder* at the end. Each filter that is on shows as a chip under the toolbar, with *Clear all*.
+
+### Try it
+- Refresh the page; open Evidence at 1280 px, choose two file types and a label from *Filters*, remove one chip, then *Clear all*.
+
+### Checks
+- Type check and styles check. Web tests and the page were not run.
+
 ## V0.11.363 (2026-12-14)
 
 One selection bar

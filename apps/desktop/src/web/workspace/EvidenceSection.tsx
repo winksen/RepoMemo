@@ -1,6 +1,8 @@
 import { type FormEvent, useEffect, useMemo, useRef, useState , type ReactNode } from "react";
+import { FilterChips, FilterMenu } from "../../components/ui/filter-menu";
+import { Toolbar } from "../../components/ui/toolbar";
 import { SelectionBar } from "../../components/ui/selection-bar";
-import { WarningCircle as AlertCircle, LockKey as LockIcon, Book, CaretDown as ChevronDown, CaretRight as ChevronRight, FileText, Funnel as Filter, Folder as FolderIcon, FolderSimplePlus as FolderPlus, FolderSimple as FolderMove, GridFour as Grid, List, MarkdownLogo as Markdown, Note, PencilSimple as Pencil, Plus, MagnifyingGlass as Search, LockKey as Shield, Trash, UploadSimple as Upload } from "@phosphor-icons/react";
+import { WarningCircle as AlertCircle, LockKey as LockIcon, Book, CaretRight as ChevronRight, FileText, Folder as FolderIcon, FolderSimplePlus as FolderPlus, FolderSimple as FolderMove, GridFour as Grid, List, MarkdownLogo as Markdown, Note, PencilSimple as Pencil, Plus, MagnifyingGlass as Search, LockKey as Shield, Trash, UploadSimple as Upload } from "@phosphor-icons/react";
 import { bulkSharedArtifacts, type BulkArtifactsResult, moveSharedFolder, createSharedFolder, createSharedTextArtifact, deleteSharedArtifact, deleteSharedFolder, moveSharedArtifact, renameSharedFolder, uploadSharedArtifact } from "../../lib/sharedApi";
 import { type ArtifactSummary, type Folder } from "../../types";
 import { Button } from "../../components/ui/button";
@@ -137,6 +139,11 @@ export function EvidenceSection({ page }: { page: WorkspacePage }) {
   useEffect(() => { if (!viewChosen) setArtifactViewMode(templateView); }, [setArtifactViewMode, templateView, viewChosen]);
   const chooseViewMode = (mode: ArtifactViewMode) => { setViewChosen(true); setArtifactViewMode(mode); };
   const fileCategories = orderedFileCategories(template?.evidence);
+  // The filters behind *Filters* that are on, each a chip that turns it off (V0.11.364).
+  const evidenceFilters = [
+    ...artifactTypes.map((type) => ({ key: `type:${type}`, label: `Type: ${fileCategories.find((option) => option.value === type)?.label ?? type}`, onRemove: () => setArtifactTypes(artifactTypes.filter((other) => other !== type)) })),
+    ...(labelId ? [{ key: "label", label: `Label: ${labels.find((label) => label.id === labelId)?.name ?? "a label"}`, onRemove: () => setArtifactLabel("") }] : []),
+  ];
   const [folders, setFolders] = useFolders(accessToken, workspaceId);
   useEffect(() => { setArtifactPage(0); }, [artifactQuery, artifactTypes, labelId, currentFolderId, section, workspace.workspace.id]);
   const hasFolderFilters = Boolean(artifactQuery.trim() || artifactTypes.length || labelId);
@@ -497,21 +504,20 @@ export function EvidenceSection({ page }: { page: WorkspacePage }) {
             <div className="shared-artifact-browser">
               {itemDialogs}
               {reviewIntent ? <Dialog description={<>Review the selection before marking it <strong>{reviewStatusLabel(reviewIntent.status)}</strong>. Each item keeps its review history.</>} footer={<><DialogCancel onClick={() => setReviewIntent(null)} /><Button busy={isSubmitting} onClick={applyReview} variant="main">Mark {reviewIntent.artifacts.length} {reviewIntent.artifacts.length === 1 ? "item" : "items"} {reviewStatusLabel(reviewIntent.status)}</Button></>} onClose={() => setReviewIntent(null)} open title="Review selected evidence"><ul className="shared-bulk-review-list">{reviewIntent.artifacts.map((artifact) => <li key={artifact.id}><strong>{artifact.title}</strong><span>{artifact.path}</span></li>)}</ul></Dialog> : null}
-              <div className="shared-artifact-filters">
-                <SearchField aria-label="Search evidence files" onValueChange={setArtifactQuery} placeholder="Search file name or path" value={artifactQuery} />
-                <details className="shared-artifact-type-menu">
-                  <summary className="rm-dropdown-trigger"><Filter size={ICON_SIZE.md} /><span>{artifactTypes.length ? `${artifactTypes.length} types` : "File types"}</span><span className="rm-dropdown-icon"><ChevronDown size={ICON_SIZE.md} /></span></summary>
-                  <div className="shared-artifact-type-menu-panel">
-                    <Checkbox checked={artifactTypes.length === 0} label="All types" onCheckedChange={() => setArtifactTypes([])} />
-                    {fileCategories.map((option) => {
-                      const isSelected = artifactTypes.includes(option.value);
-                      return <Checkbox checked={isSelected} key={option.value} label={<>{fileCategoryIcon(option.value, ICON_SIZE.sm)}<span>{option.label}</span></>} onCheckedChange={() => toggleArtifactType(option.value)} />;
-                    })}
-                  </div>
-                </details>
-                {labels.length ? <Dropdown aria-label="Label" onValueChange={setArtifactLabel} options={[{ label: "All labels", value: "" }, ...labels.map((label) => ({ label: label.name, value: label.id }))]} value={labelId} /> : null}
-                {isEvidenceView && canWrite ? <Tooltip content={folderPath.length >= MAX_FOLDER_DEPTH ? `Folders can be nested up to ${MAX_FOLDER_DEPTH} levels deep` : "Create a folder here"}><span className="rm-tooltip-anchor"><Button disabled={folderPath.length >= MAX_FOLDER_DEPTH} onClick={() => setNewFolderOpen((open) => !open)} type="button" variant="secondary"><FolderPlus size={ICON_SIZE.md} /> New folder</Button></span></Tooltip> : null}
-              </div>
+              {/* Search first, file types and label behind Filters, a new folder at the end (V0.11.364). */}
+              <Toolbar end={isEvidenceView && canWrite ? <Tooltip content={folderPath.length >= MAX_FOLDER_DEPTH ? `Folders can be nested up to ${MAX_FOLDER_DEPTH} levels deep` : "Create a folder here"}><span className="rm-tooltip-anchor"><Button disabled={folderPath.length >= MAX_FOLDER_DEPTH} onClick={() => setNewFolderOpen((open) => !open)} type="button" variant="secondary"><FolderPlus size={ICON_SIZE.md} /> New folder</Button></span></Tooltip> : null} label="Evidence filters" search={<SearchField aria-label="Search evidence files" onValueChange={setArtifactQuery} placeholder="Search file name or path" value={artifactQuery} />}>
+                <FilterMenu active={evidenceFilters}>
+                  <fieldset className="shared-artifact-type-menu-panel"><legend className="rm-field-label">File types</legend>
+                      <Checkbox checked={artifactTypes.length === 0} label="All types" onCheckedChange={() => setArtifactTypes([])} />
+                      {fileCategories.map((option) => {
+                        const isSelected = artifactTypes.includes(option.value);
+                        return <Checkbox checked={isSelected} key={option.value} label={<>{fileCategoryIcon(option.value, ICON_SIZE.sm)}<span>{option.label}</span></>} onCheckedChange={() => toggleArtifactType(option.value)} />;
+                      })}
+                  </fieldset>
+                  {labels.length ? <Field label="Label">{(control) => <Dropdown aria-label="Label" id={control.id} onValueChange={setArtifactLabel} options={[{ label: "All labels", value: "" }, ...labels.map((label) => ({ label: label.name, value: label.id }))]} value={labelId} />}</Field> : null}
+                </FilterMenu>
+              </Toolbar>
+              <FilterChips active={evidenceFilters} onClearAll={() => { setArtifactTypes([]); setArtifactLabel(""); }} />
               {isEvidenceView && newFolderOpen ? <form className="shared-folder-form" onSubmit={addFolder}><Field label="Folder name" required><Input autoFocus maxLength={80} onChange={(event) => setNewFolderName(event.target.value)} placeholder={folderPath.length ? `New folder in ${folderPath[folderPath.length - 1].name}` : "New folder name"} value={newFolderName} /></Field><Button busy={isSubmitting} type="submit" variant="main">Create</Button><Button onClick={() => { setNewFolderOpen(false); setNewFolderName(""); }} variant="secondary">Cancel</Button></form> : null}
               {evidenceQuery?.isLoading ? <FeedbackNotice kind="loading" title={isDocumentsView ? "Loading documents" : "Loading evidence"} /> : null}{evidenceQuery?.error ? <FeedbackNotice action="Try again" detail={apiMessage(evidenceQuery?.error)} kind="error" onAction={() => void evidenceQuery?.refetch()} title={isDocumentsView ? "Documents could not be loaded" : "Evidence could not be loaded"} /> : null}{liveStatus}<div className="shared-artifact-browser-meta"><div className="shared-artifact-browser-summary">{isEvidenceView && !hasFolderFilters && (folders.length || currentFolderId) ? <nav aria-label="Folder path" className="shared-folder-path"><button className={currentFolderId ? "" : "current"} onClick={() => setCurrentFolderId(null)} type="button">All evidence</button>{folderPath.map((folder, index) => <span key={folder.id}><ChevronRight size={ICON_SIZE.sm} /><button className={index === folderPath.length - 1 ? "current" : ""} onClick={() => setCurrentFolderId(folder.id)} type="button">{folder.name}</button></span>)}</nav> : null}<span>{isEvidenceView && !hasFolderFilters ? `${visibleFolders.length} ${visibleFolders.length === 1 ? "folder" : "folders"} · ${artifactTotal} ${artifactTotal === 1 ? "file" : "files"}` : `${artifactTotal} ${artifactTotal === 1 ? "file" : "files"}${hasArtifactFilters ? " matching filters" : ""}`}</span><span className="shared-artifact-sort-note">Newest first</span></div><SegmentedControl aria-label="Evidence view" onValueChange={chooseViewMode} options={[{ icon: <Grid size={ICON_SIZE.md} />, name: "Grid view", value: "grid" }, { icon: <List size={ICON_SIZE.md} />, name: "List view", value: "list" }]} value={artifactViewMode} /></div>
               {canWrite && isEvidenceView && pagedArtifacts.length ? <div aria-label="Select several files" aria-orientation="horizontal" className="shared-bulk-bar" onFocus={bulkToolbar.onFocus} onKeyDown={bulkToolbar.onKeyDown} ref={bulkToolbar.ref} role="toolbar">{selecting ? <SelectionBar clearLabel="Done" count={selectedIds.size} label="Change the selected files" onClear={() => { setSelecting(false); setSelectedIds(new Set()); }}><Button disabled={isSubmitting || !selectedIds.size} onClick={() => openItemDialog({ kind: "move-files", artifacts: selectedArtifacts() })} type="button" variant="secondary"><FolderMove size={ICON_SIZE.sm} /> Move…</Button><Button disabled={isSubmitting || !selectedIds.size} onClick={() => previewReview("verified")} type="button" variant="secondary">Mark verified</Button><Button disabled={isSubmitting || !selectedIds.size} onClick={() => previewReview("needs_review")} type="button" variant="secondary">Needs review</Button><Button disabled={isSubmitting || !selectedIds.size} onClick={() => previewReview("outdated")} type="button" variant="secondary">Mark outdated</Button><Button disabled={isSubmitting || !selectedIds.size} onClick={() => openItemDialog({ kind: "delete-files", artifacts: selectedArtifacts() })} type="button" variant="secondary"><Trash size={ICON_SIZE.sm} /> Delete</Button></SelectionBar> : <Button onClick={() => setSelecting(true)} type="button" variant="secondary">Select files</Button>}</div> : null}
