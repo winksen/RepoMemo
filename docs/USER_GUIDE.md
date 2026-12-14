@@ -945,7 +945,7 @@ From your authenticator app, or a recovery code. If you have neither, ask a syst
 
 ### Routines: detail
 
-A routine runs a request on a schedule as its owner, with read tools only, and posts the answer in a chat of its own and tells its owner.
+A routine runs a request on a schedule as its owner, with read tools only, and posts the answer in a chat of its own and tells its owner. Administrators find every routine and the limits on them under **CAIRN administration › Routines**; usage and the history of changes are together under **Activity**, and **Setup** comes first while a workspace still waits for its brief.
 
 ### Token reach: detail
 

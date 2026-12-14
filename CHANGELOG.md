@@ -2,6 +2,21 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.355 (2026-12-14)
+
+CAIRN administration in task order
+
+### Changed
+- CAIRN administration puts Setup first, and opens on it, while any workspace still waits for its brief; once every brief is in place, Setup moves after Routines.
+- Routines have their own tab instead of sharing Memory.
+- Usage and History are one tab, Activity; their old addresses (`/cairn/admin/usage`, `/cairn/admin/history`) open it.
+
+### Try it
+- Refresh the page; open CAIRN administration with a workspace whose brief is not approved, then open Routines and Activity, and an old `/cairn/admin/usage` link.
+
+### Checks
+- Type check. The new section test was written, not run; the page was not looked at.
+
 ## V0.11.354 (2026-12-14)
 
 System settings are searchable

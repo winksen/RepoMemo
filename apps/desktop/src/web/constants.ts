@@ -5,7 +5,8 @@ export const SYSTEM_SECTIONS = ["overview", "usage", "users", "settings", "logs"
 export type SystemSection = typeof SYSTEM_SECTIONS[number];
 
 /** The sections of the CAIRN administration page (V0.9.72). The server says which of them a person may open. */
-export const CAIRN_ADMIN_SECTIONS = ["overview", "models", "organizations", "guardrails", "abilities", "memory", "setup", "usage", "history"] as const;
+/** The CAIRN administration's sections in task order (V0.11.355); `usage` and `history` are old addresses of Activity. */
+export const CAIRN_ADMIN_SECTIONS = ["overview", "models", "organizations", "guardrails", "abilities", "memory", "routines", "setup", "activity", "usage", "history"] as const;
 export type CairnAdminSection = typeof CAIRN_ADMIN_SECTIONS[number];
 
 /** What the Retrieval page can limit a search to, by evidence state. */

@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.11 → 1.0 (polish)
 
-> **Current:** `V0.11.354` (2026-12-14) · **Next:** V0.11.355, the [UX plan](plans/2026-12-14-0.11-ux.md)
+> **Current:** `V0.11.355` (2026-12-14) · **Next:** V0.11.356, the [UX plan](plans/2026-12-14-0.11-ux.md)
 
 > **Theme:** Polish before 1.0: finish the owed screens, close the review's findings, make the product faster and calmer · **Baseline:** the 0.10 pilot line (V0.10.0 to V0.10.11) · **Related:** [Roadmap](ROADMAP.md#the-011x-line-polish-before-10) · [Polish review](analysis/2026-11-25-polish-review.md) · [Polish plan](plans/2026-11-25-0.11-polish.md) · [Ship plan](plans/2026-12-09-0.11-ship.md) · [Commit briefs](plans/ship-briefs/README.md) · [Indexing study](analysis/2026-12-02-indexing-and-knowledge-study.md) · [Security audit](security/2026-12-02-0.12-security-audit.md)
 
@@ -353,7 +353,7 @@
 | **V0.11.352** | 🧪 2026-12-14 | CA. Settings that read | 🔧 | Organization administration regrouped | Group General, Members, AI and CAIRN, and Templates, with members as a `DataTable` and inviting in a `Dialog` | Members fit at 1000 px with their actions in a menu |
 | **V0.11.353** | 🧪 2026-12-14 | CA. Settings that read | 🔧 | Profile regrouped | Group Account, Notifications, Security (Password, Two-step, Sessions), CAIRN (Preferences, Personal memory) and API tokens, with sessions and tokens as `DataTable`s | Each profile screen holds one subject, and sessions and tokens sort by date |
 | **V0.11.354** | 🧪 2026-12-14 | CA. Settings that read | 🔧 | System settings are searchable | Add *Find a setting* over names and descriptions, show the groups as sections, fold the environment's read-only values into a `Disclosure`, and save through `SaveBar` | Typing "mail" shows only the mail settings |
-| **V0.11.355** | 🔜 | CA. Settings that read | 🔧 | CAIRN administration in task order | Put Setup first until it is done, give Routines their own section out of Memory, and join Usage and History as Activity | A new installation opens on Setup, and routines are found under their own name |
+| **V0.11.355** | 🧪 2026-12-14 | CA. Settings that read | 🔧 | CAIRN administration in task order | Put Setup first until it is done, give Routines their own section out of Memory, and join Usage and History as Activity | A new installation opens on Setup, and routines are found under their own name |
 | **V0.11.356** | 🔜 | CA. Settings that read | 🔧 | Sign-in settings by provider | Show only the fields of the chosen sign-in provider, with claims and mapping in a `Disclosure` (D5) | At most five fields show before *Advanced* is opened |
 | **V0.11.357** | 🔜 | CA. Settings that read | 🔧 | Mail settings in two parts | Show host, port and sender, fold security and authentication into a `Disclosure`, and put *Send a test mail* beside Save | A test mail can be sent without scrolling |
 | **V0.11.358** | 🔜 | CA. Settings that read | 🔧 | CAIRN models as a table | List models in a `DataTable` with adding and editing in a `Dialog`, instead of inline forms | The models section fits at 1000 px, and editing a model opens it alone |

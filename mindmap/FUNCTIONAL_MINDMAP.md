@@ -3329,6 +3329,10 @@ The backup drill exercises a checksum-verified second copy, isolated restore, da
 
 - The CAIRN button and its menu left the top bar; a floating button opens the chat on any page but CAIRN's own. The *Quick question* dialog is removed, as the panel does the same without leaving the page.
 
+## V0.11.355 — CAIRN administration in task order.
+
+- `allowedSections` orders the CAIRN administration: Setup first while a brief is required, Routines apart from Memory, and Activity joining Usage and History, whose addresses lead to it.
+
 ## V0.11.354 — Find a setting.
 
 - System › Settings filters its settings and panels by the words typed in *Find a setting*; the environment's read-only values are in a `Disclosure`.

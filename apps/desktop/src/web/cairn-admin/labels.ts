@@ -11,4 +11,6 @@ export const CAIRN_ADMIN_LABELS: Record<CairnAdminSection, string> = {
   setup: "Setup",
   usage: "Usage",
   history: "History",
+  routines: "Routines",
+  activity: "Activity",
 };

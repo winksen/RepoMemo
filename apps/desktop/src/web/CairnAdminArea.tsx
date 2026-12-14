@@ -1,10 +1,14 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { SharedLayout } from "../components/SharedLayout";
 import { EmptyState } from "../components/ui/empty-state";
 import type { SharedSession } from "../types";
 import { CAIRN_ADMIN_SECTIONS, type CairnAdminSection } from "./constants";
 import { allowedSections, CairnAdminLoading, CairnAdminNavigation, CairnAdminPanel, useCairnAdminView } from "./cairn-admin/CairnAdminPanel";
 import { cairnAdminPath, navigate } from "./router";
+import { useServerState } from "../lib/useServerState";
+import { cairnAdminKeys } from "../lib/queryClient";
+import { getCairnSetup } from "../lib/sharedApi";
+import type { CairnSetupRow } from "../types";
 
 /** The CAIRN administration area. Loaded on demand: most people never open it. */
 export default function CairnAdminArea({
@@ -21,12 +25,20 @@ export default function CairnAdminArea({
   signOut: () => void;
 }) {
   const [view, isLoading, reload, , error] = useCairnAdminView(accessToken);
-  const sections = allowedSections(view);
-  // A section the person may not open leads to the first one they may.
-  const shown: CairnAdminSection = sections.includes(section) ? section : (sections[0] ?? CAIRN_ADMIN_SECTIONS[0]);
+  // Setup leads while any workspace still waits for its brief (V0.11.355); the rows are the Setup page's own, shared through the cache.
+  const [setupRows] = useServerState<CairnSetupRow[] | null>({ key: cairnAdminKeys.setup(), fetch: () => getCairnSetup(accessToken), initial: null, enabled: Boolean(view?.sections.includes("setup")) });
+  const setupFirst = Boolean(setupRows?.some((row) => row.required));
+  const sections = allowedSections(view, setupFirst);
+  // Usage and History are part of Activity now; the bare address opens the first tab; a section the person may not open leads to the first one they may.
+  // Only on arrival: the bare address is also Overview's own once the person has moved on.
+  const landing = useRef(/\/cairn\/admin\/?$/.test(window.location.pathname));
+  const settled = Boolean(view) && (setupRows !== null || !view?.sections.includes("setup"));
+  const asked: CairnAdminSection = section === "usage" || section === "history" ? "activity" : landing.current && settled ? (sections[0] ?? section) : section;
+  const shown: CairnAdminSection = sections.includes(asked) ? asked : (sections[0] ?? CAIRN_ADMIN_SECTIONS[0]);
   useEffect(() => {
+    if (settled) landing.current = false;
     if (view && shown !== section) navigate(cairnAdminPath(shown), true);
-  }, [view, shown, section]);
+  }, [view, shown, section, settled]);
   return (
     <SharedLayout
       apiAvailable={apiAvailable}
