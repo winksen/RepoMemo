@@ -1,4 +1,7 @@
 import { useMemo, useState } from "react";
+import { EmptyState } from "../../components/ui/empty-state";
+import { Disclosure } from "../../components/ui/disclosure";
+import { SearchField } from "../../components/ui/search-field";
 import { MailSettingsPanel } from "../../components/MailSettingsPanel";
 import { InstanceSettings } from "../../components/InstanceSettings";
 import { IdentitySettings } from "../../components/IdentitySettings";
@@ -65,6 +68,7 @@ export function SettingsSection({ accessToken, session }: { accessToken: string;
   const [settings, , , setSettings] = useSystemData<SystemSettings>(systemKeys.settings(), () => getSystemSettings(accessToken), { failure: "Settings could not be loaded." });
   const [draft, setDraft] = useState<Record<string, boolean | number | string>>({});
   const [isBusy, setIsBusy] = useState(false);
+  const [find, setFind] = useState("");
 
   const groups = useMemo(() => {
     const byGroup = new Map<string, SystemSetting[]>();
@@ -110,11 +114,8 @@ export function SettingsSection({ accessToken, session }: { accessToken: string;
   const readOnly = !session.is_system_admin;
   return <>
     {readOnly ? <p className="shared-muted-copy">Read only: only system administrators change these settings.</p> : null}
-    <SectionedSettings label="Server settings sections" sections={[
-      ...groups.map(([group, entries]): SectionOfSettings => ({ key: groupKey(group), label: group, content:
-      <section className="shared-settings-group">
-        <PanelHeading icon={Adjustments} title={group} />
-        <div className="rm-system-settings">{entries.map((setting) => {
+    {(() => {
+    const settingRow = (setting: SystemSetting) => {
           const value = draft[setting.key] ?? setting.value;
           const inputId = `system-setting-${setting.key}`;
           return <div className="rm-system-setting" key={setting.key}>
@@ -126,7 +127,12 @@ export function SettingsSection({ accessToken, session }: { accessToken: string;
               {setting.overridden && !readOnly ? <Button disabled={isBusy} onClick={() => void reset(setting)} variant="secondary"><Rotate size={ICON_SIZE.sm} /> Use default</Button> : null}
             </div>
           </div>;
-        })}</div>
+    };
+    const sections: SectionOfSettings[] = [
+      ...groups.map(([group, entries]): SectionOfSettings => ({ key: groupKey(group), label: group, content:
+      <section className="shared-settings-group">
+        <PanelHeading icon={Adjustments} title={group} />
+        <div className="rm-system-settings">{entries.map(settingRow)}</div>
         </section>
       })),
       { key: "ai", label: "AI", content: <section className="shared-settings-group">
@@ -143,9 +149,24 @@ export function SettingsSection({ accessToken, session }: { accessToken: string;
       { key: "server", label: "Set by the server", content: <section className="shared-settings-group">
         <PanelHeading description="read only" icon={Server} title="Set by the server environment" />
         <p className="shared-muted-copy">These are chosen by whoever runs the server, through environment variables, and need a restart to change.</p>
-        <Facts items={settings.environment.map((fact) => [fact.label, fact.value])} />
+        <Disclosure id="system.environment" title={`Show the ${settings.environment.length} values`}><Facts items={settings.environment.map((fact) => [fact.label, fact.value])} /></Disclosure>
       </section> },
-    ]} />
+    ];
+    // Find a setting (V0.11.354): the settings whose name or description holds every word, and the panels named by them.
+    const words = find.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    const holds = (...texts: string[]) => words.every((word) => texts.some((text) => text.toLowerCase().includes(word)));
+    const found = words.length ? groups.map(([group, entries]) => [group, entries.filter((setting) => holds(setting.label, setting.description))] as const).filter(([, entries]) => entries.length) : [];
+    const panels = words.length ? sections.filter((section) => !groups.some(([group]) => groupKey(group) === section.key) && holds(String(section.label), section.key)) : [];
+    return <>
+      <SearchField aria-label="Find a setting" className="rm-system-find" onValueChange={setFind} placeholder="Find a setting" value={find} />
+      {!words.length ? <SectionedSettings label="Server settings sections" sections={sections} />
+        : found.length || panels.length ? <div className="rm-system-found">
+          {found.map(([group, entries]) => <section className="shared-settings-group" key={group}><PanelHeading icon={Adjustments} title={group} /><div className="rm-system-settings">{entries.map(settingRow)}</div></section>)}
+          {panels.map((panel) => <div key={panel.key}>{panel.content}</div>)}
+        </div>
+        : <EmptyState action={<Button onClick={() => setFind("")} variant="secondary">Clear the search</Button>} description="No setting's name or description holds those words." title={`Nothing matches “${find.trim()}”`} />}
+    </>;
+    })()}
     {readOnly ? null : <SaveBar busy={isBusy} changes={changed} disabled={hasProblem} onDiscard={() => setDraft({})} onSave={() => void save()} />}
   </>;
 }

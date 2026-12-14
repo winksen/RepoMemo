@@ -276,6 +276,10 @@ h3.rm-repo-caption { margin: 0 0 10px; }
 .rm-system-actions { display: flex; gap: 8px; }
 .rm-system-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 20px; min-width: 0; }
 /* The CAIRN run budgets on the administration page (V0.9.74). */
+.rm-system-find { max-width: 360px; margin-bottom: 16px; }
+.rm-system-found { display: grid; gap: 20px; max-width: var(--page-form); }
+.rm-system-find { max-width: 360px; margin-bottom: 16px; }
+.rm-system-found { display: grid; gap: 20px; max-width: var(--page-form); }
 .rm-system-budget-form { display: grid; gap: 16px; max-width: 560px; }
 .rm-system-budget-row { display: flex; align-items: center; gap: 8px; }
 .rm-system-budget-row .rm-input { max-width: 160px; }

@@ -2,6 +2,21 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.354 (2026-12-14)
+
+System settings are searchable
+
+### Changed
+- System › Settings has *Find a setting*: typing shows only the settings whose name or description holds every word, and the panels named by them (typing "mail" shows the mail settings).
+- The values set by the server's environment are folded behind *Show the n values*, which stays open once opened.
+- Changes are saved through the bar at the foot of the page, as since V0.11.337.
+
+### Try it
+- Refresh the page; in System › Settings type "mail", then a word that matches nothing, then open *Set by the server*.
+
+### Checks
+- Type check and styles check. Web tests and the page were not run.
+
 ## V0.11.353 (2026-12-14)
 
 Profile regrouped
