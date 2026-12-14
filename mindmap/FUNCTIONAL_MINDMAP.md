@@ -3329,6 +3329,10 @@ The backup drill exercises a checksum-verified second copy, isolated restore, da
 
 - The CAIRN button and its menu left the top bar; a floating button opens the chat on any page but CAIRN's own. The *Quick question* dialog is removed, as the panel does the same without leaving the page.
 
+## V0.11.350 — Workspace settings in groups.
+
+- Workspace settings are grouped (General, AI, Connections, Data, Danger zone) with one panel per section and keys like `connections.webhooks`; search requests moved to Retrieval.
+
 ## V0.11.349 — Grouped settings sections.
 
 - `SectionedSettings` takes a `group` per section, drawn as headings in the side list, with keys `group.subject`; an old key naming a group opens its first section.

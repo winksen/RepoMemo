@@ -2,6 +2,21 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.350 (2026-12-14)
+
+Workspace settings, one subject at a time
+
+### Changed
+- A workspace's settings show one subject per screen, under group headings: General (look and template), AI (CAIRN and models, policy, usage), Connections (repositories, connectors, webhooks, chat, publications), Data (import, export, trash) and the Danger zone.
+- Each screen has its own address (`?section=connections.webhooks`); an old link such as `?section=connections` opens the group's first screen.
+- Search requests moved from Settings › General to the foot of Insights › Retrieval, where each person sees their own and administrators answer everyone's.
+
+### Try it
+- Refresh the page; open a workspace's Settings and go through each screen, then open Retrieval and scroll to *Search requests*.
+
+### Checks
+- Type check. Web tests and the page were not run.
+
 ## V0.11.349 (2026-12-14)
 
 Grouped settings sections
