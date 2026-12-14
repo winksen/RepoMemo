@@ -2,6 +2,20 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.341 (2026-12-14)
+
+A group's sections under its tab
+
+### Changed
+- The open group's sections show in a smaller row under the workspace row (for example Memory, Decisions, Map and Review under Knowledge), so every section is two clicks or fewer from any other.
+- The number of items waiting for your review shows on Knowledge and on Review.
+
+### Try it
+- Refresh the page; open Knowledge, then Map from the row under it, then Files › Repositories.
+
+### Checks
+- Type check and styles check. The new row tests were written, not run; the page was not looked at.
+
 ## V0.11.340 (2026-12-14)
 
 Workspace sections in six groups

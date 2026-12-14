@@ -3329,6 +3329,10 @@ The backup drill exercises a checksum-verified second copy, isolated restore, da
 
 - The CAIRN button and its menu left the top bar; a floating button opens the chat on any page but CAIRN's own. The *Quick question* dialog is removed, as the panel does the same without leaving the page.
 
+## V0.11.341 — A group's sections.
+
+- The open group's sections are a second, smaller `Tabs` row under the workspace row, with the review count on Knowledge and on Review.
+
 ## V0.11.340 — Workspace sections in groups.
 
 - The workspace row shows the groups of `WORKSPACE_GROUPS` (Overview, Files, Knowledge, Work, Insights) with People and Settings pinned; a group opens on its first section and the review count shows on Knowledge. Addresses are unchanged.

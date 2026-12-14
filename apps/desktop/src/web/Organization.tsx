@@ -248,7 +248,8 @@ export function WorkspaceTopbar({
     };
   };
   const openGroup = workspaceGroupOf(activeSection);
-  return <Tabs
+  const openSections = groups.find((group) => group.key === openGroup)?.sections ?? [];
+  return <><Tabs
     active={openGroup ?? activeSection}
     items={groups.map(groupTab)}
     label="Workspace sections"
@@ -259,5 +260,8 @@ export function WorkspaceTopbar({
       else onNavigate(key as WorkspaceSection);
     } : undefined}
     pinned={isWorkspaceAdmin ? PINNED_SECTIONS.map((section) => ({ ...tab(section), name: nameOf(section) })) : []}
-  />;
+  />
+  {/* The open group's sections in a smaller row under it (V0.11.341), so every section is two clicks from any other. */}
+  {openSections.length > 1 ? <Tabs active={activeSection} className="is-sub" items={openSections.map(tab)} label={`${WORKSPACE_GROUPS.find((group) => group.key === openGroup)?.label ?? ""} sections`} onSelect={onNavigate ? (key) => onNavigate(key as WorkspaceSection) : undefined} /> : null}
+  </>;
 }

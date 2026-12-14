@@ -264,3 +264,25 @@ describe("the workspace row in groups", () => {
     expect(screen.queryByRole("button", { name: "Settings" })).toBeNull();
   });
 });
+
+describe("a group's sections under its tab", () => {
+  it("shows the open group's sections with the review count on Knowledge and on Review", () => {
+    vi.mocked(useTemplate).mockReturnValue([null, vi.fn(), {} as never]);
+    vi.mocked(useReviewQueue).mockReturnValue([{ items: [{}, {}] } as never, vi.fn(), {} as never]);
+    const onNavigate = vi.fn();
+    render(<WorkspaceTopbar accessToken="t" activeSection="map" onNavigate={onNavigate} workspace={workspace("owner")} />);
+    const row = screen.getByRole("navigation", { name: "Knowledge sections" });
+    expect(row.textContent).toContain("Memory");
+    expect(row.textContent).toContain("Decisions");
+    expect(screen.getByRole("button", { name: /^Review/ }).textContent).toContain("2");
+    expect(screen.getByRole("button", { name: /^Knowledge/ }).textContent).toContain("2");
+    fireEvent.click(screen.getByRole("button", { name: /^Decisions/ }));
+    expect(onNavigate).toHaveBeenCalledWith("decisions");
+  });
+
+  it("draws no second row for a group of one section", () => {
+    vi.mocked(useTemplate).mockReturnValue([null, vi.fn(), {} as never]);
+    render(<WorkspaceTopbar accessToken="t" activeSection="overview" onNavigate={vi.fn()} workspace={workspace("owner")} />);
+    expect(screen.queryByRole("navigation", { name: "Overview sections" })).toBeNull();
+  });
+});
