@@ -2,6 +2,20 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.339 (2026-12-14)
+
+The style check guards the fit
+
+### Changed
+- `npm run styles:check` refuses a new `width` or `min-width` over 480 px and a `white-space: nowrap` with neither an ellipsis nor a scroll; the 19 older ones are listed in its baseline.
+- A unit inside a field no longer sets `nowrap`.
+
+### Try it
+- Run `npm run styles:check`; add `.x { width: 600px; }` to a stylesheet and run it again.
+
+### Checks
+- Styles check, which also checks that a planted sample of each is refused.
+
 ## V0.11.338 (2026-12-14)
 
 Inputs with units and short fields

@@ -11,7 +11,10 @@
 //   - no `height` or `min-height` in pixels on a button, input, select or dropdown trigger:
 //     controls take `var(--control-height)` and its siblings;
 //   - no frame inside a frame (V0.11.158): a `*-card` container inside another `*-card` container that sets its own border,
-//     background or shadow (a card holds rows, not cards); `box-shadow` itself is for menus, dialogs, toasts and the floating CAIRN button.
+//     background or shadow (a card holds rows, not cards); `box-shadow` itself is for menus, dialogs, toasts and the floating CAIRN button;
+//   - nothing that pushes a page sideways (V0.11.339): no `width` or `min-width` over 480 px (a page takes a width
+//     token, `--page-reading` or `--page-form`, as its `max-width`), and no `white-space: nowrap` without either
+//     `text-overflow: ellipsis` or an `overflow` that scrolls.
 //
 // What the tree already did before these rules is listed in `scripts/styles-baseline.json`. The
 // check fails for anything not in that list (a new violation) and for a listed entry that is gone
@@ -143,16 +146,20 @@ function violationsIn(file, text) {
       const value = match[1].trim();
       if (!/^var\(--layer-[\w-]+\)$/.test(value) && !/^(0|-1|auto)$/.test(value)) add("raw layer", selectors.join(", "), `z-index: ${value}`);
     }
+    for (const match of rule.body.matchAll(/(?:^|[;\s])((?:min-)?width)\s*:\s*(\d+)px\s*(?=;|$)/g)) {
+      if (Number(match[2]) > 480) add("fixed width", selectors.join(", "), `${match[1]}: ${match[2]}px`);
+    }
+    if (/white-space\s*:\s*nowrap/.test(rule.body) && !/text-overflow\s*:\s*ellipsis/.test(rule.body) && !/overflow(?:-x)?\s*:\s*(?:auto|scroll)/.test(rule.body)) add("nowrap", selectors.join(", "), "cut it with an ellipsis or let it scroll");
   }
   return found;
 }
 
 // The rules must keep catching what they exist for: a planted stylesheet has to trip each of them,
 // and its clean twin none.
-const PLANTED = [".page-form input { height: 40px; }", ".card { color: #ff0000; z-index: 5; }", ".rm-button.mine { min-height: 30px; }", ".shared-a-card .shared-b-card { border: 1px solid; }"].join(" ");
-const CLEAN = ":root { --ok: #123456; } .shared-a-card .shared-b-card { margin: 0; } .shared-a-card .shared-c-title { border: 1px solid; } .fine { color: var(--color-text); z-index: var(--layer-raised); min-height: var(--control-height); }";
+const PLANTED = [".page-form input { height: 40px; }", ".card { color: #ff0000; z-index: 5; }", ".rm-button.mine { min-height: 30px; }", ".shared-a-card .shared-b-card { border: 1px solid; }", ".wide { width: 600px; }", ".cut { white-space: nowrap; }"].join(" ");
+const CLEAN = ":root { --ok: #123456; } .shared-a-card .shared-b-card { margin: 0; } .shared-a-card .shared-c-title { border: 1px solid; } .fine { color: var(--color-text); z-index: var(--layer-raised); min-height: var(--control-height); } .narrow { width: 480px; max-width: 1200px; } .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .strip { overflow-x: auto; white-space: nowrap; }";
 const caught = new Set(violationsIn("01-planted.css", PLANTED).map((violation) => violation.split(" | ")[0]));
-for (const kind of ["bare element", "raw colour", "raw layer", "control height", "nested card"]) {
+for (const kind of ["bare element", "raw colour", "raw layer", "control height", "nested card", "fixed width", "nowrap"]) {
   if (!caught.has(kind)) problems.push(`the style check no longer catches a planted ${kind}`);
 }
 if (violationsIn("02-clean.css", CLEAN).length) problems.push("the style check refuses a clean stylesheet");
@@ -191,4 +198,4 @@ if (problems.length) {
   for (const problem of problems) console.error(`✗ ${problem}`);
   process.exit(1);
 }
-console.log(`Stylesheets are under ${LIMIT} lines and imported in order (${files.length} files in src/styles); no new bare element style, raw colour, raw layer or raw control height (${baseline.length} older ones are listed in scripts/styles-baseline.json).`);
+console.log(`Stylesheets are under ${LIMIT} lines and imported in order (${files.length} files in src/styles); no new bare element style, raw colour, raw layer, raw control height, fixed width or bare nowrap (${baseline.length} older ones are listed in scripts/styles-baseline.json).`);

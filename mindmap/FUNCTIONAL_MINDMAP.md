@@ -3329,6 +3329,10 @@ The backup drill exercises a checksum-verified second copy, isolated restore, da
 
 - The CAIRN button and its menu left the top bar; a floating button opens the chat on any page but CAIRN's own. The *Quick question* dialog is removed, as the panel does the same without leaving the page.
 
+## V0.11.339 — The style check guards the fit.
+
+- `styles:check` refuses a new width over 480 px and a `nowrap` without an ellipsis or a scroll.
+
 ## V0.11.338 — Units inside fields.
 
 - `Input` takes a `prefix` or a `suffix` (the unit) inside its border, read with the field; number fields are at most 200 px, and `Field` can be `short` or `medium`.

@@ -11,7 +11,7 @@
 .rm-input-affix:hover:not([data-disabled]), .rm-input-affix:focus-within { border-color: var(--color-accent); }
 .rm-input-affix:has(> .rm-input[aria-invalid="true"]) { border-color: var(--color-danger); }
 .rm-input-affix > .rm-input { flex: 1; min-width: 0; border: 0; border-radius: 0; }
-.rm-input-affix-text { flex: 0 0 auto; padding: 0 var(--control-padding-x); font-size: 13px; white-space: nowrap; }
+.rm-input-affix-text { flex: 0 0 auto; padding: 0 var(--control-padding-x); font-size: 13px; }
 .rm-input-affix > .rm-input + .rm-input-affix-text, .rm-input-affix > .rm-input-affix-text + .rm-input { padding-left: 0; }
 .rm-input-affix > .rm-input-affix-text:first-child { padding-right: 4px; }
 /* A number is never wider than a short field. */
