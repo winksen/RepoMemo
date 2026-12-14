@@ -233,9 +233,11 @@ export function WorkspaceTopbar({
       title: name !== TABS[section].label ? TABS[section].label : undefined,
     };
   };
-  // The sections this person has, in the template's order; each group shows the ones it holds (V0.11.340).
+  // The sections this person has, in the template's order; each group holds its own in that order (V0.11.340, V0.11.342).
   const available = [...arranged.tabs, ...arranged.more].filter((section) => !isPinned(section));
-  const groups = WORKSPACE_GROUPS.map((group) => ({ ...group, sections: group.sections.filter((section) => available.includes(section)) })).filter((group) => group.sections.length > 0);
+  const groups = WORKSPACE_GROUPS.map((group) => ({ ...group, sections: available.filter((section) => group.sections.includes(section)) })).filter((group) => group.sections.length > 0);
+  // A group whose every section the template keeps under *More* goes behind *More* itself.
+  const isLesser = (group: (typeof groups)[number]) => Boolean(template?.sections) && group.sections.every((section) => arranged.more.includes(section));
   const groupTab = (group: (typeof groups)[number]): TabItem => {
     const Icon = GROUP_ICONS[group.key];
     const count = group.sections.includes("review") ? waiting : 0;
@@ -251,8 +253,9 @@ export function WorkspaceTopbar({
   const openSections = groups.find((group) => group.key === openGroup)?.sections ?? [];
   return <><Tabs
     active={openGroup ?? activeSection}
-    items={groups.map(groupTab)}
+    items={groups.filter((group) => !isLesser(group)).map(groupTab)}
     label="Workspace sections"
+    more={groups.filter(isLesser).map(groupTab)}
     onSelect={onNavigate ? (key) => {
       const group = groups.find((entry) => entry.key === key);
       // A group opens on its first section; choosing the open group again stays where you are.

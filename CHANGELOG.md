@@ -2,6 +2,20 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.342 (2026-12-14)
+
+Templates follow the groups
+
+### Changed
+- A template's order and names apply inside the groups: under Files, a template that puts Repositories first shows it first, and a renamed section shows its name in its group's row.
+- A group whose every section the template keeps under *More* goes behind *More*.
+
+### Try it
+- Refresh the page; open workspaces made from different templates and compare the rows under Files and Knowledge, and a renamed section.
+
+### Checks
+- Type check. `templates:check` reports the three older problems of `TemplateArt.tsx`, unchanged. The new test was written, not run.
+
 ## V0.11.341 (2026-12-14)
 
 A group's sections under its tab

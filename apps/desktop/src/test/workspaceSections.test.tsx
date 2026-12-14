@@ -286,3 +286,16 @@ describe("a group's sections under its tab", () => {
     expect(screen.queryByRole("navigation", { name: "Overview sections" })).toBeNull();
   });
 });
+
+describe("templates and the groups", () => {
+  it("orders a group's sections and names them as the template does, and puts a group it keeps under More behind More", () => {
+    const sections = { primary: ["overview", "repositories", "evidence", "documents", "memory", "review", "decisions", "tasks", "projects", "people", "settings"], more: ["map", "health", "retrieval"], landing: "overview" };
+    vi.mocked(useTemplate).mockReturnValue([templateView(sections, { sections: { evidence: "Sources" }, artifact_types: {} }), vi.fn(), {} as never]);
+    const onNavigate = vi.fn();
+    render(<WorkspaceTopbar accessToken="t" activeSection="evidence" onNavigate={onNavigate} workspace={workspace("owner")} />);
+    const row = screen.getByRole("navigation", { name: "Files sections" });
+    expect([...row.querySelectorAll("[data-tab-key]")].map((tab) => tab.textContent)).toEqual(["Repositories", "Sources", "Documents"]);
+    expect(screen.queryByRole("button", { name: "Insights" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Knowledge" })).toBeTruthy();
+  });
+});

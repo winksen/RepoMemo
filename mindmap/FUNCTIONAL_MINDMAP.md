@@ -3329,6 +3329,10 @@ The backup drill exercises a checksum-verified second copy, isolated restore, da
 
 - The CAIRN button and its menu left the top bar; a floating button opens the chat on any page but CAIRN's own. The *Quick question* dialog is removed, as the panel does the same without leaving the page.
 
+## V0.11.342 — Templates and the groups.
+
+- A template orders and names the sections inside their groups, and a group whose sections it keeps under *More* goes behind *More*.
+
 ## V0.11.341 — A group's sections.
 
 - The open group's sections are a second, smaller `Tabs` row under the workspace row, with the review count on Knowledge and on Review.
