@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { limitRule } from "./limitRule";
 import { previewCairnRetention } from "../../lib/sharedApi";
 import type { Guardrails } from "../../types";
 import { Button } from "../../components/ui/button";
@@ -21,13 +22,13 @@ export function RetentionFields({ accessToken, disabled, guardrails, onChange, o
       setCounts(`Saving would delete now: ${result.run_histories.toLocaleString()} run histories, ${result.chats.toLocaleString()} chats, ${result.personal_memories.toLocaleString()} personal memories.`);
     } catch (error) { showToast("error", apiMessage(error, "The count could not be made.")); }
   }
-  const field = (label: string, key: "retention_trace_days" | "retention_chat_days" | "retention_memory_days", hint?: string) => <Field hint={hint ?? "Empty keeps what the server keeps."} label={label}>
+  const field = (label: string, key: "retention_trace_days" | "retention_chat_days" | "retention_memory_days", what: string, hint?: string) => <Field hint={limitRule(guardrails[key], (n) => `${what} are deleted after ${n} days.`, `${what} are kept as long as the server keeps them.`, hint)} label={label}>
     <Input disabled={disabled} inputMode="numeric" min={1} onChange={(event) => { setCounts(null); onChange({ ...guardrails, [key]: parse(event.target.value) }); }} suffix="days" type="number" value={guardrails[key] ?? ""} />
   </Field>;
   return <>
-    {field("Keep run histories for", "retention_trace_days", "Days. Never longer than the server's own setting.")}
-    {field("Keep chats for", "retention_chat_days")}
-    {field("Keep personal memory for", "retention_memory_days")}
+    {field("Keep run histories for", "retention_trace_days", "Run histories", "Never longer than the server's own setting.")}
+    {field("Keep chats for", "retention_chat_days", "Chats")}
+    {field("Keep personal memory for", "retention_memory_days", "Personal memories")}
     <div><Button disabled={disabled} onClick={() => void preview()} type="button" variant="secondary">Show what this would delete</Button>{counts ? <p className="shared-muted-copy">{counts}</p> : null}</div>
   </>;
 }

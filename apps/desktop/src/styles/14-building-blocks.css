@@ -5,6 +5,8 @@
 .rm-field-label { color: var(--color-text-muted); font-size: 12px; }
 /* Field widths (V0.11.338): a short value (a number, a port) or a medium one (a name), instead of the whole row. */
 .rm-field-short { max-width: 200px; }
+/* A limit's rule in words, first in its field's hint (V0.11.359). */
+.rm-limit-rule { color: var(--color-text); font-weight: 600; }
 .rm-field-medium { max-width: 360px; }
 /* Input with a prefix or unit: the boundary is drawn around its parts, from the control tokens. */
 .rm-input-affix { display: inline-flex; align-items: center; width: 100%; min-height: var(--control-height); overflow: hidden; color: var(--color-text-muted); background: var(--color-surface); border: var(--control-border) solid var(--color-border-strong); border-radius: var(--control-radius); transition: border-color 110ms var(--ease-control); }
