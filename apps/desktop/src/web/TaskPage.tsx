@@ -206,7 +206,6 @@ export function SharedTaskPage({ accessToken, apiAvailable, onBack, onOpenArtifa
 
   return (
     <SharedRecordLayout accessToken={accessToken} activeSection="tasks" apiAvailable={apiAvailable} organization={organization} organizations={organizations} session={session} signOut={signOut} subtitle={task ? `${task.key} · ${task.state_name} · ${workspace.workspace.name}` : "Loading the task…"} title={task?.title ?? taskKey} workspace={workspace} workspaces={workspaces}>
-      <div className="shared-detail-actions"><Button onClick={onBack} type="button" variant="secondary">Back to the tasks</Button></div>
       {task && detail ? <FigureTiles tiles={[
         { icon: Flag, label: "Priority", value: task.priority },
         { icon: User, label: "Assignee", value: task.assignee?.display_name ?? "Unassigned" },

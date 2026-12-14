@@ -121,6 +121,14 @@ th > .rm-badge,
 .rm-page-header.is-flat { padding-bottom: 0; border-bottom: 0; }
 .rm-page-header-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .rm-page-header-actions { display: flex; flex: 0 0 auto; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+/* Breadcrumb (V0.11.343): Organization › Workspace › Section › Item above a detail page's title. */
+.rm-breadcrumb-list { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 0 0 10px; padding: 0; color: var(--color-text-muted); font-size: 13px; list-style: none; }
+.rm-breadcrumb-item { display: inline-flex; align-items: center; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+.rm-breadcrumb-item + .rm-breadcrumb-item::before { color: var(--color-text-subtle); content: "›"; }
+.rm-breadcrumb-item [aria-current="page"] { color: var(--color-text); }
+.rm-breadcrumb-link { color: inherit; text-decoration: none; }
+.rm-breadcrumb-link:hover { color: var(--color-text); text-decoration: underline; }
+.rm-breadcrumb-link:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; border-radius: 4px; }
 .rm-page-header-back { margin: 0 0 8px; padding: 0; color: var(--color-text-muted); background: transparent; border: 0; cursor: pointer; font: inherit; font-size: 13px; }
 .rm-page-header-back:hover { color: var(--color-text); }
 .rm-page-header-back:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }

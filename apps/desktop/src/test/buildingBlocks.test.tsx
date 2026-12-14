@@ -467,3 +467,15 @@ describe("SaveBar", () => {
     expect(save).toHaveBeenCalled();
   });
 });
+
+describe("PageHeader breadcrumb", () => {
+  it("opens each crumb's page and marks the last one as the current page", () => {
+    const open = vi.fn();
+    render(<PageHeader breadcrumb={[{ href: "/orgs/o1", label: "Acme", onClick: open }, { href: "/spaces/w1", label: "Ops", onClick: vi.fn() }, { label: "T-12" }]} title="Fix the build" />);
+    const trail = screen.getByRole("navigation", { name: "Breadcrumb" });
+    expect(trail.textContent).toBe("AcmeOpsT-12");
+    fireEvent.click(screen.getByRole("link", { name: "Acme" }));
+    expect(open).toHaveBeenCalled();
+    expect(screen.getByText("T-12").getAttribute("aria-current")).toBe("page");
+  });
+});

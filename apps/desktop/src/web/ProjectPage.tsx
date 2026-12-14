@@ -96,7 +96,6 @@ export function SharedProjectPage({ accessToken, apiAvailable, onBack, onOpenArt
   const archived = Boolean(project?.archived_at) || project?.status === "archived";
   return (
     <SharedRecordLayout accessToken={accessToken} activeSection="projects" apiAvailable={apiAvailable} organization={organization} organizations={organizations} session={session} signOut={signOut} subtitle={project ? `${projectStatusLabel(project)} · ${projectProgress(project)}` : "Loading the project…"} title={project?.name ?? "Project"} workspace={workspace} workspaces={workspaces}>
-      <div className="shared-detail-actions"><Button onClick={onBack} type="button" variant="secondary">Back to the projects</Button></div>
       {!project && query.error ? <EmptyState action={<Button onClick={onBack} type="button" variant="secondary">Back to the projects</Button>} description={apiMessage(query.error)} title="The project could not be opened" /> : null}
       {project ? <FigureTiles tiles={[
         { icon: Flag, label: "Status", value: projectStatusLabel(project) },

@@ -26,8 +26,8 @@ import { useArtifactPicker, useGlossaryTerms } from "./workspace/data";
 import { useUnsavedChanges } from "../lib/unsavedChanges";
 import { LEDGER_ACTIONS, LIVE_REFRESH_DELAY_MS, type WorkspaceSection } from "./constants";
 import { apiMessage, citationLines, formatTime } from "./format";
-import { navigate } from "./router";
-import { OrganizationRail, WorkspaceTopbar } from "./Organization";
+import { navigate, organizationPath, routePath, workspaceHomePath } from "./router";
+import { OrganizationRail, WorkspaceTopbar, workspaceSectionLabel } from "./Organization";
 import { ICON_SIZE } from "../components/ui/icon";
 import { saveBlob } from "../lib/saveBlob";
 import { submitHint } from "../lib/submitShortcut";
@@ -294,6 +294,17 @@ export function SharedMemoryCardDetail({
   );
 }
 
+/** Organization › Workspace › Section › the page itself, each crumb before the last opening its page (V0.11.343). */
+function recordBreadcrumb(organization: Organization | undefined, workspace: SharedWorkspace, section: WorkspaceSection, title: string) {
+  const crumb = (label: string, href: string) => ({ href, label, onClick: () => navigate(href) });
+  return [
+    ...(organization ? [crumb(organization.name, organizationPath(organization.id))] : []),
+    crumb(workspace.workspace.name, workspaceHomePath(workspace.workspace.id)),
+    crumb(workspaceSectionLabel(section), routePath({ name: "workspace", workspaceId: workspace.workspace.id, section })),
+    { label: title },
+  ];
+}
+
 export function SharedRecordLayout({
   accessToken,
   activeSection,
@@ -324,7 +335,7 @@ export function SharedRecordLayout({
   return (
     <SharedLayout accent={workspaceColorKey(workspace.workspace)} apiAvailable={apiAvailable} onNavigate={navigate} session={session} signOut={signOut} sidebar={<OrganizationRail organizations={organizations} workspaceId={workspace.workspace.id} workspaces={workspaces} />} workspaceNavigation={<WorkspaceTopbar accessToken={accessToken} activeSection={activeSection} onNavigate={(section) => navigate(`/spaces/${encodeURIComponent(workspace.workspace.id)}/${section}`)} workspace={workspace} />}>
       <section className="shared-detail-shell">
-        <PageHeader description={subtitle} title={title} />
+        <PageHeader breadcrumb={recordBreadcrumb(organization, workspace, activeSection, title)} description={subtitle} title={title} />
         <div className="shared-record-content">{children}</div>
       </section>
     </SharedLayout>

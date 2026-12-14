@@ -2,6 +2,20 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.343 (2026-12-14)
+
+Breadcrumbs on detail pages
+
+### Changed
+- File, task, project, memory card and repository pages show where they sit above their title: Organization › Workspace › Section › the page. Each part opens its page, and the last one is the page you are on.
+- The task and project pages lose their *Back to the tasks* and *Back to the projects* buttons, which the breadcrumb replaces.
+
+### Try it
+- Refresh the page; open a task, a project, a file and a memory card, and use each part of the breadcrumb.
+
+### Checks
+- Type check and styles check. The new test was written, not run; the page was not looked at.
+
 ## V0.11.342 (2026-12-14)
 
 Templates follow the groups

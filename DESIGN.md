@@ -210,7 +210,9 @@ page's own version, and add to this list when a new one is added.
   are 16 px at most; the page title is the `PageHeader`.
 - **`PageHeader`**: the one header of a page: the title (the page's only `h1`,
   28 to 32 px), a short description, `controls` (menus for a scope or a
-  period) and actions at the end, and an optional back link. `flat` removes the
+  period) and actions at the end, and an optional back link. A detail page
+  gives it a `breadcrumb` (Organization › Workspace › Section › the page)
+  instead of a Back button; each crumb but the last opens its page. `flat` removes the
   rule under it, for a page that goes straight into its cards (the dashboard,
   both Overviews and the Organizations page). Every page header uses this block;
   a panel inside a page uses `PanelHeading`.
