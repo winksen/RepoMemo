@@ -2,6 +2,19 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.331 (2026-12-14)
+
+Toolbar block
+
+### Added
+- A shared toolbar for the controls above a list: the search first, then the filters, then the view switch and actions at the end. On a narrow panel it wraps onto a second line instead of overflowing. The lists move onto it in later releases.
+
+### Try it
+- Nothing visible yet: no page uses the toolbar in this release.
+
+### Checks
+- Type check and styles check. Web tests and the page were not run.
+
 ## V0.11.330 (2026-12-14)
 
 Nothing hides under the CAIRN button

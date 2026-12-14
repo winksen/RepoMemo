@@ -202,6 +202,10 @@ th > .rm-badge,
 .rm-option:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
 .rm-option:disabled { color: var(--color-text-subtle); cursor: default; }
 .rm-option small { overflow: hidden; color: var(--color-text-muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+/* Toolbar (V0.11.331): search, filters, then the view switch and actions at the end; wraps rather than overflow. */
+.rm-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+.rm-toolbar-search { flex: 1 1 220px; min-width: 0; max-width: 360px; }
+.rm-toolbar-end { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: auto; }
 /* Truncate: one line cut with an ellipsis, the full text in its tooltip (V0.11.329). */
 .rm-truncate { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Long names never push the layout: an unbroken word breaks rather than widen its box. */

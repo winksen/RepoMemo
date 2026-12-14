@@ -224,6 +224,11 @@ page's own version, and add to this list when a new one is added.
   native input covers it, so a click, the keyboard and a dropped file work. A
   hidden input behind a `Button` ("New version", "Change picture", attach in
   the chat) is the other way; never show a bare file input.
+- **`Toolbar`**: the controls above a list in one order: `search` (a
+  `SearchField`) at the start, the filters as its children, then `end` (the
+  view switch and actions) held at the end of the row, all with one gap. On a
+  narrow panel it wraps onto a second line, never overflows. A list writes no
+  toolbar row of its own.
 - **`Truncate`**: a name that may be too long for its row (a file, a path, an
   address) on one line, cut with an ellipsis, with the full text in a
   `Tooltip`. Its parent lets it shrink (`min-width: 0`). Elsewhere a long word
