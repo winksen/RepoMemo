@@ -1,5 +1,6 @@
 // Extends the System settings form: provider identity, callback, credentials, then
 // check/save. Uses the existing neutral fields, loading state and toast feedback.
+import { Disclosure } from "./ui/disclosure";
 import { useEffect, useRef, useState } from "react";
 import { Key as IconKey } from "@phosphor-icons/react";
 import { request } from "../lib/sharedApi";
@@ -86,18 +87,21 @@ export function IdentitySettings({ accessToken }: { accessToken: string }) {
         <Field label="Issuer URL" required><Input type="url" value={draft.issuer} onChange={event => edit({ issuer: event.target.value })} /></Field>
         <Field label="Client ID" required><Input value={draft.client_id} onChange={event => edit({ client_id: event.target.value })} /></Field>
         <Field label="Client secret" hint={overview.has_secret ? "A secret is saved. Leave empty to keep it; enter a new one when changing the issuer or client ID." : "Stored encrypted. Never returned by the server."}><Input type="password" autoComplete="new-password" value={secret} onChange={event => { setSecret(event.target.value); setDirty(true); }} /></Field>
-        <Field label="Allowed email domains" hint="Comma-separated exact domains. This does not grant workspace access or link an existing account."><Input value={domains} onChange={event => { setDomains(event.target.value); setDirty(true); }} /></Field>
         <Switch label="Enable provider" checked={draft.enabled} onCheckedChange={enabled => edit({ enabled, ...(enabled ? {} : { enforced: false }) })} />
         <Switch label="Require provider sign-in" checked={Boolean(draft.enforced)} disabled={!draft.enabled} onCheckedChange={enforced => edit({ enforced })} />
         {draft.enforced ? <Field label="Break-glass administrators" required hint="One to five system administrators who keep password sign-in. Each use is audited."><Input required value={breakGlass} onChange={event => { setBreakGlass(event.target.value); setDirty(true); }} /></Field> : null}
-        <Field label="Provider session limit" hint="Hours before a person must sign in at the provider again (1 to 720, default 12)."><Input suffix="hours" type="number" min={1} max={720} value={draft.max_session_hours || 12} onChange={event => edit({ max_session_hours: Number(event.target.value) })} /></Field>
-        <Field label="Group claim" hint="The ID-token claim that lists the person's groups. Leave empty for “groups”. A token without it changes no memberships."><Input maxLength={64} value={draft.group_claim ?? ""} onChange={event => edit({ group_claim: event.target.value })} /></Field>
-        <Field label="Group mappings" hint="One per line: group | organization or workspace | target ID | role. Ownership is never mapped."><Textarea rows={4} value={mappings} onChange={event => { setMappings(event.target.value); setDirty(true); }} /></Field>
-        <Field label="Preview for a person" hint="Shows what these groups would add, change or remove, without doing it."><Input type="email" placeholder="person@example.com" value={previewEmail} onChange={event => setPreviewEmail(event.target.value)} /></Field>
-        <Field label="Their provider groups" hint="Comma-separated."><Input value={previewGroups} onChange={event => setPreviewGroups(event.target.value)} /></Field>
-        <Button type="button" onClick={() => void preview()} disabled={busy}>Preview group changes</Button>
-        {plan ? <ul aria-label="Group mapping preview">{(["add", "change", "remove", "keep"] as const).flatMap(kind => plan[kind].map(c => <li key={`${kind}-${c.scope}-${c.target_id}`}>{kind === "keep" ? "Keep (already held directly)" : kind[0].toUpperCase() + kind.slice(1)}: {c.scope} {c.target_id} as {c.role} via {c.group}</li>))}{Object.values(plan).every(list => list.length === 0) ? <li>No membership changes.</li> : null}</ul> : null}
-        {released ? <p role="status">{released.length ? `${released.length} existing group-granted ${released.length === 1 ? "membership" : "memberships"} would be removed at the next provider sign-in of the people holding ${released.length === 1 ? "it" : "them"}: ${released.slice(0, 5).map(c => `${c.group} on ${c.scope} ${c.target_id}`).join("; ")}${released.length > 5 ? "…" : ""}` : "No existing group-granted membership would be removed by these mappings."}</p> : null}
+        {/* The provider itself first; domains, the session limit and group mapping behind Advanced (V0.11.356). */}
+        <Disclosure id="system.sign-in.advanced" title="Advanced: domains, session and groups">
+          <Field label="Allowed email domains" hint="Comma-separated exact domains. This does not grant workspace access or link an existing account."><Input value={domains} onChange={event => { setDomains(event.target.value); setDirty(true); }} /></Field>
+          <Field label="Provider session limit" hint="Hours before a person must sign in at the provider again (1 to 720, default 12)."><Input suffix="hours" type="number" min={1} max={720} value={draft.max_session_hours || 12} onChange={event => edit({ max_session_hours: Number(event.target.value) })} /></Field>
+          <Field label="Group claim" hint="The ID-token claim that lists the person's groups. Leave empty for “groups”. A token without it changes no memberships."><Input maxLength={64} value={draft.group_claim ?? ""} onChange={event => edit({ group_claim: event.target.value })} /></Field>
+          <Field label="Group mappings" hint="One per line: group | organization or workspace | target ID | role. Ownership is never mapped."><Textarea rows={4} value={mappings} onChange={event => { setMappings(event.target.value); setDirty(true); }} /></Field>
+          <Field label="Preview for a person" hint="Shows what these groups would add, change or remove, without doing it."><Input type="email" placeholder="person@example.com" value={previewEmail} onChange={event => setPreviewEmail(event.target.value)} /></Field>
+          <Field label="Their provider groups" hint="Comma-separated."><Input value={previewGroups} onChange={event => setPreviewGroups(event.target.value)} /></Field>
+          <Button type="button" onClick={() => void preview()} disabled={busy}>Preview group changes</Button>
+          {plan ? <ul aria-label="Group mapping preview">{(["add", "change", "remove", "keep"] as const).flatMap(kind => plan[kind].map(c => <li key={`${kind}-${c.scope}-${c.target_id}`}>{kind === "keep" ? "Keep (already held directly)" : kind[0].toUpperCase() + kind.slice(1)}: {c.scope} {c.target_id} as {c.role} via {c.group}</li>))}{Object.values(plan).every(list => list.length === 0) ? <li>No membership changes.</li> : null}</ul> : null}
+          {released ? <p role="status">{released.length ? `${released.length} existing group-granted ${released.length === 1 ? "membership" : "memberships"} would be removed at the next provider sign-in of the people holding ${released.length === 1 ? "it" : "them"}: ${released.slice(0, 5).map(c => `${c.group} on ${c.scope} ${c.target_id}`).join("; ")}${released.length > 5 ? "…" : ""}` : "No existing group-granted membership would be removed by these mappings."}</p> : null}
+        </Disclosure>
         <div className="rm-identity-actions"><Button type="button" onClick={() => void submit(true)} disabled={busy} busy={action === "check"}>Check discovery</Button><Button type="submit" variant="main" busy={action === "save"}>Save provider</Button></div>
       </fieldset>
     </form>

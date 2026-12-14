@@ -2,6 +2,20 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.356 (2026-12-14)
+
+Sign-in settings by provider
+
+### Changed
+- The sign-in provider's settings show the provider itself first: its name, issuer, client ID and secret, whether it is on and whether it is required.
+- Allowed domains, the session limit, the group claim, group mappings and their preview are under *Advanced: domains, session and groups*, which stays open once opened.
+
+### Try it
+- Refresh the page; open System › Settings › Sign-in providers, then *Advanced*, and reload the page.
+
+### Checks
+- Type check. Web tests and the page were not run.
+
 ## V0.11.355 (2026-12-14)
 
 CAIRN administration in task order
