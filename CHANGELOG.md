@@ -2,6 +2,21 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.326 (2026-12-14)
+
+Every text field has the same border, corner and size
+
+### Changed
+- The note editor and the console's command line have the border and corner of every other text field.
+- The note editor's link box uses the standard field and buttons.
+- The name of an imported workspace is a standard field.
+
+### Try it
+- Refresh the page; compare the note title with the note editor on Evidence, add a link in a note, and open the system console.
+
+### Checks
+- Type check, styles check and words check. Web tests and the page were not run.
+
 ## V0.11.325 (2026-12-14)
 
 Every file upload is the box of the Evidence tab

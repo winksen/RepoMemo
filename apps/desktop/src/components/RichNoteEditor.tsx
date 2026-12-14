@@ -9,6 +9,8 @@ import { TextB as Bold, BracketsCurly as CodeBlock, Code, TextH as Heading, Text
 import { ICON_SIZE } from "./ui/icon";
 import { isSubmitShortcut } from "../lib/submitShortcut";
 import { useToolbarKeys } from "../lib/useToolbarKeys";
+import { Button } from "./ui/button";
+import { Input } from "./ui/input";
 
 /**
  * WYSIWYG note editor. Text is shown formatted while typing and is stored and
@@ -119,9 +121,9 @@ export function RichNoteEditor({
       </div>
       {linkOpen ? (
         <div className="rm-rich-link">
-          <input aria-label="Link address" autoFocus onChange={(event) => setLinkUrl(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); applyLink(editor); } if (event.key === "Escape") setLinkOpen(false); }} placeholder="https://" value={linkUrl} />
-          <button onClick={() => applyLink(editor)} type="button">Apply</button>
-          <button onClick={() => setLinkOpen(false)} type="button">Cancel</button>
+          <Input aria-label="Link address" autoFocus onChange={(event) => setLinkUrl(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); applyLink(editor); } if (event.key === "Escape") setLinkOpen(false); }} placeholder="https://" value={linkUrl} />
+          <Button onClick={() => applyLink(editor)}>Apply</Button>
+          <Button onClick={() => setLinkOpen(false)}>Cancel</Button>
         </div>
       ) : null}
       <EditorContent editor={editor} />

@@ -30,7 +30,7 @@ body { min-width: 760px; background: var(--color-bg); font-family: var(--font-ui
   transition: border-color 110ms var(--ease-control);
 }
 .rm-input { min-height: var(--control-height); padding: 0 var(--control-padding-x); }
-.rm-textarea { min-height: 76px; padding: 10px 11px; resize: vertical; }
+.rm-textarea { min-height: 76px; padding: 10px var(--control-padding-x); resize: vertical; }
 .rm-input:hover:not(:disabled),
 .rm-textarea:hover:not(:disabled) { border-color: var(--color-accent); box-shadow: none; }
 .rm-input:focus,

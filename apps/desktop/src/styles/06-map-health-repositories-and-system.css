@@ -173,7 +173,7 @@
 .shared-evidence-additions .shared-note-form,
 .shared-evidence-additions .shared-upload-form { padding-top: 0; border-top: 0; }
 
-.rm-rich-editor { gap: 0; background: var(--color-surface); border: 2px solid var(--color-border); border-radius: 10px; transition: border-color 110ms var(--ease-control); }
+.rm-rich-editor { gap: 0; background: var(--color-surface); border: var(--control-border) solid var(--color-border-strong); border-radius: var(--control-radius); transition: border-color 110ms var(--ease-control); }
 .rm-rich-editor:hover, .rm-rich-editor:focus-within { border-color: var(--color-accent); }
 .rm-rich-editor .rm-rich-toolbar { padding: 6px 8px 2px; background: transparent; border: 0; border-radius: 0; }
 .rm-rich-editor .rm-rich-link { padding: 4px 8px 0; }
@@ -353,8 +353,8 @@ tr.rm-system-row-inactive .rm-system-person img, tr.rm-system-row-inactive .rm-s
 .rm-console-facts > div { padding: 4px 0; font-size: 12.5px; }
 .rm-console-table .rm-table { font-family: var(--console-font); font-size: 12px; }
 .rm-console-table .rm-table th, .rm-console-table .rm-table td { padding: 5px 10px 5px 0; white-space: nowrap; max-width: 420px; overflow: hidden; text-overflow: ellipsis; }
-.rm-console-prompt { display: flex; align-items: center; gap: 8px; padding: 0 12px; background: var(--color-surface); border: 1px solid var(--color-border-strong); border-radius: 8px; }
-.rm-console-prompt:focus-within { border-color: var(--color-focus); box-shadow: 0 0 0 3px var(--color-accent-soft); }
+.rm-console-prompt { display: flex; align-items: center; gap: 8px; padding: 0 var(--control-padding-x); background: var(--color-surface); border: var(--control-border) solid var(--color-border-strong); border-radius: var(--control-radius); }
+.rm-console-prompt:hover, .rm-console-prompt:focus-within { border-color: var(--color-accent); }
 .rm-console-prompt svg { flex: none; color: var(--color-accent); }
 .rm-console-input { flex: 1; min-width: 0; padding: 11px 0; color: var(--color-text); background: transparent; border: 0; outline: 0; font-family: var(--console-font); font-size: 13px; }
 .rm-console-hint { min-height: 1.4em; margin: -4px 0 0; color: var(--color-text-muted); font-family: var(--console-font); font-size: 12px; overflow-wrap: anywhere; }

@@ -4,6 +4,7 @@ import { importSharedWorkspaceArchive } from "../lib/sharedApi";
 import type { ArchiveImportProgress, ArchiveImportReport, SharedWorkspace } from "../types";
 import { Button } from "./ui/button";
 import { PanelHeading } from "./ui/panel-heading";
+import { Field } from "./ui/field";
 import { FilePicker } from "./ui/file-picker";
 import { Input } from "./ui/input";
 import { showToast } from "./ui/toast";
@@ -106,7 +107,7 @@ export function WorkspaceImport({ accessToken, onImported, organizationId }: {
         {report.problems.length ? <ul aria-label="Problems">{report.problems.map((problem) => <li key={problem}>{problem}</li>)}</ul> : null}
         {report.warnings.length ? <ul aria-label="Warnings">{report.warnings.map((warning) => <li key={warning}>{warning}</li>)}</ul> : null}
         {report.ok ? <>
-          <label>Name of the new workspace<Input onChange={(event) => setName(event.target.value)} value={name} /></label>
+          <Field label="Name of the new workspace"><Input onChange={(event) => setName(event.target.value)} value={name} /></Field>
           <div><Button disabled={isBusy || !name.trim()} onClick={() => void run(false)} type="button" variant="main">{isBusy ? "Importing…" : "Import workspace"}</Button></div>
         </> : <span>This archive cannot be imported.</span>}
       </div> : null}

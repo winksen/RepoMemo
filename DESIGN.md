@@ -89,6 +89,8 @@ takes the width of its content (at least 160 px) in a toolbar and fills its
 field in a form; its list is at most 320 px tall and scrolls inside the window;
 it opens above a dialog. `Input` and `Textarea` own all text-entry fields: a
 calm neutral boundary at rest and a solid blue boundary on hover and focus.
+A composite field (the note editor, the console prompt) draws that same
+boundary around its parts from the control tokens.
 Control-state transitions use the shared ease-in-out curve; buttons never move
 position on hover. A `Button` is `type="button"` unless it says `type="submit"`.
 A filter that picks several values is a disclosure whose summary takes the
