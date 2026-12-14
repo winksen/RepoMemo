@@ -2,6 +2,16 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.327 (2026-12-14)
+
+UX plan for the rest of the line
+
+### Added
+- The [UX plan](mindmap/plans/2026-12-14-0.11-ux.md): what a reading of every screen found, the principles, decisions D1 to D5 and rows V0.11.328 to V0.11.411.
+
+### Try it
+- Nothing to try: no code changed.
+
 ## V0.11.326 (2026-12-14)
 
 Every text field has the same border, corner and size
