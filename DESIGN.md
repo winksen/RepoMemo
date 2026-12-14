@@ -66,6 +66,8 @@ Body text is Plus Jakarta Sans (with Segoe UI and the system sans as fallbacks) 
 
 Desktop uses a 64px icon rail, a flexible primary canvas, and a 400px contextual right pane. The global title bar is light, compact, and divided from content by a single hairline. The primary and contextual columns scroll independently when needed. On narrow screens, the rail becomes a horizontal icon strip and contextual panes move below the primary task.
 
+Pages take one of three widths from tokens: **reading** (`--page-reading`, 760 px) for text, which every paragraph and every Markdown body keeps to; **form** (`--page-form`, 960 px) for settings, which the body of `SectionedSettings` and every `SettingsPanel` keep to; and **full** for lists, tables, boards and the map, which use the whole page. A page never sets a pixel width of its own.
+
 The Workspace route uses the central canvas to browse and create workspaces. Its right note gives local context and one next action; it deliberately omits diagrams, pipeline meters, and repeated system totals. Search, Ask, Summary, Artifacts, Memory, and Settings retain this task-plus-context relationship.
 
 ## Components

@@ -3329,6 +3329,10 @@ The backup drill exercises a checksum-verified second copy, isolated restore, da
 
 - The CAIRN button and its menu left the top bar; a floating button opens the chat on any page but CAIRN's own. The *Quick question* dialog is removed, as the panel does the same without leaving the page.
 
+## V0.11.328 — Three page widths.
+
+- Paragraphs and Markdown stop at the reading width (`--page-reading`, 760 px), settings sections and panels at the form width (`--page-form`, 960 px); lists, tables, boards and the map use the whole page.
+
 ## V0.11.326 — One text field.
 
 - Text fields, including the note editor, its link box and the console's command line, take their size, border and corner from the shared control tokens.

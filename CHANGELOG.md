@@ -2,6 +2,19 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.328 (2026-12-14)
+
+Every page has a width
+
+### Changed
+- Text stops at a reading width (760 px) and settings at a form width (960 px), so neither stretches across a wide window. Lists, tables, boards and the map still use the whole page.
+
+### Try it
+- Refresh the page on a wide window; open workspace settings, your profile and a file with a Markdown preview, then a task list.
+
+### Checks
+- Styles check and words check. Web tests and the page were not run.
+
 ## V0.11.327 (2026-12-14)
 
 UX plan for the rest of the line

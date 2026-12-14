@@ -113,6 +113,7 @@ th > .rm-badge,
 
 /* SettingsPanel and SectionedSettings: the group of settings and the sections list (DESIGN.md). */
 .rm-settings-panel.is-danger > .rm-panel-heading svg { color: var(--color-danger); }
+.rm-settings-panel { max-width: var(--page-form); }
 .rm-settings-panel-footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .rm-sectioned-settings { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 24px; align-items: start; }
 .rm-sectioned-settings > nav { display: grid; gap: 2px; position: sticky; top: 16px; }
@@ -120,7 +121,7 @@ th > .rm-badge,
 .rm-sectioned-settings-link:hover { color: var(--color-text); background: var(--color-surface-2); }
 .rm-sectioned-settings-link.is-current { color: var(--color-text); background: var(--color-surface-3); font-weight: 600; }
 .rm-sectioned-settings-link:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
-.rm-sectioned-settings-body { display: grid; gap: 20px; min-width: 0; }
+.rm-sectioned-settings-body { display: grid; gap: 20px; min-width: 0; max-width: var(--page-form); }
 @media (max-width: 760px) { .rm-sectioned-settings { grid-template-columns: minmax(0, 1fr); } .rm-sectioned-settings > nav { position: static; grid-auto-flow: column; overflow-x: auto; } }
 
 /* FilterTiles: count tiles that act as filters. */

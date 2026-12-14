@@ -247,7 +247,7 @@ body,
 .rm-rich-toolbar button { display: grid; place-items: center; width: 30px; height: 30px; color: var(--color-text-muted); background: transparent; border: 0; border-radius: 6px; cursor: pointer; }
 .rm-rich-toolbar button:hover { color: var(--color-text); background: var(--color-surface-hover); }
 .rm-rich-toolbar button:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
-.shared-markdown { font-family: var(--font-ui); font-size: 14px; line-height: 1.6; white-space: normal; }
+.shared-markdown { max-width: var(--page-reading); font-family: var(--font-ui); font-size: 14px; line-height: 1.6; white-space: normal; }
 .shared-markdown > :first-child { margin-top: 0; }
 .shared-markdown > :last-child { margin-bottom: 0; }
 .shared-markdown h1, .shared-markdown h2, .shared-markdown h3 { margin: 1.2em 0 0.4em; font-family: var(--font-ui); font-weight: 700; line-height: 1.25; }

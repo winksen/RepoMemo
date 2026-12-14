@@ -25,6 +25,11 @@
   --control-border: 2px;
   --control-padding-x: 12px;
 
+  /* Page widths (V0.11.328): text stops at the reading width and forms at the form width;
+     lists, tables, boards and the map take the whole page (full). */
+  --page-reading: 760px;
+  --page-form: 960px;
+
   /* Scrollbars: a mid grey that works on both themes. */
   --scrollbar: hsl(0 0% 42% / 40%);
   --scrollbar-thumb: hsl(0 0% 42% / 35%);
@@ -252,6 +257,8 @@ input[type="file"] {
 .shared-page-content,
 .shared-detail-shell { padding: var(--shared-content-inset); }
 .shared-page-content { min-height: 100%; }
+/* A paragraph never runs wider than the reading width, whatever the window. */
+:where(.shared-layout-content) p { max-width: var(--page-reading); }
 .shared-dashboard-page { max-width: none; padding-top: 14px; }
 .shared-dashboard-page .rm-page-header { margin-bottom: 12px; }
 .shared-dashboard-page .rm-page-header h1 { position: relative; top: 8px; }
