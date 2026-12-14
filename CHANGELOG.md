@@ -2,6 +2,20 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.358 (2026-12-14)
+
+CAIRN models as a table
+
+### Changed
+- CAIRN's models are one table that sorts by name, connection and context size and fits at 1000 px: each model's tools sit with its purpose, and its evaluation with its state.
+- Testing, editing and deleting a model stay in its row's menu, and editing opens the model alone in a dialog.
+
+### Try it
+- Refresh the page; open CAIRN administration › Models at 1000 px, sort the table, and edit a model from its menu.
+
+### Checks
+- Type check. Web tests and the page were not run.
+
 ## V0.11.357 (2026-12-14)
 
 Mail settings in two parts
