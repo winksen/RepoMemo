@@ -23,6 +23,7 @@ import { Switch } from "../components/ui/switch";
 import { showToast } from "../components/ui/toast";
 import { useFormState } from "../lib/useFormState";
 import { PageHeader } from "../components/ui/page-header";
+import { PropertyList } from "../components/ui/property-list";
 import { SkeletonChart, SkeletonTiles } from "../components/ui/skeleton";
 import { currentSectionKey, DataTable, FilterTiles, SectionedSettings, type DataColumn, SettingsPanel } from "../components/blocks";
 import { DonutCard, FigureTiles, TrendCard, type DonutRow } from "../components/blocks";
@@ -413,5 +414,23 @@ describe("DetailLayout", () => {
     const { container } = render(<DetailLayout><p>Body</p></DetailLayout>);
     expect(screen.queryByRole("complementary")).toBeNull();
     expect(container.querySelector(".rm-detail-layout-body")?.className).not.toContain("has-aside");
+  });
+});
+
+describe("PropertyList", () => {
+  it("shows plain values and names a value that opens a menu", () => {
+    render(<PropertyList items={[
+      { label: "Path", value: "docs/a.md" },
+      { label: "Priority", onChange: vi.fn(), options: [{ label: "High", value: "high" }, { label: "Low", value: "low" }], selected: "high" },
+    ]} />);
+    expect(screen.getByText("docs/a.md")).toBeTruthy();
+    const trigger = screen.getByRole("button", { name: "Priority: High. Change" });
+    expect(trigger.getAttribute("aria-haspopup")).toBe("menu");
+  });
+
+  it("shows the chosen label without a menu when it cannot change", () => {
+    render(<PropertyList items={[{ disabled: true, label: "Priority", onChange: vi.fn(), options: [{ label: "High", value: "high" }], selected: "high" }]} />);
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.getByText("High")).toBeTruthy();
   });
 });

@@ -220,6 +220,15 @@ th > .rm-badge,
 .rm-detail-layout-main { display: grid; gap: 20px; min-width: 0; }
 .rm-detail-layout-aside { position: sticky; top: 16px; display: grid; gap: 16px; min-width: 0; }
 @media (max-width: 1000px) { .rm-detail-layout-body.has-aside { grid-template-columns: minmax(0, 1fr); } .rm-detail-layout-aside { position: static; order: -1; } }
+/* PropertyList (V0.11.334): label and value rows of a side column; a value with options opens a menu. */
+.rm-property-list { display: grid; gap: 2px; margin: 0; }
+.rm-property { display: grid; grid-template-columns: 112px minmax(0, 1fr); align-items: center; gap: 8px; min-height: var(--control-height); }
+.rm-property dt { color: var(--color-text-muted); font-size: 13px; }
+.rm-property dd { min-width: 0; margin: 0; overflow-wrap: anywhere; font-size: 13px; }
+.rm-property-value { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-height: var(--target-min); padding: 4px 8px; margin-left: -8px; color: var(--color-text); background: transparent; border: 0; border-radius: var(--control-radius); cursor: pointer; font: inherit; text-align: left; }
+.rm-property-value:hover, .rm-property-value[data-state="open"] { background: var(--color-surface-2); }
+.rm-property-value:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.rm-property-check { display: inline-flex; margin-left: auto; }
 /* Truncate: one line cut with an ellipsis, the full text in its tooltip (V0.11.329). */
 .rm-truncate { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Long names never push the layout: an unbroken word breaks rather than widen its box. */
