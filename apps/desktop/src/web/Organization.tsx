@@ -1,5 +1,5 @@
 import { type FormEvent, type ReactNode, useEffect, useState } from "react";
-import { Book, Buildings as Building, CaretDown, ChartLine, FolderSimple, Scales, Graph as MapIcon, ListChecks as Checklist, Eye as ReviewIcon, FileText, GitBranch as RepositoryIcon, SquaresFour as Dashboard, MagnifyingGlass as Search, Gear as Settings, Stethoscope as HealthIcon, Trash, Users, type Icon as IconComponent } from "@phosphor-icons/react";
+import { Book, Buildings as Building, CaretDown, Plus, ChartLine, FolderSimple, Scales, Graph as MapIcon, ListChecks as Checklist, Eye as ReviewIcon, FileText, GitBranch as RepositoryIcon, SquaresFour as Dashboard, MagnifyingGlass as Search, Gear as Settings, Stethoscope as HealthIcon, Trash, Users, type Icon as IconComponent } from "@phosphor-icons/react";
 import { SharedApiError, listSharedOrganizationMembers, removeSharedOrganizationMember, transferSharedOrganizationOwnership, updateSharedOrganization, upsertSharedOrganizationMember } from "../lib/sharedApi";
 import { type Organization, type OrganizationMember, type OrganizationRole, type SharedWorkspace } from "../types";
 import { UserAvatar } from "../components/UserAvatar";
@@ -19,7 +19,8 @@ import { OrganizationIconPicker } from "../components/WorkspaceLookPickers";
 import { Toast, showToast } from "../components/ui/toast";
 import { InviteMembers } from "../components/InviteMembers";
 import { OrganizationTemplatesPanel } from "../components/OrganizationTemplatesPanel";
-import { SectionedSettings, Tabs, type TabItem } from "../components/blocks";
+import { DataTable, SectionedSettings, Tabs, type TabItem } from "../components/blocks";
+import { Dialog, DialogCancel } from "../components/ui/dialog";
 import { OrganizationIcon, organizationIconKey } from "./organizationIcons";
 import { arrangeSections } from "./templateSections";
 import { useReviewQueue, useTemplate } from "./workspace/data";
@@ -49,6 +50,8 @@ export function OrganizationAdministration({
   const [memberEmail, setMemberEmail] = useState("");
   const [memberRole, setMemberRole] = useState<OrganizationRole>("member");
   const [inviteEmail, setInviteEmail] = useState("");
+  const [adding, setAdding] = useState(false);
+  const [inviting, setInviting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
@@ -74,12 +77,15 @@ export function OrganizationAdministration({
       const member = await upsertSharedOrganizationMember(accessToken, organization.id, { email, role });
       setMembers((current) => current.some((entry) => entry.user.id === member.user.id) ? current.map((entry) => entry.user.id === member.user.id ? member : entry) : [...current, member]);
       setMemberEmail("");
+      setAdding(false);
       showToast("success", `${member.user.display_name} is now ${role} in the organization.`);
     } catch (requestError) {
       // Not in the organization yet (with or without an account): they join by invitation.
       if (requestError instanceof SharedApiError && requestError.status === 409) {
         setInviteEmail(email.trim());
-        showToast("warning", `${email.trim()} is not in this organization yet. Create an invite link for them below.`);
+        setAdding(false);
+        setInviting(true);
+        showToast("warning", `${email.trim()} is not in this organization yet. Create an invite link for them.`);
       } else setError(apiMessage(requestError));
     } finally { setIsSaving(false); }
   }
@@ -94,6 +100,7 @@ export function OrganizationAdministration({
   }
 
   async function removeMember(member: OrganizationMember) {
+    if (!(await confirm({ action: "Remove", danger: true, description: "They lose access to every workspace of the organization they were not added to directly.", title: `Remove ${member.user.display_name} from ${organization.name}?` }))) return;
     setIsSaving(true); setError(null);
     try { await removeSharedOrganizationMember(accessToken, organization.id, member.user.id); setMembers((current) => current.filter((entry) => entry.user.id !== member.user.id)); showToast("success", `${member.user.display_name} was removed from the organization.`); } catch (requestError) { setError(apiMessage(requestError)); } finally { setIsSaving(false); }
   }
@@ -112,14 +119,36 @@ export function OrganizationAdministration({
       </form> : <p className="shared-muted-copy">Only the organization's owner can change its name, description and icon.</p>}
       </> },
       { key: "members", label: "Members", content: <>
-      <form className="shared-organization-member-form" onSubmit={(event) => { event.preventDefault(); void saveMember(memberEmail, memberRole); }}><Field label="Member email" required><Input onChange={(event) => setMemberEmail(event.target.value)} placeholder="person@example.com" type="email" value={memberEmail} /></Field><Field label="Organization role">{(control) => <Dropdown id={control.id} onValueChange={(value) => setMemberRole(value as OrganizationRole)} options={[{ label: "Member", value: "member" }, ...(canAssignAdmin ? [{ label: "Admin", value: "admin" }] : [])]} value={memberRole} />}</Field><Button busy={isSaving} type="submit" variant="secondary">Add member</Button></form>
-      <div className="shared-organization-member-list" aria-busy={isLoading}>{isLoading ? <SkeletonList label="Loading organization members" /> : members.map((member) => {
-        const isOwner = member.role === "owner";
-        const protectedMember = isOwner || (organization.role === "admin" && member.role === "admin");
-        const email = member.user.email ?? "";
-        return <article key={member.user.id}><div className="shared-person"><UserAvatar name={member.user.display_name} size={32} userId={member.user.id} /><div><strong>{member.user.display_name}</strong><span>{email}</span></div></div><div className="shared-organization-member-actions">{organization.role === "owner" && !isOwner ? <Button disabled={isSaving} onClick={() => void makeOwner(member)} type="button" variant="secondary">Make owner</Button> : null}{isOwner ? <Badge>Owner</Badge> : <Dropdown aria-label={`Role for ${member.user.display_name}`} disabled={protectedMember || isSaving} onValueChange={(value) => void saveMember(email, value as OrganizationRole)} options={[{ label: "Member", value: "member" }, ...(canAssignAdmin ? [{ label: "Admin", value: "admin" }] : [])]} value={member.role} />}{!protectedMember ? <IconButton disabled={isSaving} label={`Remove ${member.user.display_name} from ${organization.name}`} onClick={() => void removeMember(member)}><Trash size={ICON_SIZE.sm} /></IconButton> : null}</div></article>;
-      })}</div>
-      <InviteMembers accessToken={accessToken} initialEmail={inviteEmail} key={`invite-${organization.id}`} roleOptions={[{ label: "Member", value: "member" }, ...(canAssignAdmin ? [{ label: "Admin", value: "admin" }] : [])]} targetId={organization.id} targetLabel="organization" targetType="organization" />
+      <div className="shared-organization-member-toolbar"><Button onClick={() => setAdding(true)} type="button" variant="main"><Plus size={ICON_SIZE.md} /> Add member</Button><Button onClick={() => setInviting(true)} type="button" variant="secondary">Invite by link</Button></div>
+      {/* Members as a table with their actions in a menu (V0.11.352), so the list fits at 1000 px. */}
+      <div aria-busy={isLoading}>{isLoading ? <SkeletonList label="Loading organization members" /> : <DataTable
+        actions={(member) => {
+          const isOwner = member.role === "owner";
+          const protectedMember = isOwner || (organization.role === "admin" && member.role === "admin");
+          if (protectedMember) return null;
+          const email = member.user.email ?? "";
+          return [
+            ...(member.role === "admin" ? [{ label: "Make member", onSelect: () => void saveMember(email, "member") }] : canAssignAdmin ? [{ label: "Make admin", onSelect: () => void saveMember(email, "admin") }] : []),
+            ...(organization.role === "owner" ? [{ label: "Make owner", onSelect: () => void makeOwner(member) }] : []),
+            { destructive: true, icon: <Trash size={ICON_SIZE.sm} />, label: "Remove from organization", onSelect: () => void removeMember(member) },
+          ];
+        }}
+        actionsLabel={(member) => `Actions for ${member.user.display_name}`}
+        columns={[
+          { compare: (left, right) => left.user.display_name.localeCompare(right.user.display_name), header: "Person", key: "person", render: (member) => <span className="shared-organization-person"><UserAvatar name={member.user.display_name} size={32} userId={member.user.id} /><span><strong>{member.user.display_name}</strong><span>{member.user.email ?? ""}</span></span></span>, rowHeader: true },
+          { compare: (left, right) => left.role.localeCompare(right.role), header: "Role", key: "role", render: (member) => <Badge>{member.role === "owner" ? "Owner" : member.role === "admin" ? "Admin" : "Member"}</Badge> },
+        ]}
+        empty={{ description: "Add a member or invite one by link.", title: "No members yet" }}
+        rowKey={(member) => member.user.id}
+        rows={members}
+      />}</div>
+      <Dialog footer={<><DialogCancel onClick={() => setAdding(false)} /><Button busy={isSaving} type="submit" variant="main">Add member</Button></>} onClose={() => setAdding(false)} onSubmit={() => void saveMember(memberEmail, memberRole)} open={adding} title="Add a member">
+        <Field label="Member email" required><Input onChange={(event) => setMemberEmail(event.target.value)} placeholder="person@example.com" type="email" value={memberEmail} /></Field>
+        <Field label="Organization role">{(control) => <Dropdown id={control.id} onValueChange={(value) => setMemberRole(value as OrganizationRole)} options={[{ label: "Member", value: "member" }, ...(canAssignAdmin ? [{ label: "Admin", value: "admin" }] : [])]} value={memberRole} />}</Field>
+      </Dialog>
+      <Dialog footer={<DialogCancel label="Close" onClick={() => setInviting(false)} />} onClose={() => setInviting(false)} open={inviting} size="lg" title="Invite by link">
+        <InviteMembers accessToken={accessToken} initialEmail={inviteEmail} key={`invite-${organization.id}-${inviteEmail}`} roleOptions={[{ label: "Member", value: "member" }, ...(canAssignAdmin ? [{ label: "Admin", value: "admin" }] : [])]} targetId={organization.id} targetLabel="organization" targetType="organization" />
+      </Dialog>
       </> },
       { key: "ai", label: "AI and CAIRN", content: <OrganizationCairnPanel accessToken={accessToken} canChange={organization.role === "owner" || organization.role === "admin"} key={`cairn-${organization.id}`} organizationId={organization.id} organizationName={organization.name} /> },
       { key: "templates", label: "Templates", content: <OrganizationTemplatesPanel accessToken={accessToken} canManage={organization.role === "owner" || organization.role === "admin"} key={`templates-${organization.id}`} organizationId={organization.id} /> },

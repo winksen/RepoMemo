@@ -36,8 +36,11 @@ describe("organization administration on the shared pieces", () => {
     expect(screen.getByRole("status").textContent).toBe("Loading organization members…");
     const owned = await screen.findByText("Owner");
     expect(owned.className).toContain("rm-badge");
+    // Adding a member is a dialog opened from the toolbar (V0.11.352).
+    fireEvent.click(screen.getByRole("button", { name: "Add member" }));
     expect((screen.getByLabelText("Member email") as HTMLInputElement).required).toBe(true);
     expect(screen.getByLabelText("Organization role").closest(".rm-field")).not.toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     fireEvent.click(screen.getByRole("button", { name: "General" }));
     const name = screen.getByLabelText("Organization name") as HTMLInputElement;
     expect(name.required).toBe(true);

@@ -325,19 +325,11 @@ input[type="file"] {
 .shared-organization-admin { display: grid; gap: 14px; margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--color-border); }
 .shared-organization-admin .rm-panel-heading { margin: 0; }
 .shared-organization-admin .rm-panel-heading > .rm-panel-heading-description { color: var(--color-text-muted); background: var(--color-surface-3); border-radius: 6px; font-size: 10px; font-weight: 700; text-transform: capitalize; }
-.shared-organization-member-form { display: flex; align-items: end; flex-wrap: wrap; gap: 10px; }
-.shared-organization-member-form .rm-field { flex: 1 1 180px; }
-.shared-organization-member-form .rm-field:first-child { flex-basis: 240px; }
-.shared-organization-member-list { display: grid; border-top: 1px solid var(--color-border); }
-.shared-organization-member-list article { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 56px; padding: 10px 0; border-bottom: 1px solid var(--color-border); }
-.shared-organization-member-list .shared-person { display: flex; align-items: center; min-width: 0; gap: 12px; }
-.shared-organization-member-list .shared-person > div { display: grid; min-width: 0; gap: 3px; }
-.shared-organization-member-list strong,
-.shared-organization-member-list span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.shared-organization-member-list strong { font-size: 13px; }
-.shared-organization-member-list .shared-person > div span { color: var(--color-text-muted); font-size: 11px; }
-.shared-organization-member-actions { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 8px; }
-.shared-organization-member-actions .rm-dropdown-trigger { min-width: 106px; }
+/* Members as a table (V0.11.352): add and invite from the toolbar, actions in each row's menu. */
+.shared-organization-member-toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.shared-organization-person { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.shared-organization-person > span { display: grid; gap: 2px; min-width: 0; }
+.shared-organization-person > span > span { overflow: hidden; color: var(--color-text-muted); font-size: 12px; font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
 
 
 .shared-empty-state { display: grid; gap: 7px; place-items: start; padding: 42px 0; color: var(--color-text-muted); }

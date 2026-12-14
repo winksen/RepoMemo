@@ -2,6 +2,20 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.352 (2026-12-14)
+
+Organization administration regrouped
+
+### Changed
+- An organization's members are a table with each person's name, address and role; changing a role, handing over the organization and removing someone are in each row's menu, and removing asks first.
+- *Add member* and *Invite by link* open dialogs from the top of the list; adding someone who is not in the organization yet opens the invitation with their address.
+
+### Try it
+- Refresh the page; open Organization administration › Members, add a member, invite one by link, and change a role from a row's menu at 1000 px.
+
+### Checks
+- Type check and styles check. The organization test was updated, not run; the page was not looked at.
+
 ## V0.11.351 (2026-12-14)
 
 The template has its own panel

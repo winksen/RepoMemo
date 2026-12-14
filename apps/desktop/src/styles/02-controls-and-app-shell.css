@@ -82,8 +82,6 @@
   .shared-dashboard-summary > div { padding: 12px 14px; }
   .shared-dashboard-ledger-head { flex-direction: column; }
 
-  .shared-organization-member-form { align-items: stretch; flex-direction: column; }
-  .shared-organization-member-actions .rm-dropdown-trigger { min-width: 0; }
   .shared-detail-shell { margin-top: 10px; }
   .shared-metric-highlights { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .shared-metric-visuals, .shared-metrics-dashboard .shared-metric-visuals { grid-template-columns: repeat(2, minmax(0, 1fr)); }

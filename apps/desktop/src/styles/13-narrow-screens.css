@@ -34,7 +34,7 @@
   /* The assistant: a floating button, and a sheet over the bottom of the page. */
 
   /* Wrapping rather than widening. */
-  .shared-detail-shell, .shared-detail-panel, .shared-artifact-entry, .shared-search-result, .shared-person, .rm-system-facts, .shared-doc-title { overflow-wrap: anywhere; }
+  .shared-detail-shell, .shared-detail-panel, .shared-artifact-entry, .shared-search-result, .rm-system-facts, .shared-doc-title { overflow-wrap: anywhere; }
   .shared-detail-shell pre, .shared-markdown pre, .shared-commit-text { max-width: 100%; overflow-x: auto; }
   .shared-detail-shell img, .shared-detail-shell video, .shared-detail-shell canvas { max-width: 100%; height: auto; }
   .rm-system-toolbar, .shared-doc-toolbar, .shared-artifact-filters, .shared-task-toolbar { flex-wrap: wrap; }
@@ -64,7 +64,6 @@
   .shared-page-content > .rm-page-header, .shared-detail-shell > .rm-page-header { margin-bottom: 20px; }
   .shared-metric-visuals, .shared-task-create-fields, .shared-task-board, .shared-retrieval-filter-row, .shared-profile-identity dl, .shared-member-list:has(.shared-member-card), .shared-artifact-manager.grid { grid-template-columns: minmax(0, 1fr); }
 
-  .shared-organization-member-form .rm-field:first-child { flex-basis: 100%; }
   .rm-page-header .rm-button { align-self: stretch; }
 
   /* Touch: controls are at least 40px high. */

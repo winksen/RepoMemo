@@ -655,7 +655,7 @@ An archive is a copy, not a sync: importing the same file twice makes two worksp
 
 | Task | Where |
 |---|---|
-| Invite people, change roles, remove members | **People**, or **Organization administration** |
+| Invite people, change roles, remove members | **People**, or **Organization administration › Members**: *Add member* or *Invite by link*, and each member's menu to change their role or remove them |
 | See who can open the workspace and why; choose whether organization members join automatically (shared or restricted); give guests an end date | **People** (*Who can open this workspace*, *Guests*) |
 | Configure AI and who may use it | **Settings › AI integration** |
 | Link repositories and trackers | **Settings › Repositories**, **Issues and pull requests** |
