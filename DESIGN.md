@@ -257,6 +257,10 @@ page's own version, and add to this list when a new one is added.
   the number that are on, opening a popover of fields. `FilterChips`, under
   the toolbar, shows each filter that is on as a chip that turns it off, and
   *Clear all*. Do not show a row of every filter at once.
+- **`SelectionBar`**: what can be done to the items selected in a list: *n
+  selected*, the actions and *Clear*, in place of the list's toolbar while
+  something is selected. Tasks and evidence use it; a list writes no bulk bar
+  of its own.
 - **`Truncate`**: a name that may be too long for its row (a file, a path, an
   address) on one line, cut with an ellipsis, with the full text in a
   `Tooltip`. Its parent lets it shrink (`min-width: 0`). Elsewhere a long word

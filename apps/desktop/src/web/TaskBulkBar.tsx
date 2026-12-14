@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { SelectionBar } from "../components/ui/selection-bar";
 import { Button } from "../components/ui/button";
 import { Dropdown } from "../components/ui/dropdown";
 import { showToast } from "../components/ui/toast";
@@ -73,21 +74,19 @@ export function TaskBulkBar({ accessToken, members, onSelection, selected, tasks
 
   if (!selected.length) return null;
   return (
-    <section aria-label="Change the selected tasks" className="shared-task-bulk">
-      <strong>{selected.length} selected</strong>
+    <SelectionBar clearLabel="Clear selection" count={selected.length} label="Change the selected tasks" onClear={() => { onSelection([]); setResult(null); }}>
       <Dropdown aria-label="Assign the selected tasks" onValueChange={(value) => { setAssignee(value); setResult(null); }} options={[{ label: "Assignee: no change", value: NO_CHANGE }, { label: "Unassign", value: UNASSIGN }, ...members.map((member) => ({ label: `Assign to ${member.user.display_name}`, value: member.user.id }))]} value={assignee} />
       <Dropdown aria-label="Add a label to the selected tasks" onValueChange={(value) => { setAddLabel(value); setResult(null); }} options={[{ label: "Add label: none", value: NO_CHANGE }, ...labels.map((label) => ({ label: `Add ${label.name}`, value: label.id }))]} value={addLabel} />
       <Dropdown aria-label="Remove a label from the selected tasks" onValueChange={(value) => { setRemoveLabel(value); setResult(null); }} options={[{ label: "Remove label: none", value: NO_CHANGE }, ...labels.map((label) => ({ label: `Remove ${label.name}`, value: label.id }))]} value={removeLabel} />
       <label><input checked={clearMilestone} onChange={(event) => { setClearMilestone(event.target.checked); setResult(null); }} type="checkbox" /> Take out of their milestone</label>
       <Button busy={busy} disabled={!hasChange} onClick={() => void run(true)} type="button" variant="secondary">Preview</Button>
       <Button busy={busy} disabled={!hasChange || !result || !result.dry_run} onClick={() => void run(false)} type="button" variant="main">Apply</Button>
-      <Button onClick={() => { onSelection([]); setResult(null); }} type="button" variant="secondary">Clear selection</Button>
       {result ? (
         <div aria-live="polite" role="status">
           <p>{result.dry_run ? "Preview: " : "Done: "}{resultSummary(result)}.</p>
           <ul>{result.items.map((item) => <li key={item.task_id}>{item.key} {item.title}: {item.outcome === "ok" ? (result.dry_run ? "would change" : "changed") : item.outcome === "unchanged" ? "already so" : `refused${item.reason ? `, ${item.reason}` : ""}`}</li>)}</ul>
         </div>
       ) : null}
-    </section>
+    </SelectionBar>
   );
 }

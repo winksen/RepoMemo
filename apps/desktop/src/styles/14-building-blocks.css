@@ -279,6 +279,11 @@ th > .rm-badge,
 .rm-save-bar { position: sticky; bottom: 16px; z-index: var(--layer-sticky); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; max-width: var(--page-form); margin-top: 20px; padding: 10px 12px 10px 16px; background: var(--color-surface); border: 1px solid var(--color-border-strong); border-radius: 12px; box-shadow: var(--shadow-floating); font-size: 14px; font-weight: 600; }
 .rm-save-bar-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 body:has(.shared-cairn-float-launcher) .rm-save-bar { bottom: 96px; }
+/* SelectionBar (V0.11.363): the selected count, the actions and Clear, in place of a list's toolbar. */
+.rm-selection-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 10px; padding: 8px 10px; background: var(--color-surface-2); border: 1px solid var(--color-border-strong); border-radius: 10px; }
+.rm-selection-bar-count { margin-right: 4px; font-size: 13px; }
+.rm-selection-bar-clear { margin-left: auto; }
+.rm-selection-bar > [role="status"] { flex-basis: 100%; }
 /* Truncate: one line cut with an ellipsis, the full text in its tooltip (V0.11.329). */
 .rm-truncate { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Long names never push the layout: an unbroken word breaks rather than widen its box. */

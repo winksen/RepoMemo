@@ -3329,6 +3329,10 @@ The backup drill exercises a checksum-verified second copy, isolated restore, da
 
 - The CAIRN button and its menu left the top bar; a floating button opens the chat on any page but CAIRN's own. The *Quick question* dialog is removed, as the panel does the same without leaving the page.
 
+## V0.11.363 — One selection bar.
+
+- `SelectionBar` shows the selected count, the actions and Clear for tasks and evidence, in place of the tasks toolbar while tasks are selected.
+
 ## V0.11.362 — A board that fits.
 
 - The task board lays its columns side by side at 280 px and scrolls sideways inside its panel.
