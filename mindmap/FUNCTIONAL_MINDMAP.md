@@ -3329,6 +3329,10 @@ The backup drill exercises a checksum-verified second copy, isolated restore, da
 
 - The CAIRN button and its menu left the top bar; a floating button opens the chat on any page but CAIRN's own. The *Quick question* dialog is removed, as the panel does the same without leaving the page.
 
+## V0.11.330 — Room for the CAIRN button.
+
+- Every page, detail pages included, keeps room at its foot for the floating CAIRN button.
+
 ## V0.11.329 — Long names fit.
 
 - `Truncate` cuts a long name to one line with the full text in a tooltip (Evidence names and paths); elsewhere a long word breaks instead of widening its box.

@@ -2,6 +2,19 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.330 (2026-12-14)
+
+Nothing hides under the CAIRN button
+
+### Fixed
+- Task, project, file, memory card and workspace pages keep room at their foot for the CAIRN button, as the other pages already did, so the last row, the pagination or a Save button is never under it.
+
+### Try it
+- Refresh the page; scroll to the end of a workspace's tasks, a task page and a file page.
+
+### Checks
+- Styles check. Web tests and the page were not run.
+
 ## V0.11.329 (2026-12-14)
 
 Long names never push the layout
