@@ -229,6 +229,11 @@ page's own version, and add to this list when a new one is added.
   view switch and actions) held at the end of the row, all with one gap. On a
   narrow panel it wraps onto a second line, never overflows. A list writes no
   toolbar row of its own.
+- **`FilterMenu`** and **`FilterChips`**: a list keeps two or three filters
+  in its `Toolbar`; the rest go into `FilterMenu`, a *Filters* button with
+  the number that are on, opening a popover of fields. `FilterChips`, under
+  the toolbar, shows each filter that is on as a chip that turns it off, and
+  *Clear all*. Do not show a row of every filter at once.
 - **`Truncate`**: a name that may be too long for its row (a file, a path, an
   address) on one line, cut with an ellipsis, with the full text in a
   `Tooltip`. Its parent lets it shrink (`min-width: 0`). Elsewhere a long word

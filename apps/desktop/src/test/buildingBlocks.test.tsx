@@ -13,6 +13,7 @@ import { CopyButton } from "../components/ui/copy-button";
 import { Dropdown } from "../components/ui/dropdown";
 import { EmptyState } from "../components/ui/empty-state";
 import { Field } from "../components/ui/field";
+import { FilterChips, FilterMenu } from "../components/ui/filter-menu";
 import { Input } from "../components/ui/input";
 import { LoadingState } from "../components/ui/loading-state";
 import { SearchField } from "../components/ui/search-field";
@@ -375,5 +376,24 @@ describe("FilterTiles", () => {
     expect(screen.getByRole("button", { name: /Files/ }).getAttribute("aria-pressed")).toBe("false");
     fireEvent.click(screen.getByRole("button", { name: /Files/ }));
     expect(onSelect).toHaveBeenCalledWith("files");
+  });
+});
+
+describe("FilterMenu and FilterChips", () => {
+  it("counts the filters that are on, removes one by its chip and clears all", () => {
+    const remove = vi.fn();
+    const clear = vi.fn();
+    const active = [{ key: "priority", label: "Priority: high", onRemove: remove }, { key: "label", label: "Label: bug", onRemove: vi.fn() }];
+    render(<><FilterMenu active={active}><span>Fields</span></FilterMenu><FilterChips active={active} onClearAll={clear} /></>);
+    expect(screen.getByRole("button", { name: "Filters, 2 on" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Remove filter Priority: high" }));
+    expect(remove).toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Clear all" }));
+    expect(clear).toHaveBeenCalled();
+  });
+
+  it("shows no chips while no filter is on", () => {
+    const { container } = render(<FilterChips active={[]} onClearAll={vi.fn()} />);
+    expect(container.textContent).toBe("");
   });
 });

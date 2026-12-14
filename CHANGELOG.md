@@ -2,6 +2,19 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.332 (2026-12-14)
+
+Filters block
+
+### Added
+- A shared *Filters* button that shows how many filters are on and opens the filters a list does not keep in its toolbar, with the ones that are on as chips under the toolbar and *Clear all*. The lists move onto it in later releases.
+
+### Try it
+- Nothing visible yet: no page uses it in this release.
+
+### Checks
+- Type check, styles check and accessibility check. The new block tests were written, not run.
+
 ## V0.11.331 (2026-12-14)
 
 Toolbar block

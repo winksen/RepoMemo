@@ -206,6 +206,12 @@ th > .rm-badge,
 .rm-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
 .rm-toolbar-search { flex: 1 1 220px; min-width: 0; max-width: 360px; }
 .rm-toolbar-end { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: auto; }
+/* FilterMenu and FilterChips (V0.11.332): the filters out of the toolbar, and the ones that are on as chips. */
+.rm-filter-menu-count { min-width: 18px; padding: 0 6px; color: var(--color-text); background: var(--color-surface-3); border-radius: 999px; font-size: 11px; font-weight: 700; text-align: center; }
+.rm-filter-menu-content { z-index: var(--layer-popover); display: grid; gap: 12px; width: min(320px, calc(100vw - 16px)); max-height: min(480px, var(--radix-popover-content-available-height)); padding: 14px; overflow: auto; background: var(--color-surface); border: 1px solid var(--color-border-strong); border-radius: 10px; box-shadow: var(--shadow-floating); }
+.rm-filter-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.rm-filter-chip { display: inline-flex; align-items: center; gap: 2px; max-width: 100%; padding: 0 2px 0 8px; color: var(--color-text); background: var(--color-surface-2); border: 1px solid var(--color-border-strong); border-radius: 999px; font-size: 12px; }
+.rm-filter-chip > .rm-filter-chip-remove { width: var(--target-min); min-width: var(--target-min); height: var(--target-min); min-height: var(--target-min); border-radius: 999px; }
 /* Truncate: one line cut with an ellipsis, the full text in its tooltip (V0.11.329). */
 .rm-truncate { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Long names never push the layout: an unbroken word breaks rather than widen its box. */

@@ -3329,6 +3329,10 @@ The backup drill exercises a checksum-verified second copy, isolated restore, da
 
 - The CAIRN button and its menu left the top bar; a floating button opens the chat on any page but CAIRN's own. The *Quick question* dialog is removed, as the panel does the same without leaving the page.
 
+## V0.11.332 — Filters block.
+
+- `FilterMenu` holds a list's less used filters behind *Filters* with a count; `FilterChips` shows the ones that are on as removable chips with *Clear all*.
+
 ## V0.11.331 — Toolbar block.
 
 - `Toolbar` orders the controls above a list (search, filters, then the view switch and actions at the end) and wraps instead of overflowing.
