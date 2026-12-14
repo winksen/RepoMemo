@@ -3329,6 +3329,10 @@ The backup drill exercises a checksum-verified second copy, isolated restore, da
 
 - The CAIRN button and its menu left the top bar; a floating button opens the chat on any page but CAIRN's own. The *Quick question* dialog is removed, as the panel does the same without leaving the page.
 
+## V0.11.337 — Save bar.
+
+- `SaveBar` holds *n unsaved changes*, *Discard* and *Save changes* at the foot of a long form while it has changes and guards leaving the page; System › Settings uses it.
+
 ## V0.11.336 — Tabs block.
 
 - `Tabs` draws a tab row with the sliding line, *More* for what does not fit and pinned icon tabs; the workspace row uses it, and `useAddressTab` keeps a page's open tab in `?tab=`.

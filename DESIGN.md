@@ -274,6 +274,11 @@ page's own version, and add to this list when a new one is added.
 - **`TrendCard`**: each day of a period as a bar beside the same day of the
   period before, with the change between the two. Pair it with **`PeriodMenu`**,
   the one menu that chooses 7, 30 or 90 days.
+- **`SaveBar`**: the bar held at the foot of a long form while it has
+  changes: *n unsaved changes*, *Discard* and *Save changes*. It guards the
+  page through `useUnsavedChanges`, so leaving with changes asks first, and
+  shows nothing while there are none. Put it last in the form's page; a
+  short form keeps its own Save button.
 - **`SettingsPanel`**: one group of settings: its title with an icon (through
   `PanelHeading`), one line, the body and a `footer` of actions on the right.
   `variant="danger"` is for what changes or removes things for everyone: only the

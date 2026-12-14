@@ -26,7 +26,7 @@ import { SectionedSettings, type SettingsSection as SectionOfSettings } from "..
 import { SettingControl, settingProblem } from "./SettingControl";
 import { systemKeys } from "../../lib/queryClient";
 import { useServerState } from "../../lib/useServerState";
-import { useUnsavedChanges } from "../../lib/unsavedChanges";
+import { SaveBar } from "../../components/ui/save-bar";
 
 /** The environment folder this server is attached to, and the way to detach it (system administrators only). */
 function EnvironmentGroup({ accessToken }: { accessToken: string }) {
@@ -76,8 +76,6 @@ export function SettingsSection({ accessToken, session }: { accessToken: string;
   // A whole number outside its range cannot be saved.
   const hasProblem = (settings?.settings ?? []).some((setting) => setting.key in draft && settingProblem(setting, draft[setting.key]) !== null);
 
-  useUnsavedChanges(changed > 0, { subject: `the ${changed} unsaved setting${changed === 1 ? "" : "s"}` });
-
   function edit(setting: SystemSetting, value: boolean | number | string) {
     setDraft((current) => {
       const next = { ...current };
@@ -111,7 +109,7 @@ export function SettingsSection({ accessToken, session }: { accessToken: string;
   // App administrators read the settings; system administrators change them.
   const readOnly = !session.is_system_admin;
   return <>
-    {readOnly ? <p className="shared-muted-copy">Read only: only system administrators change these settings.</p> : <div className="rm-system-toolbar"><span className="shared-muted-copy">{changed ? `${changed} unsaved change${changed === 1 ? "" : "s"}` : "No unsaved changes"}</span><div className="rm-system-actions"><Button disabled={!changed || isBusy} onClick={() => setDraft({})} variant="secondary">Discard</Button><Button busy={isBusy} disabled={!changed || hasProblem} onClick={() => void save()} variant="main">Save changes</Button></div></div>}
+    {readOnly ? <p className="shared-muted-copy">Read only: only system administrators change these settings.</p> : null}
     <SectionedSettings label="Server settings sections" sections={[
       ...groups.map(([group, entries]): SectionOfSettings => ({ key: groupKey(group), label: group, content:
       <section className="shared-settings-group">
@@ -148,6 +146,7 @@ export function SettingsSection({ accessToken, session }: { accessToken: string;
         <Facts items={settings.environment.map((fact) => [fact.label, fact.value])} />
       </section> },
     ]} />
+    {readOnly ? null : <SaveBar busy={isBusy} changes={changed} disabled={hasProblem} onDiscard={() => setDraft({})} onSave={() => void save()} />}
   </>;
 }
 

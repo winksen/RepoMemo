@@ -2,6 +2,22 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.337 (2026-12-14)
+
+Save bar
+
+### Added
+- A save bar held at the foot of a long form while it has changes, with how many, *Discard* and *Save changes*. Leaving the page with changes still asks first.
+
+### Changed
+- System › Settings saves through it instead of its buttons at the top.
+
+### Try it
+- Refresh the page; in System › Settings change one value, check the bar shows at the foot without scrolling, then try *Discard* and *Save changes*.
+
+### Checks
+- Type check, styles check and words check. The new block test was written, not run.
+
 ## V0.11.336 (2026-12-14)
 
 Tabs block

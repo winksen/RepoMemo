@@ -237,6 +237,10 @@ th > .rm-badge,
 .rm-disclosure-toggle svg { transition: transform 160ms var(--ease-control); }
 .rm-disclosure[data-open="true"] > .rm-disclosure-toggle svg { transform: rotate(90deg); }
 .rm-disclosure-body { display: grid; gap: 14px; padding-top: 10px; }
+/* SaveBar (V0.11.337): held at the foot of a long form while it has changes, above the CAIRN button. */
+.rm-save-bar { position: sticky; bottom: 16px; z-index: var(--layer-sticky); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; max-width: var(--page-form); margin-top: 20px; padding: 10px 12px 10px 16px; background: var(--color-surface); border: 1px solid var(--color-border-strong); border-radius: 12px; box-shadow: var(--shadow-floating); font-size: 14px; font-weight: 600; }
+.rm-save-bar-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+body:has(.shared-cairn-float-launcher) .rm-save-bar { bottom: 96px; }
 /* Truncate: one line cut with an ellipsis, the full text in its tooltip (V0.11.329). */
 .rm-truncate { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Long names never push the layout: an unbroken word breaks rather than widen its box. */

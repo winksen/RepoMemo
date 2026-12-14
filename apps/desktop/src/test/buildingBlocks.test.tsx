@@ -26,6 +26,7 @@ import { showToast } from "../components/ui/toast";
 import { useFormState } from "../lib/useFormState";
 import { PageHeader } from "../components/ui/page-header";
 import { PropertyList } from "../components/ui/property-list";
+import { SaveBar } from "../components/ui/save-bar";
 import { SkeletonChart, SkeletonTiles } from "../components/ui/skeleton";
 import { currentSectionKey, DataTable, FilterTiles, SectionedSettings, type DataColumn, SettingsPanel } from "../components/blocks";
 import { DonutCard, FigureTiles, TrendCard, type DonutRow } from "../components/blocks";
@@ -449,5 +450,20 @@ describe("Disclosure", () => {
     render(<Disclosure id="test.advanced" title="Advanced"><p>Hidden part</p></Disclosure>);
     expect(screen.getByRole("button", { name: "Advanced" }).getAttribute("aria-expanded")).toBe("true");
     forgetAccount();
+  });
+});
+
+describe("SaveBar", () => {
+  it("shows nothing without changes, then the count, Discard and Save", () => {
+    const discard = vi.fn();
+    const save = vi.fn();
+    const { rerender } = render(<ConfirmProvider><SaveBar changes={0} onDiscard={discard} onSave={save} /></ConfirmProvider>);
+    expect(screen.queryByRole("region", { name: "Unsaved changes" })).toBeNull();
+    rerender(<ConfirmProvider><SaveBar changes={2} onDiscard={discard} onSave={save} /></ConfirmProvider>);
+    expect(screen.getByText("2 unsaved changes")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Discard" }));
+    expect(discard).toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    expect(save).toHaveBeenCalled();
   });
 });
