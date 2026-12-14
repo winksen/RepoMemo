@@ -1,5 +1,5 @@
 import { type FormEvent, type ReactNode, useEffect, useState } from "react";
-import { Book, Buildings as Building, ChartLine, FolderSimple, Scales, Graph as MapIcon, ListChecks as Checklist, Eye as ReviewIcon, FileText, GitBranch as RepositoryIcon, SquaresFour as Dashboard, MagnifyingGlass as Search, Gear as Settings, Stethoscope as HealthIcon, Trash, Users, type Icon as IconComponent } from "@phosphor-icons/react";
+import { Book, Buildings as Building, CaretDown, ChartLine, FolderSimple, Scales, Graph as MapIcon, ListChecks as Checklist, Eye as ReviewIcon, FileText, GitBranch as RepositoryIcon, SquaresFour as Dashboard, MagnifyingGlass as Search, Gear as Settings, Stethoscope as HealthIcon, Trash, Users, type Icon as IconComponent } from "@phosphor-icons/react";
 import { SharedApiError, listSharedOrganizationMembers, removeSharedOrganizationMember, transferSharedOrganizationOwnership, updateSharedOrganization, upsertSharedOrganizationMember } from "../lib/sharedApi";
 import { type Organization, type OrganizationMember, type OrganizationRole, type SharedWorkspace } from "../types";
 import { UserAvatar } from "../components/UserAvatar";
@@ -13,6 +13,7 @@ import { Dropdown } from "../components/ui/dropdown";
 import { Tooltip } from "../components/ui/tooltip";
 import { IconButton } from "../components/ui/icon-button";
 import { Input } from "../components/ui/input";
+import { SearchField } from "../components/ui/search-field";
 import { Textarea } from "../components/ui/textarea";
 import { OrganizationIconPicker } from "../components/WorkspaceLookPickers";
 import { Toast, showToast } from "../components/ui/toast";
@@ -135,21 +136,43 @@ export function OrganizationRail({
   workspaceId?: string;
   workspaces?: SharedWorkspace[];
 }) {
+  const [filter, setFilter] = useState("");
+  const [folded, setFolded] = useState<ReadonlySet<string>>(new Set());
   if (!workspaces) return <div className="shared-rail-navigation" />;
-  const entry = (workspace: SharedWorkspace) => {
+  const entry = (workspace: SharedWorkspace, grouped: boolean) => {
     const organization = organizations.find((entry) => entry.id === workspace.organization_id);
-    return { id: workspace.workspace.id, name: workspace.workspace.name, title: organization ? `${organization.name} / ${workspace.workspace.name}` : workspace.workspace.name, subtitle: organization ? <><OrganizationIcon organization={organization} size={15} weight="fill" /><span>{organization.name}</span></> : undefined, colorProps: workspaceColorProps(workspaceColorKey(workspace.workspace)), icon: (active: boolean) => <span className="shared-rail-chip"><WorkspaceIcon size={18} weight={active ? "fill" : "regular"} workspace={workspace.workspace} /></span>, onSelect: () => navigate(workspaceHomePath(workspace.workspace.id)), prefetch: workspaceHomePath(workspace.workspace.id) };
+    return { id: workspace.workspace.id, name: workspace.workspace.name, title: organization ? `${organization.name} / ${workspace.workspace.name}` : workspace.workspace.name, subtitle: organization && !grouped ? <><OrganizationIcon organization={organization} size={15} weight="fill" /><span>{organization.name}</span></> : undefined, colorProps: workspaceColorProps(workspaceColorKey(workspace.workspace)), icon: (active: boolean) => <span className="shared-rail-chip"><WorkspaceIcon size={18} weight={active ? "fill" : "regular"} workspace={workspace.workspace} /></span>, onSelect: () => navigate(workspaceHomePath(workspace.workspace.id)), prefetch: workspaceHomePath(workspace.workspace.id) };
   };
   // Archived workspaces are listed apart, after the ones in use.
-  const entries = workspaces.filter((workspace) => !archivedAt(workspace.workspace)).map(entry);
-  const archived = workspaces.filter((workspace) => archivedAt(workspace.workspace)).map(entry);
+  const inUse = workspaces.filter((workspace) => !archivedAt(workspace.workspace));
+  const archived = workspaces.filter((workspace) => archivedAt(workspace.workspace)).map((workspace) => entry(workspace, false));
+  // Past eight workspaces a filter finds one by a few letters of its name (V0.11.344).
+  const query = filter.trim().toLowerCase();
+  const shown = query ? inUse.filter((workspace) => workspace.workspace.name.toLowerCase().includes(query)) : inUse;
+  // Workspaces sit under their organization, in the organizations' order, each organization folding on its own.
+  const order = (id: string) => { const index = organizations.findIndex((organization) => organization.id === id); return index < 0 ? organizations.length : index; };
+  const ids = [...new Set(shown.map((workspace) => workspace.organization_id))].sort((left, right) => order(left) - order(right));
+  const grouped = new Set(inUse.map((workspace) => workspace.organization_id)).size > 1;
+  const toggle = (id: string) => setFolded((current) => { const next = new Set(current); if (!next.delete(id)) next.add(id); return next; });
   return <div className="shared-rail-navigation">
     <RailSection label="Workspaces" name="workspaces">
-      {entries.length ? <RailList activeId={workspaceId} items={entries} /> : <p className="shared-rail-empty">No accessible workspaces yet.</p>}
+      {inUse.length > RAIL_FILTER_FROM ? <SearchField aria-label="Filter workspaces" className="shared-rail-filter" onValueChange={setFilter} placeholder="Filter workspaces" value={filter} /> : null}
+      {!inUse.length ? <p className="shared-rail-empty">No accessible workspaces yet.</p> : !shown.length ? <p className="shared-rail-empty">No workspace matches “{filter.trim()}”.</p> : grouped ? ids.map((id) => {
+        const organization = organizations.find((candidate) => candidate.id === id);
+        const members = shown.filter((workspace) => workspace.organization_id === id);
+        const open = Boolean(query) || !folded.has(id) || members.some((workspace) => workspace.workspace.id === workspaceId);
+        return <div className="shared-rail-group" key={id}>
+          <button aria-expanded={open} className="shared-rail-group-toggle" onClick={() => toggle(id)} type="button"><CaretDown aria-hidden="true" className="shared-rail-group-caret" size={ICON_SIZE.sm} /><span className="shared-rail-group-name">{organization?.name ?? "Other workspaces"}</span><span className="shared-rail-group-count">{members.length}</span></button>
+          {open ? <RailList activeId={workspaceId} items={members.map((workspace) => entry(workspace, true))} /> : null}
+        </div>;
+      }) : <RailList activeId={workspaceId} items={shown.map((workspace) => entry(workspace, false))} />}
     </RailSection>
     {archived.length ? <RailSection label="Archived" name="workspaces"><RailList activeId={workspaceId} items={archived} /></RailSection> : null}
   </div>;
 }
+
+/** From this many workspaces in use, the rail offers a filter. */
+const RAIL_FILTER_FROM = 8;
 
 /** A titled part of the rail. */
 export function RailSection({ children, label, name }: { children: ReactNode; label: string; name: string }) {

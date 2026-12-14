@@ -3329,6 +3329,10 @@ The backup drill exercises a checksum-verified second copy, isolated restore, da
 
 - The CAIRN button and its menu left the top bar; a floating button opens the chat on any page but CAIRN's own. The *Quick question* dialog is removed, as the panel does the same without leaving the page.
 
+## V0.11.344 — A rail for many workspaces.
+
+- The rail groups workspaces by organization, each folding on its own, and offers *Filter workspaces* past eight.
+
 ## V0.11.343 — Breadcrumbs.
 
 - `PageHeader` takes a `breadcrumb`; every page drawn by `SharedRecordLayout` (file, task, project, memory card, repository) shows Organization › Workspace › Section › the page instead of a Back button.

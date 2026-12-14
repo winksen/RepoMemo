@@ -2,6 +2,20 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.344 (2026-12-14)
+
+A rail for many workspaces
+
+### Changed
+- The rail lists workspaces under their organization when you belong to more than one, and each organization folds on its own; the one you are in stays open.
+- With more than eight workspaces, a *Filter workspaces* field at the top finds one by a few letters of its name.
+
+### Try it
+- Refresh the page with workspaces in two organizations; fold one, then type two letters of a workspace's name in the filter.
+
+### Checks
+- Type check and styles check. The new test was written, not run; the page was not looked at.
+
 ## V0.11.343 (2026-12-14)
 
 Breadcrumbs on detail pages

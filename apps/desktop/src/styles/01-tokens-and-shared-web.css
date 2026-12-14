@@ -226,6 +226,16 @@ input[type="file"] {
 .rm-button.shared-rail-organization.active:hover:not(:disabled) { color: var(--color-text); background: var(--color-surface-3); border-color: transparent; }
 .rm-button.shared-rail-more { justify-content: flex-start; width: 100%; min-width: 0; min-height: 30px; padding: 0 10px; color: var(--color-text-subtle); background: transparent; border: 0; font-size: 13px; font-weight: 650; text-decoration: underline; text-underline-offset: 3px; }
 .rm-button.shared-rail-more:hover:not(:disabled) { color: var(--color-text); background: transparent; border-color: transparent; }
+/* Workspaces under their organization, each folding on its own, and a filter past eight (V0.11.344). */
+.shared-rail-filter { margin: 0 0 8px; }
+.shared-rail-group { display: grid; gap: 2px; }
+.shared-rail-group + .shared-rail-group { margin-top: 6px; }
+.shared-rail-group-toggle { display: flex; align-items: center; gap: 6px; width: 100%; min-height: var(--target-min); padding: 4px 10px; color: var(--color-text-muted); background: transparent; border: 0; border-radius: 6px; cursor: pointer; font: inherit; font-size: 12px; font-weight: 600; text-align: left; }
+.shared-rail-group-toggle:hover { color: var(--color-text); background: var(--color-surface-2); }
+.shared-rail-group-toggle:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.shared-rail-group-toggle[aria-expanded="false"] .shared-rail-group-caret { transform: rotate(-90deg); }
+.shared-rail-group-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.shared-rail-group-count { color: var(--color-text-subtle); font-variant-numeric: tabular-nums; }
 .shared-rail-empty { margin: 0; color: var(--color-text-muted); font-size: 13px; line-height: 1.5; }
 .shared-rail-system { display: grid; flex: 0 0 auto; gap: 8px; margin-top: 12px; padding: 14px 0 12px; border-top: 1px solid var(--color-border); }
 .shared-rail-footer { align-items: flex-start; gap: 8px; margin-top: auto; padding-top: 14px; color: var(--color-text-subtle); border-top: 1px solid var(--color-border); font-size: 13px; }

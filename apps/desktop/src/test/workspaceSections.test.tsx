@@ -299,3 +299,19 @@ describe("templates and the groups", () => {
     expect(screen.getByRole("button", { name: "Knowledge" })).toBeTruthy();
   });
 });
+
+describe("a rail for many workspaces", () => {
+  const navigation = { activeOrganizationId: null, isCreatingOrganization: false, selectOrganization: vi.fn(), startCreatingOrganization: vi.fn(), cancelOrganizationCreation: vi.fn() };
+  const organizations = ["Acme", "Beta", "Core", "Delta"].map((name, index) => ({ id: `o${index}`, name }) as Organization);
+  const many = Array.from({ length: 40 }, (_, index) => ({ workspace: { id: `w${index}`, name: index === 27 ? "Payroll" : `Space ${index}`, created_at: "", updated_at: "", settings: {} }, organization_id: `o${index % 4}`, role: "member" }) as SharedWorkspace);
+
+  it("lists workspaces under their organization and finds one by two letters", () => {
+    render(<OrganizationNavigationContext.Provider value={navigation}><OrganizationRail organizations={organizations} workspaceId="w0" workspaces={many} /></OrganizationNavigationContext.Provider>);
+    expect(screen.getByRole("button", { name: /^Acme/ }).getAttribute("aria-expanded")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: /^Beta/ }));
+    expect(screen.getByRole("button", { name: /^Beta/ }).getAttribute("aria-expanded")).toBe("false");
+    fireEvent.change(screen.getByRole("textbox", { name: "Filter workspaces" }), { target: { value: "pa" } });
+    expect(screen.getByRole("button", { name: "Payroll" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Space 1" })).toBeNull();
+  });
+});
