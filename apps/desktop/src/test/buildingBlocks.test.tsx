@@ -13,6 +13,8 @@ import { CopyButton } from "../components/ui/copy-button";
 import { Dropdown } from "../components/ui/dropdown";
 import { EmptyState } from "../components/ui/empty-state";
 import { DetailLayout } from "../components/ui/detail-layout";
+import { Disclosure } from "../components/ui/disclosure";
+import { forgetAccount, keepForAccount } from "../lib/accountStorage";
 import { Field } from "../components/ui/field";
 import { FilterChips, FilterMenu } from "../components/ui/filter-menu";
 import { Input } from "../components/ui/input";
@@ -432,5 +434,20 @@ describe("PropertyList", () => {
     render(<PropertyList items={[{ disabled: true, label: "Priority", onChange: vi.fn(), options: [{ label: "High", value: "high" }], selected: "high" }]} />);
     expect(screen.queryByRole("button")).toBeNull();
     expect(screen.getByText("High")).toBeTruthy();
+  });
+});
+
+describe("Disclosure", () => {
+  it("is closed at first and still open after a reload once opened", () => {
+    keepForAccount("disclosure-test");
+    const first = render(<Disclosure id="test.advanced" title="Advanced"><p>Hidden part</p></Disclosure>);
+    const toggle = screen.getByRole("button", { name: "Advanced" });
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    first.unmount();
+    render(<Disclosure id="test.advanced" title="Advanced"><p>Hidden part</p></Disclosure>);
+    expect(screen.getByRole("button", { name: "Advanced" }).getAttribute("aria-expanded")).toBe("true");
+    forgetAccount();
   });
 });

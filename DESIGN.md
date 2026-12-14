@@ -219,6 +219,10 @@ page's own version, and add to this list when a new one is added.
   button that opens a menu of its choices, by mouse or keyboard (Enter, the
   arrows, Escape); without them it is plain text. Use it in the side column
   of `DetailLayout` instead of a dropdown per property.
+- **`Disclosure`**: a part of a form or page closed by default (*Advanced*,
+  *More options*) behind a toggle with a turning caret. Opening it is kept for
+  the signed-in person under its `id`, so it is still open after a reload.
+  Put rarely changed settings in it, never a required field.
 - **`Table`** (and the `rm-table` styles): the one look for a data table: a box
   that scrolls sideways on narrow screens, a header that stays in view past
   640 px, a hover on each row and numbers (`className="rm-table-number"`)

@@ -2,6 +2,19 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.335 (2026-12-14)
+
+Disclosure block
+
+### Added
+- A shared section that is closed by default (*Advanced*, *More options*) and stays open after a reload once you open it. The long settings forms use it in later releases.
+
+### Try it
+- Nothing visible yet: no page uses it in this release.
+
+### Checks
+- Type check, styles check and accessibility check. The new block test was written, not run.
+
 ## V0.11.334 (2026-12-14)
 
 Properties block

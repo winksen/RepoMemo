@@ -229,6 +229,14 @@ th > .rm-badge,
 .rm-property-value:hover, .rm-property-value[data-state="open"] { background: var(--color-surface-2); }
 .rm-property-value:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 .rm-property-check { display: inline-flex; margin-left: auto; }
+/* Disclosure (V0.11.335): a part closed by default that remembers being opened. */
+.rm-disclosure { display: grid; min-width: 0; }
+.rm-disclosure-toggle { display: inline-flex; align-items: center; gap: 6px; justify-self: start; min-height: var(--target-min); padding: 4px 0; color: var(--color-text-muted); background: transparent; border: 0; cursor: pointer; font: inherit; font-size: 13px; font-weight: 600; }
+.rm-disclosure-toggle:hover { color: var(--color-text); }
+.rm-disclosure-toggle:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; border-radius: 4px; }
+.rm-disclosure-toggle svg { transition: transform 160ms var(--ease-control); }
+.rm-disclosure[data-open="true"] > .rm-disclosure-toggle svg { transform: rotate(90deg); }
+.rm-disclosure-body { display: grid; gap: 14px; padding-top: 10px; }
 /* Truncate: one line cut with an ellipsis, the full text in its tooltip (V0.11.329). */
 .rm-truncate { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Long names never push the layout: an unbroken word breaks rather than widen its box. */

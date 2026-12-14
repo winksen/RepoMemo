@@ -3329,6 +3329,10 @@ The backup drill exercises a checksum-verified second copy, isolated restore, da
 
 - The CAIRN button and its menu left the top bar; a floating button opens the chat on any page but CAIRN's own. The *Quick question* dialog is removed, as the panel does the same without leaving the page.
 
+## V0.11.335 — Disclosure block.
+
+- `Disclosure` closes rarely used parts of a form by default and remembers, per person, that one was opened.
+
 ## V0.11.334 — Properties block.
 
 - `PropertyList` shows a side column's label and value rows; a value with options opens a menu that changes it.
