@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { SettingsScopes } from "../../components/SettingsScopes";
 import { Brain, Buildings, ChartBar, ClockCounterClockwise, Compass, Cpu, ListChecks, ShieldCheck } from "@phosphor-icons/react";
 import { getCairnAdmin, updateCairnBudgets } from "../../lib/sharedApi";
 import { cairnAdminKeys } from "../../lib/queryClient";
@@ -158,7 +159,7 @@ export function CairnAdminPanel({ accessToken, section, view, isLoading, onReloa
 }) {
   const { label, intro, empty } = SECTION_LABELS[section];
   return <section className="shared-page-content rm-system-page">
-    <PageHeader actions={<RefreshButton isLoading={isLoading} onClick={onReload} />} description={view.can_change ? intro : `${intro} You can read this page; only CAIRN and system administrators change it.`} title={`CAIRN administration · ${label}`} />
+    <PageHeader actions={<RefreshButton isLoading={isLoading} onClick={onReload} />} controls={<SettingsScopes current="cairn" />} description={view.can_change ? intro : `${intro} You can read this page; only CAIRN and system administrators change it.`} title={`CAIRN administration · ${label}`} />
     {section === "memory" ? <><MemoryPanel accessToken={accessToken} /><RoutinesPanel accessToken={accessToken} canChange={view.can_change} /></> : section === "abilities" ? <AbilitiesSection accessToken={accessToken} view={view} /> : section === "setup" ? <SetupPanel accessToken={accessToken} canChange={view.can_change} /> : section === "history" ? <HistoryPanel accessToken={accessToken} /> : section === "usage" ? <UsagePanel accessToken={accessToken} /> : section === "organizations" ? <OrganizationsSection accessToken={accessToken} view={view} /> : section === "models" ? <><ConnectionsPanel accessToken={accessToken} canChange={view.can_change} /><ModelsPanel accessToken={accessToken} canChange={view.can_change} /><p className="shared-muted-copy">{empty}</p></> : section === "overview" ? <OverviewSection accessToken={accessToken} onChanged={onReload} view={view} /> : <EmptyState description={empty} icon={SECTION_LABELS[section].icon} title="Nothing here yet" />}
   </section>;
 }

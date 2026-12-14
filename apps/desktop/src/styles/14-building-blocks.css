@@ -121,6 +121,12 @@ th > .rm-badge,
 .rm-page-header.is-flat { padding-bottom: 0; border-bottom: 0; }
 .rm-page-header-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .rm-page-header-actions { display: flex; flex: 0 0 auto; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+/* SettingsScopes (V0.11.346): the settings area you are in beside the others, one click each. */
+.rm-settings-scopes { display: flex; flex-wrap: wrap; gap: 2px; padding: 2px; background: var(--color-surface-2); border: 1px solid var(--color-border); border-radius: var(--control-radius); }
+.rm-settings-scope { display: inline-flex; align-items: center; min-height: var(--target-min); padding: 4px 10px; color: var(--color-text-muted); border-radius: 6px; font-size: 13px; text-decoration: none; }
+.rm-settings-scope:hover { color: var(--color-text); background: var(--color-surface-3); }
+.rm-settings-scope.is-current { color: var(--color-text); background: var(--color-surface); outline: 1px solid var(--color-border-strong); font-weight: 600; }
+.rm-settings-scope:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 /* Breadcrumb (V0.11.343): Organization › Workspace › Section › Item above a detail page's title. */
 .rm-breadcrumb-list { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 0 0 10px; padding: 0; color: var(--color-text-muted); font-size: 13px; list-style: none; }
 .rm-breadcrumb-item { display: inline-flex; align-items: center; gap: 4px; min-width: 0; overflow-wrap: anywhere; }

@@ -28,7 +28,7 @@ import { InvitePage } from "./components/InvitePage";
 import { PasswordResetPage } from "./components/PasswordResetPage";
 import { VerifyEmailPage } from "./components/VerifyEmailPage";
 import { ErrorBoundary } from "./components/ErrorBoundary";
-import { keepForAccount } from "./lib/accountStorage";
+import { keepForAccount, readAccount, writeAccount } from "./lib/accountStorage";
 import { TwoStepEnrolment } from "./components/TwoStepEnrolment";
 import { TwoStepReminder } from "./components/TwoStepReminder";
 import { SharedApiError } from "./lib/sharedApi";
@@ -40,6 +40,7 @@ import { apiMessage } from "./web/format";
 import { currentLinkSecret, currentLocation, currentPathname, legacyRedirect, navigate, organizationPath, parseRoute, routePath, workspaceHomePath } from "./web/router";
 import { CairnAdminArea, CairnRail, SharedArtifactDetail, SharedCairnPage, SharedDashboard, SharedMemoryCardDetail, SharedNotifications, SharedOrganizations, SharedProfile, SharedProjectPage, SharedRouteNotFound, SharedTaskPage, SharedWorkspaceDetail, SharedWorkspaceHome, SystemArea } from "./web/lazy";
 import { cairnAdminSections } from "./lib/cairnAdminAccess";
+import { SettingsScopeContext, type SettingsScopeLinks } from "./components/SettingsScopes";
 import { OrganizationNavigationProvider } from "./web/navigation";
 import { LoadingCanvas } from "./web/common";
 import { AuthCanvas } from "./web/AuthCanvas";
@@ -346,6 +347,20 @@ function SharedWebAppContent() {
     ? organizations.find((organization) => organization.id === workspace.organization_id)
     : undefined;
   const openWorkspace = (id: string) => navigate(workspaceHomePath(id));
+  // Where each settings area is for this person (V0.11.346): the workspace and organization you are in, when you administer them.
+  const administers = (role: string | undefined) => role === "owner" || role === "admin";
+  // Away from them, the last ones you were in are kept for the signed-in person.
+  const routedOrganization = route.name === "organization" ? organizations.find((entry) => entry.id === route.organizationId) : workspaceOrganization;
+  if (workspace && administers(workspace.role) && readAccount("settings.workspace") !== workspace.workspace.id) writeAccount("settings.workspace", workspace.workspace.id);
+  if (routedOrganization && administers(routedOrganization.role) && readAccount("settings.organization") !== routedOrganization.id) writeAccount("settings.organization", routedOrganization.id);
+  const scopeWorkspace = workspace && administers(workspace.role) ? workspace : workspaces.find((entry) => entry.workspace.id === readAccount("settings.workspace") && administers(entry.role));
+  const scopeOrganization = routedOrganization && administers(routedOrganization.role) ? routedOrganization : organizations.find((entry) => entry.id === readAccount("settings.organization") && administers(entry.role));
+  const settingsScopes: SettingsScopeLinks = {
+    workspace: scopeWorkspace ? routePath({ name: "workspace", workspaceId: scopeWorkspace.workspace.id, section: "settings" }) : undefined,
+    organization: scopeOrganization ? organizationPath(scopeOrganization.id, "administration") : undefined,
+    cairn: cairnAdminSections(session, organizations).length > 0 ? routePath({ name: "cairn-admin", section: "overview" }) : undefined,
+    server: session.is_system_admin || session.is_app_admin ? routePath({ name: "system", section: "settings" }) : undefined,
+  };
   const openArtifact = (artifactId: string) => navigate(routePath({ name: "artifact", workspaceId: routedWorkspaceId!, artifactId }));
   const notFound = (backTo: string, scope: { workspace?: SharedWorkspace; organization?: Organization } = {}) => (
     <SharedRouteNotFound apiAvailable={apiAvailable} onBack={() => navigate(backTo)} organization={scope.organization} organizations={organizations} session={session} signOut={signOut} workspace={scope.workspace} workspaces={workspaces} />
@@ -455,6 +470,7 @@ function SharedWebAppContent() {
     <ShortcutSheet />
     <PageAnnouncer accessToken={accessToken} route={route} userId={session.user.id} workspaceName={workspace?.workspace.name} />
     {clientPlatform.nativeNotices ? <NoticeWatcher accessToken={accessToken} userId={session.user.id} workspaceIds={workspaces.map((entry) => entry.workspace.id)} /> : null}
+    <SettingsScopeContext.Provider value={settingsScopes}>
     <SharedShell
       accessToken={accessToken}
       cairnAdmin={cairnAdminSections(session, organizations).length > 0}
@@ -468,6 +484,7 @@ function SharedWebAppContent() {
     >
       <ErrorBoundary onDashboard={() => navigate("/dashboard")} page={pathname} resetKey={pageKey(route)} scope="page">{renderPage()}</ErrorBoundary>
     </SharedShell>
+    </SettingsScopeContext.Provider>
     <CairnFloat accessToken={accessToken} currentWorkspaceId={routedWorkspaceId} hidden={route.name === "cairn" || route.name === "cairn-admin"} organizations={organizations} workspaces={workspaces} />
     <NewOrganizationDialog
       accessToken={accessToken}

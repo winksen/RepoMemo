@@ -27,6 +27,7 @@ import { useFormState } from "../lib/useFormState";
 import { PageHeader } from "../components/ui/page-header";
 import { PropertyList } from "../components/ui/property-list";
 import { SaveBar } from "../components/ui/save-bar";
+import { SettingsScopeContext, SettingsScopes } from "../components/SettingsScopes";
 import { SkeletonChart, SkeletonTiles } from "../components/ui/skeleton";
 import { currentSectionKey, DataTable, FilterTiles, SectionedSettings, type DataColumn, SettingsPanel } from "../components/blocks";
 import { DonutCard, FigureTiles, TrendCard, type DonutRow } from "../components/blocks";
@@ -477,5 +478,18 @@ describe("PageHeader breadcrumb", () => {
     fireEvent.click(screen.getByRole("link", { name: "Acme" }));
     expect(open).toHaveBeenCalled();
     expect(screen.getByText("T-12").getAttribute("aria-current")).toBe("page");
+  });
+});
+
+describe("SettingsScopes", () => {
+  it("names the area you are in and opens each other one in one click", () => {
+    render(<SettingsScopeContext.Provider value={{ cairn: "/cairn/admin/overview", organization: "/orgs/o1/administration", server: "/system/settings", workspace: "/spaces/w1/settings" }}><SettingsScopes current="workspace" /></SettingsScopeContext.Provider>);
+    expect(screen.getByText("This workspace").getAttribute("aria-current")).toBe("page");
+    for (const name of ["You", "This organization", "CAIRN", "This server"]) expect(screen.getByRole("link", { name })).toBeTruthy();
+  });
+
+  it("leaves out the areas that are not yours", () => {
+    render(<SettingsScopes current="you" />);
+    expect(screen.queryByRole("link")).toBeNull();
   });
 });

@@ -296,6 +296,10 @@ page's own version, and add to this list when a new one is added.
   the end. The workspace row uses it; tabs inside a page keep the open tab in
   the address with `useAddressTab` (`?tab=`). A page writes no tab row of its
   own.
+- **`SettingsScopes`** (in `components/`): the row at the top of every settings
+  area naming its scope (*You*, *This workspace*, *This organization*,
+  *CAIRN*, *This server*) beside the others the person can open, one click
+  each. It goes in the `PageHeader`'s `controls`.
 - **`SectionedSettings`**: a list of sections at the left and the open one at
   the right, its key in the address (`?section=`) so a link opens it.
 - **Skeletons** (`ui/skeleton.tsx`): while a page body or a panel loads its first

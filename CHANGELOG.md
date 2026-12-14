@@ -2,6 +2,20 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.346 (2026-12-14)
+
+Every settings area says its scope
+
+### Changed
+- The header of your profile, workspace settings, organization administration, CAIRN administration and System names its scope: *You*, *This workspace*, *This organization*, *CAIRN* or *This server*.
+- Beside it, the other areas you can open are one click away. Away from a workspace or an organization, the last one you administered is used.
+
+### Try it
+- Refresh the page; open a workspace's settings, then move to *This organization*, *CAIRN*, *This server* and *You* from the header.
+
+### Checks
+- Type check and styles check. The new tests were written, not run; the page was not looked at.
+
 ## V0.11.345 (2026-12-14)
 
 The palette opens on recent places
