@@ -151,6 +151,9 @@ th > .rm-badge,
 .rm-sectioned-settings { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 24px; align-items: start; }
 .rm-sectioned-settings > nav { display: grid; gap: 2px; position: sticky; top: 16px; }
 .rm-sectioned-settings-link { padding: 8px 12px; color: var(--color-text-muted); background: transparent; border: 0; border-radius: 8px; cursor: pointer; font: inherit; font-size: 14px; text-align: left; }
+.rm-sectioned-settings-group { margin: 12px 0 4px; padding: 0 12px; color: var(--color-text-subtle); font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+.rm-sectioned-settings-group:first-child { margin-top: 0; }
+.rm-sectioned-settings-link.is-grouped { padding-left: 20px; }
 .rm-sectioned-settings-link:hover { color: var(--color-text); background: var(--color-surface-2); }
 .rm-sectioned-settings-link.is-current { color: var(--color-text); background: var(--color-surface-3); font-weight: 600; }
 .rm-sectioned-settings-link:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }

@@ -1,18 +1,29 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { cn } from "../../lib/utils";
 import { navigate } from "../../web/router";
 
 export interface SettingsSection {
+  /** Its key in the address; a section of a group is keyed `group.subject` (`connections.webhooks`). */
   key: string;
   label: ReactNode;
+  /** The heading of the group the section belongs to in the side list; sections of one group sit together. */
+  group?: string;
   /** Drawn only while this section is open. */
   content: ReactNode;
 }
 
+/**
+ * The section a key names: itself, else the first section of the group it names (an old link to `connections` opens
+ * `connections.repositories`), else nothing.
+ */
+function resolve(keys: string[], asked: string | null): string | undefined {
+  if (!asked) return undefined;
+  return keys.includes(asked) ? asked : keys.find((key) => key.startsWith(`${asked}.`));
+}
+
 /** The open section's key, read from `?section=` of the address; an unknown or missing key opens the first. */
 export function currentSectionKey(keys: string[], search: string = window.location.search): string {
-  const asked = new URLSearchParams(search).get("section");
-  return asked && keys.includes(asked) ? asked : keys[0];
+  return resolve(keys, new URLSearchParams(search).get("section")) ?? keys[0];
 }
 
 /** Opens a section: its key goes into the address (replacing the entry, so Back leaves the page), and the rest of the address stays. */
@@ -22,7 +33,10 @@ export function openSection(key: string): void {
   navigate(`${window.location.pathname}?${parameters.toString()}`, true);
 }
 
-/** A list of sections at the left and the open one at the right, its key in the address (`?section=`) so a link opens it. */
+/**
+ * A list of sections at the left and the open one at the right, its key in the address (`?section=`) so a link opens it.
+ * Sections with a `group` sit under its heading, one subject per section (V0.11.349).
+ */
 export function SectionedSettings({ label, sections, selected }: { label: string; sections: SettingsSection[]; /** The open key when the address does not say, which is the first. */ selected?: string }) {
   const keys = sections.map((section) => section.key);
   // The address is what opens a section, so a move of the address (a link, Back) moves the page.
@@ -32,13 +46,15 @@ export function SectionedSettings({ label, sections, selected }: { label: string
     window.addEventListener("popstate", follow);
     return () => window.removeEventListener("popstate", follow);
   }, []);
-  const asked = new URLSearchParams(search).get("section");
-  const open = asked && keys.includes(asked) ? asked : selected && keys.includes(selected) ? selected : keys[0];
+  const open = resolve(keys, new URLSearchParams(search).get("section")) ?? resolve(keys, selected ?? null) ?? keys[0];
   const choose = (key: string) => openSection(key);
   const current = sections.find((section) => section.key === open) ?? sections[0];
   return <div className="rm-sectioned-settings">
     <nav aria-label={label}>
-      {sections.map((section) => <button aria-current={section.key === current.key ? "page" : undefined} className={cn("rm-sectioned-settings-link", section.key === current.key && "is-current")} key={section.key} onClick={() => choose(section.key)} type="button">{section.label}</button>)}
+      {sections.map((section, index) => <Fragment key={section.key}>
+        {section.group && section.group !== sections[index - 1]?.group ? <p className="rm-sectioned-settings-group">{section.group}</p> : null}
+        <button aria-current={section.key === current.key ? "page" : undefined} className={cn("rm-sectioned-settings-link", section.group && "is-grouped", section.key === current.key && "is-current")} onClick={() => choose(section.key)} type="button">{section.label}</button>
+      </Fragment>)}
     </nav>
     <div className="rm-sectioned-settings-body">{current.content}</div>
   </div>;

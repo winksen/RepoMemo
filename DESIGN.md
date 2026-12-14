@@ -304,7 +304,10 @@ page's own version, and add to this list when a new one is added.
   organization says so in one line ("From your organization: Acme · default
   model …") with a link to where it is set, instead of repeating the field.
 - **`SectionedSettings`**: a list of sections at the left and the open one at
-  the right, its key in the address (`?section=`) so a link opens it.
+  the right, its key in the address (`?section=`) so a link opens it. Sections
+  with a `group` sit under its heading, one subject per section, keyed
+  `group.subject` (`?section=connections.webhooks`); an old key that names a
+  group opens its first section.
 - **Skeletons** (`ui/skeleton.tsx`): while a page body or a panel loads its first
   request it shows the shape of what is coming (`SkeletonTiles`, `SkeletonChart`,
   `SkeletonList`, `SkeletonCards`, `PageSkeleton`), never a centred spinner. Each

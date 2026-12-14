@@ -3329,6 +3329,10 @@ The backup drill exercises a checksum-verified second copy, isolated restore, da
 
 - The CAIRN button and its menu left the top bar; a floating button opens the chat on any page but CAIRN's own. The *Quick question* dialog is removed, as the panel does the same without leaving the page.
 
+## V0.11.349 — Grouped settings sections.
+
+- `SectionedSettings` takes a `group` per section, drawn as headings in the side list, with keys `group.subject`; an old key naming a group opens its first section.
+
 ## V0.11.348 — A header for narrow windows.
 
 - Under 640 px the header folds Create and the theme into one menu and stays on one line down to 400 px; notifications keep their bell.

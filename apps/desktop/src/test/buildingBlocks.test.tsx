@@ -338,6 +338,15 @@ describe("SectionedSettings", () => {
     expect(currentSectionKey(["a", "b"], "?section=zz")).toBe("a");
     expect(currentSectionKey(["a", "b"], "")).toBe("a");
   });
+  it("opens a subsection by its key, and an old key opens the first section of its group", () => {
+    const keys = ["general.look", "connections.repositories", "connections.webhooks"];
+    expect(currentSectionKey(keys, "?section=connections.webhooks")).toBe("connections.webhooks");
+    expect(currentSectionKey(keys, "?section=connections")).toBe("connections.repositories");
+  });
+  it("draws each group's heading once above its sections", () => {
+    render(<SectionedSettings label="Grouped" sections={[{ key: "c.a", group: "Connections", label: "Repositories", content: <p>R</p> }, { key: "c.b", group: "Connections", label: "Webhooks", content: <p>W</p> }]} />);
+    expect(screen.getAllByText("Connections")).toHaveLength(1);
+  });
   it("shows one section at a time and puts the key in the address", () => {
     render(<SectionedSettings label="Sections" sections={[{ key: "a", label: "First", content: <p>One</p> }, { key: "b", label: "Second", content: <p>Two</p> }]} />);
     expect(screen.getByText("One")).toBeTruthy();
