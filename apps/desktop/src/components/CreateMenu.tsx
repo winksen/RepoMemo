@@ -5,13 +5,15 @@ import { navigate, parseRoute } from "../web/router";
 import { IconButton } from "./ui/icon-button";
 import { ICON_SIZE } from "./ui/icon";
 
+/** Opens the new workspace dialog in the organization being viewed, else the one the shell proposes; the dialog lets the person pick another. */
+export function startNewWorkspace(defaultOrganizationId?: string) {
+  const route = parseRoute(window.location.pathname);
+  openNewWorkspace(route.name === "organization" ? route.organizationId : defaultOrganizationId);
+}
+
 /** The plus button of the navbar: start a new organization or a new workspace from any page. */
 export function CreateMenu({ canCreateOrganization, defaultOrganizationId }: { canCreateOrganization: boolean; defaultOrganizationId?: string }) {
-  function newWorkspace() {
-    // The organization being viewed, else the one the shell proposes; the dialog lets the person pick another.
-    const route = parseRoute(window.location.pathname);
-    openNewWorkspace(route.name === "organization" ? route.organizationId : defaultOrganizationId);
-  }
+  const newWorkspace = () => startNewWorkspace(defaultOrganizationId);
   return (
     <MenuPrimitive.Root>
       <MenuPrimitive.Trigger asChild>

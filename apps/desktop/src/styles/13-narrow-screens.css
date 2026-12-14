@@ -54,6 +54,9 @@
   .shared-header-actions, .shared-user-menu, .shared-account-controls { gap: 4px; min-width: 0; }
 
   .shared-account-controls button { justify-content: center; min-width: 40px; min-height: 40px; padding: 0 !important; }
+  /* Create and the theme fold into one menu, so the header stays on one line down to 400 px (V0.11.348). */
+  .shared-account-controls .shared-create-trigger, .shared-account-controls .shared-theme-toggle { display: none; }
+  .shared-account-controls .shared-header-menu { display: inline-flex; }
 
   /* One column. */
   .rm-page-header h1 { max-width: none; overflow-wrap: anywhere; }
@@ -78,8 +81,7 @@
 /* Small windows and 200% zoom: keep header actions, results and dialog controls reachable. */
 @media (max-width: 420px) {
   .shared-home { grid-template-rows: auto minmax(0, 1fr); }
-  .shared-home-header { flex-wrap: wrap; min-height: 46px; padding: 6px 8px; }
-  .shared-header-actions { width: 100%; justify-content: flex-end; }
+  .shared-home-header { min-height: 46px; padding: 6px 8px; }
   .shared-brand-full { max-width: min(128px, 100%); }
   .shared-page-content, .shared-detail-shell { min-width: 0; }
   .shared-search-result { min-width: 0; }
