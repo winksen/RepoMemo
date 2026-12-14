@@ -186,7 +186,6 @@ export function SharedProfile({
             {profile?.email_verified === false ? <Button busy={isSubmitting} onClick={() => void resendVerification()} variant="secondary">Send the link again</Button> : null}
             <form onSubmit={changeEmail}><Field label="New address" required><Input autoComplete="email" onChange={(event) => setNewEmail(event.target.value)} type="email" value={newEmail} /></Field><Field label="Current password" required><Input autoComplete="current-password" onChange={(event) => setEmailPassword(event.target.value)} type="password" value={emailPassword} /></Field><Button busy={isSubmitting} type="submit" variant="secondary">Change address</Button></form>
           </section>
-          <section className="shared-profile-panel"><PanelHeading icon={Key} title="Password" /><form onSubmit={changePassword}><Field label="Current password" required><Input autoComplete="current-password" minLength={12} onChange={(event) => setCurrentPassword(event.target.value)} type="password" value={currentPassword} /></Field><Field label="New password" required><Input autoComplete="new-password" minLength={12} onChange={(event) => setNewPassword(event.target.value)} placeholder="At least 12 characters" type="password" value={newPassword} /></Field><Field label="Confirm new password" required><Input autoComplete="new-password" minLength={12} onChange={(event) => setConfirmPassword(event.target.value)} type="password" value={confirmPassword} /></Field>{tokenCount > 0 ? <Checkbox checked={revokeTokens} description={revokeHint} label={revokeLabel} onCheckedChange={setRevokeTokens} /> : null}<Button busy={isSubmitting} type="submit" variant="secondary">Change password</Button></form></section>
         </div>
       </> },
       { key: "notifications", label: "Notifications", content: <>
@@ -197,21 +196,27 @@ export function SharedProfile({
           </section>
         </div>
       </> },
-      { key: "security", label: "Security", content: <>
+      // Security and CAIRN hold one subject per screen (V0.11.353).
+      { key: "security.password", group: "Security", label: "Password and sign-in", content: <>
         <div className="shared-profile-layout">
-          <section className="shared-profile-panel"><PanelHeading icon={Logout} title="Sessions" /><p className="shared-muted-copy">End every session at once, this one included. Changing your password ends the others. <LearnMore topic="ending-sessions-detail" /></p><Button disabled={isSubmitting} onClick={() => setIsConfirmingSignOut(true)} type="button" variant="secondary"><Logout size={ICON_SIZE.md} /> Sign out everywhere</Button></section>
-          <LocalLockPanel accessToken={accessToken} />
-          <TwoStepPanel accessToken={accessToken} />
-          <SessionsPanel accessToken={accessToken} />
+          <section className="shared-profile-panel"><PanelHeading icon={Key} title="Password" /><form onSubmit={changePassword}><Field label="Current password" required><Input autoComplete="current-password" minLength={12} onChange={(event) => setCurrentPassword(event.target.value)} type="password" value={currentPassword} /></Field><Field label="New password" required><Input autoComplete="new-password" minLength={12} onChange={(event) => setNewPassword(event.target.value)} placeholder="At least 12 characters" type="password" value={newPassword} /></Field><Field label="Confirm new password" required><Input autoComplete="new-password" minLength={12} onChange={(event) => setConfirmPassword(event.target.value)} type="password" value={confirmPassword} /></Field>{tokenCount > 0 ? <Checkbox checked={revokeTokens} description={revokeHint} label={revokeLabel} onCheckedChange={setRevokeTokens} /> : null}<Button busy={isSubmitting} type="submit" variant="secondary">Change password</Button></form></section>
           <LinkedProviderPanel accessToken={accessToken} />
         </div>
       </> },
-      { key: "cairn", label: "CAIRN", content: <>
+      { key: "security.two-step", group: "Security", label: "Two-step and lock", content: <>
         <div className="shared-profile-layout">
-          <CairnPreferencesPanel accessToken={accessToken} workspaces={workspaces} />
-          <PersonalMemoryPanel accessToken={accessToken} />
+          <TwoStepPanel accessToken={accessToken} />
+          <LocalLockPanel accessToken={accessToken} />
         </div>
       </> },
+      { key: "security.sessions", group: "Security", label: "Sessions", content: <>
+        <div className="shared-profile-layout">
+          <section className="shared-profile-panel"><PanelHeading icon={Logout} title="Sessions" /><p className="shared-muted-copy">End every session at once, this one included. Changing your password ends the others. <LearnMore topic="ending-sessions-detail" /></p><Button disabled={isSubmitting} onClick={() => setIsConfirmingSignOut(true)} type="button" variant="secondary"><Logout size={ICON_SIZE.md} /> Sign out everywhere</Button></section>
+          <SessionsPanel accessToken={accessToken} />
+        </div>
+      </> },
+      { key: "cairn.preferences", group: "CAIRN", label: "Preferences", content: <div className="shared-profile-layout"><CairnPreferencesPanel accessToken={accessToken} workspaces={workspaces} /></div> },
+      { key: "cairn.memory", group: "CAIRN", label: "Personal memory", content: <div className="shared-profile-layout"><PersonalMemoryPanel accessToken={accessToken} /></div> },
       { key: "tokens", label: "API tokens", content: <>
         <div className="shared-profile-layout">
           <ApiTokensPanel accessToken={accessToken} isAdministrator={Boolean(session.is_system_admin || session.is_app_admin)} />

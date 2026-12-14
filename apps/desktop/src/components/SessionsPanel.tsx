@@ -5,7 +5,8 @@ import { Devices } from "@phosphor-icons/react";
 import { useState } from "react";
 import { endSharedSession, listSharedSessions, type SignedInSession } from "../lib/sharedApi";
 import { apiMessage, formatTime } from "../web/format";
-import { Button } from "./ui/button";
+import { Badge } from "./ui/badge";
+import { DataTable } from "./blocks";
 import { useConfirm } from "./ui/confirm-dialog";
 import { PanelHeading } from "./ui/panel-heading";
 import { showToast } from "./ui/toast";
@@ -32,12 +33,19 @@ export function SessionsPanel({ accessToken }: { accessToken: string }) {
   return (
     <section className="shared-record-panel">
       <PanelHeading description={<>{sessions.length} signed in</>} icon={Devices} title="Signed-in devices" />
-      <ul className="shared-task-references">{sessions.map((session) => (
-        <li key={session.id}>
-          <span>{sessionWords(session)}</span>
-          {!session.current ? <Button disabled={busy} onClick={() => void end(session)} type="button" variant="secondary">End</Button> : null}
-        </li>
-      ))}</ul>
+      {/* A table sorted by date, ending one from its menu (V0.11.353). */}
+      <DataTable
+        actions={(session) => session.current || busy ? null : [{ destructive: true, label: "End session", onSelect: () => void end(session) }]}
+        actionsLabel={() => "Session actions"}
+        columns={[
+          { header: "Session", key: "session", render: (session) => session.current ? <Badge tone="success">This browser</Badge> : "Another browser or device", rowHeader: true },
+          { compare: (left, right) => left.renewed_at.localeCompare(right.renewed_at), header: "Last renewed", key: "renewed", render: (session) => formatTime(session.renewed_at) },
+          { compare: (left, right) => left.expires_at.localeCompare(right.expires_at), header: "Ends unless used", key: "expires", render: (session) => formatTime(session.expires_at) },
+        ]}
+        empty={{ title: "No sessions" }}
+        rowKey={(session) => String(session.id)}
+        rows={sessions}
+      />
     </section>
   );
 }

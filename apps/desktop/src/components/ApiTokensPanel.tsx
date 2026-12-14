@@ -7,6 +7,7 @@ import { Switch } from "./ui/switch";
 import { TokenWorkspacePicker } from "./TokenWorkspacePicker";
 import { SecretDialog } from "./SecretDialog";
 import { Badge } from "./ui/badge";
+import { DataTable } from "./blocks";
 import { Button } from "./ui/button";
 import { PanelHeading } from "./ui/panel-heading";
 import { Dialog, DialogCancel } from "./ui/dialog";
@@ -126,14 +127,29 @@ export function ApiTokensPanel({ accessToken, isAdministrator }: { accessToken: 
       <Button busy={isBusy} disabled={!name.trim() || (asksForPassword && !password) || (limited && scope !== "system" && chosen.length === 0)} type="submit" variant="secondary">Create token</Button>
     </form>
     {scope === "admin" ? <p className="shared-muted-copy">An admin token acts as you: it can invite, change roles and delete workspaces. Keep it short-lived. <LearnMore topic="admin-tokens-detail" /></p> : null}
-    {tokens?.length ? <ul className="rm-tokens-list">{tokens.map((token) => {
-      const expired = token.expires_at <= now;
-      return <li className={expired ? "expired" : ""} key={token.id}>
-        <span className="rm-tokens-text"><strong>{token.name} <Badge>{token.scope === "system" ? "system" : token.scope === "mcp" ? "MCP" : token.scope === "admin" ? "admin" : token.scope === "write" ? "read and write" : "read only"}</Badge>{expired ? <Badge tone="danger">expired</Badge> : null}</strong><small><code>{token.prefix}…</code> · created {formatDate(token.created_at, "never")} · {expired ? "expired" : "expires"} {formatDate(token.expires_at, "never")} · last used {formatDate(token.last_used_at, "never")} · {token.workspaces ? `limited to ${token.workspaces.map((id) => workspaces.find((entry) => entry.workspace.id === id)?.workspace.name ?? "a workspace you can no longer open").join(", ")}` : "reaches every workspace you can open"}</small></span>
-        {!expired && !token.workspaces && token.scope !== "system" ? <Button aria-label={`Limit ${token.name} to workspaces`} disabled={isBusy} onClick={() => { setLimitChosen([]); setLimiting(token); }} variant="secondary">Limit…</Button> : null}
-        <Button aria-label={`Revoke ${token.name}`} disabled={isBusy} onClick={() => setRevoking(token)} variant="secondary"><Trash size={ICON_SIZE.sm} /> {expired ? "Remove" : "Revoke"}</Button>
-      </li>;
-    })}</ul> : tokens ? <EmptyState description="Create one above to use the API from a script." title="No tokens yet" /> : <SkeletonList label="Loading API tokens" rows={3} />}
+    {tokens?.length ? <DataTable
+      actions={(token) => {
+        const expired = token.expires_at <= now;
+        if (isBusy) return null;
+        return [
+          ...(!expired && !token.workspaces && token.scope !== "system" ? [{ label: "Limit to workspaces…", onSelect: () => { setLimitChosen([]); setLimiting(token); } }] : []),
+          { destructive: true, icon: <Trash size={ICON_SIZE.sm} />, label: expired ? "Remove" : "Revoke", onSelect: () => setRevoking(token) },
+        ];
+      }}
+      actionsLabel={(token) => `Actions for ${token.name}`}
+      columns={[
+        { compare: (left, right) => left.name.localeCompare(right.name), header: "Token", key: "name", render: (token) => <span className="rm-tokens-text"><strong>{token.name}</strong><small><code>{token.prefix}…</code></small></span>, rowHeader: true },
+        { header: "Access", key: "scope", render: (token) => <><Badge>{token.scope === "system" ? "system" : token.scope === "mcp" ? "MCP" : token.scope === "admin" ? "admin" : token.scope === "write" ? "read and write" : "read only"}</Badge>{token.expires_at <= now ? <> <Badge tone="danger">expired</Badge></> : null}</> },
+        { header: "Reaches", key: "reach", render: (token) => token.workspaces ? token.workspaces.map((id) => workspaces.find((entry) => entry.workspace.id === id)?.workspace.name ?? "a workspace you can no longer open").join(", ") : "Every workspace you can open" },
+        { compare: (left, right) => left.created_at.localeCompare(right.created_at), header: "Created", key: "created", render: (token) => formatDate(token.created_at, "never") },
+        { compare: (left, right) => left.expires_at.localeCompare(right.expires_at), header: "Expires", key: "expires", render: (token) => formatDate(token.expires_at, "never") },
+        { compare: (left, right) => (left.last_used_at ?? "").localeCompare(right.last_used_at ?? ""), header: "Last used", key: "used", render: (token) => formatDate(token.last_used_at, "never") },
+      ]}
+      empty={{ title: "No tokens yet" }}
+      rowClassName={(token) => token.expires_at <= now ? "expired" : undefined}
+      rowKey={(token) => token.id}
+      rows={tokens}
+    /> : tokens ? <EmptyState description="Create one above to use the API from a script." title="No tokens yet" /> : <SkeletonList label="Loading API tokens" rows={3} />}
     <Dialog description="The token then reaches only these workspaces, and it cannot be made unlimited again; create a new token for that." footer={<><DialogCancel onClick={() => setLimiting(null)} /><Button busy={isBusy} disabled={limitChosen.length === 0} type="submit" variant="main">Limit token</Button></>} onClose={() => setLimiting(null)} onSubmit={() => void limit()} open={limiting !== null} title={limiting ? `Limit ${limiting.name}?` : "Limit token"}>
       <TokenWorkspacePicker chosen={limitChosen} onChange={setLimitChosen} workspaces={workspaces} />
     </Dialog>

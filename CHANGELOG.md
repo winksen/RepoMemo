@@ -2,6 +2,21 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.353 (2026-12-14)
+
+Profile regrouped
+
+### Changed
+- Your profile shows one subject per screen: Account, Notifications, Security (Password and sign-in, Two-step and lock, Sessions), CAIRN (Preferences, Personal memory) and API tokens. The password moved from Account to Security.
+- Signed-in sessions and API tokens are tables that sort by date; ending a session, limiting a token and revoking one are in each row's menu.
+- Old links such as `/profile?section=security` open the group's first screen.
+
+### Try it
+- Refresh the page; open your profile, go through Security and CAIRN, sort your sessions and tokens by date, and limit or revoke a token from its menu.
+
+### Checks
+- Type check and styles check. The token test was updated, not run; the page was not looked at.
+
 ## V0.11.352 (2026-12-14)
 
 Organization administration regrouped

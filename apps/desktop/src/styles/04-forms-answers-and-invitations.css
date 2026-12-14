@@ -101,12 +101,11 @@ body { min-width: 760px; background: var(--color-bg); font-family: var(--font-ui
 /* Invitations (workspace People, organization administration) */
 .rm-invite { display: grid; gap: 10px; }
 .rm-invite-form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(120px, 160px) auto; gap: 8px; align-items: end; }
-.rm-invite-list, .rm-tokens-list { display: grid; margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--color-border); }
-.rm-invite-list li, .rm-tokens-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--color-border); }
+.rm-invite-list { display: grid; margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--color-border); }
+.rm-invite-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--color-border); }
 .rm-invite-text, .rm-tokens-text { display: grid; gap: 2px; min-width: 0; }
 .rm-invite-text strong, .rm-tokens-text strong { overflow: hidden; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
 .rm-invite-text small, .rm-tokens-text small { color: var(--color-text-muted); font-size: 12px; overflow-wrap: anywhere; }
-.rm-tokens-list li.expired .rm-tokens-text strong { color: var(--color-text-muted); }
 @media (max-width: 640px) { .rm-invite-form { grid-template-columns: 1fr; } }
 
 /* API tokens (profile) */

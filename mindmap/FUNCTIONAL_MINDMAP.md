@@ -3329,6 +3329,10 @@ The backup drill exercises a checksum-verified second copy, isolated restore, da
 
 - The CAIRN button and its menu left the top bar; a floating button opens the chat on any page but CAIRN's own. The *Quick question* dialog is removed, as the panel does the same without leaving the page.
 
+## V0.11.353 — Profile in groups.
+
+- The profile's sections are grouped (Account, Notifications, Security, CAIRN, API tokens) with one subject per screen; sessions and tokens are `DataTable`s with row menus.
+
 ## V0.11.352 — Organization members as a table.
 
 - Organization administration › Members is a `DataTable` with a menu per row; adding and inviting are dialogs.

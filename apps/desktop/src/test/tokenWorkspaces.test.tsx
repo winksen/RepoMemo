@@ -17,13 +17,15 @@ it("says what each token reaches and narrows an unlimited one", async () => {
   vi.mocked(listSharedWorkspaces).mockResolvedValue([workspace("w1", "Payments"), workspace("w2", "Docs")] as never);
   vi.mocked(listPersonalTokens).mockResolvedValue([token(null)] as never);
   render(<ApiTokensPanel accessToken="t" isAdministrator={false} />);
-  expect(await screen.findByText(/reaches every workspace you can open/)).toBeTruthy();
-  fireEvent.click(screen.getByRole("button", { name: "Limit ci to workspaces" }));
+  expect(await screen.findByText(/Every workspace you can open/)).toBeTruthy();
+  // The token's actions are in its row's menu (V0.11.353).
+  fireEvent.keyDown(screen.getByRole("button", { name: "Actions for ci" }), { key: "ArrowDown" });
+  fireEvent.click(await screen.findByRole("menuitem", { name: /Limit to workspaces/ }));
   const submit = await screen.findByRole("button", { name: "Limit token" });
   expect((submit as HTMLButtonElement).disabled).toBe(true);
   fireEvent.click(await screen.findByRole("checkbox", { name: "Payments" }));
   await waitFor(() => expect((screen.getByRole("button", { name: "Limit token" }) as HTMLButtonElement).disabled).toBe(false));
   fireEvent.click(screen.getByRole("button", { name: "Limit token" }));
   await waitFor(() => expect(limitPersonalTokenWorkspaces).toHaveBeenCalledWith("t", "t1", ["w1"]));
-  expect(await screen.findByText(/limited to Payments/)).toBeTruthy();
+  expect(await screen.findByText("Payments")).toBeTruthy();
 });
