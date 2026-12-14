@@ -202,6 +202,12 @@ th > .rm-badge,
 .rm-option:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
 .rm-option:disabled { color: var(--color-text-subtle); cursor: default; }
 .rm-option small { overflow: hidden; color: var(--color-text-muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+/* Truncate: one line cut with an ellipsis, the full text in its tooltip (V0.11.329). */
+.rm-truncate { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Long names never push the layout: an unbroken word breaks rather than widen its box. */
+:where(.shared-layout-content, .rm-dialog) :is(h1, h2, h3, h4, p, li, dt, dd, th, td, a, label, strong, small) { overflow-wrap: break-word; }
+:where(.shared-layout-content, .rm-dialog) code { overflow-wrap: anywhere; }
+.rm-panel-heading > div { min-width: 0; }
 .rm-option-text { display: grid; flex: 1; gap: 2px; min-width: 0; }
 .rm-option-text strong { overflow: hidden; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
 .rm-option-group { display: block; padding: 8px 10px 2px; color: var(--color-text-muted); font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }

@@ -224,6 +224,10 @@ page's own version, and add to this list when a new one is added.
   native input covers it, so a click, the keyboard and a dropped file work. A
   hidden input behind a `Button` ("New version", "Change picture", attach in
   the chat) is the other way; never show a bare file input.
+- **`Truncate`**: a name that may be too long for its row (a file, a path, an
+  address) on one line, cut with an ellipsis, with the full text in a
+  `Tooltip`. Its parent lets it shrink (`min-width: 0`). Elsewhere a long word
+  breaks rather than widen its box, so nothing pushes a page sideways.
 - **`SearchField`**: the text field for filtering a list: a search icon, a clear
   button once there is text and Escape to clear it. Use it for a filter that
   narrows a list as you type; a search that needs a button to run stays a
