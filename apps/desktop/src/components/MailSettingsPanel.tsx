@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Disclosure } from "./ui/disclosure";
 import type { FormEvent } from "react";
 import { Envelope as Mail, PaperPlaneTilt as Send } from "@phosphor-icons/react";
 import { getSystemMail, saveSystemMail, sendSystemTestMail } from "../lib/sharedApi";
@@ -100,26 +101,29 @@ export function MailSettingsPanel({ accessToken, canChange }: { accessToken: str
     <p className="shared-muted-copy">Sends invitations and notices through your mail server over TLS, never in plain text. <LearnMore topic="mail-settings-detail" /></p>
     <form className="rm-mail-form" onSubmit={save}>
       <Switch checked={enabled} disabled={readOnly} label="Send mail" onCheckedChange={setEnabled} />
-      <Field label="Mail server"><Input disabled={readOnly} onChange={(event) => setHost(event.target.value)} placeholder="smtp.example.com" value={host} /></Field>
       <FieldRow>
-        <Field label="Connection">{(control) => <Dropdown disabled={readOnly} id={control.id} onValueChange={(value) => { setSecurity(value); setPort(value === "tls" ? "465" : "587"); }} options={[{ label: "STARTTLS (usually port 587)", value: "starttls" }, { label: "TLS from the start (usually port 465)", value: "tls" }]} value={security} />}</Field>
-        <Field label="Port"><Input disabled={readOnly} inputMode="numeric" onChange={(event) => setPort(event.target.value)} value={port} /></Field>
+        <Field label="Mail server"><Input disabled={readOnly} onChange={(event) => setHost(event.target.value)} placeholder="smtp.example.com" value={host} /></Field>
+          <Field label="Port"><Input disabled={readOnly} inputMode="numeric" onChange={(event) => setPort(event.target.value)} value={port} /></Field>
       </FieldRow>
-      <FieldRow>
-        <Field label="User name"><Input autoComplete="off" disabled={readOnly} onChange={(event) => setUsername(event.target.value)} value={username} /></Field>
-        <Field label="Password"><Input autoComplete="new-password" disabled={readOnly || removePassword} onChange={(event) => setPassword(event.target.value)} placeholder={settings.password_set ? "Saved: leave empty to keep it" : "Not set"} type="password" value={password} /></Field>
-      </FieldRow>
-      {settings.password_set && !readOnly ? <Checkbox checked={removePassword} label="Remove the saved password" onCheckedChange={setRemovePassword} /> : null}
       <FieldRow>
         <Field label="Sender address"><Input disabled={readOnly} onChange={(event) => setFromAddress(event.target.value)} placeholder="repomemo@example.com" type="email" value={fromAddress} /></Field>
         <Field label="Sender name"><Input disabled={readOnly} onChange={(event) => setFromName(event.target.value)} placeholder="RepoMemo" value={fromName} /></Field>
       </FieldRow>
-      {readOnly ? null : <div><Button busy={action === "save"} disabled={isBusy} type="submit" variant="main">Save mail settings</Button></div>}
+      {/* Host, port and sender first; the connection's security and sign-in behind a disclosure (V0.11.357). */}
+      <Disclosure id="system.mail.security" title="Security and sign-in">
+          <Field label="Connection">{(control) => <Dropdown disabled={readOnly} id={control.id} onValueChange={(value) => { setSecurity(value); setPort(value === "tls" ? "465" : "587"); }} options={[{ label: "STARTTLS (usually port 587)", value: "starttls" }, { label: "TLS from the start (usually port 465)", value: "tls" }]} value={security} />}</Field>
+        <FieldRow>
+          <Field label="User name"><Input autoComplete="off" disabled={readOnly} onChange={(event) => setUsername(event.target.value)} value={username} /></Field>
+          <Field label="Password"><Input autoComplete="new-password" disabled={readOnly || removePassword} onChange={(event) => setPassword(event.target.value)} placeholder={settings.password_set ? "Saved: leave empty to keep it" : "Not set"} type="password" value={password} /></Field>
+        </FieldRow>
+        {settings.password_set && !readOnly ? <Checkbox checked={removePassword} label="Remove the saved password" onCheckedChange={setRemovePassword} /> : null}
+      </Disclosure>
+      {readOnly ? null : <div className="rm-mail-actions">
+        <Button busy={action === "save"} disabled={isBusy} type="submit" variant="main">Save mail settings</Button>
+        <Field label="Send the test message to"><Input onChange={(event) => setTestTo(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); void sendTest(); } }} placeholder="Your own address when empty" type="email" value={testTo} /></Field>
+        <Button busy={action === "test"} disabled={isBusy || !settings.configured || !settings.enabled} onClick={() => void sendTest()} variant="secondary"><Send size={ICON_SIZE.sm} /> Send test mail</Button>
+      </div>}
     </form>
-    {readOnly ? null : <div className="rm-mail-test">
-      <Field label="Send the test message to"><Input onChange={(event) => setTestTo(event.target.value)} placeholder="Your own address when empty" type="email" value={testTo} /></Field>
-      <Button busy={action === "test"} disabled={isBusy || !settings.configured || !settings.enabled} onClick={() => void sendTest()} variant="secondary"><Send size={ICON_SIZE.sm} /> Send test mail</Button>
-    </div>}
     <p className="shared-muted-copy">{overview.queued_count} waiting · {overview.sent_last_day} sent and {overview.failed_last_day} failed in the last day</p>
     {overview.entries.length ? <div className="shared-activity-list">{overview.entries.map((entry) => <article key={entry.id}>
       <div><strong>{entry.subject}</strong><span>{entry.to_address} · {entry.kind} · {STATUS_LABEL[entry.status] ?? entry.status}{entry.attempts ? ` · ${entry.attempts} ${entry.attempts === 1 ? "try" : "tries"}` : ""}{entry.last_error ? ` · ${entry.last_error}` : ""}</span></div>

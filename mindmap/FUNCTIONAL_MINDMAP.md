@@ -3329,6 +3329,10 @@ The backup drill exercises a checksum-verified second copy, isolated restore, da
 
 - The CAIRN button and its menu left the top bar; a floating button opens the chat on any page but CAIRN's own. The *Quick question* dialog is removed, as the panel does the same without leaving the page.
 
+## V0.11.357 — Mail settings in two parts.
+
+- Mail settings show host, port and sender, with security and sign-in in a `Disclosure` and the test mail beside Save.
+
 ## V0.11.356 — Sign-in settings in two parts.
 
 - The sign-in provider form shows the provider's own fields and switches; domains, session limit, groups and the mapping preview are in a `Disclosure`.
