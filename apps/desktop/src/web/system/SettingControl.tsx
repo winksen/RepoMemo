@@ -44,10 +44,10 @@ export function SettingControl({ describedBy, disabled = false, id, onChange, se
         max={setting.max}
         min={setting.min}
         onChange={(event) => onChange(event.target.value === "" ? setting.min : Number(event.target.value))}
+        suffix={setting.unit || undefined}
         type="number"
         value={String(value)}
       />
-      <small>{setting.unit}</small>
     </span>
     {problem ? <small className="rm-field-message rm-setting-problem" id={messageId}>{problem}</small> : null}
   </>;

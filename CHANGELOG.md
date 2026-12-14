@@ -2,6 +2,20 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.338 (2026-12-14)
+
+Inputs with units and short fields
+
+### Changed
+- A number field says its unit inside its border (tokens, days, hours, runs, changes, routines) instead of in its label or beside it, and is never wider than 200 px.
+- This covers System › Settings, the CAIRN limits, budgets, retention and routine limits, the sign-in session limit, a model's context size and recurring tasks.
+
+### Try it
+- Refresh the page; open System › Settings, CAIRN administration (limits and budgets), a model's edit dialog and a new recurring task.
+
+### Checks
+- Type check, styles check, words check and accessibility check. Web tests and the page were not run.
+
 ## V0.11.337 (2026-12-14)
 
 Save bar

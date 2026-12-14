@@ -15,10 +15,10 @@ function limit(text: string): number | null {
 export function ChangeLimitFields({ disabled, guardrails, onChange, ceiling }: { disabled?: boolean; guardrails: Guardrails; onChange: (next: Guardrails) => void; ceiling?: { max_changes?: number | null; type_to_confirm_from?: number | null } }) {
   return <>
     <Field hint={`Files moved or trashed, tasks created, cards changed. Empty keeps ${ceiling?.max_changes ?? 200}, from 1 to ${ceiling?.max_changes ?? 200}.`} label="Most changes in one confirmation">
-      <Input disabled={disabled} inputMode="numeric" max={ceiling?.max_changes ?? 200} min={1} onChange={(event) => onChange({ ...guardrails, max_changes: limit(event.target.value) })} type="number" value={guardrails.max_changes ?? ""} />
+      <Input disabled={disabled} inputMode="numeric" max={ceiling?.max_changes ?? 200} min={1} onChange={(event) => onChange({ ...guardrails, max_changes: limit(event.target.value) })} suffix="changes" type="number" value={guardrails.max_changes ?? ""} />
     </Field>
     <Field hint={ceiling?.type_to_confirm_from ? `The person types the number of changes to confirm more than this many. Your organization asks from ${ceiling.type_to_confirm_from}; choose that or less.` : "The person types the number of changes to confirm more than this many. Empty keeps only the rule for content read from outside the workspace."} label="Type the number to confirm from">
-      <Input disabled={disabled} inputMode="numeric" max={ceiling?.type_to_confirm_from ?? undefined} min={1} onChange={(event) => onChange({ ...guardrails, type_to_confirm_from: limit(event.target.value) })} type="number" value={guardrails.type_to_confirm_from ?? ""} />
+      <Input disabled={disabled} inputMode="numeric" max={ceiling?.type_to_confirm_from ?? undefined} min={1} onChange={(event) => onChange({ ...guardrails, type_to_confirm_from: limit(event.target.value) })} suffix="changes" type="number" value={guardrails.type_to_confirm_from ?? ""} />
     </Field>
   </>;
 }

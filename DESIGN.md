@@ -92,7 +92,10 @@ field in a form; its list is at most 320 px tall and scrolls inside the window;
 it opens above a dialog. `Input` and `Textarea` own all text-entry fields: a
 calm neutral boundary at rest and a solid blue boundary on hover and focus.
 A composite field (the note editor, the console prompt) draws that same
-boundary around its parts from the control tokens.
+boundary around its parts from the control tokens. An `Input` can carry a
+`prefix` (`https://`) or a `suffix` (the unit: `tokens`, `days`, `MB`) inside
+its border, read with the field; a number field says its unit that way rather
+than in its label, and is never wider than 200 px.
 Control-state transitions use the shared ease-in-out curve; buttons never move
 position on hover. A `Button` is `type="button"` unless it says `type="submit"`.
 A filter that picks several values is a disclosure whose summary takes the
@@ -135,7 +138,9 @@ page's own version, and add to this list when a new one is added.
   hint and, while the field is invalid, a one-line message under it. A required
   or malformed field is marked `aria-invalid` (only its border turns red) and
   says why in that line; it is a field state, never a banner or a tinted fill.
-  Server errors stay toasts. `FieldRow` puts fields side by side and stacks
+  Server errors stay toasts. `width="short"` (200 px) suits a number or a port
+  and `width="medium"` (360 px) a name; the default takes the row. `FieldRow`
+  puts fields side by side and stacks
   them on narrow screens. See "Forms" below for when a field marks itself.
 - **`Checkbox`**: a 16 px box (accent when checked), its label and an optional muted
   description, built on Radix; the label toggles it. Use it for a choice in a

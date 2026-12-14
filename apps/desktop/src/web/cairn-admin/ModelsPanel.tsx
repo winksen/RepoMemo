@@ -105,7 +105,7 @@ export function ModelsPanel({ accessToken, canChange }: { accessToken: string; c
       {draft ? <>
         <Field label="Name"><Input autoComplete="off" onChange={(event) => setDraft({ ...draft, displayName: event.target.value })} value={draft.displayName} /></Field>
         {draft.model.purpose === "text" ? <Field label="Tools"><Dropdown aria-label="How the model takes tools" onValueChange={(toolMode) => setDraft({ ...draft, toolMode })} options={TOOL_MODES} value={draft.toolMode} /></Field> : null}
-        <Field label="Context size (tokens)"><Input inputMode="numeric" min={0} onChange={(event) => setDraft({ ...draft, contextTokens: event.target.value })} type="number" value={draft.contextTokens} /></Field>
+        <Field label="Context size"><Input inputMode="numeric" min={0} onChange={(event) => setDraft({ ...draft, contextTokens: event.target.value })} suffix="tokens" type="number" value={draft.contextTokens} /></Field>
         <Field hint="Answers once per run when this model fails or is rate limited. A local model never falls back to a cloud one." label="Fallback model"><Dropdown aria-label="Fallback model" onValueChange={(fallbackId) => setDraft({ ...draft, fallbackId })} options={[{ label: "No fallback", value: NO_FALLBACK }, ...(models ?? []).filter((other) => other.id !== draft.model.id && other.purpose === draft.model.purpose).map((other) => ({ label: `${other.display_name} · ${nameOf(other.connection_id)}`, value: other.id }))]} value={draft.fallbackId} /></Field>
         <Checkbox checked={draft.vision} label="Understands images" onCheckedChange={(vision) => setDraft({ ...draft, vision })} />
         <Checkbox checked={draft.enabled} label="On" onCheckedChange={(enabled) => setDraft({ ...draft, enabled })} />

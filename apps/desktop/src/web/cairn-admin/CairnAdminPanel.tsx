@@ -89,7 +89,7 @@ function BudgetsPanel({ accessToken, budgets, canChange, onChanged }: { accessTo
     }}>
       {budgets.map((budget) => <Field hint={`${budget.description} From ${budget.min.toLocaleString()} to ${budget.max.toLocaleString()} ${budget.unit}. Default ${budget.default_value.toLocaleString()}.${budget.overridden && budget.updated_at ? ` Changed ${formatTime(budget.updated_at)}${budget.updated_by ? ` by ${budget.updated_by}` : ""}.` : ""}`} key={budget.key} label={`${budget.label} (${budget.unit})`}>
         <span className="rm-system-budget-row">
-          <Input disabled={!canChange} inputMode="numeric" max={budget.max} min={budget.min} onChange={(event) => setDrafts((current) => ({ ...current, [budget.key]: event.target.value }))} type="number" value={drafts[budget.key] ?? String(budget.value)} />
+          <Input disabled={!canChange} inputMode="numeric" max={budget.max} min={budget.min} onChange={(event) => setDrafts((current) => ({ ...current, [budget.key]: event.target.value }))} suffix={budget.unit} type="number" value={drafts[budget.key] ?? String(budget.value)} />
           {canChange && budget.overridden ? <Button busy={isBusy} onClick={() => void save({ reset: [budget.key] }, `${budget.label} is back to ${budget.default_value.toLocaleString()}.`)} type="button" variant="secondary">Restore default</Button> : null}
         </span>
       </Field>)}

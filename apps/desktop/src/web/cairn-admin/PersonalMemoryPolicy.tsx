@@ -12,7 +12,7 @@ export function PersonalMemoryPolicy({ disabled, guardrails, onChange, withCap, 
   return <>
     <Checkbox checked={guardrails.personal_memory_enabled !== false && !lockedOff} description={lockedOff ? "Turned off by your organization" : undefined} disabled={disabled || lockedOff} label="Let CAIRN read and add to what it remembers about a person" onCheckedChange={(on) => onChange({ ...guardrails, personal_memory_enabled: on ? null : false })} />
     {withCap ? <Field hint="The most entries CAIRN keeps about one person, across the organization. Empty keeps 40." label="Entries per person">
-      <Input disabled={disabled} inputMode="numeric" max={40} min={1} onChange={(event) => { const value = Number(event.target.value); onChange({ ...guardrails, personal_memory_max_entries: event.target.value.trim() !== "" && Number.isInteger(value) && value > 0 ? value : null }); }} type="number" value={guardrails.personal_memory_max_entries ?? ""} />
+      <Input disabled={disabled} inputMode="numeric" max={40} min={1} onChange={(event) => { const value = Number(event.target.value); onChange({ ...guardrails, personal_memory_max_entries: event.target.value.trim() !== "" && Number.isInteger(value) && value > 0 ? value : null }); }} suffix="entries" type="number" value={guardrails.personal_memory_max_entries ?? ""} />
     </Field> : null}
   </>;
 }

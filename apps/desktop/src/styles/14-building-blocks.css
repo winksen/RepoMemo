@@ -3,6 +3,20 @@
 /* Field: a label, one control, a muted hint and a one-line message while the field is invalid. */
 .rm-field { display: grid; align-content: start; gap: 6px; min-width: 0; }
 .rm-field-label { color: var(--color-text-muted); font-size: 12px; }
+/* Field widths (V0.11.338): a short value (a number, a port) or a medium one (a name), instead of the whole row. */
+.rm-field-short { max-width: 200px; }
+.rm-field-medium { max-width: 360px; }
+/* Input with a prefix or unit: the boundary is drawn around its parts, from the control tokens. */
+.rm-input-affix { display: inline-flex; align-items: center; width: 100%; min-height: var(--control-height); overflow: hidden; color: var(--color-text-muted); background: var(--color-surface); border: var(--control-border) solid var(--color-border-strong); border-radius: var(--control-radius); transition: border-color 110ms var(--ease-control); }
+.rm-input-affix:hover:not([data-disabled]), .rm-input-affix:focus-within { border-color: var(--color-accent); }
+.rm-input-affix:has(> .rm-input[aria-invalid="true"]) { border-color: var(--color-danger); }
+.rm-input-affix > .rm-input { flex: 1; min-width: 0; border: 0; border-radius: 0; }
+.rm-input-affix-text { flex: 0 0 auto; padding: 0 var(--control-padding-x); font-size: 13px; white-space: nowrap; }
+.rm-input-affix > .rm-input + .rm-input-affix-text, .rm-input-affix > .rm-input-affix-text + .rm-input { padding-left: 0; }
+.rm-input-affix > .rm-input-affix-text:first-child { padding-right: 4px; }
+/* A number is never wider than a short field. */
+.rm-input[type="number"], .rm-input-affix:has(> .rm-input[type="number"]) { max-width: 200px; }
+.rm-input-affix > .rm-input[type="number"] { max-width: none; }
 .rm-field-hint,
 .rm-field-message { color: var(--color-text-muted); font-size: 12px; line-height: 1.4; }
 .rm-field-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 12px; }

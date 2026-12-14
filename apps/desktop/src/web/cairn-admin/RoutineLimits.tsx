@@ -15,10 +15,10 @@ export function RoutineLimits({ disabled, guardrails, onChange }: { disabled?: b
   const allowed = guardrails.routine_schedules ?? KINDS.map((kind) => kind.name);
   return <>
     <Field hint="Empty keeps 10. Routines over a new limit are paused with the reason, not deleted." label="Routines per person in a workspace">
-      <Input disabled={disabled} inputMode="numeric" max={10} min={1} onChange={(event) => onChange({ ...guardrails, routines_per_person: parse(event.target.value) })} type="number" value={guardrails.routines_per_person ?? ""} />
+      <Input disabled={disabled} inputMode="numeric" max={10} min={1} onChange={(event) => onChange({ ...guardrails, routines_per_person: parse(event.target.value) })} suffix="routines" type="number" value={guardrails.routines_per_person ?? ""} />
     </Field>
     <Field label="Routines per workspace">
-      <Input disabled={disabled} inputMode="numeric" max={10} min={1} onChange={(event) => onChange({ ...guardrails, routines_per_workspace: parse(event.target.value) })} type="number" value={guardrails.routines_per_workspace ?? ""} />
+      <Input disabled={disabled} inputMode="numeric" max={10} min={1} onChange={(event) => onChange({ ...guardrails, routines_per_workspace: parse(event.target.value) })} suffix="routines" type="number" value={guardrails.routines_per_workspace ?? ""} />
     </Field>
     <div>
       <p className="shared-eyebrow">Schedules routines may have</p>

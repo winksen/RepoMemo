@@ -21,8 +21,8 @@ export function RetentionFields({ accessToken, disabled, guardrails, onChange, o
       setCounts(`Saving would delete now: ${result.run_histories.toLocaleString()} run histories, ${result.chats.toLocaleString()} chats, ${result.personal_memories.toLocaleString()} personal memories.`);
     } catch (error) { showToast("error", apiMessage(error, "The count could not be made.")); }
   }
-  const field = (label: string, key: "retention_trace_days" | "retention_chat_days" | "retention_memory_days", hint?: string) => <Field hint={hint ?? "Days. Empty keeps what the server keeps."} label={label}>
-    <Input disabled={disabled} inputMode="numeric" min={1} onChange={(event) => { setCounts(null); onChange({ ...guardrails, [key]: parse(event.target.value) }); }} type="number" value={guardrails[key] ?? ""} />
+  const field = (label: string, key: "retention_trace_days" | "retention_chat_days" | "retention_memory_days", hint?: string) => <Field hint={hint ?? "Empty keeps what the server keeps."} label={label}>
+    <Input disabled={disabled} inputMode="numeric" min={1} onChange={(event) => { setCounts(null); onChange({ ...guardrails, [key]: parse(event.target.value) }); }} suffix="days" type="number" value={guardrails[key] ?? ""} />
   </Field>;
   return <>
     {field("Keep run histories for", "retention_trace_days", "Days. Never longer than the server's own setting.")}

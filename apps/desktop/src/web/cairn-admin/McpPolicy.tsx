@@ -9,7 +9,7 @@ export function McpPolicy({ disabled, guardrails, onChange }: { disabled?: boole
     <Checkbox checked={guardrails.mcp_enabled !== false} disabled={disabled} label="Serve outside agents through the MCP endpoint" onCheckedChange={(on) => onChange({ ...guardrails, mcp_enabled: on ? null : false })} />
     <Checkbox checked={guardrails.inbox_enabled !== false} disabled={disabled} label="Let outside agents propose into a person's inbox" onCheckedChange={(on) => onChange({ ...guardrails, inbox_enabled: on ? null : false })} />
     <Field hint="Proposals that wait at once for a person. Empty keeps 50." label="Inbox bound">
-      <Input disabled={disabled} inputMode="numeric" max={50} min={1} onChange={(event) => { const value = Number(event.target.value); onChange({ ...guardrails, inbox_bound: event.target.value.trim() !== "" && Number.isInteger(value) && value > 0 ? value : null }); }} type="number" value={guardrails.inbox_bound ?? ""} />
+      <Input disabled={disabled} inputMode="numeric" max={50} min={1} onChange={(event) => { const value = Number(event.target.value); onChange({ ...guardrails, inbox_bound: event.target.value.trim() !== "" && Number.isInteger(value) && value > 0 ? value : null }); }} suffix="proposals" type="number" value={guardrails.inbox_bound ?? ""} />
     </Field>
   </>;
 }
