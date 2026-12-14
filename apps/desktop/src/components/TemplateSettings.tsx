@@ -15,7 +15,7 @@ import { showToast } from "./ui/toast";
  * More, the suggested questions) and a reset to the template's own values. Choosing or adjusting a template never
  * moves, creates or deletes evidence, and it changes nothing about who may do what.
  */
-export function TemplateSettings({ accessToken, embedded = false, workspaceId }: { accessToken: string; /** Drawn as a part of the Customization section: a plain title, no panel of its own. */ embedded?: boolean; workspaceId: string }) {
+export function TemplateSettings({ accessToken, workspaceId }: { accessToken: string; workspaceId: string }) {
   const confirm = useConfirm();
   const [current, setCurrent] = useTemplate(accessToken, workspaceId);
   const [catalogue] = useTemplateCatalogue(accessToken);
@@ -49,12 +49,10 @@ export function TemplateSettings({ accessToken, embedded = false, workspaceId }:
   }
 
   return (
-    <section className={embedded ? "shared-settings-group shared-settings-part" : "shared-settings-group"}>
-      {embedded
-        ? <div className="shared-part-heading"><h3 className="shared-part-title">Template</h3>{current.source === "fallback" ? null : <span>Version {current.template.version}</span>}</div>
-        : <PanelHeading description={current.source === "fallback" ? undefined : `Version ${current.template.version}`} icon={LayoutList} title="Template" />}
+    <section className="shared-settings-group">
+      <PanelHeading description={current.source === "fallback" ? undefined : `Version ${current.template.version}`} icon={LayoutList} title="Template" />
       {current.source === "fallback" ? <p className="shared-muted-copy">{current.reason} General is in use until a template is chosen.</p> : null}
-      <TemplatePicker disabled={busy} name={`settings-template-${workspaceId}`} onChange={setChoice} templates={catalogue} value={chosenId} activeId={currentId} hideLegend={embedded} />
+      <TemplatePicker disabled={busy} name={`settings-template-${workspaceId}`} onChange={setChoice} templates={catalogue} value={chosenId} activeId={currentId} hideLegend />
       {(() => {
         // Nothing to apply while the template in use is the one chosen: the button stays, grey and disabled.
         const applicable = comparing || current.source !== "workspace";

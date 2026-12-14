@@ -408,9 +408,6 @@
 .shared-settings-panel > .rm-panel-heading h2 { font-size: 22px; }
 .shared-settings-panel > .shared-muted-copy { max-width: 72ch; margin: -12px 0 0; }
 .shared-part-title { margin: 0; font-size: 14px; font-weight: 700; }
-.shared-part-heading { display: flex; align-items: baseline; gap: 10px; }
-.shared-part-heading > span { color: var(--color-text-subtle); font-size: 12px; }
-.shared-settings-part { padding-top: 6px; }
 .shared-danger-list { border: 1px solid var(--color-danger); border-radius: 10px; }
 .shared-danger-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px 24px; padding: 14px 16px; }
 .shared-danger-row + .shared-danger-row { border-top: 1px solid var(--color-border); }

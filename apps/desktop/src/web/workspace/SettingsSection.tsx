@@ -54,9 +54,9 @@ export function SettingsSection({ page }: { page: WorkspacePage }) {
   // One subject per section, in groups (V0.11.350); each panel keeps its own loading, saving and permission check.
   const ai = (content: ReactNode) => <AiSettingsGroup>{content}</AiSettingsGroup>;
   const sections: SectionOfSettings[] = [
-    { key: "general.look", group: "General", label: "Look and template", content: <WorkspaceCustomization accessToken={accessToken} onSaved={onWorkspaceUpdated} workspace={workspace.workspace}>
-      <TemplateSettings accessToken={accessToken} embedded key={`template-${workspace.workspace.id}`} workspaceId={workspace.workspace.id} />
-    </WorkspaceCustomization> },
+    { key: "general.look", group: "General", label: "Look", content: <WorkspaceCustomization accessToken={accessToken} onSaved={onWorkspaceUpdated} workspace={workspace.workspace} /> },
+    // The template has a screen of its own (V0.11.351), apart from the name, description, icon and colour.
+    { key: "general.template", group: "General", label: "Template", content: <TemplateSettings accessToken={accessToken} key={`template-${workspace.workspace.id}`} workspaceId={workspace.workspace.id} /> },
     { key: "ai.cairn", group: "AI", label: "CAIRN and models", content: ai(<WorkspaceCairnPanel accessToken={accessToken} embeddingStatus={embeddingStatus} key={`cairn-${workspace.workspace.id}`} organization={page.organizationName ? { id: workspace.organization_id, name: page.organizationName } : undefined} workspaceId={workspace.workspace.id} />) },
     { key: "ai.policy", group: "AI", label: "Policy", content: ai(<AiPolicySettings accessToken={accessToken} key={`ai-policy-${workspace.workspace.id}`} onSaved={() => void load()} workspaceId={workspace.workspace.id} />) },
     { key: "ai.usage", group: "AI", label: "Usage", content: ai(<AiUsagePanel accessToken={accessToken} key={`ai-usage-${workspace.workspace.id}`} workspaceId={workspace.workspace.id} />) },

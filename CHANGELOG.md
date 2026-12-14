@@ -2,6 +2,19 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.351 (2026-12-14)
+
+The template has its own panel
+
+### Changed
+- A workspace's template has its own screen, Settings › General › Template, with its version and the templates to compare. The Look screen holds the name, description, icon and colour only.
+
+### Try it
+- Refresh the page; open Settings › General › Look, then Template, and choose another template to compare it.
+
+### Checks
+- Type check and styles check. Web tests and the page were not run.
+
 ## V0.11.350 (2026-12-14)
 
 Workspace settings, one subject at a time
