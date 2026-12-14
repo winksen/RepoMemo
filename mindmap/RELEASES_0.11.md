@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.11 → 1.0 (polish)
 
-> **Current:** `V0.11.344` (2026-12-14) · **Next:** V0.11.345, the [UX plan](plans/2026-12-14-0.11-ux.md)
+> **Current:** `V0.11.345` (2026-12-14) · **Next:** V0.11.346, the [UX plan](plans/2026-12-14-0.11-ux.md)
 
 > **Theme:** Polish before 1.0: finish the owed screens, close the review's findings, make the product faster and calmer · **Baseline:** the 0.10 pilot line (V0.10.0 to V0.10.11) · **Related:** [Roadmap](ROADMAP.md#the-011x-line-polish-before-10) · [Polish review](analysis/2026-11-25-polish-review.md) · [Polish plan](plans/2026-11-25-0.11-polish.md) · [Ship plan](plans/2026-12-09-0.11-ship.md) · [Commit briefs](plans/ship-briefs/README.md) · [Indexing study](analysis/2026-12-02-indexing-and-knowledge-study.md) · [Security audit](security/2026-12-02-0.12-security-audit.md)
 
@@ -343,7 +343,7 @@
 | **V0.11.342** | 🧪 2026-12-14 | BZ. Wayfinding | 🔧 | Templates follow the groups | Apply a template's section names and order inside the groups, and hide a group whose sections the template hides | `npm run templates:check` passes and a renamed section shows its name inside its group |
 | **V0.11.343** | 🧪 2026-12-14 | BZ. Wayfinding | ✨ | Breadcrumbs on detail pages | Put Organization › Workspace › Section › Item at the top of task, project, file, memory card and repository pages in place of their Back buttons | Each crumb opens its page, and the last one is the current page |
 | **V0.11.344** | 🧪 2026-12-14 | BZ. Wayfinding | 🔧 | A rail for many workspaces | List workspaces in the rail under their organization, folding per organization, with a filter field once there are more than eight | With 40 workspaces in 4 organizations, one is found by typing two letters |
-| **V0.11.345** | 🔜 | BZ. Wayfinding | 🔧 | The palette opens on recent places | Show recent pages and the current page's actions in the command palette before anything is typed, with results under headings by kind | Ctrl K then Enter reopens the previous page |
+| **V0.11.345** | 🧪 2026-12-14 | BZ. Wayfinding | 🔧 | The palette opens on recent places | Show recent pages and the current page's actions in the command palette before anything is typed, with results under headings by kind | Ctrl K then Enter reopens the previous page |
 | **V0.11.346** | 🔜 | BZ. Wayfinding | 🔧 | Every settings area says its scope | Name the scope in the header of Profile, Workspace settings, Organization administration, CAIRN administration and System (*You*, *This workspace*, *This organization*, *CAIRN*, *This server*), with a menu to reach the others | From any settings area the four others are one click away |
 | **V0.11.347** | 🔜 | BZ. Wayfinding | 🔧 | AI settings say where a value comes from | Show an inherited AI or CAIRN value as "From your organization: …" with a link to where it is set, instead of repeating the field | A workspace that inherits its model names the organization and opens its AI section in one click |
 | **V0.11.348** | 🔜 | BZ. Wayfinding | 🔧 | A header that fits narrow windows | Fold Create, the theme and notifications into one menu and the search bar into an icon under 640 px | At 400 px the header is one line and every action is reachable |

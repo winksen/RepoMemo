@@ -11,7 +11,7 @@ import { type ArtifactSummary, type MemoryCardSummary, type SharedWorkspace } fr
 import { Dialog, DialogCancel } from "../components/ui/dialog";
 import { EmptyState } from "../components/ui/empty-state";
 import { SearchField } from "../components/ui/search-field";
-import { cairnPath, navigate } from "./router";
+import { cairnPath, currentPathname, navigate } from "./router";
 import { paletteEntries, type PaletteEntry } from "./paletteEntries";
 import { useTemplate } from "./workspace/data";
 import { opensPalette } from "../lib/shortcuts";
@@ -65,7 +65,8 @@ export function CommandPalette({ accessToken, assistantWorkspaceId, canAdministe
     if (!open) return;
     setQuery("");
     setActive(0);
-    setRecents(readRecents(userId));
+    // The page you are on is not a place to go back to: the first recent place is the one before it.
+    setRecents(readRecents(userId).filter((item) => item.to !== currentPathname()));
   }, [open, userId]);
 
   // Files are searched by name or path as the person types, whatever the workspace's size. The server

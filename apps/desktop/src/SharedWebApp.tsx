@@ -453,7 +453,7 @@ function SharedWebAppContent() {
     <AccountEvents accessToken={accessToken} userId={session.user.id} />
     <PrefetchOnIntent accessToken={accessToken} />
     <ShortcutSheet />
-    <PageAnnouncer accessToken={accessToken} route={route} workspaceName={workspace?.workspace.name} />
+    <PageAnnouncer accessToken={accessToken} route={route} userId={session.user.id} workspaceName={workspace?.workspace.name} />
     {clientPlatform.nativeNotices ? <NoticeWatcher accessToken={accessToken} userId={session.user.id} workspaceIds={workspaces.map((entry) => entry.workspace.id)} /> : null}
     <SharedShell
       accessToken={accessToken}

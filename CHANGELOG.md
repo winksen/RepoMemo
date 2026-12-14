@@ -2,6 +2,20 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.345 (2026-12-14)
+
+The palette opens on recent places
+
+### Changed
+- Every workspace page you open, by a click as well as from the palette, joins the palette's recent places.
+- The page you are on is left out of them, so Ctrl K then Enter reopens the page before. The current workspace's actions and sections follow, under their headings.
+
+### Try it
+- Refresh the page; open a workspace's tasks, then its map, press Ctrl K and then Enter.
+
+### Checks
+- Type check. The new palette test was written, not run.
+
 ## V0.11.344 (2026-12-14)
 
 A rail for many workspaces

@@ -3329,6 +3329,10 @@ The backup drill exercises a checksum-verified second copy, isolated restore, da
 
 - The CAIRN button and its menu left the top bar; a floating button opens the chat on any page but CAIRN's own. The *Quick question* dialog is removed, as the panel does the same without leaving the page.
 
+## V0.11.345 — Recent places in the palette.
+
+- Every workspace page joins the palette's recent places (`PageAnnouncer`), and the palette leaves the current page out of them, so Ctrl K then Enter reopens the previous page.
+
 ## V0.11.344 — A rail for many workspaces.
 
 - The rail groups workspaces by organization, each folding on its own, and offers *Filter workspaces* past eight.

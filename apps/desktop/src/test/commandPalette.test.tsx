@@ -206,3 +206,21 @@ describe("CommandPalette", () => {
     expect(screen.queryAllByRole("option")).toHaveLength(0);
   });
 });
+
+describe("the palette opens on recent places", () => {
+  it("leaves the page you are on out, so Enter reopens the one before", async () => {
+    keepForAccount("u3");
+    window.history.replaceState({}, "", "/spaces/w1/tasks");
+    window.localStorage.setItem("repomemo.palette.recent.u3", JSON.stringify([
+      { id: "page:/spaces/w1/tasks", label: "Atlas · Tasks", to: "/spaces/w1/tasks", workspaceId: "w1" },
+      { id: "page:/spaces/w1/map", label: "Atlas · Map", to: "/spaces/w1/map", workspaceId: "w1" },
+    ]));
+    render(<CommandPalette accessToken="t" assistantWorkspaceId={null} canAdministerSystem={false} currentWorkspaceId="w1" userId="u3" workspaces={[ATLAS, BORROWED]} />);
+    fireEvent.keyDown(window, { key: "k", ctrlKey: true });
+    const options = await screen.findAllByRole("option");
+    expect(options[0].textContent).toContain("Atlas · Map");
+    fireEvent.keyDown(screen.getByRole("combobox"), { key: "Enter" });
+    expect(navigate).toHaveBeenCalledWith("/spaces/w1/map");
+    window.history.replaceState({}, "", "/");
+  });
+});
