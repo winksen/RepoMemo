@@ -18,12 +18,9 @@ import { OrganizationIconPicker } from "../components/WorkspaceLookPickers";
 import { Toast, showToast } from "../components/ui/toast";
 import { InviteMembers } from "../components/InviteMembers";
 import { OrganizationTemplatesPanel } from "../components/OrganizationTemplatesPanel";
-import { SectionedSettings } from "../components/blocks";
+import { SectionedSettings, Tabs, type TabItem } from "../components/blocks";
 import { OrganizationIcon, organizationIconKey } from "./organizationIcons";
-import { useTabIndicator } from "./tabIndicator";
-import { WorkspaceMoreMenu } from "../components/WorkspaceMoreMenu";
 import { arrangeSections } from "./templateSections";
-import { useOverflowTabs } from "./tabOverflow";
 import { useReviewQueue, useTemplate } from "./workspace/data";
 import { ADMIN_WORKSPACE_SECTIONS, type WorkspaceSection } from "./constants";
 import { apiMessage } from "./format";
@@ -211,7 +208,6 @@ export function WorkspaceTopbar({
   workspace: SharedWorkspace;
 }) {
   const isWorkspaceAdmin = workspace.role === "owner" || workspace.role === "admin";
-  const { ref: tabsRef, indicator } = useTabIndicator();
   const [template] = useTemplate(accessToken ?? "", workspace.workspace.id, Boolean(accessToken));
   // How many items wait in the person's review list: shown on the Review tab when there are any (V0.3.10).
   const [reviewQueue] = useReviewQueue(accessToken ?? "", workspace.workspace.id, Boolean(accessToken));
@@ -219,33 +215,28 @@ export function WorkspaceTopbar({
   const arranged = arrangeSections(template?.sections, activeSection, isWorkspaceAdmin);
   // People and Settings are not tabs that come and go: administrators find them as icons pinned to the right of the row.
   const isPinned = (section: WorkspaceSection) => PINNED_SECTIONS.includes(section);
-  const tabs = arranged.tabs.filter((section) => !isPinned(section));
-  const more = arranged.more.filter((section) => !isPinned(section));
   // The workspace's own names for its sections (V0.2.173); the usual name stays as the tooltip of a renamed tab.
   const nameOf = (section: WorkspaceSection) => template?.labels.sections[section] ?? TABS[section].label;
-  // The icon of the open tab is drawn filled; the others, and the ones in the More menu, are outlined.
-  const sectionIcon = (section: WorkspaceSection, filled = false) => {
+  const tab = (section: WorkspaceSection): TabItem => {
+    const name = nameOf(section);
     const Icon = TABS[section].icon;
-    return <Icon size={ICON_SIZE.md} weight={filled ? "fill" : "regular"} />;
+    return {
+      // The icon of the open tab is drawn filled; the others, and the ones in the More menu, are outlined.
+      icon: (open) => <Icon size={ICON_SIZE.md} weight={open ? "fill" : "regular"} />,
+      key: section,
+      label: <>{name}{ADMIN_WORKSPACE_SECTIONS.has(section) ? <span className="shared-workspace-tab-restricted">Admin</span> : null}{section === "review" && waiting > 0 ? <span className="shared-workspace-tab-count">{waiting}<span className="sr-only"> waiting</span></span> : null}</>,
+      name: section === "review" && waiting > 0 ? `${name} (${waiting})` : name,
+      prefetch: routePath({ name: "workspace", workspaceId: workspace.workspace.id, section }),
+      title: name !== TABS[section].label ? TABS[section].label : undefined,
+    };
   };
-  // The tabs that do not fit stay inside the row's safe zone: they join the template's *More* menu instead of running off the edge.
-  const visibleTabs = useOverflowTabs(tabsRef, tabs, activeSection, more.length > 0);
-  const shownTabs = visibleTabs ? tabs.filter((section) => visibleTabs.has(section)) : tabs;
-  const moreSections = [...(visibleTabs ? tabs.filter((section) => !visibleTabs.has(section)) : []), ...more];
-  const workspaceTab = (section: WorkspaceSection) => {
-    const label = nameOf(section);
-    const isAdminOnly = ADMIN_WORKSPACE_SECTIONS.has(section);
-    const isActive = activeSection === section;
-    const icon = sectionIcon(section, isActive);
-    return <Button aria-current={isActive ? "page" : undefined} className={isActive ? "active" : ""} data-prefetch={onNavigate ? routePath({ name: "workspace", workspaceId: workspace.workspace.id, section }) : undefined} data-tab-key={section} disabled={!onNavigate} onClick={() => onNavigate?.(section)} type="button" key={section} title={label !== TABS[section].label ? TABS[section].label : undefined} variant="secondary">{icon}<span className="shared-workspace-tab-label">{label}{isAdminOnly ? <span className="shared-workspace-tab-restricted">Admin</span> : null}{section === "review" && waiting > 0 ? <span className="shared-workspace-tab-count">{waiting}<span className="sr-only"> waiting</span></span> : null}</span></Button>;
-  };
-
-  return <nav aria-label="Workspace sections" className="shared-workspace-topbar">
-    <div className="shared-workspace-tabs" ref={tabsRef}>
-      {shownTabs.map(workspaceTab)}
-      {onNavigate ? <WorkspaceMoreMenu items={moreSections.map((section) => ({ icon: sectionIcon(section), label: section === "review" && waiting > 0 ? `${nameOf(section)} (${waiting})` : nameOf(section), onSelect: () => onNavigate(section), section }))} /> : null}
-      {isWorkspaceAdmin ? PINNED_SECTIONS.map((section) => <Button aria-current={activeSection === section ? "page" : undefined} aria-label={nameOf(section)} className={`shared-workspace-tab-pinned${activeSection === section ? " active" : ""}`} data-prefetch={onNavigate ? routePath({ name: "workspace", workspaceId: workspace.workspace.id, section }) : undefined} data-tab-pinned="" disabled={!onNavigate} key={section} onClick={() => onNavigate?.(section)} title={nameOf(section)} type="button" variant="secondary">{sectionIcon(section, activeSection === section)}</Button>) : null}
-      {indicator}
-    </div>
-  </nav>;
+  // Tabs that do not fit join the template's *More* menu instead of running off the edge.
+  return <Tabs
+    active={activeSection}
+    items={arranged.tabs.filter((section) => !isPinned(section)).map(tab)}
+    label="Workspace sections"
+    more={arranged.more.filter((section) => !isPinned(section)).map(tab)}
+    onSelect={onNavigate ? (key) => onNavigate(key as WorkspaceSection) : undefined}
+    pinned={isWorkspaceAdmin ? PINNED_SECTIONS.map((section) => ({ ...tab(section), name: nameOf(section) })) : []}
+  />;
 }

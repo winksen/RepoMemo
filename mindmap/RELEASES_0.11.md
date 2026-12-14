@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.11 → 1.0 (polish)
 
-> **Current:** `V0.11.335` (2026-12-14) · **Next:** V0.11.336, the [UX plan](plans/2026-12-14-0.11-ux.md)
+> **Current:** `V0.11.336` (2026-12-14) · **Next:** V0.11.337, the [UX plan](plans/2026-12-14-0.11-ux.md)
 
 > **Theme:** Polish before 1.0: finish the owed screens, close the review's findings, make the product faster and calmer · **Baseline:** the 0.10 pilot line (V0.10.0 to V0.10.11) · **Related:** [Roadmap](ROADMAP.md#the-011x-line-polish-before-10) · [Polish review](analysis/2026-11-25-polish-review.md) · [Polish plan](plans/2026-11-25-0.11-polish.md) · [Ship plan](plans/2026-12-09-0.11-ship.md) · [Commit briefs](plans/ship-briefs/README.md) · [Indexing study](analysis/2026-12-02-indexing-and-knowledge-study.md) · [Security audit](security/2026-12-02-0.12-security-audit.md)
 
@@ -334,7 +334,7 @@
 | **V0.11.333** | 🧪 2026-12-14 | BY. Fitting content | ✨ | Detail page block | Add `DetailLayout`: the `PageHeader` with a breadcrumb, a main column and a 320 px side column, the side column moving above the content under 1000 px (D2) | DESIGN.md lists it and the block's test shows both columns and the stacked order |
 | **V0.11.334** | 🧪 2026-12-14 | BY. Fitting content | ✨ | Properties block | Add `PropertyList`: label and value rows for a side column (state, owner, dates, path, size), where a value can open a menu that changes it | DESIGN.md lists it, and a value with a menu is reachable and changeable by keyboard |
 | **V0.11.335** | 🧪 2026-12-14 | BY. Fitting content | ✨ | Disclosure block | Add `Disclosure`: a section closed by default (*Advanced*, *More options*) that remembers whether it was opened | DESIGN.md lists it, and an opened section is still open after a reload |
-| **V0.11.336** | 🔜 | BY. Fitting content | ✨ | Tabs block | Turn the workspace tab row's look, indicator and overflow into a `Tabs` block for tabs inside a page, with the open tab kept in the address | DESIGN.md lists it, and the workspace tab row uses it with no visible change |
+| **V0.11.336** | 🧪 2026-12-14 | BY. Fitting content | ✨ | Tabs block | Turn the workspace tab row's look, indicator and overflow into a `Tabs` block for tabs inside a page, with the open tab kept in the address | DESIGN.md lists it, and the workspace tab row uses it with no visible change |
 | **V0.11.337** | 🔜 | BY. Fitting content | ✨ | Save bar | Add `SaveBar`: a bar held at the foot of a long form while it has changes, with *n unsaved changes*, *Discard* and *Save*, tied to `useUnsavedChanges` | Changing one setting at the top of a long form shows Save without scrolling, and Discard restores the values |
 | **V0.11.338** | 🔜 | BY. Fitting content | 🔧 | Inputs with units and short fields | Let `Input` carry a prefix or suffix (`tokens`, `per day`, `MB`, `https://`) and let a `Field` be short, medium or full width | No number field in settings is wider than 200 px, and each says its unit |
 | **V0.11.339** | 🔜 | BY. Fitting content | 🔧 | The style check guards the fit | Make `styles:check` refuse a fixed page width over 480 px and a `nowrap` with neither an ellipsis nor a scroll in a page stylesheet | The check fails on a sample of each and passes on main |

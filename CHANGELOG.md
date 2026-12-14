@@ -2,6 +2,19 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.336 (2026-12-14)
+
+Tabs block
+
+### Changed
+- The workspace's row of sections is drawn by a shared tab row, which tabs inside a page will use too, with the open tab kept in the address. Nothing looks different.
+
+### Try it
+- Refresh the page; open a workspace, move between its sections, narrow the window until some go behind *More*, and open People and Settings.
+
+### Checks
+- Type check. Web tests and the page were not run.
+
 ## V0.11.335 (2026-12-14)
 
 Disclosure block

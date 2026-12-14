@@ -278,6 +278,12 @@ page's own version, and add to this list when a new one is added.
   `PanelHeading`), one line, the body and a `footer` of actions on the right.
   `variant="danger"` is for what changes or removes things for everyone: only the
   heading icon turns red. Saving stays per panel; do not merge forms.
+- **`Tabs`** (in `components/blocks/`): a row of tabs with the line under the
+  open one sliding from tab to tab. Tabs that do not fit go behind *More*
+  (with `more`, which is always there), and `pinned` tabs are icons held at
+  the end. The workspace row uses it; tabs inside a page keep the open tab in
+  the address with `useAddressTab` (`?tab=`). A page writes no tab row of its
+  own.
 - **`SectionedSettings`**: a list of sections at the left and the open one at
   the right, its key in the address (`?section=`) so a link opens it.
 - **Skeletons** (`ui/skeleton.tsx`): while a page body or a panel loads its first
