@@ -212,6 +212,14 @@ th > .rm-badge,
 .rm-filter-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .rm-filter-chip { display: inline-flex; align-items: center; gap: 2px; max-width: 100%; padding: 0 2px 0 8px; color: var(--color-text); background: var(--color-surface-2); border: 1px solid var(--color-border-strong); border-radius: 999px; font-size: 12px; }
 .rm-filter-chip > .rm-filter-chip-remove { width: var(--target-min); min-width: var(--target-min); height: var(--target-min); min-height: var(--target-min); border-radius: 999px; }
+/* DetailLayout (V0.11.333): content and a 320 px properties column; the column moves above the content under 1000 px. */
+.rm-detail-layout { display: grid; gap: 24px; min-width: 0; }
+.rm-detail-layout > .rm-page-header { margin-bottom: 0; }
+.rm-detail-layout-body { display: grid; gap: 24px; min-width: 0; }
+.rm-detail-layout-body.has-aside { grid-template-columns: minmax(0, 1fr) 320px; align-items: start; }
+.rm-detail-layout-main { display: grid; gap: 20px; min-width: 0; }
+.rm-detail-layout-aside { position: sticky; top: 16px; display: grid; gap: 16px; min-width: 0; }
+@media (max-width: 1000px) { .rm-detail-layout-body.has-aside { grid-template-columns: minmax(0, 1fr); } .rm-detail-layout-aside { position: static; order: -1; } }
 /* Truncate: one line cut with an ellipsis, the full text in its tooltip (V0.11.329). */
 .rm-truncate { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Long names never push the layout: an unbroken word breaks rather than widen its box. */

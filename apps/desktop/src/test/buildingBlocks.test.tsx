@@ -12,6 +12,7 @@ import { ConfirmProvider, useConfirm } from "../components/ui/confirm-dialog";
 import { CopyButton } from "../components/ui/copy-button";
 import { Dropdown } from "../components/ui/dropdown";
 import { EmptyState } from "../components/ui/empty-state";
+import { DetailLayout } from "../components/ui/detail-layout";
 import { Field } from "../components/ui/field";
 import { FilterChips, FilterMenu } from "../components/ui/filter-menu";
 import { Input } from "../components/ui/input";
@@ -395,5 +396,22 @@ describe("FilterMenu and FilterChips", () => {
   it("shows no chips while no filter is on", () => {
     const { container } = render(<FilterChips active={[]} onClearAll={vi.fn()} />);
     expect(container.textContent).toBe("");
+  });
+});
+
+describe("DetailLayout", () => {
+  it("draws the header, the content and the properties column after it in reading order", () => {
+    const { container } = render(<DetailLayout aside={<p>State: open</p>} header={<PageHeader title="Task" />}><p>Description</p></DetailLayout>);
+    expect(screen.getByRole("heading", { level: 1, name: "Task" })).toBeTruthy();
+    const aside = screen.getByRole("complementary", { name: "Properties" });
+    expect(aside.textContent).toBe("State: open");
+    expect(container.querySelector(".rm-detail-layout-body")?.className).toContain("has-aside");
+    expect(container.querySelector(".rm-detail-layout-main")?.nextElementSibling).toBe(aside);
+  });
+
+  it("is one column without properties", () => {
+    const { container } = render(<DetailLayout><p>Body</p></DetailLayout>);
+    expect(screen.queryByRole("complementary")).toBeNull();
+    expect(container.querySelector(".rm-detail-layout-body")?.className).not.toContain("has-aside");
   });
 });

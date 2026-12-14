@@ -209,6 +209,11 @@ page's own version, and add to this list when a new one is added.
   rule under it, for a page that goes straight into its cards (the dashboard,
   both Overviews and the Organizations page). Every page header uses this block;
   a panel inside a page uses `PanelHeading`.
+- **`DetailLayout`**: the shape of every detail page (a file, a task, a
+  project): its `PageHeader`, the content in a main column and the
+  properties in a 320 px side column (`aside`). Under 1000 px the side column
+  moves above the content; in reading order it comes after it. A detail page
+  writes no column layout of its own.
 - **`Table`** (and the `rm-table` styles): the one look for a data table: a box
   that scrolls sideways on narrow screens, a header that stays in view past
   640 px, a hover on each row and numbers (`className="rm-table-number"`)
