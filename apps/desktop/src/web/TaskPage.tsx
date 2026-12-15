@@ -1,13 +1,15 @@
 import { type FormEvent, useEffect, useState } from "react";
+import { PanelHeading } from "../components/ui/panel-heading";
+import { SaveBar } from "../components/ui/save-bar";
+import { PropertyList } from "../components/ui/property-list";
 import { Button } from "../components/ui/button";
 import { CopyButton } from "../components/ui/copy-button";
 import { Dropdown } from "../components/ui/dropdown";
 import { EmptyState } from "../components/ui/empty-state";
 import { Field } from "../components/ui/field";
 import { Input } from "../components/ui/input";
-import { SkeletonDocument, SkeletonTiles } from "../components/ui/skeleton";
-import { FigureTiles } from "../components/blocks";
-import { CalendarBlank, ChatCircle, Flag, ListChecks, User } from "@phosphor-icons/react";
+import { SkeletonDocument, SkeletonList } from "../components/ui/skeleton";
+import { ListChecks } from "@phosphor-icons/react";
 import { showToast } from "../components/ui/toast";
 import { MentionTextarea } from "../components/MentionTextarea";
 import { invalidateKeys, workspaceInvalidation, workspaceKeys } from "../lib/queryClient";
@@ -205,14 +207,28 @@ export function SharedTaskPage({ accessToken, apiAvailable, onBack, onOpenArtifa
   };
 
   return (
-    <SharedRecordLayout accessToken={accessToken} activeSection="tasks" apiAvailable={apiAvailable} organization={organization} organizations={organizations} session={session} signOut={signOut} subtitle={task ? `${task.key} · ${task.state_name} · ${workspace.workspace.name}` : "Loading the task…"} title={task?.title ?? taskKey} workspace={workspace} workspaces={workspaces}>
-      {task && detail ? <FigureTiles tiles={[
-        { icon: Flag, label: "Priority", value: task.priority },
-        { icon: User, label: "Assignee", value: task.assignee?.display_name ?? "Unassigned" },
-        { icon: CalendarBlank, label: "Due", value: task.due_at ? formatTaskDueDate(task.due_at) : "None" },
-        { icon: ChatCircle, label: "Comments", value: detail.comment_count },
-        { icon: ListChecks, label: "Checklist", value: detail.checklist.length ? `${detail.checklist.filter((item) => item.completed_at).length} of ${detail.checklist.length}` : "None" },
-      ]} /> : !task ? <SkeletonTiles label="Loading the task" /> : null}
+    <SharedRecordLayout accessToken={accessToken} activeSection="tasks" apiAvailable={apiAvailable} organization={organization} organizations={organizations} session={session} signOut={signOut} subtitle={task ? `${task.key} · ${task.state_name} · ${workspace.workspace.name}` : "Loading the task…"} title={task?.title ?? taskKey} workspace={workspace} workspaces={workspaces} aside={<>
+        {/* Every property changes from here; the change is saved with the bar at the foot (V0.11.378). */}
+        {task && form ? <section className="shared-record-panel"><PanelHeading icon={ListChecks} level={3} title="Properties" />
+          <PropertyList items={[
+            { disabled: !canWrite, label: "State", onChange: (value) => setForm({ ...form, stateId: value, status: (states.find((state) => state.id === value)?.category ?? value) as CollaborationTaskStatus }), options: stateOptions, selected: form.stateId, value: canWrite ? undefined : task.state_name },
+            { disabled: !canWrite, label: "Priority", onChange: (value) => setForm({ ...form, priority: value as CollaborationTaskPriority }), options: PRIORITIES, selected: form.priority },
+            { disabled: !canWrite, label: "Assignee", onChange: (value) => setForm({ ...form, assigneeId: value === UNASSIGNED ? "" : value }), options: memberOptions, selected: form.assigneeId || UNASSIGNED },
+            { label: "Due date", value: canWrite ? <Input aria-label="Due date" onChange={(event) => setForm({ ...form, dueDate: event.target.value })} type="date" value={form.dueDate} /> : task.due_at ? formatTaskDueDate(task.due_at) : "None" },
+            ...(detail ? [{ label: "Checklist", value: detail.checklist.length ? `${detail.checklist.filter((item) => item.completed_at).length} of ${detail.checklist.length}` : "None" }] : []),
+          ]} />
+            <p className="shared-muted-copy">
+              {task.project_name ? `Project: ${task.project_name}. ` : ""}
+              {task.parent_key ? `Sub-task of ${task.parent_key}. ` : ""}
+              
+              {task.open_blocker_count > 0 ? `Blocked by ${task.open_blocker_count} open ${task.open_blocker_count === 1 ? "task" : "tasks"}. ` : ""}
+              {task.artifact_id ? <Button onClick={() => onOpenArtifact(task.artifact_id!)} type="button" variant="secondary">Open the evidence</Button> : null}
+            </p>
+          </section> : !task ? <SkeletonList label="Loading the task" rows={4} /> : null}
+  {task ? <TaskLabelPicker accessToken={accessToken} canWrite={canWrite} current={task.labels} taskId={task.id} workspaceId={workspaceId} /> : null}
+  {task && detail ? <TaskRelations accessToken={accessToken} canWrite={canWrite} dependencies={detail.dependencies} parentKey={task.parent_key} task={task} workspaceId={workspaceId}>{detail.children}</TaskRelations> : null}
+  {task ? <TaskReferences accessToken={accessToken} canWrite={canWrite} onOpenArtifact={onOpenArtifact} onOpenMemoryCard={onOpenMemoryCard} taskId={task.id} workspaceId={workspaceId} /> : null}
+      </>}>
       {!task ? <SkeletonDocument label="Loading the task text" /> : null}
       {conflict && currentForm && attemptForm ? (
         <section aria-live="polite" className="shared-record-panel shared-review-panel" role="alert">
@@ -235,41 +251,15 @@ export function SharedTaskPage({ accessToken, apiAvailable, onBack, onOpenArtifa
         <section className="shared-record-panel">
           <h2>Task</h2>
           {canWrite ? (
-            <form className="shared-record-edit-form" onSubmit={submit}>
+            <form className="shared-record-edit-form" id="task-form" onSubmit={submit}>
               <Field label="Title" required><Input disabled={busy} onChange={(event) => setForm({ ...form, title: event.target.value })} value={form.title} /></Field>
               <Field label="Description"><MentionTextarea accessToken={accessToken} onValueChange={(value) => setForm({ ...form, description: value })} value={form.description} workspaceId={workspaceId} /></Field>
-              <div className="shared-task-create-fields">
-                <Field label="State">{(control) => <Dropdown id={control.id} onValueChange={(value) => setForm({ ...form, stateId: value, status: (states.find((state) => state.id === value)?.category ?? value) as CollaborationTaskStatus })} options={stateOptions} value={form.stateId} />}</Field>
-                <Field label="Priority">{(control) => <Dropdown id={control.id} onValueChange={(value) => setForm({ ...form, priority: value as CollaborationTaskPriority })} options={PRIORITIES} value={form.priority} />}</Field>
-                <Field label="Assignee">{(control) => <Dropdown id={control.id} onValueChange={(value) => setForm({ ...form, assigneeId: value === UNASSIGNED ? "" : value })} options={memberOptions} value={form.assigneeId || UNASSIGNED} />}</Field>
-                <Field label="Due date"><Input onChange={(event) => setForm({ ...form, dueDate: event.target.value })} type="date" value={form.dueDate} /></Field>
-              </div>
-              <div className="shared-detail-actions">
-                <Button busy={busy} disabled={!form.title.trim() || Boolean(conflict)} type="submit" variant="main">Save</Button>
-                <Button disabled={busy || Boolean(conflict)} onClick={() => { setForm(formOf(task)); setBase(task); }} type="button" variant="secondary">Discard changes</Button>
-              </div>
             </form>
           ) : (
-            <dl className="shared-task-facts">
-              <dt>Status</dt><dd>{task.state_name}</dd>
-              <dt>Priority</dt><dd>{task.priority}</dd>
-              <dt>Assignee</dt><dd>{task.assignee?.display_name ?? "Unassigned"}</dd>
-              <dt>Due</dt><dd>{task.due_at ? formatTaskDueDate(task.due_at) : "None"}</dd>
-              <dt>Description</dt><dd>{task.description || "None"}</dd>
-            </dl>
+            <p>{task.description || <span className="shared-muted-copy">No description.</span>}</p>
           )}
-          <p className="shared-muted-copy">
-            {task.project_name ? `Project: ${task.project_name}. ` : ""}
-            {task.parent_key ? `Sub-task of ${task.parent_key}. ` : ""}
-            
-            {task.open_blocker_count > 0 ? `Blocked by ${task.open_blocker_count} open ${task.open_blocker_count === 1 ? "task" : "tasks"}. ` : ""}
-            {task.artifact_id ? <Button onClick={() => onOpenArtifact(task.artifact_id!)} type="button" variant="secondary">Open the evidence</Button> : null}
-          </p>
         </section>
       ) : null}
-      {task && detail ? <TaskRelations accessToken={accessToken} canWrite={canWrite} dependencies={detail.dependencies} parentKey={task.parent_key} task={task} workspaceId={workspaceId}>{detail.children}</TaskRelations> : null}
-      {task ? <TaskLabelPicker accessToken={accessToken} canWrite={canWrite} current={task.labels} taskId={task.id} workspaceId={workspaceId} /> : null}
-      {task ? <TaskReferences accessToken={accessToken} canWrite={canWrite} onOpenArtifact={onOpenArtifact} onOpenMemoryCard={onOpenMemoryCard} taskId={task.id} workspaceId={workspaceId} /> : null}
       {task ? <TaskDiscussion accessToken={accessToken} canModerate={workspace.role === "owner" || workspace.role === "admin"} canWrite={canWrite} task={{ id: task.id, key: task.key }} userId={session.user.id} workspaceId={workspaceId} /> : null}
       {task && detail && detail.checklist.length ? (
         <section className="shared-record-panel">
@@ -277,6 +267,7 @@ export function SharedTaskPage({ accessToken, apiAvailable, onBack, onOpenArtifa
           <ul>{detail.checklist.map((item) => <li key={item.id}>{item.completed_at ? "Done: " : "To do: "}{item.body}</li>)}</ul>
         </section>
       ) : null}
+      {task && form && base && canWrite && !conflict ? <SaveBar busy={busy} changes={isUntouched(form, base) ? 0 : (Object.keys(FIELD_LABELS) as Array<keyof TaskForm>).filter((field) => field !== "status" && form[field] !== formOf(base)[field]).length} disabled={!form.title.trim()} onDiscard={() => { setForm(formOf(task)); setBase(task); }} onSave={() => void save(form, base.version)} /> : null}
     </SharedRecordLayout>
   );
 }

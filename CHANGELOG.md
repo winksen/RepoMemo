@@ -2,6 +2,21 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.378 (2026-12-14)
+
+Task page in two columns
+
+### Changed
+- A task's page has two columns: the title, description, discussion and checklist in the main column; its state, priority, assignee, due date and checklist progress, its project and blockers, labels, relations and references in a column beside them. Every property changes from that column without scrolling.
+- Changes are saved with the bar at the foot of the page (*n unsaved changes*, *Discard*, *Save changes*); a change made by someone else in the meantime is still shown beside yours.
+- The figure tiles at the top are gone; the side column holds the same facts.
+
+### Try it
+- Refresh the page; open a task at 1280 px, change its priority and assignee from the side column, then save from the bar.
+
+### Checks
+- Type check and styles check. Web tests and the page were not run.
+
 ## V0.11.377 (2026-12-14)
 
 File page tabs
