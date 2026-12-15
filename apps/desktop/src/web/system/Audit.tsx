@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { SearchField } from "../../components/ui/search-field";
+import { Toolbar } from "../../components/ui/toolbar";
 import { useAddressFlag, useAddressState } from "../../lib/useAddressState";
 import { DownloadSimple as Download } from "@phosphor-icons/react";
 import { downloadSystemAuditExport, listSystemAuditEvents, verifySystemAuditChain, type AuditVerification } from "../../lib/sharedApi";
@@ -30,7 +32,10 @@ export function chainWords(found: AuditVerification): string {
 
 export function AuditSection({ accessToken, canExport }: { accessToken: string; canExport: boolean }) {
   const [events, isLoading, reload] = useSystemData<SystemAuditEvent[]>(systemKeys.audit(), () => listSystemAuditEvents(accessToken));
-  const paging = usePagedList(events ?? []);
+  const [search, setSearch] = useState("");
+  const needle = search.trim().toLowerCase();
+  const shown = (events ?? []).filter((event) => !needle || [event.action, event.actor?.display_name ?? "System", JSON.stringify(event)].some((text) => text.toLowerCase().includes(needle)));
+  const paging = usePagedList(shown, needle);
   const [format, setFormat] = useState<"jsonl" | "csv">("jsonl");
   const [from, setFrom] = useAddressState("from", "");
   const [to, setTo] = useAddressState("to", "");
@@ -68,7 +73,8 @@ export function AuditSection({ accessToken, canExport }: { accessToken: string; 
         <Button onClick={() => void checkChain()} variant="secondary">Check the chain</Button>
       </div>
     </section> : null}
-    <div className="rm-system-toolbar"><span className="shared-muted-copy">The 200 most recent events. Sign-in and other security events are under Logs › Security events only.</span><RefreshButton isLoading={isLoading} onClick={() => void reload()} /></div>
+    <Toolbar end={<RefreshButton isLoading={isLoading} onClick={() => void reload()} />} label="Audit filters" search={<SearchField aria-label="Search the audit trail" onValueChange={setSearch} placeholder="Search who, action or detail" value={search} />} />
+    <p className="shared-muted-copy">The 200 most recent events. Sign-in and other security events are under Logs › Security events only.</p>
     {events?.length ? <>
     <Table>
       <thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">Action</th><th scope="col">Detail</th></tr></thead>

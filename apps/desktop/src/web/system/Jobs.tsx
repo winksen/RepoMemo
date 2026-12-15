@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Toolbar } from "../../components/ui/toolbar";
 import { useAddressState } from "../../lib/useAddressState";
 import { Pulse as Activity } from "@phosphor-icons/react";
 import { cancelSharedJob, getSystemOverview, listSystemJobsPage, retrySystemJob } from "../../lib/sharedApi";
@@ -66,10 +67,9 @@ export function JobsSection({ accessToken, canChange }: { accessToken: string; c
     <BackupsPanel accessToken={accessToken} canChange={canChange} />
     <section className="shared-settings-group">
       <PanelHeading description={isLive ? "newest first · live" : "newest first · refreshes every 10 seconds"} icon={Activity} title="Jobs" />
-      <div className="rm-system-toolbar">
+      <Toolbar end={<RefreshButton isLoading={isLoading} onClick={() => void reload()} />} label="Job filters">
         <Field label="Status">{(control) => <Dropdown id={control.id} onValueChange={(value) => { setStatus(value); setPage(0); setCursors([null]); }} options={[{ label: "All", value: "all" }, { label: "Running", value: "running" }, { label: "Failed", value: "failed" }, { label: "Completed", value: "completed" }, { label: "Cancelled", value: "cancelled" }]} value={status} />}</Field>
-        <RefreshButton isLoading={isLoading} onClick={() => void reload()} />
-      </div>
+      </Toolbar>
       {loadError ? <FeedbackNotice action="Try again" detail={apiMessage(loadError)} kind="error" onAction={() => void reload()} title="Jobs could not be refreshed" /> : null}
       {jobs?.length ? <>
       <Table className="rm-dense-table rm-jobs-table">

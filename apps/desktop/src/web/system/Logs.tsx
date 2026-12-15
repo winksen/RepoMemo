@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { FilterChips, FilterMenu } from "../../components/ui/filter-menu";
+import { Toolbar } from "../../components/ui/toolbar";
 import { useAddressState } from "../../lib/useAddressState";
 import type { ReactNode } from "react";
 import { SlidersHorizontal as Adjustments, DownloadSimple as Download, HardDrives as Server } from "@phosphor-icons/react";
@@ -56,6 +58,13 @@ export function LogsSection({ accessToken, canDownload, onOpenSettings, workspac
   const sourceOptions = [{ label: "Live: recent events", value: LIVE_SOURCE }, ...(files?.files ?? []).map((file) => ({ label: `${file.day} · ${formatBytes(file.bytes)}`, value: file.day }))];
   const categoryOptions = [{ label: "All sources", value: "all" }, ...(files?.categories ?? []).map((entry) => ({ label: entry.label, value: entry.key })), { label: "Server and other", value: "server" }];
   const workspaceOptions = [{ label: "All workspaces", value: "all" }, ...workspaces.map((entry) => ({ label: entry.workspace.name, value: entry.workspace.id }))];
+  // The filters behind *Filters* that are on, each a chip that turns it off.
+  const optionLabel = (options: { label: string; value: string }[], value: string) => options.find((option) => option.value === value)?.label ?? value;
+  const logFilters = [
+    ...(source !== LIVE_SOURCE ? [{ key: "source", label: `Source: ${optionLabel(sourceOptions, source)}`, onRemove: () => setSource(LIVE_SOURCE) }] : []),
+    ...(category !== "all" ? [{ key: "category", label: `Category: ${optionLabel(categoryOptions, category)}`, onRemove: () => setCategory("all") }] : []),
+    ...(workspace !== "all" ? [{ key: "workspace", label: `Workspace: ${optionLabel(workspaceOptions, workspace)}`, onRemove: () => setWorkspace("all") }] : []),
+  ];
   return <>
     {files ? <section className="shared-settings-group">
       <PanelHeading actions={<Button onClick={onOpenSettings} type="button" variant="secondary"><Adjustments size={ICON_SIZE.sm} /> Logging settings</Button>} icon={Adjustments} title="What is recorded" />
@@ -67,18 +76,18 @@ export function LogsSection({ accessToken, canDownload, onOpenSettings, workspac
         ]} />}
       <p className="shared-muted-copy">Console: {files.console_format === "json" ? "JSON lines" : `${files.console_format} text`} · Files: {files.writing_files ? `daily, kept ${files.retention_days ? `${files.retention_days} days` : "forever"}` : "off"}</p>
     </section> : null}
-    <div className="rm-system-toolbar">
-      <Field label="Source">{(control) => <Dropdown id={control.id} onValueChange={setSource} options={sourceOptions} value={source} />}</Field>
-      <Field label="Category">{(control) => <Dropdown id={control.id} onValueChange={setCategory} options={categoryOptions} value={category} />}</Field>
-      <Field label="Workspace">{(control) => <Dropdown id={control.id} onValueChange={setWorkspace} options={workspaceOptions} value={workspace} />}</Field>
-      <Field label="Level">{(control) => <Dropdown id={control.id} onValueChange={setLevel} options={[{ label: "Errors", value: "error" }, { label: "Warnings and up", value: "warn" }, { label: "Information and up", value: "info" }, { label: "Everything kept", value: "trace" }]} value={level} />}</Field>
-    </div>
-    <div className="rm-system-toolbar">
-      <SearchField aria-label="Search logs" onValueChange={setQuery} placeholder="Search message, source or fields" value={query} />
-      <div className="rm-system-actions">
+    {/* Jobs, Logs and Audit share one toolbar: search, the main filter, the rest behind Filters, actions at the end (V0.11.373). */}
+    <Toolbar end={<div className="rm-system-actions">
         {isLive ? <Switch checked={follow} label="Follow" onCheckedChange={setFollow} /> : canDownload ? <Button onClick={() => void download()} variant="secondary"><Download size={ICON_SIZE.sm} /> Download {source}</Button> : null}
-      </div>
-    </div>
+      </div>} label="Log filters" search={<SearchField aria-label="Search logs" onValueChange={setQuery} placeholder="Search message, source or fields" value={query} />}>
+      <Field label="Level">{(control) => <Dropdown id={control.id} onValueChange={setLevel} options={[{ label: "Errors", value: "error" }, { label: "Warnings and up", value: "warn" }, { label: "Information and up", value: "info" }, { label: "Everything kept", value: "trace" }]} value={level} />}</Field>
+      <FilterMenu active={logFilters}>
+        <Field label="Source">{(control) => <Dropdown id={control.id} onValueChange={setSource} options={sourceOptions} value={source} />}</Field>
+        <Field label="Category">{(control) => <Dropdown id={control.id} onValueChange={setCategory} options={categoryOptions} value={category} />}</Field>
+        <Field label="Workspace">{(control) => <Dropdown id={control.id} onValueChange={setWorkspace} options={workspaceOptions} value={workspace} />}</Field>
+      </FilterMenu>
+    </Toolbar>
+    <FilterChips active={logFilters} onClearAll={() => { setSource(LIVE_SOURCE); setCategory("all"); setWorkspace("all"); }} />
     {logs && !logs.capturing ? <p className="shared-muted-copy">This server is not capturing logs in memory; read them from its console or log collector.</p> : null}
     {logs?.records.length ? <ol className="rm-system-log" aria-label="Log events, newest first">{logs.records.map((record) => <li className={`level-${record.level}`} key={`${record.sequence}-${record.timestamp}`}>
       <time dateTime={record.timestamp}>{isLive ? new Date(record.timestamp).toLocaleTimeString() : new Date(record.timestamp).toLocaleString()}</time>

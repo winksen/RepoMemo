@@ -2,6 +2,21 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.373 (2026-12-14)
+
+One log viewer
+
+### Changed
+- Jobs, Logs and Audit have the same toolbar: the search first where there is one, the main filter in sight, the rest behind *Filters*, and Refresh, Follow or Download at the end.
+- Logs keep the level in sight and put the source, category and workspace behind *Filters*, with a chip for each that is on.
+- The audit trail can be searched by who, action or detail.
+
+### Try it
+- Refresh the page; open System › Jobs, Logs and Audit and compare their toolbars; on Logs choose a category from *Filters*, on Audit search a name.
+
+### Checks
+- Type check and styles check. Web tests and the page were not run.
+
 ## V0.11.372 (2026-12-14)
 
 System users
