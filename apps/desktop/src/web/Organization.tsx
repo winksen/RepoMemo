@@ -284,7 +284,7 @@ export function WorkspaceTopbar({
       // The icon of the open tab is drawn filled; the others, and the ones in the More menu, are outlined.
       icon: (open) => <Icon size={ICON_SIZE.md} weight={open ? "fill" : "regular"} />,
       key: section,
-      label: <>{name}{ADMIN_WORKSPACE_SECTIONS.has(section) ? <span className="shared-workspace-tab-restricted">Admin</span> : null}{section === "review" && waiting > 0 ? <span className="shared-workspace-tab-count">{waiting}<span className="sr-only"> waiting</span></span> : null}</>,
+      label: <>{name}{ADMIN_WORKSPACE_SECTIONS.has(section) ? <Badge className="shared-workspace-tab-restricted">Admin</Badge> : null}{section === "review" && waiting > 0 ? <span className="shared-workspace-tab-count">{waiting}<span className="sr-only"> waiting</span></span> : null}</>,
       name: section === "review" && waiting > 0 ? `${name} (${waiting})` : name,
       prefetch: routePath({ name: "workspace", workspaceId: workspace.workspace.id, section }),
       title: name !== TABS[section].label ? TABS[section].label : undefined,

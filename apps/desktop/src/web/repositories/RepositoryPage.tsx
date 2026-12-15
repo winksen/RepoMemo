@@ -192,7 +192,7 @@ export function RepositoryDetailView({
           </Table>
         {overview.key_files.length ? <div className="rm-repo-block">
           <h3>Key files</h3>
-          <ul className="rm-repo-keyfiles">{overview.key_files.map((file) => <li key={file.artifact_id}><button className="rm-map-link" onClick={() => onOpenArtifact(file.artifact_id)} type="button">{file.path}</button><span className="rm-health-fate">{KEY_FILE_ROLE[file.role] ?? file.role}</span></li>)}</ul>
+          <ul className="rm-repo-keyfiles">{overview.key_files.map((file) => <li key={file.artifact_id}><button className="rm-map-link" onClick={() => onOpenArtifact(file.artifact_id)} type="button">{file.path}</button><Badge>{KEY_FILE_ROLE[file.role] ?? file.role}</Badge></li>)}</ul>
         </div> : null}
         {overview.readme_excerpt ? <div className="rm-repo-block">
           <h3>From the README</h3>

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Badge } from "../components/ui/badge";
 import { SearchField } from "../components/ui/search-field";
 import { CaretDown as ChevronDown, Plus } from "@phosphor-icons/react";
 import { AssistantPanel } from "../components/AssistantPanel";
@@ -33,7 +34,7 @@ function CairnGroup({ activeId, chats, readOnly, workspace }: { activeId: string
   return <section aria-label={workspace.workspace.name} className="shared-cairn-group">
     <div className="shared-cairn-group-head">
       <button aria-expanded={open} className="shared-cairn-group-toggle" onClick={() => setOpen((current) => !current)} type="button"><span className="shared-cairn-group-icon"><WorkspaceIcon size={14} weight="fill" workspace={workspace.workspace} /></span><span className="shared-cairn-group-name">{workspace.workspace.name}</span><ChevronDown className="shared-cairn-group-chevron" size={ICON_SIZE.sm} /></button>
-      {readOnly ? <span className="shared-cairn-readonly">Read-only</span>
+      {readOnly ? <Badge className="shared-cairn-readonly">Read-only</Badge>
         : <IconButton appearance="plain" className="shared-cairn-group-new" label={`New chat in ${workspace.workspace.name}`} onClick={() => { rememberCairnWorkspace(workspace.workspace.id); navigate(cairnPath(null)); }} size="sm"><Plus size={ICON_SIZE.sm} /></IconButton>}
     </div>
     <div hidden={!open}>

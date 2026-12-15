@@ -77,8 +77,6 @@
 .rm-health-files label { cursor: pointer; }
 .rm-health-files input[type="radio"] { align-self: center; }
 .rm-health-files .rm-map-link { overflow-wrap: anywhere; }
-.rm-health-fate { padding: 1px var(--space-8); color: var(--color-text-muted); background: var(--color-surface-3); border-radius: 999px; font-size: 11px; font-weight: 600; }
-.rm-health-fate.kept { color: var(--color-success); background: var(--color-success-soft); }
 .rm-health-evidence { display: grid; gap: var(--space-10); margin: 0; padding: 0; list-style: none; font-size: 12px; }
 .rm-health-evidence li { display: grid; gap: var(--space-4); min-width: 0; }
 .rm-health-evidence blockquote { margin: 0; padding: var(--space-8) var(--space-12); color: var(--color-text-muted); background: var(--color-code-surface); border-radius: 8px; font-family: var(--font-mono); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; white-space: pre-wrap; }

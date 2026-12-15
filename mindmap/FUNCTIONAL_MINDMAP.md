@@ -3329,6 +3329,10 @@ The backup drill exercises a checksum-verified second copy, isolated restore, da
 
 - The CAIRN button and its menu left the top bar; a floating button opens the chat on any page but CAIRN's own. The *Quick question* dialog is removed, as the panel does the same without leaving the page.
 
+## V0.11.405 — States through Badge.
+
+- State labels are `Badge`s with a tone, and the hand-made pill classes are removed.
+
 ## V0.11.404 — One hover and one selected state.
 
 - Rows and cards take `--row-hover` and `--row-selected`; a selected file no longer uses the accent.

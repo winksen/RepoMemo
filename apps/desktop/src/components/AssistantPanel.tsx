@@ -1,4 +1,5 @@
 import type { FormEvent, KeyboardEvent, ReactNode } from "react";
+import { Badge } from "./ui/badge";
 import { Truncate } from "./ui/truncate";
 import { Tooltip } from "./ui/tooltip";
 import { SearchField } from "./ui/search-field";
@@ -951,7 +952,7 @@ function Reply({ accessToken, animate = false, canManage, canSummarize, capabili
     </li>)}</ul> : null}
     {reply.matches.length ? <div className="shared-search-results">{reply.matches.map((match) => <article key={match.chunk_id}><Button className="shared-search-result" onClick={() => onOpenArtifact(match.artifact_id)} type="button" variant="secondary"><span className="shared-search-result-heading"><strong>{match.title}</strong><span>{match.source_name}</span></span><p>{match.snippet}</p><span className="shared-search-result-path">{match.path}{citationLines({ ...match, end_line: null, commit: null })}</span></Button></article>)}</div> : null}
     {(reply.memory_cards ?? []).length ? <ul className="shared-assistant-memories">{(reply.memory_cards ?? []).map((card) => <li key={card.id}>
-      <strong>{card.title}</strong>{card.needs_review ? <span className="shared-assistant-memory-flag">Needs review</span> : null}
+      <strong>{card.title}</strong>{card.needs_review ? <Badge className="shared-assistant-memory-flag" tone="warning">Needs review</Badge> : null}
       <p>{card.body_excerpt}</p>
       <small>{card.source} · {card.evidence_count} {card.evidence_count === 1 ? "source" : "sources"} · updated {formatRecentTime(card.updated_at)}</small>
       {canManage ? <div className="shared-assistant-proposal-actions">

@@ -478,7 +478,7 @@ body:has(.shared-cairn-float-launcher) .rm-save-bar { bottom: 96px; }
 .rm-collapse { display: grid; grid-template-rows: 1fr; opacity: 1; transition: grid-template-rows 240ms var(--ease-control), opacity 180ms var(--ease-control), margin-top 240ms var(--ease-control); }
 .rm-collapse > div { min-height: 0; overflow: hidden; }
 .rm-collapse[data-open="false"] { grid-template-rows: 0fr; margin-top: -12px; opacity: 0; pointer-events: none; }
-.rm-template-active { margin-left: var(--space-4); font-size: 11px; vertical-align: middle; }
+.rm-template-active { margin-left: var(--space-4); vertical-align: middle; }
 .shared-color-swatch[data-default="true"] { color: #fff; background: #8a8a8a; }
 :root[data-theme="dark"] .shared-color-swatch[data-default="true"] { color: #fff; background: #6b6b6b; }
 
@@ -490,8 +490,6 @@ body:has(.shared-cairn-float-launcher) .rm-save-bar { bottom: 96px; }
 /* V0.9.21: the Use button and the adjustments ease in and out; the Active now tag sits under the description on a lighter fill. */
 .rm-collapse { transition: grid-template-rows 280ms cubic-bezier(0.65, 0, 0.35, 1), opacity 280ms cubic-bezier(0.65, 0, 0.35, 1), margin-top 280ms cubic-bezier(0.65, 0, 0.35, 1); }
 .rm-collapse > div { padding: var(--space-2); margin: -2px; }
-.rm-template-text .rm-template-active { justify-self: start; margin: var(--space-6) 0 0; padding: var(--space-2) var(--space-8); color: var(--color-text); background: var(--color-surface-3); border: 0; border-radius: 6px; font-size: 11px; font-weight: 700; }
-.rm-template-option:has(.rm-template-radio:checked) .rm-template-text .rm-template-active { color: var(--color-on-accent); background: rgba(255, 255, 255, 0.22); }
 
 /* V0.9.23: bigger icon and color pickers with no border until hover (then the accent), the colors as rounded squares, no line above the adjustments. */
 .shared-icon-picker { grid-template-columns: repeat(10, 40px); gap: var(--space-8); }

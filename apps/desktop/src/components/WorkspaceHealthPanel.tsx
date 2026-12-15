@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Badge } from "./ui/badge";
 import { ActionMenu } from "./ui/action-menu";
 import { useEffect, useState } from "react";
 import { FilterTiles } from "./blocks";
@@ -190,7 +191,7 @@ function FindingCard({
         <input checked={keep === file.artifact_id} name={`keep-${finding.fingerprint}`} onChange={() => setKeep(file.artifact_id)} type="radio" />
         <button className="rm-map-link" onClick={() => onOpenArtifact(file.artifact_id)} type="button">{file.title}</button>
         <span className="rm-map-muted">{file.path !== file.title ? `${file.path} · ` : ""}uploaded {formatTime(file.created_at)}</span>
-        <span className={`rm-health-fate${keep === file.artifact_id ? " kept" : ""}`}>{keep === file.artifact_id ? "Kept" : "Superseded"}</span>
+        <Badge tone={keep === file.artifact_id ? "success" : "neutral"}>{keep === file.artifact_id ? "Kept" : "Superseded"}</Badge>
       </label>)}
     </fieldset> : <ul className="rm-health-files">
       {finding.files.map((file) => <li key={file.artifact_id}>

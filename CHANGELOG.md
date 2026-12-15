@@ -2,6 +2,20 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.405 (2026-12-14)
+
+States through Badge
+
+### Changed
+- Every state label is the shared badge: *Admin* on a tab, a search result's review state, *Read-only* on a workspace in the CAIRN chooser, *Needs review* on a memory card in the chat, *Kept* and *Superseded* in Health and a key file's role on a repository's page. A state that needs attention has the badge's small status dot instead of a tinted fill.
+- The hand-made pill styles behind them are gone.
+
+### Try it
+- Refresh the page; look at search results with a review state, Health's duplicate files and the CAIRN workspace chooser, in light and dark.
+
+### Checks
+- Type check and styles check. Web tests and the page were not run.
+
 ## V0.11.404 (2026-12-14)
 
 One hover and one selected state
