@@ -3329,6 +3329,10 @@ The backup drill exercises a checksum-verified second copy, isolated restore, da
 
 - The CAIRN button and its menu left the top bar; a floating button opens the chat on any page but CAIRN's own. The *Quick question* dialog is removed, as the panel does the same without leaving the page.
 
+## V0.11.385 — Answers at reading width.
+
+- CAIRN's answers keep to 72ch; code blocks and tables scroll inside themselves and images shrink to fit.
+
 ## V0.11.384 — Chats by date.
 
 - The chat history groups chats by `dateBucket` (Today, Yesterday, This week, Older) and both it and the CAIRN rail offer *Find a chat* past five chats.

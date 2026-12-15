@@ -2,6 +2,20 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.385 (2026-12-14)
+
+Answers at reading width
+
+### Changed
+- CAIRN's answers keep to about 72 characters a line, however wide the chat.
+- A code block or a table wider than the answer scrolls sideways inside its own block, and an image shrinks to the answer's width, so the chat itself never scrolls sideways.
+
+### Try it
+- Refresh the page; ask CAIRN for a wide table and a long code line on a wide window and in the floating chat.
+
+### Checks
+- Styles check. Web tests and the page were not run.
+
 ## V0.11.384 (2026-12-14)
 
 Chats by date

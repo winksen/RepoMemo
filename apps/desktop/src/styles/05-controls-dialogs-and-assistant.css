@@ -385,6 +385,11 @@ body,
 .shared-assistant-intro strong { color: var(--color-text); font-size: 15px; }
 .shared-assistant-intro span { max-width: 62ch; font-size: 13px; line-height: 1.55; }
 .shared-assistant-turn { display: grid; gap: 12px; min-width: 0; }
+/* Answers at reading width (V0.11.385): about 72 characters a line; code, tables and wide images scroll inside their own block, never the chat. */
+.shared-assistant-turn .shared-markdown { max-width: 72ch; min-width: 0; }
+.shared-assistant-turn .shared-markdown pre { max-width: 100%; overflow-x: auto; }
+.shared-assistant-turn .shared-markdown table { display: block; max-width: 100%; overflow-x: auto; }
+.shared-assistant-turn .shared-markdown img { max-width: 100%; height: auto; }
 .shared-assistant-request { display: grid; justify-self: end; justify-items: end; gap: 4px; max-width: min(70ch, 85%); }
 .shared-assistant-request p { margin: 0; padding: 10px 14px; overflow-wrap: anywhere; color: var(--color-text); background: var(--color-surface-3); border-radius: 12px 12px 4px 12px; font-size: 14px; line-height: 1.5; white-space: pre-wrap; }
 .shared-assistant-request span { color: var(--color-text-subtle); font-size: 11px; }
