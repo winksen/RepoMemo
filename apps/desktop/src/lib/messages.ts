@@ -12,6 +12,7 @@ const en = {
   "onboarding.stepDone": "Done",
   "onboarding.stepTodo": "To do",
   "onboarding.hideComplete": "Hide, all done",
+  "onboarding.hide": "Hide the checklist",
   "onboarding.button": "Getting started ({done} of {total})",
   "onboarding.readFailed": "The checklist could not be read.",
   "onboarding.saveFailed": "That could not be saved.",

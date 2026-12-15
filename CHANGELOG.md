@@ -2,6 +2,20 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.398 (2026-12-14)
+
+The onboarding checklist folds
+
+### Changed
+- Past half way, the *Getting started* button carries a short progress bar.
+- The checklist can be hidden at any time with *Hide the checklist*, not only once every step is done, and a hidden checklist stays gone after a reload.
+
+### Try it
+- Refresh the page; open a new workspace's Overview, open *Getting started*, hide it and reload.
+
+### Checks
+- Type check, styles check and words check. The checklist test was updated, not run.
+
 ## V0.11.397 (2026-12-14)
 
 The overview leads with what needs attention

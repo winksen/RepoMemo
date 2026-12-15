@@ -298,6 +298,8 @@ body:has(.shared-cairn-float-launcher) .rm-save-bar { bottom: 96px; }
 .shared-needs-attention-list { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
 .shared-needs-attention-list > li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 8px 0; border-top: 1px solid var(--color-border); }
 .shared-needs-attention-list > li:first-child { border-top: 0; }
+/* The onboarding checklist past half way (V0.11.398): its button carries a short progress bar. */
+.rm-checklist-progress { width: 56px; height: 6px; margin-left: 4px; accent-color: var(--color-text-muted); }
 /* Truncate: one line cut with an ellipsis, the full text in its tooltip (V0.11.329). */
 .rm-truncate { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Long names never push the layout: an unbroken word breaks rather than widen its box. */

@@ -40,12 +40,13 @@ describe("OnboardingChecklist", () => {
     expect(screen.getAllByText("To do")).toHaveLength(2);
   });
 
-  it("offers no way to hide it until every step is done, and then hides it", async () => {
+  it("can be hidden before every step is done, and says so once all are done", async () => {
     vi.mocked(getSharedOnboarding).mockResolvedValue(onboarding());
     render(<OnboardingChecklist accessToken="t" workspaceId="w1" />);
     await open();
     await screen.findByText("Make it searchable");
-    expect(screen.queryByRole("button", { name: /Hide/ })).toBeNull();
+    // Any time (V0.11.398).
+    expect(screen.getByRole("button", { name: "Hide the checklist" })).toBeTruthy();
     cleanup();
     vi.mocked(getSharedOnboarding).mockResolvedValue(onboarding({ done_count: 4, steps: onboarding().steps.map((step) => ({ ...step, done: true })) }));
     vi.mocked(setSharedOnboardingDismissed).mockResolvedValue(undefined);

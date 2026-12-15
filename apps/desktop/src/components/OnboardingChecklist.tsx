@@ -51,11 +51,13 @@ export function OnboardingChecklist({ accessToken, workspaceId, sampleOrganizati
 
   if (!onboarding) return null;
   const complete = onboarding.done_count === onboarding.total_count;
-  if (complete && onboarding.dismissed) return null;
+  // A dismissed checklist stays gone, done or not (V0.11.398).
+  if (onboarding.dismissed) return null;
+  const halfway = onboarding.done_count * 2 >= onboarding.total_count;
   return (
     <PopoverPrimitive.Root onOpenChange={setOpen} open={open}>
       <PopoverPrimitive.Trigger asChild>
-        <Button type="button" variant="secondary"><ListCheck size={ICON_SIZE.md} /> {t("onboarding.button", { done: onboarding.done_count, total: onboarding.total_count })}</Button>
+        <Button type="button" variant="secondary"><ListCheck size={ICON_SIZE.md} /> {t("onboarding.button", { done: onboarding.done_count, total: onboarding.total_count })}{halfway ? <progress aria-hidden="true" className="rm-checklist-progress" max={onboarding.total_count} value={onboarding.done_count} /> : null}</Button>
       </PopoverPrimitive.Trigger>
       <PopoverPrimitive.Portal>
         <PopoverPrimitive.Content align="end" aria-labelledby="onboarding-heading" className="rm-checklist-popover" collisionPadding={12} sideOffset={8}>
@@ -69,7 +71,7 @@ export function OnboardingChecklist({ accessToken, workspaceId, sampleOrganizati
               </li>
             ))}
           </ol>
-          {complete ? <Button disabled={isSaving} onClick={() => void hide()} type="button" variant="secondary">{t("onboarding.hideComplete")}</Button> : null}
+          <Button disabled={isSaving} onClick={() => void hide()} type="button" variant="secondary">{t(complete ? "onboarding.hideComplete" : "onboarding.hide")}</Button>
           {sampleOrganizationId && !complete ? <TrySampleWorkspaceButton accessToken={accessToken} organizationId={sampleOrganizationId} /> : null}
         </PopoverPrimitive.Content>
       </PopoverPrimitive.Portal>
