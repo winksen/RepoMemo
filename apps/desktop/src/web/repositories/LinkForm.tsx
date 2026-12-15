@@ -1,4 +1,5 @@
 import { CheckCircle as CircleCheck, GitBranch, GitCommit } from "@phosphor-icons/react";
+import { Disclosure } from "../../components/ui/disclosure";
 import type { RepoAccessCheck } from "../../types";
 import { formatTime } from "../format";
 import { Field, FieldRow } from "../../components/ui/field";
@@ -65,15 +66,18 @@ export function RepositoryFields({
         <Input autoComplete="off" onChange={set("tokenUsername")} placeholder="x-access-token" value={form.tokenUsername} />
       </Field>
     </FieldRow> : null}
-    <FieldRow>
-      <Field label="Name"><Input onChange={set("name")} placeholder={showLink ? "The folder name" : ""} value={form.name} /></Field>
-      <Field label="Branch"><Input onChange={set("branch")} placeholder="The checked-out branch" value={form.branch} /></Field>
-    </FieldRow>
-    <Field hint={<>One pattern per line. Leave empty to index everything.{offeredNote}</>} label="Include only">
-      <Textarea onChange={set("include")} placeholder={"docs/**\nsrc/"} rows={3} value={form.include} />
-    </Field>
-    <Field hint={<>Added to the defaults: lock files, minified files, <code>node_modules/</code>, <code>vendor/</code>, <code>dist/</code>, <code>build/</code>, <code>target/</code>, images and files over 1 MB.{offeredNote}</>} label="Exclude">
-      <Textarea onChange={set("exclude")} placeholder={"**/*.test.ts\nfixtures/"} rows={3} value={form.exclude} />
-    </Field>
+    {/* The address and the access first; name, branch and the files to index behind Options (V0.11.392). */}
+    <Disclosure id="repository.link.options" title="Options: name, branch and files">
+      <FieldRow>
+        <Field label="Name"><Input onChange={set("name")} placeholder={showLink ? "The folder name" : ""} value={form.name} /></Field>
+        <Field label="Branch"><Input onChange={set("branch")} placeholder="The checked-out branch" value={form.branch} /></Field>
+      </FieldRow>
+      <Field hint={<>One pattern per line. Leave empty to index everything.{offeredNote}</>} label="Include only">
+        <Textarea onChange={set("include")} placeholder={"docs/**\nsrc/"} rows={3} value={form.include} />
+      </Field>
+      <Field hint={<>Added to the defaults: lock files, minified files, <code>node_modules/</code>, <code>vendor/</code>, <code>dist/</code>, <code>build/</code>, <code>target/</code>, images and files over 1 MB.{offeredNote}</>} label="Exclude">
+        <Textarea onChange={set("exclude")} placeholder={"**/*.test.ts\nfixtures/"} rows={3} value={form.exclude} />
+      </Field>
+    </Disclosure>
   </>;
 }

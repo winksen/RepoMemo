@@ -2,6 +2,19 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.392 (2026-12-14)
+
+Linking a repository in two parts
+
+### Changed
+- Linking or editing a repository shows its address and its access (a token, or a deploy key and the host key) first; its name, branch and the files to include or leave out are under *Options: name, branch and files*, which stays open once opened. At most four fields show before it is opened.
+
+### Try it
+- Refresh the page; link a repository from Settings › Connections › Repositories with and without opening *Options*.
+
+### Checks
+- Type check. Web tests and the page were not run.
+
 ## V0.11.391 (2026-12-14)
 
 A new workspace in steps

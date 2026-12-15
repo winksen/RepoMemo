@@ -3329,6 +3329,10 @@ The backup drill exercises a checksum-verified second copy, isolated restore, da
 
 - The CAIRN button and its menu left the top bar; a floating button opens the chat on any page but CAIRN's own. The *Quick question* dialog is removed, as the panel does the same without leaving the page.
 
+## V0.11.392 — Linking a repository in two parts.
+
+- The repository link form shows its address and access, with name, branch and file patterns in a `Disclosure`.
+
 ## V0.11.391 — A new workspace in steps.
 
 - *New workspace* is a dialog in steps (Template, Name and look, People); `WorkspaceSetupFields` draws one `part` at a time.
