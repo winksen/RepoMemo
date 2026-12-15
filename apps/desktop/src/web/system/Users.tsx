@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { Toolbar } from "../../components/ui/toolbar";
 import { Buildings as Building, Crown, Eye, Key, LockOpen, SignOut as Logout, HardDrives as ServerCog, ShieldCheck, ShieldSlash as ShieldOff, User as UserIcon, UserCheck, UserGear as UserCog, UserMinus as UserOff, Users } from "@phosphor-icons/react";
 import { UserAvatar } from "../../components/UserAvatar";
 import {
@@ -78,6 +79,8 @@ export function UsersSection({ accessToken, session }: { accessToken: string; se
   const [users, isLoading, reload] = useSystemData<SystemUser[]>(systemKeys.users(), () => listSystemUsers(accessToken));
   const [filter, setFilter] = useAddressState("q", "");
   const [sort, setSort] = useAddressState("sort", "name");
+  // Who the list shows by role (V0.11.372).
+  const [role, setRole] = useAddressState("role", "all");
   const [pending, setPending] = useState<UserAction | null>(null);
   const [resetLink, setResetLink] = useState<{ user: SystemUser; url: string; expiresAt: string } | null>(null);
   const [isBusy, setIsBusy] = useState(false);
@@ -85,12 +88,13 @@ export function UsersSection({ accessToken, session }: { accessToken: string; se
   const [confirmText, setConfirmText] = useState("");
   const visible = useMemo(() => {
     const needle = filter.trim().toLowerCase();
-    return (users ?? []).filter((user) => !needle || user.display_name.toLowerCase().includes(needle) || user.email.toLowerCase().includes(needle)).sort((left, right) => {
+    const hasRole = (user: SystemUser) => role === "system" ? user.is_system_admin : role === "app" ? user.is_app_admin : role === "cairn" ? user.is_cairn_admin : role === "deactivated" ? Boolean(user.deactivated_at) : true;
+    return (users ?? []).filter((user) => hasRole(user) && (!needle || user.display_name.toLowerCase().includes(needle) || user.email.toLowerCase().includes(needle))).sort((left, right) => {
       if (sort === "joined") return right.created_at.localeCompare(left.created_at) || left.id.localeCompare(right.id);
       if (sort === "connected") return (right.last_connected_at ?? "").localeCompare(left.last_connected_at ?? "") || left.id.localeCompare(right.id);
       return left.display_name.localeCompare(right.display_name) || left.email.localeCompare(right.email);
     });
-  }, [users, filter, sort]);
+  }, [users, filter, sort, role]);
 
   async function confirm() {
     if (!pending) return;
@@ -156,11 +160,10 @@ export function UsersSection({ accessToken, session }: { accessToken: string; se
   }[pending.kind] : null;
 
   return <>
-    <div className="rm-system-toolbar">
-      <SearchField aria-label="Filter users" onValueChange={setFilter} placeholder="Filter by name or email" value={filter} />
+    <Toolbar end={<RefreshButton isLoading={isLoading} onClick={() => void reload()} />} label="User filters" search={<SearchField aria-label="Filter users" onValueChange={setFilter} placeholder="Filter by name or email" value={filter} />}>
+      <Dropdown aria-label="Users by role" onValueChange={setRole} options={[{ label: "Every user", value: "all" }, { label: "System administrators", value: "system" }, { label: "App administrators", value: "app" }, { label: "CAIRN administrators", value: "cairn" }, { label: "Deactivated", value: "deactivated" }]} value={role} />
       <Dropdown aria-label="Sort users" onValueChange={setSort} options={[{ label: "Name A–Z", value: "name" }, { label: "Recently connected", value: "connected" }, { label: "Newest joined", value: "joined" }]} value={sort} />
-      <RefreshButton isLoading={isLoading} onClick={() => void reload()} />
-    </div>
+    </Toolbar>
     {users ? <>
     <DataTable<SystemUser>
       actions={(user) => session.is_system_admin && !user.anonymized_at ? [

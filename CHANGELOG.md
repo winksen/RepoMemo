@@ -2,6 +2,19 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.372 (2026-12-14)
+
+System users
+
+### Changed
+- System › Users has the shared toolbar: the search, a filter by role (system, app or CAIRN administrators, or deactivated accounts), the order, and Refresh at the end. The role is kept in the address (`?role=`). Each user's actions stay in their row's menu.
+
+### Try it
+- Refresh the page; open System › Users at 1000 px, filter by *CAIRN administrators*, then search a name.
+
+### Checks
+- Type check. Web tests and the page were not run.
+
 ## V0.11.371 (2026-12-14)
 
 People and activity apart
