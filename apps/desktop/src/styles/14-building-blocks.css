@@ -286,6 +286,8 @@ body:has(.shared-cairn-float-launcher) .rm-save-bar { bottom: 96px; }
 .rm-selection-bar > [role="status"] { flex-basis: 100%; }
 /* A decision another replaced, folded under it in the table (V0.11.369). */
 .rm-table .is-earlier { color: var(--color-text-muted); }
+/* A project's goal under its name in the projects table (V0.11.370). */
+.shared-project-goal { display: block; margin-top: 2px; font-weight: 400; }
 /* Truncate: one line cut with an ellipsis, the full text in its tooltip (V0.11.329). */
 .rm-truncate { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Long names never push the layout: an unbroken word breaks rather than widen its box. */

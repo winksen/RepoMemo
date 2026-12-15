@@ -1,4 +1,6 @@
 import { Briefcase } from "@phosphor-icons/react";
+import { Badge } from "../../components/ui/badge";
+import { DataTable } from "../../components/blocks";
 import { useState } from "react";
 import { Button } from "../../components/ui/button";
 import { Dialog, DialogCancel } from "../../components/ui/dialog";
@@ -77,15 +79,21 @@ export function ProjectsSection({ page }: { page: WorkspacePage }) {
         icon={Briefcase}
         title="Projects"
       />
+      {/* Projects as a table that sorts by target date (V0.11.370). */}
       {projects.length ? (
-        <div className="shared-task-list">{projects.map((project) => (
-          <article className="shared-task-card" key={project.id}>
-            <div className="shared-task-card-heading"><span>{projectStatusLabel(project)}</span>{project.target_date ? <time dateTime={project.target_date}>Target {project.target_date}</time> : null}</div>
-            <h4><ProjectLink project={project} workspaceId={workspaceId} /></h4>
-            {project.goal ? <p>{project.goal}</p> : null}
-            <div className="shared-task-context"><span>{project.owner?.display_name ?? "No owner"}</span><span>{projectProgress(project)}</span>{project.health ? <span>{project.health.replace("_", " ")}</span> : null}</div>
-          </article>
-        ))}</div>
+        <DataTable
+          columns={[
+            { compare: (left, right) => left.name.localeCompare(right.name), header: "Project", key: "name", render: (project) => <><ProjectLink project={project} workspaceId={workspaceId} />{project.goal ? <small className="shared-muted-copy shared-project-goal">{project.goal}</small> : null}</>, rowHeader: true },
+            { compare: (left, right) => projectStatusLabel(left).localeCompare(projectStatusLabel(right)), header: "State", key: "status", render: (project) => <Badge>{projectStatusLabel(project)}</Badge> },
+            { compare: (left, right) => (left.owner?.display_name ?? "").localeCompare(right.owner?.display_name ?? ""), header: "Owner", key: "owner", render: (project) => project.owner?.display_name ?? <span className="shared-muted-copy">No owner</span> },
+            { compare: (left, right) => (left.target_date ?? "9999").localeCompare(right.target_date ?? "9999"), header: "Target date", key: "target", render: (project) => project.target_date ?? <span className="shared-muted-copy">None</span> },
+            { compare: (left, right) => (left.task_count - left.open_task_count) / Math.max(left.task_count, 1) - (right.task_count - right.open_task_count) / Math.max(right.task_count, 1), header: "Progress", key: "progress", render: (project) => <>{projectProgress(project)}{project.health ? <small className="shared-muted-copy"> · {project.health.replace("_", " ")}</small> : null}</> },
+          ]}
+          empty={{ title: "No projects" }}
+          pageKey={String(showArchived)}
+          rowKey={(project) => project.id}
+          rows={projects}
+        />
       ) : query.isLoading ? null : <EmptyState action={canWrite && !showArchived ? <Button onClick={() => setCreating(true)} type="button" variant="main">Create project</Button> : null} description={showArchived ? "Archived projects appear here." : "A project groups tasks around a goal, with an owner and a target date."} icon={<Briefcase size={25} />} title={showArchived ? "Nothing archived" : "No projects yet"} />}
       <Dialog
         footer={<><DialogCancel onClick={() => setCreating(false)} /><Button busy={busy} disabled={!name.trim()} type="submit" variant="main">Create project</Button></>}
