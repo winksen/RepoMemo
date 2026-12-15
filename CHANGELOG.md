@@ -2,6 +2,19 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.396 (2026-12-14)
+
+The dashboard leads with your work
+
+### Changed
+- The dashboard starts with your work: what is assigned to you, what is due and where you were mentioned, as on Notifications. Your organizations and their workspaces follow, then the figures and charts last.
+
+### Try it
+- Refresh the page; open the dashboard with a task due today assigned to you.
+
+### Checks
+- Type check. Web tests and the page were not run.
+
 ## V0.11.395 (2026-12-14)
 
 The danger zone as rows

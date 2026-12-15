@@ -3329,6 +3329,10 @@ The backup drill exercises a checksum-verified second copy, isolated restore, da
 
 - The CAIRN button and its menu left the top bar; a floating button opens the chat on any page but CAIRN's own. The *Quick question* dialog is removed, as the panel does the same without leaving the page.
 
+## V0.11.396 — The dashboard leads with your work.
+
+- The dashboard shows `MyWorkPanel` first, then the organizations ledger, then `FigureTiles` and the overview.
+
 ## V0.11.395 — The danger zone as rows.
 
 - `DangerRow` draws each destructive action (title, one line, button); the workspace's danger zone and *Move to a team server* use it.

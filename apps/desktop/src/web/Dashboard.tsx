@@ -1,4 +1,5 @@
 import { Skeleton } from "../components/ui/skeleton";
+import { MyWorkPanel } from "../components/MyWorkPanel";
 import { SettingsScopes } from "../components/SettingsScopes";
 import { useEffect, useMemo, useState } from "react";
 import { Brain, Buildings as Building, CaretRight as ChevronRight, Files, ListChecks, MagnifyingGlass as Search, Plus, LockKey as Shield, Stack as Layers } from "@phosphor-icons/react";
@@ -76,14 +77,8 @@ export function SharedDashboard({
     <section className="shared-page-content shared-dashboard-page" aria-busy={isLoading}>
       <PageHeader description="Accessible organizations, workspaces, and the evidence your teams are building." flat title="Dashboard" />
       <Toast kind="error" message={error} />
-      <FigureTiles tiles={[
-        { icon: Building, label: "Organizations", value: organizations.length },
-        { icon: Layers, label: "Workspaces", value: workspaces.length },
-        { icon: ListChecks, label: "Active tasks", value: isLoading ? null : summary.tasks },
-        { icon: Files, label: "Evidence", value: isLoading ? null : summary.artifacts },
-        { icon: Brain, label: "Memory", value: isLoading ? null : summary.memory },
-      ]} />
-      <DashboardOverview figures={metricsByWorkspace} isLoading={isLoading} workspaces={workspaces} />
+      {/* Your work first, then your organizations and workspaces, then the figures (V0.11.396). */}
+      <MyWorkPanel accessToken={accessToken} userId={session.user.id} />
       <Dialog className="shared-cross-search-dialog" description="One search over the evidence and memory of every workspace you can read." footer={<DialogCancel label="Close" onClick={() => setSearching(false)} />} onClose={() => setSearching(false)} open={searching} size="lg" title="Search all workspaces">
         <CrossWorkspaceSearch accessToken={accessToken} heading={false} />
       </Dialog>
@@ -94,6 +89,14 @@ export function SharedDashboard({
         </div>
         {organizations.length ? <div className="shared-org-cards">{organizations.map((organization) => <OrganizationCard key={organization.id} onOpen={() => organizationNavigation.selectOrganization(organization.id)} organization={organization} workspaces={workspaces} />)}</div> : <div className="shared-empty-state"><Building size={26} /><strong>No organizations yet</strong>{session.can_create_organizations === false ? <span>Ask a system administrator to create one or to invite you to one.</span> : <><span>Create an organization to start a shared workspace boundary.</span><Button onClick={() => navigate("/orgs/new")} type="button" variant="main"><Plus size={ICON_SIZE.md} /> Create organization</Button></>}</div>}
       </section>
+      <FigureTiles tiles={[
+        { icon: Building, label: "Organizations", value: organizations.length },
+        { icon: Layers, label: "Workspaces", value: workspaces.length },
+        { icon: ListChecks, label: "Active tasks", value: isLoading ? null : summary.tasks },
+        { icon: Files, label: "Evidence", value: isLoading ? null : summary.artifacts },
+        { icon: Brain, label: "Memory", value: isLoading ? null : summary.memory },
+      ]} />
+      <DashboardOverview figures={metricsByWorkspace} isLoading={isLoading} workspaces={workspaces} />
     </section>
   </SharedLayout>;
 }
