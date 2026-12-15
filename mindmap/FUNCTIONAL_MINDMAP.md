@@ -3329,6 +3329,10 @@ The backup drill exercises a checksum-verified second copy, isolated restore, da
 
 - The CAIRN button and its menu left the top bar; a floating button opens the chat on any page but CAIRN's own. The *Quick question* dialog is removed, as the panel does the same without leaving the page.
 
+## V0.11.380 — Project page in two columns.
+
+- The project page shows Overview, Brief, Milestones and Updates as `Tabs` (`?tab=`) with a `PropertyList` of its state beside them.
+
 ## V0.11.379 — Task actions in one menu.
 
 - `SharedRecordLayout` takes header `actions`; the task page shows its key and title with an `ActionMenu` (Copy link, Delete task).

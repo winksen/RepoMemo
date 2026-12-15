@@ -1,12 +1,14 @@
 import { type FormEvent, useEffect, useState } from "react";
+import { PanelHeading } from "../components/ui/panel-heading";
+import { PropertyList } from "../components/ui/property-list";
 import { Button } from "../components/ui/button";
 import { Dropdown } from "../components/ui/dropdown";
 import { EmptyState } from "../components/ui/empty-state";
 import { Field } from "../components/ui/field";
 import { Input } from "../components/ui/input";
-import { SkeletonDocument, SkeletonTiles } from "../components/ui/skeleton";
-import { FigureTiles } from "../components/blocks";
-import { CalendarBlank, CheckCircle, Heartbeat, ListChecks, Flag } from "@phosphor-icons/react";
+import { SkeletonDocument, SkeletonList } from "../components/ui/skeleton";
+import { Tabs, useAddressTab } from "../components/blocks";
+import { Flag } from "@phosphor-icons/react";
 import { Textarea } from "../components/ui/textarea";
 import { showToast } from "../components/ui/toast";
 import { invalidateKeys, workspaceKeys } from "../lib/queryClient";
@@ -29,6 +31,9 @@ const STATUSES = [{ label: "Active", value: "active" }, { label: "On hold", valu
  * A project on its own page (V0.11.17): its goal, owner, status and target date, editable by anyone who can edit the workspace,
  * with Archive (and an Undo for it) and Restore. A date states an intent: it moves no task.
  */
+const PROJECT_TABS = ["overview", "brief", "milestones", "updates"] as const;
+const PROJECT_TAB_LABELS: Record<string, string> = { overview: "Overview", brief: "Brief", milestones: "Milestones", updates: "Updates" };
+
 export function SharedProjectPage({ accessToken, apiAvailable, onBack, onOpenArtifact, onOpenMemoryCard, organization, organizations, projectId, session, signOut, workspace, workspaces }: {
   accessToken: string;
   apiAvailable: boolean | null;
@@ -43,6 +48,7 @@ export function SharedProjectPage({ accessToken, apiAvailable, onBack, onOpenArt
   workspace: SharedWorkspace;
   workspaces: SharedWorkspace[];
 }) {
+  const [tab, chooseTab] = useAddressTab([...PROJECT_TABS]);
   const workspaceId = workspace.workspace.id;
   const canWrite = workspace.role !== "viewer";
   const key = workspaceKeys.project(workspaceId, projectId);
@@ -95,17 +101,22 @@ export function SharedProjectPage({ accessToken, apiAvailable, onBack, onOpenArt
 
   const archived = Boolean(project?.archived_at) || project?.status === "archived";
   return (
-    <SharedRecordLayout accessToken={accessToken} activeSection="projects" apiAvailable={apiAvailable} organization={organization} organizations={organizations} session={session} signOut={signOut} subtitle={project ? `${projectStatusLabel(project)} · ${projectProgress(project)}` : "Loading the project…"} title={project?.name ?? "Project"} workspace={workspace} workspaces={workspaces}>
+    <SharedRecordLayout accessToken={accessToken} activeSection="projects" apiAvailable={apiAvailable} organization={organization} organizations={organizations} session={session} signOut={signOut} subtitle={project ? `${projectStatusLabel(project)} · ${projectProgress(project)}` : "Loading the project…"} title={project?.name ?? "Project"} workspace={workspace} workspaces={workspaces} aside={<>
+        {/* The project's state beside every tab (V0.11.380). */}
+        {project ? <section className="shared-record-panel"><PanelHeading icon={Flag} level={3} title="Properties" /><PropertyList items={[
+          { label: "Status", value: projectStatusLabel(project) },
+          { label: "Owner", value: project.owner?.display_name ?? "No owner" },
+          { label: "Target date", value: project.target_date ?? "None" },
+          { label: "Tasks", value: projectProgress(project) },
+          { label: "Health", value: project.health ? project.health.replace(/_/g, " ") : "No update yet" },
+        ]} /></section> : !query.error ? <SkeletonList label="Loading the project" rows={5} /> : null}
+      </>}>
       {!project && query.error ? <EmptyState action={<Button onClick={onBack} type="button" variant="secondary">Back to the projects</Button>} description={apiMessage(query.error)} title="The project could not be opened" /> : null}
-      {project ? <FigureTiles tiles={[
-        { icon: Flag, label: "Status", value: projectStatusLabel(project) },
-        { icon: ListChecks, label: "Tasks", value: project.task_count },
-        { icon: CheckCircle, label: "Done", value: project.task_count - project.open_task_count },
-        { icon: Heartbeat, label: "Health", value: project.health ? project.health.replace(/_/g, " ") : "No update yet" },
-        { icon: CalendarBlank, label: "Target date", value: project.target_date ?? "None" },
-      ]} /> : !query.error ? <SkeletonTiles label="Loading the project" /> : null}
       {!project && !query.error ? <SkeletonDocument label="Loading the project text" /> : null}
       {project && archived ? <section className="shared-record-panel" role="status"><h2>Archived</h2><p className="shared-muted-copy">This project is archived: it is out of the list, and its tasks and history are kept.</p>{canWrite ? <Button busy={busy} onClick={() => void restore()} type="button" variant="main">Restore the project</Button> : null}</section> : null}
+      {/* Overview, Brief, Milestones and Updates as tabs, the open one in the address (V0.11.380). */}
+      {project ? <Tabs active={tab} className="is-sub" items={PROJECT_TABS.map((key) => ({ key, label: PROJECT_TAB_LABELS[key], name: PROJECT_TAB_LABELS[key] }))} label="Project sections" onSelect={chooseTab} /> : null}
+      {tab === "overview" ? <>
       {project && form ? (
         <section className="shared-record-panel">
           <h2>Project</h2>
@@ -134,9 +145,16 @@ export function SharedProjectPage({ accessToken, apiAvailable, onBack, onOpenArt
           )}
         </section>
       ) : null}
-      {project ? <ProjectMilestones accessToken={accessToken} canWrite={canWrite && !archived} projectId={project.id} workspaceId={workspaceId} /> : null}
-      {project ? <ProjectUpdates accessToken={accessToken} canModerate={workspace.role === "owner" || workspace.role === "admin"} canWrite={canWrite && !archived} projectId={project.id} userId={session.user.id} workspaceId={workspaceId} /> : null}
+      </> : null}
+      {tab === "brief" ? <>
       {project ? <ProjectBrief accessToken={accessToken} canWrite={canWrite && !archived} onOpenArtifact={onOpenArtifact} onOpenMemoryCard={onOpenMemoryCard} projectId={project.id} workspaceId={workspaceId} /> : null}
+      </> : null}
+      {tab === "milestones" ? <>
+      {project ? <ProjectMilestones accessToken={accessToken} canWrite={canWrite && !archived} projectId={project.id} workspaceId={workspaceId} /> : null}
+      </> : null}
+      {tab === "updates" ? <>
+      {project ? <ProjectUpdates accessToken={accessToken} canModerate={workspace.role === "owner" || workspace.role === "admin"} canWrite={canWrite && !archived} projectId={project.id} userId={session.user.id} workspaceId={workspaceId} /> : null}
+      </> : null}
     </SharedRecordLayout>
   );
 }

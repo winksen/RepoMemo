@@ -2,6 +2,20 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.380 (2026-12-14)
+
+Project page in two columns
+
+### Changed
+- A project's page has two columns: Overview (its name, goal and settings), Brief, Milestones and Updates as tabs in the main column, the open one in the address; and its status, owner, target date, task progress and health in a column beside them, so the project's state is in sight on every tab.
+- The figure tiles at the top are gone; the side column holds the same facts.
+
+### Try it
+- Refresh the page; open a project, go through its tabs and reload on Milestones.
+
+### Checks
+- Type check. Web tests and the page were not run.
+
 ## V0.11.379 (2026-12-14)
 
 Task page actions in one menu
