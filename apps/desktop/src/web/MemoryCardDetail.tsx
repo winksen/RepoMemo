@@ -1,7 +1,9 @@
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import { PanelHeading } from "../components/ui/panel-heading";
+import { PropertyList } from "../components/ui/property-list";
 import { DetailLayout } from "../components/ui/detail-layout";
 import { SafeMarkdown } from "../components/SafeMarkdown";
-import { ArrowLeft, Clock, ClockCounterClockwise, Files, FileText, MarkdownLogo as Markdown, PencilSimple as Pencil, Trash } from "@phosphor-icons/react";
+import { ArrowLeft, FileText, MarkdownLogo as Markdown, PencilSimple as Pencil, Trash } from "@phosphor-icons/react";
 import { deleteSharedMemoryCard, exportSharedMemoryCard, getSharedMemoryCard, SharedApiError, updateSharedMemoryCard } from "../lib/sharedApi";
 import { type ArtifactSummary, type MemoryCardDetail, type Organization, type SharedSession, type SharedWorkspace } from "../types";
 import { Button } from "../components/ui/button";
@@ -11,8 +13,8 @@ import { useConfirm } from "../components/ui/confirm-dialog";
 import { EmptyState } from "../components/ui/empty-state";
 import { Field } from "../components/ui/field";
 import { Input } from "../components/ui/input";
-import { SkeletonDocument, SkeletonTiles } from "../components/ui/skeleton";
-import { FigureTiles } from "../components/blocks";
+import { SkeletonDocument, SkeletonList } from "../components/ui/skeleton";
+import { Tabs, useAddressTab } from "../components/blocks";
 import { MentionTextarea } from "../components/MentionTextarea";
 import { Toast, showToast } from "../components/ui/toast";
 import { SharedLayout } from "../components/SharedLayout";
@@ -77,6 +79,7 @@ export function SharedMemoryCardDetail({
   workspace: SharedWorkspace;
   workspaces: SharedWorkspace[];
 }) {
+  const [tab, chooseTab] = useAddressTab(["history", "changes"]);
   // The card is in the query cache under its workspace: shown at once on a
   // later visit, refetched when the page opens, and marked stale by live events.
   const workspaceId = workspace.workspace.id;
@@ -270,27 +273,31 @@ export function SharedMemoryCardDetail({
   }
 
   return (
-    <SharedRecordLayout accessToken={accessToken} activeSection="memory" apiAvailable={apiAvailable} organization={organization} organizations={organizations} session={session} signOut={signOut} title={card?.card.title ?? "Memory card"} subtitle={card ? `Source: ${card.card.source}` : "Loading durable team memory…"} workspace={workspace} workspaces={workspaces}>
+    <SharedRecordLayout accessToken={accessToken} activeSection="memory" apiAvailable={apiAvailable} organization={organization} organizations={organizations} session={session} signOut={signOut} title={card?.card.title ?? "Memory card"} subtitle={card ? `Source: ${card.card.source}` : "Loading durable team memory…"} workspace={workspace} workspaces={workspaces} aside={<>
+        {/* The card's state, sources and review beside its text (V0.11.381). */}
+        {card ? <section className="shared-record-panel"><PanelHeading icon={FileText} level={3} title="Properties" /><PropertyList items={[
+          { label: "State", value: card.review.length ? "Needs review" : "Current" },
+          { label: "Source", value: card.card.source },
+          { label: "Revision", value: card.revision },
+          { label: "Last change", value: formatTime(card.card.updated_at) },
+        ]} /></section> : isLoading ? <SkeletonList label="Loading the memory card" rows={4} /> : null}
+  <section className="shared-record-panel"><h2>Linked evidence</h2>{card?.evidence.length ? <div className="shared-evidence-links">{card.evidence.map((evidence) => <article key={evidence.link_id}>{evidence.artifact_id && evidence.exists ? <button className="shared-assistant-citation shared-evidence-link-title" onClick={() => onOpenArtifact(evidence.artifact_id!)} type="button"><strong>{evidence.title ?? "Untitled evidence"}</strong></button> : <strong>{evidence.title ?? "Untitled evidence"}{evidence.exists ? "" : " (missing)"}</strong>}<span>{evidence.path ?? evidence.target_id}{citationLines(evidence)}</span>{evidence.artifact_id && evidence.exists ? <ViewAtCommit accessToken={accessToken} citation={{ artifact_id: evidence.artifact_id, commit: evidence.commit, end_line: evidence.end_line, path: evidence.path ?? "", start_line: evidence.start_line }} /> : null}</article>)}</div> : <EmptyState title="This memory card currently has no linked evidence" />}</section>
+  {card ? <ReviewOwnershipPanel accessToken={accessToken} canWrite={canWrite} itemId={cardId} kind="memory_card" workspaceId={workspaceId} /> : null}
+  {card ? <MemoryApprovalPanel accessToken={accessToken} cardId={cardId} isAdmin={workspace.role === "owner" || workspace.role === "admin"} updatedAt={card.card.updated_at} workspaceId={workspaceId} /> : null}
+  {card ? <CitingTasks accessToken={accessToken} kind="memory_card" targetId={cardId} workspaceId={workspaceId} /> : null}
+  {card ? <CitingProjects accessToken={accessToken} kind="memory_card" targetId={cardId} workspaceId={workspaceId} /> : null}
+      </>}>
       <div className="shared-detail-actions">{canWrite ? <><Button disabled={isLoading || isMutating} onClick={() => { if (!isEditing) startEditing(); else void canLeave().then((leave) => { if (leave) setIsEditing(false); }); }} variant="secondary"><Pencil size={ICON_SIZE.md} /> {isEditing ? "Cancel edit" : "Edit"}</Button><Button className="shared-danger-action" disabled={isLoading || isMutating} onClick={() => void removeCard()} variant="secondary"><Trash size={ICON_SIZE.md} /> Delete</Button></> : null}<Button busy={isExporting} disabled={isLoading || isMutating} onClick={() => void exportCard()} variant="main"><FileText size={ICON_SIZE.md} /> Export Markdown</Button></div>
       <Toast kind="error" message={error} />
-      {card ? <FigureTiles tiles={[
-        { icon: FileText, label: "Source", value: card.card.source },
-        { icon: Files, label: "Linked evidence", value: card.evidence.length },
-        { icon: ClockCounterClockwise, label: "Revision", value: card.revision },
-        { icon: Clock, label: "Last change", value: formatTime(card.card.updated_at) },
-      ]} /> : isLoading ? <SkeletonTiles count={4} label="Loading the memory card" /> : null}
       {!card && isLoading ? <SkeletonDocument label="Loading the card text" /> : null}
       {card?.review.length ? <section className="shared-record-panel shared-review-panel"><h2>Needs review</h2><p className="shared-muted-copy">Cited evidence changed. Check the card, edit it or its evidence, or confirm it as it is.</p><ul>{card.review.map((reason, index) => <li key={`${reason.kind}-${index}`}>{reason.detail}{reason.artifact_id ? <> <button className="shared-assistant-citation" onClick={() => onOpenArtifact(reason.artifact_id!)} type="button">Open</button></> : null}</li>)}</ul>{canWrite ? <Button busy={isMutating} onClick={() => void confirmCard()} variant="secondary">Confirm as it is</Button> : null}</section> : null}
       {!isEditing && draft && canWrite ? <section aria-live="polite" className="shared-record-panel" role="status"><h2>Unsaved edit found</h2><p className="shared-muted-copy">An edit of this card from {new Date(draft.savedAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })} was not saved. It is kept in this browser tab only and nothing has been published.</p><div className="shared-detail-actions"><Button onClick={restoreDraft} type="button" variant="main">Continue editing</Button><Button onClick={dropDraft} type="button" variant="secondary">Discard it</Button></div></section> : null}
       {isEditing && hasConflict && card ? <section aria-live="polite" className="shared-record-panel shared-review-panel" role="alert"><h2>Someone else saved this card</h2><p className="shared-muted-copy">Your changes were not saved. The card is now at revision {card.revision}; you started from {baseRevision}. Your text is still below.</p><details open><summary>Their version</summary><p><strong>{card.card.title}</strong></p><pre className="shared-version-text">{card.card.body_markdown}</pre></details><div className="shared-detail-actions"><Button onClick={useTheirs} type="button" variant="secondary">Use their version</Button><Button onClick={keepMine} type="button" variant="secondary">Keep mine and save over theirs</Button></div></section> : null}
       <section className="shared-record-panel"><h2>Durable statement</h2>{isEditing ? <form className="shared-record-edit-form" onSubmit={saveCard}><Field label="Title" required><Input onChange={(event) => setTitle(event.target.value)} value={title} /></Field><Field label="Source" required><Input onChange={(event) => setSource(event.target.value)} value={source} /></Field><Field hint={submitHint("saves")} label="Statement" required><MentionTextarea accessToken={accessToken} onValueChange={setBodyMarkdown} value={bodyMarkdown} workspaceId={workspaceId} /></Field><fieldset className="shared-memory-citations"><legend>Evidence this card cites</legend>{citations.length ? <ul>{citations.map((citation, index) => <li key={`${citation.artifact_id}-${citation.chunk_id ?? "file"}-${index}`}><span>{citation.title}{citation.chunk_id ? citationLines(citation) : " (whole file)"}</span><Button onClick={() => setCitations((current) => current.filter((_, position) => position !== index))} variant="secondary">Remove</Button></li>)}</ul> : <EmptyState title="No evidence is cited" />}<div className="shared-memory-citation-add"><Field label="Evidence to add">{(control) => <Combobox aria-label="Evidence to add" emptyLabel="No file matches" id={control.id} onSearch={picker.search} onValueChange={setAddArtifactId} options={picker.files.filter((artifact) => !artifact.repository_id).map((artifact) => ({ label: artifact.title, value: artifact.id }))} placeholder="Add a file…" value={addArtifactId} />}</Field><Button disabled={!addArtifactId} onClick={addCitation} variant="secondary">Add</Button></div></fieldset><Button busy={isMutating} type="submit" variant="main">Save memory</Button></form> : <div className="shared-markdown shared-memory-body"><SafeMarkdown terms={glossary}>{card?.card.body_markdown ?? ""}</SafeMarkdown></div>}</section>
-      <section className="shared-record-panel"><h2>Linked evidence</h2>{card?.evidence.length ? <div className="shared-evidence-links">{card.evidence.map((evidence) => <article key={evidence.link_id}>{evidence.artifact_id && evidence.exists ? <button className="shared-assistant-citation shared-evidence-link-title" onClick={() => onOpenArtifact(evidence.artifact_id!)} type="button"><strong>{evidence.title ?? "Untitled evidence"}</strong></button> : <strong>{evidence.title ?? "Untitled evidence"}{evidence.exists ? "" : " (missing)"}</strong>}<span>{evidence.path ?? evidence.target_id}{citationLines(evidence)}</span>{evidence.artifact_id && evidence.exists ? <ViewAtCommit accessToken={accessToken} citation={{ artifact_id: evidence.artifact_id, commit: evidence.commit, end_line: evidence.end_line, path: evidence.path ?? "", start_line: evidence.start_line }} /> : null}</article>)}</div> : <EmptyState title="This memory card currently has no linked evidence" />}</section>
-      {card?.review.length ? <MemoryChangesPanel accessToken={accessToken} canWrite={canWrite} cardId={cardId} isBusy={isMutating} onOpenArtifact={onOpenArtifact} onRemoveCitation={(artifactId) => void dropCitation(artifactId)} updatedAt={card.card.updated_at} /> : null}
-      {card ? <CitingTasks accessToken={accessToken} kind="memory_card" targetId={cardId} workspaceId={workspaceId} /> : null}
-      {card ? <CitingProjects accessToken={accessToken} kind="memory_card" targetId={cardId} workspaceId={workspaceId} /> : null}
-      {card ? <MemoryApprovalPanel accessToken={accessToken} cardId={cardId} isAdmin={workspace.role === "owner" || workspace.role === "admin"} updatedAt={card.card.updated_at} workspaceId={workspaceId} /> : null}
-      {card ? <ReviewOwnershipPanel accessToken={accessToken} canWrite={canWrite} itemId={cardId} kind="memory_card" workspaceId={workspaceId} /> : null}
-      {card ? <MemoryHistoryPanel accessToken={accessToken} canWrite={canWrite} cardId={cardId} onRestored={() => void load()} updatedAt={card.card.updated_at} /> : null}
+      {/* History and Changes as tabs instead of stacked panels (V0.11.381). */}
+      {card ? <Tabs active={tab} className="is-sub" items={[{ key: "history", label: "History", name: "History" }, ...(card.review.length ? [{ key: "changes", label: "Changes", name: "Changes" }] : [])]} label="Memory card sections" onSelect={chooseTab} /> : null}
+      {tab === "history" ? card ? <MemoryHistoryPanel accessToken={accessToken} canWrite={canWrite} cardId={cardId} onRestored={() => void load()} updatedAt={card.card.updated_at} /> : null : null}
+      {tab === "changes" ? card?.review.length ? <MemoryChangesPanel accessToken={accessToken} canWrite={canWrite} cardId={cardId} isBusy={isMutating} onOpenArtifact={onOpenArtifact} onRemoveCitation={(artifactId) => void dropCitation(artifactId)} updatedAt={card.card.updated_at} /> : null : null}
     </SharedRecordLayout>
   );
 }

@@ -2,6 +2,20 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.381 (2026-12-14)
+
+Memory card page in two columns
+
+### Changed
+- A memory card's page keeps the card's text in the main column and its state, source, revision and last change, linked evidence, review owner, approval and the tasks and projects that cite it in a column beside it, so the text and the state are both in sight at 1280 by 800 px.
+- History, and Changes while the card needs review, are tabs under the text instead of stacked panels; the open one is in the address.
+
+### Try it
+- Refresh the page; open a memory card, switch between History and Changes on a card that needs review, and reload.
+
+### Checks
+- Type check. Web tests and the page were not run.
+
 ## V0.11.380 (2026-12-14)
 
 Project page in two columns
