@@ -285,6 +285,12 @@ body:has(.shared-cairn-float-launcher) .rm-save-bar { bottom: 96px; }
 .rm-table .is-earlier { color: var(--color-text-muted); }
 /* A project's goal under its name in the projects table (V0.11.370). */
 .shared-project-goal { display: block; margin-top: 2px; font-weight: 400; }
+/* Sources as numbered chips (V0.11.386): each opens its passage's file in a popover. */
+.shared-citation-chip { display: inline-grid; place-items: center; min-width: var(--target-min); min-height: var(--target-min); margin-left: 4px; padding: 0 6px; color: var(--color-text); background: var(--color-surface-2); border: 1px solid var(--color-border-strong); border-radius: 999px; cursor: pointer; font: inherit; font-size: 12px; font-variant-numeric: tabular-nums; }
+.shared-citation-chip:hover, .shared-citation-chip[data-state="open"] { border-color: var(--color-accent); }
+.shared-citation-chip:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.shared-citation-popover { gap: 6px; }
+.shared-citation-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
 /* Truncate: one line cut with an ellipsis, the full text in its tooltip (V0.11.329). */
 .rm-truncate { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Long names never push the layout: an unbroken word breaks rather than widen its box. */

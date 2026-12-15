@@ -2,6 +2,20 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.386 (2026-12-14)
+
+Sources as numbered chips
+
+### Changed
+- An answer's sources are small numbered chips on one line under *Sources*, matching the [1], [2] in the answer, so ten sources take one line.
+- A chip opens a popover with the file's title, path and lines, who changed it last, *Open file* and, for a repository file, *View at* its commit.
+
+### Try it
+- Refresh the page; ask CAIRN a question with several sources and open a chip.
+
+### Checks
+- Type check and styles check. The sources test was updated, not run; the page was not looked at.
+
 ## V0.11.385 (2026-12-14)
 
 Answers at reading width

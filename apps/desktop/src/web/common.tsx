@@ -1,4 +1,5 @@
 import { type ReactNode, useState } from "react";
+import * as PopoverPrimitive from "@radix-ui/react-popover";
 import { Code, FileXls as ExcelFile, FileText, FilePdf as PdfFile, FileDoc as WordFile, GitBranch as RepositoryIcon, CircleNotch as Loader, Envelope as MailIcon, MarkdownLogo as Markdown, Note, Notebook as OneNoteIcon, Image as Photo, PresentationChart as Presentation, MagnifyingGlass as Search } from "@phosphor-icons/react";
 import { type ArtifactType, type Citation, type RepoFileAtCommit, type WorkspaceMetricBreakdown } from "../types";
 import { Button } from "../components/ui/button";
@@ -69,12 +70,19 @@ export function artifactTypeIcon(type: ArtifactType, size: number) {
 
 /** The sources behind an AI answer, each opening its file. Ask answers cite
  *  their passages as [1], [2]… in this order, so those are numbered. */
-export function EvidenceUsed({ accessToken, citations, numbered = false, onOpenArtifact }: { accessToken?: string; citations: Citation[]; numbered?: boolean; onOpenArtifact: (artifactId: string) => void }) {
-  return <div className="shared-ai-citations"><strong>Evidence used</strong>{citations.map((citation, index) => <span className="shared-assistant-citation-row" key={`${citation.artifact_id}-${citation.chunk_id ?? "artifact"}-${index}`}>
-    <button className="shared-assistant-citation" onClick={() => onOpenArtifact(citation.artifact_id)} title={`Open ${citation.path}`} type="button">{numbered ? `[${index + 1}] ` : ""}{citation.title} · {citation.path}{citationLines(citation)}</button>
-    {citationChange(citation) ? <small className="shared-citation-change">{citationChange(citation)}</small> : null}
-    {accessToken ? <ViewAtCommit accessToken={accessToken} citation={citation} /> : null}
-  </span>)}</div>;
+export function EvidenceUsed({ accessToken, citations, onOpenArtifact }: { accessToken?: string; citations: Citation[]; numbered?: boolean; onOpenArtifact: (artifactId: string) => void }) {
+  // Numbered chips on one line (V0.11.386); each opens the passage's file, where it is and who changed it last, and *Open file*.
+  return <div className="shared-ai-citations"><strong>Sources</strong>{citations.map((citation, index) => <PopoverPrimitive.Root key={`${citation.artifact_id}-${citation.chunk_id ?? "artifact"}-${index}`}>
+    <PopoverPrimitive.Trigger aria-label={`Source ${index + 1}: ${citation.title}`} className="shared-citation-chip">{index + 1}</PopoverPrimitive.Trigger>
+    <PopoverPrimitive.Portal>
+      <PopoverPrimitive.Content align="start" className="rm-filter-menu-content shared-citation-popover" collisionPadding={8} sideOffset={6}>
+        <strong>{citation.title}</strong>
+        <small className="shared-muted-copy">{citation.path}{citationLines(citation)}</small>
+        {citationChange(citation) ? <small className="shared-citation-change">{citationChange(citation)}</small> : null}
+        <span className="shared-citation-actions"><Button onClick={() => onOpenArtifact(citation.artifact_id)} type="button" variant="secondary">Open file</Button>{accessToken ? <ViewAtCommit accessToken={accessToken} citation={citation} /> : null}</span>
+      </PopoverPrimitive.Content>
+    </PopoverPrimitive.Portal>
+  </PopoverPrimitive.Root>)}</div>;
 }
 
 /** For a citation that names a commit of a repository file: a button that opens
