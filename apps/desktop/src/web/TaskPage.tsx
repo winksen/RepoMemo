@@ -1,4 +1,8 @@
 import { type FormEvent, useEffect, useState } from "react";
+import { ICON_SIZE } from "../components/ui/icon";
+import { useConfirm } from "../components/ui/confirm-dialog";
+import { deleteSharedCollaborationTask } from "../lib/sharedApi";
+import { ActionMenu } from "../components/ui/action-menu";
 import { PanelHeading } from "../components/ui/panel-heading";
 import { SaveBar } from "../components/ui/save-bar";
 import { PropertyList } from "../components/ui/property-list";
@@ -9,7 +13,7 @@ import { EmptyState } from "../components/ui/empty-state";
 import { Field } from "../components/ui/field";
 import { Input } from "../components/ui/input";
 import { SkeletonDocument, SkeletonList } from "../components/ui/skeleton";
-import { ListChecks } from "@phosphor-icons/react";
+import { LinkSimple, ListChecks, Trash } from "@phosphor-icons/react";
 import { showToast } from "../components/ui/toast";
 import { MentionTextarea } from "../components/MentionTextarea";
 import { invalidateKeys, workspaceInvalidation, workspaceKeys } from "../lib/queryClient";
@@ -108,6 +112,7 @@ export function SharedTaskPage({ accessToken, apiAvailable, onBack, onOpenArtifa
   const [states] = useWorkflow(accessToken, workspaceId);
   const stateOptions = states.length ? states.map((state) => ({ label: state.name, value: state.id })) : TASK_COLUMNS.map((column) => ({ label: column.label, value: column.status }));
   const task = detail?.task ?? null;
+  const confirm = useConfirm();
   const [form, setForm] = useState<TaskForm | null>(null);
   // The task as it was when the form took its values: a save says it started from this one's version, so a task changed meanwhile is caught.
   const [base, setBase] = useState<CollaborationTask | null>(null);
@@ -164,6 +169,16 @@ export function SharedTaskPage({ accessToken, apiAvailable, onBack, onOpenArtifa
     }
   }
 
+  /** The task's actions, in one menu of its header (V0.11.379). */
+  async function copyLink() {
+    try { await navigator.clipboard.writeText(window.location.href); showToast("success", "Link copied."); } catch { showToast("error", "The link could not be copied; copy it from the address bar."); }
+  }
+
+  async function removeTask() {
+    if (!task || !(await confirm({ action: "Delete", danger: true, description: "Its comments, checklist and references go with it.", title: `Delete ${task.key} ${task.title}?` }))) return;
+    try { await deleteSharedCollaborationTask(accessToken, task.id); showToast("success", "Task deleted."); onBack(); } catch (error) { showToast("error", apiMessage(error, "The task could not be deleted.")); }
+  }
+
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (form && base && form.title.trim()) void save(form, base.version);
@@ -207,7 +222,10 @@ export function SharedTaskPage({ accessToken, apiAvailable, onBack, onOpenArtifa
   };
 
   return (
-    <SharedRecordLayout accessToken={accessToken} activeSection="tasks" apiAvailable={apiAvailable} organization={organization} organizations={organizations} session={session} signOut={signOut} subtitle={task ? `${task.key} · ${task.state_name} · ${workspace.workspace.name}` : "Loading the task…"} title={task?.title ?? taskKey} workspace={workspace} workspaces={workspaces} aside={<>
+    <SharedRecordLayout accessToken={accessToken} activeSection="tasks" apiAvailable={apiAvailable} organization={organization} organizations={organizations} session={session} signOut={signOut} subtitle={task ? `${task.key} · ${task.state_name} · ${workspace.workspace.name}` : "Loading the task…"} title={task ? `${task.key} ${task.title}` : taskKey} workspace={workspace} workspaces={workspaces} actions={task ? <ActionMenu items={[
+        { icon: <LinkSimple size={ICON_SIZE.sm} />, label: "Copy link", onSelect: () => void copyLink() },
+        ...(canWrite ? [{ destructive: true, icon: <Trash size={ICON_SIZE.sm} />, label: "Delete task", onSelect: () => void removeTask() }] : []),
+      ]} label={`Actions for ${task.key}`} /> : null} aside={<>
         {/* Every property changes from here; the change is saved with the bar at the foot (V0.11.378). */}
         {task && form ? <section className="shared-record-panel"><PanelHeading icon={ListChecks} level={3} title="Properties" />
           <PropertyList items={[

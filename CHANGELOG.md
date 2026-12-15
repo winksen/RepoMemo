@@ -2,6 +2,19 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.379 (2026-12-14)
+
+Task page actions in one menu
+
+### Changed
+- A task's header shows its key and title ("T-12 Fix the build") and one menu of actions: *Copy link* and, for those who can edit, *Delete task*, which asks first and returns to the tasks. Watching stays beside the discussion.
+
+### Try it
+- Refresh the page; open a task at 1280 px, copy its link from the header's menu, then delete a test task.
+
+### Checks
+- Type check. Web tests and the page were not run.
+
 ## V0.11.378 (2026-12-14)
 
 Task page in two columns

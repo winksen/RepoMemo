@@ -320,6 +320,7 @@ export function SharedRecordLayout({
   workspace,
   workspaces,
   aside,
+  actions,
 }: {
   accessToken: string;
   activeSection: WorkspaceSection;
@@ -335,11 +336,13 @@ export function SharedRecordLayout({
   workspaces: SharedWorkspace[];
   /** The page's properties, beside its content (V0.11.376); without it the page is one column. */
   aside?: ReactNode;
+  /** The page's actions, in its header (V0.11.379). */
+  actions?: ReactNode;
 }) {
   return (
     <SharedLayout accent={workspaceColorKey(workspace.workspace)} apiAvailable={apiAvailable} onNavigate={navigate} session={session} signOut={signOut} sidebar={<OrganizationRail organizations={organizations} workspaceId={workspace.workspace.id} workspaces={workspaces} />} workspaceNavigation={<WorkspaceTopbar accessToken={accessToken} activeSection={activeSection} onNavigate={(section) => navigate(`/spaces/${encodeURIComponent(workspace.workspace.id)}/${section}`)} workspace={workspace} />}>
       <section className="shared-detail-shell">
-        <DetailLayout aside={aside} header={<PageHeader breadcrumb={recordBreadcrumb(organization, workspace, activeSection, title)} description={subtitle} title={title} />}>
+        <DetailLayout aside={aside} header={<PageHeader actions={actions} breadcrumb={recordBreadcrumb(organization, workspace, activeSection, title)} description={subtitle} title={title} />}>
           <div className="shared-record-content">{children}</div>
         </DetailLayout>
       </section>
