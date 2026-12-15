@@ -291,6 +291,8 @@ body:has(.shared-cairn-float-launcher) .rm-save-bar { bottom: 96px; }
 .shared-citation-chip:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 .shared-citation-popover { gap: 6px; }
 .shared-citation-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+/* A recurring task's schedule as a sentence above its fields (V0.11.393). */
+.shared-recurring-sentence { margin: 0; padding: 10px 12px; color: var(--color-text); background: var(--color-surface-2); border-radius: var(--control-radius); font-weight: 600; }
 /* Truncate: one line cut with an ellipsis, the full text in its tooltip (V0.11.329). */
 .rm-truncate { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Long names never push the layout: an unbroken word breaks rather than widen its box. */

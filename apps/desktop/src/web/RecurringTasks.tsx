@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Disclosure } from "../components/ui/disclosure";
 import { Button } from "../components/ui/button";
 import { useConfirm } from "../components/ui/confirm-dialog";
 import { Dialog, DialogCancel } from "../components/ui/dialog";
@@ -97,18 +98,22 @@ export function RecurringTasks({ accessToken, canWrite, members, workspaceId }: 
       ))}</ul> : <p className="shared-muted-copy">No recurring tasks. A recurring task makes a task again every day, week or month.</p>}
       {canWrite ? <Button onClick={() => { setStartDate(new Date().toISOString().slice(0, 10)); setCreating(true); }} type="button" variant="secondary">New recurring task</Button> : null}
       <Dialog footer={<><DialogCancel onClick={() => setCreating(false)} /><Button busy={busy} disabled={!title.trim() || !startDate} type="submit" variant="main">Create</Button></>} onClose={() => setCreating(false)} onSubmit={() => void create()} open={creating} size="lg" title="New recurring task">
+        {/* The schedule as a sentence above its fields; the rarely changed ones behind More options (V0.11.393). */}
+        <p className="shared-recurring-sentence" aria-live="polite">{scheduleWords(buildSchedule({ kind, interval, weekday, dayOfMonth, startDate: startDate || "…" }))}{assignee ? `, assigned to ${members.find((member) => member.user.id === assignee)?.user.display_name ?? "someone"}` : ""}.</p>
         <Field label="Title" required><Input maxLength={200} onChange={(event) => setTitle(event.target.value)} value={title} /></Field>
-        <Field label="Priority">{(control) => <Dropdown id={control.id} onValueChange={(value) => setPriority(value as CollaborationTaskPriority)} options={[{ label: "Low", value: "low" }, { label: "Medium", value: "medium" }, { label: "High", value: "high" }, { label: "Urgent", value: "urgent" }]} value={priority} />}</Field>
-        <Field label="Assignee">{(control) => <Dropdown id={control.id} onValueChange={(value) => setAssignee(value === "__none__" ? "" : value)} options={[{ label: "Unassigned", value: "__none__" }, ...members.map((member) => ({ label: member.user.display_name, value: member.user.id }))]} value={assignee || "__none__"} />}</Field>
         <Field label="Repeats">{(control) => <Dropdown id={control.id} onValueChange={(value) => setKind(value as RecurringScheduleView["kind"])} options={[{ label: "Daily", value: "daily" }, { label: "Weekly", value: "weekly" }, { label: "Monthly", value: "monthly" }]} value={kind} />}</Field>
         <Field label="Repeat every"><Input max={60} min={1} onChange={(event) => setInterval(Math.max(1, Math.min(60, Number(event.target.value) || 1)))} suffix={kind === "daily" ? "days" : kind === "weekly" ? "weeks" : "months"} type="number" value={interval} /></Field>
         {kind === "weekly" ? <Field label="On">{(control) => <Dropdown id={control.id} onValueChange={(value) => setWeekday(Number(value))} options={WEEKDAYS.map((name, index) => ({ label: name, value: String(index) }))} value={String(weekday)} />}</Field> : null}
         {kind === "monthly" ? <Field label="On day of the month (1 to 28)"><Input max={28} min={1} onChange={(event) => setDayOfMonth(Math.max(1, Math.min(28, Number(event.target.value) || 1)))} type="number" value={dayOfMonth} /></Field> : null}
         <Field label="Starting" required><Input onChange={(event) => setStartDate(event.target.value)} type="date" value={startDate} /></Field>
-        <Field label="Each task is due after (optional)"><Input max={365} min={0} onChange={(event) => setDueAfter(event.target.value)} suffix="days" type="number" value={dueAfter} /></Field>
-        <Field label="If occurrences were missed">{(control) => <Dropdown id={control.id} onValueChange={(value) => setMissed(value as "latest" | "skip")} options={[{ label: "Make the newest once", value: "latest" }, { label: "Make none of them", value: "skip" }]} value={missed} />}</Field>
-        <Field label="Start paused">{(control) => <Dropdown id={control.id} onValueChange={(value) => setPaused(value === "yes")} options={[{ label: "No", value: "no" }, { label: "Yes", value: "yes" }]} value={paused ? "yes" : "no"} />}</Field>
-        <p className="shared-muted-copy">{scheduleWords(buildSchedule({ kind, interval, weekday, dayOfMonth, startDate: startDate || "…" }))}. Each occurrence makes one task, however often the server restarts.</p>
+        <Disclosure id="recurring.more" title="More options">
+          <Field label="Assignee">{(control) => <Dropdown id={control.id} onValueChange={(value) => setAssignee(value === "__none__" ? "" : value)} options={[{ label: "Unassigned", value: "__none__" }, ...members.map((member) => ({ label: member.user.display_name, value: member.user.id }))]} value={assignee || "__none__"} />}</Field>
+          <Field label="Priority">{(control) => <Dropdown id={control.id} onValueChange={(value) => setPriority(value as CollaborationTaskPriority)} options={[{ label: "Low", value: "low" }, { label: "Medium", value: "medium" }, { label: "High", value: "high" }, { label: "Urgent", value: "urgent" }]} value={priority} />}</Field>
+          <Field label="Each task is due after (optional)"><Input max={365} min={0} onChange={(event) => setDueAfter(event.target.value)} suffix="days" type="number" value={dueAfter} /></Field>
+          <Field label="If occurrences were missed">{(control) => <Dropdown id={control.id} onValueChange={(value) => setMissed(value as "latest" | "skip")} options={[{ label: "Make the newest once", value: "latest" }, { label: "Make none of them", value: "skip" }]} value={missed} />}</Field>
+          <Field label="Start paused">{(control) => <Dropdown id={control.id} onValueChange={(value) => setPaused(value === "yes")} options={[{ label: "No", value: "no" }, { label: "Yes", value: "yes" }]} value={paused ? "yes" : "no"} />}</Field>
+          <p className="shared-muted-copy">Each occurrence makes one task, however often the server restarts.</p>
+        </Disclosure>
       </Dialog>
     </details>
   );
