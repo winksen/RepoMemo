@@ -19,6 +19,8 @@ pub enum ErrorKind {
     Invalid,
     /// The request clashes with what exists (409).
     Conflict,
+    /// The person's role does not allow it (403).
+    Forbidden,
 }
 
 /// A problem with a request, with a message safe to show to the person.
@@ -80,6 +82,20 @@ macro_rules! conflict {
     ($($argument:tt)*) => {
         $crate::DomainError::new($crate::ErrorKind::Conflict, format!($($argument)*)).into_anyhow()
     };
+}
+
+/// An error for a request the person's role does not allow.
+#[macro_export]
+macro_rules! forbidden {
+    ($($argument:tt)*) => {
+        $crate::DomainError::new($crate::ErrorKind::Forbidden, format!($($argument)*)).into_anyhow()
+    };
+}
+
+/// `return Err(forbidden!(…))`.
+#[macro_export]
+macro_rules! bail_forbidden {
+    ($($argument:tt)*) => { return Err($crate::forbidden!($($argument)*)) };
 }
 
 /// `return Err(not_found!(…))`.

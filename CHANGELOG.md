@@ -2,6 +2,19 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.408 (2026-12-15)
+
+Forbidden, not bad request, on workspace creation
+
+### Changed
+- A member who tries to create a workspace, or a person who is not in the organization, gets *forbidden* (403) with the reason instead of *bad request* (400).
+
+### Try it
+- As an organization member, `POST /v1/workspaces` answers 403 *Only organization owners and admins can create workspaces*.
+
+### Checks
+- Built and run against a test server. `cargo fmt` is clean. Unit tests and the web client were not run; the web client may show a different message for a 403 than for a 400.
+
 ## V0.11.407 (2026-12-15)
 
 Missing ids answer 404

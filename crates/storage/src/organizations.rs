@@ -565,10 +565,10 @@ impl StorageEngine {
                 OrganizationRole::Admin
             }
             Some(role) => role,
-            None => repomemo_domain::bail_invalid!("User is not a member of this organization."),
+            None => repomemo_domain::bail_forbidden!("User is not a member of this organization."),
         };
         if matches!(creator_role, OrganizationRole::Member) {
-            repomemo_domain::bail_invalid!("Only organization owners and admins can create workspaces.");
+            repomemo_domain::bail_forbidden!("Only organization owners and admins can create workspaces.");
         }
         Ok(creator_role)
     }
