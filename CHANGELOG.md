@@ -2,6 +2,20 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.382 (2026-12-14)
+
+Repository page in two columns
+
+### Changed
+- A repository's page shows its files, summary, project analysis and content overview in the main column, with the files open at once instead of behind *Browse files*.
+- Its location, branch, commit, files and last sync, *Sync now* and a new *Repository settings* link are in a column beside them, so Sync is one click from the page. Under 1000 px the column comes first.
+
+### Try it
+- Refresh the page; open a repository from Files › Repositories, sync it from the side column, and follow *Repository settings*.
+
+### Checks
+- Type check and styles check. Web tests and the page were not run.
+
 ## V0.11.381 (2026-12-14)
 
 Memory card page in two columns

@@ -3329,6 +3329,10 @@ The backup drill exercises a checksum-verified second copy, isolated restore, da
 
 - The CAIRN button and its menu left the top bar; a floating button opens the chat on any page but CAIRN's own. The *Quick question* dialog is removed, as the panel does the same without leaving the page.
 
+## V0.11.382 — Repository page in two columns.
+
+- A repository's page puts its files and summaries in the main column and its facts, Sync and a settings link in a side column.
+
 ## V0.11.381 — Memory card page in two columns.
 
 - The memory card page shows its text in the main column, a `PropertyList`, evidence, review owner, approval and citations beside it, and History and Changes as `Tabs`.

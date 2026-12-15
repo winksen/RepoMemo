@@ -184,6 +184,11 @@
 
 /* Repositories: connected git repositories and their sync state. */
 .rm-repos { display: grid; gap: 20px; max-width: 1160px; }
+/* A repository's page (V0.11.382): files and summaries in the main column, its facts and Sync beside them; one column under 1000 px. */
+.rm-repo-layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 20px; align-items: start; }
+.rm-repo-side { position: sticky; top: 16px; display: grid; gap: 16px; min-width: 0; order: 2; }
+.rm-repo-main { display: grid; gap: 20px; min-width: 0; }
+@media (max-width: 1000px) { .rm-repo-layout { grid-template-columns: minmax(0, 1fr); } .rm-repo-side { position: static; order: 0; } }
 .rm-repo-list { display: grid; gap: 16px; margin: 0; padding: 0; list-style: none; }
 .rm-repo-card { display: grid; gap: 14px; padding: 18px 20px; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 14px; min-width: 0; transition: border-color 140ms var(--ease-control), box-shadow 140ms var(--ease-control); }
 .rm-repo-card:hover, .rm-repo-card:focus-within { border-color: var(--color-border-strong); }

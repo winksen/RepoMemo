@@ -1,4 +1,5 @@
 import { SafeMarkdown } from "../../components/SafeMarkdown";
+import { navigate, routePath } from "../router";
 import { useEffect, useRef, useState } from "react";
 import { FolderSimple as FolderCode, GitBranch, GitCommit, ArrowsClockwise as Refresh, Gear as Settings, Stack as Layers } from "@phosphor-icons/react";
 import { cancelSharedJob, getSharedRepositoryDetail, syncSharedRepository } from "../../lib/sharedApi";
@@ -59,7 +60,6 @@ export function RepositoryDetailView({
   onOpenArtifact: (artifactId: string) => void;
   repositoryId: string;
 }) {
-  const [filesOpen, setFilesOpen] = useState(false);
   const runningJob = useRef<string | null>(null);
   const streamIsUp = useRef(false);
   const [detail, setDetail, query] = useServerState<RepositoryDetailResponse | null>({
@@ -128,7 +128,9 @@ export function RepositoryDetailView({
   const citedFiles = summary ? Array.from(new Map(summary.citations.map((citation) => [citation.artifact_id, citation])).values()) : [];
   const progress = job?.progress_total ? Math.min(100, Math.round((job.progress_current / job.progress_total) * 100)) : null;
 
-  return <>
+  // The files in the main column; the repository's facts, Sync and its settings beside them (V0.11.382).
+  return <div className="rm-repo-layout">
+    <aside aria-label="Repository" className="rm-repo-side">
     <section className="shared-record-panel rm-repo-page">
       <PanelHeading actions={<Badge tone={STATUS_TONE[status]}>{STATUS_LABEL[status]}</Badge>} icon={GitBranch} title="Repository" />
       <dl className="rm-repo-facts">
@@ -146,10 +148,12 @@ export function RepositoryDetailView({
         {canSync ? job
           ? <Button disabled={job.cancel_requested} onClick={() => void stop()} variant="secondary">{job.cancel_requested ? "Stopping…" : "Stop sync"}</Button>
           : <Button onClick={() => void sync()} variant="secondary"><Refresh size={ICON_SIZE.sm} /> Sync now</Button> : null}
-        <Button aria-expanded={filesOpen} disabled={!repository.file_count} onClick={() => setFilesOpen((open) => !open)} variant="secondary">{filesOpen ? "Hide files" : "Browse files"}</Button>
+        <Button onClick={() => navigate(`${routePath({ name: "workspace", workspaceId: repository.workspace_id, section: "settings" })}?section=connections.repositories`)} variant="secondary">Repository settings</Button>
       </div>
-      {filesOpen ? <RepositoryFiles accessToken={accessToken} onOpenArtifact={onOpenArtifact} repository={repository} /> : null}
     </section>
+    </aside>
+    <div className="rm-repo-main">
+    {repository.file_count ? <section className="shared-record-panel rm-repo-page"><PanelHeading description={repository.file_count.toLocaleString()} icon={FolderCode} title="Files" /><RepositoryFiles accessToken={accessToken} onOpenArtifact={onOpenArtifact} repository={repository} /></section> : null}
 
     <section className="shared-record-panel rm-repo-page">
       <PanelHeading description={summary ? summary.provider_name : null} icon={CairnIcon} title="Summary" />
@@ -200,5 +204,6 @@ export function RepositoryDetailView({
         </div> : null}
       </div> : <p className="shared-muted-copy">The overview appears after the first complete sync.</p>}
     </section>
-  </>;
+    </div>
+  </div>;
 }
