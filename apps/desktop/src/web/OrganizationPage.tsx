@@ -9,10 +9,9 @@ import { useServerState } from "../lib/useServerState";
 import { type Organization, type OrganizationOverview, type SharedWorkspace, type WorkspaceMetricBreakdown } from "../types";
 import type { DashboardWorkspaceFigures } from "../lib/sharedApi";
 import { DashboardOverview } from "./DashboardOverview";
-import { FigureTiles } from "../components/blocks";
+import { FigureTiles, Tabs } from "../components/blocks";
 import { ICON_SIZE } from "../components/ui/icon";
 import { MetricBars, MetricTimeline } from "./common";
-import { useTabIndicator } from "./tabIndicator";
 import { ORGANIZATION_SECTIONS, type OrganizationSection } from "./constants";
 
 const TABS: Record<OrganizationSection, { label: string; icon: IconComponent }> = {
@@ -29,17 +28,11 @@ export function organizationSections(organization: Organization): OrganizationSe
 
 /** The row of tabs of an organization's page, in the form of a workspace's. */
 export function OrganizationTopbar({ activeSection, onNavigate, organization }: { activeSection: OrganizationSection; onNavigate: (section: OrganizationSection) => void; organization: Organization }) {
-  const { ref: tabsRef, indicator } = useTabIndicator();
-  return <nav aria-label="Organization sections" className="shared-workspace-topbar">
-    <div className="shared-workspace-tabs" ref={tabsRef}>
-      {organizationSections(organization).map((section) => {
-        const Icon = TABS[section].icon;
-        const isActive = section === activeSection;
-        return <Button aria-current={isActive ? "page" : undefined} className={isActive ? "active" : ""} key={section} onClick={() => onNavigate(section)} type="button" variant="secondary"><span className="shared-workspace-tab-label"><Icon size={ICON_SIZE.md} weight={isActive ? "fill" : "regular"} />{TABS[section].label}</span></Button>;
-      })}
-      {indicator}
-    </div>
-  </nav>;
+  // The shared tab row, as a workspace's (V0.11.383).
+  return <Tabs active={activeSection} items={organizationSections(organization).map((section) => {
+    const Icon = TABS[section].icon;
+    return { icon: (open: boolean) => <Icon size={ICON_SIZE.md} weight={open ? "fill" : "regular"} />, key: section, label: TABS[section].label, name: TABS[section].label };
+  })} label="Organization sections" onSelect={(key) => onNavigate(key as OrganizationSection)} />;
 }
 
 /** Workspaces as bars, largest first, by one of their figures. */

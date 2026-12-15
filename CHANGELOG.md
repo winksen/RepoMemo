@@ -2,6 +2,19 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.383 (2026-12-14)
+
+Organization page header
+
+### Changed
+- An organization's page shows where it sits above its title (Organizations › its name), and its Overview, Workspaces and Administration are the same tab row as a workspace's, with the sliding line under the open tab.
+
+### Try it
+- Refresh the page; open an organization, move between its tabs, and go back to Organizations from the breadcrumb.
+
+### Checks
+- Type check. Web tests and the page were not run.
+
 ## V0.11.382 (2026-12-14)
 
 Repository page in two columns
