@@ -2,6 +2,20 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.371 (2026-12-14)
+
+People and activity apart
+
+### Changed
+- People & Activity has two tabs, People and Activity, each holding one subject; the open tab is kept in the address (`?tab=activity`).
+- Members are a table with each person's role as a badge; handing over the workspace and removing someone are in each row's menu, and removing asks first.
+
+### Try it
+- Refresh the page; open People, then the Activity tab, reload the page, and remove a member from a row's menu.
+
+### Checks
+- Type check and styles check. The people test was updated, not run; the page was not looked at.
+
 ## V0.11.370 (2026-12-14)
 
 Projects list

@@ -61,7 +61,7 @@
   .rm-page-header h1 { max-width: none; overflow-wrap: anywhere; }
   .rm-page-header { gap: 12px; }
   .shared-page-content > .rm-page-header, .shared-detail-shell > .rm-page-header { margin-bottom: 20px; }
-  .shared-metric-visuals, .shared-task-create-fields, .shared-retrieval-filter-row, .shared-profile-identity dl, .shared-member-list:has(.shared-member-card), .shared-artifact-manager.grid { grid-template-columns: minmax(0, 1fr); }
+  .shared-metric-visuals, .shared-task-create-fields, .shared-retrieval-filter-row, .shared-profile-identity dl, .shared-artifact-manager.grid { grid-template-columns: minmax(0, 1fr); }
 
   .rm-page-header .rm-button { align-self: stretch; }
 

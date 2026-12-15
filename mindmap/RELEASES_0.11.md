@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.11 → 1.0 (polish)
 
-> **Current:** `V0.11.370` (2026-12-14) · **Next:** V0.11.371, the [UX plan](plans/2026-12-14-0.11-ux.md)
+> **Current:** `V0.11.371` (2026-12-14) · **Next:** V0.11.372, the [UX plan](plans/2026-12-14-0.11-ux.md)
 
 > **Theme:** Polish before 1.0: finish the owed screens, close the review's findings, make the product faster and calmer · **Baseline:** the 0.10 pilot line (V0.10.0 to V0.10.11) · **Related:** [Roadmap](ROADMAP.md#the-011x-line-polish-before-10) · [Polish review](analysis/2026-11-25-polish-review.md) · [Polish plan](plans/2026-11-25-0.11-polish.md) · [Ship plan](plans/2026-12-09-0.11-ship.md) · [Commit briefs](plans/ship-briefs/README.md) · [Indexing study](analysis/2026-12-02-indexing-and-knowledge-study.md) · [Security audit](security/2026-12-02-0.12-security-audit.md)
 
@@ -369,7 +369,7 @@
 | **V0.11.368** | 🧪 2026-12-14 | CB. Lists and toolbars | 🔧 | Memory list | Put memory on `Toolbar` and `FilterMenu`, with the list view as a `DataTable` and the card view like evidence's | Memory and evidence lists have the same controls in the same places |
 | **V0.11.369** | 🧪 2026-12-14 | CB. Lists and toolbars | 🔧 | Decisions and glossary lists | Draw decisions and glossary terms as `DataTable`s with search and a state filter, each opening the same way | Both lists sort, filter and open an item alike |
 | **V0.11.370** | 🧪 2026-12-14 | CB. Lists and toolbars | 🔧 | Projects list | Draw projects as a `DataTable` with progress, owner, target date and state | Projects sort by target date |
-| **V0.11.371** | 🔜 | CB. Lists and toolbars | 🔧 | People and activity apart | Split People & Activity into People (members `DataTable`, roles as `Badge`, actions in `ActionMenu`) and Activity (the feed) | Each tab holds one subject |
+| **V0.11.371** | 🧪 2026-12-14 | CB. Lists and toolbars | 🔧 | People and activity apart | Split People & Activity into People (members `DataTable`, roles as `Badge`, actions in `ActionMenu`) and Activity (the feed) | Each tab holds one subject |
 | **V0.11.372** | 🔜 | CB. Lists and toolbars | 🔧 | System users | Draw users as a `DataTable` with search, a role filter and row actions in `ActionMenu` | Users fit at 1000 px |
 | **V0.11.373** | 🔜 | CB. Lists and toolbars | 🔧 | One log viewer | Give Jobs, Logs and Audit one layout: `Toolbar` with level, kind and period, one line per entry that opens to its detail, and a held header | The three pages filter and open entries alike |
 | **V0.11.374** | 🔜 | CB. Lists and toolbars | 🐞 | Banners become toasts and empty states | Replace the inline `FeedbackNotice` in Jobs, Evidence, Retrieval, Tasks, the workspace page and the review queue with error toasts and an `EmptyState` with *Try again* for a failed load | `FeedbackNotice` is used nowhere, and a failed load can be retried in place |

@@ -1,4 +1,6 @@
 import { type FormEvent, useMemo, useState } from "react";
+import { useConfirm } from "../../components/ui/confirm-dialog";
+import { DataTable, Tabs, useAddressTab } from "../../components/blocks";
 import { ChartLineUp as Timeline, Users } from "@phosphor-icons/react";
 import { SharedApiError, transferSharedWorkspaceOwnership, removeSharedWorkspaceMember, upsertSharedWorkspaceMember } from "../../lib/sharedApi";
 import { type WorkspaceMember, type WorkspaceRole } from "../../types";
@@ -25,6 +27,8 @@ import { LearnMore } from "../../components/ui/learn-more";
 import { CairnIcon } from "../../components/CairnIcon";
 
 export function PeopleSection({ page }: { page: WorkspacePage }) {
+  const confirm = useConfirm();
+  const [tab, chooseTab] = useAddressTab(["people", "activity"]);
   const { accessToken, workspace, workspaceId, session, canWrite, canManageMembers, canAssignAdmin, canManageWorkspace, organizationName, isSubmitting, setIsSubmitting, setError, load } = page;
   const useS = sectionState(page.store, "people");
   const [handingTo, setHandingTo] = useState<WorkspaceMember | null>(null);
@@ -70,14 +74,18 @@ export function PeopleSection({ page }: { page: WorkspacePage }) {
     } catch (requestError) { setError(apiMessage(requestError)); } finally { setIsSubmitting(false); }
   }
 
-  async function removeMember(userId: string) {
+  async function removeMember(member: WorkspaceMember) {
+    if (!(await confirm({ action: "Remove", danger: true, description: "They lose access to this workspace unless their organization role still gives it.", title: `Remove ${member.user.display_name} from this workspace?` }))) return;
+    const userId = member.user.id;
     setIsSubmitting(true); setError(null);
     try { await removeSharedWorkspaceMember(accessToken, workspace.workspace.id, userId); await load(); showToast("success", "Member removed."); } catch (requestError) { setError(apiMessage(requestError)); } finally { setIsSubmitting(false); }
   }
 
   return (
 <>
-            <div className="shared-members-section">
+            {/* People and Activity are two tabs, each one subject (V0.11.371); the open one is in the address. */}
+            <Tabs active={tab} className="is-sub" items={[{ key: "people", label: "People", name: "People" }, { key: "activity", label: "Activity", name: "Activity" }]} label="People and activity" onSelect={chooseTab} />
+            {tab === "people" ? <div className="shared-members-section">
               <PanelHeading description={members.length} icon={Users} title="Workspace team" />
               <p className="shared-muted-copy">{canManageMembers ? "Add people and manage their access to this workspace." : "Your workspace role does not allow membership changes."}</p>
               <div className="shared-capabilities" aria-label="Your workspace capabilities" role="group">
@@ -87,15 +95,24 @@ export function PeopleSection({ page }: { page: WorkspacePage }) {
                 {canManageMembers ? <span>Manage workspace membership{canAssignAdmin ? " and assign administrator roles." : ", except administrator roles."}</span> : null}
                 {canManageWorkspace ? <span>Rename or permanently delete this workspace.</span> : null}
               </div>
-              <div className="shared-member-list">
-                {members.map((member) => <article className={`shared-member-card role-${member.role}`} key={member.user.id}>
-                  <UserAvatar className="shared-member-avatar" name={member.user.display_name} size={40} userId={member.user.id} />
-                  <div><strong>{member.user.display_name}</strong><span>{member.user.email ?? "No email"}</span></div>
-                  <Badge>{member.role}</Badge>
-                  {workspace.role === "owner" && member.role !== "owner" && member.user.id !== session.user.id ? <Button disabled={isSubmitting} onClick={() => setHandingTo(member)} variant="secondary">Make owner</Button> : null}
-                  {canManageMembers && member.role !== "owner" ? <Button className="shared-member-remove" disabled={isSubmitting} onClick={() => void removeMember(member.user.id)} variant="secondary">Remove</Button> : null}
-                </article>)}
-              </div>
+              {/* Members as a table, their actions in a menu (V0.11.371). */}
+              <DataTable
+                actions={(member) => {
+                  const items = [
+                    ...(workspace.role === "owner" && member.role !== "owner" && member.user.id !== session.user.id ? [{ label: "Make owner", onSelect: () => setHandingTo(member) }] : []),
+                    ...(canManageMembers && member.role !== "owner" ? [{ destructive: true, label: "Remove from workspace", onSelect: () => void removeMember(member) }] : []),
+                  ];
+                  return items.length && !isSubmitting ? items : null;
+                }}
+                actionsLabel={(member) => `Actions for ${member.user.display_name}`}
+                columns={[
+                  { compare: (left, right) => left.user.display_name.localeCompare(right.user.display_name), header: "Person", key: "person", render: (member) => <span className="shared-organization-person"><UserAvatar name={member.user.display_name} size={32} userId={member.user.id} /><span><strong>{member.user.display_name}</strong><span>{member.user.email ?? "No email"}</span></span></span>, rowHeader: true },
+                  { compare: (left, right) => left.role.localeCompare(right.role), header: "Role", key: "role", render: (member) => <Badge>{member.role}</Badge> },
+                ]}
+                empty={{ title: "No members yet" }}
+                rowKey={(member) => member.user.id}
+                rows={members}
+              />
               {canManageMembers ? <WorkspaceAccessPolicy accessToken={accessToken} canChange={canManageWorkspace} workspaceId={workspace.workspace.id} /> : null}
               {canManageMembers ? <WorkspaceGuests accessToken={accessToken} workspaceId={workspace.workspace.id} /> : null}
               {canManageMembers ? <section className="shared-settings-group">
@@ -103,14 +120,14 @@ export function PeopleSection({ page }: { page: WorkspacePage }) {
                 <form className="shared-member-form" onSubmit={saveMember}><Field label="Member email" required><Input onChange={(event) => setMemberEmail(event.target.value)} placeholder="person@example.com" type="email" value={memberEmail} /></Field><Field label="Member role">{(control) => <Dropdown id={control.id} onValueChange={(value) => setMemberRole(value as WorkspaceRole)} options={[{ label: "Viewer", value: "viewer" }, { label: "Member", value: "member" }, ...(canAssignAdmin ? [{ label: "Admin", value: "admin" }] : [])]} value={memberRole} />}</Field><Button busy={isSubmitting} type="submit" variant="secondary">Add / update</Button></form>
               </section> : null}
               {canManageMembers ? <InviteMembers accessToken={accessToken} initialEmail={inviteEmail} key={`invite-${workspace.workspace.id}`} roleOptions={[{ label: "Member", value: "member" }, { label: "Viewer", value: "viewer" }, ...(canAssignAdmin ? [{ label: "Admin", value: "admin" }] : [])]} targetId={workspace.workspace.id} targetLabel="workspace" targetType="workspace" /> : null}
-            </div>
+            </div> : null}
             <TypeToConfirmDialog action="Hand over" busy={isSubmitting} description="You stay on as an administrator and cannot take it back yourself." onClose={() => setHandingTo(null)} onConfirm={() => handingTo && void makeOwner(handingTo)} open={Boolean(handingTo)} phrase={workspacePhrase(organizationName, workspace.workspace.name)} title={`Hand this workspace to ${handingTo?.user.display_name ?? "this member"}?`} />
-            <div className="shared-activity-section">
+            {tab === "activity" ? <div className="shared-activity-section">
               <ContributionCalendar items={activityCalendar?.activity_by_day ?? []} title="Workspace activity" total={activityCalendar?.total_activity_count} />
               <PanelHeading description={visibleActivity.length} icon={Timeline} title="Activity history" />
               <SegmentedControl aria-label="Activity type" className="shared-activity-filter" onValueChange={setActivityKind} options={[{ count: userActivity.length, icon: <Users size={ICON_SIZE.sm} />, label: "User activity", value: "user" }, { count: aiActivity.length, icon: <CairnIcon size={ICON_SIZE.sm} />, label: "AI activity", value: "ai" }]} value={activityKind} />
               {visibleActivity.length ? <div className="shared-activity-list">{visibleActivity.map((event) => <article key={event.id}><div><strong>{event.summary}</strong><span>{activityKind === "ai" ? `Requested by ${event.actor?.display_name ?? "Unknown"}` : (event.actor?.display_name ?? "System")} · {event.action.replace(/_/g, " ")}</span></div><time dateTime={event.created_at}>{formatTime(event.created_at)}</time></article>)}</div> : <EmptyState description={activityKind === "ai" ? "Assistant questions and generated answers will appear here." : "New workspace changes will appear here."} icon={activityKind === "ai" ? <CairnIcon size={25} /> : <Timeline size={25} />} title={activityKind === "ai" ? "No AI activity yet" : "No recorded activity yet"} />}
-            </div>
+            </div> : null}
 </>
   );
 }

@@ -59,8 +59,6 @@
 .rm-dropdown-check { position: absolute; right: 9px; display: grid; place-items: center; color: var(--color-accent-text); }
 .rm-button.shared-record-link { min-height: 0; padding: 0; color: inherit; background: transparent; border-color: transparent; border-radius: 0; box-shadow: none; }
 .rm-button.shared-record-link:hover:not(:disabled) { color: inherit; background: transparent; border-color: transparent; box-shadow: none; transform: none; }
-.rm-button.shared-member-remove { min-height: auto; padding: 4px 0; color: var(--color-danger); background: transparent; border-color: transparent; box-shadow: none; }
-.rm-button.shared-member-remove:hover:not(:disabled) { color: var(--color-danger); background: transparent; border-color: transparent; box-shadow: none; transform: none; }
 @media (max-width: 900px) {
   body, .shared-auth-canvas, .shared-home { min-width: 0; }
   .shared-auth-canvas { grid-template-columns: 1fr; min-height: 100%; }

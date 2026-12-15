@@ -25,7 +25,7 @@ import { ConfirmProvider } from "../components/ui/confirm-dialog";
 import { PeopleSection } from "../web/workspace/PeopleSection";
 import type { WorkspacePage } from "../web/workspace/page";
 
-afterEach(() => { cleanup(); });
+afterEach(() => { cleanup(); window.history.replaceState(null, "", "/"); });
 
 function renderPeople() {
   const state = new Map<string, unknown>();
@@ -58,6 +58,8 @@ describe("the people section on the shared pieces", () => {
   });
 
   it("shows the shared empty state when there is no activity", () => {
+    // Activity is a tab of its own, opened by the address (V0.11.371).
+    window.history.replaceState(null, "", "?tab=activity");
     renderPeople();
     expect(screen.getByText("No recorded activity yet").closest(".rm-empty-state")).not.toBeNull();
   });
