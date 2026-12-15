@@ -815,10 +815,15 @@ function traceDuration(milliseconds: number) {
 /** Whether "What CAIRN did" shows open, from the person's preferences (V0.9.114). */
 const StepsOpenContext = createContext(false);
 
+/** The steps of a run shown before *Show more*. */
+const FOLDED_STEPS = 6;
+
 /** What CAIRN did for one answer (V0.9.39): its steps, one line each, fetched when the list is opened. A trace is personal and expires, so an older answer may have none. */
 function RunTrace({ accessToken, onSavePlaybook, turnId }: { accessToken: string; onSavePlaybook?: () => void; turnId: string }) {
   const [status, setStatus] = useState<"idle" | "loading" | "ready" | "none">("idle");
   const [run, setRun] = useState<AgentRun | null>(null);
+  // A long run folds after six steps (V0.11.387).
+  const [allSteps, setAllSteps] = useState(false);
   const openByPreference = useContext(StepsOpenContext);
   useEffect(() => { if (openByPreference) void open(true); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   async function open(isOpen: boolean) {
@@ -837,10 +842,11 @@ function RunTrace({ accessToken, onSavePlaybook, turnId }: { accessToken: string
     {status === "none" ? <p className="shared-muted-copy">There is no record of the steps behind this answer. Answers from before runs were recorded, and old ones, have none.</p> : null}
     {status === "ready" && run ? <>
       {onSavePlaybook && run.steps.filter((step) => step.kind === "tool" && !step.error).length >= 3 ? <Button onClick={onSavePlaybook} type="button" variant="secondary">Save how {ASSISTANT_NAME} did this as a playbook</Button> : null}
-      <ol>{run.steps.map((step) => <li key={step.position}>
+      <ol>{(allSteps ? run.steps : run.steps.slice(0, FOLDED_STEPS)).map((step) => <li key={step.position}>
         <span>{step.summary}</span>
         <small>{[step.tool, step.duration_ms > 0 ? traceDuration(step.duration_ms) : null, step.evidence.length ? `${step.evidence.length} ${step.evidence.length === 1 ? "file" : "files"}: ${step.evidence.slice(0, 3).map((file) => file.title).join(", ")}${step.evidence.length > 3 ? ", …" : ""}` : null, step.error].filter(Boolean).join(" · ")}</small>
       </li>)}</ol>
+      {run.steps.length > FOLDED_STEPS ? <Button aria-expanded={allSteps} onClick={() => setAllSteps((current) => !current)} type="button" variant="secondary">{allSteps ? "Show fewer steps" : `Show ${run.steps.length - FOLDED_STEPS} more ${run.steps.length - FOLDED_STEPS === 1 ? "step" : "steps"}`}</Button> : null}
       <small className="shared-muted-copy">{run.step_count} {run.step_count === 1 ? "step" : "steps"} · {traceDuration(run.duration_ms)}{run.input_tokens + run.output_tokens > 0 ? ` · ${run.input_tokens + run.output_tokens} tokens` : ""}{run.model ? ` · ${run.model}` : ""}</small>
     </> : null}
   </details>;
