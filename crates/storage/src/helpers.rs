@@ -372,6 +372,15 @@ pub(crate) fn hash_refresh_token(raw: &str) -> String {
     hex::encode(Sha256::digest(raw.as_bytes()))
 }
 
+/// Whether a lookup of one row by id found none (`fetch_one` on a missing row), so a request for an id that does not
+/// exist answers 404 instead of a server error.
+pub fn is_row_not_found(error: &anyhow::Error) -> bool {
+    error
+        .chain()
+        .filter_map(|cause| cause.downcast_ref::<sqlx::Error>())
+        .any(|error| matches!(error, sqlx::Error::RowNotFound))
+}
+
 /// Whether an error is a database uniqueness violation (a duplicate row), as
 /// opposed to every other way a statement can fail.
 pub fn is_unique_violation(error: &anyhow::Error) -> bool {

@@ -2,6 +2,19 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.407 (2026-12-15)
+
+Missing ids answer 404
+
+### Changed
+- Asking for a file, task, memory card, comment, checklist item or saved search that does not exist answers *not found* (404) instead of a server error (500). 45 routes did this.
+
+### Try it
+- `GET /v1/artifacts/00000000-0000-0000-0000-000000000000` with any token answers 404; so does a task, memory card or comment id that was deleted.
+
+### Checks
+- Built, and run against a test server: all 400 routes of the Postman collection called with random ids, no server error. `cargo fmt` is clean; clippy stops on three older files of `repomemo-storage` (not changed here). Unit tests and the web client were not run.
+
 ## V0.11.406 (2026-12-14)
 
 Dates, sizes and numbers in one format
