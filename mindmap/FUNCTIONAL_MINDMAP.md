@@ -3329,6 +3329,10 @@ The backup drill exercises a checksum-verified second copy, isolated restore, da
 
 - The CAIRN button and its menu left the top bar; a floating button opens the chat on any page but CAIRN's own. The *Quick question* dialog is removed, as the panel does the same without leaving the page.
 
+## V0.11.409 — Limited tokens cannot list members.
+
+- A token limited to some workspaces cannot list an organization's members.
+
 ## V0.11.408 — Forbidden, not bad request, on workspace creation.
 
 - A person who may not create a workspace gets 403, not 400.

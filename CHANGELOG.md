@@ -2,6 +2,19 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.409 (2026-12-15)
+
+Limited tokens cannot list members
+
+### Changed
+- A personal access token limited to some workspaces can no longer list the organization's members: the list names people beyond those workspaces.
+
+### Try it
+- Limit a token to one workspace and call `GET /v1/organizations/{id}/members` with it: 403. The same call with a session or an unlimited token works.
+
+### Checks
+- Built and run against a test server. `cargo fmt` is clean. Unit tests were not run.
+
 ## V0.11.408 (2026-12-15)
 
 Forbidden, not bad request, on workspace creation

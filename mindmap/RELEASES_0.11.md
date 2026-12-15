@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.11 → 1.0 (polish)
 
-> **Current:** `V0.11.408` (2026-12-15) · **Next:** V0.11.413, planned as V0.11.407, the [UX plan](plans/2026-12-14-0.11-ux.md)
+> **Current:** `V0.11.409` (2026-12-15) · **Next:** V0.11.413, planned as V0.11.407, the [UX plan](plans/2026-12-14-0.11-ux.md)
 
 > **Theme:** Polish before 1.0: finish the owed screens, close the review's findings, make the product faster and calmer · **Baseline:** the 0.10 pilot line (V0.10.0 to V0.10.11) · **Related:** [Roadmap](ROADMAP.md#the-011x-line-polish-before-10) · [Polish review](analysis/2026-11-25-polish-review.md) · [Polish plan](plans/2026-11-25-0.11-polish.md) · [Ship plan](plans/2026-12-09-0.11-ship.md) · [Commit briefs](plans/ship-briefs/README.md) · [Indexing study](analysis/2026-12-02-indexing-and-knowledge-study.md) · [Security audit](security/2026-12-02-0.12-security-audit.md)
 
@@ -409,6 +409,7 @@
 | **V0.11.406** | 🧪 2026-12-14 | CG. Consistency | 🔧 | Dates, sizes and numbers in one format | Replace local date, size and number formatting with `web/format.ts` and `Time` | No page formats a date or a size of its own |
 | **V0.11.407** | 🧪 2026-12-15 | CI. API checks | 🐞 | Missing ids answer 404 | Map a lookup that finds no row to `404` in `map_storage_error` | A request for an id that does not exist answers 404 on every route, never 500 |
 | **V0.11.408** | 🧪 2026-12-15 | CI. API checks | 🐞 | Forbidden, not bad request, on workspace creation | Add a `Forbidden` error kind and use it when a member or an outsider creates a workspace | A member, viewer or outsider creating a workspace gets 403 with the reason |
+| **V0.11.409** | 🧪 2026-12-15 | CI. API checks | 🔒 | Limited tokens cannot list members | Refuse the organization member list to a token limited to chosen workspaces | A workspace-limited token gets 403 on the member list and still reads its workspaces |
 | **V0.11.413** | 🔜 | CG. Consistency | 🔧 | The same shortcuts on every list | Let `/` focus a list's search and `N` create an item where a list can, and list them per page in the shortcut sheet | Both keys work on tasks, evidence, memory and projects |
 | **V0.11.414** | 🔜 | CG. Consistency | 🔧 | Focus after every action | Apply DESIGN.md's focus rules after creating, deleting and moving on every list and detail page | After a deletion, focus is on the next item on every list |
 | **V0.11.415** | 🔜 | CH. Closing | 📘 | The guide follows the new layout | Update the user guide and the mindmaps for the section groups, the settings sections and the detail pages | The guide names every section where it now is |
