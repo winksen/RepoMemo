@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { SearchField } from "../components/ui/search-field";
 import { CaretDown as ChevronDown, Plus } from "@phosphor-icons/react";
 import { AssistantPanel } from "../components/AssistantPanel";
 import { ErrorBoundary } from "../components/ErrorBoundary";
@@ -76,12 +77,16 @@ export function CairnRail({ accessToken, chatId, workspaces }: {
   workspaces: SharedWorkspace[];
 }) {
   const { chats, loaded } = useCairnChats(accessToken, workspaces);
-  const groups = groupCairnChats(chats);
+  // A chat is found by a few letters of its title (V0.11.384).
+  const [search, setSearch] = useState("");
+  const words = search.trim().toLowerCase();
+  const groups = groupCairnChats(words ? chats.filter(({ conversation }) => conversation.title.toLowerCase().includes(words)) : chats);
   const readOnly = useReadOnlySpaces(accessToken, workspaces);
   return <div className="shared-rail-navigation">
     <RailSection label="Chats" name="chats">
       <CairnInboxPin accessToken={accessToken} activeId={chatId} workspaces={workspaces} />
       <Button className="shared-rail-new-chat" onClick={() => navigate(cairnPath(null))} type="button" variant="secondary"><Plus size={ICON_SIZE.md} /> New chat</Button>
+      {chats.length > 5 ? <SearchField aria-label="Find a chat" className="shared-rail-filter" onValueChange={setSearch} placeholder="Find a chat" value={search} /> : null}
       {groups.length ? groups.map((group) => <CairnGroup activeId={chatId} chats={group.chats} key={group.workspace.workspace.id} readOnly={readOnly(group.workspace.workspace.id)} workspace={group.workspace} />) : <p className="shared-rail-empty">{loaded ? "Your chats appear here. Only you can see them." : "Loading chats…"}</p>}
     </RailSection>
   </div>;

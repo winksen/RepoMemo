@@ -370,6 +370,8 @@ body,
 .shared-assistant-toolbar strong { flex: 1; min-width: 0; overflow: hidden; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
 .shared-assistant-main { display: flex; flex: 1; flex-direction: column; gap: 0; min-height: 0; min-width: 0; }
 .shared-assistant-chats { display: grid; gap: 10px; flex: none; max-height: 240px; padding: 8px 0; overflow-y: auto; border-bottom: 1px solid var(--color-border); }
+/* Chats by date (V0.11.384): a muted heading over each part of the history. */
+.shared-assistant-chats-heading { margin: 4px 0 2px; color: var(--color-text-subtle); font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
 .shared-assistant-chats li .rm-icon-button { flex: none; margin-right: 4px; opacity: 0; }
 .shared-assistant-chats li:hover .rm-icon-button, .shared-assistant-chats li.active .rm-icon-button, .shared-assistant-chats li .rm-icon-button:focus-visible, .shared-assistant-chats li .rm-icon-button[data-state="open"] { opacity: 1; }
 .shared-assistant-chats-empty { margin: 4px 2px; color: var(--color-text-subtle); font-size: 12px; line-height: 1.5; }

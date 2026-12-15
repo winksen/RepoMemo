@@ -2,6 +2,20 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.384 (2026-12-14)
+
+Chats by date
+
+### Changed
+- The chat history lists chats under Today, Yesterday, This week and Older, each title on one line with the full title in a tooltip; renaming, sharing and deleting stay in each chat's menu.
+- With more than five chats, *Find a chat* filters them by title, in the history and in the CAIRN page's sidebar.
+
+### Try it
+- Refresh the page; open the chat history in the floating chat and on the CAIRN page, and type two letters of a chat from last week.
+
+### Checks
+- Type check and styles check. The new date test was written, not run.
+
 ## V0.11.383 (2026-12-14)
 
 Organization page header

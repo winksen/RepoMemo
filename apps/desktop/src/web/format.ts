@@ -67,6 +67,15 @@ export function formatRecentTime(value: string) {
     : formatDayMonth(date);
 }
 
+/** Which part of a list by date a moment falls in (V0.11.384): Today, Yesterday, This week (the last seven days) or Older. */
+export function dateBucket(value: string, now: Date = new Date()): "Today" | "Yesterday" | "This week" | "Older" {
+  const date = parseDate(value);
+  if (!date) return "Older";
+  const day = (moment: Date) => new Date(moment.getFullYear(), moment.getMonth(), moment.getDate()).getTime();
+  const days = Math.round((day(now) - day(date)) / 86_400_000);
+  return days <= 0 ? "Today" : days === 1 ? "Yesterday" : days < 7 ? "This week" : "Older";
+}
+
 /** "512 B", "48 KB", "1.5 MB": a size, with no decimals below a megabyte. */
 export function formatBytes(bytes: number) {
   if (bytes < 1024) return `${bytes} B`;

@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.11 → 1.0 (polish)
 
-> **Current:** `V0.11.383` (2026-12-14) · **Next:** V0.11.384, the [UX plan](plans/2026-12-14-0.11-ux.md)
+> **Current:** `V0.11.384` (2026-12-14) · **Next:** V0.11.385, the [UX plan](plans/2026-12-14-0.11-ux.md)
 
 > **Theme:** Polish before 1.0: finish the owed screens, close the review's findings, make the product faster and calmer · **Baseline:** the 0.10 pilot line (V0.10.0 to V0.10.11) · **Related:** [Roadmap](ROADMAP.md#the-011x-line-polish-before-10) · [Polish review](analysis/2026-11-25-polish-review.md) · [Polish plan](plans/2026-11-25-0.11-polish.md) · [Ship plan](plans/2026-12-09-0.11-ship.md) · [Commit briefs](plans/ship-briefs/README.md) · [Indexing study](analysis/2026-12-02-indexing-and-knowledge-study.md) · [Security audit](security/2026-12-02-0.12-security-audit.md)
 
@@ -382,7 +382,7 @@
 | **V0.11.381** | 🧪 2026-12-14 | CC. Detail pages | 🔧 | Memory card page in two columns | Keep the card's text in the main column, put state, owner, sources and review in the side column, and History and Changes in `Tabs` instead of five stacked panels | The card's text and its state are both visible at 1280 by 800 px |
 | **V0.11.382** | 🧪 2026-12-14 | CC. Detail pages | 🔧 | Repository page in two columns | Keep the file browser in the main column, with provider, branch, last sync, *Sync* and a link to its settings in the side column | Sync is one click from the repository page |
 | **V0.11.383** | 🧪 2026-12-14 | CC. Detail pages | 🔧 | Organization page header | Give the organization page `PageHeader` with its breadcrumb, and Overview, Workspaces and Administration as `Tabs` | The organization page's header matches the workspace page's |
-| **V0.11.384** | 🔜 | CD. CAIRN chat | 🔧 | Chats by date | Group the chat list by Today, Yesterday, This week and Older, with a search field, one-line titles with a tooltip, and rename and delete in `ActionMenu` | A chat from last week is found by its title in two keystrokes |
+| **V0.11.384** | 🧪 2026-12-14 | CD. CAIRN chat | 🔧 | Chats by date | Group the chat list by Today, Yesterday, This week and Older, with a search field, one-line titles with a tooltip, and rename and delete in `ActionMenu` | A chat from last week is found by its title in two keystrokes |
 | **V0.11.385** | 🔜 | CD. CAIRN chat | 🔧 | Answers at reading width | Hold messages to about 72 characters a line and scroll code blocks, tables and wide images inside their own block | A wide table in an answer never scrolls the chat sideways |
 | **V0.11.386** | 🔜 | CD. CAIRN chat | 🔧 | Sources as numbered chips | Show an answer's citations as small numbered chips that open the passage and *Open file* in a popover | An answer with ten sources takes one line for them |
 | **V0.11.387** | 🔜 | CD. CAIRN chat | 🔧 | Long tool output folds | Fold tool calls and long outputs after six lines with *Show more* | A long tool result takes six lines until opened |

@@ -1,4 +1,6 @@
 import type { FormEvent, KeyboardEvent, ReactNode } from "react";
+import { Tooltip } from "./ui/tooltip";
+import { SearchField } from "./ui/search-field";
 import { SafeMarkdown } from "./SafeMarkdown";
 import * as MenuPrimitive from "@radix-ui/react-dropdown-menu";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
@@ -34,7 +36,7 @@ import { Textarea } from "./ui/textarea";
 import { TOAST_ACTION_MS, dismissToast, showToast } from "./ui/toast";
 import { useOptionalConfirm } from "./ui/confirm-dialog";
 import { ICON_SIZE } from "./ui/icon";
-import { apiMessage, citationChange, citationLines, formatRecentTime } from "../web/format";
+import { apiMessage, citationChange, citationLines, dateBucket, formatRecentTime } from "../web/format";
 import { workspaceKeys } from "../lib/queryClient";
 import { useServerState } from "../lib/useServerState";
 import { useErrorToast } from "../lib/useErrorToast";
@@ -197,6 +199,7 @@ export function AssistantPanel({ accessToken, composerHeader, hideChatList = fal
   const [editText, setEditText] = useState("");
   const fileInput = useRef<HTMLInputElement>(null);
   const [showChats, setShowChats] = useState(false);
+  const [chatSearch, setChatSearch] = useState("");
   // Bumped whenever the visible chat changes, so a reply that arrives after
   // the user moved on is not written into the wrong thread.
   const view = useRef(0);
@@ -649,20 +652,30 @@ export function AssistantPanel({ accessToken, composerHeader, hideChatList = fal
       </>}
     </div>}
     {showChats && !hideChatList ? <nav className="shared-assistant-chats" aria-label={`${ASSISTANT_NAME} chats`}>
-      {conversations.length ? <ul className="rm-option-list">{conversations.map((conversation) => {
+      {/* Chats by date, found by their title (V0.11.384). */}
+      {conversations.length > 5 ? <SearchField aria-label="Find a chat" className="shared-assistant-chats-search" onValueChange={setChatSearch} placeholder="Find a chat by its title" value={chatSearch} /> : null}
+      {conversations.length ? (() => {
+        const words = chatSearch.trim().toLowerCase();
+        const found = conversations.filter((conversation) => !words || conversation.title.toLowerCase().includes(words));
+        if (!found.length) return <p className="shared-assistant-chats-empty">No chat has that title.</p>;
+        return (["Today", "Yesterday", "This week", "Older"] as const).map((bucket) => {
+          const inBucket = found.filter((conversation) => dateBucket(conversation.updated_at) === bucket);
+          return inBucket.length ? <section aria-label={bucket} key={bucket}><h4 className="shared-assistant-chats-heading">{bucket}</h4><ul className="rm-option-list">{inBucket.map((conversation) => {
         const isActive = conversation.id === activeId;
         return <li className={isActive ? "rm-option-row active" : "rm-option-row"} key={conversation.id}>
-          <button aria-current={isActive ? "page" : undefined} className="rm-option" disabled={isBusy} onClick={() => { setShowChats(false); void openChat(conversation.id); onChatChange?.(conversation.id); }} title={conversation.title} type="button">
+          <Tooltip content={conversation.title}><button aria-current={isActive ? "page" : undefined} className="rm-option" disabled={isBusy} onClick={() => { setShowChats(false); void openChat(conversation.id); onChatChange?.(conversation.id); }} type="button">
             <Message size={ICON_SIZE.sm} />
             <span className="rm-option-text"><strong>{conversation.title}</strong><small>{formatRecentTime(conversation.updated_at)} · {conversation.turn_count} {conversation.turn_count === 1 ? "message" : "messages"}</small></span>
-          </button>
+          </button></Tooltip>
           <ActionMenu items={[
             { label: conversation.shared ? "Stop sharing" : "Share with the workspace", icon: <Message size={ICON_SIZE.sm} />, onSelect: () => void shareChat(conversation, !conversation.shared) },
             { label: "Rename", icon: <Pencil size={ICON_SIZE.sm} />, onSelect: () => { setRenameValue(conversation.title); setChatDialog({ kind: "rename", conversation }); } },
             { label: "Delete chat", icon: <Trash size={ICON_SIZE.sm} />, destructive: true, onSelect: () => setChatDialog({ kind: "delete", conversation }) },
           ]} label={`Actions for chat ${conversation.title}`} />
         </li>;
-      })}</ul> : <p className="shared-assistant-chats-empty">Your chats appear here. Only you can see them, unless you share one.</p>}
+      })}</ul></section> : null;
+        });
+      })() : <p className="shared-assistant-chats-empty">Your chats appear here. Only you can see them, unless you share one.</p>}
       {sharedWithMe.length ? <>
         <h4>Shared with the workspace</h4>
         <ul className="rm-option-list">{sharedWithMe.map((shared) => <li className="rm-option-row" key={shared.id}>
