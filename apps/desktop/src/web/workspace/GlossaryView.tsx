@@ -100,7 +100,7 @@ export function GlossaryView({ accessToken, canWrite, workspaceId }: { accessTok
       pageKey={`${search}:${state}`}
       rowKey={(term) => term.id}
       rows={shown}
-    /> : query.isLoading ? null : <EmptyState description={terms.length ? "No term matches." : "Add the names and terms your team uses, or ask for suggestions from the brief and the memory cards."} title={terms.length ? "No term to show" : "No glossary yet"} />}
+    /> : query.isLoading ? null : <EmptyState action={terms.length ? <Button onClick={() => { setSearch(""); setState("all"); }} type="button" variant="secondary">Clear filters</Button> : canWrite ? <Button onClick={() => open("new")} type="button" variant="main">Add a term</Button> : undefined} description={terms.length ? "No term matches the search and state." : "Add the names and terms your team uses, or ask for suggestions from the brief and the memory cards."} title={terms.length ? "No term to show" : "No glossary yet"} />}
     {grouped.proposed.length && state !== "approved" ? <p className="shared-muted-copy">Proposed terms were found in the brief and the memory cards. Nothing proposed is used until it is approved.</p> : null}
     <Dialog
       footer={<><DialogCancel onClick={() => setEditing(null)} /><Button busy={busy} disabled={!name.trim()} type="submit" variant="main">Save term</Button></>}

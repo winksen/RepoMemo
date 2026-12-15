@@ -99,7 +99,7 @@ export function DecisionsSection({ page }: { page: WorkspacePage }) {
         rowKey={({ decision }) => decision.artifact_id}
         rows={rows}
       />
-        : query.isLoading ? null : <EmptyState action={canWrite && !decisions.length ? <Button onClick={() => setWriting(true)} type="button" variant="main">Write a decision</Button> : null} description={decisions.length ? "No decision has that status." : "A file of the kind decision, such as an architecture decision record in a decisions folder, is listed here with its status, date and deciders."} icon={<Scales size={25} />} title={decisions.length ? "No decisions to show" : "No decisions yet"} />}
+        : query.isLoading ? null : <EmptyState action={decisions.length ? <Button onClick={() => { setFilter("all"); setSearch(""); }} type="button" variant="secondary">Clear filters</Button> : canWrite ? <Button onClick={() => setWriting(true)} type="button" variant="main">Write a decision</Button> : null} description={decisions.length ? "No decision matches the search and status." : "A file of the kind decision, such as an architecture decision record in a decisions folder, is listed here with its status, date and deciders."} icon={<Scales size={25} />} title={decisions.length ? "No decisions to show" : "No decisions yet"} />}
       <WriteDecisionDialog accessToken={accessToken} onClose={() => setWriting(false)} onSaved={(id) => { setWriting(false); void invalidateKeys([workspaceKeys.decisions(workspaceId)]); onOpenArtifact(id); }} open={writing} workspaceId={workspaceId} />
     </div>
   );

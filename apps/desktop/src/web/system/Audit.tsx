@@ -75,12 +75,12 @@ export function AuditSection({ accessToken, canExport }: { accessToken: string; 
     </section> : null}
     <Toolbar end={<RefreshButton isLoading={isLoading} onClick={() => void reload()} />} label="Audit filters" search={<SearchField aria-label="Search the audit trail" onValueChange={setSearch} placeholder="Search who, action or detail" value={search} />} />
     <p className="shared-muted-copy">The 200 most recent events. Sign-in and other security events are under Logs › Security events only.</p>
-    {events?.length ? <>
+    {shown.length ? <>
     <Table>
       <thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">Action</th><th scope="col">Detail</th></tr></thead>
       <tbody>{paging.rows.map((event) => <tr key={event.id}><td>{formatTime(event.created_at)}</td><td>{event.actor ? event.actor.display_name : "System"}</td><th scope="row">{event.action.replace(/_/g, " ")}</th><td>{event.detail}</td></tr>)}</tbody>
     </Table>
     <Pagination {...paging.props} />
-    </> : events ? <EmptyState title="Nothing recorded yet" /> : <SkeletonTable label="Loading the audit trail" />}
+    </> : events?.length ? <EmptyState action={<Button onClick={() => setSearch("")} type="button" variant="secondary">Clear the search</Button>} title="No event matches" /> : events ? <EmptyState description="Changes to the server's settings, users and workspaces are recorded here." title="Nothing recorded yet" /> : <SkeletonTable label="Loading the audit trail" />}
   </>;
 }

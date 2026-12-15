@@ -94,6 +94,6 @@ export function LogsSection({ accessToken, canDownload, onOpenSettings, workspac
       <span className="rm-system-log-level">{record.level}</span>
       <span className="rm-system-log-target">{record.target}</span>
       <span className="rm-system-log-message">{record.message}{record.fields ? <small>{record.fields}</small> : null}</span>
-    </li>)}</ol> : logs ? <EmptyState title="No log events match" /> : <SkeletonTable label="Loading logs" />}
+    </li>)}</ol> : logs ? <EmptyState action={<Button onClick={() => { setQuery(""); setSource(LIVE_SOURCE); setCategory("all"); setWorkspace("all"); }} type="button" variant="secondary">Clear filters</Button>} description="Lower the level or clear the search and filters." title="No log events match" /> : <SkeletonTable label="Loading logs" />}
   </>;
 }

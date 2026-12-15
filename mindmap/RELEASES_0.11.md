@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.11 → 1.0 (polish)
 
-> **Current:** `V0.11.374` (2026-12-14) · **Next:** V0.11.375, the [UX plan](plans/2026-12-14-0.11-ux.md)
+> **Current:** `V0.11.375` (2026-12-14) · **Next:** V0.11.376, the [UX plan](plans/2026-12-14-0.11-ux.md)
 
 > **Theme:** Polish before 1.0: finish the owed screens, close the review's findings, make the product faster and calmer · **Baseline:** the 0.10 pilot line (V0.10.0 to V0.10.11) · **Related:** [Roadmap](ROADMAP.md#the-011x-line-polish-before-10) · [Polish review](analysis/2026-11-25-polish-review.md) · [Polish plan](plans/2026-11-25-0.11-polish.md) · [Ship plan](plans/2026-12-09-0.11-ship.md) · [Commit briefs](plans/ship-briefs/README.md) · [Indexing study](analysis/2026-12-02-indexing-and-knowledge-study.md) · [Security audit](security/2026-12-02-0.12-security-audit.md)
 
@@ -373,7 +373,7 @@
 | **V0.11.372** | 🧪 2026-12-14 | CB. Lists and toolbars | 🔧 | System users | Draw users as a `DataTable` with search, a role filter and row actions in `ActionMenu` | Users fit at 1000 px |
 | **V0.11.373** | 🧪 2026-12-14 | CB. Lists and toolbars | 🔧 | One log viewer | Give Jobs, Logs and Audit one layout: `Toolbar` with level, kind and period, one line per entry that opens to its detail, and a held header | The three pages filter and open entries alike |
 | **V0.11.374** | 🧪 2026-12-14 | CB. Lists and toolbars | 🐞 | Banners become toasts and empty states | Replace the inline `FeedbackNotice` in Jobs, Evidence, Retrieval, Tasks, the workspace page and the review queue with error toasts and an `EmptyState` with *Try again* for a failed load | `FeedbackNotice` is used nowhere, and a failed load can be retried in place |
-| **V0.11.375** | 🔜 | CB. Lists and toolbars | 🔧 | Empty lists say what to do | Make every list's empty state name its next action, and a filtered list with no match say so with *Clear filters* | No list is blank, and a no-match list clears its filters in one click |
+| **V0.11.375** | 🧪 2026-12-14 | CB. Lists and toolbars | 🔧 | Empty lists say what to do | Make every list's empty state name its next action, and a filtered list with no match say so with *Clear filters* | No list is blank, and a no-match list clears its filters in one click |
 | **V0.11.376** | 🔜 | CC. Detail pages | 🔧 | File page in two columns | Put the file page on `DetailLayout`: the preview and content in the main column; properties, labels, lifecycle and connections in the side column | The preview is the largest thing on the page at 1280 px |
 | **V0.11.377** | 🔜 | CC. Detail pages | 🔧 | File page tabs | Show Preview, Passages, Versions, Discussion and Provenance as `Tabs`, and replace the native dialog of indexed chunks with the Passages tab | The file page has no `<dialog>`, and each tab has its address |
 | **V0.11.378** | 🔜 | CC. Detail pages | 🔧 | Task page in two columns | Put the title, description, checklist and discussion in the main column, and status, assignee, priority, due date, labels, project, relations and references in a `PropertyList` beside it | Every property changes from the side column without scrolling |

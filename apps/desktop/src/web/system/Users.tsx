@@ -196,7 +196,7 @@ export function UsersSection({ accessToken, session }: { accessToken: string; se
         { key: "connected", header: "Last connected", render: (user) => formatTime(user.last_connected_at) },
         { key: "joined", header: "Joined", render: (user) => formatTime(user.created_at) },
       ]}
-      empty={{ title: "No user matches", description: "Try another name or email address." }}
+      empty={{ action: <Button onClick={() => { setFilter(""); setRole("all"); }} type="button" variant="secondary">Clear filters</Button>, title: "No user matches", description: "No user has that name, address or role." }}
       pageKey={`${filter}:${sort}`}
       rowClassName={(user) => user.deactivated_at ? "rm-system-row-inactive" : undefined}
       rowKey={(user) => user.id}

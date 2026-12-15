@@ -3329,6 +3329,10 @@ The backup drill exercises a checksum-verified second copy, isolated restore, da
 
 - The CAIRN button and its menu left the top bar; a floating button opens the chat on any page but CAIRN's own. The *Quick question* dialog is removed, as the panel does the same without leaving the page.
 
+## V0.11.375 — Empty lists say what to do.
+
+- Every filtered list's empty state offers *Clear filters*, and an empty list names its next action.
+
 ## V0.11.374 — No more banners.
 
 - `FeedbackNotice` is removed: loading is a skeleton, a failed load an `EmptyState` with *Try again*, a failed refresh a toast.
