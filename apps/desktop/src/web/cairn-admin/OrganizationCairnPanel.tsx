@@ -114,6 +114,6 @@ function Editor({ accessToken, canChange, models, onSaved, organizationId, setti
     <PersonalMemoryPolicy disabled={!canChange} guardrails={guardrails} onChange={setGuardrails} withCap />
     <RoutineLimits disabled={!canChange} guardrails={guardrails} onChange={setGuardrails} />
     <BudgetFields canExempt disabled={!canChange} guardrails={guardrails} onChange={setGuardrails} />
-    {canChange ? <Button busy={isBusy} disabled={!dirty} type="submit" variant="main">Save</Button> : null}
+    {canChange ? <Button busy={isBusy} disabled={!dirty} type="submit" variant="main">Save CAIRN settings</Button> : null}
   </form>;
 }

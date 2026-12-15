@@ -76,7 +76,7 @@ export function InstanceSettings({ accessToken }: { accessToken: string }) {
       <Field label="Description"><Textarea maxLength={300} onChange={(event) => setDraft({ ...draft, description: event.target.value })} placeholder="Who this is for, and where to get help." rows={3} value={draft.description} /></Field>
       <Field hint="PNG, JPEG or WebP." label="Logo"><Input accept="image/png,image/jpeg,image/webp" onChange={(event) => void choose(event)} type="file" /></Field>
       {draft.logo ? <div className="rm-instance-logo"><img alt="Chosen logo" src={draft.logo} /><Button onClick={() => setDraft({ ...draft, logo: null })} type="button" variant="secondary">Remove logo</Button></div> : null}
-      <div><Button busy={isBusy} disabled={!changed} type="submit" variant="main">Save</Button></div>
+      <div><Button busy={isBusy} disabled={!changed} type="submit" variant="main">Save instance settings</Button></div>
     </form>
   </section>;
 }

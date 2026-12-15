@@ -55,7 +55,7 @@ describe("the reviewer panel on its states", () => {
     vi.mocked(getSharedReviewAssignment).mockResolvedValue(assignment({ next_review_at: "2026-12-01T00:00:00+00:00" }));
     renderPanel(false);
     expect(await screen.findByText(/^Next review /)).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Save review owner" })).toBeNull();
     expect(listSharedWorkspaceMembers).not.toHaveBeenCalled();
   });
 
@@ -69,8 +69,8 @@ describe("the reviewer panel on its states", () => {
     vi.mocked(getSharedReviewAssignment).mockResolvedValue(assignment());
     vi.mocked(setSharedReviewAssignment).mockRejectedValue(new Error("A reviewer must be a member who can edit."));
     renderPanel();
-    fireEvent.click(await screen.findByRole("button", { name: "Save" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Save review owner" }));
     await waitFor(() => expect(showToast).toHaveBeenCalledWith("error", "A reviewer must be a member who can edit."));
-    expect(screen.getByRole("button", { name: "Save" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Save review owner" })).toBeTruthy();
   });
 });

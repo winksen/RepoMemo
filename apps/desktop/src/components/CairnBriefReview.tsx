@@ -79,7 +79,7 @@ export function CairnBriefReview({ accessToken, onClose, open, workspaceId, work
           <Textarea aria-label={`${section.title} text`} maxLength={SECTION_CHARS} onChange={(event) => setEdits((current) => ({ ...current, [section.key]: event.target.value }))} rows={4} value={text} />
           {section.sources.length ? <small className="shared-muted-copy">Based on {section.sources.join(", ")}</small> : null}
           <div className="shared-brief-section-actions">
-            <Button busy={busy === `edit:${section.key}`} disabled={busy !== null || !changed || !text.trim()} onClick={() => void save(section.key, text.trim())} type="button" variant="secondary">Save</Button>
+            <Button busy={busy === `edit:${section.key}`} disabled={busy !== null || !changed || !text.trim()} onClick={() => void save(section.key, text.trim())} type="button" variant="secondary">Save section</Button>
             <Button disabled={busy !== null} onClick={() => void save(section.key, null)} type="button" variant="secondary">Remove</Button>
           </div>
         </section>;

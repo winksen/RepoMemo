@@ -44,7 +44,7 @@ export function PersonalMemoryPanel({ accessToken }: { accessToken: string }) {
         {editing?.id === entry.id
           ? <form onSubmit={(event) => { event.preventDefault(); void act(async () => { await updatePersonalMemory(accessToken, entry.id, editing.text); setEditing(null); }, "The entry could not be saved."); }}>
               <Field label="Entry"><Input maxLength={280} onChange={(event) => setEditing({ id: entry.id, text: event.target.value })} value={editing.text} /></Field>
-              <Button busy={busy} type="submit" variant="main">Save</Button> <Button disabled={busy} onClick={() => setEditing(null)} type="button" variant="secondary">Cancel</Button>
+              <Button busy={busy} type="submit" variant="main">Save entry</Button> <Button disabled={busy} onClick={() => setEditing(null)} type="button" variant="secondary">Cancel</Button>
             </form>
           : <><span>{entry.text}</span>
               <Button aria-label={`Edit "${entry.text}"`} disabled={busy} onClick={() => setEditing({ id: entry.id, text: entry.text })} type="button" variant="secondary"><Pencil size={ICON_SIZE.sm} /></Button>

@@ -78,7 +78,7 @@ export function ReviewOwnershipPanel({ accessToken, canWrite, itemId, kind, work
       <Field label="Reviewer"><Combobox aria-label="Reviewer" noneLabel="Nobody" onValueChange={setReviewerId} options={options} placeholder="Choose a reviewer" value={reviewerId} /></Field>
       <Field label="Next review"><Input onChange={(event) => setDue(event.target.value)} type="date" value={due} /></Field>
       <div className="shared-detail-actions">
-        <Button busy={isSaving} onClick={() => void save()} type="button" variant="secondary">Save</Button>
+        <Button busy={isSaving} onClick={() => void save()} type="button" variant="secondary">Save review owner</Button>
         {assignment.reviewer && !assignment.reviewer_departed ? <Button disabled={isSaving} onClick={() => void markReviewed()} type="button" variant="main">Mark reviewed</Button> : null}
       </div>
     </div> : null}

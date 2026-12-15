@@ -101,9 +101,9 @@ it("lets an administrator edit a section, remove another and approve, which open
   const onClose = vi.fn();
   render(wrap(<CairnBriefReview accessToken="t" onClose={onClose} open workspaceId="w1" workspaceName="Code" />));
   const purpose = await screen.findByLabelText("Purpose text");
-  expect((screen.getAllByRole("button", { name: "Save" })[0] as HTMLButtonElement).disabled).toBe(true);
+  expect((screen.getAllByRole("button", { name: "Save section" })[0] as HTMLButtonElement).disabled).toBe(true);
   fireEvent.change(purpose, { target: { value: "The support team's wiki." } });
-  screen.getAllByRole("button", { name: "Save" })[0].click();
+  screen.getAllByRole("button", { name: "Save section" })[0].click();
   await waitFor(() => expect(editSharedCairnBriefSection).toHaveBeenCalledWith("t", "w1", "purpose", "The support team's wiki."));
   screen.getAllByRole("button", { name: "Remove" })[1].click();
   await waitFor(() => expect(editSharedCairnBriefSection).toHaveBeenCalledWith("t", "w1", "structure", null));

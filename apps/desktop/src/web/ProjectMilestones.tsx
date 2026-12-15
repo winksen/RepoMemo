@@ -78,7 +78,7 @@ export function ProjectMilestones({ accessToken, canWrite, projectId, workspaceI
           </li>
         ))}</ul>
       ) : query.isLoading ? null : <EmptyState description="A milestone groups some of the project's tasks under a name and a date." title="No milestones yet" />}
-      <Dialog footer={<><DialogCancel onClick={() => setEditing(null)} /><Button busy={busy} disabled={!editing?.input.name.trim()} type="submit" variant="main">Save</Button></>} onClose={() => setEditing(null)} onSubmit={() => void save()} open={editing !== null} title={editing?.id ? "Edit the milestone" : "New milestone"}>
+      <Dialog footer={<><DialogCancel onClick={() => setEditing(null)} /><Button busy={busy} disabled={!editing?.input.name.trim()} type="submit" variant="main">Save milestone</Button></>} onClose={() => setEditing(null)} onSubmit={() => void save()} open={editing !== null} title={editing?.id ? "Edit the milestone" : "New milestone"}>
         {editing ? <>
           <Field label="Name" required><Input maxLength={80} onChange={(event) => setEditing({ ...editing, input: { ...editing.input, name: event.target.value } })} value={editing.input.name} /></Field>
           <Field label="Description"><Textarea onChange={(event) => setEditing({ ...editing, input: { ...editing.input, description: event.target.value } })} value={editing.input.description} /></Field>

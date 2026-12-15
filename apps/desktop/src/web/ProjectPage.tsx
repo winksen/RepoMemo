@@ -131,7 +131,7 @@ export function SharedProjectPage({ accessToken, apiAvailable, onBack, onOpenArt
               </div>
               <p className="shared-muted-copy">The target date states an intent: it moves no task.</p>
               <div className="shared-detail-actions">
-                <Button busy={busy} disabled={!form.name.trim()} type="submit" variant="main">Save</Button>
+                <Button busy={busy} disabled={!form.name.trim()} type="submit" variant="main">Save project</Button>
                 <Button disabled={busy} onClick={() => void archive()} type="button" variant="secondary">Archive</Button>
               </div>
             </form>

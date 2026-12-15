@@ -122,7 +122,7 @@ export function RichNoteEditor({
       {linkOpen ? (
         <div className="rm-rich-link">
           <Input aria-label="Link address" autoFocus onChange={(event) => setLinkUrl(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); applyLink(editor); } if (event.key === "Escape") setLinkOpen(false); }} placeholder="https://" value={linkUrl} />
-          <Button onClick={() => applyLink(editor)}>Apply</Button>
+          <Button onClick={() => applyLink(editor)}>Add link</Button>
           <Button onClick={() => setLinkOpen(false)}>Cancel</Button>
         </div>
       ) : null}

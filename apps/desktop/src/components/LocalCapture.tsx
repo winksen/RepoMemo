@@ -63,7 +63,7 @@ export function LocalCapture({ accessToken, workspaces }: { accessToken: string;
   }
 
   return (
-    <Dialog footer={<><DialogCancel onClick={() => setOpen(false)} /><Button busy={busy} disabled={!target || !text.trim()} form="rm-capture" type="submit" variant="main">Save</Button></>} onClose={() => setOpen(false)} open title="Capture">
+    <Dialog footer={<><DialogCancel onClick={() => setOpen(false)} /><Button busy={busy} disabled={!target || !text.trim()} form="rm-capture" type="submit" variant="main">Save note</Button></>} onClose={() => setOpen(false)} open title="Capture">
       {target ? (
         <form id="rm-capture" onSubmit={save}>
           <Field label="Note" required><Textarea autoFocus onChange={(event) => setText(event.target.value)} rows={6} value={text} /></Field>

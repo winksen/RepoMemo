@@ -907,7 +907,7 @@ function Proposal({ deciding, onDecide, proposal, turnId }: { deciding: string |
     {untrusted.length ? <small>Proposed after reading content from outside this workspace: {untrusted.join(", ")}.</small> : null}
     {proposal.state === "pending" && needsCount ? <Field label={`Type ${bulkCount} to confirm`}><Input inputMode="numeric" onChange={(event) => setTyped(event.target.value.replace(/[^0-9]/g, ""))} value={typed} /></Field> : null}
     {proposal.state === "pending" ? <div className="shared-assistant-proposal-actions">
-      <Button busy={waiting} disabled={deciding !== null || (needsCount && Number(typed) !== bulkCount)} onClick={() => onDecide(proposal, "confirm", needsCount ? Number(typed) : undefined)} type="button" variant="main">Confirm</Button>
+      <Button busy={waiting} disabled={deciding !== null || (needsCount && Number(typed) !== bulkCount)} onClick={() => onDecide(proposal, "confirm", needsCount ? Number(typed) : undefined)} type="button" variant="main">Confirm the change</Button>
       <Button disabled={deciding !== null} onClick={() => onDecide(proposal, "dismiss")} type="button" variant="secondary">Dismiss</Button>
     </div> : <small>{proposal.state === "applied" ? proposal.outcome ?? "Done." : "Dismissed. Nothing was changed."}</small>}
   </aside>;

@@ -80,7 +80,7 @@ export function TaskBulkBar({ accessToken, members, onSelection, selected, tasks
       <Dropdown aria-label="Remove a label from the selected tasks" onValueChange={(value) => { setRemoveLabel(value); setResult(null); }} options={[{ label: "Remove label: none", value: NO_CHANGE }, ...labels.map((label) => ({ label: `Remove ${label.name}`, value: label.id }))]} value={removeLabel} />
       <label><input checked={clearMilestone} onChange={(event) => { setClearMilestone(event.target.checked); setResult(null); }} type="checkbox" /> Take out of their milestone</label>
       <Button busy={busy} disabled={!hasChange} onClick={() => void run(true)} type="button" variant="secondary">Preview</Button>
-      <Button busy={busy} disabled={!hasChange || !result || !result.dry_run} onClick={() => void run(false)} type="button" variant="main">Apply</Button>
+      <Button busy={busy} disabled={!hasChange || !result || !result.dry_run} onClick={() => void run(false)} type="button" variant="main">Apply changes</Button>
       {result ? (
         <div aria-live="polite" role="status">
           <p>{result.dry_run ? "Preview: " : "Done: "}{resultSummary(result)}.</p>

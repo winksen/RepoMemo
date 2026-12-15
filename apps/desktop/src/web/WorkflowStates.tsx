@@ -80,7 +80,7 @@ export function WorkflowStates({ accessToken, workspaceId }: { accessToken: stri
         <Field label="Counts as">{(control) => <Dropdown id={control.id} onValueChange={setCategory} options={CATEGORY_OPTIONS} value={category} />}</Field>
         <Button busy={busy} disabled={!name.trim() || named.length >= 20} onClick={() => void add()} type="button" variant="secondary">Add state</Button>
       </div>
-      <Dialog footer={<><DialogCancel onClick={() => setEditing(null)} /><Button busy={busy} disabled={!editName.trim()} type="submit" variant="main">Save</Button></>} onClose={() => setEditing(null)} onSubmit={() => void save()} open={editing !== null} title="Edit the state">
+      <Dialog footer={<><DialogCancel onClick={() => setEditing(null)} /><Button busy={busy} disabled={!editName.trim()} type="submit" variant="main">Save state</Button></>} onClose={() => setEditing(null)} onSubmit={() => void save()} open={editing !== null} title="Edit the state">
         <Field label="Name" required><Input maxLength={40} onChange={(event) => setEditName(event.target.value)} value={editName} /></Field>
         <Field label="Counts as">{(control) => <Dropdown id={control.id} onValueChange={setEditCategory} options={CATEGORY_OPTIONS} value={editCategory} />}</Field>
       </Dialog>

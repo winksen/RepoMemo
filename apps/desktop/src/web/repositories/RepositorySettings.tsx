@@ -231,7 +231,7 @@ export function RepositorySettings({
     {editing ? <Dialog
       size="lg"
       description={<>Changes apply from the next sync. Files no longer matched leave search; files newly matched are added.</>}
-      footer={<><DialogCancel onClick={() => setEditing(null)} /><Button busy={busy} form="rm-repo-edit-form" type="submit" variant="main">Save</Button></>}
+      footer={<><DialogCancel onClick={() => setEditing(null)} /><Button busy={busy} form="rm-repo-edit-form" type="submit" variant="main">Save repository</Button></>}
       onClose={() => setEditing(null)}
       open
       title={`Edit ${editing.name}`}

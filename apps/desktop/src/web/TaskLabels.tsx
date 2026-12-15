@@ -92,7 +92,7 @@ export function TaskLabelManager({ accessToken, canWrite, isAdmin, workspaceId }
         <div className="shared-task-label-edit">
           <Field label="Name"><Input maxLength={40} onChange={(event) => setEditName(event.target.value)} value={editName} /></Field>
           <Field label="Colour">{(control) => <Dropdown id={control.id} onValueChange={setEditColor} options={colorOptions} value={editColor} />}</Field>
-          <Button busy={busy} disabled={!editName.trim()} onClick={() => void save()} type="button" variant="main">Save</Button>
+          <Button busy={busy} disabled={!editName.trim()} onClick={() => void save()} type="button" variant="main">Save label</Button>
           <Button onClick={() => setEditing(null)} type="button" variant="secondary">Cancel</Button>
           {isAdmin ? <>
             <Field label="Merge into">{(control) => <Dropdown id={control.id} onValueChange={setMergeInto} options={[{ label: "Choose a label", value: "" }, ...labels.filter((entry) => entry.id !== editing.id).map((entry) => ({ label: entry.name, value: entry.id }))]} value={mergeInto} />}</Field>
