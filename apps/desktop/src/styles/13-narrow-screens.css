@@ -24,12 +24,12 @@
   .shared-home-content, .shared-layout-content, .shared-layout-body { min-width: 0; max-width: 100%; }
   .shared-home-content { --shared-content-inset: 20px; overflow: visible; }
 
-  .shared-home-rail { padding: 8px 12px; }
-  .shared-rail-toggle { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 44px; padding: 0 8px; font-size: 13px; font-weight: 700; }
+  .shared-home-rail { padding: var(--space-8) var(--space-12); }
+  .shared-rail-toggle { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 44px; padding: 0 var(--space-8); font-size: 13px; font-weight: 700; }
   .shared-rail-toggle svg { transition: transform 120ms var(--ease-standard); }
   .shared-home-rail[data-open="true"] .shared-rail-toggle svg { transform: rotate(180deg); }
   .shared-home-rail[data-open="false"] .shared-rail-body { display: none; }
-  .shared-home-rail[data-open="true"] .shared-rail-body { padding-top: 10px; }
+  .shared-home-rail[data-open="true"] .shared-rail-body { padding-top: var(--space-10); }
 
   /* The assistant: a floating button, and a sheet over the bottom of the page. */
 
@@ -43,14 +43,14 @@
 
 /* ===== Phones ===== */
 @media (max-width: 640px) {
-  .shared-home { padding: 6px; }
-  .shared-home-frame { gap: 6px; padding-top: 6px; }
+  .shared-home { padding: var(--space-6); }
+  .shared-home-frame { gap: var(--space-6); padding-top: var(--space-6); }
   .shared-home-content { --shared-content-inset: 14px; }
 
   /* The header keeps its buttons as icons (their names stay for screen readers). */
-  .shared-home-header { gap: 6px; padding: 0 8px; }
+  .shared-home-header { gap: var(--space-6); padding: 0 var(--space-8); }
   .shared-brand-full { height: 28px; max-width: 128px; object-fit: contain; object-position: left center; }
-  .shared-header-actions, .shared-user-menu, .shared-account-controls { gap: 4px; min-width: 0; }
+  .shared-header-actions, .shared-user-menu, .shared-account-controls { gap: var(--space-4); min-width: 0; }
 
   .shared-account-controls button { justify-content: center; min-width: 40px; min-height: 40px; padding: 0 !important; }
   /* Create and the theme fold into one menu, so the header stays on one line down to 400 px (V0.11.348). */
@@ -59,8 +59,8 @@
 
   /* One column. */
   .rm-page-header h1 { max-width: none; overflow-wrap: anywhere; }
-  .rm-page-header { gap: 12px; }
-  .shared-page-content > .rm-page-header, .shared-detail-shell > .rm-page-header { margin-bottom: 20px; }
+  .rm-page-header { gap: var(--space-12); }
+  .shared-page-content > .rm-page-header, .shared-detail-shell > .rm-page-header { margin-bottom: var(--space-20); }
   .shared-metric-visuals, .shared-task-create-fields, .shared-retrieval-filter-row, .shared-profile-identity dl, .shared-artifact-manager.grid { grid-template-columns: minmax(0, 1fr); }
 
   .rm-page-header .rm-button { align-self: stretch; }
@@ -71,7 +71,7 @@
   .rm-dropdown-item { min-height: var(--control-height-touch); }
 
   /* Dialogs, the palette and notifications use the window. */
-  .rm-dialog { padding: 16px; max-height: calc(100dvh - 24px); }
+  .rm-dialog { padding: var(--space-16); max-height: calc(100dvh - 24px); }
   .shared-palette { top: 8vh; }
   .rm-toast-viewport { right: 12px; bottom: 76px; left: 12px; width: auto; }
 }
@@ -79,13 +79,13 @@
 /* Small windows and 200% zoom: keep header actions, results and dialog controls reachable. */
 @media (max-width: 420px) {
   .shared-home { grid-template-rows: auto minmax(0, 1fr); }
-  .shared-home-header { min-height: 46px; padding: 6px 8px; }
+  .shared-home-header { min-height: 46px; padding: var(--space-6) var(--space-8); }
   .shared-brand-full { max-width: min(128px, 100%); }
   .shared-page-content, .shared-detail-shell { min-width: 0; }
   .shared-search-result { min-width: 0; }
-  .shared-search-result-heading { flex-wrap: wrap; min-width: 0; gap: 4px 8px; }
+  .shared-search-result-heading { flex-wrap: wrap; min-width: 0; gap: var(--space-4) var(--space-8); }
   .shared-search-result-heading > span { max-width: 100%; overflow-wrap: anywhere; }
-  .rm-dialog { max-width: calc(100vw - 16px); padding: 12px; }
+  .rm-dialog { max-width: calc(100vw - 16px); padding: var(--space-12); }
   .rm-dialog-footer { flex-wrap: wrap; }
   .shared-palette { top: 12px; }
   .shared-palette-list { max-height: min(52dvh, 420px); }
@@ -97,7 +97,7 @@
   .rm-checklist-steps li { grid-template-columns: auto minmax(0, 1fr); }
   .rm-checklist-steps .rm-checklist-state { grid-column: 2; }
   .rm-review-owner-form { max-width: none; }
-  .rm-search-feedback-form { display: grid; gap: 12px; }
+  .rm-search-feedback-form { display: grid; gap: var(--space-12); }
   .shared-version-list li { align-items: stretch; }
   .shared-version-list li > .shared-version-actions { width: 100%; }
 }

@@ -3329,6 +3329,10 @@ The backup drill exercises a checksum-verified second copy, isolated restore, da
 
 - The CAIRN button and its menu left the top bar; a floating button opens the chat on any page but CAIRN's own. The *Quick question* dialog is removed, as the panel does the same without leaving the page.
 
+## V0.11.403 — Spacing from tokens.
+
+- Spacing comes from `--space-*` tokens, and `styles:check` refuses a new raw gap, margin or padding.
+
 ## V0.11.402 — Sentence case everywhere.
 
 - Tabs, buttons, headings and badges are in sentence case; product names keep their capitals.

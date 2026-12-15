@@ -418,6 +418,7 @@ A card holds rows, not other cards: a `*-card` or `shared-overview-*` container 
 - Do reserve blue for action, current state, and focus.
 - Do use a building block above before writing a page's own heading, tag, tab, loading line, empty line, dialog or confirmation.
 - Do take sizes, colours and layers from the tokens; `npm run styles:check` refuses a new bare element style, raw colour, raw layer or raw control height.
+- Do take every gap, margin and padding from the spacing tokens (`--space-2` to `--space-48`, named by their size in pixels); `styles:check` refuses a new raw spacing value.
 - Don't push a page sideways: no `width` or `min-width` over 480 px (a page keeps to a width token as its `max-width`), and no `white-space: nowrap` without an ellipsis or a scroll; `styles:check` refuses both.
 - Don't make the dark theme the default, and don't use grids, terminal motifs, traced diagrams, or dashboard metric strips as the default experience.
 - Don't repeat workspace state in a graph, metrics row, and readiness tracker.

@@ -303,7 +303,7 @@ Why: this is the way to run RepoMemo for a team without building anything by han
 npm run test:web          # Vitest + Testing Library (apps/desktop/src/test)
 npm run types:generate    # rewrite apps/desktop/src/generated/domain.ts from crates/domain
 npm run types:check       # fail when that file is out of date (CI runs this)
-npm run styles:check      # stylesheet size and order, and no new bare element style, raw colour, raw layer, raw control height, width over 480 px or bare nowrap (CI runs this)
+npm run styles:check      # stylesheet size and order, and no new bare element style, raw colour, raw layer, raw control height, width over 480 px, bare nowrap or raw spacing (CI runs this)
 npm run words:check       # help text of at most 120 characters, no narrating toast, no sparkle icon; what is owed is in scripts/words-owed.json
 npm run words:test        # the tests of that check
 npm run a11y:check        # accessibility rules, toolbars, the dialogs' skip link, button sizes and colour contrast, reading files only (CI runs this)

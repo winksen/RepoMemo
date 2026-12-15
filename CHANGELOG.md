@@ -2,6 +2,20 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.403 (2026-12-14)
+
+Spacing from tokens
+
+### Changed
+- Gaps, margins and paddings take their size from spacing tokens (`--space-2` to `--space-48`): 1,104 values in the stylesheets now name a token, with the same size as before.
+- `npm run styles:check` refuses a new raw spacing value; the 167 older ones that are not on the scale are listed in its baseline.
+
+### Try it
+- Refresh the page; nothing should move. Run `npm run styles:check`, then add `.x { padding: 13px; }` to a stylesheet and run it again.
+
+### Checks
+- Styles check, which also checks that a planted raw spacing is refused. The page was not looked at.
+
 ## V0.11.402 (2026-12-14)
 
 Sentence case everywhere
