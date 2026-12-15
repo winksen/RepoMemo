@@ -2,6 +2,19 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.410 (2026-12-15)
+
+Titles refuse control characters
+
+### Changed
+- A title cannot contain line breaks or other control characters; it is refused with a message. Accents, emoji and other scripts are unaffected.
+
+### Try it
+- Rename a file through the API with a title that holds a line break: 400. Rename it to `Résumé 日本語`: works.
+
+### Checks
+- Built and run against a test server. `cargo fmt` is clean. Unit tests and the web client were not run; titles that already hold such a character stay as they are.
+
 ## V0.11.409 (2026-12-15)
 
 Limited tokens cannot list members

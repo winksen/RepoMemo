@@ -119,6 +119,9 @@ pub(crate) fn require_title(value: &str, field: &str) -> Result<String> {
     if value.is_empty() || value.len() > 120 {
         repomemo_domain::bail_invalid!("{field} must be between 1 and 120 characters.");
     }
+    if value.chars().any(char::is_control) {
+        repomemo_domain::bail_invalid!("{field} cannot contain line breaks or other control characters.");
+    }
     Ok(value.to_owned())
 }
 
