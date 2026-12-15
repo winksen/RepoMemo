@@ -2,6 +2,20 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.376 (2026-12-14)
+
+File page in two columns
+
+### Changed
+- A file's page has two columns: the preview, the edit form, versions, mentions and the discussion in the main column; the file's properties (kind, language, size, passages, last change and path), its provenance, lifecycle, review owner, connections and the tasks and projects that cite it in a 320 px column beside it. Under 1000 px the side column moves above the content.
+- The four figure tiles and the line of facts are one list of properties.
+
+### Try it
+- Refresh the page; open a file at 1280 px, then a document, an image and a repository item, and narrow the window under 1000 px.
+
+### Checks
+- Type check and styles check. Web tests and the page were not run.
+
 ## V0.11.375 (2026-12-14)
 
 Empty lists say what to do

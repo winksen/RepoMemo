@@ -1,4 +1,5 @@
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import { DetailLayout } from "../components/ui/detail-layout";
 import { SafeMarkdown } from "../components/SafeMarkdown";
 import { ArrowLeft, Clock, ClockCounterClockwise, Files, FileText, MarkdownLogo as Markdown, PencilSimple as Pencil, Trash } from "@phosphor-icons/react";
 import { deleteSharedMemoryCard, exportSharedMemoryCard, getSharedMemoryCard, SharedApiError, updateSharedMemoryCard } from "../lib/sharedApi";
@@ -318,6 +319,7 @@ export function SharedRecordLayout({
   title,
   workspace,
   workspaces,
+  aside,
 }: {
   accessToken: string;
   activeSection: WorkspaceSection;
@@ -331,12 +333,15 @@ export function SharedRecordLayout({
   title: string;
   workspace: SharedWorkspace;
   workspaces: SharedWorkspace[];
+  /** The page's properties, beside its content (V0.11.376); without it the page is one column. */
+  aside?: ReactNode;
 }) {
   return (
     <SharedLayout accent={workspaceColorKey(workspace.workspace)} apiAvailable={apiAvailable} onNavigate={navigate} session={session} signOut={signOut} sidebar={<OrganizationRail organizations={organizations} workspaceId={workspace.workspace.id} workspaces={workspaces} />} workspaceNavigation={<WorkspaceTopbar accessToken={accessToken} activeSection={activeSection} onNavigate={(section) => navigate(`/spaces/${encodeURIComponent(workspace.workspace.id)}/${section}`)} workspace={workspace} />}>
       <section className="shared-detail-shell">
-        <PageHeader breadcrumb={recordBreadcrumb(organization, workspace, activeSection, title)} description={subtitle} title={title} />
-        <div className="shared-record-content">{children}</div>
+        <DetailLayout aside={aside} header={<PageHeader breadcrumb={recordBreadcrumb(organization, workspace, activeSection, title)} description={subtitle} title={title} />}>
+          <div className="shared-record-content">{children}</div>
+        </DetailLayout>
       </section>
     </SharedLayout>
   );
