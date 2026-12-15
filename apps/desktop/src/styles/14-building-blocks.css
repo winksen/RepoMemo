@@ -294,6 +294,10 @@ body:has(.shared-cairn-float-launcher) .rm-save-bar { bottom: 96px; }
 .shared-citation-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
 /* A recurring task's schedule as a sentence above its fields (V0.11.393). */
 .shared-recurring-sentence { margin: 0; padding: 10px 12px; color: var(--color-text); background: var(--color-surface-2); border-radius: var(--control-radius); font-weight: 600; }
+/* What needs attention, above a workspace's figures (V0.11.397). */
+.shared-needs-attention-list { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.shared-needs-attention-list > li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 8px 0; border-top: 1px solid var(--color-border); }
+.shared-needs-attention-list > li:first-child { border-top: 0; }
 /* Truncate: one line cut with an ellipsis, the full text in its tooltip (V0.11.329). */
 .rm-truncate { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Long names never push the layout: an unbroken word breaks rather than widen its box. */

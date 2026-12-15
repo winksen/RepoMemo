@@ -1,5 +1,7 @@
 import { useMemo } from "react";
-import { Brain, Code, Database, File, Files, HardDrives, ListChecks, Users } from "@phosphor-icons/react";
+import { navigate, routePath } from "../router";
+import { PanelHeading } from "../../components/ui/panel-heading";
+import { Brain, Code, Database, File, Files, HardDrives, ListChecks, Users, Warning } from "@phosphor-icons/react";
 import { askCairnHere } from "../askCairn";
 import { Button } from "../../components/ui/button";
 import { formatBytes } from "../format";
@@ -8,7 +10,7 @@ import { MetricBars, MetricTimeline } from "../common";
 import { useDashboardFigures } from "../dashboardFigures";
 import { Skeleton } from "../../components/ui/skeleton";
 import { count, WorkspaceEvidenceCards, type Breakdown } from "./OverviewCharts";
-import { useCapabilities, useMetrics, useOverview, useTemplate } from "./data";
+import { useCapabilities, useIndexFailures, useMetrics, useOverview, useReviewQueue, useTemplate } from "./data";
 import { type WorkspacePage } from "./page";
 import { SampleWorkspaceNotice } from "../../components/SampleWorkspace";
 import { isSampleWorkspace } from "../../lib/sampleWorkspace";
@@ -38,6 +40,7 @@ export function OverviewSection({ page }: { page: WorkspacePage }) {
 <>
         {page.canManageWorkspace ? <CairnBriefDriftNotice accessToken={accessToken} workspaceId={workspaceId} /> : null}
         {isSample ? <SampleWorkspaceNotice accessToken={accessToken} canDelete={page.canManageWorkspace} onDeleted={page.onWorkspaceDeleted} workspaceId={workspaceId} /> : null}
+        <NeedsAttention accessToken={accessToken} overdue={workspaceMetrics?.overdue_task_count ?? 0} workspaceId={workspaceId} />
         <FigureTiles tiles={[
           { icon: Files, label: "Evidence", value: tile(overview?.artifact_count) },
           { icon: Database, label: "Indexed", value: tile(coverage === null ? null : `${coverage}%`) },
@@ -69,4 +72,27 @@ export function OverviewSection({ page }: { page: WorkspacePage }) {
         </section>
 </>
   );
+}
+
+/**
+ * What needs someone in this workspace, above its figures (V0.11.397): items waiting for review, files that could not be indexed and
+ * overdue tasks, each with the one place that fixes it. Nothing is shown while nothing waits.
+ */
+function NeedsAttention({ accessToken, overdue, workspaceId }: { accessToken: string; overdue: number; workspaceId: string }) {
+  const [queue] = useReviewQueue(accessToken, workspaceId);
+  const [failures] = useIndexFailures(accessToken, workspaceId);
+  const failed = Object.values(failures ?? {});
+  const waiting = queue?.items.length ?? 0;
+  const open = (section: "review" | "tasks") => navigate(routePath({ name: "workspace", workspaceId, section }));
+  const rows = [
+    ...failed.slice(0, 3).map((failure) => ({ key: `failed-${failure.artifact_id}`, text: `A file could not be indexed: ${failure.message}`, action: <Button onClick={() => navigate(routePath({ name: "artifact", workspaceId, artifactId: failure.artifact_id }))} type="button" variant="secondary">Open the file</Button> })),
+    ...(failed.length > 3 ? [{ key: "failed-more", text: `${failed.length - 3} more files could not be indexed.`, action: null }] : []),
+    ...(waiting ? [{ key: "review", text: `${waiting} ${waiting === 1 ? "item waits" : "items wait"} for review.`, action: <Button onClick={() => open("review")} type="button" variant="secondary">Open review</Button> }] : []),
+    ...(overdue ? [{ key: "overdue", text: `${overdue} ${overdue === 1 ? "task is" : "tasks are"} overdue.`, action: <Button onClick={() => open("tasks")} type="button" variant="secondary">Open tasks</Button> }] : []),
+  ];
+  if (!rows.length) return null;
+  return <section aria-label="Needs attention" className="shared-record-panel shared-needs-attention">
+    <PanelHeading description={rows.length} icon={Warning} level={3} title="Needs attention" />
+    <ul className="shared-needs-attention-list">{rows.map((row) => <li key={row.key}><span>{row.text}</span>{row.action}</li>)}</ul>
+  </section>;
 }

@@ -3329,6 +3329,10 @@ The backup drill exercises a checksum-verified second copy, isolated restore, da
 
 - The CAIRN button and its menu left the top bar; a floating button opens the chat on any page but CAIRN's own. The *Quick question* dialog is removed, as the panel does the same without leaving the page.
 
+## V0.11.397 — The overview leads with what needs attention.
+
+- A workspace's Overview lists failed files, items waiting for review and overdue tasks, each with its fix, above the figures.
+
 ## V0.11.396 — The dashboard leads with your work.
 
 - The dashboard shows `MyWorkPanel` first, then the organizations ledger, then `FigureTiles` and the overview.

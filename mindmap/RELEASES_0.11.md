@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.11 → 1.0 (polish)
 
-> **Current:** `V0.11.396` (2026-12-14) · **Next:** V0.11.397, the [UX plan](plans/2026-12-14-0.11-ux.md)
+> **Current:** `V0.11.397` (2026-12-14) · **Next:** V0.11.398, the [UX plan](plans/2026-12-14-0.11-ux.md)
 
 > **Theme:** Polish before 1.0: finish the owed screens, close the review's findings, make the product faster and calmer · **Baseline:** the 0.10 pilot line (V0.10.0 to V0.10.11) · **Related:** [Roadmap](ROADMAP.md#the-011x-line-polish-before-10) · [Polish review](analysis/2026-11-25-polish-review.md) · [Polish plan](plans/2026-11-25-0.11-polish.md) · [Ship plan](plans/2026-12-09-0.11-ship.md) · [Commit briefs](plans/ship-briefs/README.md) · [Indexing study](analysis/2026-12-02-indexing-and-knowledge-study.md) · [Security audit](security/2026-12-02-0.12-security-audit.md)
 
@@ -395,7 +395,7 @@
 | **V0.11.394** | 🧪 2026-12-14 | CE. Forms and dialogs | 🔧 | Optional fields marked, labels kept | Mark optional fields "(optional)" and replace every placeholder that stands in for a label with a label | No field is labelled only by its placeholder |
 | **V0.11.395** | 🧪 2026-12-14 | CE. Forms and dialogs | 🔧 | The danger zone as rows | Show each destructive action as a row (title, one line, button at the end), confirmed by typing the name where it removes a workspace | Every danger zone has the same rows |
 | **V0.11.396** | 🧪 2026-12-14 | CF. Dashboard and overviews | 🔧 | The dashboard leads with your work | Order the dashboard as your work (assigned, due, mentions), then recent workspaces, then figures | What is due today is the first thing on the dashboard |
-| **V0.11.397** | 🔜 | CF. Dashboard and overviews | 🔧 | The overview leads with what needs attention | Put a short list of what needs attention (review waiting, failed indexing, overdue tasks) above the workspace's figures, with charts last | A failed file shows at the top of the overview with its fix |
+| **V0.11.397** | 🧪 2026-12-14 | CF. Dashboard and overviews | 🔧 | The overview leads with what needs attention | Put a short list of what needs attention (review waiting, failed indexing, overdue tasks) above the workspace's figures, with charts last | A failed file shows at the top of the overview with its fix |
 | **V0.11.398** | 🔜 | CF. Dashboard and overviews | 🔧 | The onboarding checklist folds | Fold the checklist into a progress line once half of it is done, and let it be dismissed | A dismissed checklist stays gone after a reload |
 | **V0.11.399** | 🔜 | CF. Dashboard and overviews | 🔧 | Each health problem has one fix | Give each problem row in Health its one fix action under `FilterTiles` | Every problem can be fixed or opened from its row |
 | **V0.11.400** | 🔜 | CG. Consistency | 🔧 | Icon buttons and tooltips | Make every icon-only button an `IconButton` and replace explanatory `title` attributes with `Tooltip` | No `title` attribute explains a control |

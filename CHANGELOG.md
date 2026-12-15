@@ -2,6 +2,19 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.397 (2026-12-14)
+
+The overview leads with what needs attention
+
+### Changed
+- A workspace's Overview starts with what needs attention, when anything does: files that could not be indexed (with *Open the file*, where they are re-indexed), items waiting for review (*Open review*) and overdue tasks (*Open tasks*). The figures and charts follow.
+
+### Try it
+- Refresh the page; open the Overview of a workspace with a file that failed to index or a task past its due date.
+
+### Checks
+- Type check and styles check. Web tests and the page were not run.
+
 ## V0.11.396 (2026-12-14)
 
 The dashboard leads with your work
