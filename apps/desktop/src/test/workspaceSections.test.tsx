@@ -160,7 +160,7 @@ describe("the names a template gives", () => {
     const route = { name: "workspace", workspaceId: "w1", section: "tasks" } as const;
     expect(pageTitle(route, { workspace: "Ops" })).toBe("Ops · Tasks");
     expect(pageTitle(route, { workspace: "Ops", sectionLabels: operationsNames.sections })).toBe("Ops · Actions");
-    expect(pageTitle({ ...route, section: "people" }, { workspace: "Ops", sectionLabels: operationsNames.sections })).toBe("Ops · People & Activity");
+    expect(pageTitle({ ...route, section: "people" }, { workspace: "Ops", sectionLabels: operationsNames.sections })).toBe("Ops · People & activity");
   });
 
   it("are how the command palette lists a section and what it matches", () => {
@@ -217,7 +217,7 @@ describe("the workspace tabs", () => {
     const settings = screen.getByRole("button", { name: "Settings" });
     expect(settings.textContent).toBe("");
     expect(settings.getAttribute("aria-current")).toBe("page");
-    expect(screen.getAllByRole("button").slice(-2)).toEqual([screen.getByRole("button", { name: "People & Activity" }), settings]);
+    expect(screen.getAllByRole("button").slice(-2)).toEqual([screen.getByRole("button", { name: "People & activity" }), settings]);
     expect(screen.getAllByRole("button", { name: "Settings" })).toHaveLength(1);
     fireEvent.click(settings);
     expect(onNavigate).toHaveBeenCalledWith("settings");

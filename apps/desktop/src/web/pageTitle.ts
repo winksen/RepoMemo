@@ -2,7 +2,7 @@ import { ASSISTANT_NAME } from "../lib/assistantName";
 import { type Route } from "./router";
 
 const SECTION_LABEL: Record<string, string> = {
-  people: "People & Activity",
+  people: "People & activity",
   jobs: "Jobs & maintenance",
   audit: "Audit trail",
 };

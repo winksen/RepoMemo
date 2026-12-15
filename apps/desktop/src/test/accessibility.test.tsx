@@ -34,7 +34,7 @@ describe("the page frame", () => {
 describe("page titles", () => {
   it("name the page, with the workspace and the section where there is one", () => {
     expect(pageTitle(parseRoute("/dashboard"))).toBe("Dashboard");
-    expect(pageTitle(parseRoute("/spaces/w1/people"), { workspace: "Atlas" })).toBe("Atlas · People & Activity");
+    expect(pageTitle(parseRoute("/spaces/w1/people"), { workspace: "Atlas" })).toBe("Atlas · People & activity");
     expect(pageTitle(parseRoute("/spaces/w1/retrieval"), { workspace: "Atlas" })).toBe("Atlas · Retrieval");
     expect(pageTitle(parseRoute("/system/audit"))).toBe("System · Audit trail");
     expect(pageTitle(parseRoute("/nowhere"))).toBe("Page not found");

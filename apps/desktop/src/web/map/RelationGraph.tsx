@@ -203,7 +203,7 @@ export function RelationGraph({ canConfigure, first, map, onOpenArtifact, onOpen
       })}
       <SegmentedControl aria-label="Map view" onValueChange={setView} options={[{ icon: <Graph size={ICON_SIZE.md} />, name: "Graph view", value: "graph" }, { icon: <List size={ICON_SIZE.md} />, name: "Table view", value: "table" }]} value={view} />
     </div>
-    {!map.similarity_available ? <p className="rm-map-notice">Lines between files that only mean alike appear once AI for search is set up and passages are embedded.{canConfigure ? <> <button onClick={onOpenSettings} type="button">Open Settings</button></> : null}</p> : null}
+    {!map.similarity_available ? <p className="rm-map-notice">Lines between files that only mean alike appear once AI for search is set up and passages are embedded.{canConfigure ? <> <button onClick={onOpenSettings} type="button">Open settings</button></> : null}</p> : null}
     {map.hidden_file_count ? <p className="rm-map-notice">Showing the {fileCount} largest files; {map.hidden_file_count} smaller ones are left out to keep the map readable.</p> : null}
     <div className="rm-map-legend" aria-label="Graph legend" role="group">
       {(Object.keys(GROUP_LABEL) as FileGroup[]).map((group) => <span key={group}><i className={`rm-map-dot ${group}`} /> {GROUP_LABEL[group]}</span>)}

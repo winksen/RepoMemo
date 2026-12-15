@@ -240,7 +240,7 @@ const TABS: Record<WorkspaceSection, { label: string; icon: IconComponent }> = {
   decisions: { label: "Decisions", icon: Scales },
   tasks: { label: "Tasks", icon: Checklist },
   projects: { label: "Projects", icon: Checklist },
-  people: { label: "People & Activity", icon: Users },
+  people: { label: "People & activity", icon: Users },
   settings: { label: "Settings", icon: Settings },
 };
 

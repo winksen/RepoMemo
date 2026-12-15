@@ -2,6 +2,19 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.402 (2026-12-14)
+
+Sentence case everywhere
+
+### Changed
+- The last title-cased labels are in sentence case: *People & activity* (its tab, page title and template preview), *Open settings* on the map, and the *System admin* and *App admin* badges of System › Users. Product names keep their capitals.
+
+### Try it
+- Refresh the page; open a workspace's People tab and System › Users.
+
+### Checks
+- Type check and words check. Two tests were updated, not run.
+
 ## V0.11.401 (2026-12-14)
 
 Buttons say what they do
