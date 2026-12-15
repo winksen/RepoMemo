@@ -2,6 +2,20 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.389 (2026-12-14)
+
+A floating chat that fits the window
+
+### Changed
+- The floating chat is never taller than the room under the header, so its top never covers the header on a short window.
+- Under 640 px it is a bottom sheet across the width of the window, so the message box and the last answer are both in sight at 400 by 700 px.
+
+### Try it
+- Refresh the page; open the floating chat on a short window, then at 400 by 700 px.
+
+### Checks
+- Styles check. Web tests and the page were not run.
+
 ## V0.11.388 (2026-12-14)
 
 One chat header
