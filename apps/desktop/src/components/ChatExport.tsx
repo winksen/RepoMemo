@@ -11,7 +11,8 @@ import { ICON_SIZE } from "./ui/icon";
 import { showToast } from "./ui/toast";
 
 /** Saves the whole chat as a Markdown file whose citations link to the files. */
-export function ChatExport({ accessToken, exchanges, iconOnly = false, title, workspaceId }: { accessToken: string; exchanges: ExportedExchange[]; iconOnly?: boolean; title: string; workspaceId: string }) {
+/** Exporting a chat as Markdown, for a button or a menu item (V0.11.388). */
+export function useChatExport({ accessToken, exchanges, title, workspaceId }: { accessToken: string; exchanges: ExportedExchange[]; title: string; workspaceId: string }) {
   const [exporting, setExporting] = useState(false);
 
   async function exportChat() {
@@ -40,6 +41,11 @@ export function ChatExport({ accessToken, exchanges, iconOnly = false, title, wo
     }
   }
 
+  return { exportChat, exporting };
+}
+
+export function ChatExport({ accessToken, exchanges, iconOnly = false, title, workspaceId }: { accessToken: string; exchanges: ExportedExchange[]; iconOnly?: boolean; title: string; workspaceId: string }) {
+  const { exportChat, exporting } = useChatExport({ accessToken, exchanges, title, workspaceId });
   return iconOnly
     ? <IconButton busy={exporting} label="Export chat" onClick={() => void exportChat()} size="sm" type="button"><DownloadSimple size={ICON_SIZE.md} /></IconButton>
     : <Button busy={exporting} onClick={() => void exportChat()} type="button" variant="secondary"><DownloadSimple size={ICON_SIZE.md} /> Export</Button>;

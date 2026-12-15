@@ -1,16 +1,17 @@
 import type { FormEvent, KeyboardEvent, ReactNode } from "react";
+import { Truncate } from "./ui/truncate";
 import { Tooltip } from "./ui/tooltip";
 import { SearchField } from "./ui/search-field";
 import { SafeMarkdown } from "./SafeMarkdown";
 import * as MenuPrimitive from "@radix-ui/react-dropdown-menu";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { BookmarkSimple, Brain, FolderSimple, Notebook, Paperclip, FileMagnifyingGlass as FileSearch, FileText, ClockCounterClockwise as History, SquaresFour as Dashboard, Chat as Message, Question, PencilSimple as Pencil, Plus, ArrowsClockwise as Refresh, MagnifyingGlass as Search, PaperPlaneTilt as Send, Trash, X as Clear, ArrowElbowDownLeft, CaretRight } from "@phosphor-icons/react";
+import { BookmarkSimple, Brain, FolderSimple, Notebook, Paperclip, FileMagnifyingGlass as FileSearch, FileText, ClockCounterClockwise as History, SquaresFour as Dashboard, Chat as Message, Question, PencilSimple as Pencil, Plus, ArrowsClockwise as Refresh, MagnifyingGlass as Search, PaperPlaneTilt as Send, Trash, X as Clear, ArrowElbowDownLeft, CaretRight, DownloadSimple } from "@phosphor-icons/react";
 import { continueSharedConversation, listSharedWithWorkspace, shareSharedAgentConversation, offerSharedAgentPlaybook, attachSharedAgentFile, confirmSharedAgentProposal, deleteSharedAgentConversation, dismissSharedAgentProposal, getSharedAgentCapabilities, cancelSharedAgentRun, confirmSharedAgentChangeset, dismissSharedAgentChangeset, getSharedAgentConversation, getSharedAgentRun, startSharedAgentRun, streamSharedAgentRun, listSharedAgentConversations, renameSharedAgentConversation, sendSharedAgentMessage, SharedApiError, uploadSharedArtifact } from "../lib/sharedApi";
 import { useCairnBrief } from "../lib/useCairnBrief";
 import { CairnBriefNotice } from "./CairnBriefNotice";
 import { ChatFeedback } from "./ChatFeedback";
-import { ChatExport } from "./ChatExport";
+import { ChatExport, useChatExport } from "./ChatExport";
 import { ChatUsage } from "./ChatUsage";
 import { hasNoAi } from "./WorkspaceChooser";
 import type { AgentCapabilities, AgentCapability, AgentConversation, AgentMessage, AgentProposal, AgentReply, AgentRun, AgentStep, AgentTurn, AgentTurnResponse, MemoryCardSummary } from "../types";
@@ -215,6 +216,8 @@ export function AssistantPanel({ accessToken, composerHeader, hideChatList = fal
   // Offered for the chat once there is an answer: at the top of CAIRN's page, or in the floating chat's bar.
   const exchanges = turns.flatMap((turn) => turn.reply ? [{ question: turn.label, answer: { answer_markdown: turn.reply.reply_markdown, citations: turn.reply.citations } }] : []);
   const usage = activeId && exchanges.length ? <ChatUsage accessToken={accessToken} conversationId={activeId} key={activeId} replies={exchanges.length} /> : null;
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const chatExport = useChatExport({ accessToken, exchanges, title: activeConversation?.title ?? exchanges[0]?.question ?? "Chat", workspaceId });
   const chatTools = (iconOnly: boolean) => exchanges.length ? <>
     <ChatFeedback accessToken={accessToken} iconOnly={iconOnly} key={activeId ?? "new"} />
     <ChatExport accessToken={accessToken} exchanges={exchanges} iconOnly={iconOnly} title={activeConversation?.title ?? exchanges[0].question} workspaceId={workspaceId} />
@@ -644,9 +647,18 @@ export function AssistantPanel({ accessToken, composerHeader, hideChatList = fal
     {cardDialog}
     {optionsHost ? createPortal(<>{chatTools(false)}<ChatOptions capabilities={capabilities} conversation={activeConversation} onDelete={() => activeConversation && setChatDialog({ kind: "delete", conversation: activeConversation })} onOpenArtifact={onOpenArtifact} onRename={() => { if (activeConversation) { setRenameValue(activeConversation.title); setChatDialog({ kind: "rename", conversation: activeConversation }); } }} replies={turns.map((turn) => turn.reply)} /></>, optionsHost) : null}
     {hideChatList ? null : <div className="shared-assistant-toolbar">
-      <strong title={activeConversation?.title ?? "New chat"}>{activeConversation?.title ?? "New chat"}</strong>
+      <Truncate as="strong" text={activeConversation?.title ?? "New chat"} />
       {hideChatList ? null : <>
-        {chatTools(true)}
+        {/* One menu for the chat (V0.11.388): Export, Feedback, Rename and Delete. */}
+        {exchanges.length ? <ActionMenu items={[
+          { icon: <DownloadSimple size={ICON_SIZE.sm} />, label: "Export chat", onSelect: () => void chatExport.exportChat() },
+          { icon: <CairnIcon size={ICON_SIZE.sm} />, label: `Give ${ASSISTANT_NAME} feedback`, onSelect: () => setFeedbackOpen(true) },
+          ...(activeConversation ? [
+            { icon: <Pencil size={ICON_SIZE.sm} />, label: "Rename chat", onSelect: () => { setRenameValue(activeConversation.title); setChatDialog({ kind: "rename", conversation: activeConversation }); } },
+            { destructive: true, icon: <Trash size={ICON_SIZE.sm} />, label: "Delete chat", onSelect: () => setChatDialog({ kind: "delete", conversation: activeConversation }) },
+          ] : []),
+        ]} label="Chat actions" /> : null}
+        <ChatFeedback accessToken={accessToken} key={activeId ?? "new"} onOpenChange={setFeedbackOpen} open={feedbackOpen} />
         <IconButton aria-expanded={showChats} label="Chat history" onClick={() => setShowChats((current) => !current)} size="sm"><History size={ICON_SIZE.md} /></IconButton>
         <IconButton disabled={isBusy} label="New chat" onClick={() => { startNewChat(); setShowChats(false); }} size="sm"><Plus size={ICON_SIZE.md} /></IconButton>
       </>}

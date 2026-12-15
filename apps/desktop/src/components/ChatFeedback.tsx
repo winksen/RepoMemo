@@ -15,8 +15,11 @@ const PREFIX = "Feedback on your answers: ";
 const ENTRY_CHARS = 280;
 
 /** What the person thinks of how CAIRN is doing in the chat, asked in a dialog and kept in CAIRN's memory of them. */
-export function ChatFeedback({ accessToken, iconOnly = false }: { accessToken: string; iconOnly?: boolean }) {
-  const [open, setOpen] = useState(false);
+export function ChatFeedback({ accessToken, iconOnly = false, onOpenChange, open: shown }: { accessToken: string; iconOnly?: boolean; /** Opened from elsewhere (a menu): only the dialog is drawn. */ onOpenChange?: (open: boolean) => void; open?: boolean }) {
+  const [ownOpen, setOwnOpen] = useState(false);
+  const controlled = shown !== undefined;
+  const open = controlled ? shown : ownOpen;
+  const setOpen = (next: boolean) => { if (controlled) onOpenChange?.(next); else setOwnOpen(next); };
   const [text, setText] = useState("");
   const [saving, setSaving] = useState(false);
   const room = ENTRY_CHARS - PREFIX.length;
@@ -38,7 +41,7 @@ export function ChatFeedback({ accessToken, iconOnly = false }: { accessToken: s
   }
 
   return <>
-    {iconOnly
+    {controlled ? null : iconOnly
       ? <IconButton label={`Give ${ASSISTANT_NAME} feedback`} onClick={() => setOpen(true)} size="sm" type="button"><CairnIcon size={ICON_SIZE.md} weight="fill" /></IconButton>
       : <Button onClick={() => setOpen(true)} type="button" variant="secondary"><CairnIcon size={ICON_SIZE.md} weight="fill" /> Feedback</Button>}
     <Dialog
