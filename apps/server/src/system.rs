@@ -66,8 +66,22 @@ pub(crate) struct MaintenanceStatus {
 // ---------------------------------------------------------------------------
 // Handlers
 
+/// A personal access token without the `admin` or `system` scope (a session has none to lack).
+fn lacks_admin_scope(subject: &AuthenticatedSubject) -> bool {
+    subject
+        .token
+        .as_ref()
+        .is_some_and(|grant| !(grant.admin || grant.system))
+}
+
 /// The system pages and API: open to system administrators and app administrators.
 pub(crate) fn require_system_admin(subject: &AuthenticatedSubject) -> Result<(), ApiError> {
+    // A token reads the System area only with the `admin` or `system` scope, as the API guide says.
+    if lacks_admin_scope(subject) {
+        return Err(ApiError::forbidden_because(
+            "Reading the System area with a token needs the admin or system scope.",
+        ));
+    }
     if subject.is_system_admin || subject.is_app_admin {
         Ok(())
     } else {
@@ -92,6 +106,11 @@ pub(crate) fn require_cairn_admin(subject: &AuthenticatedSubject) -> Result<(), 
 /// Reading CAIRN's administration: the people of [`require_cairn_admin`] and app administrators, who read and change nothing,
 /// as they do in System.
 pub(crate) fn require_cairn_reader(subject: &AuthenticatedSubject) -> Result<(), ApiError> {
+    if lacks_admin_scope(subject) {
+        return Err(ApiError::forbidden_because(
+            "Reading CAIRN's administration with a token needs the admin or system scope.",
+        ));
+    }
     if subject.is_system_admin || subject.is_cairn_admin || subject.is_app_admin {
         Ok(())
     } else {
@@ -106,6 +125,11 @@ pub(crate) fn require_cairn_reader(subject: &AuthenticatedSubject) -> Result<(),
 /// raw log files. App administrators read the System pages and run jobs and
 /// maintenance.
 pub(crate) fn require_full_system_admin(subject: &AuthenticatedSubject) -> Result<(), ApiError> {
+    if lacks_admin_scope(subject) {
+        return Err(ApiError::forbidden_because(
+            "Using the System area with a token needs the admin or system scope.",
+        ));
+    }
     if subject.is_system_admin {
         Ok(())
     } else {

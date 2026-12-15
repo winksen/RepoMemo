@@ -2,6 +2,19 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.411 (2026-12-15)
+
+The System area needs an admin scope for tokens
+
+### Changed
+- A personal access token reads the System area (users, audit log, token inventory, backups, jobs, maintenance) and CAIRN's administration only with the `admin` or `system` scope. A `read` or `write` token of a system administrator could read them before, against the API guide.
+
+### Try it
+- With a system administrator's `read` token, `GET /v1/system/users` answers 403; with an `admin` token it answers 200.
+
+### Checks
+- Built and run against a test server: 12 System and CAIRN routes with a session, a read, a write and an admin token. `cargo fmt` is clean. Unit tests were not run.
+
 ## V0.11.410 (2026-12-15)
 
 Titles refuse control characters
