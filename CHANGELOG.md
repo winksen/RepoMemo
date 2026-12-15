@@ -2,6 +2,20 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.412 (2026-12-15)
+
+API checks and the invitation note
+
+### Changed
+- The scripts used to test the API by role are kept in `e2e/api-checks`, with the [report](mindmap/analysis/2026-12-15-api-test-report.md) and the table of who can do what.
+- The API guide says that registering with an `invitation_token` does not use the invitation: `POST /v1/invitations/accept` does.
+
+### Try it
+- Start a fresh test server, run `node e2e/api-checks/bootstrap-admin.mjs`, then `sweep.mjs` and `matrix.mjs` (wait a minute between scripts: sign-in is limited to 30 a minute).
+
+### Checks
+- The scripts were run against a test server before and after V0.11.407 to V0.11.411. Nothing in the product changed here.
+
 ## V0.11.411 (2026-12-15)
 
 The System area needs an admin scope for tokens

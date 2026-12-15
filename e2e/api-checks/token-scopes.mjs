@@ -1,0 +1,9 @@
+import { api, log } from "./lib.mjs";
+const PW="Correct-Horse-Battery-9";
+const S=(await api("POST","/v1/auth/login",{body:{email:"admin@test.local",password:PW}})).j.access_token;
+const mk=async sc=>(await api("POST","/v1/profile/tokens",{token:S,body:{name:sc,scope:sc,expires_in_days:7,current_password:PW}})).j.secret;
+const R=await mk("read"), W=await mk("write"), A=await mk("admin");
+for (const p of ["/v1/system/users","/v1/system/overview","/v1/system/audit","/v1/system/audit/export","/v1/system/tokens","/v1/system/usage","/v1/system/backups","/v1/system/jobs","/v1/system/metrics","/v1/system/maintenance","/v1/cairn/admin","/v1/cairn/connections"]) {
+  const r=[await api("GET",p,{token:S}),await api("GET",p,{token:R}),await api("GET",p,{token:W}),await api("GET",p,{token:A})];
+  log(p.padEnd(28),"session",r[0].s,"| read",r[1].s,"| write",r[2].s,"| admin",r[3].s);
+}
