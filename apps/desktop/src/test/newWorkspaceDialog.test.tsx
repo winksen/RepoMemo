@@ -28,6 +28,8 @@ it("opens with the organization it was opened from chosen, and creates the works
   render(<NewWorkspaceDialog accessToken="t" defaultOrganizationId="o3" onClose={onClose} onCreated={onCreated} open organizations={organizations} />);
   expect(screen.getByRole("combobox", { name: /Organization/ }).textContent).toContain("ANA");
   fireEvent.change(screen.getByLabelText(/Workspace name/), { target: { value: "Payments" } });
+  // Name and look, then People (V0.11.391).
+  fireEvent.click(screen.getByRole("button", { name: "Next" }));
   fireEvent.click(screen.getByRole("button", { name: "Create workspace" }));
   await waitFor(() => expect(onCreated).toHaveBeenCalledWith(created));
   expect(createSharedWorkspace).toHaveBeenCalledWith("t", "o3", "Payments", undefined, false);
@@ -67,6 +69,8 @@ it("saves the icon and the color that were chosen once the workspace exists, and
   fireEvent.change(screen.getByLabelText(/Workspace name/), { target: { value: "Payments" } });
   fireEvent.click(screen.getByRole("button", { name: "Teal" }));
   fireEvent.click(screen.getByRole("button", { name: WORKSPACE_ICONS[1].label }));
+  // Name and look, then People (V0.11.391).
+  fireEvent.click(screen.getByRole("button", { name: "Next" }));
   fireEvent.click(screen.getByRole("button", { name: "Create workspace" }));
   await waitFor(() => expect(onCreated).toHaveBeenCalledTimes(1));
   expect(saveSharedWorkspaceIcon).toHaveBeenCalledWith("t", "w9", WORKSPACE_ICONS[1].key);

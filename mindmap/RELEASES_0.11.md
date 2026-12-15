@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.11 → 1.0 (polish)
 
-> **Current:** `V0.11.390` (2026-12-14) · **Next:** V0.11.391, the [UX plan](plans/2026-12-14-0.11-ux.md)
+> **Current:** `V0.11.391` (2026-12-14) · **Next:** V0.11.392, the [UX plan](plans/2026-12-14-0.11-ux.md)
 
 > **Theme:** Polish before 1.0: finish the owed screens, close the review's findings, make the product faster and calmer · **Baseline:** the 0.10 pilot line (V0.10.0 to V0.10.11) · **Related:** [Roadmap](ROADMAP.md#the-011x-line-polish-before-10) · [Polish review](analysis/2026-11-25-polish-review.md) · [Polish plan](plans/2026-11-25-0.11-polish.md) · [Ship plan](plans/2026-12-09-0.11-ship.md) · [Commit briefs](plans/ship-briefs/README.md) · [Indexing study](analysis/2026-12-02-indexing-and-knowledge-study.md) · [Security audit](security/2026-12-02-0.12-security-audit.md)
 
@@ -389,7 +389,7 @@
 | **V0.11.388** | 🧪 2026-12-14 | CD. CAIRN chat | 🔧 | One chat header | Put the chat's title, model and one menu (Export, Feedback, Options) in one header instead of separate controls | The chat header is one line at 1280 px and in the floating chat |
 | **V0.11.389** | 🧪 2026-12-14 | CD. CAIRN chat | 🔧 | A floating chat that fits the window | Limit the floating chat to the window's height, never over the header, and make it a bottom sheet under 640 px | At 400 by 700 px the message box and the last answer are both visible |
 | **V0.11.390** | 🧪 2026-12-14 | CE. Forms and dialogs | 🐞 | Dialogs scroll inside | Keep a dialog's header and footer in place and scroll its body, at most 85 % of the window's height | On a 700 px high window every dialog's buttons are visible |
-| **V0.11.391** | 🔜 | CE. Forms and dialogs | 🔧 | A new workspace in steps | Split creating a workspace into Template, Name and look, then People, with Back and Next (D5) | Each step fits without scrolling at 1280 by 800 px |
+| **V0.11.391** | 🧪 2026-12-14 | CE. Forms and dialogs | 🔧 | A new workspace in steps | Split creating a workspace into Template, Name and look, then People, with Back and Next (D5) | Each step fits without scrolling at 1280 by 800 px |
 | **V0.11.392** | 🔜 | CE. Forms and dialogs | 🔧 | Linking a repository in steps | Split linking into provider, address and access, then options in a `Disclosure` | At most four fields show on any step |
 | **V0.11.393** | 🔜 | CE. Forms and dialogs | 🔧 | A recurring task reads as a sentence | Write the schedule as a sentence ("Every Monday at 09:00, assigned to Sam") above its fields, with rarely used fields in a `Disclosure` | The form shows at most five fields before *More options* |
 | **V0.11.394** | 🔜 | CE. Forms and dialogs | 🔧 | Optional fields marked, labels kept | Mark optional fields "(optional)" and replace every placeholder that stands in for a label with a label | No field is labelled only by its placeholder |

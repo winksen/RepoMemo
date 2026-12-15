@@ -14,26 +14,28 @@ export const DEFAULT_WORKSPACE_SETUP: WorkspaceSetup = { icon: DEFAULT_WORKSPACE
  * The icon and the color (side by side, in the same halves as the fields above them), the template cards and the access
  * choice: shared by the New workspace and New organization dialogs.
  */
-export function WorkspaceSetupFields({ busy, onChange, organizationName, setup, templates }: {
+export function WorkspaceSetupFields({ busy, onChange, organizationName, part, setup, templates }: {
   busy: boolean;
+  /** One part only, for a dialog in steps (V0.11.391); all three without it. */
+  part?: "look" | "template" | "access";
   onChange: (setup: WorkspaceSetup) => void;
   organizationName: string;
   setup: WorkspaceSetup;
   templates: TemplateSummary[];
 }) {
   return <>
-    <div className="shared-new-workspace-look">
+    {part && part !== "look" ? null : <div className="shared-new-workspace-look">
       <div><strong>Icon</strong><WorkspaceIconPicker disabled={busy} onChange={(icon) => onChange({ ...setup, icon })} value={setup.icon} /></div>
       <div><strong>Main color</strong><WorkspaceColorPicker disabled={busy} onChange={(color) => onChange({ ...setup, color })} value={setup.color} /></div>
-    </div>
-    <TemplatePicker disabled={busy} name="new-workspace-template" onChange={(templateId) => onChange({ ...setup, templateId })} templates={templates} value={setup.templateId} />
-    <div className="shared-access-choice">
+    </div>}
+    {part && part !== "template" ? null : <TemplatePicker disabled={busy} name="new-workspace-template" onChange={(templateId) => onChange({ ...setup, templateId })} templates={templates} value={setup.templateId} />}
+    {part && part !== "access" ? null : <div className="shared-access-choice">
       <Switch aria-label="Restrict access to the people you add" checked={setup.restricted} disabled={busy} onCheckedChange={(restricted) => onChange({ ...setup, restricted })} />
       <div>
         <strong>{setup.restricted ? "Restricted access" : "Access inherited from the organization"}</strong>
         <span>{setup.restricted ? "Only the people you add one by one can open this workspace." : `Everyone in ${organizationName || "the organization"} can open it, with the role they have there.`}</span>
       </div>
-    </div>
+    </div>}
   </>;
 }
 

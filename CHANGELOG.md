@@ -2,6 +2,19 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.391 (2026-12-14)
+
+A new workspace in steps
+
+### Changed
+- Creating a workspace takes steps with *Back* and *Next*: the template (when there is a choice), then its name and look (organization, name, icon and colour), then who can open it. The step and its name are under the title, and each fits without scrolling at 1280 by 800 px.
+
+### Try it
+- Refresh the page; create a workspace from the + menu, going back once to change the template.
+
+### Checks
+- Type check. The dialog tests were updated, not run; the page was not looked at.
+
 ## V0.11.390 (2026-12-14)
 
 Dialogs scroll inside
