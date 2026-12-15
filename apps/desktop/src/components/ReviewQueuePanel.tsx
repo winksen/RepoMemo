@@ -12,7 +12,7 @@ import { Dropdown } from "./ui/dropdown";
 import { FilterTiles } from "./blocks";
 import { showToast } from "./ui/toast";
 import { ICON_SIZE } from "./ui/icon";
-import { apiMessage } from "../web/format";
+import { apiMessage, formatDate } from "../web/format";
 import { sendToAssistant } from "../lib/assistantBridge";
 import { rememberCairnWorkspace } from "../web/cairn";
 import { cairnPath, navigate } from "../web/router";
@@ -49,13 +49,11 @@ function ownershipLine(item: ReviewItem) {
 
 function since(value: string | null) {
   if (!value) return "";
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? "" : `Waiting since ${date.toLocaleDateString(undefined, { dateStyle: "medium" })}`;
+  return `Waiting since ${formatDate(value, "")}`;
 }
 
 function backOn(value: string | null | undefined) {
-  const date = value ? new Date(value) : null;
-  return date && !Number.isNaN(date.getTime()) ? `Back on ${date.toLocaleDateString(undefined, { dateStyle: "medium" })}` : "Snoozed";
+  return value ? `Back on ${formatDate(value)}` : "Snoozed";
 }
 
 /**
@@ -127,7 +125,7 @@ export function ReviewQueuePanel({
       failure: "That item could not be snoozed.",
     });
     if (result.ok) {
-      showToast("success", `${item.title} is snoozed. It comes back on ${new Date(snoozeUntil(days)).toLocaleDateString(undefined, { dateStyle: "medium" })}.`, {
+      showToast("success", `${item.title} is snoozed. It comes back on ${formatDate(snoozeUntil(days))}.`, {
         label: "Undo",
         run: async () => {
           try {

@@ -15,14 +15,11 @@ import { Input } from "./ui/input";
 import { Switch } from "./ui/switch";
 import { showToast } from "./ui/toast";
 import { ICON_SIZE } from "./ui/icon";
-import { apiMessage } from "../web/format";
+import { apiMessage, formatTime } from "../web/format";
 import { LearnMore } from "./ui/learn-more";
 
-function when(value: string | null): string {
-  if (!value) return "—";
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
-}
+// One date format everywhere (V0.11.406).
+const when = (value: string | null): string => formatTime(value);
 
 const STATUS_LABEL: Record<string, string> = { queued: "Waiting", sending: "Sending", sent: "Sent", failed: "Failed" };
 

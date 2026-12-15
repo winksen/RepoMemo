@@ -16,7 +16,7 @@ import { SkeletonTable } from "../../components/ui/skeleton";
 import { Switch } from "../../components/ui/switch";
 import { showToast } from "../../components/ui/toast";
 import { ICON_SIZE } from "../../components/ui/icon";
-import { apiMessage, formatBytes } from "../format";
+import { apiMessage, formatBytes, formatTime } from "../format";
 import { Facts, useSystemData } from "./shared";
 import { saveBlob } from "../../lib/saveBlob";
 import { systemKeys } from "../../lib/queryClient";
@@ -90,7 +90,7 @@ export function LogsSection({ accessToken, canDownload, onOpenSettings, workspac
     <FilterChips active={logFilters} onClearAll={() => { setSource(LIVE_SOURCE); setCategory("all"); setWorkspace("all"); }} />
     {logs && !logs.capturing ? <p className="shared-muted-copy">This server is not capturing logs in memory; read them from its console or log collector.</p> : null}
     {logs?.records.length ? <ol className="rm-system-log" aria-label="Log events, newest first">{logs.records.map((record) => <li className={`level-${record.level}`} key={`${record.sequence}-${record.timestamp}`}>
-      <time dateTime={record.timestamp}>{isLive ? new Date(record.timestamp).toLocaleTimeString() : new Date(record.timestamp).toLocaleString()}</time>
+      <time dateTime={record.timestamp}>{formatTime(record.timestamp)}</time>
       <span className="rm-system-log-level">{record.level}</span>
       <span className="rm-system-log-target">{record.target}</span>
       <span className="rm-system-log-message">{record.message}{record.fields ? <small>{record.fields}</small> : null}</span>

@@ -8,7 +8,7 @@ import { Field } from "./ui/field";
 import { FilePicker } from "./ui/file-picker";
 import { Input } from "./ui/input";
 import { showToast } from "./ui/toast";
-import { apiMessage, formatBytes } from "../web/format";
+import { apiMessage, formatBytes, formatDate } from "../web/format";
 import { LearnMore } from "./ui/learn-more";
 
 /** What the archive holds, as a sentence. */
@@ -103,7 +103,7 @@ export function WorkspaceImport({ accessToken, onImported, organizationId }: {
       </div> : null}
       {report ? <div className="shared-import-report" role="status">
         <strong>{report.workspace_name}</strong>
-        <span>{describeArchive(report)} · {formatBytes(report.total_bytes)} · exported {new Date(report.exported_at).toLocaleDateString()} by RepoMemo {report.source_version}</span>
+        <span>{describeArchive(report)} · {formatBytes(report.total_bytes)} · exported {formatDate(report.exported_at)} by RepoMemo {report.source_version}</span>
         {report.problems.length ? <ul aria-label="Problems">{report.problems.map((problem) => <li key={problem}>{problem}</li>)}</ul> : null}
         {report.warnings.length ? <ul aria-label="Warnings">{report.warnings.map((warning) => <li key={warning}>{warning}</li>)}</ul> : null}
         {report.ok ? <>

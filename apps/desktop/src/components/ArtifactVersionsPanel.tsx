@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { ClockCounterClockwise as History, CircleNotch as Loader } from "@phosphor-icons/react";
 import { compareSharedArtifactVersions, getSharedArtifactVersionText, listSharedArtifactVersions, restoreSharedArtifactVersion } from "../lib/sharedApi";
 import type { ArtifactVersion, ArtifactVersionText, VersionComparison } from "../types";
-import { apiMessage, formatBytes } from "../web/format";
+import { apiMessage, formatBytes, formatTime } from "../web/format";
 import { Button } from "./ui/button";
 import { PanelHeading } from "./ui/panel-heading";
 import { Dialog, DialogCancel } from "./ui/dialog";
@@ -14,10 +14,8 @@ type Opened =
   | { kind: "text"; version: number; text: ArtifactVersionText | null }
   | { kind: "compare"; from: number; to: number; comparison: VersionComparison | null };
 
-function when(value: string) {
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
-}
+// One date format everywhere (V0.11.406).
+const when = (value: string) => formatTime(value);
 
 /**
  * The versions of an uploaded file. Uploading a new version keeps the one it

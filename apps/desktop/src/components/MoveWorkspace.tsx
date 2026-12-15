@@ -6,7 +6,7 @@ import { teamMove, type TeamSignIn } from "../lib/desktop";
 import { createSharedTextArtifact } from "../lib/sharedApi";
 import { useLocalMode } from "../lib/useLocalMode";
 import type { ArchiveImportReport } from "../types";
-import { apiMessage, formatBytes } from "../web/format";
+import { apiMessage, formatBytes, formatDate } from "../web/format";
 import { Button } from "./ui/button";
 import { Dialog, DialogCancel } from "./ui/dialog";
 import { Dropdown } from "./ui/dropdown";
@@ -66,7 +66,7 @@ export function MoveWorkspace({ accessToken, onMoved, workspaceId, workspaceName
     // Written before the workspace is archived, which makes it read-only.
     await createSharedTextArtifact(accessToken, workspaceId, {
       title: "Moved to a team server",
-      content: `# Moved to a team server\n\n${workspaceName} was copied to ${address}, in the organization ${name}, on ${new Date().toLocaleDateString()}. Work on it there.\n`,
+      content: `# Moved to a team server\n\n${workspaceName} was copied to ${address}, in the organization ${name}, on ${formatDate(new Date().toISOString())}. Work on it there.\n`,
     }).catch(() => undefined);
     onMoved();
     showToast("success", `${workspaceName} is now on ${address}.`);

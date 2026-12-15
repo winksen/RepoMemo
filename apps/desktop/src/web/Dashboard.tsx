@@ -17,7 +17,7 @@ import { PageHeader } from "../components/ui/page-header";
 import { Dialog, DialogCancel } from "../components/ui/dialog";
 import { Toast } from "../components/ui/toast";
 import { SharedLayout } from "../components/SharedLayout";
-import { apiMessage } from "./format";
+import { apiMessage, formatDate } from "./format";
 import { navigate, organizationPath, workspaceHomePath } from "./router";
 import { useOrganizationNavigation } from "./navigation";
 import { CrossWorkspaceSearch } from "./CrossSearch";
@@ -36,7 +36,7 @@ function WorkspaceCard({ entry, figure, onOpen }: { entry: SharedWorkspace; figu
     <span className="shared-org-card-head"><span className="shared-org-card-mark"><WorkspaceIcon size={28} weight="fill" workspace={entry.workspace} /></span><Badge>{entry.role}</Badge></span>
     <strong>{entry.workspace.name}</strong>
     {about ? <span className="shared-org-card-count">{about}</span> : null}
-    <span className="shared-org-card-description">Created {new Date(entry.workspace.created_at).toLocaleDateString()}</span>
+    <span className="shared-org-card-description">Created {formatDate(entry.workspace.created_at)}</span>
     <ChevronRight className="shared-org-card-arrow" size={ICON_SIZE.lg} />
   </Button>;
 }
