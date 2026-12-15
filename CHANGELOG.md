@@ -2,6 +2,20 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.404 (2026-12-14)
+
+One hover and one selected state
+
+### Changed
+- Rows and cards react alike: tasks, files, table rows (members, users, models), menu and list rows, the rail and the chat list take the same grey when hovered and a darker one when selected or open.
+- A selected file on Evidence is marked by that grey and a stronger border instead of an accent outline.
+
+### Try it
+- Refresh the page; hover tasks, files, members and chats, and select files on Evidence, in light and dark.
+
+### Checks
+- Styles check. The page was not looked at.
+
 ## V0.11.403 (2026-12-14)
 
 Spacing from tokens

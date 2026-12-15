@@ -238,7 +238,7 @@ body,
 /* Dark mode: quieter card borders and icon tiles in the file ledger. */
 :root[data-theme="dark"] .rm-button.shared-artifact-entry { border-color: hsl(0 0% 17%); }
 :root[data-theme="dark"] .rm-button.shared-artifact-entry:hover:not(:disabled),
-:root[data-theme="dark"] .rm-button.shared-artifact-entry.selected { border-color: var(--color-accent); }
+:root[data-theme="dark"] .rm-button.shared-artifact-entry.selected { border-color: var(--color-border-strong); }
 :root[data-theme="dark"] .shared-artifact-file-icon { background: hsl(0 0% 12%); }
 
 /* Note editor toolbar and rendered Markdown */

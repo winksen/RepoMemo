@@ -170,7 +170,7 @@
 .shared-home-rail .shared-rail-title { padding-left: var(--space-10); color: var(--color-text); font-family: var(--font-display); font-size: 20px; font-weight: 400; letter-spacing: 0.04em; line-height: 1.2; text-transform: uppercase; }
 /* The current item is one step off the hover fill: a level darker in the light theme, a level lighter in the dark one (--color-surface-3 against --color-surface-2). The workspace chip keeps its colour and its icon is always light on it. */
 .rm-button.shared-rail-workspace.active,
-.rm-button.shared-rail-workspace.active:hover:not(:disabled) { color: var(--color-text); background: var(--color-surface-3); }
+.rm-button.shared-rail-workspace.active:hover:not(:disabled) { color: var(--color-text); background: var(--row-selected); }
 .rm-button.shared-rail-workspace.active .shared-rail-sub { color: var(--color-text-muted); }
 .shared-home-rail .rm-button.active:focus-visible { outline-color: var(--color-border-strong); }
 
@@ -218,8 +218,8 @@
 .shared-cairn-group:hover .shared-cairn-group-new, .shared-cairn-group-new:focus-visible { opacity: 1; }
 .rm-button.shared-cairn-chat { justify-content: flex-start; width: 100%; min-width: 0; min-height: 34px; padding: 0 var(--space-10) 0 var(--space-18); color: var(--color-text-muted); background: transparent; border: 0; border-radius: 7px; font-size: 14px; font-weight: 600; text-align: left; }
 .rm-button.shared-cairn-chat span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rm-button.shared-cairn-chat:hover:not(:disabled) { color: var(--color-text); background: var(--color-surface-2); border-color: transparent; }
-.rm-button.shared-cairn-chat.active, .rm-button.shared-cairn-chat.active:hover:not(:disabled) { color: var(--color-text); background: var(--color-surface-3); }
+.rm-button.shared-cairn-chat:hover:not(:disabled) { color: var(--color-text); background: var(--row-hover); border-color: transparent; }
+.rm-button.shared-cairn-chat.active, .rm-button.shared-cairn-chat.active:hover:not(:disabled) { color: var(--color-text); background: var(--row-selected); }
 
 /* Cairn's sidebar is a little wider, and nothing in any sidebar scrolls sideways: a title that does not fit is cut with an ellipsis (V0.8.51). */
 .shared-rail-navigation { overflow-x: hidden; }
