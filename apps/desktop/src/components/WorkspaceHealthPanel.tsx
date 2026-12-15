@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { ActionMenu } from "./ui/action-menu";
 import { useEffect, useState } from "react";
 import { FilterTiles } from "./blocks";
 import { CircleDashed as Unconnected, Code, Copy, FileX as FileAlert, LinkBreak as LinkOff, ArrowsClockwise as Refresh, Stethoscope, StackSimple as Versions } from "@phosphor-icons/react";
@@ -206,14 +207,14 @@ function FindingCard({
       </li>)}
     </ul> : null}
 
-    {canAct ? <div className="rm-health-actions">
-      {finding.actions.map((action, index) => <Button
-        disabled={busy || (action === "supersede" && !keep)}
-        key={action}
-        onClick={() => void onAct(finding, action, action === "supersede" ? keep : undefined)}
-        type="button"
-        variant={index === 0 && action !== "dismiss" ? "main" : "secondary"}
-      >{ACTION_LABEL[action]}</Button>)}
-    </div> : null}
+    {/* One fix per problem, the other choices in its menu (V0.11.399). */}
+    {canAct && finding.actions.length ? (() => {
+      const fix = finding.actions.find((action) => action !== "dismiss") ?? finding.actions[0];
+      const others = finding.actions.filter((action) => action !== fix);
+      return <div className="rm-health-actions">
+        <Button disabled={busy || (fix === "supersede" && !keep)} onClick={() => void onAct(finding, fix, fix === "supersede" ? keep : undefined)} type="button" variant={fix === "dismiss" ? "secondary" : "main"}>{ACTION_LABEL[fix]}</Button>
+        {others.length && !busy ? <ActionMenu items={others.map((action) => ({ label: ACTION_LABEL[action], onSelect: () => void onAct(finding, action, action === "supersede" ? keep : undefined) }))} label={`More for ${finding.title}`} /> : null}
+      </div>;
+    })() : null}
   </li>;
 }

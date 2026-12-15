@@ -2,6 +2,19 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.399 (2026-12-14)
+
+Each health problem has one fix
+
+### Changed
+- Each problem in Insights › Health offers one fix as its button (for example *Mark the older one superseded*), with its other choices, *Dismiss* among them, in the row's menu. A file that could not be indexed keeps *Retry* beside it, and every file in a problem opens from its row.
+
+### Try it
+- Refresh the page; open Insights › Health with a duplicate or an outdated file, and use the fix and the menu.
+
+### Checks
+- Type check. Web tests and the page were not run.
+
 ## V0.11.398 (2026-12-14)
 
 The onboarding checklist folds
