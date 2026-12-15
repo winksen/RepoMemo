@@ -2,6 +2,19 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.367 (2026-12-14)
+
+Retrieval in two columns
+
+### Changed
+- Retrieval puts the query and the results in the main column, and code symbols and saved searches in a column beside them, so the first result is in sight without scrolling at 1280 by 800 px. Under 1000 px the side column follows the results.
+
+### Try it
+- Refresh the page; open Retrieval at 1280 by 800 px, search, and narrow the window under 1000 px.
+
+### Checks
+- Type check and styles check. Web tests and the page were not run.
+
 ## V0.11.366 (2026-12-14)
 
 Retrieval filters out of sight
