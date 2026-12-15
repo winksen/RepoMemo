@@ -1,4 +1,6 @@
 import { Scales } from "@phosphor-icons/react";
+import { SearchField } from "../../components/ui/search-field";
+import { DataTable } from "../../components/blocks";
 import { useMemo, useState } from "react";
 import { Badge, type BadgeTone } from "../../components/ui/badge";
 import { Button } from "../../components/ui/button";
@@ -56,20 +58,6 @@ function citing(entry: DecisionEntry): string {
   return parts.length ? `Cited by ${parts.join(", ")}` : "Not cited yet";
 }
 
-function DecisionCard({ decision, onOpen }: { decision: DecisionEntry; onOpen: (id: string) => void }) {
-  return <article className="shared-task-card">
-    <div className="shared-task-card-heading">
-      <Badge tone={STATUS_TONE[decision.status] ?? "neutral"}>{STATUS_LABEL[decision.status] ?? decision.status}</Badge>
-      {decision.decided_on ? <time dateTime={decision.decided_on}>{decision.decided_on}</time> : null}
-    </div>
-    <h4><button className="rm-map-link" onClick={() => onOpen(decision.artifact_id)} type="button">{decision.title}</button></h4>
-    <div className="shared-task-context">
-      <span>{decision.deciders.length ? `Decided by ${decision.deciders.join(", ")}` : "No deciders named"}</span>
-      <span>{citing(decision)}</span>
-      {decision.superseded_by ? <span>Replaced by {decision.superseded_by.title}</span> : null}
-    </div>
-  </article>;
-}
 
 /**
  * The Decisions tab (V0.11.298): the files that hold a decision record, with their status, date and deciders, and how many tasks,
@@ -82,20 +70,35 @@ export function DecisionsSection({ page }: { page: WorkspacePage }) {
   const [open, setOpen] = useState<Set<string>>(new Set());
   const [decisions, , query] = useServerState<DecisionEntry[]>({ key: workspaceKeys.decisions(workspaceId), fetch: () => getSharedDecisions(accessToken, workspaceId), initial: [] });
   const groups = useMemo(() => groupDecisions(decisions, filter), [decisions, filter]);
+  const [search, setSearch] = useState("");
+  const words = search.trim().toLowerCase();
+  // Each group's newest decision, then its earlier ones while it is open; a search keeps the groups whose decision matches.
+  const rows = groups.filter(({ decision }) => !words || decision.title.toLowerCase().includes(words)).flatMap(({ decision, earlier }) => [{ decision, earlier, folded: false }, ...(open.has(decision.artifact_id) ? earlier.map((entry) => ({ decision: entry, earlier: [] as DecisionEntry[], folded: true })) : [])]);
   const toggle = (id: string) => setOpen((current) => { const next = new Set(current); if (!next.delete(id)) next.add(id); return next; });
   return (
     <div className="shared-task-workspace">
       <PanelHeading
-        actions={<>{canWrite ? <Button onClick={() => setWriting(true)} type="button" variant="main">Write a decision</Button> : null}<SegmentedControl aria-label="Show decisions by status" onValueChange={setFilter} options={[{ label: "All", value: "all" }, { label: "Accepted", value: "accepted" }, { label: "Proposed", value: "proposed" }, { label: "Superseded", value: "superseded" }, { label: "Rejected", value: "rejected" }]} value={filter} /></>}
+        actions={<>{canWrite ? <Button onClick={() => setWriting(true)} type="button" variant="main">Write a decision</Button> : null}</>}
         description={<>{decisions.length} {decisions.length === 1 ? "decision" : "decisions"}</>}
         icon={Scales}
         title="Decisions"
       />
-      {groups.length ? <div className="shared-task-list">{groups.map(({ decision, earlier }) => <div key={decision.artifact_id}>
-        <DecisionCard decision={decision} onOpen={onOpenArtifact} />
-        {earlier.length ? <Button aria-expanded={open.has(decision.artifact_id)} onClick={() => toggle(decision.artifact_id)} type="button" variant="secondary">{open.has(decision.artifact_id) ? "Hide" : "Show"} {earlier.length} earlier {earlier.length === 1 ? "decision" : "decisions"}</Button> : null}
-        {open.has(decision.artifact_id) ? earlier.map((entry) => <DecisionCard decision={entry} key={entry.artifact_id} onOpen={onOpenArtifact} />) : null}
-      </div>)}</div>
+      <div className="shared-glossary-toolbar"><SearchField aria-label="Search decisions" onValueChange={setSearch} placeholder="Search decisions by title" value={search} /><SegmentedControl aria-label="Show decisions by status" onValueChange={setFilter} options={[{ label: "All", value: "all" }, { label: "Accepted", value: "accepted" }, { label: "Proposed", value: "proposed" }, { label: "Superseded", value: "superseded" }, { label: "Rejected", value: "rejected" }]} value={filter} /></div>
+      {/* A table of decisions, a replaced one folded under the one that replaced it (V0.11.369). */}
+      {rows.length ? <DataTable
+        columns={[
+          { header: "Decision", key: "title", render: ({ decision, earlier, folded }) => <><button className="rm-map-link" onClick={() => onOpenArtifact(decision.artifact_id)} type="button">{folded ? "↳ " : ""}{decision.title}</button>{decision.superseded_by ? <small className="shared-muted-copy"> · replaced by {decision.superseded_by.title}</small> : null}{earlier.length ? <> <Button aria-expanded={open.has(decision.artifact_id)} onClick={() => toggle(decision.artifact_id)} type="button" variant="secondary">{open.has(decision.artifact_id) ? "Hide" : "Show"} {earlier.length} earlier</Button></> : null}</>, rowHeader: true },
+          { header: "Status", key: "status", render: ({ decision }) => <Badge tone={STATUS_TONE[decision.status] ?? "neutral"}>{STATUS_LABEL[decision.status] ?? decision.status}</Badge> },
+          { header: "Decided", key: "date", render: ({ decision }) => decision.decided_on ?? "" },
+          { header: "By", key: "deciders", render: ({ decision }) => decision.deciders.join(", ") },
+          { header: "Cited", key: "cited", render: ({ decision }) => citing(decision) },
+        ]}
+        empty={{ title: "No decision to show" }}
+        pageKey={`${filter}:${search}`}
+        rowClassName={({ folded }) => folded ? "is-earlier" : undefined}
+        rowKey={({ decision }) => decision.artifact_id}
+        rows={rows}
+      />
         : query.isLoading ? null : <EmptyState action={canWrite && !decisions.length ? <Button onClick={() => setWriting(true)} type="button" variant="main">Write a decision</Button> : null} description={decisions.length ? "No decision has that status." : "A file of the kind decision, such as an architecture decision record in a decisions folder, is listed here with its status, date and deciders."} icon={<Scales size={25} />} title={decisions.length ? "No decisions to show" : "No decisions yet"} />}
       <WriteDecisionDialog accessToken={accessToken} onClose={() => setWriting(false)} onSaved={(id) => { setWriting(false); void invalidateKeys([workspaceKeys.decisions(workspaceId)]); onOpenArtifact(id); }} open={writing} workspaceId={workspaceId} />
     </div>

@@ -284,6 +284,8 @@ body:has(.shared-cairn-float-launcher) .rm-save-bar { bottom: 96px; }
 .rm-selection-bar-count { margin-right: 4px; font-size: 13px; }
 .rm-selection-bar-clear { margin-left: auto; }
 .rm-selection-bar > [role="status"] { flex-basis: 100%; }
+/* A decision another replaced, folded under it in the table (V0.11.369). */
+.rm-table .is-earlier { color: var(--color-text-muted); }
 /* Truncate: one line cut with an ellipsis, the full text in its tooltip (V0.11.329). */
 .rm-truncate { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Long names never push the layout: an unbroken word breaks rather than widen its box. */
@@ -545,10 +547,6 @@ body:has(.shared-cairn-float-launcher) .rm-toast-viewport { bottom: 96px; }
 /* The glossary (V0.11.302): the A to Z list in Memory, and a defined term in running text. */
 .shared-glossary-toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
 .shared-glossary-toolbar .rm-search-field { flex: 1 1 220px; min-width: 0; }
-.shared-glossary-list { display: grid; gap: 10px; margin: 6px 0 16px; padding: 0; list-style: none; }
-.shared-glossary-term { display: grid; gap: 4px; padding: 10px 12px; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 10px; }
-.shared-glossary-term p { margin: 0; }
-.shared-glossary-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .rm-term { text-decoration: underline dotted; text-underline-offset: 3px; cursor: help; }
 
 /* FilePicker: the one file upload box, taken from the Evidence tab. */

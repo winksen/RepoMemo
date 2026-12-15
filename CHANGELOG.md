@@ -2,6 +2,21 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.369 (2026-12-14)
+
+Decisions and glossary lists
+
+### Changed
+- Decisions and glossary terms are tables with a search and a state filter, and open the same way: a decision's title opens its file, a term's name opens it for editing.
+- A decision that another replaced still folds under it (*Show n earlier*).
+- A term's Approve, Edit and Delete or Dismiss are in its row's menu; terms sort by name or state.
+
+### Try it
+- Refresh the page; open Knowledge › Decisions and Memory › Glossary, search, filter by state, and open an item from each.
+
+### Checks
+- Type check and styles check. Web tests and the page were not run.
+
 ## V0.11.368 (2026-12-14)
 
 Memory list

@@ -1,4 +1,7 @@
 import { Check, Pencil, Trash } from "@phosphor-icons/react";
+import { SegmentedControl } from "../../components/ui/segmented-control";
+import { Badge } from "../../components/ui/badge";
+import { DataTable } from "../../components/blocks";
 import { useMemo, useState } from "react";
 import { Button } from "../../components/ui/button";
 import { Dialog, DialogCancel } from "../../components/ui/dialog";
@@ -42,6 +45,8 @@ export function GlossaryView({ accessToken, canWrite, workspaceId }: { accessTok
   const [definition, setDefinition] = useState("");
   const [busy, setBusy] = useState(false);
   const grouped = useMemo(() => groupGlossary(terms, search), [terms, search]);
+  const [state, setState] = useState<"all" | "approved" | "proposed">("all");
+  const shown = [...(state === "proposed" ? [] : grouped.letters.flatMap((group) => group.terms)), ...(state === "approved" ? [] : grouped.proposed)];
 
   function open(term: GlossaryTerm | "new") {
     setEditing(term);
@@ -71,24 +76,32 @@ export function GlossaryView({ accessToken, canWrite, workspaceId }: { accessTok
     setEditing(null);
   }
 
-  const row = (term: GlossaryTerm) => <li className="shared-glossary-term" key={term.id}>
-    <strong>{term.term}</strong>{term.synonyms.length ? <span className="shared-muted-copy"> · also {term.synonyms.join(", ")}</span> : null}
-    <p>{term.definition || <span className="shared-muted-copy">No definition yet.</span>}</p>
-    {canWrite ? <span className="shared-glossary-actions">
-      {term.state === "approved" ? null : <Button aria-label={`Approve ${term.term}`} busy={busy} onClick={() => void run(() => approveSharedGlossaryTerm(accessToken, workspaceId, term.id), "The term could not be approved.", "Term approved.")} type="button" variant="secondary"><Check size={14} /> Approve</Button>}
-      <Button aria-label={`Edit ${term.term}`} onClick={() => open(term)} type="button" variant="secondary"><Pencil size={14} /> Edit</Button>
-      <Button aria-label={term.state === "approved" ? `Delete ${term.term}` : `Dismiss ${term.term}`} busy={busy} onClick={() => void run(() => deleteSharedGlossaryTerm(accessToken, workspaceId, term.id), "The term could not be removed.")} type="button" variant="secondary"><Trash size={14} /> {term.state === "approved" ? "Delete" : "Dismiss"}</Button>
-    </span> : null}
-  </li>;
-
   return <div className="shared-memory-section">
     <div className="shared-glossary-toolbar">
       <SearchField aria-label="Search the glossary" onValueChange={setSearch} placeholder="Search the glossary" value={search} />
+      <SegmentedControl aria-label="Show terms by state" onValueChange={setState} options={[{ label: "All", value: "all" as const }, { label: "Approved", value: "approved" as const }, { label: "Proposed", value: "proposed" as const }]} value={state} />
       {canWrite ? <><Button onClick={() => open("new")} type="button" variant="main">Add a term</Button><Button busy={busy} onClick={() => void run(() => suggestSharedGlossary(accessToken, workspaceId), "Terms could not be suggested.", "Suggestions added below, if there were any.")} type="button" variant="secondary">Suggest terms</Button></> : null}
     </div>
-    {grouped.letters.length ? grouped.letters.map(({ letter, terms: group }) => <section key={letter}><h3>{letter}</h3><ul className="shared-glossary-list">{group.map(row)}</ul></section>)
-      : query.isLoading ? null : <EmptyState description={terms.length ? "No approved term matches." : "Add the names and terms your team uses, or ask for suggestions from the brief and the memory cards."} title={terms.length ? "No term to show" : "No glossary yet"} />}
-    {grouped.proposed.length ? <section><h3>Proposed</h3><p className="shared-muted-copy">Found in the brief and the memory cards. Nothing here is used until it is approved.</p><ul className="shared-glossary-list">{grouped.proposed.map(row)}</ul></section> : null}
+    {/* One table, A to Z with the proposed terms after, filtered by state like decisions (V0.11.369). */}
+    {shown.length ? <DataTable
+      actions={(term) => canWrite ? [
+        ...(term.state === "approved" ? [] : [{ icon: <Check size={14} />, label: "Approve", onSelect: () => void run(() => approveSharedGlossaryTerm(accessToken, workspaceId, term.id), "The term could not be approved.", "Term approved.") }]),
+        { icon: <Pencil size={14} />, label: "Edit", onSelect: () => open(term) },
+        { destructive: true, icon: <Trash size={14} />, label: term.state === "approved" ? "Delete" : "Dismiss", onSelect: () => void run(() => deleteSharedGlossaryTerm(accessToken, workspaceId, term.id), "The term could not be removed.") },
+      ] : null}
+      actionsLabel={(term) => `Actions for ${term.term}`}
+      columns={[
+        { compare: (left, right) => left.term.localeCompare(right.term), header: "Term", key: "term", render: (term) => canWrite ? <button className="rm-map-link" onClick={() => open(term)} type="button">{term.term}</button> : term.term, rowHeader: true },
+        { header: "Also called", key: "synonyms", render: (term) => term.synonyms.join(", ") },
+        { header: "Definition", key: "definition", render: (term) => term.definition || <span className="shared-muted-copy">No definition yet.</span> },
+        { compare: (left, right) => left.state.localeCompare(right.state), header: "State", key: "state", render: (term) => <Badge tone={term.state === "approved" ? "success" : "warning"}>{term.state === "approved" ? "Approved" : "Proposed"}</Badge> },
+      ]}
+      empty={{ title: "No term to show" }}
+      pageKey={`${search}:${state}`}
+      rowKey={(term) => term.id}
+      rows={shown}
+    /> : query.isLoading ? null : <EmptyState description={terms.length ? "No term matches." : "Add the names and terms your team uses, or ask for suggestions from the brief and the memory cards."} title={terms.length ? "No term to show" : "No glossary yet"} />}
+    {grouped.proposed.length && state !== "approved" ? <p className="shared-muted-copy">Proposed terms were found in the brief and the memory cards. Nothing proposed is used until it is approved.</p> : null}
     <Dialog
       footer={<><DialogCancel onClick={() => setEditing(null)} /><Button busy={busy} disabled={!name.trim()} type="submit" variant="main">Save term</Button></>}
       onClose={() => setEditing(null)}

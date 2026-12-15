@@ -3329,6 +3329,10 @@ The backup drill exercises a checksum-verified second copy, isolated restore, da
 
 - The CAIRN button and its menu left the top bar; a floating button opens the chat on any page but CAIRN's own. The *Quick question* dialog is removed, as the panel does the same without leaving the page.
 
+## V0.11.369 — Decisions and glossary as tables.
+
+- Decisions and glossary terms are `DataTable`s with a search and a state filter; replaced decisions fold under the one that replaced them, and a term's actions are in its row menu.
+
 ## V0.11.368 — Memory list.
 
 - Memory uses `Toolbar` (search, then the Cards and Glossary switch) with a needs-review filter in `FilterMenu` and `FilterChips`.
