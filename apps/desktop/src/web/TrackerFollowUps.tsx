@@ -50,7 +50,7 @@ export function TrackerFollowUps({ accessToken, artifactId, canWrite, workspaceI
       {data.projects.length ? <p className="shared-muted-copy">Cited by projects: {data.projects.map((project) => project.name).join(", ")}.</p> : null}
       {canWrite ? (
         <div className="shared-task-reference-add">
-          <Field label="Title of the follow-up (optional)"><Input maxLength={180} onChange={(event) => setTitle(event.target.value)} value={title} /></Field>
+          <Field label="Title of the follow-up" optional><Input maxLength={180} onChange={(event) => setTitle(event.target.value)} value={title} /></Field>
           <Button busy={busy} onClick={() => void make()} type="button" variant="main">{open.length ? "Make another follow-up task" : "Make a follow-up task"}</Button>
         </div>
       ) : null}

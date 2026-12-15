@@ -3,6 +3,7 @@
 /* Field: a label, one control, a muted hint and a one-line message while the field is invalid. */
 .rm-field { display: grid; align-content: start; gap: 6px; min-width: 0; }
 .rm-field-label { color: var(--color-text-muted); font-size: 12px; }
+.rm-field-optional { color: var(--color-text-subtle); font-weight: 400; }
 /* Field widths (V0.11.338): a short value (a number, a port) or a medium one (a name), instead of the whole row. */
 .rm-field-short { max-width: 200px; }
 /* A limit's rule in words, first in its field's hint (V0.11.359). */

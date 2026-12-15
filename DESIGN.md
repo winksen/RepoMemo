@@ -138,7 +138,9 @@ page's own version, and add to this list when a new one is added.
   hint and, while the field is invalid, a one-line message under it. A required
   or malformed field is marked `aria-invalid` (only its border turns red) and
   says why in that line; it is a field state, never a banner or a tinted fill.
-  Server errors stay toasts. `width="short"` (200 px) suits a number or a port
+  Server errors stay toasts. `optional` adds a muted "(optional)" after the
+  label of a field that may stay empty; every field has a label, never only a
+  placeholder. `width="short"` (200 px) suits a number or a port
   and `width="medium"` (360 px) a name; the default takes the row. `FieldRow`
   puts fields side by side and stacks
   them on narrow screens. See "Forms" below for when a field marks itself.

@@ -79,7 +79,7 @@ export function ProjectBrief({ accessToken, canWrite, onOpenArtifact, onOpenMemo
       {canWrite ? (
         <div className="shared-task-reference-add">
           <Field label="Cite a decision or a file">{(control) => <Combobox aria-label="Cite a decision or a file" emptyLabel="Nothing matches" id={control.id} noneLabel="Choose what to cite" onSearch={picker.search} onValueChange={setChosen} options={options} value={chosen} />}</Field>
-          <Field label="Why (optional)"><Input maxLength={500} onChange={(event) => setNote(event.target.value)} value={note} /></Field>
+          <Field label="Why" optional><Input maxLength={500} onChange={(event) => setNote(event.target.value)} value={note} /></Field>
           <Button busy={busy} disabled={!chosen} onClick={() => void add()} type="button" variant="main">Add to the brief</Button>
         </div>
       ) : null}

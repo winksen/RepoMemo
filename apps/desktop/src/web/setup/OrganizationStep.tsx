@@ -42,7 +42,7 @@ export function OrganizationStep({ accessToken, created, onBack, onCreated, onNe
     {created ? <p className="rm-setup-created"><CircleCheck size={ICON_SIZE.md} /> Created {created.organization}{created.workspace ? ` with the workspace ${created.workspace}` : ""}.</p> : null}
     {created ? <div className="rm-setup-actions"><Button onClick={onBack} type="button" variant="secondary"><ArrowLeft size={ICON_SIZE.md} /> Back</Button><Button onClick={onNext} type="button" variant="main"><ArrowRight size={ICON_SIZE.md} /> Continue</Button></div> : <form className="shared-setup-form" onSubmit={submit}>
       <Field label="Organization name" required><Input maxLength={120} onChange={(event) => setOrganization(event.target.value)} placeholder="Acme Engineering" value={organization} /></Field>
-      <Field label="Workspace name (optional)"><Input maxLength={120} onChange={(event) => setWorkspace(event.target.value)} placeholder="Payments service" value={workspace} /></Field>
+      <Field label="Workspace name" optional><Input maxLength={120} onChange={(event) => setWorkspace(event.target.value)} placeholder="Payments service" value={workspace} /></Field>
       {workspace.trim() ? <TemplatePicker disabled={isBusy} name="setup-template" onChange={setTemplateId} templates={templates} value={templateId} /> : null}
       <div className="rm-setup-actions">
         <Button disabled={isBusy} onClick={onBack} variant="secondary"><ArrowLeft size={ICON_SIZE.md} /> Back</Button>

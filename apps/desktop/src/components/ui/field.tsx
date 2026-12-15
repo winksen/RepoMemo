@@ -23,6 +23,8 @@ export interface FieldProps {
   /** The one-line field message shown while the field is invalid. */
   message?: ReactNode;
   required?: boolean;
+  /** Marks a field that may stay empty with a muted "(optional)" after its label (V0.11.394). */
+  optional?: boolean;
   /** `short` (200 px) for a number or a port, `medium` (360 px) for a name; `full` (the default) takes the row. */
   width?: "short" | "medium" | "full";
 }
@@ -37,7 +39,7 @@ export interface FieldProps {
  * instead of the browser's bubble, takes focus if it is the first, and clears as soon as it is valid.
  * `invalid` and `message` still win, for a rule only the page knows.
  */
-export function Field({ children, className, hint, htmlFor, invalid: forcedInvalid = false, label, message: forcedMessage, required, width = "full" }: FieldProps) {
+export function Field({ children, className, hint, htmlFor, invalid: forcedInvalid = false, label, message: forcedMessage, optional = false, required, width = "full" }: FieldProps) {
   const generated = useId();
   const [checked, setChecked] = useState<string | null>(null);
   const own = isValidElement<{ id?: string }>(children) ? children.props.id : undefined;
@@ -73,7 +75,7 @@ export function Field({ children, className, hint, htmlFor, invalid: forcedInval
       onInputCapture={clearWhenValid}
       onInvalidCapture={refused}
     >
-      <label className="rm-field-label" htmlFor={id}>{label}</label>
+      <label className="rm-field-label" htmlFor={id}>{label}{optional ? <span className="rm-field-optional"> (optional)</span> : null}</label>
       {typeof children === "function" ? children(control) : cloneElement(children, control)}
       {hint ? <small className="rm-field-hint" id={hintId}>{hint}</small> : null}
       {messageId ? <small className="rm-field-message" id={messageId}>{message}</small> : null}

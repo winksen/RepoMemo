@@ -3329,6 +3329,10 @@ The backup drill exercises a checksum-verified second copy, isolated restore, da
 
 - The CAIRN button and its menu left the top bar; a floating button opens the chat on any page but CAIRN's own. The *Quick question* dialog is removed, as the panel does the same without leaving the page.
 
+## V0.11.394 — Optional fields marked.
+
+- `Field` takes `optional`, which adds a muted "(optional)" to its label; the optional fields use it instead of writing it in the label.
+
 ## V0.11.393 — Recurring tasks as a sentence.
 
 - The recurring task form writes its schedule as a sentence above five fields, with the rarely used ones in a `Disclosure`.

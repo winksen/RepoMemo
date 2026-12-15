@@ -62,7 +62,7 @@ export function RepositoryFields({
       <Field hint="A read-only token. It is stored encrypted and never shown again." label={replacingToken ? "New access token" : "Access token"}>
         <Input autoComplete="off" onChange={set("token")} placeholder={replacingToken ? "Leave empty to keep the current token" : "Only for a private repository"} type="password" value={form.token} />
       </Field>
-      <Field hint={<>Optional; <code>oauth2</code> for GitLab.</>} label="Token account name">
+      <Field hint={<><code>oauth2</code> for GitLab.</>} label="Token account name" optional>
         <Input autoComplete="off" onChange={set("tokenUsername")} placeholder="x-access-token" value={form.tokenUsername} />
       </Field>
     </FieldRow> : null}

@@ -2,6 +2,20 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.394 (2026-12-14)
+
+Optional fields marked, labels kept
+
+### Changed
+- A field that may stay empty says so after its label in a muted "(optional)": an organization's description, a recurring task's due delay, a repository token's account name, the first workspace's name during setup, a search request's note, a follow-up's title and the reason on a project brief.
+- Every field has a label of its own; no field is labelled only by its placeholder.
+
+### Try it
+- Refresh the page; open Organization administration › General and a new recurring task, and look at the labels.
+
+### Checks
+- Type check. Web tests and the page were not run.
+
 ## V0.11.393 (2026-12-14)
 
 A recurring task reads as a sentence
