@@ -2,6 +2,19 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.395 (2026-12-14)
+
+The danger zone as rows
+
+### Changed
+- Every action of the danger zone, moving the workspace to a team server included, is drawn by one shared row: its title, one line of what it does and its button at the end. Cleaning up, handing over and deleting the workspace still ask you to type its name.
+
+### Try it
+- Refresh the page; open a workspace's Settings › Danger zone as its owner and compare the rows.
+
+### Checks
+- Type check and styles check. Web tests and the page were not run.
+
 ## V0.11.394 (2026-12-14)
 
 Optional fields marked, labels kept

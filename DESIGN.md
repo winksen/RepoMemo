@@ -294,6 +294,10 @@ page's own version, and add to this list when a new one is added.
   page through `useUnsavedChanges`, so leaving with changes asks first, and
   shows nothing while there are none. Put it last in the form's page; a
   short form keeps its own Save button.
+- **`DangerRow`**: one action of a danger zone: its title, one line of what it
+  does, and its button at the end, which opens a confirmation (typing the name
+  for what removes a workspace). Every destructive action of a settings area
+  is one of these rows.
 - **`SettingsPanel`**: one group of settings: its title with an icon (through
   `PanelHeading`), one line, the body and a `footer` of actions on the right.
   `variant="danger"` is for what changes or removes things for everyone: only the

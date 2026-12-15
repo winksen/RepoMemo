@@ -1,5 +1,6 @@
 // Move to a team server (V0.11.258), on a workspace of the personal edition: sign in there, see what the import would do,
 // then import it and archive the copy here with a note saying where it went.
+import { DangerRow } from "./ui/danger-row";
 import { useState, type FormEvent } from "react";
 import { teamMove, type TeamSignIn } from "../lib/desktop";
 import { createSharedTextArtifact } from "../lib/sharedApi";
@@ -82,9 +83,7 @@ export function MoveWorkspace({ accessToken, onMoved, workspaceId, workspaceName
       : <><DialogCancel onClick={close} /><Button busy={busy} disabled={!report.ok} onClick={() => void move()} type="button" variant="main">Move</Button></>;
 
   return (
-    <div className="shared-danger-row">
-      <div><h3 className="shared-part-title">Move to a team server</h3><p className="shared-muted-copy">Copies the workspace to a server your team uses, then archives it on this computer.</p></div>
-      <Button className="shared-danger-action" onClick={() => setOpen(true)} type="button" variant="secondary">Move to a team server…</Button>
+    <DangerRow action={<Button className="shared-danger-action" onClick={() => setOpen(true)} type="button" variant="secondary">Move to a team server…</Button>} description="Copies the workspace to a server your team uses, then archives it on this computer." title="Move to a team server">
       {open ? (
         <Dialog footer={footer} onClose={close} open title="Move to a team server">
           {!signedIn ? (
@@ -107,6 +106,6 @@ export function MoveWorkspace({ accessToken, onMoved, workspaceId, workspaceName
           )}
         </Dialog>
       ) : null}
-    </div>
+    </DangerRow>
   );
 }
