@@ -3329,6 +3329,10 @@ The backup drill exercises a checksum-verified second copy, isolated restore, da
 
 - The CAIRN button and its menu left the top bar; a floating button opens the chat on any page but CAIRN's own. The *Quick question* dialog is removed, as the panel does the same without leaving the page.
 
+## V0.11.377 — File page tabs.
+
+- A file's main column is `Tabs` (Preview, Passages, Versions, Discussion) kept in `?tab=`; `IndexedPassages` replaces the native chunks dialog.
+
 ## V0.11.376 — File page in two columns.
 
 - `SharedRecordLayout` takes an `aside` and draws `DetailLayout`; the file page puts its properties (`PropertyList`), provenance, lifecycle, review owner, connections and citing tasks and projects beside the preview.

@@ -2,6 +2,20 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.377 (2026-12-14)
+
+File page tabs
+
+### Changed
+- A file's page shows its main column as tabs: Preview, Passages (for owners and administrators), Versions (for files kept here) and Discussion. The open tab is in the address (`?tab=passages`), so a link opens it. Provenance stays in the side column.
+- The indexed passages and *Re-index* are the Passages tab instead of a dialog of their own; the file page has no native dialog any more.
+
+### Try it
+- Refresh the page; open a file, go through its tabs, reload on Passages, and re-index from there.
+
+### Checks
+- Type check and styles check. The passages test was updated, not run; the page was not looked at.
+
 ## V0.11.376 (2026-12-14)
 
 File page in two columns

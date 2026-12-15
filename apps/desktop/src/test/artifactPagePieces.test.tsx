@@ -11,7 +11,7 @@ vi.mock("../components/ui/toast", () => ({ Toast: () => null, showToast: vi.fn()
 
 import { listSharedArtifactChunks } from "../lib/sharedApi";
 import { queryClient } from "../lib/queryClient";
-import { EvidenceProvenance, IndexedChunksDialog } from "../web/ArtifactDetail";
+import { EvidenceProvenance, IndexedPassages } from "../web/ArtifactDetail";
 import type { ArtifactDetail, ArtifactLifecycle, ArtifactSummary } from "../types";
 
 const artifact = { id: "a1", workspace_id: "w1", title: "Runbook", path: "docs/runbook.md" } as ArtifactSummary;
@@ -24,7 +24,7 @@ beforeEach(() => { queryClient.clear(); });
 afterEach(() => { cleanup(); });
 
 function renderDialog() {
-  return render(<QueryClientProvider client={queryClient}><IndexedChunksDialog accessToken="t" artifact={artifact} onClose={vi.fn()} onReindexed={vi.fn()} /></QueryClientProvider>);
+  return render(<QueryClientProvider client={queryClient}><IndexedPassages accessToken="t" artifact={artifact} onReindexed={vi.fn()} /></QueryClientProvider>);
 }
 
 describe("the indexed chunks dialog on the shared states", () => {

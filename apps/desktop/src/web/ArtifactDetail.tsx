@@ -1,4 +1,5 @@
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import { Tabs, useAddressTab } from "../components/blocks";
 import { PropertyList } from "../components/ui/property-list";
 import { SafeMarkdown } from "../components/SafeMarkdown";
 import { ArtifactVersionsPanel } from "../components/ArtifactVersionsPanel";
@@ -109,7 +110,6 @@ export function SharedArtifactDetail({
   const [editingCommentBody, setEditingCommentBody] = useState("");
   const [error, setError] = useState<string | null>(null);
   useEffect(() => { if (loadError) setError(apiMessage(loadError)); }, [loadError]);
-  const [showChunks, setShowChunks] = useState(false);
   const [indexingStalled, setIndexingStalled] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [isEditingLifecycle, setIsEditingLifecycle] = useState(false);
@@ -127,6 +127,9 @@ export function SharedArtifactDetail({
   // change through their repository's syncs only.
   const isRepositoryItem = artifact?.summary.artifact_type === "repository";
   const isRepositoryFile = artifact?.metadata?.origin === "git_repo" || isRepositoryItem;
+  // Passages only for those who may see stored passages; Versions only for files kept here.
+  const fileTabs = (["preview", ...(canInspectIndex ? ["passages"] : []), ...(isRepositoryFile ? [] : ["versions"]), "discussion"] as FileTab[]);
+  const [tab, chooseTab] = useAddressTab(fileTabs) as [FileTab, (key: string) => void];
   const isAwaitingIndex = Boolean(artifact) && !artifact?.summary.indexed_at;
 
   const versionInput = useRef<HTMLInputElement | null>(null);
@@ -302,17 +305,25 @@ export function SharedArtifactDetail({
         <CitingTasks accessToken={accessToken} kind="evidence" targetId={artifactId} workspaceId={workspace.workspace.id} />
         <CitingProjects accessToken={accessToken} kind="evidence" targetId={artifactId} workspaceId={workspace.workspace.id} />
     </>}>
-      <div className="shared-detail-actions">{isRepositoryFile ? <span className="shared-muted-copy">{isRepositoryItem ? "Kept in step with the repository, last synced at commit" : "Synced from a repository at commit"} <code>{String(artifact?.metadata?.commit ?? "").slice(0, 7)}</code>{artifact?.metadata?.commit ? <> <CopyButton label="Copy the commit hash" value={String(artifact.metadata.commit)} /></> : null}{artifact?.metadata?.last_author ? <> · last changed by {lastChangeLabel(String(artifact.metadata.last_author), String(artifact.metadata.last_changed_at ?? ""))}{artifact.metadata.last_change_commit ? <> in <code>{String(artifact.metadata.last_change_commit).slice(0, 7)}</code></> : null}</> : null}{Array.isArray(artifact?.metadata?.code_owners) && artifact.metadata.code_owners.length ? <CodeOwnersHint accessToken={accessToken} artifactId={artifactId} canWrite={canWrite} hints={(artifact.metadata.code_owners as unknown[]).map(String)} /> : null}</span> : canWrite ? <><Button disabled={isLoading || isMutating} onClick={() => setIsEditing((value) => !value)} variant="secondary"><Pencil size={ICON_SIZE.md} /> {isEditing ? "Cancel edit" : "Edit"}</Button><Button className="shared-danger-action" disabled={isLoading || isMutating} onClick={() => void removeArtifact()} variant="secondary"><Trash size={ICON_SIZE.md} /> Delete</Button></> : null}{canWrite && !isRepositoryFile ? <><input accept={artifact ? `.${artifact.summary.path.split(".").pop() ?? ""}` : undefined} aria-label="New version of this file" hidden onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; if (file) void uploadVersion(file); }} ref={versionInput} type="file" /><Button busy={isMutating} disabled={isLoading || !artifact} onClick={() => versionInput.current?.click()} variant="secondary"><Upload size={ICON_SIZE.md} /> New version</Button></> : null}{canInspectIndex ? <Button disabled={isLoading || !artifact} onClick={() => setShowChunks(true)} variant="secondary"><Layers size={ICON_SIZE.md} /> Indexed chunks</Button> : null}</div>
+      <div className="shared-detail-actions">{isRepositoryFile ? <span className="shared-muted-copy">{isRepositoryItem ? "Kept in step with the repository, last synced at commit" : "Synced from a repository at commit"} <code>{String(artifact?.metadata?.commit ?? "").slice(0, 7)}</code>{artifact?.metadata?.commit ? <> <CopyButton label="Copy the commit hash" value={String(artifact.metadata.commit)} /></> : null}{artifact?.metadata?.last_author ? <> · last changed by {lastChangeLabel(String(artifact.metadata.last_author), String(artifact.metadata.last_changed_at ?? ""))}{artifact.metadata.last_change_commit ? <> in <code>{String(artifact.metadata.last_change_commit).slice(0, 7)}</code></> : null}</> : null}{Array.isArray(artifact?.metadata?.code_owners) && artifact.metadata.code_owners.length ? <CodeOwnersHint accessToken={accessToken} artifactId={artifactId} canWrite={canWrite} hints={(artifact.metadata.code_owners as unknown[]).map(String)} /> : null}</span> : canWrite ? <><Button disabled={isLoading || isMutating} onClick={() => setIsEditing((value) => !value)} variant="secondary"><Pencil size={ICON_SIZE.md} /> {isEditing ? "Cancel edit" : "Edit"}</Button><Button className="shared-danger-action" disabled={isLoading || isMutating} onClick={() => void removeArtifact()} variant="secondary"><Trash size={ICON_SIZE.md} /> Delete</Button></> : null}{canWrite && !isRepositoryFile ? <><input accept={artifact ? `.${artifact.summary.path.split(".").pop() ?? ""}` : undefined} aria-label="New version of this file" hidden onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; if (file) void uploadVersion(file); }} ref={versionInput} type="file" /><Button busy={isMutating} disabled={isLoading || !artifact} onClick={() => versionInput.current?.click()} variant="secondary"><Upload size={ICON_SIZE.md} /> New version</Button></> : null}</div>
       <Toast kind="error" message={error} />
+      {/* Preview, Passages, Versions and Discussion as tabs, the open one in the address (V0.11.377). */}
+      <Tabs active={tab} className="is-sub" items={fileTabs.map((key) => ({ key, label: FILE_TAB_LABELS[key], name: FILE_TAB_LABELS[key] }))} label="File sections" onSelect={chooseTab} />
+      {tab === "preview" ? <>
       {isEditing ? <form className="shared-record-edit-form" onSubmit={saveArtifact}><Field label="Evidence title" required><Input onChange={(event) => setTitle(event.target.value)} value={title} /></Field><Button busy={isMutating} type="submit" variant="main">Save evidence</Button></form> : null}
       {artifact && indexFailures[artifactId] ? <section className="shared-record-panel"><h2>Indexing failed</h2><p>{indexFailures[artifactId].message}</p>{canWrite ? <RetryIndexButton accessToken={accessToken} artifactId={artifactId} onFinished={() => void load()} /> : <p className="shared-muted-copy">A workspace writer can retry this item.</p>}</section> : null}
       {artifact?.summary.artifact_type === "pr" ? <PullReviewSummary metadata={artifact.metadata} /> : null}
       {artifact ? <ArtifactMentionsPanel accessToken={accessToken} artifactId={artifactId} onOpenArtifact={onOpenArtifact} /> : null}
-      {artifact && !isRepositoryFile ? <ArtifactVersionsPanel accessToken={accessToken} artifactId={artifactId} canWrite={canWrite} onRestored={() => void load()} updatedAt={artifact.summary.updated_at} /> : null}
       {artifact?.summary.artifact_type === "image" ? <section className="shared-record-panel"><h2>Image</h2><ImagePreview accessToken={accessToken} artifactId={artifact.summary.id} key={artifact.summary.id} title={artifact.summary.title} /><p className="shared-muted-copy">{imageSearchability(artifact.chunks).text}</p></section> : null}
       {artifact && isRepositoryItem ? <RepositoryDetailView accessToken={accessToken} canSync={canWrite} key={artifact.summary.source_id} onOpenArtifact={onOpenArtifact} repositoryId={artifact.summary.source_id} /> : artifact && isDocumentArtifact(artifact.summary) ? <section className="shared-record-panel"><h2>Document</h2><DocumentViewer accessToken={accessToken} artifact={artifact.summary} key={artifact.summary.id} /></section> : <section className="shared-record-panel"><h2>Stored content</h2>{artifact?.content_preview ? artifact.summary.artifact_type === "note" ? <div className="shared-content-preview shared-markdown"><SafeMarkdown terms={glossary}>{artifact.content_preview}</SafeMarkdown></div> : <pre className="shared-content-preview">{artifact.content_preview}</pre> : <EmptyState title="This artifact has no text preview available" />}</section>}
+      </> : null}
+      {tab === "passages" && artifact ? <IndexedPassages accessToken={accessToken} artifact={artifact.summary} onReindexed={() => void load()} /> : null}
+      {tab === "versions" ? <>
+      {artifact && !isRepositoryFile ? <ArtifactVersionsPanel accessToken={accessToken} artifactId={artifactId} canWrite={canWrite} onRestored={() => void load()} updatedAt={artifact.summary.updated_at} /> : null}
+      </> : null}
+      {tab === "discussion" ? <>
       <section className="shared-record-panel shared-discussion-panel"><PanelHeading description={<>{comments.length} comments</>} icon={MessageCircle} title="Evidence discussion" />{comments.length ? <div className="shared-comment-list">{comments.map((comment) => <article key={comment.id}><div className="shared-comment-author"><span aria-hidden="true">{comment.author.display_name.slice(0, 1).toUpperCase()}</span><div><strong>{comment.author.display_name}</strong><time dateTime={comment.created_at}>{formatTime(comment.created_at)}{comment.updated_at !== comment.created_at ? " · edited" : ""}</time></div></div>{editingCommentId === comment.id ? <form onSubmit={saveComment}><Field hint={submitHint()} label="Edit comment" required><Textarea onChange={(event) => setEditingCommentBody(event.target.value)} value={editingCommentBody} /></Field><div><Button busy={isMutating} type="submit" variant="main">Save comment</Button><Button onClick={() => setEditingCommentId(null)} variant="secondary">Cancel</Button></div></form> : <><p>{comment.body}</p>{comment.author.id === session.user.id || canModerateComments ? <div className="shared-comment-actions">{comment.author.id === session.user.id ? <Button onClick={() => { setEditingCommentId(comment.id); setEditingCommentBody(comment.body); }} variant="secondary"><Pencil size={ICON_SIZE.sm} /> Edit</Button> : null}<Button disabled={isMutating} onClick={() => void removeComment(comment)} variant="secondary"><Trash size={ICON_SIZE.sm} /> Delete</Button></div> : null}</>}</article>)}</div> : <EmptyState description="Add context, ask for a review, or record a decision beside the evidence." title="No discussion yet" />}{canWrite ? <form className="shared-comment-form" onSubmit={addComment}><Field hint={submitHint()} label="New evidence comment" required>{(control) => <MentionTextarea accessToken={accessToken} id={control.id} onValueChange={setCommentBody} placeholder="Add context, or type @ to mention a teammate…" required value={commentBody} workspaceId={workspaceId} />}</Field><Button busy={isMutating} type="submit" variant="main">Add comment</Button></form> : null}</section>
-      {showChunks && artifact ? <IndexedChunksDialog accessToken={accessToken} artifact={artifact.summary} onClose={() => setShowChunks(false)} onReindexed={() => void load()} /> : null}
+      </> : null}
     </SharedRecordLayout>
     </LiveEventsContext.Provider>
   );
@@ -342,18 +353,19 @@ export function EvidenceProvenance({ artifact, lifecycle, kind }: { artifact: Ar
 }
 
 /** Administrator-only inspection of the chunks stored for one artifact. */
-export function IndexedChunksDialog({
+type FileTab = "preview" | "passages" | "versions" | "discussion";
+const FILE_TAB_LABELS: Record<FileTab, string> = { preview: "Preview", passages: "Passages", versions: "Versions", discussion: "Discussion" };
+
+/** The passages a file was indexed into, and *Re-index*: the Passages tab of a file's page (V0.11.377, a dialog before). */
+export function IndexedPassages({
   accessToken,
   artifact,
-  onClose,
   onReindexed,
 }: {
   accessToken: string;
   artifact: ArtifactSummary;
-  onClose: () => void;
   onReindexed: () => void;
 }) {
-  const dialogRef = useRef<HTMLDialogElement>(null);
   const chunksKey = workspaceKeys.artifactChunks(artifact.workspace_id, artifact.id);
   const [chunks, , chunksQuery] = useServerState<Chunk[] | null>({
     key: chunksKey, fetch: () => listSharedArtifactChunks(accessToken, artifact.id), initial: null, staleTime: 0,
@@ -363,11 +375,6 @@ export function IndexedChunksDialog({
   const [isReindexing, setIsReindexing] = useState(false);
   const mounted = useRef(true);
   useEffect(() => () => { mounted.current = false; }, []);
-
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (dialog && !dialog.open) dialog.showModal();
-  }, [artifact.id]);
 
   async function reindex() {
     setIsReindexing(true); setError(null);
@@ -382,21 +389,15 @@ export function IndexedChunksDialog({
   }
 
   return (
-    <dialog aria-labelledby="indexed-chunks-title" className="shared-dialog" onClick={(event) => { if (event.target === event.currentTarget) dialogRef.current?.close(); }} onClose={onClose} ref={dialogRef}>
-      <header className="shared-dialog-header">
-        <div><h2 id="indexed-chunks-title">Indexed chunks</h2><p>{artifact.path}{chunks ? ` · ${chunks.length} ${chunks.length === 1 ? "chunk" : "chunks"}` : ""}</p></div>
-        <Button aria-label="Close indexed chunks" onClick={() => dialogRef.current?.close()} variant="secondary">Close</Button>
-      </header>
-      <div className="shared-dialog-body">
+    <section className="shared-record-panel shared-passages-panel">
+      <PanelHeading actions={<Button busy={isReindexing} onClick={() => void reindex()} variant="secondary"><Layers size={ICON_SIZE.md} /> Re-index</Button>} description={<>{artifact.path}{chunks ? ` · ${chunks.length} ${chunks.length === 1 ? "chunk" : "chunks"}` : ""}</>} icon={Layers} title="Passages" />
+      <div>
         <Toast kind="error" message={error} />
         {chunks === null && !error ? <SkeletonDocument label="Loading chunks" /> : null}
         {chunks && chunks.length === 0 ? <EmptyState description="It may still be indexing, or it has no extractable text." title="No chunks are stored for this artifact" /> : null}
         {chunks && chunks.length ? <div className="shared-chunk-list">{chunks.map((chunk) => <article key={chunk.id}><span>{`#${chunk.chunk_index + 1}`}{chunk.start_line ? ` · Lines ${chunk.start_line}${chunk.end_line && chunk.end_line !== chunk.start_line ? `–${chunk.end_line}` : ""}` : ""}{chunk.heading_path ? ` · ${chunk.heading_path}` : ""}{chunk.token_count ? ` · ${chunk.token_count} tokens` : ""}</span><p>{chunk.text}</p></article>)}</div> : null}
       </div>
-      <footer className="shared-dialog-footer">
-        <span>Only workspace owners and administrators can see stored chunks.</span>
-        <Button busy={isReindexing} onClick={() => void reindex()} variant="main"><Layers size={ICON_SIZE.md} /> Re-index</Button>
-      </footer>
-    </dialog>
+      <p className="shared-muted-copy">Only workspace owners and administrators can see stored chunks.</p>
+    </section>
   );
 }
