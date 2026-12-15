@@ -65,9 +65,9 @@ describe("the narrow-screen stylesheet", () => {
   it("keeps navigation, result metadata and dialog actions available at 320 CSS pixels", () => {
     const small = css.slice(css.indexOf("@media (max-width: 420px)"));
     expect(small).toMatch(/\.shared-home \{ grid-template-rows: auto/);
-    expect(small).toMatch(/\.shared-home-header \{ flex-wrap: wrap/);
+    // The header stays on one line (V0.11.348).
+    expect(small).toMatch(/\.shared-home-header \{ min-height: 46px/);
     expect(small).toMatch(/\.shared-search-result-heading \{ flex-wrap: wrap/);
     expect(small).toMatch(/\.rm-dialog-footer \{ flex-wrap: wrap/);
-    expect(small).toMatch(/\.rm-feedback-notice \{ flex-wrap: wrap/);
   });
 });

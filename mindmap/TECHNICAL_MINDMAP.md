@@ -1817,7 +1817,7 @@ Checks: static checks pass; the landing test was extended and not executed.
 
 ## V0.8.26 — Skeleton loading.
 
-- `components/ui/skeleton.tsx`: `Skeleton`, `SkeletonText`, `SkeletonList`, `SkeletonCards`, `PageSkeleton`, `AppSkeleton`. A group is one `role="status"` with an `sr-only` "<label>…" (the text the old `LoadingState` had, so assertions on it hold) and `aria-hidden` blocks. Styles are at the end of `14-building-blocks.css` (`rm-skeleton*`, tokens only, pure greys; the global reduced-motion rule stops the animation). `FeedbackNotice kind="loading"` renders a `SkeletonList` (`rows`). `lazily(…, asPage)` draws a `PageSkeleton` in the shell for the System area (`ShellContent`) and a list placeholder for panels; `WorkspaceLanding` draws a `PageSkeleton`; `SharedWebApp` shows `AppSkeleton` instead of `LoadingCanvas` while the session is restored. `LoadingState` remains for dialogs, auth/setup pages, connectors, mail settings and the assistant. `.shared-layout-content > *` fades in (`rm-content-in`, 160 ms). No data fetching, route, setting or migration changes.
+- `components/ui/skeleton.tsx`: `Skeleton`, `SkeletonText`, `SkeletonList`, `SkeletonCards`, `PageSkeleton`, `AppSkeleton`. A group is one `role="status"` with an `sr-only` "<label>…" (the text the old `LoadingState` had, so assertions on it hold) and `aria-hidden` blocks. Styles are at the end of `14-building-blocks.css` (`rm-skeleton*`, tokens only, pure greys; the global reduced-motion rule stops the animation). `lazily(…, asPage)` draws a `PageSkeleton` in the shell for the System area (`ShellContent`) and a list placeholder for panels; `WorkspaceLanding` draws a `PageSkeleton`; `SharedWebApp` shows `AppSkeleton` instead of `LoadingCanvas` while the session is restored. `LoadingState` remains for dialogs, auth/setup pages, connectors, mail settings and the assistant. `.shared-layout-content > *` fades in (`rm-content-in`, 160 ms). No data fetching, route, setting or migration changes.
 
 Checks: static checks pass; `tests/skeleton.test.tsx` was added and not executed.
 
@@ -3500,14 +3500,14 @@ The artifact list, filtered artifact query, workspace jobs and System jobs accep
 
 ## V0.4.89 — Feedback states
 
-- `FeedbackNotice` presents loading, partial and error states with an optional recovery button and appropriate status semantics.
+- `FeedbackNotice` was removed in V0.11.374: a page loads with a skeleton, a failed load is an `EmptyState` with *Try again*, and a failed refresh over data already shown is an error toast.
 - Workspace and section query errors stay inline while mutation errors continue through the shared toast viewport.
 - Jobs can suppress duplicate data-error toasts when it presents an inline retry; empty states receive task-specific actions.
 
 ## V0.4.90 — Accessibility audit
 
 - `AssistantDock` uses modal dialog semantics in narrow mode and traps Tab within the sheet while preserving Escape and focus return.
-- `ReviewQueuePanel` uses `FeedbackNotice` to announce loading and recover from fetch failures without a duplicate toast.
+- `ReviewQueuePanel` loads with a skeleton; a failed load is an `EmptyState` with *Try again* and an error toast, a failed refresh a toast alone.
 - Reduced motion uses one global rule for immediate animation and transition changes. Focused tests cover assistant keyboard behavior in both themes; `a11y:check` verifies contrast and named controls.
 - Manual browser and screen reader validation is pending: the app browser timed out opening the local Vite preview.
 

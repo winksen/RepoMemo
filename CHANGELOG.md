@@ -2,6 +2,23 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.374 (2026-12-14)
+
+Banners become toasts and empty states
+
+### Changed
+- The last inline banners are gone from Jobs, Evidence, Retrieval, Tasks, the workspace page and the review queue. A list that is loading shows its skeleton; a list that could not be loaded says so in place with *Try again*; a refresh that fails over a list already shown is an error toast.
+- A search that timed out or failed says so where the results would be, with *Search again*.
+
+### Removed
+- The `FeedbackNotice` block and its styles.
+
+### Try it
+- Refresh the page; stop the server and open Jobs, Evidence and Review, then start it and use *Try again*.
+
+### Checks
+- Type check and styles check. Two tests were updated, not run; the page was not looked at.
+
 ## V0.11.373 (2026-12-14)
 
 One log viewer

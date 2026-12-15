@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { EmptyState } from "./ui/empty-state";
+import { SkeletonList } from "./ui/skeleton";
 import { Eye as EyeCheck, FileX as FileAlert, Notebook, ArrowsClockwise as Refresh, Stethoscope } from "@phosphor-icons/react";
 import { undoFailure } from "../lib/undo";
 import { bringBackSharedReviewItem, getSharedReviewQueue, resolveSharedUpkeepFinding, snoozeSharedReviewItem } from "../lib/sharedApi";
@@ -6,7 +8,6 @@ import type { ReviewItem, ReviewItemKind, ReviewQueue } from "../types";
 import { useLiveRefresh } from "../lib/liveEvents";
 import { queryClient, workspaceKeys } from "../lib/queryClient";
 import { Button } from "./ui/button";
-import { FeedbackNotice } from "./ui/feedback-notice";
 import { Dropdown } from "./ui/dropdown";
 import { FilterTiles } from "./blocks";
 import { showToast } from "./ui/toast";
@@ -102,6 +103,7 @@ export function ReviewQueuePanel({
       queryClient.setQueryData(workspaceKeys.review(workspaceId), next);
     } catch (error) {
       setLoadError(apiMessage(error, "The review queue could not be read."));
+      showToast("error", apiMessage(error, "The review queue could not be read."));
     } finally {
       setIsRefreshing(false);
     }
@@ -161,7 +163,7 @@ export function ReviewQueuePanel({
   }
 
   if (!queue) {
-    return <section className="rm-health" aria-busy={isRefreshing}>{loadError ? <FeedbackNotice action="Try again" detail={loadError} kind="error" onAction={() => void load()} title="Review queue unavailable" /> : <FeedbackNotice kind="loading" title="Reading the review queue" />}</section>;
+    return <section className="rm-health" aria-busy={isRefreshing}>{loadError ? <EmptyState action={<Button onClick={() => void load()} type="button" variant="secondary">Try again</Button>} description={loadError} title="Review queue unavailable" /> : <SkeletonList label="Reading the review queue" />}</section>;
   }
 
   const count = queue.items.length;
@@ -170,7 +172,7 @@ export function ReviewQueuePanel({
   const toggleFilter = (key: string) => setFilter((current) => (current === key ? "all" : key));
   const snoozed = queue.snoozed ?? [];
   return <section className="rm-health" aria-busy={isRefreshing}>
-    {loadError ? <FeedbackNotice action="Try again" detail={loadError} kind="error" onAction={() => void load()} title="Review queue could not be refreshed" /> : null}
+    
     <div className="rm-map-toolbar">
       <span>{count ? `${count} ${count === 1 ? "item" : "items"} waiting · ${queue.evidence_count} ${queue.evidence_count === 1 ? "file" : "files"} · ${queue.memory_card_count} memory ${queue.memory_card_count === 1 ? "card" : "cards"} · ${queue.finding_count} ${queue.finding_count === 1 ? "finding" : "findings"}` : "Nothing is waiting"}{snoozed.length ? ` · ${snoozed.length} snoozed` : ""}</span>
       <Button disabled={isRefreshing} onClick={() => void load()} type="button" variant="secondary"><Refresh size={ICON_SIZE.sm} /> Refresh</Button>

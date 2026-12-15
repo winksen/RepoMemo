@@ -10,7 +10,6 @@ import { Pagination } from "../../components/ui/pagination";
 import { PanelHeading } from "../../components/ui/panel-heading";
 import { Dropdown } from "../../components/ui/dropdown";
 import { EmptyState } from "../../components/ui/empty-state";
-import { FeedbackNotice } from "../../components/ui/feedback-notice";
 import { Field } from "../../components/ui/field";
 import { SkeletonTable } from "../../components/ui/skeleton";
 import { showToast } from "../../components/ui/toast";
@@ -70,7 +69,8 @@ export function JobsSection({ accessToken, canChange }: { accessToken: string; c
       <Toolbar end={<RefreshButton isLoading={isLoading} onClick={() => void reload()} />} label="Job filters">
         <Field label="Status">{(control) => <Dropdown id={control.id} onValueChange={(value) => { setStatus(value); setPage(0); setCursors([null]); }} options={[{ label: "All", value: "all" }, { label: "Running", value: "running" }, { label: "Failed", value: "failed" }, { label: "Completed", value: "completed" }, { label: "Cancelled", value: "cancelled" }]} value={status} />}</Field>
       </Toolbar>
-      {loadError ? <FeedbackNotice action="Try again" detail={apiMessage(loadError)} kind="error" onAction={() => void reload()} title="Jobs could not be refreshed" /> : null}
+      {/* A failed refresh is a toast (useSystemData); a list that never loaded says so in place (V0.11.374). */}
+      {loadError && !result ? <EmptyState action={<Button onClick={() => void reload()} type="button" variant="secondary">Try again</Button>} description={apiMessage(loadError)} title="Jobs could not be refreshed" /> : null}
       {jobs?.length ? <>
       <Table className="rm-dense-table rm-jobs-table">
         <thead><tr><th scope="col">Kind</th><th scope="col">Workspace</th><th scope="col">Status</th><th scope="col">Progress</th><th scope="col">Started</th><th scope="col">Updated</th><th scope="col">Detail</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>

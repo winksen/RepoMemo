@@ -85,8 +85,6 @@
   .shared-search-result { min-width: 0; }
   .shared-search-result-heading { flex-wrap: wrap; min-width: 0; gap: 4px 8px; }
   .shared-search-result-heading > span { max-width: 100%; overflow-wrap: anywhere; }
-  .rm-feedback-notice { flex-wrap: wrap; }
-  .rm-feedback-notice .rm-button { max-width: 100%; }
   .rm-dialog { max-width: calc(100vw - 16px); padding: 12px; }
   .rm-dialog-footer { flex-wrap: wrap; }
   .shared-palette { top: 12px; }
