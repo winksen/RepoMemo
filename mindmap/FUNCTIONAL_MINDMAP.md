@@ -3329,6 +3329,10 @@ The backup drill exercises a checksum-verified second copy, isolated restore, da
 
 - The CAIRN button and its menu left the top bar; a floating button opens the chat on any page but CAIRN's own. The *Quick question* dialog is removed, as the panel does the same without leaving the page.
 
+## V0.11.366 — Retrieval filters out of sight.
+
+- Retrieval shows the query, the type chips, *Filters* (`FilterMenu` with ten fields), Search and Clear, with `FilterChips`; the result limit is under the results.
+
 ## V0.11.365 — Evidence cards and order.
 
 - Evidence grid cards share one height, and the files can be ordered by date, name or size, sorted by the server (`sort` and `descending` on the artifact query).

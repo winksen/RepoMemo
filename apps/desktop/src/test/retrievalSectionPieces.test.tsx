@@ -25,9 +25,12 @@ import { makePage } from "./workspacePage";
 afterEach(() => { cleanup(); saved.list = []; window.history.replaceState(null, "", "/"); vi.clearAllMocks(); });
 
 describe("retrieval on the shared pieces", () => {
-  it("labels every filter, with the dropdowns tied to their labels and the dates as fields", () => {
+  it("labels every filter, with the dropdowns tied to their labels and the dates as fields", async () => {
     render(<RetrievalSection page={makePage({ section: "retrieval" })} />);
-    for (const label of ["File type", "Language", "Source", "Evidence state", "Folder", "Results"]) {
+    // The filters are behind Filters (V0.11.366); the number of results shows once there are results.
+    fireEvent.click(screen.getByRole("button", { name: "Filters" }));
+    await screen.findByLabelText("File type");
+    for (const label of ["File type", "Language", "Source", "Evidence state", "Folder"]) {
       expect(screen.getByLabelText(label).closest(".rm-field")).not.toBeNull();
     }
     expect((screen.getByLabelText("Updated from") as HTMLInputElement).type).toBe("date");

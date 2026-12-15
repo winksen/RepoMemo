@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.11 → 1.0 (polish)
 
-> **Current:** `V0.11.365` (2026-12-14) · **Next:** V0.11.366, the [UX plan](plans/2026-12-14-0.11-ux.md)
+> **Current:** `V0.11.366` (2026-12-14) · **Next:** V0.11.367, the [UX plan](plans/2026-12-14-0.11-ux.md)
 
 > **Theme:** Polish before 1.0: finish the owed screens, close the review's findings, make the product faster and calmer · **Baseline:** the 0.10 pilot line (V0.10.0 to V0.10.11) · **Related:** [Roadmap](ROADMAP.md#the-011x-line-polish-before-10) · [Polish review](analysis/2026-11-25-polish-review.md) · [Polish plan](plans/2026-11-25-0.11-polish.md) · [Ship plan](plans/2026-12-09-0.11-ship.md) · [Commit briefs](plans/ship-briefs/README.md) · [Indexing study](analysis/2026-12-02-indexing-and-knowledge-study.md) · [Security audit](security/2026-12-02-0.12-security-audit.md)
 
@@ -364,7 +364,7 @@
 | **V0.11.363** | 🧪 2026-12-14 | CB. Lists and toolbars | ✨ | One selection bar | Add `SelectionBar` (*n selected*, actions, *Clear*) in place of the toolbar while items are selected, used by tasks and evidence | Selecting tasks or files shows the same bar |
 | **V0.11.364** | 🧪 2026-12-14 | CB. Lists and toolbars | 🔧 | Evidence toolbar | Put the evidence list on `Toolbar` and `FilterMenu` (label, type, state), with the view switch at the end | The toolbar is one line at 1280 px |
 | **V0.11.365** | 🧪 2026-12-14 | CB. Lists and toolbars | 🔧 | Evidence cards of one height | Give grid cards one height with the name cut by `Truncate`, the path muted and the kind icon, and draw the list view as a `DataTable` | A grid of mixed names lines up, and the list sorts by name, size and date |
-| **V0.11.366** | 🔜 | CB. Lists and toolbars | 🔧 | Retrieval filters out of sight | Keep the query and the type chips, move the ten other filters into `FilterMenu`, and put the result limit at the foot of the results | Results start under one line of controls (D3) |
+| **V0.11.366** | 🧪 2026-12-14 | CB. Lists and toolbars | 🔧 | Retrieval filters out of sight | Keep the query and the type chips, move the ten other filters into `FilterMenu`, and put the result limit at the foot of the results | Results start under one line of controls (D3) |
 | **V0.11.367** | 🔜 | CB. Lists and toolbars | 🔧 | Retrieval in two columns | Put saved searches and code symbols in a side column, tabs under 1000 px, and give results the main column | The first result is visible without scrolling at 1280 by 800 px |
 | **V0.11.368** | 🔜 | CB. Lists and toolbars | 🔧 | Memory list | Put memory on `Toolbar` and `FilterMenu`, with the list view as a `DataTable` and the card view like evidence's | Memory and evidence lists have the same controls in the same places |
 | **V0.11.369** | 🔜 | CB. Lists and toolbars | 🔧 | Decisions and glossary lists | Draw decisions and glossary terms as `DataTable`s with search and a state filter, each opening the same way | Both lists sort, filter and open an item alike |

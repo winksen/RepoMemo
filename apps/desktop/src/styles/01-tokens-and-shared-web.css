@@ -501,6 +501,10 @@ input[type="file"] {
 .shared-search-results { display: grid; gap: 10px; margin-top: 16px; }
 .shared-retrieval-search { display: grid; gap: 8px; }
 .shared-retrieval-filter-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; align-items: end; }
+/* Retrieval (V0.11.366): Filters, Search and Clear on one line under the query; the number of results under the results. */
+.shared-retrieval-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.shared-retrieval-limit { display: flex; justify-content: flex-end; margin-top: 12px; }
+.shared-retrieval-limit .rm-field { width: 200px; }
 .shared-search-results { margin-top: 20px; }
 .shared-search-result-count { margin: 0; color: var(--color-text-subtle); font-size: 12px; }
 .shared-search-result { display: grid; width: 100%; justify-items: start; gap: 7px; padding: 13px; text-align: left; }

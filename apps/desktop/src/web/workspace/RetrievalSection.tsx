@@ -1,4 +1,5 @@
 import { type FormEvent, useEffect, useRef, useState } from "react";
+import { FilterChips, FilterMenu } from "../../components/ui/filter-menu";
 import { SearchFeedbackPanel } from "../../components/SearchFeedbackPanel";
 import { Book, Brain, Code, MagnifyingGlass as Search, Trash } from "@phosphor-icons/react";
 import { createSharedSavedSearch, deleteSharedSavedSearch, searchSharedMemoryCards, searchSharedSymbols, getSharedSearchSuggestion, searchSharedWorkspace, setSharedSavedSearchSharing } from "../../lib/sharedApi";
@@ -73,6 +74,20 @@ export function RetrievalSection({ page }: { page: WorkspacePage }) {
   const typeLabels = template?.labels.artifact_types;
   const chips = retrievalChips(template?.retrieval.type_chips, retrievalFacets?.artifact_types);
   const [folders] = useFolders(accessToken, workspaceId);
+  const filter = (key: string, on: boolean, label: string, off: () => void) => on ? [{ key, label, onRemove: off }] : [];
+  const retrievalFilters = [
+    ...filter("type", retrievalArtifactType !== "all", `Type: ${artifactTypeLabel(retrievalArtifactType as ArtifactType, typeLabels)}`, () => setRetrievalArtifactType("all")),
+    ...filter("language", retrievalLanguage !== "all", `Language: ${retrievalLanguage}`, () => setRetrievalLanguage("all")),
+    ...filter("source", retrievalSourceId !== "all", `Source: ${retrievalFacets?.sources.find((source) => source.id === retrievalSourceId)?.name ?? "one source"}`, () => setRetrievalSourceId("all")),
+    ...filter("state", retrievalState !== "current", `State: ${RETRIEVAL_STATES[retrievalState].label}`, () => setRetrievalState("current")),
+    ...filter("folder", retrievalFolderId !== "all", `Folder: ${folders.find((folder) => folder.id === retrievalFolderId)?.name ?? "one folder"}`, () => setRetrievalFolderId("all")),
+    ...filter("after", Boolean(retrievalAfter), `Updated from ${retrievalAfter}`, () => setRetrievalAfter("")),
+    ...filter("before", Boolean(retrievalBefore), `Updated to ${retrievalBefore}`, () => setRetrievalBefore("")),
+    ...filter("label", retrievalLabel !== "all", `Label: ${labels.find((label) => label.id === retrievalLabel)?.name ?? "a label"}`, () => setRetrievalLabel("all")),
+    ...filter("author", Boolean(retrievalAuthor.trim()), `Written by ${retrievalAuthor.trim()}`, () => setRetrievalAuthor("")),
+    ...filter("written-after", Boolean(writtenAfter), `Dated from ${writtenAfter}`, () => setWrittenAfter("")),
+    ...filter("written-before", Boolean(writtenBefore), `Dated to ${writtenBefore}`, () => setWrittenBefore("")),
+  ];
   const [savedSearches, setSavedSearches] = useSavedSearches(accessToken, workspaceId, true);
   // A new search, filter, folder or section starts again from the first page.
   useEffect(() => { setResultsPage(0); }, [results]);
@@ -219,22 +234,25 @@ export function RetrievalSection({ page }: { page: WorkspacePage }) {
             <form className="shared-retrieval-search" onSubmit={runSearch}>
               <SearchField aria-label="Search indexed evidence" onValueChange={setQuery} placeholder="Search indexed evidence" value={query} />
               {chips.length ? <div aria-label="Suggested file types" className="shared-retrieval-chips" role="group">{chips.map((kind) => <Button aria-pressed={retrievalArtifactType === kind} className={retrievalArtifactType === kind ? "active" : ""} key={kind} onClick={() => setRetrievalArtifactType(retrievalArtifactType === kind ? "all" : kind as ArtifactType)} type="button" variant="secondary">{artifactTypeLabel(kind as ArtifactType, typeLabels)}</Button>)}</div> : null}
-              <div className="shared-retrieval-filter-row">
-                <Field label="File type">{(control) => <Dropdown id={control.id} onValueChange={(value) => setRetrievalArtifactType(value as ArtifactType | "all")} options={[{ label: "All file types", value: "all" }, ...(retrievalFacets?.artifact_types ?? []).map((type) => ({ label: artifactTypeLabel(type, typeLabels), value: type }))]} value={retrievalArtifactType} />}</Field>
-                <Field label="Language">{(control) => <Dropdown id={control.id} onValueChange={setRetrievalLanguage} options={[{ label: "All languages", value: "all" }, ...(retrievalFacets?.languages ?? []).map((language) => ({ label: language, value: language }))]} value={retrievalLanguage} />}</Field>
-                <Field label="Source">{(control) => <Dropdown id={control.id} onValueChange={setRetrievalSourceId} options={[{ label: "All sources", value: "all" }, ...(retrievalFacets?.sources ?? []).map((source) => ({ label: source.name, value: source.id }))]} value={retrievalSourceId} />}</Field>
-                <Field label="Evidence state">{(control) => <Dropdown id={control.id} onValueChange={(value) => setRetrievalState(value as RetrievalState)} options={Object.entries(RETRIEVAL_STATES).map(([value, entry]) => ({ label: entry.label, value }))} value={retrievalState} />}</Field>
-                <Field label="Folder">{(control) => <Dropdown id={control.id} onValueChange={setRetrievalFolderId} options={[{ label: "All folders", value: "all" }, ...folders.map((folder) => ({ label: folder.name, value: folder.id }))]} value={retrievalFolderId} />}</Field>
-                <Field label="Updated from"><Input onChange={(event) => setRetrievalAfter(event.target.value)} type="date" value={retrievalAfter} /></Field>
-                <Field label="Updated to"><Input onChange={(event) => setRetrievalBefore(event.target.value)} type="date" value={retrievalBefore} /></Field>
-                {labels.length ? <Field label="Label">{(control) => <Dropdown id={control.id} onValueChange={setRetrievalLabel} options={[{ label: "All labels", value: "all" }, ...labels.map((label) => ({ label: label.name, value: label.id }))]} value={retrievalLabel} />}</Field> : null}
-                <Field label="Written by"><Input onChange={(event) => setRetrievalAuthor(event.target.value)} placeholder="Author in the file" value={retrievalAuthor} /></Field>
-                <Field label="Dated from"><Input onChange={(event) => setWrittenAfter(event.target.value)} type="date" value={writtenAfter} /></Field>
-                <Field label="Dated to"><Input onChange={(event) => setWrittenBefore(event.target.value)} type="date" value={writtenBefore} /></Field>
-                <Field label="Results">{(control) => <Dropdown id={control.id} onValueChange={setRetrievalLimit} options={[{ label: "10 results", value: "10" }, { label: "20 results", value: "20" }, { label: "50 results", value: "50" }]} value={retrievalLimit} />}</Field>
+              {/* The query and the type chips stay; the other filters are behind Filters, with the ones that are on as chips (V0.11.366). */}
+              <div className="shared-retrieval-actions">
+                <FilterMenu active={retrievalFilters}>
+                  <Field label="File type">{(control) => <Dropdown id={control.id} onValueChange={(value) => setRetrievalArtifactType(value as ArtifactType | "all")} options={[{ label: "All file types", value: "all" }, ...(retrievalFacets?.artifact_types ?? []).map((type) => ({ label: artifactTypeLabel(type, typeLabels), value: type }))]} value={retrievalArtifactType} />}</Field>
+                  <Field label="Language">{(control) => <Dropdown id={control.id} onValueChange={setRetrievalLanguage} options={[{ label: "All languages", value: "all" }, ...(retrievalFacets?.languages ?? []).map((language) => ({ label: language, value: language }))]} value={retrievalLanguage} />}</Field>
+                  <Field label="Source">{(control) => <Dropdown id={control.id} onValueChange={setRetrievalSourceId} options={[{ label: "All sources", value: "all" }, ...(retrievalFacets?.sources ?? []).map((source) => ({ label: source.name, value: source.id }))]} value={retrievalSourceId} />}</Field>
+                  <Field label="Evidence state">{(control) => <Dropdown id={control.id} onValueChange={(value) => setRetrievalState(value as RetrievalState)} options={Object.entries(RETRIEVAL_STATES).map(([value, entry]) => ({ label: entry.label, value }))} value={retrievalState} />}</Field>
+                  <Field label="Folder">{(control) => <Dropdown id={control.id} onValueChange={setRetrievalFolderId} options={[{ label: "All folders", value: "all" }, ...folders.map((folder) => ({ label: folder.name, value: folder.id }))]} value={retrievalFolderId} />}</Field>
+                  <Field label="Updated from"><Input onChange={(event) => setRetrievalAfter(event.target.value)} type="date" value={retrievalAfter} /></Field>
+                  <Field label="Updated to"><Input onChange={(event) => setRetrievalBefore(event.target.value)} type="date" value={retrievalBefore} /></Field>
+                  {labels.length ? <Field label="Label">{(control) => <Dropdown id={control.id} onValueChange={setRetrievalLabel} options={[{ label: "All labels", value: "all" }, ...labels.map((label) => ({ label: label.name, value: label.id }))]} value={retrievalLabel} />}</Field> : null}
+                  <Field label="Written by"><Input onChange={(event) => setRetrievalAuthor(event.target.value)} placeholder="Author in the file" value={retrievalAuthor} /></Field>
+                  <Field label="Dated from"><Input onChange={(event) => setWrittenAfter(event.target.value)} type="date" value={writtenAfter} /></Field>
+                  <Field label="Dated to"><Input onChange={(event) => setWrittenBefore(event.target.value)} type="date" value={writtenBefore} /></Field>
+                </FilterMenu>
                 <Button busy={isSubmitting} type="submit" variant="main"><Search size={ICON_SIZE.md} /> Search</Button>
                 {results.length ? <Button disabled={isSubmitting} onClick={clearRetrievalFilters} variant="secondary">Clear</Button> : null}
               </div>
+              <FilterChips active={retrievalFilters} onClearAll={clearRetrievalFilters} />
             </form>
             <section className="shared-symbol-search"><PanelHeading icon={Code} level={3} title="Code symbols" />
               <form className="shared-retrieval-search" onSubmit={runSymbolSearch}><SearchField aria-label="Function, class or method name" onValueChange={setSymbolQuery} placeholder="Function, class or method name" value={symbolQuery} /><Button busy={isSubmitting} type="submit" variant="secondary">Find definition</Button></form>
@@ -249,6 +267,7 @@ export function RetrievalSection({ page }: { page: WorkspacePage }) {
               </article>)}</div> : <EmptyState description="Save a private query and its filters for recurring investigations. An owner can share it with the workspace." title="No saved searches" />}
               {canWrite ? <form className="shared-save-search-form" onSubmit={saveCurrentSearch}><Field label="Name for this search" required><Input onChange={(event) => setSavedSearchName(event.target.value)} placeholder="Search name" value={savedSearchName} /></Field><Button busy={isSubmitting} disabled={!query.trim()} type="submit" variant="secondary">Save private search</Button></form> : null}
             </section>
+            {results.length ? <div className="shared-retrieval-limit"><Field label="Results">{(control) => <Dropdown id={control.id} onValueChange={setRetrievalLimit} options={[{ label: "10 results", value: "10" }, { label: "20 results", value: "20" }, { label: "50 results", value: "50" }]} value={retrievalLimit} />}</Field></div> : null}
             <div>{searchError ? <FeedbackNotice action="Try search again" detail={searchError} kind="error" onAction={() => void performSearch()} title="Evidence search failed" /> : null}{searchTimedOut ? <FeedbackNotice action="Search again" detail="Results are incomplete. Narrow the query or filters and try again." kind="partial" onAction={() => void performSearch()} title="Search timed out after five seconds" /> : semanticAvailable === false ? <p className="shared-muted-copy" role="status">Semantic search is unavailable for this query. Results use keyword matches only.</p> : null}<p className="shared-search-result-count" role="status">{isSearching ? `Searching… ${results.length} previous ${results.length === 1 ? "result" : "results"} shown` : searchedFor ? `${results.length} matching evidence ${results.length === 1 ? "result" : "results"} for “${searchedFor}”` : "Search results appear here."}</p>{memoryHits.length ? <section aria-label="Team memory" className="shared-memory-list"><h3>Team memory</h3>{memoryHits.map((card) => <article key={card.id}><Button className="shared-record-link" onClick={() => onOpenMemoryCard(card.id)} variant="secondary"><strong>{card.title}{card.needs_review ? <Badge tone="warning">Needs review</Badge> : null}</strong><span>{card.body_excerpt}</span></Button></article>)}</section> : null}{searchedFor && !isSearching ? <div className="rm-search-feedback"><SearchFeedbackButton accessToken={accessToken} key={searchedFor} query={searchedFor} workspaceId={workspaceId} /></div> : null}{results.length ? <div className="shared-search-results">{paginate(results, resultsPage).map((result) => <article key={result.chunk_id}><SearchHitCard result={result} query={query} onOpen={() => onOpenArtifact(result.artifact_id)} typeLabels={typeLabels} /></article>)}<Pagination onPageChange={setResultsPage} page={resultsPage} total={results.length} /></div> : searchTimedOut ? null : <>{didYouMean ? <p className="shared-muted-copy" role="status">Did you mean <Button onClick={() => { setQuery(didYouMean); void performSearch(didYouMean); }} type="button" variant="secondary">{didYouMean}</Button></p> : null}<EmptyState action={searchedFor ? <Button onClick={clearRetrievalFilters} type="button" variant="secondary">Clear filters</Button> : null} description={searchedFor ? "Try another term or remove filters to include more evidence." : "Index one or more artifacts, then search the evidence base from here."} title={searchedFor ? "No evidence matched" : "Search the evidence base"} /></>}
               <section className="shared-ask-evidence"><div><Brain size={ICON_SIZE.lg} /><h3>Ask your evidence</h3></div><p>CAIRN answers from the indexed evidence in a new chat, with its sources. Follow up there, export the answer or save it as a memory.</p><form onSubmit={askEvidence}><Field hint={submitHint("asks")} label="Question about the evidence" required><Textarea onChange={(event) => setAskQuestion(event.target.value)} placeholder="What do we know about the current implementation?" value={askQuestion} /></Field><Button disabled={!canAsk} type="submit" variant="secondary"><Brain size={ICON_SIZE.md} /> Ask CAIRN</Button></form></section>
             </div>
