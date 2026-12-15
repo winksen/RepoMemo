@@ -2,6 +2,20 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.400 (2026-12-14)
+
+Icon buttons and tooltips
+
+### Changed
+- No `title` attribute explains a control any more: summarizing a file, *Run now* on a routine, *View at* a commit, the CAIRN capability buttons, *Open full size* on an image, the desktop app link, the map's relation filters and a renamed workspace tab explain themselves in the shared tooltip, on hover and on keyboard focus, a disabled button included.
+- People and Settings, the icon tabs of a workspace, name themselves in a tooltip; the note editor's toolbar and Markdown links no longer repeat their name in a browser tooltip.
+
+### Try it
+- Refresh the page; hover and tab to a workspace's People icon, a routine's *Run now* and a citation's *View at*.
+
+### Checks
+- Type check. Web tests and the page were not run.
+
 ## V0.11.399 (2026-12-14)
 
 Each health problem has one fix

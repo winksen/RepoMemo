@@ -1,4 +1,5 @@
 import { type ReactNode, useState } from "react";
+import { Tooltip } from "../components/ui/tooltip";
 import * as PopoverPrimitive from "@radix-ui/react-popover";
 import { Code, FileXls as ExcelFile, FileText, FilePdf as PdfFile, FileDoc as WordFile, GitBranch as RepositoryIcon, CircleNotch as Loader, Envelope as MailIcon, MarkdownLogo as Markdown, Note, Notebook as OneNoteIcon, Image as Photo, PresentationChart as Presentation, MagnifyingGlass as Search } from "@phosphor-icons/react";
 import { type ArtifactType, type Citation, type RepoFileAtCommit, type WorkspaceMetricBreakdown } from "../types";
@@ -111,7 +112,7 @@ export function ViewAtCommit({ accessToken, citation }: { accessToken: string; c
   const from = citation.start_line ?? 0;
   const to = citation.end_line ?? from;
   return <>
-    <Button className="shared-assistant-citation-commit" disabled={busy} onClick={() => void show()} title={`Show ${citation.path} as it was at commit ${commit.slice(0, 7)}`} type="button" variant="secondary">View at {commit.slice(0, 7)}</Button>
+    <Tooltip content={`Show ${citation.path} as it was at commit ${commit.slice(0, 7)}`}><span className="rm-tooltip-anchor"><Button className="shared-assistant-citation-commit" disabled={busy} onClick={() => void show()} type="button" variant="secondary">View at {commit.slice(0, 7)}</Button></span></Tooltip>
     {open && file ? <Dialog
       size="lg"
       description={<>As it was at commit <code>{file.commit.slice(0, 7)}</code>: {file.summary} · {file.author_name} · {new Date(file.committed_at).toLocaleDateString()}. {file.current_commit ? <>This is <strong>not the current version</strong>: the workspace holds <code>{file.current_commit.slice(0, 7)}</code>.</> : "This is also the current version."}</>}

@@ -116,7 +116,7 @@ export function RichNoteEditor({
     }}>
       <div aria-label="Formatting" aria-orientation="horizontal" className="rm-rich-toolbar" onFocus={toolbar.onFocus} onKeyDown={toolbar.onKeyDown} ref={toolbar.ref} role="toolbar">
         {tools.map((tool) => (
-          <button aria-label={tool.label} aria-pressed={tool.on} className={tool.on ? "on" : ""} key={tool.label} onClick={tool.run} onMouseDown={(event) => event.preventDefault()} title={tool.label} type="button">{tool.icon}</button>
+          <button aria-label={tool.label} aria-pressed={tool.on} className={tool.on ? "on" : ""} key={tool.label} onClick={tool.run} onMouseDown={(event) => event.preventDefault()} type="button">{tool.icon}</button>
         ))}
       </div>
       {linkOpen ? (

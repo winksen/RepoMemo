@@ -59,7 +59,7 @@ const components: Components = {
     const showsTarget = plainText(children).includes(host);
     return (
       <>
-        <a href={href} rel="noopener noreferrer nofollow" target="_blank" title={href}>{children}</a>
+        <a href={href} rel="noopener noreferrer nofollow" target="_blank">{children}</a>
         {showsTarget ? null : <span className="shared-markdown-link-target"> ({host})</span>}
       </>
     );

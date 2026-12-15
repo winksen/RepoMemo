@@ -1,4 +1,5 @@
 import { workspaceKeys } from "../lib/queryClient";
+import { Tooltip } from "./ui/tooltip";
 import { useServerState } from "../lib/useServerState";
 import { useState } from "react";
 import type { AgentRoutine, RecurringSchedule } from "../generated/domain";
@@ -68,7 +69,7 @@ export function RoutinesPanel({ accessToken, canWrite, workspaceId }: { accessTo
     <p className="shared-muted-copy">Runs a request on a schedule, with read tools only. <LearnMore topic="routines-detail" /></p>
     {routines?.length ? <ul className="rm-option-list">{routines.map((routine) => <li className="rm-option-row" key={routine.id}>
       <span className="rm-option-text"><strong>{routine.title}</strong><small>{describe(routine)} · {routine.owner_name} · {routine.state === "paused" ? `paused: ${routine.pause_reason ?? ""}` : `next ${routine.next_run_date}`}</small></span>
-      <Button disabled={busy || routine.state === "paused"} onClick={() => void act(() => runSharedRoutine(accessToken, workspaceId, routine.id), "The routine could not run.", "The routine ran.")} title="Only its owner can run it now" type="button" variant="secondary">Run now</Button>
+      <Tooltip content={"Only its owner can run it now"}><span className="rm-tooltip-anchor"><Button disabled={busy || routine.state === "paused"} onClick={() => void act(() => runSharedRoutine(accessToken, workspaceId, routine.id), "The routine could not run.", "The routine ran.")} type="button" variant="secondary">Run now</Button></span></Tooltip>
       {routine.state === "paused"
         ? <Button disabled={busy} onClick={() => void act(() => resumeSharedRoutine(accessToken, workspaceId, routine.id), "The routine could not be resumed.")} type="button" variant="secondary">Resume</Button>
         : <Button disabled={busy} onClick={() => void act(() => pauseSharedRoutine(accessToken, workspaceId, routine.id), "The routine could not be paused.")} type="button" variant="secondary">Pause</Button>}

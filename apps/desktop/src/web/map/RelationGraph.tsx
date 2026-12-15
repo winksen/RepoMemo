@@ -1,4 +1,5 @@
 import type { MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent } from "react";
+import { Tooltip } from "../../components/ui/tooltip";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Graph, List, Minus, Plus, Crosshair as Recenter } from "@phosphor-icons/react";
 import type { KnowledgeEdge, KnowledgeMap, KnowledgeNode } from "../../types";
@@ -198,7 +199,7 @@ export function RelationGraph({ canConfigure, first, map, onOpenArtifact, onOpen
       {selected && neighbours && map.edges.some((edge) => edge.source === selected.id || edge.target === selected.id) ? <label><input checked={focused} onChange={() => setFocused((current) => !current)} type="checkbox" /> Only its neighbours</label> : null}
       {(Object.keys(LINK_KINDS) as KnowledgeEdge["kind"][]).map((kind) => {
         const off = kind === "similar" && !map.similarity_available;
-        return <label key={kind} title={off ? "Needs AI for search" : LINK_KINDS[kind].label}><input checked={!off && !hiddenKinds.has(kind)} disabled={off} onChange={() => setHiddenKinds((current) => { const next = new Set(current); if (!next.delete(kind)) next.add(kind); return next; })} type="checkbox" /> <i aria-hidden="true" className={`rm-map-line ${kind}`} /> {LINK_KINDS[kind].filter}</label>;
+        return <Tooltip content={off ? "Needs AI for search" : LINK_KINDS[kind].label}><label key={kind}><input checked={!off && !hiddenKinds.has(kind)} disabled={off} onChange={() => setHiddenKinds((current) => { const next = new Set(current); if (!next.delete(kind)) next.add(kind); return next; })} type="checkbox" /> <i aria-hidden="true" className={`rm-map-line ${kind}`} /> {LINK_KINDS[kind].filter}</label></Tooltip>;
       })}
       <SegmentedControl aria-label="Map view" onValueChange={setView} options={[{ icon: <Graph size={ICON_SIZE.md} />, name: "Graph view", value: "graph" }, { icon: <List size={ICON_SIZE.md} />, name: "Table view", value: "table" }]} value={view} />
     </div>

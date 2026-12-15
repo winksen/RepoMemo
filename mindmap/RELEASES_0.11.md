@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.11 → 1.0 (polish)
 
-> **Current:** `V0.11.399` (2026-12-14) · **Next:** V0.11.400, the [UX plan](plans/2026-12-14-0.11-ux.md)
+> **Current:** `V0.11.400` (2026-12-14) · **Next:** V0.11.401, the [UX plan](plans/2026-12-14-0.11-ux.md)
 
 > **Theme:** Polish before 1.0: finish the owed screens, close the review's findings, make the product faster and calmer · **Baseline:** the 0.10 pilot line (V0.10.0 to V0.10.11) · **Related:** [Roadmap](ROADMAP.md#the-011x-line-polish-before-10) · [Polish review](analysis/2026-11-25-polish-review.md) · [Polish plan](plans/2026-11-25-0.11-polish.md) · [Ship plan](plans/2026-12-09-0.11-ship.md) · [Commit briefs](plans/ship-briefs/README.md) · [Indexing study](analysis/2026-12-02-indexing-and-knowledge-study.md) · [Security audit](security/2026-12-02-0.12-security-audit.md)
 
@@ -398,7 +398,7 @@
 | **V0.11.397** | 🧪 2026-12-14 | CF. Dashboard and overviews | 🔧 | The overview leads with what needs attention | Put a short list of what needs attention (review waiting, failed indexing, overdue tasks) above the workspace's figures, with charts last | A failed file shows at the top of the overview with its fix |
 | **V0.11.398** | 🧪 2026-12-14 | CF. Dashboard and overviews | 🔧 | The onboarding checklist folds | Fold the checklist into a progress line once half of it is done, and let it be dismissed | A dismissed checklist stays gone after a reload |
 | **V0.11.399** | 🧪 2026-12-14 | CF. Dashboard and overviews | 🔧 | Each health problem has one fix | Give each problem row in Health its one fix action under `FilterTiles` | Every problem can be fixed or opened from its row |
-| **V0.11.400** | 🔜 | CG. Consistency | 🔧 | Icon buttons and tooltips | Make every icon-only button an `IconButton` and replace explanatory `title` attributes with `Tooltip` | No `title` attribute explains a control |
+| **V0.11.400** | 🧪 2026-12-14 | CG. Consistency | 🔧 | Icon buttons and tooltips | Make every icon-only button an `IconButton` and replace explanatory `title` attributes with `Tooltip` | No `title` attribute explains a control |
 | **V0.11.401** | 🔜 | CG. Consistency | 🔧 | Buttons say what they do | Name every button with a verb and its object ("Add member", "Save changes"), never OK, Submit or Yes | No button reads OK, Submit or Yes |
 | **V0.11.402** | 🔜 | CG. Consistency | 🔧 | Sentence case everywhere | Write tabs, buttons, headings and menu items in sentence case | No title-cased label remains outside product names |
 | **V0.11.403** | 🔜 | CG. Consistency | 🔧 | Spacing from tokens | Replace raw gaps, margins and paddings in page stylesheets with the spacing tokens, and have `styles:check` refuse new ones | The check passes and refuses a new raw spacing |

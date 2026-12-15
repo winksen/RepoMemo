@@ -766,7 +766,7 @@ export function AssistantPanel({ accessToken, composerHeader, hideChatList = fal
         <div className="shared-assistant-actions" role="group" aria-label={`${ASSISTANT_NAME} actions`}>
           {orderCapabilities(capabilities?.capabilities ?? [], template?.assistant).map((capability) => {
             const Icon = CAPABILITY_ICONS[capability.id];
-            return <Button aria-pressed={selected === capability.id} className={selected === capability.id ? "active" : ""} disabled={!capability.available || isBusy || isLoadingChat} key={capability.id} onClick={() => choose(capability.id)} title={capability.available ? capability.description : `${capability.description} Needs an AI provider enabled in Settings.`} type="button" variant="secondary"><Icon size={ICON_SIZE.sm} />{capability.label}</Button>;
+            return <Tooltip content={capability.available ? capability.description : `${capability.description} Needs an AI provider enabled in Settings.`}><span className="rm-tooltip-anchor"><Button aria-pressed={selected === capability.id} className={selected === capability.id ? "active" : ""} disabled={!capability.available || isBusy || isLoadingChat} key={capability.id} onClick={() => choose(capability.id)} type="button" variant="secondary"><Icon size={ICON_SIZE.sm} />{capability.label}</Button></span></Tooltip>;
           })}
         </div>
         <div className="shared-assistant-input">
@@ -947,7 +947,7 @@ function Reply({ accessToken, animate = false, canManage, canSummarize, capabili
     {reply.files.length ? <ul className="shared-assistant-files">{reply.files.map((file) => <li key={file.id}>
       {reply.file_set && reply.file_set.ids.length > 1 && canManage ? <input aria-label={`Select ${file.title}`} checked={selection.includes(file.id)} className="shared-assistant-select" disabled={isBusy} onChange={(event) => onSelection(event.target.checked ? [...selection, file.id] : selection.filter((id) => id !== file.id))} type="checkbox" /> : null}
       <Button className="shared-assistant-file" onClick={() => onOpenArtifact(file.id)} type="button" variant="secondary"><FileText size={ICON_SIZE.md} /><span><strong>{file.title}</strong><small>{file.path}</small></span></Button>
-      {offerSummary ? <Button disabled={isBusy || !file.indexed_at} onClick={() => onSummarize(file.id, file.title)} title={file.indexed_at ? `Summarize ${file.title}` : "This file is not indexed yet"} type="button" variant="secondary">Summarize</Button> : null}
+      {offerSummary ? <Tooltip content={file.indexed_at ? `Summarize ${file.title}` : "This file is not indexed yet"}><span className="rm-tooltip-anchor"><Button disabled={isBusy || !file.indexed_at} onClick={() => onSummarize(file.id, file.title)} type="button" variant="secondary">Summarize</Button></span></Tooltip> : null}
     </li>)}</ul> : null}
     {reply.matches.length ? <div className="shared-search-results">{reply.matches.map((match) => <article key={match.chunk_id}><Button className="shared-search-result" onClick={() => onOpenArtifact(match.artifact_id)} type="button" variant="secondary"><span className="shared-search-result-heading"><strong>{match.title}</strong><span>{match.source_name}</span></span><p>{match.snippet}</p><span className="shared-search-result-path">{match.path}{citationLines({ ...match, end_line: null, commit: null })}</span></Button></article>)}</div> : null}
     {(reply.memory_cards ?? []).length ? <ul className="shared-assistant-memories">{(reply.memory_cards ?? []).map((card) => <li key={card.id}>

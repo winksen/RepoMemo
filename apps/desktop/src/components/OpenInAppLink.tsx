@@ -1,4 +1,5 @@
 import { appLinkFor } from "../lib/appLink";
+import { Tooltip } from "./ui/tooltip";
 import { platform } from "../lib/platform";
 import { sharedApiUrl } from "../lib/sharedApi";
 
@@ -10,5 +11,5 @@ export function OpenInAppLink({ path, label = "Open in the app", className }: { 
   if (!platform.opensInApp) return null;
   const href = appLinkFor(sharedApiUrl || window.location.origin, path);
   if (!href) return null;
-  return <a className={className} href={href} title="Needs the RepoMemo desktop app on this computer">{label}</a>;
+  return <Tooltip content={"Needs the RepoMemo desktop app on this computer"}><a className={className} href={href}>{label}</a></Tooltip>;
 }

@@ -3329,6 +3329,10 @@ The backup drill exercises a checksum-verified second copy, isolated restore, da
 
 - The CAIRN button and its menu left the top bar; a floating button opens the chat on any page but CAIRN's own. The *Quick question* dialog is removed, as the panel does the same without leaving the page.
 
+## V0.11.400 — Tooltips, not titles.
+
+- Controls are explained by `Tooltip` (with a span anchor for one that can be disabled) instead of `title`; icon tabs name themselves in one.
+
 ## V0.11.399 — One fix per health problem.
 
 - Each Health finding shows its first fix as the main button and its other actions in an `ActionMenu`.

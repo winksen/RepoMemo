@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Tooltip } from "./ui/tooltip";
 import { downloadSharedArtifactFile } from "../lib/sharedApi";
 
 /** Image types that can be opened on their own: they cannot run scripts. */
@@ -47,5 +48,5 @@ export function ImagePreview({ accessToken, artifactId, title }: { accessToken: 
   if (failed) return <p className="shared-muted-copy">The image could not be loaded.</p>;
   if (!image) return <div aria-busy="true" className="shared-image-preview loading" />;
   if (!image.openable) return <div className="shared-image-preview"><img alt={title} src={image.url} /></div>;
-  return <a className="shared-image-preview" href={image.url} rel="noopener noreferrer" target="_blank" title="Open full size"><img alt={title} src={image.url} /></a>;
+  return <Tooltip content={"Open full size"}><a className="shared-image-preview" href={image.url} rel="noopener noreferrer" target="_blank"><img alt={title} src={image.url} /></a></Tooltip>;
 }

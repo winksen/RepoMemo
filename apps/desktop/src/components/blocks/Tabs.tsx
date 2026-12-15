@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { Tooltip } from "../ui/tooltip";
 import { cn } from "../../lib/utils";
 import { navigate } from "../../web/router";
 import { useOverflowTabs } from "../../web/tabOverflow";
@@ -43,12 +44,14 @@ export function Tabs({ active, className, items, label, more = [], onSelect, pin
     <div className="shared-workspace-tabs" ref={ref}>
       {shown.map((item) => {
         const open = item.key === active;
-        return <Button aria-current={open ? "page" : undefined} className={open ? "active" : ""} data-prefetch={onSelect ? item.prefetch : undefined} data-tab-key={item.key} disabled={!onSelect} key={item.key} onClick={() => onSelect?.(item.key)} title={item.title} type="button" variant="secondary">{item.icon?.(open)}<span className="shared-workspace-tab-label">{item.label}</span></Button>;
+        const tab = <Button aria-current={open ? "page" : undefined} className={open ? "active" : ""} data-prefetch={onSelect ? item.prefetch : undefined} data-tab-key={item.key} disabled={!onSelect} key={item.key} onClick={() => onSelect?.(item.key)} type="button" variant="secondary">{item.icon?.(open)}<span className="shared-workspace-tab-label">{item.label}</span></Button>;
+        // A renamed tab keeps its usual name in a tooltip (V0.11.400: no `title` explains a control).
+        return item.title ? <Tooltip content={item.title} key={item.key}>{tab}</Tooltip> : tab;
       })}
       {onSelect ? <WorkspaceMoreMenu items={behind.map((item) => ({ icon: item.icon?.(false), label: item.name, onSelect: () => onSelect(item.key), section: item.key }))} /> : null}
       {pinned.map((item) => {
         const open = item.key === active;
-        return <Button aria-current={open ? "page" : undefined} aria-label={item.name} className={`shared-workspace-tab-pinned${open ? " active" : ""}`} data-prefetch={onSelect ? item.prefetch : undefined} data-tab-pinned="" disabled={!onSelect} key={item.key} onClick={() => onSelect?.(item.key)} title={item.name} type="button" variant="secondary">{item.icon?.(open)}</Button>;
+        return <Tooltip content={item.name} key={item.key}><Button aria-current={open ? "page" : undefined} aria-label={item.name} className={`shared-workspace-tab-pinned${open ? " active" : ""}`} data-prefetch={onSelect ? item.prefetch : undefined} data-tab-pinned="" disabled={!onSelect} key={item.key} onClick={() => onSelect?.(item.key)} type="button" variant="secondary">{item.icon?.(open)}</Button></Tooltip>;
       })}
       {indicator}
     </div>
