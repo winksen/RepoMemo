@@ -58,6 +58,7 @@ async fn normalize_recurring(
             "Task title must be between 1 and 180 characters.",
         ));
     }
+    crate::collaboration::refuse_hidden_characters(&title, "Task title")?;
     if description.chars().count() > 5_000 {
         return Err(ApiError::bad_request(
             "Task description cannot exceed 5,000 characters.",

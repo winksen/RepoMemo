@@ -62,7 +62,7 @@ pub(crate) fn normalize_email(value: &str) -> Result<String> {
 
 /// A character that changes how text is drawn or read without being seen: any control character, and the
 /// bidirectional marks and overrides that make `gpj.exe` look like `exe.jpg` (V0.2.146, review E13).
-pub(crate) fn is_hidden_character(character: char) -> bool {
+pub fn is_hidden_character(character: char) -> bool {
     character.is_control()
         || matches!(
             character,

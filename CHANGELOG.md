@@ -2,6 +2,19 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.427 (2026-12-16)
+
+Every title refuses control characters
+
+### Fixed
+- Task titles (and those of recurring tasks), project and milestone names, memory card titles, checklist items and saved search names refuse control characters (a line break, BEL) and text-direction marks with 400, as V0.11.410 meant: only file titles, workspace names, labels and states were checked. A task title saved earlier is accepted unchanged, so the task can still be edited.
+
+### Try it
+- Create a task whose title holds a line break through the API: the answer is 400.
+
+### Checks
+- The server test of V0.11.426 now also covers a line break, BEL and a right-to-left override in a task title, a project name and a checklist item; `cargo check --tests` passes, the test was not run.
+
 ## V0.11.426 (2026-12-16)
 
 Task and comment limits counted in characters

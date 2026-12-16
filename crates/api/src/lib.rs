@@ -1865,6 +1865,9 @@ fn validate_memory_card_fields(title: &str, body_markdown: &str, source: &str) -
     if title.trim().is_empty() {
         repomemo_domain::bail_invalid!("Memory card title is required.");
     }
+    if title.chars().any(repomemo_storage::is_hidden_character) {
+        repomemo_domain::bail_invalid!("Memory card title must not contain control or text-direction characters.");
+    }
     if body_markdown.trim().is_empty() {
         repomemo_domain::bail_invalid!("Memory card body is required.");
     }

@@ -27,6 +27,7 @@ pub(crate) async fn normalize_project(
             "Project name must be between 1 and {MAX_NAME_CHARS} characters."
         )));
     }
+    crate::collaboration::refuse_hidden_characters(&name, "Project name")?;
     if goal.chars().count() > MAX_GOAL_CHARS {
         return Err(ApiError::bad_request(format!(
             "Project goal cannot exceed {MAX_GOAL_CHARS} characters."

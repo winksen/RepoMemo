@@ -286,5 +286,21 @@ async fn task_titles_and_comments_are_counted_in_characters() {
         400
     );
     assert_eq!(post(comments, json!({"body": body})).await.unwrap().status(), 201);
+    // Control and text-direction characters are refused in titles and names (V0.11.427).
+    let tasks = format!("/v1/workspaces/{workspace}/tasks");
+    for title in ["Line\nbreak", "Bell\u{7}", "Reversed\u{202E}gpj.exe"] {
+        let refused = post(
+            tasks.clone(),
+            json!({"title": title, "status": "open", "priority": "low"}),
+        );
+        assert_eq!(refused.await.unwrap().status(), 400, "{title:?}");
+    }
+    let project = post(
+        format!("/v1/workspaces/{workspace}/projects"),
+        json!({"name": "Q1\nplan"}),
+    );
+    assert_eq!(project.await.unwrap().status(), 400);
+    let item = post(format!("/v1/tasks/{task_id}/checklist"), json!({"body": "Step\u{7}"}));
+    assert_eq!(item.await.unwrap().status(), 400);
     let _ = std::fs::remove_dir_all(data_dir);
 }

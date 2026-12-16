@@ -281,6 +281,7 @@ pub(crate) async fn create_saved_search(
             "Saved search needs a name, query, and a result limit between 1 and 100.",
         ));
     }
+    refuse_hidden_characters(&name, "A saved search name")?;
     let saved = state
         .storage
         .create_saved_search(
@@ -390,6 +391,7 @@ pub(crate) async fn create_task_checklist_item(
             "Checklist item must be between 1 and 500 characters.",
         ));
     }
+    refuse_hidden_characters(&body, "A checklist item")?;
     let item = state
         .storage
         .create_task_checklist_item(
@@ -470,6 +472,10 @@ pub(crate) async fn normalize_collaboration_task(
         return Err(ApiError::bad_request(
             "Task title must be between 1 and 180 characters.",
         ));
+    }
+    // A title saved before V0.11.427 may be kept as it is.
+    if current.is_none_or(|task| task.title != title) {
+        refuse_hidden_characters(&title, "Task title")?;
     }
     if description.chars().count() > 5_000 {
         return Err(ApiError::bad_request(
@@ -686,6 +692,16 @@ pub(crate) async fn delete_artifact_comment(
     )
     .await;
     Ok(StatusCode::NO_CONTENT)
+}
+
+/// Refuses control and text-direction characters in a title or a name (V0.11.427), as file titles and workspace names do.
+pub(crate) fn refuse_hidden_characters(value: &str, field: &str) -> Result<(), ApiError> {
+    if value.chars().any(repomemo_storage::is_hidden_character) {
+        return Err(ApiError::bad_request(format!(
+            "{field} must not contain control or text-direction characters."
+        )));
+    }
+    Ok(())
 }
 
 pub(crate) fn validate_comment_body(body: &str) -> Result<String, ApiError> {

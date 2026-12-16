@@ -16,6 +16,7 @@ fn normalize_milestone(request: SaveMilestoneRequest) -> Result<NewMilestone, Ap
             "Milestone name must be between 1 and {MAX_NAME_CHARS} characters."
         )));
     }
+    crate::collaboration::refuse_hidden_characters(&name, "Milestone name")?;
     if description.chars().count() > MAX_DESCRIPTION_CHARS {
         return Err(ApiError::bad_request(format!(
             "Milestone description cannot exceed {MAX_DESCRIPTION_CHARS} characters."
