@@ -4090,3 +4090,61 @@ async fn a_task_due_today_is_not_overdue_and_one_due_yesterday_or_an_hour_ago_is
     assert!(!super::due_has_passed(&hour(1), now));
     let _ = std::fs::remove_dir_all(data_dir);
 }
+
+#[tokio::test]
+async fn assigned_tasks_come_a_page_at_a_time_with_totals_counted_in_full() {
+    let (storage, data_dir) = temp_storage("assigned-page").await;
+    let owner = storage
+        .create_user("assigned@example.com", "Owner", "hash")
+        .await
+        .unwrap();
+    let organization = storage.create_organization(&owner.id, "Team").await.unwrap();
+    let first = storage
+        .create_shared_workspace(&owner.id, &organization.id, "First")
+        .await
+        .unwrap();
+    let second = storage
+        .create_shared_workspace(&owner.id, &organization.id, "Second")
+        .await
+        .unwrap();
+    let yesterday = (chrono::Utc::now() - chrono::Duration::days(1))
+        .format("%Y-%m-%d")
+        .to_string();
+    for (workspace, status, due) in [
+        (&first.workspace.id, "open", Some(yesterday.clone())),
+        (&first.workspace.id, "open", None),
+        (&first.workspace.id, "in_progress", None),
+        (&first.workspace.id, "done", Some(yesterday)),
+        (&second.workspace.id, "open", None),
+    ] {
+        let task = super::NewCollaborationTask {
+            title: "Assigned".to_owned(),
+            status: status.to_owned(),
+            priority: "medium".to_owned(),
+            assignee_user_id: Some(owner.id.clone()),
+            due_at: due,
+            ..Default::default()
+        };
+        storage
+            .create_collaboration_task(workspace, &owner.id, task)
+            .await
+            .unwrap();
+    }
+    let all = storage.assigned_collaboration_tasks(&owner.id, None, 2).await.unwrap();
+    assert_eq!((all.tasks.len(), all.total, all.overdue), (2, 4, 1));
+    let limited = [first.workspace.id.clone()];
+    let first_only = storage
+        .assigned_collaboration_tasks(&owner.id, Some(&limited), 50)
+        .await
+        .unwrap();
+    assert_eq!(
+        (first_only.tasks.len(), first_only.total, first_only.overdue),
+        (3, 3, 1)
+    );
+    let none = storage
+        .assigned_collaboration_tasks(&owner.id, Some(&[]), 50)
+        .await
+        .unwrap();
+    assert_eq!((none.tasks.len(), none.total), (0, 0));
+    let _ = std::fs::remove_dir_all(data_dir);
+}

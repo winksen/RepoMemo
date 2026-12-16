@@ -2,8 +2,8 @@
 //! each part is read from its own place with current access applied, so revoked access removes the work and the count.
 
 use axum::{extract::State, Json};
-use chrono::Utc;
 use repomemo_domain::{MyWork, MyWorkReview};
+use repomemo_storage::MAX_TASK_PAGE;
 
 use crate::{map_storage_error, ApiError, AppState, AuthenticatedSubject};
 
@@ -11,12 +11,11 @@ pub(crate) async fn my_work(
     subject: AuthenticatedSubject,
     State(state): State<AppState>,
 ) -> Result<Json<MyWork>, ApiError> {
-    let mut tasks = state
+    let assigned = state
         .storage
-        .list_assigned_collaboration_tasks(&subject.user_id)
+        .assigned_collaboration_tasks(&subject.user_id, subject.token_workspaces(), MAX_TASK_PAGE)
         .await
         .map_err(map_storage_error)?;
-    tasks.retain(|task| subject.token_reaches(&task.workspace_id));
     let reviews: Vec<MyWorkReview> = state
         .storage
         .evidence_reviews_owned_by(&subject.user_id)
@@ -68,19 +67,10 @@ pub(crate) async fn my_work(
             .await
             .map_err(map_storage_error)?
     };
-    let now = Utc::now();
-    let overdue_task_count = tasks
-        .iter()
-        .filter(|task| {
-            task.due_at
-                .as_deref()
-                .is_some_and(|due| repomemo_storage::due_has_passed(due, now))
-        })
-        .count() as i64;
     Ok(Json(MyWork {
-        total_count: (tasks.len() + reviews.len() + mentions.len()) as i64,
-        overdue_task_count,
-        tasks,
+        total_count: assigned.total + (reviews.len() + mentions.len()) as i64,
+        overdue_task_count: assigned.overdue,
+        tasks: assigned.tasks,
         reviews,
         mentions,
     }))

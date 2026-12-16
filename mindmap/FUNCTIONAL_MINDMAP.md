@@ -3329,6 +3329,10 @@ The backup drill exercises a checksum-verified second copy, isolated restore, da
 
 - The CAIRN button and its menu left the top bar; a floating button opens the chat on any page but CAIRN's own. The *Quick question* dialog is removed, as the panel does the same without leaving the page.
 
+## V0.11.422 — My work reads a page of tasks.
+
+- My work and the profile read one page of assigned tasks; My work's totals still count them all.
+
 ## V0.11.421 — Overdue starts after the due day everywhere.
 
 - A task due on a date is overdue only once that day is over, in every count: the figures, CAIRN, the digest, My work and the list.

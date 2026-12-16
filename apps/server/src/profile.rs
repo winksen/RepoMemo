@@ -54,13 +54,16 @@ pub(crate) async fn list_profile_tasks(
     subject: AuthenticatedSubject,
     State(state): State<AppState>,
 ) -> Result<Json<Vec<CollaborationTask>>, ApiError> {
-    let mut tasks = state
+    let assigned = state
         .storage
-        .list_assigned_collaboration_tasks(&subject.user_id)
+        .assigned_collaboration_tasks(
+            &subject.user_id,
+            subject.token_workspaces(),
+            repomemo_storage::MAX_TASK_PAGE,
+        )
         .await
         .map_err(map_storage_error)?;
-    tasks.retain(|task| subject.token_reaches(&task.workspace_id));
-    Ok(Json(tasks))
+    Ok(Json(assigned.tasks))
 }
 
 pub(crate) async fn list_notifications(

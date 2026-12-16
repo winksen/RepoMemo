@@ -2,6 +2,19 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.422 (2026-12-16)
+
+My work reads a page of tasks
+
+### Changed
+- My work and the profile's *Assigned to you* read at most one page (200) of a person's open tasks, in the same order as before, instead of every one. My work's total and overdue counts are counted in the database over all of them, with V0.11.421's rule, so they stay right when the list is cut. A token limited to some workspaces is narrowed in the query instead of after it.
+
+### Try it
+- Assign yourself more than 200 open tasks (a CSV import is quickest): My work lists 200 and its counts say how many there are.
+
+### Checks
+- A storage test covers the page, the totals, the overdue count and a token's workspaces; `cargo check --tests` passes, the test was not run.
+
 ## V0.11.421 (2026-12-16)
 
 Overdue starts after the due day everywhere

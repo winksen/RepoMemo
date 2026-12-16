@@ -364,6 +364,14 @@ impl std::fmt::Debug for StorageEngine {
     }
 }
 
+/// A page of the tasks assigned to a person, with their totals (V0.11.422).
+#[derive(Debug, Clone, Default)]
+pub struct AssignedTasks {
+    pub tasks: Vec<CollaborationTask>,
+    pub total: i64,
+    pub overdue: i64,
+}
+
 #[derive(Debug, Clone, Default)]
 pub struct NewCollaborationTask {
     pub title: String,

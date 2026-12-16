@@ -901,6 +901,11 @@ pub(crate) struct TokenGrant {
 impl AuthenticatedSubject {
     /// Whether a request made with this subject may touch the workspace at all: always for a session or an unlimited
     /// token, and only for the chosen workspaces of a limited one.
+    /// The only workspaces this subject's token reaches, or `None` for a session or an unlimited token.
+    pub(crate) fn token_workspaces(&self) -> Option<&[String]> {
+        self.token.as_ref().and_then(|grant| grant.workspaces.as_deref())
+    }
+
     pub(crate) fn token_reaches(&self, workspace_id: &str) -> bool {
         self.token
             .as_ref()

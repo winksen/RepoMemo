@@ -76,23 +76,62 @@ impl StorageEngine {
         Ok(rows.into_iter().map(CollaborationTask::from).collect())
     }
 
-    pub async fn list_assigned_collaboration_tasks(&self, user_id: &str) -> Result<Vec<CollaborationTask>> {
-        let rows = sqlx::query_as::<_, CollaborationTaskRow>(sqlx::AssertSqlSafe(format!(
-            r#"{TASK_SELECT}
-            JOIN workspace_memberships AS membership
-              ON membership.workspace_id = task.workspace_id AND membership.user_id = ?1 AND (membership.expires_at IS NULL OR membership.expires_at > ?2)
-            WHERE task.assignee_user_id = ?1 AND task.status != 'done'
-            ORDER BY
-              CASE task.priority WHEN 'urgent' THEN 0 WHEN 'high' THEN 1 WHEN 'medium' THEN 2 ELSE 3 END,
-              task.due_at IS NULL,
-              task.due_at ASC,
-              task.updated_at DESC"#
-        )))
-        .bind(user_id)
-        .bind(Utc::now().to_rfc3339())
-        .fetch_all(self.reader())
-        .await?;
-        Ok(rows.into_iter().map(CollaborationTask::from).collect())
+    /// The open tasks assigned to a person in workspaces they still belong to (V0.11.422): the first `limit` in My work's order,
+    /// with how many there are and how many are overdue, counted in SQL. `workspaces` narrows them for a token limited to some.
+    pub async fn assigned_collaboration_tasks(
+        &self,
+        user_id: &str,
+        workspaces: Option<&[String]>,
+        limit: i64,
+    ) -> Result<AssignedTasks> {
+        let now = Utc::now();
+        let assigned = |select: &str| {
+            let mut builder = QueryBuilder::<Sqlite>::new(format!(
+                "{select} JOIN workspace_memberships AS membership ON membership.workspace_id = task.workspace_id AND membership.user_id = "
+            ));
+            builder
+                .push_bind(user_id.to_owned())
+                .push(" AND (membership.expires_at IS NULL OR membership.expires_at > ")
+                .push_bind(now.to_rfc3339())
+                .push(") WHERE task.assignee_user_id = ")
+                .push_bind(user_id.to_owned())
+                .push(" AND task.status != 'done'");
+            match workspaces {
+                Some([]) => {
+                    builder.push(" AND 1 = 0");
+                }
+                Some(ids) => {
+                    builder.push(" AND task.workspace_id IN (");
+                    let mut list = builder.separated(", ");
+                    for id in ids {
+                        list.push_bind(id.clone());
+                    }
+                    list.push_unseparated(")");
+                }
+                None => {}
+            }
+            builder
+        };
+        let mut counts = assigned(&format!(
+            "SELECT COUNT(*), COALESCE(SUM(CASE WHEN {} THEN 1 ELSE 0 END), 0) FROM workspace_tasks AS task",
+            crate::task_query::overdue_sql("task.due_at", now)
+        ));
+        let (total, overdue): (i64, i64) = counts.build_query_as().fetch_one(self.reader()).await?;
+        let mut page = assigned(TASK_SELECT);
+        page.push(
+            " ORDER BY CASE task.priority WHEN 'urgent' THEN 0 WHEN 'high' THEN 1 WHEN 'medium' THEN 2 ELSE 3 END, \
+             task.due_at IS NULL, task.due_at ASC, task.updated_at DESC LIMIT ",
+        )
+        .push_bind(limit.clamp(1, crate::MAX_TASK_PAGE));
+        let rows = page
+            .build_query_as::<CollaborationTaskRow>()
+            .fetch_all(self.reader())
+            .await?;
+        Ok(AssignedTasks {
+            tasks: rows.into_iter().map(CollaborationTask::from).collect(),
+            total,
+            overdue,
+        })
     }
 
     /// A task by its number in the workspace (the 12 of `T-12`), or none.
