@@ -1,7 +1,8 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { Time } from "../components/ui/time";
-import { apiMessage, formatBytes, formatDate, formatDuration, formatRecentTime, formatRelativeTime, formatShare, formatTime } from "../web/format";
+import { apiMessage, formatBytes, formatDate, formatDuration, formatRecentTime, formatRelativeTime, formatShare, formatTaskDueDate, formatTime } from "../web/format";
+import { formatDayMonth } from "../lib/locale";
 
 afterEach(cleanup);
 
@@ -18,6 +19,13 @@ describe("formatting helpers", () => {
     expect(formatDuration(12 * 60)).toBe("12 min");
     expect(formatDuration(5 * 3600 + 10 * 60)).toBe("5 h 10 min");
     expect(formatDuration(3 * 86400 + 4 * 3600)).toBe("3 d 4 h");
+  });
+
+  it("shows a due date as the day it names, whatever the time zone", () => {
+    const tenth = formatDayMonth(new Date(2026, 11, 10));
+    expect(formatTaskDueDate("2026-12-10")).toBe(tenth);
+    expect(formatTaskDueDate("2026-12-10T23:59:59Z")).toBe(tenth);
+    expect(formatTaskDueDate("soon")).toBe("soon");
   });
 
   it("rounds a share and keeps a tiny one visible", () => {

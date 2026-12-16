@@ -133,8 +133,10 @@ export function isTaskOverdue(task: CollaborationTask) {
   return !Number.isNaN(dueAt.getTime()) && dueAt.getTime() < Date.now();
 }
 
+/** A due date is a calendar day: its `YYYY-MM-DD` part is read as a local day, so no time zone moves it (V0.11.420). */
 export function formatTaskDueDate(value: string) {
-  const date = new Date(value);
+  const day = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
+  const date = day ? new Date(Number(day[1]), Number(day[2]) - 1, Number(day[3])) : new Date(value);
   if (Number.isNaN(date.getTime())) return value;
   return formatDayMonth(date);
 }

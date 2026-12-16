@@ -217,7 +217,7 @@ export function SharedTaskPage({ accessToken, apiAvailable, onBack, onOpenArtifa
   const differing = currentForm && attemptForm ? conflictingFields(attemptForm, currentForm) : [];
   const show = (values: TaskForm, field: keyof TaskForm) => {
     if (field === "assigneeId") return values.assigneeId ? assigneeName(values.assigneeId) : "Unassigned";
-    if (field === "dueDate") return values.dueDate ? formatTaskDueDate(`${values.dueDate}T00:00:00Z`) : "None";
+    if (field === "dueDate") return values.dueDate ? formatTaskDueDate(values.dueDate) : "None";
     if (field === "description") return values.description || "Empty";
     return values[field] || "Empty";
   };

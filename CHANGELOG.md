@@ -2,6 +2,19 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.420 (2026-12-16)
+
+Due dates show the day chosen
+
+### Fixed
+- A due date is shown as the calendar day it names, in the task list, on the task's page, in the profile and in My work. It was read as a moment in UTC, so `2026-12-10T23:59:59Z` showed as 11 December east of UTC and `2026-12-10` as 9 December west of it. Tasks saved before V0.11.419 show their day too.
+
+### Try it
+- Set the computer's time zone to UTC+1, then to UTC−8, and open a task due on 10 December: both show 10 Dec.
+
+### Checks
+- A web test covers a date, a time at the end of the day and text that is not a date; `npm run typecheck` passes, the test was not run.
+
 ## V0.11.419 (2026-12-16)
 
 A chosen due date is saved as a day

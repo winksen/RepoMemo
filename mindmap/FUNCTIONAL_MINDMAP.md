@@ -3329,6 +3329,10 @@ The backup drill exercises a checksum-verified second copy, isolated restore, da
 
 - The CAIRN button and its menu left the top bar; a floating button opens the chat on any page but CAIRN's own. The *Quick question* dialog is removed, as the panel does the same without leaving the page.
 
+## V0.11.420 — Due dates show the day chosen.
+
+- A due date shows the day it names in every time zone, in the list, on the task's page, in the profile and in My work.
+
 ## V0.11.419 — A chosen due date is saved as a day.
 
 - A due date picked in the task form or on its page is saved as a day, not as 23:59 UTC of that day.
