@@ -41,3 +41,6 @@ apps/desktop/src-tauri/tauri.signing.conf.json
 
 # Written by a release build (scripts/third-party-notices.mjs).
 THIRD_PARTY_NOTICES.md
+
+# The API checks' mail catcher certificates (V0.11.442).
+e2e/api-checks/.catcher/

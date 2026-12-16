@@ -121,6 +121,9 @@ jobs:
     name: docker compose up
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    env:
+      # The API checks' mail catcher (V0.11.442) is added to the stack.
+      COMPOSE_FILE: docker-compose.yml:docker-compose.build.yml:e2e/api-checks/compose.mail.yml
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -136,6 +139,14 @@ jobs:
             echo "REPOMEMO_JWT_SECRET=$(openssl rand -hex 32)"
             echo "REPOMEMO_SECRET_KEY=$(openssl rand -hex 32)"
           } > .env
+      - name: A throwaway authority and certificate for the mail catcher (V0.11.442)
+        run: |
+          mkdir -p e2e/api-checks/.catcher && cd e2e/api-checks/.catcher
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj "/CN=API checks authority" -keyout ca.key -out ca.pem
+          openssl req -newkey rsa:2048 -nodes -subj "/CN=mail.test" -keyout key.pem -out cert.csr
+          printf 'subjectAltName=DNS:mail.test\nbasicConstraints=CA:FALSE\nextendedKeyUsage=serverAuth\n' > cert.ext
+          openssl x509 -req -in cert.csr -CA ca.pem -CAkey ca.key -CAcreateserial -days 1 -extfile cert.ext -out cert.pem
+          chmod a+r ./*.pem
       - name: Build and start the stack
         run: docker compose up --build --detach --wait --wait-timeout 900
       - name: The server answers ready through the proxy
@@ -176,7 +187,7 @@ jobs:
           # The route sweep, both permission matrices and the token scopes, against the server the smoke test set up. A 5xx,
           # a cell that differs from the rules or a read or write token reaching System fails the job; every script runs.
           status=0
-          for check in sweep matrix matrix2 matrix-projects token-scopes two-step backup; do
+          for check in sweep matrix matrix2 matrix-projects token-scopes two-step backup mail; do
             echo "== $check"
             node "e2e/api-checks/$check.mjs" || status=1
           done
@@ -186,6 +197,8 @@ jobs:
           REPOMEMO_API_URL: https://localhost
           REPOMEMO_ADMIN_EMAIL: smoke-admin@example.com
           REPOMEMO_ADMIN_PASSWORD: a-long-enough-smoke-password-1
+          REPOMEMO_MAIL_CATCHER_KEY: e2e/api-checks/.catcher/key.pem
+          REPOMEMO_MAIL_CATCHER_CERT: e2e/api-checks/.catcher/cert.pem
       - name: What the stack logged
         if: failure()
         run: docker compose logs --no-color --tail 200

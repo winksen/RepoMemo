@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.442 (2026-12-16)
+
+Mail checks
+
+### Added
+- `e2e/api-checks/mail.mjs` points the server's mail at a small catcher (`mail-catcher.mjs`, an SMTP server with STARTTLS written for the checks, no dependency) and checks that an invitation, a password reset, a due reminder and the daily digest each arrive once, and that each link works: the invitation's token registers the person, the reset's token sets a new password, and the reminder's and the digest's pages open.
+- CI's compose job adds `e2e/api-checks/compose.mail.yml` to the stack: the server reaches the runner as `mail.test`, may send to that private address, and trusts a throwaway authority the job makes with `openssl`. Without a catcher certificate the check is skipped, so `npm run api:checks` still runs elsewhere.
+
+### Checks
+- `node --check` and `container:check` pass. Not run: the check needs a server and the CI job.
+
 ## V0.11.441 (2026-12-16)
 
 Backup and restore checks
