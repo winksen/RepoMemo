@@ -52,6 +52,7 @@ import { jumpLabel, useFollowThread } from "./useFollowThread";
 import { AnswerActions } from "./AnswerActions";
 import { sendsMessage } from "../lib/shortcuts";
 import { announce, spokenText } from "../lib/announce";
+import { formatNumber } from "../lib/locale";
 
 /** A new line, for the fields an ability asks. */
 const NL = String.fromCharCode(10);
@@ -130,7 +131,7 @@ function budgetNote(budget: AgentCapabilities["budget"]): JSX.Element | null {
     budget.tokens_limit ? { name: "tokens", left: Math.max(0, budget.tokens_limit - budget.tokens_used), of: budget.tokens_limit } : null,
   ].filter((item): item is { name: string; left: number; of: number } => item !== null && item.left / item.of < 0.2);
   if (!left.length) return null;
-  return <p>{left.map((item) => `${item.left.toLocaleString()} of ${item.of.toLocaleString()} ${item.name} left today`).join(" · ")}</p>;
+  return <p>{left.map((item) => `${formatNumber(item.left)} of ${formatNumber(item.of)} ${item.name} left today`).join(" · ")}</p>;
 }
 
 export function AssistantPanel({ accessToken, composerHeader, hideChatList = false, onChatChange, onOpenArtifact, optionsHost, requestedChatId, variant = "dock", workspaceId }: {

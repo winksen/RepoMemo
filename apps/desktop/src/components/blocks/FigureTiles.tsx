@@ -1,6 +1,7 @@
 import type { Icon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { Skeleton } from "../ui/skeleton";
+import { formatNumber } from "../../lib/locale";
 
 /** One figure: an icon, a name and a number. A figure that is not known yet (`null` or `undefined`) shows a skeleton. */
 export interface FigureTile {
@@ -22,7 +23,7 @@ export function FigureTiles({ tiles }: { tiles: FigureTile[] }) {
     {tiles.map(({ icon: Icon, label, note, value }) => <div key={label}>
       {Icon ? <span aria-hidden="true" className="shared-org-card-mark"><Icon size={28} weight="fill" /></span> : null}
       <dt>{label}</dt>
-      <dd>{value === null || value === undefined ? <Skeleton height={22} width={48} /> : typeof value === "number" ? value.toLocaleString() : value}</dd>
+      <dd>{value === null || value === undefined ? <Skeleton height={22} width={48} /> : typeof value === "number" ? formatNumber(value) : value}</dd>
       {note ? <span>{note}</span> : null}
     </div>)}
   </dl>;

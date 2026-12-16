@@ -10,6 +10,7 @@ import { Table } from "./ui/table";
 import { showToast } from "./ui/toast";
 import { ICON_SIZE } from "./ui/icon";
 import { apiMessage } from "../web/format";
+import { formatNumber } from "../lib/locale";
 
 const HISTORY_NAME = "console-history";
 const HISTORY_LIMIT = 100;
@@ -49,7 +50,7 @@ function stripJsonFlag(line: string): { command: string; raw: boolean } {
 function cell(value: unknown): string {
   if (value === null || value === undefined || value === "") return "—";
   if (typeof value === "boolean") return value ? "yes" : "no";
-  if (typeof value === "number") return value.toLocaleString();
+  if (typeof value === "number") return formatNumber(value);
   if (typeof value === "object") return JSON.stringify(value);
   return String(value);
 }

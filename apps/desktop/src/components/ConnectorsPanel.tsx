@@ -28,6 +28,7 @@ import { apiMessage, formatTime } from "../web/format";
 import { workspaceKeys } from "../lib/queryClient";
 import { useServerState } from "../lib/useServerState";
 import { LearnMore } from "./ui/learn-more";
+import { formatNumber } from "../lib/locale";
 
 const STATUS_LABEL: Record<string, string> = {
   pending: "Not synced yet",
@@ -230,7 +231,7 @@ export function ConnectorSettings({
             <code className="rm-repo-path">{connector.location}</code>
             <span className="rm-map-muted">
               {HEALTH_LABEL[running ? "syncing" : connector.health.state] ?? STATUS_LABEL[connector.status] ?? connector.status}
-              {" · "}{connector.open_items.toLocaleString()} open · {connector.closed_items.toLocaleString()} closed
+              {" · "}{formatNumber(connector.open_items)} open · {formatNumber(connector.closed_items)} closed
               {connector.last_synced_at ? ` · last sync ${formatTime(connector.last_synced_at)}` : ""}
               {connector.has_credential ? " · with a token" : " · no token"}
               {connector.last_report?.more_to_fetch ? " · more to fetch on the next sync" : ""}
@@ -242,7 +243,7 @@ export function ConnectorSettings({
               Paused{connector.paused_until ? ` until ${formatTime(connector.paused_until)}` : " until the token is replaced"}: {connector.paused_reason}
             </span> : null}
             {connector.quarantine ? <span className="rm-map-muted">
-              Held back since {formatTime(connector.quarantine.since)} ({connector.quarantine.items.toLocaleString()} items are out of search, files and exports): {connector.quarantine.detail}
+              Held back since {formatTime(connector.quarantine.since)} ({formatNumber(connector.quarantine.items)} items are out of search, files and exports): {connector.quarantine.detail}
             </span> : null}
             {connector.has_webhook ? <span className="rm-map-muted">Webhook on{connector.webhook_last_received_at ? ` · last call ${formatTime(connector.webhook_last_received_at)}` : " · no call yet"}</span> : null}
           </div>
@@ -271,7 +272,7 @@ export function ConnectorSettings({
         <strong><CircleCheck size={ICON_SIZE.md} /> The server can read this {check.provider === "gitlab" ? "project" : "repository"}'s issues</strong>
         <dl className="rm-repo-facts">
           <div><dt>Repository</dt><dd>{check.name} <span className="rm-map-muted">{check.private ? "private" : "public"}</span></dd></div>
-          <div><dt>Open issues</dt><dd>{check.open_issues.toLocaleString()}</dd></div>
+          <div><dt>Open issues</dt><dd>{formatNumber(check.open_issues)}</dd></div>
         </dl>
         <dl className="rm-repo-facts">
           <div><dt>Copied</dt><dd>{check.preview.copies.join(". ")}.</dd></div>
@@ -280,7 +281,7 @@ export function ConnectorSettings({
         </dl>
         {check.preview.refusal ? <span className="rm-map-muted">{check.preview.refusal}</span> : null}
         {check.already_connected ? <span className="rm-map-muted">This repository's issues are already connected to the workspace.</span> : null}
-        {!check.preview.refusal && !check.already_connected ? <Checkbox checked={approved} label={`I approve sharing this copy with every member of the workspace (${check.preview.audience_members.toLocaleString()})`} onCheckedChange={setApproved} /> : null}
+        {!check.preview.refusal && !check.already_connected ? <Checkbox checked={approved} label={`I approve sharing this copy with every member of the workspace (${formatNumber(check.preview.audience_members)})`} onCheckedChange={setApproved} /> : null}
       </div> : null}
       <div className="rm-health-actions">
         <Button busy={busy && !checkIsCurrent} disabled={busy || !link.trim()} type="submit" variant={checkIsCurrent ? "secondary" : "main"}><Refresh size={ICON_SIZE.sm} /> {checkIsCurrent ? "Check again" : "Check access"}</Button>
@@ -329,7 +330,7 @@ export function ConnectorSettings({
     </Dialog> : null}
 
     {removing ? <Dialog
-      description={<>Remove <strong>{removing.name}</strong> and its {(removing.open_items + removing.closed_items).toLocaleString()} items from the workspace? Their index, comments and memory-card links are deleted too. Nothing changes in the tracker.</>}
+      description={<>Remove <strong>{removing.name}</strong> and its {formatNumber(removing.open_items + removing.closed_items)} items from the workspace? Their index, comments and memory-card links are deleted too. Nothing changes in the tracker.</>}
       footer={<><DialogCancel onClick={() => setRemoving(null)} /><Button busy={busy} onClick={() => void remove(removing)} variant="danger">Remove connector</Button></>}
       onClose={() => setRemoving(null)}
       open

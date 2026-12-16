@@ -13,6 +13,7 @@ import { showToast } from "../../components/ui/toast";
 import { apiMessage, formatTime } from "../format";
 import { RefreshButton, useSystemData } from "../system/shared";
 import { LocalModelsOffer } from "./LocalModelsOffer";
+import { formatNumber } from "../../lib/locale";
 
 const REFRESH_LABELS: Record<string, string> = {
   preparing: "a new brief is being written",
@@ -56,7 +57,7 @@ export function SetupPanel({ accessToken, canChange }: { accessToken: string; ca
         <th scope="row">{row.workspace_name}</th>
         <td><Badge>{STATE_LABELS[row.state] ?? row.state}</Badge>{row.state !== "approved" && !row.required ? <span className="shared-muted-copy"> · no text model, so CAIRN is not held</span> : null}
           {row.state === "approved" && row.draft_state ? <span className="shared-muted-copy"> · {REFRESH_LABELS[row.draft_state]}</span> : null}
-          {row.state === "approved" && row.changes_since ? <span className="shared-muted-copy"> · {row.changes_since.toLocaleString()} {row.changes_since === 1 ? "change" : "changes"} since approval</span> : null}</td>
+          {row.state === "approved" && row.changes_since ? <span className="shared-muted-copy"> · {formatNumber(row.changes_since)} {row.changes_since === 1 ? "change" : "changes"} since approval</span> : null}</td>
         <td>{row.updated_at ? formatTime(row.updated_at) : <span className="shared-muted-copy">Never</span>}</td>
         <td>{canChange ? (row.state === "ready" || row.draft_state === "ready"
           ? <Button onClick={() => setReviewing({ id: row.workspace_id, name: row.workspace_name })} type="button" variant="secondary">Review</Button>

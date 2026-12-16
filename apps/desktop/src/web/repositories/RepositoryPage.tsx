@@ -32,6 +32,7 @@ import { ViewAtCommit } from "../common";
 import { askCairn } from "../askCairn";
 import { CairnIcon } from "../../components/CairnIcon";
 import { GeneratedLabel } from "../../components/GeneratedLabel";
+import { formatNumber } from "../../lib/locale";
 
 /** Order and labels of the technology groups in the project analysis. */
 const STACK_CATEGORIES: [string, string][] = [
@@ -137,11 +138,11 @@ export function RepositoryDetailView({
         <div><dt>Location</dt><dd><code className="rm-repo-path">{repository.root_path}</code></dd></div>
         <div><dt><GitBranch size={ICON_SIZE.sm} /> Branch</dt><dd>{commit?.branch ?? repository.settings.branch ?? "Checked-out branch"}</dd></div>
         <div><dt><GitCommit size={ICON_SIZE.sm} /> Commit</dt><dd>{commit ? <><code>{commit.sha.slice(0, 7)}</code> <CopyButton label="Copy the commit hash" value={commit.sha} /> {commit.summary} <span className="rm-map-muted">· {commit.author_name} · {formatTime(commit.committed_at)}</span></> : <span className="rm-map-muted">Not synced yet</span>}</dd></div>
-        <div><dt>Files</dt><dd>{repository.file_count.toLocaleString()} indexed{repository.last_synced_at ? <span className="rm-map-muted"> · synced {formatTime(repository.last_synced_at)}</span> : null}</dd></div>
+        <div><dt>Files</dt><dd>{formatNumber(repository.file_count)} indexed{repository.last_synced_at ? <span className="rm-map-muted"> · synced {formatTime(repository.last_synced_at)}</span> : null}</dd></div>
         {!job && repository.status === "error" && repository.last_error ? <div><dt>Last error</dt><dd>{repository.last_error}</dd></div> : null}
       </dl>
       {job ? <div className="rm-repo-progress" role="status">
-        <div><span>{STAGE_LABEL[job.stage] ?? job.stage}</span><span>{job.progress_total ? `${job.progress_current.toLocaleString()} / ${job.progress_total.toLocaleString()}` : ""}</span></div>
+        <div><span>{STAGE_LABEL[job.stage] ?? job.stage}</span><span>{job.progress_total ? `${formatNumber(job.progress_current)} / ${formatNumber(job.progress_total)}` : ""}</span></div>
         <progress aria-label={`Sync progress for ${repository.name}`} max={100} value={progress ?? undefined} />
       </div> : null}
       <div className="rm-health-actions">
@@ -153,7 +154,7 @@ export function RepositoryDetailView({
     </section>
     </aside>
     <div className="rm-repo-main">
-    {repository.file_count ? <section className="shared-record-panel rm-repo-page"><PanelHeading description={repository.file_count.toLocaleString()} icon={FolderCode} title="Files" /><RepositoryFiles accessToken={accessToken} onOpenArtifact={onOpenArtifact} repository={repository} /></section> : null}
+    {repository.file_count ? <section className="shared-record-panel rm-repo-page"><PanelHeading description={formatNumber(repository.file_count)} icon={FolderCode} title="Files" /><RepositoryFiles accessToken={accessToken} onOpenArtifact={onOpenArtifact} repository={repository} /></section> : null}
 
     <section className="shared-record-panel rm-repo-page">
       <PanelHeading description={summary ? summary.provider_name : null} icon={CairnIcon} title="Summary" />
@@ -178,7 +179,7 @@ export function RepositoryDetailView({
     </section> : null}
 
     <section className="shared-record-panel rm-repo-page">
-      <PanelHeading description={overview ? <>{overview.file_count.toLocaleString()} files · {formatBytes(overview.total_bytes)}</> : null} icon={FolderCode} title="Content overview" />
+      <PanelHeading description={overview ? <>{formatNumber(overview.file_count)} files · {formatBytes(overview.total_bytes)}</> : null} icon={FolderCode} title="Content overview" />
       {overview ? <div className="rm-repo-overview">
         <div className="rm-repo-languages">
           <h3 className="rm-repo-caption">Languages</h3>
@@ -188,7 +189,7 @@ export function RepositoryDetailView({
           
             <caption className="rm-repo-caption">Structure</caption>
             <thead><tr><th scope="col">Folder</th><th className="rm-table-number" scope="col">Files</th></tr></thead>
-            <tbody>{overview.folders.map((folder) => <tr key={folder.path}><th scope="row">{folder.path ? <code>{folder.path}/</code> : "Repository root"}</th><td className="rm-table-number">{folder.files.toLocaleString()}</td></tr>)}</tbody>
+            <tbody>{overview.folders.map((folder) => <tr key={folder.path}><th scope="row">{folder.path ? <code>{folder.path}/</code> : "Repository root"}</th><td className="rm-table-number">{formatNumber(folder.files)}</td></tr>)}</tbody>
           </Table>
         {overview.key_files.length ? <div className="rm-repo-block">
           <h3>Key files</h3>

@@ -9,6 +9,7 @@ import { showToast } from "../components/ui/toast";
 import { getSharedArtifactAtCommit } from "../lib/sharedApi";
 import { type FileCategory } from "./constants";
 import { apiMessage, citationChange, citationLines, formatMetricDay, formatDate } from "./format";
+import { formatNumber } from "../lib/locale";
 
 export function fileCategoryIcon(category: FileCategory, size: number) {
   if (category === "repository") return <RepositoryIcon size={size} />;
@@ -33,7 +34,7 @@ export function LoadingCanvas({ label }: { label: string }) {
   );
 }
 
-export function MetricBars({ emptyLabel, formatValue = (value: number) => value.toLocaleString(), items, summary, title }: { emptyLabel: string; formatValue?: (value: number) => string; items: WorkspaceMetricBreakdown[]; summary?: string; title: string }) {
+export function MetricBars({ emptyLabel, formatValue = (value: number) => formatNumber(value), items, summary, title }: { emptyLabel: string; formatValue?: (value: number) => string; items: WorkspaceMetricBreakdown[]; summary?: string; title: string }) {
   const visibleItems = items.slice(0, 5);
   const maximum = Math.max(...visibleItems.map((item) => item.value), 1);
   return <section className="shared-metric-panel"><div><h3>{title}</h3><span>{summary ?? (visibleItems.length ? `${visibleItems.length} categories` : "No data yet")}</span></div>{visibleItems.length ? <div className="shared-metric-bars">{visibleItems.map((item) => <div className="shared-metric-bar" key={item.label}><span>{item.label}</span><div aria-label={`${item.label}: ${formatValue(item.value)}`} className="shared-metric-bar-track" role="img"><i style={{ width: `${(item.value / maximum) * 100}%` }} /></div><strong>{formatValue(item.value)}</strong></div>)}</div> : <p className="shared-metric-empty">{emptyLabel}</p>}</section>;
@@ -53,7 +54,7 @@ export function ContributionCalendar({ items, title, total }: { items: Workspace
   const gridPosition = (index: number) => ({ gridColumnStart: Math.floor((startOffset + index) / 7) + 1, gridRowStart: ((startOffset + index) % 7) + 1 });
   const levelFor = (value: number) => value === 0 ? 0 : Math.max(1, Math.min(4, Math.ceil((value / maximum) * 4)));
   return <section className="shared-contribution-calendar">
-    <div className="shared-contribution-heading"><div><h3>{contributionTotal.toLocaleString()} contributions in the last year</h3><span>{title}</span></div></div>
+    <div className="shared-contribution-heading"><div><h3>{formatNumber(contributionTotal)} contributions in the last year</h3><span>{title}</span></div></div>
     <div className="shared-contribution-scroll">
       <div className="shared-contribution-months" aria-hidden="true">{monthMarkers.map((item) => { const index = calendarDays.indexOf(item); return <span key={item.label} style={{ gridColumnStart: gridPosition(index).gridColumnStart }}>{item.date.toLocaleDateString(undefined, { month: "short" })}</span>; })}</div>
       <div className="shared-contribution-body"><div className="shared-contribution-weekdays" aria-hidden="true"><span>Sun</span><span></span><span>Tue</span><span></span><span>Thu</span><span></span><span>Sat</span></div><div aria-label={`${title}: ${contributionTotal} contributions in the last year`} className="shared-contribution-grid" role="img">{calendarDays.map((item, index) => <span data-level={levelFor(item.value)} key={item.label} style={gridPosition(index)} title={`${formatMetricDay(item.label)}: ${item.value} contributions`} />)}</div></div>

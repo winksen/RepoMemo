@@ -4,6 +4,7 @@ import { accountKeys } from "../lib/queryClient";
 import { useServerState } from "../lib/useServerState";
 import type { SharedWorkspace } from "../types";
 import { isPulseCard, PULSE_CARD_TITLES } from "./workspace/pulseCards";
+import { formatNumber } from "../lib/locale";
 
 /**
  * The figures of the workspaces listed, from the query cache: one request however many workspaces there are, shown at
@@ -23,7 +24,7 @@ export function useDashboardFigures(accessToken: string, workspaces: SharedWorks
 export function headlineText(template: DashboardTemplate | null | undefined): string | null {
   const headline = template?.headline;
   if (!headline || !isPulseCard(headline.card)) return null;
-  return `${headline.value.toLocaleString()} ${PULSE_CARD_TITLES[headline.card].toLowerCase()}`;
+  return `${formatNumber(headline.value)} ${PULSE_CARD_TITLES[headline.card].toLowerCase()}`;
 }
 
 /** What a workspace's card says about its template: the name, and nothing for General. */

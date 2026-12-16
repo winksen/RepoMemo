@@ -2,6 +2,7 @@ import type { SystemSetting } from "../../types";
 import { Dropdown } from "../../components/ui/dropdown";
 import { Input } from "../../components/ui/input";
 import { Switch } from "../../components/ui/switch";
+import { formatNumber } from "../../lib/locale";
 
 export type SettingValue = boolean | number | string;
 
@@ -10,7 +11,7 @@ export function settingProblem(setting: SystemSetting, value: SettingValue): str
   if (setting.kind !== "integer") return null;
   const number = Number(value);
   if (Number.isInteger(number) && number >= setting.min && number <= setting.max) return null;
-  return `Between ${setting.min.toLocaleString()} and ${setting.max.toLocaleString()}${setting.unit ? ` ${setting.unit}` : ""}.`;
+  return `Between ${formatNumber(setting.min)} and ${formatNumber(setting.max)}${setting.unit ? ` ${setting.unit}` : ""}.`;
 }
 
 /**

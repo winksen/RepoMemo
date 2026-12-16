@@ -34,6 +34,7 @@ import { isSampleWorkspace } from "../lib/sampleWorkspace";
 import { useAiProviders, useArtifacts, useCapabilities, useFolders, useIndexFailures, useMembers, useMemoryCards, useMetrics, useOverview, useRetrievalFacets, useRunningJobs } from "./workspace/data";
 import { type WorkspacePage } from "./workspace/page";
 import { ICON_SIZE } from "../components/ui/icon";
+import { formatNumber } from "../lib/locale";
 
 export function SharedWorkspaceDetail({
   accessToken,
@@ -260,7 +261,7 @@ export function SharedWorkspaceDetail({
     {backgroundJobs.map((job) => {
       const progress = job.progress_total ? Math.min(100, Math.round((job.progress_current / job.progress_total) * 100)) : undefined;
       return <div className="rm-repo-progress shared-live-job" key={job.id} role="status">
-        <div><span>{JOB_KIND_LABEL[job.kind ?? ""] ?? job.kind} · {JOB_STAGE_LABEL[job.stage] ?? job.stage.replace(/_/g, " ")}</span><span>{job.progress_total ? `${job.progress_current.toLocaleString()} / ${job.progress_total.toLocaleString()}` : ""}</span></div>
+        <div><span>{JOB_KIND_LABEL[job.kind ?? ""] ?? job.kind} · {JOB_STAGE_LABEL[job.stage] ?? job.stage.replace(/_/g, " ")}</span><span>{job.progress_total ? `${formatNumber(job.progress_current)} / ${formatNumber(job.progress_total)}` : ""}</span></div>
         <div className="shared-live-job-bar"><progress aria-label={JOB_KIND_LABEL[job.kind ?? ""] ?? "Job progress"} max={100} value={progress} />{canWrite ? <Button disabled={job.cancel_requested} onClick={() => void stopJob(job)} type="button" variant="secondary">{job.cancel_requested ? "Stopping…" : "Stop"}</Button> : null}</div>
       </div>;
     })}

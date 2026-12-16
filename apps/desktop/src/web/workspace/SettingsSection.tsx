@@ -21,6 +21,7 @@ import { useMetrics } from "./data";
 import { type WorkspacePage } from "./page";
 import { SectionedSettings, type SettingsSection as SectionOfSettings } from "../../components/blocks";
 import { DangerZone } from "./DangerZone";
+import { formatNumber } from "../../lib/locale";
 
 export function SettingsSection({ page }: { page: WorkspacePage }) {
   const { accessToken, workspace, workspaceId, canManageMembers, canManageWorkspace, isLive, load, onWorkspaceUpdated } = page;
@@ -34,8 +35,8 @@ export function SettingsSection({ page }: { page: WorkspacePage }) {
     : totalChunks === 0
       ? "No indexed passages yet. They are embedded as soon as files are indexed."
       : embeddingPending
-        ? `${embeddedChunks.toLocaleString()} of ${totalChunks.toLocaleString()} passages embedded so far…`
-        : `All ${totalChunks.toLocaleString()} indexed passages are searchable by meaning.`;
+        ? `${formatNumber(embeddedChunks)} of ${formatNumber(totalChunks)} passages embedded so far…`
+        : `All ${formatNumber(totalChunks)} indexed passages are searchable by meaning.`;
   // Embedding runs in the background on the server; keep the settings
   // progress current while it does, and stop after a while if it stalls.
   // Embedding job events refresh it while the live stream is open.

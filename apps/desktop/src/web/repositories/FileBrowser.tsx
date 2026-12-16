@@ -9,6 +9,7 @@ import { Pagination } from "../../components/ui/pagination";
 import { usePagedList } from "../../lib/usePagedList";
 import { repositoryKeys } from "../../lib/queryClient";
 import { useServerState } from "../../lib/useServerState";
+import { formatNumber } from "../../lib/locale";
 
 export function RepositoryFiles({
   accessToken,
@@ -48,6 +49,6 @@ export function RepositoryFiles({
       </li>)}
     </ul>
     <Pagination {...paging.props} />
-    <span className="rm-map-muted">{matching.length.toLocaleString()} {matching.length === 1 ? "file" : "files"}</span>
+    <span className="rm-map-muted">{formatNumber(matching.length)} {matching.length === 1 ? "file" : "files"}</span>
   </div>;
 }

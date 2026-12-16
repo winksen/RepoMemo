@@ -30,6 +30,7 @@ import { SetupPanel } from "./SetupPanel";
 import { OrganizationCairnPanel } from "./OrganizationCairnPanel";
 import { Dropdown } from "../../components/ui/dropdown";
 import { CairnIcon } from "../../components/CairnIcon";
+import { formatNumber } from "../../lib/locale";
 
 export { CAIRN_ADMIN_SECTIONS };
 export type { CairnAdminSection };
@@ -94,10 +95,10 @@ function BudgetsPanel({ accessToken, budgets, canChange, onChanged }: { accessTo
       for (const budget of changed) values[budget.key] = Number(drafts[budget.key]);
       void save({ values }, `${changed.length} budget${changed.length === 1 ? "" : "s"} changed. The next run follows.`);
     }}>
-      {budgets.map((budget) => <Field hint={`${budget.description} From ${budget.min.toLocaleString()} to ${budget.max.toLocaleString()} ${budget.unit}. Default ${budget.default_value.toLocaleString()}.${budget.overridden && budget.updated_at ? ` Changed ${formatTime(budget.updated_at)}${budget.updated_by ? ` by ${budget.updated_by}` : ""}.` : ""}`} key={budget.key} label={`${budget.label} (${budget.unit})`}>
+      {budgets.map((budget) => <Field hint={`${budget.description} From ${formatNumber(budget.min)} to ${formatNumber(budget.max)} ${budget.unit}. Default ${formatNumber(budget.default_value)}.${budget.overridden && budget.updated_at ? ` Changed ${formatTime(budget.updated_at)}${budget.updated_by ? ` by ${budget.updated_by}` : ""}.` : ""}`} key={budget.key} label={`${budget.label} (${budget.unit})`}>
         <span className="rm-system-budget-row">
           <Input disabled={!canChange} inputMode="numeric" max={budget.max} min={budget.min} onChange={(event) => setDrafts((current) => ({ ...current, [budget.key]: event.target.value }))} suffix={budget.unit} type="number" value={drafts[budget.key] ?? String(budget.value)} />
-          {canChange && budget.overridden ? <Button busy={isBusy} onClick={() => void save({ reset: [budget.key] }, `${budget.label} is back to ${budget.default_value.toLocaleString()}.`)} type="button" variant="secondary">Restore default</Button> : null}
+          {canChange && budget.overridden ? <Button busy={isBusy} onClick={() => void save({ reset: [budget.key] }, `${budget.label} is back to ${formatNumber(budget.default_value)}.`)} type="button" variant="secondary">Restore default</Button> : null}
         </span>
       </Field>)}
       {canChange ? <Button busy={isBusy} disabled={changed.length === 0} type="submit" variant="main">Save budgets</Button> : null}

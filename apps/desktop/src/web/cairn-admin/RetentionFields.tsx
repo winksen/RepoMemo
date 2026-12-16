@@ -7,6 +7,7 @@ import { Field } from "../../components/ui/field";
 import { Input } from "../../components/ui/input";
 import { showToast } from "../../components/ui/toast";
 import { apiMessage } from "../format";
+import { formatNumber } from "../../lib/locale";
 
 function parse(text: string): number | null {
   const value = Number(text);
@@ -19,7 +20,7 @@ export function RetentionFields({ accessToken, disabled, guardrails, onChange, o
   async function preview() {
     try {
       const result = await previewCairnRetention(accessToken, organizationId, guardrails);
-      setCounts(`Saving would delete now: ${result.run_histories.toLocaleString()} run histories, ${result.chats.toLocaleString()} chats, ${result.personal_memories.toLocaleString()} personal memories.`);
+      setCounts(`Saving would delete now: ${formatNumber(result.run_histories)} run histories, ${formatNumber(result.chats)} chats, ${formatNumber(result.personal_memories)} personal memories.`);
     } catch (error) { showToast("error", apiMessage(error, "The count could not be made.")); }
   }
   const field = (label: string, key: "retention_trace_days" | "retention_chat_days" | "retention_memory_days", what: string, hint?: string) => <Field hint={limitRule(guardrails[key], (n) => `${what} are deleted after ${n} days.`, `${what} are kept as long as the server keeps them.`, hint)} label={label}>

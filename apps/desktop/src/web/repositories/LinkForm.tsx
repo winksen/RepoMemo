@@ -7,6 +7,7 @@ import { Input } from "../../components/ui/input";
 import { Textarea } from "../../components/ui/textarea";
 import { ICON_SIZE } from "../../components/ui/icon";
 import { RepoForm, isSshLink, isRemoteLink } from "./shared";
+import { formatNumber } from "../../lib/locale";
 
 export function RepositoryCheckResult({ check }: { check: RepoAccessCheck }) {
   return <div className="rm-repo-check">
@@ -18,7 +19,7 @@ export function RepositoryCheckResult({ check }: { check: RepoAccessCheck }) {
         ? <div><dt><GitCommit size={ICON_SIZE.sm} /> Commit</dt><dd><code>{check.commit.sha.slice(0, 7)}</code> <span className="rm-map-muted">· the files are counted after the first sync, which clones the repository</span></dd></div>
         : <>
           <div><dt><GitCommit size={ICON_SIZE.sm} /> Commit</dt><dd><code>{check.commit.sha.slice(0, 7)}</code> {check.commit.summary} <span className="rm-map-muted">· {check.commit.author_name} · {formatTime(check.commit.committed_at)}</span></dd></div>
-          <div><dt>Files</dt><dd>About {check.indexable_files.toLocaleString()} of {check.tracked_files.toLocaleString()} committed files will be indexed</dd></div>
+          <div><dt>Files</dt><dd>About {formatNumber(check.indexable_files)} of {formatNumber(check.tracked_files)} committed files will be indexed</dd></div>
         </>}
     </dl>
     {check.already_connected ? <span className="rm-map-muted">This repository is already linked to the workspace.</span> : null}

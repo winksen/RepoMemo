@@ -10,11 +10,12 @@ import { Input } from "./ui/input";
 import { showToast } from "./ui/toast";
 import { apiMessage, formatBytes, formatDate } from "../web/format";
 import { LearnMore } from "./ui/learn-more";
+import { formatNumber } from "../lib/locale";
 
 /** What the archive holds, as a sentence. */
 export function describeArchive(report: ArchiveImportReport): string {
   const { counts } = report;
-  const part = (count: number, one: string, many: string) => `${count.toLocaleString()} ${count === 1 ? one : many}`;
+  const part = (count: number, one: string, many: string) => `${formatNumber(count)} ${count === 1 ? one : many}`;
   return [
     part(counts.artifacts, "file", "files"),
     part(counts.folders, "folder", "folders"),

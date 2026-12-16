@@ -32,6 +32,7 @@ import type { Guardrails } from "../../types";
 import { CairnIcon } from "../../components/CairnIcon";
 import { InheritedFrom } from "../../components/InheritedFrom";
 import { organizationPath } from "../router";
+import { formatNumber } from "../../lib/locale";
 
 const TOOL_LABELS: Record<string, string> = { none: "No tools", json: "Tools as JSON", native: "Native tools" };
 
@@ -113,7 +114,7 @@ function Editor({ accessToken, onSaved, view, workspaceId }: { accessToken: stri
         <th scope="row">{model.display_name}{model.answering ? <small className="shared-muted-copy"> · answers now</small> : null}{view.organization_default_model_id === model.id ? <small className="shared-muted-copy"> · organization default</small> : null}</th>
         <td><Badge icon={model.locality === "cloud" ? <Cloud size={ICON_SIZE.sm} /> : <HardDrives size={ICON_SIZE.sm} />}>{model.locality === "cloud" ? "Cloud" : "Local"}</Badge></td>
         <td>{TOOL_LABELS[model.tool_mode] ?? model.tool_mode}</td>
-        <td>{model.context_tokens ? model.context_tokens.toLocaleString() : <span className="shared-muted-copy">Not tested</span>}</td>
+        <td>{model.context_tokens ? formatNumber(model.context_tokens) : <span className="shared-muted-copy">Not tested</span>}</td>
         <td><RoleLimitSelect disabled={!offered.includes(model.id)} label={model.display_name} onChange={(limit) => setRoles((current) => withLimit(current, model.id, limit))} roles={roles[model.id]} /></td>
       </tr>)}</tbody>
     </Table>

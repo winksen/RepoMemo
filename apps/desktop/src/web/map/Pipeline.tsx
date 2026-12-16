@@ -4,6 +4,7 @@ import { Button } from "../../components/ui/button";
 import { PanelHeading } from "../../components/ui/panel-heading";
 import { ICON_SIZE } from "../../components/ui/icon";
 import { percent } from "./shared";
+import { formatNumber } from "../../lib/locale";
 
 export function Pipeline({ canConfigure, map, onOpenEvidence, onOpenSettings }: { canConfigure: boolean; map: KnowledgeMap; onOpenEvidence: () => void; onOpenSettings: () => void }) {
   const { pipeline } = map;
@@ -15,14 +16,14 @@ export function Pipeline({ canConfigure, map, onOpenEvidence, onOpenSettings }: 
     <ol className="rm-map-stages">
       <li>
         <span className="rm-map-stage-step">1 · Stored</span>
-        <strong>{pipeline.file_count.toLocaleString()}</strong>
+        <strong>{formatNumber(pipeline.file_count)}</strong>
         <span>{pipeline.file_count === 1 ? "file" : "files"} in the workspace</span>
       </li>
       <li aria-hidden="true" className="rm-map-stage-arrow"><ArrowRight size={ICON_SIZE.md} /></li>
       <li>
         <span className="rm-map-stage-step">2 · Indexed</span>
         <strong>{indexedShare}%</strong>
-        <span>{pipeline.indexed_count.toLocaleString()} of {pipeline.file_count.toLocaleString()} files read and split</span>
+        <span>{formatNumber(pipeline.indexed_count)} of {formatNumber(pipeline.file_count)} files read and split</span>
         <Meter value={indexedShare} label="Files indexed" />
         {pipeline.pending_count || pipeline.failed_count ? <div className="rm-map-stage-issues">
           {pipeline.pending_count ? <span><Hourglass size={ICON_SIZE.sm} /> {pipeline.pending_count} waiting</span> : null}
@@ -32,7 +33,7 @@ export function Pipeline({ canConfigure, map, onOpenEvidence, onOpenSettings }: 
       <li aria-hidden="true" className="rm-map-stage-arrow"><ArrowRight size={ICON_SIZE.md} /></li>
       <li>
         <span className="rm-map-stage-step">3 · Passages</span>
-        <strong>{pipeline.passage_count.toLocaleString()}</strong>
+        <strong>{formatNumber(pipeline.passage_count)}</strong>
         <span>searchable pieces of text (sections or ~100 lines of code)</span>
       </li>
       <li aria-hidden="true" className="rm-map-stage-arrow"><ArrowRight size={ICON_SIZE.md} /></li>
@@ -44,7 +45,7 @@ export function Pipeline({ canConfigure, map, onOpenEvidence, onOpenSettings }: 
           {canConfigure ? <Button onClick={onOpenSettings} type="button" variant="secondary"><Search size={ICON_SIZE.sm} /> Set up AI for search</Button> : <span className="rm-map-muted">An administrator can turn it on in Settings.</span>}
         </> : <>
           <strong>{embeddedShare}%</strong>
-          <span>{pipeline.embedded_count!.toLocaleString()} of {pipeline.passage_count.toLocaleString()} passages embedded{pipeline.embedding_model ? ` with ${pipeline.embedding_model}` : ""}</span>
+          <span>{formatNumber(pipeline.embedded_count!)} of {formatNumber(pipeline.passage_count)} passages embedded{pipeline.embedding_model ? ` with ${pipeline.embedding_model}` : ""}</span>
           <Meter value={embeddedShare} label="Passages embedded" />
         </>}
       </li>

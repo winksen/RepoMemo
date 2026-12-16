@@ -14,6 +14,7 @@ import { showToast } from "./ui/toast";
 import { ICON_SIZE } from "./ui/icon";
 import { apiMessage, formatTime } from "../web/format";
 import { RetryIndexButton } from "./RetryIndexButton";
+import { formatNumber } from "../lib/locale";
 
 const DETECTORS: Record<HealthDetector, { label: string; looksFor: string; icon: ReactNode }> = {
   older_version_active: { label: "Older versions", looksFor: "An earlier upload of a file still active next to the latest one.", icon: <Versions size={ICON_SIZE.md} /> },
@@ -115,7 +116,7 @@ export function WorkspaceHealthPanel({
 
   return <section className="rm-health" aria-busy={isRefreshing}>
     <div className="rm-map-toolbar">
-      <span>{health.findings.length ? `${health.findings.length} finding${health.findings.length === 1 ? "" : "s"}` : "No findings"} across {health.checked_file_count.toLocaleString()} file{health.checked_file_count === 1 ? "" : "s"} in use</span>
+      <span>{health.findings.length ? `${health.findings.length} finding${health.findings.length === 1 ? "" : "s"}` : "No findings"} across {formatNumber(health.checked_file_count)} file{health.checked_file_count === 1 ? "" : "s"} in use</span>
       <Button disabled={isRefreshing} onClick={() => void load()} type="button" variant="secondary"><Refresh size={ICON_SIZE.sm} /> Check again</Button>
     </div>
     <FilterTiles label="Filter the findings" onSelect={(key) => setFilter((current) => (current === key ? "all" : key))} selected={filter} tiles={[

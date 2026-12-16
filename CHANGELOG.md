@@ -2,6 +2,19 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.435 (2026-12-16)
+
+Numbers in the person's locale
+
+### Changed
+- Every count on screen (CAIRN administration, the organization and workspace figures, the map, repositories, connectors, System settings and audit) is written with `formatNumber`, which follows the language chosen in the app, as V0.11.406 meant. 62 places in 33 files called the browser's `toLocaleString()` directly and so ignored that choice.
+
+### Try it
+- Choose another language for numbers in the app and open System › Overview or an organization's page: the counts use its separators.
+
+### Checks
+- `npm run typecheck` passes; no `toLocaleString()` is left in the client's code outside its tests.
+
 ## V0.11.434 (2026-12-16)
 
 Unused playbooks found by exact name

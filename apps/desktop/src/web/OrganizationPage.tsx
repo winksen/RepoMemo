@@ -13,6 +13,7 @@ import { FigureTiles, Tabs } from "../components/blocks";
 import { ICON_SIZE } from "../components/ui/icon";
 import { MetricBars, MetricTimeline } from "./common";
 import { ORGANIZATION_SECTIONS, type OrganizationSection } from "./constants";
+import { formatNumber } from "../lib/locale";
 
 const TABS: Record<OrganizationSection, { label: string; icon: IconComponent }> = {
   overview: { label: "Overview", icon: Dashboard },
@@ -53,7 +54,7 @@ export function OrganizationOverviewTab({ accessToken, figures, figuresLoading =
     key: accountKeys.organizationOverview(organization.id), fetch: () => getSharedOrganizationOverview(accessToken, organization.id), initial: null, staleTime: 15_000,
   });
   const loading = overview === null && query.isLoading;
-  const figure = (value: number | undefined) => loading || value === undefined ? <Skeleton height={22} width={48} /> : value.toLocaleString();
+  const figure = (value: number | undefined) => loading || value === undefined ? <Skeleton height={22} width={48} /> : formatNumber(value);
   const hasActivity = Boolean(overview?.activity_by_day.length);
   const cards = figures && workspaces?.length ? { figures, workspaces } : null;
   return <section aria-busy={loading} className="shared-organization-overview" aria-label="Organization overview">
@@ -68,9 +69,9 @@ export function OrganizationOverviewTab({ accessToken, figures, figuresLoading =
     {overview ? <>
       {cards ? <DashboardOverview figures={cards.figures} isLoading={figuresLoading} workspaces={cards.workspaces} /> : null}
       <div className="shared-metric-visuals">
-        {cards ? null : <MetricBars emptyLabel="Evidence appears when a workspace has files." items={barsBy(overview, "artifact_count")} summary={`${overview.artifact_count.toLocaleString()} in all`} title="Evidence by workspace" />}
-        <MetricBars emptyLabel="Memory cards appear when a workspace keeps some." items={barsBy(overview, "memory_card_count")} summary={`${overview.memory_card_count.toLocaleString()} in all`} title="Memory by workspace" />
-        <MetricBars emptyLabel="Open tasks appear here." items={barsBy(overview, "active_task_count")} summary={`${overview.active_task_count.toLocaleString()} open`} title="Active tasks by workspace" />
+        {cards ? null : <MetricBars emptyLabel="Evidence appears when a workspace has files." items={barsBy(overview, "artifact_count")} summary={`${formatNumber(overview.artifact_count)} in all`} title="Evidence by workspace" />}
+        <MetricBars emptyLabel="Memory cards appear when a workspace keeps some." items={barsBy(overview, "memory_card_count")} summary={`${formatNumber(overview.memory_card_count)} in all`} title="Memory by workspace" />
+        <MetricBars emptyLabel="Open tasks appear here." items={barsBy(overview, "active_task_count")} summary={`${formatNumber(overview.active_task_count)} open`} title="Active tasks by workspace" />
         {hasActivity ? <MetricTimeline items={overview.activity_by_day} title="Activity, last 30 days" /> : null}
         {hasActivity ? <MetricBars emptyLabel="No recent activity." items={barsBy(overview, "activity_count")} summary="last 30 days" title="Activity by workspace" /> : null}
       </div>
@@ -80,10 +81,10 @@ export function OrganizationOverviewTab({ accessToken, figures, figuresLoading =
           <thead><tr><th scope="col">Workspace</th><th className="rm-table-number" scope="col">Evidence</th><th className="rm-table-number" scope="col">Memory</th><th className="rm-table-number" scope="col">Active tasks</th>{hasActivity ? <th className="rm-table-number" scope="col">Activity, 30 days</th> : null}</tr></thead>
           <tbody>{overview.workspaces.map((workspace) => <tr key={workspace.workspace_id}>
             <th scope="row"><Button className="shared-link-button" onClick={() => onOpenWorkspace(workspace.workspace_id)} type="button" variant="secondary">{workspace.name}</Button></th>
-            <td className="rm-table-number">{workspace.artifact_count.toLocaleString()}</td>
-            <td className="rm-table-number">{workspace.memory_card_count.toLocaleString()}</td>
-            <td className="rm-table-number">{workspace.active_task_count.toLocaleString()}</td>
-            {hasActivity ? <td className="rm-table-number">{workspace.activity_count === null ? "—" : workspace.activity_count.toLocaleString()}</td> : null}
+            <td className="rm-table-number">{formatNumber(workspace.artifact_count)}</td>
+            <td className="rm-table-number">{formatNumber(workspace.memory_card_count)}</td>
+            <td className="rm-table-number">{formatNumber(workspace.active_task_count)}</td>
+            {hasActivity ? <td className="rm-table-number">{workspace.activity_count === null ? "—" : formatNumber(workspace.activity_count)}</td> : null}
           </tr>)}</tbody>
         </Table> : <p className="shared-muted-copy">No workspaces yet. Use New workspace to create the first one.</p>}
       </section>

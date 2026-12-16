@@ -7,6 +7,7 @@ import { PanelHeading } from "../../components/ui/panel-heading";
 import { ICON_SIZE } from "../../components/ui/icon";
 import { percent, HoverTip } from "./shared";
 import { orderCoverage } from "./emphasis";
+import { formatNumber } from "../../lib/locale";
 
 export function Coverage({ first, map }: { first?: string[]; map: KnowledgeMap }) {
   const [tooltip, setTooltip] = useState<HoverTip | null>(null);
@@ -36,7 +37,7 @@ export function Coverage({ first, map }: { first?: string[]; map: KnowledgeMap }
           ].filter((segment) => segment.count > 0);
           return <tr key={row.label}>
             <th scope="row">{row.label}</th>
-            <td className="rm-table-number">{row.file_count.toLocaleString()}</td>
+            <td className="rm-table-number">{formatNumber(row.file_count)}</td>
             <td>
               <div className="rm-map-stack">{segments.map((segment) => <span
                 className={`rm-map-segment ${segment.key}`}
@@ -46,7 +47,7 @@ export function Coverage({ first, map }: { first?: string[]; map: KnowledgeMap }
               />)}</div>
               <span className="rm-map-stack-caption">{row.indexed_count} of {row.file_count} indexed{row.failed_count ? ` · ${row.failed_count} failed` : ""}</span>
             </td>
-            <td className="rm-table-number">{row.passage_count.toLocaleString()}</td>
+            <td className="rm-table-number">{formatNumber(row.passage_count)}</td>
             <td className="rm-table-number">{embeddingOn ? `${percent(row.embedded_count, row.passage_count)}%` : <span className="rm-map-muted">Off</span>}</td>
           </tr>;
         })}</tbody>

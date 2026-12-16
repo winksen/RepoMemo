@@ -22,6 +22,7 @@ import { Tooltip } from "../../components/ui/tooltip";
 import { showToast } from "../../components/ui/toast";
 import { apiMessage } from "../format";
 import { useSystemData } from "../system/shared";
+import { formatNumber } from "../../lib/locale";
 
 const PURPOSES = [
   { label: "Text (answers, CAIRN)", value: "text" },
@@ -96,7 +97,7 @@ export function ModelsPanel({ accessToken, canChange }: { accessToken: string; c
         { compare: (left, right) => nameOf(left.connection_id).localeCompare(nameOf(right.connection_id)), header: "Connection", key: "connection", render: (model) => nameOf(model.connection_id) },
         { header: "Where", key: "where", render: (model) => <Tooltip content={model.locality === "cloud" ? "Runs on a server outside your network" : "Runs on your own network"}><span><Badge icon={model.locality === "cloud" ? <Cloud size={ICON_SIZE.sm} /> : <HardDrives size={ICON_SIZE.sm} />}>{model.locality === "cloud" ? "Cloud" : "Local"}</Badge></span></Tooltip> },
         { header: "Purpose", key: "purpose", render: (model) => <><Badge>{model.purpose}{model.vision && model.purpose !== "vision" ? " · sees images" : ""}</Badge>{model.purpose === "text" ? <small className="shared-muted-copy"> · {TOOL_LABELS[model.tool_mode] ?? model.tool_mode}</small> : null}</> },
-        { compare: (left, right) => left.context_tokens - right.context_tokens, header: "Context", key: "context", numeric: true, render: (model) => model.context_tokens ? model.context_tokens.toLocaleString() : <span className="shared-muted-copy">Not tested</span> },
+        { compare: (left, right) => left.context_tokens - right.context_tokens, header: "Context", key: "context", numeric: true, render: (model) => model.context_tokens ? formatNumber(model.context_tokens) : <span className="shared-muted-copy">Not tested</span> },
         { header: "State", key: "state", render: (model) => <>{model.enabled ? "On" : <span className="shared-muted-copy">Off</span>}{model.enabled && !model.selectable ? <small className="shared-muted-copy"> · connection off or not confirmed</small> : null}{model.uses ? ` · used ${model.uses}×` : ""}{model.fallback_model_id ? <small className="shared-muted-copy"> · falls back to {models.find((other) => other.id === model.fallback_model_id)?.display_name ?? "another model"}</small> : null}{model.purpose === "text" ? <div><Evaluation model={model} /></div> : null}</> },
       ]}
       empty={{ description: canChange ? "Add a connection above, then find the models its server offers." : "A CAIRN administrator adds them.", icon: <Cpu size={25} />, title: "No model yet" }}

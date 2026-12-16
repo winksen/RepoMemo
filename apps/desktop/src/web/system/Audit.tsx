@@ -22,6 +22,7 @@ import { useSystemData, count, RefreshButton } from "./shared";
 import { saveBlob } from "../../lib/saveBlob";
 import { systemKeys } from "../../lib/queryClient";
 import { LearnMore } from "../../components/ui/learn-more";
+import { formatNumber } from "../../lib/locale";
 
 /** What checking the chain found, in words. */
 export function chainWords(found: AuditVerification): string {
@@ -54,7 +55,7 @@ export function AuditSection({ accessToken, canExport }: { accessToken: string; 
     try {
       const { blob, filename, count } = await downloadSystemAuditExport(accessToken, { format, from, to, identityOnly });
       // The export is recorded by the server when it is sent; the toast says so only once the file is saved.
-      if (await saveBlob(blob, filename)) showToast("success", `Downloaded ${count.toLocaleString()} audit event${count === 1 ? "" : "s"}. The download is recorded in the trail.`);
+      if (await saveBlob(blob, filename)) showToast("success", `Downloaded ${formatNumber(count)} audit event${count === 1 ? "" : "s"}. The download is recorded in the trail.`);
       void reload();
     } catch (error) { showToast("error", apiMessage(error, "The audit trail could not be exported.")); }
     finally { setIsExporting(false); }

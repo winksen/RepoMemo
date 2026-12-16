@@ -26,6 +26,7 @@ import { useTemplate } from "../workspace/data";
 import { useRepositories } from "./useRepositories";
 import { RepositoryCheckResult, RepositoryFields } from "./LinkForm";
 import { LearnMore } from "../../components/ui/learn-more";
+import { formatNumber } from "../../lib/locale";
 
 /** Workspace Settings › Repositories: the workspace's repository links. A
  *  link is checked first, so an administrator sees whether the server can
@@ -264,7 +265,7 @@ export function RepositorySettings({
     </Dialog> : null}
 
     {removing ? <Dialog
-      description={<>Remove <strong>{removing.name}</strong> and its {removing.file_count.toLocaleString()} files from the workspace? Their index, comments and memory-card links are deleted too. The repository on disk is not touched.</>}
+      description={<>Remove <strong>{removing.name}</strong> and its {formatNumber(removing.file_count)} files from the workspace? Their index, comments and memory-card links are deleted too. The repository on disk is not touched.</>}
       footer={<><DialogCancel onClick={() => setRemoving(null)} /><Button busy={busy} onClick={() => void remove(removing)} variant="danger">Remove repository</Button></>}
       onClose={() => setRemoving(null)}
       open

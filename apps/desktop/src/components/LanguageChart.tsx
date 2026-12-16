@@ -2,6 +2,7 @@ import { useState } from "react";
 import { DonutCard, type DonutRow } from "./blocks";
 import type { RepoLanguageShare } from "../types";
 import { formatBytes, formatShare } from "../web/format";
+import { formatNumber } from "../lib/locale";
 
 /** Languages by share of repository bytes, as the shared donut card: choosing a language brings its slice forward. */
 export function LanguageChart({ languages, totalBytes }: { languages: RepoLanguageShare[]; totalBytes: number }) {
@@ -12,7 +13,7 @@ export function LanguageChart({ languages, totalBytes }: { languages: RepoLangua
     id: share.language,
     label: share.language,
     value: share.bytes,
-    detail: `${share.files.toLocaleString()} ${share.files === 1 ? "file" : "files"}`,
+    detail: `${formatNumber(share.files)} ${share.files === 1 ? "file" : "files"}`,
     color: share.language === "Other" ? "var(--color-text-subtle)" : `var(--chart-${(index % 7) + 1})`,
   }));
   return <DonutCard

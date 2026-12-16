@@ -1,5 +1,6 @@
 import type { Icon } from "@phosphor-icons/react";
 import { cn } from "../../lib/utils";
+import { formatNumber } from "../../lib/locale";
 
 export interface FilterTile {
   key: string;
@@ -18,7 +19,7 @@ export function FilterTiles({ label, onSelect, selected, tiles }: { label: strin
   return <div aria-label={label} className="rm-filter-tiles" role="group">
     {tiles.map(({ icon: Icon, key, label: name, value }) => <button aria-pressed={selected === key} className={cn("rm-filter-tile", selected === key && "is-pressed")} key={key} onClick={() => onSelect(key)} type="button">
       {Icon ? <span aria-hidden="true" className="shared-org-card-mark"><Icon size={24} weight="fill" /></span> : null}
-      <span><strong>{value.toLocaleString()}</strong><span>{name}</span></span>
+      <span><strong>{formatNumber(value)}</strong><span>{name}</span></span>
     </button>)}
   </div>;
 }

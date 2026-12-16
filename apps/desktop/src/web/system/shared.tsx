@@ -8,6 +8,7 @@ import { showToast } from "../../components/ui/toast";
 import { ICON_SIZE } from "../../components/ui/icon";
 import { useServerState } from "../../lib/useServerState";
 import { apiMessage } from "../format";
+import { formatNumber } from "../../lib/locale";
 
 /**
  * A System page's data, held in the query cache. It shows the cached answer at once, fetches again when the
@@ -25,7 +26,7 @@ export function useSystemData<T>(key: readonly unknown[], load: () => Promise<T>
 }
 
 export function count(value: number): string {
-  return value.toLocaleString();
+  return formatNumber(value);
 }
 
 export function RefreshButton({ isLoading, onClick }: { isLoading: boolean; onClick: () => void }) {
@@ -40,7 +41,7 @@ export function Facts({ items }: { items: [string, ReactNode][] }) {
 export function BarStrip({ label, values }: { label: string; values: { label: string; value: number }[] }) {
   const max = Math.max(1, ...values.map((entry) => entry.value));
   return <div aria-label={label} className="rm-system-bars" role="img">
-    {values.map((entry) => <span className="rm-system-bar" key={entry.label} title={`${entry.label}: ${entry.value.toLocaleString()}`}>
+    {values.map((entry) => <span className="rm-system-bar" key={entry.label} title={`${entry.label}: ${formatNumber(entry.value)}`}>
       <i style={{ height: `${entry.value ? Math.max(4, (entry.value / max) * 100) : 0}%` }} />
     </span>)}
   </div>;
