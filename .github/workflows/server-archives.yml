@@ -125,6 +125,51 @@ jobs:
           if ($run.ExitCode -ne 0) { throw "removing it exited with code $($run.ExitCode)" }
           if (Get-Service -Name RepoMemo -ErrorAction SilentlyContinue) { throw "the service is still registered" }
           if (-not (Test-Path (Join-Path $env:ProgramData "RepoMemo\repomemo.env"))) { throw "removing it took the settings" }
+      # SW-1 and SW-3 of the sweep of 2026-12-10 (V0.11.447): each must be refused, or the job fails.
+      - name: The installers refuse what a standard user planted, and a PORT that is not a number
+        if: matrix.os == 'windows'
+        shell: pwsh
+        run: |
+          $msi = (Get-Item "dist-server/repomemo-server-*.msi").FullName
+          $source = (Get-ChildItem (Join-Path $env:RUNNER_TEMP "unpacked") -Directory | Select-Object -First 1).FullName
+          # Refused, and for the reason named: a failure for any other reason would hide a missing check.
+          function Refused([scriptblock]$Run, [string]$What, [string]$Reason) {
+            $said = ""
+            try { $said = (& $Run 2>&1 | Out-String); $failed = $LASTEXITCODE -ne 0 } catch { $failed = $true; $said += "$_" }
+            Write-Host $said
+            if (-not $failed) { throw "$What was not refused" }
+            if ($said -notmatch $Reason) { throw "$What was refused, but not because '$Reason'" }
+            $global:LASTEXITCODE = 0
+          }
+          # A standard user, and what they could make under ProgramData before an install: a data folder of their own, and a
+          # settings file of their own in a folder an administrator made.
+          $password = "Check-" + [guid]::NewGuid().ToString("N") + "-a1"
+          net user rmcheck $password /add | Out-Null
+          if ($LASTEXITCODE -ne 0) { throw "could not make the standard user" }
+          $planted = Join-Path $env:ProgramData "RepoMemoPlanted"
+          New-Item -ItemType Directory -Force -Path $planted | Out-Null
+          icacls $planted /setowner rmcheck | Out-Null
+          $owned = Join-Path $env:ProgramData "RepoMemoOwned"
+          New-Item -ItemType Directory -Force -Path $owned | Out-Null
+          Set-Content -Path (Join-Path $owned "repomemo.env") -Value "REPOMEMO_SECRET_KEY=chosen-by-someone-else"
+          icacls (Join-Path $owned "repomemo.env") /setowner rmcheck | Out-Null
+          if ($LASTEXITCODE -ne 0) { throw "could not give the planted files to the standard user" }
+          try {
+            # SW-1: a planted data folder or settings file is refused by both scripts. The unpacked archive is an installed tree.
+            Refused { & ./deploy/windows-msi/configure.ps1 -InstallDir $source -DataDir $planted } "configure.ps1 with a planted data folder" "not made by an administrator"
+            Refused { & ./deploy/windows-msi/configure.ps1 -InstallDir $source -DataDir $owned } "configure.ps1 with a planted settings file" "not made by an administrator"
+            Refused { & (Join-Path $source "service\install.ps1") -Prefix (Join-Path $env:RUNNER_TEMP "prefix") -DataDir $planted } "install.ps1 with a planted data folder" "not made by an administrator"
+            Refused { & (Join-Path $source "service\install.ps1") -Prefix (Join-Path $env:RUNNER_TEMP "prefix") -DataDir $owned } "install.ps1 with a planted settings file" "not made by an administrator"
+            # SW-3: a PORT holding a quote, which would add parameters to the command line that runs as SYSTEM.
+            Refused { & ./deploy/windows-msi/configure.ps1 -InstallDir $source -Port '3020" -DataDir "C:\planted' } "configure.ps1 with a quote in PORT" "PORT must be a port number"
+            $run = Start-Process msiexec -ArgumentList "/i `"$msi`" /qn /l*v port.log PORT=`"3020`"`" -DataDir C:\planted`"" -Wait -PassThru
+            if ($run.ExitCode -eq 0) { throw "the installer took a PORT holding a quote" }
+            if (-not (Select-String -Path port.log -Pattern "PORT must be a port number" -Quiet)) { throw "the installer refused for another reason" }
+            if (Get-Service -Name RepoMemo -ErrorAction SilentlyContinue) { throw "the refused install registered the service" }
+          } finally {
+            net user rmcheck /delete | Out-Null
+            Remove-Item -Recurse -Force $planted, $owned -ErrorAction SilentlyContinue
+          }
       # Which workflow, commit and tag built each file, signed by GitHub: `gh attestation verify` checks it (V0.11.266).
       - name: Attest the files
         if: github.ref_type == 'tag'

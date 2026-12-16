@@ -3329,6 +3329,10 @@ The backup drill exercises a checksum-verified second copy, isolated restore, da
 
 - The CAIRN button and its menu left the top bar; a floating button opens the chat on any page but CAIRN's own. The *Quick question* dialog is removed, as the panel does the same without leaving the page.
 
+## V0.11.447 — Installer checks on Windows.
+
+- CI checks that the Windows installers refuse a data folder or settings file a standard user planted, and a PORT holding a quote.
+
 ## V0.11.446 — Personal edition checks.
 
 - The personal edition's rules are checked on a running server: the Origin, the rate, the lock, closed registration and loopback only.
