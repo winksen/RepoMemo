@@ -3329,6 +3329,10 @@ The backup drill exercises a checksum-verified second copy, isolated restore, da
 
 - The CAIRN button and its menu left the top bar; a floating button opens the chat on any page but CAIRN's own. The *Quick question* dialog is removed, as the panel does the same without leaving the page.
 
+## V0.11.448 — A journey in two time zones.
+
+- A browser journey checks due dates and a conflict from the list in two time zones.
+
 ## V0.11.447 — Installer checks on Windows.
 
 - CI checks that the Windows installers refuse a data folder or settings file a standard user planted, and a PORT holding a quote.

@@ -6,3 +6,7 @@ failed run are kept as the job's artifact.
 
 The job is advisory until it has been seen to pass: the journeys were written without being run, so their first runs are
 expected to need corrections.
+
+`first-day.spec.mjs` sets the server up and walks the first day; `two-zones.spec.mjs` (V0.11.448) follows it in `Europe/Paris`
+and `America/Los_Angeles`: a due date picked in the form is the day shown in the list and on the task's page, and a priority
+changed from the list after another tab renamed the task is refused, keeping the rename.

@@ -2,6 +2,16 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.448 (2026-12-16)
+
+A journey in two time zones
+
+### Added
+- A browser journey (`e2e/journeys/two-zones.spec.mjs`) runs in `Europe/Paris` and `America/Los_Angeles`: a due date picked in the new-task form is stored as that day, shown as the tenth in the list and kept on the task's page; then, after another tab renamed the task, changing its priority from the list is refused with the conflict toast, and the rename and the old priority stay. It runs after the first-day journey in CI's browser-journeys job.
+
+### Checks
+- `node --check` passes. Not run: the journeys run in CI only, and that job is advisory until it has been seen to pass.
+
 ## V0.11.447 (2026-12-16)
 
 Installer checks on Windows
