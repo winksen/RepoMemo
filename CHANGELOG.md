@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.444 (2026-12-16)
+
+Connector checks
+
+### Added
+- `e2e/scripted-tracker.mjs` answers the few GitHub API calls a connector makes, with one repository, one issue and one comment, as `scripted-provider.mjs` answers as a model. `e2e/api-checks/connector.mjs` connects it, checks that the issue is imported as a file, makes a webhook secret, refuses a GitHub call with a bad signature (401), and accepts a signed one (202) whose sync picks up the issue's new title.
+- *Narrowed:* connectors speak plain http only to their own machine, so the check runs against a server on the same machine (`REPOMEMO_SCRIPTED_TRACKER_PORT`, with `127.0.0.1:<port>` in `REPOMEMO_GIT_ALLOWED_HOSTS`) and is skipped otherwise; CI's compose stack runs the server in a container that cannot reach the runner over http, so CI does not run it.
+
+### Checks
+- `node --check` passes. Not run: it needs a server.
+
 ## V0.11.443 (2026-12-16)
 
 Repository and webhook checks
