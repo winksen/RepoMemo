@@ -3329,6 +3329,10 @@ The backup drill exercises a checksum-verified second copy, isolated restore, da
 
 - The CAIRN button and its menu left the top bar; a floating button opens the chat on any page but CAIRN's own. The *Quick question* dialog is removed, as the panel does the same without leaving the page.
 
+## V0.11.436 — Tests for the API-check fixes.
+
+- The fixes of the API test of 2026-12-15 are held by a server test.
+
 ## V0.11.435 — Numbers in the person's locale.
 
 - Every count on screen follows the app's language setting.

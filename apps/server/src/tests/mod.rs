@@ -12,6 +12,7 @@ mod access_matrix;
 mod ai;
 mod ai_admin;
 mod answer_quality;
+mod api_checks;
 mod archive_history;
 mod archive_roundtrip;
 mod archive_work;
