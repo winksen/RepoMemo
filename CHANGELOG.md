@@ -2,6 +2,21 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.424 (2026-12-16)
+
+Days in the person's time zone
+
+### Changed
+- Due reminders count "today" in the person's time zone (V0.11.423): a task due on a date is due from midnight of that day where they are and overdue from the next midnight, so a person in UTC−8 is told on the morning of the day, not the afternoon before. A reminder for a due time names the time in their zone (`2026-12-10 16:00 Europe/Paris`). A person with no zone, or a name the server does not know, is in UTC as before.
+- My work's overdue count uses the same day. The workspace figures, CAIRN's counts and the digests count days in UTC.
+- The user guide's *Due reminders* says so.
+
+### Try it
+- Choose `America/Los_Angeles` in Profile, give yourself a task due tomorrow (by that zone) and check that no reminder comes before your midnight.
+
+### Checks
+- A unit test covers a day in Los Angeles and Tokyo, an unknown zone and the text of a due time in Paris; the earlier tests take the zone. `cargo check --tests` passes; the tests were not run.
+
 ## V0.11.423 (2026-12-16)
 
 A person's time zone

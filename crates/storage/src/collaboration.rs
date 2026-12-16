@@ -77,11 +77,13 @@ impl StorageEngine {
     }
 
     /// The open tasks assigned to a person in workspaces they still belong to (V0.11.422): the first `limit` in My work's order,
-    /// with how many there are and how many are overdue, counted in SQL. `workspaces` narrows them for a token limited to some.
+    /// with how many there are and how many are overdue, counted in SQL. `workspaces` narrows them for a token limited to some;
+    /// `today` is the day in the person's time zone (V0.11.424), UTC's when `None`.
     pub async fn assigned_collaboration_tasks(
         &self,
         user_id: &str,
         workspaces: Option<&[String]>,
+        today: Option<&str>,
         limit: i64,
     ) -> Result<AssignedTasks> {
         let now = Utc::now();
@@ -114,7 +116,10 @@ impl StorageEngine {
         };
         let mut counts = assigned(&format!(
             "SELECT COUNT(*), COALESCE(SUM(CASE WHEN {} THEN 1 ELSE 0 END), 0) FROM workspace_tasks AS task",
-            crate::task_query::overdue_sql("task.due_at", now)
+            match today {
+                Some(today) => crate::task_query::overdue_sql_on("task.due_at", today, now),
+                None => crate::task_query::overdue_sql("task.due_at", now),
+            }
         ));
         let (total, overdue): (i64, i64) = counts.build_query_as().fetch_one(self.reader()).await?;
         let mut page = assigned(TASK_SELECT);

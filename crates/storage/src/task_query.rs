@@ -25,9 +25,13 @@ pub fn due_has_passed(due_at: &str, now: DateTime<Utc>) -> bool {
 
 /// [`due_has_passed`] in SQL for a due-date column. Both values are the server's own clock, so they are written in as text.
 pub(crate) fn overdue_sql(column: &str, now: DateTime<Utc>) -> String {
+    overdue_sql_on(column, &now.format("%Y-%m-%d").to_string(), now)
+}
+
+/// [`overdue_sql`] with "today" given, the day in a person's time zone (V0.11.424); it must be a `YYYY-MM-DD` the server made.
+pub(crate) fn overdue_sql_on(column: &str, today: &str, now: DateTime<Utc>) -> String {
     format!(
-        "({column} IS NOT NULL AND (CASE WHEN length({column}) = 10 THEN {column} < '{}' ELSE {column} < '{}' END))",
-        now.format("%Y-%m-%d"),
+        "({column} IS NOT NULL AND (CASE WHEN length({column}) = 10 THEN {column} < '{today}' ELSE {column} < '{}' END))",
         now.to_rfc3339()
     )
 }

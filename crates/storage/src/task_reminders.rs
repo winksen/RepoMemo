@@ -13,6 +13,8 @@ pub struct TaskReminderCandidate {
     pub due_at: String,
     pub user_id: String,
     pub email: Option<String>,
+    /// The person's IANA time zone (V0.11.424), or `None` for UTC.
+    pub time_zone: Option<String>,
 }
 
 impl StorageEngine {
@@ -22,7 +24,7 @@ impl StorageEngine {
         let rows = sqlx::query(
             r#"
             SELECT task.id, task.workspace_id, COALESCE(task.number, 0) AS number, task.title, task.due_at,
-                   task.assignee_user_id AS user_id, user.email
+                   task.assignee_user_id AS user_id, user.email, user.time_zone
             FROM workspace_tasks AS task
             JOIN users AS user ON user.id = task.assignee_user_id AND user.deactivated_at IS NULL
             JOIN workspace_memberships AS membership
@@ -47,6 +49,7 @@ impl StorageEngine {
                 due_at: row.get("due_at"),
                 user_id: row.get("user_id"),
                 email: row.get("email"),
+                time_zone: row.get("time_zone"),
             })
             .collect())
     }

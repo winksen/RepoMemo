@@ -4130,11 +4130,14 @@ async fn assigned_tasks_come_a_page_at_a_time_with_totals_counted_in_full() {
             .await
             .unwrap();
     }
-    let all = storage.assigned_collaboration_tasks(&owner.id, None, 2).await.unwrap();
+    let all = storage
+        .assigned_collaboration_tasks(&owner.id, None, None, 2)
+        .await
+        .unwrap();
     assert_eq!((all.tasks.len(), all.total, all.overdue), (2, 4, 1));
     let limited = [first.workspace.id.clone()];
     let first_only = storage
-        .assigned_collaboration_tasks(&owner.id, Some(&limited), 50)
+        .assigned_collaboration_tasks(&owner.id, Some(&limited), None, 50)
         .await
         .unwrap();
     assert_eq!(
@@ -4142,7 +4145,7 @@ async fn assigned_tasks_come_a_page_at_a_time_with_totals_counted_in_full() {
         (3, 3, 1)
     );
     let none = storage
-        .assigned_collaboration_tasks(&owner.id, Some(&[]), 50)
+        .assigned_collaboration_tasks(&owner.id, Some(&[]), None, 50)
         .await
         .unwrap();
     assert_eq!((none.tasks.len(), none.total), (0, 0));

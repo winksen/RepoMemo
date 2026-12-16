@@ -11,9 +11,20 @@ pub(crate) async fn my_work(
     subject: AuthenticatedSubject,
     State(state): State<AppState>,
 ) -> Result<Json<MyWork>, ApiError> {
+    let time_zone = state
+        .storage
+        .user_time_zone(&subject.user_id)
+        .await
+        .map_err(map_storage_error)?;
+    let today = crate::task_reminders::today_in(time_zone.as_deref(), chrono::Utc::now());
     let assigned = state
         .storage
-        .assigned_collaboration_tasks(&subject.user_id, subject.token_workspaces(), MAX_TASK_PAGE)
+        .assigned_collaboration_tasks(
+            &subject.user_id,
+            subject.token_workspaces(),
+            Some(&today),
+            MAX_TASK_PAGE,
+        )
         .await
         .map_err(map_storage_error)?;
     let reviews: Vec<MyWorkReview> = state

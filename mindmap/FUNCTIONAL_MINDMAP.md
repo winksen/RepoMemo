@@ -3329,6 +3329,10 @@ The backup drill exercises a checksum-verified second copy, isolated restore, da
 
 - The CAIRN button and its menu left the top bar; a floating button opens the chat on any page but CAIRN's own. The *Quick question* dialog is removed, as the panel does the same without leaving the page.
 
+## V0.11.424 — Days in the person's time zone.
+
+- Due reminders and My work count a person's day in their time zone; a due time is told in it.
+
 ## V0.11.423 — A person's time zone.
 
 - A person has a time zone: taken from the browser at sign-in while none is stored, chosen in Profile.

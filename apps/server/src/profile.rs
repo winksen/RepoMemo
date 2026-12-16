@@ -64,6 +64,7 @@ pub(crate) async fn list_profile_tasks(
         .assigned_collaboration_tasks(
             &subject.user_id,
             subject.token_workspaces(),
+            None,
             repomemo_storage::MAX_TASK_PAGE,
         )
         .await
