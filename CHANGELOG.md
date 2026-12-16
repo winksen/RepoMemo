@@ -2,6 +2,19 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.425 (2026-12-16)
+
+Names and titles counted in characters
+
+### Fixed
+- Workspace, organization, project and other names, and file and other titles, are limited to 120 characters, as their messages say, and no longer to 120 bytes. A name in Arabic or Chinese was cut to about 40 to 60 characters.
+
+### Try it
+- Name a workspace or a file with 120 Chinese characters: it saves; a 121st is refused.
+
+### Checks
+- A unit test covers 120 and 121 Chinese characters and 120 Arabic ones; `cargo check --tests` passes, the test was not run.
+
 ## V0.11.424 (2026-12-16)
 
 Days in the person's time zone

@@ -4151,3 +4151,15 @@ async fn assigned_tasks_come_a_page_at_a_time_with_totals_counted_in_full() {
     assert_eq!((none.tasks.len(), none.total), (0, 0));
     let _ = std::fs::remove_dir_all(data_dir);
 }
+
+#[test]
+fn names_and_titles_are_counted_in_characters_not_bytes() {
+    use crate::helpers::{require_name, require_title};
+    // 120 Chinese characters are 360 bytes: they fit, and the 121st is refused.
+    let chinese = "知".repeat(120);
+    assert_eq!(require_name(&chinese, "Name").unwrap(), chinese);
+    assert_eq!(require_title(&chinese, "Title").unwrap(), chinese);
+    assert!(require_name(&format!("{chinese}识"), "Name").is_err());
+    assert!(require_title(&format!("{chinese}识"), "Title").is_err());
+    assert!(require_name(&"ب".repeat(120), "Name").is_ok());
+}

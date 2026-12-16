@@ -74,7 +74,7 @@ pub(crate) fn is_hidden_character(character: char) -> bool {
 /// V0.2.146 are left as they are.
 pub(crate) fn require_name(value: &str, field: &str) -> Result<String> {
     let value = value.trim();
-    if value.is_empty() || value.len() > 120 {
+    if value.is_empty() || value.chars().count() > 120 {
         repomemo_domain::bail_invalid!("{field} must be between 1 and 120 characters.");
     }
     if value.chars().any(is_hidden_character) {
@@ -116,7 +116,7 @@ pub(crate) fn optional_icon_key(value: Option<&str>) -> Result<Option<String>> {
 /// repository can hold a file name this release would not accept for a person's name.
 pub(crate) fn require_title(value: &str, field: &str) -> Result<String> {
     let value = value.trim();
-    if value.is_empty() || value.len() > 120 {
+    if value.is_empty() || value.chars().count() > 120 {
         repomemo_domain::bail_invalid!("{field} must be between 1 and 120 characters.");
     }
     if value.chars().any(char::is_control) {
