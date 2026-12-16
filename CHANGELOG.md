@@ -2,6 +2,20 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.421 (2026-12-16)
+
+Overdue starts after the due day everywhere
+
+### Fixed
+- A task due on a date (`2026-12-10`) is overdue from the next day everywhere, as the user guide says: in the workspace figures on the dashboard and the overview, in CAIRN's counts and the Slack projects digest, in My work, and on the task list's red mark. These compared the date as text with the current time, so a task counted as overdue from the first second of its own day. A due time is overdue from that moment, as before.
+- One storage helper, `due_has_passed` and its SQL form, now holds the rule the task list's *Overdue* filter already used.
+
+### Try it
+- Give an open task today's date: the overview, the dashboard and My work do not count it overdue; give it yesterday's and they do.
+
+### Checks
+- A storage test covers a date of today and of yesterday, a time an hour ago and in an hour, and a finished task; a web test covers the list's mark. `cargo check --tests` and `npm run typecheck` pass; the tests were not run.
+
 ## V0.11.420 (2026-12-16)
 
 Due dates show the day chosen

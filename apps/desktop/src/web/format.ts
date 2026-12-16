@@ -129,6 +129,11 @@ export function isAiActivity(event: WorkspaceActivityEvent) {
 
 export function isTaskOverdue(task: CollaborationTask) {
   if (!task.due_at || task.status === "done") return false;
+  // A date alone is overdue once its day is over (V0.11.421), a time from that moment.
+  if (task.due_at.length === 10) {
+    const today = new Date();
+    return task.due_at < `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+  }
   const dueAt = new Date(task.due_at);
   return !Number.isNaN(dueAt.getTime()) && dueAt.getTime() < Date.now();
 }

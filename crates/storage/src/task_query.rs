@@ -3,6 +3,7 @@
 
 use super::*;
 use crate::collaboration::TASK_SELECT;
+use chrono::DateTime;
 use repomemo_domain::{TaskPage, TaskQuery, TaskView};
 
 /// The most tasks one page holds.
@@ -12,6 +13,25 @@ pub const DEFAULT_TASK_PAGE: i64 = 50;
 /// The most saved views one person can have in a workspace.
 pub const MAX_VIEWS_PER_USER: i64 = 50;
 
+/// Whether a due date has passed at `now` (V0.11.421): a date alone (`2026-12-10`) is overdue from the next day, a time from
+/// that moment. Dates are compared in UTC.
+pub fn due_has_passed(due_at: &str, now: DateTime<Utc>) -> bool {
+    if due_at.len() == 10 {
+        due_at < now.format("%Y-%m-%d").to_string().as_str()
+    } else {
+        due_at < now.to_rfc3339().as_str()
+    }
+}
+
+/// [`due_has_passed`] in SQL for a due-date column. Both values are the server's own clock, so they are written in as text.
+pub(crate) fn overdue_sql(column: &str, now: DateTime<Utc>) -> String {
+    format!(
+        "({column} IS NOT NULL AND (CASE WHEN length({column}) = 10 THEN {column} < '{}' ELSE {column} < '{}' END))",
+        now.format("%Y-%m-%d"),
+        now.to_rfc3339()
+    )
+}
+
 fn like_pattern(text: &str) -> String {
     let escaped = text.replace('\\', "\\\\").replace('%', "\\%").replace('_', "\\_");
     format!("%{}%", escaped.to_lowercase())
@@ -19,8 +39,6 @@ fn like_pattern(text: &str) -> String {
 
 /// Adds the filters of a query to a builder that already ends in `WHERE <something>`.
 fn push_filters(builder: &mut QueryBuilder<Sqlite>, query: &TaskQuery, requester: &str) {
-    let now = Utc::now();
-    let today = now.format("%Y-%m-%d").to_string();
     if let Some(project) = &query.project_id {
         if project == "none" {
             builder.push(" AND task.project_id IS NULL");
@@ -89,11 +107,8 @@ fn push_filters(builder: &mut QueryBuilder<Sqlite>, query: &TaskQuery, requester
     }
     if query.overdue {
         builder
-            .push(" AND task.status != 'done' AND task.due_at IS NOT NULL AND (CASE WHEN length(task.due_at) = 10 THEN task.due_at < ")
-            .push_bind(today)
-            .push(" ELSE task.due_at < ")
-            .push_bind(now.to_rfc3339())
-            .push(" END)");
+            .push(" AND task.status != 'done' AND ")
+            .push(overdue_sql("task.due_at", Utc::now()));
     }
     if let Some(text) = query.q.as_deref().filter(|text| !text.is_empty()) {
         builder

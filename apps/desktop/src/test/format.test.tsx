@@ -1,8 +1,9 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { Time } from "../components/ui/time";
-import { apiMessage, formatBytes, formatDate, formatDuration, formatRecentTime, formatRelativeTime, formatShare, formatTaskDueDate, formatTime } from "../web/format";
+import { apiMessage, formatBytes, formatDate, formatDuration, formatRecentTime, formatRelativeTime, formatShare, formatTaskDueDate, formatTime, isTaskOverdue } from "../web/format";
 import { formatDayMonth } from "../lib/locale";
+import type { CollaborationTask } from "../types";
 
 afterEach(cleanup);
 
@@ -26,6 +27,15 @@ describe("formatting helpers", () => {
     expect(formatTaskDueDate("2026-12-10")).toBe(tenth);
     expect(formatTaskDueDate("2026-12-10T23:59:59Z")).toBe(tenth);
     expect(formatTaskDueDate("soon")).toBe("soon");
+  });
+
+  it("counts a task due on a day as overdue only once that day is over", () => {
+    const day = (offset: number) => { const date = new Date(); date.setDate(date.getDate() + offset); return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`; };
+    const task = (due_at: string, status = "open") => ({ due_at, status }) as CollaborationTask;
+    expect(isTaskOverdue(task(day(0)))).toBe(false);
+    expect(isTaskOverdue(task(day(-1)))).toBe(true);
+    expect(isTaskOverdue(task(day(-1), "done"))).toBe(false);
+    expect(isTaskOverdue(task(new Date(Date.now() - 3600_000).toISOString()))).toBe(true);
   });
 
   it("rounds a share and keeps a tiny one visible", () => {

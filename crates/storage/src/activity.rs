@@ -173,14 +173,11 @@ impl StorageEngine {
                 _ => {}
             }
         }
-        counts.overdue_tasks = sqlx::query_scalar::<_, i64>(
-            r#"
-            SELECT COUNT(*) FROM workspace_tasks
-            WHERE workspace_id = ?1 AND status != 'done' AND due_at IS NOT NULL AND due_at < ?2
-            "#,
-        )
+        counts.overdue_tasks = sqlx::query_scalar::<_, i64>(sqlx::AssertSqlSafe(format!(
+            "SELECT COUNT(*) FROM workspace_tasks WHERE workspace_id = ?1 AND status != 'done' AND {}",
+            crate::task_query::overdue_sql("due_at", Utc::now())
+        )))
         .bind(workspace_id)
-        .bind(Utc::now().to_rfc3339())
         .fetch_one(self.reader())
         .await?;
         counts.comments =

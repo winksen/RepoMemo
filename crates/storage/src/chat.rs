@@ -218,11 +218,11 @@ impl StorageEngine {
 
     /// Tasks that are not done and past their due date in a workspace.
     pub async fn count_overdue_tasks(&self, workspace_id: &str) -> Result<i64> {
-        Ok(sqlx::query_scalar(
-            "SELECT COUNT(*) FROM workspace_tasks WHERE workspace_id = ?1 AND status != 'done' AND due_at IS NOT NULL AND due_at < ?2",
-        )
+        Ok(sqlx::query_scalar(sqlx::AssertSqlSafe(format!(
+            "SELECT COUNT(*) FROM workspace_tasks WHERE workspace_id = ?1 AND status != 'done' AND {}",
+            crate::task_query::overdue_sql("due_at", Utc::now())
+        )))
         .bind(workspace_id)
-        .bind(Utc::now().to_rfc3339())
         .fetch_one(self.reader())
         .await?)
     }

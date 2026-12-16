@@ -68,10 +68,14 @@ pub(crate) async fn my_work(
             .await
             .map_err(map_storage_error)?
     };
-    let now = Utc::now().to_rfc3339();
+    let now = Utc::now();
     let overdue_task_count = tasks
         .iter()
-        .filter(|task| task.due_at.as_deref().is_some_and(|due| due < now.as_str()))
+        .filter(|task| {
+            task.due_at
+                .as_deref()
+                .is_some_and(|due| repomemo_storage::due_has_passed(due, now))
+        })
         .count() as i64;
     Ok(Json(MyWork {
         total_count: (tasks.len() + reviews.len() + mentions.len()) as i64,

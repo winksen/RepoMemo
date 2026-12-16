@@ -177,7 +177,7 @@ pub use task_dependencies::MAX_TASK_DEPENDENCIES;
 pub use task_hierarchy::MAX_TASK_DEPTH;
 pub use task_imports::{row_fingerprint, ImportedTaskRow};
 pub use task_labels::{MAX_LABELS_PER_TASK, MAX_LABELS_PER_WORKSPACE};
-pub use task_query::{DEFAULT_TASK_PAGE, MAX_TASK_PAGE, MAX_VIEWS_PER_USER};
+pub use task_query::{due_has_passed, DEFAULT_TASK_PAGE, MAX_TASK_PAGE, MAX_VIEWS_PER_USER};
 pub use task_references::MAX_TASK_REFERENCES;
 pub use task_reminders::TaskReminderCandidate;
 pub use workflow::MAX_CUSTOM_STATES;

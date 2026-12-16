@@ -4046,3 +4046,47 @@ async fn a_person_has_one_unfinished_run_and_it_counts_against_the_budget() {
     assert_eq!(storage.agent_run_reservation_count(&user.id).await.unwrap(), 0);
     let _ = std::fs::remove_dir_all(data_dir);
 }
+
+#[tokio::test]
+async fn a_task_due_today_is_not_overdue_and_one_due_yesterday_or_an_hour_ago_is() {
+    let (storage, data_dir) = temp_storage("overdue").await;
+    let user = storage.create_user("due@example.com", "Due", "hash").await.unwrap();
+    let workspace = storage.create_workspace("Overdue").await.unwrap();
+    let now = chrono::Utc::now();
+    let day = |offset: i64| (now + chrono::Duration::days(offset)).format("%Y-%m-%d").to_string();
+    let hour = |offset: i64| (now + chrono::Duration::hours(offset)).to_rfc3339();
+    for (due, status) in [
+        (day(0), "open"),
+        (day(-1), "open"),
+        (hour(-1), "open"),
+        (hour(1), "open"),
+        (day(-3), "done"),
+    ] {
+        let task = super::NewCollaborationTask {
+            title: format!("Due {due}"),
+            status: status.to_owned(),
+            priority: "medium".to_owned(),
+            due_at: Some(due),
+            ..Default::default()
+        };
+        storage
+            .create_collaboration_task(&workspace.id, &user.id, task)
+            .await
+            .unwrap();
+    }
+    // Yesterday's date and the time an hour ago; today's date, the next hour and the finished task are not overdue.
+    assert_eq!(storage.count_overdue_tasks(&workspace.id).await.unwrap(), 2);
+    assert_eq!(
+        storage
+            .workspace_collaboration_counts(&workspace.id)
+            .await
+            .unwrap()
+            .overdue_tasks,
+        2
+    );
+    assert!(!super::due_has_passed(&day(0), now));
+    assert!(super::due_has_passed(&day(-1), now));
+    assert!(super::due_has_passed(&hour(-1), now));
+    assert!(!super::due_has_passed(&hour(1), now));
+    let _ = std::fs::remove_dir_all(data_dir);
+}
