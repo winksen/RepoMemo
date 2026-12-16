@@ -11,7 +11,7 @@
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
-const scripts = ["sweep", "matrix", "matrix2", "matrix-projects", "token-scopes", "two-step", "backup", "mail", "suite", "suite2", "suite3", "suite4"];
+const scripts = ["sweep", "matrix", "matrix2", "matrix-projects", "token-scopes", "two-step", "backup", "mail", "repository-webhook", "suite", "suite2", "suite3", "suite4"];
 if (process.env.REPOMEMO_SETUP_CODE) scripts.unshift("bootstrap-admin");
 const failed = [];
 for (const name of scripts) {

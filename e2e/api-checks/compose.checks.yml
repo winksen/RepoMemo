@@ -1,0 +1,19 @@
+# What the API checks add to the stack in CI's compose job. Nothing here belongs in a real install.
+# - The mail catcher (V0.11.442): the server reaches the runner as `mail.test`, may send to that private address, and
+#   trusts the throwaway authority that signed the catcher's certificate.
+# - The fixture repository (V0.11.443): a small git repository made by the job, mounted read-only where repository links
+#   may point; git trusts it although another user owns it.
+services:
+  server:
+    extra_hosts:
+      - "mail.test:host-gateway"
+    environment:
+      REPOMEMO_SMTP_ALLOWED_HOSTS: mail.test
+      REPOMEMO_SMTP_CA_FILE: /run/mail-catcher/ca.pem
+      REPOMEMO_REPO_ROOTS: /run/fixture-repo
+      GIT_CONFIG_COUNT: "1"
+      GIT_CONFIG_KEY_0: safe.directory
+      GIT_CONFIG_VALUE_0: "*"
+    volumes:
+      - ./e2e/api-checks/.catcher:/run/mail-catcher:ro
+      - ./e2e/api-checks/.fixture-repo:/run/fixture-repo:ro

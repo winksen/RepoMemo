@@ -122,8 +122,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
-      # The API checks' mail catcher (V0.11.442) is added to the stack.
-      COMPOSE_FILE: docker-compose.yml:docker-compose.build.yml:e2e/api-checks/compose.mail.yml
+      # The API checks' mail catcher (V0.11.442) and fixture repository (V0.11.443) are added to the stack.
+      COMPOSE_FILE: docker-compose.yml:docker-compose.build.yml:e2e/api-checks/compose.checks.yml
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -147,6 +147,14 @@ jobs:
           printf 'subjectAltName=DNS:mail.test\nbasicConstraints=CA:FALSE\nextendedKeyUsage=serverAuth\n' > cert.ext
           openssl x509 -req -in cert.csr -CA ca.pem -CAkey ca.key -CAcreateserial -days 1 -extfile cert.ext -out cert.pem
           chmod a+r ./*.pem
+      - name: A fixture repository for the API checks (V0.11.443)
+        run: |
+          mkdir -p e2e/api-checks/.fixture-repo && cd e2e/api-checks/.fixture-repo
+          git init --quiet --initial-branch main
+          printf '# Fixture\n\nA repository the API checks link and index.\n' > README.md
+          printf 'pub fn answer() -> u32 {\n    42\n}\n' > lib.rs
+          git add . && git -c user.name=checks -c user.email=checks@test.local commit --quiet -m "Fixture"
+          chmod -R a+rX .
       - name: Build and start the stack
         run: docker compose up --build --detach --wait --wait-timeout 900
       - name: The server answers ready through the proxy
@@ -187,7 +195,7 @@ jobs:
           # The route sweep, both permission matrices and the token scopes, against the server the smoke test set up. A 5xx,
           # a cell that differs from the rules or a read or write token reaching System fails the job; every script runs.
           status=0
-          for check in sweep matrix matrix2 matrix-projects token-scopes two-step backup mail; do
+          for check in sweep matrix matrix2 matrix-projects token-scopes two-step backup mail repository-webhook; do
             echo "== $check"
             node "e2e/api-checks/$check.mjs" || status=1
           done
@@ -199,6 +207,7 @@ jobs:
           REPOMEMO_ADMIN_PASSWORD: a-long-enough-smoke-password-1
           REPOMEMO_MAIL_CATCHER_KEY: e2e/api-checks/.catcher/key.pem
           REPOMEMO_MAIL_CATCHER_CERT: e2e/api-checks/.catcher/cert.pem
+          REPOMEMO_FIXTURE_REPO: /run/fixture-repo
       - name: What the stack logged
         if: failure()
         run: docker compose logs --no-color --tail 200

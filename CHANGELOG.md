@@ -2,6 +2,18 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.443 (2026-12-16)
+
+Repository and webhook checks
+
+### Added
+- `e2e/api-checks/repository-webhook.mjs` links a fixture repository, waits until its files are indexed, makes a webhook secret and calls the webhook as a generic sender: signed right (202, a sync queued), signed with the wrong secret, signed ten minutes ago, and for a source that does not exist (each 401, with the same answer), and the signed call replayed (202 and `"already received"`, nothing done).
+- CI's compose job makes the fixture repository with `git` and mounts it where repository links may point; the stack's additions moved to `e2e/api-checks/compose.checks.yml`. Without `REPOMEMO_FIXTURE_REPO` the check is skipped.
+- *Narrowed:* the row expected a replay to answer 401; the server answers it 202 without acting on it, as its guide says, so a sender that retries is not told it failed. The check holds that.
+
+### Checks
+- `node --check` and `container:check` pass. Not run: the check needs a server and the CI job.
+
 ## V0.11.442 (2026-12-16)
 
 Mail checks

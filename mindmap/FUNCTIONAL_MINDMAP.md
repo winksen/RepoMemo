@@ -3329,6 +3329,10 @@ The backup drill exercises a checksum-verified second copy, isolated restore, da
 
 - The CAIRN button and its menu left the top bar; a floating button opens the chat on any page but CAIRN's own. The *Quick question* dialog is removed, as the panel does the same without leaving the page.
 
+## V0.11.443 — Repository and webhook checks.
+
+- The API checks link a fixture repository and call its webhook signed, wrongly signed, stale, replayed and for an unknown source.
+
 ## V0.11.442 — Mail checks.
 
 - The API checks catch the server's mail: an invitation, a password reset, a due reminder and the digest each arrive once with a working link.
