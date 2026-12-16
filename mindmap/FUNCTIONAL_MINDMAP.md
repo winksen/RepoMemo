@@ -3329,6 +3329,10 @@ The backup drill exercises a checksum-verified second copy, isolated restore, da
 
 - The CAIRN button and its menu left the top bar; a floating button opens the chat on any page but CAIRN's own. The *Quick question* dialog is removed, as the panel does the same without leaving the page.
 
+## V0.11.439 — Permission matrix for project work.
+
+- The permission matrix covers project work: projects, milestones, recurring tasks, views, labels, workflow states and outbound webhooks, by role and token scope.
+
 ## V0.11.438 — API sweep and matrix in CI.
 
 - CI runs the API sweep, both permission matrices and the token scopes against a fresh server, and fails on a 5xx or a mismatch.

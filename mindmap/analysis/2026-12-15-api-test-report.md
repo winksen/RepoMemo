@@ -73,3 +73,7 @@ Notes:
 1. Run `cargo test`, `cargo clippy` and `cargo fmt --all` for the fixes (not run), and add unit tests: a missing id is `404`; a read token is refused on System routes.
 2. If you want B2, E4 or E5 changed, each needs a decision on the client.
 3. Add a release row and changelog entry for these fixes (not written).
+
+## Addendum (V0.11.439): project work
+
+`e2e/api-checks/matrix-projects.mjs` adds projects, milestones, recurring tasks, task views, labels, workflow states and outbound webhooks to the matrix, for the owner, a workspace admin, member and viewer, an outsider, no session, and the owner's read, write and admin tokens. The rules it expects are read from the handlers: reading needs the workspace, writing a writer, deleting a label and changing workflow states a workspace admin, and outbound webhooks a workspace admin with, of tokens, only an `admin` one; a read token only reads and a write token manages nothing. Sharing a view is the view owner's (a workspace admin's override is not expected). It runs in CI's compose job (V0.11.438) and with `npm run api:checks`; it has not been run yet, so any cell that differs will be named here with its reason once it has.

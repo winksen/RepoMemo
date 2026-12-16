@@ -176,7 +176,7 @@ jobs:
           # The route sweep, both permission matrices and the token scopes, against the server the smoke test set up. A 5xx,
           # a cell that differs from the rules or a read or write token reaching System fails the job; every script runs.
           status=0
-          for check in sweep matrix matrix2 token-scopes; do
+          for check in sweep matrix matrix2 matrix-projects token-scopes; do
             echo "== $check"
             node "e2e/api-checks/$check.mjs" || status=1
           done

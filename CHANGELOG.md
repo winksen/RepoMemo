@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.439 (2026-12-16)
+
+Permission matrix for project work
+
+### Added
+- `e2e/api-checks/matrix-projects.mjs` checks who may read and change projects, milestones, recurring tasks, task views, labels, workflow states and outbound webhooks: the owner, a workspace admin, member and viewer, an outsider, no session, and the owner's read, write and admin tokens. It writes `matrix-projects.md` and exits non-zero on a cell that differs from the rules or a 5xx. The webhook rows that need an endpoint run only on a server that allows outbound hosts.
+- It runs with `npm run api:checks` and in CI's compose job. The API report's addendum states the rules it expects.
+
+### Checks
+- `node --check` passes. Not run: it needs a server; the first CI run will show whether every cell matches.
+
 ## V0.11.438 (2026-12-16)
 
 API sweep and matrix in CI
