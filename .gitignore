@@ -45,3 +45,4 @@ THIRD_PARTY_NOTICES.md
 # The API checks' mail catcher certificates (V0.11.442).
 e2e/api-checks/.catcher/
 e2e/api-checks/.fixture-repo/
+e2e/api-checks/.personal/

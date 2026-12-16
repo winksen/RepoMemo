@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.446 (2026-12-16)
+
+Personal edition checks
+
+### Added
+- `e2e/api-checks/personal.mjs` checks the personal profile's rules on a running server, which the last sweep only read: a device sign-in from a web page's `Origin` is refused and the app's own page signs in; registration and the setup pages are closed; once the lock is on the device secret alone is refused and the secret with the password signs in; ten tries a minute are taken and the next waits (429); and the server does not answer on the machine's network address.
+- CI's compose job starts the server image of the commit as the desktop app starts it (personal profile on `127.0.0.1:3199`, the owner made from a bootstrap file) on the runner's network and runs the check.
+
+### Checks
+- `node --check` and `container:check` pass. Not run: it needs the CI job or a personal server made for it (the lock, once on, stays on).
+
 ## V0.11.445 (2026-12-16)
 
 CAIRN checks with the scripted model

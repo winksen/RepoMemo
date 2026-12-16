@@ -3329,6 +3329,10 @@ The backup drill exercises a checksum-verified second copy, isolated restore, da
 
 - The CAIRN button and its menu left the top bar; a floating button opens the chat on any page but CAIRN's own. The *Quick question* dialog is removed, as the panel does the same without leaving the page.
 
+## V0.11.446 — Personal edition checks.
+
+- The personal edition's rules are checked on a running server: the Origin, the rate, the lock, closed registration and loopback only.
+
 ## V0.11.445 — CAIRN checks with the scripted model.
 
 - The API checks run a CAIRN chat, a tool call, a confirmed and a dismissed proposal and a spent budget with the scripted model.

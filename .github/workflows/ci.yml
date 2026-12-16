@@ -209,12 +209,35 @@ jobs:
           REPOMEMO_MAIL_CATCHER_CERT: e2e/api-checks/.catcher/cert.pem
           REPOMEMO_FIXTURE_REPO: /run/fixture-repo
           REPOMEMO_SCRIPTED_PROVIDER_URL: http://scripted-provider:8080/v1
+      - name: The personal edition's rules on a running server (V0.11.446)
+        run: |
+          # The server image of this commit, started as the desktop app starts it: personal profile, loopback only (so on the
+          # runner's own network), its owner made from a bootstrap file that holds the device secret.
+          secret=$(openssl rand -hex 32)
+          mkdir -p e2e/api-checks/.personal && printf '%s' "$secret" > e2e/api-checks/.personal/bootstrap
+          chmod -R a+rwX e2e/api-checks/.personal
+          docker run --detach --name personal --network host \
+            -e REPOMEMO_PROFILE=personal -e REPOMEMO_SERVER_ADDR=127.0.0.1:3199 \
+            -e REPOMEMO_SERVER_DATA_DIR=/var/lib/repomemo/personal \
+            -e REPOMEMO_BOOTSTRAP_SECRET_FILE=/run/personal/bootstrap \
+            -v "$PWD/e2e/api-checks/.personal:/run/personal" \
+            "repomemo-server:${REPOMEMO_VERSION:-local}"
+          for attempt in $(seq 1 30); do
+            curl --fail --silent http://127.0.0.1:3199/health/ready > /dev/null && break
+            sleep 2
+          done
+          REPOMEMO_PERSONAL_URL=http://127.0.0.1:3199 REPOMEMO_DEVICE_SECRET="$secret" node e2e/api-checks/personal.mjs
+      - name: What the personal server logged
+        if: failure()
+        run: docker logs --tail 200 personal || true
       - name: What the stack logged
         if: failure()
         run: docker compose logs --no-color --tail 200
       - name: Stop the stack
         if: always()
-        run: docker compose down --volumes
+        run: |
+          docker rm --force personal || true
+          docker compose down --volumes
 
   # Browser journeys (V0.11.65): Playwright walks the web app of this commit against the server image, with a scripted AI
   # provider on the stack's network. Advisory until it has been seen to pass: the journeys were written without being run.
