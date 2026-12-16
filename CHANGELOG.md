@@ -2,6 +2,16 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.431 (2026-12-16)
+
+Webhook deliveries are capped
+
+### Checked
+- The review read `list_outbound_deliveries` as unbounded, but the limit has been clamped to 1 to 200 since V0.8.4 (`storage/outbound.rs`, at the bind): a negative or huge `limit` already answers at most 200 deliveries. Nothing in the code changes; a storage test now pins it.
+
+### Checks
+- A storage test covers a limit of -1, 0 and `i64::MAX`; `cargo check --tests` passes, the test was not run.
+
 ## V0.11.430 (2026-12-16)
 
 Browser saves need a version

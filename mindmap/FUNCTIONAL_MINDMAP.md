@@ -3329,6 +3329,10 @@ The backup drill exercises a checksum-verified second copy, isolated restore, da
 
 - The CAIRN button and its menu left the top bar; a floating button opens the chat on any page but CAIRN's own. The *Quick question* dialog is removed, as the panel does the same without leaving the page.
 
+## V0.11.431 — Webhook deliveries are capped.
+
+- A webhook's delivery list holds 1 to 200 whatever limit is asked; a test pins it.
+
 ## V0.11.430 — Browser saves need a version.
 
 - A task save from the web or desktop app without the task's version is refused with 428; tokens and scripts may still omit it.

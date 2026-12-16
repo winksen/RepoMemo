@@ -4163,3 +4163,35 @@ fn names_and_titles_are_counted_in_characters_not_bytes() {
     assert!(require_title(&format!("{chinese}识"), "Title").is_err());
     assert!(require_name(&"ب".repeat(120), "Name").is_ok());
 }
+
+#[tokio::test]
+async fn the_delivery_list_holds_one_to_two_hundred_whatever_limit_is_asked() {
+    let (storage, data_dir) = temp_storage("delivery-limit").await;
+    let user = storage.create_user("hooks@example.com", "Hooks", "hash").await.unwrap();
+    let workspace = storage.create_workspace("Hooks").await.unwrap();
+    let (endpoint, _) = storage
+        .create_outbound_endpoint(&workspace.id, "Out", "https://hooks.example.com/in", &[], &user.id)
+        .await
+        .unwrap();
+    for _ in 0..3 {
+        storage.enqueue_outbound_ping(&endpoint.id).await.unwrap();
+    }
+    // SQLite reads `LIMIT -1` as no limit: the list clamps it to one, and a huge limit to what there is.
+    assert_eq!(
+        storage.list_outbound_deliveries(&endpoint.id, -1).await.unwrap().len(),
+        1
+    );
+    assert_eq!(
+        storage.list_outbound_deliveries(&endpoint.id, 0).await.unwrap().len(),
+        1
+    );
+    assert_eq!(
+        storage
+            .list_outbound_deliveries(&endpoint.id, i64::MAX)
+            .await
+            .unwrap()
+            .len(),
+        3
+    );
+    let _ = std::fs::remove_dir_all(data_dir);
+}
