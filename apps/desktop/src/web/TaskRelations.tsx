@@ -68,12 +68,12 @@ export function TaskRelations({ accessToken, canWrite, children, dependencies, p
     }, "The sub-task could not be added.");
   };
   const detach = () => attempt(async () => {
-    await updateSharedCollaborationTask(accessToken, task.id, { title: task.title, description: task.description, status: task.status, priority: task.priority, assigneeUserId: task.assignee?.id, artifactId: task.artifact_id ?? undefined, dueAt: task.due_at ?? undefined, parentTaskId: "" });
+    await updateSharedCollaborationTask(accessToken, task.id, { title: task.title, description: task.description, status: task.status, priority: task.priority, assigneeUserId: task.assignee?.id, artifactId: task.artifact_id ?? undefined, dueAt: task.due_at ?? undefined, parentTaskId: "", expectedVersion: task.version });
     showToast("success", "The task is no longer a sub-task.");
   }, "The task could not be moved.");
   const moveUnder = () => attempt(async () => {
     if (!other) return;
-    await updateSharedCollaborationTask(accessToken, task.id, { title: task.title, description: task.description, status: task.status, priority: task.priority, assigneeUserId: task.assignee?.id, artifactId: task.artifact_id ?? undefined, dueAt: task.due_at ?? undefined, parentTaskId: other });
+    await updateSharedCollaborationTask(accessToken, task.id, { title: task.title, description: task.description, status: task.status, priority: task.priority, assigneeUserId: task.assignee?.id, artifactId: task.artifact_id ?? undefined, dueAt: task.due_at ?? undefined, parentTaskId: other, expectedVersion: task.version });
     setOther("");
     showToast("success", "The task is now a sub-task.");
   }, "The task could not be moved.");

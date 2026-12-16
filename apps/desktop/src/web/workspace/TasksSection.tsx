@@ -160,6 +160,8 @@ export function TasksSection({ page }: { page: WorkspacePage }) {
         assigneeUserId: changes.assigneeUserId === null ? undefined : changes.assigneeUserId ?? task.assignee?.id,
         artifactId: task.artifact_id ?? undefined,
         dueAt: task.due_at ?? undefined,
+        // The version the list holds: a save over a colleague's newer change is refused with 409 (V0.11.428).
+        expectedVersion: task.version,
       }),
       failure: "That task could not be changed.",
       cancel: workspaceInvalidation.tasks(workspaceId),

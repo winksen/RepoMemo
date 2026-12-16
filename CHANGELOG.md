@@ -2,6 +2,19 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.428 (2026-12-16)
+
+Quick task edits send their version
+
+### Fixed
+- Changing a task's status, priority or assignee from the task list, and making a task a sub-task or no longer one, now send the version of the task as the list holds it. These edits send the whole task, so they wrote the list's older title and description back over a colleague's newer ones; now the server refuses such a save with 409, the change is undone on screen with the conflict in a toast, and the list is read again with the colleague's change.
+
+### Try it
+- Open the task list in two tabs, rename a task in one, then change its priority from the list in the other: the toast says the task changed, and the new title stays.
+
+### Checks
+- `npm run typecheck` passes. The server's refusal is covered by the tests of V0.7.6; the journey of V0.11.448 is to cover this one in a browser.
+
 ## V0.11.427 (2026-12-16)
 
 Every title refuses control characters
