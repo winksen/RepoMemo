@@ -319,6 +319,7 @@ async fn apply(
                     subject.clone(),
                     State(state.clone()),
                     Path(task_id),
+                    axum::http::HeaderMap::new(),
                     Json(request),
                 )
                 .await

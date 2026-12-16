@@ -153,12 +153,31 @@ pub(crate) async fn save_task(
     }
 }
 
+/// Whether a request comes from the web or desktop app (`X-RepoMemo-Client`), as opposed to a script.
+fn from_the_app(headers: &HeaderMap) -> bool {
+    headers
+        .get("x-repomemo-client")
+        .and_then(|value| value.to_str().ok())
+        .is_some_and(|value| value.eq_ignore_ascii_case("web") || value.eq_ignore_ascii_case("desktop"))
+}
+
 pub(crate) async fn update_collaboration_task(
     subject: AuthenticatedSubject,
     State(state): State<AppState>,
     Path(task_id): Path<String>,
+    headers: HeaderMap,
     Json(request): Json<SaveCollaborationTaskRequest>,
 ) -> Result<Json<CollaborationTask>, TaskSaveError> {
+    // The app always knows the version it shows, so a save without one would overwrite unseen work (V0.11.430, report E4);
+    // a token, and a script with a session, may still save without it.
+    if subject.token.is_none() && request.expected_version.is_none() && from_the_app(&headers) {
+        return Err(ApiError::new(
+            StatusCode::PRECONDITION_REQUIRED,
+            "version_required",
+            "Send the version of the task you edited as expected_version.",
+        )
+        .into());
+    }
     let current = state
         .storage
         .get_collaboration_task(&task_id)

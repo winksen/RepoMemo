@@ -2,6 +2,20 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.430 (2026-12-16)
+
+Browser saves need a version
+
+### Changed
+- A task save from the web or desktop app (a signed-in session whose request carries `X-RepoMemo-Client: web` or `desktop`) without `expected_version` is refused with 428. Every save the app makes now sends it (V0.11.428), so this keeps a later screen from writing over unseen work. A personal or MCP token, and a script using a session without that header, may still save without it.
+- This follows the API report's E4, which asked for the maintainer's decision; it was built at the maintainer's request to build the rows up to V0.11.467, and narrowed to the app's own saves so scripts and integrations keep working.
+
+### Try it
+- `PUT /v1/tasks/{id}` with a session, `X-RepoMemo-Client: web` and no `expected_version`: the answer is 428. Without the header, or with a token, it saves as before.
+
+### Checks
+- A server test covers the web and desktop apps without a version, with one, and a script; `cargo check --tests` passes, the test was not run.
+
 ## V0.11.429 (2026-12-16)
 
 Apply again keeps a named state

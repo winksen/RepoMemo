@@ -3329,6 +3329,10 @@ The backup drill exercises a checksum-verified second copy, isolated restore, da
 
 - The CAIRN button and its menu left the top bar; a floating button opens the chat on any page but CAIRN's own. The *Quick question* dialog is removed, as the panel does the same without leaving the page.
 
+## V0.11.430 — Browser saves need a version.
+
+- A task save from the web or desktop app without the task's version is refused with 428; tokens and scripts may still omit it.
+
 ## V0.11.429 — Apply again keeps a named state.
 
 - After a conflict, *Apply my change again* keeps the named workflow state the person chose.

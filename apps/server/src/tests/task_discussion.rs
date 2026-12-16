@@ -304,3 +304,40 @@ async fn task_titles_and_comments_are_counted_in_characters() {
     assert_eq!(item.await.unwrap().status(), 400);
     let _ = std::fs::remove_dir_all(data_dir);
 }
+
+#[tokio::test]
+async fn the_app_must_send_the_version_of_the_task_it_saves_but_a_script_need_not() {
+    let data_dir = temp_data_dir("version-required");
+    let app = router(ServerConfig::for_test(data_dir.clone())).await.unwrap();
+    let (owner, _) = register_account(&app, "versions@example.com").await;
+    let workspace = create_workspace(&app, &owner).await;
+    let created = app
+        .clone()
+        .oneshot(json_request(
+            "POST",
+            &format!("/v1/workspaces/{workspace}/tasks"),
+            &owner,
+            json!({"title": "Versioned", "status": "open", "priority": "low"}),
+        ))
+        .await
+        .unwrap();
+    let task = response_json(created).await;
+    let uri = format!("/v1/tasks/{}", task["id"].as_str().unwrap());
+    let save = |client: Option<&str>, body: Value| {
+        let mut request = json_request("PUT", &uri, &owner, body);
+        if let Some(client) = client {
+            request
+                .headers_mut()
+                .insert("x-repomemo-client", client.parse().unwrap());
+        }
+        app.clone().oneshot(request)
+    };
+    let body = json!({"title": "Versioned", "status": "open", "priority": "high"});
+    assert_eq!(save(Some("web"), body.clone()).await.unwrap().status(), 428);
+    assert_eq!(save(Some("desktop"), body.clone()).await.unwrap().status(), 428);
+    let mut with_version = body.clone();
+    with_version["expected_version"] = task["version"].clone();
+    assert_eq!(save(Some("web"), with_version).await.unwrap().status(), 200);
+    assert_eq!(save(None, body).await.unwrap().status(), 200);
+    let _ = std::fs::remove_dir_all(data_dir);
+}
