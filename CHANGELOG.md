@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.441 (2026-12-16)
+
+Backup and restore checks
+
+### Added
+- `e2e/api-checks/backup.mjs` makes a backup of a server holding a note and a task, waits for it, checks that its manifest counts the stored files and misses none, copies it when a copy folder is set, restores it into a new environment folder (which the server checks before it reports success) and checks that the running environment was not touched. It runs with `npm run api:checks` and in CI's compose job.
+- *Narrowed:* a restore never replaces the running environment, so comparing the restored workspaces, files and tasks needs a server started on that folder; `npm run backup:drill` (the Rust restore drill, run in CI) already compares them.
+
+### Checks
+- `node --check` passes. Not run: it needs a server.
+
 ## V0.11.440 (2026-12-16)
 
 Two-step sign-in checks
