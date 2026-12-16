@@ -2,6 +2,19 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.426 (2026-12-16)
+
+Task and comment limits counted in characters
+
+### Fixed
+- The server counts characters, as its messages say, in task titles (180) and descriptions (5,000), checklist items (500), task and file comments (5,000), saved search names (120) and queries (500), review notes (5,000) and sign-in provider names (80). They counted bytes, so a title in Arabic or a comment in Chinese was refused at a half or a third of its limit.
+
+### Try it
+- Create a task with a 180-character Arabic title and add a 5,000-character comment in Chinese: both save, and one more character is refused.
+
+### Checks
+- A server test covers both limits on either side; `cargo check --tests` passes, the test was not run.
+
 ## V0.11.425 (2026-12-16)
 
 Names and titles counted in characters

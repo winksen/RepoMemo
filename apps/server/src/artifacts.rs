@@ -959,7 +959,7 @@ pub(crate) async fn update_artifact_lifecycle(
         return Err(ApiError::bad_request("Evidence lifecycle status is invalid."));
     }
     let review_note = request.review_note.trim().to_owned();
-    if review_note.len() > 5_000 {
+    if review_note.chars().count() > 5_000 {
         return Err(ApiError::bad_request("Evidence lifecycle note is too long."));
     }
     let owner_user_id = request.owner_user_id.filter(|value| !value.trim().is_empty());

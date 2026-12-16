@@ -272,9 +272,9 @@ pub(crate) async fn create_saved_search(
     let query = request.query.trim().to_owned();
     let result_limit = request.result_limit.unwrap_or(20);
     if name.is_empty()
-        || name.len() > 120
+        || name.chars().count() > 120
         || query.is_empty()
-        || query.len() > 500
+        || query.chars().count() > 500
         || !(1..=100).contains(&result_limit)
     {
         return Err(ApiError::bad_request(
@@ -385,7 +385,7 @@ pub(crate) async fn create_task_checklist_item(
         .map_err(map_storage_error)?;
     require_workspace_write(&state, &subject, &task.workspace_id).await?;
     let body = request.body.trim().to_owned();
-    if body.is_empty() || body.len() > 500 {
+    if body.is_empty() || body.chars().count() > 500 {
         return Err(ApiError::bad_request(
             "Checklist item must be between 1 and 500 characters.",
         ));
@@ -466,12 +466,12 @@ pub(crate) async fn normalize_collaboration_task(
     let current_milestone_id = current.and_then(|task| task.milestone_id.as_deref());
     let title = request.title.trim().to_owned();
     let description = request.description.trim().to_owned();
-    if title.is_empty() || title.len() > 180 {
+    if title.is_empty() || title.chars().count() > 180 {
         return Err(ApiError::bad_request(
             "Task title must be between 1 and 180 characters.",
         ));
     }
-    if description.len() > 5_000 {
+    if description.chars().count() > 5_000 {
         return Err(ApiError::bad_request(
             "Task description cannot exceed 5,000 characters.",
         ));
@@ -690,7 +690,7 @@ pub(crate) async fn delete_artifact_comment(
 
 pub(crate) fn validate_comment_body(body: &str) -> Result<String, ApiError> {
     let body = body.trim().to_owned();
-    if body.is_empty() || body.len() > 5_000 {
+    if body.is_empty() || body.chars().count() > 5_000 {
         return Err(ApiError::bad_request("Comment must be between 1 and 5,000 characters."));
     }
     Ok(body)

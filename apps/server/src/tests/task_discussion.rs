@@ -256,3 +256,35 @@ async fn a_discussion_stays_with_its_task_and_muting_keeps_assignment_notices() 
         404
     );
 }
+
+#[tokio::test]
+async fn task_titles_and_comments_are_counted_in_characters() {
+    let data_dir = temp_data_dir("task-characters");
+    let app = router(ServerConfig::for_test(data_dir.clone())).await.unwrap();
+    let (owner, _) = register_account(&app, "characters@example.com").await;
+    let workspace = create_workspace(&app, &owner).await;
+    let post = |uri: String, body: Value| app.clone().oneshot(json_request("POST", &uri, &owner, body));
+    let tasks = format!("/v1/workspaces/{workspace}/tasks");
+    let title = "م".repeat(180);
+    let too_long = post(
+        tasks.clone(),
+        json!({"title": format!("{title}م"), "status": "open", "priority": "low"}),
+    );
+    assert_eq!(too_long.await.unwrap().status(), 400);
+    let task = post(tasks, json!({"title": title, "status": "open", "priority": "low"}))
+        .await
+        .unwrap();
+    assert_eq!(task.status(), 201);
+    let task_id = response_json(task).await["id"].as_str().unwrap().to_owned();
+    let comments = format!("/v1/tasks/{task_id}/comments");
+    let body = "说".repeat(5_000);
+    assert_eq!(
+        post(comments.clone(), json!({"body": format!("{body}说")}))
+            .await
+            .unwrap()
+            .status(),
+        400
+    );
+    assert_eq!(post(comments, json!({"body": body})).await.unwrap().status(), 201);
+    let _ = std::fs::remove_dir_all(data_dir);
+}

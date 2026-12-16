@@ -710,7 +710,7 @@ fn discovery(provider: &mut IdentityProvider, document: &Value) -> Result<(), Ap
 fn configuration(request: &ProviderRequest) -> Result<IdentityProvider, ApiError> {
     https_url(&request.issuer)?;
     if request.name.trim().is_empty()
-        || request.name.len() > 80
+        || request.name.chars().count() > 80
         || request.client_id.trim().is_empty()
         || request.client_id.len() > 512
         || request.client_secret.len() > 16384
