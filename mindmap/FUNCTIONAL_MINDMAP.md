@@ -3329,6 +3329,10 @@ The backup drill exercises a checksum-verified second copy, isolated restore, da
 
 - The CAIRN button and its menu left the top bar; a floating button opens the chat on any page but CAIRN's own. The *Quick question* dialog is removed, as the panel does the same without leaving the page.
 
+## V0.11.440 — Two-step sign-in checks.
+
+- The API checks walk two-step sign-in: enrollment, codes, recovery codes, reuse and an administrator's reset.
+
 ## V0.11.439 — Permission matrix for project work.
 
 - The permission matrix covers project work: projects, milestones, recurring tasks, views, labels, workflow states and outbound webhooks, by role and token scope.

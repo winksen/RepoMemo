@@ -2,6 +2,16 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.440 (2026-12-16)
+
+Two-step sign-in checks
+
+### Added
+- `e2e/api-checks/two-step.mjs` walks two-step sign-in through the API with a code it computes as an authenticator app does: enrollment, a wrong first code refused, ten recovery codes, a password alone refused with `mfa_required`, a code that signs in and is refused the second time, a recovery code that works once, the remaining count, a person refused the administrator's reset, and an administrator's reset after which a password alone signs in again. It runs with `npm run api:checks` and in CI's compose job.
+
+### Checks
+- `node --check` passes. Not run: it needs a server.
+
 ## V0.11.439 (2026-12-16)
 
 Permission matrix for project work
