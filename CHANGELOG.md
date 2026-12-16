@@ -2,6 +2,18 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.449 (2026-12-16)
+
+The route lister follows helpers
+
+### Changed
+- `scripts/list-routes.mjs` follows a handler into the functions it calls, in its own file or by `module::name`, to any depth, so a handler that delegates (`set_completed`, `set_archived`, `own_view` and the like) shows the check its helper makes. It knows the access helpers added since it was written (`require_workspace_membership`, `require_cairn_admin`, `require_cairn_reader`, `require_access`, `require_ability_access`, `require_local_link_right`, `require_finishing_admin`).
+- Its signature pattern no longer runs from a function that returns nothing into the next one, which made it read the wrong parameters for some handlers.
+- The marked routes (`<-- check`) went from 140 to 53. Most of those left reach only the caller's own data (profile, sessions, two-step sign-in, notifications, personal memory); V0.11.450 reviews them.
+
+### Try it
+- `node scripts/list-routes.mjs | grep -c "<-- check"` prints 53.
+
 ## V0.11.448 (2026-12-16)
 
 A journey in two time zones

@@ -18,7 +18,8 @@ const texts = Object.fromEntries(sources.map((path) => [path, readFileSync(path,
 // Handlers: name -> { file, signature, body }
 const handlers = new Map();
 for (const [path, text] of Object.entries(texts)) {
-  const pattern = /(?:pub(?:\(crate\))? )?async fn (\w+)\s*(?:<[^>]*>)?\(([\s\S]*?)\)\s*->\s*([\s\S]*?)\s*\{\n/g;
+  // Parameters and return types hold no brace, so a function that returns nothing cannot run into the next (V0.11.449).
+  const pattern = /(?:pub(?:\(crate\))? )?async fn (\w+)\s*(?:<[^>]*>)?\(([^{]*?)\)\s*->\s*([^{;]*?)\s*\{\n/g;
   let match;
   while ((match = pattern.exec(text))) {
     const start = match.index + match[0].length;
@@ -33,6 +34,46 @@ for (const [path, text] of Object.entries(texts)) {
     handlers.set(`${module}::${match[1]}`, { file: path, params: match[2], returns: match[3], body: text.slice(start, index) });
     if (!handlers.has(match[1])) handlers.set(match[1], handlers.get(`${module}::${match[1]}`));
   }
+}
+
+// Every function of every file, async or not, so a handler can be followed into the helpers it calls (V0.11.449): a handler
+// that hands the request to another function of its file, or of another module by path, shows that function's check.
+const functions = new Map();
+for (const [path, text] of Object.entries(texts)) {
+  const module = path.split(/[\\/]/).pop().replace(".rs", "");
+  const pattern = /(?:pub(?:\([^)]*\))? )?(?:async )?fn (\w+)\s*(?:<[^>]*>)?\(/g;
+  let match;
+  while ((match = pattern.exec(text))) {
+    const open = text.indexOf("{\n", match.index);
+    const semicolon = text.indexOf(";", match.index);
+    if (open < 0 || (semicolon >= 0 && semicolon < open)) continue;
+    let depth = 1;
+    let index = open + 2;
+    while (depth > 0 && index < text.length) {
+      const char = text[index++];
+      if (char === "{") depth++;
+      else if (char === "}") depth--;
+    }
+    functions.set(`${module}::${match[1]}`, { module, body: text.slice(open + 2, index) });
+  }
+}
+/** The handler's body and the bodies of the functions it calls, in its file or by `module::name`, followed to any depth. */
+function reach(file, body) {
+  const seen = new Set();
+  const bodies = [];
+  const queue = [[file.split(/[\\/]/).pop().replace(".rs", ""), body]];
+  while (queue.length) {
+    const [module, text] = queue.shift();
+    bodies.push(text);
+    for (const call of text.matchAll(/(?:(?:crate::)?(\w+)::)?(\w+)\s*\(/g)) {
+      const key = `${call[1] ?? module}::${call[2]}`;
+      const target = functions.get(key);
+      if (!target || seen.has(key)) continue;
+      seen.add(key);
+      queue.push([target.module, target.body]);
+    }
+  }
+  return bodies.join("\n");
 }
 
 // Routes are declared in lib.rs (the event streams) and in one module for each area under routes/.
@@ -56,6 +97,8 @@ const guards = [
   "require_organization_read", "require_organization_admin", "require_organization_owner",
   "require_system_admin", "require_full_system_admin", "require_system_change",
   "authorize_ai_use", "consume_ai_quota", "effective_workspace_role", "require_session",
+  "require_workspace_membership", "require_cairn_admin", "require_cairn_reader", "require_access", "require_ability_access",
+  "require_local_link_right", "require_finishing_admin",
 ];
 const rows = routes.map((entry) => {
   const key = entry.handler.includes("::") ? entry.handler : entry.handler;
@@ -72,7 +115,8 @@ const rows = routes.map((entry) => {
         : /ClientIp/.test(found.params) || !/Subject/.test(found.params)
           ? "public"
           : "?";
-  const used = guards.filter((guard) => found.body.includes(guard));
+  const reached = reach(found.file, found.body);
+  const used = guards.filter((guard) => reached.includes(guard));
   const request = [...found.params.matchAll(/Json<([^>]+(?:<[^>]*>)?)>/g)].map((m) => m[1]).join(", ");
   const response = (found.returns.match(/Json<([^;{]+?)>(?:,|\))?/) ?? [])[1] ?? (found.returns.includes("StatusCode") ? "status" : "");
   return { ...entry, authn, guards: used, request, response, note: "" };
