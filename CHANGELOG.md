@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.445 (2026-12-16)
+
+CAIRN checks with the scripted model
+
+### Added
+- `e2e/api-checks/cairn.mjs` runs CAIRN through the API with `scripted-provider.mjs` as the workspace's model: a chat is answered, a request for a task makes the model call `propose_task`, the proposal is confirmed into a task, a second proposal is dismissed and makes nothing, and with the hourly AI budget set to one request the next request is refused with 429; the budget is restored afterwards.
+- CI's compose job runs the scripted model beside the stack (`compose.checks.yml`, the pinned image the browser journeys use) and the check with the others. Without `REPOMEMO_SCRIPTED_PROVIDER_URL` it is skipped.
+
+### Checks
+- `node --check` and `container:check` pass. Not run: it needs a server and the CI job.
+
 ## V0.11.444 (2026-12-16)
 
 Connector checks

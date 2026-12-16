@@ -1,6 +1,7 @@
 # What the API checks add to the stack in CI's compose job. Nothing here belongs in a real install.
 # - The mail catcher (V0.11.442): the server reaches the runner as `mail.test`, may send to that private address, and
 #   trusts the throwaway authority that signed the catcher's certificate.
+# - The scripted model (V0.11.445), as the browser journeys run it (docker-compose.e2e.yml).
 # - The fixture repository (V0.11.443): a small git repository made by the job, mounted read-only where repository links
 #   may point; git trusts it although another user owns it.
 services:
@@ -17,3 +18,15 @@ services:
     volumes:
       - ./e2e/api-checks/.catcher:/run/mail-catcher:ro
       - ./e2e/api-checks/.fixture-repo:/run/fixture-repo:ro
+  scripted-provider:
+    image: node:22-bookworm-slim@sha256:a6385bc33f0f9d6a08482c87f52baee537a9184e2b47dea1ed97caac62f8960c
+    command: ["node", "/e2e/scripted-provider.mjs"]
+    volumes:
+      - ./e2e/scripted-provider.mjs:/e2e/scripted-provider.mjs:ro
+    networks:
+      - repomemo
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/v1/models').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 10

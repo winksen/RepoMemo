@@ -122,7 +122,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
-      # The API checks' mail catcher (V0.11.442) and fixture repository (V0.11.443) are added to the stack.
+      # The API checks' mail catcher, fixture repository and scripted model (V0.11.442, V0.11.443, V0.11.445) join the stack.
       COMPOSE_FILE: docker-compose.yml:docker-compose.build.yml:e2e/api-checks/compose.checks.yml
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -195,7 +195,7 @@ jobs:
           # The route sweep, both permission matrices and the token scopes, against the server the smoke test set up. A 5xx,
           # a cell that differs from the rules or a read or write token reaching System fails the job; every script runs.
           status=0
-          for check in sweep matrix matrix2 matrix-projects token-scopes two-step backup mail repository-webhook; do
+          for check in sweep matrix matrix2 matrix-projects token-scopes two-step backup mail repository-webhook cairn; do
             echo "== $check"
             node "e2e/api-checks/$check.mjs" || status=1
           done
@@ -208,6 +208,7 @@ jobs:
           REPOMEMO_MAIL_CATCHER_KEY: e2e/api-checks/.catcher/key.pem
           REPOMEMO_MAIL_CATCHER_CERT: e2e/api-checks/.catcher/cert.pem
           REPOMEMO_FIXTURE_REPO: /run/fixture-repo
+          REPOMEMO_SCRIPTED_PROVIDER_URL: http://scripted-provider:8080/v1
       - name: What the stack logged
         if: failure()
         run: docker compose logs --no-color --tail 200
