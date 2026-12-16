@@ -176,6 +176,7 @@ pub(crate) async fn update_collaboration_task(
         milestone_id: request.milestone_id.clone(),
         parent_task_id: request.parent_task_id.clone(),
         due_at: request.due_at.clone(),
+        state_id: request.state_id.clone(),
     };
     let payload = normalize_collaboration_task(&state, &current.workspace_id, request, Some(&current)).await?;
     let task = save_task(&state, &task_id, payload, attempted).await?;

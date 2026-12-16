@@ -428,6 +428,8 @@ export interface TaskConflictBody {
     assignee_user_id: string | null;
     artifact_id: string | null;
     due_at: string | null;
+    /** The workflow state asked for (V0.11.429); absent from an older server. */
+    state_id?: string | null;
   };
 }
 

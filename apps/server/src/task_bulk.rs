@@ -39,6 +39,10 @@ fn attempt_of(current: &CollaborationTask, saved: &NewCollaborationTask) -> Task
         },
         parent_task_id: current.parent_task_id.clone(),
         due_at: saved.due_at.clone(),
+        state_id: saved
+            .state_id
+            .clone()
+            .map(|named| named.unwrap_or_else(|| saved.status.clone())),
     }
 }
 

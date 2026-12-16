@@ -107,6 +107,7 @@ pub(crate) async fn move_task(
         milestone_id: current.milestone_id.clone(),
         parent_task_id: current.parent_task_id.clone(),
         due_at: current.due_at.clone(),
+        state_id: Some(request.state_id.clone()),
     };
     let moved = NewCollaborationTask {
         title: current.title.clone(),

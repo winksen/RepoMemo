@@ -51,6 +51,11 @@ describe("a refused save", () => {
     expect(conflictingFields(current, current)).toEqual([]);
   });
 
+  it("keeps the named state that was chosen, and falls back to the status from an older server", () => {
+    expect(formOfAttempt({ ...attempted, state_id: "review" }).stateId).toBe("review");
+    expect(formOfAttempt({ ...attempted, state_id: undefined }).stateId).toBe(attempted.status);
+  });
+
   it("keeps everything that was typed in the text to copy", () => {
     const text = attemptText(formOfAttempt({ ...attempted, assignee_user_id: "u2" }), (id) => (id === "u2" ? "Grace" : "someone"));
     expect(text).toContain("Title: Ship it");

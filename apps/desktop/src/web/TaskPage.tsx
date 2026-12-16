@@ -54,7 +54,7 @@ export function formOf(task: CollaborationTask): TaskForm {
 
 /** The form a refused save attempted, in the form's own shape. */
 export function formOfAttempt(attempted: TaskConflictBody["attempted"]): TaskForm {
-  return { title: attempted.title, description: attempted.description, status: attempted.status, stateId: attempted.status, priority: attempted.priority, assigneeId: attempted.assignee_user_id ?? "", dueDate: attempted.due_at ? attempted.due_at.slice(0, 10) : "" };
+  return { title: attempted.title, description: attempted.description, status: attempted.status, stateId: attempted.state_id || attempted.status, priority: attempted.priority, assigneeId: attempted.assignee_user_id ?? "", dueDate: attempted.due_at ? attempted.due_at.slice(0, 10) : "" };
 }
 
 const FIELD_LABELS: Record<keyof TaskForm, string> = { title: "Title", description: "Description", status: "Status", stateId: "State", priority: "Priority", assigneeId: "Assignee", dueDate: "Due date" };

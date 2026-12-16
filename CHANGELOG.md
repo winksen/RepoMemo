@@ -2,6 +2,19 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.429 (2026-12-16)
+
+Apply again keeps a named state
+
+### Fixed
+- A refused task save (409) now returns the workflow state it asked for as `attempted.state_id`, and *Apply my change again* on the task's page uses it. It took the status for the state, so a task moved to a named state such as *In review* fell back to its category after a conflict. Bulk edits and the board's moves report it too.
+
+### Try it
+- In a workspace with a named state, open a task in two tabs, rename it in one, move it to the named state in the other, then *Apply my change again*: the named state is kept.
+
+### Checks
+- A web test covers a named state and an older server's answer without one; `cargo check --tests`, `npm run typecheck` and `types:check` pass, the test was not run.
+
 ## V0.11.428 (2026-12-16)
 
 Quick task edits send their version

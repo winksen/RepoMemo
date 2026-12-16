@@ -127,6 +127,9 @@ pub struct TaskAttempt {
     pub milestone_id: Option<String>,
     pub parent_task_id: Option<String>,
     pub due_at: Option<String>,
+    /// The workflow state the save asked for (V0.11.429): a named state's id or a built-in one; `None` when it named none.
+    #[serde(default)]
+    pub state_id: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

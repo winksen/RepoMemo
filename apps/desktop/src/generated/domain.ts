@@ -108,6 +108,8 @@ export interface TaskAttempt {
   milestone_id: string | null;
   parent_task_id: string | null;
   due_at: string | null;
+  /** The workflow state the save asked for (V0.11.429): a named state's id or a built-in one; `None` when it named none. */
+  state_id: string | null;
 }
 
 export interface TaskConflictError {
