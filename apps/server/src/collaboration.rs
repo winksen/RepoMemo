@@ -442,6 +442,20 @@ pub(crate) async fn delete_task_checklist_item(
     Ok(StatusCode::NO_CONTENT)
 }
 
+/// A due date as the CSV import stores it: a date alone, or a time in UTC (V0.11.418). The value the task already holds is
+/// kept as it is, so a task saved before the check can still be changed.
+fn checked_due_at(value: Option<String>, current: Option<&str>) -> Result<Option<String>, ApiError> {
+    let Some(value) = value.filter(|value| !value.trim().is_empty()) else {
+        return Ok(None);
+    };
+    if current == Some(value.as_str()) {
+        return Ok(Some(value));
+    }
+    crate::task_csv::normalize_due(&value).map(Some).ok_or_else(|| {
+        ApiError::bad_request("Task due date must be a date (2026-12-10) or a time (2026-12-10T17:00:00Z).")
+    })
+}
+
 pub(crate) async fn normalize_collaboration_task(
     state: &AppState,
     workspace_id: &str,
@@ -496,10 +510,7 @@ pub(crate) async fn normalize_collaboration_task(
             return Err(ApiError::bad_request("Task evidence must belong to this workspace."));
         }
     }
-    let due_at = request.due_at.filter(|value| !value.trim().is_empty());
-    if due_at.as_ref().is_some_and(|value| value.len() > 64) {
-        return Err(ApiError::bad_request("Task due date is invalid."));
-    }
+    let due_at = checked_due_at(request.due_at, current.and_then(|task| task.due_at.as_deref()))?;
     // Left out keeps the project; an empty value removes it; anything else must be a project of this workspace.
     let project_id = match request.project_id.as_deref().map(str::trim) {
         None => None,
@@ -851,6 +862,35 @@ pub(crate) async fn get_task_detail(
         children,
         dependencies,
     }))
+}
+
+#[cfg(test)]
+mod due_tests {
+    use super::checked_due_at;
+
+    #[test]
+    fn a_due_date_is_a_date_or_a_time() {
+        let checked = |value: &str| checked_due_at(Some(value.to_owned()), None).ok().flatten();
+        assert_eq!(checked("2026-12-10").as_deref(), Some("2026-12-10"));
+        assert_eq!(
+            checked("2026-12-10T17:00:00Z").as_deref(),
+            Some("2026-12-10T17:00:00+00:00")
+        );
+        assert_eq!(checked(" "), None);
+        for wrong in ["tomorrow", "2026-13-45", "10/12/2026"] {
+            assert!(
+                checked_due_at(Some(wrong.to_owned()), None).is_err(),
+                "{wrong} was accepted"
+            );
+        }
+        // A value stored before the check stays, so the task can still be saved.
+        assert_eq!(
+            checked_due_at(Some("soon".to_owned()), Some("soon"))
+                .unwrap()
+                .as_deref(),
+            Some("soon")
+        );
+    }
 }
 
 #[cfg(test)]

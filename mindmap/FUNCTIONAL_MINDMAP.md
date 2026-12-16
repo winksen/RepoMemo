@@ -3329,6 +3329,10 @@ The backup drill exercises a checksum-verified second copy, isolated restore, da
 
 - The CAIRN button and its menu left the top bar; a floating button opens the chat on any page but CAIRN's own. The *Quick question* dialog is removed, as the panel does the same without leaving the page.
 
+## V0.11.418 — Task due dates are checked.
+
+- A task's due date is a date or a time; other text is refused with 400, and a value a task already holds stays.
+
 ## V0.11.412 — API checks and the invitation note.
 
 - The API test scripts and the report of who can do what are in `e2e/api-checks` and `mindmap/analysis`.

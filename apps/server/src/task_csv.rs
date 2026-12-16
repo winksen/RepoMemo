@@ -236,7 +236,7 @@ fn normalize_priority(value: &str) -> Option<&'static str> {
 }
 
 /// A due date as the task stores it: a date alone stays a date, a time becomes an instant in UTC.
-fn normalize_due(value: &str) -> Option<String> {
+pub(crate) fn normalize_due(value: &str) -> Option<String> {
     let value = value.trim();
     if chrono::NaiveDate::parse_from_str(value, "%Y-%m-%d").is_ok() {
         return Some(value.to_owned());

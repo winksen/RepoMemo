@@ -2,6 +2,20 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.418 (2026-12-16)
+
+Task due dates are checked
+
+### Changed
+- A task's due date must be a date (`2026-12-10`) or a time (`2026-12-10T17:00:00Z`), as the CSV import already required; other text such as `tomorrow` or `2026-13-45` is refused with 400. A time is stored in UTC. A due date a task already holds is kept as it is, so older tasks can still be saved.
+- The release index plans rows V0.11.418 to V0.11.467 from the review of 2026-12-16. The UX rows V0.11.413 to V0.11.417 are built later, at the next free number.
+
+### Try it
+- Create or save a task with `"due_at": "tomorrow"`: the answer is 400. With `"2026-12-10"` it is saved as that day.
+
+### Checks
+- A unit test covers dates, times, empty values, wrong values and a value stored before the check; compiled with `cargo check`, not run.
+
 ## V0.11.412 (2026-12-15)
 
 API checks and the invitation note
