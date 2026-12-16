@@ -22,11 +22,19 @@ pub(crate) struct LoginRequest {
     /// The current code of the account's authenticator app, or an unused recovery code, when two-step sign-in is on.
     #[serde(default)]
     pub(crate) mfa_code: Option<String>,
+    /// The browser's IANA time zone, kept as the person's while they have none (V0.11.423).
+    #[serde(default)]
+    pub(crate) time_zone: Option<String>,
 }
 
+/// Each field left out is kept as it is.
 #[derive(Debug, Deserialize)]
 pub(crate) struct UpdateProfileRequest {
-    pub(crate) display_name: String,
+    #[serde(default)]
+    pub(crate) display_name: Option<String>,
+    /// An IANA time zone such as `Europe/Paris` (V0.11.423).
+    #[serde(default)]
+    pub(crate) time_zone: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -386,6 +394,8 @@ pub(crate) struct UserProfileResponse {
     pub(crate) created_at: String,
     pub(crate) updated_at: String,
     pub(crate) last_connected_at: Option<String>,
+    /// The person's IANA time zone (V0.11.423); `None` until the browser or the person gives one.
+    pub(crate) time_zone: Option<String>,
     pub(crate) workspace_count: i64,
     pub(crate) recent_activity_count: i64,
     pub(crate) activity_by_day: Vec<WorkspaceMetricBreakdown>,

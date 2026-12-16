@@ -359,6 +359,15 @@ pub(crate) async fn login(
         .touch_user_connection(&user.id)
         .await
         .map_err(ApiError::internal)?;
+    if let Some(zone) = request
+        .time_zone
+        .as_deref()
+        .filter(|zone| crate::profile::valid_time_zone(zone))
+    {
+        if let Err(error) = state.storage.set_user_time_zone(&user.id, zone, true).await {
+            tracing::warn!(user_id = %user.id, %error, "The browser's time zone was not kept");
+        }
+    }
     tracing::info!(target: "audit", user_id = %user.id, client = %client.0, "Signed in");
     Ok(Json(issue_session(&state, user).await?))
 }

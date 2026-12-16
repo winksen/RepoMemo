@@ -1,7 +1,8 @@
 import { type ChangeEvent, type FormEvent, useEffect, useRef, useState } from "react";
 import { SettingsScopes } from "../components/SettingsScopes";
 import { Camera, ListChecks as Checklist, CaretRight as ChevronRight, Key, SignOut as Logout, PencilSimple as Pencil, Trash, UploadSimple as Upload, UserCircle } from "@phosphor-icons/react";
-import { type NotificationPreference, changeEmailAddress, getNotificationPreferences, resendEmailVerification, setNotificationPreference, changeSharedPassword, deleteSharedAvatar, fetchSharedAvatar, getSharedProfile, listSharedProfileTasks, signOutEverywhere, listPersonalTokens, updateSharedProfile, uploadSharedAvatar } from "../lib/sharedApi";
+import { type NotificationPreference, changeEmailAddress, getNotificationPreferences, resendEmailVerification, setNotificationPreference, changeSharedPassword, deleteSharedAvatar, fetchSharedAvatar, getSharedProfile, listSharedProfileTasks, signOutEverywhere, listPersonalTokens, setProfileTimeZone, updateSharedProfile, uploadSharedAvatar } from "../lib/sharedApi";
+import { Combobox } from "../components/ui/combobox";
 import { type CollaborationTask, type Organization, type SharedSession, type SharedUser, type SharedWorkspace, type UserProfile } from "../types";
 import { UserAvatar } from "../components/UserAvatar";
 import { AVATAR_INPUT_TYPES, prepareAvatar } from "../lib/avatarImage";
@@ -34,6 +35,9 @@ import { ContributionCalendar } from "./common";
 import { OrganizationRail } from "./Organization";
 import { ICON_SIZE } from "../components/ui/icon";
 import { LearnMore } from "../components/ui/learn-more";
+
+/** The browser's list of IANA time zones (ES2022, so typed by hand here). */
+const TIME_ZONES: string[] = (Intl as unknown as { supportedValuesOf?: (key: string) => string[] }).supportedValuesOf?.("timeZone") ?? [];
 
 export function SharedProfile({
   accessToken,
@@ -128,6 +132,14 @@ export function SharedProfile({
     }, { success: "Profile name updated." });
   }
 
+  async function chooseTimeZone(timeZone: string) {
+    if (!timeZone) return;
+    await run(async () => {
+      await setProfileTimeZone(accessToken, timeZone);
+      setProfile((current) => current ? { ...current, time_zone: timeZone } : current);
+    }, { success: "Time zone saved." });
+  }
+
   async function chooseChannel(kind: string, channel: string) {
     try {
       setPreferences(await setNotificationPreference(accessToken, kind, channel));
@@ -180,7 +192,7 @@ export function SharedProfile({
       <SectionedSettings label="Profile sections" sections={[
       { key: "account", label: "Account", content: <>
         <div className="shared-profile-layout">
-          <section className="shared-profile-panel"><PanelHeading icon={UserCircle} title="Personal details" /><form onSubmit={saveProfile}><Field label="Display name" required><Input autoComplete="name" onChange={(event) => personal.set("displayName", event.target.value)} value={personal.values.displayName} /></Field><Field label="Email"><Input disabled value={profile?.user.email ?? session.user.email ?? ""} /></Field><Button busy={isSubmitting} type="submit" variant="main">Save details</Button></form></section>
+          <section className="shared-profile-panel"><PanelHeading icon={UserCircle} title="Personal details" /><form onSubmit={saveProfile}><Field label="Display name" required><Input autoComplete="name" onChange={(event) => personal.set("displayName", event.target.value)} value={personal.values.displayName} /></Field><Field label="Email"><Input disabled value={profile?.user.email ?? session.user.email ?? ""} /></Field><Field label="Time zone" hint="Due reminders and My work count days in it. It was taken from your browser when you signed in.">{(control) => <Combobox aria-label="Time zone" id={control.id} onValueChange={(value) => void chooseTimeZone(value)} options={TIME_ZONES.map((zone) => ({ label: zone.replace(/_/g, " "), value: zone }))} placeholder="UTC" value={profile?.time_zone ?? ""} />}</Field><Button busy={isSubmitting} type="submit" variant="main">Save details</Button></form></section>
           <section className="shared-profile-panel"><PanelHeading description={profile?.email_verified === false ? "not confirmed" : "confirmed"} icon={UserCircle} title="Email address" />
             <p className="shared-muted-copy">{profile?.email_verified === false ? (profile.verification_required ? "Confirm your address with the link we sent: until then you cannot create organizations or workspaces." : "This address has not been confirmed.") : `Invitations and notices go to ${profile?.user.email ?? "your address"}.`}</p>
             {profile?.email_verified === false ? <Button busy={isSubmitting} onClick={() => void resendVerification()} variant="secondary">Send the link again</Button> : null}

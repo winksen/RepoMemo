@@ -2719,3 +2719,42 @@ async fn a_routine_made_with_a_limited_token_keeps_the_tokens_workspaces() {
     );
     let _ = std::fs::remove_dir_all(data_dir);
 }
+
+#[tokio::test]
+async fn the_browser_gives_a_time_zone_at_sign_in_until_the_person_chooses_one_in_profile() {
+    let data_dir = temp_data_dir("time-zone");
+    let app = router(ServerConfig::for_test(data_dir.clone())).await.unwrap();
+    let (token, _) = register_account(&app, "zone@example.com").await;
+    let zone = |token: String| {
+        let app = app.clone();
+        async move {
+            response_json(app.oneshot(auth_request("GET", "/v1/profile", &token)).await.unwrap()).await["time_zone"]
+                .clone()
+        }
+    };
+    assert_eq!(zone(token.clone()).await, Value::Null);
+    let login = |time_zone: &str| {
+        public_post(
+            "/v1/auth/login",
+            json!({"email": "zone@example.com", "password": "not-a-real-password", "time_zone": time_zone}),
+        )
+    };
+    // A name the database does not know is ignored at sign-in; a real one is kept while none is stored.
+    assert_eq!(app.clone().oneshot(login("Mars/Olympus")).await.unwrap().status(), 200);
+    assert_eq!(zone(token.clone()).await, Value::Null);
+    assert_eq!(app.clone().oneshot(login("Europe/Paris")).await.unwrap().status(), 200);
+    assert_eq!(zone(token.clone()).await, "Europe/Paris");
+    // The person's choice wins over a later browser's.
+    let put = |body: Value| app.clone().oneshot(json_request("PUT", "/v1/profile", &token, body));
+    assert_eq!(
+        put(json!({"time_zone": "America/Los_Angeles"})).await.unwrap().status(),
+        200
+    );
+    assert_eq!(app.clone().oneshot(login("Asia/Tokyo")).await.unwrap().status(), 200);
+    assert_eq!(zone(token.clone()).await, "America/Los_Angeles");
+    assert_eq!(put(json!({"time_zone": "Somewhere"})).await.unwrap().status(), 400);
+    // A name alone still works, and keeps the zone.
+    assert_eq!(put(json!({"display_name": "Zoned"})).await.unwrap().status(), 200);
+    assert_eq!(zone(token.clone()).await, "America/Los_Angeles");
+    let _ = std::fs::remove_dir_all(data_dir);
+}

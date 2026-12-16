@@ -167,6 +167,33 @@ impl StorageEngine {
             .ok_or_else(|| repomemo_domain::not_found!("User was not found."))
     }
 
+    /// A person's IANA time zone (V0.11.423), or `None` while they have none.
+    pub async fn user_time_zone(&self, user_id: &str) -> Result<Option<String>> {
+        Ok(
+            sqlx::query_scalar::<_, Option<String>>("SELECT time_zone FROM users WHERE id = ?1")
+                .bind(user_id)
+                .fetch_optional(self.reader())
+                .await?
+                .flatten(),
+        )
+    }
+
+    /// Sets a person's time zone; with `only_if_unset`, only while they have none (the browser's zone at sign-in).
+    /// The caller checks the name.
+    pub async fn set_user_time_zone(&self, user_id: &str, time_zone: &str, only_if_unset: bool) -> Result<()> {
+        let sql = if only_if_unset {
+            "UPDATE users SET time_zone = ?1 WHERE id = ?2 AND time_zone IS NULL"
+        } else {
+            "UPDATE users SET time_zone = ?1 WHERE id = ?2"
+        };
+        sqlx::query(sql)
+            .bind(time_zone)
+            .bind(user_id)
+            .execute(self.db.writer())
+            .await?;
+        Ok(())
+    }
+
     pub async fn update_user_password(&self, user_id: &str, password_hash: &str) -> Result<()> {
         let changed = sqlx::query("UPDATE users SET password_hash = ?1, updated_at = ?2 WHERE id = ?3")
             .bind(password_hash)

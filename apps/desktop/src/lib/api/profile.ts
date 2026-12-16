@@ -36,6 +36,11 @@ export function markAllSharedNotificationsRead(accessToken: string): Promise<voi
   return request<void>("/v1/notifications/read-all", { method: "POST" }, accessToken);
 }
 
+/** Sets the person's IANA time zone (V0.11.423); the name is kept as it is. */
+export function setProfileTimeZone(accessToken: string, timeZone: string): Promise<SharedUser> {
+  return request<SharedUser>("/v1/profile", { method: "PUT", body: JSON.stringify({ time_zone: timeZone }) }, accessToken);
+}
+
 export function updateSharedProfile(accessToken: string, displayName: string): Promise<SharedUser> {
   return request<SharedUser>("/v1/profile", {
     method: "PUT",

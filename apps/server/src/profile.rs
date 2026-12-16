@@ -44,6 +44,11 @@ pub(crate) async fn get_profile(
         created_at: profile.created_at,
         updated_at: profile.updated_at,
         last_connected_at: profile.last_connected_at,
+        time_zone: state
+            .storage
+            .user_time_zone(&subject.user_id)
+            .await
+            .map_err(map_storage_error)?,
         workspace_count: memberships.len() as i64,
         recent_activity_count,
         activity_by_day: metric_timeline(activity_by_day),
@@ -112,13 +117,37 @@ pub(crate) async fn update_profile(
     State(state): State<AppState>,
     Json(request): Json<UpdateProfileRequest>,
 ) -> Result<Json<SharedUser>, ApiError> {
-    crate::auth::validate_display_name(&request.display_name)?;
+    if let Some(zone) = request.time_zone.as_deref() {
+        if !valid_time_zone(zone) {
+            return Err(ApiError::bad_request("Choose a time zone such as Europe/Paris."));
+        }
+        state
+            .storage
+            .set_user_time_zone(&subject.user_id, zone, false)
+            .await
+            .map_err(map_storage_error)?;
+    }
+    let Some(display_name) = request.display_name else {
+        return state
+            .storage
+            .find_user(&subject.user_id)
+            .await
+            .map_err(map_storage_error)?
+            .map(Json)
+            .ok_or_else(ApiError::unauthorized);
+    };
+    crate::auth::validate_display_name(&display_name)?;
     state
         .storage
-        .update_user_display_name(&subject.user_id, &request.display_name)
+        .update_user_display_name(&subject.user_id, &display_name)
         .await
         .map(Json)
         .map_err(map_storage_error)
+}
+
+/// A name of the IANA time zone database (V0.11.423), as the server's bundled copy knows it.
+pub(crate) fn valid_time_zone(name: &str) -> bool {
+    name.len() <= 64 && jiff::tz::TimeZone::get(name).is_ok()
 }
 
 /// The kinds of notice a person chooses a channel for. Security notices

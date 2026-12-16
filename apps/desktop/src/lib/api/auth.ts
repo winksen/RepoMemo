@@ -58,7 +58,8 @@ export async function loginSharedUser(input: {
   // the account's own devices, which gets past a lockout others caused.
   const response = await request<TokenResponse>("/v1/auth/login", {
     method: "POST",
-    body: JSON.stringify(input),
+    // The browser's zone becomes the person's while they have none (V0.11.423).
+    body: JSON.stringify({ ...input, time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone }),
   });
   storeTokens(response);
   return response;

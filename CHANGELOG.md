@@ -2,6 +2,24 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.423 (2026-12-16)
+
+A person's time zone
+
+### Added
+- A person has a time zone, an IANA name such as `Europe/Paris`. It is taken from the browser at sign-in while the account has none, and chosen under *Profile › Personal details* (saved at once). The server checks the name against its own copy of the time zone database, bundled so a container without one works. V0.11.424 uses it for "today"; until then nothing else changes.
+- `GET /v1/profile` returns `time_zone`; `PUT /v1/profile` takes `time_zone`, and `display_name` is now optional there; `POST /v1/auth/login` may carry `time_zone`.
+- This row adds a setting, which the scope rule asks the maintainer to accept: it was built at the maintainer's request to build the rows up to V0.11.467.
+
+### Upgrading
+- Migration 0130 adds `users.time_zone` (SQLite and PostgreSQL). It is kept in server backups with the account, and cleared when an account is anonymized. Only a password sign-in sets it from the browser; a sign-in through a provider leaves it to Profile.
+
+### Try it
+- Sign in, open Profile: *Time zone* shows the browser's zone. Choose another and reload: it stays.
+
+### Checks
+- A server test covers a zone kept at sign-in, an unknown name ignored there, the person's choice winning over a later browser, an unknown name refused with 400, and a name change keeping the zone. `cargo check --tests`, `npm run typecheck`, `words:check` pass; the test was not run. `migrations:check` reports a difference about `search_names` between the two migration sets that predates this release.
+
 ## V0.11.422 (2026-12-16)
 
 My work reads a page of tasks

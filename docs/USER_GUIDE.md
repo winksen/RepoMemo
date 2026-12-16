@@ -83,7 +83,7 @@ An invitation link works once, only for your email address, for 7 days. When you
 
 | Where | What you can do |
 |---|---|
-| **Profile** | Add a picture, change your name or password, see a 365-day activity calendar and the tasks assigned to you |
+| **Profile** | Add a picture, change your name, time zone or password, see a 365-day activity calendar and the tasks assigned to you. Your time zone is taken from your browser when you sign in, until you choose one under *Personal details* |
 | **Notifications** | See "task assigned to you" and "you were mentioned". Choose per kind whether you want them in the app, by email, both or neither, and whether to get one **daily digest** email |
 | **API tokens** | Create keys for scripts and CI, read-only or read-and-write, shown once, expiring in 7 to 365 days, revocable any time |
 | **Theme** | Light or dark |

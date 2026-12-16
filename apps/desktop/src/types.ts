@@ -314,6 +314,8 @@ export interface UserProfile {
   created_at: string;
   updated_at: string;
   last_connected_at: string | null;
+  /** The person's IANA time zone (V0.11.423); null until the browser or the person gives one. */
+  time_zone?: string | null;
   workspace_count: number;
   recent_activity_count: number;
   activity_by_day: WorkspaceMetricBreakdown[];
