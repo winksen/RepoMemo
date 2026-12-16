@@ -3329,6 +3329,10 @@ The backup drill exercises a checksum-verified second copy, isolated restore, da
 
 - The CAIRN button and its menu left the top bar; a floating button opens the chat on any page but CAIRN's own. The *Quick question* dialog is removed, as the panel does the same without leaving the page.
 
+## V0.11.434 — Unused playbooks found by exact name.
+
+- CAIRN's upkeep counts a playbook as read only when a run loaded that exact name.
+
 ## V0.11.433 — A failed import's clean-up is logged.
 
 - A failed import that cannot remove its half-made workspace says so in the server log, with the workspace id.

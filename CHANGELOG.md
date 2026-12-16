@@ -2,6 +2,16 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.434 (2026-12-16)
+
+Unused playbooks found by exact name
+
+### Fixed
+- CAIRN's upkeep, which reports a playbook nobody read for 90 days, now counts a read only when the step named that playbook exactly (case aside). It searched the step's text for the name anywhere, so reading `deploy-prod` counted as reading `deploy`, and an unused `deploy` was never reported.
+
+### Checks
+- A unit test covers the same name, another case, a longer name, a name that ends with it and a step without a name; `cargo check --tests` passes, the test was not run.
+
 ## V0.11.433 (2026-12-16)
 
 A failed import's clean-up is logged

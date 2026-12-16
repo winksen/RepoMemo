@@ -171,17 +171,40 @@ impl StorageEngine {
             .collect())
     }
 
-    /// Whether a run in the workspace read the playbook of that name since a date.
+    /// Whether a run in the workspace read the playbook of exactly that name since a date. A step's summary is
+    /// `<label>: <name>`; the text search only narrows, and the name after the label must match (V0.11.434), so reading
+    /// `deploy-prod` does not count as reading `deploy`.
     pub async fn playbook_read_since(&self, workspace_id: &str, name: &str, since: &str) -> Result<bool> {
-        let found: Option<i64> = sqlx::query_scalar(
-            "SELECT 1 FROM agent_steps step JOIN agent_runs run ON run.id = step.run_id \
-             WHERE run.workspace_id = ?1 AND step.tool = 'load_playbook' AND run.started_at >= ?3 AND lower(step.summary) LIKE '%' || lower(?2) || '%' LIMIT 1",
+        let summaries: Vec<String> = sqlx::query_scalar(
+            "SELECT step.summary FROM agent_steps step JOIN agent_runs run ON run.id = step.run_id \
+             WHERE run.workspace_id = ?1 AND step.tool = 'load_playbook' AND run.started_at >= ?3 AND lower(step.summary) LIKE '%' || lower(?2) || '%'",
         )
         .bind(workspace_id)
         .bind(name)
         .bind(since)
-        .fetch_optional(self.reader())
+        .fetch_all(self.reader())
         .await?;
-        Ok(found.is_some())
+        Ok(summaries.iter().any(|summary| reads_playbook(summary, name)))
+    }
+}
+
+/// Whether a `load_playbook` step's summary (`<label>: <name>`) names exactly that playbook, ignoring case.
+fn reads_playbook(summary: &str, name: &str) -> bool {
+    summary
+        .split_once(": ")
+        .is_some_and(|(_, read)| read.trim().eq_ignore_ascii_case(name.trim()))
+}
+
+#[cfg(test)]
+mod playbook_reads {
+    use super::reads_playbook;
+
+    #[test]
+    fn reading_a_longer_name_is_not_reading_the_playbook_it_holds() {
+        assert!(reads_playbook("Load playbook: deploy", "deploy"));
+        assert!(reads_playbook("Load playbook: Deploy", "deploy"));
+        assert!(!reads_playbook("Load playbook: deploy-prod", "deploy"));
+        assert!(!reads_playbook("Load playbook: predeploy", "deploy"));
+        assert!(!reads_playbook("Load playbook", "deploy"));
     }
 }
