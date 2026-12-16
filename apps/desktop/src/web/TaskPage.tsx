@@ -78,8 +78,9 @@ export function attemptText(attempt: TaskForm, assigneeName: (id: string) => str
   ].join("\n");
 }
 
-function dueAt(dueDate: string): string | undefined {
-  return dueDate ? `${dueDate}T23:59:59Z` : undefined;
+/** A picked due date is sent as the day itself (V0.11.419), so reminders and overdue treat it as a date-only due date. */
+export function dueAt(dueDate: string): string | undefined {
+  return dueDate || undefined;
 }
 
 /**

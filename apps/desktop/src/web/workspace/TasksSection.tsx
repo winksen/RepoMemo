@@ -136,7 +136,7 @@ export function TasksSection({ page }: { page: WorkspacePage }) {
         priority: taskPriority,
         assigneeUserId: taskAssigneeId || undefined,
         artifactId: taskArtifactId || undefined,
-        dueAt: taskDueDate ? `${taskDueDate}T23:59:59Z` : undefined,
+        dueAt: taskDueDate || undefined,
       });
       setTaskTitle(""); setTaskDescription(""); setTaskPriority("medium"); setTaskAssigneeId(""); setTaskArtifactId(""); setTaskDueDate("");
       await refreshTasks();

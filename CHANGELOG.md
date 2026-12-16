@@ -2,6 +2,19 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.419 (2026-12-16)
+
+A chosen due date is saved as a day
+
+### Fixed
+- A due date picked on a task's page or in the new-task form is sent as the day itself (`2026-12-10`), no longer as `2026-12-10T23:59:59Z`. Reminders, overdue and the export treat it as a date-only due date, so the reminder says the task is due today rather than due at 23:59 UTC. Tasks saved before keep their time until their page is saved again.
+
+### Try it
+- Create a task with a due date and read it back from the API: `due_at` is `2026-12-10`.
+
+### Checks
+- A web test covers the value sent; `npm run typecheck` passes, the test was not run.
+
 ## V0.11.418 (2026-12-16)
 
 Task due dates are checked

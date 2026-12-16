@@ -3,7 +3,7 @@ import { SharedApiError, taskConflictOf, type TaskConflictBody } from "../lib/sh
 import type { CollaborationTask } from "../types";
 import { parseRoute, routePath, taskPath } from "../web/router";
 import { pageKey, pageTitle } from "../web/pageTitle";
-import { attemptText, conflictingFields, formOf, formOfAttempt, isUntouched } from "../web/TaskPage";
+import { attemptText, conflictingFields, dueAt, formOf, formOfAttempt, isUntouched } from "../web/TaskPage";
 
 const task = (over: Partial<CollaborationTask> = {}): CollaborationTask => ({
   id: "t1", workspace_id: "w1", number: 12, key: "T-12", version: 3, title: "Ship the release", description: "Notes", status: "open", priority: "medium",
@@ -71,5 +71,10 @@ describe("the form of a task", () => {
   it("takes the date part of the due time", () => {
     expect(formOf(task({ due_at: "2026-12-10T23:59:59Z" })).dueDate).toBe("2026-12-10");
     expect(formOf(task({ due_at: null })).dueDate).toBe("");
+  });
+
+  it("sends a picked due date as the day itself", () => {
+    expect(dueAt("2026-12-10")).toBe("2026-12-10");
+    expect(dueAt("")).toBeUndefined();
   });
 });
