@@ -88,7 +88,8 @@ export function DocumentViewer({ accessToken, artifact }: { accessToken: string;
       if (kind === "pdf" && platform.opensTabs) {
         // Open the tab first so the browser treats it as a user action.
         const tab = window.open("", "_blank");
-        const blob = await downloadSharedArtifactFile(accessToken, artifact.id);
+        // A failed download closes the blank tab it would have filled (V0.11.432); the toast below says why.
+        const blob = await downloadSharedArtifactFile(accessToken, artifact.id).catch((error: unknown) => { tab?.close(); throw error; });
         const url = URL.createObjectURL(new Blob([blob], { type: "application/pdf" }));
         if (tab) tab.location.href = url; else window.location.href = url;
         window.setTimeout(() => URL.revokeObjectURL(url), 60_000);

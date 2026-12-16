@@ -2,6 +2,19 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.432 (2026-12-16)
+
+A failed PDF open closes its tab
+
+### Fixed
+- *Open in browser* on a PDF opens a blank tab first, so the browser allows it, then downloads the file into it. When the download fails, that tab is now closed and the error is shown in a toast, instead of leaving an empty tab behind.
+
+### Try it
+- Open a PDF's page, stop the server, press *Open*: the toast shows the error and no empty tab stays open.
+
+### Checks
+- `npm run typecheck` passes.
+
 ## V0.11.431 (2026-12-16)
 
 Webhook deliveries are capped

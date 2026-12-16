@@ -3329,6 +3329,10 @@ The backup drill exercises a checksum-verified second copy, isolated restore, da
 
 - The CAIRN button and its menu left the top bar; a floating button opens the chat on any page but CAIRN's own. The *Quick question* dialog is removed, as the panel does the same without leaving the page.
 
+## V0.11.432 — A failed PDF open closes its tab.
+
+- A PDF that fails to open closes the blank tab it opened and says why.
+
 ## V0.11.431 — Webhook deliveries are capped.
 
 - A webhook's delivery list holds 1 to 200 whatever limit is asked; a test pins it.
