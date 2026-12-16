@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.438 (2026-12-16)
+
+API sweep and matrix in CI
+
+### Added
+- CI's compose job runs the route sweep, both permission matrices and the token-scope script against the fresh server its smoke test just set up. A route answering 5xx, a matrix cell that differs from the rules, or a read or write token reaching the System area fails the job; all four scripts run before it fails.
+- `docker-compose.yml` passes `REPOMEMO_AUTH_REQUESTS_PER_MINUTE` to the server (30 by default, as before); the CI job raises it to 1,000, as the checks sign many people in from one address.
+
+### Checks
+- `container:check` passes. Not run: the job runs in CI only.
+
 ## V0.11.437 (2026-12-16)
 
 API checks run anywhere
