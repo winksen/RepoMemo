@@ -2,6 +2,16 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.433 (2026-12-16)
+
+A failed import's clean-up is logged
+
+### Fixed
+- When a workspace import fails, the half-imported workspace is removed; if that removal fails too, an error naming the workspace id now goes to the server log (System › Logs) so an administrator can delete it. The failure was ignored, although the comment said nothing stays.
+
+### Checks
+- `cargo check` passes. Not tried: making the removal fail needs a broken database.
+
 ## V0.11.432 (2026-12-16)
 
 A failed PDF open closes its tab

@@ -851,8 +851,14 @@ async fn create_workspace(
     {
         Ok(imported) => imported,
         Err(error) => {
-            // Nothing of a failed import stays.
-            let _ = state.storage.delete_workspace(&workspace_id).await;
+            // Nothing of a failed import stays; when even the removal fails, the log names what is left (V0.11.433).
+            if let Err(cleanup) = state.storage.delete_workspace(&workspace_id).await {
+                tracing::error!(
+                    workspace_id = %workspace_id,
+                    error = %cleanup,
+                    "A failed import left a workspace that could not be removed; delete it by hand"
+                );
+            }
             return Err(ApiError::internal(error));
         }
     };
