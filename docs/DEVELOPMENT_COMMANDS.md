@@ -343,6 +343,14 @@ node scripts/smoke-test.mjs https://memo.example.com
 
 Why: health, readiness, security headers, the body limit and the webhook answer, and the web app of a server you just installed; `REPOMEMO_SMOKE_MAIL` (an address) also sends a test mail and waits for it, and `REPOMEMO_SMOKE_REMOTE_REPO` with `REPOMEMO_SMOKE_WORKSPACE` (and `REPOMEMO_SMOKE_REMOTE_TOKEN`) checks that a remote repository can be linked (the run before the tag is [mindmap/technical/clean-install.md](../mindmap/technical/clean-install.md)); with `REPOMEMO_SMOKE_EMAIL` and `REPOMEMO_SMOKE_PASSWORD` it also reads the overview and metrics (and makes a backup with `REPOMEMO_SMOKE_BACKUP=1`).
 
+## Check The API As Every Role
+
+```powershell
+$env:REPOMEMO_API_URL = "http://127.0.0.1:3099"; $env:REPOMEMO_SETUP_CODE = "SETUPCODE12345"; npm run api:checks
+```
+
+Why: the scripts of `e2e/api-checks` call the API as every role and token scope: a sweep of every route of the Postman collection for server errors, the two permission matrices, the token scopes of the System area and the suites of the API test of 2026-12-15. Use a server made for it, as they create organizations, people and tokens. `REPOMEMO_API_URL` names the server, `REPOMEMO_ADMIN_EMAIL` and `REPOMEMO_ADMIN_PASSWORD` its first administrator (`admin@test.local` and the scripts' password by default), and `REPOMEMO_SETUP_CODE`, when set, sets a fresh server up first. The run exits non-zero when a check fails, a matrix cell differs from the rules or a route answers 5xx; the reports (`results.json`, `matrix.json`, `matrix.md`) land in the current folder.
+
 ## List The API Routes
 
 ```powershell

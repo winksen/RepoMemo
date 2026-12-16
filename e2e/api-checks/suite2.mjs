@@ -1,8 +1,8 @@
-import { api, check, log, results, B } from "./lib.mjs";
+import { api, check, log, results, B, ADMIN_EMAIL, PW } from "./lib.mjs";
 import fs from "node:fs";
-const PW="Correct-Horse-Battery-9", sfx=Date.now().toString(36);
+const sfx=Date.now().toString(36);
 const not5=r=>r.s<500;
-const A=(await api("POST","/v1/auth/login",{body:{email:"admin@test.local",password:PW}})).j.access_token;
+const A=(await api("POST","/v1/auth/login",{body:{email:ADMIN_EMAIL,password:PW}})).j.access_token;
 const org=(await api("POST","/v1/organizations",{token:A,body:{name:"S2 Org "+sfx}})).j;
 const org2=(await api("POST","/v1/organizations",{token:A,body:{name:"S2 Org other "+sfx}})).j;
 const ws1=(await api("POST","/v1/workspaces",{token:A,body:{name:"W1",organization_id:org.id}})).j.workspace.id;

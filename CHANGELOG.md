@@ -2,6 +2,18 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.437 (2026-12-16)
+
+API checks run anywhere
+
+### Changed
+- The API check scripts (`e2e/api-checks`) read the server's address and the administrator's login from `REPOMEMO_API_URL`, `REPOMEMO_ADMIN_EMAIL` and `REPOMEMO_ADMIN_PASSWORD`, and the setup code from `REPOMEMO_SETUP_CODE`; port 3099, the address and the password were fixed in each script. The sweep reads the Postman collection from the checkout instead of one computer's path.
+- A failed check, a permission matrix cell that differs from the rules, a route answering 5xx and a read or write token reaching the System area now make the script exit non-zero. `npm run api:checks` runs them in order (setting the server up first when `REPOMEMO_SETUP_CODE` is set) and fails when any failed. `DEVELOPMENT_COMMANDS.md` says how.
+- The sweep needs `collections/RepoMemo.postman_collection.json`, which V0.11.455 commits; until then it must be present in the checkout.
+
+### Checks
+- `node --check` passes for every script. Not run: the checks need a server.
+
 ## V0.11.436 (2026-12-16)
 
 Tests for the API-check fixes

@@ -1,11 +1,11 @@
-import { api, log } from "./lib.mjs";
+import { api, log, ADMIN_EMAIL, PW } from "./lib.mjs";
 import fs from "node:fs";
-const PW="Correct-Horse-Battery-9", sfx=Date.now().toString(36);
-const SYS=(await api("POST","/v1/auth/login",{body:{email:"admin@test.local",password:PW}})).j.access_token;
+const sfx=Date.now().toString(36);
+const SYS=(await api("POST","/v1/auth/login",{body:{email:ADMIN_EMAIL,password:PW}})).j.access_token;
 const boot=(await api("POST","/v1/organizations",{token:SYS,body:{name:"Bootstrap "+sfx}})).j;
 async function mkUser(tag,orgId,role,tok=SYS){const email=`${tag}-${sfx}@test.local`;const i=await api("POST",`/v1/organizations/${orgId}/invitations`,{token:tok,body:{email,role}});if(!i.j?.token){log("invite fail",tag,i.s,i.t);process.exit(1);}const g=await api("POST","/v1/auth/register",{body:{email,display_name:tag,password:PW,invitation_token:i.j.token}});await api("POST","/v1/invitations/accept",{token:g.j.access_token,body:{token:i.j.token}});return {t:g.j.access_token,id:g.j.user.id,email};}
 const P={};
-P.SYS={t:SYS,email:"admin@test.local"};
+P.SYS={t:SYS,email:ADMIN_EMAIL};
 const org=(await api("POST","/v1/organizations",{token:SYS,body:{name:"Matrix "+sfx}})); const O=org.j.id;
 P.OWN=await mkUser("own",O,"admin");
 log("transfer ownership to a regular user:",(await api("POST",`/v1/organizations/${O}/transfer-ownership`,{token:SYS,body:{user_id:P.OWN.id}})).s);
@@ -105,3 +105,4 @@ let out="| Action | "+ALL.join(" | ")+" |\n|---|"+ALL.map(()=>":-:").join("|")+"
 for(const r of rows){ if(r.group!==g){g=r.group;out+=`| **${g}** |${ALL.map(()=>"").join("|")}|\n`;} out+=`| ${r.label} | ${ALL.map(k=>sym(r.cells[k])).join(" | ")} |\n`; }
 fs.writeFileSync("matrix.md",out); console.log(out);
 console.log("MISMATCHES vs intended:",bad.length); bad.forEach(b=>console.log(JSON.stringify(b)));
+if (bad.length) process.exitCode = 1;

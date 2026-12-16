@@ -1,13 +1,13 @@
-import { api, log } from "./lib.mjs";
-const PW="Correct-Horse-Battery-9", sfx=Date.now().toString(36);
-const SYS=(await api("POST","/v1/auth/login",{body:{email:"admin@test.local",password:PW}})).j.access_token;
+import { api, log, ADMIN_EMAIL, PW } from "./lib.mjs";
+const sfx=Date.now().toString(36);
+const SYS=(await api("POST","/v1/auth/login",{body:{email:ADMIN_EMAIL,password:PW}})).j.access_token;
 const org=(await api("POST","/v1/organizations",{token:SYS,body:{name:"M2 "+sfx}})).j; const O=org.id;
 async function mk(tag,orgId,role,tok){const email=`${tag}-${sfx}@test.local`;const i=await api("POST",`/v1/organizations/${orgId}/invitations`,{token:tok,body:{email,role}});const g=await api("POST","/v1/auth/register",{body:{email,display_name:tag,password:PW,invitation_token:i.j.token}});await api("POST","/v1/invitations/accept",{token:g.j.access_token,body:{token:i.j.token}});return {t:g.j.access_token,id:g.j.user.id,email};}
 const OWN=await mk("own",O,"admin",SYS); await api("POST",`/v1/organizations/${O}/transfer-ownership`,{token:SYS,body:{user_id:OWN.id}});
 const ADM=await mk("adm",O,"admin",OWN.t), MEM=await mk("mem",O,"member",OWN.t);
 const W=(await api("POST","/v1/workspaces",{token:OWN.t,body:{name:"W",organization_id:O}})).j.workspace.id;
 const R=(await api("POST","/v1/workspaces",{token:OWN.t,body:{name:"R",organization_id:O,access_policy:"restricted"}})).j.workspace.id;
-const cell=(label,r,want)=>log((want===(!(r.s===401||r.s===403)) ?"OK   ":"DIFF ")+label+" -> "+r.s+(r.s>=400?" "+r.t.slice(0,100):""));
+const cell=(label,r,want)=>{ if (want!==(!(r.s===401||r.s===403))) process.exitCode = 1; return log((want===(!(r.s===401||r.s===403)) ?"OK   ":"DIFF ")+label+" -> "+r.s+(r.s>=400?" "+r.t.slice(0,100):"")); };
 // workspace guest by workspace invitation
 const gi=await api("POST",`/v1/workspaces/${R}/invitations`,{token:OWN.t,body:{email:`guest-${sfx}@test.local`,role:"member"}}); log("workspace invitation:",gi.s,gi.t.slice(0,120));
 const gr=await api("POST","/v1/auth/register",{body:{email:`guest-${sfx}@test.local`,display_name:"guest",password:PW,invitation_token:gi.j.token}}); const G=gr.j.access_token;

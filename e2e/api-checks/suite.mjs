@@ -1,9 +1,8 @@
-import { api, check, log, results } from "./lib.mjs";
+import { api, check, log, results, ADMIN_EMAIL, PW } from "./lib.mjs";
 import fs from "node:fs";
-const PW = "Correct-Horse-Battery-9";
 const not5 = (r) => r.s < 500;
 const login = async (email, password = PW) => (await api("POST","/v1/auth/login",{body:{email,password}}));
-const admin = (await login("admin@test.local")).j.access_token;
+const admin = (await login(ADMIN_EMAIL)).j.access_token;
 
 // ---------- setup: org, workspaces, users ----------
 const org = (await api("POST","/v1/organizations",{token:admin,body:{name:"Suite Org"}})).j;
@@ -30,7 +29,7 @@ check("S0","setup of members/viewer/outsider",!!(member&&viewer&&outsider), "inv
 if (!(member&&viewer&&outsider)) { fs.writeFileSync("results.json",JSON.stringify(results,null,1)); process.exit(); }
 
 // ---------- AUTH ----------
-let r = await login("admin@test.local","wrong-password-1234");
+let r = await login(ADMIN_EMAIL,"wrong-password-1234");
 const r2 = await login("nobody@test.local","wrong-password-1234");
 check("A1","wrong password -> 401",r.s===401,r.s+" "+r.t);
 check("A2","unknown user gives same status+message as wrong password (no enumeration)",r.s===r2.s&&JSON.stringify(r.j)===JSON.stringify(r2.j),r.t+" | "+r2.t);
@@ -43,7 +42,7 @@ r = await api("POST","/v1/auth/login",{body:{email:"a".repeat(70000),password:"x
 r = await api("POST","/v1/auth/register",{body:{email:"new@test.local",display_name:"N",password:PW}}); check("A9","open registration is closed by default -> 403/4xx",r.s>=400&&r.s<500,r.s+" "+r.t);
 r = await api("POST","/v1/auth/login",{body:{email:null,password:123}}); check("A10","wrong types -> 4xx",r.s>=400&&r.s<500,r.s+" "+r.t);
 r = await api("POST","/v1/auth/login",{body:{email:"admin@test.local' OR '1'='1",password:"x"}}); check("A11","SQL-ish email -> 401/4xx",r.s>=400&&r.s<500,r.s+" "+r.t);
-const lg = await login("admin@test.local"); const rt = lg.j.refresh_token;
+const lg = await login(ADMIN_EMAIL); const rt = lg.j.refresh_token;
 r = await api("POST","/v1/auth/refresh",{body:{refresh_token:rt}}); check("A12","refresh works",r.s===200,r.s+" "+r.t);
 const rt2 = r.j?.refresh_token;
 r = await api("POST","/v1/auth/refresh",{body:{refresh_token:rt}}); check("A13","reused (rotated) refresh token rejected (409 grace window is by design)",r.s===401||r.s===409,r.s+" "+r.t);

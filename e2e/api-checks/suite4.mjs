@@ -1,6 +1,5 @@
-import { api, log, B } from "./lib.mjs";
-const PW="Correct-Horse-Battery-9";
-const A=(await api("POST","/v1/auth/login",{body:{email:"admin@test.local",password:PW}})).j.access_token;
+import { api, log, B, ADMIN_EMAIL, PW } from "./lib.mjs";
+const A=(await api("POST","/v1/auth/login",{body:{email:ADMIN_EMAIL,password:PW}})).j.access_token;
 const org=(await api("POST","/v1/organizations",{token:A,body:{name:"S4 "+Date.now()}})).j;
 const ws=(await api("POST","/v1/workspaces",{token:A,body:{name:"W",organization_id:org.id}})).j.workspace.id;
 const ws2=(await api("POST","/v1/workspaces",{token:A,body:{name:"W-hidden-name",organization_id:org.id}})).j.workspace.id;

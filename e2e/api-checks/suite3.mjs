@@ -1,6 +1,5 @@
-import { api, log, B } from "./lib.mjs";
-const PW="Correct-Horse-Battery-9";
-const A=(await api("POST","/v1/auth/login",{body:{email:"admin@test.local",password:PW}})).j.access_token;
+import { api, log, B, ADMIN_EMAIL, PW } from "./lib.mjs";
+const A=(await api("POST","/v1/auth/login",{body:{email:ADMIN_EMAIL,password:PW}})).j.access_token;
 const org=(await api("POST","/v1/organizations",{token:A,body:{name:"S3 "+Date.now()}})).j;
 const ws=(await api("POST","/v1/workspaces",{token:A,body:{name:"W",organization_id:org.id}})).j.workspace.id;
 // duplicate content, different titles
@@ -28,7 +27,7 @@ for (const [name,type,data] of [["a.exe","application/x-msdownload","MZ..."],["p
   log("UPLOAD",name,"->",up.s,"| served as:",ct,"| disposition:",disp,"| csp:",csp);
 }
 // login cookie / headers
-const lg=await fetch(B+"/v1/auth/login",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({email:"admin@test.local",password:PW})}); log("LOGIN set-cookie:",lg.headers.get("set-cookie")?.replace(/=[^;]+/,"=<v>"));
+const lg=await fetch(B+"/v1/auth/login",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({email:ADMIN_EMAIL,password:PW})}); log("LOGIN set-cookie:",lg.headers.get("set-cookie")?.replace(/=[^;]+/,"=<v>"));
 // token workspace limit with admin
 const k=(await api("POST","/v1/profile/tokens",{token:A,body:{name:"lim",scope:"write",expires_in_days:7}})).j;
 const ws2=(await api("POST","/v1/workspaces",{token:A,body:{name:"W-other",organization_id:org.id}})).j.workspace.id;
@@ -36,4 +35,4 @@ await api("PUT",`/v1/profile/tokens/${k.token.id}/workspaces`,{token:A,body:{wor
 log("TOKEN limited: other ws read ->",(await api("GET",`/v1/workspaces/${ws2}/artifacts`,{token:k.secret})).s,"; allowed ws ->",(await api("GET",`/v1/workspaces/${ws}/artifacts`,{token:k.secret})).s,"; search all ->",(await api("POST","/v1/search",{token:k.secret,body:{query:"same"}})).t.slice(0,100));
 log("TOKEN limited: org-level listing ->",(await api("GET","/v1/organizations",{token:k.secret})).s,"; dashboard ->",(await api("GET","/v1/dashboard",{token:k.secret})).t.slice(0,120));
 // registration enumeration
-log("FORGOT unknown vs known:",JSON.stringify((await api("POST","/v1/auth/forgot-password",{body:{email:"nobody@test.local"}})).j),JSON.stringify((await api("POST","/v1/auth/forgot-password",{body:{email:"admin@test.local"}})).j));
+log("FORGOT unknown vs known:",JSON.stringify((await api("POST","/v1/auth/forgot-password",{body:{email:"nobody@test.local"}})).j),JSON.stringify((await api("POST","/v1/auth/forgot-password",{body:{email:ADMIN_EMAIL}})).j));
