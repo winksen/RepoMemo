@@ -42,8 +42,6 @@ mod upkeep;
 pub use chatter::notice_reply;
 pub use cross::{answer_from, held_back_lines, same_provider, split_by_boundary, CrossPassage};
 pub use inbox::{inbox_turn, INBOX_PENDING_MAX};
-pub use init_brief::{parse_brief, write_with};
-pub use init_digest::{ActivityLine, DigestFile, InitDigest, DIGEST_CHARS};
 pub use playbooks::{playbook_from_run, PlaybookDraft, PlaybookInfo};
 pub use run::{cairn_tool_catalog, mcp_tool_specs, AgentAbility, AgentLoopSetup, AgentOutcome, ProgressHook};
 #[cfg(test)]

@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.452 (2026-12-17)
+
+Unused CAIRN set-up exports removed
+
+### Changes
+- The two re-exports of the CAIRN set-up code (`parse_brief`, `write_with` and the digest types) and the unused `thiserror` workspace dependency are removed.
+- `agent/init_brief.rs` and `agent/init_digest.rs` stay: the first still writes the workspace brief and gives CAIRN's prompt its approved brief block, and the second feeds it, so they are not dead code as the release plan thought.
+
+### Checks
+- `cargo check` passes for the server and its tests with no warning.
+
 ## V0.11.451 (2026-12-17)
 
 The old webhook signature goes
