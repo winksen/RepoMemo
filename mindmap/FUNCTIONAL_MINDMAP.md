@@ -3329,6 +3329,10 @@ The backup drill exercises a checksum-verified second copy, isolated restore, da
 
 - The CAIRN button and its menu left the top bar; a floating button opens the chat on any page but CAIRN's own. The *Quick question* dialog is removed, as the panel does the same without leaving the page.
 
+## V0.11.460 — Control heights from tokens.
+
+- No visible change beyond control heights moving by a pixel or two; every control height comes from the design tokens.
+
 ## V0.11.459 — Spacing tokens in the other stylesheets.
 
 - No visible change beyond gaps moving by a pixel or two; every gap, margin and padding of the app comes from the scale.

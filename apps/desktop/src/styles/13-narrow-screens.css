@@ -52,7 +52,7 @@
   .shared-brand-full { height: 28px; max-width: 128px; object-fit: contain; object-position: left center; }
   .shared-header-actions, .shared-user-menu, .shared-account-controls { gap: var(--space-4); min-width: 0; }
 
-  .shared-account-controls button { justify-content: center; min-width: 40px; min-height: 40px; padding: 0 !important; }
+  .shared-account-controls button { justify-content: center; min-width: 40px; min-height: var(--control-height-touch); padding: 0 !important; }
   /* Create and the theme fold into one menu, so the header stays on one line down to 400 px (V0.11.348). */
   .shared-account-controls .shared-create-trigger, .shared-account-controls .shared-theme-toggle { display: none; }
   .shared-account-controls .shared-header-menu { display: inline-flex; }

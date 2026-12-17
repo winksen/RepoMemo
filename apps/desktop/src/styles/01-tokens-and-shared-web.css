@@ -19,6 +19,16 @@
      Narrow screens use the touch height (13-narrow-screens.css). */
   --control-height: 36px;
   --control-height-touch: 40px;
+  --control-height-xs: 28px;
+  --control-height-sm: 32px;
+  --control-height-lg: 44px;
+  --control-height-xl: 48px;
+  --control-height-chip: 18px;
+  /* Rows and cards that are buttons: taller than a control. */
+  --row-height: 56px;
+  --row-height-tall: 78px;
+  --card-height: 180px;
+  --card-height-tall: 200px;
   /* The least a button may measure in both directions (WCAG 2.5.8, V0.3.25); check-accessibility.mjs holds the stylesheets to it. */
   --target-min: 24px;
   --control-radius: 8px;
@@ -190,7 +200,7 @@ input[type="file"] {
   align-items: center;
 }
 
-.rm-button.shared-brand { min-height: 32px; padding: 0 var(--space-4); color: var(--color-text); background: transparent; border: 0; border-radius: 7px; }
+.rm-button.shared-brand { min-height: var(--control-height-sm); padding: 0 var(--space-4); color: var(--color-text); background: transparent; border: 0; border-radius: 7px; }
 .rm-button.shared-brand:hover:not(:disabled) { color: var(--color-text); background: transparent; border-color: transparent; }
 .shared-brand-full { display: block; width: auto; height: 36px; flex: 0 0 auto; }
 .shared-brand.is-large .shared-brand-full { height: 72px; }
@@ -212,7 +222,7 @@ input[type="file"] {
 .rm-instance-logo { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-12); }
 .rm-instance-logo img { max-width: 160px; max-height: 80px; object-fit: contain; }
 
-.rm-button.shared-auth-theme-toggle { position: absolute; top: 20px; right: 20px; z-index: var(--layer-raised); min-height: 36px; }
+.rm-button.shared-auth-theme-toggle { position: absolute; top: 20px; right: 20px; z-index: var(--layer-raised); min-height: var(--control-height); }
 .shared-auth-form-region { display: grid; place-items: center; padding: var(--space-40); background: var(--color-surface-2); }
 .shared-auth-form-shell { width: min(100%, 410px); }
 .shared-auth-heading { margin: var(--space-36) 0 var(--space-24); }
@@ -229,7 +239,7 @@ input[type="file"] {
 .shared-header-actions { display: flex; align-items: center; gap: var(--space-8); }
 .shared-user-menu { gap: var(--space-8); color: var(--color-text-muted); font-size: 13px; }
 .shared-account-controls { display: inline-flex; gap: var(--space-8); }
-.shared-account-controls button { display: inline-flex; align-items: center; gap: var(--space-6); min-width: 32px; min-height: 32px; padding: 0 var(--space-10); color: var(--color-text); background: var(--color-surface); border: 2px solid var(--color-border); border-radius: 8px; cursor: pointer; font-size: 12px; font-weight: 700; transition: border-color 110ms var(--ease-control); }
+.shared-account-controls button { display: inline-flex; align-items: center; gap: var(--space-6); min-width: 32px; min-height: var(--control-height-sm); padding: 0 var(--space-10); color: var(--color-text); background: var(--color-surface); border: 2px solid var(--color-border); border-radius: 8px; cursor: pointer; font-size: 12px; font-weight: 700; transition: border-color 110ms var(--ease-control); }
 .shared-account-controls button:hover { border-color: var(--color-accent); }
 .shared-theme-toggle,
 .shared-notifications-link { justify-content: center; padding: 0 var(--space-10) !important; }
@@ -243,7 +253,7 @@ input[type="file"] {
 .shared-home-rail .shared-eyebrow { margin: 0; }
 .shared-rail-list { display: grid; gap: var(--space-2); }
 .rm-button.shared-rail-workspace,
-.rm-button.shared-rail-organization { justify-content: flex-start; width: 100%; min-width: 0; gap: var(--space-8); min-height: 34px; padding: 0 var(--space-10); color: var(--color-text-muted); background: transparent; border: 0; border-radius: 7px; font-size: 14px; font-weight: 650; text-align: left; }
+.rm-button.shared-rail-organization { justify-content: flex-start; width: 100%; min-width: 0; gap: var(--space-8); min-height: var(--control-height); padding: 0 var(--space-10); color: var(--color-text-muted); background: transparent; border: 0; border-radius: 7px; font-size: 14px; font-weight: 650; text-align: left; }
 .rm-button.shared-rail-workspace span,
 .rm-button.shared-rail-organization span { overflow: hidden; line-height: 1.5; text-overflow: ellipsis; white-space: nowrap; }
 .rm-button.shared-rail-workspace:hover:not(:disabled),
@@ -252,7 +262,7 @@ input[type="file"] {
 .rm-button.shared-rail-organization.active { color: var(--color-text); background: var(--row-selected); font-weight: 750; }
 .rm-button.shared-rail-workspace.active:hover:not(:disabled),
 .rm-button.shared-rail-organization.active:hover:not(:disabled) { color: var(--color-text); background: var(--row-selected); border-color: transparent; }
-.rm-button.shared-rail-more { justify-content: flex-start; width: 100%; min-width: 0; min-height: 30px; padding: 0 var(--space-10); color: var(--color-text-subtle); background: transparent; border: 0; font-size: 13px; font-weight: 650; text-decoration: underline; text-underline-offset: 3px; }
+.rm-button.shared-rail-more { justify-content: flex-start; width: 100%; min-width: 0; min-height: var(--control-height-sm); padding: 0 var(--space-10); color: var(--color-text-subtle); background: transparent; border: 0; font-size: 13px; font-weight: 650; text-decoration: underline; text-underline-offset: 3px; }
 .rm-button.shared-rail-more:hover:not(:disabled) { color: var(--color-text); background: transparent; border-color: transparent; }
 /* Workspaces under their organization, each folding on its own, and a filter past eight (V0.11.344). */
 .shared-rail-filter { margin: 0 0 var(--space-8); }
@@ -281,7 +291,7 @@ input[type="file"] {
 .shared-tab-indicator { position: absolute; bottom: 0; left: 0; height: 4px; background: var(--color-accent); border-radius: 4px; pointer-events: none; }
 .shared-tab-indicator[data-animated="true"] { transition: transform 300ms cubic-bezier(0.65, 0, 0.35, 1), width 300ms cubic-bezier(0.65, 0, 0.35, 1); }
 .shared-workspace-tabs::-webkit-scrollbar { display: none; }
-.shared-workspace-tabs .rm-button { position: relative; flex: 0 0 auto; min-height: 48px; padding: 0 var(--space-12); color: var(--color-text-muted); background: transparent; border: 0; border-bottom: 4px solid transparent; border-radius: 0; font-size: 12px; }
+.shared-workspace-tabs .rm-button { position: relative; flex: 0 0 auto; min-height: var(--control-height-xl); padding: 0 var(--space-12); color: var(--color-text-muted); background: transparent; border: 0; border-bottom: 4px solid transparent; border-radius: 0; font-size: 12px; }
 .shared-workspace-tabs .rm-button:hover:not(:disabled) { color: var(--color-text); background: var(--color-surface-2); border-color: transparent; }
 .shared-workspace-tabs .rm-button.active { color: var(--color-accent-text); }
 .shared-workspace-tabs .rm-button.active:hover:not(:disabled) { color: var(--color-accent-text); }
@@ -338,7 +348,7 @@ input[type="file"] {
 .shared-profile-layout .shared-contribution-calendar { grid-column: 1 / -1; }
 .shared-profile-assigned { grid-column: 1 / -1; padding: var(--space-18) 0; border-top: 1px solid var(--color-border); border-bottom: 1px solid var(--color-border); }
 .shared-profile-task-list { display: grid; }
-.shared-profile-task-list button { display: flex; align-items: center; justify-content: space-between; gap: var(--space-12); width: 100%; min-height: 56px; padding: var(--space-10) 0; color: var(--color-text); background: transparent; border-color: transparent; text-align: left; }
+.shared-profile-task-list button { display: flex; align-items: center; justify-content: space-between; gap: var(--space-12); width: 100%; min-height: var(--row-height); padding: var(--space-10) 0; color: var(--color-text); background: transparent; border-color: transparent; text-align: left; }
 .shared-profile-task-list button > span { display: grid; gap: var(--space-4); min-width: 0; }
 .shared-profile-task-list strong { overflow: hidden; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
 .shared-profile-task-list small { color: var(--color-text-muted); font-size: 10px; text-transform: capitalize; }
@@ -627,20 +637,20 @@ input[type="file"] {
 .shared-task-card h4 { margin: 0; overflow-wrap: anywhere; font-size: 14px; line-height: 1.35; }
 .shared-task-card p { display: -webkit-box; margin: 0; overflow: hidden; color: var(--color-text-muted); font-size: 12px; line-height: 1.5; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
 .shared-task-context > span { overflow: hidden; color: var(--color-text-muted); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
-.shared-task-context button { min-height: 28px; padding: 0 var(--space-8); font-size: 10px; }
+.shared-task-context button { min-height: var(--control-height-xs); padding: 0 var(--space-8); font-size: 10px; }
 .shared-task-controls { align-items: stretch; flex-wrap: wrap; padding-top: var(--space-8); border-top: 1px solid var(--color-border); }
 .shared-task-card { display: flex; flex-direction: column; }
 .shared-task-context { margin-top: auto; }
 .shared-task-context > span { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
 .shared-task-controls > * { flex: 1 1 92px; min-width: 0; }
-.shared-task-controls > button { flex: 0 0 34px; min-height: 34px; padding: 0; }
+.shared-task-controls > button { flex: 0 0 34px; min-height: var(--control-height); padding: 0; }
 /* A row's state, assignee and priority are compact values that open a menu (V0.11.361). */
 .shared-task-controls > .shared-task-value { flex: 0 1 auto; min-height: var(--target-min); margin: 0; padding: var(--space-4) var(--space-8); color: var(--color-text-muted); font-size: 12px; }
 .shared-saved-searches { display: grid; gap: var(--space-10); margin: var(--space-16) 0; padding: var(--space-16) var(--space-18); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 14px; }
 .shared-saved-search-list { display: grid; gap: var(--space-6); }
 .shared-saved-search-list article { display: flex; align-items: center; gap: var(--space-6); }
 .shared-saved-search-list .shared-saved-search-open { flex: 1; min-width: 0; }
-.shared-saved-search-list article > button:first-child { justify-content: flex-start; min-height: 42px; text-align: left; }
+.shared-saved-search-list article > button:first-child { justify-content: flex-start; min-height: var(--control-height-touch); text-align: left; }
 .shared-saved-search-list strong, .shared-saved-search-list small { display: block; }
 .shared-saved-search-list small { margin-top: var(--space-2); color: var(--color-text-muted); font-size: 10px; }
 .shared-save-search-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-8); align-items: end; }
@@ -672,7 +682,7 @@ input[type="file"] {
 .shared-comment-author time { margin-top: var(--space-2); color: var(--color-text-subtle); font-size: 10px; }
 .shared-comment-list article > p { max-width: 75ch; margin: 0 0 0 var(--space-40); color: var(--color-text-muted); font-size: 12px; line-height: 1.6; white-space: pre-wrap; }
 .shared-comment-actions { display: flex; gap: var(--space-8); margin-left: var(--space-40); }
-.shared-comment-actions button { min-height: 30px; padding: 0 var(--space-10); font-size: 10px; }
+.shared-comment-actions button { min-height: var(--control-height-sm); padding: 0 var(--space-10); font-size: 10px; }
 .shared-comment-list form { display: grid; gap: var(--space-8); margin-left: var(--space-40); }
 .shared-comment-list form > div:not(.rm-field) { display: flex; gap: var(--space-8); }
 .shared-comment-form { display: grid; justify-items: start; gap: var(--space-10); padding-top: var(--space-2); }
@@ -707,7 +717,7 @@ input[type="file"] {
 .shared-lifecycle-history time { color: var(--color-text-subtle); font-size: 10px; }
 .shared-notifications-page { max-width: none; }
 .shared-notification-list { display: grid; gap: var(--space-8); margin-top: var(--space-24); }
-.shared-notification-list article > button { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; width: 100%; min-height: 78px; padding: var(--space-14) var(--space-14); text-align: left; }
+.shared-notification-list article > button { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; width: 100%; min-height: var(--row-height-tall); padding: var(--space-14) var(--space-14); text-align: left; }
 /* Unread is a heavier weight, not a colour (DESIGN.md): the same box and the same greys read or unread. */
 .shared-notification-list strong { font-weight: 500; }
 .shared-notification-list article.is-unread strong { font-weight: 700; }

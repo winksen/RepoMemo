@@ -29,6 +29,10 @@ rounded:
 sizes:
   control-height: "36px"
   control-height-touch: "40px"
+  control-height-xs: "28px"
+  control-height-sm: "32px"
+  control-height-lg: "44px"
+  control-height-xl: "48px"
   icon-button-compact: "32px"
 spacing:
   compact: "8px"
@@ -72,7 +76,7 @@ The Workspace route uses the central canvas to browse and create workspaces. Its
 
 ## Components
 
-Controls (text fields, dropdowns and buttons) are 36px tall, 40px on touch screens (narrow windows), with a 2px border, softly rounded at 8px, and communicate through text and icons rather than colored blocks. They take their size from the control tokens (`--control-height`, `--control-height-touch`, `--control-radius`, `--control-border`, `--control-padding-x`), never from a pixel value of their own. Surfaces use one faint divider or a very soft offset shadow, never both by default. Selected rows use neutral surfaces with stronger ink or a neutral boundary: every row and card, in tables, lists, menus, the rail and the chat list, takes `--row-hover` when hovered and `--row-selected` when selected or current. Never pair accent-colored text or icons with an accent-tint background on a component or button—at rest, selected, or hovered. Reserve accent backgrounds for solid primary actions and accent color for focus and restrained status signals. User-supplied logo artwork remains black and white; do not recolor it with the accent. Suggested actions can use the reserved warm wash and a small trailing action control. Inputs are white with a subtle border and blue focus outline.
+Controls (text fields, dropdowns and buttons) are 36px tall, 40px on touch screens (narrow windows), with a 2px border, softly rounded at 8px, and communicate through text and icons rather than colored blocks. They take their size from the control tokens (`--control-height`, `--control-height-touch`, and the smaller and larger steps `--control-height-xs`, `-sm`, `-lg`, `-xl` and `-chip` for toolbars, rows and chips; a button that is a row or a card takes `--row-height` or `--card-height`; also `--control-radius`, `--control-border`, `--control-padding-x`), never from a pixel value of their own. Surfaces use one faint divider or a very soft offset shadow, never both by default. Selected rows use neutral surfaces with stronger ink or a neutral boundary: every row and card, in tables, lists, menus, the rail and the chat list, takes `--row-hover` when hovered and `--row-selected` when selected or current. Never pair accent-colored text or icons with an accent-tint background on a component or button—at rest, selected, or hovered. Reserve accent backgrounds for solid primary actions and accent color for focus and restrained status signals. User-supplied logo artwork remains black and white; do not recolor it with the accent. Suggested actions can use the reserved warm wash and a small trailing action control. Inputs are white with a subtle border and blue focus outline.
 
 ### Shared UI primitives
 

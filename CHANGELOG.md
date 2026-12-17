@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.460 (2026-12-17)
+
+Control heights from tokens
+
+### Changes
+- The controls with a height of their own (rail items, account controls, chat input, icon picker, toolbars, 40 declarations) take the control sizes: `--control-height` (36 px) and `--control-height-touch` (40 px) as before, and new steps `--control-height-xs` (28), `-sm` (32), `-lg` (44), `-xl` (48) and `-chip` (18). A button that is a row or a card takes `--row-height` (56), `--row-height-tall` (78), `--card-height` (180) or `--card-height-tall` (200). A height between two steps (30, 34, 42, 58 px) takes the nearer one.
+
+### Checks
+- `npm run styles:check` passes; no control height is left in its baseline (79 entries of other kinds remain).
+- To try by hand: the rail, the account controls at the top right, the chat input, the icon picker, the rich-text toolbar and the map zoom look as before, give or take a pixel or two.
+
 ## V0.11.459 (2026-12-17)
 
 Spacing tokens in the other stylesheets

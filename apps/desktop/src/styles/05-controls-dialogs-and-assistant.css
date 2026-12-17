@@ -122,7 +122,7 @@ select:focus-visible {
 
 .icon-button {
   width: 36px;
-  height: 36px;
+  height: var(--control-height);
   color: var(--color-text-muted);
   background: transparent;
   border: 2px solid transparent;
@@ -244,7 +244,7 @@ body,
 /* Note editor toolbar and rendered Markdown */
 .rm-rich-editor { display: grid; gap: var(--space-6); }
 .rm-rich-toolbar { display: flex; flex-wrap: wrap; gap: var(--space-2); padding: var(--space-4); background: var(--color-surface-2); border: 1px solid var(--color-border); border-radius: 8px; }
-.rm-rich-toolbar button { display: grid; place-items: center; width: 30px; height: 30px; color: var(--color-text-muted); background: transparent; border: 0; border-radius: 6px; cursor: pointer; }
+.rm-rich-toolbar button { display: grid; place-items: center; width: 30px; height: var(--control-height-sm); color: var(--color-text-muted); background: transparent; border: 0; border-radius: 6px; cursor: pointer; }
 .rm-rich-toolbar button:hover { color: var(--color-text); background: var(--color-surface-hover); }
 .rm-rich-toolbar button:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
 .shared-markdown { max-width: var(--page-reading); font-family: var(--font-ui); font-size: 14px; line-height: 1.6; white-space: normal; }
@@ -438,7 +438,7 @@ body,
 .shared-assistant-selectbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-8); color: var(--color-text-muted); font-size: 13px; }
 .shared-assistant-status-choices { display: grid; gap: var(--space-8); margin: 0; padding: 0; border: 0; }
 .shared-assistant-status-choices label { display: flex; align-items: center; gap: var(--space-8); font-size: 14px; }
-.shared-assistant-select { flex: none; width: 16px; height: 16px; accent-color: var(--color-text); }
+.shared-assistant-select { flex: none; width: 16px; height: var(--control-height-chip); accent-color: var(--color-text); }
 .shared-assistant-files { display: grid; gap: var(--space-6); margin: 0; padding: 0; list-style: none; }
 .shared-assistant-files li { display: flex; align-items: center; gap: var(--space-8); min-width: 0; }
 .shared-assistant .rm-button.shared-assistant-file { flex: 1; justify-content: flex-start; min-width: 0; padding: var(--space-10) var(--space-12); font-weight: 400; text-align: left; }
@@ -451,12 +451,12 @@ body,
 .shared-assistant-citation:focus-visible, .shared-assistant-footnote button:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 .shared-assistant-composer { position: sticky; bottom: 0; display: grid; gap: var(--space-10); padding: var(--space-14) 0 var(--space-16); background: var(--color-surface); border-top: 1px solid var(--color-border); }
 .shared-assistant-actions { display: flex; flex-wrap: wrap; gap: var(--space-6); }
-.shared-assistant-actions .rm-button { min-height: 32px; font-weight: 600; }
+.shared-assistant-actions .rm-button { min-height: var(--control-height-sm); font-weight: 600; }
 .shared-assistant-actions .rm-button.active, .shared-assistant-actions .rm-button.active:hover:not(:disabled) { color: var(--color-text); background: var(--color-surface-3); border-color: var(--color-text); }
 .shared-assistant-actions .rm-button:disabled { cursor: not-allowed; }
 .shared-assistant-input { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: var(--space-8); }
 .shared-assistant-input .rm-textarea { min-height: 52px; max-height: 200px; }
-.shared-assistant-input .rm-button { width: 44px; height: 44px; padding: 0; }
+.shared-assistant-input .rm-button { width: 44px; height: var(--control-height-lg); padding: 0; }
 .shared-assistant-footnote { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-6) var(--space-14); color: var(--color-text-subtle); font-size: 12px; }
 
 /* Dialogs (V0.8.57): a close button, and the dialog and its backdrop ease in and out. `translate` and `scale` are the individual
