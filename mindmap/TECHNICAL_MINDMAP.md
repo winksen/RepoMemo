@@ -1199,6 +1199,7 @@ Checks: fmt and clippy for the touched crates pass; nothing was run.
 ## V0.9.51 — CAIRN remembers what you ask it to remember about you.
 
 - Migration `0090_agent_personal_memory.sql`: `agent_personal_memory` (user, optional workspace, text, source turn) and `agent_personal_memory_settings`; `storage/personal_memory.rs` bounds an entry (280 characters, 40 a person, no duplicate) and `personal_memory_for_run`. Anonymizing an account deletes both tables' rows.
+- `GET /v1/me/export` (`apps/server/src/personal_export.rs`, V0.11.463): a browser session only (a token is refused), one JSON file from `StorageEngine::personal_data` (`crates/storage/src/personal_export.rs`): account (no password hash), live sessions (dates only), tokens by name and prefix (never the secret or its hash), tasks they made (with description) or hold (title and dates only), their comments, their chats (what they asked and what CAIRN answered, no citations), personal memory. Workspace records are read for the workspaces they still belong to. It counts toward the heavy-request limit and is audited.
 - Routes in `apps/server/src/agent_memory.rs`, all on the caller's own rows. `AgentRequest.personal_memory` is filled by `run_message`; `run.rs` adds `propose_personal_memory` (every role) and appends `personal_block` (at most 1,200 characters) to the system message. `AgentProposalKind::SavePersonalMemory` is confirmed without a write role, singly or in a changeset of only such proposals.
 - `PersonalMemoryPanel.tsx` in the profile.
 

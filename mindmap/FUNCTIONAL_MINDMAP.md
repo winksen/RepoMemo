@@ -3329,6 +3329,10 @@ The backup drill exercises a checksum-verified second copy, isolated restore, da
 
 - The CAIRN button and its menu left the top bar; a floating button opens the chat on any page but CAIRN's own. The *Quick question* dialog is removed, as the panel does the same without leaving the page.
 
+## V0.11.463 — Download my data: the route.
+
+- A person can take out their own data as one file: account, sessions, token names, tasks, comments, chats and personal memory, without anyone else's content.
+
 ## V0.11.462 — Last raw colours, widths and nowrap.
 
 - No visible change; the stylesheets have no exception left to the style rules.

@@ -2,6 +2,21 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.463 (2026-12-17)
+
+Download my data: the route
+
+### Added
+- `GET /v1/me/export` gives the signed-in person what the server holds about them, as one JSON file (`repomemo-my-data.json`): their account (never the password hash), their live sessions (dates only), their tokens by name, prefix, scope and dates (never a secret), the tasks they made (with the description) or hold (title, status, priority and dates only, never a colleague's description), their comments on files and tasks, their chats (what they asked and what CAIRN answered) and their personal memory.
+- Only a browser session may ask: a personal access token is refused, whatever its scope. Workspace records are read for the workspaces the person still belongs to. The call counts toward the heavy-request limit and is written to the audit log.
+
+### Checks
+- `cargo check` passes with no warning; `routes:check` passes (the route's screen is the next release's, V0.11.464) and the Postman collection is regenerated.
+- To try by hand: signed in, open `/v1/me/export` through the API (or a script with the session cookie) and read the file; with a personal access token the same call is refused.
+
+### Decision
+- The release plan asked for the scope to be decided. This release takes the scope the plan listed, as one JSON file rather than an archive with files, and leaves out the uploaded files (the person's own files stay in the workspace archive), the activity feed and notifications; say if any should be added.
+
 ## V0.11.462 (2026-12-17)
 
 Last raw colours, widths and nowrap

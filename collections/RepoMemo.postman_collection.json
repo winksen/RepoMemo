@@ -1384,6 +1384,25 @@
           "name": "Other",
           "item": [
             {
+              "name": "GET /me/export",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/me/export",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "me",
+                    "export"
+                  ]
+                },
+                "description": "Authentication: session.\n\nGuards: one's own.\n\nResponse: JSON file (account, sessions, token names, tasks made or held, comments, chats, personal memory; V0.11.463)."
+              }
+            },
+            {
               "name": "POST /webhooks/repositories/{source_id}",
               "request": {
                 "method": "POST",
