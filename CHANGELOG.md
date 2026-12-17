@@ -2,6 +2,14 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.467 (2026-12-17)
+
+Walkthrough of the block
+
+### Documentation
+- `mindmap/analysis/2026-12-17-review-walkthrough.md` is the maintainer's sheet for V0.11.418 to V0.11.466: five things to try by hand (due dates in two time zones, a non-Latin title, a conflict from the list, a 930 px window, the API checks in CI and *Download my data*), then one line for each of the 49 rows with its *done when* and a box to tick. Five rows say why they were narrowed (V0.11.431, 441, 443, 444 and 452).
+- Nothing in the block was seen working in a live app; every row stays 🧪 until the sheet is ticked, and a row becomes ✅ in the release index then. The sheet also names what it could not settle: the scope of *Download my data*, the pixel moves of the style tokens and the findings `docs:check` already reported.
+
 ## V0.11.466 (2026-12-17)
 
 Security sweep of the block

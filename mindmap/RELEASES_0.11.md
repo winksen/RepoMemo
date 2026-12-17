@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.11 → 1.0 (polish)
 
-> **Current:** `V0.11.466` (2026-12-17) · **Next:** V0.11.467, the review of 2026-12-16 (V0.11.418 to V0.11.467); the [UX plan](plans/2026-12-14-0.11-ux.md)'s rows V0.11.413 to V0.11.417 are built after it
+> **Current:** `V0.11.467` (2026-12-17) · **Next:** V0.11.468, the review of 2026-12-16 (V0.11.418 to V0.11.467); the [UX plan](plans/2026-12-14-0.11-ux.md)'s rows V0.11.413 to V0.11.417 are built after it
 
 > **Theme:** Polish before 1.0: finish the owed screens, close the review's findings, make the product faster and calmer · **Baseline:** the 0.10 pilot line (V0.10.0 to V0.10.11) · **Related:** [Roadmap](ROADMAP.md#the-011x-line-polish-before-10) · [Polish review](analysis/2026-11-25-polish-review.md) · [Polish plan](plans/2026-11-25-0.11-polish.md) · [Ship plan](plans/2026-12-09-0.11-ship.md) · [Commit briefs](plans/ship-briefs/README.md) · [Indexing study](analysis/2026-12-02-indexing-and-knowledge-study.md) · [Security audit](security/2026-12-02-0.12-security-audit.md)
 
@@ -469,7 +469,7 @@
 | **V0.11.464** | 🧪 2026-12-17 | CR. Your own data | ✨ | Download my data: the button | Add *Download my data* to Profile, with what it holds and its size | A person downloads their data without an administrator |
 | **V0.11.465** | 🧪 2026-12-17 | CS. Closing the review | 📘 | Guides follow the fixes | Update the user guide (due dates and zones, text limits, your data), the API guide (due date format, versions on saves), the settings guide (old signature gone) and both mindmaps | Each changed behavior is in the guides and the mindmaps |
 | **V0.11.466** | 🧪 2026-12-17 | CS. Closing the review | 🔒 | Security sweep of the block | Run `/security-sweep` over V0.11.413 to V0.11.465, with the routes of V0.11.450 in depth | The review is written and has no open high or medium finding |
-| **V0.11.467** | 🔜 | CS. Closing the review | 📘 | Walkthrough of the block | The maintainer's sheet: due dates in two zones, a non-Latin title, a conflict from the list, a 930 px window, the API checks in CI and *Download my data* | Every row from V0.11.418 is ✅ or narrowed with its reason |
+| **V0.11.467** | 🧪 2026-12-17 | CS. Closing the review | 📘 | Walkthrough of the block | The maintainer's sheet: due dates in two zones, a non-Latin title, a conflict from the list, a 930 px window, the API checks in CI and *Download my data* | Every row from V0.11.418 is ✅ or narrowed with its reason |
 | **V0.11.468** | 🔜 | CT. Sweep follow-ups | 🔒 | A profile save is all or nothing | Check the display name before the time zone is written in `update_profile` (SW-8 of [the sweep of 2026-12-17](security/2026-12-17-security-sweep.md)) | A save with a good zone and a bad name answers 400 and leaves the zone as it was |
 | **V0.11.469** | 🔜 | CT. Sweep follow-ups | 🔒 | The export of my data is bounded | Read a person's chats in pages of the export or cap them with a note in the file (SW-9) | A person with 10,000 chat turns downloads their data without the server holding it all at once |
 | **V0.11.470** | 🔜 | CT. Sweep follow-ups | 🔒 | Vite patched | Take `vite` 8.3.7 in `package-lock.json` (SW-10) | `npm audit` with development tools at moderate reports nothing |
