@@ -2,6 +2,18 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.461 (2026-12-17)
+
+Elements styled through classes
+
+### Changes
+- The 61 rules that styled a bare `button`, `input`, `textarea` or radio from a container (`.shared-account-controls button` and the like) now name a class. Where the container holds the house components, the rule names theirs (`.rm-button`, `.rm-input`, `.rm-textarea`); where it held a raw element, the element gets a class of its own (`shared-assistant-chip-stop`, `shared-chat-options-file`, `shared-notifications-popover-item`, `shared-overview-legend-item`, `rm-rich-toolbar-tool`, `rm-map-selection-link`, `rm-map-notice-link`, `rm-health-radio`).
+- The `:focus-visible` rule of controls that stylesheet 05 repeated is removed (the base reset already has it), the forced-colours rule takes any focused element, and the footnote's two button rules, which nothing used, are removed.
+
+### Checks
+- `npm run typecheck` and `npm run styles:check` pass; no bare element is left in the baseline (18 entries of other kinds remain).
+- To try by hand: the account controls, profile task list, comment and note forms, assistant chip, chat options, notifications popover, overview legends, rich-text toolbar, relation map selection and health page's keeper choice look and focus as before.
+
 ## V0.11.460 (2026-12-17)
 
 Control heights from tokens

@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.11 → 1.0 (polish)
 
-> **Current:** `V0.11.460` (2026-12-17) · **Next:** V0.11.461, the review of 2026-12-16 (V0.11.418 to V0.11.467); the [UX plan](plans/2026-12-14-0.11-ux.md)'s rows V0.11.413 to V0.11.417 are built after it
+> **Current:** `V0.11.461` (2026-12-17) · **Next:** V0.11.462, the review of 2026-12-16 (V0.11.418 to V0.11.467); the [UX plan](plans/2026-12-14-0.11-ux.md)'s rows V0.11.413 to V0.11.417 are built after it
 
 > **Theme:** Polish before 1.0: finish the owed screens, close the review's findings, make the product faster and calmer · **Baseline:** the 0.10 pilot line (V0.10.0 to V0.10.11) · **Related:** [Roadmap](ROADMAP.md#the-011x-line-polish-before-10) · [Polish review](analysis/2026-11-25-polish-review.md) · [Polish plan](plans/2026-11-25-0.11-polish.md) · [Ship plan](plans/2026-12-09-0.11-ship.md) · [Commit briefs](plans/ship-briefs/README.md) · [Indexing study](analysis/2026-12-02-indexing-and-knowledge-study.md) · [Security audit](security/2026-12-02-0.12-security-audit.md)
 
@@ -463,7 +463,7 @@
 | **V0.11.458** | 🧪 2026-12-17 | CQ. Screens that fit | 🔧 | Spacing tokens in the shared stylesheet | Replace the 81 raw spacings of `01-tokens-and-shared-web.css` in the styles baseline with spacing tokens | Their baseline entries are gone |
 | **V0.11.459** | 🧪 2026-12-17 | CQ. Screens that fit | 🔧 | Spacing tokens in the other stylesheets | Replace the 82 raw spacings left in stylesheets 02 to 14 | No raw spacing is left in the baseline |
 | **V0.11.460** | 🧪 2026-12-17 | CQ. Screens that fit | 🔧 | Control heights from tokens | Give the 45 controls with heights of their own (rail items, account controls, chat input, icon picker, toolbars) the control sizes of DESIGN.md | No control height is left in the baseline |
-| **V0.11.461** | 🔜 | CQ. Screens that fit | 🔧 | Elements styled through classes | Style the 61 bare elements of the baseline (`.shared-account-controls button` and the like) through their classes | No bare element is left in the baseline |
+| **V0.11.461** | 🧪 2026-12-17 | CQ. Screens that fit | 🔧 | Elements styled through classes | Style the 61 bare elements of the baseline (`.shared-account-controls button` and the like) through their classes | No bare element is left in the baseline |
 | **V0.11.462** | 🔜 | CQ. Screens that fit | 🔧 | Last raw colours, widths and nowrap | Replace the default swatch's raw colours (`14-building-blocks.css`), the contribution grid's fixed widths, the eight `nowrap` and the raw `z-index` | `styles-baseline.json` is empty |
 | **V0.11.463** | 🔜 | CR. Your own data | ✨ | Download my data: the route | Add a route that gives a person, as one archive, what the server holds about them: account, sessions, token names, tasks they made or hold, their comments, chats and personal memory (needs the scope decision; personal memory has its export already) | The archive holds the person's own records and nothing of others' content |
 | **V0.11.464** | 🔜 | CR. Your own data | ✨ | Download my data: the button | Add *Download my data* to Profile, with what it holds and its size | A person downloads their data without an administrator |

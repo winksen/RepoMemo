@@ -1,8 +1,6 @@
 /* Knowledge map, workspace health, evidence, repositories, system pages, setup, accessibility and the desktop app. */
 
 .shared-assistant-footnote span { display: inline-flex; align-items: center; gap: var(--space-6); }
-.shared-assistant-footnote button { padding: 0; color: var(--color-text-muted); background: none; border: 0; cursor: pointer; font: inherit; text-decoration: underline; }
-.shared-assistant-footnote button:disabled { cursor: default; opacity: 0.5; }
 .shared-ai-provider-status { margin: calc(var(--space-4) * -1) 0 0; color: var(--color-text); font-size: 13px; }
 
 /* Knowledge map. Node colours are the dataviz reference palette's first three
@@ -41,8 +39,8 @@
 .rm-map-filters { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-10) var(--space-18); font-size: 13px; }
 .rm-map-filters label { display: inline-flex; align-items: center; gap: var(--space-6); }
 .rm-map-notice { margin: 0; padding: var(--space-8) var(--space-12); color: var(--color-text-muted); background: var(--color-surface-2); border-radius: 8px; font-size: 12px; line-height: 1.5; }
-.rm-map-notice button, .rm-map-link, .rm-map-selection li button { padding: 0; color: var(--color-text); background: none; border: 0; cursor: pointer; font: inherit; text-align: left; text-decoration: underline; }
-.rm-map-notice button:focus-visible, .rm-map-link:focus-visible, .rm-map-selection li button:focus-visible, .rm-map-failed:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; border-radius: 2px; }
+.rm-map-notice .rm-map-notice-link, .rm-map-link, .rm-map-selection li .rm-map-selection-link { padding: 0; color: var(--color-text); background: none; border: 0; cursor: pointer; font: inherit; text-align: left; text-decoration: underline; }
+.rm-map-notice .rm-map-notice-link:focus-visible, .rm-map-link:focus-visible, .rm-map-selection li .rm-map-selection-link:focus-visible, .rm-map-failed:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; border-radius: 2px; }
 .rm-map-dot { display: inline-block; width: 10px; height: 10px; box-sizing: border-box; border-radius: 50%; }
 .rm-map-dot.documents { background: var(--viz-documents); }
 .rm-map-dot.notes { background: var(--viz-notes); }
@@ -75,7 +73,7 @@
 .rm-health-files legend { margin-bottom: var(--space-6); padding: 0; color: var(--color-text-muted); font-size: 12px; font-weight: 600; }
 .rm-health-files label, .rm-health-files li { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-4) var(--space-10); min-width: 0; }
 .rm-health-files label { cursor: pointer; }
-.rm-health-files input[type="radio"] { align-self: center; }
+.rm-health-radio { align-self: center; }
 .rm-health-files .rm-map-link { overflow-wrap: anywhere; }
 .rm-health-evidence { display: grid; gap: var(--space-10); margin: 0; padding: 0; list-style: none; font-size: 12px; }
 .rm-health-evidence li { display: grid; gap: var(--space-4); min-width: 0; }
@@ -217,7 +215,7 @@
 .rm-repo-files li { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-4) var(--space-10); padding: var(--space-4) 0; min-width: 0; font-size: 13px; }
 .rm-repo-files .rm-map-link { font-family: var(--font-mono); font-size: 12px; overflow-wrap: anywhere; }
 .rm-repo-form { display: grid; gap: var(--space-14); }
-.rm-repo-form textarea { font-family: var(--font-mono); font-size: 12px; }
+.rm-repo-form .rm-textarea { font-family: var(--font-mono); font-size: 12px; }
 .rm-repo-form h3 { margin: 0; color: var(--color-text); font-size: 14px; font-weight: 650; }
 .rm-repo-settings { display: grid; gap: var(--space-16); }
 .rm-repo-links { display: grid; gap: var(--space-8); margin: 0; padding: 0; list-style: none; }
@@ -488,7 +486,7 @@ tr.rm-system-row-inactive .rm-system-person img, tr.rm-system-row-inactive .rm-s
 
 /* In forced-colors (high contrast) modes the focus ring is the system's. */
 @media (forced-colors: active) {
-  button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible, a:focus-visible, [tabindex]:focus-visible { outline: 2px solid Highlight; }
+  :focus-visible { outline: 2px solid Highlight; }
 }
 
 /* ===== Desktop app (V0.2.49) ===== */

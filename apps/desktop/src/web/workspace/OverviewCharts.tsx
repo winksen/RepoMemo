@@ -92,7 +92,7 @@ function BreakdownDonut({ breakdown, onSelect, selected }: { breakdown: Breakdow
     </figure>
     <ul aria-label={breakdown.label} className="shared-overview-legend">
       {parts.map((part) => <li key={part.id}>
-        <button aria-pressed={chosen?.id === part.id} onClick={() => toggle(part.id)} type="button">
+        <button aria-pressed={chosen?.id === part.id} className="shared-overview-legend-item" onClick={() => toggle(part.id)} type="button">
           <span aria-hidden="true" className="shared-overview-legend-icon" style={{ "--chip": part.color } as CSSProperties}><Glyph size={ICON_SIZE.lg} weight={chosen?.id === part.id ? "fill" : "regular"} /></span>
           <span className="shared-overview-legend-text"><strong>{part.label}</strong><span className="shared-overview-legend-value">{breakdown.format(part.value)}</span></span>
         </button>

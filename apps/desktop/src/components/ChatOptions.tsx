@@ -70,7 +70,7 @@ export function ChatOptions({ capabilities, conversation, onDelete, onOpenArtifa
           <div className="shared-chat-options-block">
             <strong><FileText size={ICON_SIZE.md} /> Files used ({facts.files.length})</strong>
             {facts.files.length
-              ? <ul>{facts.files.map((file) => <li key={file.id}><button onClick={() => { setOpen(false); onOpenArtifact(file.id); }} type="button">{file.title}</button></li>)}</ul>
+              ? <ul>{facts.files.map((file) => <li key={file.id}><button className="shared-chat-options-file" onClick={() => { setOpen(false); onOpenArtifact(file.id); }} type="button">{file.title}</button></li>)}</ul>
               : <p>No file has been used yet in this chat.</p>}
           </div>
           {conversation ? <div className="shared-chat-options-actions">

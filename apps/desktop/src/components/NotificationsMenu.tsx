@@ -64,7 +64,7 @@ export function NotificationsMenu({ accessToken, onNavigate, userId }: { accessT
           </div>
           {notifications.length
             ? <ul className="shared-notifications-popover-list">{notifications.slice(0, SHOWN).map((notification) => <li key={notification.id}>
-              <button className={notification.read_at ? "" : "is-unread"} onClick={() => void openNotification(notification)} type="button">
+              <button className={notification.read_at ? "shared-notifications-popover-item" : "shared-notifications-popover-item is-unread"} onClick={() => void openNotification(notification)} type="button">
                 <KindIcon kind={notificationKind(notification.notification_type)} size={ICON_SIZE.lg} />
                 <span><strong>{notification.read_at ? null : <span className="sr-only">Unread: </span>}{kindLabel(notificationKind(notification.notification_type))}</strong><small>{notification.body}</small><time dateTime={notification.created_at}>{formatRecentTime(notification.created_at)}</time></span>
               </button>

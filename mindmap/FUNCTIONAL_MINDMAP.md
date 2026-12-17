@@ -3329,6 +3329,10 @@ The backup drill exercises a checksum-verified second copy, isolated restore, da
 
 - The CAIRN button and its menu left the top bar; a floating button opens the chat on any page but CAIRN's own. The *Quick question* dialog is removed, as the panel does the same without leaving the page.
 
+## V0.11.461 — Elements styled through classes.
+
+- No visible change; controls inside lists and forms are styled through classes.
+
 ## V0.11.460 — Control heights from tokens.
 
 - No visible change beyond control heights moving by a pixel or two; every control height comes from the design tokens.

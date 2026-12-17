@@ -754,7 +754,7 @@ export function AssistantPanel({ accessToken, composerHeader, hideChatList = fal
             </MenuPrimitive.Portal>
           </MenuPrimitive.Root>
           <div className="shared-assistant-box-field">
-            {selectedInfo ? <span className="shared-assistant-chip">{selectedInfo.label}<button aria-label={`Stop using ${selectedInfo.label}`} onClick={() => setSelected(null)} type="button"><Clear size={ICON_SIZE.sm} /></button></span> : null}
+            {selectedInfo ? <span className="shared-assistant-chip">{selectedInfo.label}<button aria-label={`Stop using ${selectedInfo.label}`} className="shared-assistant-chip-stop" onClick={() => setSelected(null)} type="button"><Clear size={ICON_SIZE.sm} /></button></span> : null}
             <Textarea aria-label={`Message ${ASSISTANT_NAME}`} onChange={(event) => setDraft(event.target.value)} onKeyDown={onComposerKey} placeholder={selectedInfo?.placeholder ?? "Ask, search, or name a file…"} ref={input} rows={1} value={draft} />
           </div>
           <IconButton appearance="plain" busy={isBusy} className="shared-assistant-send" disabled={isLoadingChat || !draft.trim()} label="Send" size="sm" type="submit"><ArrowElbowDownLeft size={ICON_SIZE.lg} /></IconButton>

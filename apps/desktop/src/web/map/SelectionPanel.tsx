@@ -8,7 +8,7 @@ import { GROUP_LABEL, LINK_KINDS, fileGroup, percent } from "./shared";
 export function LinkPanel({ links, nodeById, onSelect }: { links: KnowledgeEdge[]; nodeById: Map<string, KnowledgeNode>; onSelect: (id: string) => void }) {
   return <aside className="rm-map-selection">
     <span className="rm-map-stage-step">Why are these linked?</span>
-    <ul className="rm-map-reasons">{[links[0].source, links[0].target].map((id) => <li key={id}><button onClick={() => onSelect(id)} type="button">{nodeById.get(id)?.title ?? "Unknown"}</button></li>)}</ul>
+    <ul className="rm-map-reasons">{[links[0].source, links[0].target].map((id) => <li key={id}><button className="rm-map-selection-link" onClick={() => onSelect(id)} type="button">{nodeById.get(id)?.title ?? "Unknown"}</button></li>)}</ul>
     <ul className="rm-map-reasons">{links.map((edge) => <li key={edge.kind}><strong>{LINK_KINDS[edge.kind].label}</strong><span>{edge.kind === "similar" ? `${Math.round(edge.weight * 100)}% similar` : edge.reason}</span></li>)}</ul>
   </aside>;
 }
@@ -40,7 +40,7 @@ export function SelectionPanel({ edges, nodeById, onOpenArtifact, onOpenMemoryCa
       <strong className="rm-map-selection-title">{selected.title}</strong>
       <Button onClick={() => onOpenMemoryCard(selected.id)} type="button" variant="secondary"><Book size={ICON_SIZE.sm} /> Open memory card</Button>
       <h3>Cites</h3>
-      <ul>{cites.map(({ node }) => <li key={node.id}><button onClick={() => onSelect(node.id)} type="button">{node.title}</button></li>)}</ul>
+      <ul>{cites.map(({ node }) => <li key={node.id}><button className="rm-map-selection-link" onClick={() => onSelect(node.id)} type="button">{node.title}</button></li>)}</ul>
     </aside>;
   }
 
@@ -56,26 +56,26 @@ export function SelectionPanel({ edges, nodeById, onOpenArtifact, onOpenMemoryCa
     <Button onClick={() => onOpenArtifact(selected.id)} type="button" variant="secondary"><ExternalLink size={ICON_SIZE.sm} /> Open file</Button>
     {similarityAvailable ? <>
       <h3>Closest by meaning</h3>
-      {similar.length ? <ul>{similar.map(({ node, weight }) => <li key={node.id}><button onClick={() => onSelect(node.id)} type="button">{node.title}</button><span>{Math.round(weight * 100)}% similar</span></li>)}</ul> : <p className="rm-map-muted">No file is notably close to this one.</p>}
+      {similar.length ? <ul>{similar.map(({ node, weight }) => <li key={node.id}><button className="rm-map-selection-link" onClick={() => onSelect(node.id)} type="button">{node.title}</button><span>{Math.round(weight * 100)}% similar</span></li>)}</ul> : <p className="rm-map-muted">No file is notably close to this one.</p>}
     </> : null}
     {read.length ? <>
       <h3>Related, and why</h3>
-      <ul className="rm-map-reasons">{read.map(({ edge, node }) => <li key={`${edge.kind}-${node.id}`}><button onClick={() => onSelect(node.id)} type="button">{node.title}</button><span>{edge.reason}</span></li>)}</ul>
+      <ul className="rm-map-reasons">{read.map(({ edge, node }) => <li key={`${edge.kind}-${node.id}`}><button className="rm-map-selection-link" onClick={() => onSelect(node.id)} type="button">{node.title}</button><span>{edge.reason}</span></li>)}</ul>
     </> : null}
     {links.length ? <>
       <h3>Linked with</h3>
-      <ul>{links.map(({ node }) => <li key={node.id}><button onClick={() => onSelect(node.id)} type="button">{node.title}</button></li>)}</ul>
+      <ul>{links.map(({ node }) => <li key={node.id}><button className="rm-map-selection-link" onClick={() => onSelect(node.id)} type="button">{node.title}</button></li>)}</ul>
     </> : null}
     {newer.length || older.length ? <>
       <h3>Replaced and replacing</h3>
       <ul>
-        {newer.map((node) => <li key={`newer-${node.id}`}><button onClick={() => onSelect(node.id)} type="button">{node.title}</button><span>replaces this file</span></li>)}
-        {older.map((node) => <li key={`older-${node.id}`}><button onClick={() => onSelect(node.id)} type="button">{node.title}</button><span>replaced by this file</span></li>)}
+        {newer.map((node) => <li key={`newer-${node.id}`}><button className="rm-map-selection-link" onClick={() => onSelect(node.id)} type="button">{node.title}</button><span>replaces this file</span></li>)}
+        {older.map((node) => <li key={`older-${node.id}`}><button className="rm-map-selection-link" onClick={() => onSelect(node.id)} type="button">{node.title}</button><span>replaced by this file</span></li>)}
       </ul>
     </> : null}
     {cites.length ? <>
       <h3>Cited by memory</h3>
-      <ul>{cites.map(({ node }) => <li key={node.id}><button onClick={() => onOpenMemoryCard(node.id)} type="button">{node.title}</button></li>)}</ul>
+      <ul>{cites.map(({ node }) => <li key={node.id}><button className="rm-map-selection-link" onClick={() => onOpenMemoryCard(node.id)} type="button">{node.title}</button></li>)}</ul>
     </> : null}
   </aside>;
 }

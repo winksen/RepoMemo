@@ -57,9 +57,9 @@ body { background: var(--color-bg); font-family: var(--font-ui); font-variation-
 .shared-memory-evidence ul { display: flex; flex-wrap: wrap; gap: var(--space-6); margin: 0; padding: 0; list-style: none; }
 .shared-memory-evidence li { display: inline-flex; align-items: center; gap: var(--space-4); max-width: 100%; padding: var(--space-4) var(--space-4) var(--space-4) var(--space-10); background: var(--color-surface-3); border: 1px solid var(--color-border); border-radius: 999px; font-size: 12px; }
 .shared-memory-evidence li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.shared-memory-evidence li button { display: grid; width: var(--target-min); height: var(--target-min); place-items: center; padding: 0; color: var(--color-text-muted); background: none; border: 0; border-radius: 50%; cursor: pointer; font: inherit; font-size: 14px; line-height: 1; }
-.shared-memory-evidence li button:hover { color: var(--color-text); background: var(--color-surface-2); }
-.shared-memory-evidence li button:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 1px; }
+.shared-memory-evidence li .rm-button { display: grid; width: var(--target-min); height: var(--target-min); place-items: center; padding: 0; color: var(--color-text-muted); background: none; border: 0; border-radius: 50%; cursor: pointer; font: inherit; font-size: 14px; line-height: 1; }
+.shared-memory-evidence li .rm-button:hover { color: var(--color-text); background: var(--color-surface-2); }
+.shared-memory-evidence li .rm-button:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 1px; }
 
 /* "Save as memory" dialog */
 

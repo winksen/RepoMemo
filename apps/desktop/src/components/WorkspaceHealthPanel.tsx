@@ -189,7 +189,7 @@ function FindingCard({
     {choosesKeeper ? <fieldset className="rm-health-files" disabled={!canAct || busy}>
       <legend>Choose the file to keep</legend>
       {finding.files.map((file) => <label key={file.artifact_id}>
-        <input checked={keep === file.artifact_id} name={`keep-${finding.fingerprint}`} onChange={() => setKeep(file.artifact_id)} type="radio" />
+        <input checked={keep === file.artifact_id} className="rm-health-radio" name={`keep-${finding.fingerprint}`} onChange={() => setKeep(file.artifact_id)} type="radio" />
         <button className="rm-map-link" onClick={() => onOpenArtifact(file.artifact_id)} type="button">{file.title}</button>
         <span className="rm-map-muted">{file.path !== file.title ? `${file.path} · ` : ""}uploaded {formatTime(file.created_at)}</span>
         <Badge tone={keep === file.artifact_id ? "success" : "neutral"}>{keep === file.artifact_id ? "Kept" : "Superseded"}</Badge>

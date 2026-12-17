@@ -73,7 +73,7 @@ export function DonutCard({ legendLabel, listWhenEmpty = false, mark, metric, on
       <EmptyRing metric={metric} part={part} />
       {part === "figure" || !listWhenEmpty ? null : <ul aria-label={legendLabel} className="shared-overview-legend">
         {rows.map((row) => <li key={row.id}>
-          <button disabled type="button">
+          <button className="shared-overview-legend-item" disabled type="button">
             {mark(row, ICON_SIZE.lg, false)}
             <span className="shared-overview-legend-text"><strong>{row.label}</strong><span className="shared-overview-legend-value">{metric.format(0)}</span></span>
           </button>
@@ -124,7 +124,7 @@ export function DonutCard({ legendLabel, listWhenEmpty = false, mark, metric, on
     {part === "figure" ? null : <ul aria-label={legendLabel} className="shared-overview-legend">
       {rows.map((row) => {
         const isOther = row.id === OTHER_ROW;
-        const button = <button aria-expanded={isOther ? chosen?.id === OTHER_ROW : undefined} aria-haspopup={isOther ? "dialog" : undefined} aria-pressed={chosen?.id === row.id} onClick={() => toggle(row.id)} type="button">
+        const button = <button className="shared-overview-legend-item" aria-expanded={isOther ? chosen?.id === OTHER_ROW : undefined} aria-haspopup={isOther ? "dialog" : undefined} aria-pressed={chosen?.id === row.id} onClick={() => toggle(row.id)} type="button">
           {mark(row, ICON_SIZE.lg, chosen?.id === row.id)}
           <span className="shared-overview-legend-text"><strong>{row.label}</strong><span className="shared-overview-legend-value">{row.detail ? `${row.detail} · ` : ""}{metric.format(row.value)}</span></span>
         </button>;
