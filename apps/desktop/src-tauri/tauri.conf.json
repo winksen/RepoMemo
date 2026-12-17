@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "RepoMemo",
-  "version": "0.11.453",
+  "version": "0.11.454",
   "identifier": "com.repomemo.desktop",
   "build": {
     "beforeDevCommand": "npm run dev",

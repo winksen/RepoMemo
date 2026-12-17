@@ -54,6 +54,8 @@ Why: verifies Rust crates, Tauri command wiring, SQLx migrations, and compile-ti
 This requires Rust/Cargo to be installed and available on `PATH`.
 See `docs/WINDOWS_SETUP.md` if PowerShell reports `cargo` as not recognized.
 
+`.cargo/config.toml` turns incremental builds off (V0.11.454): their cache grew `target/` past 50 GB. If `target/` is large anyway, `cargo clean` empties it, and `cargo clean --profile dev` empties only the debug builds.
+
 ## Package The Desktop App For One Server
 
 ```powershell

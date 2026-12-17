@@ -2,6 +2,14 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.454 (2026-12-17)
+
+Build leftovers ignored
+
+### Changes
+- `*.tsbuildinfo` is ignored by git, so `npm run typecheck` leaves the working tree clean.
+- `.cargo/config.toml` turns Cargo's incremental builds off. Their cache had grown the `target/` folder past 50 GB (58 GB of a 90 GB folder); builds of the workspace crates are a little slower, and the folder stays small. The development commands guide says how to empty `target/`.
+
 ## V0.11.453 (2026-12-17)
 
 Bill of materials in a read-only job

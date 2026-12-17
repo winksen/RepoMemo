@@ -46,3 +46,4 @@ THIRD_PARTY_NOTICES.md
 e2e/api-checks/.catcher/
 e2e/api-checks/.fixture-repo/
 e2e/api-checks/.personal/
+*.tsbuildinfo

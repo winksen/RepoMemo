@@ -1,0 +1,3 @@
+# Incremental caches grew `target/` past 50 GB; without them a rebuild is a little slower and the folder stays small.
+[build]
+incremental = false
