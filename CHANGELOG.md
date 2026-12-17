@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.455 (2026-12-17)
+
+Postman collection kept current
+
+### Changes
+- `scripts/build-postman-collection.mjs` and `collections/RepoMemo.postman_collection.json` are committed, and the collection is regenerated (it dated from 2026-11-27): 468 requests in 12 folders.
+- `node scripts/build-postman-collection.mjs --check` compares without writing, and `npm run docs:check` runs it, so a route or request field that changes without the collection fails the check.
+
+### Checks
+- `--check` passes on the regenerated collection. `docs:check` still reports older findings it already reported (rows missing from the API reference for 16 routes, the 0.12 index's entries, the mind maps' version line); they are not part of this change.
+
 ## V0.11.454 (2026-12-17)
 
 Build leftovers ignored

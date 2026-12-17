@@ -408,7 +408,7 @@ for the PowerShell window they were set in, so a restart from the same window
 keeps the pin. The server
 exposes JWT-protected workspace routes. Import the collection
 `collections/RepoMemo.postman_collection.json` (rebuild it with
-`node scripts/build-postman-collection.mjs`), set `baseUrl` and `accessToken` in its variables, and run its
+`node scripts/build-postman-collection.mjs`; `npm run docs:check` fails when it differs from the routes, V0.11.455), set `baseUrl` and `accessToken` in its variables, and run its
 folders in order to exercise authentication, workspace setup, evidence,
 indexing, retrieval, team memory, workspace membership management, and (new in
 v5) invitation links, password reset links and personal access tokens. For the
