@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.459 (2026-12-17)
+
+Spacing tokens in the other stylesheets
+
+### Changes
+- The 82 raw spacings (gap, margin, padding) left in stylesheets 02 to 14 take `--space-*` tokens, by the same rule as V0.11.458: a value between two steps takes the nearer one, so some gaps move by 1 or 2 px.
+
+### Checks
+- `npm run styles:check` passes; no raw spacing is left in its baseline (124 entries of other kinds remain).
+- To try by hand: the app shell, dialogs, the assistant, the map, health, repositories, system and the building blocks (combobox, empty states) look as before, give or take a pixel.
+
 ## V0.11.458 (2026-12-17)
 
 Spacing tokens in the shared stylesheet

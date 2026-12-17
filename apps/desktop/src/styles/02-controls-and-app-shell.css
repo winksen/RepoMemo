@@ -47,7 +47,7 @@
 .rm-dropdown-content { z-index: var(--layer-popover); display: flex; flex-direction: column; min-width: var(--radix-select-trigger-width); max-height: min(320px, var(--radix-select-content-available-height)); overflow: hidden; color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 10px; box-shadow: var(--shadow-floating); }
 .rm-dropdown-viewport { flex: 1 1 auto; min-height: 0; padding: var(--space-4); overflow-y: auto; }
 .rm-dropdown-scroll { display: grid; flex: 0 0 auto; place-items: center; height: 22px; color: var(--color-text-muted); cursor: default; }
-.rm-dropdown-item { position: relative; display: flex; align-items: center; min-height: var(--control-height); padding: 0 30px 0 9px; border-radius: 6px; outline: none; cursor: pointer; font-size: 13px; user-select: none; }
+.rm-dropdown-item { position: relative; display: flex; align-items: center; min-height: var(--control-height); padding: 0 var(--space-32) 0 var(--space-10); border-radius: 6px; outline: none; cursor: pointer; font-size: 13px; user-select: none; }
 .rm-dropdown-item[data-highlighted] { color: var(--color-text); background: var(--color-surface-2); }
 .rm-dropdown-item[data-disabled] { cursor: not-allowed; opacity: 0.5; }
 /* A dropdown takes the width of its content (160 px at least); a form stretches it to the field (V0.2.59). */
@@ -62,10 +62,10 @@
 @media (max-width: 900px) {
   body, .shared-auth-canvas, .shared-home { min-width: 0; }
   .shared-auth-canvas { grid-template-columns: 1fr; min-height: 100%; }
-  .shared-auth-intro { padding: 42px var(--space-28); }
-  .shared-eyebrow { margin-top: 30px; }
+  .shared-auth-intro { padding: var(--space-40) var(--space-28); }
+  .shared-eyebrow { margin-top: var(--space-32); }
   .shared-trust-list { display: none; }
-  .shared-auth-form-region { padding: 34px 22px var(--space-48); }
+  .shared-auth-form-region { padding: var(--space-36) var(--space-24) var(--space-48); }
   .shared-home { padding: var(--space-8); }
   .shared-home { height: auto; min-height: 100dvh; overflow: visible; }
   .shared-home-frame { grid-template-columns: 1fr; min-height: auto; }
@@ -109,13 +109,13 @@
 .shared-org-card-head { display: flex; align-items: center; justify-content: space-between; width: 100%; }
 .shared-org-card-mark { display: grid; width: 52px; height: 52px; place-items: center; color: var(--color-text); background: var(--color-surface-2); border-radius: 14px; }
 .shared-org-card strong { max-width: 100%; margin-top: var(--space-8); line-height: 1.25; overflow: hidden; font-size: 18px; letter-spacing: -0.01em; text-overflow: ellipsis; white-space: nowrap; }
-.shared-org-card-count { margin-top: -2px; color: var(--color-text-muted); font-size: 13px; font-weight: 650; }
+.shared-org-card-count { margin-top: calc(var(--space-2) * -1); color: var(--color-text-muted); font-size: 13px; font-weight: 650; }
 .shared-org-card-spaces { display: flex; flex-wrap: wrap; gap: var(--space-6); max-width: calc(100% - 28px); margin-top: var(--space-4); }
-.shared-org-card-spaces > span { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; padding: 3px var(--space-8); overflow: hidden; color: var(--color-text-muted); background: var(--color-surface-2); border-radius: 999px; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.shared-org-card-spaces > span { display: inline-flex; align-items: center; gap: var(--space-6); max-width: 100%; padding: var(--space-4) var(--space-8); overflow: hidden; color: var(--color-text-muted); background: var(--color-surface-2); border-radius: 999px; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
 .shared-org-card-arrow { position: absolute; right: 18px; bottom: 18px; color: var(--color-text-subtle); transition: transform 140ms var(--ease-control); }
 .rm-button.shared-org-card:hover .shared-org-card-arrow { transform: translateX(3px); }
 
-.shared-organization-overview { display: grid; gap: 22px; margin-top: var(--space-18); }
+.shared-organization-overview { display: grid; gap: var(--space-24); margin-top: var(--space-18); }
 .shared-organization-overview-table { display: grid; gap: var(--space-12); }
 .rm-button.shared-link-button { min-height: 0; padding: 0; color: var(--color-text); background: transparent; border: 0; font: inherit; font-weight: 650; text-align: left; text-decoration: underline; text-underline-offset: 3px; }
 .rm-button.shared-link-button:hover:not(:disabled) { background: transparent; border-color: transparent; }
@@ -158,13 +158,13 @@
 
 /* A workspace in the sidebar (V0.8.41): a large icon on a chip of the workspace's colour, its name, and the organization under it.
    The current one is filled with the workspace's colour (the app's accent by default). */
-.rm-button.shared-rail-workspace { min-height: 58px; padding: 7px var(--space-10); gap: var(--space-12); }
+.rm-button.shared-rail-workspace { min-height: 58px; padding: var(--space-8) var(--space-10); gap: var(--space-12); }
 .shared-rail-chip { display: grid; flex: 0 0 auto; width: 44px; height: 44px; place-items: center; color: var(--color-on-accent); background: linear-gradient(135deg, color-mix(in srgb, var(--color-accent) 80%, white), color-mix(in srgb, var(--color-accent) 80%, black)); border-radius: 6px; }
 /* Keyboard focus in the rail is a grey a step stronger than hover; the current item keeps its fill. */
 .shared-home-rail .rm-button:not(.active):focus-visible { color: var(--color-text); background: var(--color-surface-3); }
 .rm-button.shared-rail-workspace .shared-rail-text { display: grid; flex: 1; gap: var(--space-2); min-width: 0; }
 .rm-button.shared-rail-workspace .shared-rail-name { color: var(--color-text); font-size: 14px; font-weight: 700; line-height: 1.3; }
-.rm-button.shared-rail-workspace .shared-rail-sub { display: flex; align-items: center; gap: 5px; color: var(--color-text-subtle); font-size: 12px; font-weight: 500; line-height: 1.3; }
+.rm-button.shared-rail-workspace .shared-rail-sub { display: flex; align-items: center; gap: var(--space-6); color: var(--color-text-subtle); font-size: 12px; font-weight: 500; line-height: 1.3; }
 .rm-button.shared-rail-workspace .shared-rail-sub svg { flex: 0 0 auto; }
 /* The rail's title: the page-title face, capitals, plain grey, and in line with the icon chips below it (the rows' 10px of padding). */
 .shared-home-rail .shared-rail-title { padding-left: var(--space-10); color: var(--color-text); font-family: var(--font-display); font-size: 20px; font-weight: 400; letter-spacing: 0.04em; line-height: 1.2; text-transform: uppercase; }
@@ -237,7 +237,7 @@
 .shared-assistant-box-field { display: flex; flex: 1; flex-direction: column; justify-content: center; gap: var(--space-6); min-width: 0; }
 .shared-assistant-box .rm-textarea { min-height: 0; max-height: 220px; padding: var(--space-6) 0; overflow-y: auto; background: transparent; border: 0; box-shadow: none; resize: none; line-height: 1.5; }
 .shared-assistant-box .rm-textarea:focus, .shared-assistant-box .rm-textarea:focus-visible { outline: none; box-shadow: none; }
-.shared-assistant-chip { display: inline-flex; align-items: center; gap: var(--space-4); padding: 3px var(--space-4) 3px var(--space-10); color: var(--color-text); background: var(--color-surface-3); border-radius: 999px; font-size: 12px; font-weight: 650; }
+.shared-assistant-chip { display: inline-flex; align-items: center; gap: var(--space-4); padding: var(--space-4) var(--space-4) var(--space-4) var(--space-10); color: var(--color-text); background: var(--color-surface-3); border-radius: 999px; font-size: 12px; font-weight: 650; }
 .shared-assistant-chip button { display: grid; width: 18px; height: 18px; padding: 0; place-items: center; color: inherit; background: transparent; border: 0; border-radius: 50%; cursor: pointer; }
 .shared-assistant-chip button:hover { background: var(--color-border); }
 .shared-cairn-workspace { display: inline-flex; align-items: center; gap: var(--space-8); align-self: start; justify-self: start; width: fit-content; max-width: 100%; padding: var(--space-4) var(--space-10) var(--space-4) var(--space-4); color: var(--color-text); background: var(--color-surface-2); border: 0; border-radius: 999px; font: inherit; font-size: 13px; font-weight: 650; }
@@ -274,7 +274,7 @@
 .shared-notifications-popover-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-8); }
 .shared-notifications-popover-head .rm-button { min-height: 28px; padding: 0 var(--space-10); font-size: 12px; }
 .shared-notifications-popover-list { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
-.shared-notifications-popover-list button { position: relative; display: flex; align-items: center; gap: var(--space-12); width: 100%; padding: var(--space-8) 22px var(--space-8) 0;color: var(--color-text-muted); background: transparent; border: 0; border-radius: 8px; cursor: pointer; font: inherit; text-align: left; }
+.shared-notifications-popover-list button { position: relative; display: flex; align-items: center; gap: var(--space-12); width: 100%; padding: var(--space-8) var(--space-24) var(--space-8) 0;color: var(--color-text-muted); background: transparent; border: 0; border-radius: 8px; cursor: pointer; font: inherit; text-align: left; }
 .shared-notifications-popover-list button:hover { background: var(--color-surface-2); }
 .shared-notifications-popover-list button:focus-visible { outline: 2px solid var(--color-border-strong); outline-offset: -2px; }
 .shared-notifications-popover-list button > span:last-child { display: grid; gap: var(--space-2); min-width: 0; }
@@ -319,12 +319,12 @@
 .shared-search-bar:hover { background: var(--color-surface-3); }
 .shared-search-bar:focus-visible { outline: 2px solid var(--color-border-strong); outline-offset: 2px; }
 .shared-search-bar-text { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.shared-search-bar kbd { padding: 1px var(--space-6); color: var(--color-text-subtle); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 6px; font: inherit; font-size: 11px; }
+.shared-search-bar kbd { padding: var(--space-2) var(--space-6); color: var(--color-text-subtle); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 6px; font: inherit; font-size: 11px; }
 .shared-home-header .shared-account-controls { align-items: center; gap: var(--space-8); }
 .shared-home-header .shared-account-controls .rm-button,
 .shared-home-header .shared-account-controls .rm-icon-button { box-sizing: border-box; height: 36px; min-height: 36px; max-height: 36px; padding-block: 0; line-height: 1; }
 .shared-home-header .shared-account-controls .rm-icon-button { width: 36px; min-width: 36px; padding-inline: 0; }
-.rm-button.shared-rail-workspace { min-height: 48px; padding: 5px var(--space-10); gap: var(--space-10); }
+.rm-button.shared-rail-workspace { min-height: 48px; padding: var(--space-6) var(--space-10); gap: var(--space-10); }
 .rm-button.shared-rail-workspace .shared-rail-chip { width: 36px; height: 36px; border-radius: 6px; }
 @media (max-width: 900px) {
   .shared-home-header { grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--space-8); }
@@ -339,11 +339,11 @@
 /* Cairn's sidebar, more compact, each workspace with its icon (V0.8.65). */
 .shared-cairn-group { margin-top: var(--space-8); gap: 0; }
 .shared-cairn-group-head { padding-left: var(--space-6); }
-.shared-cairn-group-toggle { gap: var(--space-8); padding: 3px 0; font-size: 13px; }
+.shared-cairn-group-toggle { gap: var(--space-8); padding: var(--space-4) 0; font-size: 13px; }
 .shared-cairn-group-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .shared-cairn-group-icon { display: grid; flex: 0 0 auto; width: 22px; height: 22px; place-items: center; color: var(--color-text); background: var(--color-surface-3); border-radius: 6px; }
 .shared-cairn-group-toggle { color: var(--color-text); }
-.rm-button.shared-cairn-chat { min-height: 28px; padding: 0 var(--space-10) 0 36px; font-size: 13px; font-weight: 600; }
+.rm-button.shared-cairn-chat { min-height: 28px; padding: 0 var(--space-10) 0 var(--space-36); font-size: 13px; font-weight: 600; }
 /* The chat options, a dropdown at the top right of the chat. */
 .shared-chat-options { z-index: var(--layer-popover); display: grid; gap: var(--space-12); width: min(340px, calc(100vw - 24px)); max-height: min(520px, calc(100vh - 80px)); padding: var(--space-14); overflow: auto; color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-border-strong); border-radius: 12px; box-shadow: var(--shadow-floating); }
 .shared-chat-options-facts { display: grid; gap: var(--space-8); margin: 0; }
@@ -376,7 +376,7 @@
 .shared-assistant-model { display: flex; align-items: center; gap: var(--space-10); min-height: 16px; margin: 0; color: var(--color-text-subtle); font-size: 12px; text-align: right; }
 .shared-assistant-model p { margin: 0; }
 /* The line under the page's message box (V0.9.146): the note on the left, the model on the right. */
-.shared-assistant-footer { display: flex; align-items: center; justify-content: space-between; gap: var(--space-12); margin: -2px 0 0; }
+.shared-assistant-footer { display: flex; align-items: center; justify-content: space-between; gap: var(--space-12); margin: calc(var(--space-2) * -1) 0 0; }
 .shared-home-header { background: transparent; box-shadow: none; }
 /* Every dropdown eases in and eases out (V0.8.67). `translate` and `scale` are the individual properties, so they leave the
    positioning `transform` alone; Radix keeps a closing dropdown mounted until its animation ends. Reduced motion removes them. */
@@ -397,10 +397,10 @@
 .shared-home-header .shared-header-actions [aria-expanded="true"] { border-color: var(--color-accent); }
 
 /* The Customization section (V0.9.19): one panel on a greyer level, a big title, and a plain text title for each part (icon, color, template). */
-.shared-settings-panel { display: grid; gap: var(--space-20); padding: 22px; background: var(--color-surface-3); border-radius: 16px; }
+.shared-settings-panel { display: grid; gap: var(--space-20); padding: var(--space-24); background: var(--color-surface-3); border-radius: 16px; }
 .shared-settings-panel > .rm-panel-heading { margin: 0; }
 .shared-settings-panel > .rm-panel-heading h2 { font-size: 22px; }
-.shared-settings-panel > .shared-muted-copy { max-width: 72ch; margin: -12px 0 0; }
+.shared-settings-panel > .shared-muted-copy { max-width: 72ch; margin: calc(var(--space-12) * -1) 0 0; }
 .shared-part-title { margin: 0; font-size: 14px; font-weight: 700; }
 .shared-danger-list { border: 1px solid var(--color-danger); border-radius: 10px; }
 .shared-danger-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-12) var(--space-24); padding: var(--space-14) var(--space-16); }
@@ -444,7 +444,7 @@
 @keyframes shared-thinking-sweep { to { background-position: 0 0; } }
 @media (prefers-reduced-motion: reduce) { .shared-thinking { animation: none; color: var(--color-text-muted); background: none; } }
 /* Show more under a workspace's chats (V0.9.148): a chat's own text size, indent and hover, a little greyer, no underline. */
-.shared-cairn-group .rm-button.shared-rail-more { min-height: 28px; padding: 0 var(--space-10) 0 36px; color: var(--color-text-subtle); border-radius: 7px; font-size: 13px; font-weight: 600; text-decoration: none; }
+.shared-cairn-group .rm-button.shared-rail-more { min-height: 28px; padding: 0 var(--space-10) 0 var(--space-36); color: var(--color-text-subtle); border-radius: 7px; font-size: 13px; font-weight: 600; text-decoration: none; }
 .shared-cairn-group .rm-button.shared-rail-more:hover:not(:disabled) { color: var(--color-text); background: var(--color-surface-2); border-color: transparent; }
 /* The workspaces of the CAIRN sidebar (V0.9.149): the whole row folds the list, the icon is larger, chats start at the icon's edge in a
    grey that sets them apart from the workspace name, and a title keeps the tails of its letters (g, y, p). */
@@ -534,7 +534,7 @@
 .shared-overview-donut.is-empty .shared-overview-legend button { cursor: default; }
 .shared-overview-other { z-index: var(--layer-popover); display: grid; gap: var(--space-6); width: min(280px, calc(100vw - 24px)); padding: var(--space-10); color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 10px; box-shadow: var(--shadow-floating); }
 .shared-overview-other > strong { padding: var(--space-2) var(--space-4); color: var(--color-text-muted); font-size: 12px; font-weight: 650; }
-.shared-overview-other ul { display: grid; gap: var(--space-2); max-height: min(300px, var(--radix-popover-content-available-height)); margin: 0 -6px 0 0; padding: 0 var(--space-6) 0 0; overflow-y: auto; list-style: none; scrollbar-width: thin; }
+.shared-overview-other ul { display: grid; gap: var(--space-2); max-height: min(300px, var(--radix-popover-content-available-height)); margin: 0 calc(var(--space-6) * -1) 0 0; padding: 0 var(--space-6) 0 0; overflow-y: auto; list-style: none; scrollbar-width: thin; }
 .shared-overview-other li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-10); padding: var(--space-4); border-radius: 6px; color: var(--color-text); font-size: 13px; }
 .shared-overview-other li:hover { background: var(--color-surface-2); }
 .shared-overview-other li > span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -556,7 +556,7 @@
 .shared-overview-legend button:focus-visible { outline: 2px solid var(--color-border-strong); outline-offset: -2px; }
 .shared-overview-legend strong { overflow: hidden; color: var(--color-text); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .shared-overview-legend-icon { display: grid; width: 36px; height: 36px; place-items: center; color: var(--color-text); background: linear-gradient(135deg, color-mix(in srgb, var(--chip) 22%, var(--color-surface-3)), color-mix(in srgb, var(--chip) 30%, var(--color-surface-2))); border-radius: 6px; }
-.shared-overview-legend-text { display: grid; min-width: 0; gap: 1px; }
+.shared-overview-legend-text { display: grid; min-width: 0; gap: var(--space-2); }
 .shared-overview-legend-value { color: var(--color-text-muted); font-size: 12px; font-variant-numeric: tabular-nums; font-weight: 600; }
 @media (max-width: 1100px) { .shared-overview-trend { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 520px) { .shared-overview-legend { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
