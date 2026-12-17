@@ -184,7 +184,7 @@ A repository or connector webhook (`POST /v1/webhooks/repositories/{id}`, `POST 
 | GitLab | `X-Gitlab-Token: <secret>`, `X-Gitlab-Event`, `X-Gitlab-Event-UUID` | The same: the id is required and acted on once an hour. |
 | Anything else | `X-RepoMemo-Signature: sha256=<HMAC of "<timestamp>.<body>">`, `X-RepoMemo-Timestamp: <seconds since 1970>`, optionally `X-RepoMemo-Delivery` | A time more than five minutes from the server's is refused (`401`), and a body already received in the last hour is only noted as received. |
 
-For every sender, a call that cannot be verified is answered `401` the same way whether or not the source exists. The generic sender's older signature of the body alone is refused; an operator who still has such a sender sets `REPOMEMO_WEBHOOK_LEGACY_SIGNATURE=1` until it is updated. That setting is temporary and goes at the next minor line.
+For every sender, a call that cannot be verified is answered `401` the same way whether or not the source exists. The generic sender's older signature of the body alone is refused, whatever the server's settings (V0.11.451): such a sender must sign `<timestamp>.<body>` and send `X-RepoMemo-Timestamp`.
 
 ## 6. Which routes are for scripts
 

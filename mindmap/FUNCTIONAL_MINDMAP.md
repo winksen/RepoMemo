@@ -3329,6 +3329,10 @@ The backup drill exercises a checksum-verified second copy, isolated restore, da
 
 - The CAIRN button and its menu left the top bar; a floating button opens the chat on any page but CAIRN's own. The *Quick question* dialog is removed, as the panel does the same without leaving the page.
 
+## V0.11.451 — The old webhook signature goes.
+
+- A webhook signed over the body alone is refused for good; the temporary setting that allowed it is gone.
+
 ## V0.11.450 — No route without a visible check.
 
 - Every route without a visible authorization call is listed with why none is needed, and CI fails on a new one.

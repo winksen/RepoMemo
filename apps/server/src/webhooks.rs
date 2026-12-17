@@ -16,8 +16,8 @@
 //!   signature), and `X-Gitlab-Event`;
 //! - **anything else**: `X-RepoMemo-Signature: sha256=<hex>`, an HMAC-SHA256 of `<timestamp>.<body>` where
 //!   `X-RepoMemo-Timestamp` is the sender's time in seconds; a call more than five minutes off is refused (V0.11.239, audit
-//!   SA-16). The older signature of the body alone is accepted only while `REPOMEMO_WEBHOOK_LEGACY_SIGNATURE=1` (temporary, until
-//!   the next minor line).
+//!   SA-16). The older signature of the body alone, which could be replayed, is refused (its temporary setting went in
+//!   V0.11.451).
 //!
 //! GitHub and GitLab calls must carry their delivery id (`X-GitHub-Delivery`, `X-Gitlab-Event-UUID`): both send one with every call,
 //! and one without it cannot be told from a replay.
@@ -106,14 +106,8 @@ fn header<'a>(headers: &'a HeaderMap, name: &str) -> &'a str {
 /// How far a generic sender's clock may be from ours.
 const TIMESTAMP_TOLERANCE_SECONDS: i64 = 300;
 
-/// Whether the old body-only signature of a generic sender is still accepted (`REPOMEMO_WEBHOOK_LEGACY_SIGNATURE=1`). Temporary.
-fn legacy_signature_allowed() -> bool {
-    std::env::var("REPOMEMO_WEBHOOK_LEGACY_SIGNATURE").is_ok_and(|value| value.trim() == "1")
-}
-
-/// Whether the call is signed with `secret`, in the way its sender signs. `now` is the time in seconds; `legacy` accepts a generic
-/// sender's signature of the body alone.
-fn verified(sender: &Sender, headers: &HeaderMap, body: &[u8], secret: &str, now: i64, legacy: bool) -> bool {
+/// Whether the call is signed with `secret`, in the way its sender signs. `now` is the time in seconds.
+fn verified(sender: &Sender, headers: &HeaderMap, body: &[u8], secret: &str, now: i64) -> bool {
     match sender {
         Sender::GitLab => same_secret(header(headers, "x-gitlab-token").as_bytes(), secret.as_bytes()),
         Sender::GitHub | Sender::Generic => {
@@ -133,9 +127,6 @@ fn verified(sender: &Sender, headers: &HeaderMap, body: &[u8], secret: &str, now
                 return hmac::verify(&key, body, &signature).is_ok();
             }
             let timestamp = header(headers, "x-repomemo-timestamp");
-            if timestamp.is_empty() {
-                return legacy && hmac::verify(&key, body, &signature).is_ok();
-            }
             let Ok(sent_at) = timestamp.parse::<i64>() else {
                 return false;
             };
@@ -345,14 +336,7 @@ async fn authenticate(
     // Verify against *something* even when there is no secret to compare, so
     // the time taken does not tell the cases apart.
     let candidate = secret.clone().unwrap_or_else(|| "-".repeat(64));
-    let signed = verified(
-        &sender,
-        headers,
-        body,
-        &candidate,
-        chrono::Utc::now().timestamp(),
-        legacy_signature_allowed(),
-    );
+    let signed = verified(&sender, headers, body, &candidate, chrono::Utc::now().timestamp());
     if !(exists && secret.is_some() && signed) {
         return Err(fail(state));
     }
@@ -839,10 +823,10 @@ mod tests {
         let secret = "s3cret";
         let github = headers(&[("x-hub-signature-256", signed(secret, body))]);
         let now = 1_800_000_000;
-        assert!(verified(&Sender::GitHub, &github, body, secret, now, false));
-        assert!(!verified(&Sender::GitHub, &github, body, "other", now, false));
+        assert!(verified(&Sender::GitHub, &github, body, secret, now));
+        assert!(!verified(&Sender::GitHub, &github, body, "other", now));
         assert!(
-            !verified(&Sender::GitHub, &github, b"{}", secret, now, false),
+            !verified(&Sender::GitHub, &github, b"{}", secret, now),
             "the body is part of it"
         );
         // A generic sender signs `<timestamp>.<body>`, and a time more than five minutes off is refused.
@@ -854,44 +838,33 @@ mod tests {
                 ("x-repomemo-timestamp", at.to_string()),
             ])
         };
-        assert!(verified(&Sender::Generic, &stamped(now), body, secret, now, false));
-        assert!(verified(
-            &Sender::Generic,
-            &stamped(now - 299),
-            body,
-            secret,
-            now,
-            false
-        ));
+        assert!(verified(&Sender::Generic, &stamped(now), body, secret, now));
+        assert!(verified(&Sender::Generic, &stamped(now - 299), body, secret, now));
         assert!(
-            !verified(&Sender::Generic, &stamped(now - 301), body, secret, now, false),
+            !verified(&Sender::Generic, &stamped(now - 301), body, secret, now),
             "too old"
         );
         assert!(
-            !verified(&Sender::Generic, &stamped(now + 301), body, secret, now, false),
+            !verified(&Sender::Generic, &stamped(now + 301), body, secret, now),
             "too new"
         );
         assert!(
-            !verified(&Sender::Generic, &stamped(now), b"{}", secret, now, false),
+            !verified(&Sender::Generic, &stamped(now), b"{}", secret, now),
             "the body is part of it"
         );
         // The timestamp is signed: moving it invalidates the signature.
         let mut moved = stamped(now);
         moved.insert("x-repomemo-timestamp", (now - 10).to_string().parse().unwrap());
-        assert!(!verified(&Sender::Generic, &moved, body, secret, now, false));
-        // The old body-only signature is refused unless the temporary setting allows it.
+        assert!(!verified(&Sender::Generic, &moved, body, secret, now));
+        // The old body-only signature is refused, whatever the environment.
         let legacy = headers(&[("x-repomemo-signature", signed(secret, body))]);
-        assert!(!verified(&Sender::Generic, &legacy, body, secret, now, false));
-        assert!(verified(&Sender::Generic, &legacy, body, secret, now, true));
+        assert!(!verified(&Sender::Generic, &legacy, body, secret, now));
         let gitlab = headers(&[("x-gitlab-token", secret.to_owned())]);
-        assert!(verified(&Sender::GitLab, &gitlab, body, secret, now, false));
-        assert!(!verified(&Sender::GitLab, &gitlab, body, "other", now, false));
+        assert!(verified(&Sender::GitLab, &gitlab, body, secret, now));
+        assert!(!verified(&Sender::GitLab, &gitlab, body, "other", now));
         for broken in ["", "sha256=", "sha256=zz", "sha1=abcd", &signed("x", body)[..20]] {
             let headers = headers(&[("x-hub-signature-256", broken.to_owned())]);
-            assert!(
-                !verified(&Sender::GitHub, &headers, body, secret, now, false),
-                "{broken}"
-            );
+            assert!(!verified(&Sender::GitHub, &headers, body, secret, now), "{broken}");
         }
         assert_eq!(sender_of(&HeaderMap::new()), None);
     }

@@ -2,6 +2,19 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.451 (2026-12-17)
+
+The old webhook signature goes
+
+### Security
+- A generic webhook sender's signature of the body alone, which carries no time and so could be replayed within the hour, is refused whatever the server's environment. `REPOMEMO_WEBHOOK_LEGACY_SIGNATURE` is removed; setting it has no effect.
+
+### Upgrading
+- A sender that still signs only the body must sign `<timestamp>.<body>` and send `X-RepoMemo-Timestamp`, or its calls are answered `401`. GitHub and GitLab senders are not affected.
+
+### Checks
+- The webhook unit test checks that the body-only signature is refused; `cargo check` passes with no warning.
+
 ## V0.11.450 (2026-12-17)
 
 No route without a visible check
