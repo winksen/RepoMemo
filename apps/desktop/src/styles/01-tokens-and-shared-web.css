@@ -41,6 +41,12 @@
   --page-form: 960px;
   /* The narrowest window the wide layout fits; the narrow layout starts below it (13-narrow-screens.css). */
   --window-min-width: 900px;
+  /* The contribution calendar: 53 weeks of 12 px cells, which scroll rather than shrink. */
+  --contribution-grid-width: 792px;
+  --contribution-body-width: 827px;
+  /* The default workspace colour: the app's own blue. */
+  --swatch-default: hsl(233 84% 44%);
+  --swatch-default-text: #fff;
 
   /* One hover and one selected state for every row and card (V0.11.404). */
   --row-hover: var(--color-surface-2);
@@ -90,6 +96,7 @@
 }
 
 :root[data-theme="dark"] {
+  --swatch-default: hsl(230 82% 62%);
   color-scheme: dark;
 
   --shadow-block: 0 1px 2px rgba(0, 0, 0, 0.28);
@@ -375,7 +382,6 @@ input[type="file"] {
 .shared-empty-state span { font-size: 13px; }
 .shared-admin-restricted-state { min-height: 260px; align-content: center; justify-items: start; }
 .shared-boundary-note { display: flex; gap: var(--space-8); align-items: flex-start; max-width: 70ch; margin: var(--space-36) 0 0; color: var(--color-text-muted); font-size: 12px; line-height: 1.55; }
-.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 
 .shared-detail-shell { min-width: 0; min-height: 100%; overflow: visible; }
 .shared-detail-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-8); }
@@ -417,11 +423,11 @@ input[type="file"] {
 .shared-contribution-heading h3 { margin: 0; color: var(--color-text); font-size: 15px; letter-spacing: -0.01em; }
 .shared-contribution-heading span { color: var(--color-text-subtle); font-size: 11px; }
 .shared-contribution-scroll { min-width: 0; overflow-x: auto; padding-bottom: var(--space-4); scrollbar-color: var(--color-border-strong) transparent; scrollbar-width: thin; }
-.shared-contribution-months { display: grid; grid-template-columns: repeat(53, 12px); column-gap: var(--space-4); min-width: 792px; height: 18px; margin-left: var(--space-36); }
-.shared-contribution-months span { overflow: visible; color: var(--color-text-muted); font-size: 10px; line-height: 1; white-space: nowrap; }
-.shared-contribution-body { display: grid; grid-template-columns: 28px auto; gap: var(--space-8); align-items: start; min-width: 827px; }
+.shared-contribution-months { display: grid; grid-template-columns: repeat(53, 12px); column-gap: var(--space-4); min-width: var(--contribution-grid-width); height: 18px; margin-left: var(--space-36); }
+.shared-contribution-months span { overflow: visible; color: var(--color-text-muted); font-size: 10px; line-height: 1; text-overflow: ellipsis; white-space: nowrap; }
+.shared-contribution-body { display: grid; grid-template-columns: 28px auto; gap: var(--space-8); align-items: start; min-width: var(--contribution-body-width); }
 .shared-contribution-weekdays { display: grid; grid-template-rows: repeat(7, 12px); gap: var(--space-4); color: var(--color-text-subtle); font-size: 9px; line-height: 12px; text-align: right; }
-.shared-contribution-grid { display: grid; grid-template-columns: repeat(53, 12px); grid-template-rows: repeat(7, 12px); gap: var(--space-4); min-width: 792px; }
+.shared-contribution-grid { display: grid; grid-template-columns: repeat(53, 12px); grid-template-rows: repeat(7, 12px); gap: var(--space-4); min-width: var(--contribution-grid-width); }
 .shared-contribution-grid > span,
 .shared-contribution-legend i { display: block; width: 12px; height: 12px; background: var(--color-surface-3); border: 1px solid color-mix(in srgb, var(--color-border) 80%, transparent); border-radius: 2px; }
 .shared-contribution-grid > span { transition: background-color 180ms var(--ease-control), border-color 180ms var(--ease-control); }
@@ -434,9 +440,9 @@ input[type="file"] {
 .shared-contribution-legend i[data-level="3"] { background: color-mix(in srgb, var(--color-accent) 72%, var(--color-surface)); border-color: color-mix(in srgb, var(--color-accent) 68%, var(--color-border)); }
 .shared-contribution-grid > span[data-level="4"],
 .shared-contribution-legend i[data-level="4"] { background: var(--color-accent); border-color: var(--color-accent); }
-.shared-contribution-footer { display: flex; align-items: center; justify-content: space-between; gap: var(--space-14); min-width: 792px; padding-left: var(--space-36); color: var(--color-text-subtle); font-size: 10px; line-height: 1.45; }
+.shared-contribution-footer { display: flex; align-items: center; justify-content: space-between; gap: var(--space-14); min-width: var(--contribution-grid-width); padding-left: var(--space-36); color: var(--color-text-subtle); font-size: 10px; line-height: 1.45; }
 .shared-contribution-footer > span { max-width: 58ch; }
-.shared-contribution-legend { display: flex; align-items: center; gap: var(--space-4); color: var(--color-text-muted); white-space: nowrap; }
+.shared-contribution-legend { display: flex; align-items: center; gap: var(--space-4); overflow: hidden; color: var(--color-text-muted); text-overflow: ellipsis; white-space: nowrap; }
 .shared-contribution-legend i { flex: 0 0 auto; }
 .shared-detail-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(300px, 0.75fr); gap: var(--space-24); align-items: start; }
 .shared-detail-grid.evidence-only { grid-template-columns: minmax(0, 1fr); }
@@ -670,7 +676,7 @@ input[type="file"] {
 .shared-activity-list span { display: block; }
 .shared-activity-list strong { font-size: 13px; line-height: 1.45; }
 .shared-activity-list span { margin-top: var(--space-4); color: var(--color-text-muted); font-size: 12px; }
-.shared-activity-list time { flex: 0 0 auto; color: var(--color-text-subtle); font-size: 11px; white-space: nowrap; }
+.shared-activity-list time { flex: 0 0 auto; overflow: hidden; color: var(--color-text-subtle); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
 .shared-discussion-panel { gap: var(--space-18); }
 .shared-comment-list { display: grid; border-top: 1px solid var(--color-border); }
 .shared-comment-list article { display: grid; gap: var(--space-10); padding: var(--space-16) 0; border-bottom: 1px solid var(--color-border); }

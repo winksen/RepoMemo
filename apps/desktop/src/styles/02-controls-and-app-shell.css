@@ -408,7 +408,7 @@
 .shared-danger-row > div { display: grid; flex: 1 1 320px; gap: var(--space-4); }
 .shared-danger-row .shared-muted-copy { margin: 0; }
 .shared-danger-row .shared-workspace-rename { flex: 0 1 460px; align-items: center; }
-.shared-danger-row .shared-workspace-rename .rm-field-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.shared-danger-row .shared-workspace-rename .rm-field-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); text-overflow: ellipsis; white-space: nowrap; }
 .rm-type-confirm-warning { margin: 0; color: var(--color-danger); font-size: 13px; }
 .shared-ai-settings .shared-settings-group { padding-top: var(--space-6); }
 .shared-ai-settings .shared-settings-group > .rm-panel-heading { justify-content: flex-start; align-items: baseline; flex-wrap: wrap; gap: var(--space-10); margin: 0; }
@@ -429,7 +429,7 @@
 .shared-ai-settings .rm-ai-form > .shared-settings-group > .rm-panel-heading { grid-column: 1 / -1; }
 .shared-ai-settings .rm-ai-form > .shared-settings-group > div:not(.rm-panel-heading) { display: grid; align-content: start; gap: var(--space-8); }
 /* The model table gives each column room for its words; "Who may use it" holds a dropdown, not a row action. */
-.rm-model-table .rm-table { min-width: 760px; }
+.rm-model-table .rm-table { min-width: var(--page-reading); }
 .rm-model-table .rm-table th:first-child { width: 64px; }
 .rm-model-table .rm-table th:nth-child(2) { width: auto; }
 .rm-model-table .rm-table th:nth-child(3) { width: 110px; }
@@ -517,7 +517,7 @@
 .shared-overview-bar.is-current { fill: var(--chart-1); }
 .shared-overview-bar.is-previous { fill: var(--color-text-subtle); fill-opacity: 0.45; }
 .shared-overview-slot { fill: var(--color-surface-2); }
-.shared-overview-tip { position: absolute; top: 0; z-index: 1; display: grid; gap: var(--space-2); padding: var(--space-8) var(--space-10); color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-border-strong); border-radius: 8px; box-shadow: var(--shadow-floating); font-size: 12px; pointer-events: none; transform: translateX(-50%); white-space: nowrap; }
+.shared-overview-tip { position: absolute; top: 0; z-index: var(--layer-raised); display: grid; gap: var(--space-2); padding: var(--space-8) var(--space-10); color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-border-strong); border-radius: 8px; box-shadow: var(--shadow-floating); font-size: 12px; pointer-events: none; transform: translateX(-50%); max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .shared-overview-tip small { color: var(--color-text-muted); font-size: 11px; }
 .shared-overview-donut { display: grid; justify-items: center; gap: var(--space-18); }
 .shared-overview-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-12); }

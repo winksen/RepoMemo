@@ -150,7 +150,7 @@
 .rm-map-selection h3 { margin: var(--space-8) 0 0; font-size: 13px; }
 .rm-map-selection ul { display: grid; gap: var(--space-6); margin: 0; padding: 0; list-style: none; }
 .rm-map-selection li { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-8); }
-.rm-map-selection li span { color: var(--color-text-subtle); font-size: 12px; white-space: nowrap; }
+.rm-map-selection li span { overflow: hidden; color: var(--color-text-subtle); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
 .rm-map-selection dl { display: grid; grid-template-columns: auto 1fr; gap: var(--space-4) var(--space-12); margin: 0; }
 .rm-map-selection dt { color: var(--color-text-subtle); }
 .rm-map-selection dd { margin: 0; }

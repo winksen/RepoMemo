@@ -2,6 +2,19 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.462 (2026-12-17)
+
+Last raw colours, widths and nowrap
+
+### Changes
+- The default swatch's colours (`.shared-color-swatch[data-default]`) are tokens (`--swatch-default`, `--swatch-default-text`, with a dark value); an older pair of rules for the same swatch that a later pair overrode is removed.
+- The contribution calendar's widths (792 and 827 px) are tokens, and the model table's minimum width is `--page-reading`.
+- The eight `white-space: nowrap` rules that neither cut with an ellipsis nor scroll now do (the activity time, the calendar's legend and month labels, the visually hidden text, the overview tip, the relation map's selection), and the duplicate `.sr-only` rule of stylesheet 01 is removed. The overview tip's `z-index` is `--layer-raised`.
+
+### Checks
+- `npm run styles:check` passes with an empty `scripts/styles-baseline.json`: from now on any raw spacing, colour, width, layer, control height, bare element or bare nowrap fails the check outright.
+- To try by hand: the profile's contribution calendar, a chart's tooltip, the relation map's selection list and the workspace colour picker look as before.
+
 ## V0.11.461 (2026-12-17)
 
 Elements styled through classes

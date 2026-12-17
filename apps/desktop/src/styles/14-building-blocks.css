@@ -479,12 +479,8 @@ body:has(.shared-cairn-float-launcher) .rm-save-bar { bottom: 96px; }
 .rm-collapse > div { min-height: 0; overflow: hidden; }
 .rm-collapse[data-open="false"] { grid-template-rows: 0fr; margin-top: calc(var(--space-12) * -1); opacity: 0; pointer-events: none; }
 .rm-template-active { margin-left: var(--space-4); vertical-align: middle; }
-.shared-color-swatch[data-default="true"] { color: #fff; background: #8a8a8a; }
-:root[data-theme="dark"] .shared-color-swatch[data-default="true"] { color: #fff; background: #6b6b6b; }
-
 /* V0.9.20: the default color is the app's own blue; the chosen icon is filled with the workspace's color, like the chosen template. */
-.shared-color-swatch[data-default="true"] { color: #fff; background: hsl(233 84% 44%); }
-:root[data-theme="dark"] .shared-color-swatch[data-default="true"] { color: #fff; background: hsl(230 82% 62%); }
+.shared-color-swatch[data-default="true"] { color: var(--swatch-default-text); background: var(--swatch-default); }
 .shared-icon-picker .rm-button.rm-icon-button[aria-pressed="true"], .shared-icon-picker .rm-button.rm-icon-button[aria-pressed="true"]:hover:not(:disabled) { color: var(--color-on-accent); background: var(--color-accent); border-color: var(--color-accent); }
 
 /* V0.9.21: the Use button and the adjustments ease in and out; the Active now tag sits under the description on a lighter fill. */
