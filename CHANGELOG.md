@@ -2,6 +2,18 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.466 (2026-12-17)
+
+Security sweep of the block
+
+### Security
+- A sweep of V0.11.413 to V0.11.465, with the 41 routes of V0.11.450 in depth, is written in `mindmap/security/2026-12-17-security-sweep.md`. It found nothing high or medium: three low findings (a profile save that fails but keeps the time zone, a data export that holds every chat in memory, and the `vite` development-server advisory, not reachable as `npm run dev` binds loopback) and one note. They are rows V0.11.468 to V0.11.470.
+- The 41 routes without a visible check each reach only the caller's own records, or a catalogue with no workspace data; the ones that take an id read or change a record filtered by the caller's user id.
+- Closed since the last sweep: the installers' checks (SW-1, SW-3), the bills of materials in a read-only job (SW-7) and the replayable webhook signature.
+
+### Checks
+- cargo-deny and the production npm audit pass. gitleaks is not installed on this machine, and the weekly workflow's Semgrep, Trivy and zizmor results were not read: not covered. Nothing was run or attacked; it is a review by reading.
+
 ## V0.11.465 (2026-12-17)
 
 Guides follow the fixes
