@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.456 (2026-12-17)
+
+Nothing cut between 900 and 960 px
+
+### Fixed
+- In a window 901 to 959 px wide the right edge of the page was hidden: the wide layout asked for 960 px while the narrow layout only starts at 900 px, and the page does not scroll sideways. The page's minimum width is now 900 px, a token (`--window-min-width`) the page and the shared home both use.
+
+### Checks
+- `npm run styles:check` passes; two entries of its baseline are gone.
+- To try by hand: a window 930 px wide shows the account controls at the right and nothing scrolls sideways.
+
 ## V0.11.455 (2026-12-17)
 
 Postman collection kept current

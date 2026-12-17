@@ -29,6 +29,8 @@
      lists, tables, boards and the map take the whole page (full). */
   --page-reading: 760px;
   --page-form: 960px;
+  /* The narrowest window the wide layout fits; the narrow layout starts below it (13-narrow-screens.css). */
+  --window-min-width: 900px;
 
   /* One hover and one selected state for every row and card (V0.11.404). */
   --row-hover: var(--color-surface-2);
@@ -93,7 +95,7 @@ body,
 
 body {
   margin: 0;
-  min-width: 960px;
+  min-width: var(--window-min-width);
   height: 100vh;
   color: var(--color-text);
   background: var(--color-bg);
@@ -152,7 +154,7 @@ input[type="file"] {
 /* ===== Shared web mode ===== */
 .shared-auth-canvas,
 .shared-home {
-  min-width: 960px;
+  min-width: var(--window-min-width);
   min-height: 100vh;
   color: var(--color-text);
   background: var(--color-canvas);
