@@ -2,6 +2,13 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.453 (2026-12-17)
+
+Bill of materials in a read-only job
+
+### Security
+- The software bills of materials are made in a new `sbom` job of the release workflow, which has read access only. The `draft` job, the one that may write to the repository, now only downloads them and compiles no tool (`cargo install cargo-cyclonedx` no longer runs there). The released files are the same.
+
 ## V0.11.452 (2026-12-17)
 
 Unused CAIRN set-up exports removed

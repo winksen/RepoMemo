@@ -60,9 +60,40 @@ jobs:
       id-token: write
       attestations: write
 
+  # The bills of materials compile a tool, so they are made here, in a job that cannot write; the draft job only downloads them (SW-7).
+  sbom:
+    name: Bills of materials
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+        with:
+          toolchain: stable
+      - name: What is inside, as software bills of materials (CycloneDX)
+        run: |
+          mkdir built
+          cargo install cargo-cyclonedx --locked --version 0.5.10
+          cargo cyclonedx --format json
+          cp apps/server/repomemo-server.cdx.json apps/desktop/src-tauri/repomemo-desktop.cdx.json built/
+          npm sbom --package-lock-only --omit=dev --sbom-format=cyclonedx > built/repomemo-web.cdx.json
+      - uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+        with:
+          name: sbom
+          path: built/*.cdx.json
+          if-no-files-found: error
+
   draft:
     name: Draft the release
-    needs: [server, windows, linux, macos, images]
+    needs: [server, windows, linux, macos, images, sbom]
     runs-on: ubuntu-latest
     timeout-minutes: 45
     # The only job that writes to the repository.
@@ -77,9 +108,6 @@ jobs:
           node-version: 22
           # Nothing that is released is built from a cache another run could have written (audit SA-17).
           package-manager-cache: false
-      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
-        with:
-          toolchain: stable
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
           path: built
@@ -97,12 +125,10 @@ jobs:
           rm -f built/SHA256SUMS
           sh deploy/package-compose.sh "$version" built
           cp deploy/quickstart.sh built/quickstart.sh
-      - name: What is inside, as software bills of materials (CycloneDX)
-        run: |
-          cargo install cargo-cyclonedx --locked --version 0.5.10
-          cargo cyclonedx --format json
-          cp apps/server/repomemo-server.cdx.json apps/desktop/src-tauri/repomemo-desktop.cdx.json built/
-          npm sbom --package-lock-only --omit=dev --sbom-format=cyclonedx > built/repomemo-web.cdx.json
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          path: built
+          name: sbom
       - name: The page, written from the changelog entry of this version
         run: node scripts/release-notes.mjs --version "$(node -p "require('./package.json').version")" --repo "$GITHUB_REPOSITORY" > release-notes.md
       # The update feed (V0.4.56): only when the repository has the update key, from the installer and its signature.
