@@ -3329,6 +3329,10 @@ The backup drill exercises a checksum-verified second copy, isolated restore, da
 
 - The CAIRN button and its menu left the top bar; a floating button opens the chat on any page but CAIRN's own. The *Quick question* dialog is removed, as the panel does the same without leaving the page.
 
+## V0.11.458 — Spacing tokens in the shared stylesheet.
+
+- No visible change beyond gaps moving by a pixel or two; the shared stylesheet's spacings come from the scale.
+
 ## V0.11.457 — One page width rule.
 
 - No visible change; one rule decides the page's minimum width.

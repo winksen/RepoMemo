@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.458 (2026-12-17)
+
+Spacing tokens in the shared stylesheet
+
+### Changes
+- The 81 raw spacings (gap, margin, padding) of `01-tokens-and-shared-web.css` take `--space-*` tokens. A value that sat between two steps (3, 5, 7, 9, 22, 30, 38, 42 px and the like) now takes the nearer step, so some gaps move by 1 or 2 px; negative margins become `calc(var(--space-N) * -1)`. Five steps are added to the scale for sizes the page really used: `--space-36`, `--space-52`, `--space-56`, `--space-104` and `--space-128`.
+
+### Checks
+- `npm run styles:check` passes; 81 entries of its baseline are gone (206 left).
+- To try by hand: the sign-in page, the profile page, empty states and the contribution calendar look as before, give or take a pixel.
+
 ## V0.11.457 (2026-12-17)
 
 One page width rule
