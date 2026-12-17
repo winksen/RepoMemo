@@ -1,7 +1,7 @@
 // node --test scripts/check-routes.test.mjs  (npm run routes:test)
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { check, clientPaths, normalise, serverRoutes } from "./check-routes.mjs";
+import { check, checkMarked, clientPaths, normalise, serverRoutes } from "./check-routes.mjs";
 
 test("a path reads its parameters as {} and drops the query string", () => {
   assert.equal(normalise("/v1/workspaces/{workspace_id}/tasks/{key}"), "/v1/workspaces/{}/tasks/{}");
@@ -58,4 +58,13 @@ test("an entry that is called now, that the server lost, or that has no reason i
   assert.ok(problems.some((line) => /lists \/v1\/a, which the client calls now/.test(line)));
   assert.ok(problems.some((line) => /lists \/v1\/gone, which the server does not have/.test(line)));
   assert.ok(problems.some((line) => /gives no reason for \/v1\/b/.test(line)));
+});
+
+test("a route without an authorization call must be listed with a reason, and a stale entry goes", () => {
+  const listed = { "GET /v1/profile": "The caller's own account.", "GET /v1/gone": "A route that was fixed.", "GET /v1/bare": "x" };
+  const problems = checkMarked(["GET /v1/profile", "GET /v1/bare", "POST /v1/new"], listed);
+  assert.equal(problems.length, 3);
+  assert.ok(problems.some((line) => /POST \/v1\/new shows no authorization call/.test(line)));
+  assert.ok(problems.some((line) => /lists GET \/v1\/gone, which the route lister no longer marks/.test(line)));
+  assert.ok(problems.some((line) => /gives no reason for GET \/v1\/bare/.test(line)));
 });

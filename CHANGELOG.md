@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.450 (2026-12-17)
+
+No route without a visible check
+
+### Security
+- The routes the route lister still marked were reviewed. Following a bare call into the only function of that name in another module (`readable_artifact_summary`, `writable_artifact_summary` and the like) cleared twelve more, which had their check in a helper; none needed a fix. The 41 left reach only the caller's own records, by the caller's user id (profile, sessions, two-step sign-in, tokens, notifications, personal memory, their chats, runs and proposals, the import they started), or a catalogue with no workspace data (CAIRN's tools, the templates of the caller's organizations).
+- `scripts/unguarded-routes.json` lists each of them with that reason, and `routes:check` (in CI) now fails on a route the lister marks that is not listed, on an entry it no longer marks, and on an entry with no reason. `list-routes.mjs --marked` prints the marked routes alone.
+
+### Checks
+- `routes:check` passes (41 listed) and its unit test passes, with a new case for a new mark, a stale entry and an entry with no reason.
+
 ## V0.11.449 (2026-12-16)
 
 The route lister follows helpers

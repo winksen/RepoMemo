@@ -57,6 +57,12 @@ for (const [path, text] of Object.entries(texts)) {
     functions.set(`${module}::${match[1]}`, { module, body: text.slice(open + 2, index) });
   }
 }
+// A bare call to a function of another module (imported with `use crate::*`) is followed when only one function has that name.
+const byName = new Map();
+for (const key of functions.keys()) {
+  const name = key.split("::")[1];
+  byName.set(name, byName.has(name) ? null : key);
+}
 /** The handler's body and the bodies of the functions it calls, in its file or by `module::name`, followed to any depth. */
 function reach(file, body) {
   const seen = new Set();
@@ -66,7 +72,8 @@ function reach(file, body) {
     const [module, text] = queue.shift();
     bodies.push(text);
     for (const call of text.matchAll(/(?:(?:crate::)?(\w+)::)?(\w+)\s*\(/g)) {
-      const key = `${call[1] ?? module}::${call[2]}`;
+      const own = `${call[1] ?? module}::${call[2]}`;
+      const key = functions.has(own) || call[1] ? own : byName.get(call[2]) ?? own;
       const target = functions.get(key);
       if (!target || seen.has(key)) continue;
       seen.add(key);
@@ -122,7 +129,10 @@ const rows = routes.map((entry) => {
   return { ...entry, authn, guards: used, request, response, note: "" };
 });
 
-if (process.argv.includes("--markdown")) {
+if (process.argv.includes("--marked")) {
+  // The routes whose way to the data shows no authorization call, one `METHOD path` a line, for `routes:check` (V0.11.450).
+  for (const row of rows) if ((row.authn !== "public" && row.guards.length === 0) || row.authn === "?") console.log(`${row.method} ${row.path}`);
+} else if (process.argv.includes("--markdown")) {
   for (const row of rows) {
     console.log(`| ${row.method} | \`${row.path}\` | ${row.authn} | ${row.guards.join(", ") || "—"} | ${row.request || "—"} | ${row.response || "—"} |`);
   }

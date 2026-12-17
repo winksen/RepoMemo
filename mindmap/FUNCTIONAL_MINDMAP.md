@@ -3329,6 +3329,10 @@ The backup drill exercises a checksum-verified second copy, isolated restore, da
 
 - The CAIRN button and its menu left the top bar; a floating button opens the chat on any page but CAIRN's own. The *Quick question* dialog is removed, as the panel does the same without leaving the page.
 
+## V0.11.450 — No route without a visible check.
+
+- Every route without a visible authorization call is listed with why none is needed, and CI fails on a new one.
+
 ## V0.11.449 — The route lister follows helpers.
 
 - The route lister follows a handler into its helpers; 53 routes stay marked, most of them the caller's own data.

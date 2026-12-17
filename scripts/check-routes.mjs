@@ -8,6 +8,7 @@
 //
 // A route is its path with every `{name}` or `${expression}` read as `{}`; the method is not part of the match.
 
+import { execFileSync } from "node:child_process";
 import { readFileSync, readdirSync, statSync, existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -90,6 +91,22 @@ export function check(routes, called, listed) {
   return { problems, owed };
 }
 
+/**
+ * The routes the route lister marks as reaching data without an authorization call (V0.11.450) against the reasoned list of
+ * scripts/unguarded-routes.json: a newly marked route, an entry no longer marked and an entry with no reason are problems.
+ */
+export function checkMarked(marked, listed) {
+  const problems = [];
+  for (const route of marked) {
+    if (!(route in listed)) problems.push(`${route} shows no authorization call (node scripts/list-routes.mjs): add the check, or list it in scripts/unguarded-routes.json with why none is needed`);
+  }
+  for (const [route, reason] of Object.entries(listed)) {
+    if (!marked.includes(route)) problems.push(`scripts/unguarded-routes.json lists ${route}, which the route lister no longer marks; remove it`);
+    if (typeof reason !== "string" || reason.trim().length < MIN_REASON) problems.push(`scripts/unguarded-routes.json gives no reason for ${route}`);
+  }
+  return problems;
+}
+
 function files(dir) {
   return readdirSync(dir).flatMap((name) => {
     const path = join(dir, name);
@@ -110,6 +127,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   }
   const listed = JSON.parse(readFileSync(join(root, "scripts/api-only-routes.json"), "utf8")).routes;
   const { problems, owed } = check(routes, called, listed);
+  const marked = execFileSync(process.execPath, [join(root, "scripts/list-routes.mjs"), "--marked"], { cwd: root, encoding: "utf8" }).split(/\r?\n/).filter(Boolean);
+  const unguarded = JSON.parse(readFileSync(join(root, "scripts/unguarded-routes.json"), "utf8")).routes;
+  problems.push(...checkMarked(marked, unguarded));
   if (process.argv.includes("--list")) {
     for (const route of [...routes].sort()) console.log(`${called.has(route) ? "called" : route in listed ? "listed" : "UNCOVERED"}\t${route}\t${listed[route] ?? ""}`);
   }
@@ -120,4 +140,5 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   }
   const reachable = [...routes].filter((route) => called.has(route)).length;
   console.log(`Every one of the server's ${routes.size} routes is called by the client (${reachable}) or listed with a reason (${routes.size - reachable}, ${owed.length} of them owed a screen).`);
+  console.log(`Every route without an authorization call (${marked.length}) is listed with why none is needed.`);
 }

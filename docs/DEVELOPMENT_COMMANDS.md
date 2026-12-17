@@ -357,7 +357,7 @@ Why: the scripts of `e2e/api-checks` call the API as every role and token scope:
 node scripts/list-routes.mjs
 ```
 
-Why: every route with its authentication extractor and the guard calls in its handler; `--markdown` writes the table behind `mindmap/technical/api-reference.md`. A route marked `check` has no guard call, which is right only for a person's own data.
+Why: every route with its authentication extractor and the guard calls in its handler; `--markdown` writes the table behind `mindmap/technical/api-reference.md`. A route marked `check` shows no guard call, even through the helpers its handler calls (V0.11.449), which is right only for a person's own data or a catalogue; `--marked` lists them alone. `routes:check` fails on a marked route that `scripts/unguarded-routes.json` does not list with its reason (V0.11.450).
 
 ## Run Rust Tests
 
