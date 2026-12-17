@@ -1,23 +1,15 @@
 /* Fields, uploads, AI answers, memory citations, invitations and tokens. */
 
 body {
-  min-width: 760px;
   font-size: 13px;
-}
-
-@media (max-width: 900px) {
-  body { min-width: 0; }
 }
 
 :root {
   color-scheme: light;
 }
 
-body { min-width: 760px; background: var(--color-bg); font-family: var(--font-ui); font-variation-settings: normal; }
+body { background: var(--color-bg); font-family: var(--font-ui); font-variation-settings: normal; }
 
-@media (max-width: 900px) {
-  body { min-width: 0; }
-}
 
 /* Shared text fields: one solid blue boundary for hover and keyboard focus. */
 .rm-input,

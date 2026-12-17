@@ -2,6 +2,16 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.457 (2026-12-17)
+
+One page width rule
+
+### Changes
+- The older minimum widths of `body` (720 and 760 px in three places) and the narrow-window resets that went with them are removed from stylesheets 03 and 04. One rule, in stylesheet 01, sets the page's minimum width (`--window-min-width`), and the narrow layout's own rules (02 and 13) lift it below 900 px.
+
+### Checks
+- `npm run styles:check` passes; four entries of its baseline are gone.
+
 ## V0.11.456 (2026-12-17)
 
 Nothing cut between 900 and 960 px
