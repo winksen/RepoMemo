@@ -33,6 +33,7 @@ auth="Authorization: Bearer $REPOMEMO_TOKEN"
 - **Limited tokens.** A token limited to some workspaces cannot list an organization's members.
 - **System area.** A token reads or changes the System area (and CAIRN's administration) only with the `admin` or `system` scope.
 - **Invitations.** Registering with an `invitation_token` makes the account but does not use the invitation: call `POST /v1/invitations/accept` with the same token while signed in to join the organization or workspace.
+- **Text limits are in characters.** A name or title may be 120 characters, a task title 180 and a comment 5,000, whatever the script: a title in Arabic or Chinese has the room of one in English. Titles refuse control and text-direction characters (`400`).
 - **Uploads** send the file bytes as the body with `X-RepoMemo-Filename` (percent-encoded) and, optionally, `X-RepoMemo-Folder-Id`; the limit is `REPOMEMO_MAX_UPLOAD_MB` (10).
 
 ## Stability
@@ -196,6 +197,8 @@ The reference marks each section by **audience**:
 | Administration | Organizations; Workspace settings and AI; Repositories; System administration | Only with `admin` or `system` scope, for the operator who owns them |
 | Web and desktop client | Sign-in, sessions and access links (cookies, refresh, invitations); Profile and notifications | **No.** They exist for the apps and use sessions |
 | Internal | Health and setup (`/v1/setup/*`, `/v1/platform/*`), the System console route, avatars, webhook receivers (called by Git hosts with a signed secret) | **No.** `/health` and `/health/ready` are fine for probes; the rest may change between releases |
+
+`GET /v1/me/export` (V0.11.463) is the one route of the web client that gives a person their own data as a file; it answers a browser session only, and a token is refused.
 
 Until 1.0, any route can change between minor releases. The [changelog](../CHANGELOG.md) says so when one does.
 

@@ -84,10 +84,12 @@ An invitation link works once, only for your email address, for 7 days. When you
 | Where | What you can do |
 |---|---|
 | **Profile** | Add a picture, change your name, time zone or password, see a 365-day activity calendar and the tasks assigned to you. Your time zone is taken from your browser when you sign in, until you choose one under *Personal details* |
+| **Your data** | **Download my data** saves one file with what the server holds about you: your account details, signed-in devices, API tokens by name (never the secret), the tasks you made or hold, your comments, your chats with CAIRN and what it remembers about you. It holds nothing of other people's and no files. No administrator is needed |
 | **Notifications** | See "task assigned to you" and "you were mentioned". Choose per kind whether you want them in the app, by email, both or neither, and whether to get one **daily digest** email |
 | **API tokens** | Create keys for scripts and CI, read-only or read-and-write, shown once, expiring in 7 to 365 days, revocable any time |
 | **Theme** | Light or dark |
 | **Sign out everywhere** | Ends your session on every device |
+| **Limits** | Names and titles are counted in characters, not bytes, so a title in Arabic or Chinese has the room of one in English: 120 characters for a name, 180 for a task title, 5,000 for a comment. Line breaks and invisible direction marks are refused in titles |
 
 ### Move around fast
 
@@ -219,7 +221,7 @@ A workspace is one body of knowledge: a project, a service, a team's runbooks. I
 | **Review** | One list of everything waiting for a person |
 | **Memory** | Your team's memory cards |
 | **Projects** | A tab and a page for each project: owner, goal, status and target date, archive (with Undo) and restore |
-| **Tasks** | A page of the workspace's tasks at a time, filtered by status, priority, assignee or words in the title and sorted by priority, due date, last update or number. The filters and the page are kept in the address, so a reload or a shared link shows the same page |
+| **Tasks** | A page of the workspace's tasks at a time (a due date is a day: it shows as the day you chose in any time zone, and the list asks before it overwrites a colleague's newer change), filtered by status, priority, assignee or words in the title and sorted by priority, due date, last update or number. The filters and the page are kept in the address, so a reload or a shared link shows the same page |
 | **Task board** (columns) | Choose *Board* in *Show tasks as* on the Tasks tab. The board shows the same filtered work as the list, with one column for each state (Open, In progress, Blocked, Done and any named state). Move a card with the keyboard or the mouse: the move is saved like any other change, and if it is refused (someone else changed the task, or you may not edit it) the card goes back and the reason is shown |
 | **Recurring tasks** | A task that comes back daily, weekly or monthly, from a start date you choose (the monthly day is 1 to 28). The schedule shows its next dates before it runs, and each occurrence makes one task however often the server restarts. If days were missed, the newest is made once (or none, as you chose) and the rest are marked skipped; pausing makes nothing and makes nothing up; stopping ends it and keeps every task and the record of each occurrence. Dates are UTC |
 | **Due reminders** | When a task assigned to you falls due, and again when it is overdue, you get one notice in your inbox (and by mail, or in the daily digest, as you chose in your profile under Notifications). Days are counted in your time zone (Profile › *Personal details*; UTC while you have none): a task due on a date is due from the start of that day and overdue from the start of the next, and a due time is told in your zone. My work counts overdue tasks the same way; the workspace figures count days in UTC. Finished tasks send nothing, and moving the due date sends one new reminder |

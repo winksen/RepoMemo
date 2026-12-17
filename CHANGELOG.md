@@ -2,6 +2,18 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.465 (2026-12-17)
+
+Guides follow the fixes
+
+### Documentation
+- The user guide says what Profile › *Your data* downloads, that names and titles are limited in characters (120, 180 and 5,000) and that a due date is a day that reads the same in any time zone; it already described days counted in the person's zone.
+- The API guide says the limits are in characters and that titles refuse control characters, and that `GET /v1/me/export` answers a browser session only. Its due-date format and task versions were already there (V0.11.418, V0.11.430); the settings guide lost the webhook setting in V0.11.451.
+- Both mind maps' scope lines say they describe the code at V0.11.465, and the technical one has the export route.
+
+### Checks
+- `docs:check` still reports what it reported before (16 routes without a row in the API reference and the 0.12 index's entries without a changelog entry); the two version findings about the mind maps are gone.
+
 ## V0.11.464 (2026-12-17)
 
 Download my data: the button

@@ -2,7 +2,7 @@
 
 > **Audience:** product owners, new teammates, and anyone who needs to know *what RepoMemo does* without reading code.
 > **Companion:** [TECHNICAL_MINDMAP.md](TECHNICAL_MINDMAP.md) covers *how* it works, for engineers. [ROADMAP.md](ROADMAP.md) covers what has shipped and what comes next.
-> **Scope:** reflects the code at `V0.11.82` (2026-12-05). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+> **Scope:** reflects the code at `V0.11.465` (2026-12-17). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
 
 ## V0.11.82 — Background AI counts under CAIRN.
 
@@ -3328,6 +3328,10 @@ The backup drill exercises a checksum-verified second copy, isolated restore, da
 ## V0.11.309 — CAIRN is at the bottom right of every page.
 
 - The CAIRN button and its menu left the top bar; a floating button opens the chat on any page but CAIRN's own. The *Quick question* dialog is removed, as the panel does the same without leaving the page.
+
+## V0.11.465 — Guides follow the fixes.
+
+- The guides and the mind maps follow the fixes of the review: due-date days, limits in characters, your data, the old webhook signature gone.
 
 ## V0.11.464 — Download my data: the button.
 
