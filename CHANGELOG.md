@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.464 (2026-12-17)
+
+Download my data: the button
+
+### Added
+- Profile › *Your data* has *Download my data*: it says what the file holds (account details, signed-in devices, API tokens by name, tasks made or held, comments, chats with CAIRN, what CAIRN remembers; nothing of other people's and no files), and saves `repomemo-my-data.json` through the usual save dialog. The toast that follows gives the file's size. A person needs no administrator for it.
+
+### Checks
+- `npm run typecheck` passes; `routes:check` passes and the route is no longer owed a screen.
+- To try by hand: Profile › Your data › *Download my data*; open the file and check it holds your own records and no password, token secret or colleague's task description.
+
 ## V0.11.463 (2026-12-17)
 
 Download my data: the route

@@ -1,7 +1,6 @@
 {
   "_": "Routes no screen calls (V0.11.3). Each has a reason: either it is meant to have no screen (a receiver, a protocol endpoint, a probe) or it is owed one, with the release that adds it (`owed: V0.11.N`). `npm run routes:check` fails on a server route that is neither called by the client nor listed here, and on an entry that is called now or no longer exists: a screen row removes its entries.",
   "routes": {
-    "/v1/me/export": "owed: V0.11.464. The person's own data as one file; the button on Profile comes next.",
     "/health/ready": "The readiness probe an orchestrator calls; it answers with a status and has nothing to show a person.",
     "/public": "The public site is served by the server as plain HTML, not by the web client.",
     "/public/search": "The public site's search is served by the server as plain HTML, not by the web client.",

@@ -254,9 +254,9 @@ export async function downloadSharedArtifactFile(accessToken: string, artifactId
   return response.blob();
 }
 
-/** The workspace as one archive file (owners and administrators). The name comes from the server's `Content-Disposition`. */
-export async function downloadSharedWorkspaceArchive(accessToken: string, workspaceId: string): Promise<{ blob: Blob; filename: string }> {
-  const response = await authFetch(`${API_URL}/v1/workspaces/${workspaceId}/export`, {
+/** A file the server builds for the caller. The name comes from its `Content-Disposition`. */
+async function downloadBuiltFile(path: string, accessToken: string, fallbackName: string): Promise<{ blob: Blob; filename: string }> {
+  const response = await authFetch(`${API_URL}${path}`, {
     headers: { Authorization: `Bearer ${accessToken}` },
   });
   if (!response.ok) {
@@ -264,7 +264,17 @@ export async function downloadSharedWorkspaceArchive(accessToken: string, worksp
     throw new SharedApiError(response.status, payload?.error?.message ?? `The shared API returned ${response.status}.`);
   }
   const named = /filename="([^"]+)"/.exec(response.headers.get("Content-Disposition") ?? "");
-  return { blob: await response.blob(), filename: named?.[1] ?? "repomemo-workspace.tar.gz" };
+  return { blob: await response.blob(), filename: named?.[1] ?? fallbackName };
+}
+
+/** The workspace as one archive file (owners and administrators). */
+export function downloadSharedWorkspaceArchive(accessToken: string, workspaceId: string) {
+  return downloadBuiltFile(`/v1/workspaces/${workspaceId}/export`, accessToken, "repomemo-workspace.tar.gz");
+}
+
+/** Everything the server holds about the signed-in person, as one JSON file (V0.11.464). */
+export function downloadMyData(accessToken: string) {
+  return downloadBuiltFile("/v1/me/export", accessToken, "repomemo-my-data.json");
 }
 
 /** Reads a workspace archive into a new workspace of the organization, or only checks it (`dryRun`). */
