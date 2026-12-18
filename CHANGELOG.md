@@ -2,6 +2,16 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.471 (2026-12-18)
+
+The header's extra menu goes
+
+### Removed
+- The three-dot menu in the top bar is gone. It only repeated *New workspace*, *New organization* and the theme switch, which the plus and sun/moon buttons already give. Under 640 px those two buttons now stay in the header (they used to hide behind the menu), next to the search icon and the bell.
+
+### Checks
+- Not built, run or type-checked. To try by hand: open any page; the top bar shows the plus, the theme switch and the bell, with no three-dot button, also in a window narrower than 640 px (down to about 400 px, check the header stays on one line).
+
 ## V0.11.467 (2026-12-17)
 
 Walkthrough of the block

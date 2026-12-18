@@ -6,16 +6,14 @@ import { parseRoute } from "../web/router";
 import { rememberCairnWorkspace } from "../web/cairn";
 import { NotificationsMenu } from "./NotificationsMenu";
 import { UserMenu } from "./UserMenu";
-import { Bell, Stack as Layers, Buildings as Building, CaretDown as ChevronDown, MagnifyingGlass as Search, SignOut as Logout, Moon, HardDrives as Server, LockKey as Shield, Sun, UserCircle } from "@phosphor-icons/react";
+import { Bell, Buildings as Building, CaretDown as ChevronDown, MagnifyingGlass as Search, SignOut as Logout, Moon, HardDrives as Server, LockKey as Shield, Sun, UserCircle } from "@phosphor-icons/react";
 import type { SharedSession } from "../types";
 import { openCommandPalette } from "../lib/assistantBridge";
 import { MAIN_CONTENT_ID } from "../web/RouteAnnouncer";
 import { Button } from "./ui/button";
 import { IconButton } from "./ui/icon-button";
 import { Tooltip } from "./ui/tooltip";
-import { CreateMenu, startNewWorkspace } from "./CreateMenu";
-import { ActionMenu } from "./ui/action-menu";
-import { openNewOrganization } from "../lib/newWorkspaceBridge";
+import { CreateMenu } from "./CreateMenu";
 import { DesktopServerNote } from "./DesktopServerNote";
 import { lastSignIn } from "../lib/signedIn";
 import { resolveTheme, setThemeChoice, useResolvedTheme, type Theme } from "../lib/theme";
@@ -24,16 +22,6 @@ import { CairnIcon } from "./CairnIcon";
 
 export type { Theme };
 export const initialSharedTheme = () => resolveTheme();
-
-/** Under 640 px, Create and the theme fold into this one menu so the header stays one line (V0.11.348). */
-function NarrowHeaderMenu({ canCreateOrganization, defaultOrganizationId }: { canCreateOrganization: boolean; defaultOrganizationId?: string }) {
-  const next = useResolvedTheme() === "dark" ? "light" : "dark";
-  return <ActionMenu className="shared-header-menu" items={[
-    { icon: <Layers size={ICON_SIZE.md} />, label: "New workspace", onSelect: () => startNewWorkspace(defaultOrganizationId) },
-    ...(canCreateOrganization ? [{ icon: <Building size={ICON_SIZE.md} />, label: "New organization", onSelect: openNewOrganization }] : []),
-    { icon: next === "dark" ? <Moon size={ICON_SIZE.md} /> : <Sun size={ICON_SIZE.md} />, label: `Switch to ${next} mode`, onSelect: () => setThemeChoice(next) },
-  ]} label="Create and theme" />;
-}
 
 export function ThemeToggle({ className = "" }: { className?: string }) {
   const theme = useResolvedTheme();
@@ -84,7 +72,6 @@ function LayoutFrame({ accessToken, cairnAdmin = false, chatsOnly = false, sessi
           <div className="shared-account-controls">
             <CreateMenu canCreateOrganization={session.can_create_organizations !== false} defaultOrganizationId={defaultOrganizationId} />
             <ThemeToggle />
-            <NarrowHeaderMenu canCreateOrganization={session.can_create_organizations !== false} defaultOrganizationId={defaultOrganizationId} />
             {accessToken ? <NotificationsMenu accessToken={accessToken} onNavigate={onNavigate} userId={session.user.id} /> : <IconButton className="shared-notifications-link" label="Notifications" onClick={() => onNavigate("/notifications")} size="sm"><Bell size={ICON_SIZE.md} /></IconButton>}
           </div>
         </div>
