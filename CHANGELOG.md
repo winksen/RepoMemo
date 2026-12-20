@@ -2,6 +2,19 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.476 (2026-12-20)
+
+Vite patched (planned as V0.11.470)
+
+### Security
+- `vite` is 8.3.8, past the advisory for a network-exposed development server (GHSA-p4f5-76q4-ffq7, SW-10). RepoMemo's development server binds to `127.0.0.1`, so it was not reachable as run.
+
+### Upgrading
+- In a checkout, run `npm ci`.
+
+### Checks
+- `npm audit` at *moderate* reports nothing and the web typecheck passed. To try by hand: `npm run dev` starts as before.
+
 ## V0.11.475 (2026-12-20)
 
 The export of my data is bounded (planned as V0.11.469)
