@@ -7,6 +7,9 @@ use super::*;
 
 type Cells = Vec<Option<String>>;
 
+/// The exchanges with CAIRN one export holds, newest chats first (V0.11.475).
+const EXPORT_TURNS: usize = 5_000;
+
 impl StorageEngine {
     /// The account, sessions, tokens, tasks they made or hold, comments, chats and personal memory of `user_id`. What lives in a
     /// workspace is read for `workspace_ids` only (the ones they still belong to).
@@ -73,20 +76,29 @@ impl StorageEngine {
             .map(|r| json!({ "id": r[0], "workspace_id": r[1], "task_id": r[2], "body": r[3], "created_at": r[4] }))
             .collect::<Vec<_>>();
         let mut chats = Vec::new();
+        let (mut room, mut left_out) = (EXPORT_TURNS, false);
         for chat in self
             .list_agent_conversations_across(user_id, workspace_ids, i64::MAX, 0)
             .await?
         {
-            let turns = self
-                .list_agent_turns(&chat.id)
-                .await?
+            // One more than fits tells whether the chat was cut.
+            let mut turns = self.latest_agent_turns(&chat.id, room as i64 + 1).await?;
+            if turns.len() > room {
+                left_out = true;
+                turns.drain(..turns.len() - room);
+                if turns.is_empty() {
+                    break;
+                }
+            }
+            room -= turns.len();
+            let turns = turns
                 .into_iter()
                 .map(|turn| json!({ "asked": turn.request.message, "answered": turn.reply.reply_markdown, "at": turn.created_at }))
                 .collect::<Vec<_>>();
             chats.push(json!({ "id": chat.id, "workspace_id": chat.workspace_id, "title": chat.title, "created_at": chat.created_at, "turns": turns }));
         }
         let memory = self.personal_memory(user_id).await?;
-        Ok(json!({
+        let mut data = json!({
             "exported_at": Utc::now().to_rfc3339(),
             "account": account,
             "sessions": sessions,
@@ -95,7 +107,13 @@ impl StorageEngine {
             "comments": { "on_files": on_files, "on_tasks": on_tasks },
             "chats": chats,
             "personal_memory": { "enabled": memory.enabled, "entries": memory.entries },
-        }))
+        });
+        if left_out {
+            data["chats_note"] = json!(format!(
+                "Only your newest {EXPORT_TURNS} exchanges with CAIRN are in this file; older ones stay in RepoMemo."
+            ));
+        }
+        Ok(data)
     }
 
     /// Rows of text columns for one person; `scoped` also binds the workspaces as `?2`.

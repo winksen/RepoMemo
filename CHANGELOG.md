@@ -2,6 +2,16 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.475 (2026-12-20)
+
+The export of my data is bounded (planned as V0.11.469)
+
+### Changed
+- *Download my data* holds your newest 5,000 exchanges with CAIRN, newest chats first; older ones stay in RepoMemo, and the file then says so in `chats_note` (SW-9). The server no longer reads every chat you ever had for one download.
+
+### Checks
+- `cargo check` and the web typecheck passed. No test was added for the cap. To try by hand: download your data and open the file; with fewer than 5,000 exchanges it is as before.
+
 ## V0.11.474 (2026-12-20)
 
 A profile save is all or nothing (planned as V0.11.468)

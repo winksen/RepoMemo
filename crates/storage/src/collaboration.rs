@@ -518,6 +518,16 @@ impl StorageEngine {
         rows.into_iter().map(AgentTurn::try_from).collect()
     }
 
+    /// The newest `limit` exchanges of a conversation, oldest first: one read never holds more (V0.11.475).
+    pub(crate) async fn latest_agent_turns(&self, conversation_id: &str, limit: i64) -> Result<Vec<AgentTurn>> {
+        let rows = sqlx::query_as::<_, AgentTurnRow>("SELECT id, conversation_id, position, label, request_json, reply_json, created_at FROM assistant_turns WHERE conversation_id = ?1 ORDER BY position DESC LIMIT ?2")
+            .bind(conversation_id)
+            .bind(limit)
+            .fetch_all(self.reader())
+            .await?;
+        rows.into_iter().rev().map(AgentTurn::try_from).collect()
+    }
+
     /// One stored exchange.
     pub async fn get_agent_turn(&self, turn_id: &str) -> Result<AgentTurn> {
         let row = sqlx::query_as::<_, AgentTurnRow>("SELECT id, conversation_id, position, label, request_json, reply_json, created_at FROM assistant_turns WHERE id = ?1")

@@ -21,7 +21,7 @@ export function MyDataPanel({ accessToken }: { accessToken: string }) {
   }
 
   return <section className="shared-profile-panel"><PanelHeading icon={Download} title="Download my data" />
-    <p className="shared-muted-copy">One file with your account details, your signed-in devices, your API tokens by name (never the secret), the tasks you made or hold, your comments, your chats with CAIRN and what it remembers about you. It holds nothing of other people's, and no files: a workspace's owner can export the workspace with its files. The size is shown once it is saved.</p>
+    <p className="shared-muted-copy">One file with your account details, your signed-in devices, your API tokens by name (never the secret), the tasks you made or hold, your comments, your chats with CAIRN (the newest 5,000 exchanges) and what it remembers about you. It holds nothing of other people's, and no files: a workspace's owner can export the workspace with its files. The size is shown once it is saved.</p>
     <div><Button busy={busy} onClick={() => void download()} type="button" variant="secondary"><Download size={ICON_SIZE.md} /> Download my data</Button></div>
   </section>;
 }
