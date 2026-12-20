@@ -3329,6 +3329,10 @@ The backup drill exercises a checksum-verified second copy, isolated restore, da
 
 - The CAIRN button and its menu left the top bar; a floating button opens the chat on any page but CAIRN's own. The *Quick question* dialog is removed, as the panel does the same without leaving the page.
 
+## V0.11.474 — A profile save is all or nothing.
+
+- A profile save that is refused for its name no longer keeps the time zone sent with it.
+
 ## V0.11.473 — The second row flows out of its tab.
 
 - A line drops from the open group's tab into the row of its sections, which folds in and out on the same background and stays at the top with the first row.

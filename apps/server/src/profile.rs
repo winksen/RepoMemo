@@ -118,6 +118,10 @@ pub(crate) async fn update_profile(
     State(state): State<AppState>,
     Json(request): Json<UpdateProfileRequest>,
 ) -> Result<Json<SharedUser>, ApiError> {
+    // The name is checked first, so a refused request changes nothing (V0.11.474).
+    if let Some(name) = request.display_name.as_deref() {
+        crate::auth::validate_display_name(name)?;
+    }
     if let Some(zone) = request.time_zone.as_deref() {
         if !valid_time_zone(zone) {
             return Err(ApiError::bad_request("Choose a time zone such as Europe/Paris."));
@@ -137,7 +141,6 @@ pub(crate) async fn update_profile(
             .map(Json)
             .ok_or_else(ApiError::unauthorized);
     };
-    crate::auth::validate_display_name(&display_name)?;
     state
         .storage
         .update_user_display_name(&subject.user_id, &display_name)

@@ -2756,5 +2756,9 @@ async fn the_browser_gives_a_time_zone_at_sign_in_until_the_person_chooses_one_i
     // A name alone still works, and keeps the zone.
     assert_eq!(put(json!({"display_name": "Zoned"})).await.unwrap().status(), 200);
     assert_eq!(zone(token.clone()).await, "America/Los_Angeles");
+    // A refused name leaves the zone sent with it unsaved (V0.11.474).
+    let both = json!({"time_zone": "Asia/Tokyo", "display_name": " "});
+    assert_eq!(put(both).await.unwrap().status(), 400);
+    assert_eq!(zone(token.clone()).await, "America/Los_Angeles");
     let _ = std::fs::remove_dir_all(data_dir);
 }

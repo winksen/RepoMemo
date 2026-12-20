@@ -2,6 +2,16 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.474 (2026-12-20)
+
+A profile save is all or nothing (planned as V0.11.468)
+
+### Fixed
+- Saving your profile with a good time zone and a refused name now changes nothing (SW-8). Before, the answer was *400* but the zone had already been saved.
+
+### Checks
+- `cargo check` of the server and its tests passed; the added test case was not run. To try by hand: save the profile with an empty name and another time zone; the zone stays as it was.
+
 ## V0.11.473 (2026-12-18)
 
 The second row flows out of its tab
