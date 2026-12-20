@@ -74,6 +74,22 @@ Pages take one of three widths from tokens: **reading** (`--page-reading`, 760 p
 
 The Workspace route uses the central canvas to browse and create workspaces. Its right note gives local context and one next action; it deliberately omits diagrams, pipeline meters, and repeated system totals. Search, Ask, Summary, Artifacts, Memory, and Settings retain this task-plus-context relationship.
 
+### Layout rules
+
+Each shape of the layout blocks (track BY of the [UX plan](mindmap/plans/2026-12-14-0.11-ux.md)); the blocks themselves are under *Building blocks*.
+
+| Part | Do | Don't |
+|---|---|---|
+| Page width | Take one of the three tokens: reading, form or full | Set a pixel width on a page, or let a paragraph run the full width |
+| Long names | Cut with `Truncate`, full value in its tooltip, and `min-width: 0` on the parent | Let a name or path push the page sideways |
+| Toolbar | One `Toolbar`: search, filters, then view switch and actions | Write a second control row for a list |
+| Filters | Keep two or three in the toolbar, the rest in `FilterMenu` with `FilterChips` | Show every filter at once |
+| Detail pages | `DetailLayout` with a `PropertyList` in the side column | Build a two-column layout of your own, or a dropdown per property |
+| Settings | One subject per screen in `SectionedSettings`, grouped, each panel saving itself | Stack unrelated panels, or merge forms |
+| Long forms | `SaveBar` at the end; rarely changed fields in a `Disclosure` | Hide a required field, or keep a save button out of view |
+| Second-level navigation | `Tabs`; what does not fit goes behind *More* | Scroll a tab row sideways |
+| Room for CAIRN | Leave the bottom right corner clear for the chat button | Put a page's main action under it |
+
 ## Components
 
 Controls (text fields, dropdowns and buttons) are 36px tall, 40px on touch screens (narrow windows), with a 2px border, softly rounded at 8px, and communicate through text and icons rather than colored blocks. They take their size from the control tokens (`--control-height`, `--control-height-touch`, and the smaller and larger steps `--control-height-xs`, `-sm`, `-lg`, `-xl` and `-chip` for toolbars, rows and chips; a button that is a row or a card takes `--row-height` or `--card-height`; also `--control-radius`, `--control-border`, `--control-padding-x`), never from a pixel value of their own. Surfaces use one faint divider or a very soft offset shadow, never both by default. Selected rows use neutral surfaces with stronger ink or a neutral boundary: every row and card, in tables, lists, menus, the rail and the chat list, takes `--row-hover` when hovered and `--row-selected` when selected or current. Never pair accent-colored text or icons with an accent-tint background on a component or button—at rest, selected, or hovered. Reserve accent backgrounds for solid primary actions and accent color for focus and restrained status signals. User-supplied logo artwork remains black and white; do not recolor it with the accent. Suggested actions can use the reserved warm wash and a small trailing action control. Inputs are white with a subtle border and blue focus outline.

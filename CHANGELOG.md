@@ -2,6 +2,16 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.480 (2026-12-20)
+
+DESIGN.md layout chapter (planned as V0.11.416)
+
+### Changed
+- For contributors: `DESIGN.md` has *Layout rules*, one do and one don't for page widths, long names, toolbars, filters, detail pages, settings, long forms, second-level tabs and the room for the CAIRN button.
+
+### Checks
+- Documentation only.
+
 ## V0.11.479 (2026-12-20)
 
 The guide follows the new layout (planned as V0.11.415)

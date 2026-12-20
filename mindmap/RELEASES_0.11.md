@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.11 → 1.0 (polish)
 
-> **Current:** `V0.11.479` (2026-12-20) · **Next:** V0.11.468, the review of 2026-12-16 (V0.11.418 to V0.11.467); the [UX plan](plans/2026-12-14-0.11-ux.md)'s rows V0.11.413 to V0.11.417 are built after it
+> **Current:** `V0.11.480` (2026-12-20) · **Next:** V0.11.468, the review of 2026-12-16 (V0.11.418 to V0.11.467); the [UX plan](plans/2026-12-14-0.11-ux.md)'s rows V0.11.413 to V0.11.417 are built after it
 
 > **Theme:** Polish before 1.0: finish the owed screens, close the review's findings, make the product faster and calmer · **Baseline:** the 0.10 pilot line (V0.10.0 to V0.10.11) · **Related:** [Roadmap](ROADMAP.md#the-011x-line-polish-before-10) · [Polish review](analysis/2026-11-25-polish-review.md) · [Polish plan](plans/2026-11-25-0.11-polish.md) · [Ship plan](plans/2026-12-09-0.11-ship.md) · [Commit briefs](plans/ship-briefs/README.md) · [Indexing study](analysis/2026-12-02-indexing-and-knowledge-study.md) · [Security audit](security/2026-12-02-0.12-security-audit.md)
 
@@ -415,7 +415,6 @@
 | **V0.11.410** | 🧪 2026-12-15 | CI. API checks | 🔧 | Titles refuse control characters | Refuse control characters in file, task and other titles checked by `require_title` | A title with a line break or BEL answers 400; ordinary and non-Latin titles still work |
 | **V0.11.411** | 🧪 2026-12-15 | CI. API checks | 🔒 | The System area needs an admin scope for tokens | Require the `admin` or `system` scope of a token for System and CAIRN administration reads, as the API guide says | A read or write token gets 403 on every System route and CAIRN administration; an admin token reads them; a session is unchanged |
 | **V0.11.412** | 🧪 2026-12-15 | CI. API checks | 📘 | API checks and the invitation note | Keep the API test scripts and the permission matrix, and write down the invitation behavior | On a fresh server the sweep reports no server error and the matrix has no mismatch |
-| **V0.11.416** | 🔜 | CH. Closing | 📘 | DESIGN.md layout chapter | Write a *Layout* chapter: page widths, toolbars, filters, detail pages, settings sections and the save bar, each with a do and a don't | Each block of track BY is in DESIGN.md with its rule |
 | **V0.11.417** | 🔜 | CH. Closing | 📘 | UX walkthrough | The maintainer's sheet: every screen at 400, 1280 and 1920 px, light and dark, each row's *done when* ticked or narrowed | Every row from V0.11.328 is ✅ or narrowed with its reason |
 | **V0.11.418** | 🧪 2026-12-16 | CJ. Dates that mean a day | 🐞 | Task due dates are checked | Check `due_at` on task creation and save with the CSV import's `normalize_due` (`task_csv.rs:239`) in `normalize_collaboration_task` (`collaboration.rs:499`), which today only checks that it is under 64 bytes, as projects and milestones already check their dates | `tomorrow` or `2026-13-45` answers 400; `2026-12-10` and an RFC 3339 time are stored as the CSV import stores them |
 | **V0.11.419** | 🧪 2026-12-16 | CJ. Dates that mean a day | 🐞 | A chosen due date is saved as a day | Send `YYYY-MM-DD` from the task page (`TaskPage.tsx:82`) and the new-task form (`TasksSection.tsx:139`) instead of `…T23:59:59Z`, so reminders, overdue and the export treat it as the date-only due date the server already supports | A due date picked in the form is stored as `2026-12-10` and its reminder says "due today", not "due on 2026-12-10 23:59 UTC" |
@@ -476,6 +475,7 @@
 | **V0.11.477** | 🧪 2026-12-20 | CG. Consistency | 🔧 | The same shortcuts on every list (was V0.11.413) | Let `/` focus a list's search and `N` create an item where a list can, and list them per page in the shortcut sheet | Both keys work on tasks, evidence, memory and projects |
 | **V0.11.478** | 🧪 2026-12-20 | CG. Consistency | 🔧 | Focus after every action (was V0.11.414) | Apply DESIGN.md's focus rules after creating, deleting and moving on every list and detail page | After a deletion, focus is on the next item on every list |
 | **V0.11.479** | 🧪 2026-12-20 | CH. Closing | 📘 | The guide follows the new layout (was V0.11.415) | Update the user guide and the mindmaps for the section groups, the settings sections and the detail pages | The guide names every section where it now is |
+| **V0.11.480** | 🧪 2026-12-20 | CH. Closing | 📘 | DESIGN.md layout chapter (was V0.11.416) | Write a *Layout* chapter: page widths, toolbars, filters, detail pages, settings sections and the save bar, each with a do and a don't | Each block of track BY is in DESIGN.md with its rule |
 
 ## Verification and handoff
 
