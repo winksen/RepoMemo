@@ -124,4 +124,4 @@ One row per module that holds a query. Columns count: `queries` (`sqlx::query*` 
 
 ## Owed list
 
-No module is ported yet: every module above is owed. Each area row (V0.11.170 to V0.11.181) removes its modules from this list in its own commit.
+Ported since V0.11.483: `accounts.rs`, `mfa.rs` and `users.rs` (with `Db`'s query layer in `db.rs`, see [the recipe](../../docs/architecture/postgres-porting.md)), and `ping` and `optimize` in `engine.rs`. Every other module above is owed, and so are the two calls at the end of `StorageEngine::open` (`clear_agent_run_reservations`, `seal_plaintext_provider_keys`), which a PostgreSQL engine skips until their modules are ported. Each area row (V0.11.170 to V0.11.181) removes its modules from this list in its own commit.

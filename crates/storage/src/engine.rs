@@ -24,50 +24,13 @@ impl StorageEngine {
 
         let secrets = SecretBox::load(&config.data_dir, config.master_key.as_deref())?;
 
-        let db_path = db_dir.join(DATABASE_FILE);
-        // WAL with `synchronous = NORMAL` never corrupts the database; at worst
-        // the last transactions before a power loss are rolled back.
-        let options = SqliteConnectOptions::new()
-            .filename(&db_path)
-            .create_if_missing(true)
-            .foreign_keys(true)
-            .journal_mode(SqliteJournalMode::Wal)
-            .synchronous(SqliteSynchronous::Normal)
-            .busy_timeout(BUSY_TIMEOUT);
-
-        // SQLite lets one writer in at a time anyway: a single connection
-        // makes writers wait in line here instead of failing with "database
-        // is locked", and the readers below never wait for it (WAL).
-        let pool = SqlitePoolOptions::new()
-            .max_connections(1)
-            .connect_with(options.clone())
-            .await?;
-
-        // A database from a newer release is refused before anything is changed (V0.4.36).
-        newer::refuse_newer_database(&pool, &db_dir).await?;
-        MIGRATOR.run(&pool).await?;
-        newer::leave_marker(&db_dir);
-
-        // The readers do the searching, so they get a larger page cache, memory-mapped reads and
-        // temporary tables in memory; the connection that writes keeps SQLite's defaults.
-        let mut read_options = options
-            .read_only(true)
-            .create_if_missing(false)
-            .pragma("temp_store", "MEMORY");
-        if config.read_cache_mb > 0 {
-            // A negative `cache_size` is a size in KiB.
-            read_options = read_options.pragma("cache_size", format!("-{}", u64::from(config.read_cache_mb) * 1024));
-        }
-        if config.read_mmap_mb > 0 {
-            read_options = read_options.pragma("mmap_size", (u64::from(config.read_mmap_mb) * 1024 * 1024).to_string());
-        }
-        let read_pool = SqlitePoolOptions::new()
-            .max_connections(config.read_connections.clamp(1, 64))
-            .connect_with(read_options)
-            .await?;
+        let db = match &config.database_url {
+            Some(url) => open_postgres(url).await?,
+            None => open_sqlite(&config, &db_dir).await?,
+        };
 
         let engine = Self {
-            db: db::Db::sqlite(pool, read_pool),
+            db,
             data_dir: config.data_dir,
             db_dir,
             blob_dir,
@@ -85,10 +48,13 @@ impl StorageEngine {
             account_observer: Arc::new(RwLock::new(None)),
         };
         // A starting server owns its database alone: a run that was waiting for a model when the last one stopped is gone.
-        engine.clear_agent_run_reservations().await?;
-        let sealed = engine.seal_plaintext_provider_keys().await?;
-        if sealed > 0 {
-            tracing::info!(count = sealed, "Encrypted AI provider API keys stored in plain text");
+        // Not ported yet, so on PostgreSQL they wait for their areas (the owed list of postgres-port.md).
+        if engine.db.backend() == dialect::Backend::Sqlite {
+            engine.clear_agent_run_reservations().await?;
+            let sealed = engine.seal_plaintext_provider_keys().await?;
+            if sealed > 0 {
+                tracing::info!(count = sealed, "Encrypted AI provider API keys stored in plain text");
+            }
         }
         Ok(engine)
     }
@@ -121,9 +87,7 @@ impl StorageEngine {
 
     /// Checks that the database answers, for readiness probes.
     pub async fn ping(&self) -> Result<()> {
-        sqlx::query_scalar::<_, i64>("SELECT 1")
-            .fetch_one(self.reader())
-            .await?;
+        self.db.read("SELECT 1").scalar::<i64>().await?;
         Ok(())
     }
 
@@ -131,6 +95,10 @@ impl StorageEngine {
     /// write-ahead log back into the database file, so the log does not grow
     /// without bound on a server that is never idle. Safe to run at any time.
     pub async fn optimize(&self) -> Result<()> {
+        // PostgreSQL has its own autovacuum.
+        if self.db.backend() == dialect::Backend::Postgres {
+            return Ok(());
+        }
         sqlx::query("PRAGMA optimize").execute(self.db.writer()).await?;
         sqlx::query("PRAGMA wal_checkpoint(TRUNCATE)")
             .execute(self.db.writer())
@@ -232,4 +200,63 @@ impl StorageEngine {
     pub(crate) fn blob_storage_uri(&self, content_hash: &str) -> String {
         format!("blobs/{}/{}/{}", &content_hash[0..2], &content_hash[2..4], content_hash)
     }
+}
+
+/// Opens PostgreSQL and brings its schema up to date.
+async fn open_postgres(url: &str) -> Result<db::Db> {
+    let options: sqlx::postgres::PgConnectOptions = url
+        .parse()
+        .context("The database address is not a PostgreSQL address")?;
+    let pool = sqlx::postgres::PgPoolOptions::new()
+        .max_connections(10)
+        .connect_with(options)
+        .await?;
+    POSTGRES_MIGRATOR.run(&pool).await?;
+    Ok(db::Db::postgres(pool))
+}
+
+/// Opens the SQLite database in `db_dir`: one connection that writes, and read-only ones.
+async fn open_sqlite(config: &StorageConfig, db_dir: &Path) -> Result<db::Db> {
+    let db_path = db_dir.join(DATABASE_FILE);
+    // WAL with `synchronous = NORMAL` never corrupts the database; at worst
+    // the last transactions before a power loss are rolled back.
+    let options = SqliteConnectOptions::new()
+        .filename(&db_path)
+        .create_if_missing(true)
+        .foreign_keys(true)
+        .journal_mode(SqliteJournalMode::Wal)
+        .synchronous(SqliteSynchronous::Normal)
+        .busy_timeout(BUSY_TIMEOUT);
+
+    // SQLite lets one writer in at a time anyway: a single connection
+    // makes writers wait in line here instead of failing with "database
+    // is locked", and the readers below never wait for it (WAL).
+    let pool = SqlitePoolOptions::new()
+        .max_connections(1)
+        .connect_with(options.clone())
+        .await?;
+
+    // A database from a newer release is refused before anything is changed (V0.4.36).
+    newer::refuse_newer_database(&pool, db_dir).await?;
+    MIGRATOR.run(&pool).await?;
+    newer::leave_marker(db_dir);
+
+    // The readers do the searching, so they get a larger page cache, memory-mapped reads and
+    // temporary tables in memory; the connection that writes keeps SQLite's defaults.
+    let mut read_options = options
+        .read_only(true)
+        .create_if_missing(false)
+        .pragma("temp_store", "MEMORY");
+    if config.read_cache_mb > 0 {
+        // A negative `cache_size` is a size in KiB.
+        read_options = read_options.pragma("cache_size", format!("-{}", u64::from(config.read_cache_mb) * 1024));
+    }
+    if config.read_mmap_mb > 0 {
+        read_options = read_options.pragma("mmap_size", (u64::from(config.read_mmap_mb) * 1024 * 1024).to_string());
+    }
+    let read_pool = SqlitePoolOptions::new()
+        .max_connections(config.read_connections.clamp(1, 64))
+        .connect_with(read_options)
+        .await?;
+    Ok(db::Db::sqlite(pool, read_pool))
 }

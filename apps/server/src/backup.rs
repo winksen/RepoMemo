@@ -889,6 +889,7 @@ pub(crate) async fn restore_into(
         vector_half_precision: false,
         read_cache_mb: 0,
         read_mmap_mb: 0,
+        database_url: None,
     })
     .await;
     let engine = match opened {

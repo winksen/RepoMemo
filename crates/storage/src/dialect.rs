@@ -1,4 +1,4 @@
-#![allow(dead_code)] // Used from V0.11.169, when the queries are ported; until then only its tests call it.
+#![allow(dead_code)] // Each helper is used by the first module that needs it; until then only its tests call it.
 
 //! What differs between SQLite and PostgreSQL in the text of a query (ADR 0011).
 //!
@@ -94,6 +94,24 @@ pub(crate) fn ci(backend: Backend, column: &str) -> String {
     }
 }
 
+/// Where `needle` first appears in `haystack`, counted from 1, or 0 when it does not. SQLite: `instr`; PostgreSQL: `strpos`.
+pub(crate) fn position(backend: Backend, haystack: &str, needle: &str) -> String {
+    match backend {
+        Backend::Sqlite => format!("instr({haystack},{needle})"),
+        Backend::Postgres => format!("strpos({haystack},{needle})"),
+    }
+}
+
+/// A whole number that identifies a row of a table whose key is the hex text `key_column` (a SHA-256), for a list that hands out
+/// ids to end one row. SQLite: its `rowid`; PostgreSQL has none, so it is the first 60 bits of the key, which are stable and do
+/// not repeat in practice.
+pub(crate) fn row_number(backend: Backend, key_column: &str) -> String {
+    match backend {
+        Backend::Sqlite => "rowid".to_owned(),
+        Backend::Postgres => format!("(('x' || substr({key_column}, 1, 15))::bit(60)::bigint)"),
+    }
+}
+
 /// The start of "insert, or do nothing when the row is there": `INSERT OR IGNORE INTO` on SQLite, `INSERT INTO` on PostgreSQL. Pair
 /// it with `on_conflict_ignore` at the end of the statement.
 pub(crate) fn insert_ignore(backend: Backend) -> &'static str {
@@ -132,6 +150,17 @@ mod tests {
             "SELECT '?1', \"?2\", 'it''s ?3', $4"
         );
         assert_eq!(sql(Backend::Postgres, "SELECT a ? b"), "SELECT a ? b");
+    }
+
+    #[test]
+    fn position_and_row_number_follow_the_backend() {
+        assert_eq!(position(Backend::Sqlite, "a", "?1"), "instr(a,?1)");
+        assert_eq!(position(Backend::Postgres, "a", "?1"), "strpos(a,?1)");
+        assert_eq!(row_number(Backend::Sqlite, "token_hash"), "rowid");
+        assert_eq!(
+            row_number(Backend::Postgres, "token_hash"),
+            "(('x' || substr(token_hash, 1, 15))::bit(60)::bigint)"
+        );
     }
 
     #[test]

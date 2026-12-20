@@ -293,6 +293,8 @@ pub struct StorageConfig {
     pub read_cache_mb: u32,
     /// How much of the database each read connection may map into memory, in MiB; 0 turns it off.
     pub read_mmap_mb: u32,
+    /// A PostgreSQL address (ADR 0011). `None` keeps SQLite, in `db_dir`. Not read by the server yet: V0.11.188 adds the setting.
+    pub database_url: Option<String>,
 }
 
 impl StorageConfig {
@@ -308,6 +310,7 @@ impl StorageConfig {
             vector_half_precision: false,
             read_cache_mb: DEFAULT_READ_CACHE_MB,
             read_mmap_mb: DEFAULT_READ_MMAP_MB,
+            database_url: None,
         }
     }
 }

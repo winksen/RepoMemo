@@ -11,7 +11,8 @@ pub(crate) struct WorkspaceRow {
     pub(crate) settings_json: String,
 }
 
-#[derive(Debug, sqlx::FromRow)]
+/// `id, email, display_name, password_hash`, read by position from either database.
+#[derive(Debug)]
 pub(crate) struct UserRow {
     pub(crate) id: String,
     pub(crate) email: String,
@@ -19,7 +20,19 @@ pub(crate) struct UserRow {
     pub(crate) password_hash: String,
 }
 
-#[derive(Debug, sqlx::FromRow)]
+impl UserRow {
+    pub(crate) fn from_row(row: &db::DbRow) -> Result<Self, sqlx::Error> {
+        Ok(Self {
+            id: row.get(0)?,
+            email: row.get(1)?,
+            display_name: row.get(2)?,
+            password_hash: row.get(3)?,
+        })
+    }
+}
+
+/// `id, email, display_name, created_at, updated_at, last_connected_at`, read by position from either database.
+#[derive(Debug)]
 pub(crate) struct UserProfileRow {
     pub(crate) id: String,
     pub(crate) email: String,
@@ -27,6 +40,19 @@ pub(crate) struct UserProfileRow {
     pub(crate) created_at: String,
     pub(crate) updated_at: String,
     pub(crate) last_connected_at: Option<String>,
+}
+
+impl UserProfileRow {
+    pub(crate) fn from_row(row: &db::DbRow) -> Result<Self, sqlx::Error> {
+        Ok(Self {
+            id: row.get(0)?,
+            email: row.get(1)?,
+            display_name: row.get(2)?,
+            created_at: row.get(3)?,
+            updated_at: row.get(4)?,
+            last_connected_at: row.get(5)?,
+        })
+    }
 }
 
 #[derive(Debug, sqlx::FromRow)]

@@ -364,6 +364,7 @@ async fn build_state(
         vector_half_precision: config.vector_half_precision,
         read_cache_mb: config.db_read_cache_mb,
         read_mmap_mb: config.db_read_mmap_mb,
+        database_url: None,
     })
     .await?;
 

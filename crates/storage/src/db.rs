@@ -1,38 +1,375 @@
 //! The database behind the engine (ADR 0011).
 //!
-//! `Db` is the one place that knows which connections the engine has. Today that is SQLite: one connection that writes and runs
-//! every transaction, and read-only connections for everything that only looks. Every query reaches its pool through `writer()` or
-//! `reader()`, so a second backend can be chosen here without touching the queries again.
+//! `Db` is the one place that knows which database the engine runs on. A module that is ported (see
+//! `docs/architecture/postgres-porting.md`) writes its queries once, in SQLite's numbered form (`?1`), through `read`, `write` or a
+//! `Tx`, binds plain values, and reads rows through `DbRow`. This file turns that into SQLite or PostgreSQL calls. A module that
+//! is not ported yet still reaches SQLite through `writer()` and `reader()`.
 
-use sqlx::SqlitePool;
+use std::borrow::Cow;
+
+use sqlx::{
+    postgres::{PgPool, PgRow},
+    sqlite::SqliteRow,
+    Decode, Postgres, Row, Sqlite, SqlitePool, Transaction, Type,
+};
+
+use crate::dialect::{self, Backend};
+
+/// A value bound to a placeholder. Flags are integers (`1` or `0`), on both databases.
+pub(crate) enum Val {
+    Text(Option<String>),
+    Int(Option<i64>),
+    Float(Option<f64>),
+    Bytes(Option<Vec<u8>>),
+}
+
+macro_rules! val_from {
+    ($($from:ty => $variant:ident, |$v:ident| $to:expr;)*) => {$(
+        impl From<$from> for Val {
+            fn from($v: $from) -> Self {
+                Val::$variant($to)
+            }
+        }
+    )*};
+}
+
+val_from! {
+    &str => Text, |v| Some(v.to_owned());
+    &String => Text, |v| Some(v.clone());
+    String => Text, |v| Some(v);
+    Option<&str> => Text, |v| v.map(str::to_owned);
+    Option<&String> => Text, |v| v.cloned();
+    Option<String> => Text, |v| v;
+    i64 => Int, |v| Some(v);
+    i32 => Int, |v| Some(i64::from(v));
+    u32 => Int, |v| Some(i64::from(v));
+    bool => Int, |v| Some(i64::from(v));
+    Option<i64> => Int, |v| v;
+    f64 => Float, |v| Some(v);
+    Option<f64> => Float, |v| v;
+    &[u8] => Bytes, |v| Some(v.to_vec());
+    Vec<u8> => Bytes, |v| Some(v);
+}
+
+/// A row from either database. Read a column by position.
+pub(crate) enum DbRow {
+    Sqlite(SqliteRow),
+    Postgres(PgRow),
+}
+
+impl DbRow {
+    /// The value of column `index`. `T` must decode on both databases: text, `i64`, `f64`, bytes, or an `Option` of those.
+    pub(crate) fn get<T>(&self, index: usize) -> Result<T, sqlx::Error>
+    where
+        T: for<'r> Decode<'r, Sqlite> + Type<Sqlite> + for<'r> Decode<'r, Postgres> + Type<Postgres>,
+    {
+        match self {
+            Self::Sqlite(row) => row.try_get(index),
+            Self::Postgres(row) => row.try_get(index),
+        }
+    }
+}
+
+#[derive(Clone)]
+enum Pools {
+    /// One connection that writes (and runs every transaction), and read-only connections for everything that only looks.
+    Sqlite {
+        writer: SqlitePool,
+        reader: SqlitePool,
+    },
+    Postgres(PgPool),
+}
 
 /// The connections of the engine.
 #[derive(Clone)]
 pub(crate) struct Db {
-    /// The one connection that writes (and runs every transaction).
-    writer: SqlitePool,
-    /// Read-only connections for everything that only looks.
-    reader: SqlitePool,
+    pools: Pools,
+}
+
+/// A transaction on either database. Dropping it without `commit` rolls it back.
+pub(crate) enum Tx {
+    Sqlite(Transaction<'static, Sqlite>),
+    Postgres(Transaction<'static, Postgres>),
+}
+
+impl Tx {
+    pub(crate) fn backend(&self) -> Backend {
+        match self {
+            Self::Sqlite(_) => Backend::Sqlite,
+            Self::Postgres(_) => Backend::Postgres,
+        }
+    }
+
+    /// A statement that runs inside this transaction.
+    pub(crate) fn query<'a>(&'a mut self, sql: impl Into<Cow<'a, str>>) -> Query<'a> {
+        let backend = self.backend();
+        Query::new(backend, Target::Tx(self), sql)
+    }
+
+    pub(crate) async fn commit(self) -> Result<(), sqlx::Error> {
+        match self {
+            Self::Sqlite(tx) => tx.commit().await,
+            Self::Postgres(tx) => tx.commit().await,
+        }
+    }
+}
+
+enum Target<'a> {
+    Read(&'a Db),
+    Write(&'a Db),
+    Tx(&'a mut Tx),
+}
+
+/// One statement with its values, run on the connection it was made for.
+pub(crate) struct Query<'a> {
+    target: Target<'a>,
+    sql: Cow<'a, str>,
+    binds: Vec<Val>,
+}
+
+macro_rules! backend_calls {
+    ($name:ident, $database:ty, $row:ty) => {
+        mod $name {
+            use super::*;
+
+            fn prepare(
+                sql: &str,
+                binds: Vec<Val>,
+            ) -> sqlx::query::Query<'_, $database, <$database as sqlx::Database>::Arguments> {
+                let mut query = sqlx::query::<$database>(sqlx::AssertSqlSafe(sql.to_owned()));
+                for value in binds {
+                    query = match value {
+                        Val::Text(v) => query.bind(v),
+                        Val::Int(v) => query.bind(v),
+                        Val::Float(v) => query.bind(v),
+                        Val::Bytes(v) => query.bind(v),
+                    };
+                }
+                query
+            }
+
+            pub(super) async fn execute<'e, E: sqlx::Executor<'e, Database = $database>>(
+                executor: E,
+                sql: &str,
+                binds: Vec<Val>,
+            ) -> Result<u64, sqlx::Error> {
+                Ok(prepare(sql, binds).execute(executor).await?.rows_affected())
+            }
+
+            pub(super) async fn fetch_all<'e, E: sqlx::Executor<'e, Database = $database>>(
+                executor: E,
+                sql: &str,
+                binds: Vec<Val>,
+            ) -> Result<Vec<$row>, sqlx::Error> {
+                prepare(sql, binds).fetch_all(executor).await
+            }
+
+            pub(super) async fn fetch_optional<'e, E: sqlx::Executor<'e, Database = $database>>(
+                executor: E,
+                sql: &str,
+                binds: Vec<Val>,
+            ) -> Result<Option<$row>, sqlx::Error> {
+                prepare(sql, binds).fetch_optional(executor).await
+            }
+        }
+    };
+}
+
+backend_calls!(on_sqlite, Sqlite, SqliteRow);
+backend_calls!(on_postgres, Postgres, PgRow);
+
+impl<'a> Query<'a> {
+    /// `sql` is text of the program (a literal, or built from helpers of `dialect`), never text from a request.
+    fn new(backend: Backend, target: Target<'a>, sql: impl Into<Cow<'a, str>>) -> Self {
+        let sql = match sql.into() {
+            Cow::Borrowed(text) => dialect::sql(backend, text),
+            Cow::Owned(text) => Cow::Owned(dialect::sql(backend, &text).into_owned()),
+        };
+        Self {
+            target,
+            sql,
+            binds: Vec::new(),
+        }
+    }
+
+    pub(crate) fn bind(mut self, value: impl Into<Val>) -> Self {
+        self.binds.push(value.into());
+        self
+    }
+
+    /// Runs the statement and returns how many rows it changed.
+    pub(crate) async fn execute(self) -> Result<u64, sqlx::Error> {
+        let Self { target, sql, binds } = self;
+        match target {
+            Target::Tx(Tx::Sqlite(tx)) => on_sqlite::execute(&mut **tx, &sql, binds).await,
+            Target::Tx(Tx::Postgres(tx)) => on_postgres::execute(&mut **tx, &sql, binds).await,
+            Target::Read(db) | Target::Write(db) => match &db.pools {
+                Pools::Sqlite { writer, .. } => on_sqlite::execute(writer, &sql, binds).await,
+                Pools::Postgres(pool) => on_postgres::execute(pool, &sql, binds).await,
+            },
+        }
+    }
+
+    pub(crate) async fn fetch_all(self) -> Result<Vec<DbRow>, sqlx::Error> {
+        let Self { target, sql, binds } = self;
+        Ok(match target {
+            Target::Tx(Tx::Sqlite(tx)) => on_sqlite::fetch_all(&mut **tx, &sql, binds)
+                .await?
+                .into_iter()
+                .map(DbRow::Sqlite)
+                .collect(),
+            Target::Tx(Tx::Postgres(tx)) => on_postgres::fetch_all(&mut **tx, &sql, binds)
+                .await?
+                .into_iter()
+                .map(DbRow::Postgres)
+                .collect(),
+            Target::Read(db) => match &db.pools {
+                Pools::Sqlite { reader, .. } => on_sqlite::fetch_all(reader, &sql, binds)
+                    .await?
+                    .into_iter()
+                    .map(DbRow::Sqlite)
+                    .collect(),
+                Pools::Postgres(pool) => on_postgres::fetch_all(pool, &sql, binds)
+                    .await?
+                    .into_iter()
+                    .map(DbRow::Postgres)
+                    .collect(),
+            },
+            Target::Write(db) => match &db.pools {
+                Pools::Sqlite { writer, .. } => on_sqlite::fetch_all(writer, &sql, binds)
+                    .await?
+                    .into_iter()
+                    .map(DbRow::Sqlite)
+                    .collect(),
+                Pools::Postgres(pool) => on_postgres::fetch_all(pool, &sql, binds)
+                    .await?
+                    .into_iter()
+                    .map(DbRow::Postgres)
+                    .collect(),
+            },
+        })
+    }
+
+    pub(crate) async fn fetch_optional(self) -> Result<Option<DbRow>, sqlx::Error> {
+        let Self { target, sql, binds } = self;
+        Ok(match target {
+            Target::Tx(Tx::Sqlite(tx)) => on_sqlite::fetch_optional(&mut **tx, &sql, binds)
+                .await?
+                .map(DbRow::Sqlite),
+            Target::Tx(Tx::Postgres(tx)) => on_postgres::fetch_optional(&mut **tx, &sql, binds)
+                .await?
+                .map(DbRow::Postgres),
+            Target::Read(db) => match &db.pools {
+                Pools::Sqlite { reader, .. } => {
+                    on_sqlite::fetch_optional(reader, &sql, binds).await?.map(DbRow::Sqlite)
+                }
+                Pools::Postgres(pool) => on_postgres::fetch_optional(pool, &sql, binds)
+                    .await?
+                    .map(DbRow::Postgres),
+            },
+            Target::Write(db) => match &db.pools {
+                Pools::Sqlite { writer, .. } => {
+                    on_sqlite::fetch_optional(writer, &sql, binds).await?.map(DbRow::Sqlite)
+                }
+                Pools::Postgres(pool) => on_postgres::fetch_optional(pool, &sql, binds)
+                    .await?
+                    .map(DbRow::Postgres),
+            },
+        })
+    }
+
+    /// The one row the statement returns; `sqlx::Error::RowNotFound` when there is none.
+    pub(crate) async fn fetch_one(self) -> Result<DbRow, sqlx::Error> {
+        self.fetch_optional().await?.ok_or(sqlx::Error::RowNotFound)
+    }
+
+    /// The first column of the one row the statement returns.
+    pub(crate) async fn scalar<T>(self) -> Result<T, sqlx::Error>
+    where
+        T: for<'r> Decode<'r, Sqlite> + Type<Sqlite> + for<'r> Decode<'r, Postgres> + Type<Postgres>,
+    {
+        self.fetch_one().await?.get(0)
+    }
+
+    /// The first column of the first row, or `None` when the statement returns no row.
+    pub(crate) async fn scalar_optional<T>(self) -> Result<Option<T>, sqlx::Error>
+    where
+        T: for<'r> Decode<'r, Sqlite> + Type<Sqlite> + for<'r> Decode<'r, Postgres> + Type<Postgres>,
+    {
+        self.fetch_optional().await?.map(|row| row.get(0)).transpose()
+    }
 }
 
 impl Db {
     pub(crate) fn sqlite(writer: SqlitePool, reader: SqlitePool) -> Self {
-        Self { writer, reader }
+        Self {
+            pools: Pools::Sqlite { writer, reader },
+        }
     }
 
-    /// The connection for statements that write, and for every transaction.
+    pub(crate) fn postgres(pool: PgPool) -> Self {
+        Self {
+            pools: Pools::Postgres(pool),
+        }
+    }
+
+    pub(crate) fn backend(&self) -> Backend {
+        match self.pools {
+            Pools::Sqlite { .. } => Backend::Sqlite,
+            Pools::Postgres(_) => Backend::Postgres,
+        }
+    }
+
+    /// A statement that only looks (SQLite: a read-only connection).
+    pub(crate) fn read<'a>(&'a self, sql: impl Into<Cow<'a, str>>) -> Query<'a> {
+        Query::new(self.backend(), Target::Read(self), sql)
+    }
+
+    /// A statement that writes.
+    pub(crate) fn write<'a>(&'a self, sql: impl Into<Cow<'a, str>>) -> Query<'a> {
+        Query::new(self.backend(), Target::Write(self), sql)
+    }
+
+    /// Starts a transaction (SQLite: on the one connection that writes).
+    pub(crate) async fn begin(&self) -> Result<Tx, sqlx::Error> {
+        Ok(match &self.pools {
+            Pools::Sqlite { writer, .. } => Tx::Sqlite(writer.begin().await?),
+            Pools::Postgres(pool) => Tx::Postgres(pool.begin().await?),
+        })
+    }
+
+    /// The SQLite connection that writes, for a module that is not ported yet.
+    ///
+    /// # Panics
+    /// On PostgreSQL: the caller is a module on the owed list of `mindmap/technical/postgres-port.md`.
     pub(crate) fn writer(&self) -> &SqlitePool {
-        &self.writer
+        match &self.pools {
+            Pools::Sqlite { writer, .. } => writer,
+            Pools::Postgres(_) => unported(),
+        }
     }
 
-    /// The connections for statements that only read.
+    /// The SQLite connections that only read, for a module that is not ported yet. Panics on PostgreSQL like `writer`.
     pub(crate) fn reader(&self) -> &SqlitePool {
-        &self.reader
+        match &self.pools {
+            Pools::Sqlite { reader, .. } => reader,
+            Pools::Postgres(_) => unported(),
+        }
     }
 
     /// Closes every connection.
     pub(crate) async fn close(&self) {
-        self.reader.close().await;
-        self.writer.close().await;
+        match &self.pools {
+            Pools::Sqlite { writer, reader } => {
+                reader.close().await;
+                writer.close().await;
+            }
+            Pools::Postgres(pool) => pool.close().await,
+        }
     }
+}
+
+#[cold]
+fn unported() -> ! {
+    panic!("This query is not ported to PostgreSQL yet (see the owed list in mindmap/technical/postgres-port.md)")
 }

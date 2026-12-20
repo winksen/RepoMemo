@@ -8,7 +8,7 @@ use sqlx::{
     Row,
 };
 
-use super::POSTGRES_MIGRATOR;
+use super::{StorageConfig, StorageEngine, POSTGRES_MIGRATOR};
 
 /// A pool whose every connection works inside a schema that did not exist before, or nothing when no database is named.
 async fn fresh_schema() -> Option<(PgPool, PgPool, String)> {
@@ -77,4 +77,277 @@ async fn postgres_migrations_apply_and_make_every_table_of_sqlite() {
 
     drop_schema(admin, pool, schema).await;
     assert!(missing.is_empty(), "tables PostgreSQL lacks: {missing:?}");
+}
+
+/// An engine on a fresh PostgreSQL schema (or nothing, when no database is named), for the modules that are ported.
+struct PgEngine {
+    engine: StorageEngine,
+    admin: PgPool,
+    schema: String,
+    dir: std::path::PathBuf,
+}
+
+async fn postgres_engine() -> Option<PgEngine> {
+    let url = std::env::var("REPOMEMO_TEST_DATABASE_URL")
+        .ok()
+        .filter(|url| !url.is_empty())?;
+    let schema = format!("t_{}", uuid::Uuid::new_v4().simple());
+    let admin = PgPool::connect(&url).await.expect("PostgreSQL answers");
+    sqlx::query(sqlx::AssertSqlSafe(format!("CREATE SCHEMA {schema}")))
+        .execute(&admin)
+        .await
+        .expect("a schema");
+    let dir = std::env::temp_dir().join(format!("repomemo-pg-{}", uuid::Uuid::new_v4()));
+    let mut config = StorageConfig::new(&dir);
+    let joiner = if url.contains('?') { '&' } else { '?' };
+    config.database_url = Some(format!("{url}{joiner}options=-c%20search_path%3D{schema}"));
+    let engine = StorageEngine::open(config)
+        .await
+        .expect("the engine opens on PostgreSQL");
+    Some(PgEngine {
+        engine,
+        admin,
+        schema,
+        dir,
+    })
+}
+
+impl PgEngine {
+    async fn finish(self) {
+        self.engine.close().await;
+        sqlx::query(sqlx::AssertSqlSafe(format!("DROP SCHEMA {} CASCADE", self.schema)))
+            .execute(&self.admin)
+            .await
+            .expect("the schema is dropped");
+        let _ = std::fs::remove_dir_all(self.dir);
+    }
+}
+
+/// Accounts, sessions, two-step sign-in and the deactivation of an account, one after the other. It runs on SQLite and on
+/// PostgreSQL, and must give the same answers.
+async fn sign_in_flow(storage: &StorageEngine) {
+    let user = storage.create_user("Flow@Example.com", " Flo ", "hash").await.unwrap();
+    assert_eq!(storage.count_users().await.unwrap(), 1);
+    assert_eq!(
+        storage
+            .find_user_for_auth("flow@example.com")
+            .await
+            .unwrap()
+            .unwrap()
+            .user
+            .id,
+        user.id
+    );
+    assert_eq!(storage.find_user(&user.id).await.unwrap().unwrap().display_name, "Flo");
+    assert_eq!(
+        storage
+            .find_user_by_email("FLOW@example.com")
+            .await
+            .unwrap()
+            .unwrap()
+            .id,
+        user.id
+    );
+    assert!(storage.create_user("flow@example.com", "Again", "hash").await.is_err());
+    assert!(storage
+        .get_user_profile(&user.id)
+        .await
+        .unwrap()
+        .unwrap()
+        .last_connected_at
+        .is_none());
+    storage.touch_user_connection(&user.id).await.unwrap();
+    assert!(storage
+        .get_user_profile(&user.id)
+        .await
+        .unwrap()
+        .unwrap()
+        .last_connected_at
+        .is_some());
+    assert_eq!(
+        storage
+            .update_user_display_name(&user.id, "Florence")
+            .await
+            .unwrap()
+            .display_name,
+        "Florence"
+    );
+    storage.update_user_password(&user.id, "other-hash").await.unwrap();
+    assert_eq!(
+        storage
+            .find_user_for_auth("flow@example.com")
+            .await
+            .unwrap()
+            .unwrap()
+            .password_hash,
+        "other-hash"
+    );
+
+    assert_eq!(storage.user_time_zone(&user.id).await.unwrap(), None);
+    storage
+        .set_user_time_zone(&user.id, "Europe/Paris", true)
+        .await
+        .unwrap();
+    storage.set_user_time_zone(&user.id, "Asia/Tokyo", true).await.unwrap();
+    assert_eq!(
+        storage.user_time_zone(&user.id).await.unwrap().as_deref(),
+        Some("Europe/Paris")
+    );
+
+    assert!(storage.get_user_avatar(&user.id).await.unwrap().is_none());
+    storage
+        .set_user_avatar(&user.id, "image/png", &[0, 1, 2, 255])
+        .await
+        .unwrap();
+    storage
+        .set_user_avatar(&user.id, "image/png", &[9, 8, 7])
+        .await
+        .unwrap();
+    assert_eq!(
+        storage.get_user_avatar(&user.id).await.unwrap(),
+        Some(("image/png".to_owned(), vec![9, 8, 7]))
+    );
+    storage.delete_user_avatar(&user.id).await.unwrap();
+    assert!(storage.get_user_avatar(&user.id).await.unwrap().is_none());
+    let other = storage.create_user("other@example.com", "Other", "hash").await.unwrap();
+    assert!(!storage.users_share_a_group(&user.id, &other.id).await.unwrap());
+
+    // Sessions.
+    let first = storage.create_refresh_token(&user.id, 30).await.unwrap();
+    assert_eq!(
+        storage.refresh_token_user(&first).await.unwrap().as_deref(),
+        Some(user.id.as_str())
+    );
+    let listed = storage.list_refresh_sessions(&user.id, Some(&first)).await.unwrap();
+    assert_eq!(listed.len(), 1);
+    assert!(listed[0].3);
+    assert!(!storage.list_refresh_sessions(&user.id, None).await.unwrap()[0].3);
+    assert!(!storage.end_refresh_session(&other.id, listed[0].0).await.unwrap());
+    assert!(storage.end_refresh_session(&user.id, listed[0].0).await.unwrap());
+    assert!(!storage.end_refresh_session(&user.id, listed[0].0).await.unwrap());
+    assert_eq!(
+        storage.consume_refresh_token(&first).await.unwrap(),
+        crate::RefreshOutcome::Refused
+    );
+    let second = storage.create_refresh_token(&user.id, 30).await.unwrap();
+    assert_eq!(
+        storage.consume_refresh_token(&second).await.unwrap(),
+        crate::RefreshOutcome::Rotated(user.id.clone())
+    );
+    assert_eq!(
+        storage.consume_refresh_token(&second).await.unwrap(),
+        crate::RefreshOutcome::JustRotated
+    );
+    let version = storage.user_session_version(&user.id).await.unwrap().unwrap();
+    assert_eq!(storage.end_user_sessions(&user.id).await.unwrap(), version + 1);
+    assert_eq!(storage.end_all_sessions().await.unwrap(), 2);
+    storage.revoke_refresh_token(&second).await.unwrap();
+    assert_eq!(
+        storage
+            .purge_expired_refresh_tokens("9999-01-01T00:00:00+00:00")
+            .await
+            .unwrap(),
+        2
+    );
+
+    // Two-step sign-in.
+    assert_eq!(storage.mfa_status(&user.id).await.unwrap(), (false, 0));
+    storage.begin_mfa(&user.id, "JBSWY3DPEHPK3PXP").await.unwrap();
+    assert_eq!(storage.mfa_status(&user.id).await.unwrap(), (false, 0));
+    let (secret, enabled, _) = storage.mfa_secret(&user.id).await.unwrap().unwrap();
+    assert_eq!((secret.as_str(), enabled), ("JBSWY3DPEHPK3PXP", false));
+    let raw: String = storage
+        .db
+        .read("SELECT secret FROM user_mfa WHERE user_id = ?1")
+        .bind(&user.id)
+        .scalar()
+        .await
+        .unwrap();
+    assert!(!raw.contains("JBSWY3DPEHPK3PXP"));
+    let hashes = vec![
+        crate::mfa::recovery_code_hash("AAAAA-BBBBB"),
+        crate::mfa::recovery_code_hash("ccccc-ddddd"),
+    ];
+    assert!(storage.enable_mfa(&user.id, 100, &hashes).await.unwrap());
+    assert!(!storage.enable_mfa(&user.id, 101, &hashes).await.unwrap());
+    assert_eq!(storage.mfa_status(&user.id).await.unwrap(), (true, 2));
+    assert!(storage.two_step_state(&user.id).await.unwrap().unwrap().1);
+    assert!(!storage.two_step_state(&other.id).await.unwrap().unwrap().1);
+    assert!(storage.two_step_state("nobody").await.unwrap().is_none());
+    assert!(storage.begin_mfa(&user.id, "OTHER").await.is_err());
+    assert!(!storage.accept_mfa_step(&user.id, 100).await.unwrap());
+    assert!(storage.accept_mfa_step(&user.id, 101).await.unwrap());
+    assert!(!storage.accept_mfa_step(&user.id, 101).await.unwrap());
+    assert!(storage
+        .use_recovery_code(&user.id, &crate::mfa::recovery_code_hash("aaaaabbbbb"))
+        .await
+        .unwrap());
+    assert!(!storage
+        .use_recovery_code(&user.id, &crate::mfa::recovery_code_hash("AAAAA-BBBBB"))
+        .await
+        .unwrap());
+    assert_eq!(storage.mfa_status(&user.id).await.unwrap(), (true, 1));
+    storage
+        .replace_recovery_codes(&user.id, &[crate::mfa::recovery_code_hash("NEWCO-DE123")])
+        .await
+        .unwrap();
+    assert!(!storage
+        .use_recovery_code(&user.id, &crate::mfa::recovery_code_hash("ccccc-ddddd"))
+        .await
+        .unwrap());
+    assert!(storage.disable_mfa(&user.id).await.unwrap());
+    assert!(!storage.disable_mfa(&user.id).await.unwrap());
+
+    // Leaving: what the account owns and holds, deactivating, coming back, and anonymizing.
+    assert!(!storage.is_deactivated(&user.id).await.unwrap());
+    assert!(storage.owned_places(&user.id).await.unwrap().is_empty());
+    let preview = storage.offboarding_preview(&user.id).await.unwrap();
+    assert_eq!(preview["open_tasks"], 0);
+    assert_eq!(
+        storage
+            .offboarding_remaining(&user.id, "2000-01-01T00:00:00+00:00")
+            .await
+            .unwrap()["owned"],
+        0
+    );
+    assert!(storage
+        .task_handover_blockers(&user.id, &other.id)
+        .await
+        .unwrap()
+        .is_empty());
+    assert_eq!(storage.reassign_open_tasks(&user.id, &other.id).await.unwrap(), 0);
+    assert_eq!(storage.other_active_system_admins(&user.id).await.unwrap(), 0);
+    assert!(storage.deactivate_user(&user.id).await.unwrap().is_some());
+    assert!(storage.deactivate_user(&user.id).await.unwrap().is_none());
+    assert!(storage.deactivate_user("nobody").await.is_err());
+    assert!(storage.is_deactivated(&user.id).await.unwrap());
+    assert!(storage.reactivate_user(&user.id).await.unwrap());
+    assert!(!storage.reactivate_user(&user.id).await.unwrap());
+    assert!(storage.anonymize_user(&user.id).await.is_err());
+    storage.deactivate_user(&user.id).await.unwrap();
+    storage.anonymize_user(&user.id).await.unwrap();
+    assert!(storage.is_anonymized(&user.id).await.unwrap());
+    assert!(storage.anonymize_user(&user.id).await.is_err());
+    assert_eq!(
+        storage.find_user(&user.id).await.unwrap().unwrap().display_name,
+        crate::accounts::FORMER_MEMBER
+    );
+}
+
+#[tokio::test]
+async fn sign_in_flow_on_sqlite() {
+    let dir = std::env::temp_dir().join(format!("repomemo-flow-{}", uuid::Uuid::new_v4()));
+    let storage = StorageEngine::open(StorageConfig::new(&dir)).await.unwrap();
+    sign_in_flow(&storage).await;
+    storage.close().await;
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+#[tokio::test]
+async fn postgres_sign_in_flow() {
+    let Some(pg) = postgres_engine().await else {
+        return;
+    };
+    sign_in_flow(&pg.engine).await;
+    pg.finish().await;
 }

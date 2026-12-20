@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.483 (2026-12-20)
+
+Porting recipe and pilot (planned as V0.11.169)
+
+### Changed
+- For contributors: the storage engine can now open a PostgreSQL database (`StorageConfig::database_url`, not read by the server yet) and runs queries through one small layer, `db.read`, `db.write` and `tx.query`, that binds the same values and reads the same rows on SQLite and PostgreSQL. `accounts.rs`, `mfa.rs` and `users.rs` are ported to it as the worked example, and [the recipe](docs/architecture/postgres-porting.md) shows each construct before and after, the rules and a checklist for the area releases. SQLite behaves as before.
+- Account sessions listed for ending keep their id on SQLite; on PostgreSQL the id is the first 60 bits of the token hash, since PostgreSQL has no `rowid`.
+
+### Checks
+- One test of sign-in, sessions, two-step sign-in, deactivation and anonymizing passed on SQLite and on PostgreSQL 15 (local container, since removed). The rest of the storage tests give the same result as before: five fail on SQLite with or without this release. The CI job has not run. The pilot did not change ADR 0011's choice of mechanism.
+
 ## V0.11.482 (2026-12-20)
 
 Tests on both databases (planned as V0.11.168)
