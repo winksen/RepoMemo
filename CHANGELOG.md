@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.472 (2026-12-18)
+
+The old rail, with a filter and sort menu
+
+### Changed
+- The rail lists workspaces as before V0.11.344: one flat list, each workspace with its organization's icon and name under it. The folding organization groups are gone.
+- Past eight workspaces a funnel button beside *Filter workspaces* opens a menu: keep one organization (or all) and sort by default order, name A to Z, name Z to A or organization. The funnel fills in while a choice is active.
+
+### Checks
+- Not built, run or type-checked; the rail test was rewritten for the flat list and not run. To try by hand: with more than eight workspaces, pick an organization in the funnel menu, then a sort, and type two letters in the filter.
+
 ## V0.11.471 (2026-12-18)
 
 The header's extra menu goes

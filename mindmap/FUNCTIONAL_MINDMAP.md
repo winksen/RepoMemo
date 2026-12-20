@@ -3329,6 +3329,10 @@ The backup drill exercises a checksum-verified second copy, isolated restore, da
 
 - The CAIRN button and its menu left the top bar; a floating button opens the chat on any page but CAIRN's own. The *Quick question* dialog is removed, as the panel does the same without leaving the page.
 
+## V0.11.472 — The old rail, with a filter and sort menu.
+
+- The rail is flat again, each workspace with its organization's icon and name under it; past eight workspaces a funnel menu beside the filter keeps one organization and sorts.
+
 ## V0.11.471 — The header's extra menu goes.
 
 - The top bar has no three-dot menu: Create, the theme and notifications are always their own buttons, also under 640 px.

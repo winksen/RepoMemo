@@ -271,16 +271,12 @@ input[type="file"] {
 .rm-button.shared-rail-organization.active:hover:not(:disabled) { color: var(--color-text); background: var(--row-selected); border-color: transparent; }
 .rm-button.shared-rail-more { justify-content: flex-start; width: 100%; min-width: 0; min-height: var(--control-height-sm); padding: 0 var(--space-10); color: var(--color-text-subtle); background: transparent; border: 0; font-size: 13px; font-weight: 650; text-decoration: underline; text-underline-offset: 3px; }
 .rm-button.shared-rail-more:hover:not(:disabled) { color: var(--color-text); background: transparent; border-color: transparent; }
-/* Workspaces under their organization, each folding on its own, and a filter past eight (V0.11.344). */
+/* A name filter, and a menu to keep one organization and to sort, past eight workspaces (V0.11.472). */
+.shared-rail-filter-row { display: flex; align-items: center; gap: var(--space-6); margin: 0 0 var(--space-8); }
 .shared-rail-filter { margin: 0 0 var(--space-8); }
-.shared-rail-group { display: grid; gap: var(--space-2); }
-.shared-rail-group + .shared-rail-group { margin-top: var(--space-6); }
-.shared-rail-group-toggle { display: flex; align-items: center; gap: var(--space-6); width: 100%; min-height: var(--target-min); padding: var(--space-4) var(--space-10); color: var(--color-text-muted); background: transparent; border: 0; border-radius: 6px; cursor: pointer; font: inherit; font-size: 12px; font-weight: 600; text-align: left; }
-.shared-rail-group-toggle:hover { color: var(--color-text); background: var(--color-surface-2); }
-.shared-rail-group-toggle:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
-.shared-rail-group-toggle[aria-expanded="false"] .shared-rail-group-caret { transform: rotate(-90deg); }
-.shared-rail-group-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.shared-rail-group-count { color: var(--color-text-subtle); font-variant-numeric: tabular-nums; }
+.shared-rail-filter-row .shared-rail-filter { flex: 1; min-width: 0; margin: 0; }
+.shared-rail-menu-label { padding: var(--space-6) var(--space-10) var(--space-2); color: var(--color-text-subtle); font-size: 12px; font-weight: 650; }
+.shared-rail-menu-separator { height: 1px; margin: var(--space-4) 0; background: var(--color-border); }
 .shared-rail-empty { margin: 0; color: var(--color-text-muted); font-size: 13px; line-height: 1.5; }
 .shared-rail-system { display: grid; flex: 0 0 auto; gap: var(--space-8); margin-top: var(--space-12); padding: var(--space-14) 0 var(--space-12); border-top: 1px solid var(--color-border); }
 .shared-rail-footer { align-items: flex-start; gap: var(--space-8); margin-top: auto; padding-top: var(--space-14); color: var(--color-text-subtle); border-top: 1px solid var(--color-border); font-size: 13px; }

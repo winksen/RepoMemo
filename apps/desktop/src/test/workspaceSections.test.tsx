@@ -305,13 +305,11 @@ describe("a rail for many workspaces", () => {
   const organizations = ["Acme", "Beta", "Core", "Delta"].map((name, index) => ({ id: `o${index}`, name }) as Organization);
   const many = Array.from({ length: 40 }, (_, index) => ({ workspace: { id: `w${index}`, name: index === 27 ? "Payroll" : `Space ${index}`, created_at: "", updated_at: "", settings: {} }, organization_id: `o${index % 4}`, role: "member" }) as SharedWorkspace);
 
-  it("lists workspaces under their organization and finds one by two letters", () => {
+  it("lists workspaces flat with their organization, finds one by a few letters and keeps one organization", () => {
     render(<OrganizationNavigationContext.Provider value={navigation}><OrganizationRail organizations={organizations} workspaceId="w0" workspaces={many} /></OrganizationNavigationContext.Provider>);
-    expect(screen.getByRole("button", { name: /^Acme/ }).getAttribute("aria-expanded")).toBe("true");
-    fireEvent.click(screen.getByRole("button", { name: /^Beta/ }));
-    expect(screen.getByRole("button", { name: /^Beta/ }).getAttribute("aria-expanded")).toBe("false");
-    fireEvent.change(screen.getByRole("textbox", { name: "Filter workspaces" }), { target: { value: "pa" } });
-    expect(screen.getByRole("button", { name: "Payroll" })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Space 1" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Acme$/ })).toBeNull();
+    fireEvent.change(screen.getByRole("textbox", { name: "Filter workspaces" }), { target: { value: "pay" } });
+    expect(screen.getByRole("button", { name: /Payroll/ })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Space 1$/ })).toBeNull();
   });
 });

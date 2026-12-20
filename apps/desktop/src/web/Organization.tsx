@@ -1,5 +1,6 @@
+import * as MenuPrimitive from "@radix-ui/react-dropdown-menu";
 import { type FormEvent, type ReactNode, useEffect, useState } from "react";
-import { Book, Buildings as Building, CaretDown, Plus, ChartLine, FolderSimple, Scales, Graph as MapIcon, ListChecks as Checklist, Eye as ReviewIcon, FileText, GitBranch as RepositoryIcon, SquaresFour as Dashboard, MagnifyingGlass as Search, Gear as Settings, Stethoscope as HealthIcon, Trash, Users, type Icon as IconComponent } from "@phosphor-icons/react";
+import { Book, Buildings as Building, Check, Funnel, Plus, ChartLine, FolderSimple, Scales, Graph as MapIcon, ListChecks as Checklist, Eye as ReviewIcon, FileText, GitBranch as RepositoryIcon, SquaresFour as Dashboard, MagnifyingGlass as Search, Gear as Settings, Stethoscope as HealthIcon, Trash, Users, type Icon as IconComponent } from "@phosphor-icons/react";
 import { SharedApiError, listSharedOrganizationMembers, removeSharedOrganizationMember, transferSharedOrganizationOwnership, updateSharedOrganization, upsertSharedOrganizationMember } from "../lib/sharedApi";
 import { type Organization, type OrganizationMember, type OrganizationRole, type SharedWorkspace } from "../types";
 import { UserAvatar } from "../components/UserAvatar";
@@ -166,35 +167,48 @@ export function OrganizationRail({
   workspaces?: SharedWorkspace[];
 }) {
   const [filter, setFilter] = useState("");
-  const [folded, setFolded] = useState<ReadonlySet<string>>(new Set());
+  const [organizationId, setOrganizationId] = useState(ALL_ORGANIZATIONS);
+  const [sort, setSort] = useState("default");
   if (!workspaces) return <div className="shared-rail-navigation" />;
-  const entry = (workspace: SharedWorkspace, grouped: boolean) => {
+  const entry = (workspace: SharedWorkspace) => {
     const organization = organizations.find((entry) => entry.id === workspace.organization_id);
-    return { id: workspace.workspace.id, name: workspace.workspace.name, title: organization ? `${organization.name} / ${workspace.workspace.name}` : workspace.workspace.name, subtitle: organization && !grouped ? <><OrganizationIcon organization={organization} size={15} weight="fill" /><span>{organization.name}</span></> : undefined, colorProps: workspaceColorProps(workspaceColorKey(workspace.workspace)), icon: (active: boolean) => <span className="shared-rail-chip"><WorkspaceIcon size={18} weight={active ? "fill" : "regular"} workspace={workspace.workspace} /></span>, onSelect: () => navigate(workspaceHomePath(workspace.workspace.id)), prefetch: workspaceHomePath(workspace.workspace.id) };
+    return { id: workspace.workspace.id, name: workspace.workspace.name, title: organization ? `${organization.name} / ${workspace.workspace.name}` : workspace.workspace.name, subtitle: organization ? <><OrganizationIcon organization={organization} size={15} weight="fill" /><span>{organization.name}</span></> : undefined, colorProps: workspaceColorProps(workspaceColorKey(workspace.workspace)), icon: (active: boolean) => <span className="shared-rail-chip"><WorkspaceIcon size={18} weight={active ? "fill" : "regular"} workspace={workspace.workspace} /></span>, onSelect: () => navigate(workspaceHomePath(workspace.workspace.id)), prefetch: workspaceHomePath(workspace.workspace.id) };
   };
   // Archived workspaces are listed apart, after the ones in use.
   const inUse = workspaces.filter((workspace) => !archivedAt(workspace.workspace));
-  const archived = workspaces.filter((workspace) => archivedAt(workspace.workspace)).map((workspace) => entry(workspace, false));
-  // Past eight workspaces a filter finds one by a few letters of its name (V0.11.344).
+  const archived = workspaces.filter((workspace) => archivedAt(workspace.workspace)).map(entry);
+  // Past eight workspaces the rail offers a name filter, and a menu to keep one organization and to sort (V0.11.472).
   const query = filter.trim().toLowerCase();
-  const shown = query ? inUse.filter((workspace) => workspace.workspace.name.toLowerCase().includes(query)) : inUse;
-  // Workspaces sit under their organization, in the organizations' order, each organization folding on its own.
-  const order = (id: string) => { const index = organizations.findIndex((organization) => organization.id === id); return index < 0 ? organizations.length : index; };
-  const ids = [...new Set(shown.map((workspace) => workspace.organization_id))].sort((left, right) => order(left) - order(right));
-  const grouped = new Set(inUse.map((workspace) => workspace.organization_id)).size > 1;
-  const toggle = (id: string) => setFolded((current) => { const next = new Set(current); if (!next.delete(id)) next.add(id); return next; });
+  const organizationName = (workspace: SharedWorkspace) => organizations.find((organization) => organization.id === workspace.organization_id)?.name ?? "";
+  const shown = inUse
+    .filter((workspace) => (!query || workspace.workspace.name.toLowerCase().includes(query)) && (organizationId === ALL_ORGANIZATIONS || workspace.organization_id === organizationId))
+    .sort(sort === "name" ? (left, right) => left.workspace.name.localeCompare(right.workspace.name)
+      : sort === "name-desc" ? (left, right) => right.workspace.name.localeCompare(left.workspace.name)
+      : sort === "organization" ? (left, right) => organizationName(left).localeCompare(organizationName(right)) || left.workspace.name.localeCompare(right.workspace.name)
+      : () => 0);
+  const narrowed = Boolean(query) || organizationId !== ALL_ORGANIZATIONS;
   return <div className="shared-rail-navigation">
     <RailSection label="Workspaces" name="workspaces">
-      {inUse.length > RAIL_FILTER_FROM ? <SearchField aria-label="Filter workspaces" className="shared-rail-filter" onValueChange={setFilter} placeholder="Filter workspaces" value={filter} /> : null}
-      {!inUse.length ? <p className="shared-rail-empty">No accessible workspaces yet.</p> : !shown.length ? <p className="shared-rail-empty">No workspace matches “{filter.trim()}”.</p> : grouped ? ids.map((id) => {
-        const organization = organizations.find((candidate) => candidate.id === id);
-        const members = shown.filter((workspace) => workspace.organization_id === id);
-        const open = Boolean(query) || !folded.has(id) || members.some((workspace) => workspace.workspace.id === workspaceId);
-        return <div className="shared-rail-group" key={id}>
-          <button aria-expanded={open} className="shared-rail-group-toggle" onClick={() => toggle(id)} type="button"><CaretDown aria-hidden="true" className="shared-rail-group-caret" size={ICON_SIZE.sm} /><span className="shared-rail-group-name">{organization?.name ?? "Other workspaces"}</span><span className="shared-rail-group-count">{members.length}</span></button>
-          {open ? <RailList activeId={workspaceId} items={members.map((workspace) => entry(workspace, true))} /> : null}
-        </div>;
-      }) : <RailList activeId={workspaceId} items={shown.map((workspace) => entry(workspace, false))} />}
+      {inUse.length > RAIL_FILTER_FROM ? <div className="shared-rail-filter-row">
+        <SearchField aria-label="Filter workspaces" className="shared-rail-filter" onValueChange={setFilter} placeholder="Filter workspaces" value={filter} />
+        <MenuPrimitive.Root>
+          <Tooltip content="Filter and sort"><MenuPrimitive.Trigger asChild><IconButton appearance="plain" className="shared-rail-filter-menu" label="Filter and sort workspaces" size="sm"><Funnel size={ICON_SIZE.md} weight={organizationId !== ALL_ORGANIZATIONS || sort !== "default" ? "fill" : "regular"} /></IconButton></MenuPrimitive.Trigger></Tooltip>
+          <MenuPrimitive.Portal>
+            <MenuPrimitive.Content align="end" className="rm-action-menu" sideOffset={4}>
+              <MenuPrimitive.Label className="shared-rail-menu-label">Organization</MenuPrimitive.Label>
+              <MenuPrimitive.RadioGroup onValueChange={setOrganizationId} value={organizationId}>
+                {[{ id: ALL_ORGANIZATIONS, name: "All organizations" }, ...organizations].map((organization) => <MenuPrimitive.RadioItem className="rm-action-item" key={organization.id} value={organization.id}><span>{organization.name}</span><MenuPrimitive.ItemIndicator className="rm-property-check"><Check size={ICON_SIZE.sm} /></MenuPrimitive.ItemIndicator></MenuPrimitive.RadioItem>)}
+              </MenuPrimitive.RadioGroup>
+              <MenuPrimitive.Separator className="shared-rail-menu-separator" />
+              <MenuPrimitive.Label className="shared-rail-menu-label">Sort</MenuPrimitive.Label>
+              <MenuPrimitive.RadioGroup onValueChange={setSort} value={sort}>
+                {[["default", "Default order"], ["name", "Name, A to Z"], ["name-desc", "Name, Z to A"], ["organization", "Organization"]].map(([value, label]) => <MenuPrimitive.RadioItem className="rm-action-item" key={value} value={value}><span>{label}</span><MenuPrimitive.ItemIndicator className="rm-property-check"><Check size={ICON_SIZE.sm} /></MenuPrimitive.ItemIndicator></MenuPrimitive.RadioItem>)}
+              </MenuPrimitive.RadioGroup>
+            </MenuPrimitive.Content>
+          </MenuPrimitive.Portal>
+        </MenuPrimitive.Root>
+      </div> : null}
+      {!inUse.length ? <p className="shared-rail-empty">No accessible workspaces yet.</p> : !shown.length ? <p className="shared-rail-empty">{narrowed ? "No workspace matches the filter." : "No accessible workspaces yet."}</p> : <RailList activeId={workspaceId} items={shown.map(entry)} />}
     </RailSection>
     {archived.length ? <RailSection label="Archived" name="workspaces"><RailList activeId={workspaceId} items={archived} /></RailSection> : null}
   </div>;
@@ -202,6 +216,7 @@ export function OrganizationRail({
 
 /** From this many workspaces in use, the rail offers a filter. */
 const RAIL_FILTER_FROM = 8;
+const ALL_ORGANIZATIONS = "all";
 
 /** A titled part of the rail. */
 export function RailSection({ children, label, name }: { children: ReactNode; label: string; name: string }) {
