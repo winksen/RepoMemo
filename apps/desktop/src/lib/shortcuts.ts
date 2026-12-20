@@ -5,7 +5,7 @@ import { submitShortcutLabel } from "./submitShortcut";
  * palette, CAIRN's message box) asks it, so the list cannot drift from what the keys do.
  */
 export interface Shortcut {
-  area: "Anywhere" | "CAIRN" | "Writing" | "Tasks board";
+  area: "Anywhere" | "Lists" | "CAIRN" | "Writing" | "Tasks board";
   label: string;
   /** The keys as they are written, e.g. ["Shift", "Enter"]. */
   keys: () => string[];
@@ -25,6 +25,8 @@ export const SHORTCUTS = {
   palette: { area: "Anywhere", label: "Search or jump to anything", keys: () => [mod(), "K"] },
   help: { area: "Anywhere", label: "Show this list (outside a text field)", keys: () => ["?"] },
   close: { area: "Anywhere", label: "Close a dialog or menu, or clear a search box", keys: () => ["Esc"] },
+  listSearch: { area: "Lists", label: "Search the list (Tasks, Evidence, Memory, Projects)", keys: () => ["/"] },
+  listNew: { area: "Lists", label: "Create: action item, note, memory card or project", keys: () => ["N"] },
   send: { area: "CAIRN", label: "Send the message", keys: () => ["Enter"] },
   newline: { area: "CAIRN", label: "Start a new line", keys: () => ["Shift", "Enter"] },
   submit: { area: "Writing", label: "Save or send a note, comment or form", keys: () => [mod(), "Enter"] },
@@ -39,11 +41,32 @@ export function sendsMessage(event: Pressed & { isComposing?: boolean }): boolea
   return event.key === "Enter" && !event.shiftKey && !event.isComposing;
 }
 
-/** `?` where it is not being typed into something. */
-export function opensHelp(event: Pressed & { target: EventTarget | null }): boolean {
-  if (event.key !== "?" || event.ctrlKey || event.metaKey || event.altKey) return false;
+/** A key pressed on its own, where it is not being typed into something. */
+function plain(event: Pressed & { target: EventTarget | null }): boolean {
+  if (event.ctrlKey || event.metaKey || event.altKey) return false;
   const target = event.target;
   return !(target instanceof HTMLElement && (target.isContentEditable || target.closest("input, textarea, select, [contenteditable=true]")));
+}
+
+export function opensHelp(event: Pressed & { target: EventTarget | null }): boolean {
+  return event.key === "?" && plain(event);
+}
+
+/**
+ * `/` puts the cursor in the page's list search (`data-list-search`); `N` starts a new item where the page offers it
+ * (`data-list-new`): a form gets the cursor in its first field, a button is pressed. Nothing under an open dialog (V0.11.477).
+ */
+export function listKey(event: Pressed & { target: EventTarget | null }, page: ParentNode = document): boolean {
+  if ((event.key !== "/" && event.key.toLowerCase() !== "n") || event.shiftKey && event.key !== "/" || !plain(event)) return false;
+  if (page.querySelector('[role="dialog"], [role="alertdialog"], [role="menu"]')) return false;
+  const found = page.querySelector<HTMLElement>(event.key === "/" ? "[data-list-search]" : "[data-list-new]");
+  if (!found) return false;
+  if (found instanceof HTMLFormElement) {
+    found.scrollIntoView?.({ block: "start" });
+    found.querySelector<HTMLElement>("input:not([type=hidden]), textarea")?.focus();
+  } else if (found instanceof HTMLButtonElement) found.click();
+  else found.focus();
+  return true;
 }
 
 const watchers = new Set<() => void>();

@@ -2,6 +2,20 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.477 (2026-12-20)
+
+The same shortcuts on every list (planned as V0.11.413)
+
+### Added
+- On Tasks, Evidence, Memory and Projects, **/** puts the cursor in the list's search and **N** starts a new item (the action item, note or memory card form, or the *Create project* dialog). Neither acts while you type or while a dialog or menu is open. The shortcut sheet (**?**) lists them.
+- Projects has a search by name.
+
+### Fixed
+- The *Your data* text is one short line, and the second navigation row takes its offset from the spacing tokens, so `words:check` and `styles:check` pass.
+
+### Checks
+- The web typecheck, `words:check`, `styles:check` and the shortcut tests passed. To try by hand: press **/** and **N** on each of the four lists.
+
 ## V0.11.476 (2026-12-20)
 
 Vite patched (planned as V0.11.470)

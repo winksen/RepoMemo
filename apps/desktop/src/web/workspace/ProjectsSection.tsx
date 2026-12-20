@@ -11,6 +11,7 @@ import { Input } from "../../components/ui/input";
 import { PanelHeading } from "../../components/ui/panel-heading";
 import { Switch } from "../../components/ui/switch";
 import { Textarea } from "../../components/ui/textarea";
+import { SearchField } from "../../components/ui/search-field";
 import { showToast } from "../../components/ui/toast";
 import { invalidateKeys, workspaceKeys } from "../../lib/queryClient";
 import { createSharedProject, listSharedProjects, type Project } from "../../lib/sharedApi";
@@ -48,6 +49,8 @@ export function ProjectsSection({ page }: { page: WorkspacePage }) {
   const [projects, , query] = useServerState<Project[]>({ key: workspaceKeys.projects(workspaceId, status ?? "open"), fetch: () => listSharedProjects(accessToken, workspaceId, status), initial: [], keepPrevious: true });
   const [members] = useMembers(accessToken, workspaceId, canWrite);
   const [creating, setCreating] = useState(false);
+  const [search, setSearch] = useState("");
+  const shown = projects.filter((project) => project.name.toLowerCase().includes(search.trim().toLowerCase()));
   const [name, setName] = useState("");
   const [goal, setGoal] = useState("");
   const [owner, setOwner] = useState("");
@@ -72,8 +75,9 @@ export function ProjectsSection({ page }: { page: WorkspacePage }) {
     <div className="shared-task-workspace">
       <PanelHeading
         actions={<>
+          {projects.length ? <SearchField aria-label="Search projects" data-list-search onValueChange={setSearch} placeholder="Search projects by name" value={search} /> : null}
           <Switch checked={showArchived} label="Show archived" onCheckedChange={setShowArchived} />
-          {canWrite ? <Button onClick={() => setCreating(true)} type="button" variant="main">Create project</Button> : null}
+          {canWrite ? <Button data-list-new onClick={() => setCreating(true)} type="button" variant="main">Create project</Button> : null}
         </>}
         description={<>{projects.length} {showArchived ? "archived" : projects.length === 1 ? "project" : "projects"}</>}
         icon={Briefcase}
@@ -89,10 +93,10 @@ export function ProjectsSection({ page }: { page: WorkspacePage }) {
             { compare: (left, right) => (left.target_date ?? "9999").localeCompare(right.target_date ?? "9999"), header: "Target date", key: "target", render: (project) => project.target_date ?? <span className="shared-muted-copy">None</span> },
             { compare: (left, right) => (left.task_count - left.open_task_count) / Math.max(left.task_count, 1) - (right.task_count - right.open_task_count) / Math.max(right.task_count, 1), header: "Progress", key: "progress", render: (project) => <>{projectProgress(project)}{project.health ? <small className="shared-muted-copy"> · {project.health.replace("_", " ")}</small> : null}</> },
           ]}
-          empty={{ title: "No projects" }}
+          empty={{ title: search.trim() ? "No project matches" : "No projects" }}
           pageKey={String(showArchived)}
           rowKey={(project) => project.id}
-          rows={projects}
+          rows={shown}
         />
       ) : query.isLoading ? null : <EmptyState action={canWrite && !showArchived ? <Button onClick={() => setCreating(true)} type="button" variant="main">Create project</Button> : null} description={showArchived ? "Archived projects appear here." : "A project groups tasks around a goal, with an owner and a target date."} icon={<Briefcase size={25} />} title={showArchived ? "Nothing archived" : "No projects yet"} />}
       <Dialog

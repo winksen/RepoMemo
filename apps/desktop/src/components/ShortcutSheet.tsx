@@ -1,13 +1,15 @@
 import { useEffect, useState } from "react";
-import { onOpenShortcutSheet, opensHelp, SHORTCUTS, type Shortcut } from "../lib/shortcuts";
+import { listKey, onOpenShortcutSheet, opensHelp, SHORTCUTS, type Shortcut } from "../lib/shortcuts";
 import { Dialog, DialogCancel } from "./ui/dialog";
 
-/** The keyboard shortcuts, opened with `?` or from the account menu. */
+/** The keyboard shortcuts, opened with `?` or from the account menu; it also answers the list keys. */
 export function ShortcutSheet() {
   const [open, setOpen] = useState(false);
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
-      if (!event.defaultPrevented && opensHelp(event)) { event.preventDefault(); setOpen(true); }
+      if (event.defaultPrevented) return;
+      if (opensHelp(event)) { event.preventDefault(); setOpen(true); }
+      else if (listKey(event)) event.preventDefault();
     }
     window.addEventListener("keydown", onKey);
     const stop = onOpenShortcutSheet(() => setOpen(true));

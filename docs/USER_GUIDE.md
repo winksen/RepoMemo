@@ -94,6 +94,7 @@ An invitation link works once, only for your email address, for 7 days. When you
 ### Move around fast
 
 - **Ctrl K** (or **⌘ K**) opens the **command palette**: jump to any workspace, section, file or memory card, or hand your text to the assistant. Before you type, it lists the last workspace pages you opened (from it or by clicking), the page you are on left out, so **Ctrl K** then **Enter** goes back to the page before, and **New note** starts a note in the workspace you are in.
+- On **Tasks**, **Evidence**, **Memory** and **Projects**, **/** searches the list and **N** starts a new item.
 - A workspace's settings list one subject per screen, in groups: **General** (look, template), **AI** (CAIRN and models, policy, usage), **Connections** (repositories, connectors, webhooks, chat, publications), **Data** (import, export, trash) and the **Danger zone**. Old links to a group open its first screen.
 - Every settings area names its scope at the top: **You** (your profile), **This workspace**, **This organization**, **CAIRN** and **This server**. The ones you can open are one click away from each other; away from a workspace or organization, the last one you administered is used.
 - The rail lists your workspaces, each with its organization's icon and name under it. Once you have more than eight, a **Filter workspaces** field at the top finds one by a few letters of its name, and the funnel button beside it keeps one organization and sorts by name or organization.
