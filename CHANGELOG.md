@@ -2,6 +2,16 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.482 (2026-12-20)
+
+Tests on both databases (planned as V0.11.168)
+
+### Changed
+- For contributors: storage tests named `postgres_*` run against the PostgreSQL named by `REPOMEMO_TEST_DATABASE_URL`, each in its own schema, and CI runs them on PostgreSQL 15. No module's queries are ported yet, so the first test covers the schema: every migration applies and every SQLite table has its twin, the search tables excepted. The server still runs on SQLite only.
+
+### Checks
+- The new test passed against PostgreSQL 15 in a local container. Five other storage tests fail on SQLite, the same before and after this release. The CI job has not run.
+
 ## V0.11.481 (2026-12-20)
 
 UX walkthrough (planned as V0.11.417)

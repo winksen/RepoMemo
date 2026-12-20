@@ -1240,6 +1240,32 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - run: cargo test --workspace --exclude repomemo-desktop --locked
 
+  # What has been ported runs against the oldest supported PostgreSQL (V0.11.482). The modules still to port are the owed list
+  # of mindmap/technical/postgres-port.md; their tests run on SQLite only, in the job above.
+  postgres-tests:
+    name: Storage on PostgreSQL 15
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:15-alpine@sha256:9b8a3e9df409af98166c2faa940273f65a7a09fe4d5639c12027106aaaf3f8c1
+        env:
+          POSTGRES_PASSWORD: throwaway-test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      REPOMEMO_TEST_DATABASE_URL: postgres://postgres:throwaway-test@127.0.0.1:5432/postgres
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+        with:
+          toolchain: stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - run: cargo test -p repomemo-storage --locked postgres_
+
   rust-advisories:
     name: Rust advisories (server)
     runs-on: ubuntu-latest

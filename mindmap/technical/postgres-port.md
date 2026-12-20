@@ -118,6 +118,10 @@ One row per module that holds a query. Columns count: `queries` (`sqlx::query*` 
 - `system.rs:294` `is_cairn_admin`
 
 
+## What runs against PostgreSQL
+
+`REPOMEMO_TEST_DATABASE_URL=postgres://… cargo test -p repomemo-storage postgres_` (CI: *Storage on PostgreSQL 15*). Each such test works in a schema of its own. Since V0.11.482 one test applies the PostgreSQL migrations and checks that every SQLite table has its twin; the search tables are owed to the search rows.
+
 ## Owed list
 
 No module is ported yet: every module above is owed. Each area row (V0.11.170 to V0.11.181) removes its modules from this list in its own commit.
