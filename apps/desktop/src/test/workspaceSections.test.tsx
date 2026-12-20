@@ -280,6 +280,13 @@ describe("a group's sections under its tab", () => {
     expect(onNavigate).toHaveBeenCalledWith("decisions");
   });
 
+  it("folds the second row away instead of removing it when the group has no sections of its own to show", () => {
+    vi.mocked(useTemplate).mockReturnValue([null, vi.fn(), {} as never]);
+    const { rerender } = render(<WorkspaceTopbar accessToken="t" activeSection="map" onNavigate={vi.fn()} workspace={workspace("owner")} />);
+    rerender(<WorkspaceTopbar accessToken="t" activeSection="overview" onNavigate={vi.fn()} workspace={workspace("owner")} />);
+    expect(screen.getByRole("navigation", { name: "Knowledge sections", hidden: true }).closest(".shared-workspace-sub")?.getAttribute("data-open")).toBe("false");
+  });
+
   it("draws no second row for a group of one section", () => {
     vi.mocked(useTemplate).mockReturnValue([null, vi.fn(), {} as never]);
     render(<WorkspaceTopbar accessToken="t" activeSection="overview" onNavigate={vi.fn()} workspace={workspace("owner")} />);

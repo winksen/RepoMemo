@@ -302,7 +302,26 @@ input[type="file"] {
 .shared-workspace-tabs .rm-button.active:focus-visible { z-index: var(--layer-raised); outline: 2px solid var(--color-border-strong); outline-offset: -2px; }
 .shared-workspace-tabs .rm-button.shared-workspace-tab-pinned { margin-left: auto; padding: 0 var(--space-14); }
 /* The open group's sections: a smaller row under the workspace row (V0.11.341). */
-.shared-workspace-topbar.is-sub { min-height: var(--control-height-touch); background: var(--color-surface-2); }
+/* Both rows stay at the top while the page scrolls. The second flows out of the open group's tab: a line drops from the tab's centre,
+   turns into the row, and the row folds open and closed (V0.11.473). */
+.shared-workspace-nav { --branch-ease: cubic-bezier(0.65, 0, 0.35, 1); position: sticky; top: 0; z-index: var(--layer-raised); background: var(--color-surface); }
+.shared-workspace-sub { position: relative; display: grid; grid-template-rows: 0fr; opacity: 0; visibility: hidden; }
+.shared-workspace-sub[data-open="true"] { grid-template-rows: 1fr; opacity: 1; visibility: visible; }
+.shared-workspace-nav[data-settled="true"] .shared-workspace-sub { transition: grid-template-rows 260ms var(--branch-ease), opacity 200ms ease, visibility 0s linear 260ms; }
+.shared-workspace-nav[data-settled="true"] .shared-workspace-sub[data-open="true"] { transition-delay: 0s; }
+.shared-workspace-sub-inner { min-height: 0; overflow: hidden; }
+.shared-workspace-branch { display: none; }
+@media (min-width: 901px) {
+  /* The stem sits under the open tab's centre and bends into the row, which starts right after it. */
+  .shared-workspace-branch { position: absolute; top: -1px; left: calc(var(--shared-content-inset) + var(--sub-center)); display: block; box-sizing: border-box; width: 14px; height: calc(50% + 1px); border-left: 2px solid var(--color-accent); border-bottom: 2px solid var(--color-accent); border-bottom-left-radius: 10px; pointer-events: none; }
+  .shared-workspace-sub .shared-workspace-tabs { margin-left: calc(var(--sub-center) + 14px); }
+  .shared-workspace-nav[data-settled="true"] .shared-workspace-branch { transition: left 300ms var(--branch-ease); }
+  .shared-workspace-nav[data-settled="true"] .shared-workspace-sub .shared-workspace-tabs { transition: margin-left 300ms var(--branch-ease); }
+}
+.shared-workspace-sub .shared-workspace-topbar { animation: shared-sub-in 220ms ease both; }
+@keyframes shared-sub-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .shared-workspace-nav .shared-workspace-sub, .shared-workspace-nav .shared-workspace-branch, .shared-workspace-nav .shared-workspace-tabs, .shared-workspace-sub .shared-workspace-topbar { transition: none !important; animation: none !important; } }
+.shared-workspace-topbar.is-sub { min-height: var(--control-height-touch); }
 .shared-workspace-topbar.is-sub .shared-workspace-tabs .rm-button { min-height: var(--control-height-touch); font-size: 13px; }
 .shared-workspace-topbar.is-sub .shared-tab-indicator { height: 2px; }
 .shared-workspace-tabs .shared-workspace-tab-pinned ~ .rm-button.shared-workspace-tab-pinned { margin-left: 0; }

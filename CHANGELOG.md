@@ -2,6 +2,18 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.473 (2026-12-18)
+
+The second row flows out of its tab
+
+### Changed
+- A line drops from the centre of the open group's tab and bends into the row of its sections, which starts right after it, so the list reads as flowing out of the tab (windows wider than 900 px; narrower ones start at the left edge, with no line). The line slides to the new tab when you change group.
+- The row folds open and closed (about 0.25 s; none with reduced motion) and has the same background as the row above, no grey band. Nothing slides in at load.
+- Both rows stay at the top while the page scrolls, which matters on narrow windows where the page itself scrolls.
+
+### Checks
+- Not built, run or type-checked; one test was added for the fold-out and not run. To try by hand: open Files, then Overview, then Insights and watch the row fold; scroll a long page on a narrow window; resize the window and check the row stays under its tab.
+
 ## V0.11.472 (2026-12-18)
 
 The old rail, with a filter and sort menu

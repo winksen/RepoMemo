@@ -1,5 +1,5 @@
 import * as MenuPrimitive from "@radix-ui/react-dropdown-menu";
-import { type FormEvent, type ReactNode, useEffect, useState } from "react";
+import { type CSSProperties, type FormEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Book, Buildings as Building, Check, Funnel, Plus, ChartLine, FolderSimple, Scales, Graph as MapIcon, ListChecks as Checklist, Eye as ReviewIcon, FileText, GitBranch as RepositoryIcon, SquaresFour as Dashboard, MagnifyingGlass as Search, Gear as Settings, Stethoscope as HealthIcon, Trash, Users, type Icon as IconComponent } from "@phosphor-icons/react";
 import { SharedApiError, listSharedOrganizationMembers, removeSharedOrganizationMember, transferSharedOrganizationOwnership, updateSharedOrganization, upsertSharedOrganizationMember } from "../lib/sharedApi";
 import { type Organization, type OrganizationMember, type OrganizationRole, type SharedWorkspace } from "../types";
@@ -270,6 +270,31 @@ const GROUP_ICONS: Record<WorkspaceGroup, IconComponent> = { overview: Dashboard
 /** The administrators' sections, drawn as icons at the end of the row in this order. */
 const PINNED_SECTIONS: WorkspaceSection[] = ["people", "settings"];
 
+/** How long the second row takes to fold away, in ms (the CSS transition of `.shared-workspace-sub` is as long). */
+const SUB_ROW_MS = 220;
+
+/** Keeps the last value of `value` while it leaves, so a row can fold away instead of vanishing; `open` is false during that exit. */
+function useExit<T>(value: T | null): [T | null, boolean] {
+  const last = useRef(value);
+  if (value !== null) last.current = value;
+  // Only whether there is a value matters to the effect: `value` itself is a new object on every render.
+  const present = value !== null;
+  const [mounted, setMounted] = useState(present);
+  const [open, setOpen] = useState(present);
+  useEffect(() => {
+    if (present) {
+      setMounted(true);
+      let second = 0;
+      const first = requestAnimationFrame(() => { second = requestAnimationFrame(() => setOpen(true)); });
+      return () => { cancelAnimationFrame(first); cancelAnimationFrame(second); };
+    }
+    setOpen(false);
+    const timer = window.setTimeout(() => setMounted(false), SUB_ROW_MS);
+    return () => window.clearTimeout(timer);
+  }, [present]);
+  return [present || mounted ? last.current : null, open];
+}
+
 export function WorkspaceTopbar({
   accessToken,
   activeSection = "overview",
@@ -323,7 +348,27 @@ export function WorkspaceTopbar({
   };
   const openGroup = workspaceGroupOf(activeSection);
   const openSections = groups.find((group) => group.key === openGroup)?.sections ?? [];
-  return <><Tabs
+  // The second row flows out of the open group's tab: a line drops from the tab's centre and the row starts beside it; the row folds in and out (V0.11.473).
+  const [sub, subOpen] = useExit(openSections.length > 1 ? { group: openGroup, items: openSections.map(tab), label: `${WORKSPACE_GROUPS.find((group) => group.key === openGroup)?.label ?? ""} sections` } : null);
+  const nav = useRef<HTMLDivElement>(null);
+  const [center, setCenter] = useState(0);
+  // Moves are animated only once the first position is in place, so nothing slides in from the edge at load.
+  const [settled, setSettled] = useState(false);
+  useEffect(() => { const frame = requestAnimationFrame(() => setSettled(true)); return () => cancelAnimationFrame(frame); }, []);
+  useLayoutEffect(() => {
+    const element = nav.current;
+    if (!element) return;
+    const measure = () => {
+      const tab = element.querySelector<HTMLElement>(`[data-tab-key="${openGroup}"]`);
+      if (tab) setCenter(Math.round(tab.offsetLeft + tab.offsetWidth / 2 - (tab.parentElement?.scrollLeft ?? 0)));
+    };
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const resize = new ResizeObserver(measure);
+    resize.observe(element);
+    return () => resize.disconnect();
+  }, [openGroup, groups.length]);
+  return <div className="shared-workspace-nav" data-settled={settled} ref={nav} style={{ "--sub-center": `${center}px` } as CSSProperties}><Tabs
     active={openGroup ?? activeSection}
     items={groups.filter((group) => !isLesser(group)).map(groupTab)}
     label="Workspace sections"
@@ -337,6 +382,6 @@ export function WorkspaceTopbar({
     pinned={isWorkspaceAdmin ? PINNED_SECTIONS.map((section) => ({ ...tab(section), name: nameOf(section) })) : []}
   />
   {/* The open group's sections in a smaller row under it (V0.11.341), so every section is two clicks from any other. */}
-  {openSections.length > 1 ? <Tabs active={activeSection} className="is-sub" items={openSections.map(tab)} label={`${WORKSPACE_GROUPS.find((group) => group.key === openGroup)?.label ?? ""} sections`} onSelect={onNavigate ? (key) => onNavigate(key as WorkspaceSection) : undefined} /> : null}
-  </>;
+  {sub ? <div className="shared-workspace-sub" data-open={subOpen}><span aria-hidden="true" className="shared-workspace-branch" /><div className="shared-workspace-sub-inner"><Tabs active={activeSection} className="is-sub" key={sub.group ?? ""} items={sub.items} label={sub.label} onSelect={onNavigate ? (key) => onNavigate(key as WorkspaceSection) : undefined} /></div></div> : null}
+  </div>;
 }
