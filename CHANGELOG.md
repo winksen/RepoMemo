@@ -2,6 +2,13 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.481 (2026-12-20)
+
+UX walkthrough (planned as V0.11.417)
+
+### Checks
+- Documentation only: [the sheet](mindmap/analysis/2026-12-20-ux-walkthrough.md) for every screen at 400, 1280 and 1920 px, light and dark, with each row's *done when*. None of it has been walked yet; the maintainer does that.
+
 ## V0.11.480 (2026-12-20)
 
 DESIGN.md layout chapter (planned as V0.11.416)

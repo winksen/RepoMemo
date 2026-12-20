@@ -3329,6 +3329,10 @@ The backup drill exercises a checksum-verified second copy, isolated restore, da
 
 - The CAIRN button and its menu left the top bar; a floating button opens the chat on any page but CAIRN's own. The *Quick question* dialog is removed, as the panel does the same without leaving the page.
 
+## V0.11.481 — UX walkthrough.
+
+- A sheet lists every screen and every UX row's done-when for the maintainer to walk.
+
 ## V0.11.480 — DESIGN.md layout chapter.
 
 - DESIGN.md states the layout rules, a do and a don't for each.
