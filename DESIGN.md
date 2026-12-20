@@ -380,7 +380,8 @@ the start of work that announces its own end, such as a repository sync.
   keeps while someone moves between sections of a workspace does not ask.
 - **Focus.** After a dialog closes, focus is on the control that opened it; after
   a deletion it moves to the next item, else the previous one, else the heading
-  of the list. After a move to another page it is at the start of the page.
+  of the list. A button disabled while its work runs has focus again when it is
+  enabled. After a move to another page it is at the start of the page.
 
 ### No tinted neutrals
 

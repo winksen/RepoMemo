@@ -2,6 +2,16 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.478 (2026-12-20)
+
+Focus after every action (planned as V0.11.414)
+
+### Fixed
+- A button that is disabled while its work runs (create, save, move) has the keyboard focus again when it is enabled; before, focus fell to the top of the page. Deletions already move it to the next item, the previous one or the list's heading.
+
+### Checks
+- The web typecheck and the focus tests passed. To try by hand: with the keyboard only, create an action item and delete one; focus stays in place.
+
 ## V0.11.477 (2026-12-20)
 
 The same shortcuts on every list (planned as V0.11.413)

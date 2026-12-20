@@ -51,6 +51,23 @@ describe("focus after a deletion", () => {
   });
 });
 
+describe("focus after a button's work", () => {
+  it("returns to the button once it is enabled again", async () => {
+    const stop = watchFocusLoss();
+    const { rerender } = render(<Button>Create</Button>);
+    const button = screen.getByRole("button", { name: "Create" });
+    button.focus();
+    rerender(<Button busy>Create</Button>);
+    // jsdom keeps focus on a disabled button; a browser drops it.
+    button.blur();
+    await Promise.resolve();
+    rerender(<Button>Create</Button>);
+    await Promise.resolve();
+    expect(document.activeElement).toBe(button);
+    stop();
+  });
+});
+
 describe("focus after a dialog", () => {
   function Opener() {
     const [open, setOpen] = useState(false);

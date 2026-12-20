@@ -3329,6 +3329,10 @@ The backup drill exercises a checksum-verified second copy, isolated restore, da
 
 - The CAIRN button and its menu left the top bar; a floating button opens the chat on any page but CAIRN's own. The *Quick question* dialog is removed, as the panel does the same without leaving the page.
 
+## V0.11.478 — Focus after every action.
+
+- A button disabled while its work runs gets the keyboard focus back when it is enabled.
+
 ## V0.11.477 — The same shortcuts on every list.
 
 - `/` focuses a list's search and `N` starts a new item on tasks, evidence, memory and projects; projects gains a search.

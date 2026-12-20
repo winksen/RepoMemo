@@ -65,16 +65,21 @@ export function currentOpener(): FocusAnchor | null {
 
 /**
  * Moves focus to a neighbour when the control that had it is removed from the page (a deleted row,
- * a removed chip) and nothing else took it. Returns the function that stops watching.
+ * a removed chip) and nothing else took it, and back to a button that was disabled while its work ran
+ * (V0.11.478: the browser drops focus from a disabled button). Returns the function that stops watching.
  */
 export function watchFocusLoss(): () => void {
-  const observer = new MutationObserver(() => {
+  const observer = new MutationObserver((changes) => {
     const anchor = last;
-    if (!anchor || anchor.element.isConnected) return;
-    if (document.activeElement && document.activeElement !== document.body) return;
+    if (!anchor || (document.activeElement && document.activeElement !== document.body)) return;
+    if (anchor.element.isConnected) {
+      // Only the change that enables it again: an idle mutation must not pull focus back after a click elsewhere.
+      if (changes.some((change) => change.type === "attributes" && change.target === anchor.element) && !anchor.element.matches(":disabled")) anchor.element.focus();
+      return;
+    }
     last = null;
     restoreFocus(anchor);
   });
-  observer.observe(document.body, { childList: true, subtree: true });
+  observer.observe(document.body, { attributeFilter: ["disabled"], childList: true, subtree: true });
   return () => observer.disconnect();
 }
