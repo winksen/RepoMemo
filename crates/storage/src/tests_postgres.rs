@@ -79,15 +79,53 @@ async fn postgres_migrations_apply_and_make_every_table_of_sqlite() {
     assert!(missing.is_empty(), "tables PostgreSQL lacks: {missing:?}");
 }
 
+/// A SQLite engine in a folder of its own, for a test that runs on both databases.
+pub(crate) async fn sqlite_engine() -> (StorageEngine, std::path::PathBuf) {
+    let dir = std::env::temp_dir().join(format!("repomemo-test-{}", uuid::Uuid::new_v4()));
+    (StorageEngine::open(StorageConfig::new(&dir)).await.unwrap(), dir)
+}
+
+/// Writes a test once and runs it on SQLite (`name::sqlite`) and on PostgreSQL (`name::postgres_run`, which returns at once
+/// when `REPOMEMO_TEST_DATABASE_URL` is not set). Only modules that are ported may be used inside it: a test that needs one that is not
+/// carries `#[ignore = "needs … (V0.11.N)"]`, which applies to the PostgreSQL run only, and loses it when that row lands.
+macro_rules! on_both {
+    ($(#[$meta:meta])* async fn $name:ident($storage:ident) $body:block) => {
+        mod $name {
+            #[allow(unused_imports)]
+            use super::*;
+
+            async fn run($storage: &$crate::StorageEngine) $body
+
+            #[tokio::test]
+            async fn sqlite() {
+                let (engine, dir) = $crate::tests_postgres::sqlite_engine().await;
+                run(&engine).await;
+                engine.close().await;
+                let _ = std::fs::remove_dir_all(dir);
+            }
+
+            $(#[$meta])*
+            #[tokio::test]
+            async fn postgres_run() {
+                if let Some(pg) = $crate::tests_postgres::postgres_engine().await {
+                    run(&pg.engine).await;
+                    pg.finish().await;
+                }
+            }
+        }
+    };
+}
+pub(crate) use on_both;
+
 /// An engine on a fresh PostgreSQL schema (or nothing, when no database is named), for the modules that are ported.
-struct PgEngine {
-    engine: StorageEngine,
+pub(crate) struct PgEngine {
+    pub(crate) engine: StorageEngine,
     admin: PgPool,
     schema: String,
     dir: std::path::PathBuf,
 }
 
-async fn postgres_engine() -> Option<PgEngine> {
+pub(crate) async fn postgres_engine() -> Option<PgEngine> {
     let url = std::env::var("REPOMEMO_TEST_DATABASE_URL")
         .ok()
         .filter(|url| !url.is_empty())?;
@@ -113,7 +151,7 @@ async fn postgres_engine() -> Option<PgEngine> {
 }
 
 impl PgEngine {
-    async fn finish(self) {
+    pub(crate) async fn finish(self) {
         self.engine.close().await;
         sqlx::query(sqlx::AssertSqlSafe(format!("DROP SCHEMA {} CASCADE", self.schema)))
             .execute(&self.admin)

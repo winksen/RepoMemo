@@ -48,13 +48,13 @@ impl StorageEngine {
             account_observer: Arc::new(RwLock::new(None)),
         };
         // A starting server owns its database alone: a run that was waiting for a model when the last one stopped is gone.
-        // Not ported yet, so on PostgreSQL they wait for their areas (the owed list of postgres-port.md).
+        // Not ported yet, so on PostgreSQL it waits for its area (the owed list of postgres-port.md).
         if engine.db.backend() == dialect::Backend::Sqlite {
             engine.clear_agent_run_reservations().await?;
-            let sealed = engine.seal_plaintext_provider_keys().await?;
-            if sealed > 0 {
-                tracing::info!(count = sealed, "Encrypted AI provider API keys stored in plain text");
-            }
+        }
+        let sealed = engine.seal_plaintext_provider_keys().await?;
+        if sealed > 0 {
+            tracing::info!(count = sealed, "Encrypted AI provider API keys stored in plain text");
         }
         Ok(engine)
     }

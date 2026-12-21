@@ -51,6 +51,58 @@ val_from! {
     Vec<u8> => Bytes, |v| Some(v);
 }
 
+/// Bound values: also by reference, for what a caller holds as `&i64` or `&Option<String>`.
+impl From<&i64> for Val {
+    fn from(v: &i64) -> Self {
+        Val::Int(Some(*v))
+    }
+}
+
+impl From<&Option<String>> for Val {
+    fn from(v: &Option<String>) -> Self {
+        Val::Text(v.clone())
+    }
+}
+
+impl From<usize> for Val {
+    fn from(v: usize) -> Self {
+        Val::Int(i64::try_from(v).ok())
+    }
+}
+
+/// What a row becomes: a tuple of columns read by position, or a struct that reads its own (`from_row`).
+pub(crate) trait FromDbRow: Sized {
+    fn from_db_row(row: &DbRow) -> Result<Self, sqlx::Error>;
+}
+
+macro_rules! tuple_from_row {
+    ($(($($t:ident $i:tt),+))*) => {$(
+        impl<$($t),+> FromDbRow for ($($t,)+)
+        where
+            $($t: for<'r> Decode<'r, Sqlite> + Type<Sqlite> + for<'r> Decode<'r, Postgres> + Type<Postgres>),+
+        {
+            fn from_db_row(row: &DbRow) -> Result<Self, sqlx::Error> {
+                Ok(($(row.get::<$t>($i)?,)+))
+            }
+        }
+    )*};
+}
+
+tuple_from_row! {
+    (A 0)
+    (A 0, B 1)
+    (A 0, B 1, C 2)
+    (A 0, B 1, C 2, D 3)
+    (A 0, B 1, C 2, D 3, E 4)
+    (A 0, B 1, C 2, D 3, E 4, F 5)
+    (A 0, B 1, C 2, D 3, E 4, F 5, G 6)
+    (A 0, B 1, C 2, D 3, E 4, F 5, G 6, H 7)
+    (A 0, B 1, C 2, D 3, E 4, F 5, G 6, H 7, I 8)
+    (A 0, B 1, C 2, D 3, E 4, F 5, G 6, H 7, I 8, J 9)
+    (A 0, B 1, C 2, D 3, E 4, F 5, G 6, H 7, I 8, J 9, K 10)
+    (A 0, B 1, C 2, D 3, E 4, F 5, G 6, H 7, I 8, J 9, K 10, L 11)
+}
+
 /// A row from either database. Read a column by position.
 pub(crate) enum DbRow {
     Sqlite(SqliteRow),
@@ -281,6 +333,24 @@ impl<'a> Query<'a> {
     /// The one row the statement returns; `sqlx::Error::RowNotFound` when there is none.
     pub(crate) async fn fetch_one(self) -> Result<DbRow, sqlx::Error> {
         self.fetch_optional().await?.ok_or(sqlx::Error::RowNotFound)
+    }
+
+    /// Every row, read as `T`.
+    pub(crate) async fn fetch_all_as<T: FromDbRow>(self) -> Result<Vec<T>, sqlx::Error> {
+        self.fetch_all().await?.iter().map(T::from_db_row).collect()
+    }
+
+    /// The one row, read as `T`, or `None`.
+    pub(crate) async fn fetch_optional_as<T: FromDbRow>(self) -> Result<Option<T>, sqlx::Error> {
+        self.fetch_optional().await?.map(|row| T::from_db_row(&row)).transpose()
+    }
+
+    /// The first column of every row.
+    pub(crate) async fn scalar_all<T>(self) -> Result<Vec<T>, sqlx::Error>
+    where
+        T: for<'r> Decode<'r, Sqlite> + Type<Sqlite> + for<'r> Decode<'r, Postgres> + Type<Postgres>,
+    {
+        self.fetch_all().await?.iter().map(|row| row.get(0)).collect()
     }
 
     /// The first column of the one row the statement returns.

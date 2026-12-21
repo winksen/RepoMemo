@@ -383,7 +383,8 @@ pub(crate) struct SymbolRow {
     pub(crate) metadata_json: String,
 }
 
-#[derive(Debug, sqlx::FromRow)]
+/// `id, workspace_id, provider_type, name, base_url, model, embedding_model, enabled, metadata_json`, by position.
+#[derive(Debug)]
 pub(crate) struct ProviderSettingsRow {
     pub(crate) id: String,
     pub(crate) workspace_id: Option<String>,
@@ -394,6 +395,22 @@ pub(crate) struct ProviderSettingsRow {
     pub(crate) embedding_model: Option<String>,
     pub(crate) enabled: bool,
     pub(crate) metadata_json: String,
+}
+
+impl db::FromDbRow for ProviderSettingsRow {
+    fn from_db_row(row: &db::DbRow) -> Result<Self, sqlx::Error> {
+        Ok(Self {
+            id: row.get(0)?,
+            workspace_id: row.get(1)?,
+            provider_type: row.get(2)?,
+            name: row.get(3)?,
+            base_url: row.get(4)?,
+            model: row.get(5)?,
+            embedding_model: row.get(6)?,
+            enabled: row.get::<i64>(7)? != 0,
+            metadata_json: row.get(8)?,
+        })
+    }
 }
 
 #[derive(Debug, sqlx::FromRow)]

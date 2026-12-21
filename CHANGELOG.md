@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.484 (2026-12-20)
+
+Port: sign-in (planned as V0.11.170)
+
+### Changed
+- For contributors: invitations, personal tokens, password and address links, provider sign-in and its handoffs, repository credentials and webhook calls, first-run setup and AI provider settings (`access.rs`, `identity.rs`, `credentials.rs`, `setup.rs`, `providers.rs`) now run on SQLite or PostgreSQL through the query layer of V0.11.483, and so does the access check of an account (`user_access`). Their tests run on both databases; two that need organizations wait for V0.11.171 on PostgreSQL. SQLite behaves as before.
+- Linking a provider identity now names its key in the statement (`ON CONFLICT (issuer, subject)`) and refuses an account already linked to the same provider under another subject before it writes, which gives the same refusal as before on SQLite. The list of webhook calls breaks a tie between two calls at the same millisecond by `rowid` on SQLite and by id on PostgreSQL.
+
+### Checks
+- The sign-in tests (28) and the new provider test passed on SQLite and on PostgreSQL 15 (local container, since removed); two ignored on PostgreSQL as said. The full storage run gives the same five failures on SQLite as before this release. The CI job has not run.
+
 ## V0.11.483 (2026-12-20)
 
 Porting recipe and pilot (planned as V0.11.169)

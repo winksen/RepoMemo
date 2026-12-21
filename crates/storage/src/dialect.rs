@@ -112,6 +112,15 @@ pub(crate) fn row_number(backend: Backend, key_column: &str) -> String {
     }
 }
 
+/// What breaks a tie between rows with the same sort key, newest last: SQLite's `rowid` (insertion order); PostgreSQL has none, so
+/// the table's text id, which is unique but not in insertion order. Use it after a time in `ORDER BY`.
+pub(crate) fn tiebreak(backend: Backend, id_column: &str) -> String {
+    match backend {
+        Backend::Sqlite => "rowid".to_owned(),
+        Backend::Postgres => id_column.to_owned(),
+    }
+}
+
 /// The start of "insert, or do nothing when the row is there": `INSERT OR IGNORE INTO` on SQLite, `INSERT INTO` on PostgreSQL. Pair
 /// it with `on_conflict_ignore` at the end of the statement.
 pub(crate) fn insert_ignore(backend: Backend) -> &'static str {

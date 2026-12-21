@@ -155,29 +155,25 @@ impl StorageEngine {
         let id = Uuid::new_v4().to_string();
         let raw = new_secret();
         let now = Utc::now();
-        let mut tx = self.db.writer().begin().await?;
-        sqlx::query(
-            "UPDATE invitations SET revoked_at = ?1 WHERE email = ?2 AND target_type = ?3 AND target_id = ?4 AND accepted_at IS NULL AND revoked_at IS NULL",
-        )
-        .bind(now.to_rfc3339())
-        .bind(&email)
-        .bind(target_type)
-        .bind(target_id)
-        .execute(&mut *tx)
+        let mut tx = self.db.begin().await?;
+        tx.query("UPDATE invitations SET revoked_at = ?1 WHERE email = ?2 AND target_type = ?3 AND target_id = ?4 AND accepted_at IS NULL AND revoked_at IS NULL",)
+.bind(now.to_rfc3339())
+.bind(&email)
+.bind(target_type)
+.bind(target_id)
+.execute()
         .await?;
-        sqlx::query(
-            "INSERT INTO invitations (id, token_hash, email, target_type, target_id, role, invited_by_user_id, created_at, expires_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
-        )
-        .bind(&id)
-        .bind(hash_secret(&raw))
-        .bind(&email)
-        .bind(target_type)
-        .bind(target_id)
-        .bind(role)
-        .bind(invited_by)
-        .bind(now.to_rfc3339())
-        .bind((now + Duration::days(ttl_days)).to_rfc3339())
-        .execute(&mut *tx)
+        tx.query("INSERT INTO invitations (id, token_hash, email, target_type, target_id, role, invited_by_user_id, created_at, expires_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",)
+.bind(&id)
+.bind(hash_secret(&raw))
+.bind(&email)
+.bind(target_type)
+.bind(target_id)
+.bind(role)
+.bind(invited_by)
+.bind(now.to_rfc3339())
+.bind((now + Duration::days(ttl_days)).to_rfc3339())
+.execute()
         .await?;
         tx.commit().await?;
         let invitation = self
@@ -190,13 +186,13 @@ impl StorageEngine {
 
     /// Invitations to a target that can still be accepted, newest first.
     pub async fn list_pending_invitations(&self, target_type: &str, target_id: &str) -> Result<Vec<Invitation>> {
-        let rows = sqlx::query_as::<_, InvitationRow>(sqlx::AssertSqlSafe(format!(
+        let rows = self.db.read(format!(
             "SELECT {INVITATION_COLUMNS} FROM invitations i LEFT JOIN users u ON u.id = i.invited_by_user_id WHERE i.target_type = ?1 AND i.target_id = ?2 AND i.accepted_at IS NULL AND i.revoked_at IS NULL AND i.expires_at > ?3 ORDER BY i.created_at DESC"
-        )))
-        .bind(target_type)
-        .bind(target_id)
-        .bind(Utc::now().to_rfc3339())
-        .fetch_all(self.reader())
+        ))
+.bind(target_type)
+.bind(target_id)
+.bind(Utc::now().to_rfc3339())
+.fetch_all_as::<InvitationRow>()
         .await?;
         Ok(rows
             .into_iter()
@@ -205,21 +201,21 @@ impl StorageEngine {
     }
 
     pub async fn find_invitation(&self, id: &str) -> Result<Option<StoredInvitation>> {
-        let row = sqlx::query_as::<_, InvitationRow>(sqlx::AssertSqlSafe(format!(
+        let row = self.db.read(format!(
             "SELECT {INVITATION_COLUMNS} FROM invitations i LEFT JOIN users u ON u.id = i.invited_by_user_id WHERE i.id = ?1"
-        )))
-        .bind(id)
-        .fetch_optional(self.reader())
+        ))
+.bind(id)
+.fetch_optional_as::<InvitationRow>()
         .await?;
         Ok(row.map(invitation_from_row))
     }
 
     pub async fn find_invitation_by_token(&self, raw: &str) -> Result<Option<StoredInvitation>> {
-        let row = sqlx::query_as::<_, InvitationRow>(sqlx::AssertSqlSafe(format!(
+        let row = self.db.read(format!(
             "SELECT {INVITATION_COLUMNS} FROM invitations i LEFT JOIN users u ON u.id = i.invited_by_user_id WHERE i.token_hash = ?1"
-        )))
-        .bind(hash_secret(raw.trim()))
-        .fetch_optional(self.reader())
+        ))
+.bind(hash_secret(raw.trim()))
+.fetch_optional_as::<InvitationRow>()
         .await?;
         Ok(row.map(invitation_from_row))
     }
@@ -236,45 +232,48 @@ impl StorageEngine {
             "organization" => "SELECT o.name, o.name, o.id FROM organizations o WHERE o.id = ?1",
             _ => return Ok(None),
         };
-        Ok(sqlx::query_as::<_, (String, String, String)>(query)
+        Ok(self
+            .db
+            .read(query)
             .bind(target_id)
-            .fetch_optional(self.reader())
+            .fetch_optional_as::<(String, String, String)>()
             .await?)
     }
 
     /// Withdraws a pending invitation. Returns whether one was withdrawn.
     pub async fn revoke_invitation(&self, id: &str) -> Result<bool> {
-        let changed = sqlx::query(
-            "UPDATE invitations SET revoked_at = ?1 WHERE id = ?2 AND accepted_at IS NULL AND revoked_at IS NULL",
-        )
-        .bind(Utc::now().to_rfc3339())
-        .bind(id)
-        .execute(self.db.writer())
-        .await?;
-        Ok(changed.rows_affected() > 0)
+        let changed = self
+            .db
+            .write(
+                "UPDATE invitations SET revoked_at = ?1 WHERE id = ?2 AND accepted_at IS NULL AND revoked_at IS NULL",
+            )
+            .bind(Utc::now().to_rfc3339())
+            .bind(id)
+            .execute()
+            .await?;
+        Ok(changed > 0)
     }
 
     /// Marks an invitation used, once: returns false when it was used,
     /// withdrawn or expired in the meantime.
     pub async fn mark_invitation_accepted(&self, id: &str, user_id: &str) -> Result<bool> {
         let now = Utc::now().to_rfc3339();
-        let changed = sqlx::query(
-            "UPDATE invitations SET accepted_at = ?1, accepted_by_user_id = ?2 WHERE id = ?3 AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at > ?1",
-        )
-        .bind(&now)
-        .bind(user_id)
-        .bind(id)
-        .execute(self.db.writer())
+        let changed = self.db.write("UPDATE invitations SET accepted_at = ?1, accepted_by_user_id = ?2 WHERE id = ?3 AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at > ?1",)
+.bind(&now)
+.bind(user_id)
+.bind(id)
+.execute()
         .await?;
-        Ok(changed.rows_affected() > 0)
+        Ok(changed > 0)
     }
 
     /// Gives a marked invitation back if joining failed afterwards, so the
     /// link can be tried again.
     pub async fn unmark_invitation_accepted(&self, id: &str) -> Result<()> {
-        sqlx::query("UPDATE invitations SET accepted_at = NULL, accepted_by_user_id = NULL WHERE id = ?1")
+        self.db
+            .write("UPDATE invitations SET accepted_at = NULL, accepted_by_user_id = NULL WHERE id = ?1")
             .bind(id)
-            .execute(self.db.writer())
+            .execute()
             .await?;
         Ok(())
     }
@@ -292,31 +291,27 @@ impl StorageEngine {
         let raw = new_secret();
         let now = Utc::now();
         let expires_at = (now + Duration::hours(ttl_hours)).to_rfc3339();
-        let mut tx = self.db.writer().begin().await?;
-        sqlx::query("DELETE FROM password_resets WHERE user_id = ?1 AND used_at IS NULL")
+        let mut tx = self.db.begin().await?;
+        tx.query("DELETE FROM password_resets WHERE user_id = ?1 AND used_at IS NULL")
             .bind(user_id)
-            .execute(&mut *tx)
+            .execute()
             .await?;
-        sqlx::query(
-            "INSERT INTO password_resets (token_hash, user_id, created_by_user_id, created_at, expires_at) VALUES (?1, ?2, ?3, ?4, ?5)",
-        )
-        .bind(hash_secret(&raw))
-        .bind(user_id)
-        .bind(created_by)
-        .bind(now.to_rfc3339())
-        .bind(&expires_at)
-        .execute(&mut *tx)
+        tx.query("INSERT INTO password_resets (token_hash, user_id, created_by_user_id, created_at, expires_at) VALUES (?1, ?2, ?3, ?4, ?5)",)
+.bind(hash_secret(&raw))
+.bind(user_id)
+.bind(created_by)
+.bind(now.to_rfc3339())
+.bind(&expires_at)
+.execute()
         .await?;
         tx.commit().await?;
         Ok((raw, expires_at))
     }
 
     pub async fn find_password_reset(&self, raw: &str) -> Result<Option<PasswordReset>> {
-        let row = sqlx::query_as::<_, (String, String, Option<String>, String, Option<String>)>(
-            "SELECT u.id, u.display_name, u.email, r.expires_at, r.used_at FROM password_resets r JOIN users u ON u.id = r.user_id WHERE r.token_hash = ?1",
-        )
-        .bind(hash_secret(raw.trim()))
-        .fetch_optional(self.reader())
+        let row = self.db.read("SELECT u.id, u.display_name, u.email, r.expires_at, r.used_at FROM password_resets r JOIN users u ON u.id = r.user_id WHERE r.token_hash = ?1",)
+.bind(hash_secret(raw.trim()))
+.fetch_optional_as::<(String, String, Option<String>, String, Option<String>)>()
         .await?;
         Ok(row.map(|(id, display_name, email, expires_at, used_at)| PasswordReset {
             user: SharedUser {
@@ -333,28 +328,28 @@ impl StorageEngine {
     /// unknown, used or expired.
     pub async fn consume_password_reset(&self, raw: &str) -> Result<Option<String>> {
         let now = Utc::now().to_rfc3339();
-        let user_id = sqlx::query_scalar::<_, String>(
-            "UPDATE password_resets SET used_at = ?1 WHERE token_hash = ?2 AND used_at IS NULL AND expires_at > ?1 RETURNING user_id",
-        )
-        .bind(&now)
-        .bind(hash_secret(raw.trim()))
-        .fetch_optional(self.db.writer())
+        let user_id = self.db.write("UPDATE password_resets SET used_at = ?1 WHERE token_hash = ?2 AND used_at IS NULL AND expires_at > ?1 RETURNING user_id",)
+.bind(&now)
+.bind(hash_secret(raw.trim()))
+.scalar_optional::<String>()
         .await?;
         Ok(user_id)
     }
 
     /// Deletes invitations and reset links that expired before `cutoff`.
     pub async fn purge_expired_access_links(&self, cutoff: &str) -> Result<u64> {
-        let invitations = sqlx::query("DELETE FROM invitations WHERE expires_at < ?1")
+        let invitations = self
+            .db
+            .write("DELETE FROM invitations WHERE expires_at < ?1")
             .bind(cutoff)
-            .execute(self.db.writer())
-            .await?
-            .rows_affected();
-        let resets = sqlx::query("DELETE FROM password_resets WHERE expires_at < ?1")
+            .execute()
+            .await?;
+        let resets = self
+            .db
+            .write("DELETE FROM password_resets WHERE expires_at < ?1")
             .bind(cutoff)
-            .execute(self.db.writer())
-            .await?
-            .rows_affected();
+            .execute()
+            .await?;
         Ok(invitations + resets)
     }
 
@@ -404,28 +399,28 @@ impl StorageEngine {
             last_used_at: None,
             workspaces: workspaces.map(<[String]>::to_vec),
         };
-        let mut tx = self.db.writer().begin().await?;
-        sqlx::query(
-            "INSERT INTO personal_access_tokens (id, user_id, name, token_hash, prefix, scope, created_at, expires_at, restricted, mcp) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
-        )
-        .bind(&id)
-        .bind(user_id)
-        .bind(&token.name)
-        .bind(hash_secret(&raw))
-        .bind(&prefix)
-        .bind(stored_scope)
-        .bind(&token.created_at)
-        .bind(&token.expires_at)
-        .bind(i64::from(workspaces.is_some()))
-        .bind(mcp)
-        .execute(&mut *tx)
+        let mut tx = self.db.begin().await?;
+        tx.query("INSERT INTO personal_access_tokens (id, user_id, name, token_hash, prefix, scope, created_at, expires_at, restricted, mcp) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",)
+.bind(&id)
+.bind(user_id)
+.bind(&token.name)
+.bind(hash_secret(&raw))
+.bind(&prefix)
+.bind(stored_scope)
+.bind(&token.created_at)
+.bind(&token.expires_at)
+.bind(i64::from(workspaces.is_some()))
+.bind(mcp)
+.execute()
         .await?;
         for workspace in workspaces.unwrap_or_default() {
-            sqlx::query("INSERT OR IGNORE INTO personal_token_workspaces (token_id, workspace_id) VALUES (?1, ?2)")
-                .bind(&id)
-                .bind(workspace)
-                .execute(&mut *tx)
-                .await?;
+            tx.query(
+                "INSERT INTO personal_token_workspaces (token_id, workspace_id) VALUES (?1, ?2) ON CONFLICT DO NOTHING",
+            )
+            .bind(&id)
+            .bind(workspace)
+            .execute()
+            .await?;
         }
         tx.commit().await?;
         Ok((token, raw))
@@ -433,46 +428,47 @@ impl StorageEngine {
 
     /// The workspaces a token is limited to: `None` when it is not limited.
     pub async fn token_workspaces(&self, token_id: &str) -> Result<Option<Vec<String>>> {
-        let restricted: Option<i64> = sqlx::query_scalar("SELECT restricted FROM personal_access_tokens WHERE id = ?1")
+        let restricted: Option<i64> = self
+            .db
+            .read("SELECT restricted FROM personal_access_tokens WHERE id = ?1")
             .bind(token_id)
-            .fetch_optional(self.reader())
+            .scalar_optional()
             .await?;
         if restricted != Some(1) {
             return Ok(None);
         }
         Ok(Some(
-            sqlx::query_scalar(
-                "SELECT workspace_id FROM personal_token_workspaces WHERE token_id = ?1 ORDER BY workspace_id",
-            )
-            .bind(token_id)
-            .fetch_all(self.reader())
-            .await?,
+            self.db
+                .read("SELECT workspace_id FROM personal_token_workspaces WHERE token_id = ?1 ORDER BY workspace_id")
+                .bind(token_id)
+                .scalar_all()
+                .await?,
         ))
     }
 
     /// Limits one of the user's tokens to these workspaces (replacing an earlier choice). Returns whether it existed.
     pub async fn set_token_workspaces(&self, user_id: &str, token_id: &str, workspaces: &[String]) -> Result<bool> {
-        let mut tx = self.db.writer().begin().await?;
-        let changed = sqlx::query(
-            "UPDATE personal_access_tokens SET restricted = 1 WHERE id = ?1 AND user_id = ?2 AND revoked_at IS NULL",
-        )
-        .bind(token_id)
-        .bind(user_id)
-        .execute(&mut *tx)
+        let mut tx = self.db.begin().await?;
+        let changed = tx.query("UPDATE personal_access_tokens SET restricted = 1 WHERE id = ?1 AND user_id = ?2 AND revoked_at IS NULL",)
+.bind(token_id)
+.bind(user_id)
+.execute()
         .await?;
-        if changed.rows_affected() == 0 {
+        if changed == 0 {
             return Ok(false);
         }
-        sqlx::query("DELETE FROM personal_token_workspaces WHERE token_id = ?1")
+        tx.query("DELETE FROM personal_token_workspaces WHERE token_id = ?1")
             .bind(token_id)
-            .execute(&mut *tx)
+            .execute()
             .await?;
         for workspace in workspaces {
-            sqlx::query("INSERT OR IGNORE INTO personal_token_workspaces (token_id, workspace_id) VALUES (?1, ?2)")
-                .bind(token_id)
-                .bind(workspace)
-                .execute(&mut *tx)
-                .await?;
+            tx.query(
+                "INSERT INTO personal_token_workspaces (token_id, workspace_id) VALUES (?1, ?2) ON CONFLICT DO NOTHING",
+            )
+            .bind(token_id)
+            .bind(workspace)
+            .execute()
+            .await?;
         }
         tx.commit().await?;
         Ok(true)
@@ -493,11 +489,9 @@ impl StorageEngine {
             Option<String>,
             i64,
         );
-        let rows: Vec<Row> = sqlx::query_as(
-            "SELECT t.id, u.id, u.email, u.display_name, t.name, t.prefix, CASE WHEN t.mcp = 1 THEN 'mcp' ELSE t.scope END, t.expires_at, t.last_used_at, t.restricted FROM personal_access_tokens t JOIN users u ON u.id = t.user_id WHERE t.revoked_at IS NULL AND t.expires_at > ?1 ORDER BY t.expires_at LIMIT 1000",
-        )
-        .bind(Utc::now().to_rfc3339())
-        .fetch_all(self.reader())
+        let rows: Vec<Row> = self.db.read("SELECT t.id, u.id, u.email, u.display_name, t.name, t.prefix, CASE WHEN t.mcp = 1 THEN 'mcp' ELSE t.scope END, t.expires_at, t.last_used_at, t.restricted FROM personal_access_tokens t JOIN users u ON u.id = t.user_id WHERE t.revoked_at IS NULL AND t.expires_at > ?1 ORDER BY t.expires_at LIMIT 1000",)
+.bind(Utc::now().to_rfc3339())
+.fetch_all_as()
         .await?;
         let mut inventory = Vec::new();
         for (id, user_id, email, name, token_name, prefix, scope, expires_at, last_used_at, restricted) in rows {
@@ -516,23 +510,19 @@ impl StorageEngine {
 
     /// Revokes any token by its id, for an administrator. Returns the owner's id when it existed.
     pub async fn revoke_token_by_id(&self, token_id: &str) -> Result<Option<String>> {
-        Ok(sqlx::query_scalar(
-            "UPDATE personal_access_tokens SET revoked_at = ?1 WHERE id = ?2 AND revoked_at IS NULL RETURNING user_id",
-        )
-        .bind(Utc::now().to_rfc3339())
-        .bind(token_id)
-        .fetch_optional(self.db.writer())
+        Ok(self.db.write("UPDATE personal_access_tokens SET revoked_at = ?1 WHERE id = ?2 AND revoked_at IS NULL RETURNING user_id",)
+.bind(Utc::now().to_rfc3339())
+.bind(token_id)
+.scalar_optional()
         .await?)
     }
 
     /// The user's tokens that are not revoked, expired ones included (the
     /// owner sees that they expired), newest first.
     pub async fn list_personal_tokens(&self, user_id: &str) -> Result<Vec<PersonalAccessToken>> {
-        let rows = sqlx::query_as::<_, TokenRow>(
-            "SELECT id, name, prefix, CASE WHEN mcp = 1 THEN 'mcp' ELSE scope END, created_at, expires_at, last_used_at FROM personal_access_tokens WHERE user_id = ?1 AND revoked_at IS NULL ORDER BY created_at DESC",
-        )
-        .bind(user_id)
-        .fetch_all(self.reader())
+        let rows = self.db.read("SELECT id, name, prefix, CASE WHEN mcp = 1 THEN 'mcp' ELSE scope END, created_at, expires_at, last_used_at FROM personal_access_tokens WHERE user_id = ?1 AND revoked_at IS NULL ORDER BY created_at DESC",)
+.bind(user_id)
+.fetch_all_as::<TokenRow>()
         .await?;
         let mut tokens: Vec<PersonalAccessToken> = rows.into_iter().map(token_from_row).collect();
         for token in &mut tokens {
@@ -543,38 +533,35 @@ impl StorageEngine {
 
     /// Revokes one of the user's tokens. Returns whether it existed.
     pub async fn revoke_personal_token(&self, user_id: &str, token_id: &str) -> Result<bool> {
-        let changed = sqlx::query(
-            "UPDATE personal_access_tokens SET revoked_at = ?1 WHERE id = ?2 AND user_id = ?3 AND revoked_at IS NULL",
-        )
-        .bind(Utc::now().to_rfc3339())
-        .bind(token_id)
-        .bind(user_id)
-        .execute(self.db.writer())
+        let changed = self.db.write("UPDATE personal_access_tokens SET revoked_at = ?1 WHERE id = ?2 AND user_id = ?3 AND revoked_at IS NULL",)
+.bind(Utc::now().to_rfc3339())
+.bind(token_id)
+.bind(user_id)
+.execute()
         .await?;
-        Ok(changed.rows_affected() > 0)
+        Ok(changed > 0)
     }
 
     /// Revokes every token of a user. Returns how many were revoked.
     pub async fn revoke_user_personal_tokens(&self, user_id: &str) -> Result<u64> {
-        Ok(
-            sqlx::query("UPDATE personal_access_tokens SET revoked_at = ?1 WHERE user_id = ?2 AND revoked_at IS NULL")
-                .bind(Utc::now().to_rfc3339())
-                .bind(user_id)
-                .execute(self.db.writer())
-                .await?
-                .rows_affected(),
-        )
+        Ok(self
+            .db
+            .write("UPDATE personal_access_tokens SET revoked_at = ?1 WHERE user_id = ?2 AND revoked_at IS NULL")
+            .bind(Utc::now().to_rfc3339())
+            .bind(user_id)
+            .execute()
+            .await?)
     }
 
     /// Whether a personal access token still exists: not revoked and not expired. The event
     /// streams it opened ask this, so revoking a token ends them (E15).
     pub async fn personal_token_active(&self, token_id: &str) -> Result<bool> {
-        let expires_at = sqlx::query_scalar::<_, String>(
-            "SELECT expires_at FROM personal_access_tokens WHERE id = ?1 AND revoked_at IS NULL",
-        )
-        .bind(token_id)
-        .fetch_optional(self.reader())
-        .await?;
+        let expires_at = self
+            .db
+            .read("SELECT expires_at FROM personal_access_tokens WHERE id = ?1 AND revoked_at IS NULL")
+            .bind(token_id)
+            .scalar_optional::<String>()
+            .await?;
         Ok(expires_at.is_some_and(|at| at > Utc::now().to_rfc3339()))
     }
 
@@ -585,11 +572,9 @@ impl StorageEngine {
             return Ok(None);
         }
         let now = Utc::now();
-        let row = sqlx::query_as::<_, (String, String, String, String, Option<String>)>(
-            "SELECT id, user_id, CASE WHEN mcp = 1 THEN 'mcp' ELSE scope END, expires_at, last_used_at FROM personal_access_tokens WHERE token_hash = ?1 AND revoked_at IS NULL",
-        )
-        .bind(hash_secret(raw))
-        .fetch_optional(self.reader())
+        let row = self.db.read("SELECT id, user_id, CASE WHEN mcp = 1 THEN 'mcp' ELSE scope END, expires_at, last_used_at FROM personal_access_tokens WHERE token_hash = ?1 AND revoked_at IS NULL",)
+.bind(hash_secret(raw))
+.fetch_optional_as::<(String, String, String, String, Option<String>)>()
         .await?;
         let Some((token_id, user_id, scope, expires_at, last_used_at)) = row else {
             return Ok(None);
@@ -599,10 +584,11 @@ impl StorageEngine {
         }
         let stale = (now - Duration::minutes(LAST_USED_RESOLUTION_MINUTES)).to_rfc3339();
         if last_used_at.is_none_or(|used| used < stale) {
-            sqlx::query("UPDATE personal_access_tokens SET last_used_at = ?1 WHERE id = ?2")
+            self.db
+                .write("UPDATE personal_access_tokens SET last_used_at = ?1 WHERE id = ?2")
                 .bind(now.to_rfc3339())
                 .bind(&token_id)
-                .execute(self.db.writer())
+                .execute()
                 .await?;
         }
         Ok(Some(PersonalTokenGrant {
@@ -619,27 +605,31 @@ impl StorageEngine {
 
     /// The account's address counts as verified: it is, unless something marked it otherwise.
     pub async fn email_is_verified(&self, user_id: &str) -> Result<bool> {
-        let unverified = sqlx::query_scalar::<_, Option<String>>("SELECT email_unverified_at FROM users WHERE id = ?1")
+        let unverified = self
+            .db
+            .read("SELECT email_unverified_at FROM users WHERE id = ?1")
             .bind(user_id)
-            .fetch_optional(self.reader())
+            .scalar_optional::<Option<String>>()
             .await?
             .flatten();
         Ok(unverified.is_none())
     }
 
     pub async fn mark_email_unverified(&self, user_id: &str) -> Result<()> {
-        sqlx::query("UPDATE users SET email_unverified_at = ?2 WHERE id = ?1 AND email_unverified_at IS NULL")
+        self.db
+            .write("UPDATE users SET email_unverified_at = ?2 WHERE id = ?1 AND email_unverified_at IS NULL")
             .bind(user_id)
             .bind(Utc::now().to_rfc3339())
-            .execute(self.db.writer())
+            .execute()
             .await?;
         Ok(())
     }
 
     pub async fn mark_email_verified(&self, user_id: &str) -> Result<()> {
-        sqlx::query("UPDATE users SET email_unverified_at = NULL WHERE id = ?1")
+        self.db
+            .write("UPDATE users SET email_unverified_at = NULL WHERE id = ?1")
             .bind(user_id)
-            .execute(self.db.writer())
+            .execute()
             .await?;
         Ok(())
     }
@@ -654,20 +644,18 @@ impl StorageEngine {
         let raw = new_secret();
         let now = Utc::now();
         let expires_at = (now + Duration::hours(ttl_hours)).to_rfc3339();
-        let mut tx = self.db.writer().begin().await?;
-        sqlx::query("DELETE FROM email_verifications WHERE user_id = ?1 AND used_at IS NULL")
+        let mut tx = self.db.begin().await?;
+        tx.query("DELETE FROM email_verifications WHERE user_id = ?1 AND used_at IS NULL")
             .bind(user_id)
-            .execute(&mut *tx)
+            .execute()
             .await?;
-        sqlx::query(
-            "INSERT INTO email_verifications (token_hash, user_id, email, created_at, expires_at) VALUES (?1, ?2, ?3, ?4, ?5)",
-        )
-        .bind(hash_secret(&raw))
-        .bind(user_id)
-        .bind(email)
-        .bind(now.to_rfc3339())
-        .bind(&expires_at)
-        .execute(&mut *tx)
+        tx.query("INSERT INTO email_verifications (token_hash, user_id, email, created_at, expires_at) VALUES (?1, ?2, ?3, ?4, ?5)",)
+.bind(hash_secret(&raw))
+.bind(user_id)
+.bind(email)
+.bind(now.to_rfc3339())
+.bind(&expires_at)
+.execute()
         .await?;
         tx.commit().await?;
         Ok((raw, expires_at))
@@ -678,20 +666,19 @@ impl StorageEngine {
     /// expired, or made for an address that is neither the account's nor its pending one (it was replaced).
     pub async fn consume_email_verification(&self, raw: &str) -> Result<Option<(String, String)>> {
         let now = Utc::now().to_rfc3339();
-        let mut tx = self.db.writer().begin().await?;
-        let found = sqlx::query_as::<_, (String, String)>(
-            "UPDATE email_verifications SET used_at = ?1 WHERE token_hash = ?2 AND used_at IS NULL AND expires_at > ?1 RETURNING user_id, email",
-        )
-        .bind(&now)
-        .bind(hash_secret(raw.trim()))
-        .fetch_optional(&mut *tx)
+        let mut tx = self.db.begin().await?;
+        let found = tx.query("UPDATE email_verifications SET used_at = ?1 WHERE token_hash = ?2 AND used_at IS NULL AND expires_at > ?1 RETURNING user_id, email",)
+.bind(&now)
+.bind(hash_secret(raw.trim()))
+.fetch_optional_as::<(String, String)>()
         .await?;
         let Some((user_id, email)) = found else {
             return Ok(None);
         };
-        let current = sqlx::query_scalar::<_, String>("SELECT email FROM users WHERE id = ?1")
+        let current = tx
+            .query("SELECT email FROM users WHERE id = ?1")
             .bind(&user_id)
-            .fetch_optional(&mut *tx)
+            .scalar_optional::<String>()
             .await?;
         let Some(current) = current else {
             tx.commit().await?;
@@ -700,25 +687,26 @@ impl StorageEngine {
         if current != email {
             // A new address waiting for its link (V0.11.122): it replaces the account's address only now, when the
             // mailbox has proved it. Someone else may have taken it in the meantime.
-            let taken = sqlx::query_scalar::<_, String>("SELECT id FROM users WHERE email = ?1 AND id != ?2")
+            let taken = tx
+                .query("SELECT id FROM users WHERE email = ?1 AND id != ?2")
                 .bind(&email)
                 .bind(&user_id)
-                .fetch_optional(&mut *tx)
+                .scalar_optional::<String>()
                 .await?;
             if taken.is_some() {
                 tx.commit().await?;
                 repomemo_domain::bail_conflict!("An account already uses that email address.");
             }
-            sqlx::query("UPDATE users SET email = ?2, updated_at = ?3 WHERE id = ?1")
+            tx.query("UPDATE users SET email = ?2, updated_at = ?3 WHERE id = ?1")
                 .bind(&user_id)
                 .bind(&email)
                 .bind(&now)
-                .execute(&mut *tx)
+                .execute()
                 .await?;
         }
-        sqlx::query("UPDATE users SET email_unverified_at = NULL WHERE id = ?1")
+        tx.query("UPDATE users SET email_unverified_at = NULL WHERE id = ?1")
             .bind(&user_id)
-            .execute(&mut *tx)
+            .execute()
             .await?;
         tx.commit().await?;
         Ok(Some((user_id, email)))
@@ -728,10 +716,12 @@ impl StorageEngine {
     /// a new address waits for its link (V0.11.122), so membership and mentions keep resolving only verified addresses.
     pub async fn check_new_email_free(&self, user_id: &str, email: &str) -> Result<String> {
         let email = normalize_new_email(email)?;
-        let taken = sqlx::query_scalar::<_, String>("SELECT id FROM users WHERE email = ?1 AND id != ?2")
+        let taken = self
+            .db
+            .write("SELECT id FROM users WHERE email = ?1 AND id != ?2")
             .bind(&email)
             .bind(user_id)
-            .fetch_optional(self.db.writer())
+            .scalar_optional::<String>()
             .await?;
         if taken.is_some() {
             repomemo_domain::bail_conflict!("An account already uses that email address.");
@@ -742,29 +732,32 @@ impl StorageEngine {
     /// Gives the account another address, unverified. Pending links stop working.
     pub async fn change_user_email(&self, user_id: &str, email: &str) -> Result<SharedUser> {
         let email = normalize_new_email(email)?;
-        let taken = sqlx::query_scalar::<_, String>("SELECT id FROM users WHERE email = ?1 AND id != ?2")
+        let taken = self
+            .db
+            .write("SELECT id FROM users WHERE email = ?1 AND id != ?2")
             .bind(&email)
             .bind(user_id)
-            .fetch_optional(self.db.writer())
+            .scalar_optional::<String>()
             .await?;
         if taken.is_some() {
             repomemo_domain::bail_conflict!("An account already uses that email address.");
         }
         let now = Utc::now().to_rfc3339();
-        let mut tx = self.db.writer().begin().await?;
-        sqlx::query("UPDATE users SET email = ?2, email_unverified_at = ?3, updated_at = ?3 WHERE id = ?1")
+        let mut tx = self.db.begin().await?;
+        tx.query("UPDATE users SET email = ?2, email_unverified_at = ?3, updated_at = ?3 WHERE id = ?1")
             .bind(user_id)
             .bind(&email)
             .bind(&now)
-            .execute(&mut *tx)
+            .execute()
             .await?;
-        sqlx::query("DELETE FROM email_verifications WHERE user_id = ?1")
+        tx.query("DELETE FROM email_verifications WHERE user_id = ?1")
             .bind(user_id)
-            .execute(&mut *tx)
+            .execute()
             .await?;
-        let display_name = sqlx::query_scalar::<_, String>("SELECT display_name FROM users WHERE id = ?1")
+        let display_name = tx
+            .query("SELECT display_name FROM users WHERE id = ?1")
             .bind(user_id)
-            .fetch_one(&mut *tx)
+            .scalar::<String>()
             .await?;
         tx.commit().await?;
         Ok(SharedUser {
@@ -780,24 +773,24 @@ impl StorageEngine {
 
     /// Where a person wants a kind of notice: `both` (the default), `app`, `mail` or `none`.
     pub async fn notification_channel(&self, user_id: &str, kind: &str) -> Result<String> {
-        Ok(sqlx::query_scalar::<_, String>(
-            "SELECT channel FROM notification_preferences WHERE user_id = ?1 AND kind = ?2",
-        )
-        .bind(user_id)
-        .bind(kind)
-        .fetch_optional(self.reader())
-        .await?
-        .unwrap_or_else(|| "both".to_owned()))
+        Ok(self
+            .db
+            .read("SELECT channel FROM notification_preferences WHERE user_id = ?1 AND kind = ?2")
+            .bind(user_id)
+            .bind(kind)
+            .scalar_optional::<String>()
+            .await?
+            .unwrap_or_else(|| "both".to_owned()))
     }
 
     /// The choices a person made, by kind.
     pub async fn notification_preferences(&self, user_id: &str) -> Result<std::collections::HashMap<String, String>> {
-        let rows = sqlx::query_as::<_, (String, String)>(
-            "SELECT kind, channel FROM notification_preferences WHERE user_id = ?1",
-        )
-        .bind(user_id)
-        .fetch_all(self.reader())
-        .await?;
+        let rows = self
+            .db
+            .read("SELECT kind, channel FROM notification_preferences WHERE user_id = ?1")
+            .bind(user_id)
+            .fetch_all_as::<(String, String)>()
+            .await?;
         Ok(rows.into_iter().collect())
     }
 
@@ -805,16 +798,17 @@ impl StorageEngine {
         if !matches!(channel, "both" | "app" | "mail" | "none") {
             repomemo_domain::bail_invalid!("A notice goes to the app, to mail, to both or to none.");
         }
-        sqlx::query(
-            r#"INSERT INTO notification_preferences (user_id, kind, channel, updated_at) VALUES (?1, ?2, ?3, ?4)
+        self.db
+            .write(
+                r#"INSERT INTO notification_preferences (user_id, kind, channel, updated_at) VALUES (?1, ?2, ?3, ?4)
                ON CONFLICT(user_id, kind) DO UPDATE SET channel = excluded.channel, updated_at = excluded.updated_at"#,
-        )
-        .bind(user_id)
-        .bind(kind)
-        .bind(channel)
-        .bind(Utc::now().to_rfc3339())
-        .execute(self.db.writer())
-        .await?;
+            )
+            .bind(user_id)
+            .bind(kind)
+            .bind(channel)
+            .bind(Utc::now().to_rfc3339())
+            .execute()
+            .await?;
         Ok(())
     }
 
@@ -830,28 +824,26 @@ impl StorageEngine {
         until: &str,
     ) -> Result<()> {
         let now = Utc::now().to_rfc3339();
-        let mut tx = self.db.writer().begin().await?;
-        sqlx::query("DELETE FROM review_snoozes WHERE user_id = ?1 AND workspace_id = ?2 AND until <= ?3")
+        let mut tx = self.db.begin().await?;
+        tx.query("DELETE FROM review_snoozes WHERE user_id = ?1 AND workspace_id = ?2 AND until <= ?3")
             .bind(user_id)
             .bind(workspace_id)
             .bind(&now)
-            .execute(&mut *tx)
+            .execute()
             .await?;
-        let held = sqlx::query_scalar::<_, i64>(
-            "SELECT COUNT(*) FROM review_snoozes WHERE user_id = ?1 AND workspace_id = ?2 AND NOT (item_kind = ?3 AND item_id = ?4)",
-        )
-        .bind(user_id)
-        .bind(workspace_id)
-        .bind(kind)
-        .bind(item_id)
-        .fetch_one(&mut *tx)
+        let held = tx.query("SELECT COUNT(*) FROM review_snoozes WHERE user_id = ?1 AND workspace_id = ?2 AND NOT (item_kind = ?3 AND item_id = ?4)",)
+.bind(user_id)
+.bind(workspace_id)
+.bind(kind)
+.bind(item_id)
+.scalar::<i64>()
         .await?;
         if held >= REVIEW_SNOOZE_LIMIT {
             repomemo_domain::bail_invalid!(
                 "You have snoozed {REVIEW_SNOOZE_LIMIT} items in this workspace. Bring some back before snoozing more."
             );
         }
-        sqlx::query(
+        tx.query(
             r#"INSERT INTO review_snoozes (user_id, workspace_id, item_kind, item_id, until, created_at)
                VALUES (?1, ?2, ?3, ?4, ?5, ?6)
                ON CONFLICT(user_id, workspace_id, item_kind, item_id) DO UPDATE SET until = excluded.until"#,
@@ -862,7 +854,7 @@ impl StorageEngine {
         .bind(item_id)
         .bind(until)
         .bind(&now)
-        .execute(&mut *tx)
+        .execute()
         .await?;
         tx.commit().await?;
         Ok(())
@@ -876,14 +868,12 @@ impl StorageEngine {
         kind: &str,
         item_id: &str,
     ) -> Result<()> {
-        sqlx::query(
-            "DELETE FROM review_snoozes WHERE user_id = ?1 AND workspace_id = ?2 AND item_kind = ?3 AND item_id = ?4",
-        )
-        .bind(user_id)
-        .bind(workspace_id)
-        .bind(kind)
-        .bind(item_id)
-        .execute(self.db.writer())
+        self.db.write("DELETE FROM review_snoozes WHERE user_id = ?1 AND workspace_id = ?2 AND item_kind = ?3 AND item_id = ?4",)
+.bind(user_id)
+.bind(workspace_id)
+.bind(kind)
+.bind(item_id)
+.execute()
         .await?;
         Ok(())
     }
@@ -891,13 +881,11 @@ impl StorageEngine {
     /// The items this person has snoozed in a workspace that have not come back yet, as
     /// `(kind, id, until)`, the soonest to come back first.
     pub async fn review_snoozes(&self, user_id: &str, workspace_id: &str) -> Result<Vec<(String, String, String)>> {
-        Ok(sqlx::query_as::<_, (String, String, String)>(
-            "SELECT item_kind, item_id, until FROM review_snoozes WHERE user_id = ?1 AND workspace_id = ?2 AND until > ?3 ORDER BY until ASC, item_id ASC",
-        )
-        .bind(user_id)
-        .bind(workspace_id)
-        .bind(Utc::now().to_rfc3339())
-        .fetch_all(self.reader())
+        Ok(self.db.read("SELECT item_kind, item_id, until FROM review_snoozes WHERE user_id = ?1 AND workspace_id = ?2 AND until > ?3 ORDER BY until ASC, item_id ASC",)
+.bind(user_id)
+.bind(workspace_id)
+.bind(Utc::now().to_rfc3339())
+.fetch_all_as::<(String, String, String)>()
         .await?)
     }
 }
@@ -909,218 +897,204 @@ pub const REVIEW_SNOOZE_LIMIT: i64 = 500;
 mod tests {
     use super::*;
 
-    async fn storage() -> (StorageEngine, std::path::PathBuf) {
-        let dir = std::env::temp_dir().join(format!("repomemo-access-{}", Uuid::new_v4()));
-        let storage = StorageEngine::open(crate::StorageConfig::new(dir.clone()))
-            .await
-            .unwrap();
-        (storage, dir)
-    }
+    crate::tests_postgres::on_both! {
+        async fn invitations_are_single_use_and_the_newest_link_wins(storage) {
+            let inviter = storage.create_user("owner@example.com", "Owner", "hash").await.unwrap();
+            let (first, first_raw) = storage
+                .create_invitation("New@Example.com", "workspace", "ws", "member", &inviter.id, 7)
+                .await
+                .unwrap();
+            assert_eq!(first.email, "new@example.com");
+            let (second, second_raw) = storage
+                .create_invitation("new@example.com", "workspace", "ws", "viewer", &inviter.id, 7)
+                .await
+                .unwrap();
+            let old = storage.find_invitation_by_token(&first_raw).await.unwrap().unwrap();
+            assert!(old.unusable_reason().is_some(), "the older link is withdrawn");
+            assert_eq!(
+                storage.list_pending_invitations("workspace", "ws").await.unwrap().len(),
+                1
+            );
 
-    #[tokio::test]
-    async fn invitations_are_single_use_and_the_newest_link_wins() {
-        let (storage, dir) = storage().await;
-        let inviter = storage.create_user("owner@example.com", "Owner", "hash").await.unwrap();
-        let (first, first_raw) = storage
-            .create_invitation("New@Example.com", "workspace", "ws", "member", &inviter.id, 7)
-            .await
-            .unwrap();
-        assert_eq!(first.email, "new@example.com");
-        let (second, second_raw) = storage
-            .create_invitation("new@example.com", "workspace", "ws", "viewer", &inviter.id, 7)
-            .await
-            .unwrap();
-        let old = storage.find_invitation_by_token(&first_raw).await.unwrap().unwrap();
-        assert!(old.unusable_reason().is_some(), "the older link is withdrawn");
-        assert_eq!(
-            storage.list_pending_invitations("workspace", "ws").await.unwrap().len(),
-            1
-        );
-
-        let current = storage.find_invitation_by_token(&second_raw).await.unwrap().unwrap();
-        assert_eq!(current.invitation.id, second.id);
-        assert!(current.unusable_reason().is_none());
-        assert!(storage.mark_invitation_accepted(&second.id, &inviter.id).await.unwrap());
-        assert!(
-            !storage.mark_invitation_accepted(&second.id, &inviter.id).await.unwrap(),
-            "used once only"
-        );
-        assert!(storage
-            .list_pending_invitations("workspace", "ws")
-            .await
-            .unwrap()
-            .is_empty());
-        assert!(!storage.revoke_invitation(&first.id).await.unwrap());
-        let _ = std::fs::remove_dir_all(dir);
-    }
-
-    #[tokio::test]
-    async fn reset_links_work_once_and_replace_each_other() {
-        let (storage, dir) = storage().await;
-        let user = storage
-            .create_user("forgot@example.com", "Forgot", "hash")
-            .await
-            .unwrap();
-        let (first, _) = storage.create_password_reset(&user.id, &user.id, 24).await.unwrap();
-        let (second, _) = storage.create_password_reset(&user.id, &user.id, 24).await.unwrap();
-        assert!(
-            storage.find_password_reset(&first).await.unwrap().is_none(),
-            "a new link replaces the old one"
-        );
-        assert_eq!(
-            storage.find_password_reset(&second).await.unwrap().unwrap().user.id,
-            user.id
-        );
-        assert_eq!(
-            storage.consume_password_reset(&second).await.unwrap().as_deref(),
-            Some(user.id.as_str())
-        );
-        assert_eq!(storage.consume_password_reset(&second).await.unwrap(), None);
-        let _ = std::fs::remove_dir_all(dir);
-    }
-
-    #[tokio::test]
-    async fn personal_tokens_authenticate_until_revoked() {
-        let (storage, dir) = storage().await;
-        let user = storage
-            .create_user("script@example.com", "Script", "hash")
-            .await
-            .unwrap();
-        let (token, raw) = storage.create_personal_token(&user.id, "CI", "read", 30).await.unwrap();
-        assert!(raw.starts_with(PERSONAL_TOKEN_PREFIX) && raw.starts_with(&token.prefix));
-        let grant = storage.authenticate_personal_token(&raw).await.unwrap().unwrap();
-        assert_eq!(
-            (grant.user_id.as_str(), grant.scope.as_str()),
-            (user.id.as_str(), "read")
-        );
-        assert!(storage.list_personal_tokens(&user.id).await.unwrap()[0]
-            .last_used_at
-            .is_some());
-        assert!(storage
-            .authenticate_personal_token("rmp_unknown")
-            .await
-            .unwrap()
-            .is_none());
-        assert!(storage.revoke_personal_token(&user.id, &token.id).await.unwrap());
-        assert!(storage.authenticate_personal_token(&raw).await.unwrap().is_none());
-        assert!(storage.create_personal_token(&user.id, " ", "read", 30).await.is_err());
-        assert!(storage.create_personal_token(&user.id, "x", "owner", 30).await.is_err());
-        let _ = std::fs::remove_dir_all(dir);
-    }
-
-    #[tokio::test]
-    async fn the_admin_scope_exists_and_a_revoked_token_is_no_longer_active() {
-        let (storage, dir) = storage().await;
-        let user = storage
-            .create_user("scopes@example.com", "Scopes", "hash")
-            .await
-            .unwrap();
-        for scope in ["read", "write", "admin", "system"] {
-            let (token, raw) = storage.create_personal_token(&user.id, scope, scope, 7).await.unwrap();
-            let grant = storage.authenticate_personal_token(&raw).await.unwrap().unwrap();
-            assert_eq!(grant.scope, scope);
-            assert_eq!(grant.token_id, token.id);
-            assert!(storage.personal_token_active(&token.id).await.unwrap(), "{scope}");
+            let current = storage.find_invitation_by_token(&second_raw).await.unwrap().unwrap();
+            assert_eq!(current.invitation.id, second.id);
+            assert!(current.unusable_reason().is_none());
+            assert!(storage.mark_invitation_accepted(&second.id, &inviter.id).await.unwrap());
+            assert!(
+                !storage.mark_invitation_accepted(&second.id, &inviter.id).await.unwrap(),
+                "used once only"
+            );
+            assert!(storage
+                .list_pending_invitations("workspace", "ws")
+                .await
+                .unwrap()
+                .is_empty());
+            assert!(!storage.revoke_invitation(&first.id).await.unwrap());
         }
-        let (token, _) = storage
-            .create_personal_token(&user.id, "short", "admin", 7)
-            .await
-            .unwrap();
-        assert!(storage.revoke_personal_token(&user.id, &token.id).await.unwrap());
-        assert!(
-            !storage.personal_token_active(&token.id).await.unwrap(),
-            "a revoked token ends the streams it opened"
-        );
-        assert!(!storage.personal_token_active("no-such-token").await.unwrap());
-        let _ = std::fs::remove_dir_all(dir);
     }
 
-    #[tokio::test]
-    async fn an_address_is_verified_once_by_a_link_made_for_it() {
-        let (storage, dir) = storage().await;
-        let user = storage
-            .create_user("verify@example.com", "Verify", "hash")
-            .await
-            .unwrap();
-        assert!(
-            storage.email_is_verified(&user.id).await.unwrap(),
-            "accounts are verified unless marked"
-        );
-        storage.mark_email_unverified(&user.id).await.unwrap();
-        assert!(!storage.email_is_verified(&user.id).await.unwrap());
-
-        let (first, _) = storage
-            .create_email_verification(&user.id, "verify@example.com", 24)
-            .await
-            .unwrap();
-        let (second, _) = storage
-            .create_email_verification(&user.id, "verify@example.com", 24)
-            .await
-            .unwrap();
-        assert!(
-            storage.consume_email_verification(&first).await.unwrap().is_none(),
-            "a newer link replaces it"
-        );
-        assert_eq!(
-            storage.consume_email_verification(&second).await.unwrap().unwrap().1,
-            "verify@example.com"
-        );
-        assert!(storage.email_is_verified(&user.id).await.unwrap());
-        assert!(
-            storage.consume_email_verification(&second).await.unwrap().is_none(),
-            "once"
-        );
-
-        // A link made for the old address does nothing after the address changed.
-        let (old, _) = storage
-            .create_email_verification(&user.id, "verify@example.com", 24)
-            .await
-            .unwrap();
-        storage.change_user_email(&user.id, "other@example.com").await.unwrap();
-        assert!(!storage.email_is_verified(&user.id).await.unwrap());
-        assert!(storage.consume_email_verification(&old).await.unwrap().is_none());
-        let _ = std::fs::remove_dir_all(dir);
+    crate::tests_postgres::on_both! {
+        async fn reset_links_work_once_and_replace_each_other(storage) {
+            let user = storage
+                .create_user("forgot@example.com", "Forgot", "hash")
+                .await
+                .unwrap();
+            let (first, _) = storage.create_password_reset(&user.id, &user.id, 24).await.unwrap();
+            let (second, _) = storage.create_password_reset(&user.id, &user.id, 24).await.unwrap();
+            assert!(
+                storage.find_password_reset(&first).await.unwrap().is_none(),
+                "a new link replaces the old one"
+            );
+            assert_eq!(
+                storage.find_password_reset(&second).await.unwrap().unwrap().user.id,
+                user.id
+            );
+            assert_eq!(
+                storage.consume_password_reset(&second).await.unwrap().as_deref(),
+                Some(user.id.as_str())
+            );
+            assert_eq!(storage.consume_password_reset(&second).await.unwrap(), None);
+        }
     }
 
-    #[tokio::test]
-    async fn a_new_address_replaces_the_old_one_only_when_its_link_is_used() {
-        let (storage, dir) = storage().await;
-        let user = storage.create_user("owner@example.com", "Owner", "hash").await.unwrap();
-        let other = storage.create_user("other@example.com", "Other", "hash").await.unwrap();
-        // Asking for a new address changes nothing: lookups by the new address find nobody.
-        let wanted = storage
-            .check_new_email_free(&user.id, "Wanted@Example.com")
-            .await
-            .unwrap();
-        let (token, _) = storage.create_email_verification(&user.id, &wanted, 24).await.unwrap();
-        assert!(storage
-            .find_user_by_email("wanted@example.com")
-            .await
-            .unwrap()
-            .is_none());
-        assert!(storage.find_user_by_email("owner@example.com").await.unwrap().is_some());
-        assert!(storage.email_is_verified(&user.id).await.unwrap());
-        assert!(storage
-            .check_new_email_free(&user.id, "other@example.com")
-            .await
-            .is_err());
-        // The link swaps the address, once.
-        let used = storage.consume_email_verification(&token).await.unwrap().unwrap();
-        assert_eq!(used.1, "wanted@example.com");
-        assert!(storage
-            .find_user_by_email("wanted@example.com")
-            .await
-            .unwrap()
-            .is_some());
-        assert!(storage.find_user_by_email("owner@example.com").await.unwrap().is_none());
-        assert!(storage.consume_email_verification(&token).await.unwrap().is_none());
-        // Someone who took the address meanwhile wins: the link is refused.
-        let (late, _) = storage
-            .create_email_verification(&other.id, "mine@example.com", 24)
-            .await
-            .unwrap();
-        storage.change_user_email(&user.id, "mine@example.com").await.unwrap();
-        assert!(storage.consume_email_verification(&late).await.is_err());
-        let _ = std::fs::remove_dir_all(dir);
+    crate::tests_postgres::on_both! {
+        async fn personal_tokens_authenticate_until_revoked(storage) {
+            let user = storage
+                .create_user("script@example.com", "Script", "hash")
+                .await
+                .unwrap();
+            let (token, raw) = storage.create_personal_token(&user.id, "CI", "read", 30).await.unwrap();
+            assert!(raw.starts_with(PERSONAL_TOKEN_PREFIX) && raw.starts_with(&token.prefix));
+            let grant = storage.authenticate_personal_token(&raw).await.unwrap().unwrap();
+            assert_eq!(
+                (grant.user_id.as_str(), grant.scope.as_str()),
+                (user.id.as_str(), "read")
+            );
+            assert!(storage.list_personal_tokens(&user.id).await.unwrap()[0]
+                .last_used_at
+                .is_some());
+            assert!(storage
+                .authenticate_personal_token("rmp_unknown")
+                .await
+                .unwrap()
+                .is_none());
+            assert!(storage.revoke_personal_token(&user.id, &token.id).await.unwrap());
+            assert!(storage.authenticate_personal_token(&raw).await.unwrap().is_none());
+            assert!(storage.create_personal_token(&user.id, " ", "read", 30).await.is_err());
+            assert!(storage.create_personal_token(&user.id, "x", "owner", 30).await.is_err());
+        }
+    }
+
+    crate::tests_postgres::on_both! {
+        async fn the_admin_scope_exists_and_a_revoked_token_is_no_longer_active(storage) {
+            let user = storage
+                .create_user("scopes@example.com", "Scopes", "hash")
+                .await
+                .unwrap();
+            for scope in ["read", "write", "admin", "system"] {
+                let (token, raw) = storage.create_personal_token(&user.id, scope, scope, 7).await.unwrap();
+                let grant = storage.authenticate_personal_token(&raw).await.unwrap().unwrap();
+                assert_eq!(grant.scope, scope);
+                assert_eq!(grant.token_id, token.id);
+                assert!(storage.personal_token_active(&token.id).await.unwrap(), "{scope}");
+            }
+            let (token, _) = storage
+                .create_personal_token(&user.id, "short", "admin", 7)
+                .await
+                .unwrap();
+            assert!(storage.revoke_personal_token(&user.id, &token.id).await.unwrap());
+            assert!(
+                !storage.personal_token_active(&token.id).await.unwrap(),
+                "a revoked token ends the streams it opened"
+            );
+            assert!(!storage.personal_token_active("no-such-token").await.unwrap());
+        }
+    }
+
+    crate::tests_postgres::on_both! {
+        async fn an_address_is_verified_once_by_a_link_made_for_it(storage) {
+            let user = storage
+                .create_user("verify@example.com", "Verify", "hash")
+                .await
+                .unwrap();
+            assert!(
+                storage.email_is_verified(&user.id).await.unwrap(),
+                "accounts are verified unless marked"
+            );
+            storage.mark_email_unverified(&user.id).await.unwrap();
+            assert!(!storage.email_is_verified(&user.id).await.unwrap());
+
+            let (first, _) = storage
+                .create_email_verification(&user.id, "verify@example.com", 24)
+                .await
+                .unwrap();
+            let (second, _) = storage
+                .create_email_verification(&user.id, "verify@example.com", 24)
+                .await
+                .unwrap();
+            assert!(
+                storage.consume_email_verification(&first).await.unwrap().is_none(),
+                "a newer link replaces it"
+            );
+            assert_eq!(
+                storage.consume_email_verification(&second).await.unwrap().unwrap().1,
+                "verify@example.com"
+            );
+            assert!(storage.email_is_verified(&user.id).await.unwrap());
+            assert!(
+                storage.consume_email_verification(&second).await.unwrap().is_none(),
+                "once"
+            );
+
+            // A link made for the old address does nothing after the address changed.
+            let (old, _) = storage
+                .create_email_verification(&user.id, "verify@example.com", 24)
+                .await
+                .unwrap();
+            storage.change_user_email(&user.id, "other@example.com").await.unwrap();
+            assert!(!storage.email_is_verified(&user.id).await.unwrap());
+            assert!(storage.consume_email_verification(&old).await.unwrap().is_none());
+        }
+    }
+
+    crate::tests_postgres::on_both! {
+        async fn a_new_address_replaces_the_old_one_only_when_its_link_is_used(storage) {
+            let user = storage.create_user("owner@example.com", "Owner", "hash").await.unwrap();
+            let other = storage.create_user("other@example.com", "Other", "hash").await.unwrap();
+            // Asking for a new address changes nothing: lookups by the new address find nobody.
+            let wanted = storage
+                .check_new_email_free(&user.id, "Wanted@Example.com")
+                .await
+                .unwrap();
+            let (token, _) = storage.create_email_verification(&user.id, &wanted, 24).await.unwrap();
+            assert!(storage
+                .find_user_by_email("wanted@example.com")
+                .await
+                .unwrap()
+                .is_none());
+            assert!(storage.find_user_by_email("owner@example.com").await.unwrap().is_some());
+            assert!(storage.email_is_verified(&user.id).await.unwrap());
+            assert!(storage
+                .check_new_email_free(&user.id, "other@example.com")
+                .await
+                .is_err());
+            // The link swaps the address, once.
+            let used = storage.consume_email_verification(&token).await.unwrap().unwrap();
+            assert_eq!(used.1, "wanted@example.com");
+            assert!(storage
+                .find_user_by_email("wanted@example.com")
+                .await
+                .unwrap()
+                .is_some());
+            assert!(storage.find_user_by_email("owner@example.com").await.unwrap().is_none());
+            assert!(storage.consume_email_verification(&token).await.unwrap().is_none());
+            // Someone who took the address meanwhile wins: the link is refused.
+            let (late, _) = storage
+                .create_email_verification(&other.id, "mine@example.com", 24)
+                .await
+                .unwrap();
+            storage.change_user_email(&user.id, "mine@example.com").await.unwrap();
+            assert!(storage.consume_email_verification(&late).await.is_err());
+        }
     }
 }

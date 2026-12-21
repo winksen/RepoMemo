@@ -7,7 +7,6 @@
 use anyhow::Result;
 use chrono::Utc;
 use repomemo_domain::SharedUser;
-use sqlx::Row;
 use uuid::Uuid;
 
 use super::{normalize_new_email, StorageEngine};
@@ -32,15 +31,15 @@ impl SetupState {
 
 impl StorageEngine {
     pub async fn setup_state(&self) -> Result<SetupState> {
-        let row = sqlx::query("SELECT admin_user_id, completed_at FROM server_setup WHERE id = 1")
-            .fetch_optional(self.reader())
+        let row = self
+            .db
+            .read("SELECT admin_user_id, completed_at FROM server_setup WHERE id = 1")
+            .fetch_optional_as::<(Option<String>, Option<String>)>()
             .await?;
-        if let Some(row) = row {
-            return Ok(match row.get::<Option<String>, _>("completed_at") {
+        if let Some((admin_user_id, completed_at)) = row {
+            return Ok(match completed_at {
                 Some(_) => SetupState::Complete,
-                None => SetupState::Finishing {
-                    admin_user_id: row.get("admin_user_id"),
-                },
+                None => SetupState::Finishing { admin_user_id },
             });
         }
         // Accounts without a setup record were created another way (setup
@@ -66,30 +65,30 @@ impl StorageEngine {
         let now = Utc::now().to_rfc3339();
         let email = normalize_new_email(email)?;
         let display_name = display_name.trim().to_owned();
-        let mut tx = self.db.writer().begin().await?;
-        let inserted = sqlx::query(
-            r#"
+        let mut tx = self.db.begin().await?;
+        let inserted = tx
+            .query(
+                r#"
             INSERT INTO users (id, email, display_name, password_hash, created_at, updated_at, is_system_admin)
             SELECT ?1, ?2, ?3, ?4, ?5, ?5, 1
             WHERE NOT EXISTS (SELECT 1 FROM users)
               AND NOT EXISTS (SELECT 1 FROM server_setup)
             "#,
-        )
-        .bind(&id)
-        .bind(&email)
-        .bind(&display_name)
-        .bind(password_hash)
-        .bind(&now)
-        .execute(&mut *tx)
-        .await?
-        .rows_affected();
+            )
+            .bind(&id)
+            .bind(&email)
+            .bind(&display_name)
+            .bind(password_hash)
+            .bind(&now)
+            .execute()
+            .await?;
         if inserted == 0 {
             return Ok(None);
         }
-        sqlx::query("INSERT INTO server_setup (id, admin_user_id, admin_created_at) VALUES (1, ?1, ?2)")
+        tx.query("INSERT INTO server_setup (id, admin_user_id, admin_created_at) VALUES (1, ?1, ?2)")
             .bind(&id)
             .bind(&now)
-            .execute(&mut *tx)
+            .execute()
             .await?;
         tx.commit().await?;
         Ok(Some(SharedUser {
@@ -102,19 +101,20 @@ impl StorageEngine {
     /// Marks the server as set up. Returns false when it already was; the
     /// first completion is kept.
     pub async fn complete_setup(&self, completed_by_user_id: Option<&str>) -> Result<bool> {
-        let changed = sqlx::query(
-            r#"
+        let changed = self
+            .db
+            .write(
+                r#"
             INSERT INTO server_setup (id, completed_at, completed_by_user_id) VALUES (1, ?1, ?2)
             ON CONFLICT(id) DO UPDATE SET completed_at = excluded.completed_at,
               completed_by_user_id = excluded.completed_by_user_id
             WHERE server_setup.completed_at IS NULL
             "#,
-        )
-        .bind(Utc::now().to_rfc3339())
-        .bind(completed_by_user_id)
-        .execute(self.db.writer())
-        .await?
-        .rows_affected();
+            )
+            .bind(Utc::now().to_rfc3339())
+            .bind(completed_by_user_id)
+            .execute()
+            .await?;
         Ok(changed > 0)
     }
 }
@@ -122,73 +122,59 @@ impl StorageEngine {
 #[cfg(test)]
 mod tests {
     use super::SetupState;
-    use crate::{StorageConfig, StorageEngine};
 
-    async fn storage() -> (StorageEngine, std::path::PathBuf) {
-        let data_dir = std::env::temp_dir().join(format!("repomemo-setup-{}", uuid::Uuid::new_v4()));
-        (
-            StorageEngine::open(StorageConfig::new(data_dir.clone())).await.unwrap(),
-            data_dir,
-        )
-    }
+    crate::tests_postgres::on_both! {
+        async fn setup_moves_forward_once_and_creates_one_first_admin(storage) {
+            assert_eq!(storage.setup_state().await.unwrap(), SetupState::New);
 
-    #[tokio::test]
-    async fn setup_moves_forward_once_and_creates_one_first_admin() {
-        let (storage, data_dir) = storage().await;
-        assert_eq!(storage.setup_state().await.unwrap(), SetupState::New);
-
-        let admin = storage
-            .create_setup_admin("Admin@Example.com", "Admin", "hash")
-            .await
-            .unwrap()
-            .unwrap();
-        assert_eq!(admin.email.as_deref(), Some("admin@example.com"));
-        assert!(storage.user_access(&admin.id).await.unwrap().unwrap().is_system_admin);
-        assert_eq!(
-            storage.setup_state().await.unwrap(),
-            SetupState::Finishing {
-                admin_user_id: Some(admin.id.clone())
-            }
-        );
-        assert!(
-            storage
-                .create_setup_admin("second@example.com", "Second", "hash")
+            let admin = storage
+                .create_setup_admin("Admin@Example.com", "Admin", "hash")
                 .await
                 .unwrap()
-                .is_none(),
-            "only one first admin"
-        );
+                .unwrap();
+            assert_eq!(admin.email.as_deref(), Some("admin@example.com"));
+            assert!(storage.user_access(&admin.id).await.unwrap().unwrap().is_system_admin);
+            assert_eq!(
+                storage.setup_state().await.unwrap(),
+                SetupState::Finishing {
+                    admin_user_id: Some(admin.id.clone())
+                }
+            );
+            assert!(
+                storage
+                    .create_setup_admin("second@example.com", "Second", "hash")
+                    .await
+                    .unwrap()
+                    .is_none(),
+                "only one first admin"
+            );
 
-        assert!(storage.complete_setup(Some(&admin.id)).await.unwrap());
-        assert_eq!(storage.setup_state().await.unwrap(), SetupState::Complete);
-        assert!(
-            !storage.complete_setup(Some(&admin.id)).await.unwrap(),
-            "completion happens once"
-        );
-        assert!(storage
-            .create_setup_admin("third@example.com", "Third", "hash")
-            .await
-            .unwrap()
-            .is_none());
-
-        storage.db.writer().close().await;
-        let _ = std::fs::remove_dir_all(data_dir);
+            assert!(storage.complete_setup(Some(&admin.id)).await.unwrap());
+            assert_eq!(storage.setup_state().await.unwrap(), SetupState::Complete);
+            assert!(
+                !storage.complete_setup(Some(&admin.id)).await.unwrap(),
+                "completion happens once"
+            );
+            assert!(storage
+                .create_setup_admin("third@example.com", "Third", "hash")
+                .await
+                .unwrap()
+                .is_none());
+        }
     }
 
-    #[tokio::test]
-    async fn servers_with_accounts_are_already_set_up() {
-        let (storage, data_dir) = storage().await;
-        storage
-            .create_user("someone@example.com", "Someone", "hash")
-            .await
-            .unwrap();
-        assert_eq!(storage.setup_state().await.unwrap(), SetupState::Complete);
-        assert!(storage
-            .create_setup_admin("late@example.com", "Late", "hash")
-            .await
-            .unwrap()
-            .is_none());
-        storage.db.writer().close().await;
-        let _ = std::fs::remove_dir_all(data_dir);
+    crate::tests_postgres::on_both! {
+        async fn servers_with_accounts_are_already_set_up(storage) {
+            storage
+                .create_user("someone@example.com", "Someone", "hash")
+                .await
+                .unwrap();
+            assert_eq!(storage.setup_state().await.unwrap(), SetupState::Complete);
+            assert!(storage
+                .create_setup_admin("late@example.com", "Late", "hash")
+                .await
+                .unwrap()
+                .is_none());
+        }
     }
 }

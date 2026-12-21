@@ -51,12 +51,12 @@ impl StorageEngine {
     /// when the user no longer exists or is deactivated (so a token of a
     /// deactivated account, of either kind, is never accepted).
     pub async fn user_access(&self, user_id: &str) -> Result<Option<UserAccess>> {
-        let row = sqlx::query_as::<_, (i64, i64, i64, i64)>(
-            "SELECT session_version, is_system_admin, is_app_admin, is_cairn_admin FROM users WHERE id = ?1 AND deactivated_at IS NULL",
-        )
-        .bind(user_id)
-        .fetch_optional(self.reader())
-        .await?;
+        let row = self
+            .db
+            .read("SELECT session_version, is_system_admin, is_app_admin, is_cairn_admin FROM users WHERE id = ?1 AND deactivated_at IS NULL")
+            .bind(user_id)
+            .fetch_optional_as::<(i64, i64, i64, i64)>()
+            .await?;
         Ok(row.map(
             |(session_version, is_system_admin, is_app_admin, is_cairn_admin)| UserAccess {
                 session_version,
