@@ -29,7 +29,7 @@ RUN npm run build
 # The server binary, in three steps so that a change of code does not build the world again (V0.4.7):
 # the dependencies are built from a recipe that holds only the manifests and the lock file, in a layer that
 # stays cached until a dependency changes; then the code is built on top of it.
-FROM rust:1-trixie@sha256:767c71592f7d1f3f242292000f8efd4e67b6732363da176772f4d220332e264f AS chef
+FROM rust:1-trixie@sha256:931c2c0531a8b143e044f0f3914dfe802f15bb3d1955f0b657e9359327ac2ffc AS chef
 RUN cargo install cargo-chef --locked --version 0.1.71
 WORKDIR /build
 
@@ -58,7 +58,7 @@ RUN cargo build --release --locked -p repomemo-server \
 # the compose file runs it in the `converter` stage below, a container of its own with no network, and
 # reaches it through repomemo-soffice-wrapper. `--build-arg WITH_LIBREOFFICE=true` still puts it in this
 # image, for a plain `docker run`.
-FROM debian:trixie-slim@sha256:62bd423aeee912639ca8ee681c2b762cb3e25137e0a92b20be455898a9f034ad AS server
+FROM debian:trixie-slim@sha256:f6b08b09a05725f9431502d3b5714f5c4576e82c1a84fa1debe0c24a7e0c3ec4 AS server
 ARG WITH_LIBREOFFICE=false
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates git socat \
@@ -107,7 +107,7 @@ ENTRYPOINT ["repomemo-entrypoint"]
 # socket on a volume it shares with the server, sees only the previews volume, and has no network.
 # Debian 13's LibreOffice may be older than the fixed releases the server insists on; the server says so in
 # System > Overview and converts nothing until it is a release at or past them.
-FROM debian:trixie-slim@sha256:62bd423aeee912639ca8ee681c2b762cb3e25137e0a92b20be455898a9f034ad AS converter
+FROM debian:trixie-slim@sha256:f6b08b09a05725f9431502d3b5714f5c4576e82c1a84fa1debe0c24a7e0c3ec4 AS converter
 RUN apt-get update \
     && apt-get install -y --no-install-recommends bash socat libreoffice-core libreoffice-writer libreoffice-calc libreoffice-impress fonts-dejavu-core \
     && rm -rf /var/lib/apt/lists/* \
@@ -135,7 +135,7 @@ ENTRYPOINT ["repomemo-soffice-listener"]
 # ---------------------------------------------------------------------------
 # The edge (V0.4.18): TLS and nothing else, optional, in front of the web image. Caddy gets a certificate for a
 # public name, makes its own for localhost, or uses the ones mounted at /certs (docker/edge-entrypoint.sh).
-FROM caddy:2-alpine@sha256:d8542f48d34a9cf4e4c11a478865229840e87e4c96ea3f439101f31a5d35f75f AS edge
+FROM caddy:2-alpine@sha256:eb4d35b7452d1ab6171fbdbe8d9275b2301dad6dad92115d91e19fb9b24d510f AS edge
 COPY docker/Caddyfile.edge /etc/caddy/Caddyfile
 COPY --chmod=0755 docker/edge-entrypoint.sh /usr/local/bin/repomemo-edge-entrypoint
 EXPOSE 80 443 443/udp
@@ -158,7 +158,7 @@ ENTRYPOINT ["repomemo-edge-entrypoint"]
 # no API and no TLS. A front door brings the certificate; REPOMEMO_WEB_API_URL and REPOMEMO_PRODUCT_NAME say
 # what the app is told when it starts (/config.json). Caddy's file capability is taken off so that the image
 # also runs with every capability dropped.
-FROM caddy:2-alpine@sha256:d8542f48d34a9cf4e4c11a478865229840e87e4c96ea3f439101f31a5d35f75f AS webapp
+FROM caddy:2-alpine@sha256:eb4d35b7452d1ab6171fbdbe8d9275b2301dad6dad92115d91e19fb9b24d510f AS webapp
 RUN adduser -S -D -H -u 10001 -h /nonexistent repomemo \
     && apk add --no-cache libcap-setcap \
     && (setcap -r /usr/bin/caddy || true) \

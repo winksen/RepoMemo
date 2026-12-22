@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.488 (2026-12-22)
+
+GitHub Actions and image pins updated
+
+### Changed
+- For contributors: `actions/checkout` 7, `actions/setup-node` 7, `actions/download-artifact` 8, and newer pins of `upload-artifact` and `cargo-deny-action`.
+- Containers: newer Debian, Caddy and Rust images. The monitoring example uses Prometheus 3.17. Node stays on 22.
+
+### Checks
+- The pin rules' tests passed. No workflow run and no image built.
+
 ## V0.11.487 (2026-12-22)
 
 Rust dependencies updated
