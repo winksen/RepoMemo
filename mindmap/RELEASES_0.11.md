@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.11 → 1.0 (polish)
 
-> **Current:** `V0.11.498` (2026-12-22) · **Next:** V0.11.468, the review of 2026-12-16 (V0.11.418 to V0.11.467); the [UX plan](plans/2026-12-14-0.11-ux.md)'s rows V0.11.413 to V0.11.417 are built after it
+> **Current:** `V0.11.499` (2026-12-22) · **Next:** V0.11.468, the review of 2026-12-16 (V0.11.418 to V0.11.467); the [UX plan](plans/2026-12-14-0.11-ux.md)'s rows V0.11.413 to V0.11.417 are built after it
 
 > **Theme:** Polish before 1.0: finish the owed screens, close the review's findings, make the product faster and calmer · **Baseline:** the 0.10 pilot line (V0.10.0 to V0.10.11) · **Related:** [Roadmap](ROADMAP.md#the-011x-line-polish-before-10) · [Polish review](analysis/2026-11-25-polish-review.md) · [Polish plan](plans/2026-11-25-0.11-polish.md) · [Ship plan](plans/2026-12-09-0.11-ship.md) · [Commit briefs](plans/ship-briefs/README.md) · [Indexing study](analysis/2026-12-02-indexing-and-knowledge-study.md) · [Security audit](security/2026-12-02-0.12-security-audit.md)
 
@@ -490,6 +490,7 @@
 | **V0.11.496** | 🧪 2026-12-22 | CH. Closing | 📘 | Community files: license, conduct and templates | Add the files GitHub's community standards list: license, code of conduct, contributing guide, issue and pull request templates, accessibility statement | The community standards page shows every item |
 | **V0.11.497** | 🧪 2026-12-22 | CH. Closing | 🔧 | New logo, app icons and loading animation | Draw the marked stack (three slabs, a bookmark ribbon over them) as the logo, the desktop icons and the browser tab icon, and animate it on the full-page loading screen | Every page, the browser tab and the desktop icon show the new mark, and the loading screen plays it, still with reduced motion |
 | **V0.11.498** | 🧪 2026-12-22 | CH. Closing | 📘 | README points contributors to the guide | Replace the sentence about changing RepoMemo with one for contributors that links the contributing guide | The install section links the guide |
+| **V0.11.499** | 🧪 2026-12-22 | CH. Closing | 📘 | Name and logo policy | Keep the MIT license and say what the RepoMemo name and logo may be used for and where official releases come from | The README links the policy |
 
 ## Verification and handoff
 

@@ -1,7 +1,7 @@
 # Contributing
 
 Thank you for helping. By taking part you agree to the [code of conduct](CODE_OF_CONDUCT.md). Contributions are licensed under the
-[MIT license](LICENSE).
+[MIT license](LICENSE); the name and logo follow the [name and logo policy](TRADEMARK.md).
 
 ## Before you start
 

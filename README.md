@@ -27,7 +27,7 @@ Engineering knowledge is scattered across code, Markdown docs, Office files, scr
 
 It is **evidence-first**. Storing, browsing, indexing and searching work without AI. AI is an optional layer, and it answers only from your indexed evidence, with a citation to the file and lines it used.
 
-**Current version:** `0.11.498`. Releases before `1.0` may change APIs and storage formats; read the *Upgrading* part of the [changelog](CHANGELOG.md) before you upgrade.
+**Current version:** `0.11.499`. Releases before `1.0` may change APIs and storage formats; read the *Upgrading* part of the [changelog](CHANGELOG.md) before you upgrade.
 
 ## What it does
 
@@ -88,4 +88,4 @@ docs/          Setup guides, ADRs, historical specifications
 
 ## License
 
-[MIT](LICENSE). To take part, see [contributing](CONTRIBUTING.md), the [code of conduct](CODE_OF_CONDUCT.md) and [accessibility](ACCESSIBILITY.md).
+[MIT](LICENSE): use and change the code as you like. The RepoMemo name and logo, and what counts as an official release, are covered by the [name and logo policy](TRADEMARK.md). To take part, see [contributing](CONTRIBUTING.md), the [code of conduct](CODE_OF_CONDUCT.md) and [accessibility](ACCESSIBILITY.md).

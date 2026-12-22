@@ -2,6 +2,16 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.499 (2026-12-22)
+
+Name and logo policy
+
+### Added
+- The code stays under the MIT license. A new name and logo policy says that official releases come from the project's repository and that a modified version shared with others takes its own name and logo.
+
+### Checks
+- Text only. It is a written policy, not a registered trademark, and was not reviewed by a lawyer.
+
 ## V0.11.498 (2026-12-22)
 
 README points contributors to the guide
