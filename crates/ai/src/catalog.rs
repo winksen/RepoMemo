@@ -166,8 +166,14 @@ mod tests {
         assert!(connection_base_url("ollama", Some("ftp://127.0.0.1:11434")).is_err());
         assert!(connection_base_url("ollama", Some("http://user:pass@127.0.0.1:11434")).is_err());
         assert!(connection_base_url("openai_compatible", Some("http://169.254.169.254/v1")).is_err());
+        // The server installs its host list at start; a test has none, so the built-in one is named here.
         assert!(
-            connection_base_url("openai_compatible", Some("https://elsewhere.example/v1")).is_err(),
+            crate::check_provider_url_for(
+                "https://elsewhere.example/v1",
+                crate::openai::OPENAI_COMPATIBLE_PATH,
+                &crate::EndpointPolicy::built_in()
+            )
+            .is_err(),
             "outside the allowed hosts"
         );
     }

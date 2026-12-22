@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.11 → 1.0 (polish)
 
-> **Current:** `V0.11.491` (2026-12-22) · **Next:** V0.11.468, the review of 2026-12-16 (V0.11.418 to V0.11.467); the [UX plan](plans/2026-12-14-0.11-ux.md)'s rows V0.11.413 to V0.11.417 are built after it
+> **Current:** `V0.11.492` (2026-12-22) · **Next:** V0.11.468, the review of 2026-12-16 (V0.11.418 to V0.11.467); the [UX plan](plans/2026-12-14-0.11-ux.md)'s rows V0.11.413 to V0.11.417 are built after it
 
 > **Theme:** Polish before 1.0: finish the owed screens, close the review's findings, make the product faster and calmer · **Baseline:** the 0.10 pilot line (V0.10.0 to V0.10.11) · **Related:** [Roadmap](ROADMAP.md#the-011x-line-polish-before-10) · [Polish review](analysis/2026-11-25-polish-review.md) · [Polish plan](plans/2026-11-25-0.11-polish.md) · [Ship plan](plans/2026-12-09-0.11-ship.md) · [Commit briefs](plans/ship-briefs/README.md) · [Indexing study](analysis/2026-12-02-indexing-and-knowledge-study.md) · [Security audit](security/2026-12-02-0.12-security-audit.md)
 
@@ -483,6 +483,7 @@
 | **V0.11.489** | 🧪 2026-12-22 | CH. Closing | 🔧 | Dependabot runs monthly and skips majors | Run Dependabot monthly, and leave major versions (and Node's line in images) out of its version updates | The next run opens at most one grouped pull request per group and no major |
 | **V0.11.490** | 🧪 2026-12-22 | CH. Closing | 🐞 | Migration and container checks pass again | Leave `search_names` out of the two-dialect comparison until PostgreSQL has its search, follow the storage engine's text in the container check, and read CRLF checkouts | `migrations:check` and `container:check` pass |
 | **V0.11.491** | 🧪 2026-12-22 | CH. Closing | 🔧 | Clippy passes on Rust 1.100 | Fix the lints Rust 1.100 raises under `-D warnings` | `cargo clippy --workspace --all-targets -- -D warnings` passes |
+| **V0.11.492** | 🧪 2026-12-22 | CH. Closing | 🐞 | Provider host test names its host list | Check the refused host against the built-in list, which the test never installed | The `repomemo-ai` tests pass |
 
 ## Verification and handoff
 
