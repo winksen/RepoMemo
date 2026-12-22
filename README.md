@@ -17,7 +17,7 @@
 - **A server for your team**: [containers](docs/QUICK_START.md), a [Windows installer](docs/DEPLOYMENT.md#with-the-windows-installer) or a [direct install](docs/DEPLOYMENT.md#as-a-direct-install).
 - **Joining a server that exists**: open it in a browser.
 
-To change RepoMemo itself, start from a [development checkout](#development-quick-start).
+**Contributing?** Read [how to contribute](CONTRIBUTING.md), then set up with the [development quick start](#development-quick-start).
 
 **[Privacy](PRIVACY.md)** (no telemetry, and what leaves your server) · **[Support](SUPPORT.md)** · **[Report a security problem](SECURITY.md)**
 
@@ -27,7 +27,7 @@ Engineering knowledge is scattered across code, Markdown docs, Office files, scr
 
 It is **evidence-first**. Storing, browsing, indexing and searching work without AI. AI is an optional layer, and it answers only from your indexed evidence, with a citation to the file and lines it used.
 
-**Current version:** `0.11.497`. Releases before `1.0` may change APIs and storage formats; read the *Upgrading* part of the [changelog](CHANGELOG.md) before you upgrade.
+**Current version:** `0.11.498`. Releases before `1.0` may change APIs and storage formats; read the *Upgrading* part of the [changelog](CHANGELOG.md) before you upgrade.
 
 ## What it does
 
