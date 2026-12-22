@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.486 (2026-12-22)
+
+Web packages updated, jsdom advisory closed
+
+### Security
+- For contributors: `jsdom` 26 to 31 removes a high-severity denial of service in `parse5`. It is a test-only dependency.
+- Editor, menus and dialogs: Tiptap 3.35, the Radix components, TanStack Query 5.108, Vite 8.4 and the Tauri packages at their newest minor versions. React stays on 18, TypeScript on 5 and Vitest on 4.
+
+### Checks
+- `npm audit` found nothing and the type check passed. Web tests, the build and the bundle budget not run. Try the editor, dialogs, menus and tooltips by hand.
+
 ## V0.11.485 (2026-12-22)
 
 Unused Rust dependencies removed

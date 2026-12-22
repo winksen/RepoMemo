@@ -1,6 +1,6 @@
 {
   "name": "repomemo",
-  "version": "0.11.485",
+  "version": "0.11.486",
   "private": true,
   "description": "Local-first technical memory workspace for teams.",
   "workspaces": [
@@ -59,6 +59,6 @@
     "npm": ">=10"
   },
   "dependencies": {
-    "@fontsource/jetbrains-mono": "^5.2.8"
+    "@fontsource/jetbrains-mono": "^5.3.1"
   }
 }
