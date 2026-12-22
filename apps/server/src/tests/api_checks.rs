@@ -61,7 +61,6 @@ async fn the_api_checks_of_december_answer_as_the_guide_says() {
     // V0.11.409: a token limited to chosen workspaces reads them but not the organization's members.
     let token = |body: Value| {
         let root = root.clone();
-        let call = call.clone();
         async move {
             let made = call("POST", "/v1/profile/tokens".into(), root, body).await;
             assert_eq!(made.status(), 201);

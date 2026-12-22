@@ -2,6 +2,16 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.491 (2026-12-22)
+
+Clippy passes on Rust 1.100
+
+### Changed
+- For contributors: the lints of Rust 1.100 are fixed. Fixed-size chunks use `as_chunks`; nothing behaves differently.
+
+### Checks
+- Clippy with `-D warnings` and `cargo fmt --check` passed. Tests not run.
+
 ## V0.11.490 (2026-12-22)
 
 Migration and container checks pass again

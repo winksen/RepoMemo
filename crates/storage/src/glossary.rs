@@ -93,6 +93,7 @@ impl StorageEngine {
     }
 
     /// Adds a term. A person's own term is approved at once; proposals are not. A name already in the glossary is refused.
+    #[allow(clippy::too_many_arguments)]
     pub async fn create_glossary_term(
         &self,
         workspace_id: &str,

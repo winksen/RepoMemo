@@ -1463,6 +1463,7 @@ fn history_budget(context_tokens: u32) -> usize {
     (context_tokens as usize * 40 / 100).max(500)
 }
 
+#[allow(clippy::too_many_arguments)]
 async fn conversation_memory(
     state: &AppState,
     subject: &AuthenticatedSubject,

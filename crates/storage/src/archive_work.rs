@@ -318,7 +318,7 @@ impl StorageEngine {
         }
         for term in &work.glossary {
             // A name the new workspace already has is left as it is.
-            self.insert_imported_term(&mut **tx, workspace_id, term, &now).await?;
+            self.insert_imported_term(tx, workspace_id, term, &now).await?;
         }
         let mut state_map: HashMap<&str, String> = HashMap::new();
         for state in &work.workflow_states {

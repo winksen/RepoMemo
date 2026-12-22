@@ -929,8 +929,10 @@ fn legacy_ppt_text(bytes: &[u8]) -> Result<String> {
         match record_type {
             0x0fa0 => {
                 let units = body
-                    .chunks_exact(2)
-                    .map(|pair| u16::from_le_bytes([pair[0], pair[1]]))
+                    .as_chunks::<2>()
+                    .0
+                    .iter()
+                    .map(|pair| u16::from_le_bytes(*pair))
                     .collect::<Vec<_>>();
                 text.push_str(&String::from_utf16_lossy(&units));
                 text.push('\n');
@@ -1208,8 +1210,10 @@ fn msg_stream(compound: &mut Msg, path: &str) -> Option<Vec<u8>> {
 
 fn utf16_text(data: &[u8]) -> String {
     let units = data
-        .chunks_exact(2)
-        .map(|pair| u16::from_le_bytes([pair[0], pair[1]]))
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .map(|pair| u16::from_le_bytes(*pair))
         .collect::<Vec<_>>();
     String::from_utf16_lossy(&units)
 }
