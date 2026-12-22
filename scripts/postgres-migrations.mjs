@@ -14,7 +14,8 @@ export const BASELINE_THROUGH = 115;
 
 const sha256 = (path) => createHash("sha256").update(readFileSync(path, "utf8").replace(/\r\n/g, "\n")).digest("hex");
 const sqlFiles = (directory) => (existsSync(directory) ? readdirSync(directory).filter((name) => name.endsWith(".sql")).sort() : []);
-const isFts = (name) => /(^|_)fts(_|$)/.test(name) || /^chunks_(ai|ad|au)$/.test(name) || name.startsWith("sqlite_");
+// The search tables have no PostgreSQL twin yet: the full-text ones, and `search_names` (migration 0123), come with its search.
+const isFts = (name) => /(^|_)fts(_|$)/.test(name) || name === "search_names" || /^chunks_(ai|ad|au)$/.test(name) || name.startsWith("sqlite_");
 
 /** The text of `sql` without comments. */
 const stripComments = (sql) => sql.replace(/--[^\n]*/g, "").replace(/\/\*[\s\S]*?\*\//g, "");

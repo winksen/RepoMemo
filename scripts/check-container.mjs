@@ -19,7 +19,8 @@ const read = (path) => {
     problems.push(`${path} is missing`);
     return "";
   }
-  return readFileSync(path, "utf8");
+  // A Windows checkout has CRLF; the patterns below are written for LF.
+  return readFileSync(path, "utf8").replace(/\r\n/g, "\n");
 };
 
 const dockerfile = read("Dockerfile");
@@ -317,7 +318,7 @@ if (!/\{\$REPOMEMO_HOST/.test(caddyfile)) problems.push("docker/Caddyfile.edge d
   }
   const newer = read("crates/storage/src/newer.rs");
   if (!newer.includes("newer than this program") || !newer.includes("Nothing was changed") || !newer.includes("MARKER_FILE")) problems.push("crates/storage/src/newer.rs no longer refuses a newer database with a message that names both versions");
-  if (!read("crates/storage/src/engine.rs").includes("newer::refuse_newer_database(&pool, &db_dir).await?;\n        MIGRATOR.run")) problems.push("the storage engine no longer refuses a newer database before it migrates");
+  if (!read("crates/storage/src/engine.rs").includes("newer::refuse_newer_database(&pool, db_dir).await?;\n    MIGRATOR.run")) problems.push("the storage engine no longer refuses a newer database before it migrates");
 }
 
 // The server is built for three platforms and attached to the release (V0.4.35): native runners, the tag must be the
