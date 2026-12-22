@@ -9,7 +9,7 @@ check that runs on its own schedule, and each check says where its findings go. 
 | When | Check | What it reads | Where | Blocks |
 |---|---|---|---|---|
 | Every push and pull request | Rust advisories, npm production advisories (high), image scan, action and image pins, rustfmt and clippy, headers and origins through the real images | Server dependencies, the four images, the workflows, the proxies | `.github/workflows/ci.yml` | Yes |
-| Every week (Monday) | Dependabot | Cargo, npm, actions, base images, compose images | `.github/dependabot.yml` | Opens pull requests |
+| Every month | Dependabot | Cargo, npm, actions, base images, compose images | `.github/dependabot.yml` | Opens pull requests |
 | Every week (Monday, 04:17 UTC) and by hand | **Security sweep** workflow | The whole Rust workspace with the desktop crate; every npm dependency at moderate; every commit for secrets (gitleaks); the tree for vulnerabilities, secrets and misconfiguration (Trivy); the **released** images again; the workflows (zizmor); the code (Semgrep, reported) | `.github/workflows/security-sweep.yml` | No: a red job is triaged the same week |
 | When you want, on your machine | Local scan | cargo-deny, npm audit, and osv-scanner and gitleaks when installed | `node scripts/security-scan.mjs` | Exit code |
 | Every month, and before closing a minor line | **Security sweep** by Claude Code: the code changed since the last review, plus one deep layer in rotation | Every layer, by reading the code and tracing each candidate | `/security-sweep` (`.claude/skills/security-sweep/SKILL.md`) | Writes a review and proposes rows |

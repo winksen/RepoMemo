@@ -2,6 +2,16 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.489 (2026-12-22)
+
+Dependabot runs monthly and skips majors
+
+### Changed
+- For contributors: Dependabot opens pull requests monthly instead of weekly and no longer proposes major versions of Cargo or npm packages, or of the Node image. Security updates are unaffected.
+
+### Checks
+- Not run: GitHub reads the file after a push.
+
 ## V0.11.488 (2026-12-22)
 
 GitHub Actions and image pins updated

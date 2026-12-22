@@ -1,14 +1,18 @@
-# Dependency updates, one pull request a week per ecosystem (roadmap E17). Security updates
+# Dependency updates, one pull request a month per ecosystem (roadmap E17). Security updates
 # open their own pull requests whenever an advisory appears. Each update is a release of its
 # own (changelog, mindmaps, release index), so the minor and patch updates of an ecosystem
-# arrive as one pull request.
+# arrive as one pull request. Major versions are migrations, planned by hand: version
+# updates skip them (security updates are not affected by these rules).
 
 version: 2
 updates:
   - package-ecosystem: cargo
     directory: /
     schedule:
-      interval: weekly
+      interval: monthly
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
     groups:
       cargo-minor-and-patch:
         update-types: [minor, patch]
@@ -16,7 +20,10 @@ updates:
   - package-ecosystem: npm
     directory: /
     schedule:
-      interval: weekly
+      interval: monthly
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
     groups:
       npm-minor-and-patch:
         update-types: [minor, patch]
@@ -26,7 +33,7 @@ updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: weekly
+      interval: monthly
     groups:
       actions:
         patterns: ["*"]
@@ -35,11 +42,19 @@ updates:
   - package-ecosystem: docker
     directory: /
     schedule:
-      interval: weekly
+      interval: monthly
+    ignore:
+      # Node stays on the line CI and `engines` name; moving it is a release of its own.
+      - dependency-name: node
+        update-types: ["version-update:semver-major"]
 
   # ... and the images the compose files name (the Prometheus example), pinned by digest too. `container:check` refuses an
   # image that is pinned somewhere and named without its digest anywhere else.
   - package-ecosystem: docker-compose
     directory: /
     schedule:
-      interval: weekly
+      interval: monthly
+    ignore:
+      # Node stays on the line CI and `engines` name; moving it is a release of its own.
+      - dependency-name: node
+        update-types: ["version-update:semver-major"]
