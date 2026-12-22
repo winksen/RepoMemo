@@ -239,7 +239,20 @@ input[type="file"] {
 .shared-auth-form,
 .shared-setup-form { display: grid; gap: var(--space-16); }
 
-.shared-loading { justify-content: center; gap: var(--space-10); height: 100vh; color: var(--color-text-muted); }
+.shared-loading { grid-column: 1 / -1; flex-direction: column; justify-content: center; gap: var(--space-20); height: 100vh; color: var(--color-text-muted); }
+/* The logo as a loader: the slabs land one by one, the bookmark unrolls over them, and all fade, in one cycle of 3.2 seconds. */
+.shared-brand-loader { overflow: visible; }
+.shared-brand-loader-slab { animation: brand-loader-slab-1 3.2s var(--ease-standard) infinite; }
+.shared-brand-loader-slab:nth-child(2) { animation-name: brand-loader-slab-2; }
+.shared-brand-loader-slab:nth-child(3) { animation-name: brand-loader-slab-3; }
+.shared-brand-loader-side { fill: color-mix(in srgb, var(--color-text) 62%, var(--color-canvas)); }
+.shared-brand-loader-top { fill: color-mix(in srgb, var(--color-text) 28%, var(--color-canvas)); }
+.shared-brand-loader-ribbon { fill: var(--color-text); stroke: var(--color-canvas); stroke-width: 3.2; paint-order: stroke; animation: brand-loader-ribbon 3.2s var(--ease-standard) infinite; }
+@keyframes brand-loader-slab-1 { 0% { opacity: 0; transform: translateY(-12px); } 14%, 88% { opacity: 1; transform: none; } 100% { opacity: 0; transform: none; } }
+@keyframes brand-loader-slab-2 { 0%, 11% { opacity: 0; transform: translateY(-12px); } 25%, 88% { opacity: 1; transform: none; } 100% { opacity: 0; transform: none; } }
+@keyframes brand-loader-slab-3 { 0%, 22% { opacity: 0; transform: translateY(-12px); } 36%, 88% { opacity: 1; transform: none; } 100% { opacity: 0; transform: none; } }
+@keyframes brand-loader-ribbon { 0%, 38% { clip-path: inset(0 0 100% 0); opacity: 1; } 64%, 88% { clip-path: inset(0); opacity: 1; } 100% { clip-path: inset(0); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .shared-brand-loader-slab, .shared-brand-loader-ribbon { animation: none; } }
 
 .shared-home { display: grid; grid-template-rows: 46px minmax(0, 1fr); height: 100dvh; min-height: 0; padding: var(--space-8); overflow: hidden; }
 .shared-home-header { position: relative; z-index: var(--layer-raised); justify-content: space-between; padding: 0 var(--space-12); background: var(--color-surface); border-radius: 12px; }

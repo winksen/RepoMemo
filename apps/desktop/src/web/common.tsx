@@ -1,7 +1,8 @@
 import { type ReactNode, useState } from "react";
+import { BrandLoader } from "../components/BrandLoader";
 import { Tooltip } from "../components/ui/tooltip";
 import * as PopoverPrimitive from "@radix-ui/react-popover";
-import { Code, FileXls as ExcelFile, FileText, FilePdf as PdfFile, FileDoc as WordFile, GitBranch as RepositoryIcon, CircleNotch as Loader, Envelope as MailIcon, MarkdownLogo as Markdown, Note, Notebook as OneNoteIcon, Image as Photo, PresentationChart as Presentation, MagnifyingGlass as Search } from "@phosphor-icons/react";
+import { Code, FileXls as ExcelFile, FileText, FilePdf as PdfFile, FileDoc as WordFile, GitBranch as RepositoryIcon, Envelope as MailIcon, MarkdownLogo as Markdown, Note, Notebook as OneNoteIcon, Image as Photo, PresentationChart as Presentation, MagnifyingGlass as Search } from "@phosphor-icons/react";
 import { type ArtifactType, type Citation, type RepoFileAtCommit, type WorkspaceMetricBreakdown } from "../types";
 import { Button } from "../components/ui/button";
 import { Dialog, DialogCancel } from "../components/ui/dialog";
@@ -29,7 +30,7 @@ export function fileCategoryIcon(category: FileCategory, size: number) {
 export function LoadingCanvas({ label }: { label: string }) {
   return (
     <main className="shared-auth-canvas">
-      <div className="shared-loading" role="status"><Loader className="spin" size={22} /> {label}</div>
+      <div className="shared-loading" role="status"><BrandLoader />{label}</div>
     </main>
   );
 }

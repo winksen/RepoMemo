@@ -1,3 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="RepoMemo">
-  <path fill="#17181a" fill-rule="evenodd" d="M8 0h16a8 8 0 0 1 8 8v16a8 8 0 0 1-8 8H8a8 8 0 0 1-8-8V8a8 8 0 0 1 8-8ZM12.5 8h7A1.5 1.5 0 0 1 21 9.5V24l-5-3.75L11 24V9.5A1.5 1.5 0 0 1 12.5 8Z"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="RepoMemo">
+  <rect width="64" height="64" rx="16" fill="#171717"/>
+  <g transform="translate(8.32 8.76) scale(.74)">
+    <mask id="gap" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64"><path fill="#fff" d="M0 0h64v64H0z"/><path stroke="#000" stroke-width="3.2" d="M40.5 6.4 50 11.4 25 24.4V60.9L20.25 53.5 15.5 55.9V19.4Z"/></mask>
+    <g mask="url(#gap)">
+      <path fill="#a8a8a8" d="M7 39v6.5l25 13 25-13V39Z"/><path fill="#6a6a6a" d="M32 26 57 39 32 52 7 39Z"/>
+      <path fill="#a8a8a8" d="M7 27v6.5l25 13 25-13V27Z"/><path fill="#6a6a6a" d="M32 14 57 27 32 40 7 27Z"/>
+      <path fill="#a8a8a8" d="M7 15v6.5l25 13 25-13V15Z"/><path fill="#6a6a6a" d="M32 2 57 15 32 28 7 15Z"/>
+    </g>
+    <path fill="#fff" d="M40.5 6.4 50 11.4 25 24.4V60.9L20.25 53.5 15.5 55.9V19.4Z"/>
+  </g>
 </svg>

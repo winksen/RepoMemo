@@ -2,6 +2,20 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.497 (2026-12-22)
+
+New logo, app icons and loading animation
+
+### Changed
+- RepoMemo has a new logo: three stacked slabs with a bookmark ribbon over them. The desktop app's icons are made from it.
+- The full-page loading screen plays the logo: the slabs land one by one, then the bookmark unrolls. With reduced motion it is the finished logo. It is now centred on wide windows.
+
+### Added
+- The web app has a browser tab icon.
+
+### Checks
+- `npm run typecheck` and `styles:check` passed, and the logo, icons and loader were looked at in both themes outside the app. Nothing was looked at in the running app.
+
 ## V0.11.496 (2026-12-22)
 
 Community files: license, conduct and templates
