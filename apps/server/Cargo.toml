@@ -41,6 +41,3 @@ uuid.workspace = true
 
 [target.'cfg(windows)'.dependencies]
 windows-service = "0.8"
-
-[dev-dependencies]
-uuid.workspace = true
