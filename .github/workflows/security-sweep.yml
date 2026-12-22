@@ -103,6 +103,7 @@ jobs:
         run: |
           docker run --rm --volume "$PWD:/work" --workdir /work "$TRIVY_IMAGE" fs \
             --scanners vuln,secret --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 \
+            --skip-files crates/ai/src/secrets.rs \
             --ignorefile /work/.trivyignore /work
       - name: Misconfiguration (reported)
         if: always()

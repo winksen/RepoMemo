@@ -1,0 +1,12 @@
+# Test fixtures gitleaks takes for secrets: made-up tokens the secret masking is tested with, the throwaway keys of
+# the mail and relay tests, a repeated-digits device secret, and a public key. None opens anything.
+eb801c9569fd6e09d625047c6b2e5b9a1a5d5a46:apps/server/src/tests/personal.rs:generic-api-key:32
+19af27395fc7efd770bdc99e4f6fcc659e59d137:crates/ai/src/secrets.rs:jwt:149
+19af27395fc7efd770bdc99e4f6fcc659e59d137:crates/ai/src/secrets.rs:generic-api-key:189
+19af27395fc7efd770bdc99e4f6fcc659e59d137:crates/ai/src/secrets.rs:generic-api-key:217
+19af27395fc7efd770bdc99e4f6fcc659e59d137:crates/ai/src/secrets.rs:private-key:163
+19af27395fc7efd770bdc99e4f6fcc659e59d137:crates/ai/src/secrets.rs:gcp-api-key:147
+19af27395fc7efd770bdc99e4f6fcc659e59d137:crates/ai/src/secrets.rs:stripe-access-token:146
+946f7d95a7093812caf14b26cdd7b24135c6d918:apps/desktop/src-tauri/testdata/relay-localhost.key:private-key:1
+64b5b7155d5ccf55cef1314d7d63163dab15e948:apps/desktop/src-tauri/src/updates.rs:generic-api-key:123
+eceaaf61756428e0b75719e136135c24e9a132d8:crates/mail/src/test_certificates.rs:private-key:31

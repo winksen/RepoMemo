@@ -3329,6 +3329,10 @@ The backup drill exercises a checksum-verified second copy, isolated restore, da
 
 - The CAIRN button and its menu left the top bar; a floating button opens the chat on any page but CAIRN's own. The *Quick question* dialog is removed, as the panel does the same without leaving the page.
 
+## V0.11.495 — Security sweep accepts the test fixtures.
+
+- The security sweep accepts the test fixtures.
+
 ## V0.11.494 — Images take operating-system security fixes.
 
 - Images install operating-system fixes when built.

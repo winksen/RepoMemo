@@ -2,6 +2,16 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.495 (2026-12-22)
+
+Security sweep accepts the test fixtures
+
+### Changed
+- For contributors: the ten gitleaks findings are test fixtures and a public key, now accepted by fingerprint. Trivy skips `crates/ai/src/secrets.rs`, which gitleaks still reads.
+
+### Checks
+- No sweep run.
+
 ## V0.11.494 (2026-12-22)
 
 Images take operating-system security fixes
