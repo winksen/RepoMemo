@@ -2,6 +2,16 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.494 (2026-12-22)
+
+Images take operating-system security fixes
+
+### Security
+- The server, converter, edge and web images install the operating system's published fixes (OpenSSL, curl, brotli, zlib, glibc among them) when they are built.
+
+### Checks
+- No image built and no scan run.
+
 ## V0.11.493 (2026-12-22)
 
 CI container jobs follow the current server
