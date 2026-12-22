@@ -1,0 +1,4 @@
+contact_links:
+  - name: Report a security problem privately
+    url: https://github.com/winksen/RepoMemo/security/advisories/new
+    about: Never in a public issue.

@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.11 → 1.0 (polish)
 
-> **Current:** `V0.11.495` (2026-12-22) · **Next:** V0.11.468, the review of 2026-12-16 (V0.11.418 to V0.11.467); the [UX plan](plans/2026-12-14-0.11-ux.md)'s rows V0.11.413 to V0.11.417 are built after it
+> **Current:** `V0.11.496` (2026-12-22) · **Next:** V0.11.468, the review of 2026-12-16 (V0.11.418 to V0.11.467); the [UX plan](plans/2026-12-14-0.11-ux.md)'s rows V0.11.413 to V0.11.417 are built after it
 
 > **Theme:** Polish before 1.0: finish the owed screens, close the review's findings, make the product faster and calmer · **Baseline:** the 0.10 pilot line (V0.10.0 to V0.10.11) · **Related:** [Roadmap](ROADMAP.md#the-011x-line-polish-before-10) · [Polish review](analysis/2026-11-25-polish-review.md) · [Polish plan](plans/2026-11-25-0.11-polish.md) · [Ship plan](plans/2026-12-09-0.11-ship.md) · [Commit briefs](plans/ship-briefs/README.md) · [Indexing study](analysis/2026-12-02-indexing-and-knowledge-study.md) · [Security audit](security/2026-12-02-0.12-security-audit.md)
 
@@ -487,6 +487,7 @@
 | **V0.11.493** | 🧪 2026-12-22 | CH. Closing | 🐞 | CI container jobs follow the current server | Make the first account with the setup code, give the scripted provider its own address, send the password with a system token, read the new workspace's id, and let the edge read the test key | The container jobs of CI pass |
 | **V0.11.494** | 🧪 2026-12-22 | CH. Closing | 🔒 | Images take operating-system security fixes | Upgrade the base image's packages while each image is built, so fixes published after the pinned base reach it | The image scan reports no fixable high or critical finding |
 | **V0.11.495** | 🧪 2026-12-22 | CH. Closing | 🔧 | Security sweep accepts the test fixtures | Accept by fingerprint the made-up secrets and test keys gitleaks reports, and keep Trivy from reading the masking test's tokens | The security sweep reports only real findings |
+| **V0.11.496** | 🧪 2026-12-22 | CH. Closing | 📘 | Community files: license, conduct and templates | Add the files GitHub's community standards list: license, code of conduct, contributing guide, issue and pull request templates, accessibility statement | The community standards page shows every item |
 
 ## Verification and handoff
 
