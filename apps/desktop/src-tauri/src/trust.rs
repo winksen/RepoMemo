@@ -294,6 +294,7 @@ mod tests {
             .collect::<Result<Vec<_>, _>>()
             .unwrap();
         let key = PrivateKeyDer::from_pem_slice(key_pem.as_bytes()).unwrap();
+        #[allow(deprecated)]
         let config = ServerConfig::builder()
             .with_no_client_auth()
             .with_single_cert(certs, key)

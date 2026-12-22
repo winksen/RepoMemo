@@ -194,6 +194,8 @@ fn tls_connector(policy: &OutboundPolicy) -> Result<TlsConnector, SendError> {
             .add(CertificateDer::from(der.clone()))
             .map_err(|error| permanent(format!("A certificate in REPOMEMO_SMTP_CA_FILE was refused: {error}")))?;
     }
+    // rustls deprecates `ring` for having no post-quantum key exchange; changing provider is its own decision.
+    #[allow(deprecated)]
     let config = ClientConfig::builder_with_provider(Arc::new(rustls::crypto::ring::default_provider()))
         .with_safe_default_protocol_versions()
         .map_err(|error| permanent(format!("TLS could not be set up: {error}")))?
