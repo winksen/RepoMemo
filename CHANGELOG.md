@@ -2,6 +2,16 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.501 (2026-12-22)
+
+README logo readable on dark theme
+
+### Fixed
+- The README's logo was dark text on GitHub's dark theme. It now switches to the inverted colours the app uses in its own dark theme.
+
+### Checks
+- The SVG parses. Not seen on GitHub: it shows after a push.
+
 ## V0.11.500 (2026-12-22)
 
 Commit standard blueprint and launch post drafts

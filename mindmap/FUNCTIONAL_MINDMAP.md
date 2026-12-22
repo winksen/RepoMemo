@@ -3329,6 +3329,10 @@ The backup drill exercises a checksum-verified second copy, isolated restore, da
 
 - The CAIRN button and its menu left the top bar; a floating button opens the chat on any page but CAIRN's own. The *Quick question* dialog is removed, as the panel does the same without leaving the page.
 
+## V0.11.501 — README logo readable on dark theme.
+
+- The README logo reads in both themes.
+
 ## V0.11.500 — Commit standard blueprint and launch post drafts.
 
 - The commit standard and launch drafts are in the repository.
