@@ -23,8 +23,10 @@ services:
     command: ["node", "/e2e/scripted-provider.mjs"]
     volumes:
       - ./e2e/scripted-provider.mjs:/e2e/scripted-provider.mjs:ro
+    # An address of its own: without one Docker may give it the edge's before the edge starts.
     networks:
-      - repomemo
+      repomemo:
+        ipv4_address: 172.29.0.6
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/v1/models').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
       interval: 5s

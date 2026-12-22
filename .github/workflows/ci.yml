@@ -468,7 +468,7 @@ jobs:
       - name: Start the API with another address for the web app
         run: |
           docker run --detach --name api --publish 127.0.0.1:3020:3020 --env REPOMEMO_SERVER_ADDR=0.0.0.0:3020 --env REPOMEMO_SERVER_DATA_DIR=main \
-            --env REPOMEMO_ALLOW_INSECURE_HTTP=true --env REPOMEMO_ALLOWED_ORIGIN=http://app.localtest.me:8080 --env REPOMEMO_COOKIE_SAMESITE=lax \
+            --env REPOMEMO_ALLOW_INSECURE_HTTP=true --env REPOMEMO_ALLOWED_ORIGIN=http://app.localtest.me:8080 --env REPOMEMO_COOKIE_SAMESITE=lax --env REPOMEMO_SETUP_CODE=ORIGINTEST2345 \
             --env "REPOMEMO_JWT_SECRET=$(openssl rand -hex 32)" --env "REPOMEMO_SECRET_KEY=$(openssl rand -hex 32)" repomemo-server:ci
           for attempt in $(seq 1 60); do
             if curl --fail --silent http://127.0.0.1:3020/health/ready > /dev/null; then exit 0; fi
@@ -477,7 +477,7 @@ jobs:
           docker logs api >&2
           exit 1
       - name: Sign in, refresh and stream from the web origin, and be refused from a third
-        run: node scripts/cross-origin-test.mjs http://127.0.0.1:3020 http://app.localtest.me:8080 http://evil.localtest.me
+        run: node scripts/cross-origin-test.mjs http://127.0.0.1:3020 http://app.localtest.me:8080 http://evil.localtest.me ORIGINTEST2345
       - name: What the API logged
         if: failure()
         run: docker logs api
@@ -738,7 +738,7 @@ jobs:
             http://127.0.0.1:8080/v1/setup/admin)
           access=$(echo "$session" | sed -E 's/.*"access_token":"([^"]+)".*/\1/')
           created=$(curl --fail --silent --request POST --header "authorization: Bearer $access" --header 'content-type: application/json' \
-            --data '{"name":"prometheus","scope":"system","expires_in_days":1}' http://127.0.0.1:8080/v1/profile/tokens)
+            --data '{"name":"prometheus","scope":"system","expires_in_days":7,"current_password":"a-long-enough-password-1"}' http://127.0.0.1:8080/v1/profile/tokens)
           echo "$created" | sed -E 's/.*"secret":"([^"]+)".*/\1/' | tr -d '\n' > deploy/monitoring/metrics-token
           test -s deploy/monitoring/metrics-token
       - name: Start Prometheus with the profile
@@ -831,9 +831,10 @@ jobs:
       - name: A first stack with an account
         run: |
           sh deploy/init.sh --no-edge
+          echo "REPOMEMO_SETUP_CODE=RESTORETEST2345" >> .env
           docker compose --project-name repomemo-a up --build --detach --wait --wait-timeout 900
           curl --fail --silent --output /dev/null --request POST --header 'content-type: application/json' \
-            --data '{"email":"restored@example.com","display_name":"Restored","password":"a-long-enough-password-1"}' http://127.0.0.1:8080/v1/auth/register
+            --data '{"code":"RESTORETEST2345","email":"restored@example.com","display_name":"Restored","password":"a-long-enough-password-1"}' http://127.0.0.1:8080/v1/setup/admin
       - name: Copy its volumes off (the stack is stopped for the database and the files, then started again)
         run: |
           sh deploy/backup-volumes.sh --project repomemo-a --out "$RUNNER_TEMP/copies" --all
@@ -1018,6 +1019,7 @@ jobs:
           {
             echo "REPOMEMO_JWT_SECRET=$(openssl rand -hex 32)"
             echo "REPOMEMO_SECRET_KEY=$(openssl rand -hex 32)"
+            echo "REPOMEMO_SETUP_CODE=MOVETEST2345"
           } > .env
       - name: Build the server image
         run: docker build --target server --tag repomemo-server:migrate .
@@ -1027,13 +1029,13 @@ jobs:
           docker volume create repomemo_repomemo-data
           docker run --detach --name old --publish 127.0.0.1:3020:3020 --volume repomemo_repomemo-data:/var/lib/repomemo \
             --env REPOMEMO_SERVER_ADDR=0.0.0.0:3020 --env REPOMEMO_SERVER_DATA_DIR=main --env REPOMEMO_ALLOW_INSECURE_HTTP=true \
-            --env REPOMEMO_JWT_SECRET --env REPOMEMO_SECRET_KEY repomemo-server:migrate
+            --env REPOMEMO_JWT_SECRET --env REPOMEMO_SECRET_KEY --env REPOMEMO_SETUP_CODE repomemo-server:migrate
           for attempt in $(seq 1 60); do
             if curl --fail --silent http://127.0.0.1:3020/health/ready > /dev/null; then break; fi
             sleep 2
           done
           curl --fail --silent --output /dev/null --request POST --header 'content-type: application/json' \
-            --data '{"email":"moved@example.com","display_name":"Moved","password":"a-long-enough-password-1"}' http://127.0.0.1:3020/v1/auth/register
+            --data '{"code":"MOVETEST2345","email":"moved@example.com","display_name":"Moved","password":"a-long-enough-password-1"}' http://127.0.0.1:3020/v1/setup/admin
           docker stop old
           docker rm old
       - name: Move the data
@@ -1100,6 +1102,8 @@ jobs:
         run: |
           openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj "/CN=localhost/O=Supplied Certificate Test" \
             -addext "subjectAltName=DNS:localhost" -keyout deploy/certs/tls.key -out deploy/certs/tls.crt
+          # The edge runs with every capability dropped, so it reads the key only if the file lets it.
+          chmod 644 deploy/certs/tls.key
       - name: A .env with throwaway secrets
         run: |
           {

@@ -3329,6 +3329,10 @@ The backup drill exercises a checksum-verified second copy, isolated restore, da
 
 - The CAIRN button and its menu left the top bar; a floating button opens the chat on any page but CAIRN's own. The *Quick question* dialog is removed, as the panel does the same without leaving the page.
 
+## V0.11.493 — CI container jobs follow the current server.
+
+- CI's container jobs follow the current setup flow.
+
 ## V0.11.492 — Provider host test names its host list.
 
 - A provider test names the host list it checks.

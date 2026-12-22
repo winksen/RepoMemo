@@ -58,8 +58,8 @@ if (phase === "seed") {
   let organization = Array.isArray(organizations.json) ? organizations.json[0] : null;
   if (!organization) organization = (await call("/v1/organizations", { method: "POST", token, body: { name: "Upgrade Organization" } })).json;
   const workspace = await call("/v1/workspaces", { method: "POST", token, body: { organization_id: organization?.id, name: "Upgrade Workspace" } });
-  check("it makes a workspace", workspace.status === 201 && Boolean(workspace.json?.id), `status ${workspace.status}`);
-  const workspaceId = workspace.json?.id;
+  check("it makes a workspace", workspace.status === 201 && Boolean(workspace.json?.workspace?.id), `status ${workspace.status}`);
+  const workspaceId = workspace.json?.workspace?.id;
   const note = "Upgrade note.\n\nThe quokka protocol keeps the data of an earlier release through the next one.\n";
   const uploaded = await call(`/v1/workspaces/${workspaceId}/artifacts/upload`, {
     method: "POST",

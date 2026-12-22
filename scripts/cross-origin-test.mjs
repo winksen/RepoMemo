@@ -1,13 +1,13 @@
 // Checks a running RepoMemo server for the web app on another address (cross-origin mode, V0.4.17). Nothing is
 // opened in a browser: the requests are the ones a browser makes from the web app's origin and from a third one.
 //
-//   node scripts/cross-origin-test.mjs http://127.0.0.1:3020 http://app.localtest.me:8080 http://evil.localtest.me
+//   node scripts/cross-origin-test.mjs http://127.0.0.1:3020 http://app.localtest.me:8080 http://evil.localtest.me <setup code>
 //
-// The server must be new (the first account to register becomes its administrator), started with
-// REPOMEMO_ALLOWED_ORIGIN=<the web origin> and REPOMEMO_COOKIE_SAMESITE=lax (or none, behind https).
-const [api, webOrigin, otherOrigin] = process.argv.slice(2).map((value) => value?.replace(/\/$/, ""));
-if (!api || !webOrigin || !otherOrigin) {
-  console.error("usage: node scripts/cross-origin-test.mjs <api> <web origin> <third origin>");
+// The server must be new (the script makes its administrator with the setup code), started with
+// REPOMEMO_SETUP_CODE=<setup code>, REPOMEMO_ALLOWED_ORIGIN=<the web origin> and REPOMEMO_COOKIE_SAMESITE=lax (or none, behind https).
+const [api, webOrigin, otherOrigin, code] = process.argv.slice(2).map((value) => value?.replace(/\/$/, ""));
+if (!api || !webOrigin || !otherOrigin || !code) {
+  console.error("usage: node scripts/cross-origin-test.mjs <api> <web origin> <third origin> <setup code>");
   process.exit(2);
 }
 
@@ -31,11 +31,11 @@ const call = (path, { origin, cookie, token, method = "POST", body, headers = {}
     body: body === undefined ? undefined : JSON.stringify(body),
   });
 
-const registered = await call("/v1/auth/register", {
+const registered = await call("/v1/setup/admin", {
   origin: webOrigin,
-  body: { email: "cross-origin@example.com", display_name: "Cross", password: "a-long-enough-password-1" },
+  body: { code, email: "cross-origin@example.com", display_name: "Cross", password: "a-long-enough-password-1" },
 });
-check("the web origin can register", registered.status === 201, `status ${registered.status}`);
+check("the web origin can make the administrator", registered.status === 201, `status ${registered.status}`);
 const session = await registered.json().catch(() => ({}));
 const setCookie = registered.headers.getSetCookie?.() ?? [];
 const cookieLine = setCookie.find((line) => /repomemo_refresh=/.test(line)) ?? "";

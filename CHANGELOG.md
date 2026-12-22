@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.11.493 (2026-12-22)
+
+CI container jobs follow the current server
+
+### Fixed
+- For contributors: CI made accounts by registering, which a new server refuses; it uses the setup code now. A system-scope token sends the password. The scripted provider no longer takes the edge's address.
+- A certificate key of your own for the edge must be readable by the container: the certificates guide says so.
+
+### Checks
+- `container:check` passed. No workflow run: the jobs run after a push.
+
 ## V0.11.492 (2026-12-22)
 
 Provider host test names its host list
