@@ -24,8 +24,10 @@ const IN_ORGANIZATION: &str =
 impl StorageEngine {
     /// The ids of every organization.
     pub async fn organization_ids(&self) -> Result<Vec<String>> {
-        Ok(sqlx::query_scalar("SELECT id FROM organizations")
-            .fetch_all(self.reader())
+        Ok(self
+            .db
+            .read("SELECT id FROM organizations ORDER BY id")
+            .scalar_all()
             .await?)
     }
 
@@ -34,10 +36,12 @@ impl StorageEngine {
         let count = |sql: String, cutoff: Option<String>| async move {
             match cutoff {
                 None => Ok::<i64, anyhow::Error>(0),
-                Some(cutoff) => Ok(sqlx::query_scalar::<_, i64>(sqlx::AssertSqlSafe(sql))
+                Some(cutoff) => Ok(self
+                    .db
+                    .read(sql)
                     .bind(organization_id)
                     .bind(cutoff)
-                    .fetch_one(self.reader())
+                    .scalar::<i64>()
                     .await?),
             }
         };
@@ -56,17 +60,12 @@ impl StorageEngine {
             .policy
             .guardrails;
         let mut removed = RetentionCounts::default();
-        let run = |sql: String, cutoff: Option<String>| {
-            let pool = self.db.writer().clone();
-            async move {
-                match cutoff {
-                    None => Ok::<i64, anyhow::Error>(0),
-                    Some(cutoff) => Ok(sqlx::query(sqlx::AssertSqlSafe(sql))
-                        .bind(organization_id)
-                        .bind(cutoff)
-                        .execute(&pool)
-                        .await?
-                        .rows_affected() as i64),
+        let run = |sql: String, cutoff: Option<String>| async move {
+            match cutoff {
+                None => Ok::<i64, anyhow::Error>(0),
+                Some(cutoff) => {
+                    let deleted = self.db.write(sql).bind(organization_id).bind(cutoff).execute().await?;
+                    Ok(deleted as i64)
                 }
             }
         };
