@@ -488,7 +488,7 @@ pub(crate) struct EmbeddingSearchRow {
     pub(crate) vector_blob: Vec<u8>,
 }
 
-#[derive(Debug, sqlx::FromRow)]
+#[derive(Debug)]
 pub(crate) struct IndexingJobRow {
     pub(crate) id: String,
     pub(crate) workspace_id: String,
