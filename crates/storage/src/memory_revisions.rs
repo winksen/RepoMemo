@@ -12,7 +12,7 @@ const REVISION_SELECT: &str = r#"
     SELECT revision.id, revision.card_id, revision.workspace_id, revision.revision, revision.title,
            revision.body_markdown, revision.source, revision.confidence, revision.citations_json,
            revision.created_at, revision.restored_from, revision.author_label,
-           users.id AS author_id, users.display_name AS author_name, users.email AS author_email
+           users.id, users.display_name, users.email
     FROM memory_card_revisions AS revision
     LEFT JOIN users ON users.id = revision.created_by_user_id"#;
 
@@ -164,39 +164,46 @@ impl StorageEngine {
     /// Every revision of the card, newest first. This reads the whole history: use it for an export or an archive, and
     /// `memory_revision`, `newest_memory_revision` or `memory_revisions_page` anywhere a request needs less.
     pub async fn memory_revisions(&self, card_id: &str) -> Result<Vec<StoredMemoryRevision>> {
-        let rows = sqlx::query(sqlx::AssertSqlSafe(format!(
-            "{REVISION_SELECT} WHERE revision.card_id = ?1 ORDER BY revision.revision DESC"
-        )))
-        .bind(card_id)
-        .fetch_all(self.reader())
-        .await?;
-        Ok(rows.iter().map(stored_revision).collect())
+        let rows = self
+            .db
+            .read(format!(
+                "{REVISION_SELECT} WHERE revision.card_id = ?1 ORDER BY revision.revision DESC"
+            ))
+            .bind(card_id)
+            .fetch_all()
+            .await?;
+        Ok(rows.iter().map(stored_revision).collect::<Result<_, _>>()?)
     }
 
     /// One revision, read directly (V0.6.19).
     pub async fn memory_revision(&self, card_id: &str, revision: i64) -> Result<StoredMemoryRevision> {
-        sqlx::query(sqlx::AssertSqlSafe(format!(
-            "{REVISION_SELECT} WHERE revision.card_id = ?1 AND revision.revision = ?2"
-        )))
-        .bind(card_id)
-        .bind(revision)
-        .fetch_optional(self.reader())
-        .await?
-        .as_ref()
-        .map(stored_revision)
-        .ok_or_else(|| repomemo_domain::not_found!("That revision was not found."))
+        self.db
+            .read(format!(
+                "{REVISION_SELECT} WHERE revision.card_id = ?1 AND revision.revision = ?2"
+            ))
+            .bind(card_id)
+            .bind(revision)
+            .fetch_optional()
+            .await?
+            .as_ref()
+            .map(stored_revision)
+            .transpose()?
+            .ok_or_else(|| repomemo_domain::not_found!("That revision was not found."))
     }
 
     /// The card's newest revision, or none for a card that has no revisions, read directly (V0.6.19).
     pub async fn newest_memory_revision(&self, card_id: &str) -> Result<Option<StoredMemoryRevision>> {
-        Ok(sqlx::query(sqlx::AssertSqlSafe(format!(
-            "{REVISION_SELECT} WHERE revision.card_id = ?1 ORDER BY revision.revision DESC LIMIT 1"
-        )))
-        .bind(card_id)
-        .fetch_optional(self.reader())
-        .await?
-        .as_ref()
-        .map(stored_revision))
+        Ok(self
+            .db
+            .read(format!(
+                "{REVISION_SELECT} WHERE revision.card_id = ?1 ORDER BY revision.revision DESC LIMIT 1"
+            ))
+            .bind(card_id)
+            .fetch_optional()
+            .await?
+            .as_ref()
+            .map(stored_revision)
+            .transpose()?)
     }
 
     /// A page of the card's revisions, newest first: at most `limit` of those numbered below `before` (all of them when
@@ -208,22 +215,26 @@ impl StorageEngine {
         limit: i64,
     ) -> Result<(Vec<StoredMemoryRevision>, Option<i64>, i64)> {
         let limit = limit.clamp(1, MAX_REVISION_PAGE);
-        let rows = sqlx::query(sqlx::AssertSqlSafe(format!(
-            "{REVISION_SELECT} WHERE revision.card_id = ?1 AND (?2 IS NULL OR revision.revision < ?2) ORDER BY revision.revision DESC LIMIT ?3"
-        )))
-        .bind(card_id)
-        .bind(before)
-        .bind(limit + 1)
-        .fetch_all(self.reader())
-        .await?;
-        let mut items: Vec<StoredMemoryRevision> = rows.iter().map(stored_revision).collect();
+        let rows = self
+            .db
+            .read(format!(
+                "{REVISION_SELECT} WHERE revision.card_id = ?1 AND revision.revision < COALESCE(?2, 9223372036854775807) ORDER BY revision.revision DESC LIMIT ?3"
+            ))
+            .bind(card_id)
+            .bind(before)
+            .bind(limit + 1)
+            .fetch_all()
+            .await?;
+        let mut items = rows.iter().map(stored_revision).collect::<Result<Vec<_>, _>>()?;
         let next = (items.len() as i64 > limit).then(|| {
             items.truncate(limit as usize);
             items.last().map_or(0, |last| last.revision)
         });
-        let total = sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM memory_card_revisions WHERE card_id = ?1")
+        let total = self
+            .db
+            .read("SELECT COUNT(*) FROM memory_card_revisions WHERE card_id = ?1")
             .bind(card_id)
-            .fetch_one(self.reader())
+            .scalar::<i64>()
             .await?;
         Ok((items, next, total))
     }
@@ -242,9 +253,9 @@ impl StorageEngine {
         author: Option<&str>,
     ) -> Result<MemoryRestore> {
         let earlier = self.memory_revision(card_id, revision).await?;
-        let mut tx = self.db.writer().begin().await?;
+        let mut tx = self.db.begin().await?;
         let now = Utc::now().to_rfc3339();
-        sqlx::query(
+        tx.query(
             "UPDATE memory_cards SET title = ?1, body_markdown = ?2, source = ?3, confidence = ?4, updated_at = ?5 WHERE id = ?6",
         )
         .bind(&earlier.title)
@@ -253,11 +264,11 @@ impl StorageEngine {
         .bind(earlier.confidence)
         .bind(&now)
         .bind(card_id)
-        .execute(&mut *tx)
+        .execute()
         .await?;
-        sqlx::query("DELETE FROM links WHERE from_type = 'memory_card' AND from_id = ?1 AND relation_type = 'cites'")
+        tx.query("DELETE FROM links WHERE from_type = 'memory_card' AND from_id = ?1 AND relation_type = 'cites'")
             .bind(card_id)
-            .execute(&mut *tx)
+            .execute()
             .await?;
         let mut skipped = Vec::new();
         for citation in &earlier.citations {
@@ -266,18 +277,17 @@ impl StorageEngine {
             } else {
                 "artifacts"
             };
-            let exists = sqlx::query_scalar::<_, i64>(sqlx::AssertSqlSafe(format!(
-                "SELECT COUNT(*) FROM {table} WHERE id = ?1"
-            )))
-            .bind(&citation.target_id)
-            .fetch_one(&mut *tx)
-            .await?
+            let exists = tx
+                .query(format!("SELECT COUNT(*) FROM {table} WHERE id = ?1"))
+                .bind(&citation.target_id)
+                .scalar::<i64>()
+                .await?
                 > 0;
             if !exists {
                 skipped.push(citation.clone());
                 continue;
             }
-            sqlx::query(
+            tx.query(
                 r#"INSERT INTO links (id, workspace_id, from_id, from_type, to_id, to_type, relation_type, confidence, created_by, metadata_json, created_at)
                    VALUES (?1, ?2, ?3, 'memory_card', ?4, ?5, 'cites', ?6, 'user', ?7, ?8)"#,
             )
@@ -289,10 +299,10 @@ impl StorageEngine {
             .bind(citation.confidence)
             .bind(&citation.metadata)
             .bind(&now)
-            .execute(&mut *tx)
+            .execute()
             .await?;
         }
-        let created = snapshot_memory_card(&mut *tx, card_id, Some(revision), Some(&earlier.citations), author).await?;
+        let created = snapshot_memory_card(&mut tx, card_id, Some(revision), Some(&earlier.citations), author).await?;
         tx.commit().await?;
         let card = self.get_memory_card(card_id).await?.card;
         Ok(MemoryRestore {
@@ -303,27 +313,30 @@ impl StorageEngine {
     }
 }
 
-fn stored_revision(row: &SqliteRow) -> StoredMemoryRevision {
-    let author_id: Option<String> = row.get("author_id");
-    StoredMemoryRevision {
-        id: row.get("id"),
-        card_id: row.get("card_id"),
-        workspace_id: row.get("workspace_id"),
-        revision: row.get("revision"),
-        title: row.get("title"),
-        body_markdown: row.get("body_markdown"),
-        source: row.get("source"),
-        confidence: row.get("confidence"),
-        citations: serde_json::from_str(&row.get::<String, _>("citations_json")).unwrap_or_default(),
-        author: author_id.map(|id| SharedUser {
-            id,
-            display_name: row.get("author_name"),
-            email: row.get("author_email"),
-        }),
-        author_label: row.get("author_label"),
-        created_at: row.get("created_at"),
-        restored_from: row.get("restored_from"),
-    }
+fn stored_revision(row: &db::DbRow) -> Result<StoredMemoryRevision, sqlx::Error> {
+    let author_id: Option<String> = row.get(12)?;
+    Ok(StoredMemoryRevision {
+        id: row.get(0)?,
+        card_id: row.get(1)?,
+        workspace_id: row.get(2)?,
+        revision: row.get(3)?,
+        title: row.get(4)?,
+        body_markdown: row.get(5)?,
+        source: row.get(6)?,
+        confidence: row.get(7)?,
+        citations: serde_json::from_str(&row.get::<String>(8)?).unwrap_or_default(),
+        author: match author_id {
+            Some(id) => Some(SharedUser {
+                id,
+                display_name: row.get(13)?,
+                email: row.get(14)?,
+            }),
+            None => None,
+        },
+        author_label: row.get(11)?,
+        created_at: row.get(9)?,
+        restored_from: row.get(10)?,
+    })
 }
 
 impl StorageEngine {
@@ -340,17 +353,42 @@ impl StorageEngine {
             } else {
                 "artifacts"
             };
-            let exists = sqlx::query_scalar::<_, i64>(sqlx::AssertSqlSafe(format!(
-                "SELECT COUNT(*) FROM {table} WHERE id = ?1"
-            )))
-            .bind(&citation.target_id)
-            .fetch_one(self.reader())
-            .await?
+            let exists = self
+                .db
+                .read(format!("SELECT COUNT(*) FROM {table} WHERE id = ?1"))
+                .bind(&citation.target_id)
+                .scalar::<i64>()
+                .await?
                 > 0;
             if !exists {
                 missing.push(citation);
             }
         }
         Ok(missing)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    crate::tests_postgres::on_both! {
+        async fn a_revision_is_paged_and_restored(storage) {
+            let (user, workspace, _) = crate::tests_postgres::person_workspace_file(storage, "guide.md").await;
+            let card = storage
+                .create_memory_card_by(&workspace, "Retries", "First.", "user", Some(0.5), &[], Some(&user))
+                .await
+                .unwrap();
+            storage.update_memory_card(&card.id, "Retries", "Second.", "user", None, None).await.unwrap();
+            let (page, next, total) = storage.memory_revisions_page(&card.id, None, 1).await.unwrap();
+            assert_eq!((page[0].revision, next, total), (2, Some(2), 2));
+            let (older, next, _) = storage.memory_revisions_page(&card.id, next, 1).await.unwrap();
+            assert_eq!((older[0].body_markdown.as_str(), next), ("First.", None));
+            assert_eq!(older[0].author.as_ref().unwrap().display_name, "Me");
+            let restored = storage.restore_memory_revision(&card.id, 1).await.unwrap();
+            assert_eq!((restored.revision, restored.card.body_markdown.as_str()), (3, "First."));
+            assert_eq!(storage.newest_memory_revision(&card.id).await.unwrap().unwrap().restored_from, Some(1));
+            assert_eq!(storage.memory_revisions(&card.id).await.unwrap().len(), 3);
+            assert!(storage.memory_revision(&card.id, 9).await.is_err());
+            assert!(storage.missing_cited_targets(&card.id).await.unwrap().is_empty());
+        }
     }
 }
