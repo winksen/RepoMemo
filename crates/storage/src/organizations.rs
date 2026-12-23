@@ -15,7 +15,7 @@ pub struct StarterSetup {
 /// Inserts one starter folder inside the transaction that makes the workspace, with the checks a folder made by hand
 /// has: a name that is valid and not already taken beside it.
 async fn insert_starter_folder(
-    tx: &mut sqlx::Transaction<'_, sqlx::Sqlite>,
+    tx: &mut db::Tx,
     workspace_id: &str,
     parent_id: Option<&str>,
     name: &str,
@@ -23,26 +23,25 @@ async fn insert_starter_folder(
     created_at: &str,
 ) -> Result<String> {
     let name = validate_folder_name(name)?;
-    let duplicate: Option<i64> = sqlx::query_scalar(
-        "SELECT 1 FROM folders WHERE workspace_id = ?1 AND COALESCE(parent_id, '') = COALESCE(?2, '') AND name = ?3 COLLATE NOCASE",
-    )
+    let (taken, wanted) = (dialect::ci(tx.backend(), "name"), dialect::ci(tx.backend(), "?3"));
+    let duplicates: i64 = tx.query(format!("SELECT COUNT(*) FROM folders WHERE workspace_id = ?1 AND COALESCE(parent_id, '') = COALESCE(?2, '') AND {taken} = {wanted}"))
     .bind(workspace_id)
     .bind(parent_id)
     .bind(name)
-    .fetch_optional(&mut **tx)
+    .scalar()
     .await?;
-    if duplicate.is_some() {
+    if duplicates > 0 {
         repomemo_domain::bail_conflict!("A folder with this name already exists here.");
     }
     let id = Uuid::new_v4().to_string();
-    sqlx::query("INSERT INTO folders (id, workspace_id, parent_id, name, created_by, created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6)")
+    tx.query("INSERT INTO folders (id, workspace_id, parent_id, name, created_by, created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6)")
         .bind(&id)
         .bind(workspace_id)
         .bind(parent_id)
         .bind(name)
         .bind(created_by)
         .bind(created_at)
-        .execute(&mut **tx)
+        .execute()
         .await?;
     Ok(id)
 }
@@ -52,16 +51,18 @@ pub(crate) const TEMPLATE_SETTING: &str = "template";
 
 impl StorageEngine {
     pub async fn workspace_exists(&self, workspace_id: &str) -> Result<bool> {
-        let exists = sqlx::query_scalar::<_, i64>(
-            r#"
+        let exists = self
+            .db
+            .read(
+                r#"
             SELECT COUNT(*)
             FROM workspaces
             WHERE id = ?1
             "#,
-        )
-        .bind(workspace_id)
-        .fetch_one(self.reader())
-        .await?;
+            )
+            .bind(workspace_id)
+            .scalar::<i64>()
+            .await?;
 
         Ok(exists > 0)
     }
@@ -71,19 +72,20 @@ impl StorageEngine {
         let now = Utc::now().to_rfc3339();
         let settings_json = "{}";
 
-        sqlx::query(
-            r#"
+        self.db
+            .write(
+                r#"
             INSERT INTO workspaces (id, name, created_at, updated_at, settings_json)
             VALUES (?1, ?2, ?3, ?4, ?5)
             "#,
-        )
-        .bind(&id)
-        .bind(name.trim())
-        .bind(&now)
-        .bind(&now)
-        .bind(settings_json)
-        .execute(self.db.writer())
-        .await?;
+            )
+            .bind(&id)
+            .bind(name.trim())
+            .bind(&now)
+            .bind(&now)
+            .bind(settings_json)
+            .execute()
+            .await?;
 
         Ok(Workspace {
             id,
@@ -95,15 +97,17 @@ impl StorageEngine {
     }
 
     pub async fn list_workspaces(&self) -> Result<Vec<Workspace>> {
-        let rows = sqlx::query_as::<_, WorkspaceRow>(
-            r#"
+        let rows = self
+            .db
+            .read(
+                r#"
             SELECT id, name, created_at, updated_at, settings_json
             FROM workspaces
-            ORDER BY updated_at DESC, name ASC
+            ORDER BY updated_at DESC, name ASC, id
             "#,
-        )
-        .fetch_all(self.reader())
-        .await?;
+            )
+            .fetch_all_as::<WorkspaceRow>()
+            .await?;
 
         Ok(rows.into_iter().map(Workspace::from).collect())
     }
@@ -111,30 +115,34 @@ impl StorageEngine {
     pub async fn update_workspace_name(&self, workspace_id: &str, name: &str) -> Result<Workspace> {
         let name = require_name(name, "Workspace name")?;
         let now = Utc::now().to_rfc3339();
-        let changed = sqlx::query("UPDATE workspaces SET name = ?1, updated_at = ?2 WHERE id = ?3")
+        let changed = self
+            .db
+            .write("UPDATE workspaces SET name = ?1, updated_at = ?2 WHERE id = ?3")
             .bind(&name)
             .bind(&now)
             .bind(workspace_id)
-            .execute(self.db.writer())
+            .execute()
             .await?;
-        if changed.rows_affected() == 0 {
+        if changed == 0 {
             repomemo_domain::bail_not_found!("Workspace was not found.");
         }
-        let row = sqlx::query_as::<_, WorkspaceRow>(
-            "SELECT id, name, created_at, updated_at, settings_json FROM workspaces WHERE id = ?1",
-        )
-        .bind(workspace_id)
-        .fetch_one(self.reader())
-        .await?;
+        let row = self
+            .db
+            .read("SELECT id, name, created_at, updated_at, settings_json FROM workspaces WHERE id = ?1")
+            .bind(workspace_id)
+            .fetch_one_as::<WorkspaceRow>()
+            .await?;
         Ok(Workspace::from(row))
     }
 
     pub async fn delete_workspace(&self, workspace_id: &str) -> Result<()> {
-        let changed = sqlx::query("DELETE FROM workspaces WHERE id = ?1")
+        let changed = self
+            .db
+            .write("DELETE FROM workspaces WHERE id = ?1")
             .bind(workspace_id)
-            .execute(self.db.writer())
+            .execute()
             .await?;
-        if changed.rows_affected() == 0 {
+        if changed == 0 {
             repomemo_domain::bail_not_found!("Workspace was not found.");
         }
         Ok(())
@@ -142,9 +150,11 @@ impl StorageEngine {
 
     /// The workspace's settings object (`{}` when none were saved).
     pub async fn workspace_settings(&self, workspace_id: &str) -> Result<Value> {
-        let settings_json = sqlx::query_scalar::<_, String>("SELECT settings_json FROM workspaces WHERE id = ?1")
+        let settings_json = self
+            .db
+            .read("SELECT settings_json FROM workspaces WHERE id = ?1")
             .bind(workspace_id)
-            .fetch_optional(self.reader())
+            .scalar_optional::<String>()
             .await?
             .ok_or_else(|| repomemo_domain::not_found!("Workspace was not found."))?;
         Ok(serde_json::from_str::<Value>(&settings_json)
@@ -156,15 +166,16 @@ impl StorageEngine {
     /// Sets one top-level key of the workspace's settings object, keeping the
     /// others. The read and write happen in one transaction.
     pub async fn set_workspace_setting(&self, workspace_id: &str, key: &str, value: Value) -> Result<Value> {
-        let mut tx = self.db.writer().begin().await?;
+        let mut tx = self.db.begin().await?;
         // Take the write lock first so a concurrent change is not lost.
-        sqlx::query("UPDATE workspaces SET settings_json = settings_json WHERE id = ?1")
+        tx.query("UPDATE workspaces SET settings_json = settings_json WHERE id = ?1")
             .bind(workspace_id)
-            .execute(&mut *tx)
+            .execute()
             .await?;
-        let settings_json = sqlx::query_scalar::<_, String>("SELECT settings_json FROM workspaces WHERE id = ?1")
+        let settings_json = tx
+            .query("SELECT settings_json FROM workspaces WHERE id = ?1")
             .bind(workspace_id)
-            .fetch_optional(&mut *tx)
+            .scalar_optional::<String>()
             .await?
             .ok_or_else(|| repomemo_domain::not_found!("Workspace was not found."))?;
         let mut settings = serde_json::from_str::<Value>(&settings_json)
@@ -172,10 +183,10 @@ impl StorageEngine {
             .filter(Value::is_object)
             .unwrap_or_else(|| Value::Object(Default::default()));
         settings[key] = value;
-        sqlx::query("UPDATE workspaces SET settings_json = ?1 WHERE id = ?2")
+        tx.query("UPDATE workspaces SET settings_json = ?1 WHERE id = ?2")
             .bind(serde_json::to_string(&settings)?)
             .bind(workspace_id)
-            .execute(&mut *tx)
+            .execute()
             .await?;
         tx.commit().await?;
         Ok(settings)
@@ -222,24 +233,24 @@ impl StorageEngine {
         let name = require_name(name, "Organization name")?;
         let description = optional_description(description)?;
         let icon = optional_icon_key(icon)?;
-        let mut tx = self.db.writer().begin().await?;
+        let mut tx = self.db.begin().await?;
 
-        sqlx::query("INSERT INTO organizations (id, name, description, icon, created_at, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6)")
+        tx.query("INSERT INTO organizations (id, name, description, icon, created_at, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6)")
             .bind(&id)
             .bind(&name)
             .bind(&description)
             .bind(&icon)
             .bind(&now)
             .bind(&now)
-            .execute(&mut *tx)
+            .execute()
             .await?;
-        sqlx::query(
+        tx.query(
             "INSERT INTO organization_memberships (organization_id, user_id, role, created_at) VALUES (?1, ?2, 'owner', ?3)",
         )
         .bind(&id)
         .bind(owner_id)
         .bind(&now)
-        .execute(&mut *tx)
+        .execute()
         .await?;
         tx.commit().await?;
 
@@ -258,17 +269,18 @@ impl StorageEngine {
     /// The organizations a user is a member of, plus, as guests, those where
     /// they only belong to some workspaces, so those workspaces can be found.
     pub async fn list_organizations_for_user(&self, user_id: &str) -> Result<Vec<Organization>> {
-        let rows = sqlx::query_as::<_, OrganizationRow>(
-            "SELECT o.id, o.name, m.role, o.created_at, o.updated_at, o.description, o.icon, 0 AS guest FROM organizations o INNER JOIN organization_memberships m ON m.organization_id = o.id WHERE m.user_id = ?1 \
+        let rows = self.db.read(
+            "SELECT id, name, role, created_at, updated_at, description, icon, guest FROM ( \
+             SELECT o.id, o.name, m.role, o.created_at, o.updated_at, o.description, o.icon, CAST(0 AS BIGINT) AS guest FROM organizations o INNER JOIN organization_memberships m ON m.organization_id = o.id WHERE m.user_id = ?1 \
              UNION ALL \
-             SELECT o.id, o.name, 'member' AS role, o.created_at, o.updated_at, o.description, o.icon, 1 AS guest FROM organizations o \
+             SELECT o.id, o.name, 'member' AS role, o.created_at, o.updated_at, o.description, o.icon, CAST(1 AS BIGINT) AS guest FROM organizations o \
              WHERE EXISTS (SELECT 1 FROM workspace_organizations wo INNER JOIN workspace_memberships wm ON wm.workspace_id = wo.workspace_id WHERE wo.organization_id = o.id AND wm.user_id = ?1 AND (wm.expires_at IS NULL OR wm.expires_at > ?2)) \
              AND NOT EXISTS (SELECT 1 FROM organization_memberships m WHERE m.organization_id = o.id AND m.user_id = ?1) \
-             ORDER BY 2 ASC",
+             ) AS found ORDER BY name ASC, id",
         )
         .bind(user_id)
         .bind(Utc::now().to_rfc3339())
-        .fetch_all(self.reader())
+        .fetch_all_as::<OrganizationRow>()
         .await?;
 
         Ok(rows.into_iter().map(Organization::from).collect())
@@ -279,13 +291,13 @@ impl StorageEngine {
         user_id: &str,
         organization_id: &str,
     ) -> Result<Option<OrganizationRole>> {
-        let role = sqlx::query_scalar::<_, String>(
-            "SELECT role FROM organization_memberships WHERE organization_id = ?1 AND user_id = ?2",
-        )
-        .bind(organization_id)
-        .bind(user_id)
-        .fetch_optional(self.reader())
-        .await?;
+        let role = self
+            .db
+            .read("SELECT role FROM organization_memberships WHERE organization_id = ?1 AND user_id = ?2")
+            .bind(organization_id)
+            .bind(user_id)
+            .scalar_optional::<String>()
+            .await?;
         role.map(|role| organization_role_from_db(&role)).transpose()
     }
 
@@ -307,8 +319,8 @@ impl StorageEngine {
         let new_description = optional_description(description)?;
         let new_icon = optional_icon_key(icon)?;
         let now = Utc::now().to_rfc3339();
-        let updated = sqlx::query(
-            "UPDATE organizations SET name = ?1, description = CASE WHEN ?2 THEN ?3 ELSE description END, icon = CASE WHEN ?4 THEN ?5 ELSE icon END, updated_at = ?6 WHERE id = ?7",
+        let updated = self.db.write(
+            "UPDATE organizations SET name = ?1, description = CASE WHEN ?2 = 1 THEN ?3 ELSE description END, icon = CASE WHEN ?4 = 1 THEN ?5 ELSE icon END, updated_at = ?6 WHERE id = ?7",
         )
         .bind(&name)
         .bind(description.is_some())
@@ -317,29 +329,29 @@ impl StorageEngine {
         .bind(&new_icon)
         .bind(&now)
         .bind(organization_id)
-        .execute(self.db.writer())
+        .execute()
         .await?;
-        if updated.rows_affected() == 0 {
+        if updated == 0 {
             repomemo_domain::bail_not_found!("Organization was not found.");
         }
         // A system administrator may rename an organization they are not a
         // member of; they act as its administrator.
-        let row = sqlx::query_as::<_, OrganizationRow>(
-            "SELECT o.id, o.name, COALESCE(m.role, 'admin') AS role, o.created_at, o.updated_at, o.description, o.icon FROM organizations o LEFT JOIN organization_memberships m ON m.organization_id = o.id AND m.user_id = ?2 WHERE o.id = ?1",
+        let row = self.db.read(
+            "SELECT o.id, o.name, COALESCE(m.role, 'admin') AS role, o.created_at, o.updated_at, o.description, o.icon, CAST(0 AS BIGINT) AS guest FROM organizations o LEFT JOIN organization_memberships m ON m.organization_id = o.id AND m.user_id = ?2 WHERE o.id = ?1",
         )
         .bind(organization_id)
         .bind(user_id)
-        .fetch_one(self.reader())
+        .fetch_one_as::<OrganizationRow>()
         .await?;
         Ok(row.into())
     }
 
     pub async fn list_organization_members(&self, organization_id: &str) -> Result<Vec<OrganizationMember>> {
-        let rows = sqlx::query_as::<_, OrganizationMemberRow>(
-            "SELECT u.id, u.email, u.display_name, m.role, m.created_at FROM organization_memberships m INNER JOIN users u ON u.id = m.user_id WHERE m.organization_id = ?1 ORDER BY CASE m.role WHEN 'owner' THEN 0 WHEN 'admin' THEN 1 ELSE 2 END, u.display_name ASC",
+        let rows = self.db.read(
+            "SELECT u.id, u.email, u.display_name, m.role, m.created_at FROM organization_memberships m INNER JOIN users u ON u.id = m.user_id WHERE m.organization_id = ?1 ORDER BY CASE m.role WHEN 'owner' THEN 0 WHEN 'admin' THEN 1 ELSE 2 END, u.display_name ASC, u.id",
         )
         .bind(organization_id)
-        .fetch_all(self.reader())
+        .fetch_all_as::<OrganizationMemberRow>()
         .await?;
         rows.into_iter().map(OrganizationMember::try_from).collect()
     }
@@ -363,43 +375,43 @@ impl StorageEngine {
             repomemo_domain::bail_invalid!("This account is deactivated. Ask a system administrator to reactivate it.");
         }
         let now = Utc::now().to_rfc3339();
-        let mut tx = self.db.writer().begin().await?;
-        let organization_exists = sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM organizations WHERE id = ?1")
+        let mut tx = self.db.begin().await?;
+        let organization_exists = tx
+            .query("SELECT COUNT(*) FROM organizations WHERE id = ?1")
             .bind(organization_id)
-            .fetch_one(&mut *tx)
+            .scalar::<i64>()
             .await?;
         if organization_exists == 0 {
             repomemo_domain::bail_not_found!("Organization was not found.");
         }
-        let current = sqlx::query_scalar::<_, String>(
-            "SELECT role FROM organization_memberships WHERE organization_id = ?1 AND user_id = ?2",
-        )
-        .bind(organization_id)
-        .bind(&user.id)
-        .fetch_optional(&mut *tx)
-        .await?;
+        let current = tx
+            .query("SELECT role FROM organization_memberships WHERE organization_id = ?1 AND user_id = ?2")
+            .bind(organization_id)
+            .bind(&user.id)
+            .scalar_optional::<String>()
+            .await?;
         if current.as_deref() == Some("owner") {
             repomemo_domain::bail_invalid!(
                 "The owner role stays with the organization owner; it cannot be changed through membership management."
             );
         }
-        sqlx::query("INSERT INTO organization_memberships (organization_id, user_id, role, created_at) VALUES (?1, ?2, ?3, ?4) ON CONFLICT(organization_id, user_id) DO UPDATE SET role = excluded.role")
+        tx.query("INSERT INTO organization_memberships (organization_id, user_id, role, created_at) VALUES (?1, ?2, ?3, ?4) ON CONFLICT(organization_id, user_id) DO UPDATE SET role = excluded.role")
             .bind(organization_id)
             .bind(&user.id)
             .bind(organization_role_to_db(&role))
             .bind(&now)
-            .execute(&mut *tx)
+            .execute()
             .await?;
         // The organization role sets the role in the workspaces whose access came from the
         // organization: it never takes a workspace away from its owner, does not undo a role a
         // workspace set itself (`origin = 'direct'`), and does not bring back a person a
         // workspace administrator removed (V0.2.142, review E9).
-        sqlx::query("INSERT INTO workspace_memberships (workspace_id, user_id, role, created_at, updated_at, origin) SELECT wo.workspace_id, ?1, CASE ?2 WHEN 'admin' THEN 'admin' ELSE 'member' END, ?3, ?3, 'organization' FROM workspace_organizations wo WHERE wo.organization_id = ?4 AND wo.access_policy = 'shared' AND NOT EXISTS (SELECT 1 FROM workspace_membership_removals r WHERE r.workspace_id = wo.workspace_id AND r.user_id = ?1) ON CONFLICT(workspace_id, user_id) DO UPDATE SET role = excluded.role, updated_at = excluded.updated_at WHERE workspace_memberships.origin = 'organization' AND workspace_memberships.role <> 'owner'")
+        tx.query("INSERT INTO workspace_memberships (workspace_id, user_id, role, created_at, updated_at, origin) SELECT wo.workspace_id, ?1, CASE ?2 WHEN 'admin' THEN 'admin' ELSE 'member' END, ?3, ?3, 'organization' FROM workspace_organizations wo WHERE wo.organization_id = ?4 AND wo.access_policy = 'shared' AND NOT EXISTS (SELECT 1 FROM workspace_membership_removals r WHERE r.workspace_id = wo.workspace_id AND r.user_id = ?1) ON CONFLICT(workspace_id, user_id) DO UPDATE SET role = excluded.role, updated_at = excluded.updated_at WHERE workspace_memberships.origin = 'organization' AND workspace_memberships.role <> 'owner'")
             .bind(&user.id)
             .bind(organization_role_to_db(&role))
             .bind(&now)
             .bind(organization_id)
-            .execute(&mut *tx)
+            .execute()
             .await?;
         tx.commit().await?;
         self.list_organization_members(organization_id)
@@ -416,41 +428,44 @@ impl StorageEngine {
         }
         // Someone who still owns a workspace of the organization cannot leave
         // it: the workspace would be left with nobody in charge (review N8).
-        let owned = sqlx::query_scalar::<_, String>(
-            "SELECT w.name FROM workspace_memberships wm \
+        let owned = self
+            .db
+            .read(
+                "SELECT w.name FROM workspace_memberships wm \
              JOIN workspace_organizations wo ON wo.workspace_id = wm.workspace_id \
              JOIN workspaces w ON w.id = wm.workspace_id \
-             WHERE wo.organization_id = ?1 AND wm.user_id = ?2 AND wm.role = 'owner' ORDER BY w.name",
-        )
-        .bind(organization_id)
-        .bind(user_id)
-        .fetch_all(self.reader())
-        .await?;
+             WHERE wo.organization_id = ?1 AND wm.user_id = ?2 AND wm.role = 'owner' ORDER BY w.name, w.id",
+            )
+            .bind(organization_id)
+            .bind(user_id)
+            .scalar_all::<String>()
+            .await?;
         if !owned.is_empty() {
             repomemo_domain::bail_conflict!(
                 "This person still owns {}. Transfer ownership to someone else first.",
                 owned.join(", ")
             );
         }
-        let mut tx = self.db.writer().begin().await?;
-        let deleted = sqlx::query("DELETE FROM organization_memberships WHERE organization_id = ?1 AND user_id = ?2")
+        let mut tx = self.db.begin().await?;
+        let deleted = tx
+            .query("DELETE FROM organization_memberships WHERE organization_id = ?1 AND user_id = ?2")
             .bind(organization_id)
             .bind(user_id)
-            .execute(&mut *tx)
+            .execute()
             .await?;
-        if deleted.rows_affected() == 0 {
+        if deleted == 0 {
             repomemo_domain::bail_not_found!("Organization membership was not found.");
         }
-        sqlx::query("DELETE FROM workspace_memberships WHERE user_id = ?1 AND workspace_id IN (SELECT workspace_id FROM workspace_organizations WHERE organization_id = ?2)")
+        tx.query("DELETE FROM workspace_memberships WHERE user_id = ?1 AND workspace_id IN (SELECT workspace_id FROM workspace_organizations WHERE organization_id = ?2)")
             .bind(user_id)
             .bind(organization_id)
-            .execute(&mut *tx)
+            .execute()
             .await?;
         // Someone who leaves the organization starts afresh if they return.
-        sqlx::query("DELETE FROM workspace_membership_removals WHERE user_id = ?1 AND workspace_id IN (SELECT workspace_id FROM workspace_organizations WHERE organization_id = ?2)")
+        tx.query("DELETE FROM workspace_membership_removals WHERE user_id = ?1 AND workspace_id IN (SELECT workspace_id FROM workspace_organizations WHERE organization_id = ?2)")
             .bind(user_id)
             .bind(organization_id)
-            .execute(&mut *tx)
+            .execute()
             .await?;
         tx.commit().await?;
         Ok(())
@@ -471,15 +486,15 @@ impl StorageEngine {
             repomemo_domain::bail_invalid!("The new owner must be a member of this workspace or its organization.");
         }
         let now = Utc::now().to_rfc3339();
-        let mut tx = self.db.writer().begin().await?;
-        sqlx::query(
+        let mut tx = self.db.begin().await?;
+        tx.query(
             "UPDATE workspace_memberships SET role = 'admin', updated_at = ?2 WHERE workspace_id = ?1 AND role = 'owner'",
         )
         .bind(workspace_id)
         .bind(&now)
-        .execute(&mut *tx)
+        .execute()
         .await?;
-        sqlx::query(
+        tx.query(
             r#"INSERT INTO workspace_memberships (workspace_id, user_id, role, created_at, updated_at)
                VALUES (?1, ?2, 'owner', ?3, ?3)
                ON CONFLICT(workspace_id, user_id) DO UPDATE SET role = 'owner', updated_at = excluded.updated_at"#,
@@ -487,7 +502,7 @@ impl StorageEngine {
         .bind(workspace_id)
         .bind(new_owner_id)
         .bind(&now)
-        .execute(&mut *tx)
+        .execute()
         .await?;
         tx.commit().await?;
         Ok(user)
@@ -506,15 +521,15 @@ impl StorageEngine {
         if !self.user_belongs_to_organization(new_owner_id, organization_id).await? {
             repomemo_domain::bail_invalid!("The new owner must be a member of this organization.");
         }
-        let mut tx = self.db.writer().begin().await?;
-        sqlx::query("UPDATE organization_memberships SET role = 'admin' WHERE organization_id = ?1 AND role = 'owner'")
+        let mut tx = self.db.begin().await?;
+        tx.query("UPDATE organization_memberships SET role = 'admin' WHERE organization_id = ?1 AND role = 'owner'")
             .bind(organization_id)
-            .execute(&mut *tx)
+            .execute()
             .await?;
-        sqlx::query("UPDATE organization_memberships SET role = 'owner' WHERE organization_id = ?1 AND user_id = ?2")
+        tx.query("UPDATE organization_memberships SET role = 'owner' WHERE organization_id = ?1 AND user_id = ?2")
             .bind(organization_id)
             .bind(new_owner_id)
-            .execute(&mut *tx)
+            .execute()
             .await?;
         tx.commit().await?;
         Ok(user)
@@ -522,24 +537,24 @@ impl StorageEngine {
 
     /// Whether the user is a member of the organization the workspace belongs to.
     pub async fn user_in_workspace_organization(&self, user_id: &str, workspace_id: &str) -> Result<bool> {
-        Ok(sqlx::query_scalar::<_, i64>(
-            "SELECT EXISTS (SELECT 1 FROM organization_memberships om INNER JOIN workspace_organizations wo ON wo.organization_id = om.organization_id WHERE wo.workspace_id = ?1 AND om.user_id = ?2)",
+        Ok(self.db.read(
+            "SELECT COUNT(*) FROM organization_memberships om INNER JOIN workspace_organizations wo ON wo.organization_id = om.organization_id WHERE wo.workspace_id = ?1 AND om.user_id = ?2",
         )
         .bind(workspace_id)
         .bind(user_id)
-        .fetch_one(self.reader())
+        .scalar::<i64>()
         .await?
             > 0)
     }
 
     pub async fn user_belongs_to_organization(&self, user_id: &str, organization_id: &str) -> Result<bool> {
-        let count = sqlx::query_scalar::<_, i64>(
-            "SELECT COUNT(*) FROM organization_memberships WHERE organization_id = ?1 AND user_id = ?2",
-        )
-        .bind(organization_id)
-        .bind(user_id)
-        .fetch_one(self.reader())
-        .await?;
+        let count = self
+            .db
+            .read("SELECT COUNT(*) FROM organization_memberships WHERE organization_id = ?1 AND user_id = ?2")
+            .bind(organization_id)
+            .bind(user_id)
+            .scalar::<i64>()
+            .await?;
         Ok(count > 0)
     }
 
@@ -615,9 +630,9 @@ impl StorageEngine {
             Some(setup) => serde_json::json!({ TEMPLATE_SETTING: serde_json::to_value(&setup.reference)? }),
             None => Value::Object(Default::default()),
         };
-        let mut tx = self.db.writer().begin().await?;
+        let mut tx = self.db.begin().await?;
 
-        sqlx::query(
+        tx.query(
             "INSERT INTO workspaces (id, name, created_at, updated_at, settings_json) VALUES (?1, ?2, ?3, ?4, ?5)",
         )
         .bind(&id)
@@ -625,7 +640,7 @@ impl StorageEngine {
         .bind(&now)
         .bind(&now)
         .bind(serde_json::to_string(&settings)?)
-        .execute(&mut *tx)
+        .execute()
         .await?;
         if let Some(setup) = setup {
             for (folder, children) in &setup.folders {
@@ -635,30 +650,30 @@ impl StorageEngine {
                 }
             }
         }
-        sqlx::query(
+        tx.query(
             "INSERT INTO workspace_organizations (workspace_id, organization_id, access_policy) VALUES (?1, ?2, ?3)",
         )
         .bind(&id)
         .bind(organization_id)
         .bind(if restricted { "restricted" } else { "shared" })
-        .execute(&mut *tx)
+        .execute()
         .await?;
         if restricted {
-            sqlx::query("INSERT INTO workspace_memberships (workspace_id, user_id, role, created_at, updated_at, origin) VALUES (?1, ?2, 'owner', ?3, ?3, 'direct')")
+            tx.query("INSERT INTO workspace_memberships (workspace_id, user_id, role, created_at, updated_at, origin) VALUES (?1, ?2, 'owner', ?3, ?3, 'direct')")
                 .bind(&id)
                 .bind(creator_id)
                 .bind(&now)
-                .execute(&mut *tx)
+                .execute()
                 .await?;
         } else {
-            sqlx::query("INSERT INTO workspace_memberships (workspace_id, user_id, role, created_at, updated_at, origin) SELECT ?1, om.user_id, CASE om.role WHEN 'owner' THEN 'owner' WHEN 'admin' THEN 'admin' ELSE 'member' END, ?2, ?2, 'organization' FROM organization_memberships om WHERE om.organization_id = ?3")
+            tx.query("INSERT INTO workspace_memberships (workspace_id, user_id, role, created_at, updated_at, origin) SELECT ?1, om.user_id, CASE om.role WHEN 'owner' THEN 'owner' WHEN 'admin' THEN 'admin' ELSE 'member' END, ?2, ?2, 'organization' FROM organization_memberships om WHERE om.organization_id = ?3")
                 .bind(&id)
                 .bind(&now)
                 .bind(organization_id)
-                .execute(&mut *tx)
+                .execute()
                 .await?;
         }
-        sqlx::query("INSERT INTO workspace_activity (id, workspace_id, actor_user_id, action, subject_type, subject_id, summary, created_at) VALUES (?1, ?2, ?3, 'workspace_created', 'workspace', ?2, ?4, ?5)")
+        tx.query("INSERT INTO workspace_activity (id, workspace_id, actor_user_id, action, subject_type, subject_id, summary, created_at) VALUES (?1, ?2, ?3, 'workspace_created', 'workspace', ?2, ?4, ?5)")
             .bind(Uuid::new_v4().to_string())
             .bind(&id)
             .bind(creator_id)
@@ -667,7 +682,7 @@ impl StorageEngine {
                 None => format!("Created workspace {name}."),
             })
             .bind(&now)
-            .execute(&mut *tx)
+            .execute()
             .await?;
         tx.commit().await?;
 
@@ -701,7 +716,7 @@ impl StorageEngine {
             Option<String>,
             Option<String>,
         );
-        let rows: Vec<Row> = sqlx::query_as(
+        let rows: Vec<Row> = self.db.read(
             "SELECT u.id, u.email, u.display_name, wm.role, wm.origin, g.group_name, og.group_name \
              FROM workspace_memberships wm \
              JOIN users u ON u.id = wm.user_id \
@@ -709,10 +724,10 @@ impl StorageEngine {
              LEFT JOIN workspace_organizations wo ON wo.workspace_id = wm.workspace_id \
              LEFT JOIN identity_group_grants og ON og.user_id = wm.user_id AND og.scope = 'organization' AND og.target_id = wo.organization_id \
              WHERE wm.workspace_id = ?1 AND u.deactivated_at IS NULL \
-             ORDER BY CASE wm.role WHEN 'owner' THEN 0 WHEN 'admin' THEN 1 WHEN 'member' THEN 2 ELSE 3 END, u.display_name",
+             ORDER BY CASE wm.role WHEN 'owner' THEN 0 WHEN 'admin' THEN 1 WHEN 'member' THEN 2 ELSE 3 END, u.display_name, u.id",
         )
         .bind(workspace_id)
-        .fetch_all(self.reader())
+        .fetch_all_as()
         .await?;
         let members: Vec<Value> = rows
             .into_iter()
@@ -725,11 +740,11 @@ impl StorageEngine {
                 serde_json::json!({"user_id":id,"email":email,"display_name":name,"role":role,"origin":origin,"via_group":via})
             })
             .collect();
-        let administrators: Vec<(String, Option<String>)> = sqlx::query_as(
-            "SELECT display_name, email FROM users WHERE is_system_admin = 1 AND deactivated_at IS NULL AND id NOT IN (SELECT user_id FROM workspace_memberships WHERE workspace_id = ?1) ORDER BY display_name",
+        let administrators: Vec<(String, Option<String>)> = self.db.read(
+            "SELECT display_name, email FROM users WHERE is_system_admin = 1 AND deactivated_at IS NULL AND id NOT IN (SELECT user_id FROM workspace_memberships WHERE workspace_id = ?1) ORDER BY display_name, id",
         )
         .bind(workspace_id)
-        .fetch_all(self.reader())
+        .fetch_all_as()
         .await?;
         Ok(serde_json::json!({
             "members": members,
@@ -739,17 +754,17 @@ impl StorageEngine {
 
     /// What a policy change would do, without doing it. Nobody is ever added or removed by the change itself.
     pub async fn preview_workspace_access_policy(&self, workspace_id: &str, restricted: bool) -> Result<Value> {
-        let following: Vec<(String,)> = sqlx::query_as(
+        let following: Vec<(String,)> = self.db.read(
             "SELECT COALESCE(u.email, u.display_name) FROM workspace_memberships wm JOIN users u ON u.id = wm.user_id WHERE wm.workspace_id = ?1 AND wm.origin = 'organization' ORDER BY 1",
         )
         .bind(workspace_id)
-        .fetch_all(self.reader())
+        .fetch_all_as()
         .await?;
-        let waiting: i64 = sqlx::query_scalar(
+        let waiting: i64 = self.db.read(
             "SELECT COUNT(*) FROM organization_memberships om JOIN workspace_organizations wo ON wo.organization_id = om.organization_id WHERE wo.workspace_id = ?1 AND om.user_id NOT IN (SELECT user_id FROM workspace_memberships WHERE workspace_id = ?1)",
         )
         .bind(workspace_id)
-        .fetch_one(self.reader())
+        .scalar()
         .await?;
         Ok(if restricted {
             serde_json::json!({"added":0,"removed":0,"become_direct":following.len(),"people":following.into_iter().map(|p| p.0).collect::<Vec<_>>()})
@@ -761,16 +776,16 @@ impl StorageEngine {
     /// The guests of a workspace (members who are not in its organization), with their end date, expired or not.
     pub async fn list_workspace_guests(&self, workspace_id: &str) -> Result<Vec<Value>> {
         type Row = (String, Option<String>, String, String, Option<String>);
-        let rows: Vec<Row> = sqlx::query_as(
+        let rows: Vec<Row> = self.db.read(
             "SELECT u.id, u.email, u.display_name, wm.role, wm.expires_at FROM workspace_memberships wm \
              JOIN users u ON u.id = wm.user_id \
              JOIN workspace_organizations wo ON wo.workspace_id = wm.workspace_id \
              WHERE wm.workspace_id = ?1 AND u.deactivated_at IS NULL \
                AND NOT EXISTS (SELECT 1 FROM organization_memberships om WHERE om.organization_id = wo.organization_id AND om.user_id = wm.user_id) \
-             ORDER BY u.display_name",
+             ORDER BY u.display_name, u.id",
         )
         .bind(workspace_id)
-        .fetch_all(self.reader())
+        .fetch_all_as()
         .await?;
         let now = Utc::now().to_rfc3339();
         Ok(rows
@@ -794,26 +809,26 @@ impl StorageEngine {
                 repomemo_domain::bail_invalid!("The end date must be in the future and within a year.");
             }
         }
-        let mut tx = self.db.writer().begin().await?;
-        let row: Option<(String, Option<String>, i64)> = sqlx::query_as(
-            "SELECT wm.role, wm.expires_at, EXISTS (SELECT 1 FROM workspace_organizations wo JOIN organization_memberships om ON om.organization_id = wo.organization_id WHERE wo.workspace_id = wm.workspace_id AND om.user_id = wm.user_id) FROM workspace_memberships wm WHERE wm.workspace_id = ?1 AND wm.user_id = ?2",
+        let mut tx = self.db.begin().await?;
+        let row: Option<(String, Option<String>, bool)> = tx.query(
+            "SELECT wm.role, wm.expires_at, CAST(CASE WHEN EXISTS (SELECT 1 FROM workspace_organizations wo JOIN organization_memberships om ON om.organization_id = wo.organization_id WHERE wo.workspace_id = wm.workspace_id AND om.user_id = wm.user_id) THEN 1 ELSE 0 END AS BIGINT) FROM workspace_memberships wm WHERE wm.workspace_id = ?1 AND wm.user_id = ?2",
         )
         .bind(workspace_id)
         .bind(user_id)
-        .fetch_optional(&mut *tx)
+        .fetch_optional_as()
         .await?;
         let Some((role, previous, in_organization)) = row else {
             repomemo_domain::bail_not_found!("That person is not in this workspace.");
         };
-        if in_organization == 1 || role == "owner" {
+        if in_organization || role == "owner" {
             repomemo_domain::bail_invalid!("Only guests, people outside the organization, can have an end date.");
         }
-        sqlx::query("UPDATE workspace_memberships SET expires_at = ?1, expiry_noted_at = NULL, updated_at = ?2 WHERE workspace_id = ?3 AND user_id = ?4")
+        tx.query("UPDATE workspace_memberships SET expires_at = ?1, expiry_noted_at = NULL, updated_at = ?2 WHERE workspace_id = ?3 AND user_id = ?4")
             .bind(expires_at)
             .bind(now.to_rfc3339())
             .bind(workspace_id)
             .bind(user_id)
-            .execute(&mut *tx)
+            .execute()
             .await?;
         tx.commit().await?;
         Ok(previous.is_some())
@@ -823,27 +838,25 @@ impl StorageEngine {
     /// date whether or not this has run. Returns how many were recorded.
     pub async fn record_expired_guests(&self) -> Result<usize> {
         let now = Utc::now().to_rfc3339();
-        let mut tx = self.db.writer().begin().await?;
-        let rows: Vec<(String, String)> = sqlx::query_as(
-            "SELECT workspace_id, user_id FROM workspace_memberships WHERE expires_at IS NOT NULL AND expires_at <= ?1 AND expiry_noted_at IS NULL",
+        let mut tx = self.db.begin().await?;
+        let rows: Vec<(String, String)> = tx.query(
+            "SELECT workspace_id, user_id FROM workspace_memberships WHERE expires_at IS NOT NULL AND expires_at <= ?1 AND expiry_noted_at IS NULL ORDER BY workspace_id, user_id",
         )
         .bind(&now)
-        .fetch_all(&mut *tx)
+        .fetch_all_as()
         .await?;
         for (workspace, user) in &rows {
-            sqlx::query(
-                "UPDATE workspace_memberships SET expiry_noted_at = ?1 WHERE workspace_id = ?2 AND user_id = ?3",
-            )
-            .bind(&now)
-            .bind(workspace)
-            .bind(user)
-            .execute(&mut *tx)
-            .await?;
-            sqlx::query("INSERT INTO system_audit_events (id, created_at, actor_user_id, action, detail) VALUES (?1, ?2, NULL, 'guest_access_expired', ?3)")
+            tx.query("UPDATE workspace_memberships SET expiry_noted_at = ?1 WHERE workspace_id = ?2 AND user_id = ?3")
+                .bind(&now)
+                .bind(workspace)
+                .bind(user)
+                .execute()
+                .await?;
+            tx.query("INSERT INTO system_audit_events (id, created_at, actor_user_id, action, detail) VALUES (?1, ?2, NULL, 'guest_access_expired', ?3)")
                 .bind(Uuid::new_v4().to_string())
                 .bind(&now)
                 .bind(format!("Guest access of user {user} to workspace {workspace} ended at its end date"))
-                .execute(&mut *tx)
+                .execute()
                 .await?;
         }
         tx.commit().await?;
@@ -852,36 +865,36 @@ impl StorageEngine {
 
     /// When a person's access to a workspace ends, if it has an end date.
     pub async fn membership_expiry(&self, user_id: &str, workspace_id: &str) -> Result<Option<String>> {
-        Ok(sqlx::query_scalar::<_, Option<String>>(
-            "SELECT expires_at FROM workspace_memberships WHERE workspace_id = ?1 AND user_id = ?2",
-        )
-        .bind(workspace_id)
-        .bind(user_id)
-        .fetch_optional(self.reader())
-        .await?
-        .flatten())
+        Ok(self
+            .db
+            .read("SELECT expires_at FROM workspace_memberships WHERE workspace_id = ?1 AND user_id = ?2")
+            .bind(workspace_id)
+            .bind(user_id)
+            .scalar_optional::<Option<String>>()
+            .await?
+            .flatten())
     }
 
     /// `shared` or `restricted`; None when the workspace does not exist.
     pub async fn workspace_access_policy(&self, workspace_id: &str) -> Result<Option<String>> {
-        Ok(
-            sqlx::query_scalar("SELECT access_policy FROM workspace_organizations WHERE workspace_id = ?1")
-                .bind(workspace_id)
-                .fetch_optional(self.reader())
-                .await?,
-        )
+        Ok(self
+            .db
+            .read("SELECT access_policy FROM workspace_organizations WHERE workspace_id = ?1")
+            .bind(workspace_id)
+            .scalar_optional()
+            .await?)
     }
 
     /// Changes who joins by default. Neither direction adds or removes anyone. Turning `restricted` on turns the
     /// memberships that followed an organization role into the workspace's own, so a later organization role change
     /// does not silently alter them; turning it off adds nobody who is already in the organization.
     pub async fn set_workspace_access_policy(&self, workspace_id: &str, restricted: bool) -> Result<bool> {
-        let mut tx = self.db.writer().begin().await?;
-        let previous: Option<String> =
-            sqlx::query_scalar("SELECT access_policy FROM workspace_organizations WHERE workspace_id = ?1")
-                .bind(workspace_id)
-                .fetch_optional(&mut *tx)
-                .await?;
+        let mut tx = self.db.begin().await?;
+        let previous: Option<String> = tx
+            .query("SELECT access_policy FROM workspace_organizations WHERE workspace_id = ?1")
+            .bind(workspace_id)
+            .scalar_optional()
+            .await?;
         let Some(previous) = previous else {
             repomemo_domain::bail_not_found!("Workspace was not found.");
         };
@@ -889,15 +902,15 @@ impl StorageEngine {
         if previous == wanted {
             return Ok(false);
         }
-        sqlx::query("UPDATE workspace_organizations SET access_policy = ?1 WHERE workspace_id = ?2")
+        tx.query("UPDATE workspace_organizations SET access_policy = ?1 WHERE workspace_id = ?2")
             .bind(wanted)
             .bind(workspace_id)
-            .execute(&mut *tx)
+            .execute()
             .await?;
         if restricted {
-            sqlx::query("UPDATE workspace_memberships SET origin = 'direct' WHERE workspace_id = ?1 AND origin = 'organization'")
+            tx.query("UPDATE workspace_memberships SET origin = 'direct' WHERE workspace_id = ?1 AND origin = 'organization'")
                 .bind(workspace_id)
-                .execute(&mut *tx)
+                .execute()
                 .await?;
         }
         tx.commit().await?;
@@ -905,24 +918,24 @@ impl StorageEngine {
     }
 
     pub async fn list_shared_workspaces_for_user(&self, user_id: &str) -> Result<Vec<SharedWorkspace>> {
-        let rows = sqlx::query_as::<_, SharedWorkspaceRow>(
-            "SELECT w.id, w.name, w.created_at, w.updated_at, w.settings_json, wo.organization_id, wm.role FROM workspaces w INNER JOIN workspace_organizations wo ON wo.workspace_id = w.id INNER JOIN workspace_memberships wm ON wm.workspace_id = w.id WHERE wm.user_id = ?1 AND (wm.expires_at IS NULL OR wm.expires_at > ?2) ORDER BY w.updated_at DESC, w.name ASC",
+        let rows = self.db.read(
+            "SELECT w.id, w.name, w.created_at, w.updated_at, w.settings_json, wo.organization_id, wm.role FROM workspaces w INNER JOIN workspace_organizations wo ON wo.workspace_id = w.id INNER JOIN workspace_memberships wm ON wm.workspace_id = w.id WHERE wm.user_id = ?1 AND (wm.expires_at IS NULL OR wm.expires_at > ?2) ORDER BY w.updated_at DESC, w.name ASC, w.id",
         )
         .bind(user_id)
         .bind(Utc::now().to_rfc3339())
-        .fetch_all(self.reader())
+        .fetch_all_as::<SharedWorkspaceRow>()
         .await?;
 
         rows.into_iter().map(SharedWorkspace::try_from).collect()
     }
 
     pub async fn workspace_memberships_for_user(&self, user_id: &str) -> Result<Vec<WorkspaceMembership>> {
-        let rows = sqlx::query_as::<_, (String, String)>(
-            "SELECT workspace_id, role FROM workspace_memberships wm WHERE user_id = ?1 AND (wm.expires_at IS NULL OR wm.expires_at > ?2)",
+        let rows = self.db.read(
+            "SELECT workspace_id, role FROM workspace_memberships wm WHERE user_id = ?1 AND (wm.expires_at IS NULL OR wm.expires_at > ?2) ORDER BY workspace_id",
         )
         .bind(user_id)
         .bind(Utc::now().to_rfc3339())
-        .fetch_all(self.reader())
+        .fetch_all_as::<(String, String)>()
         .await?;
         rows.into_iter()
             .map(|(workspace_id, role)| {
@@ -935,24 +948,24 @@ impl StorageEngine {
     }
 
     pub async fn workspace_role_for_user(&self, user_id: &str, workspace_id: &str) -> Result<Option<WorkspaceRole>> {
-        let role = sqlx::query_scalar::<_, String>(
+        let role = self.db.read(
             "SELECT role FROM workspace_memberships wm WHERE workspace_id = ?1 AND user_id = ?2 AND (wm.expires_at IS NULL OR wm.expires_at > ?3)",
         )
         .bind(workspace_id)
         .bind(user_id)
         .bind(Utc::now().to_rfc3339())
-        .fetch_optional(self.reader())
+        .scalar_optional::<String>()
         .await?;
         role.map(|role| workspace_role_from_db(&role)).transpose()
     }
 
     pub async fn list_workspace_members(&self, workspace_id: &str) -> Result<Vec<WorkspaceMember>> {
-        let rows = sqlx::query_as::<_, WorkspaceMemberRow>(
-            "SELECT u.id, u.email, u.display_name, wm.role, wm.created_at, wm.updated_at FROM workspace_memberships wm INNER JOIN users u ON u.id = wm.user_id WHERE wm.workspace_id = ?1 AND (wm.expires_at IS NULL OR wm.expires_at > ?2) ORDER BY CASE wm.role WHEN 'owner' THEN 0 WHEN 'admin' THEN 1 WHEN 'member' THEN 2 ELSE 3 END, u.display_name ASC",
+        let rows = self.db.read(
+            "SELECT u.id, u.email, u.display_name, wm.role, wm.created_at, wm.updated_at FROM workspace_memberships wm INNER JOIN users u ON u.id = wm.user_id WHERE wm.workspace_id = ?1 AND (wm.expires_at IS NULL OR wm.expires_at > ?2) ORDER BY CASE wm.role WHEN 'owner' THEN 0 WHEN 'admin' THEN 1 WHEN 'member' THEN 2 ELSE 3 END, u.display_name ASC, u.id",
         )
         .bind(workspace_id)
         .bind(Utc::now().to_rfc3339())
-        .fetch_all(self.reader())
+        .fetch_all_as::<WorkspaceMemberRow>()
         .await?;
         rows.into_iter().map(WorkspaceMember::try_from).collect()
     }
@@ -991,20 +1004,20 @@ impl StorageEngine {
             );
         }
         let now = Utc::now().to_rfc3339();
-        let mut tx = self.db.writer().begin().await?;
+        let mut tx = self.db.begin().await?;
         // A role set here is the workspace's own: an organization role change leaves it alone.
-        sqlx::query("INSERT INTO workspace_memberships (workspace_id, user_id, role, created_at, updated_at, origin) VALUES (?1, ?2, ?3, ?4, ?5, 'direct') ON CONFLICT(workspace_id, user_id) DO UPDATE SET role = excluded.role, updated_at = excluded.updated_at, origin = 'direct'")
+        tx.query("INSERT INTO workspace_memberships (workspace_id, user_id, role, created_at, updated_at, origin) VALUES (?1, ?2, ?3, ?4, ?5, 'direct') ON CONFLICT(workspace_id, user_id) DO UPDATE SET role = excluded.role, updated_at = excluded.updated_at, origin = 'direct'")
             .bind(workspace_id)
             .bind(&user.id)
             .bind(workspace_role_to_db(&role))
             .bind(&now)
             .bind(&now)
-            .execute(&mut *tx)
+            .execute()
             .await?;
-        sqlx::query("DELETE FROM workspace_membership_removals WHERE workspace_id = ?1 AND user_id = ?2")
+        tx.query("DELETE FROM workspace_membership_removals WHERE workspace_id = ?1 AND user_id = ?2")
             .bind(workspace_id)
             .bind(&user.id)
-            .execute(&mut *tx)
+            .execute()
             .await?;
         tx.commit().await?;
         self.list_workspace_members(workspace_id)
@@ -1019,24 +1032,132 @@ impl StorageEngine {
         if matches!(role, Some(WorkspaceRole::Owner)) {
             repomemo_domain::bail_invalid!("The workspace owner cannot be removed.");
         }
-        let mut tx = self.db.writer().begin().await?;
-        let result = sqlx::query("DELETE FROM workspace_memberships WHERE workspace_id = ?1 AND user_id = ?2")
+        let mut tx = self.db.begin().await?;
+        let result = tx
+            .query("DELETE FROM workspace_memberships WHERE workspace_id = ?1 AND user_id = ?2")
             .bind(workspace_id)
             .bind(user_id)
-            .execute(&mut *tx)
+            .execute()
             .await?;
-        if result.rows_affected() == 0 {
+        if result == 0 {
             repomemo_domain::bail_not_found!("Workspace membership was not found.");
         }
         // A member of the workspace's organization comes back with the next organization role
         // change unless this removal is remembered (V0.2.142, review E9).
-        sqlx::query("INSERT INTO workspace_membership_removals (workspace_id, user_id, removed_at) SELECT ?1, ?2, ?3 WHERE EXISTS (SELECT 1 FROM organization_memberships om JOIN workspace_organizations wo ON wo.organization_id = om.organization_id WHERE wo.workspace_id = ?1 AND om.user_id = ?2) ON CONFLICT (workspace_id, user_id) DO UPDATE SET removed_at = excluded.removed_at")
+        tx.query("INSERT INTO workspace_membership_removals (workspace_id, user_id, removed_at) SELECT ?1, ?2, ?3 WHERE EXISTS (SELECT 1 FROM organization_memberships om JOIN workspace_organizations wo ON wo.organization_id = om.organization_id WHERE wo.workspace_id = ?1 AND om.user_id = ?2) ON CONFLICT (workspace_id, user_id) DO UPDATE SET removed_at = excluded.removed_at")
             .bind(workspace_id)
             .bind(user_id)
             .bind(Utc::now().to_rfc3339())
-            .execute(&mut *tx)
+            .execute()
             .await?;
         tx.commit().await?;
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    crate::tests_postgres::on_both! {
+        async fn an_organization_and_its_workspaces_keep_the_right_people(storage) {
+            let owner = storage.create_user("owner@example.com", "Owner", "hash").await.unwrap();
+            let ana = storage.create_user("ana@example.com", "Ana", "hash").await.unwrap();
+            let bob = storage.create_user("bob@example.com", "Bob", "hash").await.unwrap();
+            let organization = storage
+                .create_organization_with(&owner.id, "Atlas", Some("Maps"), None)
+                .await
+                .unwrap();
+            storage.create_organization(&ana.id, "Borealis").await.unwrap();
+            assert!(storage.organization_exists(&organization.id).await.unwrap());
+
+            // The profile: an untouched field stays, an empty one is cleared.
+            let renamed = storage.update_organization(&organization.id, &owner.id, "Atlas 2").await.unwrap();
+            assert_eq!((renamed.name.as_str(), renamed.description.as_deref()), ("Atlas 2", Some("Maps")));
+            assert!(matches!(renamed.role, OrganizationRole::Owner));
+            let cleared = storage
+                .update_organization_profile(&organization.id, &bob.id, "Atlas", Some(""), None)
+                .await
+                .unwrap();
+            assert_eq!(cleared.description, None);
+            assert!(matches!(cleared.role, OrganizationRole::Admin));
+            assert!(storage.update_organization("missing", &owner.id, "X").await.is_err());
+
+            // A shared workspace enrols the organization, a restricted one its creator only.
+            storage
+                .upsert_organization_member(&organization.id, "ana@example.com", OrganizationRole::Admin)
+                .await
+                .unwrap();
+            let shared = storage.create_shared_workspace(&owner.id, &organization.id, "Shared").await.unwrap().workspace.id;
+            let closed = storage
+                .create_shared_workspace_with_policy(&ana.id, &organization.id, "Closed", None, true)
+                .await
+                .unwrap()
+                .workspace
+                .id;
+            storage
+                .upsert_organization_member(&organization.id, "bob@example.com", OrganizationRole::Member)
+                .await
+                .unwrap();
+            assert!(storage.create_shared_workspace(&bob.id, &organization.id, "No").await.is_err());
+            let names = |members: Vec<WorkspaceMember>| members.into_iter().map(|m| m.user.display_name).collect::<Vec<_>>();
+            assert_eq!(names(storage.list_workspace_members(&shared).await.unwrap()), ["Owner", "Ana", "Bob"]);
+            assert_eq!(names(storage.list_workspace_members(&closed).await.unwrap()), ["Ana"]);
+            assert_eq!(storage.list_organization_members(&organization.id).await.unwrap().len(), 3);
+            assert_eq!(storage.workspace_memberships_for_user(&ana.id).await.unwrap().len(), 2);
+            assert_eq!(storage.list_shared_workspaces_for_user(&bob.id).await.unwrap().len(), 1);
+            let organizations = storage.list_organizations_for_user(&ana.id).await.unwrap();
+            assert_eq!(organizations.iter().map(|o| (o.name.as_str(), o.guest)).collect::<Vec<_>>(), [("Atlas", false), ("Borealis", false)]);
+            assert_eq!(storage.list_organizations_for_system_admin(&owner.id).await.unwrap().len(), 2);
+            assert_eq!(storage.list_shared_workspaces_for_system_admin(&owner.id).await.unwrap().len(), 2);
+
+            // Who is there and why, and what closing the workspace would do.
+            let access = storage.workspace_effective_access(&shared).await.unwrap();
+            assert_eq!(access["members"].as_array().unwrap().len(), 3);
+            assert_eq!(access["members"][2]["origin"], "organization");
+            let preview = storage.preview_workspace_access_policy(&shared, true).await.unwrap();
+            assert_eq!(preview["become_direct"], 3);
+            let preview = storage.preview_workspace_access_policy(&closed, false).await.unwrap();
+            assert_eq!(preview["organization_members_not_added"], 2);
+            assert!(storage.set_workspace_access_policy(&shared, true).await.unwrap());
+            assert!(!storage.set_workspace_access_policy(&shared, true).await.unwrap());
+            assert_eq!(storage.workspace_access_policy(&shared).await.unwrap().as_deref(), Some("restricted"));
+            assert_eq!(storage.workspace_access_policy("missing").await.unwrap(), None);
+            storage.set_workspace_access_policy(&shared, false).await.unwrap();
+
+            // A person removed from one workspace does not come back with the next organization role change.
+            storage.remove_workspace_member(&shared, &bob.id).await.unwrap();
+            assert!(storage.remove_workspace_member(&shared, &bob.id).await.is_err());
+            storage
+                .upsert_organization_member(&organization.id, "bob@example.com", OrganizationRole::Admin)
+                .await
+                .unwrap();
+            assert!(storage.workspace_role_for_user(&bob.id, &shared).await.unwrap().is_none());
+            storage
+                .upsert_workspace_member(&shared, "bob@example.com", WorkspaceRole::Viewer)
+                .await
+                .unwrap();
+
+            // Ownership moves; an owner cannot be removed or leave a workspace without one.
+            assert!(storage.remove_workspace_member(&shared, &owner.id).await.is_err());
+            storage.transfer_workspace_ownership(&shared, &bob.id).await.unwrap();
+            assert!(matches!(
+                storage.workspace_role_for_user(&owner.id, &shared).await.unwrap(),
+                Some(WorkspaceRole::Admin)
+            ));
+            assert!(storage.remove_organization_member(&organization.id, &bob.id).await.is_err());
+            storage.transfer_organization_ownership(&organization.id, &ana.id).await.unwrap();
+            assert!(storage.remove_organization_member(&organization.id, &ana.id).await.is_err());
+            storage.remove_organization_member(&organization.id, &owner.id).await.unwrap();
+            assert!(!storage.user_belongs_to_organization(&owner.id, &organization.id).await.unwrap());
+            assert!(!storage.user_in_workspace_organization(&owner.id, &shared).await.unwrap());
+            assert!(storage.workspace_role_for_user(&owner.id, &shared).await.unwrap().is_none());
+
+            assert_eq!(storage.update_workspace_name(&shared, " Open ").await.unwrap().name, "Open");
+            storage.delete_workspace(&shared).await.unwrap();
+            assert!(storage.delete_workspace(&shared).await.is_err());
+            assert!(!storage.workspace_exists(&shared).await.unwrap());
+            assert_eq!(storage.list_workspaces().await.unwrap().len(), 1);
+        }
     }
 }

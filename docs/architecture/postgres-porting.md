@@ -6,8 +6,9 @@ How a module of `crates/storage/src/` learns to run on both databases (ADR [0011
 
 | Where | What it gives |
 |---|---|
-| `db.rs` | `self.db.read(sql)` and `self.db.write(sql)` for one statement, `self.db.begin()` for a transaction (`tx.query(sql)`, `tx.commit()`); `.bind(value)`, then `.execute()` (rows changed), `.fetch_all()`, `.fetch_optional()`, `.fetch_one()`, `.scalar::<T>()` or `.scalar_optional::<T>()` |
-| `DbRow` | `row.get::<T>(index)`: `String`, `i64`, `f64`, `Vec<u8>` or an `Option` of those. Nothing else decodes on both |
+| `db.rs` | `self.db.read(sql)` and `self.db.write(sql)` for one statement, `self.db.begin()` for a transaction (`tx.query(sql)`, `tx.commit()`); `.bind(value)`, then `.execute()` (rows changed), `.fetch_all()`, `.fetch_optional()`, `.fetch_one()` (each also `…_as::<T>()` for a tuple or a struct), `.scalar::<T>()`, `.scalar_optional::<T>()` or `.scalar_all::<T>()` |
+| `DbRow` | `row.get::<T>(index)`: `String`, `i64`, `f64`, `Vec<u8>`, an `Option` of those, or `bool` for a flag (read as a number). Nothing else decodes on both |
+| `rows.rs` | `read_in_order! { Name { field, … } }`: reads a struct from the columns in that order |
 | `dialect.rs` | `ci`, `json_text`, `json_items`, `position`, `row_number`, `insert_ignore` and `on_conflict_ignore`: the few constructs the two databases spell differently. They take `self.db.backend()` |
 
 Write the query once, in SQLite's numbered form (`?1`). `db.rs` turns `?1` into `$1` on PostgreSQL.
@@ -26,9 +27,11 @@ self.db.read("SELECT deactivated_at FROM users WHERE id = ?1")
 
 **A transaction.** `self.db.writer().begin()` becomes `self.db.begin()`, `sqlx::query(sql)…execute(&mut *tx)` becomes `tx.query(sql)…execute()`, and a helper takes `&mut db::Tx` instead of `&mut Transaction<'_, Sqlite>`. `execute()` returns the number of rows changed, not a result to call `rows_affected()` on.
 
-**A row read as a tuple or a struct.** Read it by position: a tuple is `fetch_all_as::<(String, i64)>()` (also `fetch_optional_as`, `scalar_all`). `sqlx::query_as` and `query_scalar` calls convert one to one. A struct that derived `sqlx::FromRow` gets `impl db::FromDbRow` (see `ProviderSettingsRow` in `rows.rs`). Select the columns in the order you read them.
+**A row read as a tuple or a struct.** Read it by position: a tuple is `fetch_all_as::<(String, i64)>()` (also `fetch_optional_as`, `scalar_all`). `sqlx::query_as` and `query_scalar` calls convert one to one. A struct that derived `sqlx::FromRow` is named in `read_in_order!` in `rows.rs` instead. Every statement that fills it selects all its columns, in that order.
 
-**A flag.** Flags are `BIGINT` holding 0 or 1 on both. Bind a Rust `bool` (it is sent as 0 or 1), compare with `= 1` or `= 0`, read as `i64`. A test that produces a flag is a boolean on PostgreSQL and an integer on SQLite, so wrap it: `CAST(CASE WHEN EXISTS (…) THEN 1 ELSE 0 END AS BIGINT)` instead of `EXISTS (…)` or `x IS NOT NULL`. Never add a boolean to a number (`+ (?2 IS NULL)`).
+**A flag.** Flags are `BIGINT` holding 0 or 1 on both. Bind a Rust `bool` (it is sent as 0 or 1), compare with `= 1` or `= 0` (`CASE WHEN ?2 = 1`, never `CASE WHEN ?2`), read as `bool` or `i64`. A test that produces a flag is a boolean on PostgreSQL and an integer on SQLite, so wrap it: `CAST(CASE WHEN EXISTS (…) THEN 1 ELSE 0 END AS BIGINT)` instead of `EXISTS (…)` or `x IS NOT NULL`. Never add a boolean to a number (`+ (?2 IS NULL)`).
+
+**A number written in the query.** `SELECT 1` and `0 AS guest` are 32-bit on PostgreSQL and do not read as `i64`. Ask `SELECT COUNT(*)` when the question is whether a row is there, and write `CAST(0 AS BIGINT)` for a constant column.
 
 **A parameter nothing types.** `?2 IS NOT NULL` fails on PostgreSQL ("could not determine the data type of parameter"). Do not bind a value a query does not use; if one must be, cast it (`CAST(?2 AS TEXT)`).
 
@@ -70,7 +73,7 @@ Copy into the commit body:
 
 - [ ] every query of the modules goes through `self.db` (no `self.reader()`, no `self.db.writer()`)
 - [ ] placeholders stay `?N`; no `$N` written by hand
-- [ ] flags are read as `i64`; tests that produce one are `CAST(CASE … END AS BIGINT)`
+- [ ] flags are read as `bool` or `i64`; constants are `CAST(n AS BIGINT)`; tests that produce one are `CAST(CASE … END AS BIGINT)`
 - [ ] every list has an `ORDER BY`
 - [ ] `COLLATE NOCASE`, `instr`, `rowid`, `INSERT OR …`, `json_*` go through `dialect`
 - [ ] no bare `ON CONFLICT DO UPDATE`; no `INSERT OR …`

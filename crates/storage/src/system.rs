@@ -184,49 +184,53 @@ impl StorageEngine {
     }
 
     pub async fn organization_exists(&self, organization_id: &str) -> Result<bool> {
-        Ok(
-            sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM organizations WHERE id = ?1")
-                .bind(organization_id)
-                .fetch_one(self.reader())
-                .await?
-                > 0,
-        )
+        Ok(self
+            .db
+            .read("SELECT COUNT(*) FROM organizations WHERE id = ?1")
+            .bind(organization_id)
+            .scalar::<i64>()
+            .await?
+            > 0)
     }
 
     /// Every organization, with the role a system administrator holds in it:
     /// owner where they own it, administrator everywhere else.
     pub async fn list_organizations_for_system_admin(&self, user_id: &str) -> Result<Vec<Organization>> {
-        let rows = sqlx::query_as::<_, OrganizationRow>(
-            r#"
+        let rows = self
+            .db
+            .read(
+                r#"
             SELECT o.id, o.name,
                    CASE m.role WHEN 'owner' THEN 'owner' ELSE 'admin' END AS role,
-                   o.created_at, o.updated_at, o.description, o.icon
+                   o.created_at, o.updated_at, o.description, o.icon, CAST(0 AS BIGINT) AS guest
             FROM organizations o
             LEFT JOIN organization_memberships m ON m.organization_id = o.id AND m.user_id = ?1
-            ORDER BY o.name ASC
+            ORDER BY o.name ASC, o.id
             "#,
-        )
-        .bind(user_id)
-        .fetch_all(self.reader())
-        .await?;
+            )
+            .bind(user_id)
+            .fetch_all_as::<OrganizationRow>()
+            .await?;
         Ok(rows.into_iter().map(Organization::from).collect())
     }
 
     /// Every workspace, with the role a system administrator holds in it.
     pub async fn list_shared_workspaces_for_system_admin(&self, user_id: &str) -> Result<Vec<SharedWorkspace>> {
-        let rows = sqlx::query_as::<_, SharedWorkspaceRow>(
-            r#"
+        let rows = self
+            .db
+            .read(
+                r#"
             SELECT w.id, w.name, w.created_at, w.updated_at, w.settings_json, wo.organization_id,
                    CASE wm.role WHEN 'owner' THEN 'owner' ELSE 'admin' END AS role
             FROM workspaces w
             INNER JOIN workspace_organizations wo ON wo.workspace_id = w.id
             LEFT JOIN workspace_memberships wm ON wm.workspace_id = w.id AND wm.user_id = ?1
-            ORDER BY w.updated_at DESC, w.name ASC
+            ORDER BY w.updated_at DESC, w.name ASC, w.id
             "#,
-        )
-        .bind(user_id)
-        .fetch_all(self.reader())
-        .await?;
+            )
+            .bind(user_id)
+            .fetch_all_as::<SharedWorkspaceRow>()
+            .await?;
         rows.into_iter().map(SharedWorkspace::try_from).collect()
     }
 

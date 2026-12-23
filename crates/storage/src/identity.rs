@@ -597,7 +597,6 @@ mod tests {
     use super::*;
     use serde_json::json;
     crate::tests_postgres::on_both! {
-    #[ignore = "needs organizations (V0.11.171)"]
         async fn group_sync_previews_keeps_direct_grants_and_never_touches_owners(storage) {
             let owner = storage.create_user("owner@example.com", "O", "hash").await.unwrap();
             let b = storage.create_user("b@example.com", "B", "hash").await.unwrap();

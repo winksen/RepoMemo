@@ -2,6 +2,18 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.12.13 (2026-12-23)
+
+Port: organizations
+
+### Changed
+- Organizations, workspaces, their members, guests, owners and access policies are read and written through the layer that speaks to SQLite and PostgreSQL. A SQLite server keeps the same answers.
+- Lists of people and places that share a name now come in a fixed order.
+
+### Checks
+- The storage tests of the module pass on SQLite, with a new one that calls every operation of the module. Clippy passes for the storage crate.
+- **Not run on PostgreSQL**: no database was available. The CI job *Storage on PostgreSQL 15* runs the same tests there.
+
 ## V0.12.12 (2026-12-23)
 
 Guide: use a cloud provider

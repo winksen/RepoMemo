@@ -10,7 +10,7 @@ use std::borrow::Cow;
 use sqlx::{
     postgres::{PgPool, PgRow},
     sqlite::SqliteRow,
-    Decode, Postgres, Row, Sqlite, SqlitePool, Transaction, Type,
+    Postgres, Row, Sqlite, SqlitePool, Transaction,
 };
 
 use crate::dialect::{self, Backend};
@@ -70,6 +70,42 @@ impl From<usize> for Val {
     }
 }
 
+/// What one column reads as on both databases: text, a whole or decimal number, bytes, an `Option` of those, or a flag.
+pub(crate) trait Column: Sized {
+    fn read(row: &DbRow, index: usize) -> Result<Self, sqlx::Error>;
+}
+
+macro_rules! column {
+    ($($t:ty),+) => {$(
+        impl Column for $t {
+            fn read(row: &DbRow, index: usize) -> Result<Self, sqlx::Error> {
+                match row {
+                    DbRow::Sqlite(row) => row.try_get(index),
+                    DbRow::Postgres(row) => row.try_get(index),
+                }
+            }
+        }
+    )+};
+}
+
+column!(
+    String,
+    i64,
+    f64,
+    Vec<u8>,
+    Option<String>,
+    Option<i64>,
+    Option<f64>,
+    Option<Vec<u8>>
+);
+
+/// A flag is a whole number on both, so PostgreSQL never sees its own boolean type.
+impl Column for bool {
+    fn read(row: &DbRow, index: usize) -> Result<Self, sqlx::Error> {
+        Ok(i64::read(row, index)? != 0)
+    }
+}
+
 /// What a row becomes: a tuple of columns read by position, or a struct that reads its own (`from_row`).
 pub(crate) trait FromDbRow: Sized {
     fn from_db_row(row: &DbRow) -> Result<Self, sqlx::Error>;
@@ -77,10 +113,7 @@ pub(crate) trait FromDbRow: Sized {
 
 macro_rules! tuple_from_row {
     ($(($($t:ident $i:tt),+))*) => {$(
-        impl<$($t),+> FromDbRow for ($($t,)+)
-        where
-            $($t: for<'r> Decode<'r, Sqlite> + Type<Sqlite> + for<'r> Decode<'r, Postgres> + Type<Postgres>),+
-        {
+        impl<$($t: Column),+> FromDbRow for ($($t,)+) {
             fn from_db_row(row: &DbRow) -> Result<Self, sqlx::Error> {
                 Ok(($(row.get::<$t>($i)?,)+))
             }
@@ -110,15 +143,9 @@ pub(crate) enum DbRow {
 }
 
 impl DbRow {
-    /// The value of column `index`. `T` must decode on both databases: text, `i64`, `f64`, bytes, or an `Option` of those.
-    pub(crate) fn get<T>(&self, index: usize) -> Result<T, sqlx::Error>
-    where
-        T: for<'r> Decode<'r, Sqlite> + Type<Sqlite> + for<'r> Decode<'r, Postgres> + Type<Postgres>,
-    {
-        match self {
-            Self::Sqlite(row) => row.try_get(index),
-            Self::Postgres(row) => row.try_get(index),
-        }
+    /// The value of column `index`.
+    pub(crate) fn get<T: Column>(&self, index: usize) -> Result<T, sqlx::Error> {
+        T::read(self, index)
     }
 }
 
@@ -345,27 +372,23 @@ impl<'a> Query<'a> {
         self.fetch_optional().await?.map(|row| T::from_db_row(&row)).transpose()
     }
 
+    /// The one row the statement returns, read as `T`.
+    pub(crate) async fn fetch_one_as<T: FromDbRow>(self) -> Result<T, sqlx::Error> {
+        T::from_db_row(&self.fetch_one().await?)
+    }
+
     /// The first column of every row.
-    pub(crate) async fn scalar_all<T>(self) -> Result<Vec<T>, sqlx::Error>
-    where
-        T: for<'r> Decode<'r, Sqlite> + Type<Sqlite> + for<'r> Decode<'r, Postgres> + Type<Postgres>,
-    {
+    pub(crate) async fn scalar_all<T: Column>(self) -> Result<Vec<T>, sqlx::Error> {
         self.fetch_all().await?.iter().map(|row| row.get(0)).collect()
     }
 
     /// The first column of the one row the statement returns.
-    pub(crate) async fn scalar<T>(self) -> Result<T, sqlx::Error>
-    where
-        T: for<'r> Decode<'r, Sqlite> + Type<Sqlite> + for<'r> Decode<'r, Postgres> + Type<Postgres>,
-    {
+    pub(crate) async fn scalar<T: Column>(self) -> Result<T, sqlx::Error> {
         self.fetch_one().await?.get(0)
     }
 
     /// The first column of the first row, or `None` when the statement returns no row.
-    pub(crate) async fn scalar_optional<T>(self) -> Result<Option<T>, sqlx::Error>
-    where
-        T: for<'r> Decode<'r, Sqlite> + Type<Sqlite> + for<'r> Decode<'r, Postgres> + Type<Postgres>,
-    {
+    pub(crate) async fn scalar_optional<T: Column>(self) -> Result<Option<T>, sqlx::Error> {
         self.fetch_optional().await?.map(|row| row.get(0)).transpose()
     }
 }

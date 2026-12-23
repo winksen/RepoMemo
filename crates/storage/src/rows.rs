@@ -2,7 +2,33 @@
 
 use super::*;
 
-#[derive(Debug, sqlx::FromRow)]
+/// Reads each struct from a row of either database, its fields in the order the statement selects them.
+macro_rules! read_in_order {
+    ($($name:ident { $($field:ident),+ $(,)? })+) => {$(
+        impl db::FromDbRow for $name {
+            fn from_db_row(row: &db::DbRow) -> Result<Self, sqlx::Error> {
+                let mut read = 0;
+                Ok(Self {
+                    $($field: {
+                        read += 1;
+                        row.get(read - 1)?
+                    },)+
+                })
+            }
+        }
+    )+};
+}
+
+read_in_order! {
+    WorkspaceRow { id, name, created_at, updated_at, settings_json }
+    OrganizationRow { id, name, role, created_at, updated_at, description, icon, guest }
+    OrganizationMemberRow { id, email, display_name, role, created_at }
+    SharedWorkspaceRow { id, name, created_at, updated_at, settings_json, organization_id, role }
+    WorkspaceMemberRow { id, email, display_name, role, created_at, updated_at }
+    ProviderSettingsRow { id, workspace_id, provider_type, name, base_url, model, embedding_model, enabled, metadata_json }
+}
+
+#[derive(Debug)]
 pub(crate) struct WorkspaceRow {
     pub(crate) id: String,
     pub(crate) name: String,
@@ -55,22 +81,19 @@ impl UserProfileRow {
     }
 }
 
-#[derive(Debug, sqlx::FromRow)]
+#[derive(Debug)]
 pub(crate) struct OrganizationRow {
     pub(crate) id: String,
     pub(crate) name: String,
     pub(crate) role: String,
     pub(crate) created_at: String,
     pub(crate) updated_at: String,
-    #[sqlx(default)]
     pub(crate) description: Option<String>,
-    #[sqlx(default)]
     pub(crate) icon: Option<String>,
-    #[sqlx(default)]
     pub(crate) guest: bool,
 }
 
-#[derive(Debug, sqlx::FromRow)]
+#[derive(Debug)]
 pub(crate) struct OrganizationMemberRow {
     pub(crate) id: String,
     pub(crate) email: String,
@@ -79,7 +102,7 @@ pub(crate) struct OrganizationMemberRow {
     pub(crate) created_at: String,
 }
 
-#[derive(Debug, sqlx::FromRow)]
+#[derive(Debug)]
 pub(crate) struct SharedWorkspaceRow {
     pub(crate) id: String,
     pub(crate) name: String,
@@ -90,7 +113,7 @@ pub(crate) struct SharedWorkspaceRow {
     pub(crate) role: String,
 }
 
-#[derive(Debug, sqlx::FromRow)]
+#[derive(Debug)]
 pub(crate) struct WorkspaceMemberRow {
     pub(crate) id: String,
     pub(crate) email: String,
@@ -395,22 +418,6 @@ pub(crate) struct ProviderSettingsRow {
     pub(crate) embedding_model: Option<String>,
     pub(crate) enabled: bool,
     pub(crate) metadata_json: String,
-}
-
-impl db::FromDbRow for ProviderSettingsRow {
-    fn from_db_row(row: &db::DbRow) -> Result<Self, sqlx::Error> {
-        Ok(Self {
-            id: row.get(0)?,
-            workspace_id: row.get(1)?,
-            provider_type: row.get(2)?,
-            name: row.get(3)?,
-            base_url: row.get(4)?,
-            model: row.get(5)?,
-            embedding_model: row.get(6)?,
-            enabled: row.get::<i64>(7)? != 0,
-            metadata_json: row.get(8)?,
-        })
-    }
 }
 
 #[derive(Debug, sqlx::FromRow)]

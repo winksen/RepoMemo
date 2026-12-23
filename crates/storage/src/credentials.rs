@@ -376,7 +376,6 @@ impl StorageEngine {
 mod tests {
 
     crate::tests_postgres::on_both! {
-    #[ignore = "needs organizations and workspaces (V0.11.171)"]
             async fn a_credential_is_sealed_never_shown_and_dies_with_its_link(storage) {
                 let owner = storage.create_user("cred@example.com", "Cred", "hash").await.unwrap();
                 let organization = storage.create_organization(&owner.id, "Team").await.unwrap();
