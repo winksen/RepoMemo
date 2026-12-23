@@ -643,3 +643,56 @@ impl StorageEngine {
         Ok(())
     }
 }
+
+#[cfg(test)]
+mod tests {
+    crate::tests_postgres::on_both! {
+        async fn a_server_keeps_its_records_and_a_workspace_travels(storage) {
+            let (user, workspace, file) = crate::tests_postgres::person_workspace_file(storage, "guide.md").await;
+
+            // Settings, sealed events and the figures of System.
+            storage.set_system_setting("allow_registration", &serde_json::json!(false), Some(&user)).await.unwrap();
+            assert_eq!(storage.list_system_settings().await.unwrap()[0].updated_by.as_ref().unwrap().id, user);
+            storage.record_system_event(Some(&user), "identity_test", "One").await.unwrap();
+            storage.record_system_event(None, "other", "Two").await.unwrap();
+            let checked = storage.verify_audit_chain().await.unwrap();
+            assert_eq!((checked.checked, checked.first_break), (2, None));
+            assert_eq!(storage.list_system_events(5).await.unwrap().len(), 2);
+            assert_eq!(storage.count_system_events_scoped(None, None, true).await.unwrap(), 1);
+            assert_eq!(storage.system_statistics().await.unwrap().user_count, 1);
+            assert!(!storage.list_system_users().await.unwrap()[0].two_step);
+            assert_eq!(storage.system_workspace_usage("2026-01-01").await.unwrap()[0].artifact_count, 1);
+            assert!(storage.list_all_jobs_page(Some("failed"), Some("none"), 5).await.unwrap().0.is_empty());
+
+            // Mail and webhooks.
+            storage.enqueue_mail("a@example.com", "Hello", "Body", "test").await.unwrap();
+            let taken = storage.claim_due_mail(5).await.unwrap();
+            assert!(storage.claim_due_mail(5).await.unwrap().is_empty());
+            storage.mark_mail_sent(&taken[0].id).await.unwrap();
+            assert_eq!(storage.mail_outbox_counts().await.unwrap().sent_last_day, 1);
+            let (endpoint, _) = storage
+                .create_outbound_endpoint(&workspace, "Hook", "https://example.com/x", &["ping".to_owned()], &user)
+                .await
+                .unwrap();
+            storage.enqueue_outbound_ping(&endpoint.id).await.unwrap();
+            let due = storage.due_outbound_deliveries(5).await.unwrap();
+            storage.record_outbound_attempt(&due[0], Some(200), None).await.unwrap();
+            assert_eq!(storage.list_outbound_deliveries(&endpoint.id, 5).await.unwrap()[0].status, "delivered");
+
+            // An archive read back into another workspace of the same server.
+            let project = crate::NewProject { name: "Launch".into(), status: "active".into(), ..Default::default() };
+            storage.create_project(&workspace, &user, project).await.unwrap();
+            let task = crate::NewCollaborationTask {
+                title: "First".into(), status: "open".into(), priority: "low".into(), artifact_id: Some(file), ..Default::default()
+            };
+            storage.create_collaboration_task(&workspace, &user, task).await.unwrap();
+            let data = storage.export_workspace_data(&workspace).await.unwrap();
+            let copy = storage.create_workspace("Copy").await.unwrap().id;
+            storage.import_workspace_data(&copy, &user, &data).await.unwrap();
+            let tasks = storage.list_collaboration_tasks(&copy).await.unwrap();
+            assert_eq!((tasks[0].key.as_str(), tasks[0].title.as_str()), ("T-1", "First"));
+            assert_eq!(storage.list_task_references(&tasks[0].id).await.unwrap().len(), 1);
+            assert_eq!(storage.list_projects(&copy, None).await.unwrap()[0].name, "Launch");
+        }
+    }
+}
