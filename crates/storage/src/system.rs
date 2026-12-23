@@ -885,7 +885,7 @@ mod tests {
         assert_eq!(storage.system_admin_count().await.unwrap(), 1);
 
         let users = storage.list_system_users().await.unwrap();
-        assert_eq!(users.len(), 2);
+        assert_eq!(users.len(), 3);
         assert!(users[0].is_system_admin);
         let statistics = storage.system_statistics().await.unwrap();
         assert_eq!(
@@ -894,7 +894,7 @@ mod tests {
                 statistics.organization_count,
                 statistics.workspace_count
             ),
-            (2, 1, 1)
+            (3, 1, 1)
         );
         let usage = storage.system_workspace_usage("1970-01-01T00:00:00Z").await.unwrap();
         assert_eq!(usage[0].member_count, 1);

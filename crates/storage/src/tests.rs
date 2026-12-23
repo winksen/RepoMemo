@@ -1171,6 +1171,15 @@ async fn unreferenced_blobs_are_collected_after_the_grace_period() {
         .unwrap();
     assert!(early.removed.is_empty());
 
+    // A deleted upload keeps its content while it is in the trash.
+    let trashed = storage
+        .collect_orphan_blobs(chrono::Duration::seconds(-1), 100)
+        .await
+        .unwrap();
+    assert!(trashed.removed.is_empty());
+    let item = storage.list_trash(&workspace.id).await.unwrap().remove(0);
+    storage.purge_trash_item(&workspace.id, &item.id).await.unwrap();
+
     let collected = storage
         .collect_orphan_blobs(chrono::Duration::seconds(-1), 100)
         .await
@@ -2253,8 +2262,10 @@ async fn earlier_versions_are_kept_and_their_blobs_survive_collection() {
         .unwrap();
     assert!(collected.removed.is_empty(), "{:?}", collected.removed);
 
-    // Deleting the file lets them go.
+    // Deleting the file and its place in the trash lets them go.
     storage.delete_artifact(&artifact.id).await.unwrap();
+    let item = storage.list_trash(&workspace.id).await.unwrap().remove(0);
+    storage.purge_trash_item(&workspace.id, &item.id).await.unwrap();
     let collected = storage
         .collect_orphan_blobs(chrono::Duration::seconds(-1), 100)
         .await

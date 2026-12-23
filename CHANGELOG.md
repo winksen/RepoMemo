@@ -2,6 +2,16 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.12.15 (2026-12-23)
+
+Storage tests say what the program does
+
+### Fixed
+- For contributors: four storage tests expected what earlier releases did. They now know that a deleted upload keeps its content while it is in the trash, count the account one of them adds, and read today's wording for a workspace without a model. The program did not change.
+
+### Checks
+- The whole storage suite passes on SQLite: 152 tests. Two are left out as before, a performance run and one that waits for the PostgreSQL port.
+
 ## V0.12.14 (2026-12-23)
 
 Changing the search model answers at once

@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.12 (data foundations)
 
-> **Current:** `V0.12.14` (2026-12-23) · **Next:** the first 🔜 row below
+> **Current:** `V0.12.15` (2026-12-23) · **Next:** the first 🔜 row below
 
 > **Theme:** One storage layer on SQLite and PostgreSQL, safe under many writers, with durable jobs, files that can live elsewhere, and an API a script can rely on · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -38,7 +38,7 @@
 | **V0.12.12** | 🧪 2026-12-23 | CV. Cloud AI answers today | 📘 | Guide: use a cloud provider | Say how to connect each listed provider, what leaves the server, and that Claude and Kimi need another connection for embeddings | The admin and user guides lead from a key to a first answer |
 | **V0.12.13** | 🧪 2026-12-23 | CW. PostgreSQL: accounts and organizations | 🔧 | Port: organizations (was V0.11.171) | Port `organizations.rs` (39 uses of the SQLite pools) to both databases with the [recipe](../docs/architecture/postgres-porting.md) | Its tests pass on both databases and it leaves the owed list |
 | **V0.12.14** | 🧪 2026-12-23 | CW. PostgreSQL: accounts and organizations | 🐞 | Changing the search model answers at once | Clear a workspace's stored vectors inside the transaction already open, instead of waiting for a second write connection that cannot come | Choosing another embedding model for an indexed workspace answers at once and the passages are embedded again |
-| **V0.12.15** | 🔜 | CW. PostgreSQL: accounts and organizations | 🔧 | Storage tests say what the program does | Bring four storage tests up to date with the trash, a third account and the wording of an answer without a model | `cargo test -p repomemo-storage` passes on SQLite |
+| **V0.12.15** | 🧪 2026-12-23 | CW. PostgreSQL: accounts and organizations | 🔧 | Storage tests say what the program does | Bring four storage tests up to date with the trash, a third account and the wording of an answer without a model | `cargo test -p repomemo-storage` passes on SQLite |
 | **V0.12.16** | 🔜 | CW. PostgreSQL: accounts and organizations | 🔧 | Port: organization templates | Port `organization_templates.rs (6)` to both databases with the recipe | Its tests pass on both databases and it leaves the owed list |
 | **V0.12.17** | 🔜 | CW. PostgreSQL: accounts and organizations | 🔧 | Port: organization CAIRN settings | Port `organization_cairn.rs (5)` to both databases with the recipe | Its tests pass on both databases and it leaves the owed list |
 | **V0.12.18** | 🔜 | CW. PostgreSQL: accounts and organizations | 🔧 | Port: workspace archiving | Port `workspace_archive.rs (1)` to both databases with the recipe | Its tests pass on both databases and it leaves the owed list |

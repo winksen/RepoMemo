@@ -1318,7 +1318,7 @@ mod tests {
         save(&setup, &[&setup.other], None, "auto").await;
         let none = setup.storage.resolve_text_provider(&setup.workspace_id).await.unwrap();
         assert!(none.resolved.is_none());
-        assert!(none.notice.unwrap().contains("has no default model"));
+        assert!(none.notice.unwrap().contains("no other model is available"));
         let _ = std::fs::remove_dir_all(setup.dir);
     }
 
