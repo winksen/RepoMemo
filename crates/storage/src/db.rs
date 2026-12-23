@@ -194,11 +194,28 @@ impl DbRow {
 #[derive(Clone)]
 enum Pools {
     /// One connection that writes (and runs every transaction), and read-only connections for everything that only looks.
-    Sqlite {
-        writer: SqlitePool,
-        reader: SqlitePool,
-    },
-    Postgres(PgPool),
+    Sqlite { writer: SqlitePool, reader: SqlitePool },
+    /// Connections for requests, whose statements must end soon, and for background work, whose statements may take long.
+    Postgres { requests: PgPool, work: PgPool },
+}
+
+tokio::task_local! {
+    /// Set while a request is served (`for_request`). Work a request spawns is background work.
+    static SERVING_A_REQUEST: ();
+}
+
+/// Runs the future as a request: on PostgreSQL its statements use the connections with the short statement timeout.
+pub async fn for_request<F: std::future::Future>(future: F) -> F::Output {
+    SERVING_A_REQUEST.scope((), future).await
+}
+
+/// The PostgreSQL connections for what is running now.
+fn pool_for<'p>(requests: &'p PgPool, work: &'p PgPool) -> &'p PgPool {
+    if SERVING_A_REQUEST.try_with(|()| ()).is_ok() {
+        requests
+    } else {
+        work
+    }
 }
 
 /// The connections of the engine.
@@ -318,6 +335,14 @@ pub(crate) fn lost_to_another_writer(error: &sqlx::Error) -> bool {
         .is_some_and(|code| matches!(code.as_ref(), "40001" | "40P01"))
 }
 
+/// Whether PostgreSQL ended a statement because it ran longer than its connection allows.
+pub(crate) fn ran_too_long(error: &sqlx::Error) -> bool {
+    error
+        .as_database_error()
+        .and_then(|error| error.code())
+        .is_some_and(|code| code == "57014")
+}
+
 /// Runs one statement of its own again when it lost to another writer, as SQLite's `busy_timeout` waits for its turn.
 /// shortcut: a transaction is not run again, its caller gets the error (the server answers "try again"); give `begin` a closure to
 /// repeat when that message is seen in practice.
@@ -421,7 +446,9 @@ impl<'a> Query<'a> {
             Target::Tx(Tx::Postgres(tx)) => on_postgres::execute(&mut **tx, &sql, binds).await,
             Target::Read(db) | Target::Write(db) => match &db.pools {
                 Pools::Sqlite { writer, .. } => on_sqlite::execute(writer, &sql, binds).await,
-                Pools::Postgres(pool) => retried(|| on_postgres::execute(pool, &sql, binds.clone())).await,
+                Pools::Postgres { requests, work } => {
+                    retried(|| on_postgres::execute(pool_for(requests, work), &sql, binds.clone())).await
+                }
             },
         }
     }
@@ -445,7 +472,7 @@ impl<'a> Query<'a> {
                     .into_iter()
                     .map(DbRow::Sqlite)
                     .collect(),
-                Pools::Postgres(pool) => on_postgres::fetch_all(pool, &sql, binds)
+                Pools::Postgres { requests, work } => on_postgres::fetch_all(pool_for(requests, work), &sql, binds)
                     .await?
                     .into_iter()
                     .map(DbRow::Postgres)
@@ -457,11 +484,13 @@ impl<'a> Query<'a> {
                     .into_iter()
                     .map(DbRow::Sqlite)
                     .collect(),
-                Pools::Postgres(pool) => retried(|| on_postgres::fetch_all(pool, &sql, binds.clone()))
-                    .await?
-                    .into_iter()
-                    .map(DbRow::Postgres)
-                    .collect(),
+                Pools::Postgres { requests, work } => {
+                    retried(|| on_postgres::fetch_all(pool_for(requests, work), &sql, binds.clone()))
+                        .await?
+                        .into_iter()
+                        .map(DbRow::Postgres)
+                        .collect()
+                }
             },
         })
     }
@@ -479,17 +508,21 @@ impl<'a> Query<'a> {
                 Pools::Sqlite { reader, .. } => {
                     on_sqlite::fetch_optional(reader, &sql, binds).await?.map(DbRow::Sqlite)
                 }
-                Pools::Postgres(pool) => on_postgres::fetch_optional(pool, &sql, binds)
-                    .await?
-                    .map(DbRow::Postgres),
+                Pools::Postgres { requests, work } => {
+                    on_postgres::fetch_optional(pool_for(requests, work), &sql, binds)
+                        .await?
+                        .map(DbRow::Postgres)
+                }
             },
             Target::Write(db) => match &db.pools {
                 Pools::Sqlite { writer, .. } => {
                     on_sqlite::fetch_optional(writer, &sql, binds).await?.map(DbRow::Sqlite)
                 }
-                Pools::Postgres(pool) => retried(|| on_postgres::fetch_optional(pool, &sql, binds.clone()))
-                    .await?
-                    .map(DbRow::Postgres),
+                Pools::Postgres { requests, work } => {
+                    retried(|| on_postgres::fetch_optional(pool_for(requests, work), &sql, binds.clone()))
+                        .await?
+                        .map(DbRow::Postgres)
+                }
             },
         })
     }
@@ -537,16 +570,16 @@ impl Db {
         }
     }
 
-    pub(crate) fn postgres(pool: PgPool) -> Self {
+    pub(crate) fn postgres(requests: PgPool, work: PgPool) -> Self {
         Self {
-            pools: Pools::Postgres(pool),
+            pools: Pools::Postgres { requests, work },
         }
     }
 
     pub(crate) fn backend(&self) -> Backend {
         match self.pools {
             Pools::Sqlite { .. } => Backend::Sqlite,
-            Pools::Postgres(_) => Backend::Postgres,
+            Pools::Postgres { .. } => Backend::Postgres,
         }
     }
 
@@ -579,7 +612,7 @@ impl Db {
     pub(crate) async fn begin(&self) -> Result<Tx, sqlx::Error> {
         Ok(match &self.pools {
             Pools::Sqlite { writer, .. } => Tx::Sqlite(writer.begin().await?),
-            Pools::Postgres(pool) => Tx::Postgres(pool.begin().await?),
+            Pools::Postgres { requests, work } => Tx::Postgres(pool_for(requests, work).begin().await?),
         })
     }
 
@@ -604,7 +637,7 @@ impl Db {
     pub(crate) async fn check_integrity(&self) -> Result<String, sqlx::Error> {
         match &self.pools {
             Pools::Sqlite { reader, .. } => sqlx::query_scalar("PRAGMA integrity_check").fetch_one(reader).await,
-            Pools::Postgres(_) => Ok("ok".to_owned()),
+            Pools::Postgres { .. } => Ok("ok".to_owned()),
         }
     }
 
@@ -631,7 +664,7 @@ impl Db {
     pub(crate) fn writer(&self) -> &SqlitePool {
         match &self.pools {
             Pools::Sqlite { writer, .. } => writer,
-            Pools::Postgres(_) => panic!("only a test of SQLite reaches its connection"),
+            Pools::Postgres { .. } => panic!("only a test of SQLite reaches its connection"),
         }
     }
 
@@ -640,7 +673,7 @@ impl Db {
     pub(crate) fn reader(&self) -> &SqlitePool {
         match &self.pools {
             Pools::Sqlite { reader, .. } => reader,
-            Pools::Postgres(_) => panic!("only a test of SQLite reaches its connection"),
+            Pools::Postgres { .. } => panic!("only a test of SQLite reaches its connection"),
         }
     }
 
@@ -651,7 +684,10 @@ impl Db {
                 reader.close().await;
                 writer.close().await;
             }
-            Pools::Postgres(pool) => pool.close().await,
+            Pools::Postgres { requests, work } => {
+                requests.close().await;
+                work.close().await;
+            }
         }
     }
 }
@@ -705,6 +741,23 @@ mod tests {
             // The rollback that gives the lock back is sent just after the drop.
             tokio::time::sleep(std::time::Duration::from_millis(200)).await;
             assert!(storage.exclusive("maintenance").await.unwrap().is_some());
+        }
+    }
+
+    crate::tests_postgres::on_both! {
+        async fn a_statement_of_a_request_that_runs_too_long_is_ended(storage) {
+            if storage.db.backend() == Backend::Sqlite {
+                return; // SQLite has no statement timeout
+            }
+            let timeout = || storage.db.read("SELECT current_setting('statement_timeout')").scalar::<String>();
+            assert_eq!(for_request(timeout()).await.unwrap(), "30s");
+            assert_eq!(timeout().await.unwrap(), "1h");
+            let mut tx = for_request(storage.db.begin()).await.unwrap();
+            tx.query("SET LOCAL statement_timeout = 100").execute().await.unwrap();
+            let error = tx.query("SELECT 1 FROM pg_sleep(5)").execute().await.unwrap_err();
+            assert!(ran_too_long(&error), "{error}");
+            drop(tx);
+            assert_eq!(for_request(storage.db.read("SELECT CAST(1 AS BIGINT)").scalar::<i64>()).await.unwrap(), 1);
         }
     }
 }

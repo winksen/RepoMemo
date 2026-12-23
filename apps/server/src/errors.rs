@@ -127,6 +127,14 @@ pub(crate) fn map_storage_error(error: anyhow::Error) -> ApiError {
         None if repomemo_storage::is_write_conflict(&error) => {
             ApiError::conflict("Someone else was changing the same thing at that moment. Try again.")
         }
+        None if repomemo_storage::is_statement_timeout(&error) => {
+            tracing::warn!(error = %format!("{error:#}"), "A database statement ran too long and was ended");
+            ApiError::new(
+                StatusCode::SERVICE_UNAVAILABLE,
+                "database_timeout",
+                "The database took too long to answer, so the request was stopped. Narrow it, or try again later.",
+            )
+        }
         None if repomemo_storage::is_row_not_found(&error) => ApiError::not_found("It was not found."),
         None => ApiError::internal(error),
     }

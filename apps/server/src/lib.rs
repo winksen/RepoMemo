@@ -723,6 +723,10 @@ fn routes(state: AppState, config: &ServerConfig) -> Router {
         .route("/v1/system/events", get(system_events))
         .route("/v1/profile/events", get(account_events))
         .layer(middleware::from_fn_with_state(state.clone(), web_session::web_session))
+        // On PostgreSQL a request's statements must end soon; what it leaves running in the background may take longer.
+        .layer(middleware::from_fn(|request, next: middleware::Next| {
+            repomemo_storage::for_request(next.run(request))
+        }))
         // Past the cap on requests being served a request is refused at once (health checks, sign-in and
         // the event streams are outside the count).
         .layer(middleware::from_fn_with_state(state.clone(), load::shed_load))

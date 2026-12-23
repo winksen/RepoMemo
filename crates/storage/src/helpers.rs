@@ -372,6 +372,14 @@ pub fn is_write_conflict(error: &anyhow::Error) -> bool {
         .any(db::lost_to_another_writer)
 }
 
+/// Whether PostgreSQL ended a statement because it ran longer than a request may.
+pub fn is_statement_timeout(error: &anyhow::Error) -> bool {
+    error
+        .chain()
+        .filter_map(|cause| cause.downcast_ref::<sqlx::Error>())
+        .any(db::ran_too_long)
+}
+
 /// Whether an error is a database uniqueness violation (a duplicate row), as
 /// opposed to every other way a statement can fail.
 pub fn is_unique_violation(error: &anyhow::Error) -> bool {

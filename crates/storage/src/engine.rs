@@ -188,17 +188,25 @@ impl StorageEngine {
     }
 }
 
+/// The longest a PostgreSQL statement of a request may run; past it the statement is ended and its connection is free again.
+const REQUEST_STATEMENT_TIMEOUT: &str = "30s";
+
+/// The same for background work: maintenance, indexing, backups, migrations.
+const BACKGROUND_STATEMENT_TIMEOUT: &str = "1h";
+
 /// Opens PostgreSQL and brings its schema up to date.
 async fn open_postgres(url: &str) -> Result<db::Db> {
     let options: sqlx::postgres::PgConnectOptions = url
         .parse()
         .context("The database address is not a PostgreSQL address")?;
-    let pool = sqlx::postgres::PgPoolOptions::new()
-        .max_connections(10)
-        .connect_with(options)
-        .await?;
-    POSTGRES_MIGRATOR.run(&pool).await?;
-    Ok(db::Db::postgres(pool))
+    let pool = |connections, statement_timeout: &'static str| {
+        sqlx::postgres::PgPoolOptions::new()
+            .max_connections(connections)
+            .connect_with(options.clone().options([("statement_timeout", statement_timeout)]))
+    };
+    let work = pool(5, BACKGROUND_STATEMENT_TIMEOUT).await?;
+    POSTGRES_MIGRATOR.run(&work).await?;
+    Ok(db::Db::postgres(pool(10, REQUEST_STATEMENT_TIMEOUT).await?, work))
 }
 
 /// Opens the SQLite database in `db_dir`: one connection that writes, and read-only ones.
