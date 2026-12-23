@@ -21,19 +21,19 @@ pub(crate) fn tag(id: String, name: String, color: String) -> TaskLabelTag {
     }
 }
 
-fn label_from(row: &SqliteRow) -> TaskLabel {
-    let tag = tag(row.get("id"), row.get("name"), row.get("color"));
-    TaskLabel {
+fn label_from(row: &db::DbRow) -> Result<TaskLabel, sqlx::Error> {
+    let tag = tag(row.get("id")?, row.get("name")?, row.get("color")?);
+    Ok(TaskLabel {
         id: tag.id,
         name: tag.name,
         color: tag.color,
         background_color: tag.background_color,
         text_color: tag.text_color,
-        workspace_id: row.get("workspace_id"),
-        task_count: row.get("task_count"),
-        created_at: row.get("created_at"),
-        updated_at: row.get("updated_at"),
-    }
+        workspace_id: row.get("workspace_id")?,
+        task_count: row.get("task_count")?,
+        created_at: row.get("created_at")?,
+        updated_at: row.get("updated_at")?,
+    })
 }
 
 const SELECT_LABEL: &str = r#"
@@ -43,47 +43,55 @@ const SELECT_LABEL: &str = r#"
 
 impl StorageEngine {
     pub async fn list_task_labels(&self, workspace_id: &str) -> Result<Vec<TaskLabel>> {
-        let rows = sqlx::query(sqlx::AssertSqlSafe(format!(
-            "{SELECT_LABEL} WHERE label.workspace_id = ?1 ORDER BY label.name_key ASC"
-        )))
-        .bind(workspace_id)
-        .fetch_all(self.reader())
-        .await?;
-        Ok(rows.iter().map(label_from).collect())
+        let rows = self
+            .db
+            .read(format!(
+                "{SELECT_LABEL} WHERE label.workspace_id = ?1 ORDER BY label.name_key ASC"
+            ))
+            .bind(workspace_id)
+            .fetch_all()
+            .await?;
+        Ok(rows.iter().map(label_from).collect::<Result<_, _>>()?)
     }
 
     pub async fn get_task_label(&self, label_id: &str) -> Result<TaskLabel> {
-        sqlx::query(sqlx::AssertSqlSafe(format!("{SELECT_LABEL} WHERE label.id = ?1")))
+        self.db
+            .read(format!("{SELECT_LABEL} WHERE label.id = ?1"))
             .bind(label_id)
-            .fetch_optional(self.reader())
+            .fetch_optional()
             .await?
             .map(|row| label_from(&row))
+            .transpose()?
             .ok_or_else(|| repomemo_domain::not_found!("Label was not found."))
     }
 
     pub async fn create_task_label(&self, workspace_id: &str, name: &str, color: &str) -> Result<TaskLabel> {
-        let held: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM task_labels WHERE workspace_id = ?1")
+        let held: i64 = self
+            .db
+            .write("SELECT COUNT(*) FROM task_labels WHERE workspace_id = ?1")
             .bind(workspace_id)
-            .fetch_one(self.db.writer())
+            .scalar()
             .await?;
         if held >= MAX_LABELS_PER_WORKSPACE {
             repomemo_domain::bail_conflict!("A workspace can have at most {MAX_LABELS_PER_WORKSPACE} labels.");
         }
         let id = Uuid::new_v4().to_string();
         let now = Utc::now().to_rfc3339();
-        let inserted = sqlx::query(
-            "INSERT INTO task_labels (id, workspace_id, name, name_key, color, created_at, updated_at)
+        let inserted = self
+            .db
+            .write(
+                "INSERT INTO task_labels (id, workspace_id, name, name_key, color, created_at, updated_at)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?6)",
-        )
-        .bind(&id)
-        .bind(workspace_id)
-        .bind(name)
-        .bind(name.to_lowercase())
-        .bind(color)
-        .bind(now)
-        .execute(self.db.writer())
-        .await
-        .map_err(anyhow::Error::from);
+            )
+            .bind(&id)
+            .bind(workspace_id)
+            .bind(name)
+            .bind(name.to_lowercase())
+            .bind(color)
+            .bind(now)
+            .execute()
+            .await
+            .map_err(anyhow::Error::from);
         match inserted {
             Ok(_) => self.get_task_label(&id).await,
             Err(error) if is_unique_violation(&error) => {
@@ -95,18 +103,19 @@ impl StorageEngine {
 
     /// Renames or recolours a label. Every task keeps it: the link holds the label's id, not its name.
     pub async fn update_task_label(&self, label_id: &str, name: &str, color: &str) -> Result<TaskLabel> {
-        let updated =
-            sqlx::query("UPDATE task_labels SET name = ?2, name_key = ?3, color = ?4, updated_at = ?5 WHERE id = ?1")
-                .bind(label_id)
-                .bind(name)
-                .bind(name.to_lowercase())
-                .bind(color)
-                .bind(Utc::now().to_rfc3339())
-                .execute(self.db.writer())
-                .await
-                .map_err(anyhow::Error::from);
+        let updated = self
+            .db
+            .write("UPDATE task_labels SET name = ?2, name_key = ?3, color = ?4, updated_at = ?5 WHERE id = ?1")
+            .bind(label_id)
+            .bind(name)
+            .bind(name.to_lowercase())
+            .bind(color)
+            .bind(Utc::now().to_rfc3339())
+            .execute()
+            .await
+            .map_err(anyhow::Error::from);
         match updated {
-            Ok(done) if done.rows_affected() == 0 => repomemo_domain::bail_not_found!("Label was not found."),
+            Ok(0) => repomemo_domain::bail_not_found!("Label was not found."),
             Ok(_) => self.get_task_label(label_id).await,
             Err(error) if is_unique_violation(&error) => {
                 repomemo_domain::bail_conflict!("A label named \"{name}\" already exists.")
@@ -116,11 +125,13 @@ impl StorageEngine {
     }
 
     pub async fn delete_task_label(&self, label_id: &str) -> Result<()> {
-        let removed = sqlx::query("DELETE FROM task_labels WHERE id = ?1")
+        let removed = self
+            .db
+            .write("DELETE FROM task_labels WHERE id = ?1")
             .bind(label_id)
-            .execute(self.db.writer())
+            .execute()
             .await?;
-        if removed.rows_affected() == 0 {
+        if removed == 0 {
             repomemo_domain::bail_not_found!("Label was not found.");
         }
         Ok(())
@@ -128,26 +139,29 @@ impl StorageEngine {
 
     /// Moves every task of `from` to `into` (a task that has both keeps one) and removes `from`.
     pub async fn merge_task_labels(&self, from: &str, into: &str) -> Result<TaskLabel> {
-        let mut transaction = self.db.writer().begin().await?;
-        sqlx::query(
-            "INSERT OR IGNORE INTO task_label_links (task_id, label_id, created_at)
-             SELECT task_id, ?2, created_at FROM task_label_links WHERE label_id = ?1",
-        )
-        .bind(from)
-        .bind(into)
-        .execute(&mut *transaction)
-        .await?;
-        sqlx::query(
-            "INSERT OR IGNORE INTO artifact_labels (artifact_id, label_id, created_at)
-             SELECT artifact_id, ?2, created_at FROM artifact_labels WHERE label_id = ?1",
-        )
-        .bind(from)
-        .bind(into)
-        .execute(&mut *transaction)
-        .await?;
-        sqlx::query("DELETE FROM task_labels WHERE id = ?1")
+        let mut transaction = self.db.begin().await?;
+        transaction
+            .query(
+                "INSERT INTO task_label_links (task_id, label_id, created_at)
+             SELECT task_id, ?2, created_at FROM task_label_links WHERE label_id = ?1 ON CONFLICT DO NOTHING",
+            )
             .bind(from)
-            .execute(&mut *transaction)
+            .bind(into)
+            .execute()
+            .await?;
+        transaction
+            .query(
+                "INSERT INTO artifact_labels (artifact_id, label_id, created_at)
+             SELECT artifact_id, ?2, created_at FROM artifact_labels WHERE label_id = ?1 ON CONFLICT DO NOTHING",
+            )
+            .bind(from)
+            .bind(into)
+            .execute()
+            .await?;
+        transaction
+            .query("DELETE FROM task_labels WHERE id = ?1")
+            .bind(from)
+            .execute()
             .await?;
         transaction.commit().await?;
         self.get_task_label(into).await
@@ -165,27 +179,31 @@ impl StorageEngine {
             repomemo_domain::bail_invalid!("A task can have at most {MAX_LABELS_PER_TASK} labels.");
         }
         for id in &wanted {
-            let found: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM task_labels WHERE id = ?1 AND workspace_id = ?2")
+            let found: i64 = self
+                .db
+                .write("SELECT COUNT(*) FROM task_labels WHERE id = ?1 AND workspace_id = ?2")
                 .bind(id)
                 .bind(&task.workspace_id)
-                .fetch_one(self.db.writer())
+                .scalar()
                 .await?;
             if found == 0 {
                 repomemo_domain::bail_invalid!("Every label must belong to the task's workspace.");
             }
         }
-        let mut transaction = self.db.writer().begin().await?;
-        sqlx::query("DELETE FROM task_label_links WHERE task_id = ?1")
+        let mut transaction = self.db.begin().await?;
+        transaction
+            .query("DELETE FROM task_label_links WHERE task_id = ?1")
             .bind(&task.id)
-            .execute(&mut *transaction)
+            .execute()
             .await?;
         let now = Utc::now().to_rfc3339();
         for id in &wanted {
-            sqlx::query("INSERT INTO task_label_links (task_id, label_id, created_at) VALUES (?1, ?2, ?3)")
+            transaction
+                .query("INSERT INTO task_label_links (task_id, label_id, created_at) VALUES (?1, ?2, ?3)")
                 .bind(&task.id)
                 .bind(id)
                 .bind(&now)
-                .execute(&mut *transaction)
+                .execute()
                 .await?;
         }
         transaction.commit().await?;
