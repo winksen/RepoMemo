@@ -129,19 +129,19 @@ impl StorageEngine {
         item: &ConnectorItemWrite,
     ) -> Result<(String, ConnectorItemOutcome)> {
         let now = Utc::now().to_rfc3339();
-        let mut tx = self.db.writer().begin().await?;
-        let existing = sqlx::query_as::<_, (String, String, String)>(
+        let mut tx = self.db.begin().await?;
+        let existing = tx.query(
             "SELECT artifact_id, content_hash, state FROM connector_items WHERE source_id = ?1 AND external_id = ?2",
         )
         .bind(source_id)
         .bind(&item.external_id)
-        .fetch_optional(&mut *tx)
+        .fetch_optional_as::<(String, String, String)>()
         .await?;
         let closed_note = "Closed in the tracker.";
         let (artifact_id, outcome) = match existing {
             None => {
                 let id = Uuid::new_v4().to_string();
-                sqlx::query(
+                tx.query(
                     r#"
                     INSERT INTO artifacts (
                       id, workspace_id, source_id, type, title, path, content_hash, mime_type,
@@ -160,9 +160,9 @@ impl StorageEngine {
                 .bind(item.size_bytes)
                 .bind(&now)
                 .bind(serde_json::to_string(&item.metadata)?)
-                .execute(&mut *tx)
+                .execute()
                 .await?;
-                sqlx::query(
+                tx.query(
                     r#"INSERT INTO connector_items
                        (source_id, external_id, artifact_id, kind, state, content_hash, remote_updated_at, updated_at)
                        VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)"#,
@@ -175,7 +175,7 @@ impl StorageEngine {
                 .bind(&item.content_hash)
                 .bind(&item.remote_updated_at)
                 .bind(&now)
-                .execute(&mut *tx)
+                .execute()
                 .await?;
                 if item.state == "closed" {
                     super::repo::set_system_lifecycle(
@@ -196,23 +196,23 @@ impl StorageEngine {
                 let content_changed = previous_hash != item.content_hash;
                 let state_changed = previous_state != item.state;
                 if !content_changed && !state_changed {
-                    sqlx::query(
+                    tx.query(
                         "UPDATE connector_items SET remote_updated_at = ?3, updated_at = ?4 WHERE source_id = ?1 AND external_id = ?2",
                     )
                     .bind(source_id)
                     .bind(&item.external_id)
                     .bind(&item.remote_updated_at)
                     .bind(&now)
-                    .execute(&mut *tx)
+                    .execute()
                     .await?;
                     tx.commit().await?;
                     return Ok((artifact_id, ConnectorItemOutcome::Unchanged));
                 }
-                sqlx::query(
+                tx.query(
                     r#"
                     UPDATE artifacts
                     SET title = ?2, path = ?3, content_hash = ?4, size_bytes = ?5, metadata_json = ?6,
-                        updated_at = ?7, indexed_at = CASE WHEN ?8 THEN NULL ELSE indexed_at END
+                        updated_at = ?7, indexed_at = CASE WHEN ?8 = 1 THEN NULL ELSE indexed_at END
                     WHERE id = ?1
                     "#,
                 )
@@ -224,9 +224,9 @@ impl StorageEngine {
                 .bind(serde_json::to_string(&item.metadata)?)
                 .bind(&now)
                 .bind(content_changed)
-                .execute(&mut *tx)
+                .execute()
                 .await?;
-                sqlx::query(
+                tx.query(
                     r#"UPDATE connector_items SET state = ?3, content_hash = ?4, remote_updated_at = ?5, updated_at = ?6
                        WHERE source_id = ?1 AND external_id = ?2"#,
                 )
@@ -236,7 +236,7 @@ impl StorageEngine {
                 .bind(&item.content_hash)
                 .bind(&item.remote_updated_at)
                 .bind(&now)
-                .execute(&mut *tx)
+                .execute()
                 .await?;
                 if item.state == "closed" && state_changed {
                     super::repo::set_system_lifecycle(

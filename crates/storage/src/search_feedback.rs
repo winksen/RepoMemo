@@ -98,13 +98,13 @@ impl StorageEngine {
     /// that an answer built on it was reported as wrong. A file in any other state is left as it is. `true` when it was flagged.
     pub async fn flag_answer_source(&self, workspace_id: &str, artifact_id: &str, note: &str) -> Result<bool> {
         let now = Utc::now().to_rfc3339();
-        let mut tx = self.db.writer().begin().await?;
-        let before: Option<String> =
-            sqlx::query_scalar("SELECT status FROM artifact_lifecycle WHERE artifact_id = ?1 AND workspace_id = ?2")
-                .bind(artifact_id)
-                .bind(workspace_id)
-                .fetch_optional(&mut *tx)
-                .await?;
+        let mut tx = self.db.begin().await?;
+        let before: Option<String> = tx
+            .query("SELECT status FROM artifact_lifecycle WHERE artifact_id = ?1 AND workspace_id = ?2")
+            .bind(artifact_id)
+            .bind(workspace_id)
+            .scalar_optional()
+            .await?;
         super::repo::set_system_lifecycle(
             &mut tx,
             artifact_id,
@@ -117,9 +117,11 @@ impl StorageEngine {
         )
         .await?;
         tx.commit().await?;
-        let after: Option<String> = sqlx::query_scalar("SELECT status FROM artifact_lifecycle WHERE artifact_id = ?1")
+        let after: Option<String> = self
+            .db
+            .read("SELECT status FROM artifact_lifecycle WHERE artifact_id = ?1")
             .bind(artifact_id)
-            .fetch_optional(self.reader())
+            .scalar_optional()
             .await?;
         Ok(before.as_deref() == Some("verified") && after.as_deref() == Some("needs_review"))
     }

@@ -2,6 +2,18 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.12.27 (2026-12-23)
+
+Port: repositories
+
+### Changed
+- Repository sources, the files they track, who last changed each, their code owners and their jobs are read and written through the layer that speaks to SQLite and PostgreSQL. A SQLite server keeps the same answers.
+- So is what shares a transaction with them: writing one item of a tracker, and marking the file behind a wrong answer for review.
+
+### Checks
+- The storage tests pass on SQLite and clippy passes for the storage crate, run once over V0.12.27 to V0.12.36 together.
+- **Not run on PostgreSQL**: no database was available. The CI job *Storage on PostgreSQL 15* runs the same tests there.
+
 ## V0.12.26 (2026-12-23)
 
 Port: document facts

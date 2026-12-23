@@ -29,6 +29,7 @@ read_in_order! {
     ArtifactSummaryRow { id, workspace_id, source_id, source_name, artifact_type, title, path, content_hash, mime_type, language, size_bytes, created_at, updated_at, indexed_at }
     ArtifactDetailRow { id, workspace_id, source_id, source_name, artifact_type, title, path, content_hash, mime_type, language, size_bytes, created_at, updated_at, indexed_at, index_version, source_metadata_json, metadata_json }
     ChunkRow { id, artifact_id, workspace_id, chunk_index, text, token_count, start_line, end_line, heading_path, content_hash, embedding_status, metadata_json }
+    IndexingJobRow { id, workspace_id, source_id, kind, status, stage, progress_current, progress_total, error_message, cancel_requested, created_at, updated_at, attempts, next_attempt_at, artifact_id }
     ProviderSettingsRow { id, workspace_id, provider_type, name, base_url, model, embedding_model, enabled, metadata_json }
 }
 
