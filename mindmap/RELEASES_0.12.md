@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.12 (data foundations)
 
-> **Current:** `V0.12.84` (2026-12-23) · **Next:** the first 🔜 row below
+> **Current:** `V0.12.85` (2026-12-23) · **Next:** the first 🔜 row below
 
 > **Theme:** One storage layer on SQLite and PostgreSQL, safe under many writers, with durable jobs, files that can live elsewhere, and an API a script can rely on · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -108,7 +108,7 @@
 | **V0.12.82** | 🧪 2026-12-23 | DB. PostgreSQL: system and archives | 🔧 | Port: outbound webhooks | Port `outbound.rs (16)` to both databases with the recipe | Its tests pass on both databases and it leaves the owed list |
 | **V0.12.83** | 🧪 2026-12-23 | DB. PostgreSQL: system and archives | 🔧 | Port: the audit chain | Port `audit_chain.rs (2)` to both databases with the recipe | Its tests pass on both databases and it leaves the owed list |
 | **V0.12.84** | 🧪 2026-12-23 | DB. PostgreSQL: system and archives | 🔧 | Port: writing archives (was V0.11.181) | Port `archive.rs` (11) to both databases with the recipe | Its tests pass on both databases and it leaves the owed list |
-| **V0.12.85** | 🔜 | DB. PostgreSQL: system and archives | 🔧 | Port: reading archives | Port `archive_import.rs (4)` and the writing half of `archive_integrations.rs` to both databases with the recipe | Its tests pass on both databases and it leaves the owed list |
+| **V0.12.85** | 🧪 2026-12-23 | DB. PostgreSQL: system and archives | 🔧 | Port: reading archives | Port `archive_import.rs (4)` and the writing half of `archive_integrations.rs` to both databases with the recipe | Its tests pass on both databases and it leaves the owed list |
 | **V0.12.86** | 🔜 | DB. PostgreSQL: system and archives | 🔧 | Port: work in archives | Port `archive_work.rs (2)` to both databases with the recipe | Its tests pass on both databases and it leaves the owed list |
 | **V0.12.87** | 🔜 | DB. PostgreSQL: system and archives | 🔧 | No SQLite pool outside the engine | Remove `reader()` and `writer()` from modules' reach once the owed list is empty | The crate does not compile with a new direct use of a SQLite pool |
 | **V0.12.88** | 🔜 | DC. PostgreSQL: search, jobs and many writers | ✨ | Keyword search on PostgreSQL (was V0.11.182) | Search passages with a weighted `tsvector` over text, heading and context, the same query builder and a rank normalised for the fusion | The search tests give the same top results on both databases within the recorded tolerance |

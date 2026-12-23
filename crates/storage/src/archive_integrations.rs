@@ -79,7 +79,7 @@ impl StorageEngine {
     /// Writes the provenance on the imported sources and brings publications back withdrawn.
     pub(crate) async fn import_integrations(
         &self,
-        tx: &mut sqlx::Transaction<'_, sqlx::Sqlite>,
+        tx: &mut db::Tx,
         workspace_id: &str,
         data: &ArchiveIntegrations,
         source_ids: &HashMap<&str, String>,
@@ -98,11 +98,11 @@ impl StorageEngine {
                     "note": "Imported from an archive. Nothing is connected: no credential, no webhook and no sync came with it.",
                 }
             });
-            sqlx::query("UPDATE sources SET metadata_json = ?2 WHERE id = ?1 AND workspace_id = ?3")
+            tx.query("UPDATE sources SET metadata_json = ?2 WHERE id = ?1 AND workspace_id = ?3")
                 .bind(new_id)
                 .bind(imported_from.to_string())
                 .bind(workspace_id)
-                .execute(&mut **tx)
+                .execute()
                 .await?;
         }
         let now = Utc::now().to_rfc3339();
@@ -113,7 +113,7 @@ impl StorageEngine {
                 .and_then(|old| artifact_ids.get(old))
                 .cloned();
             // Withdrawn with a fresh address: nothing is public, and the old address is not reused.
-            sqlx::query(
+            tx.query(
                 r#"INSERT INTO publications (id, workspace_id, slug, title, body_markdown, snapshot_hash, status, version,
                      source_artifact_id, published_by_user_id, published_at, updated_at)
                    VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'withdrawn', ?7, ?8, ?9, ?10, ?11)"#,
@@ -129,7 +129,7 @@ impl StorageEngine {
             .bind(importer_user_id)
             .bind(&publication.published_at)
             .bind(&now)
-            .execute(&mut **tx)
+            .execute()
             .await?;
         }
         Ok(())

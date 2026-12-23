@@ -38,12 +38,12 @@ fn with_note(text: &str, note: &str) -> String {
 impl StorageEngine {
     /// Everything the workspace has from the 0.7 line, for an archive.
     pub(crate) async fn export_work(&self, workspace_id: &str) -> Result<ArchiveWork> {
-        let task_counter: i64 = sqlx::query_scalar(
-            "SELECT COALESCE((SELECT last_number FROM workspace_task_counters WHERE workspace_id = ?1), 0)",
-        )
-        .bind(workspace_id)
-        .fetch_one(self.reader())
-        .await?;
+        let task_counter: i64 = self
+            .db
+            .read("SELECT COALESCE((SELECT last_number FROM workspace_task_counters WHERE workspace_id = ?1), 0)")
+            .bind(workspace_id)
+            .scalar()
+            .await?;
         let mut all_projects = Vec::new();
         for status in ["active", "on_hold", "done", "archived"] {
             all_projects.extend(self.list_projects(workspace_id, Some(status)).await?);
@@ -271,7 +271,7 @@ impl StorageEngine {
     #[allow(clippy::too_many_arguments)]
     pub(crate) async fn import_work(
         &self,
-        tx: &mut sqlx::Transaction<'_, Sqlite>,
+        tx: &mut db::Tx,
         workspace_id: &str,
         importer: &str,
         work: &ArchiveWork,
@@ -288,7 +288,7 @@ impl StorageEngine {
             } else {
                 "gray"
             };
-            sqlx::query(
+            tx.query(
                 "INSERT INTO task_labels (id, workspace_id, name, name_key, color, created_at, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?6)",
             )
             .bind(&id)
@@ -297,7 +297,7 @@ impl StorageEngine {
             .bind(label.name.to_lowercase())
             .bind(color)
             .bind(&now)
-            .execute(&mut **tx)
+            .execute()
             .await?;
             label_map.insert(label.id.as_str(), id);
         }
@@ -306,24 +306,24 @@ impl StorageEngine {
                 continue;
             };
             for label_id in file.label_ids.iter().filter_map(|id| label_map.get(id.as_str())) {
-                sqlx::query(
-                    "INSERT OR IGNORE INTO artifact_labels (artifact_id, label_id, created_at) VALUES (?1, ?2, ?3)",
+                tx.query(
+                    "INSERT INTO artifact_labels (artifact_id, label_id, created_at) VALUES (?1, ?2, ?3) ON CONFLICT DO NOTHING",
                 )
                 .bind(artifact_id)
                 .bind(label_id)
                 .bind(&now)
-                .execute(&mut **tx)
+                .execute()
                 .await?;
             }
         }
         for term in &work.glossary {
             // A name the new workspace already has is left as it is.
-            self.insert_imported_term(&mut **tx, workspace_id, term, &now).await?;
+            self.insert_imported_term(tx, workspace_id, term, &now).await?;
         }
         let mut state_map: HashMap<&str, String> = HashMap::new();
         for state in &work.workflow_states {
             let id = Uuid::new_v4().to_string();
-            sqlx::query(
+            tx.query(
                 "INSERT INTO workflow_states (id, workspace_id, name, name_key, category, position, created_at, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?7)",
             )
             .bind(&id)
@@ -333,7 +333,7 @@ impl StorageEngine {
             .bind(&state.category)
             .bind(state.position)
             .bind(&now)
-            .execute(&mut **tx)
+            .execute()
             .await?;
             state_map.insert(state.id.as_str(), id);
         }
@@ -362,7 +362,7 @@ impl StorageEngine {
                     goal = with_note(&goal, &format!("Owner in the exported workspace: {}.", credit(person)));
                 }
             }
-            sqlx::query(
+            tx.query(
                 "INSERT INTO workspace_projects (id, workspace_id, name, goal, status, owner_user_id, created_by_user_id, target_date, archived_at, created_at, updated_at)
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
             )
@@ -377,13 +377,13 @@ impl StorageEngine {
             .bind(&project.archived_at)
             .bind(&project.created_at)
             .bind(&project.updated_at)
-            .execute(&mut **tx)
+            .execute()
             .await?;
             for reference in &project.references {
                 let Some(target_id) = target(reference) else { continue };
-                sqlx::query(
-                    "INSERT OR IGNORE INTO project_references (id, project_id, workspace_id, kind, target_id, note, added_by_user_id, created_at)
-                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+                tx.query(
+                    "INSERT INTO project_references (id, project_id, workspace_id, kind, target_id, note, added_by_user_id, created_at)
+                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8) ON CONFLICT DO NOTHING",
                 )
                 .bind(Uuid::new_v4().to_string())
                 .bind(&id)
@@ -393,7 +393,7 @@ impl StorageEngine {
                 .bind(&reference.note)
                 .bind(importer)
                 .bind(&reference.created_at)
-                .execute(&mut **tx)
+                .execute()
                 .await?;
             }
             project_map.insert(project.id.as_str(), id);
@@ -404,7 +404,7 @@ impl StorageEngine {
                 continue;
             };
             let id = Uuid::new_v4().to_string();
-            sqlx::query(
+            tx.query(
                 "INSERT INTO project_milestones (id, project_id, workspace_id, name, description, due_date, completion_rule, completed_at, created_by_user_id, created_at, updated_at)
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
             )
@@ -419,7 +419,7 @@ impl StorageEngine {
             .bind(importer)
             .bind(&milestone.created_at)
             .bind(&milestone.updated_at)
-            .execute(&mut **tx)
+            .execute()
             .await?;
             milestone_map.insert(milestone.id.as_str(), id);
         }
@@ -429,31 +429,31 @@ impl StorageEngine {
             let Some(task_id) = task_ids.get(&extra.task_id) else {
                 continue;
             };
-            sqlx::query("UPDATE workspace_tasks SET project_id = ?2, milestone_id = ?3, state_id = ?4, parent_task_id = ?5 WHERE id = ?1")
+            tx.query("UPDATE workspace_tasks SET project_id = ?2, milestone_id = ?3, state_id = ?4, parent_task_id = ?5 WHERE id = ?1")
                 .bind(task_id)
                 .bind(extra.project_id.as_deref().and_then(|id| project_map.get(id)))
                 .bind(extra.milestone_id.as_deref().and_then(|id| milestone_map.get(id)))
                 .bind(extra.state_id.as_deref().and_then(|id| state_map.get(id)))
                 .bind(extra.parent_task_id.as_deref().and_then(|id| task_ids.get(id)))
-                .execute(&mut **tx)
+                .execute()
                 .await?;
             for label in &extra.label_ids {
                 if let Some(label_id) = label_map.get(label.as_str()) {
-                    sqlx::query(
-                        "INSERT OR IGNORE INTO task_label_links (task_id, label_id, created_at) VALUES (?1, ?2, ?3)",
+                    tx.query(
+                        "INSERT INTO task_label_links (task_id, label_id, created_at) VALUES (?1, ?2, ?3) ON CONFLICT DO NOTHING",
                     )
                     .bind(task_id)
                     .bind(label_id)
                     .bind(&now)
-                    .execute(&mut **tx)
+                    .execute()
                     .await?;
                 }
             }
             for reference in &extra.references {
                 let Some(target_id) = target(reference) else { continue };
-                sqlx::query(
-                    "INSERT OR IGNORE INTO task_references (id, task_id, workspace_id, kind, target_id, note, added_by_user_id, created_at)
-                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+                tx.query(
+                    "INSERT INTO task_references (id, task_id, workspace_id, kind, target_id, note, added_by_user_id, created_at)
+                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8) ON CONFLICT DO NOTHING",
                 )
                 .bind(Uuid::new_v4().to_string())
                 .bind(task_id)
@@ -463,11 +463,11 @@ impl StorageEngine {
                 .bind(&reference.note)
                 .bind(importer)
                 .bind(&reference.created_at)
-                .execute(&mut **tx)
+                .execute()
                 .await?;
             }
             for comment in &extra.comments {
-                sqlx::query(
+                tx.query(
                     "INSERT INTO task_comments (id, task_id, workspace_id, author_user_id, body, created_at, updated_at)
                      VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
                 )
@@ -481,7 +481,7 @@ impl StorageEngine {
                 ))
                 .bind(&comment.created_at)
                 .bind(&comment.updated_at)
-                .execute(&mut **tx)
+                .execute()
                 .await?;
             }
             for blocker in &extra.blocked_by {
@@ -491,9 +491,9 @@ impl StorageEngine {
                 if blocker_id == task_id {
                     continue;
                 }
-                sqlx::query(
-                    "INSERT OR IGNORE INTO task_dependencies (id, workspace_id, blocker_task_id, blocked_task_id, created_by_user_id, created_at)
-                     VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+                tx.query(
+                    "INSERT INTO task_dependencies (id, workspace_id, blocker_task_id, blocked_task_id, created_by_user_id, created_at)
+                     VALUES (?1, ?2, ?3, ?4, ?5, ?6) ON CONFLICT DO NOTHING",
                 )
                 .bind(Uuid::new_v4().to_string())
                 .bind(workspace_id)
@@ -501,18 +501,18 @@ impl StorageEngine {
                 .bind(task_id)
                 .bind(importer)
                 .bind(&now)
-                .execute(&mut **tx)
+                .execute()
                 .await?;
             }
         }
         // The single file link of an older task is one of its references too.
-        sqlx::query(
-            "INSERT OR IGNORE INTO task_references (id, task_id, workspace_id, kind, target_id, note, added_by_user_id, created_at)
-             SELECT lower(hex(randomblob(16))), id, workspace_id, 'evidence', artifact_id, '', created_by_user_id, created_at
-             FROM workspace_tasks WHERE workspace_id = ?1 AND artifact_id IS NOT NULL",
+        tx.query(
+            "INSERT INTO task_references (id, task_id, workspace_id, kind, target_id, note, added_by_user_id, created_at)
+             SELECT 'file-' || id, id, workspace_id, 'evidence', artifact_id, '', created_by_user_id, created_at
+             FROM workspace_tasks WHERE workspace_id = ?1 AND artifact_id IS NOT NULL ON CONFLICT DO NOTHING",
         )
         .bind(workspace_id)
-        .execute(&mut **tx)
+        .execute()
         .await?;
 
         // Schedules always come back paused (or stopped); what they looked at before is kept as history.
@@ -538,7 +538,7 @@ impl StorageEngine {
             } else {
                 "paused"
             };
-            sqlx::query(
+            tx.query(
                 "INSERT INTO recurring_tasks (id, workspace_id, title, description, priority, assignee_user_id, project_id, due_after_days,
                     schedule_kind, interval_count, weekday, day_of_month, start_date, missed_policy, status, processed_through,
                     created_by_user_id, created_at, updated_at, stopped_at)
@@ -564,19 +564,23 @@ impl StorageEngine {
             .bind(&recurring.created_at)
             .bind(&recurring.updated_at)
             .bind(&recurring.stopped_at)
-            .execute(&mut **tx)
+            .execute()
             .await?;
             for occurrence in &recurring.occurrences {
-                sqlx::query(
-                    "INSERT OR IGNORE INTO recurring_occurrences (recurring_id, occurrence_date, outcome, task_id, created_at)
-                     VALUES (?1, ?2, ?3, ?4, ?5)",
+                tx.query(
+                    "INSERT INTO recurring_occurrences (recurring_id, occurrence_date, outcome, task_id, created_at)
+                     VALUES (?1, ?2, ?3, ?4, ?5) ON CONFLICT DO NOTHING",
                 )
                 .bind(&id)
                 .bind(&occurrence.occurrence_date)
-                .bind(if occurrence.outcome == "created" { "created" } else { "skipped" })
+                .bind(if occurrence.outcome == "created" {
+                    "created"
+                } else {
+                    "skipped"
+                })
                 .bind(occurrence.task_id.as_deref().and_then(|task| task_ids.get(task)))
                 .bind(&occurrence.created_at)
-                .execute(&mut **tx)
+                .execute()
                 .await?;
             }
         }
@@ -600,7 +604,7 @@ impl StorageEngine {
                 ),
                 None => update.reason.clone(),
             };
-            sqlx::query(
+            tx.query(
                 "INSERT INTO project_updates (id, project_id, workspace_id, author_user_id, health, summary, reason, snapshot_json, changes_json, created_at, retracted_at)
                  VALUES (?1, ?2, ?3, NULL, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
             )
@@ -614,7 +618,7 @@ impl StorageEngine {
             .bind(serde_json::to_string(&update.changes)?)
             .bind(&update.created_at)
             .bind(&update.retracted_at)
-            .execute(&mut **tx)
+            .execute()
             .await?;
             for link in &update.links {
                 let new_target = match link.kind.as_str() {
@@ -624,7 +628,7 @@ impl StorageEngine {
                     _ => artifact_ids.get(&link.target_id).cloned(),
                 };
                 let Some(new_target) = new_target else { continue };
-                sqlx::query("INSERT OR IGNORE INTO project_update_links (update_id, kind, target_id, label) VALUES (?1, ?2, ?3, ?4)")
+                tx.query("INSERT INTO project_update_links (update_id, kind, target_id, label) VALUES (?1, ?2, ?3, ?4) ON CONFLICT DO NOTHING")
                     .bind(&id)
                     .bind(match link.kind.as_str() {
                         "milestone" | "task" | "memory_card" => link.kind.as_str(),
@@ -632,7 +636,7 @@ impl StorageEngine {
                     })
                     .bind(new_target)
                     .bind(&link.label)
-                    .execute(&mut **tx)
+                    .execute()
                     .await?;
             }
         }

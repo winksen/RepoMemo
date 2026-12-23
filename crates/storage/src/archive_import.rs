@@ -67,7 +67,7 @@ impl StorageEngine {
     /// left, and an administrator assigns someone.
     async fn import_card_knowledge(
         &self,
-        tx: &mut sqlx::Transaction<'_, Sqlite>,
+        tx: &mut db::Tx,
         workspace_id: &str,
         card_id: &str,
         card: &ArchiveMemoryCard,
@@ -77,10 +77,10 @@ impl StorageEngine {
         revisions.sort_by_key(|found| found.revision);
         revisions.dedup_by_key(|found| found.revision);
         if revisions.is_empty() {
-            crate::memory_revisions::snapshot_memory_card(&mut **tx, card_id, None, None, None).await?;
-            sqlx::query("UPDATE memory_card_revisions SET import_baseline = 1 WHERE card_id = ?1")
+            crate::memory_revisions::snapshot_memory_card(tx, card_id, None, None, None).await?;
+            tx.query("UPDATE memory_card_revisions SET import_baseline = 1 WHERE card_id = ?1")
                 .bind(card_id)
-                .execute(&mut **tx)
+                .execute()
                 .await?;
         } else {
             for revision in &revisions {
@@ -106,7 +106,7 @@ impl StorageEngine {
                         }
                     })
                     .collect();
-                sqlx::query(
+                tx.query(
                     r#"INSERT INTO memory_card_revisions
                        (id, card_id, workspace_id, revision, title, body_markdown, source, confidence, citations_json,
                         created_by_user_id, created_at, restored_from, author_label, import_baseline)
@@ -124,7 +124,7 @@ impl StorageEngine {
                 .bind(&revision.created_at)
                 .bind(revision.restored_from)
                 .bind(revision.author.as_ref().map(person_label))
-                .execute(&mut **tx)
+                .execute()
                 .await?;
             }
             // The newest revision has to be the card as it is. An archive whose card was changed without a revision gets
@@ -134,12 +134,12 @@ impl StorageEngine {
                 || newest.body_markdown.trim() != card.body_markdown.trim()
                 || newest.source.trim() != card.source.trim()
             {
-                crate::memory_revisions::snapshot_memory_card(&mut **tx, card_id, None, None, None).await?;
+                crate::memory_revisions::snapshot_memory_card(tx, card_id, None, None, None).await?;
             }
         }
         let now = Utc::now().to_rfc3339();
         for approval in &card.approvals {
-            sqlx::query(
+            tx.query(
                 r#"INSERT INTO memory_card_imported_approvals
                    (card_id, workspace_id, revision, decision, person_label, note, decided_at, imported_at)
                    VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)"#,
@@ -161,7 +161,7 @@ impl StorageEngine {
             .bind(&approval.note)
             .bind(&approval.created_at)
             .bind(&now)
-            .execute(&mut **tx)
+            .execute()
             .await?;
         }
         if let Some(review) = &card.review {
@@ -180,7 +180,7 @@ impl StorageEngine {
                 .as_ref()
                 .map(|(_, name)| name.clone())
                 .or_else(|| review.reviewer.as_ref().map(|person| person.name.clone()));
-            sqlx::query(
+            tx.query(
                 r#"INSERT INTO review_assignments
                    (item_kind, item_id, workspace_id, reviewer_user_id, reviewer_label, next_review_at, last_reviewed_at,
                     assigned_by_user_id, updated_at)
@@ -197,7 +197,7 @@ impl StorageEngine {
             .bind(&review.next_review_at)
             .bind(&review.last_reviewed_at)
             .bind(&now)
-            .execute(&mut **tx)
+            .execute()
             .await?;
         }
         Ok(())
@@ -219,7 +219,7 @@ impl StorageEngine {
         data: &WorkspaceArchiveData,
     ) -> Result<ImportedWorkspace> {
         let mut imported = ImportedWorkspace::default();
-        let mut tx = self.db.writer().begin().await?;
+        let mut tx = self.db.begin().await?;
         let started = Utc::now();
         let mut tick = 0_i64;
         let mut next_time = || {
@@ -237,7 +237,7 @@ impl StorageEngine {
                 "upload" => ("upload", None),
                 _ => ("upload", Some(format!("imported:{}", source.name))),
             };
-            sqlx::query(
+            tx.query(
                 r#"
                 INSERT INTO sources (id, workspace_id, type, name, root_uri, status, metadata_json, created_at, updated_at)
                 VALUES (?1, ?2, ?3, ?4, ?5, 'ready', '{}', ?6, ?6)
@@ -249,7 +249,7 @@ impl StorageEngine {
             .bind(&source.name)
             .bind(root_uri)
             .bind(&source.created_at)
-            .execute(&mut *tx)
+            .execute()
             .await?;
             source_ids.insert(source.id.as_str(), id);
         }
@@ -272,7 +272,7 @@ impl StorageEngine {
                     },
                 };
                 let id = Uuid::new_v4().to_string();
-                sqlx::query(
+                tx.query(
                     "INSERT INTO folders (id, workspace_id, parent_id, name, created_by, created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
                 )
                 .bind(&id)
@@ -281,7 +281,7 @@ impl StorageEngine {
                 .bind(&folder.name)
                 .bind(importer_user_id)
                 .bind(&folder.created_at)
-                .execute(&mut *tx)
+                .execute()
                 .await?;
                 folder_ids.insert(folder.id.as_str(), id);
             }
@@ -308,7 +308,7 @@ impl StorageEngine {
             // Images stay unindexed so their analysis is not skipped.
             let indexed_at = (artifact_type_from_db(&artifact.artifact_type) != ArtifactType::Image)
                 .then(|| artifact.updated_at.clone());
-            sqlx::query(
+            tx.query(
                 r#"
                 INSERT INTO artifacts (
                   id, workspace_id, source_id, type, title, path, content_hash, mime_type, language,
@@ -331,7 +331,7 @@ impl StorageEngine {
             .bind(serde_json::to_string(&artifact.metadata)?)
             .bind(folder_id)
             .bind(indexed_at)
-            .execute(&mut *tx)
+            .execute()
             .await?;
             imported.artifact_ids.insert(artifact.id.clone(), id);
         }
@@ -341,7 +341,7 @@ impl StorageEngine {
             let Some(artifact_id) = imported.artifact_ids.get(&version.artifact_id) else {
                 continue;
             };
-            sqlx::query(
+            tx.query(
                 r#"
                 INSERT INTO artifact_versions (
                   id, artifact_id, workspace_id, version, content_hash, size_bytes, mime_type,
@@ -358,7 +358,7 @@ impl StorageEngine {
             .bind(&version.mime_type)
             .bind(&version.became_current_at)
             .bind(&version.replaced_at)
-            .execute(&mut *tx)
+            .execute()
             .await?;
         }
 
@@ -375,7 +375,7 @@ impl StorageEngine {
                 .iter()
                 .map(|name| artifact_type_to_db(&artifact_type_from_db(name)).to_owned())
                 .collect::<Vec<_>>();
-            sqlx::query(
+            tx.query(
                 "INSERT INTO workspace_saved_searches (id, workspace_id, created_by_user_id, name, query, artifact_types_json, languages_json, source_ids_json, result_limit, shared, created_at, updated_at) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12)",
             )
             .bind(Uuid::new_v4().to_string())
@@ -390,7 +390,7 @@ impl StorageEngine {
             .bind(search.shared)
             .bind(&search.created_at)
             .bind(&search.updated_at)
-            .execute(&mut *tx)
+            .execute()
             .await?;
         }
 
@@ -416,7 +416,7 @@ impl StorageEngine {
                 .superseded_by_artifact_id
                 .as_deref()
                 .and_then(|old| imported.artifact_ids.get(old));
-            sqlx::query(
+            tx.query(
                 r#"
                 INSERT INTO artifact_lifecycle (
                   artifact_id, workspace_id, status, owner_user_id, review_note,
@@ -432,14 +432,14 @@ impl StorageEngine {
             .bind(superseded_by)
             .bind(&entry.created_at)
             .bind(&entry.updated_at)
-            .execute(&mut *tx)
+            .execute()
             .await?;
             for event in &entry.events {
                 let detail = match &event.actor {
                     Some(actor) => format!("{}: {}", credit(actor), event.detail),
                     None => event.detail.clone(),
                 };
-                sqlx::query(
+                tx.query(
                     "INSERT INTO artifact_lifecycle_events (id, artifact_id, actor_user_id, action, detail, created_at) VALUES (?1, ?2, NULL, ?3, ?4, ?5)",
                 )
                 .bind(Uuid::new_v4().to_string())
@@ -447,7 +447,7 @@ impl StorageEngine {
                 .bind(&event.action)
                 .bind(detail)
                 .bind(&event.created_at)
-                .execute(&mut *tx)
+                .execute()
                 .await?;
             }
         }
@@ -463,7 +463,7 @@ impl StorageEngine {
                 day(&comment.created_at),
                 comment.body
             );
-            sqlx::query(
+            tx.query(
                 "INSERT INTO artifact_comments (id, workspace_id, artifact_id, author_user_id, body, created_at, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
             )
             .bind(Uuid::new_v4().to_string())
@@ -473,7 +473,7 @@ impl StorageEngine {
             .bind(body)
             .bind(&comment.created_at)
             .bind(&comment.updated_at)
-            .execute(&mut *tx)
+            .execute()
             .await?;
         }
 
@@ -493,13 +493,14 @@ impl StorageEngine {
             .unwrap_or(0)
             .max(data.work.task_counter);
         if counter > 0 {
-            sqlx::query(
+            tx.query(
                 "INSERT INTO workspace_task_counters (workspace_id, last_number) VALUES (?1, ?2)
-                 ON CONFLICT(workspace_id) DO UPDATE SET last_number = MAX(last_number, excluded.last_number)",
+                 ON CONFLICT(workspace_id) DO UPDATE SET last_number = excluded.last_number
+                 WHERE excluded.last_number > workspace_task_counters.last_number",
             )
             .bind(workspace_id)
             .bind(counter)
-            .execute(&mut *tx)
+            .execute()
             .await?;
         }
         let mut task_ids: HashMap<String, String> = HashMap::new();
@@ -517,7 +518,7 @@ impl StorageEngine {
             if let Some(assignee) = &task.assignee {
                 credits.push_str(&format!(" Assigned to {}.", credit(assignee)));
             }
-            sqlx::query(
+            tx.query(
                 r#"
                 INSERT INTO workspace_tasks (
                   id, workspace_id, title, description, status, priority, assignee_user_id,
@@ -542,10 +543,10 @@ impl StorageEngine {
             .bind(&task.created_at)
             .bind(&task.updated_at)
             .bind(number)
-            .execute(&mut *tx)
+            .execute()
             .await?;
             for item in &task.checklist {
-                sqlx::query(
+                tx.query(
                     r#"
                     INSERT INTO workspace_task_checklist_items (
                       id, task_id, workspace_id, created_by_user_id, body, position,
@@ -562,7 +563,7 @@ impl StorageEngine {
                 .bind(&item.completed_at)
                 .bind(&item.created_at)
                 .bind(&item.updated_at)
-                .execute(&mut *tx)
+                .execute()
                 .await?;
             }
         }
@@ -573,7 +574,7 @@ impl StorageEngine {
         for card in &data.memory_cards {
             let id = Uuid::new_v4().to_string();
             card_ids.insert(card.id.clone(), id.clone());
-            sqlx::query(
+            tx.query(
                 r#"
                 INSERT INTO memory_cards (
                   id, workspace_id, title, body_markdown, source, confidence, created_at, updated_at, metadata_json
@@ -589,7 +590,7 @@ impl StorageEngine {
             .bind(&card.created_at)
             .bind(&card.updated_at)
             .bind(serde_json::to_string(&card.metadata)?)
-            .execute(&mut *tx)
+            .execute()
             .await?;
             for citation in &card.citations {
                 let Some(artifact_id) = imported.artifact_ids.get(&citation.artifact_id) else {
@@ -651,13 +652,7 @@ impl StorageEngine {
             .and_then(Value::as_str)
             .filter(|value| matches!(*value, "viewer" | "member" | "admin"))
         {
-            sqlx::query(
-                "UPDATE workspaces SET settings_json = json_set(settings_json, '$.ai_min_role', ?1) WHERE id = ?2",
-            )
-            .bind(policy)
-            .bind(workspace_id)
-            .execute(&mut *tx)
-            .await?;
+            put_setting(&mut tx, workspace_id, "ai_min_role", &Value::from(policy)).await?;
         }
 
         // The rule that a revision cannot be approved by the person who made it travels with the workspace (V0.6.14).
@@ -667,13 +662,7 @@ impl StorageEngine {
             .get("independent_review")
             .and_then(Value::as_bool)
         {
-            sqlx::query(
-                "UPDATE workspaces SET settings_json = json_set(settings_json, '$.independent_review', json(?1)) WHERE id = ?2",
-            )
-            .bind(if policy { "true" } else { "false" })
-            .bind(workspace_id)
-            .execute(&mut *tx)
-            .await?;
+            put_setting(&mut tx, workspace_id, "independent_review", &Value::from(policy)).await?;
         }
 
         // The template, by its reference: a server that lacks the template resolves it to `general` (V0.2.166).
@@ -683,12 +672,12 @@ impl StorageEngine {
             .get(TEMPLATE_SETTING)
             .and_then(WorkspaceTemplateRef::from_setting)
         {
-            sqlx::query(sqlx::AssertSqlSafe(format!(
-                "UPDATE workspaces SET settings_json = json_set(settings_json, '$.{TEMPLATE_SETTING}', json(?1)) WHERE id = ?2"
-            )))
-            .bind(serde_json::to_string(&reference)?)
-            .bind(workspace_id)
-            .execute(&mut *tx)
+            put_setting(
+                &mut tx,
+                workspace_id,
+                TEMPLATE_SETTING,
+                &serde_json::to_value(&reference)?,
+            )
             .await?;
         }
 
@@ -710,7 +699,7 @@ impl StorageEngine {
             Some(chunk) => (chunk, "chunk"),
             None => (artifact_id, "artifact"),
         };
-        let mut tx = self.db.writer().begin().await?;
+        let mut tx = self.db.begin().await?;
         insert_citation_link_row(
             &mut tx,
             workspace_id,
@@ -724,29 +713,42 @@ impl StorageEngine {
         // A passage that is linked once its file is indexed belongs to the import's own revision 1 while that is
         // still the card's only revision and nobody has edited it: the baseline is written again with it, so it
         // does not become a revision of its own. After any edit the card's history is left alone.
-        let baseline = sqlx::query_scalar::<_, i64>(
+        let baseline = tx.query(
             r#"SELECT COUNT(*) FROM memory_card_revisions AS kept
                WHERE kept.card_id = ?1 AND kept.revision = 1 AND kept.import_baseline = 1
                  AND NOT EXISTS (SELECT 1 FROM memory_card_revisions AS later WHERE later.card_id = ?1 AND later.revision > 1)"#,
         )
         .bind(card_id)
-        .fetch_one(&mut *tx)
+        .scalar::<i64>()
         .await?
             > 0;
         if baseline {
-            sqlx::query("DELETE FROM memory_card_revisions WHERE card_id = ?1")
+            tx.query("DELETE FROM memory_card_revisions WHERE card_id = ?1")
                 .bind(card_id)
-                .execute(&mut *tx)
+                .execute()
                 .await?;
-            crate::memory_revisions::snapshot_memory_card(&mut *tx, card_id, None, None, None).await?;
+            crate::memory_revisions::snapshot_memory_card(&mut tx, card_id, None, None, None).await?;
         }
         tx.commit().await?;
         Ok(())
     }
 }
 
+/// Sets one of a workspace's settings.
+async fn put_setting(tx: &mut db::Tx, workspace_id: &str, key: &str, value: &Value) -> Result<()> {
+    let settings = dialect::json_put(tx.backend(), "settings_json", key, "?1");
+    tx.query(format!(
+        "UPDATE workspaces SET settings_json = {settings} WHERE id = ?2"
+    ))
+    .bind(value.to_string())
+    .bind(workspace_id)
+    .execute()
+    .await?;
+    Ok(())
+}
+
 async fn insert_citation_link_row(
-    tx: &mut sqlx::Transaction<'_, Sqlite>,
+    tx: &mut db::Tx,
     workspace_id: &str,
     card_id: &str,
     target_id: &str,
@@ -754,7 +756,7 @@ async fn insert_citation_link_row(
     confidence: Option<f64>,
     at: &str,
 ) -> Result<()> {
-    sqlx::query(
+    tx.query(
         r#"
         INSERT INTO links (
           id, workspace_id, from_id, from_type, to_id, to_type,
@@ -769,7 +771,7 @@ async fn insert_citation_link_row(
     .bind(target_type)
     .bind(confidence)
     .bind(at)
-    .execute(&mut **tx)
+    .execute()
     .await?;
     Ok(())
 }
