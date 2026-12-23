@@ -287,15 +287,18 @@ impl StorageEngine {
             return Ok(Default::default());
         }
         let folders = serde_json::to_string(&folders.into_iter().collect::<Vec<_>>())?;
-        Ok(sqlx::query_scalar::<_, String>(
-            "SELECT id FROM artifacts WHERE workspace_id = ?1 AND folder_id IN (SELECT value FROM json_each(?2))",
-        )
-        .bind(workspace_id)
-        .bind(folders)
-        .fetch_all(self.reader())
-        .await?
-        .into_iter()
-        .collect())
+        Ok(self
+            .db
+            .read(format!(
+                "SELECT id FROM artifacts WHERE workspace_id = ?1 AND folder_id IN (SELECT value FROM {})",
+                dialect::json_items(self.db.backend(), "?2", "$")
+            ))
+            .bind(workspace_id)
+            .bind(folders)
+            .scalar_all::<String>()
+            .await?
+            .into_iter()
+            .collect())
     }
 
     /// What happens to a secret on its way to a model outside the network in a workspace: `refuse` when the organization or the
@@ -383,8 +386,8 @@ impl StorageEngine {
         let (runs_used, tokens_used) = if runs_limit.is_none() && tokens_limit.is_none() {
             (0, 0)
         } else {
-            let row = sqlx::query(
-                "SELECT COUNT(*) AS runs, COALESCE(SUM(r.input_tokens + r.output_tokens), 0) AS tokens
+            let (runs, tokens): (i64, i64) = self.db.read(
+                "SELECT COUNT(*) AS runs, CAST(COALESCE(SUM(r.input_tokens + r.output_tokens), 0) AS BIGINT) AS tokens
                  FROM agent_runs r
                  WHERE r.user_id = ?1 AND r.started_at >= ?2
                    AND (r.workspace_id = ?3 OR r.workspace_id IN (SELECT workspace_id FROM workspace_organizations WHERE organization_id = ?4))",
@@ -393,11 +396,11 @@ impl StorageEngine {
             .bind(today.to_rfc3339())
             .bind(workspace_id)
             .bind(organization_id.as_deref().unwrap_or(""))
-            .fetch_one(self.reader())
+            .fetch_one_as()
             .await?;
             // The runs that are still waiting for the model count too (V0.11.235).
-            let waiting = sqlx::query(
-                "SELECT COUNT(*) AS runs, COALESCE(SUM(tokens), 0) AS tokens
+            let (waiting_runs, waiting_tokens): (i64, i64) = self.db.read(
+                "SELECT COUNT(*) AS runs, CAST(COALESCE(SUM(tokens), 0) AS BIGINT) AS tokens
                  FROM agent_run_reservations
                  WHERE user_id = ?1
                    AND (workspace_id = ?2 OR workspace_id IN (SELECT workspace_id FROM workspace_organizations WHERE organization_id = ?3))",
@@ -405,12 +408,9 @@ impl StorageEngine {
             .bind(user_id)
             .bind(workspace_id)
             .bind(organization_id.as_deref().unwrap_or(""))
-            .fetch_one(self.reader())
+            .fetch_one_as()
             .await?;
-            (
-                row.get::<i64, _>("runs") + waiting.get::<i64, _>("runs"),
-                row.get::<i64, _>("tokens") + waiting.get::<i64, _>("tokens"),
-            )
+            (runs + waiting_runs, tokens + waiting_tokens)
         };
         Ok(PersonBudget {
             runs_limit,
@@ -447,11 +447,11 @@ impl StorageEngine {
 
     /// The tokens a chat's runs have used.
     pub async fn chat_tokens_used(&self, conversation_id: &str) -> Result<i64> {
-        Ok(sqlx::query_scalar(
-            "SELECT COALESCE(SUM(input_tokens + output_tokens), 0) FROM agent_runs WHERE conversation_id = ?1",
+        Ok(self.db.read(
+            "SELECT CAST(COALESCE(SUM(input_tokens + output_tokens), 0) AS BIGINT) FROM agent_runs WHERE conversation_id = ?1",
         )
         .bind(conversation_id)
-        .fetch_one(self.reader())
+        .scalar()
         .await?)
     }
 
@@ -477,30 +477,32 @@ impl StorageEngine {
             .and_hms_opt(0, 0, 0)
             .unwrap_or_default()
             .and_utc();
-        let used: i64 = sqlx::query_scalar(
-            "SELECT COALESCE(SUM(r.input_tokens + r.output_tokens), 0) FROM agent_runs r
+        let used: i64 = self.db.read(
+            "SELECT CAST(COALESCE(SUM(r.input_tokens + r.output_tokens), 0) AS BIGINT) FROM agent_runs r
              WHERE r.started_at >= ?1 AND r.workspace_id IN (SELECT workspace_id FROM workspace_organizations WHERE organization_id = ?2)",
         )
         .bind(month_start.to_rfc3339())
         .bind(&organization_id)
-        .fetch_one(self.reader())
+        .scalar()
         .await?;
-        let background: i64 = sqlx::query_scalar(
-            "SELECT COALESCE(SUM(tokens), 0) FROM ai_usage_daily
+        let background: i64 = self.db.read(
+            "SELECT CAST(COALESCE(SUM(tokens), 0) AS BIGINT) FROM ai_usage_daily
              WHERE day >= ?1 AND workspace_id IN (SELECT workspace_id FROM workspace_organizations WHERE organization_id = ?2)",
         )
         .bind(month_start.format("%Y-%m-%d").to_string())
         .bind(&organization_id)
-        .fetch_one(self.reader())
+        .scalar()
         .await?;
         // Runs still waiting for the model hold their reserved tokens (V0.11.235).
-        let waiting: i64 = sqlx::query_scalar(
-            "SELECT COALESCE(SUM(tokens), 0) FROM agent_run_reservations
+        let waiting: i64 = self
+            .db
+            .read(
+                "SELECT CAST(COALESCE(SUM(tokens), 0) AS BIGINT) FROM agent_run_reservations
              WHERE workspace_id IN (SELECT workspace_id FROM workspace_organizations WHERE organization_id = ?1)",
-        )
-        .bind(&organization_id)
-        .fetch_one(self.reader())
-        .await?;
+            )
+            .bind(&organization_id)
+            .scalar()
+            .await?;
         Ok(Some(OrganizationBudget {
             organization_id,
             limit,
@@ -512,16 +514,16 @@ impl StorageEngine {
 
     /// Records that the organization's administrators are told of a threshold this month; true only the first time (V0.9.97).
     pub async fn claim_budget_notice(&self, organization_id: &str, month: &str, threshold: i64) -> Result<bool> {
-        let claimed = sqlx::query(
-            "INSERT OR IGNORE INTO cairn_budget_notices (organization_id, month, threshold, notified_at) VALUES (?1, ?2, ?3, ?4)",
+        let claimed = self.db.write(
+            "INSERT INTO cairn_budget_notices (organization_id, month, threshold, notified_at) VALUES (?1, ?2, ?3, ?4) ON CONFLICT DO NOTHING",
         )
         .bind(organization_id)
         .bind(month)
         .bind(threshold)
         .bind(Utc::now().to_rfc3339())
-        .execute(self.db.writer())
+        .execute()
         .await?;
-        Ok(claimed.rows_affected() == 1)
+        Ok(claimed == 1)
     }
 
     /// Whether an answer that cites nothing it read is withheld in a workspace (V0.9.98): the organization or the workspace asks.
