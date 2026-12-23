@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.12 (data foundations)
 
-> **Current:** `V0.12.58` (2026-12-23) · **Next:** the first 🔜 row below
+> **Current:** `V0.12.59` (2026-12-23) · **Next:** the first 🔜 row below
 
 > **Theme:** One storage layer on SQLite and PostgreSQL, safe under many writers, with durable jobs, files that can live elsewhere, and an API a script can rely on · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -82,7 +82,7 @@
 | **V0.12.56** | 🧪 2026-12-23 | CZ. PostgreSQL: work | 🔧 | Port: sub-tasks | Port `task_hierarchy.rs (3)` to both databases with the recipe | Its tests pass on both databases and it leaves the owed list |
 | **V0.12.57** | 🧪 2026-12-23 | CZ. PostgreSQL: work | 🔧 | Port: task discussion | Port `task_discussion.rs (11)` to both databases with the recipe | Its tests pass on both databases and it leaves the owed list |
 | **V0.12.58** | 🧪 2026-12-23 | CZ. PostgreSQL: work | 🔧 | Port: task reminders | Port `task_reminders.rs (3)` to both databases with the recipe | Its tests pass on both databases and it leaves the owed list |
-| **V0.12.59** | 🔜 | CZ. PostgreSQL: work | 🔧 | Port: task imports | Port `task_imports.rs (2)` to both databases with the recipe | Its tests pass on both databases and it leaves the owed list |
+| **V0.12.59** | 🧪 2026-12-23 | CZ. PostgreSQL: work | 🔧 | Port: task imports | Port `task_imports.rs (2)` to both databases with the recipe | Its tests pass on both databases and it leaves the owed list |
 | **V0.12.60** | 🔜 | CZ. PostgreSQL: work | 🔧 | Port: projects | Port `projects.rs (7)` to both databases with the recipe | Its tests pass on both databases and it leaves the owed list |
 | **V0.12.61** | 🔜 | CZ. PostgreSQL: work | 🔧 | Port: project references | Port `project_references.rs (9)` to both databases with the recipe | Its tests pass on both databases and it leaves the owed list |
 | **V0.12.62** | 🔜 | CZ. PostgreSQL: work | 🔧 | Port: project updates | Port `project_updates.rs (8)` to both databases with the recipe | Its tests pass on both databases and it leaves the owed list |

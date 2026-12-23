@@ -28,12 +28,13 @@ impl StorageEngine {
     ) -> Result<std::collections::HashSet<String>> {
         let mut known = std::collections::HashSet::new();
         for key in keys {
-            let found: i64 =
-                sqlx::query_scalar("SELECT COUNT(*) FROM task_imports WHERE workspace_id = ?1 AND source_key = ?2")
-                    .bind(workspace_id)
-                    .bind(key)
-                    .fetch_one(self.reader())
-                    .await?;
+            let found: i64 = self
+                .db
+                .read("SELECT COUNT(*) FROM task_imports WHERE workspace_id = ?1 AND source_key = ?2")
+                .bind(workspace_id)
+                .bind(key)
+                .scalar()
+                .await?;
             if found > 0 {
                 known.insert(key.clone());
             }
@@ -51,24 +52,25 @@ impl StorageEngine {
         row: ImportedTaskRow,
     ) -> Result<Option<CollaborationTask>> {
         let now = Utc::now().to_rfc3339();
-        let mut transaction = self.db.writer().begin().await?;
-        let claimed = sqlx::query(
-            "INSERT OR IGNORE INTO task_imports (workspace_id, source_key, task_id, imported_by_user_id, imported_at)
-             VALUES (?1, ?2, NULL, ?3, ?4)",
-        )
-        .bind(workspace_id)
-        .bind(source_key)
-        .bind(user_id)
-        .bind(&now)
-        .execute(&mut *transaction)
-        .await?;
-        if claimed.rows_affected() == 0 {
+        let mut transaction = self.db.begin().await?;
+        let claimed = transaction
+            .query(
+                "INSERT INTO task_imports (workspace_id, source_key, task_id, imported_by_user_id, imported_at)
+             VALUES (?1, ?2, NULL, ?3, ?4) ON CONFLICT DO NOTHING",
+            )
+            .bind(workspace_id)
+            .bind(source_key)
+            .bind(user_id)
+            .bind(&now)
+            .execute()
+            .await?;
+        if claimed == 0 {
             return Ok(None);
         }
         let id = Uuid::new_v4().to_string();
         let number = crate::collaboration::take_task_number(&mut transaction, workspace_id).await?;
         let completed_at = (row.status == "done").then(|| now.clone());
-        sqlx::query(
+        transaction.query(
             "INSERT INTO workspace_tasks (id, workspace_id, title, description, status, priority, assignee_user_id,
                 created_by_user_id, artifact_id, due_at, completed_at, created_at, updated_at, project_id, number, state_id)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, NULL, ?9, ?10, ?11, ?11, ?12, ?13, ?14)",
@@ -87,21 +89,22 @@ impl StorageEngine {
         .bind(&row.project_id)
         .bind(number)
         .bind(&row.state_id)
-        .execute(&mut *transaction)
+        .execute()
         .await?;
         for label_id in &row.label_ids {
-            sqlx::query("INSERT OR IGNORE INTO task_label_links (task_id, label_id, created_at) VALUES (?1, ?2, ?3)")
+            transaction.query("INSERT INTO task_label_links (task_id, label_id, created_at) VALUES (?1, ?2, ?3) ON CONFLICT DO NOTHING")
                 .bind(&id)
                 .bind(label_id)
                 .bind(&now)
-                .execute(&mut *transaction)
+                .execute()
                 .await?;
         }
-        sqlx::query("UPDATE task_imports SET task_id = ?3 WHERE workspace_id = ?1 AND source_key = ?2")
+        transaction
+            .query("UPDATE task_imports SET task_id = ?3 WHERE workspace_id = ?1 AND source_key = ?2")
             .bind(workspace_id)
             .bind(source_key)
             .bind(&id)
-            .execute(&mut *transaction)
+            .execute()
             .await?;
         transaction.commit().await?;
         Ok(Some(self.get_collaboration_task(&id).await?))
