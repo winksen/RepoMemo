@@ -7,9 +7,10 @@
 // Files: Cargo.toml ([workspace.package]), Cargo.lock (the workspace's own
 // crates), package.json, package-lock.json (root and apps/desktop),
 // apps/desktop/package.json, apps/desktop/src-tauri/tauri.conf.json and .env.example.
+// Setting also stamps the documents that say which version they describe; `docs:check` verifies those.
 // Only the version strings are rewritten, so formatting and line endings stay.
 
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -36,6 +37,15 @@ const targets = [
     file: "package-lock.json",
     pattern: /("name": "(?:repomemo|@repomemo\/desktop)",\s*"version": ")([^"]+)(")/g,
   },
+];
+
+/** The documents' stamps: the version, and today's date where one follows it. */
+const stamps = (version) => [
+  ["README.md", /(\*\*Current version:\*\* `)[\d.]+(`)/],
+  ["mindmap/FUNCTIONAL_MINDMAP.md", /(reflects the code at `V)[\d.]+(` \()[\d-]+/],
+  ["mindmap/TECHNICAL_MINDMAP.md", /(code at `V)[\d.]+(` \()[\d-]+/],
+  ["mindmap/ROADMAP.md", /(\*\*Current version:\*\* `V)[\d.]+(` \()[\d-]+/],
+  [`mindmap/RELEASES_${version.split(".").slice(0, 2).join(".")}.md`, /(\*\*Current:\*\* `V)[\d.]+(` \()[\d-]+/],
 ];
 
 function versionsIn(text, pattern) {
@@ -77,6 +87,18 @@ function set(version) {
       process.exit(1);
     }
     writeFileSync(path, text.replace(pattern, (_, before, _old, after) => `${before}${version}${after}`));
+    console.log(`${file} → ${version}`);
+  }
+  const today = new Date().toLocaleDateString("sv-SE"); // YYYY-MM-DD, local
+  for (const [file, pattern] of stamps(version)) {
+    const path = join(root, file);
+    const text = existsSync(path) ? readFileSync(path, "utf8") : "";
+    if (!pattern.test(text)) {
+      console.error(`${file}: no version stamp found; write it by hand`);
+      process.exitCode = 1;
+      continue;
+    }
+    writeFileSync(path, text.replace(pattern, (_, before, after) => `${before}${version}${after}${after.endsWith("(") ? today : ""}`));
     console.log(`${file} → ${version}`);
   }
 }

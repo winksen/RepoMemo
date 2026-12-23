@@ -2,6 +2,16 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.12.1 (2026-12-23)
+
+One command stamps the version
+
+### Changed
+- For contributors: `npm run version:set` also writes the version and date in the README, both mindmaps, the roadmap and the release index of the line. They were edited by hand and the mindmaps still said V0.11.465.
+
+### Checks
+- `version:set` was run for this release and `docs:check` reports no version mismatch.
+
 ## V0.12.0 (2026-12-23)
 
 The plan up to 1.0
