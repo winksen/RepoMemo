@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.12 (data foundations)
 
-> **Current:** `V0.12.90` (2026-12-23) · **Next:** the first 🔜 row below
+> **Current:** `V0.12.91` (2026-12-23) · **Next:** the first 🔜 row below
 
 > **Theme:** One storage layer on SQLite and PostgreSQL, safe under many writers, with durable jobs, files that can live elsewhere, and an API a script can rely on · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -114,7 +114,7 @@
 | **V0.12.88** | 🧪 2026-12-23 | DC. PostgreSQL: search, jobs and many writers | 🔧 | Snippets on PostgreSQL | Highlight matches with `ts_headline` using the client's own markers | A snippet marks the same words on both databases |
 | **V0.12.89** | 🧪 2026-12-23 | DC. PostgreSQL: search, jobs and many writers | 🔧 | Accents folded on PostgreSQL | Build the search configuration on `unaccent` so accents compare as SQLite's tokenizer compares them | `resume` finds `résumé` on both databases |
 | **V0.12.90** | 🧪 2026-12-23 | DC. PostgreSQL: search, jobs and many writers | 🔧 | Names and symbols on PostgreSQL | Match file names and symbols by prefix and trigram with `pg_trgm` | A misspelt file name finds the same file on both databases |
-| **V0.12.91** | 🔜 | DC. PostgreSQL: search, jobs and many writers | 🔧 | Chat search on PostgreSQL (was V0.11.183) | Search CAIRN chats with the same `tsvector` approach | The same chats are found on both databases |
+| **V0.12.91** | 🧪 2026-12-23 | DC. PostgreSQL: search, jobs and many writers | 🔧 | Chat search on PostgreSQL (was V0.11.183) | Search CAIRN chats with the same `tsvector` approach | The same chats are found on both databases |
 | **V0.12.92** | 🔜 | DC. PostgreSQL: search, jobs and many writers | 🔧 | Vectors on PostgreSQL (was V0.11.184) | Store embeddings as `bytea` and load them into the in-memory index, half precision included | Meaning search returns the same passages on both databases |
 | **V0.12.93** | 🔜 | DC. PostgreSQL: search, jobs and many writers | 🔧 | Jobs on PostgreSQL (was V0.11.185) | Port `jobs.rs` (17) and recover interrupted jobs at start | A restart recovers interrupted jobs on PostgreSQL as on SQLite |
 | **V0.12.94** | 🔜 | DB. PostgreSQL: system and archives | 🔧 | No SQLite pool outside the engine | Remove `reader()` and `writer()` from modules' reach once the owed list is empty | The crate does not compile with a new direct use of a SQLite pool |
