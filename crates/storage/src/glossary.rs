@@ -69,27 +69,30 @@ const COLUMNS: &str = "id, term, synonyms_json, definition, evidence_json, state
 impl StorageEngine {
     /// The terms of a workspace by name, only the approved ones when asked.
     pub async fn list_glossary(&self, workspace_id: &str, approved_only: bool) -> Result<Vec<GlossaryTerm>> {
-        let rows = sqlx::query_as::<_, TermRow>(sqlx::AssertSqlSafe(format!(
-            "SELECT {COLUMNS} FROM glossary_terms WHERE workspace_id = ?1 AND (?2 = 0 OR state = 'approved') \
-             ORDER BY lower(term) LIMIT {GLOSSARY_MAX_TERMS}"
-        )))
-        .bind(workspace_id)
-        .bind(i64::from(approved_only))
-        .fetch_all(self.reader())
-        .await?;
+        let rows = self
+            .db
+            .read(format!(
+                "SELECT {COLUMNS} FROM glossary_terms WHERE workspace_id = ?1 AND (?2 = 0 OR state = 'approved') \
+                 ORDER BY lower(term), id LIMIT {GLOSSARY_MAX_TERMS}"
+            ))
+            .bind(workspace_id)
+            .bind(approved_only)
+            .fetch_all_as::<TermRow>()
+            .await?;
         Ok(rows.into_iter().map(from_row).collect())
     }
 
     async fn glossary_term(&self, workspace_id: &str, id: &str) -> Result<GlossaryTerm> {
-        sqlx::query_as::<_, TermRow>(sqlx::AssertSqlSafe(format!(
-            "SELECT {COLUMNS} FROM glossary_terms WHERE workspace_id = ?1 AND id = ?2"
-        )))
-        .bind(workspace_id)
-        .bind(id)
-        .fetch_optional(self.db.writer())
-        .await?
-        .map(from_row)
-        .ok_or_else(|| repomemo_domain::not_found!("That term was not found."))
+        self.db
+            .write(format!(
+                "SELECT {COLUMNS} FROM glossary_terms WHERE workspace_id = ?1 AND id = ?2"
+            ))
+            .bind(workspace_id)
+            .bind(id)
+            .fetch_optional_as::<TermRow>()
+            .await?
+            .map(from_row)
+            .ok_or_else(|| repomemo_domain::not_found!("That term was not found."))
     }
 
     /// Adds a term. A person's own term is approved at once; proposals are not. A name already in the glossary is refused.
@@ -105,34 +108,38 @@ impl StorageEngine {
         person: Option<&str>,
     ) -> Result<GlossaryTerm> {
         let (term, synonyms, definition) = clean_term(term, synonyms, definition)?;
-        let count = sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM glossary_terms WHERE workspace_id = ?1")
+        let count = self
+            .db
+            .write("SELECT COUNT(*) FROM glossary_terms WHERE workspace_id = ?1")
             .bind(workspace_id)
-            .fetch_one(self.db.writer())
+            .scalar::<i64>()
             .await?;
         if count >= GLOSSARY_MAX_TERMS {
             repomemo_domain::bail_conflict!("The glossary is full.");
         }
         let id = Uuid::new_v4().to_string();
         let now = Utc::now().to_rfc3339();
-        let inserted = sqlx::query(
-            "INSERT INTO glossary_terms (id, workspace_id, term, synonyms_json, definition, evidence_json, state, \
+        let inserted = self
+            .db
+            .write(
+                "INSERT INTO glossary_terms (id, workspace_id, term, synonyms_json, definition, evidence_json, state, \
              proposed_by, approved_by, approved_at, created_at, updated_at) \
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?11) ON CONFLICT DO NOTHING",
-        )
-        .bind(&id)
-        .bind(workspace_id)
-        .bind(&term)
-        .bind(serde_json::to_string(&synonyms)?)
-        .bind(&definition)
-        .bind(serde_json::to_string(evidence)?)
-        .bind(if approved { "approved" } else { "proposed" })
-        .bind(person)
-        .bind(person.filter(|_| approved))
-        .bind(approved.then(|| now.clone()))
-        .bind(&now)
-        .execute(self.db.writer())
-        .await?;
-        if inserted.rows_affected() == 0 {
+            )
+            .bind(&id)
+            .bind(workspace_id)
+            .bind(&term)
+            .bind(serde_json::to_string(&synonyms)?)
+            .bind(&definition)
+            .bind(serde_json::to_string(evidence)?)
+            .bind(if approved { "approved" } else { "proposed" })
+            .bind(person)
+            .bind(person.filter(|_| approved))
+            .bind(approved.then(|| now.clone()))
+            .bind(&now)
+            .execute()
+            .await?;
+        if inserted == 0 {
             repomemo_domain::bail_conflict!("The glossary already has a term named \"{term}\".");
         }
         self.glossary_term(workspace_id, &id).await
@@ -148,30 +155,34 @@ impl StorageEngine {
         definition: &str,
     ) -> Result<GlossaryTerm> {
         let (term, synonyms, definition) = clean_term(term, synonyms, definition)?;
-        let taken = sqlx::query_scalar::<_, i64>(
-            "SELECT COUNT(*) FROM glossary_terms WHERE workspace_id = ?1 AND lower(term) = lower(?2) AND id <> ?3",
-        )
-        .bind(workspace_id)
-        .bind(&term)
-        .bind(id)
-        .fetch_one(self.db.writer())
-        .await?;
+        let taken = self
+            .db
+            .write(
+                "SELECT COUNT(*) FROM glossary_terms WHERE workspace_id = ?1 AND lower(term) = lower(?2) AND id <> ?3",
+            )
+            .bind(workspace_id)
+            .bind(&term)
+            .bind(id)
+            .scalar::<i64>()
+            .await?;
         if taken > 0 {
             repomemo_domain::bail_conflict!("The glossary already has a term named \"{term}\".");
         }
-        let changed = sqlx::query(
-            "UPDATE glossary_terms SET term = ?3, synonyms_json = ?4, definition = ?5, updated_at = ?6 \
+        let changed = self
+            .db
+            .write(
+                "UPDATE glossary_terms SET term = ?3, synonyms_json = ?4, definition = ?5, updated_at = ?6 \
              WHERE workspace_id = ?1 AND id = ?2",
-        )
-        .bind(workspace_id)
-        .bind(id)
-        .bind(&term)
-        .bind(serde_json::to_string(&synonyms)?)
-        .bind(&definition)
-        .bind(Utc::now().to_rfc3339())
-        .execute(self.db.writer())
-        .await?;
-        if changed.rows_affected() == 0 {
+            )
+            .bind(workspace_id)
+            .bind(id)
+            .bind(&term)
+            .bind(serde_json::to_string(&synonyms)?)
+            .bind(&definition)
+            .bind(Utc::now().to_rfc3339())
+            .execute()
+            .await?;
+        if changed == 0 {
             repomemo_domain::bail_not_found!("That term was not found.");
         }
         self.glossary_term(workspace_id, id).await
@@ -180,17 +191,19 @@ impl StorageEngine {
     /// Approves a proposed term in a person's name.
     pub async fn approve_glossary_term(&self, workspace_id: &str, id: &str, person: &str) -> Result<GlossaryTerm> {
         let now = Utc::now().to_rfc3339();
-        let changed = sqlx::query(
-            "UPDATE glossary_terms SET state = 'approved', approved_by = ?3, approved_at = ?4, updated_at = ?4 \
+        let changed = self
+            .db
+            .write(
+                "UPDATE glossary_terms SET state = 'approved', approved_by = ?3, approved_at = ?4, updated_at = ?4 \
              WHERE workspace_id = ?1 AND id = ?2",
-        )
-        .bind(workspace_id)
-        .bind(id)
-        .bind(person)
-        .bind(&now)
-        .execute(self.db.writer())
-        .await?;
-        if changed.rows_affected() == 0 {
+            )
+            .bind(workspace_id)
+            .bind(id)
+            .bind(person)
+            .bind(&now)
+            .execute()
+            .await?;
+        if changed == 0 {
             repomemo_domain::bail_not_found!("That term was not found.");
         }
         self.glossary_term(workspace_id, id).await
@@ -198,21 +211,20 @@ impl StorageEngine {
 
     /// Removes a term, proposed or approved. Returns whether there was one.
     pub async fn delete_glossary_term(&self, workspace_id: &str, id: &str) -> Result<bool> {
-        Ok(
-            sqlx::query("DELETE FROM glossary_terms WHERE workspace_id = ?1 AND id = ?2")
-                .bind(workspace_id)
-                .bind(id)
-                .execute(self.db.writer())
-                .await?
-                .rows_affected()
-                > 0,
-        )
+        Ok(self
+            .db
+            .write("DELETE FROM glossary_terms WHERE workspace_id = ?1 AND id = ?2")
+            .bind(workspace_id)
+            .bind(id)
+            .execute()
+            .await?
+            > 0)
     }
 
     /// A term of an archive, approved, inside the import's transaction.
     pub(crate) async fn insert_imported_term(
         &self,
-        executor: &mut sqlx::SqliteConnection,
+        runner: &mut impl db::Runner,
         workspace_id: &str,
         term: &repomemo_domain::ArchiveGlossaryTerm,
         now: &str,
@@ -220,7 +232,7 @@ impl StorageEngine {
         let Ok((name, synonyms, definition)) = clean_term(&term.term, &term.synonyms, &term.definition) else {
             return Ok(());
         };
-        sqlx::query(
+        runner.query(
             "INSERT INTO glossary_terms (id, workspace_id, term, synonyms_json, definition, evidence_json, state, approved_at, created_at, updated_at) \
              VALUES (?1, ?2, ?3, ?4, ?5, '[]', 'approved', ?6, ?6, ?6) ON CONFLICT DO NOTHING",
         )
@@ -230,7 +242,7 @@ impl StorageEngine {
         .bind(serde_json::to_string(&synonyms)?)
         .bind(definition)
         .bind(now)
-        .execute(executor)
+        .execute()
         .await?;
         Ok(())
     }
@@ -287,5 +299,20 @@ mod tests {
         assert!(clean_term("", &[], "").is_err());
         assert!(clean_term(&"x".repeat(81), &[], "").is_err());
         assert!(clean_term("a", &(0..11).map(|n| format!("s{n}")).collect::<Vec<_>>(), "").is_err());
+    }
+
+    crate::tests_postgres::on_both! {
+        async fn a_term_is_proposed_approved_and_removed(storage) {
+            let (user, workspace, _) = crate::tests_postgres::person_workspace_file(storage, "guide.md").await;
+            let term = storage.create_glossary_term(&workspace, "Cold storage", &[], "Slow.", &[], false, None).await.unwrap();
+            assert!(storage.create_glossary_term(&workspace, "Cold storage", &[], "", &[], true, None).await.is_err());
+            assert!(storage.list_glossary(&workspace, true).await.unwrap().is_empty());
+            storage.approve_glossary_term(&workspace, &term.id, &user).await.unwrap();
+            let changed = storage.update_glossary_term(&workspace, &term.id, "Archive", &["cold".to_owned()], "Cheap.").await.unwrap();
+            assert_eq!((changed.term.as_str(), changed.state.as_str()), ("Archive", "approved"));
+            assert_eq!(storage.list_glossary(&workspace, true).await.unwrap().len(), 1);
+            assert!(storage.delete_glossary_term(&workspace, &term.id).await.unwrap());
+            assert!(!storage.delete_glossary_term(&workspace, &term.id).await.unwrap());
+        }
     }
 }
