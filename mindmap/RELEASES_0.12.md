@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.12 (data foundations)
 
-> **Current:** `V0.12.8` (2026-12-23) · **Next:** the first 🔜 row below
+> **Current:** `V0.12.9` (2026-12-23) · **Next:** the first 🔜 row below
 
 > **Theme:** One storage layer on SQLite and PostgreSQL, safe under many writers, with durable jobs, files that can live elsewhere, and an API a script can rely on · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -32,7 +32,7 @@
 | **V0.12.6** | 🧪 2026-12-23 | CU. Checks green again | 🐞 | The desktop list names the provider sign-in | List `ProviderSignIn.tsx` with its reason, or stop it asking which runtime it is in | `desktop:check` and its test pass |
 | **V0.12.7** | 🧪 2026-12-23 | CU. Checks green again | 🐞 | Template drawings without ids in code | `templates:check` refuses template ids written in `TemplateArt.tsx`; choose the drawing by the template's own icon | `templates:check` and its test pass |
 | **V0.12.8** | 🧪 2026-12-23 | CV. Cloud AI answers today | 🐞 | Settings a cloud model refuses | Current Claude models refuse the temperature every request carries, and GPT reasoning models refuse `max_tokens` too; leave a refused setting out and ask once more | A server that refuses either setting gives an answer, and one that accepts them gets the same request as today |
-| **V0.12.9** | 🔜 | CV. Cloud AI answers today | 🐞 | Addresses with a path of their own | Accept the known path of a listed provider, such as Gemini's `/v1beta/openai`, where only `/v1` is accepted today | Each listed address passes the check, and any other path is still refused under the built-in hosts |
+| **V0.12.9** | 🧪 2026-12-23 | CV. Cloud AI answers today | 🐞 | Addresses with a path of their own | Accept the known path of a listed provider, such as Gemini's `/v1beta/openai`, where only `/v1` is accepted today | Each listed address passes the check, and any other path is still refused under the built-in hosts |
 | **V0.12.10** | 🔜 | CV. Cloud AI answers today | 🔒 | Listed providers reachable by default | Add the hosts of the listed providers to the built-in ones, each tied to its own path, so that Claude, GPT, Gemini and Kimi need no server setting | A connection still needs a key and a confirmation; `REPOMEMO_AI_ALLOWED_HOSTS` still replaces the list |
 | **V0.12.11** | 🔜 | CV. Cloud AI answers today | ✨ | Choose Claude, GPT, Gemini or Kimi by name | Offer the listed providers when a connection is added, with the name and address filled in | Adding a provider takes its key and one confirmation |
 | **V0.12.12** | 🔜 | CV. Cloud AI answers today | 📘 | Guide: use a cloud provider | Say how to connect each listed provider, what leaves the server, and that Claude and Kimi need another connection for embeddings | The admin and user guides lead from a key to a first answer |

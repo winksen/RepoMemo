@@ -54,6 +54,18 @@ const METADATA_HOSTS: &[&str] = &[
 /// address) and OpenRouter on the HTTPS port.
 pub const DEFAULT_ALLOWED_HOSTS: &[&str] = &["127.0.0.1:11434", "localhost:11434", "[::1]:11434", "openrouter.ai:443"];
 
+/// Cloud providers reached through their OpenAI-compatible API: the host, and the one path it answers at. Each is from the provider's
+/// own documentation. The connection dialog offers the same ones by name.
+const LISTED_PROVIDERS: &[(&str, &str)] = &[
+    ("api.anthropic.com", "/v1"),
+    ("api.openai.com", "/v1"),
+    ("generativelanguage.googleapis.com", "/v1beta/openai"),
+    ("api.moonshot.ai", "/v1"),
+    ("api.mistral.ai", "/v1"),
+    ("api.deepseek.com", ""),
+    ("api.groq.com", "/openai/v1"),
+];
+
 /// The one answer for an address nothing answers at: a refused connection, a reset, a timeout and a
 /// name that resolves nowhere allowed look the same, so the connection test cannot be used to learn
 /// which ports of this machine or its network are open.
@@ -217,6 +229,12 @@ fn check_provider_url_for(base_url: &str, provider_path: &str, policy: &Endpoint
         {
             bail!("The provider base URL is not the built-in host for this provider.")
         }
+        // A listed provider is reached as an OpenAI-compatible one, at its own path in place of `/v1`.
+        let provider_path = match LISTED_PROVIDERS.iter().find(|(listed, _)| *listed == host) {
+            Some((_, path)) if provider_path == openai::OPENAI_COMPATIBLE_PATH => path,
+            Some(_) => bail!("Choose OpenAI-compatible for the provider at {host}."),
+            None => provider_path,
+        };
         if url.query().is_some() || url.fragment().is_some() {
             bail!("The provider base URL must not carry a query or a fragment.")
         }
@@ -1732,6 +1750,32 @@ ok",
         // Another provider's path is not this provider's.
         assert!(check_provider_url_for("https://openrouter.ai/api/v1", "", &built_in).is_err());
         assert!(check_provider_url_for("http://127.0.0.1:11434/api/v1", "/api/v1", &built_in).is_err());
+    }
+
+    /// The dialog offers each listed provider at an address the policy takes, and no other path of its host passes.
+    #[test]
+    fn a_listed_provider_is_reached_at_its_own_path_only() {
+        use super::{check_provider_url_for, EndpointPolicy, LISTED_PROVIDERS};
+        let any_host = EndpointPolicy {
+            allowed_hosts: None,
+            public_hostnames_only: true,
+            provider_paths_only: true,
+        };
+        for (host, path) in LISTED_PROVIDERS {
+            let address = format!("https://{host}{path}");
+            assert!(check_provider_url_for(&address, "/v1", &any_host).is_ok(), "{address}");
+            assert!(check_provider_url_for(&format!("{address}/"), "/v1", &any_host).is_ok());
+            for refused in [
+                format!("{address}/files"),
+                format!("https://{host}/v2"),
+                format!("{address}?key=x"),
+            ] {
+                assert!(check_provider_url_for(&refused, "/v1", &any_host).is_err(), "{refused}");
+            }
+            // As Ollama or OpenRouter it is refused: their requests are not the ones it answers.
+            assert!(check_provider_url_for(&format!("https://{host}"), "", &any_host).is_err());
+            assert!(check_provider_url_for(&format!("https://{host}"), "/api/v1", &any_host).is_err());
+        }
     }
 
     #[test]

@@ -2,6 +2,16 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.12.9 (2026-12-23)
+
+Addresses with a path of their own
+
+### Fixed
+- Gemini, DeepSeek and Groq can be used at their real addresses. The server took only addresses ending in `/v1` for an OpenAI-compatible provider under its built-in rules; it now knows the path each listed provider answers at (Claude, OpenAI, Gemini, Kimi, Mistral, DeepSeek and Groq) and still refuses any other path there. Their hosts still have to be allowed until V0.12.10.
+
+### Checks
+- fmt and clippy pass for the AI crate. A test over every listed address was added and compiled, not run.
+
 ## V0.12.8 (2026-12-23)
 
 Settings a cloud model refuses
