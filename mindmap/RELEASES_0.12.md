@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.12 (data foundations)
 
-> **Current:** `V0.12.34` (2026-12-23) · **Next:** the first 🔜 row below
+> **Current:** `V0.12.35` (2026-12-23) · **Next:** the first 🔜 row below
 
 > **Theme:** One storage layer on SQLite and PostgreSQL, safe under many writers, with durable jobs, files that can live elsewhere, and an API a script can rely on · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -58,7 +58,7 @@
 | **V0.12.32** | 🧪 2026-12-23 | CX. PostgreSQL: evidence | 🔧 | Port: trash (was V0.11.174) | Port `trash.rs` (16) to both databases with the recipe | Its tests pass on both databases and it leaves the owed list |
 | **V0.12.33** | 🧪 2026-12-23 | CX. PostgreSQL: evidence | 🔧 | Port: publications | Port `publications.rs (10)` to both databases with the recipe | Its tests pass on both databases and it leaves the owed list |
 | **V0.12.34** | 🧪 2026-12-23 | CX. PostgreSQL: evidence | 🔧 | Port: figures | Port `stats.rs (15)` to both databases with the recipe | Its tests pass on both databases and it leaves the owed list |
-| **V0.12.35** | 🔜 | CX. PostgreSQL: evidence | 🔧 | Port: search feedback | Port `search_feedback.rs (11)` to both databases with the recipe | Its tests pass on both databases and it leaves the owed list |
+| **V0.12.35** | 🧪 2026-12-23 | CX. PostgreSQL: evidence | 🔧 | Port: search feedback | Port `search_feedback.rs (11)` to both databases with the recipe | Its tests pass on both databases and it leaves the owed list |
 | **V0.12.36** | 🔜 | CX. PostgreSQL: evidence | 🔧 | Port: activity | Port `activity.rs (9)` to both databases with the recipe | Its tests pass on both databases and it leaves the owed list |
 | **V0.12.37** | 🔜 | CY. PostgreSQL: knowledge | 🔧 | Port: memory cards (was V0.11.175) | Port `memory.rs` (14) to both databases with the recipe | Its tests pass on both databases and it leaves the owed list |
 | **V0.12.38** | 🔜 | CY. PostgreSQL: knowledge | 🔧 | Port: memory revisions | Port `memory_revisions.rs (9)` to both databases with the recipe | Its tests pass on both databases and it leaves the owed list |

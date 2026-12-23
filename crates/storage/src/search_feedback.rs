@@ -47,33 +47,39 @@ const SELECT_FEEDBACK: &str = r#"
     LEFT JOIN users AS resolver ON resolver.id = feedback.resolved_by_user_id
     LEFT JOIN artifacts AS artifact ON artifact.id = feedback.artifact_id"#;
 
-fn person(row: &SqliteRow, prefix: &str) -> Option<SharedUser> {
-    let id: Option<String> = row.get(format!("{prefix}_id").as_str());
-    id.map(|id| SharedUser {
-        id,
-        display_name: row.get(format!("{prefix}_name").as_str()),
-        email: row.get(format!("{prefix}_email").as_str()),
+/// The person whose id, name and address start at column `first`.
+fn person(row: &db::DbRow, first: usize) -> Result<Option<SharedUser>, sqlx::Error> {
+    Ok(match row.get(first)? {
+        Some(id) => Some(SharedUser {
+            id,
+            display_name: row.get(first + 1)?,
+            email: row.get(first + 2)?,
+        }),
+        None => None,
     })
 }
 
-fn stored(row: &SqliteRow) -> StoredSearchFeedback {
-    StoredSearchFeedback {
-        id: row.get("id"),
-        workspace_id: row.get("workspace_id"),
-        user: person(row, "asker"),
-        kind: row.get("kind"),
-        query: row.get("query"),
-        artifact_id: row.get("artifact_id"),
-        artifact_title: row.get("artifact_title"),
-        note: row.get("note"),
-        status: row.get("status"),
-        resolution_kind: row.get("resolution_kind"),
-        resolution_id: row.get("resolution_id"),
-        resolution_title: row.get("resolution_title"),
-        resolved_by: person(row, "resolver"),
-        resolved_note: row.get("resolved_note"),
-        resolved_at: row.get("resolved_at"),
-        created_at: row.get("created_at"),
+/// The columns of `SELECT_FEEDBACK`, in its order.
+impl db::FromDbRow for StoredSearchFeedback {
+    fn from_db_row(row: &db::DbRow) -> Result<Self, sqlx::Error> {
+        Ok(Self {
+            id: row.get(0)?,
+            workspace_id: row.get(1)?,
+            kind: row.get(2)?,
+            query: row.get(3)?,
+            artifact_id: row.get(4)?,
+            note: row.get(5)?,
+            status: row.get(6)?,
+            resolution_kind: row.get(7)?,
+            resolution_id: row.get(8)?,
+            resolved_note: row.get(9)?,
+            resolved_at: row.get(10)?,
+            created_at: row.get(11)?,
+            user: person(row, 12)?,
+            resolved_by: person(row, 15)?,
+            artifact_title: row.get(18)?,
+            resolution_title: row.get(19)?,
+        })
     }
 }
 
@@ -81,14 +87,14 @@ impl StorageEngine {
     /// Removes what has outlived its retention, in one workspace.
     async fn purge_search_feedback(&self, workspace_id: &str) -> Result<()> {
         let now = Utc::now();
-        sqlx::query(
+        self.db.write(
             r#"DELETE FROM search_feedback WHERE workspace_id = ?1 AND (
                  (status = 'open' AND created_at < ?2) OR (status <> 'open' AND COALESCE(resolved_at, created_at) < ?3))"#,
         )
         .bind(workspace_id)
         .bind((now - chrono::Duration::days(OPEN_RETENTION_DAYS)).to_rfc3339())
         .bind((now - chrono::Duration::days(CLOSED_RETENTION_DAYS)).to_rfc3339())
-        .execute(self.db.writer())
+        .execute()
         .await?;
         Ok(())
     }
@@ -137,58 +143,59 @@ impl StorageEngine {
     ) -> Result<StoredSearchFeedback> {
         self.purge_search_feedback(workspace_id).await?;
         if let Some(artifact_id) = artifact_id {
-            let in_workspace =
-                sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM artifacts WHERE id = ?1 AND workspace_id = ?2")
-                    .bind(artifact_id)
-                    .bind(workspace_id)
-                    .fetch_one(self.reader())
-                    .await?
-                    > 0;
+            let in_workspace = self
+                .db
+                .read("SELECT COUNT(*) FROM artifacts WHERE id = ?1 AND workspace_id = ?2")
+                .bind(artifact_id)
+                .bind(workspace_id)
+                .scalar::<i64>()
+                .await?
+                > 0;
             if !in_workspace {
                 repomemo_domain::bail_not_found!("That result was not found in this workspace.");
             }
         }
-        let open = sqlx::query_scalar::<_, i64>(
-            "SELECT COUNT(*) FROM search_feedback WHERE workspace_id = ?1 AND user_id = ?2 AND status = 'open'",
-        )
-        .bind(workspace_id)
-        .bind(user_id)
-        .fetch_one(self.reader())
-        .await?;
+        let open = self
+            .db
+            .read("SELECT COUNT(*) FROM search_feedback WHERE workspace_id = ?1 AND user_id = ?2 AND status = 'open'")
+            .bind(workspace_id)
+            .bind(user_id)
+            .scalar::<i64>()
+            .await?;
         if open >= MAX_OPEN_PER_USER {
             repomemo_domain::bail_conflict!(
                 "You already have {MAX_OPEN_PER_USER} open requests in this workspace. Wait for some to be answered."
             );
         }
         let id = Uuid::new_v4().to_string();
-        sqlx::query(
-            r#"INSERT INTO search_feedback (id, workspace_id, user_id, kind, query, artifact_id, note, created_at)
+        self.db
+            .write(
+                r#"INSERT INTO search_feedback (id, workspace_id, user_id, kind, query, artifact_id, note, created_at)
                VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)"#,
-        )
-        .bind(&id)
-        .bind(workspace_id)
-        .bind(user_id)
-        .bind(kind)
-        .bind(query)
-        .bind(artifact_id)
-        .bind(note)
-        .bind(Utc::now().to_rfc3339())
-        .execute(self.db.writer())
-        .await?;
+            )
+            .bind(&id)
+            .bind(workspace_id)
+            .bind(user_id)
+            .bind(kind)
+            .bind(query)
+            .bind(artifact_id)
+            .bind(note)
+            .bind(Utc::now().to_rfc3339())
+            .execute()
+            .await?;
         self.search_feedback(workspace_id, &id).await
     }
 
     pub async fn search_feedback(&self, workspace_id: &str, id: &str) -> Result<StoredSearchFeedback> {
-        sqlx::query(sqlx::AssertSqlSafe(format!(
-            "{SELECT_FEEDBACK} WHERE feedback.id = ?1 AND feedback.workspace_id = ?2"
-        )))
-        .bind(id)
-        .bind(workspace_id)
-        .fetch_optional(self.reader())
-        .await?
-        .as_ref()
-        .map(stored)
-        .ok_or_else(|| repomemo_domain::not_found!("That request was not found."))
+        self.db
+            .read(format!(
+                "{SELECT_FEEDBACK} WHERE feedback.id = ?1 AND feedback.workspace_id = ?2"
+            ))
+            .bind(id)
+            .bind(workspace_id)
+            .fetch_optional_as()
+            .await?
+            .ok_or_else(|| repomemo_domain::not_found!("That request was not found."))
     }
 
     /// The requests of a workspace, newest first: all of them (`only_user` none, for administrators) or one person's own.
@@ -199,17 +206,16 @@ impl StorageEngine {
         status: Option<&str>,
     ) -> Result<Vec<StoredSearchFeedback>> {
         self.purge_search_feedback(workspace_id).await?;
-        let rows = sqlx::query(sqlx::AssertSqlSafe(format!(
+        Ok(self.db.read(format!(
             r#"{SELECT_FEEDBACK}
-               WHERE feedback.workspace_id = ?1 AND (?2 IS NULL OR feedback.user_id = ?2) AND (?3 IS NULL OR feedback.status = ?3)
-               ORDER BY feedback.created_at DESC LIMIT 200"#
-        )))
+               WHERE feedback.workspace_id = ?1 AND (CAST(?2 AS TEXT) IS NULL OR feedback.user_id = ?2) AND (CAST(?3 AS TEXT) IS NULL OR feedback.status = ?3)
+               ORDER BY feedback.created_at DESC, feedback.id LIMIT 200"#
+        ))
         .bind(workspace_id)
         .bind(only_user)
         .bind(status)
-        .fetch_all(self.reader())
-        .await?;
-        Ok(rows.iter().map(stored).collect())
+        .fetch_all_as()
+        .await?)
     }
 
     /// Closes a request: resolved with a file or a memory card of this workspace, or declined. An already closed request
@@ -223,26 +229,27 @@ impl StorageEngine {
         target_id: Option<&str>,
         note: &str,
     ) -> Result<StoredSearchFeedback> {
-        let mut tx = self.db.writer().begin().await?;
+        let mut tx = self.db.begin().await?;
         if let (Some(kind), Some(target)) = (resolution_kind, target_id) {
             let table = if kind == "memory_card" {
                 "memory_cards"
             } else {
                 "artifacts"
             };
-            let found = sqlx::query_scalar::<_, i64>(sqlx::AssertSqlSafe(format!(
-                "SELECT COUNT(*) FROM {table} WHERE id = ?1 AND workspace_id = ?2"
-            )))
-            .bind(target)
-            .bind(workspace_id)
-            .fetch_one(&mut *tx)
-            .await?
+            let found = tx
+                .query(format!(
+                    "SELECT COUNT(*) FROM {table} WHERE id = ?1 AND workspace_id = ?2"
+                ))
+                .bind(target)
+                .bind(workspace_id)
+                .scalar::<i64>()
+                .await?
                 > 0;
             if !found {
                 repomemo_domain::bail_not_found!("That evidence or memory card was not found in this workspace.");
             }
         }
-        let changed = sqlx::query(
+        let changed = tx.query(
             r#"UPDATE search_feedback
                SET status = ?3, resolution_kind = ?4, resolution_id = ?5, resolved_by_user_id = ?6, resolved_note = ?7, resolved_at = ?8
                WHERE id = ?1 AND workspace_id = ?2 AND status = 'open'"#,
@@ -255,17 +262,16 @@ impl StorageEngine {
         .bind(resolver_id)
         .bind(note)
         .bind(Utc::now().to_rfc3339())
-        .execute(&mut *tx)
+        .execute()
         .await?
-        .rows_affected();
+        ;
         if changed == 0 {
-            let exists = sqlx::query_scalar::<_, i64>(
-                "SELECT COUNT(*) FROM search_feedback WHERE id = ?1 AND workspace_id = ?2",
-            )
-            .bind(id)
-            .bind(workspace_id)
-            .fetch_one(&mut *tx)
-            .await?
+            let exists = tx
+                .query("SELECT COUNT(*) FROM search_feedback WHERE id = ?1 AND workspace_id = ?2")
+                .bind(id)
+                .bind(workspace_id)
+                .scalar::<i64>()
+                .await?
                 > 0;
             if !exists {
                 repomemo_domain::bail_not_found!("That request was not found.");
@@ -274,5 +280,64 @@ impl StorageEngine {
         }
         tx.commit().await?;
         self.search_feedback(workspace_id, id).await
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    crate::tests_postgres::on_both! {
+        async fn a_request_is_asked_answered_once_and_forgotten(storage) {
+            let (user, workspace, file) = crate::tests_postgres::person_workspace_file(storage, "guide.md").await;
+            let ask = |kind: &'static str, about: Option<String>| {
+                let (workspace, user) = (workspace.clone(), user.clone());
+                async move {
+                    storage
+                        .submit_search_feedback(&workspace, &user, kind, "How?", about.as_deref(), "note")
+                        .await
+                }
+            };
+            let first = ask("no_answer", None).await.unwrap();
+            assert_eq!((first.user.unwrap().display_name.as_str(), first.status.as_str()), ("Me", "open"));
+            let second = ask("unhelpful_result", Some(file.clone())).await.unwrap();
+            assert_eq!(second.artifact_title.as_deref(), Some("guide.md"));
+            assert!(ask("unhelpful_result", Some("elsewhere".to_owned())).await.is_err());
+
+            let answer = |id: String, target: &'static str| {
+                let (workspace, user, file) = (workspace.clone(), user.clone(), file.clone());
+                async move {
+                    let target = if target.is_empty() { file } else { target.to_owned() };
+                    storage
+                        .resolve_search_feedback(&workspace, &id, &user, Some("evidence"), Some(&target), "here")
+                        .await
+                }
+            };
+            assert!(answer(first.id.clone(), "nothing").await.is_err());
+            let answered = answer(first.id.clone(), "").await.unwrap();
+            assert_eq!(answered.resolution_title.as_deref(), Some("guide.md"));
+            assert_eq!(answered.resolved_by.unwrap().email.as_deref(), Some("me@example.com"));
+            assert!(answer(first.id.clone(), "").await.is_err());
+            assert!(answer("nothing".to_owned(), "").await.is_err());
+
+            let count = |person: Option<&'static str>, status: Option<&'static str>| {
+                let workspace = workspace.clone();
+                async move { storage.list_search_feedback(&workspace, person, status).await.unwrap().len() }
+            };
+            assert_eq!((count(None, None).await, count(None, Some("open")).await), (2, 1));
+            assert_eq!(count(Some("someone"), None).await, 0);
+            storage.db.write("UPDATE search_feedback SET created_at = '2020-01-01', resolved_at = NULL").execute().await.unwrap();
+            assert_eq!(count(None, None).await, 0);
+
+            // A wrong answer sends a verified file back to its reviewers, once.
+            storage
+                .db
+                .write("INSERT INTO artifact_lifecycle (artifact_id, workspace_id, status, created_at, updated_at) VALUES (?1, ?2, 'verified', '', '')")
+                .bind(&file)
+                .bind(&workspace)
+                .execute()
+                .await
+                .unwrap();
+            assert!(storage.flag_answer_source(&workspace, &file, "wrong").await.unwrap());
+            assert!(!storage.flag_answer_source(&workspace, &file, "wrong").await.unwrap());
+        }
     }
 }
