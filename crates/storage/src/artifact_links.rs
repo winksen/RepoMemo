@@ -17,21 +17,21 @@ impl StorageEngine {
         from_artifact_id: &str,
         links: &[(&str, &str)],
     ) -> Result<()> {
-        let mut tx = self.db.writer().begin().await?;
-        sqlx::query("DELETE FROM artifact_links WHERE from_artifact_id = ?1")
+        let mut tx = self.db.begin().await?;
+        tx.query("DELETE FROM artifact_links WHERE from_artifact_id = ?1")
             .bind(from_artifact_id)
-            .execute(&mut *tx)
+            .execute()
             .await?;
         for (kind, target) in links {
-            sqlx::query(
-                "INSERT OR IGNORE INTO artifact_links (workspace_id, from_artifact_id, kind, target) \
-                 VALUES (?1, ?2, ?3, ?4)",
+            tx.query(
+                "INSERT INTO artifact_links (workspace_id, from_artifact_id, kind, target) \
+                 VALUES (?1, ?2, ?3, ?4) ON CONFLICT DO NOTHING",
             )
             .bind(workspace_id)
             .bind(from_artifact_id)
             .bind(*kind)
             .bind(*target)
-            .execute(&mut *tx)
+            .execute()
             .await?;
         }
         tx.commit().await?;
@@ -40,39 +40,60 @@ impl StorageEngine {
 
     /// Every link of a workspace: the linking file, the kind and the target.
     pub async fn workspace_links(&self, workspace_id: &str) -> Result<Vec<(String, String, String)>> {
-        Ok(sqlx::query_as::<_, (String, String, String)>(
-            "SELECT from_artifact_id, kind, target FROM artifact_links WHERE workspace_id = ?1 \
+        Ok(self
+            .db
+            .read(
+                "SELECT from_artifact_id, kind, target FROM artifact_links WHERE workspace_id = ?1 \
              ORDER BY from_artifact_id, kind, target",
-        )
-        .bind(workspace_id)
-        .fetch_all(self.reader())
-        .await?)
+            )
+            .bind(workspace_id)
+            .fetch_all_as::<(String, String, String)>()
+            .await?)
     }
 
     /// The documents that link to a file, the most recently changed first.
     pub async fn artifact_backlinks(&self, artifact_id: &str) -> Result<Vec<MentionRow>> {
-        let rows = sqlx::query(sqlx::AssertSqlSafe(format!(
-            "SELECT DISTINCT artifacts.id, artifacts.title, artifacts.type AS artifact_type, artifacts.path, \
-                    artifacts.updated_at \
+        let rows = self
+            .db
+            .read(format!(
+                "SELECT DISTINCT artifacts.id, artifacts.title, artifacts.type, artifacts.path, artifacts.updated_at \
              FROM artifacts AS target \
              JOIN artifact_links ON artifact_links.workspace_id = target.workspace_id AND {LINK_MATCHES} \
              JOIN artifacts ON artifacts.id = artifact_links.from_artifact_id \
              WHERE target.id = ?1 AND artifacts.id <> target.id \
-             ORDER BY artifacts.updated_at DESC LIMIT 200"
-        )))
-        .bind(artifact_id)
-        .fetch_all(self.reader())
-        .await?;
+             ORDER BY artifacts.updated_at DESC, artifacts.id LIMIT 200"
+            ))
+            .bind(artifact_id)
+            .fetch_all_as::<(String, String, String, String, String)>()
+            .await?;
         Ok(rows
             .into_iter()
-            .map(|row| MentionRow {
-                artifact_id: row.get("id"),
-                title: row.get("title"),
-                artifact_type: artifact_type_from_db(&row.get::<String, _>("artifact_type")),
-                path: row.get("path"),
+            .map(|(artifact_id, title, artifact_type, path, _)| MentionRow {
+                artifact_id,
+                title,
+                artifact_type: artifact_type_from_db(&artifact_type),
+                path,
                 kind: "link".to_owned(),
                 label: String::new(),
             })
             .collect())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    crate::tests_postgres::on_both! {
+        async fn a_file_knows_which_documents_link_to_it(storage) {
+            let (_, workspace, guide) = crate::tests_postgres::person_workspace_file(storage, "Guide.md").await;
+            let start = crate::tests_postgres::add_file(storage, &workspace, "start.md").await;
+            for link in [("path", "guide.md"), ("name", "guide"), ("name", "guide.md"), ("id", guide.as_str())] {
+                storage.replace_artifact_links(&workspace, &start, &[link, link]).await.unwrap();
+                assert_eq!(storage.workspace_links(&workspace).await.unwrap().len(), 1);
+                let back = storage.artifact_backlinks(&guide).await.unwrap();
+                assert_eq!(back.iter().map(|row| row.title.as_str()).collect::<Vec<_>>(), ["start.md"], "{link:?}");
+            }
+            storage.replace_artifact_links(&workspace, &start, &[]).await.unwrap();
+            assert!(storage.artifact_backlinks(&guide).await.unwrap().is_empty());
+        }
     }
 }
