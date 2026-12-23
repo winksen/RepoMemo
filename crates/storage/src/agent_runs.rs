@@ -36,8 +36,8 @@ impl StorageEngine {
     /// Stores a run and its steps in one transaction and returns the run's id.
     pub async fn record_agent_run(&self, run: NewAgentRun) -> Result<String> {
         let id = Uuid::new_v4().to_string();
-        let mut transaction = self.db.writer().begin().await?;
-        sqlx::query(
+        let mut transaction = self.db.begin().await?;
+        transaction.query(
             "INSERT INTO agent_runs (id, turn_id, conversation_id, user_id, workspace_id, origin, provider_id, model, tool_mode, state, steps, input_tokens, output_tokens, started_at, ended_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)",
         )
         .bind(&id)
@@ -55,10 +55,10 @@ impl StorageEngine {
         .bind(run.output_tokens)
         .bind(&run.started_at)
         .bind(&run.ended_at)
-        .execute(&mut *transaction)
+        .execute()
         .await?;
         for step in &run.steps {
-            sqlx::query(
+            transaction.query(
                 "INSERT INTO agent_steps (run_id, position, kind, tool, summary, evidence_json, duration_ms, error) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
             )
             .bind(&id)
@@ -69,7 +69,7 @@ impl StorageEngine {
             .bind(serde_json::to_string(&step.evidence)?)
             .bind(step.duration_ms)
             .bind(&step.error)
-            .execute(&mut *transaction)
+            .execute()
             .await?;
         }
         transaction.commit().await?;
@@ -88,47 +88,49 @@ impl StorageEngine {
 
     /// The run that answered a turn, with its steps; none for a turn from before runs were recorded, or one whose trace expired.
     pub async fn get_agent_run_for_turn(&self, turn_id: &str) -> Result<Option<AgentRun>> {
-        let row = sqlx::query(
+        let row = self.db.read(
             "SELECT id, turn_id, conversation_id, workspace_id, origin, model, tool_mode, state, steps, input_tokens, output_tokens, started_at, ended_at FROM agent_runs WHERE turn_id = ?1 ORDER BY started_at DESC LIMIT 1",
         )
         .bind(turn_id)
-        .fetch_optional(self.reader())
+        .fetch_optional()
         .await?;
         let Some(row) = row else { return Ok(None) };
-        let id: String = row.get("id");
-        let step_rows = sqlx::query(
+        let id: String = row.get("id")?;
+        let step_rows = self.db.read(
             "SELECT position, kind, tool, summary, evidence_json, duration_ms, error FROM agent_steps WHERE run_id = ?1 ORDER BY position",
         )
         .bind(&id)
-        .fetch_all(self.reader())
+        .fetch_all()
         .await?;
         let steps = step_rows
             .into_iter()
-            .map(|step| AgentStep {
-                position: step.get("position"),
-                kind: step.get("kind"),
-                tool: step.get("tool"),
-                summary: step.get("summary"),
-                evidence: serde_json::from_str::<Vec<AgentStepEvidence>>(&step.get::<String, _>("evidence_json"))
-                    .unwrap_or_default(),
-                duration_ms: step.get("duration_ms"),
-                error: step.get("error"),
+            .map(|step| {
+                Ok(AgentStep {
+                    position: step.get("position")?,
+                    kind: step.get("kind")?,
+                    tool: step.get("tool")?,
+                    summary: step.get("summary")?,
+                    evidence: serde_json::from_str::<Vec<AgentStepEvidence>>(&step.get::<String>("evidence_json")?)
+                        .unwrap_or_default(),
+                    duration_ms: step.get("duration_ms")?,
+                    error: step.get("error")?,
+                })
             })
-            .collect();
-        let started_at: String = row.get("started_at");
-        let ended_at: Option<String> = row.get("ended_at");
+            .collect::<Result<_, sqlx::Error>>()?;
+        let started_at: String = row.get("started_at")?;
+        let ended_at: Option<String> = row.get("ended_at")?;
         Ok(Some(AgentRun {
             id,
-            turn_id: row.get("turn_id"),
-            conversation_id: row.get("conversation_id"),
-            workspace_id: row.get("workspace_id"),
-            origin: row.get("origin"),
-            model: row.get("model"),
-            tool_mode: row.get("tool_mode"),
-            state: row.get("state"),
-            step_count: row.get("steps"),
-            input_tokens: row.get("input_tokens"),
-            output_tokens: row.get("output_tokens"),
+            turn_id: row.get("turn_id")?,
+            conversation_id: row.get("conversation_id")?,
+            workspace_id: row.get("workspace_id")?,
+            origin: row.get("origin")?,
+            model: row.get("model")?,
+            tool_mode: row.get("tool_mode")?,
+            state: row.get("state")?,
+            step_count: row.get("steps")?,
+            input_tokens: row.get("input_tokens")?,
+            output_tokens: row.get("output_tokens")?,
             duration_ms: milliseconds_between(&started_at, ended_at.as_deref()),
             started_at,
             ended_at,
@@ -138,21 +140,23 @@ impl StorageEngine {
 
     /// Deletes the traces that started before `cutoff` (RFC 3339), steps with them, and says how many runs went.
     pub async fn prune_agent_runs(&self, cutoff: &str) -> Result<u64> {
-        let done = sqlx::query("DELETE FROM agent_runs WHERE started_at < ?1")
+        let done = self
+            .db
+            .write("DELETE FROM agent_runs WHERE started_at < ?1")
             .bind(cutoff)
-            .execute(self.db.writer())
+            .execute()
             .await?;
-        Ok(done.rows_affected())
+        Ok(done)
     }
 
     /// How many runs are stored for a conversation.
     pub async fn count_agent_runs(&self, conversation_id: &str) -> Result<i64> {
-        Ok(
-            sqlx::query_scalar("SELECT COUNT(*) FROM agent_runs WHERE conversation_id = ?1")
-                .bind(conversation_id)
-                .fetch_one(self.reader())
-                .await?,
-        )
+        Ok(self
+            .db
+            .read("SELECT COUNT(*) FROM agent_runs WHERE conversation_id = ?1")
+            .bind(conversation_id)
+            .scalar()
+            .await?)
     }
 }
 

@@ -12,22 +12,24 @@ const STALE_AFTER_MINUTES: i64 = 30;
 impl StorageEngine {
     /// Reserves `tokens` for a run of `user_id`, or `None` when that person already has a run that has not finished.
     pub async fn reserve_agent_run(&self, user_id: &str, workspace_id: &str, tokens: i64) -> Result<Option<String>> {
-        let mut transaction = self.db.writer().begin().await?;
+        let mut transaction = self.db.begin().await?;
         let cutoff = (Utc::now() - chrono::Duration::minutes(STALE_AFTER_MINUTES)).to_rfc3339();
-        sqlx::query("DELETE FROM agent_run_reservations WHERE started_at < ?1")
+        transaction
+            .query("DELETE FROM agent_run_reservations WHERE started_at < ?1")
             .bind(cutoff)
-            .execute(&mut *transaction)
+            .execute()
             .await?;
-        let waiting: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM agent_run_reservations WHERE user_id = ?1")
+        let waiting: i64 = transaction
+            .query("SELECT COUNT(*) FROM agent_run_reservations WHERE user_id = ?1")
             .bind(user_id)
-            .fetch_one(&mut *transaction)
+            .scalar()
             .await?;
         if waiting > 0 {
             transaction.commit().await?;
             return Ok(None);
         }
         let id = Uuid::new_v4().to_string();
-        sqlx::query(
+        transaction.query(
             "INSERT INTO agent_run_reservations (id, user_id, workspace_id, tokens, started_at) VALUES (?1, ?2, ?3, ?4, ?5)",
         )
         .bind(&id)
@@ -35,7 +37,7 @@ impl StorageEngine {
         .bind(workspace_id)
         .bind(tokens.max(0))
         .bind(Utc::now().to_rfc3339())
-        .execute(&mut *transaction)
+        .execute()
         .await?;
         transaction.commit().await?;
         Ok(Some(id))
@@ -43,28 +45,28 @@ impl StorageEngine {
 
     /// Releases a reservation; true when it was still there.
     pub async fn release_agent_run(&self, id: &str) -> Result<bool> {
-        let done = sqlx::query("DELETE FROM agent_run_reservations WHERE id = ?1")
+        let done = self
+            .db
+            .write("DELETE FROM agent_run_reservations WHERE id = ?1")
             .bind(id)
-            .execute(self.db.writer())
+            .execute()
             .await?;
-        Ok(done.rows_affected() > 0)
+        Ok(done > 0)
     }
 
     /// Forgets every reservation. A starting server owns its database alone, so what is left belongs to a process that ended.
     pub async fn clear_agent_run_reservations(&self) -> Result<u64> {
-        let done = sqlx::query("DELETE FROM agent_run_reservations")
-            .execute(self.db.writer())
-            .await?;
-        Ok(done.rows_affected())
+        let done = self.db.write("DELETE FROM agent_run_reservations").execute().await?;
+        Ok(done)
     }
 
     /// The reservations now held, for the budgets' tests and the server's own checks.
     pub async fn agent_run_reservation_count(&self, user_id: &str) -> Result<i64> {
-        Ok(
-            sqlx::query_scalar("SELECT COUNT(*) FROM agent_run_reservations WHERE user_id = ?1")
-                .bind(user_id)
-                .fetch_one(self.reader())
-                .await?,
-        )
+        Ok(self
+            .db
+            .read("SELECT COUNT(*) FROM agent_run_reservations WHERE user_id = ?1")
+            .bind(user_id)
+            .scalar()
+            .await?)
     }
 }
