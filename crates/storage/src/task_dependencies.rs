@@ -16,49 +16,48 @@ const SELECT_DEPENDENCY: &str = r#"
     JOIN workspace_tasks AS blocked ON blocked.id = dependency.blocked_task_id
     LEFT JOIN users AS adder ON adder.id = dependency.created_by_user_id"#;
 
-fn summary(row: &SqliteRow, prefix: &str) -> TaskSummary {
-    let number: Option<i64> = row.get(format!("{prefix}_number").as_str());
-    TaskSummary {
-        id: row.get(format!("{prefix}_id").as_str()),
+fn summary(row: &db::DbRow, prefix: &str) -> Result<TaskSummary, sqlx::Error> {
+    let number: Option<i64> = row.get(format!("{prefix}_number").as_str())?;
+    Ok(TaskSummary {
+        id: row.get(format!("{prefix}_id").as_str())?,
         key: format!("T-{}", number.unwrap_or(0)),
-        title: row.get(format!("{prefix}_title").as_str()),
-        status: row.get(format!("{prefix}_status").as_str()),
-    }
+        title: row.get(format!("{prefix}_title").as_str())?,
+        status: row.get(format!("{prefix}_status").as_str())?,
+    })
 }
 
-fn dependency_from(row: &SqliteRow) -> TaskDependency {
-    let adder_id: Option<String> = row.get("adder_id");
-    TaskDependency {
-        id: row.get("id"),
-        blocker: summary(row, "blocker"),
-        blocked: summary(row, "blocked"),
-        created_by: adder_id.map(|id| SharedUser {
-            id,
-            display_name: row.get("adder_name"),
-            email: row.get("adder_email"),
-        }),
-        created_at: row.get("created_at"),
-    }
+fn dependency_from(row: &db::DbRow) -> Result<TaskDependency, sqlx::Error> {
+    Ok(TaskDependency {
+        id: row.get("id")?,
+        blocker: summary(row, "blocker")?,
+        blocked: summary(row, "blocked")?,
+        created_by: row.person("adder")?,
+        created_at: row.get("created_at")?,
+    })
 }
 
 impl StorageEngine {
     /// What blocks a task, and what it blocks.
     pub async fn list_task_dependencies(&self, task_id: &str) -> Result<(Vec<TaskDependency>, Vec<TaskDependency>)> {
-        let blocked_by = sqlx::query(sqlx::AssertSqlSafe(format!(
-            "{SELECT_DEPENDENCY} WHERE dependency.blocked_task_id = ?1 ORDER BY blocker.number ASC"
-        )))
-        .bind(task_id)
-        .fetch_all(self.reader())
-        .await?;
-        let blocks = sqlx::query(sqlx::AssertSqlSafe(format!(
-            "{SELECT_DEPENDENCY} WHERE dependency.blocker_task_id = ?1 ORDER BY blocked.number ASC"
-        )))
-        .bind(task_id)
-        .fetch_all(self.reader())
-        .await?;
+        let blocked_by = self
+            .db
+            .read(format!(
+                "{SELECT_DEPENDENCY} WHERE dependency.blocked_task_id = ?1 ORDER BY blocker.number ASC"
+            ))
+            .bind(task_id)
+            .fetch_all()
+            .await?;
+        let blocks = self
+            .db
+            .read(format!(
+                "{SELECT_DEPENDENCY} WHERE dependency.blocker_task_id = ?1 ORDER BY blocked.number ASC"
+            ))
+            .bind(task_id)
+            .fetch_all()
+            .await?;
         Ok((
-            blocked_by.iter().map(dependency_from).collect(),
-            blocks.iter().map(dependency_from).collect(),
+            blocked_by.iter().map(dependency_from).collect::<Result<_, _>>()?,
+            blocks.iter().map(dependency_from).collect::<Result<_, _>>()?,
         ))
     }
 
@@ -73,11 +72,12 @@ impl StorageEngine {
             if !seen.insert(at.clone()) {
                 continue;
             }
-            let next: Vec<String> =
-                sqlx::query_scalar("SELECT blocked_task_id FROM task_dependencies WHERE blocker_task_id = ?1")
-                    .bind(&at)
-                    .fetch_all(self.reader())
-                    .await?;
+            let next: Vec<String> = self
+                .db
+                .read("SELECT blocked_task_id FROM task_dependencies WHERE blocker_task_id = ?1")
+                .bind(&at)
+                .scalar_all()
+                .await?;
             queue.extend(next);
         }
         Ok(false)
@@ -98,13 +98,13 @@ impl StorageEngine {
         if blocker.workspace_id != workspace_id || blocked.workspace_id != workspace_id {
             repomemo_domain::bail_invalid!("Both tasks must belong to this workspace.");
         }
-        let repeated: i64 = sqlx::query_scalar(
-            "SELECT COUNT(*) FROM task_dependencies WHERE blocker_task_id = ?1 AND blocked_task_id = ?2",
-        )
-        .bind(&blocker.id)
-        .bind(&blocked.id)
-        .fetch_one(self.db.writer())
-        .await?;
+        let repeated: i64 = self
+            .db
+            .write("SELECT COUNT(*) FROM task_dependencies WHERE blocker_task_id = ?1 AND blocked_task_id = ?2")
+            .bind(&blocker.id)
+            .bind(&blocked.id)
+            .scalar()
+            .await?;
         if repeated > 0 {
             repomemo_domain::bail_conflict!("{} already blocks {}.", blocker.key, blocked.key);
         }
@@ -116,18 +116,18 @@ impl StorageEngine {
             );
         }
         for (task, column) in [(&blocked.id, "blocked_task_id"), (&blocker.id, "blocker_task_id")] {
-            let held: i64 = sqlx::query_scalar(sqlx::AssertSqlSafe(format!(
-                "SELECT COUNT(*) FROM task_dependencies WHERE {column} = ?1"
-            )))
-            .bind(task)
-            .fetch_one(self.db.writer())
-            .await?;
+            let held: i64 = self
+                .db
+                .write(format!("SELECT COUNT(*) FROM task_dependencies WHERE {column} = ?1"))
+                .bind(task)
+                .scalar()
+                .await?;
             if held >= MAX_TASK_DEPENDENCIES {
                 repomemo_domain::bail_conflict!("A task can have at most {MAX_TASK_DEPENDENCIES} links of one kind.");
             }
         }
         let id = Uuid::new_v4().to_string();
-        sqlx::query(
+        self.db.write(
             "INSERT INTO task_dependencies (id, workspace_id, blocker_task_id, blocked_task_id, created_by_user_id, created_at)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
         )
@@ -137,32 +137,35 @@ impl StorageEngine {
         .bind(&blocked.id)
         .bind(created_by)
         .bind(Utc::now().to_rfc3339())
-        .execute(self.db.writer())
+        .execute()
         .await?;
-        let row = sqlx::query(sqlx::AssertSqlSafe(format!(
-            "{SELECT_DEPENDENCY} WHERE dependency.id = ?1"
-        )))
-        .bind(&id)
-        .fetch_one(self.db.writer())
-        .await?;
-        Ok(dependency_from(&row))
+        let row = self
+            .db
+            .write(format!("{SELECT_DEPENDENCY} WHERE dependency.id = ?1"))
+            .bind(&id)
+            .fetch_one()
+            .await?;
+        Ok(dependency_from(&row)?)
     }
 
     /// The workspace of a dependency, so the caller can check access before removing it.
     pub async fn task_dependency_workspace(&self, dependency_id: &str) -> Result<String> {
-        sqlx::query_scalar("SELECT workspace_id FROM task_dependencies WHERE id = ?1")
+        self.db
+            .read("SELECT workspace_id FROM task_dependencies WHERE id = ?1")
             .bind(dependency_id)
-            .fetch_optional(self.reader())
+            .scalar_optional()
             .await?
             .ok_or_else(|| repomemo_domain::not_found!("The dependency was not found."))
     }
 
     pub async fn remove_task_dependency(&self, dependency_id: &str) -> Result<()> {
-        let removed = sqlx::query("DELETE FROM task_dependencies WHERE id = ?1")
+        let removed = self
+            .db
+            .write("DELETE FROM task_dependencies WHERE id = ?1")
             .bind(dependency_id)
-            .execute(self.db.writer())
+            .execute()
             .await?;
-        if removed.rows_affected() == 0 {
+        if removed == 0 {
             repomemo_domain::bail_not_found!("The dependency was not found.");
         }
         Ok(())
