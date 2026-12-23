@@ -41,11 +41,12 @@ fn today() -> String {
 impl StorageEngine {
     /// The limit a workspace set for itself, if it did (0 is no limit).
     pub async fn workspace_ai_limit(&self, workspace_id: &str) -> Result<Option<u32>> {
-        let limit: Option<i64> =
-            sqlx::query_scalar("SELECT daily_calls FROM workspace_ai_limits WHERE workspace_id = ?1")
-                .bind(workspace_id)
-                .fetch_optional(self.reader())
-                .await?;
+        let limit: Option<i64> = self
+            .db
+            .read("SELECT daily_calls FROM workspace_ai_limits WHERE workspace_id = ?1")
+            .bind(workspace_id)
+            .scalar_optional()
+            .await?;
         Ok(limit.map(|value| value.clamp(0, i64::from(u32::MAX)) as u32))
     }
 
@@ -58,23 +59,25 @@ impl StorageEngine {
     ) -> Result<()> {
         match limit {
             Some(limit) => {
-                sqlx::query(
-                    r#"INSERT INTO workspace_ai_limits (workspace_id, daily_calls, updated_by_user_id, updated_at)
+                self.db
+                    .write(
+                        r#"INSERT INTO workspace_ai_limits (workspace_id, daily_calls, updated_by_user_id, updated_at)
                        VALUES (?1, ?2, ?3, ?4)
                        ON CONFLICT(workspace_id) DO UPDATE SET daily_calls = excluded.daily_calls,
                          updated_by_user_id = excluded.updated_by_user_id, updated_at = excluded.updated_at"#,
-                )
-                .bind(workspace_id)
-                .bind(i64::from(limit))
-                .bind(user_id)
-                .bind(Utc::now().to_rfc3339())
-                .execute(self.db.writer())
-                .await?;
+                    )
+                    .bind(workspace_id)
+                    .bind(i64::from(limit))
+                    .bind(user_id)
+                    .bind(Utc::now().to_rfc3339())
+                    .execute()
+                    .await?;
             }
             None => {
-                sqlx::query("DELETE FROM workspace_ai_limits WHERE workspace_id = ?1")
+                self.db
+                    .write("DELETE FROM workspace_ai_limits WHERE workspace_id = ?1")
                     .bind(workspace_id)
-                    .execute(self.db.writer())
+                    .execute()
                     .await?;
             }
         }
@@ -97,25 +100,26 @@ impl StorageEngine {
             None => (0, "none"),
         };
         let day = today();
-        let mut tx = self.db.writer().begin().await?;
-        let spent: i64 = sqlx::query_scalar(
-            "SELECT COALESCE(SUM(calls), 0) FROM ai_usage_daily WHERE workspace_id = ?1 AND day = ?2",
+        let mut tx = self.db.begin().await?;
+        let spent: i64 = tx.query(
+            "SELECT CAST(COALESCE(SUM(calls), 0) AS BIGINT) FROM ai_usage_daily WHERE workspace_id = ?1 AND day = ?2",
         )
         .bind(workspace_id)
         .bind(&day)
-        .fetch_one(&mut *tx)
+        .scalar()
         .await?;
         let allowed = limit == 0 || spent + i64::from(calls) <= i64::from(limit);
-        sqlx::query(
+        tx.query(
             r#"INSERT INTO ai_usage_daily (workspace_id, day, kind, calls, refused) VALUES (?1, ?2, ?3, ?4, ?5)
-               ON CONFLICT(workspace_id, day, kind) DO UPDATE SET calls = calls + excluded.calls, refused = refused + excluded.refused"#,
+               ON CONFLICT(workspace_id, day, kind) DO UPDATE SET calls = ai_usage_daily.calls + excluded.calls,
+                 refused = ai_usage_daily.refused + excluded.refused"#,
         )
         .bind(workspace_id)
         .bind(&day)
         .bind(kind)
         .bind(if allowed { i64::from(calls) } else { 0 })
         .bind(if allowed { 0 } else { i64::from(calls) })
-        .execute(&mut *tx)
+        .execute()
         .await?;
         tx.commit().await?;
         Ok(AiSpend {
@@ -128,15 +132,15 @@ impl StorageEngine {
 
     /// Adds the estimated tokens of a call to today's figures; the call itself is counted by `spend_ai_calls` (V0.11.82).
     pub async fn record_ai_tokens(&self, workspace_id: &str, kind: &str, tokens: i64) -> Result<()> {
-        sqlx::query(
+        self.db.write(
             r#"INSERT INTO ai_usage_daily (workspace_id, day, kind, calls, refused, tokens) VALUES (?1, ?2, ?3, 0, 0, ?4)
-               ON CONFLICT(workspace_id, day, kind) DO UPDATE SET tokens = tokens + excluded.tokens"#,
+               ON CONFLICT(workspace_id, day, kind) DO UPDATE SET tokens = ai_usage_daily.tokens + excluded.tokens"#,
         )
         .bind(workspace_id)
         .bind(today())
         .bind(kind)
         .bind(tokens.max(0))
-        .execute(self.db.writer())
+        .execute()
         .await?;
         Ok(())
     }
@@ -151,20 +155,21 @@ impl StorageEngine {
             .format("%Y-%m-%d")
             .to_string();
         let wanted = serde_json::to_string(&organizations.unwrap_or_default())?;
-        Ok(sqlx::query_as::<_, (String, String, String, i64, i64, i64)>(
-            r#"SELECT COALESCE(o.name, ''), w.name, u.kind, SUM(u.calls), SUM(u.refused), SUM(u.tokens)
+        let listed = dialect::json_items(self.db.backend(), "?3", "$");
+        Ok(self.db.read(
+            format!(r#"SELECT COALESCE(o.name, ''), w.name, u.kind, CAST(SUM(u.calls) AS BIGINT), CAST(SUM(u.refused) AS BIGINT), CAST(SUM(u.tokens) AS BIGINT)
                FROM ai_usage_daily u
                JOIN workspaces w ON w.id = u.workspace_id
                LEFT JOIN workspace_organizations wo ON wo.workspace_id = u.workspace_id
                LEFT JOIN organizations o ON o.id = wo.organization_id
-               WHERE u.day >= ?1 AND (?2 = 1 OR wo.organization_id IN (SELECT value FROM json_each(?3)))
-               GROUP BY u.workspace_id, u.kind
-               ORDER BY 1, 2, 3"#,
+               WHERE u.day >= ?1 AND (?2 = 1 OR wo.organization_id IN (SELECT value FROM {listed}))
+               GROUP BY u.workspace_id, o.name, w.name, u.kind
+               ORDER BY 1, 2, 3, u.workspace_id"#),
         )
         .bind(since)
         .bind(organizations.is_none())
         .bind(wanted)
-        .fetch_all(self.reader())
+        .fetch_all_as::<(String, String, String, i64, i64, i64)>()
         .await?
         .into_iter()
         .map(
@@ -185,12 +190,12 @@ impl StorageEngine {
         let since = (Utc::now() - chrono::Duration::days(days.clamp(1, 90) - 1))
             .format("%Y-%m-%d")
             .to_string();
-        Ok(sqlx::query_as::<_, (String, String, i64, i64)>(
+        Ok(self.db.read(
             "SELECT day, kind, calls, refused FROM ai_usage_daily WHERE workspace_id = ?1 AND day >= ?2 ORDER BY day DESC, kind ASC",
         )
         .bind(workspace_id)
         .bind(since)
-        .fetch_all(self.reader())
+        .fetch_all_as::<(String, String, i64, i64)>()
         .await?
         .into_iter()
         .map(|(day, kind, calls, refused)| AiUsageRow {
@@ -204,13 +209,17 @@ impl StorageEngine {
 
     /// The counts a workspace holds that AI work is made from: files, passages and stored vectors.
     pub async fn ai_stored_counts(&self, workspace_id: &str) -> Result<(i64, i64, i64)> {
-        let artifacts: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM artifacts WHERE workspace_id = ?1")
+        let artifacts: i64 = self
+            .db
+            .read("SELECT COUNT(*) FROM artifacts WHERE workspace_id = ?1")
             .bind(workspace_id)
-            .fetch_one(self.reader())
+            .scalar()
             .await?;
-        let chunks: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM chunks WHERE workspace_id = ?1")
+        let chunks: i64 = self
+            .db
+            .read("SELECT COUNT(*) FROM chunks WHERE workspace_id = ?1")
             .bind(workspace_id)
-            .fetch_one(self.reader())
+            .scalar()
             .await?;
         Ok((artifacts, chunks, self.embedding_count(workspace_id).await?))
     }
