@@ -94,9 +94,11 @@ impl StorageEngine {
         events: &[String],
         actor_user_id: &str,
     ) -> Result<(OutboundEndpoint, String)> {
-        let count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM outbound_endpoints WHERE workspace_id = ?1")
+        let count: i64 = self
+            .db
+            .read("SELECT COUNT(*) FROM outbound_endpoints WHERE workspace_id = ?1")
             .bind(workspace_id)
-            .fetch_one(self.reader())
+            .scalar()
             .await?;
         if count >= MAX_ENDPOINTS_PER_WORKSPACE {
             repomemo_domain::bail_conflict!(
@@ -107,7 +109,7 @@ impl StorageEngine {
         let secret = new_secret()?;
         let sealed = self.secrets.seal(&secret, &secret_context(&id))?;
         let now = Utc::now().to_rfc3339();
-        sqlx::query(
+        self.db.write(
             r#"INSERT INTO outbound_endpoints
                (id, workspace_id, name, url, sealed_secret, events_json, enabled, created_by_user_id, created_at, updated_at)
                VALUES (?1, ?2, ?3, ?4, ?5, ?6, 1, ?7, ?8, ?8)"#,
@@ -120,18 +122,20 @@ impl StorageEngine {
         .bind(serde_json::to_string(events)?)
         .bind(actor_user_id)
         .bind(&now)
-        .execute(self.db.writer())
+        .execute()
         .await?;
         Ok((self.outbound_endpoint(&id).await?, secret))
     }
 
     pub async fn outbound_endpoint(&self, id: &str) -> Result<OutboundEndpoint> {
-        let row = sqlx::query_as::<_, EndpointRow>(sqlx::AssertSqlSafe(format!(
-            "SELECT {ENDPOINT_COLUMNS} FROM outbound_endpoints WHERE id = ?1"
-        )))
-        .bind(id)
-        .fetch_optional(self.reader())
-        .await?;
+        let row = self
+            .db
+            .read(format!(
+                "SELECT {ENDPOINT_COLUMNS} FROM outbound_endpoints WHERE id = ?1"
+            ))
+            .bind(id)
+            .fetch_optional_as::<EndpointRow>()
+            .await?;
         match row {
             Some(row) => Ok(endpoint_of(row)),
             None => repomemo_domain::bail_not_found!("Endpoint was not found."),
@@ -139,15 +143,17 @@ impl StorageEngine {
     }
 
     pub async fn list_outbound_endpoints(&self, workspace_id: &str) -> Result<Vec<OutboundEndpoint>> {
-        Ok(sqlx::query_as::<_, EndpointRow>(sqlx::AssertSqlSafe(format!(
-            "SELECT {ENDPOINT_COLUMNS} FROM outbound_endpoints WHERE workspace_id = ?1 ORDER BY created_at ASC"
-        )))
-        .bind(workspace_id)
-        .fetch_all(self.reader())
-        .await?
-        .into_iter()
-        .map(endpoint_of)
-        .collect())
+        Ok(self
+            .db
+            .read(format!(
+                "SELECT {ENDPOINT_COLUMNS} FROM outbound_endpoints WHERE workspace_id = ?1 ORDER BY created_at ASC, id"
+            ))
+            .bind(workspace_id)
+            .fetch_all_as::<EndpointRow>()
+            .await?
+            .into_iter()
+            .map(endpoint_of)
+            .collect())
     }
 
     /// Changes the name, the events or whether it is on. Turning it off cancels what was still queued for it.
@@ -162,7 +168,7 @@ impl StorageEngine {
         let name = name.unwrap_or(&current.name);
         let events_json = serde_json::to_string(events.unwrap_or(&current.events))?;
         let enabled = enabled.unwrap_or(current.enabled);
-        sqlx::query(
+        self.db.write(
             "UPDATE outbound_endpoints SET name = ?2, events_json = ?3, enabled = ?4, updated_at = ?5 WHERE id = ?1",
         )
         .bind(id)
@@ -170,14 +176,14 @@ impl StorageEngine {
         .bind(events_json)
         .bind(i64::from(enabled))
         .bind(Utc::now().to_rfc3339())
-        .execute(self.db.writer())
+        .execute()
         .await?;
         if !enabled {
-            sqlx::query(
+            self.db.write(
                 "UPDATE outbound_deliveries SET status = 'cancelled', next_attempt_at = NULL, last_error = 'The endpoint was turned off.' WHERE endpoint_id = ?1 AND status = 'pending'",
             )
             .bind(id)
-            .execute(self.db.writer())
+            .execute()
             .await?;
         }
         self.outbound_endpoint(id).await
@@ -188,19 +194,22 @@ impl StorageEngine {
         self.outbound_endpoint(id).await?;
         let secret = new_secret()?;
         let sealed = self.secrets.seal(&secret, &secret_context(id))?;
-        sqlx::query("UPDATE outbound_endpoints SET sealed_secret = ?2, updated_at = ?3 WHERE id = ?1")
+        self.db
+            .write("UPDATE outbound_endpoints SET sealed_secret = ?2, updated_at = ?3 WHERE id = ?1")
             .bind(id)
             .bind(sealed)
             .bind(Utc::now().to_rfc3339())
-            .execute(self.db.writer())
+            .execute()
             .await?;
         Ok(secret)
     }
 
     pub async fn open_outbound_secret(&self, id: &str) -> Result<Option<String>> {
-        let sealed = sqlx::query_scalar::<_, String>("SELECT sealed_secret FROM outbound_endpoints WHERE id = ?1")
+        let sealed = self
+            .db
+            .read("SELECT sealed_secret FROM outbound_endpoints WHERE id = ?1")
             .bind(id)
-            .fetch_optional(self.reader())
+            .scalar_optional::<String>()
             .await?;
         Ok(sealed.and_then(|sealed| self.secrets.open(&sealed, &secret_context(id)).ok()))
     }
@@ -208,9 +217,10 @@ impl StorageEngine {
     /// Removes an endpoint with its deliveries; nothing queued for it is sent.
     pub async fn delete_outbound_endpoint(&self, id: &str) -> Result<()> {
         self.outbound_endpoint(id).await?;
-        sqlx::query("DELETE FROM outbound_endpoints WHERE id = ?1")
+        self.db
+            .write("DELETE FROM outbound_endpoints WHERE id = ?1")
             .bind(id)
-            .execute(self.db.writer())
+            .execute()
             .await?;
         Ok(())
     }
@@ -270,10 +280,10 @@ impl StorageEngine {
         payload: &str,
     ) -> Result<()> {
         let now = Utc::now().to_rfc3339();
-        sqlx::query(
-            r#"INSERT OR IGNORE INTO outbound_deliveries
+        self.db.write(
+            r#"INSERT INTO outbound_deliveries
                (id, endpoint_id, workspace_id, event_id, event_type, payload_json, status, attempts, next_attempt_at, created_at)
-               VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'pending', 0, ?7, ?7)"#,
+               VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'pending', 0, ?7, ?7) ON CONFLICT DO NOTHING"#,
         )
         .bind(Uuid::new_v4().to_string())
         .bind(endpoint_id)
@@ -282,32 +292,35 @@ impl StorageEngine {
         .bind(event_type)
         .bind(payload)
         .bind(&now)
-        .execute(self.db.writer())
+        .execute()
         .await?;
-        sqlx::query(
-            r#"DELETE FROM outbound_deliveries WHERE endpoint_id = ?1 AND id IN (
-                 SELECT id FROM outbound_deliveries WHERE endpoint_id = ?1 ORDER BY created_at DESC LIMIT -1 OFFSET ?2)"#,
-        )
-        .bind(endpoint_id)
-        .bind(MAX_DELIVERIES_KEPT)
-        .execute(self.db.writer())
-        .await?;
+        self.db
+            .write(
+                r#"DELETE FROM outbound_deliveries WHERE endpoint_id = ?1 AND id NOT IN (
+                 SELECT id FROM outbound_deliveries WHERE endpoint_id = ?1 ORDER BY created_at DESC, id LIMIT ?2)"#,
+            )
+            .bind(endpoint_id)
+            .bind(MAX_DELIVERIES_KEPT)
+            .execute()
+            .await?;
         Ok(())
     }
 
     /// Pending deliveries that are due, oldest first, with their endpoint's address and state.
     pub async fn due_outbound_deliveries(&self, limit: i64) -> Result<Vec<DueDelivery>> {
-        let rows = sqlx::query_as::<_, (String, String, String, String, String, String, i64, String, i64)>(
-            r#"SELECT d.id, d.endpoint_id, d.workspace_id, d.event_id, d.event_type, d.payload_json, d.attempts,
+        let rows = self
+            .db
+            .read(
+                r#"SELECT d.id, d.endpoint_id, d.workspace_id, d.event_id, d.event_type, d.payload_json, d.attempts,
                       e.url, e.enabled
                FROM outbound_deliveries d JOIN outbound_endpoints e ON e.id = d.endpoint_id
                WHERE d.status = 'pending' AND d.next_attempt_at <= ?1
-               ORDER BY d.next_attempt_at ASC LIMIT ?2"#,
-        )
-        .bind(Utc::now().to_rfc3339())
-        .bind(limit)
-        .fetch_all(self.reader())
-        .await?;
+               ORDER BY d.next_attempt_at ASC, d.id LIMIT ?2"#,
+            )
+            .bind(Utc::now().to_rfc3339())
+            .bind(limit)
+            .fetch_all_as::<(String, String, String, String, String, String, i64, String, i64)>()
+            .await?;
         Ok(rows
             .into_iter()
             .map(|row| DueDelivery {
@@ -344,9 +357,9 @@ impl StorageEngine {
                 Some((now + chrono::Duration::seconds(retry_delay_seconds(attempts))).to_rfc3339()),
             )
         };
-        sqlx::query(
+        self.db.write(
             r#"UPDATE outbound_deliveries SET status = ?2, attempts = ?3, next_attempt_at = ?4, last_status_code = ?5,
-                 last_error = ?6, delivered_at = CASE WHEN ?2 = 'delivered' THEN ?7 ELSE delivered_at END
+                 last_error = ?6, delivered_at = CASE WHEN ?2 = 'delivered' THEN CAST(?7 AS TEXT) ELSE delivered_at END
                WHERE id = ?1 AND status = 'pending'"#,
         )
         .bind(&delivery.id)
@@ -356,13 +369,14 @@ impl StorageEngine {
         .bind(status_code.map(i64::from))
         .bind(error.map(|text| text.chars().take(300).collect::<String>()))
         .bind(now.to_rfc3339())
-        .execute(self.db.writer())
+        .execute()
         .await?;
         if succeeded {
-            sqlx::query("UPDATE outbound_endpoints SET last_delivered_at = ?2 WHERE id = ?1")
+            self.db
+                .write("UPDATE outbound_endpoints SET last_delivered_at = ?2 WHERE id = ?1")
                 .bind(&delivery.endpoint_id)
                 .bind(now.to_rfc3339())
-                .execute(self.db.writer())
+                .execute()
                 .await?;
         }
         Ok(())
@@ -370,12 +384,12 @@ impl StorageEngine {
 
     /// Stops a delivery that must not be sent (its endpoint is off, or its address is no longer approved).
     pub async fn cancel_outbound_delivery(&self, delivery_id: &str, reason: &str) -> Result<()> {
-        sqlx::query(
+        self.db.write(
             "UPDATE outbound_deliveries SET status = 'cancelled', next_attempt_at = NULL, last_error = ?2 WHERE id = ?1 AND status = 'pending'",
         )
         .bind(delivery_id)
         .bind(reason)
-        .execute(self.db.writer())
+        .execute()
         .await?;
         Ok(())
     }
@@ -394,13 +408,13 @@ impl StorageEngine {
             String,
             Option<String>,
         );
-        let rows = sqlx::query_as::<_, Row>(
+        let rows = self.db.read(
             r#"SELECT id, event_id, event_type, status, attempts, next_attempt_at, last_status_code, last_error, created_at, delivered_at
-               FROM outbound_deliveries WHERE endpoint_id = ?1 ORDER BY created_at DESC LIMIT ?2"#,
+               FROM outbound_deliveries WHERE endpoint_id = ?1 ORDER BY created_at DESC, id LIMIT ?2"#,
         )
         .bind(endpoint_id)
         .bind(limit.clamp(1, 200))
-        .fetch_all(self.reader())
+        .fetch_all_as::<Row>()
         .await?;
         Ok(rows
             .into_iter()
