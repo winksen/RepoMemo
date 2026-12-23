@@ -64,7 +64,7 @@ async fn postgres_migrations_apply_and_make_every_table_of_sqlite() {
         .await
         .expect("SQLite opens");
     super::MIGRATOR.run(&sqlite).await.expect("the SQLite migrations apply");
-    // The search tables have no twin yet: the full-text ones, and `search_names` (migration 0123), come with the PostgreSQL search.
+    // PostgreSQL searches through columns and indexes of the tables themselves, and `search_names` is a view there.
     let missing = sqlx::query(
         "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE '%fts%' AND name <> 'search_names' AND name NOT LIKE 'sqlite_%'",
     )

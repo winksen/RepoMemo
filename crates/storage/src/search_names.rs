@@ -182,4 +182,26 @@ mod tests {
         assert_eq!(short_name("docs/RetryPolicy.md"), "RetryPolicy");
         assert_eq!(short_name(".env"), ".env");
     }
+
+    crate::tests_postgres::on_both! {
+        async fn a_name_is_found_by_a_part_and_the_closest_is_offered(storage) {
+            use crate::tests_postgres::{add_file, add_passage, person_workspace_file};
+            let (_, workspace, policy) = person_workspace_file(storage, "RetryPolicy.md").await;
+            let other = add_file(storage, &workspace, "Old_RetryPolicy.md").await;
+            for file in [&policy, &other] {
+                add_passage(storage, &workspace, file, "Waiting", "It waits.").await;
+            }
+            let asked = |query: &str| crate::SearchRequest {
+                workspace_id: workspace.clone(),
+                query: query.to_owned(),
+                ..Default::default()
+            };
+            let found = storage.search_chunks_by_name(&asked("retrypol")).await.unwrap();
+            assert_eq!(found.iter().map(|hit| hit.artifact_id.as_str()).collect::<Vec<_>>(), [&policy, &other]);
+            assert_eq!(storage.search_chunks_by_name(&asked("d_r")).await.unwrap().len(), 1);
+            assert_eq!(storage.search_chunks_by_name(&asked("retrieve_art")).await.unwrap().len(), 2, "by a symbol");
+            assert_eq!(storage.closest_name(&workspace, "retrypolcy").await.unwrap().as_deref(), Some("RetryPolicy"));
+            assert_eq!(storage.closest_name(&workspace, "invoice").await.unwrap(), None);
+        }
+    }
 }
