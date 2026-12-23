@@ -657,7 +657,8 @@ impl StorageEngine {
                 "chunks_fts JOIN chunks ON chunks.rowid = chunks_fts.rowid AND chunks_fts MATCH ?1",
             ),
             dialect::Backend::Postgres => (
-                "substr(chunks.text, 1, 360)",
+                "ts_headline('repomemo', chunks.text, to_tsquery('repomemo', ?1), \
+                 'StartSel=<mark>, StopSel=</mark>, MaxWords=24, MinWords=12, MaxFragments=1')",
                 "CAST(ts_rank('{0.5, 0.5, 0.6, 1.0}', chunks.words, to_tsquery('repomemo', ?1), 1) AS DOUBLE PRECISION)",
                 "chunks",
             ),
@@ -765,6 +766,15 @@ mod tests {
             storage.create_memory_card(&workspace, "Backoff", "Wait before trying again.", "user", None, &[]).await.unwrap();
             assert_eq!(storage.search_memory_cards(&workspace, "backoff wait").await.unwrap().len(), 1);
             assert!(storage.search_memory_cards(&workspace, "backoff never").await.unwrap().is_empty());
+        }
+    }
+
+    on_both! {
+        async fn a_snippet_marks_the_words_that_matched(storage) {
+            let (_, workspace, file) = person_workspace_file(storage, "guide.md").await;
+            add_passage(storage, &workspace, &file, "Waiting", "The service waits and tries again.").await;
+            let found = storage.search_chunks(&asked(&workspace), "\"service\"* AND \"tri\"*").await.unwrap();
+            assert_eq!(found[0].snippet, "The <mark>service</mark> waits and <mark>tries</mark> again.");
         }
     }
 }
