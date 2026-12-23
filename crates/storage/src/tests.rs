@@ -1385,7 +1385,6 @@ async fn a_workspace_remembers_its_template_and_an_import_keeps_it() {
 }
 
 crate::tests_postgres::on_both! {
-    #[ignore = "needs folders and activity (V0.12.36)"]
     async fn a_workspace_made_from_a_template_starts_with_its_choice_and_folders_or_not_at_all(storage) {
         use crate::StarterSetup;
         use repomemo_domain::WorkspaceTemplateRef;
