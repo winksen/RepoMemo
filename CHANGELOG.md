@@ -2,6 +2,16 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.12.7 (2026-12-23)
+
+Template drawings without ids in code
+
+### Changed
+- The drawing on a template's card follows the template's icon. An operator's own template with the icon of a built-in one now gets its drawing in place of the neutral grid.
+
+### Checks
+- `templates:check`, its tests and the typecheck pass. The changed component test was not run.
+
 ## V0.12.6 (2026-12-23)
 
 The desktop list names the provider sign-in

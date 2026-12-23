@@ -28,7 +28,7 @@ export function TemplatePicker({ activeId, disabled = false, hideLegend = false,
         {templates.map((template) => (
           <label className="rm-template-option" key={template.id}>
             <input checked={value === template.id} className="rm-template-radio" name={name} onChange={() => onChange(template.id)} type="radio" value={template.id} />
-            <span className="rm-template-art-box"><TemplateArt id={template.id} /></span>
+            <span className="rm-template-art-box"><TemplateArt icon={template.icon} /></span>
             <CheckCircle aria-hidden="true" className="rm-template-check" size={ICON_SIZE.lg} weight="fill" />
             <span className="rm-template-text"><strong>{template.name}{template.custom ? <> <Badge>Custom</Badge></> : null}</strong><span>{template.summary}</span>{activeId === template.id ? <Badge className="rm-template-active">Active now</Badge> : null}</span>
           </label>
