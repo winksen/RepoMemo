@@ -10,10 +10,9 @@ use repomemo_domain::{
     SystemUser, SystemUserOrganization, SystemUserWorkspace, WorkspaceUsage,
 };
 use serde_json::Value;
-use sqlx::Row;
 use uuid::Uuid;
 
-use super::{normalize_email, IndexingJobRow, OrganizationRow, SharedWorkspaceRow, StorageEngine};
+use super::{db, dialect, normalize_email, IndexingJobRow, OrganizationRow, SharedWorkspaceRow, StorageEngine};
 
 /// What promoting the addresses listed for system administrators did.
 #[derive(Debug, Clone, Default)]
@@ -69,12 +68,14 @@ impl StorageEngine {
 
     /// Grants or removes the CAIRN-administrator role.
     pub async fn set_cairn_admin(&self, user_id: &str, enabled: bool) -> Result<()> {
-        let changed = sqlx::query("UPDATE users SET is_cairn_admin = ?1 WHERE id = ?2 AND anonymized_at IS NULL")
+        let changed = self
+            .db
+            .write("UPDATE users SET is_cairn_admin = ?1 WHERE id = ?2 AND anonymized_at IS NULL")
             .bind(enabled)
             .bind(user_id)
-            .execute(self.db.writer())
+            .execute()
             .await?;
-        if changed.rows_affected() == 0 {
+        if changed == 0 {
             repomemo_domain::bail_not_found!("User was not found.");
         }
         Ok(())
@@ -82,45 +83,47 @@ impl StorageEngine {
 
     /// Grants or removes the app-administrator role.
     pub async fn set_app_admin(&self, user_id: &str, enabled: bool) -> Result<()> {
-        let changed = sqlx::query("UPDATE users SET is_app_admin = ?1 WHERE id = ?2")
+        let changed = self
+            .db
+            .write("UPDATE users SET is_app_admin = ?1 WHERE id = ?2")
             .bind(enabled)
             .bind(user_id)
-            .execute(self.db.writer())
+            .execute()
             .await?;
-        if changed.rows_affected() == 0 {
+        if changed == 0 {
             repomemo_domain::bail_not_found!("User was not found.");
         }
         Ok(())
     }
 
     pub async fn system_admin_count(&self) -> Result<i64> {
-        Ok(sqlx::query_scalar::<_, i64>(
-            "SELECT COUNT(*) FROM users WHERE is_system_admin = 1 AND deactivated_at IS NULL",
-        )
-        .fetch_one(self.reader())
-        .await?)
+        Ok(self
+            .db
+            .read("SELECT COUNT(*) FROM users WHERE is_system_admin = 1 AND deactivated_at IS NULL")
+            .scalar::<i64>()
+            .await?)
     }
 
     /// Grants or removes the system-administrator role. The last system
     /// administrator cannot be removed, so the server always keeps one.
     pub async fn set_system_admin(&self, user_id: &str, enabled: bool) -> Result<()> {
-        let mut tx = self.db.writer().begin().await?;
+        let mut tx = self.db.begin().await?;
         // Take the write lock first so two concurrent removals cannot both
         // see another administrator left.
-        let changed = sqlx::query("UPDATE users SET is_system_admin = ?1 WHERE id = ?2")
+        let changed = tx
+            .query("UPDATE users SET is_system_admin = ?1 WHERE id = ?2")
             .bind(enabled)
             .bind(user_id)
-            .execute(&mut *tx)
+            .execute()
             .await?;
-        if changed.rows_affected() == 0 {
+        if changed == 0 {
             repomemo_domain::bail_not_found!("User was not found.");
         }
         if !enabled {
-            let remaining = sqlx::query_scalar::<_, i64>(
-                "SELECT COUNT(*) FROM users WHERE is_system_admin = 1 AND deactivated_at IS NULL",
-            )
-            .fetch_one(&mut *tx)
-            .await?;
+            let remaining = tx
+                .query("SELECT COUNT(*) FROM users WHERE is_system_admin = 1 AND deactivated_at IS NULL")
+                .scalar::<i64>()
+                .await?;
             if remaining == 0 {
                 repomemo_domain::bail_conflict!(
                     "The last system administrator cannot be removed; grant the role to someone else first."
@@ -142,42 +145,48 @@ impl StorageEngine {
                 continue;
             };
             let now = Utc::now().to_rfc3339();
-            sqlx::query("INSERT OR IGNORE INTO system_admin_promotions (email, first_seen_at) VALUES (?1, ?2)")
+            self.db
+                .write(
+                    "INSERT INTO system_admin_promotions (email, first_seen_at) VALUES (?1, ?2) ON CONFLICT DO NOTHING",
+                )
                 .bind(&email)
                 .bind(&now)
-                .execute(self.db.writer())
+                .execute()
                 .await?;
-            let (first_seen_at, promoted_at): (String, Option<String>) =
-                sqlx::query_as("SELECT first_seen_at, promoted_at FROM system_admin_promotions WHERE email = ?1")
-                    .bind(&email)
-                    .fetch_one(self.db.writer())
-                    .await?;
+            let (first_seen_at, promoted_at): (String, Option<String>) = self
+                .db
+                .write("SELECT first_seen_at, promoted_at FROM system_admin_promotions WHERE email = ?1")
+                .bind(&email)
+                .fetch_one_as()
+                .await?;
             if promoted_at.is_some() {
                 continue;
             }
-            let account: Option<(String, i64)> = sqlx::query_as(
+            let account: Option<(String, i64)> = self.db.write(
                 "SELECT id, is_system_admin FROM users WHERE email = ?1 AND email_unverified_at IS NULL AND created_at < ?2",
             )
             .bind(&email)
             .bind(&first_seen_at)
-            .fetch_optional(self.db.writer())
+            .fetch_optional_as()
             .await?;
             let Some((user_id, is_admin)) = account else {
                 report.left_out.push(email);
                 continue;
             };
             if is_admin == 0 {
-                report.promoted += sqlx::query("UPDATE users SET is_system_admin = 1 WHERE id = ?1")
+                report.promoted += self
+                    .db
+                    .write("UPDATE users SET is_system_admin = 1 WHERE id = ?1")
                     .bind(&user_id)
-                    .execute(self.db.writer())
-                    .await?
-                    .rows_affected();
+                    .execute()
+                    .await?;
             }
-            sqlx::query("UPDATE system_admin_promotions SET user_id = ?1, promoted_at = ?2 WHERE email = ?3")
+            self.db
+                .write("UPDATE system_admin_promotions SET user_id = ?1, promoted_at = ?2 WHERE email = ?3")
                 .bind(&user_id)
                 .bind(&now)
                 .bind(&email)
-                .execute(self.db.writer())
+                .execute()
                 .await?;
         }
         Ok(report)
@@ -235,119 +244,124 @@ impl StorageEngine {
     }
 
     pub async fn list_system_users(&self) -> Result<Vec<SystemUser>> {
+        let backend = self.db.backend();
+        let by_person = dialect::ci(backend, "u.display_name");
         let now = Utc::now().to_rfc3339();
-        let rows = sqlx::query(
-            r#"
+        let rows = self.db.read(
+            format!(r#"
             SELECT u.id, u.email, u.display_name, u.created_at, u.last_connected_at, u.is_system_admin, u.is_app_admin, u.is_cairn_admin,
               u.deactivated_at, u.anonymized_at,
               (SELECT COUNT(*) FROM organization_memberships m WHERE m.user_id = u.id) AS organization_count,
               (SELECT COUNT(*) FROM workspace_memberships m WHERE m.user_id = u.id) AS workspace_count,
               (SELECT COUNT(*) FROM refresh_tokens t WHERE t.user_id = u.id AND t.revoked_at IS NULL AND t.expires_at > ?1) AS active_sessions,
-              EXISTS (SELECT 1 FROM user_mfa f WHERE f.user_id = u.id AND f.enabled = 1) AS two_step
+              (SELECT COUNT(*) FROM user_mfa f WHERE f.user_id = u.id AND f.enabled = 1) AS two_step
             FROM users u
-            ORDER BY (u.deactivated_at IS NOT NULL) ASC, u.is_system_admin DESC, u.is_app_admin DESC, u.is_cairn_admin DESC, u.display_name COLLATE NOCASE ASC
-            "#,
+            ORDER BY (u.deactivated_at IS NOT NULL) ASC, u.is_system_admin DESC, u.is_app_admin DESC, u.is_cairn_admin DESC, {by_person}, u.id
+            "#),
         )
         .bind(&now)
-        .fetch_all(self.reader())
+        .fetch_all()
         .await?;
-        let memberships = sqlx::query(
-            "SELECT m.user_id, m.workspace_id, w.name, m.role, o.id AS organization_id, o.name AS organization_name FROM workspace_memberships m JOIN workspaces w ON w.id = m.workspace_id LEFT JOIN workspace_organizations wo ON wo.workspace_id = w.id LEFT JOIN organizations o ON o.id = wo.organization_id ORDER BY w.name COLLATE NOCASE ASC",
+        let memberships = self.db.read(
+            format!("SELECT m.user_id, m.workspace_id, w.name, m.role, o.id AS organization_id, o.name AS organization_name FROM workspace_memberships m JOIN workspaces w ON w.id = m.workspace_id LEFT JOIN workspace_organizations wo ON wo.workspace_id = w.id LEFT JOIN organizations o ON o.id = wo.organization_id ORDER BY {}, w.id", dialect::ci(backend, "w.name")),
         )
-        .fetch_all(self.reader())
+        .fetch_all()
         .await?;
         let mut workspaces_by_user: BTreeMap<String, Vec<SystemUserWorkspace>> = BTreeMap::new();
         for row in memberships {
             workspaces_by_user
-                .entry(row.get("user_id"))
+                .entry(row.get("user_id")?)
                 .or_default()
                 .push(SystemUserWorkspace {
-                    workspace_id: row.get("workspace_id"),
-                    name: row.get("name"),
-                    role: row.get("role"),
-                    organization_id: row.get("organization_id"),
-                    organization_name: row.get("organization_name"),
+                    workspace_id: row.get("workspace_id")?,
+                    name: row.get("name")?,
+                    role: row.get("role")?,
+                    organization_id: row.get("organization_id")?,
+                    organization_name: row.get("organization_name")?,
                 });
         }
-        let organization_memberships = sqlx::query(
-            "SELECT m.user_id, o.id AS organization_id, o.name, m.role FROM organization_memberships m JOIN organizations o ON o.id = m.organization_id ORDER BY o.name COLLATE NOCASE ASC",
+        let organization_memberships = self.db.read(
+            format!("SELECT m.user_id, o.id AS organization_id, o.name, m.role FROM organization_memberships m JOIN organizations o ON o.id = m.organization_id ORDER BY {}, o.id", dialect::ci(backend, "o.name")),
         )
-        .fetch_all(self.reader())
+        .fetch_all()
         .await?;
         let mut organizations_by_user: BTreeMap<String, Vec<SystemUserOrganization>> = BTreeMap::new();
         for row in organization_memberships {
             organizations_by_user
-                .entry(row.get("user_id"))
+                .entry(row.get("user_id")?)
                 .or_default()
                 .push(SystemUserOrganization {
-                    organization_id: row.get("organization_id"),
-                    name: row.get("name"),
-                    role: row.get("role"),
+                    organization_id: row.get("organization_id")?,
+                    name: row.get("name")?,
+                    role: row.get("role")?,
                 });
         }
         Ok(rows
             .into_iter()
-            .map(|row| SystemUser {
-                id: row.get("id"),
-                email: row.get("email"),
-                display_name: row.get("display_name"),
-                created_at: row.get("created_at"),
-                last_connected_at: row.get("last_connected_at"),
-                is_system_admin: row.get::<i64, _>("is_system_admin") != 0,
-                is_app_admin: row.get::<i64, _>("is_app_admin") != 0,
-                is_cairn_admin: row.get::<i64, _>("is_cairn_admin") != 0,
-                deactivated_at: row.get("deactivated_at"),
-                anonymized_at: row.get("anonymized_at"),
-                organization_count: row.get("organization_count"),
-                workspace_count: row.get("workspace_count"),
-                active_sessions: row.get("active_sessions"),
-                two_step: row.get::<i64, _>("two_step") == 1,
-                workspaces: workspaces_by_user
-                    .remove(row.get::<String, _>("id").as_str())
-                    .unwrap_or_default(),
-                organizations: organizations_by_user
-                    .remove(row.get::<String, _>("id").as_str())
-                    .unwrap_or_default(),
+            .map(|row| {
+                Ok(SystemUser {
+                    id: row.get("id")?,
+                    email: row.get("email")?,
+                    display_name: row.get("display_name")?,
+                    created_at: row.get("created_at")?,
+                    last_connected_at: row.get("last_connected_at")?,
+                    is_system_admin: row.get::<i64>("is_system_admin")? != 0,
+                    is_app_admin: row.get::<i64>("is_app_admin")? != 0,
+                    is_cairn_admin: row.get::<i64>("is_cairn_admin")? != 0,
+                    deactivated_at: row.get("deactivated_at")?,
+                    anonymized_at: row.get("anonymized_at")?,
+                    organization_count: row.get("organization_count")?,
+                    workspace_count: row.get("workspace_count")?,
+                    active_sessions: row.get("active_sessions")?,
+                    two_step: row.get::<i64>("two_step")? != 0,
+                    workspaces: workspaces_by_user
+                        .remove(row.get::<String>("id")?.as_str())
+                        .unwrap_or_default(),
+                    organizations: organizations_by_user
+                        .remove(row.get::<String>("id")?.as_str())
+                        .unwrap_or_default(),
+                })
             })
-            .collect())
+            .collect::<Result<_, sqlx::Error>>()?)
     }
 
     pub async fn system_statistics(&self) -> Result<SystemStatistics> {
         let now = Utc::now();
         let since = |days: i64| (now - chrono::Duration::days(days)).to_rfc3339();
-        let count = |sql: &'static str| async move { sqlx::query_scalar::<_, i64>(sql).fetch_one(self.reader()).await };
+        let count = |sql: &'static str| async move { self.db.read(sql).scalar::<i64>().await };
         let active_since = |cutoff: String| async move {
-            sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM users WHERE last_connected_at >= ?1")
+            self.db
+                .read("SELECT COUNT(*) FROM users WHERE last_connected_at >= ?1")
                 .bind(cutoff)
-                .fetch_one(self.reader())
+                .scalar::<i64>()
                 .await
         };
-        let jobs_by_status = sqlx::query_as::<_, (String, i64)>(
-            "SELECT status, COUNT(*) FROM indexing_jobs GROUP BY status ORDER BY status",
-        )
-        .fetch_all(self.reader())
-        .await?
-        .into_iter()
-        .map(|(label, count)| CountByLabel { label, count })
-        .collect();
+        let jobs_by_status = self
+            .db
+            .read("SELECT status, COUNT(*) FROM indexing_jobs GROUP BY status ORDER BY status")
+            .fetch_all_as::<(String, i64)>()
+            .await?
+            .into_iter()
+            .map(|(label, count)| CountByLabel { label, count })
+            .collect();
         Ok(SystemStatistics {
             user_count: count("SELECT COUNT(*) FROM users").await?,
             system_admin_count: count("SELECT COUNT(*) FROM users WHERE is_system_admin = 1").await?,
             users_active_last_7_days: active_since(since(7)).await?,
             users_active_last_30_days: active_since(since(30)).await?,
-            active_session_count: sqlx::query_scalar::<_, i64>(
+            active_session_count: self.db.read(
                 "SELECT COUNT(*) FROM refresh_tokens WHERE revoked_at IS NULL AND expires_at > ?1",
             )
             .bind(now.to_rfc3339())
-            .fetch_one(self.reader())
+            .scalar::<i64>()
             .await?,
             organization_count: count("SELECT COUNT(*) FROM organizations").await?,
             workspace_count: count("SELECT COUNT(*) FROM workspaces").await?,
             artifact_count: count("SELECT COUNT(*) FROM artifacts").await?,
-            artifact_bytes: count("SELECT COALESCE(SUM(size_bytes), 0) FROM artifacts").await?,
+            artifact_bytes: count("SELECT CAST(COALESCE(SUM(size_bytes), 0) AS BIGINT) FROM artifacts").await?,
             indexed_artifact_count: count("SELECT COUNT(*) FROM artifacts WHERE indexed_at IS NOT NULL").await?,
             blob_count: count("SELECT COUNT(*) FROM blobs").await?,
-            blob_bytes: count("SELECT COALESCE(SUM(size_bytes), 0) FROM blobs").await?,
+            blob_bytes: count("SELECT CAST(COALESCE(SUM(size_bytes), 0) AS BIGINT) FROM blobs").await?,
             chunk_count: count("SELECT COUNT(*) FROM chunks").await?,
             embedding_count: count("SELECT COUNT(*) FROM chunk_embeddings").await?,
             memory_card_count: count("SELECT COUNT(*) FROM memory_cards").await?,
@@ -355,21 +369,25 @@ impl StorageEngine {
             comment_count: count("SELECT COUNT(*) FROM artifact_comments").await?,
             repository_count: count("SELECT COUNT(*) FROM sources WHERE type = 'git_repo'").await?,
             enabled_provider_count: count("SELECT COUNT(*) FROM provider_settings WHERE enabled = 1").await?,
-            cloud_provider_count: count(
-                "SELECT COUNT(*) FROM provider_settings WHERE enabled = 1 AND (provider_type = 'openrouter' OR (provider_type = 'openai_compatible' AND json_extract(metadata_json, '$.cloud_content_acknowledged') = 1))",
-            )
-            .await?,
+            cloud_provider_count: self
+                .db
+                .read(format!(
+                    "SELECT COUNT(*) FROM provider_settings WHERE enabled = 1 AND (provider_type = 'openrouter' OR (provider_type = 'openai_compatible' AND CAST({} AS TEXT) IN ('1', 'true')))",
+                    dialect::json_text(self.db.backend(), "metadata_json", "$.cloud_content_acknowledged")
+                ))
+                .scalar()
+                .await?,
             jobs_by_status,
         })
     }
 
     /// Activity per day across every workspace since `since` (RFC 3339).
     pub async fn system_activity_by_day(&self, since: &str) -> Result<Vec<CountByLabel>> {
-        Ok(sqlx::query_as::<_, (String, i64)>(
+        Ok(self.db.read(
             "SELECT substr(created_at, 1, 10) AS day, COUNT(*) FROM workspace_activity WHERE created_at >= ?1 GROUP BY day ORDER BY day",
         )
         .bind(since)
-        .fetch_all(self.reader())
+        .fetch_all_as::<(String, i64)>()
         .await?
         .into_iter()
         .map(|(label, count)| CountByLabel { label, count })
@@ -379,11 +397,11 @@ impl StorageEngine {
     /// Activity per action across every workspace since `since`, most
     /// frequent first.
     pub async fn system_activity_by_action(&self, since: &str) -> Result<Vec<CountByLabel>> {
-        Ok(sqlx::query_as::<_, (String, i64)>(
+        Ok(self.db.read(
             "SELECT action, COUNT(*) AS total FROM workspace_activity WHERE created_at >= ?1 GROUP BY action ORDER BY total DESC, action",
         )
         .bind(since)
-        .fetch_all(self.reader())
+        .fetch_all_as::<(String, i64)>()
         .await?
         .into_iter()
         .map(|(label, count)| CountByLabel { label, count })
@@ -392,31 +410,33 @@ impl StorageEngine {
 
     /// The most active people since `since`, by recorded activity.
     pub async fn system_top_users(&self, since: &str, limit: i64) -> Result<Vec<CountByLabel>> {
-        Ok(sqlx::query_as::<_, (String, i64)>(
-            r#"
+        Ok(self
+            .db
+            .read(
+                r#"
             SELECT u.display_name || ' <' || u.email || '>' AS label, COUNT(*) AS total
             FROM workspace_activity a INNER JOIN users u ON u.id = a.actor_user_id
             WHERE a.created_at >= ?1
-            GROUP BY u.id ORDER BY total DESC LIMIT ?2
+            GROUP BY u.id ORDER BY total DESC, u.id LIMIT ?2
             "#,
-        )
-        .bind(since)
-        .bind(limit.clamp(1, 100))
-        .fetch_all(self.reader())
-        .await?
-        .into_iter()
-        .map(|(label, count)| CountByLabel { label, count })
-        .collect())
+            )
+            .bind(since)
+            .bind(limit.clamp(1, 100))
+            .fetch_all_as::<(String, i64)>()
+            .await?
+            .into_iter()
+            .map(|(label, count)| CountByLabel { label, count })
+            .collect())
     }
 
     /// Each workspace's footprint and recent use, largest first.
     pub async fn system_workspace_usage(&self, since: &str) -> Result<Vec<WorkspaceUsage>> {
-        let rows = sqlx::query(
+        let rows = self.db.read(
             r#"
             SELECT w.id, w.name, o.id AS organization_id, o.name AS organization_name,
               (SELECT COUNT(*) FROM workspace_memberships m WHERE m.workspace_id = w.id) AS member_count,
               (SELECT COUNT(*) FROM artifacts a WHERE a.workspace_id = w.id) AS artifact_count,
-              (SELECT COALESCE(SUM(a.size_bytes), 0) FROM artifacts a WHERE a.workspace_id = w.id) AS artifact_bytes,
+              (SELECT CAST(COALESCE(SUM(a.size_bytes), 0) AS BIGINT) FROM artifacts a WHERE a.workspace_id = w.id) AS artifact_bytes,
               (SELECT COUNT(*) FROM chunks c WHERE c.workspace_id = w.id) AS chunk_count,
               (SELECT COUNT(*) FROM workspace_activity e WHERE e.workspace_id = w.id AND e.created_at >= ?1) AS activity_count,
               (SELECT COUNT(*) FROM workspace_activity e WHERE e.workspace_id = w.id AND e.created_at >= ?1 AND e.action IN ('ai_question_answered', 'ai_overview_generated', 'repository_summarized', 'assistant_answered')) AS ai_count,
@@ -424,33 +444,35 @@ impl StorageEngine {
             FROM workspaces w
             LEFT JOIN workspace_organizations wo ON wo.workspace_id = w.id
             LEFT JOIN organizations o ON o.id = wo.organization_id
-            ORDER BY artifact_bytes DESC, w.name ASC
+            ORDER BY artifact_bytes DESC, w.name ASC, w.id
             "#,
         )
         .bind(since)
-        .fetch_all(self.reader())
+        .fetch_all()
         .await?;
         Ok(rows
             .into_iter()
-            .map(|row| WorkspaceUsage {
-                workspace_id: row.get("id"),
-                workspace_name: row.get("name"),
-                organization_id: row.get("organization_id"),
-                organization_name: row.get("organization_name"),
-                member_count: row.get("member_count"),
-                artifact_count: row.get("artifact_count"),
-                artifact_bytes: row.get("artifact_bytes"),
-                chunk_count: row.get("chunk_count"),
-                activity_last_30_days: row.get("activity_count"),
-                ai_requests_last_30_days: row.get("ai_count"),
-                last_activity_at: row.get("last_activity_at"),
+            .map(|row| {
+                Ok(WorkspaceUsage {
+                    workspace_id: row.get("id")?,
+                    workspace_name: row.get("name")?,
+                    organization_id: row.get("organization_id")?,
+                    organization_name: row.get("organization_name")?,
+                    member_count: row.get("member_count")?,
+                    artifact_count: row.get("artifact_count")?,
+                    artifact_bytes: row.get("artifact_bytes")?,
+                    chunk_count: row.get("chunk_count")?,
+                    activity_last_30_days: row.get("activity_count")?,
+                    ai_requests_last_30_days: row.get("ai_count")?,
+                    last_activity_at: row.get("last_activity_at")?,
+                })
             })
-            .collect())
+            .collect::<Result<_, sqlx::Error>>()?)
     }
 
     /// Recent jobs across every workspace, newest first.
     pub async fn list_all_jobs(&self, status: Option<&str>, limit: i64) -> Result<Vec<IndexingJobStatus>> {
-        let mut builder = sqlx::QueryBuilder::<sqlx::Sqlite>::new(
+        let mut builder = db::Statement::new(
             "SELECT id, workspace_id, source_id, kind, status, stage, progress_current, progress_total, error_message, cancel_requested, created_at, updated_at, attempts, next_attempt_at, artifact_id FROM indexing_jobs",
         );
         if let Some(status) = status {
@@ -458,9 +480,10 @@ impl StorageEngine {
         }
         builder.push(" ORDER BY created_at DESC, id DESC LIMIT ");
         builder.push_bind(limit.clamp(1, 500));
-        Ok(builder
-            .build_query_as::<IndexingJobRow>()
-            .fetch_all(self.reader())
+        Ok(self
+            .db
+            .read_statement(builder)
+            .fetch_all_as::<IndexingJobRow>()
             .await?
             .into_iter()
             .map(IndexingJobStatus::from)
@@ -473,7 +496,7 @@ impl StorageEngine {
         after_id: Option<&str>,
         limit: i64,
     ) -> Result<(Vec<IndexingJobStatus>, i64)> {
-        let mut builder = sqlx::QueryBuilder::<sqlx::Sqlite>::new(
+        let mut builder = db::Statement::new(
             "SELECT id, workspace_id, source_id, kind, status, stage, progress_current, progress_total, error_message, cancel_requested, created_at, updated_at, attempts, next_attempt_at, artifact_id FROM indexing_jobs WHERE 1=1",
         );
         if let Some(status) = status {
@@ -481,25 +504,24 @@ impl StorageEngine {
         }
         if let Some(after_id) = after_id {
             builder
-                .push(" AND EXISTS (SELECT 1 FROM indexing_jobs cursor WHERE cursor.id = ")
+                .push(" AND EXISTS (SELECT 1 FROM indexing_jobs page_end WHERE page_end.id = ")
                 .push_bind(after_id.to_owned());
-            builder.push(" AND (indexing_jobs.created_at < cursor.created_at OR (indexing_jobs.created_at = cursor.created_at AND indexing_jobs.id < cursor.id)))");
+            builder.push(" AND (indexing_jobs.created_at < page_end.created_at OR (indexing_jobs.created_at = page_end.created_at AND indexing_jobs.id < page_end.id)))");
         }
         builder
             .push(" ORDER BY created_at DESC, id DESC LIMIT ")
             .push_bind(limit.clamp(1, 101));
-        let rows = builder
-            .build_query_as::<IndexingJobRow>()
-            .fetch_all(self.reader())
-            .await?;
+        let rows = self.db.read_statement(builder).fetch_all_as::<IndexingJobRow>().await?;
         let total = if let Some(status) = status {
-            sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM indexing_jobs WHERE status = ?1")
+            self.db
+                .read("SELECT COUNT(*) FROM indexing_jobs WHERE status = ?1")
                 .bind(status)
-                .fetch_one(self.reader())
+                .scalar::<i64>()
                 .await?
         } else {
-            sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM indexing_jobs")
-                .fetch_one(self.reader())
+            self.db
+                .read("SELECT COUNT(*) FROM indexing_jobs")
+                .scalar::<i64>()
                 .await?
         };
         Ok((rows.into_iter().map(IndexingJobStatus::from).collect(), total))
@@ -507,68 +529,72 @@ impl StorageEngine {
 
     /// Workspace names by id, to label jobs and usage rows.
     pub async fn workspace_names(&self) -> Result<BTreeMap<String, String>> {
-        Ok(sqlx::query_as::<_, (String, String)>("SELECT id, name FROM workspaces")
-            .fetch_all(self.reader())
+        Ok(self
+            .db
+            .read("SELECT id, name FROM workspaces")
+            .fetch_all_as::<(String, String)>()
             .await?
             .into_iter()
             .collect())
     }
 
     pub async fn list_system_settings(&self) -> Result<Vec<StoredSystemSetting>> {
-        let rows = sqlx::query(
-            r#"
-            SELECT s.key, s.value_json, s.updated_at, u.id AS user_id, u.email, u.display_name
+        let rows = self
+            .db
+            .read(
+                r#"
+            SELECT s.key, s.value_json, s.updated_at, u.id AS user_id, u.email AS user_email, u.display_name AS user_name
             FROM system_settings s LEFT JOIN users u ON u.id = s.updated_by_user_id
             ORDER BY s.key
             "#,
-        )
-        .fetch_all(self.reader())
-        .await?;
+            )
+            .fetch_all()
+            .await?;
         Ok(rows
             .into_iter()
-            .map(|row| StoredSystemSetting {
-                key: row.get("key"),
-                value: serde_json::from_str(&row.get::<String, _>("value_json")).unwrap_or(Value::Null),
-                updated_at: row.get("updated_at"),
-                updated_by: row.get::<Option<String>, _>("user_id").map(|id| SharedUser {
-                    id,
-                    email: row.get("email"),
-                    display_name: row.get::<Option<String>, _>("display_name").unwrap_or_default(),
-                }),
+            .map(|row| {
+                Ok(StoredSystemSetting {
+                    key: row.get("key")?,
+                    value: serde_json::from_str(&row.get::<String>("value_json")?).unwrap_or(Value::Null),
+                    updated_at: row.get("updated_at")?,
+                    updated_by: row.person("user")?,
+                })
             })
-            .collect())
+            .collect::<Result<_, sqlx::Error>>()?)
     }
 
     pub async fn set_system_setting(&self, key: &str, value: &Value, actor_user_id: Option<&str>) -> Result<()> {
-        sqlx::query(
-            r#"
+        self.db
+            .write(
+                r#"
             INSERT INTO system_settings (key, value_json, updated_at, updated_by_user_id)
             VALUES (?1, ?2, ?3, ?4)
             ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json,
               updated_at = excluded.updated_at, updated_by_user_id = excluded.updated_by_user_id
             "#,
-        )
-        .bind(key)
-        .bind(serde_json::to_string(value)?)
-        .bind(Utc::now().to_rfc3339())
-        .bind(actor_user_id)
-        .execute(self.db.writer())
-        .await?;
+            )
+            .bind(key)
+            .bind(serde_json::to_string(value)?)
+            .bind(Utc::now().to_rfc3339())
+            .bind(actor_user_id)
+            .execute()
+            .await?;
         Ok(())
     }
 
     /// Removes a run-time setting so the environment default applies again.
     pub async fn delete_system_setting(&self, key: &str) -> Result<bool> {
-        Ok(sqlx::query("DELETE FROM system_settings WHERE key = ?1")
+        Ok(self
+            .db
+            .write("DELETE FROM system_settings WHERE key = ?1")
             .bind(key)
-            .execute(self.db.writer())
+            .execute()
             .await?
-            .rows_affected()
             > 0)
     }
 
     pub async fn record_system_event(&self, actor_user_id: Option<&str>, action: &str, detail: &str) -> Result<()> {
-        sqlx::query(
+        self.db.write(
             "INSERT INTO system_audit_events (id, created_at, actor_user_id, action, detail) VALUES (?1, ?2, ?3, ?4, ?5)",
         )
         .bind(Uuid::new_v4().to_string())
@@ -576,7 +602,7 @@ impl StorageEngine {
         .bind(actor_user_id)
         .bind(action)
         .bind(detail)
-        .execute(self.db.writer())
+        .execute()
         .await
         .context("the system audit event could not be recorded")?;
         // Sealed at once, with whatever other writers added (V0.11.38).
@@ -585,32 +611,36 @@ impl StorageEngine {
     }
 
     pub async fn list_system_events(&self, limit: i64) -> Result<Vec<SystemAuditEvent>> {
-        let rows = sqlx::query(
-            r#"
-            SELECT e.id, e.created_at, e.action, e.detail, e.prev_hash, e.hash, u.id AS user_id, u.email, u.display_name
+        let newest = match self.db.backend() {
+            dialect::Backend::Sqlite => "e.rowid",
+            dialect::Backend::Postgres => "e.id",
+        };
+        let rows = self
+            .db
+            .read(format!(
+                r#"
+            SELECT e.id, e.created_at, e.action, e.detail, e.prev_hash, e.hash, u.id AS user_id, u.email AS user_email, u.display_name AS user_name
             FROM system_audit_events e LEFT JOIN users u ON u.id = e.actor_user_id
-            ORDER BY e.created_at DESC LIMIT ?1
-            "#,
-        )
-        .bind(limit.clamp(1, 1000))
-        .fetch_all(self.reader())
-        .await?;
+            ORDER BY e.created_at DESC, {newest} DESC LIMIT ?1
+            "#
+            ))
+            .bind(limit.clamp(1, 1000))
+            .fetch_all()
+            .await?;
         Ok(rows
             .into_iter()
-            .map(|row| SystemAuditEvent {
-                id: row.get("id"),
-                created_at: row.get("created_at"),
-                action: row.get("action"),
-                detail: row.get("detail"),
-                prev_hash: row.get("prev_hash"),
-                hash: row.get("hash"),
-                actor: row.get::<Option<String>, _>("user_id").map(|id| SharedUser {
-                    id,
-                    email: row.get("email"),
-                    display_name: row.get::<Option<String>, _>("display_name").unwrap_or_default(),
-                }),
+            .map(|row| {
+                Ok(SystemAuditEvent {
+                    id: row.get("id")?,
+                    created_at: row.get("created_at")?,
+                    action: row.get("action")?,
+                    detail: row.get("detail")?,
+                    prev_hash: row.get("prev_hash")?,
+                    hash: row.get("hash")?,
+                    actor: row.person("user")?,
+                })
             })
-            .collect())
+            .collect::<Result<_, sqlx::Error>>()?)
     }
 
     /// A page of audit events, oldest first, for an export: those recorded
@@ -636,41 +666,41 @@ impl StorageEngine {
         limit: i64,
         identity_only: bool,
     ) -> Result<Vec<SystemAuditEvent>> {
-        let rows = sqlx::query(
-            r#"
-            SELECT e.id, e.created_at, e.action, e.detail, e.prev_hash, e.hash, u.id AS user_id, u.email, u.display_name
+        let rows = self
+            .db
+            .read(
+                r#"
+            SELECT e.id, e.created_at, e.action, e.detail, e.prev_hash, e.hash, u.id AS user_id, u.email AS user_email, u.display_name AS user_name
             FROM system_audit_events e LEFT JOIN users u ON u.id = e.actor_user_id
-            WHERE (?1 IS NULL OR e.created_at >= ?1)
-              AND (?2 IS NULL OR e.created_at < ?2)
-              AND (?3 IS NULL OR e.created_at > ?3 OR (e.created_at = ?3 AND e.id > ?4))
+            WHERE (CAST(?1 AS TEXT) IS NULL OR e.created_at >= ?1)
+              AND (CAST(?2 AS TEXT) IS NULL OR e.created_at < ?2)
+              AND (CAST(?3 AS TEXT) IS NULL OR e.created_at > ?3 OR (e.created_at = ?3 AND e.id > ?4))
               AND (?6 = 0 OR e.action LIKE 'identity\_%' ESCAPE '\' OR e.action = 'break_glass_sign_in')
             ORDER BY e.created_at ASC, e.id ASC LIMIT ?5
             "#,
-        )
-        .bind(from)
-        .bind(until)
-        .bind(after.map(|(at, _)| at))
-        .bind(after.map(|(_, id)| id))
-        .bind(limit.clamp(1, 5000))
-        .bind(i64::from(identity_only))
-        .fetch_all(self.reader())
-        .await?;
+            )
+            .bind(from)
+            .bind(until)
+            .bind(after.map(|(at, _)| at))
+            .bind(after.map(|(_, id)| id))
+            .bind(limit.clamp(1, 5000))
+            .bind(i64::from(identity_only))
+            .fetch_all()
+            .await?;
         Ok(rows
             .into_iter()
-            .map(|row| SystemAuditEvent {
-                id: row.get("id"),
-                created_at: row.get("created_at"),
-                action: row.get("action"),
-                detail: row.get("detail"),
-                prev_hash: row.get("prev_hash"),
-                hash: row.get("hash"),
-                actor: row.get::<Option<String>, _>("user_id").map(|id| SharedUser {
-                    id,
-                    email: row.get("email"),
-                    display_name: row.get::<Option<String>, _>("display_name").unwrap_or_default(),
-                }),
+            .map(|row| {
+                Ok(SystemAuditEvent {
+                    id: row.get("id")?,
+                    created_at: row.get("created_at")?,
+                    action: row.get("action")?,
+                    detail: row.get("detail")?,
+                    prev_hash: row.get("prev_hash")?,
+                    hash: row.get("hash")?,
+                    actor: row.person("user")?,
+                })
             })
-            .collect())
+            .collect::<Result<_, sqlx::Error>>()?)
     }
 
     /// How many audit events fall in the same range.
@@ -684,23 +714,24 @@ impl StorageEngine {
         until: Option<&str>,
         identity_only: bool,
     ) -> Result<i64> {
-        Ok(sqlx::query_scalar::<_, i64>(
-            "SELECT COUNT(*) FROM system_audit_events e WHERE (?1 IS NULL OR e.created_at >= ?1) AND (?2 IS NULL OR e.created_at < ?2) AND (?3 = 0 OR e.action LIKE 'identity\\_%' ESCAPE '\\' OR e.action = 'break_glass_sign_in')",
+        Ok(self.db.read(
+            "SELECT COUNT(*) FROM system_audit_events e WHERE (CAST(?1 AS TEXT) IS NULL OR e.created_at >= ?1) AND (CAST(?2 AS TEXT) IS NULL OR e.created_at < ?2) AND (?3 = 0 OR e.action LIKE 'identity\\_%' ESCAPE '\\' OR e.action = 'break_glass_sign_in')",
         )
         .bind(from)
         .bind(until)
         .bind(i64::from(identity_only))
-        .fetch_one(self.reader())
+        .scalar::<i64>()
         .await?)
     }
 
     /// Deletes system audit events recorded before `cutoff`.
     pub async fn prune_system_events(&self, cutoff: &str) -> Result<u64> {
-        Ok(sqlx::query("DELETE FROM system_audit_events WHERE created_at < ?1")
+        Ok(self
+            .db
+            .write("DELETE FROM system_audit_events WHERE created_at < ?1")
             .bind(cutoff)
-            .execute(self.db.writer())
-            .await?
-            .rows_affected())
+            .execute()
+            .await?)
     }
 }
 
@@ -917,7 +948,7 @@ mod tests {
         let events = storage.list_system_events(10).await.unwrap();
         assert_eq!(events[0].actor.as_ref().unwrap().display_name, "Owner");
 
-        storage.db.writer().close().await;
+        drop(storage);
         let _ = std::fs::remove_dir_all(data_dir);
     }
 }
