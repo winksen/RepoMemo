@@ -1798,6 +1798,24 @@ ok",
     }
 
     #[test]
+    fn the_dialog_offers_the_listed_providers_at_their_addresses() {
+        let dialog = include_str!("../../../apps/desktop/src/web/cairn-admin/ConnectionsPanel.tsx");
+        let offered: Vec<&str> = dialog
+            .lines()
+            .filter(|line| line.trim_start().starts_with("{ label: "))
+            .filter_map(|line| line.split("value: \"https://").nth(1)?.split('"').next())
+            .collect();
+        let listed: Vec<String> = super::LISTED_PROVIDERS
+            .iter()
+            .map(|(host, path)| format!("{host}{path}"))
+            .collect();
+        assert_eq!(
+            offered, listed,
+            "ConnectionsPanel.tsx and repomemo-ai list different providers"
+        );
+    }
+
+    #[test]
     fn an_operators_list_may_name_ports_suffixes_and_gateways() {
         use super::{check_provider_url_for, parse_allowed_host, validate_allowed_host, AllowedHost, EndpointPolicy};
         assert_eq!(

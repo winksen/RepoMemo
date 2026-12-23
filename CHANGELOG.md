@@ -2,6 +2,19 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.12.11 (2026-12-23)
+
+Choose Claude, GPT, Gemini or Kimi by name
+
+### Added
+- **CAIRN administration › Models › Add connection** offers Claude, GPT, Gemini, Kimi, Mistral, DeepSeek and Groq by name and fills in the name and address. What is left is the key and the confirmation. Any other server is under *Other (OpenAI-compatible)*.
+
+### Changed
+- Choosing another provider in the dialog clears the key and the confirmation, so neither is used for an address it was not given for.
+
+### Checks
+- typecheck, the accessibility, wording, style and desktop checks, fmt and clippy for the AI crate pass. A test of the dialog and one that compares its list with the server's were added, not run.
+
 ## V0.12.10 (2026-12-23)
 
 Listed providers reachable by default
