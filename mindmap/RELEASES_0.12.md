@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.12 (data foundations)
 
-> **Current:** `V0.12.77` (2026-12-23) · **Next:** the first 🔜 row below
+> **Current:** `V0.12.78` (2026-12-23) · **Next:** the first 🔜 row below
 
 > **Theme:** One storage layer on SQLite and PostgreSQL, safe under many writers, with durable jobs, files that can live elsewhere, and an API a script can rely on · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -101,7 +101,7 @@
 | **V0.12.75** | 🧪 2026-12-23 | DA. PostgreSQL: CAIRN | 🔧 | Port: routines | Port `agent_routines.rs (19)` to both databases with the recipe | Its tests pass on both databases and it leaves the owed list |
 | **V0.12.76** | 🧪 2026-12-23 | DA. PostgreSQL: CAIRN | 🔧 | Port: shared chats | Port `agent_shares.rs (12)` to both databases with the recipe | Its tests pass on both databases and it leaves the owed list |
 | **V0.12.77** | 🧪 2026-12-23 | DA. PostgreSQL: CAIRN | 🔧 | Port: upkeep | Port `agent_upkeep.rs (11)` to both databases with the recipe | Its tests pass on both databases and it leaves the owed list |
-| **V0.12.78** | 🔜 | DA. PostgreSQL: CAIRN | 🔧 | Port: corrections | Port `agent_corrections.rs (5)` to both databases with the recipe | Its tests pass on both databases and it leaves the owed list |
+| **V0.12.78** | 🧪 2026-12-23 | DA. PostgreSQL: CAIRN | 🔧 | Port: corrections | Port `agent_corrections.rs (5)` to both databases with the recipe | Its tests pass on both databases and it leaves the owed list |
 | **V0.12.79** | 🔜 | DA. PostgreSQL: CAIRN | 🔧 | Port: chats | Port `chat.rs (13)` to both databases with the recipe | Its tests pass on both databases and it leaves the owed list |
 | **V0.12.80** | 🔜 | DB. PostgreSQL: system and archives | 🔧 | Port: system administration (was V0.11.180) | Port `system.rs` (37) to both databases with the recipe | Its tests pass on both databases and it leaves the owed list |
 | **V0.12.81** | 🔜 | DB. PostgreSQL: system and archives | 🔧 | Port: mail | Port `mail.rs (20)` to both databases with the recipe | Its tests pass on both databases and it leaves the owed list |
