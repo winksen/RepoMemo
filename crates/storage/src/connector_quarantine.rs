@@ -94,7 +94,6 @@ impl StorageEngine {
 #[cfg(test)]
 mod tests {
     crate::tests_postgres::on_both! {
-        #[ignore = "needs publications (V0.12.33)"]
         async fn a_quarantine_keeps_its_first_reason_and_ends_once(storage) {
             let (_, workspace, file) = crate::tests_postgres::person_workspace_file(storage, "guide.md").await;
             let source = storage.get_artifact(&file).await.unwrap().summary.source_id;

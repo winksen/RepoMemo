@@ -49,7 +49,7 @@ impl StorageEngine {
         // An address nobody can guess and that says nothing about the workspace or the file.
         let slug = Uuid::new_v4().simple().to_string();
         let now = Utc::now().to_rfc3339();
-        sqlx::query(
+        self.db.write(
             r#"INSERT INTO publications (id, workspace_id, slug, title, body_markdown, snapshot_hash, status, version,
                  source_artifact_id, published_by_user_id, published_at, updated_at)
                VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'published', 1, ?7, ?8, ?9, ?9)"#,
@@ -63,18 +63,18 @@ impl StorageEngine {
         .bind(source_artifact_id)
         .bind(user_id)
         .bind(now)
-        .execute(self.db.writer())
+        .execute()
         .await?;
         self.publication(&id).await
     }
 
     pub async fn publication(&self, id: &str) -> Result<Publication> {
-        let row = sqlx::query_as::<_, Row>(sqlx::AssertSqlSafe(format!(
-            "SELECT {COLUMNS} FROM publications WHERE id = ?1"
-        )))
-        .bind(id)
-        .fetch_optional(self.reader())
-        .await?;
+        let row = self
+            .db
+            .read(format!("SELECT {COLUMNS} FROM publications WHERE id = ?1"))
+            .bind(id)
+            .fetch_optional_as::<Row>()
+            .await?;
         match row {
             Some(row) => Ok(publication_of(row)),
             None => repomemo_domain::bail_not_found!("Publication was not found."),
@@ -82,33 +82,39 @@ impl StorageEngine {
     }
 
     pub async fn list_publications(&self, workspace_id: &str) -> Result<Vec<Publication>> {
-        Ok(sqlx::query_as::<_, Row>(sqlx::AssertSqlSafe(format!(
-            "SELECT {COLUMNS} FROM publications WHERE workspace_id = ?1 ORDER BY published_at DESC"
-        )))
-        .bind(workspace_id)
-        .fetch_all(self.reader())
-        .await?
-        .into_iter()
-        .map(publication_of)
-        .collect())
+        Ok(self
+            .db
+            .read(format!(
+                "SELECT {COLUMNS} FROM publications WHERE workspace_id = ?1 ORDER BY published_at DESC, id"
+            ))
+            .bind(workspace_id)
+            .fetch_all_as::<Row>()
+            .await?
+            .into_iter()
+            .map(publication_of)
+            .collect())
     }
 
     /// The published snapshot of a file, if one is live.
     pub async fn live_publication_of(&self, artifact_id: &str) -> Result<Option<Publication>> {
-        let row = sqlx::query_as::<_, Row>(sqlx::AssertSqlSafe(format!(
-            "SELECT {COLUMNS} FROM publications WHERE source_artifact_id = ?1 AND status = 'published'"
-        )))
-        .bind(artifact_id)
-        .fetch_optional(self.reader())
-        .await?;
+        let row = self
+            .db
+            .read(format!(
+                "SELECT {COLUMNS} FROM publications WHERE source_artifact_id = ?1 AND status = 'published'"
+            ))
+            .bind(artifact_id)
+            .fetch_optional_as::<Row>()
+            .await?;
         Ok(row.map(publication_of))
     }
 
     /// The text a snapshot holds, for the publisher's preview of what readers see (and, later, for the public routes).
     pub async fn publication_body(&self, id: &str) -> Result<String> {
-        match sqlx::query_scalar::<_, String>("SELECT body_markdown FROM publications WHERE id = ?1")
+        match self
+            .db
+            .read("SELECT body_markdown FROM publications WHERE id = ?1")
             .bind(id)
-            .fetch_optional(self.reader())
+            .scalar_optional::<String>()
             .await?
         {
             Some(body) => Ok(body),
@@ -122,11 +128,12 @@ impl StorageEngine {
             repomemo_domain::bail_invalid!("That is not a publication status.");
         }
         self.publication(id).await?;
-        sqlx::query("UPDATE publications SET status = ?2, version = version + 1, updated_at = ?3 WHERE id = ?1")
+        self.db
+            .write("UPDATE publications SET status = ?2, version = version + 1, updated_at = ?3 WHERE id = ?1")
             .bind(id)
             .bind(status)
             .bind(Utc::now().to_rfc3339())
-            .execute(self.db.writer())
+            .execute()
             .await?;
         self.publication(id).await
     }
@@ -139,28 +146,28 @@ impl StorageEngine {
         snapshot_hash: &str,
     ) -> Result<Publication> {
         self.publication(id).await?;
-        sqlx::query(
+        self.db.write(
             "UPDATE publications SET body_markdown = ?2, snapshot_hash = ?3, status = 'published', version = version + 1, updated_at = ?4 WHERE id = ?1",
         )
         .bind(id)
         .bind(body_markdown)
         .bind(snapshot_hash)
         .bind(Utc::now().to_rfc3339())
-        .execute(self.db.writer())
+        .execute()
         .await?;
         self.publication(id).await
     }
 
     /// Stops serving every live snapshot made from files of a source (its access was lost). They stay recorded as stale.
     pub async fn mark_source_publications_stale(&self, source_id: &str) -> Result<u64> {
-        let done = sqlx::query(
+        let done = self.db.write(
             "UPDATE publications SET status = 'stale', version = version + 1, updated_at = ?2 WHERE status = 'published' AND source_artifact_id IN (SELECT id FROM artifacts WHERE source_id = ?1)",
         )
         .bind(source_id)
         .bind(Utc::now().to_rfc3339())
-        .execute(self.db.writer())
+        .execute()
         .await?;
-        Ok(done.rows_affected())
+        Ok(done)
     }
 
     /// The index served to anonymous readers: slug and title of live snapshots, newest first, optionally matching words in the
@@ -170,22 +177,57 @@ impl StorageEngine {
             let escaped = text.replace('\\', "\\\\").replace('%', "\\%").replace('_', "\\_");
             format!("%{escaped}%")
         });
-        Ok(sqlx::query_as::<_, (String, String)>(
-            "SELECT slug, title FROM publications WHERE status = 'published' AND (?1 IS NULL OR title LIKE ?1 ESCAPE '\\' OR body_markdown LIKE ?1 ESCAPE '\\') ORDER BY published_at DESC LIMIT ?2",
+        Ok(self.db.read(
+            "SELECT slug, title FROM publications WHERE status = 'published' AND (CAST(?1 AS TEXT) IS NULL OR lower(title) LIKE lower(?1) ESCAPE '\\' OR lower(body_markdown) LIKE lower(?1) ESCAPE '\\') ORDER BY published_at DESC, id LIMIT ?2",
         )
         .bind(pattern)
         .bind(limit.clamp(1, 200))
-        .fetch_all(self.reader())
+        .fetch_all_as::<(String, String)>()
         .await?)
     }
 
     /// A live snapshot by its public address: title, text and version. Anything else is none.
     pub async fn public_page(&self, slug: &str) -> Result<Option<(String, String, i64)>> {
-        Ok(sqlx::query_as::<_, (String, String, i64)>(
-            "SELECT title, body_markdown, version FROM publications WHERE slug = ?1 AND status = 'published'",
-        )
-        .bind(slug)
-        .fetch_optional(self.reader())
-        .await?)
+        Ok(self
+            .db
+            .read("SELECT title, body_markdown, version FROM publications WHERE slug = ?1 AND status = 'published'")
+            .bind(slug)
+            .fetch_optional_as::<(String, String, i64)>()
+            .await?)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    crate::tests_postgres::on_both! {
+        async fn a_snapshot_is_published_found_replaced_and_withdrawn(storage) {
+            let (user, workspace, file) = crate::tests_postgres::person_workspace_file(storage, "guide.md").await;
+            let made = storage
+                .create_publication(&workspace, "Guide", "Save 50% today", "h1", &file, &user)
+                .await
+                .unwrap();
+            assert_eq!((made.status.as_str(), made.version), ("published", 1));
+            assert_eq!(storage.live_publication_of(&file).await.unwrap().unwrap().id, made.id);
+            assert_eq!(storage.list_publications(&workspace).await.unwrap().len(), 1);
+            for (words, found) in [(None, 1), (Some("GUIDE"), 1), (Some("50%"), 1), (Some("5_%"), 0), (Some("other"), 0)] {
+                assert_eq!(storage.public_index(words, 10).await.unwrap().len(), found, "{words:?}");
+            }
+
+            storage.replace_publication_snapshot(&made.id, "New text", "h2").await.unwrap();
+            assert_eq!(storage.publication_body(&made.id).await.unwrap(), "New text");
+            assert_eq!(
+                storage.public_page(&made.slug).await.unwrap(),
+                Some(("Guide".to_owned(), "New text".to_owned(), 2))
+            );
+
+            // Nothing is served once its source is lost or it is withdrawn.
+            let source = storage.get_artifact(&file).await.unwrap().summary.source_id;
+            assert_eq!(storage.mark_source_publications_stale(&source).await.unwrap(), 1);
+            assert_eq!(storage.mark_source_publications_stale(&source).await.unwrap(), 0);
+            assert_eq!(storage.public_page(&made.slug).await.unwrap(), None);
+            assert_eq!(storage.set_publication_status(&made.id, "withdrawn").await.unwrap().version, 4);
+            assert!(storage.set_publication_status(&made.id, "gone").await.is_err());
+            assert!(storage.publication("nothing").await.is_err());
+        }
     }
 }

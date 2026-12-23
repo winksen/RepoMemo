@@ -141,7 +141,6 @@ mod tests {
     use super::*;
 
     crate::tests_postgres::on_both! {
-        #[ignore = "needs publications (V0.12.33)"]
         async fn an_archive_says_where_things_came_from(storage) {
             let (user, workspace, file) = crate::tests_postgres::person_workspace_file(storage, "guide.md").await;
             let provider = serde_json::json!({ "provider": "github" });
