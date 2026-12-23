@@ -29,33 +29,24 @@ const SELECT_PROJECT: &str = r#"
     LEFT JOIN users AS owner ON owner.id = project.owner_user_id
     LEFT JOIN users AS creator ON creator.id = project.created_by_user_id"#;
 
-fn project_person(row: &SqliteRow, prefix: &str) -> Option<SharedUser> {
-    let id: Option<String> = row.get(format!("{prefix}_id").as_str());
-    id.map(|id| SharedUser {
-        id,
-        display_name: row.get(format!("{prefix}_name").as_str()),
-        email: row.get(format!("{prefix}_email").as_str()),
+fn project_from(row: &db::DbRow) -> Result<Project, sqlx::Error> {
+    Ok(Project {
+        id: row.get("id")?,
+        workspace_id: row.get("workspace_id")?,
+        name: row.get("name")?,
+        goal: row.get("goal")?,
+        status: row.get("status")?,
+        owner: row.person("owner")?,
+        created_by: row.person("creator")?,
+        target_date: row.get("target_date")?,
+        task_count: row.get("task_count")?,
+        open_task_count: row.get("open_task_count")?,
+        health: row.get("health")?,
+        health_updated_at: row.get("health_updated_at")?,
+        archived_at: row.get("archived_at")?,
+        created_at: row.get("created_at")?,
+        updated_at: row.get("updated_at")?,
     })
-}
-
-fn project_from(row: &SqliteRow) -> Project {
-    Project {
-        id: row.get("id"),
-        workspace_id: row.get("workspace_id"),
-        name: row.get("name"),
-        goal: row.get("goal"),
-        status: row.get("status"),
-        owner: project_person(row, "owner"),
-        created_by: project_person(row, "creator"),
-        target_date: row.get("target_date"),
-        task_count: row.get("task_count"),
-        open_task_count: row.get("open_task_count"),
-        health: row.get("health"),
-        health_updated_at: row.get("health_updated_at"),
-        archived_at: row.get("archived_at"),
-        created_at: row.get("created_at"),
-        updated_at: row.get("updated_at"),
-    }
 }
 
 impl StorageEngine {
@@ -63,32 +54,34 @@ impl StorageEngine {
     /// left out.
     pub async fn list_projects(&self, workspace_id: &str, status: Option<&str>) -> Result<Vec<Project>> {
         let filter = match status {
-            Some(_) => "AND project.status = ?2",
-            None => "AND project.status != 'archived' AND ?2 IS NULL",
+            Some(_) => "= ?2",
+            None => "!= 'archived'",
         };
-        let rows = sqlx::query(sqlx::AssertSqlSafe(format!(
-            "{SELECT_PROJECT} WHERE project.workspace_id = ?1 {filter} ORDER BY project.updated_at DESC, project.name ASC"
-        )))
+        let rows = self.db.read(format!(
+            "{SELECT_PROJECT} WHERE project.workspace_id = ?1 AND project.status {filter} ORDER BY project.updated_at DESC, project.name ASC, project.id"
+        ))
         .bind(workspace_id)
         .bind(status)
-        .fetch_all(self.reader())
+        .fetch_all()
         .await?;
-        Ok(rows.iter().map(project_from).collect())
+        Ok(rows.iter().map(project_from).collect::<Result<_, _>>()?)
     }
 
     pub async fn get_project(&self, project_id: &str) -> Result<Project> {
-        sqlx::query(sqlx::AssertSqlSafe(format!("{SELECT_PROJECT} WHERE project.id = ?1")))
+        self.db
+            .read(format!("{SELECT_PROJECT} WHERE project.id = ?1"))
             .bind(project_id)
-            .fetch_optional(self.reader())
+            .fetch_optional()
             .await?
             .map(|row| project_from(&row))
+            .transpose()?
             .ok_or_else(|| repomemo_domain::not_found!("Project was not found."))
     }
 
     pub async fn create_project(&self, workspace_id: &str, created_by: &str, project: NewProject) -> Result<Project> {
         let id = Uuid::new_v4().to_string();
         let now = Utc::now().to_rfc3339();
-        sqlx::query(
+        self.db.write(
             "INSERT INTO workspace_projects (id, workspace_id, name, goal, status, owner_user_id, created_by_user_id, target_date, created_at, updated_at)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?9)",
         )
@@ -101,14 +94,14 @@ impl StorageEngine {
         .bind(created_by)
         .bind(project.target_date)
         .bind(&now)
-        .execute(self.db.writer())
+        .execute()
         .await?;
         self.get_project(&id).await
     }
 
     /// Replaces the project's name, goal, lifecycle, owner and target date. An archived project must be restored first.
     pub async fn update_project(&self, project_id: &str, project: NewProject) -> Result<Project> {
-        let changed = sqlx::query(
+        let changed = self.db.write(
             "UPDATE workspace_projects SET name = ?2, goal = ?3, status = ?4, owner_user_id = ?5, target_date = ?6, updated_at = ?7
              WHERE id = ?1 AND status != 'archived'",
         )
@@ -119,9 +112,9 @@ impl StorageEngine {
         .bind(project.owner_user_id)
         .bind(project.target_date)
         .bind(Utc::now().to_rfc3339())
-        .execute(self.db.writer())
+        .execute()
         .await?;
-        if changed.rows_affected() == 0 {
+        if changed == 0 {
             // Either it does not exist (not found) or it is archived (a conflict the caller words).
             self.get_project(project_id).await?;
             repomemo_domain::bail_conflict!("An archived project is restored before it is changed.");
@@ -132,20 +125,18 @@ impl StorageEngine {
     /// Archives a project (it and its tasks stay readable), or restores it to `active`.
     pub async fn set_project_archived(&self, project_id: &str, archived: bool) -> Result<Project> {
         let now = Utc::now().to_rfc3339();
-        let changed = if archived {
-            sqlx::query(
-                "UPDATE workspace_projects SET status = 'archived', archived_at = ?2, updated_at = ?2 WHERE id = ?1",
-            )
-        } else {
-            sqlx::query(
-                "UPDATE workspace_projects SET status = 'active', archived_at = NULL, updated_at = ?2 WHERE id = ?1",
-            )
-        }
-        .bind(project_id)
-        .bind(now)
-        .execute(self.db.writer())
-        .await?;
-        if changed.rows_affected() == 0 {
+        let changed = self
+            .db
+            .write(if archived {
+                "UPDATE workspace_projects SET status = 'archived', archived_at = ?2, updated_at = ?2 WHERE id = ?1"
+            } else {
+                "UPDATE workspace_projects SET status = 'active', archived_at = NULL, updated_at = ?2 WHERE id = ?1"
+            })
+            .bind(project_id)
+            .bind(now)
+            .execute()
+            .await?;
+        if changed == 0 {
             repomemo_domain::bail_not_found!("Project was not found.");
         }
         self.get_project(project_id).await
