@@ -25,57 +25,66 @@ pub struct StoredImportedApproval {
 impl StorageEngine {
     /// The decisions that came with an imported archive, newest first.
     pub async fn imported_approvals(&self, card_id: &str) -> Result<Vec<StoredImportedApproval>> {
-        let rows = sqlx::query(
-            r#"SELECT revision, decision, person_label, note, decided_at
+        let rows = self
+            .db
+            .read(
+                r#"SELECT revision, decision, person_label, note, decided_at
                FROM memory_card_imported_approvals WHERE card_id = ?1 ORDER BY id DESC"#,
-        )
-        .bind(card_id)
-        .fetch_all(self.reader())
-        .await?;
+            )
+            .bind(card_id)
+            .fetch_all_as::<(i64, String, String, String, String)>()
+            .await?;
         Ok(rows
-            .iter()
-            .map(|row| StoredImportedApproval {
-                revision: row.get("revision"),
-                decision: row.get("decision"),
-                person: row.get("person_label"),
-                note: row.get("note"),
-                decided_at: row.get("decided_at"),
-            })
+            .into_iter()
+            .map(
+                |(revision, decision, person, note, decided_at)| StoredImportedApproval {
+                    revision,
+                    decision,
+                    person,
+                    note,
+                    decided_at,
+                },
+            )
             .collect())
     }
 
     /// Every decision about the card, newest first.
     pub async fn memory_approval_history(&self, card_id: &str) -> Result<Vec<StoredApproval>> {
-        let rows = sqlx::query(
-            r#"
+        let rows = self
+            .db
+            .read(
+                r#"
             SELECT approval.revision, approval.decision, approval.note, approval.created_at,
-                   users.id AS user_id, users.display_name AS user_name, users.email AS user_email
+                   users.id, users.display_name, users.email
             FROM memory_card_approvals AS approval
             LEFT JOIN users ON users.id = approval.user_id
             WHERE approval.card_id = ?1
             ORDER BY approval.id DESC
             "#,
-        )
-        .bind(card_id)
-        .fetch_all(self.reader())
-        .await?;
+            )
+            .bind(card_id)
+            .fetch_all()
+            .await?;
         Ok(rows
             .iter()
             .map(|row| {
-                let user_id: Option<String> = row.get("user_id");
-                StoredApproval {
-                    revision: row.get("revision"),
-                    decision: row.get("decision"),
-                    note: row.get("note"),
-                    created_at: row.get("created_at"),
-                    user: user_id.map(|id| SharedUser {
-                        id,
-                        display_name: row.get("user_name"),
-                        email: row.get("user_email"),
-                    }),
-                }
+                let user_id: Option<String> = row.get(4)?;
+                Ok(StoredApproval {
+                    revision: row.get(0)?,
+                    decision: row.get(1)?,
+                    note: row.get(2)?,
+                    created_at: row.get(3)?,
+                    user: match user_id {
+                        Some(id) => Some(SharedUser {
+                            id,
+                            display_name: row.get(5)?,
+                            email: row.get(6)?,
+                        }),
+                        None => None,
+                    },
+                })
             })
-            .collect())
+            .collect::<Result<_, sqlx::Error>>()?)
     }
 
     /// Records a decision about `revision`. An approval is refused with a conflict unless `revision` is still the card's
@@ -88,24 +97,24 @@ impl StorageEngine {
         user_id: &str,
         note: &str,
     ) -> Result<()> {
-        let mut tx = self.db.writer().begin().await?;
-        let workspace_id = sqlx::query_scalar::<_, String>("SELECT workspace_id FROM memory_cards WHERE id = ?1")
+        let mut tx = self.db.begin().await?;
+        let workspace_id = tx
+            .query("SELECT workspace_id FROM memory_cards WHERE id = ?1")
             .bind(card_id)
-            .fetch_optional(&mut *tx)
+            .scalar_optional::<String>()
             .await?
             .ok_or_else(|| repomemo_domain::not_found!("Memory card was not found."))?;
-        let newest = sqlx::query_scalar::<_, i64>(
-            "SELECT COALESCE(MAX(revision), 0) FROM memory_card_revisions WHERE card_id = ?1",
-        )
-        .bind(card_id)
-        .fetch_one(&mut *tx)
-        .await?;
+        let newest = tx
+            .query("SELECT COALESCE(MAX(revision), 0) FROM memory_card_revisions WHERE card_id = ?1")
+            .bind(card_id)
+            .scalar::<i64>()
+            .await?;
         if revision != newest {
             repomemo_domain::bail_conflict!(
                 "This card is now at revision {newest}; revision {revision} is not the one to decide on. Read the newer text first."
             );
         }
-        sqlx::query(
+        tx.query(
             r#"INSERT INTO memory_card_approvals (card_id, workspace_id, revision, decision, user_id, note, created_at)
                VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)"#,
         )
@@ -116,9 +125,37 @@ impl StorageEngine {
         .bind(user_id)
         .bind(note.trim())
         .bind(Utc::now().to_rfc3339())
-        .execute(&mut *tx)
+        .execute()
         .await?;
         tx.commit().await?;
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    crate::tests_postgres::on_both! {
+        async fn only_the_newest_revision_is_approved(storage) {
+            let (user, workspace, _) = crate::tests_postgres::person_workspace_file(storage, "guide.md").await;
+            for sql in [
+                "INSERT INTO memory_cards (id, workspace_id, title, body_markdown, source, created_at, updated_at) VALUES ('card', ?1, 'Card', 'It', 'user', '', '')",
+                "INSERT INTO memory_card_revisions (id, card_id, workspace_id, revision, title, body_markdown, source, created_at) VALUES ('r1', 'card', ?1, 1, 'Card', 'It', 'user', '')",
+                "INSERT INTO memory_card_revisions (id, card_id, workspace_id, revision, title, body_markdown, source, created_at) VALUES ('r2', 'card', ?1, 2, 'Card', 'It', 'user', '')",
+                "INSERT INTO memory_card_imported_approvals (card_id, workspace_id, revision, decision, person_label, note, decided_at, imported_at) VALUES ('card', ?1, 1, 'approved', 'Ada', 'fine', '', '')",
+            ] {
+                storage.db.write(sql).bind(&workspace).execute().await.unwrap();
+            }
+            assert!(storage.record_memory_approval("card", 1, "approved", &user, "").await.is_err());
+            assert!(storage.record_memory_approval("nothing", 1, "approved", &user, "").await.is_err());
+            storage.record_memory_approval("card", 2, "approved", &user, " good ").await.unwrap();
+            storage.record_memory_approval("card", 2, "withdrawn", &user, "").await.unwrap();
+            let history = storage.memory_approval_history("card").await.unwrap();
+            assert_eq!(
+                history.iter().map(|entry| (entry.decision.as_str(), entry.note.as_str())).collect::<Vec<_>>(),
+                [("withdrawn", ""), ("approved", "good")]
+            );
+            assert_eq!(history[0].user.as_ref().unwrap().display_name, "Me");
+            assert_eq!(storage.imported_approvals("card").await.unwrap()[0].person, "Ada");
+        }
     }
 }
