@@ -97,11 +97,12 @@ impl CairnPreferences {
 impl StorageEngine {
     /// A person's preferences, and when they last changed them; the defaults for a person who never saved any.
     pub async fn get_cairn_preferences(&self, user_id: &str) -> Result<(CairnPreferences, Option<String>)> {
-        let row: Option<(String, String)> =
-            sqlx::query_as("SELECT preferences_json, updated_at FROM person_cairn_preferences WHERE user_id = ?1")
-                .bind(user_id)
-                .fetch_optional(self.reader())
-                .await?;
+        let row: Option<(String, String)> = self
+            .db
+            .read("SELECT preferences_json, updated_at FROM person_cairn_preferences WHERE user_id = ?1")
+            .bind(user_id)
+            .fetch_optional_as()
+            .await?;
         Ok(match row {
             Some((json, at)) => (serde_json::from_str(&json).unwrap_or_default(), Some(at)),
             None => (CairnPreferences::default(), None),
@@ -114,14 +115,14 @@ impl StorageEngine {
         if preferences.models.len() > PREFERRED_MODELS_MAX {
             repomemo_domain::bail_invalid!("Preferred models are kept for at most {PREFERRED_MODELS_MAX} workspaces.");
         }
-        sqlx::query(
+        self.db.write(
             "INSERT INTO person_cairn_preferences (user_id, preferences_json, updated_at) VALUES (?1, ?2, ?3)
              ON CONFLICT(user_id) DO UPDATE SET preferences_json = excluded.preferences_json, updated_at = excluded.updated_at",
         )
         .bind(user_id)
         .bind(serde_json::to_string(preferences)?)
         .bind(Utc::now().to_rfc3339())
-        .execute(self.db.writer())
+        .execute()
         .await?;
         Ok(())
     }
