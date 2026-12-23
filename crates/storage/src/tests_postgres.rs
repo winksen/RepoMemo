@@ -8,7 +8,8 @@ use sqlx::{
     Row,
 };
 
-use super::{StorageConfig, StorageEngine, POSTGRES_MIGRATOR};
+use super::{NewArtifact, StorageConfig, StorageEngine, POSTGRES_MIGRATOR};
+use repomemo_domain::{ArtifactType, SourceType};
 
 /// A pool whose every connection works inside a schema that did not exist before, or nothing when no database is named.
 async fn fresh_schema() -> Option<(PgPool, PgPool, String)> {
@@ -388,4 +389,38 @@ async fn postgres_sign_in_flow() {
     };
     sign_in_flow(&pg.engine).await;
     pg.finish().await;
+}
+
+/// A document called `title`, stored in a workspace as an upload. Returns its id.
+pub(crate) async fn add_file(storage: &StorageEngine, workspace: &str, title: &str) -> String {
+    let source = storage
+        .create_or_get_source(workspace, SourceType::Upload, "Uploads", None)
+        .await
+        .unwrap();
+    let hash = StorageEngine::content_hash(title.as_bytes());
+    storage
+        .store_blob(&hash, title.as_bytes(), Some("text/markdown"))
+        .await
+        .unwrap();
+    let file = NewArtifact {
+        workspace_id: workspace.to_owned(),
+        source_id: source.id,
+        artifact_type: ArtifactType::MarkdownDoc,
+        title: title.to_owned(),
+        path: title.to_owned(),
+        content_hash: hash,
+        mime_type: Some("text/markdown".to_owned()),
+        language: None,
+        size_bytes: 4,
+        metadata: serde_json::json!({ "kept": true }),
+    };
+    storage.store_artifact(file).await.unwrap().artifact.id
+}
+
+/// What a test of something that hangs on a file starts from: a person, a workspace and a document in it. Returns their ids.
+pub(crate) async fn person_workspace_file(storage: &StorageEngine, title: &str) -> (String, String, String) {
+    let user = storage.create_user("me@example.com", "Me", "hash").await.unwrap().id;
+    let workspace = storage.create_workspace("Files").await.unwrap().id;
+    let file = add_file(storage, &workspace, title).await;
+    (user, workspace, file)
 }
