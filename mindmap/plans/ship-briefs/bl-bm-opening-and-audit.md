@@ -7,7 +7,7 @@ Procedure, migrations and verification rules: [README](README.md). The findings'
 - **Commit only what exists.**
   - The planning files: `mindmap/plans/2026-12-09-0.11-ship.md`, `mindmap/plans/ship-briefs/`, `mindmap/RELEASES_0.11.md`, `mindmap/security/2026-12-02-security-audit-rows.md`, `mindmap/ROADMAP.md`.
   - The study and the audit: `mindmap/analysis/2026-12-02-indexing-and-knowledge-study.md`, `mindmap/security/2026-12-02-0.12-security-audit.md`.
-  - What V0.12.0 planned: `.github/workflows/security-sweep.yml`, `scripts/security-scan.mjs`, `docs/SECURITY_SWEEPS.md`, `.claude/skills/security-sweep/`, plus the already modified `CLAUDE.md`, `docs/API.md`, `docs/DEVELOPMENT_COMMANDS.md` and `mindmap/TECHNICAL_MINDMAP.md`.
+  - What audit row 0 planned: `.github/workflows/security-sweep.yml`, `scripts/security-scan.mjs`, `docs/SECURITY_SWEEPS.md`, `.claude/skills/security-sweep/`, plus the already modified `CLAUDE.md`, `docs/API.md`, `docs/DEVELOPMENT_COMMANDS.md` and `mindmap/TECHNICAL_MINDMAP.md`.
 - **Leave out** `collections/`, `scripts/build-postman-collection.mjs` and `apps/desktop/tsconfig.node.tsbuildinfo`. They belong to other work. Ask the maintainer about them.
 - **Add the script** `"security:scan": "node scripts/security-scan.mjs"` to `package.json` if it is missing.
 - **Check:** `npm run docs:check`, `npm run container:check`.

@@ -1,4 +1,4 @@
-# The weekly security sweep (V0.12.0). CI reads the dependencies and the images on every push, but a new advisory against code
+# The weekly security sweep (V0.11.114). CI reads the dependencies and the images on every push, but a new advisory against code
 # that did not change, or a new CVE in a base image that was already released, stays unseen until the next commit. This workflow
 # reads main and the released images again every Monday, and adds the scans that are too slow or too noisy to block a pull
 # request: the whole git history for secrets, the workflows themselves, the desktop crate's dependencies, development tools, and

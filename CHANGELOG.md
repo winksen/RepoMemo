@@ -2,6 +2,16 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.12.2 (2026-12-23)
+
+Audit rows are not release numbers
+
+### Changed
+- For contributors: the 30 rows of the December security audit were labelled V0.12.0 to V0.12.29, although they shipped as 0.11 releases. They are now called audit rows 0 to 29, so a 0.12 number means one release only. Changelog entries older than V0.12.0 that mention V0.12.0 or the 0.12 index mean those audit rows.
+
+### Checks
+- `docs:check` no longer reports the audit's rows: they left the release indexes with V0.12.0.
+
 ## V0.12.1 (2026-12-23)
 
 One command stamps the version

@@ -7,7 +7,7 @@ description: Periodic security sweep of RepoMemo across every layer (server, sto
 
 A repeatable audit, built from Cloudflare's security-audit skill (coverage-led hunting, then validation that tries to refute
 each candidate) and the aitmpl vulnerability-scanner and supply-chain-guard skills, fitted to this repository. The first full
-run is the [0.12 audit](../../../mindmap/security/2026-12-02-0.12-security-audit.md); each run after it covers what changed since
+run is the [December audit](../../../mindmap/security/2026-12-02-0.12-security-audit.md); each run after it covers what changed since
 the last review and one rotating deep layer.
 
 ## Rules

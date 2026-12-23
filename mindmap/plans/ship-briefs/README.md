@@ -32,7 +32,7 @@ One brief per row of the [release index](../../RELEASES_0.11.md#every-release), 
    - [TECHNICAL_MINDMAP.md](../../TECHNICAL_MINDMAP.md): when a route, a setting, a migration or an architecture point changes.
    - [FUNCTIONAL_MINDMAP.md](../../FUNCTIONAL_MINDMAP.md): when behaviour changes.
    - The row's status in the release index and the roadmap: 🔜 becomes 🧪 with the date.
-   - For an audit row: the [audit](../../security/2026-12-02-0.12-security-audit.md)'s status column and the [0.12 index](../../security/2026-12-02-security-audit-rows.md).
+   - For an audit row: the [audit](../../security/2026-12-02-0.12-security-audit.md)'s status column and the [audit index](../../security/2026-12-02-security-audit-rows.md).
 7. **Checks before committing:**
    - Rust: `cargo fmt --all`, then clippy with `-D warnings` on the crates touched.
    - TypeScript: ask before `npm run typecheck`.

@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.12 (data foundations)
 
-> **Current:** `V0.12.1` (2026-12-23) · **Next:** the first 🔜 row below
+> **Current:** `V0.12.2` (2026-12-23) · **Next:** the first 🔜 row below
 
 > **Theme:** One storage layer on SQLite and PostgreSQL, safe under many writers, with durable jobs, files that can live elsewhere, and an API a script can rely on · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -25,7 +25,7 @@
 |---|---|---|---|---|---|---|
 | **V0.12.0** | 🧪 2026-12-23 | CU. Checks green again | 📘 | The plan up to 1.0 | Record the eleven lines from 0.12 to 0.22, move the open rows of 0.10 and 0.11 into them, move the index of the December audit out of the release indexes, give cloud AI providers a line of their own, and list the files in `CLAUDE.md` | Every line has its index, every open row says where it went, and no product code changes |
 | **V0.12.1** | 🧪 2026-12-23 | CU. Checks green again | 🔧 | One command stamps the version | `version:set` also writes the version in the README, both mindmaps, the roadmap header and the current release index, which are edited by hand today and have drifted to V0.11.465 | After `version:set`, `docs:check` reports no version mismatch |
-| **V0.12.2** | 🔜 | CU. Checks green again | 📘 | Audit rows are not release numbers | The rows of the December security audit are labelled V0.12.0 to V0.12.29 although they shipped as 0.11 releases; call them audit rows 0 to 29 wherever they are named | No document but the published changelog calls an audit row by a 0.12 number, and `docs:check` no longer asks for their changelog entries |
+| **V0.12.2** | 🧪 2026-12-23 | CU. Checks green again | 📘 | Audit rows are not release numbers | The rows of the December security audit are labelled V0.12.0 to V0.12.29 although they shipped as 0.11 releases; call them audit rows 0 to 29 wherever they are named | No document but the published changelog calls an audit row by a 0.12 number, and `docs:check` no longer asks for their changelog entries |
 | **V0.12.3** | 🔜 | CU. Checks green again | 📘 | Sixteen routes documented | Add the glossary, decision, label, kind, typed-link, connection, suggestion and local-proof routes to the API reference | `docs:check` finds a row for every route |
 | **V0.12.4** | 🔜 | CU. Checks green again | 📘 | The test database setting documented | Describe `REPOMEMO_TEST_DATABASE_URL` in the commands guide | `docs:check` finds no undescribed setting |
 | **V0.12.5** | 🔜 | CU. Checks green again | 🐞 | Donut slices are not mouse-only controls | The Overview's donut has clickable shapes no keyboard reaches; leave the choice to its legend buttons and mark the shapes as decoration | `a11y:check` passes and the legend still selects a slice |

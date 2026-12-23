@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The local security scan (V0.12.0): the dependency and secret scanners of the weekly sweep
+// The local security scan (V0.11.114): the dependency and secret scanners of the weekly sweep
 // (.github/workflows/security-sweep.yml), run on this machine. It reads files and lockfiles and asks the advisory
 // databases; nothing is built or started, and no file of the repository is changed.
 //

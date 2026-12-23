@@ -64,7 +64,7 @@ deep in the desktop app's or the document reader's tree is unmaintained (`proc-m
 - **PostgreSQL roles.** The PostgreSQL backend is not built (rows V0.11.168 to V0.11.198), so there are none to review.
 - gitleaks, and the weekly sweep workflow's Semgrep, Trivy and released-image results.
 - Running anything: the installers on a Windows machine, the personal edition with a second account, a live identity provider.
-- The changes that were themselves fixes of the 0.12 audit (V0.11.99 to V0.11.140) were not audited a second time line by line.
+- The changes that were themselves fixes of the December audit (V0.11.99 to V0.11.140) were not audited a second time line by line.
 - SW-1 and SW-3 have no automated test; nothing in the repository runs the installers.
 
 ## Rows

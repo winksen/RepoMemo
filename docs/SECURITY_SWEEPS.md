@@ -2,7 +2,7 @@
 
 How RepoMemo's security is checked again and again, not only once per review. Each layer of the product is read by at least one
 check that runs on its own schedule, and each check says where its findings go. The first full audit, which set this up, is the
-[0.12 audit](../mindmap/security/2026-12-02-0.12-security-audit.md); its fixes are the rows of [the audit's index](../mindmap/security/2026-12-02-security-audit-rows.md).
+[December audit](../mindmap/security/2026-12-02-0.12-security-audit.md); its fixes are the rows of [the audit's index](../mindmap/security/2026-12-02-security-audit-rows.md).
 
 ## What runs, and when
 
