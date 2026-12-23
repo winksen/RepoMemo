@@ -71,16 +71,27 @@ type ChainRow = (
 impl StorageEngine {
     /// Seals the events that are not in the chain yet, in the order they were written.
     pub async fn seal_audit_events(&self) -> Result<u64> {
-        let mut transaction = self.db.writer().begin().await?;
-        let head: Option<(i64, String)> =
-            sqlx::query_as("SELECT seq, hash FROM system_audit_events WHERE seq IS NOT NULL ORDER BY seq DESC LIMIT 1")
-                .fetch_optional(&mut *transaction)
+        let mut transaction = self.db.begin().await?;
+        // Two servers on one PostgreSQL would read the same head and both write the next number.
+        if transaction.backend() == dialect::Backend::Postgres {
+            transaction
+                .query("LOCK TABLE system_audit_events IN SHARE ROW EXCLUSIVE MODE")
+                .execute()
                 .await?;
+        }
+        let written = match transaction.backend() {
+            dialect::Backend::Sqlite => "rowid",
+            dialect::Backend::Postgres => "created_at, id",
+        };
+        let head: Option<(i64, String)> = transaction
+            .query("SELECT seq, hash FROM system_audit_events WHERE seq IS NOT NULL ORDER BY seq DESC LIMIT 1")
+            .fetch_optional_as()
+            .await?;
         let (mut seq, mut previous) = head.unwrap_or((0, String::new()));
-        let waiting: Vec<(String, String, Option<String>, String, String)> = sqlx::query_as(
-            "SELECT id, created_at, actor_user_id, action, detail FROM system_audit_events WHERE seq IS NULL ORDER BY rowid ASC",
+        let waiting: Vec<(String, String, Option<String>, String, String)> = transaction.query(
+            format!("SELECT id, created_at, actor_user_id, action, detail FROM system_audit_events WHERE seq IS NULL ORDER BY {written}"),
         )
-        .fetch_all(&mut *transaction)
+        .fetch_all_as()
         .await?;
         let sealed = waiting.len() as u64;
         for (id, created_at, actor, action, detail) in waiting {
@@ -95,7 +106,7 @@ impl StorageEngine {
                 action: &action,
                 detail: &detail,
             });
-            sqlx::query(
+            transaction.query(
                 "UPDATE system_audit_events SET seq = ?1, prev_hash = ?2, hash = ?3, actor_sealed = ?4 WHERE id = ?5",
             )
             .bind(seq)
@@ -103,7 +114,7 @@ impl StorageEngine {
             .bind(&hash)
             .bind(&actor)
             .bind(&id)
-            .execute(&mut *transaction)
+            .execute()
             .await?;
             previous = hash;
         }
@@ -114,10 +125,10 @@ impl StorageEngine {
     /// Walks the chain from the oldest event that is kept and reports the first place it does not hold.
     pub async fn verify_audit_chain(&self) -> Result<AuditVerification> {
         self.seal_audit_events().await?;
-        let rows: Vec<ChainRow> = sqlx::query_as(
+        let rows: Vec<ChainRow> = self.db.read(
             "SELECT seq, prev_hash, hash, id, created_at, actor_user_id, actor_sealed, action, detail FROM system_audit_events ORDER BY seq ASC",
         )
-        .fetch_all(self.reader())
+        .fetch_all_as()
         .await?;
         let mut verification = AuditVerification {
             checked: rows.len() as i64,
