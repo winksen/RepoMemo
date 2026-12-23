@@ -2,6 +2,16 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.12.0 (2026-12-23)
+
+The plan up to 1.0
+
+### Added
+- For contributors: the work left before 1.0 is written down as 2223 rows in eleven release lines, 0.12 to 0.22, one commit each. They cover the data layer, AI providers (Claude, GPT, Gemini, Kimi and others beside local models), search, speed, the three desktop systems, one person, teams, enterprises, finished screens, hardening and the release. The open rows of 0.10 and 0.11 moved into them. The security audit of December, once planned as 0.12 and shipped in 0.11, moves to `mindmap/security/` and leaves the 0.12 numbers to this work.
+
+### Checks
+- Text only; no product code changed. `docs:check` still reports the problems it had before, except the audit's rows; V0.12.1 to V0.12.7 close them.
+
 ## V0.11.501 (2026-12-22)
 
 README logo readable on dark theme

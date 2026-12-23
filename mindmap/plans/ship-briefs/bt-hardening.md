@@ -2,7 +2,7 @@
 
 Procedure: [README](README.md). Each security row's finding, with file references as of 2026-12-02: [the audit](../../security/2026-12-02-0.12-security-audit.md). **Every 🔒 row needs a test run.** Its test must show the attack refused, not only the code path.
 
-After each row, update the finding's status column in the audit and the matching row of [RELEASES_0.12.md](../../RELEASES_0.12.md).
+After each row, update the finding's status column in the audit and the matching row of [The audit's index](../../security/2026-12-02-security-audit-rows.md).
 
 ## V0.11.234 Tokens follow the account (SA-12, D10)
 

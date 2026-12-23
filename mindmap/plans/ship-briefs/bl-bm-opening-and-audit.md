@@ -5,7 +5,7 @@ Procedure, migrations and verification rules: [README](README.md). The findings'
 ## V0.11.114 Ship plan and audit fold
 
 - **Commit only what exists.**
-  - The planning files: `mindmap/plans/2026-12-09-0.11-ship.md`, `mindmap/plans/ship-briefs/`, `mindmap/RELEASES_0.11.md`, `mindmap/RELEASES_0.12.md`, `mindmap/ROADMAP.md`.
+  - The planning files: `mindmap/plans/2026-12-09-0.11-ship.md`, `mindmap/plans/ship-briefs/`, `mindmap/RELEASES_0.11.md`, `mindmap/security/2026-12-02-security-audit-rows.md`, `mindmap/ROADMAP.md`.
   - The study and the audit: `mindmap/analysis/2026-12-02-indexing-and-knowledge-study.md`, `mindmap/security/2026-12-02-0.12-security-audit.md`.
   - What V0.12.0 planned: `.github/workflows/security-sweep.yml`, `scripts/security-scan.mjs`, `docs/SECURITY_SWEEPS.md`, `.claude/skills/security-sweep/`, plus the already modified `CLAUDE.md`, `docs/API.md`, `docs/DEVELOPMENT_COMMANDS.md` and `mindmap/TECHNICAL_MINDMAP.md`.
 - **Leave out** `collections/`, `scripts/build-postman-collection.mjs` and `apps/desktop/tsconfig.node.tsbuildinfo`. They belong to other work. Ask the maintainer about them.
