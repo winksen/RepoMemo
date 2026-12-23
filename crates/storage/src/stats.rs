@@ -548,12 +548,15 @@ impl StorageEngine {
     /// Writes a consistent copy of the database to `target`, which must not
     /// exist. Reads and writes carry on while it is made.
     pub async fn snapshot_database(&self, target: &Path) -> Result<()> {
-        let target = target.to_str().context("the backup path is not valid text")?.to_owned();
-        sqlx::query("VACUUM INTO ?1")
-            .bind(target)
-            .execute(self.reader())
+        let target = target.to_str().context("the backup path is not valid text")?;
+        let copied = self
+            .db
+            .copy_into(target)
             .await
             .context("the database snapshot could not be written")?;
+        if !copied {
+            repomemo_domain::bail_conflict!("A PostgreSQL database is backed up with pg_dump, not from here.");
+        }
         Ok(())
     }
 

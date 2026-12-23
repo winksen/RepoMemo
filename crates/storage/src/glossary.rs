@@ -224,7 +224,7 @@ impl StorageEngine {
     /// A term of an archive, approved, inside the import's transaction.
     pub(crate) async fn insert_imported_term(
         &self,
-        runner: &mut impl db::Runner,
+        tx: &mut db::Tx,
         workspace_id: &str,
         term: &repomemo_domain::ArchiveGlossaryTerm,
         now: &str,
@@ -232,7 +232,7 @@ impl StorageEngine {
         let Ok((name, synonyms, definition)) = clean_term(&term.term, &term.synonyms, &term.definition) else {
             return Ok(());
         };
-        runner.query(
+        tx.query(
             "INSERT INTO glossary_terms (id, workspace_id, term, synonyms_json, definition, evidence_json, state, approved_at, created_at, updated_at) \
              VALUES (?1, ?2, ?3, ?4, ?5, '[]', 'approved', ?6, ?6, ?6) ON CONFLICT DO NOTHING",
         )

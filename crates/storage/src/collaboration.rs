@@ -52,8 +52,8 @@ pub(crate) fn task_select(backend: dialect::Backend) -> String {
 }
 
 /// Gives the next number of a workspace's tasks. A number is only ever added, so a deleted task's number is never reused.
-pub(crate) async fn take_task_number(runner: &mut impl db::Runner, workspace_id: &str) -> Result<i64> {
-    let number = runner.query(
+pub(crate) async fn take_task_number(tx: &mut db::Tx, workspace_id: &str) -> Result<i64> {
+    let number = tx.query(
         "INSERT INTO workspace_task_counters (workspace_id, last_number) VALUES (?1, 1)
          ON CONFLICT(workspace_id) DO UPDATE SET last_number = workspace_task_counters.last_number + 1 RETURNING last_number",
     )

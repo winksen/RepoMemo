@@ -1,6 +1,6 @@
 # Porting a storage module to PostgreSQL
 
-How a module of `crates/storage/src/` learns to run on both databases (ADR [0011](../decisions/0011-postgresql-for-team-servers.md)). The worked examples are the three modules of the pilot (V0.11.483): `accounts.rs`, `mfa.rs` and `users.rs`. The list of modules still to port is in [postgres-port.md](../../mindmap/technical/postgres-port.md).
+How a module of `crates/storage/src/` learns to run on both databases (ADR [0011](../decisions/0011-postgresql-for-team-servers.md)). The worked examples are the three modules of the pilot (V0.11.483): `accounts.rs`, `mfa.rs` and `users.rs`. Every module is ported since V0.12.94 ([postgres-port.md](../../mindmap/technical/postgres-port.md)); a new query follows the same rules, and `db.rs` keeps the connections to itself.
 
 ## The tools
 

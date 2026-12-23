@@ -2337,12 +2337,12 @@ async fn databases_of_0_9_176_and_of_0_11_113_upgrade_and_keep_their_data() {
         let (projects, labels, calls): (i64, i64, i64) = sqlx::query_as(
             "SELECT (SELECT COUNT(*) FROM workspace_projects), (SELECT COUNT(*) FROM task_labels), (SELECT SUM(calls) FROM ai_usage_daily)",
         )
-        .fetch_one(storage.reader())
+        .fetch_one(storage.db.reader())
         .await
         .unwrap();
         assert_eq!((projects, labels, calls), (1, 1, 4));
         let (applied,): (i64,) = sqlx::query_as("SELECT COUNT(*) FROM _sqlx_migrations WHERE success = 1")
-            .fetch_one(storage.reader())
+            .fetch_one(storage.db.reader())
             .await
             .unwrap();
         assert_eq!(applied as usize, super::MIGRATOR.migrations.len());
@@ -2428,7 +2428,7 @@ async fn an_environment_made_by_v0_2_0_upgrades_in_place_and_keeps_its_data() {
     let (applied, failed): (i64, i64) = sqlx::query_as(
         "SELECT COUNT(*), COALESCE(SUM(CASE WHEN success = 0 THEN 1 ELSE 0 END), 0) FROM _sqlx_migrations",
     )
-    .fetch_one(storage.reader())
+    .fetch_one(storage.db.reader())
     .await
     .unwrap();
     assert_eq!(applied as usize, super::MIGRATOR.migrations.len());
@@ -2499,7 +2499,7 @@ async fn an_environment_made_by_v0_2_0_upgrades_in_place_and_keeps_its_data() {
     storage.close().await;
     let again = StorageEngine::open(StorageConfig::new(data_dir.clone())).await.unwrap();
     let (reapplied,): (i64,) = sqlx::query_as("SELECT COUNT(*) FROM _sqlx_migrations")
-        .fetch_one(again.reader())
+        .fetch_one(again.db.reader())
         .await
         .unwrap();
     assert_eq!(reapplied, applied);

@@ -72,18 +72,18 @@ pub struct MemoryRestore {
 /// citation that is new to the card records the file as it is at the save. `recorded` names the citations to carry
 /// from (a restore passes the revision it restores); otherwise the card's newest earlier revision is used.
 pub(crate) async fn snapshot_memory_card(
-    runner: &mut impl db::Runner,
+    tx: &mut db::Tx,
     card_id: &str,
     restored_from: Option<i64>,
     recorded: Option<&[RevisionCitation]>,
     author: Option<&str>,
 ) -> Result<i64> {
-    let row = runner
+    let row = tx
         .query("SELECT workspace_id, title, body_markdown, source, confidence FROM memory_cards WHERE id = ?1")
         .bind(card_id)
         .fetch_one()
         .await?;
-    let links = runner
+    let links = tx
         .query(
         r#"
         SELECT link.to_type, link.to_id, link.confidence, link.metadata_json,
@@ -101,7 +101,7 @@ pub(crate) async fn snapshot_memory_card(
         .await?;
     let earlier: Vec<RevisionCitation> = match recorded {
         Some(citations) => citations.to_vec(),
-        None => runner
+        None => tx
             .query("SELECT citations_json FROM memory_card_revisions WHERE card_id = ?1 ORDER BY revision DESC LIMIT 1")
             .bind(card_id)
             .scalar_optional::<String>()
@@ -133,12 +133,12 @@ pub(crate) async fn snapshot_memory_card(
         })
         .collect::<Result<Vec<_>, sqlx::Error>>()?;
     // The cast is for PostgreSQL, which would give the sum a narrower type than it is read as.
-    let next = runner
+    let next = tx
         .query("SELECT CAST(COALESCE(MAX(revision), 0) + 1 AS BIGINT) FROM memory_card_revisions WHERE card_id = ?1")
         .bind(card_id)
         .scalar::<i64>()
         .await?;
-    runner.query(
+    tx.query(
         r#"INSERT INTO memory_card_revisions
            (id, card_id, workspace_id, revision, title, body_markdown, source, confidence, citations_json, created_by_user_id, created_at, restored_from)
            VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?12, ?10, ?11)"#,

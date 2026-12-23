@@ -68,18 +68,11 @@ impl StorageEngine {
 
     /// SQLite's full integrity check, used by isolated restore drills.
     pub async fn check_integrity(&self) -> Result<()> {
-        let verdict: String = sqlx::query_scalar("PRAGMA integrity_check")
-            .fetch_one(self.reader())
-            .await?;
+        let verdict = self.db.check_integrity().await?;
         if verdict != "ok" {
             bail!("Restored database failed integrity_check: {verdict}");
         }
         Ok(())
-    }
-
-    /// A connection for statements that only read.
-    pub(crate) fn reader(&self) -> &SqlitePool {
-        self.db.reader()
     }
 
     /// Checks that the database answers, for readiness probes.
@@ -92,14 +85,7 @@ impl StorageEngine {
     /// write-ahead log back into the database file, so the log does not grow
     /// without bound on a server that is never idle. Safe to run at any time.
     pub async fn optimize(&self) -> Result<()> {
-        // PostgreSQL has its own autovacuum.
-        if self.db.backend() == dialect::Backend::Postgres {
-            return Ok(());
-        }
-        sqlx::query("PRAGMA optimize").execute(self.db.writer()).await?;
-        sqlx::query("PRAGMA wal_checkpoint(TRUNCATE)")
-            .execute(self.db.writer())
-            .await?;
+        self.db.optimize().await?;
         Ok(())
     }
 

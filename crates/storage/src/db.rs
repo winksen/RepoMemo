@@ -2,8 +2,8 @@
 //!
 //! `Db` is the one place that knows which database the engine runs on. A module that is ported (see
 //! `docs/architecture/postgres-porting.md`) writes its queries once, in SQLite's numbered form (`?1`), through `read`, `write` or a
-//! `Tx`, binds plain values, and reads rows through `DbRow`. This file turns that into SQLite or PostgreSQL calls. A module that
-//! is not ported yet still reaches SQLite through `writer()` and `reader()`.
+//! `Tx`, binds plain values, and reads rows through `DbRow`. This file turns that into SQLite or PostgreSQL calls, and no other
+//! module can reach a connection of either (V0.12.94).
 
 use std::borrow::Cow;
 
@@ -11,7 +11,7 @@ use repomemo_domain::SharedUser;
 use sqlx::{
     postgres::{PgPool, PgRow},
     sqlite::SqliteRow,
-    Column as _, Postgres, Row, Sqlite, SqliteConnection, SqlitePool, Transaction,
+    Column as _, Postgres, Row, Sqlite, SqlitePool, Transaction,
 };
 
 use crate::dialect::{self, Backend};
@@ -241,31 +241,7 @@ impl Tx {
     }
 }
 
-/// What a statement of a shared helper runs on: a `Tx`, or the SQLite connection of a caller that is not ported yet.
-pub(crate) trait Runner: Send {
-    fn query<'a>(&'a mut self, sql: impl Into<Cow<'a, str>>) -> Query<'a>;
-}
-
-impl Runner for Tx {
-    fn query<'a>(&'a mut self, sql: impl Into<Cow<'a, str>>) -> Query<'a> {
-        Tx::query(self, sql)
-    }
-}
-
-impl Runner for Transaction<'_, Sqlite> {
-    fn query<'a>(&'a mut self, sql: impl Into<Cow<'a, str>>) -> Query<'a> {
-        Query::new(Backend::Sqlite, Target::Connection(self), sql)
-    }
-}
-
-impl Runner for SqliteConnection {
-    fn query<'a>(&'a mut self, sql: impl Into<Cow<'a, str>>) -> Query<'a> {
-        Query::new(Backend::Sqlite, Target::Connection(self), sql)
-    }
-}
-
 enum Target<'a> {
-    Connection(&'a mut SqliteConnection),
     Read(&'a Db),
     Write(&'a Db),
     Tx(&'a mut Tx),
@@ -395,7 +371,6 @@ impl<'a> Query<'a> {
     pub(crate) async fn execute(self) -> Result<u64, sqlx::Error> {
         let Self { target, sql, binds } = self;
         match target {
-            Target::Connection(connection) => on_sqlite::execute(connection, &sql, binds).await,
             Target::Tx(Tx::Sqlite(tx)) => on_sqlite::execute(&mut **tx, &sql, binds).await,
             Target::Tx(Tx::Postgres(tx)) => on_postgres::execute(&mut **tx, &sql, binds).await,
             Target::Read(db) | Target::Write(db) => match &db.pools {
@@ -408,11 +383,6 @@ impl<'a> Query<'a> {
     pub(crate) async fn fetch_all(self) -> Result<Vec<DbRow>, sqlx::Error> {
         let Self { target, sql, binds } = self;
         Ok(match target {
-            Target::Connection(connection) => on_sqlite::fetch_all(connection, &sql, binds)
-                .await?
-                .into_iter()
-                .map(DbRow::Sqlite)
-                .collect(),
             Target::Tx(Tx::Sqlite(tx)) => on_sqlite::fetch_all(&mut **tx, &sql, binds)
                 .await?
                 .into_iter()
@@ -453,9 +423,6 @@ impl<'a> Query<'a> {
     pub(crate) async fn fetch_optional(self) -> Result<Option<DbRow>, sqlx::Error> {
         let Self { target, sql, binds } = self;
         Ok(match target {
-            Target::Connection(connection) => on_sqlite::fetch_optional(connection, &sql, binds)
-                .await?
-                .map(DbRow::Sqlite),
             Target::Tx(Tx::Sqlite(tx)) => on_sqlite::fetch_optional(&mut **tx, &sql, binds)
                 .await?
                 .map(DbRow::Sqlite),
@@ -570,22 +537,47 @@ impl Db {
         })
     }
 
-    /// The SQLite connection that writes, for a module that is not ported yet.
-    ///
-    /// # Panics
-    /// On PostgreSQL: the caller is a module on the owed list of `mindmap/technical/postgres-port.md`.
-    pub(crate) fn writer(&self) -> &SqlitePool {
+    /// SQLite's own integrity check: `ok`, or what is wrong. PostgreSQL checks its pages when it reads them.
+    pub(crate) async fn check_integrity(&self) -> Result<String, sqlx::Error> {
         match &self.pools {
-            Pools::Sqlite { writer, .. } => writer,
-            Pools::Postgres(_) => unported(),
+            Pools::Sqlite { reader, .. } => sqlx::query_scalar("PRAGMA integrity_check").fetch_one(reader).await,
+            Pools::Postgres(_) => Ok("ok".to_owned()),
         }
     }
 
-    /// The SQLite connections that only read, for a module that is not ported yet. Panics on PostgreSQL like `writer`.
+    /// Refreshes SQLite's query-planner statistics and folds its write-ahead log back. PostgreSQL has its own autovacuum.
+    pub(crate) async fn optimize(&self) -> Result<(), sqlx::Error> {
+        if let Pools::Sqlite { writer, .. } = &self.pools {
+            sqlx::query("PRAGMA optimize").execute(writer).await?;
+            sqlx::query("PRAGMA wal_checkpoint(TRUNCATE)").execute(writer).await?;
+        }
+        Ok(())
+    }
+
+    /// Copies the SQLite database into the file `target`, or `false` on PostgreSQL, where no file holds it.
+    pub(crate) async fn copy_into(&self, target: &str) -> Result<bool, sqlx::Error> {
+        let Pools::Sqlite { reader, .. } = &self.pools else {
+            return Ok(false);
+        };
+        sqlx::query("VACUUM INTO ?1").bind(target).execute(reader).await?;
+        Ok(true)
+    }
+
+    /// The SQLite connection that writes, for a test that prepares a state no function of the engine makes.
+    #[cfg(test)]
+    pub(crate) fn writer(&self) -> &SqlitePool {
+        match &self.pools {
+            Pools::Sqlite { writer, .. } => writer,
+            Pools::Postgres(_) => panic!("only a test of SQLite reaches its connection"),
+        }
+    }
+
+    /// The SQLite connections that only read, for a test.
+    #[cfg(test)]
     pub(crate) fn reader(&self) -> &SqlitePool {
         match &self.pools {
             Pools::Sqlite { reader, .. } => reader,
-            Pools::Postgres(_) => unported(),
+            Pools::Postgres(_) => panic!("only a test of SQLite reaches its connection"),
         }
     }
 
@@ -599,9 +591,4 @@ impl Db {
             Pools::Postgres(pool) => pool.close().await,
         }
     }
-}
-
-#[cold]
-fn unported() -> ! {
-    panic!("This query is not ported to PostgreSQL yet (see the owed list in mindmap/technical/postgres-port.md)")
 }
