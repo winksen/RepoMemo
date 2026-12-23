@@ -41,30 +41,30 @@ pub fn next_run_on_or_after(schedule: &RecurringSchedule, from: NaiveDate) -> Op
         .map(|date| date.format("%Y-%m-%d").to_string())
 }
 
-fn routine_from(row: &SqliteRow) -> AgentRoutine {
-    AgentRoutine {
-        id: row.get("id"),
-        workspace_id: row.get("workspace_id"),
-        owner_id: row.get("owner_id"),
-        owner_name: row.try_get("owner_name").unwrap_or_default(),
-        title: row.get("title"),
-        prompt: row.get("prompt"),
-        schedule: serde_json::from_str(&row.get::<String, _>("schedule_json")).unwrap_or(RecurringSchedule {
+fn routine_from(row: &db::DbRow) -> Result<AgentRoutine, sqlx::Error> {
+    Ok(AgentRoutine {
+        id: row.get("id")?,
+        workspace_id: row.get("workspace_id")?,
+        owner_id: row.get("owner_id")?,
+        owner_name: row.get("owner_name")?,
+        title: row.get("title")?,
+        prompt: row.get("prompt")?,
+        schedule: serde_json::from_str(&row.get::<String>("schedule_json")?).unwrap_or(RecurringSchedule {
             kind: "weekly".to_owned(),
             interval: 1,
             weekday: Some(0),
             day_of_month: None,
             start_date: "2026-01-01".to_owned(),
         }),
-        next_run_date: row.get("next_run_date"),
-        state: row.get("state"),
-        pause_reason: row.get("pause_reason"),
-        failures: row.get("failures"),
-        last_run_at: row.get("last_run_at"),
-        conversation_id: row.get("conversation_id"),
-        event_kind: row.get("event_kind"),
-        event_folder_id: row.get("event_folder_id"),
-    }
+        next_run_date: row.get("next_run_date")?,
+        state: row.get("state")?,
+        pause_reason: row.get("pause_reason")?,
+        failures: row.get("failures")?,
+        last_run_at: row.get("last_run_at")?,
+        conversation_id: row.get("conversation_id")?,
+        event_kind: row.get("event_kind")?,
+        event_folder_id: row.get("event_folder_id")?,
+    })
 }
 
 const SELECT: &str = "SELECT routine.*, owner.display_name AS owner_name FROM agent_routines routine JOIN users owner ON owner.id = routine.owner_id";
@@ -82,9 +82,11 @@ impl StorageEngine {
         if let Err(problem) = check_schedule(&routine.schedule) {
             repomemo_domain::bail_invalid!("{problem}");
         }
-        let count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM agent_routines WHERE workspace_id = ?1")
+        let count: i64 = self
+            .db
+            .read("SELECT COUNT(*) FROM agent_routines WHERE workspace_id = ?1")
             .bind(&routine.workspace_id)
-            .fetch_one(self.reader())
+            .scalar()
             .await?;
         if count >= ROUTINES_MAX {
             repomemo_domain::bail_conflict!("A workspace has at most {ROUTINES_MAX} routines. Delete one first.");
@@ -105,7 +107,7 @@ impl StorageEngine {
             repomemo_domain::bail_invalid!("That schedule never runs.");
         };
         let id = Uuid::new_v4().to_string();
-        sqlx::query(
+        self.db.write(
             "INSERT INTO agent_routines (id, workspace_id, owner_id, title, prompt, schedule_json, next_run_date, state, failures, created_at, event_kind, event_folder_id, event_checked_at, token_workspaces_json) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 'active', 0, ?8, ?9, ?10, ?8, ?11)",
         )
         .bind(&id)
@@ -119,78 +121,87 @@ impl StorageEngine {
         .bind(&routine.event_kind)
         .bind(&routine.event_folder_id)
         .bind(routine.token_workspaces.as_ref().map(serde_json::to_string).transpose()?)
-        .execute(self.db.writer())
+        .execute()
         .await?;
         self.get_agent_routine(&id).await
     }
 
     /// The workspaces a routine's runs are limited to because a limited token made it (V0.11.237); none when it has no limit.
     pub async fn routine_token_workspaces(&self, routine_id: &str) -> Result<Option<Vec<String>>> {
-        let stored: Option<String> =
-            sqlx::query_scalar("SELECT token_workspaces_json FROM agent_routines WHERE id = ?1")
-                .bind(routine_id)
-                .fetch_optional(self.reader())
-                .await?
-                .flatten();
+        let stored: Option<String> = self
+            .db
+            .read("SELECT token_workspaces_json FROM agent_routines WHERE id = ?1")
+            .bind(routine_id)
+            .scalar_optional()
+            .await?
+            .flatten();
         Ok(stored.and_then(|json| serde_json::from_str(&json).ok()))
     }
 
     pub async fn get_agent_routine(&self, routine_id: &str) -> Result<AgentRoutine> {
-        let row = sqlx::query(sqlx::AssertSqlSafe(format!("{SELECT} WHERE routine.id = ?1")))
+        let row = self
+            .db
+            .read(format!("{SELECT} WHERE routine.id = ?1"))
             .bind(routine_id)
-            .fetch_optional(self.reader())
+            .fetch_optional()
             .await?
             .ok_or_else(|| repomemo_domain::not_found!("That routine was not found."))?;
-        Ok(routine_from(&row))
+        Ok(routine_from(&row)?)
     }
 
     pub async fn list_agent_routines(&self, workspace_id: &str) -> Result<Vec<AgentRoutine>> {
-        let rows = sqlx::query(sqlx::AssertSqlSafe(format!(
-            "{SELECT} WHERE routine.workspace_id = ?1 ORDER BY routine.created_at"
-        )))
-        .bind(workspace_id)
-        .fetch_all(self.reader())
-        .await?;
-        Ok(rows.iter().map(routine_from).collect())
+        let rows = self
+            .db
+            .read(format!(
+                "{SELECT} WHERE routine.workspace_id = ?1 ORDER BY routine.created_at, routine.id"
+            ))
+            .bind(workspace_id)
+            .fetch_all()
+            .await?;
+        Ok(rows.iter().map(routine_from).collect::<Result<_, _>>()?)
     }
 
     pub async fn delete_agent_routine(&self, routine_id: &str) -> Result<()> {
-        sqlx::query("DELETE FROM agent_routines WHERE id = ?1")
+        self.db
+            .write("DELETE FROM agent_routines WHERE id = ?1")
             .bind(routine_id)
-            .execute(self.db.writer())
+            .execute()
             .await?;
         Ok(())
     }
 
     /// The active routines whose date has come, oldest first.
     pub async fn due_agent_routines(&self, today: &str) -> Result<Vec<AgentRoutine>> {
-        let rows = sqlx::query(sqlx::AssertSqlSafe(format!(
-            "{SELECT} WHERE routine.state = 'active' AND routine.event_kind IS NULL AND routine.next_run_date <= ?1 AND routine.workspace_id NOT IN (SELECT id FROM workspaces WHERE json_extract(settings_json, '$.archived_at') IS NOT NULL) ORDER BY routine.next_run_date, routine.created_at LIMIT 50"
-        )))
+        let archived = dialect::json_text(self.db.backend(), "settings_json", "$.archived_at");
+        let rows = self.db.read(format!(
+            "{SELECT} WHERE routine.state = 'active' AND routine.event_kind IS NULL AND routine.next_run_date <= ?1 AND routine.workspace_id NOT IN (SELECT id FROM workspaces WHERE {archived} IS NOT NULL) ORDER BY routine.next_run_date, routine.created_at, routine.id LIMIT 50"
+        ))
         .bind(today)
-        .fetch_all(self.reader())
+        .fetch_all()
         .await?;
-        Ok(rows.iter().map(routine_from).collect())
+        Ok(rows.iter().map(routine_from).collect::<Result<_, _>>()?)
     }
 
     /// The active routines that run on an event.
     pub async fn event_agent_routines(&self) -> Result<Vec<AgentRoutine>> {
-        let rows = sqlx::query(sqlx::AssertSqlSafe(format!(
-            "{SELECT} WHERE routine.state = 'active' AND routine.event_kind IS NOT NULL AND routine.workspace_id NOT IN (SELECT id FROM workspaces WHERE json_extract(settings_json, '$.archived_at') IS NOT NULL) ORDER BY routine.created_at LIMIT 200"
-        )))
-        .fetch_all(self.reader())
+        let archived = dialect::json_text(self.db.backend(), "settings_json", "$.archived_at");
+        let rows = self.db.read(format!(
+            "{SELECT} WHERE routine.state = 'active' AND routine.event_kind IS NOT NULL AND routine.workspace_id NOT IN (SELECT id FROM workspaces WHERE {archived} IS NOT NULL) ORDER BY routine.created_at, routine.id LIMIT 200"
+        ))
+        .fetch_all()
         .await?;
-        Ok(rows.iter().map(routine_from).collect())
+        Ok(rows.iter().map(routine_from).collect::<Result<_, _>>()?)
     }
 
     /// When an event routine last looked, so the next run is told only what came after.
     /// How many times an event routine ran on `day` (a UTC date), and whether its chat was already told the cap was reached (V0.11.42).
     pub async fn agent_routine_event_runs(&self, routine_id: &str, day: &str) -> Result<(i64, bool)> {
-        let row: Option<(Option<String>, i64, Option<String>)> =
-            sqlx::query_as("SELECT event_runs_day, event_runs, event_capped_day FROM agent_routines WHERE id = ?1")
-                .bind(routine_id)
-                .fetch_optional(self.reader())
-                .await?;
+        let row: Option<(Option<String>, i64, Option<String>)> = self
+            .db
+            .read("SELECT event_runs_day, event_runs, event_capped_day FROM agent_routines WHERE id = ?1")
+            .bind(routine_id)
+            .fetch_optional_as()
+            .await?;
         Ok(row.map_or((0, false), |(runs_day, runs, capped_day)| {
             let runs = if runs_day.as_deref() == Some(day) { runs } else { 0 };
             (runs, capped_day.as_deref() == Some(day))
@@ -199,41 +210,43 @@ impl StorageEngine {
 
     /// Counts one run of an event routine on `day`.
     pub async fn count_agent_routine_event_run(&self, routine_id: &str, day: &str) -> Result<()> {
-        sqlx::query(
+        self.db.write(
             "UPDATE agent_routines SET event_runs = CASE WHEN event_runs_day = ?2 THEN event_runs + 1 ELSE 1 END, event_runs_day = ?2 WHERE id = ?1",
         )
         .bind(routine_id)
         .bind(day)
-        .execute(self.db.writer())
+        .execute()
         .await?;
         Ok(())
     }
 
     pub async fn note_agent_routine_capped(&self, routine_id: &str, day: &str) -> Result<()> {
-        sqlx::query("UPDATE agent_routines SET event_capped_day = ?2 WHERE id = ?1")
+        self.db
+            .write("UPDATE agent_routines SET event_capped_day = ?2 WHERE id = ?1")
             .bind(routine_id)
             .bind(day)
-            .execute(self.db.writer())
+            .execute()
             .await?;
         Ok(())
     }
 
     pub async fn agent_routine_event_checked_at(&self, routine_id: &str) -> Result<String> {
-        Ok(
-            sqlx::query_scalar::<_, Option<String>>("SELECT event_checked_at FROM agent_routines WHERE id = ?1")
-                .bind(routine_id)
-                .fetch_optional(self.reader())
-                .await?
-                .flatten()
-                .unwrap_or_default(),
-        )
+        Ok(self
+            .db
+            .read("SELECT event_checked_at FROM agent_routines WHERE id = ?1")
+            .bind(routine_id)
+            .scalar_optional::<Option<String>>()
+            .await?
+            .flatten()
+            .unwrap_or_default())
     }
 
     pub async fn set_agent_routine_event_checked_at(&self, routine_id: &str, at: &str) -> Result<()> {
-        sqlx::query("UPDATE agent_routines SET event_checked_at = ?2 WHERE id = ?1")
+        self.db
+            .write("UPDATE agent_routines SET event_checked_at = ?2 WHERE id = ?1")
             .bind(routine_id)
             .bind(at)
-            .execute(self.db.writer())
+            .execute()
             .await?;
         Ok(())
     }
@@ -255,37 +268,38 @@ impl StorageEngine {
         } else {
             ("artifacts a", "a.indexed_at")
         };
-        let filter =
-            format!("FROM {from} WHERE a.workspace_id = ?1 AND {time} > ?2 AND (?3 IS NULL OR a.folder_id = ?3)");
-        let total: i64 = sqlx::query_scalar(sqlx::AssertSqlSafe(format!("SELECT COUNT(*) {filter}")))
+        let filter = format!(
+            "FROM {from} WHERE a.workspace_id = ?1 AND {time} > ?2 AND (CAST(?3 AS TEXT) IS NULL OR a.folder_id = ?3)"
+        );
+        let total: i64 = self
+            .db
+            .read(format!("SELECT COUNT(*) {filter}"))
             .bind(workspace_id)
             .bind(since)
             .bind(folder_id)
-            .fetch_one(self.reader())
+            .scalar()
             .await?;
-        let rows = sqlx::query(sqlx::AssertSqlSafe(format!(
-            "SELECT a.id, a.title, a.path {filter} ORDER BY {time} DESC LIMIT ?4"
-        )))
-        .bind(workspace_id)
-        .bind(since)
-        .bind(folder_id)
-        .bind(EVENT_ITEMS_MAX)
-        .fetch_all(self.reader())
-        .await?;
-        Ok((
-            rows.iter()
-                .map(|row| (row.get("id"), row.get("title"), row.get("path")))
-                .collect(),
-            total,
-        ))
+        let rows = self
+            .db
+            .read(format!(
+                "SELECT a.id, a.title, a.path {filter} ORDER BY {time} DESC, a.id LIMIT ?4"
+            ))
+            .bind(workspace_id)
+            .bind(since)
+            .bind(folder_id)
+            .bind(EVENT_ITEMS_MAX)
+            .fetch_all_as()
+            .await?;
+        Ok((rows, total))
     }
 
     /// Pauses a routine and says why; a person resumes it.
     pub async fn pause_agent_routine(&self, routine_id: &str, reason: &str) -> Result<()> {
-        sqlx::query("UPDATE agent_routines SET state = 'paused', pause_reason = ?2 WHERE id = ?1")
+        self.db
+            .write("UPDATE agent_routines SET state = 'paused', pause_reason = ?2 WHERE id = ?1")
             .bind(routine_id)
             .bind(reason)
-            .execute(self.db.writer())
+            .execute()
             .await?;
         Ok(())
     }
@@ -294,12 +308,12 @@ impl StorageEngine {
     pub async fn resume_agent_routine(&self, routine_id: &str) -> Result<AgentRoutine> {
         let routine = self.get_agent_routine(routine_id).await?;
         let next = next_run_on_or_after(&routine.schedule, Utc::now().date_naive()).unwrap_or(routine.next_run_date);
-        sqlx::query(
+        self.db.write(
             "UPDATE agent_routines SET state = 'active', pause_reason = NULL, failures = 0, next_run_date = ?2 WHERE id = ?1",
         )
         .bind(routine_id)
         .bind(next)
-        .execute(self.db.writer())
+        .execute()
         .await?;
         self.get_agent_routine(routine_id).await
     }
@@ -319,8 +333,8 @@ impl StorageEngine {
         let next = next_run_on_or_after(&routine.schedule, tomorrow).unwrap_or(routine.next_run_date.clone());
         let failures = if succeeded { 0 } else { routine.failures + 1 };
         let pause = !succeeded && failures >= ROUTINE_FAILURES_MAX;
-        sqlx::query(
-            "UPDATE agent_routines SET failures = ?2, next_run_date = ?3, last_run_at = ?4, conversation_id = COALESCE(?5, conversation_id), state = CASE WHEN ?6 THEN 'paused' ELSE state END, pause_reason = CASE WHEN ?6 THEN ?7 ELSE pause_reason END WHERE id = ?1",
+        self.db.write(
+            "UPDATE agent_routines SET failures = ?2, next_run_date = ?3, last_run_at = ?4, conversation_id = COALESCE(?5, conversation_id), state = CASE WHEN ?6 = 1 THEN 'paused' ELSE state END, pause_reason = CASE WHEN ?6 = 1 THEN ?7 ELSE pause_reason END WHERE id = ?1",
         )
         .bind(routine_id)
         .bind(failures)
@@ -329,7 +343,7 @@ impl StorageEngine {
         .bind(conversation_id)
         .bind(pause)
         .bind(format!("It failed {ROUTINE_FAILURES_MAX} times in a row: {failure}"))
-        .execute(self.db.writer())
+        .execute()
         .await?;
         self.get_agent_routine(routine_id).await
     }
