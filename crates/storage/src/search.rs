@@ -788,4 +788,115 @@ mod tests {
             }
         }
     }
+
+    /// Heading and text of the passages of the comparison, one file each.
+    const PASSAGES: [(&str, &str); 12] = [
+        (
+            "Retry policy",
+            "A failed delivery is tried again after one minute, then five, then an hour.",
+        ),
+        (
+            "Deliveries",
+            "Each delivery is signed. A delivery that keeps failing is given up after a day.",
+        ),
+        (
+            "Backups",
+            "The server makes a backup every night and keeps the last seven.",
+        ),
+        (
+            "Restore a backup",
+            "Choose a backup, name the environment, and wait for the check to finish.",
+        ),
+        (
+            "Signing in",
+            "A person signs in with an address and a password, or with the company's identity provider.",
+        ),
+        (
+            "Two-step sign-in",
+            "A code from an authenticator application is asked for after the password.",
+        ),
+        (
+            "Sauvegardes",
+            "La sauvegarde est chiffrée avec la clé que l'opérateur a donnée.",
+        ),
+        (
+            "Search",
+            "The words of a question are looked up in headings, paths and text, and the heading counts most.",
+        ),
+        (
+            "user.service",
+            "The user.service unit starts the server and restarts it when it fails.",
+        ),
+        (
+            "Limits",
+            "An upload holds ten megabytes. A larger upload is refused before it is read.",
+        ),
+        (
+            "Roles",
+            "An owner, an administrator, an editor and a viewer. A viewer cannot upload.",
+        ),
+        (
+            "Password rules",
+            "A password has twelve characters or more and is not one of the common ones.",
+        ),
+    ];
+
+    /// How far PostgreSQL's keyword results may be from SQLite's (V0.12.102): the two rank with different formulas (`bm25` and
+    /// `ts_rank_cd`), so the same passages may come in another order. The first result is the same for this many of the queries, and
+    /// the set of passages found is always the same.
+    const SAME_FIRST_RESULT: usize = 12;
+
+    /// Runs where `REPOMEMO_TEST_DATABASE_URL` names a database, as CI does.
+    #[tokio::test]
+    async fn postgres_finds_what_sqlite_finds() {
+        let Some(pg) = crate::tests_postgres::postgres_engine().await else {
+            return;
+        };
+        let (sqlite, dir) = crate::tests_postgres::sqlite_engine().await;
+        let queries = [
+            "\"retry\"*",
+            "\"deliver\"*",
+            "\"backup\"* AND \"server\"*",
+            "\"restore\"* OR \"backup\"*",
+            "\"password\"*",
+            "\"sign\"*",
+            "\"chiffree\"*",
+            "\"sauvegarde\"*",
+            "\"user service\"*",
+            "\"upload\"*",
+            "\"viewer\"* AND \"upload\"*",
+            "\"heading\"* OR \"paths\"*",
+            "\"fail\"* OR \"restart\"*",
+            "\"code\"* AND \"password\"*",
+            "\"nothing\"* AND \"here\"*",
+        ];
+        let mut found = Vec::new();
+        for storage in [&sqlite, &pg.engine] {
+            let (_, workspace, _) = person_workspace_file(storage, "first.md").await;
+            for (at, (heading, text)) in PASSAGES.iter().enumerate() {
+                let file = crate::tests_postgres::add_file(storage, &workspace, &format!("file-{at}.md")).await;
+                add_passage(storage, &workspace, &file, heading, text).await;
+            }
+            let mut answers = Vec::new();
+            for query in queries {
+                let hits = storage.search_chunks(&asked(&workspace), query).await.unwrap();
+                answers.push(hits.into_iter().map(|hit| hit.title).collect::<Vec<_>>());
+            }
+            found.push(answers);
+        }
+        sqlite.close().await;
+        let _ = std::fs::remove_dir_all(dir);
+        pg.finish().await;
+
+        let mut same_first = 0;
+        for ((query, on_sqlite), on_postgres) in queries.iter().zip(&found[0]).zip(&found[1]) {
+            let set = |titles: &[String]| titles.iter().cloned().collect::<std::collections::BTreeSet<_>>();
+            assert_eq!(set(on_sqlite), set(on_postgres), "{query}");
+            same_first += usize::from(on_sqlite.first() == on_postgres.first());
+        }
+        assert!(
+            same_first >= SAME_FIRST_RESULT,
+            "only {same_first} first results agree: {found:?}"
+        );
+    }
 }

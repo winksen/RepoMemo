@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.12.102 (2026-12-23)
+
+The same results on both databases
+
+### Added
+- A check in CI that keyword search finds the same passages on PostgreSQL and SQLite for fifteen queries over twelve passages. The two rank with different formulas, so the order may differ: the first result must be the same for at least twelve of the fifteen.
+
+### Checks
+- The storage tests pass on SQLite, and clippy passes, run once over V0.12.102 and V0.12.103 together.
+- **Not run on PostgreSQL**. The CI job *Storage on PostgreSQL 15* is where they run on it, and has not run yet.
+
 ## V0.12.101 (2026-12-23)
 
 Statement timeout by kind of work
