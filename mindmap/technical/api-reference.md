@@ -31,6 +31,7 @@
 | POST | `/v1/setup/admin` | public | — | CreateAdminRequest | TokenResponse |
 | GET | `/v1/setup/checks` | auth | finishing administrator | — | Vec<SetupCheck |
 | POST | `/v1/setup/complete` | auth | finishing administrator | — | SetupStatus |
+| GET | `/v1/local/proof` | public | personal edition only: a page of the app on this computer, a server the app started | query: challenge | Proof |
 
 ## Sign-in, sessions and access links
 
@@ -278,6 +279,16 @@
 | GET | `/v1/artifacts/{artifact_id}/code-owners` | auth | require_workspace_read (via the artifact) | — | Vec<CodeOwnerMatch> |
 | POST | `/v1/artifacts/{artifact_id}/review-requests` | auth | require_workspace_write (via the artifact) | — | CollaborationTask |
 | GET | `/v1/artifacts/{artifact_id}/compare` | auth | require_workspace_read (via the artifact) | `from`, `to` query | VersionComparison |
+| GET | `/v1/artifacts/{artifact_id}/labels` | auth | require_workspace_read (via the artifact) | — | Vec<TaskLabelTag> |
+| PUT | `/v1/artifacts/{artifact_id}/labels` | auth | require_workspace_write (via the artifact) | SetTaskLabelsRequest | Vec<TaskLabelTag> |
+| GET | `/v1/artifacts/{artifact_id}/kind` | auth | require_workspace_read (via the artifact) | — | ArtifactKind |
+| PUT | `/v1/artifacts/{artifact_id}/kind` | auth | require_workspace_write (via the artifact) | SetArtifactKindRequest | ArtifactKind |
+| GET | `/v1/artifacts/{artifact_id}/decision` | auth | require_workspace_read (via the artifact) | — | DecisionRecord or `null` |
+| PUT | `/v1/artifacts/{artifact_id}/decision` | auth | require_workspace_write (via the artifact) | SetDecisionRequest | DecisionRecord |
+| GET | `/v1/workspaces/{workspace_id}/decisions` | auth | require_workspace_read | — | Vec<DecisionEntry> |
+| GET | `/v1/workspaces/{workspace_id}/connections` | auth | require_workspace_read | query: kind, id | Vec<Connection> |
+| POST | `/v1/workspaces/{workspace_id}/typed-links` | auth | require_workspace_write | TypedLinkRequest | Vec<Connection> |
+| DELETE | `/v1/workspaces/{workspace_id}/typed-links` | auth | require_workspace_write | query: the fields of TypedLinkRequest | Vec<Connection> |
 
 ## Retrieval, memory and assistant
 
@@ -344,6 +355,11 @@
 | GET | `/v1/workspaces/{workspace_id}/retrieval-facets` | auth | require_workspace_read | — | RetrievalFacetsResponse |
 | POST | `/v1/search` | reading | effective_workspace_role (per workspace) | SearchAllRequest | CrossSearchResponse |
 | POST | `/v1/workspaces/{workspace_id}/search` | reading | require_workspace_read | SearchWorkspaceRequest | Vec<SearchResult |
+| GET | `/v1/workspaces/{workspace_id}/search/suggestion` | auth | require_workspace_read | query: q | SearchSuggestion |
+| GET | `/v1/workspaces/{workspace_id}/glossary` | auth | require_workspace_read | — | Vec<GlossaryTerm> |
+| POST | `/v1/workspaces/{workspace_id}/glossary` | auth | require_workspace_write | GlossaryTermRequest | GlossaryTerm |
+| POST | `/v1/workspaces/{workspace_id}/glossary/suggest` | auth | require_workspace_write | — | Vec<GlossaryTerm> |
+| POST | `/v1/workspaces/{workspace_id}/glossary/{term_id}/approve` | auth | require_workspace_write | — | GlossaryTerm |
 | GET | `/v1/workspaces/{workspace_id}/symbols` | auth | require_workspace_read | — | Vec<repomemo_domain::SymbolSearchResult |
 | GET | `/v1/workspaces/{workspace_id}/memory-cards` | auth | require_workspace_read | — | Vec<MemoryCardSummary |
 | POST | `/v1/workspaces/{workspace_id}/memory-cards` | auth | require_workspace_write | CreateMemoryCardBody | MemoryCard |

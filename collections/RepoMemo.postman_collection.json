@@ -293,6 +293,12 @@
       "description": "Value of the {template_id} path parameter."
     },
     {
+      "key": "termId",
+      "value": "",
+      "type": "string",
+      "description": "Value of the {term_id} path parameter."
+    },
+    {
       "key": "token",
       "value": "",
       "type": "string",
@@ -536,6 +542,28 @@
               ]
             },
             "description": "Authentication: auth.\n\nGuards: finishing administrator.\n\nResponse: SetupStatus."
+          }
+        },
+        {
+          "name": "GET /local/proof",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/local/proof",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "local",
+                "proof"
+              ]
+            },
+            "description": "Authentication: public.\n\nGuards: personal edition only: a page of the app on this computer, a server the app started.\n\nResponse: Proof.",
+            "auth": {
+              "type": "noauth"
+            }
           }
         }
       ]
@@ -6216,6 +6244,262 @@
                 },
                 "description": "Authentication: auth.\n\nGuards: require_workspace_read (via the artifact).\n\nResponse: VersionComparison."
               }
+            },
+            {
+              "name": "GET /artifacts/{artifact_id}/labels",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/artifacts/{{artifactId}}/labels",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "artifacts",
+                    "{{artifactId}}",
+                    "labels"
+                  ]
+                },
+                "description": "Authentication: auth.\n\nGuards: require_workspace_read (via the artifact).\n\nResponse: Vec<TaskLabelTag>."
+              }
+            },
+            {
+              "name": "PUT /artifacts/{artifact_id}/labels",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/artifacts/{{artifactId}}/labels",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "artifacts",
+                    "{{artifactId}}",
+                    "labels"
+                  ]
+                },
+                "description": "Authentication: auth.\n\nGuards: require_workspace_write (via the artifact).\n\nBody: SetTaskLabelsRequest. Required fields are filled with placeholders; optional ones are left out.\n\nResponse: Vec<TaskLabelTag>.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"label_ids\": []\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /artifacts/{artifact_id}/kind",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/artifacts/{{artifactId}}/kind",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "artifacts",
+                    "{{artifactId}}",
+                    "kind"
+                  ]
+                },
+                "description": "Authentication: auth.\n\nGuards: require_workspace_read (via the artifact).\n\nResponse: ArtifactKind."
+              }
+            },
+            {
+              "name": "PUT /artifacts/{artifact_id}/kind",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/artifacts/{{artifactId}}/kind",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "artifacts",
+                    "{{artifactId}}",
+                    "kind"
+                  ]
+                },
+                "description": "Authentication: auth.\n\nGuards: require_workspace_write (via the artifact).\n\nBody: SetArtifactKindRequest. Required fields are filled with placeholders; optional ones are left out.\n\nResponse: ArtifactKind.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"kind\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /artifacts/{artifact_id}/decision",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/artifacts/{{artifactId}}/decision",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "artifacts",
+                    "{{artifactId}}",
+                    "decision"
+                  ]
+                },
+                "description": "Authentication: auth.\n\nGuards: require_workspace_read (via the artifact).\n\nResponse: DecisionRecord or `null`."
+              }
+            },
+            {
+              "name": "PUT /artifacts/{artifact_id}/decision",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/artifacts/{{artifactId}}/decision",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "artifacts",
+                    "{{artifactId}}",
+                    "decision"
+                  ]
+                },
+                "description": "Authentication: auth.\n\nGuards: require_workspace_write (via the artifact).\n\nBody: SetDecisionRequest. Required fields are filled with placeholders; optional ones are left out.\n\nResponse: DecisionRecord.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /workspaces/{workspace_id}/decisions",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/workspaces/{{workspaceId}}/decisions",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "workspaces",
+                    "{{workspaceId}}",
+                    "decisions"
+                  ]
+                },
+                "description": "Authentication: auth.\n\nGuards: require_workspace_read.\n\nResponse: Vec<DecisionEntry>."
+              }
+            },
+            {
+              "name": "GET /workspaces/{workspace_id}/connections",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/workspaces/{{workspaceId}}/connections",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "workspaces",
+                    "{{workspaceId}}",
+                    "connections"
+                  ]
+                },
+                "description": "Authentication: auth.\n\nGuards: require_workspace_read.\n\nResponse: Vec<Connection>."
+              }
+            },
+            {
+              "name": "POST /workspaces/{workspace_id}/typed-links",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/workspaces/{{workspaceId}}/typed-links",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "workspaces",
+                    "{{workspaceId}}",
+                    "typed-links"
+                  ]
+                },
+                "description": "Authentication: auth.\n\nGuards: require_workspace_write.\n\nBody: TypedLinkRequest. Required fields are filled with placeholders; optional ones are left out.\n\nResponse: Vec<Connection>.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"from_kind\": \"\",\n  \"from_id\": \"\",\n  \"to_kind\": \"\",\n  \"to_id\": \"\",\n  \"relation\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "DELETE /workspaces/{workspace_id}/typed-links",
+              "request": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/workspaces/{{workspaceId}}/typed-links",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "workspaces",
+                    "{{workspaceId}}",
+                    "typed-links"
+                  ]
+                },
+                "description": "Authentication: auth.\n\nGuards: require_workspace_write.\n\nResponse: Vec<Connection>."
+              }
             }
           ]
         }
@@ -7498,6 +7782,200 @@
           ]
         },
         {
+          "name": "Search",
+          "item": [
+            {
+              "name": "POST /search",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/search",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "search"
+                  ]
+                },
+                "description": "Authentication: reading.\n\nGuards: effective_workspace_role (per workspace).\n\nBody: SearchAllRequest. Required fields are filled with placeholders; optional ones are left out.\n\nResponse: CrossSearchResponse.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"query\": \"search words\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /workspaces/{workspace_id}/search",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/workspaces/{{workspaceId}}/search",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "workspaces",
+                    "{{workspaceId}}",
+                    "search"
+                  ]
+                },
+                "description": "Authentication: reading.\n\nGuards: require_workspace_read.\n\nBody: SearchWorkspaceRequest. Required fields are filled with placeholders; optional ones are left out.\n\nResponse: Vec<SearchResult.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"query\": \"search words\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /workspaces/{workspace_id}/search/suggestion",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/workspaces/{{workspaceId}}/search/suggestion",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "workspaces",
+                    "{{workspaceId}}",
+                    "search",
+                    "suggestion"
+                  ]
+                },
+                "description": "Authentication: auth.\n\nGuards: require_workspace_read.\n\nResponse: SearchSuggestion."
+              }
+            }
+          ]
+        },
+        {
+          "name": "Glossary",
+          "item": [
+            {
+              "name": "GET /workspaces/{workspace_id}/glossary",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/workspaces/{{workspaceId}}/glossary",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "workspaces",
+                    "{{workspaceId}}",
+                    "glossary"
+                  ]
+                },
+                "description": "Authentication: auth.\n\nGuards: require_workspace_read.\n\nResponse: Vec<GlossaryTerm>."
+              }
+            },
+            {
+              "name": "POST /workspaces/{workspace_id}/glossary",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/workspaces/{{workspaceId}}/glossary",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "workspaces",
+                    "{{workspaceId}}",
+                    "glossary"
+                  ]
+                },
+                "description": "Authentication: auth.\n\nGuards: require_workspace_write.\n\nBody: GlossaryTermRequest. Required fields are filled with placeholders; optional ones are left out.\n\nResponse: GlossaryTerm.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"term\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /workspaces/{workspace_id}/glossary/suggest",
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/workspaces/{{workspaceId}}/glossary/suggest",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "workspaces",
+                    "{{workspaceId}}",
+                    "glossary",
+                    "suggest"
+                  ]
+                },
+                "description": "Authentication: auth.\n\nGuards: require_workspace_write.\n\nResponse: Vec<GlossaryTerm>."
+              }
+            },
+            {
+              "name": "POST /workspaces/{workspace_id}/glossary/{term_id}/approve",
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/workspaces/{{workspaceId}}/glossary/{{termId}}/approve",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "workspaces",
+                    "{{workspaceId}}",
+                    "glossary",
+                    "{{termId}}",
+                    "approve"
+                  ]
+                },
+                "description": "Authentication: auth.\n\nGuards: require_workspace_write.\n\nResponse: GlossaryTerm."
+              }
+            }
+          ]
+        },
+        {
           "name": "Memory cards",
           "item": [
             {
@@ -8097,72 +8575,6 @@
                   ]
                 },
                 "description": "Authentication: auth.\n\nGuards: require_workspace_read.\n\nResponse: RetrievalFacetsResponse."
-              }
-            },
-            {
-              "name": "POST /search",
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "url": {
-                  "raw": "{{baseUrl}}/v1/search",
-                  "host": [
-                    "{{baseUrl}}"
-                  ],
-                  "path": [
-                    "v1",
-                    "search"
-                  ]
-                },
-                "description": "Authentication: reading.\n\nGuards: effective_workspace_role (per workspace).\n\nBody: SearchAllRequest. Required fields are filled with placeholders; optional ones are left out.\n\nResponse: CrossSearchResponse.",
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"query\": \"search words\"\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                }
-              }
-            },
-            {
-              "name": "POST /workspaces/{workspace_id}/search",
-              "request": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "url": {
-                  "raw": "{{baseUrl}}/v1/workspaces/{{workspaceId}}/search",
-                  "host": [
-                    "{{baseUrl}}"
-                  ],
-                  "path": [
-                    "v1",
-                    "workspaces",
-                    "{{workspaceId}}",
-                    "search"
-                  ]
-                },
-                "description": "Authentication: reading.\n\nGuards: require_workspace_read.\n\nBody: SearchWorkspaceRequest. Required fields are filled with placeholders; optional ones are left out.\n\nResponse: Vec<SearchResult.",
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"query\": \"search words\"\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                }
               }
             },
             {
