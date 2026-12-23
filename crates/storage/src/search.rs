@@ -1,38 +1,24 @@
 use super::*;
 
-/// A passage the vector index named, with what a result needs.
-#[derive(Debug, sqlx::FromRow)]
-struct EmbeddingCandidateRow {
-    chunk_id: String,
-    artifact_id: String,
-    title: String,
-    path: String,
-    artifact_type: String,
-    language: Option<String>,
-    text: String,
-    start_line: Option<i64>,
-    end_line: Option<i64>,
-    source_name: String,
-}
-
 /// Adds one stored vector, scaled to length one, to its file's running sum.
-fn add_unit_vector(sums: &mut HashMap<String, Vec<f32>>, row: &sqlx::sqlite::SqliteRow) {
-    let Some(vector) = decode_embedding(&row.get::<Vec<u8>, _>("vector_blob")) else {
-        return;
+fn add_unit_vector(sums: &mut HashMap<String, Vec<f32>>, row: &db::DbRow) -> Result<(), sqlx::Error> {
+    let Some(vector) = decode_embedding(&row.get::<Vec<u8>>("vector_blob")?) else {
+        return Ok(());
     };
     let norm = vector.iter().map(|value| value * value).sum::<f32>().sqrt();
     if norm == 0.0 {
-        return;
+        return Ok(());
     }
     let sum = sums
-        .entry(row.get::<String, _>("artifact_id"))
+        .entry(row.get::<String>("artifact_id")?)
         .or_insert_with(|| vec![0.0; vector.len()]);
     if sum.len() != vector.len() {
-        return;
+        return Ok(());
     }
     for (total, value) in sum.iter_mut().zip(&vector) {
         *total += value / norm;
     }
+    Ok(())
 }
 
 /// Scales each running sum to length one: the file's direction in meaning space.
@@ -47,18 +33,20 @@ fn normalise_sums(sums: &mut HashMap<String, Vec<f32>>) {
 
 impl StorageEngine {
     pub async fn list_symbols(&self, artifact_id: &str) -> Result<Vec<Symbol>> {
-        let rows = sqlx::query_as::<_, SymbolRow>(
-            r#"
+        let rows = self
+            .db
+            .read(
+                r#"
             SELECT id, artifact_id, workspace_id, kind, name, signature,
                    start_line, end_line, metadata_json
             FROM symbols
             WHERE artifact_id = ?1
             ORDER BY COALESCE(start_line, 2147483647), name
             "#,
-        )
-        .bind(artifact_id)
-        .fetch_all(self.reader())
-        .await?;
+            )
+            .bind(artifact_id)
+            .fetch_all_as::<SymbolRow>()
+            .await?;
 
         Ok(rows.into_iter().map(Symbol::from).collect())
     }
@@ -69,8 +57,11 @@ impl StorageEngine {
             return Ok(Vec::new());
         }
 
-        let rows = sqlx::query(
-            r#"
+        let found = dialect::position(self.db.backend(), "lower(symbols.name)", "lower(?2)");
+        let rows = self
+            .db
+            .read(format!(
+                r#"
             SELECT symbols.id, symbols.artifact_id, symbols.workspace_id,
                    symbols.kind, symbols.name, symbols.signature,
                    symbols.start_line, symbols.end_line, symbols.metadata_json,
@@ -80,50 +71,54 @@ impl StorageEngine {
             JOIN artifacts ON artifacts.id = symbols.artifact_id
             JOIN sources ON sources.id = artifacts.source_id
             WHERE symbols.workspace_id = ?1
-              AND instr(lower(symbols.name), lower(?2)) > 0
+              AND {found} > 0
             ORDER BY
               CASE WHEN lower(symbols.name) = lower(?2) THEN 0 ELSE 1 END,
-              length(symbols.name), symbols.name, artifacts.path
+              length(symbols.name), symbols.name, artifacts.path, symbols.id
             LIMIT ?3
-            "#,
-        )
-        .bind(workspace_id)
-        .bind(query)
-        .bind(limit.clamp(1, 100))
-        .fetch_all(self.reader())
-        .await?;
+            "#
+            ))
+            .bind(workspace_id)
+            .bind(query)
+            .bind(limit.clamp(1, 100))
+            .fetch_all()
+            .await?;
 
         Ok(rows
             .into_iter()
-            .map(|row| SymbolSearchResult {
-                symbol: Symbol::from(SymbolRow {
-                    id: row.get("id"),
-                    artifact_id: row.get("artifact_id"),
-                    workspace_id: row.get("workspace_id"),
-                    kind: row.get("kind"),
-                    name: row.get("name"),
-                    signature: row.get("signature"),
-                    start_line: row.get("start_line"),
-                    end_line: row.get("end_line"),
-                    metadata_json: row.get("metadata_json"),
-                }),
-                title: row.get("title"),
-                path: row.get("path"),
-                language: row.get("language"),
-                source_name: row.get("source_name"),
+            .map(|row| {
+                Ok(SymbolSearchResult {
+                    symbol: Symbol::from(SymbolRow {
+                        id: row.get("id")?,
+                        artifact_id: row.get("artifact_id")?,
+                        workspace_id: row.get("workspace_id")?,
+                        kind: row.get("kind")?,
+                        name: row.get("name")?,
+                        signature: row.get("signature")?,
+                        start_line: row.get("start_line")?,
+                        end_line: row.get("end_line")?,
+                        metadata_json: row.get("metadata_json")?,
+                    }),
+                    title: row.get("title")?,
+                    path: row.get("path")?,
+                    language: row.get("language")?,
+                    source_name: row.get("source_name")?,
+                })
             })
-            .collect())
+            .collect::<Result<_, sqlx::Error>>()?)
     }
 
     pub async fn list_workspace_chunks(&self, workspace_id: &str) -> Result<Vec<Chunk>> {
-        let rows = sqlx::query_as::<_, ChunkRow>(
-            r#"SELECT id, artifact_id, workspace_id, chunk_index, text, token_count,
+        let rows = self
+            .db
+            .read(
+                r#"SELECT id, artifact_id, workspace_id, chunk_index, text, token_count,
                start_line, end_line, heading_path, content_hash, embedding_status, metadata_json
                FROM chunks WHERE workspace_id = ?1 ORDER BY artifact_id, chunk_index"#,
-        )
-        .bind(workspace_id)
-        .fetch_all(self.reader())
-        .await?;
+            )
+            .bind(workspace_id)
+            .fetch_all_as::<ChunkRow>()
+            .await?;
         Ok(rows.into_iter().map(Chunk::from).collect())
     }
 
@@ -134,36 +129,32 @@ impl StorageEngine {
         embeddings: Vec<(String, Vec<f32>)>,
     ) -> Result<()> {
         let now = Utc::now().to_rfc3339();
-        let mut tx = self.db.writer().begin().await?;
+        let mut tx = self.db.begin().await?;
         for (chunk_id, vector) in &embeddings {
             if vector.is_empty() {
                 continue;
             }
             let dimensions = vector.len() as i64;
             let bytes = encode_embedding(vector);
-            sqlx::query(
+            tx.query(
                 r#"INSERT INTO chunk_embeddings (chunk_id, workspace_id, model, dimensions, vector_blob, created_at, updated_at)
                    VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?6)
                    ON CONFLICT(chunk_id) DO UPDATE SET model = excluded.model, dimensions = excluded.dimensions,
                      vector_blob = excluded.vector_blob, updated_at = excluded.updated_at"#,
             )
             .bind(chunk_id).bind(workspace_id).bind(model).bind(dimensions).bind(bytes).bind(&now)
-            .execute(&mut *tx).await?;
-            sqlx::query("UPDATE chunks SET embedding_status = 'ready' WHERE id = ?1")
+            .execute().await?;
+            tx.query("UPDATE chunks SET embedding_status = 'ready' WHERE id = ?1")
                 .bind(chunk_id)
-                .execute(&mut *tx)
+                .execute()
                 .await?;
         }
         // Which files these passages belong to, so derived results redo only those.
         let mut touched = std::collections::HashSet::new();
         for batch in embeddings.chunks(400) {
-            let mut query = QueryBuilder::<Sqlite>::new("SELECT DISTINCT artifact_id FROM chunks WHERE id IN (");
-            let mut ids = query.separated(", ");
-            for (chunk_id, _) in batch {
-                ids.push_bind(chunk_id);
-            }
-            query.push(")");
-            for (artifact_id,) in query.build_query_as::<(String,)>().fetch_all(&mut *tx).await? {
+            let mut query = db::Statement::new("SELECT DISTINCT artifact_id FROM chunks WHERE id IN ");
+            query.push_list(batch.iter().map(|(chunk_id, _)| chunk_id));
+            for (artifact_id,) in tx.query_statement(query).fetch_all_as::<(String,)>().await? {
                 touched.insert(artifact_id);
             }
         }
@@ -248,7 +239,7 @@ impl StorageEngine {
     ) -> Result<Vec<SearchResult>> {
         let mut found: HashMap<String, EmbeddingCandidateRow> = HashMap::new();
         for batch in nearest.chunks(400) {
-            let mut builder = QueryBuilder::<Sqlite>::new(
+            let mut builder = db::Statement::new(
                 r#"SELECT chunks.id AS chunk_id, chunks.artifact_id, artifacts.title, artifacts.path,
                      artifacts.type AS artifact_type, artifacts.language, chunks.text, chunks.start_line,
                      chunks.end_line, sources.name AS source_name
@@ -258,16 +249,13 @@ impl StorageEngine {
                    WHERE chunks.workspace_id = "#,
             );
             builder.push_bind(&request.workspace_id);
-            builder.push(" AND chunks.id IN (");
-            let mut separated = builder.separated(", ");
-            for (chunk_id, _) in batch {
-                separated.push_bind(chunk_id.clone());
-            }
-            separated.push_unseparated(")");
-            push_search_filters(&mut builder, request, folders);
-            for row in builder
-                .build_query_as::<EmbeddingCandidateRow>()
-                .fetch_all(self.reader())
+            builder.push(" AND chunks.id IN ");
+            builder.push_list(batch.iter().map(|(chunk_id, _)| chunk_id));
+            push_search_filters(self.db.backend(), &mut builder, request, folders);
+            for row in self
+                .db
+                .read_statement(builder)
+                .fetch_all_as::<EmbeddingCandidateRow>()
                 .await?
             {
                 found.insert(row.chunk_id.clone(), row);
@@ -308,7 +296,7 @@ impl StorageEngine {
         model: &str,
         query: &[f32],
     ) -> Result<Vec<SearchResult>> {
-        let mut builder = QueryBuilder::<Sqlite>::new(
+        let mut builder = db::Statement::new(
             r#"SELECT chunks.id AS chunk_id, chunks.artifact_id, artifacts.title, artifacts.path,
                  artifacts.type AS artifact_type, artifacts.language, chunks.text, chunks.start_line,
                  chunks.end_line, sources.name AS source_name, chunk_embeddings.vector_blob
@@ -319,10 +307,11 @@ impl StorageEngine {
         builder.push_bind(&request.workspace_id);
         builder.push(" AND chunk_embeddings.model = ");
         builder.push_bind(model);
-        push_search_filters(&mut builder, request, folders);
-        let rows = builder
-            .build_query_as::<EmbeddingSearchRow>()
-            .fetch_all(self.reader())
+        push_search_filters(self.db.backend(), &mut builder, request, folders);
+        let rows = self
+            .db
+            .read_statement(builder)
+            .fetch_all_as::<EmbeddingSearchRow>()
             .await?;
         let mut results = rows
             .into_iter()
@@ -360,19 +349,12 @@ impl StorageEngine {
         if chunk_ids.is_empty() {
             return Ok(HashMap::new());
         }
-        let mut builder = QueryBuilder::<Sqlite>::new(
-            "SELECT chunks.id AS id, chunks.text AS text FROM chunks JOIN artifacts ON artifacts.id = chunks.artifact_id WHERE NOT EXISTS (SELECT 1 FROM connector_quarantine WHERE connector_quarantine.source_id = artifacts.source_id) AND chunks.id IN (",
+        let mut builder = db::Statement::new(
+            "SELECT chunks.id AS id, chunks.text AS text FROM chunks JOIN artifacts ON artifacts.id = chunks.artifact_id WHERE NOT EXISTS (SELECT 1 FROM connector_quarantine WHERE connector_quarantine.source_id = artifacts.source_id) AND chunks.id IN ",
         );
-        let mut separated = builder.separated(", ");
-        for chunk_id in chunk_ids {
-            separated.push_bind(chunk_id);
-        }
-        separated.push_unseparated(")");
-        let rows = builder.build().fetch_all(self.reader()).await?;
-        Ok(rows
-            .into_iter()
-            .map(|row| (row.get::<String, _>("id"), row.get::<String, _>("text")))
-            .collect())
+        builder.push_list(chunk_ids);
+        let rows = self.db.read_statement(builder).fetch_all_as().await?;
+        Ok(rows.into_iter().collect())
     }
 
     /// Where each of these passages is in its file, for the ones that have a place (V0.11.281).
@@ -380,19 +362,12 @@ impl StorageEngine {
         if chunk_ids.is_empty() {
             return Ok(HashMap::new());
         }
-        let mut builder = QueryBuilder::<Sqlite>::new(
-            "SELECT id, heading_path FROM chunks WHERE heading_path IS NOT NULL AND heading_path <> '' AND id IN (",
+        let mut builder = db::Statement::new(
+            "SELECT id, heading_path FROM chunks WHERE heading_path IS NOT NULL AND heading_path <> '' AND id IN ",
         );
-        let mut separated = builder.separated(", ");
-        for chunk_id in chunk_ids {
-            separated.push_bind(chunk_id);
-        }
-        separated.push_unseparated(")");
-        let rows = builder.build().fetch_all(self.reader()).await?;
-        Ok(rows
-            .into_iter()
-            .map(|row| (row.get::<String, _>("id"), row.get::<String, _>("heading_path")))
-            .collect())
+        builder.push_list(chunk_ids);
+        let rows = self.db.read_statement(builder).fetch_all_as().await?;
+        Ok(rows.into_iter().collect())
     }
 
     /// When each of these files last changed (V0.11.277).
@@ -400,17 +375,10 @@ impl StorageEngine {
         if artifact_ids.is_empty() {
             return Ok(HashMap::new());
         }
-        let mut builder = QueryBuilder::<Sqlite>::new("SELECT id, updated_at FROM artifacts WHERE id IN (");
-        let mut separated = builder.separated(", ");
-        for artifact_id in artifact_ids {
-            separated.push_bind(artifact_id);
-        }
-        separated.push_unseparated(")");
-        let rows = builder.build().fetch_all(self.reader()).await?;
-        Ok(rows
-            .into_iter()
-            .map(|row| (row.get::<String, _>("id"), row.get::<String, _>("updated_at")))
-            .collect())
+        let mut builder = db::Statement::new("SELECT id, updated_at FROM artifacts WHERE id IN ");
+        builder.push_list(artifact_ids);
+        let rows = self.db.read_statement(builder).fetch_all_as().await?;
+        Ok(rows.into_iter().collect())
     }
 
     /// The next chunks that have no embedding from `model`, either because
@@ -421,20 +389,22 @@ impl StorageEngine {
         model: &str,
         limit: i64,
     ) -> Result<Vec<EmbeddingCandidate>> {
-        let rows = sqlx::query_as::<_, EmbeddingCandidate>(
-            r#"SELECT chunks.id AS chunk_id, artifacts.title, chunks.heading_path, chunks.text
+        let rows = self
+            .db
+            .read(
+                r#"SELECT chunks.id AS chunk_id, artifacts.title, chunks.heading_path, chunks.text
                FROM chunks JOIN artifacts ON artifacts.id = chunks.artifact_id
                LEFT JOIN chunk_embeddings ON chunk_embeddings.chunk_id = chunks.id
                WHERE chunks.workspace_id = ?1
                  AND (chunk_embeddings.chunk_id IS NULL OR chunk_embeddings.model != ?2)
                ORDER BY chunks.artifact_id, chunks.chunk_index
                LIMIT ?3"#,
-        )
-        .bind(workspace_id)
-        .bind(model)
-        .bind(limit)
-        .fetch_all(self.reader())
-        .await?;
+            )
+            .bind(workspace_id)
+            .bind(model)
+            .bind(limit)
+            .fetch_all_as::<EmbeddingCandidate>()
+            .await?;
         Ok(rows)
     }
 
@@ -445,8 +415,10 @@ impl StorageEngine {
         workspace_id: &str,
         model: Option<&str>,
     ) -> Result<HashMap<String, (i64, i64)>> {
-        let rows = sqlx::query(
-            r#"SELECT chunks.artifact_id,
+        let rows = self
+            .db
+            .read(
+                r#"SELECT chunks.artifact_id,
                  COUNT(*) AS passages,
                  COUNT(chunk_embeddings.chunk_id) AS embedded
                FROM chunks
@@ -454,19 +426,14 @@ impl StorageEngine {
                  ON chunk_embeddings.chunk_id = chunks.id AND chunk_embeddings.model = ?2
                WHERE chunks.workspace_id = ?1
                GROUP BY chunks.artifact_id"#,
-        )
-        .bind(workspace_id)
-        .bind(model.unwrap_or(""))
-        .fetch_all(self.reader())
-        .await?;
+            )
+            .bind(workspace_id)
+            .bind(model.unwrap_or(""))
+            .fetch_all_as()
+            .await?;
         Ok(rows
             .into_iter()
-            .map(|row| {
-                (
-                    row.get::<String, _>("artifact_id"),
-                    (row.get::<i64, _>("passages"), row.get::<i64, _>("embedded")),
-                )
-            })
+            .map(|(artifact_id, passages, embedded): (String, i64, i64)| (artifact_id, (passages, embedded)))
             .collect())
     }
 
@@ -478,23 +445,20 @@ impl StorageEngine {
     ) -> Result<HashMap<String, (i64, i64)>> {
         let mut counts = HashMap::new();
         for batch in artifact_ids.chunks(400) {
-            let mut query = QueryBuilder::<Sqlite>::new(
+            let mut query = db::Statement::new(
                 "SELECT chunks.artifact_id, COUNT(*) AS passages, COUNT(chunk_embeddings.chunk_id) AS embedded \
                  FROM chunks LEFT JOIN chunk_embeddings \
                    ON chunk_embeddings.chunk_id = chunks.id AND chunk_embeddings.model = ",
             );
             query.push_bind(model.unwrap_or(""));
             // Driven by the files' own passages (an index on `artifact_id`), not by the workspace.
-            query.push(" WHERE chunks.artifact_id IN (");
-            let mut ids = query.separated(", ");
-            for artifact_id in batch {
-                ids.push_bind(artifact_id);
-            }
-            query.push(") GROUP BY chunks.artifact_id");
-            for row in query.build().fetch_all(self.reader()).await? {
+            query.push(" WHERE chunks.artifact_id IN ");
+            query.push_list(batch);
+            query.push(" GROUP BY chunks.artifact_id");
+            for row in self.db.read_statement(query).fetch_all().await? {
                 counts.insert(
-                    row.get::<String, _>("artifact_id"),
-                    (row.get::<i64, _>("passages"), row.get::<i64, _>("embedded")),
+                    row.get::<String>("artifact_id")?,
+                    (row.get::<i64>("passages")?, row.get::<i64>("embedded")?),
                 );
             }
         }
@@ -510,20 +474,16 @@ impl StorageEngine {
         let mut sums: HashMap<String, Vec<f32>> = HashMap::new();
         for batch in artifact_ids.chunks(200) {
             // Driven by the files' own passages, then one lookup of each vector by its id.
-            let mut query = QueryBuilder::<Sqlite>::new(
+            let mut query = db::Statement::new(
                 "SELECT chunks.artifact_id, chunk_embeddings.vector_blob \
                  FROM chunks JOIN chunk_embeddings ON chunk_embeddings.chunk_id = chunks.id \
                  WHERE chunk_embeddings.model = ",
             );
             query.push_bind(model);
-            query.push(" AND chunks.artifact_id IN (");
-            let mut ids = query.separated(", ");
-            for artifact_id in batch {
-                ids.push_bind(artifact_id);
-            }
-            query.push(")");
-            for row in query.build().fetch_all(self.reader()).await? {
-                add_unit_vector(&mut sums, &row);
+            query.push(" AND chunks.artifact_id IN ");
+            query.push_list(batch);
+            for row in self.db.read_statement(query).fetch_all().await? {
+                add_unit_vector(&mut sums, &row)?;
             }
         }
         normalise_sums(&mut sums);
@@ -537,18 +497,20 @@ impl StorageEngine {
         workspace_id: &str,
         model: &str,
     ) -> Result<HashMap<String, Vec<f32>>> {
-        let rows = sqlx::query(
-            r#"SELECT chunks.artifact_id, chunk_embeddings.vector_blob
+        let rows = self
+            .db
+            .read(
+                r#"SELECT chunks.artifact_id, chunk_embeddings.vector_blob
                FROM chunk_embeddings JOIN chunks ON chunks.id = chunk_embeddings.chunk_id
                WHERE chunk_embeddings.workspace_id = ?1 AND chunk_embeddings.model = ?2"#,
-        )
-        .bind(workspace_id)
-        .bind(model)
-        .fetch_all(self.reader())
-        .await?;
+            )
+            .bind(workspace_id)
+            .bind(model)
+            .fetch_all()
+            .await?;
         let mut sums: HashMap<String, Vec<f32>> = HashMap::new();
         for row in &rows {
-            add_unit_vector(&mut sums, row);
+            add_unit_vector(&mut sums, row)?;
         }
         normalise_sums(&mut sums);
         Ok(sums)
@@ -557,36 +519,37 @@ impl StorageEngine {
     /// `(card id, card title, artifact id)` for every file a memory card
     /// cites, directly or through one of the file's passages.
     pub async fn memory_card_artifact_links(&self, workspace_id: &str) -> Result<Vec<(String, String, String)>> {
-        let rows = sqlx::query(
-            r#"SELECT DISTINCT memory_cards.id AS card_id, memory_cards.title,
+        let rows = self
+            .db
+            .read(
+                r#"SELECT DISTINCT memory_cards.id AS card_id, memory_cards.title,
                  COALESCE(chunks.artifact_id, links.to_id) AS artifact_id
                FROM links
                JOIN memory_cards ON memory_cards.id = links.from_id
                LEFT JOIN chunks ON links.to_type = 'chunk' AND chunks.id = links.to_id
                WHERE links.workspace_id = ?1 AND links.from_type = 'memory_card'
                  AND (links.to_type = 'artifact' OR chunks.id IS NOT NULL)"#,
-        )
-        .bind(workspace_id)
-        .fetch_all(self.reader())
-        .await?;
-        Ok(rows
-            .into_iter()
-            .map(|row| (row.get("card_id"), row.get("title"), row.get("artifact_id")))
-            .collect())
+            )
+            .bind(workspace_id)
+            .fetch_all_as()
+            .await?;
+        Ok(rows)
     }
 
     /// `(embedded with model, all chunks)` for a workspace.
     pub async fn embedding_coverage(&self, workspace_id: &str, model: &str) -> Result<(i64, i64)> {
-        let row = sqlx::query(
-            r#"SELECT
+        let row = self
+            .db
+            .read(
+                r#"SELECT
                  (SELECT COUNT(*) FROM chunk_embeddings WHERE workspace_id = ?1 AND model = ?2) AS embedded,
                  (SELECT COUNT(*) FROM chunks WHERE workspace_id = ?1) AS total"#,
-        )
-        .bind(workspace_id)
-        .bind(model)
-        .fetch_one(self.reader())
-        .await?;
-        Ok((row.get("embedded"), row.get("total")))
+            )
+            .bind(workspace_id)
+            .bind(model)
+            .fetch_one()
+            .await?;
+        Ok((row.get("embedded")?, row.get("total")?))
     }
 
     /// Forgets every stored vector of a workspace, whatever model made it, so
@@ -594,19 +557,19 @@ impl StorageEngine {
     /// removed. Keyword search is unaffected; meaning search has nothing to
     /// look at until the pass has run.
     pub async fn clear_workspace_embeddings(&self, workspace_id: &str) -> Result<u64> {
-        let mut tx = self.db.writer().begin().await?;
-        sqlx::query("DELETE FROM memory_card_embeddings WHERE workspace_id = ?1")
+        let mut tx = self.db.begin().await?;
+        tx.query("DELETE FROM memory_card_embeddings WHERE workspace_id = ?1")
             .bind(workspace_id)
-            .execute(&mut *tx)
+            .execute()
             .await?;
-        let removed = sqlx::query("DELETE FROM chunk_embeddings WHERE workspace_id = ?1")
+        let removed = tx
+            .query("DELETE FROM chunk_embeddings WHERE workspace_id = ?1")
             .bind(workspace_id)
-            .execute(&mut *tx)
-            .await?
-            .rows_affected();
-        sqlx::query("UPDATE chunks SET embedding_status = 'not_configured' WHERE workspace_id = ?1 AND embedding_status != 'not_configured'")
+            .execute()
+            .await?;
+        tx.query("UPDATE chunks SET embedding_status = 'not_configured' WHERE workspace_id = ?1 AND embedding_status != 'not_configured'")
             .bind(workspace_id)
-            .execute(&mut *tx)
+            .execute()
             .await?;
         tx.commit().await?;
         self.vectors.forget(workspace_id);
@@ -615,54 +578,63 @@ impl StorageEngine {
     }
 
     pub async fn embedding_count(&self, workspace_id: &str) -> Result<i64> {
-        let row = sqlx::query("SELECT COUNT(*) AS count FROM chunk_embeddings WHERE workspace_id = ?1")
+        let row = self
+            .db
+            .read("SELECT COUNT(*) AS count FROM chunk_embeddings WHERE workspace_id = ?1")
             .bind(workspace_id)
-            .fetch_one(self.reader())
+            .fetch_one()
             .await?;
-        Ok(row.get("count"))
+        Ok(row.get("count")?)
     }
 
     /// `(artifact id, symbol name)` for every indexed symbol in a workspace.
     pub async fn workspace_symbol_names(&self, workspace_id: &str) -> Result<Vec<(String, String)>> {
-        let rows = sqlx::query("SELECT DISTINCT artifact_id, name FROM symbols WHERE workspace_id = ?1")
+        let rows = self
+            .db
+            .read("SELECT DISTINCT artifact_id, name FROM symbols WHERE workspace_id = ?1")
             .bind(workspace_id)
-            .fetch_all(self.reader())
+            .fetch_all_as()
             .await?;
-        Ok(rows
-            .into_iter()
-            .map(|row| (row.get("artifact_id"), row.get("name")))
-            .collect())
+        Ok(rows)
     }
 
     /// Passages matching a full-text query, with their whole text so the
     /// caller can confirm an exact mention.
     pub async fn chunks_matching(&self, workspace_id: &str, fts_query: &str, limit: i64) -> Result<Vec<ChunkMention>> {
-        let rows = sqlx::query(
-            r#"
-            SELECT chunks.id, chunks.artifact_id, chunks.text, chunks.start_line, chunks.end_line
-            FROM chunks_fts
-            JOIN chunks ON chunks.rowid = chunks_fts.rowid
-            WHERE chunks_fts MATCH ?1 AND chunks.workspace_id = ?2
-            ORDER BY chunks.artifact_id, chunks.chunk_index
-            LIMIT ?3
-            "#,
-        )
         // A mention is looked for in what the passage says, not in its file's name.
-        .bind(format!("{{text heading_path}} : ({fts_query})"))
-        .bind(workspace_id)
-        .bind(limit)
-        .fetch_all(self.reader())
-        .await?;
+        let (from, words) = match self.db.backend() {
+            dialect::Backend::Sqlite => (
+                "chunks_fts JOIN chunks ON chunks.rowid = chunks_fts.rowid WHERE chunks_fts MATCH ?1",
+                format!("{{text heading_path}} : ({fts_query})"),
+            ),
+            dialect::Backend::Postgres => (
+                "chunks WHERE chunks.words @@ to_tsquery('repomemo', ?1)",
+                dialect::word_query(fts_query, "AD"),
+            ),
+        };
+        let rows = self
+            .db
+            .read(format!(
+                "SELECT chunks.id, chunks.artifact_id, chunks.text, chunks.start_line, chunks.end_line FROM {from} \
+                 AND chunks.workspace_id = ?2 ORDER BY chunks.artifact_id, chunks.chunk_index LIMIT ?3"
+            ))
+            .bind(words)
+            .bind(workspace_id)
+            .bind(limit)
+            .fetch_all()
+            .await?;
         Ok(rows
             .into_iter()
-            .map(|row| ChunkMention {
-                chunk_id: row.get("id"),
-                artifact_id: row.get("artifact_id"),
-                text: row.get("text"),
-                start_line: row.get("start_line"),
-                end_line: row.get("end_line"),
+            .map(|row| {
+                Ok(ChunkMention {
+                    chunk_id: row.get("id")?,
+                    artifact_id: row.get("artifact_id")?,
+                    text: row.get("text")?,
+                    start_line: row.get("start_line")?,
+                    end_line: row.get("end_line")?,
+                })
             })
-            .collect())
+            .collect::<Result<_, sqlx::Error>>()?)
     }
 
     /// The folder a search is limited to and every folder below it.
@@ -675,53 +647,38 @@ impl StorageEngine {
 
     pub async fn search_chunks(&self, request: &SearchRequest, fts_query: &str) -> Result<Vec<SearchResult>> {
         let folders = self.search_folder_scope(request).await?;
-        let mut query = QueryBuilder::<Sqlite>::new(
-            r#"
-            SELECT
-              artifacts.id AS artifact_id,
-              chunks.id AS chunk_id,
-              artifacts.title,
-              artifacts.path,
-              artifacts.type AS artifact_type,
-              artifacts.language,
-              snippet(chunks_fts, 0, '<mark>', '</mark>', ' ... ', 24) AS snippet,
-              chunks.start_line,
-              chunks.end_line,
-              -bm25(chunks_fts, 1.0, 2.0, 1.2) AS score,
-              sources.name AS source_name
-            FROM chunks_fts
-            JOIN chunks ON chunks.rowid = chunks_fts.rowid
-            JOIN artifacts ON artifacts.id = chunks.artifact_id
-            JOIN sources ON sources.id = artifacts.source_id
-            WHERE chunks_fts MATCH
-            "#,
-        );
-        query.push_bind(fts_query);
-        query.push(" AND chunks.workspace_id = ");
+        let backend = self.db.backend();
+        // A match in a heading counts most, then one in the file's title or path, then one in the text. The scores of the
+        // two databases differ in size: results are fused by their rank, not by the score.
+        let (snippet, score, from) = match backend {
+            dialect::Backend::Sqlite => (
+                "snippet(chunks_fts, 0, '<mark>', '</mark>', ' ... ', 24)",
+                "-bm25(chunks_fts, 1.0, 2.0, 1.2)",
+                "chunks_fts JOIN chunks ON chunks.rowid = chunks_fts.rowid AND chunks_fts MATCH ?1",
+            ),
+            dialect::Backend::Postgres => (
+                "substr(chunks.text, 1, 360)",
+                "CAST(ts_rank('{0.5, 0.5, 0.6, 1.0}', chunks.words, to_tsquery('repomemo', ?1), 1) AS DOUBLE PRECISION)",
+                "chunks",
+            ),
+        };
+        let mut query = db::Statement::new(format!(
+            "SELECT artifacts.id AS artifact_id, chunks.id AS chunk_id, artifacts.title, artifacts.path, \
+             artifacts.type AS artifact_type, artifacts.language, {snippet} AS snippet, chunks.start_line, \
+             chunks.end_line, {score} AS score, sources.name AS source_name \
+             FROM {from} JOIN artifacts ON artifacts.id = chunks.artifact_id \
+             JOIN sources ON sources.id = artifacts.source_id WHERE chunks.workspace_id = "
+        ));
+        query.value(self.db.words(fts_query));
         query.push_bind(&request.workspace_id);
-        push_search_filters(&mut query, request, &folders);
-
-        // A match in a heading counts most, then one in the file's title or path, then one in the text.
-        query.push(" ORDER BY bm25(chunks_fts, 1.0, 2.0, 1.2) ASC, artifacts.path ASC LIMIT ");
+        if backend == dialect::Backend::Postgres {
+            query.push(" AND chunks.words @@ to_tsquery('repomemo', ?1)");
+        }
+        push_search_filters(backend, &mut query, request, &folders);
+        query.push(" ORDER BY score DESC, artifacts.path ASC, chunks.chunk_index ASC LIMIT ");
         query.push_bind(request.limit.unwrap_or(40).clamp(1, 100));
 
-        let rows = query
-            .build()
-            .map(|row: SqliteRow| SearchResultRow {
-                artifact_id: row.get("artifact_id"),
-                chunk_id: row.get("chunk_id"),
-                title: row.get("title"),
-                path: row.get("path"),
-                artifact_type: row.get("artifact_type"),
-                language: row.get("language"),
-                snippet: row.get("snippet"),
-                start_line: row.get("start_line"),
-                end_line: row.get("end_line"),
-                score: row.get("score"),
-                source_name: row.get("source_name"),
-            })
-            .fetch_all(self.reader())
-            .await?;
+        let rows = self.db.read_statement(query).fetch_all_as::<SearchResultRow>().await?;
 
         let mut results = rows.into_iter().map(SearchResult::from).collect::<Vec<_>>();
         self.attach_commits(&mut results).await?;
@@ -735,42 +692,26 @@ impl StorageEngine {
             return Ok(());
         }
         let mut lifecycle_query =
-            QueryBuilder::<Sqlite>::new("SELECT artifact_id, status FROM artifact_lifecycle WHERE artifact_id IN (");
-        let mut ids = lifecycle_query.separated(", ");
-        for result in results.iter() {
-            ids.push_bind(result.artifact_id.clone());
-        }
-        ids.push_unseparated(")");
-        let statuses = lifecycle_query
-            .build()
-            .map(|row: SqliteRow| (row.get::<String, _>("artifact_id"), row.get::<String, _>("status")))
-            .fetch_all(self.reader())
+            db::Statement::new("SELECT artifact_id, status FROM artifact_lifecycle WHERE artifact_id IN ");
+        lifecycle_query.push_list(results.iter().map(|result| &result.artifact_id));
+        let statuses = self
+            .db
+            .read_statement(lifecycle_query)
+            .fetch_all_as::<(String, String)>()
             .await?
             .into_iter()
             .collect::<HashMap<_, _>>();
-        let mut query = QueryBuilder::<Sqlite>::new(
-            "SELECT artifact_id, commit_sha, last_author, last_authored_at FROM repo_files WHERE removed_at IS NULL AND artifact_id IN ("
+        let mut query = db::Statement::new(
+            "SELECT artifact_id, commit_sha, last_author, last_authored_at FROM repo_files WHERE removed_at IS NULL AND artifact_id IN "
         );
-        let mut separated = query.separated(", ");
-        for result in results.iter() {
-            separated.push_bind(result.artifact_id.clone());
-        }
-        separated.push_unseparated(")");
-        let commits = query
-            .build()
-            .map(|row: SqliteRow| {
-                (
-                    row.get::<String, _>("artifact_id"),
-                    (
-                        row.get::<String, _>("commit_sha"),
-                        row.get::<Option<String>, _>("last_author"),
-                        row.get::<Option<String>, _>("last_authored_at"),
-                    ),
-                )
-            })
-            .fetch_all(self.reader())
+        query.push_list(results.iter().map(|result| &result.artifact_id));
+        let commits = self
+            .db
+            .read_statement(query)
+            .fetch_all_as::<(String, String, Option<String>, Option<String>)>()
             .await?
             .into_iter()
+            .map(|(artifact_id, commit, author, at)| (artifact_id, (commit, author, at)))
             .collect::<HashMap<_, _>>();
         for result in results.iter_mut() {
             result.status = Some(
@@ -786,5 +727,44 @@ impl StorageEngine {
             }
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::tests_postgres::{add_passage, on_both, person_workspace_file};
+
+    use super::*;
+
+    fn asked(workspace: &str) -> SearchRequest {
+        SearchRequest {
+            workspace_id: workspace.to_owned(),
+            ..Default::default()
+        }
+    }
+
+    on_both! {
+        async fn a_passage_is_found_by_its_words(storage) {
+            let (_, workspace, file) = person_workspace_file(storage, "guide.md").await;
+            let notes = crate::tests_postgres::add_file(storage, &workspace, "notes.md").await;
+            add_passage(storage, &workspace, &file, "Retry policy", "The user.service waits and tries again.").await;
+            add_passage(storage, &workspace, &notes, "Other", "A retry policy is mentioned here, for the multi-tenant plan.").await;
+            let request = asked(&workspace);
+            let found = storage.search_chunks(&request, "\"retry\"* AND \"poli\"*").await.unwrap();
+            // The heading counts more than the text.
+            assert_eq!(found.iter().map(|hit| hit.artifact_id.as_str()).collect::<Vec<_>>(), [&file, &notes]);
+            assert!(found[0].score > found[1].score);
+            assert_eq!(storage.search_chunks(&request, "\"user service\"*").await.unwrap().len(), 1);
+            assert_eq!(storage.search_chunks(&request, "\"tenant multi\"*").await.unwrap().len(), 0);
+            assert_eq!(storage.search_chunks(&request, "\"waits\"* OR \"tenant\"*").await.unwrap().len(), 2);
+            let filtered = SearchRequest { author: Some("Ana".into()), document_after: Some("2026".into()), ..asked(&workspace) };
+            assert!(storage.search_chunks(&filtered, "\"retry\"*").await.unwrap().is_empty());
+            assert_eq!(storage.chunks_matching(&workspace, "\"retry policy\"", 9).await.unwrap().len(), 2);
+            assert_eq!(storage.search_symbols(&workspace, "RETRIEVE", 9).await.unwrap().len(), 2);
+
+            storage.create_memory_card(&workspace, "Backoff", "Wait before trying again.", "user", None, &[]).await.unwrap();
+            assert_eq!(storage.search_memory_cards(&workspace, "backoff wait").await.unwrap().len(), 1);
+            assert!(storage.search_memory_cards(&workspace, "backoff never").await.unwrap().is_empty());
+        }
     }
 }

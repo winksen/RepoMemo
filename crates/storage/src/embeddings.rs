@@ -2,7 +2,7 @@
 
 /// A chunk waiting for an embedding, with the context that makes its vector
 /// more specific than the bare text.
-#[derive(Debug, Clone, sqlx::FromRow)]
+#[derive(Debug, Clone)]
 pub struct EmbeddingCandidate {
     pub chunk_id: String,
     pub title: String,

@@ -271,10 +271,11 @@ pub(crate) fn symbol_kind_from_db(value: &str) -> SymbolKind {
 /// queries that join `artifacts`.
 /// The filters every search shares. `folders` is the folder of the request and
 /// the ones below it, already resolved (empty: no folder filter).
-pub(crate) fn push_search_filters<'a>(
-    query: &mut QueryBuilder<Sqlite>,
-    request: &'a SearchRequest,
-    folders: &'a [String],
+pub(crate) fn push_search_filters(
+    backend: dialect::Backend,
+    query: &mut db::Statement,
+    request: &SearchRequest,
+    folders: &[String],
 ) {
     // A connector whose source access was lost is never served (V0.8.2).
     query.push(" AND ");
@@ -287,20 +288,12 @@ pub(crate) fn push_search_filters<'a>(
     if request.lifecycle_statuses.is_empty() {
         query.push(" NOT IN ('outdated', 'superseded')");
     } else {
-        query.push(" IN (");
-        let mut separated = query.separated(", ");
-        for status in &request.lifecycle_statuses {
-            separated.push_bind(status);
-        }
-        separated.push_unseparated(")");
+        query.push(" IN ");
+        query.push_list(&request.lifecycle_statuses);
     }
     if !folders.is_empty() {
-        query.push(" AND artifacts.folder_id IN (");
-        let mut separated = query.separated(", ");
-        for folder_id in folders {
-            separated.push_bind(folder_id);
-        }
-        separated.push_unseparated(")");
+        query.push(" AND artifacts.folder_id IN ");
+        query.push_list(folders);
     }
     if let Some(after) = request.modified_after.as_deref().filter(|day| !day.is_empty()) {
         query.push(" AND substr(artifacts.updated_at, 1, 10) >= ");
@@ -317,45 +310,44 @@ pub(crate) fn push_search_filters<'a>(
     }
     // What the file's own properties say (V0.11.283). A file that names no author or date matches neither.
     if let Some(author) = request.author.as_deref().map(str::trim).filter(|name| !name.is_empty()) {
-        query.push(" AND instr(lower(json_extract(artifacts.metadata_json, '$.document.author')), lower(");
-        query.push_bind(author);
-        query.push(")) > 0");
+        let named = format!(
+            "lower({})",
+            dialect::json_text(backend, "artifacts.metadata_json", "$.document.author")
+        );
+        let typed = format!("lower({})", query.value(author));
+        query.push(format!(" AND {} > 0", dialect::position(backend, &named, &typed)));
     }
-    const DATED: &str = " AND COALESCE(json_extract(artifacts.metadata_json, '$.document.modified'), \
-                         json_extract(artifacts.metadata_json, '$.document.created'))";
+    let dated = format!(
+        " AND COALESCE({}, {})",
+        dialect::json_text(backend, "artifacts.metadata_json", "$.document.modified"),
+        dialect::json_text(backend, "artifacts.metadata_json", "$.document.created")
+    );
     if let Some(after) = request.document_after.as_deref().filter(|day| !day.is_empty()) {
-        query.push(DATED);
+        query.push(&dated);
         query.push(" >= ");
         query.push_bind(after);
     }
     if let Some(before) = request.document_before.as_deref().filter(|day| !day.is_empty()) {
-        query.push(DATED);
+        query.push(&dated);
         query.push(" <= ");
         query.push_bind(before);
     }
     if !request.artifact_types.is_empty() {
-        query.push(" AND artifacts.type IN (");
-        let mut separated = query.separated(", ");
-        for artifact_type in &request.artifact_types {
-            separated.push_bind(artifact_type_to_db(artifact_type));
-        }
-        separated.push_unseparated(")");
+        query.push(" AND artifacts.type IN ");
+        query.push_list(
+            request
+                .artifact_types
+                .iter()
+                .map(|artifact_type| artifact_type_to_db(artifact_type)),
+        );
     }
     if !request.languages.is_empty() {
-        query.push(" AND artifacts.language IN (");
-        let mut separated = query.separated(", ");
-        for language in &request.languages {
-            separated.push_bind(language);
-        }
-        separated.push_unseparated(")");
+        query.push(" AND artifacts.language IN ");
+        query.push_list(&request.languages);
     }
     if !request.source_ids.is_empty() {
-        query.push(" AND artifacts.source_id IN (");
-        let mut separated = query.separated(", ");
-        for source_id in &request.source_ids {
-            separated.push_bind(source_id);
-        }
-        separated.push_unseparated(")");
+        query.push(" AND artifacts.source_id IN ");
+        query.push_list(&request.source_ids);
     }
 }
 

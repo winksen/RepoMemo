@@ -10,6 +10,30 @@ fn card_query(typed: &str) -> Option<String> {
     (!words.is_empty()).then(|| words.join(" "))
 }
 
+/// The cards of workspace `?1` that match the keyword query `?2` (as `Db::words` gives it): `card_id` and `score`, highest first
+/// best. A word in the title counts most.
+///
+/// shortcut: PostgreSQL reads the words of every card of the workspace; give the cards a stored `tsvector` when that is slow.
+pub(crate) fn found_cards(backend: dialect::Backend) -> &'static str {
+    match backend {
+        dialect::Backend::Sqlite => {
+            "SELECT card_id, -bm25(memory_cards_fts, 4.0, 1.0, 1.0) AS score FROM memory_cards_fts \
+             WHERE memory_cards_fts MATCH ?2 AND workspace_id = ?1"
+        }
+        dialect::Backend::Postgres => {
+            "SELECT card_id, ts_rank('{0.25, 0.25, 0.25, 1.0}', words, to_tsquery('repomemo', ?2), 1) AS score FROM ( \
+             SELECT memory_cards.id AS card_id, \
+             setweight(to_tsvector('repomemo', repomemo_spaced(memory_cards.title)), 'A') \
+             || to_tsvector('repomemo', repomemo_spaced(memory_cards.body_markdown)) \
+             || to_tsvector('repomemo', repomemo_spaced(COALESCE((SELECT string_agg(artifacts.title, ' ') FROM links \
+             LEFT JOIN chunks ON links.to_type = 'chunk' AND chunks.id = links.to_id \
+             JOIN artifacts ON artifacts.id = CASE WHEN links.to_type = 'artifact' THEN links.to_id ELSE chunks.artifact_id END \
+             WHERE links.from_type = 'memory_card' AND links.from_id = memory_cards.id), ''))) AS words \
+             FROM memory_cards WHERE memory_cards.workspace_id = ?1) AS cards WHERE words @@ to_tsquery('repomemo', ?2)"
+        }
+    }
+}
+
 impl StorageEngine {
     pub async fn create_memory_card(
         &self,
@@ -298,15 +322,11 @@ impl StorageEngine {
             let Some(words) = card_query(search) else {
                 return Ok(Vec::new());
             };
-            // shortcut: the card index is SQLite's alone; PostgreSQL gets it with the search rows (V0.12.88).
+            let found = found_cards(self.db.backend());
             self.db
-                .read(
+                .read(format!(
                     r#"
-                WITH found AS (
-                  SELECT card_id, bm25(memory_cards_fts, 4.0, 1.0, 1.0) AS rank
-                  FROM memory_cards_fts
-                  WHERE memory_cards_fts MATCH ?2 AND workspace_id = ?1
-                )
+                WITH found AS ({found})
                 SELECT memory_cards.id, memory_cards.workspace_id, memory_cards.title,
                        substr(memory_cards.body_markdown, 1, 220) AS body_excerpt,
                        memory_cards.source,
@@ -315,11 +335,11 @@ impl StorageEngine {
                        memory_cards.created_at, memory_cards.updated_at
                 FROM found
                 JOIN memory_cards ON memory_cards.id = found.card_id
-                ORDER BY found.rank, memory_cards.updated_at DESC
-                "#,
-                )
+                ORDER BY found.score DESC, memory_cards.updated_at DESC, memory_cards.id
+                "#
+                ))
                 .bind(workspace_id)
-                .bind(words)
+                .bind(self.db.words(&words))
                 .fetch_all_as::<MemoryCardSummaryRow>()
                 .await?
         } else {

@@ -45,6 +45,8 @@ self.db.read("SELECT deactivated_at FROM users WHERE id = ?1")
 
 **An ordered union.** PostgreSQL orders a `UNION` by its column names only. Put the union in a sub-query with named columns and order outside it (`owned_places` in `accounts.rs`).
 
+**`MATCH`.** Write the keyword query for FTS5 as before and bind it through `self.db.words(query)`, which gives `to_tsquery` its own spelling on PostgreSQL (`dialect::word_query`). The passages have a generated column `words` there, made with the text search configuration `repomemo`; other text is read with `to_tsvector('repomemo', repomemo_spaced(text))` (`found_cards` in `memory.rs`).
+
 **`instr`.** `dialect::position(backend, haystack, needle)` writes `instr` on SQLite and `strpos` on PostgreSQL.
 
 **`rowid`.** PostgreSQL has none. For a table keyed by a SHA-256 hex text, `dialect::row_number(backend, "token_hash")` is `rowid` on SQLite and the first 60 bits of the key on PostgreSQL (`list_refresh_sessions`). A tie-break after a time (`ORDER BY received_at DESC, rowid DESC`) is `dialect::tiebreak(backend, "id")`: `rowid` on SQLite, the text id on PostgreSQL (unique, but not in insertion order). A list that must keep insertion order exactly needs a real column instead, added to both dialects in the area row that finds it.

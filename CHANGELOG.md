@@ -2,6 +2,20 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.12.87 (2026-12-23)
+
+Keyword search on PostgreSQL
+
+### Added
+- Keyword search on PostgreSQL: each passage keeps its words in a generated `tsvector`, where a heading counts most, then the title and path of its file, then its text. Memory cards are searched by their title, body and the files they cite.
+
+### Changed
+- The planned row "No SQLite pool outside the engine" moves from V0.12.87 to V0.12.94, after the search and jobs it waits for; V0.12.88 to V0.12.94 move up by one.
+
+### Checks
+- The storage tests pass on SQLite and clippy passes, run once over V0.12.87 to V0.12.94 together.
+- **Not run on PostgreSQL**. The CI job *Storage on PostgreSQL 15* runs the same tests there.
+
 ## V0.12.86 (2026-12-23)
 
 Port: work in archives

@@ -14,7 +14,7 @@ export const BASELINE_THROUGH = 115;
 
 const sha256 = (path) => createHash("sha256").update(readFileSync(path, "utf8").replace(/\r\n/g, "\n")).digest("hex");
 const sqlFiles = (directory) => (existsSync(directory) ? readdirSync(directory).filter((name) => name.endsWith(".sql")).sort() : []);
-// The search tables have no PostgreSQL twin yet: the full-text ones, and `search_names` (migration 0123), come with its search.
+// The search tables have no PostgreSQL twin: it searches through a generated column of `chunks` and a view, `search_names`.
 const isFts = (name) => /(^|_)fts(_|$)/.test(name) || name === "search_names" || /^chunks_(ai|ad|au)$/.test(name) || name.startsWith("sqlite_");
 
 /** The text of `sql` without comments. */
@@ -97,7 +97,7 @@ export function compareColumns(sqlite, postgres) {
     const other = postgres.get(table);
     if (!other) { problems.push(`table ${table} is in the SQLite migrations but not in the PostgreSQL ones`); continue; }
     for (const column of columns) if (!other.has(column)) problems.push(`column ${table}.${column} is in SQLite but not in PostgreSQL`);
-    for (const column of other) if (!columns.has(column)) problems.push(`column ${table}.${column} is in PostgreSQL but not in SQLite`);
+    for (const column of other) if (!columns.has(column) && !(table === "chunks" && column === "words")) problems.push(`column ${table}.${column} is in PostgreSQL but not in SQLite`);
   }
   for (const table of postgres.keys()) if (!sqlite.has(table)) problems.push(`table ${table} is in the PostgreSQL migrations but not in the SQLite ones`);
   return problems;

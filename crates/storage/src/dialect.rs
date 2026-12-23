@@ -139,6 +139,41 @@ pub(crate) fn position(backend: Backend, haystack: &str, needle: &str) -> String
     }
 }
 
+/// A keyword query written for SQLite's FTS5 (quoted words, `*` for a prefix, joined by a space, `AND` or `OR`) as PostgreSQL's
+/// `to_tsquery` reads it. `weights` names the parts of the text to look in (`"AD"`), or none for all of them.
+pub(crate) fn word_query(query: &str, weights: &str) -> String {
+    let parts: Vec<&str> = query.split('"').collect();
+    let mut out = String::new();
+    let mut joiner = "";
+    for at in (1..parts.len()).step_by(2) {
+        let after = parts.get(at + 1).copied().unwrap_or_default();
+        let words: Vec<&str> = parts[at]
+            .split(|character: char| !character.is_alphanumeric())
+            .filter(|word| !word.is_empty())
+            .collect();
+        if let Some(last) = words.len().checked_sub(1) {
+            let phrase = words
+                .iter()
+                .enumerate()
+                .map(
+                    |(place, word)| match (place == last && after.starts_with('*'), weights) {
+                        (false, "") => format!("'{word}'"),
+                        (true, _) => format!("'{word}':*{weights}"),
+                        (false, _) => format!("'{word}':{weights}"),
+                    },
+                )
+                .collect::<Vec<_>>()
+                .join(" <-> ");
+            if !out.is_empty() {
+                out.push_str(joiner);
+            }
+            out.push_str(&format!("({phrase})"));
+        }
+        joiner = if after.contains("OR") { " | " } else { " & " };
+    }
+    out
+}
+
 /// A whole number that identifies a row of a table whose key is the hex text `key_column` (a SHA-256), for a list that hands out
 /// ids to end one row. SQLite: its `rowid`; PostgreSQL has none, so it is the first 60 bits of the key, which are stable and do
 /// not repeat in practice.
@@ -207,6 +242,21 @@ mod tests {
             row_number(Backend::Postgres, "token_hash"),
             "(('x' || substr(token_hash, 1, 15))::bit(60)::bigint)"
         );
+    }
+
+    #[test]
+    fn a_keyword_query_reads_the_same_on_postgres() {
+        assert_eq!(
+            word_query("\"multi tenant\"* AND \"api\"*", ""),
+            "('multi' <-> 'tenant':*) & ('api':*)"
+        );
+        assert_eq!(
+            word_query("\"envois\"* OR \"it's\"", ""),
+            "('envois':*) | ('it' <-> 's')"
+        );
+        assert_eq!(word_query("\"guide.md\"", "AD"), "('guide':AD <-> 'md':AD)");
+        assert_eq!(word_query("\"--\" \"one\"*", ""), "('one':*)");
+        assert_eq!(word_query("\"--\"", ""), "");
     }
 
     #[test]

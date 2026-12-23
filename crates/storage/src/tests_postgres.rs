@@ -9,7 +9,7 @@ use sqlx::{
 };
 
 use super::{NewArtifact, StorageConfig, StorageEngine, POSTGRES_MIGRATOR};
-use repomemo_domain::{ArtifactType, SourceType};
+use repomemo_domain::{ArtifactType, Chunk, SourceType, Symbol, SymbolKind};
 
 /// A pool whose every connection works inside a schema that did not exist before, or nothing when no database is named.
 async fn fresh_schema() -> Option<(PgPool, PgPool, String)> {
@@ -415,6 +415,39 @@ pub(crate) async fn add_file(storage: &StorageEngine, workspace: &str, title: &s
         metadata: serde_json::json!({ "kept": true }),
     };
     storage.store_artifact(file).await.unwrap().artifact.id
+}
+
+/// Indexes a file with one passage under a heading, and one symbol.
+pub(crate) async fn add_passage(storage: &StorageEngine, workspace: &str, file: &str, heading: &str, text: &str) {
+    let passage = Chunk {
+        id: String::new(),
+        artifact_id: file.to_owned(),
+        workspace_id: workspace.to_owned(),
+        chunk_index: 0,
+        text: text.to_owned(),
+        token_count: None,
+        start_line: Some(1),
+        end_line: Some(9),
+        heading_path: Some(heading.to_owned()),
+        content_hash: StorageEngine::content_hash(text.as_bytes()),
+        embedding_status: "not_configured".to_owned(),
+        metadata: serde_json::json!({}),
+    };
+    let symbol = Symbol {
+        id: String::new(),
+        artifact_id: file.to_owned(),
+        workspace_id: workspace.to_owned(),
+        kind: SymbolKind::Function,
+        name: "retrieve_artifact".to_owned(),
+        signature: None,
+        start_line: Some(7),
+        end_line: Some(9),
+        metadata: serde_json::json!({}),
+    };
+    storage
+        .replace_artifact_index(file, vec![passage], vec![symbol], 0)
+        .await
+        .unwrap();
 }
 
 /// What a test of something that hangs on a file starts from: a person, a workspace and a document in it. Returns their ids.

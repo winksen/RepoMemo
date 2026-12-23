@@ -18,6 +18,14 @@ fn quoted(text: &str) -> String {
     format!("\"{}\"", text.replace('"', "\"\""))
 }
 
+/// A `LIKE` pattern for the text anywhere in a name.
+fn holding(text: &str) -> String {
+    format!(
+        "%{}%",
+        text.replace('\\', "\\\\").replace('%', "\\%").replace('_', "\\_")
+    )
+}
+
 /// The runs of three letters of a word, with its start and end marked, as PostgreSQL's `pg_trgm` counts them.
 fn trigrams(text: &str) -> HashSet<[char; 3]> {
     let padded: Vec<char> = format!("  {} ", text.to_lowercase()).chars().collect();
@@ -54,21 +62,27 @@ impl StorageEngine {
             Some(folder_id) => self.folder_subtree(folder_id).await?.0,
             None => Vec::new(),
         };
-        // One MIN, so the other columns come from the row that gave it: exact before prefix before the rest, and the
-        // shorter name first.
-        let mut query = QueryBuilder::<Sqlite>::new(
-            "SELECT artifacts.id AS artifact_id, chunks.id AS chunk_id, artifacts.title, artifacts.path, \
-             artifacts.type AS artifact_type, artifacts.language, substr(chunks.text, 1, 360) AS snippet, \
-             chunks.start_line, chunks.end_line, sources.name AS source_name, \
-             MIN((CASE WHEN lower(search_names.name) = lower(",
+        // A file is listed once, by its best name: exact before prefix before the rest, and the shorter name first.
+        let backend = self.db.backend();
+        let at = dialect::position(backend, "lower(search_names.name)", "lower(?1)");
+        let rank = format!(
+            "((CASE WHEN lower(search_names.name) = lower(?1) THEN 0 WHEN {at} = 1 THEN 1 ELSE 2 END) * 100000 \
+             + length(search_names.name))"
         );
-        query.push_bind(name);
-        query.push(") THEN 0 WHEN instr(lower(search_names.name), lower(");
-        query.push_bind(name);
-        query.push(
-            ")) = 1 THEN 1 ELSE 2 END) * 100000 + length(search_names.name)) AS name_rank \
-             FROM search_names_fts \
-             JOIN search_names ON search_names.id = search_names_fts.rowid \
+        let (from, holds, wanted) = match backend {
+            dialect::Backend::Sqlite => (
+                "search_names_fts JOIN search_names ON search_names.id = search_names_fts.rowid",
+                "search_names_fts MATCH ?2",
+                quoted(name),
+            ),
+            dialect::Backend::Postgres => ("search_names", "search_names.name ILIKE ?2", holding(name)),
+        };
+        let mut query = db::Statement::new(format!(
+            "SELECT * FROM (SELECT artifacts.id AS artifact_id, chunks.id AS chunk_id, artifacts.title, artifacts.path, \
+             artifacts.type AS artifact_type, artifacts.language, substr(chunks.text, 1, 360) AS snippet, \
+             chunks.start_line, chunks.end_line, CAST(0 AS DOUBLE PRECISION) AS score, sources.name AS source_name, {rank} AS name_rank, \
+             ROW_NUMBER() OVER (PARTITION BY artifacts.id ORDER BY {rank}, chunks.chunk_index) AS place \
+             FROM {from} \
              JOIN artifacts ON artifacts.id = search_names.artifact_id \
              JOIN sources ON sources.id = artifacts.source_id \
              LEFT JOIN symbols ON symbols.id = search_names.symbol_id \
@@ -77,31 +91,19 @@ impl StorageEngine {
              AND defining.start_line <= symbols.start_line AND defining.end_line >= symbols.start_line \
              ORDER BY defining.chunk_index LIMIT 1), \
              (SELECT first.id FROM chunks AS first WHERE first.artifact_id = artifacts.id ORDER BY first.chunk_index LIMIT 1)) \
-             WHERE search_names_fts MATCH ",
-        );
-        query.push_bind(quoted(name));
-        query.push(" AND search_names.workspace_id = ");
+             WHERE {holds} AND search_names.workspace_id = "
+        ));
+        query.value(name);
+        query.value(wanted);
         query.push_bind(&request.workspace_id);
-        push_search_filters(&mut query, request, &folders);
-        query.push(" GROUP BY artifacts.id ORDER BY name_rank, artifacts.path LIMIT ");
+        push_search_filters(backend, &mut query, request, &folders);
+        query.push(") AS named WHERE place = 1 ORDER BY name_rank, path LIMIT ");
         query.push_bind(request.limit.unwrap_or(20).clamp(1, 100));
-        let rows = query.build().fetch_all(self.reader()).await?;
+        let rows = self.db.read_statement(query).fetch_all_as::<SearchResultRow>().await?;
         Ok(rows
             .into_iter()
             .map(|row| {
-                let mut found = SearchResult::from(SearchResultRow {
-                    artifact_id: row.get("artifact_id"),
-                    chunk_id: row.get("chunk_id"),
-                    title: row.get("title"),
-                    path: row.get("path"),
-                    artifact_type: row.get("artifact_type"),
-                    language: row.get("language"),
-                    snippet: row.get("snippet"),
-                    start_line: row.get("start_line"),
-                    end_line: row.get("end_line"),
-                    score: 0.0,
-                    source_name: row.get("source_name"),
-                });
+                let mut found = SearchResult::from(row);
                 found.match_kind = "name".to_owned();
                 found
             })
@@ -126,23 +128,34 @@ impl StorageEngine {
             workspace_id: workspace_id.to_owned(),
             ..SearchRequest::default()
         };
-        let mut query = QueryBuilder::<Sqlite>::new(
-            "SELECT search_names.name FROM search_names_fts \
-             JOIN search_names ON search_names.id = search_names_fts.rowid \
-             JOIN artifacts ON artifacts.id = search_names.artifact_id \
-             WHERE search_names_fts MATCH ",
-        );
-        query.push_bind(runs);
-        query.push(" AND search_names.workspace_id = ");
+        // shortcut: PostgreSQL compares every name of the workspace, once per search that found nothing; filter with the
+        // trigram index when that is slow.
+        let backend = self.db.backend();
+        let (from, best_first, wanted) = match backend {
+            dialect::Backend::Sqlite => (
+                "search_names_fts JOIN search_names ON search_names.id = search_names_fts.rowid AND search_names_fts MATCH ?1",
+                "bm25(search_names_fts)",
+                runs,
+            ),
+            dialect::Backend::Postgres => (
+                "search_names",
+                "public.word_similarity(?1, search_names.name) DESC, search_names.name",
+                typed.to_owned(),
+            ),
+        };
+        let mut query = db::Statement::new(format!(
+            "SELECT search_names.name FROM {from} JOIN artifacts ON artifacts.id = search_names.artifact_id \
+             WHERE search_names.workspace_id = "
+        ));
+        query.value(wanted);
         query.push_bind(workspace_id);
-        push_search_filters(&mut query, &request, &[]);
-        query.push(" ORDER BY bm25(search_names_fts) LIMIT ");
+        push_search_filters(backend, &mut query, &request, &[]);
+        query.push(format!(" ORDER BY {best_first} LIMIT "));
         query.push_bind(CANDIDATES);
-        let rows = query.build().fetch_all(self.reader()).await?;
+        let rows = self.db.read_statement(query).scalar_all::<String>().await?;
         let best = rows
-            .iter()
-            .flat_map(|row| {
-                let name: String = row.get("name");
+            .into_iter()
+            .flat_map(|name| {
                 let short = short_name(&name).to_owned();
                 [name, short]
             })

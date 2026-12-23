@@ -226,6 +226,13 @@ impl Tx {
         Query::new(backend, Target::Tx(self), sql)
     }
 
+    /// A statement put together from pieces, inside this transaction.
+    pub(crate) fn query_statement(&mut self, statement: Statement) -> Query<'_> {
+        let mut query = self.query(statement.sql);
+        query.binds = statement.binds;
+        query
+    }
+
     pub(crate) async fn commit(self) -> Result<(), sqlx::Error> {
         match self {
             Self::Sqlite(tx) => tx.commit().await,
@@ -540,6 +547,14 @@ impl Db {
         let mut query = self.read(statement.sql);
         query.binds = statement.binds;
         query
+    }
+
+    /// A keyword query written for FTS5, as this database reads it.
+    pub(crate) fn words(&self, query: &str) -> String {
+        match self.backend() {
+            Backend::Sqlite => query.to_owned(),
+            Backend::Postgres => crate::dialect::word_query(query, ""),
+        }
     }
 
     /// A statement that writes.

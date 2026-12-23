@@ -21,15 +21,14 @@ impl StorageEngine {
         if query.is_empty() {
             return Ok(Vec::new());
         }
-        // shortcut: the card index is SQLite's alone; PostgreSQL gets it with the search rows (V0.12.88).
+        let found = crate::memory::found_cards(self.db.backend());
         Ok(self
             .db
-            .read(
-                "SELECT card_id FROM memory_cards_fts WHERE memory_cards_fts MATCH ?2 AND workspace_id = ?1 \
-             ORDER BY bm25(memory_cards_fts, 4.0, 1.0, 1.0) LIMIT ?3",
-            )
+            .read(format!(
+                "SELECT card_id FROM ({found}) AS found ORDER BY score DESC, card_id LIMIT ?3"
+            ))
             .bind(workspace_id)
-            .bind(query)
+            .bind(self.db.words(&query))
             .bind(limit)
             .scalar_all::<String>()
             .await?)

@@ -29,6 +29,11 @@ read_in_order! {
     ArtifactSummaryRow { id, workspace_id, source_id, source_name, artifact_type, title, path, content_hash, mime_type, language, size_bytes, created_at, updated_at, indexed_at }
     ArtifactDetailRow { id, workspace_id, source_id, source_name, artifact_type, title, path, content_hash, mime_type, language, size_bytes, created_at, updated_at, indexed_at, index_version, source_metadata_json, metadata_json }
     ChunkRow { id, artifact_id, workspace_id, chunk_index, text, token_count, start_line, end_line, heading_path, content_hash, embedding_status, metadata_json }
+    SymbolRow { id, artifact_id, workspace_id, kind, name, signature, start_line, end_line, metadata_json }
+    SearchResultRow { artifact_id, chunk_id, title, path, artifact_type, language, snippet, start_line, end_line, score, source_name }
+    EmbeddingCandidateRow { chunk_id, artifact_id, title, path, artifact_type, language, text, start_line, end_line, source_name }
+    EmbeddingSearchRow { chunk_id, artifact_id, title, path, artifact_type, language, text, start_line, end_line, source_name, vector_blob }
+    EmbeddingCandidate { chunk_id, title, heading_path, text }
     IndexingJobRow { id, workspace_id, source_id, kind, status, stage, progress_current, progress_total, error_message, cancel_requested, created_at, updated_at, attempts, next_attempt_at, artifact_id }
     WorkspaceActivityRow { id, workspace_id, actor_id, actor_email, actor_display_name, action, subject_type, subject_id, summary, created_at }
     ProviderSettingsRow { id, workspace_id, provider_type, name, base_url, model, embedding_model, enabled, metadata_json }
@@ -426,7 +431,7 @@ pub(crate) struct ChunkRow {
     pub(crate) metadata_json: String,
 }
 
-#[derive(Debug, sqlx::FromRow)]
+#[derive(Debug)]
 pub(crate) struct SymbolRow {
     pub(crate) id: String,
     pub(crate) artifact_id: String,
@@ -453,7 +458,22 @@ pub(crate) struct ProviderSettingsRow {
     pub(crate) metadata_json: String,
 }
 
-#[derive(Debug, sqlx::FromRow)]
+/// A passage the vector index named, with what a result needs.
+#[derive(Debug)]
+pub(crate) struct EmbeddingCandidateRow {
+    pub(crate) chunk_id: String,
+    pub(crate) artifact_id: String,
+    pub(crate) title: String,
+    pub(crate) path: String,
+    pub(crate) artifact_type: String,
+    pub(crate) language: Option<String>,
+    pub(crate) text: String,
+    pub(crate) start_line: Option<i64>,
+    pub(crate) end_line: Option<i64>,
+    pub(crate) source_name: String,
+}
+
+#[derive(Debug)]
 pub(crate) struct EmbeddingSearchRow {
     pub(crate) chunk_id: String,
     pub(crate) artifact_id: String,
