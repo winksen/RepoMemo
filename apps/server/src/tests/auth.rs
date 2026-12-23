@@ -7,9 +7,7 @@ async fn identity_completion_issues_the_existing_session_once() {
     let app = router(ServerConfig::for_test(dir.clone())).await.unwrap();
     let (_, account) = register_account(&app, "identity@example.com").await;
     let user = account["user"]["id"].as_str().unwrap();
-    let storage = repomemo_storage::StorageEngine::open(repomemo_storage::StorageConfig::new(dir))
-        .await
-        .unwrap();
+    let storage = crate::tests::open_storage(&dir).await.unwrap();
     let provider = repomemo_storage::IdentityProvider {
         enabled: true,
         checked_at: Some("checked".into()),
@@ -1685,9 +1683,7 @@ async fn enforced_provider_sign_in_leaves_only_break_glass_password_access() {
     let (_, owner) = register_account(&app, "owner@example.com").await;
     register_account(&app, "member@example.com").await;
     let owner_id = owner["user"]["id"].as_str().unwrap().to_owned();
-    let storage = repomemo_storage::StorageEngine::open(repomemo_storage::StorageConfig::new(dir))
-        .await
-        .unwrap();
+    let storage = crate::tests::open_storage(&dir).await.unwrap();
     let mut provider = repomemo_storage::IdentityProvider {
         name: "Company".into(),
         enabled: true,
@@ -1752,9 +1748,7 @@ async fn provider_sessions_refresh_only_until_their_absolute_deadline() {
     let dir = temp_data_dir("identity-deadline");
     let app = router(ServerConfig::for_test(dir.clone())).await.unwrap();
     let (_, account) = register_account(&app, "deadline@example.com").await;
-    let storage = repomemo_storage::StorageEngine::open(repomemo_storage::StorageConfig::new(dir))
-        .await
-        .unwrap();
+    let storage = crate::tests::open_storage(&dir).await.unwrap();
     let refresh = |token: String| public_post("/v1/auth/refresh", json!({"refresh_token":token}));
     let future = (chrono::Utc::now() + chrono::Duration::hours(1)).to_rfc3339();
     let token = account["refresh_token"].as_str().unwrap().to_owned();
@@ -2688,9 +2682,7 @@ async fn a_routine_made_with_a_limited_token_keeps_the_tokens_workspaces() {
     let from_limited = response_json(from_limited).await;
     let from_unlimited = response_json(call(unlimited, "POST", uri, routine).await).await;
     // The limited token's routine remembers its workspaces; the unlimited token's remembers none.
-    let storage = repomemo_storage::StorageEngine::open(repomemo_storage::StorageConfig::new(data_dir.clone()))
-        .await
-        .unwrap();
+    let storage = crate::tests::open_storage(&data_dir).await.unwrap();
     assert_eq!(
         storage
             .routine_token_workspaces(from_limited["id"].as_str().unwrap())

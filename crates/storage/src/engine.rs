@@ -205,6 +205,17 @@ async fn open_postgres(url: &str) -> Result<db::Db> {
             .connect_with(options.clone().options([("statement_timeout", statement_timeout)]))
     };
     let work = pool(5, BACKGROUND_STATEMENT_TIMEOUT).await?;
+    // A schema the address names (`options=-c search_path=…`) is made the first time.
+    let missing = sqlx::query_scalar::<_, Option<String>>(
+        "SELECT CASE WHEN current_schema() IS NULL THEN quote_ident(split_part(current_setting('search_path'), ',', 1)) END",
+    )
+    .fetch_one(&work)
+    .await?;
+    if let Some(schema) = missing {
+        sqlx::query(sqlx::AssertSqlSafe(format!("CREATE SCHEMA IF NOT EXISTS {schema}")))
+            .execute(&work)
+            .await?;
+    }
     POSTGRES_MIGRATOR.run(&work).await?;
     Ok(db::Db::postgres(pool(10, REQUEST_STATEMENT_TIMEOUT).await?, work))
 }

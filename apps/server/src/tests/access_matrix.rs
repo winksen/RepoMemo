@@ -134,9 +134,7 @@ async fn the_access_matrix_holds_for_every_role_guest_token_and_restricted_works
     }
     join(&app, &owner, "workspaces", &other, "tokenholder@example.com", "member").await;
     // A guest whose end date has passed: the end must be in the future when set, so it is set two seconds ahead.
-    let storage = repomemo_storage::StorageEngine::open(repomemo_storage::StorageConfig::new(dir.clone()))
-        .await
-        .unwrap();
+    let storage = crate::tests::open_storage(&dir).await.unwrap();
     let expired_id = response_json(
         call(
             "GET",

@@ -342,6 +342,23 @@ impl RunningServer {
     }
 }
 
+/// How the storage of the environment in `data_dir` is opened.
+fn storage_config(config: &ServerConfig, data_dir: std::path::PathBuf) -> StorageConfig {
+    StorageConfig {
+        data_dir,
+        db_dir: config.db_dir.clone(),
+        blob_dir: config.blob_dir.clone(),
+        backup_dir: config.backup_dir.clone(),
+        master_key: config.secret_key.clone(),
+        read_connections: config.db_read_connections,
+        vector_index_mb: config.vector_index_mb,
+        vector_half_precision: config.vector_half_precision,
+        read_cache_mb: config.db_read_cache_mb,
+        read_mmap_mb: config.db_read_mmap_mb,
+        database_url: config.database_url.clone(),
+    }
+}
+
 /// Opens storage in `config.data_dir`, recovers from the previous shutdown
 /// and starts the background queues and pollers. The returned tasks are the
 /// ones that must be stopped when the environment is detached.
@@ -353,20 +370,7 @@ async fn build_state(
         .data_dir
         .clone()
         .context("an environment folder is required to open storage")?;
-    let storage = StorageEngine::open(StorageConfig {
-        data_dir: data_dir.clone(),
-        db_dir: config.db_dir.clone(),
-        blob_dir: config.blob_dir.clone(),
-        backup_dir: config.backup_dir.clone(),
-        master_key: config.secret_key.clone(),
-        read_connections: config.db_read_connections,
-        vector_index_mb: config.vector_index_mb,
-        vector_half_precision: config.vector_half_precision,
-        read_cache_mb: config.db_read_cache_mb,
-        read_mmap_mb: config.db_read_mmap_mb,
-        database_url: None,
-    })
-    .await?;
+    let storage = StorageEngine::open(storage_config(config, data_dir.clone())).await?;
 
     // Workspace providers join the model catalog (V0.9.78); a provider already linked is left alone.
     match catalog_migration::run(&storage).await {

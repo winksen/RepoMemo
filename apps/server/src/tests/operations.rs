@@ -39,7 +39,9 @@ async fn wait_for_backup_work(app: &axum::Router, admin: &str) -> Value {
 #[tokio::test]
 async fn a_backup_restores_into_a_new_environment_that_opens() {
     let data_dir = temp_data_dir("backup");
-    let app = router(ServerConfig::for_test(data_dir.clone())).await.unwrap();
+    let app = router(ServerConfig::for_test(data_dir.clone()).on_sqlite())
+        .await
+        .unwrap();
     let (admin, _) = register_account(&app, "backup-admin@example.com").await;
     let (member, _) = register_account(&app, "backup-member@example.com").await;
     let workspace_id = create_workspace(&app, &admin).await;
@@ -227,7 +229,7 @@ fn files_under(root: &std::path::Path) -> Vec<std::path::PathBuf> {
 #[tokio::test]
 async fn an_encrypted_backup_holds_nothing_readable_and_restores_only_with_its_key() {
     let data_dir = temp_data_dir("backup-sealed");
-    let mut config = ServerConfig::for_test(data_dir.clone());
+    let mut config = ServerConfig::for_test(data_dir.clone()).on_sqlite();
     config.backup_key = Some("a backup passphrase that is long enough".to_owned());
     let app = router(config).await.unwrap();
     let (admin, _) = register_account(&app, "sealed-admin@example.com").await;
@@ -374,7 +376,7 @@ async fn a_backup_made_with_the_old_passphrase_opens_with_it_or_after_it_is_seal
 
     // A server with the old passphrase makes a backup.
     let old_dir = temp_data_dir("rotate-old");
-    let mut config = ServerConfig::for_test(old_dir.clone());
+    let mut config = ServerConfig::for_test(old_dir.clone()).on_sqlite();
     config.backup_key = Some(OLD.to_owned());
     let old_app = router(config).await.unwrap();
     let (old_admin, _) = register_account(&old_app, "rotate-old@example.com").await;
@@ -405,7 +407,7 @@ async fn a_backup_made_with_the_old_passphrase_opens_with_it_or_after_it_is_seal
     // backup is listed as made with the previous key and restores.
     let serve = |label: &str, previous: Option<&str>| {
         let dir = temp_data_dir(label);
-        let mut config = ServerConfig::for_test(dir.clone());
+        let mut config = ServerConfig::for_test(dir.clone()).on_sqlite();
         config.backup_key = Some(NEW.to_owned());
         config.backup_previous_key = previous.map(str::to_owned);
         async move { (router(config).await.unwrap(), dir) }
@@ -588,7 +590,7 @@ async fn a_backup_made_with_the_old_passphrase_opens_with_it_or_after_it_is_seal
 async fn each_backup_is_copied_to_a_second_place_and_checked() {
     let data_dir = temp_data_dir("backup-copy");
     let copies = temp_data_dir("backup-copy-elsewhere").join("share");
-    let mut config = ServerConfig::for_test(data_dir.clone());
+    let mut config = ServerConfig::for_test(data_dir.clone()).on_sqlite();
     config.backup_copy_dir = Some(copies.clone());
     let app = router(config).await.unwrap();
     let (admin, _) = register_account(&app, "copy-admin@example.com").await;
@@ -659,7 +661,7 @@ async fn each_backup_is_copied_to_a_second_place_and_checked() {
     let blocker = blocked.join("not-a-folder");
     std::fs::create_dir_all(&blocker).unwrap();
     let broken_data = temp_data_dir("backup-copy-broken");
-    let mut broken = ServerConfig::for_test(broken_data.clone());
+    let mut broken = ServerConfig::for_test(broken_data.clone()).on_sqlite();
     broken.backup_copy_dir = Some(blocker.join("share"));
     let broken_app = router(broken).await.unwrap();
     let (broken_admin, _) = register_account(&broken_app, "copy-broken@example.com").await;
@@ -692,7 +694,9 @@ async fn each_backup_is_copied_to_a_second_place_and_checked() {
 
     // A second copy that is not set up cannot be asked for.
     let plain_data = temp_data_dir("backup-copy-off");
-    let plain_app = router(ServerConfig::for_test(plain_data.clone())).await.unwrap();
+    let plain_app = router(ServerConfig::for_test(plain_data.clone()).on_sqlite())
+        .await
+        .unwrap();
     let (plain_admin, _) = register_account(&plain_app, "copy-off@example.com").await;
     let refused = plain_app
         .clone()

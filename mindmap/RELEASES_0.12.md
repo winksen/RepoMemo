@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.12 (data foundations)
 
-> **Current:** `V0.12.103` (2026-12-23) · **Next:** the first 🔜 row below
+> **Current:** `V0.12.104` (2026-12-23) · **Next:** the first 🔜 row below
 
 > **Theme:** One storage layer on SQLite and PostgreSQL, safe under many writers, with durable jobs, files that can live elsewhere, and an API a script can rely on · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -127,7 +127,7 @@
 | **V0.12.101** | 🧪 2026-12-23 | DC. PostgreSQL: search, jobs and many writers | 🔧 | Statement timeout by kind of work | Give requests a short statement timeout and background work a long one | A runaway query of a request ends with a clear error and frees its connection |
 | **V0.12.102** | 🧪 2026-12-23 | DC. PostgreSQL: search, jobs and many writers | 📘 | The same results on both (was V0.11.197) | Compare keyword results of both databases over a fixed query set in CI with the tolerance recorded | CI fails when PostgreSQL's results drift past it |
 | **V0.12.103** | 🧪 2026-12-23 | DC. PostgreSQL: search, jobs and many writers | 📘 | Storage tests on both databases | Turn the SQLite-only tests of `tests.rs` into `on_both!` tests | No storage test runs on one database without a written reason |
-| **V0.12.104** | 🔜 | DC. PostgreSQL: search, jobs and many writers | 📘 | Server tests on PostgreSQL | Let the server's test harness open a PostgreSQL schema and run its suite there in CI | The server suite passes on both databases in CI |
+| **V0.12.104** | 🧪 2026-12-23 | DC. PostgreSQL: search, jobs and many writers | 📘 | Server tests on PostgreSQL | Let the server's test harness open a PostgreSQL schema and run its suite there in CI | The server suite passes on both databases in CI |
 | **V0.12.105** | 🔜 | DD. PostgreSQL: running it | ✨ | Database address in the configuration (was V0.11.188) | Add `REPOMEMO_DATABASE_URL` and `REPOMEMO_DATABASE_URL_FILE`, with the password never logged | A server starts on the address and the log names the host without the password |
 | **V0.12.106** | 🔜 | DD. PostgreSQL: running it | ✨ | Connection pool settings | Add the pool size, acquire timeout and idle timeout, with defaults by processor count | Saturating the pool answers with a clear 503 and recovers |
 | **V0.12.107** | 🔜 | DD. PostgreSQL: running it | ✨ | TLS to the database | Support `require`, `verify-ca` and `verify-full` with a CA file | A server with a wrong certificate is refused with its reason |

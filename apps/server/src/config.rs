@@ -101,6 +101,8 @@ pub struct ServerConfig {
     pub index_concurrency: usize,
     /// Workspaces embedded at once (`REPOMEMO_EMBEDDING_CONCURRENCY`).
     pub embedding_concurrency: usize,
+    /// A PostgreSQL address; none keeps SQLite.
+    pub database_url: Option<String>,
     /// Database connections that serve reads (`REPOMEMO_DB_READ_CONNECTIONS`).
     pub db_read_connections: u32,
     /// Requests served at once, all accounts together (`REPOMEMO_MAX_IN_FLIGHT`, 0 for no limit).
@@ -465,6 +467,7 @@ impl ServerConfig {
             max_event_streams_per_user: env_parse::<usize>("REPOMEMO_MAX_EVENT_STREAMS_PER_USER", 10)?.clamp(1, 1000),
             index_concurrency: env_parse::<usize>("REPOMEMO_INDEX_CONCURRENCY", 2)?.clamp(1, 16),
             embedding_concurrency: env_parse::<usize>("REPOMEMO_EMBEDDING_CONCURRENCY", 1)?.clamp(1, 8),
+            database_url: None,
             db_read_connections: env_parse::<u32>("REPOMEMO_DB_READ_CONNECTIONS", 4)?.clamp(1, 64),
             max_in_flight: env_parse::<usize>(
                 "REPOMEMO_MAX_IN_FLIGHT",
@@ -579,12 +582,19 @@ impl ServerConfig {
         Ok(config)
     }
 
+    /// For a test of what only a SQLite server has: its database file, its backups, more than one environment.
+    #[cfg(test)]
+    pub(crate) fn on_sqlite(mut self) -> Self {
+        self.database_url = None;
+        self
+    }
+
     #[cfg(test)]
     pub(crate) fn for_test(data_dir: PathBuf) -> Self {
         Self {
             service_name: "repomemo-server-test".to_owned(),
             bind_address: "127.0.0.1:0".parse().unwrap(),
-            data_dir: Some(data_dir),
+            data_dir: Some(data_dir.clone()),
             db_dir: None,
             blob_dir: None,
             backup_dir: None,
@@ -624,6 +634,7 @@ impl ServerConfig {
             max_event_streams_per_user: 10,
             index_concurrency: 2,
             embedding_concurrency: 1,
+            database_url: test_database(&data_dir),
             db_read_connections: 4,
             max_in_flight: 256,
             max_in_flight_per_account: 128,
@@ -688,6 +699,17 @@ impl ServerConfig {
             product_name: "RepoMemo".to_owned(),
         }
     }
+}
+
+/// Where a test's server keeps its data: a schema named after its folder when `REPOMEMO_TEST_DATABASE_URL` names a PostgreSQL
+/// server (CI runs the suite on both databases), so a second start on the folder finds it again. Otherwise SQLite, in the folder.
+#[cfg(test)]
+fn test_database(data_dir: &std::path::Path) -> Option<String> {
+    use sha2::Digest;
+    let url = env_text("REPOMEMO_TEST_DATABASE_URL")?;
+    let folder = hex::encode(sha2::Sha256::digest(data_dir.to_string_lossy().as_bytes()));
+    let joiner = if url.contains('?') { '&' } else { '?' };
+    Some(format!("{url}{joiner}options=-c%20search_path%3Dt_{}", &folder[..32]))
 }
 
 pub(crate) fn env_text(name: &str) -> Option<String> {

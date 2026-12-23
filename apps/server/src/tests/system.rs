@@ -1405,7 +1405,9 @@ async fn the_server_can_serve_the_web_app_itself() {
 #[tokio::test]
 async fn a_clean_stop_leaves_a_database_that_needs_no_recovery() {
     let data_dir = temp_data_dir("clean-stop");
-    let server = crate::start(ServerConfig::for_test(data_dir.clone())).await.unwrap();
+    let server = crate::start(ServerConfig::for_test(data_dir.clone()).on_sqlite())
+        .await
+        .unwrap();
     let app = server.router();
     register_account(&app, "stopping@example.com").await;
 
@@ -1419,7 +1421,9 @@ async fn a_clean_stop_leaves_a_database_that_needs_no_recovery() {
         "the write-ahead log is empty after a clean stop"
     );
     // And the next start opens it as it is.
-    let again = crate::start(ServerConfig::for_test(data_dir.clone())).await.unwrap();
+    let again = crate::start(ServerConfig::for_test(data_dir.clone()).on_sqlite())
+        .await
+        .unwrap();
     again.finish().await;
     let _ = std::fs::remove_dir_all(data_dir);
 }

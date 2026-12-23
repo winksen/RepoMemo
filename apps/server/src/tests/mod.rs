@@ -76,6 +76,12 @@ mod workflow;
 mod workspaces;
 mod write_preconditions;
 
+/// The storage of a test server's folder, opened beside it.
+pub(super) async fn open_storage(data_dir: &std::path::Path) -> anyhow::Result<repomemo_storage::StorageEngine> {
+    let config = ServerConfig::for_test(data_dir.to_path_buf());
+    repomemo_storage::StorageEngine::open(crate::storage_config(&config, data_dir.to_path_buf())).await
+}
+
 pub(super) async fn wait_for_indexed_artifacts(
     app: &axum::Router,
     authorization: &str,

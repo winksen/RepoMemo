@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.12.104 (2026-12-23)
+
+Server tests on PostgreSQL
+
+### Added
+- CI runs the server's own tests on PostgreSQL too. The tests of the built-in backup, of several environments and of the SQLite log stay on SQLite.
+
+### Checks
+- The storage tests pass on SQLite, and clippy passes on the storage and server crates, run once over V0.12.104 to V0.12.106 together.
+- **Not run**: the tests of the server crate, and anything on PostgreSQL. CI runs both.
+
 ## V0.12.103 (2026-12-23)
 
 Storage tests on both databases

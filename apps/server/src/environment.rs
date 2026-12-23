@@ -207,8 +207,7 @@ impl Host {
         });
         match host.config.data_dir.clone() {
             Some(dir) => {
-                let database_dir = host.config.db_dir.clone().unwrap_or_else(|| dir.clone());
-                match inspect_environment_split(&dir, &database_dir).await {
+                match host.inspect(&dir).await {
                     EnvironmentState::Invalid(reason) => {
                         bail!("{} is not a usable RepoMemo environment: {reason}", dir.display());
                     }
@@ -453,9 +452,28 @@ impl Host {
         Ok(())
     }
 
+    /// What the folder holds. With PostgreSQL the database is not in it, and opening it says what is wrong with it.
+    async fn inspect(&self, dir: &Path) -> EnvironmentState {
+        if self.config.database_url.is_some() {
+            return EnvironmentState::Valid;
+        }
+        match &self.config.db_dir {
+            Some(database_dir) if self.config.data_dir.as_deref() == Some(dir) => {
+                inspect_environment_split(dir, database_dir).await
+            }
+            _ => inspect_environment(dir).await,
+        }
+    }
+
     /// The folder for `name`, after the name and location checks.
     fn folder(&self, name: &str) -> Result<PathBuf, ApiError> {
         validate_name(name).map_err(ApiError::bad_request)?;
+        // One PostgreSQL database belongs to one environment: another folder would show its records without its files.
+        if self.config.database_url.is_some() && self.pinned.as_deref() != Some(name) {
+            return Err(ApiError::bad_request(
+                "This server keeps its data in PostgreSQL, which belongs to the environment REPOMEMO_SERVER_DATA_DIR names. Start a server with another database for another environment.",
+            ));
+        }
         let dir = self.root.join(name);
         ensure_inside(&self.root, &dir).map_err(ApiError::bad_request)?;
         Ok(dir)
@@ -608,7 +626,7 @@ async fn attach(
     host.require_detached().await?;
     let name = request.name.trim().to_owned();
     let dir = host.folder(&name)?;
-    match inspect_environment(&dir).await {
+    match host.inspect(&dir).await {
         EnvironmentState::Invalid(reason) => {
             return Err(ApiError::bad_request(format!(
                 "This folder cannot be attached: {reason}"
@@ -733,7 +751,7 @@ mod tests {
 
     #[tokio::test]
     async fn a_detached_server_only_offers_the_platform_menu_behind_its_code() {
-        let mut config = ServerConfig::for_test(std::env::temp_dir());
+        let mut config = ServerConfig::for_test(std::env::temp_dir()).on_sqlite();
         config.data_dir = None;
         config.setup_code = Some("ABCD-EFGH-JKLM".to_owned());
         let app = crate::router(config).await.unwrap();
@@ -781,7 +799,7 @@ mod tests {
     #[tokio::test]
     async fn an_attached_server_reports_its_environment_and_refuses_to_attach_again() {
         let dir = std::env::temp_dir().join(format!("repomemo-host-{}", uuid::Uuid::new_v4()));
-        let mut config = ServerConfig::for_test(dir.clone());
+        let mut config = ServerConfig::for_test(dir.clone()).on_sqlite();
         config.setup_code = Some("ABCD-EFGH-JKLM".to_owned());
         let app = crate::router(config).await.unwrap();
         let (_, body) = call(&app, "GET", "/v1/platform", None).await;
