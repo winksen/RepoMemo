@@ -323,16 +323,18 @@ impl StorageEngine {
         if self.vectors.budget_bytes == 0 {
             return Ok(None);
         }
-        let row = sqlx::query(
-            "SELECT COUNT(*) AS total, COALESCE(MAX(dimensions), 0) AS dims
+        let row = self
+            .db
+            .read(
+                "SELECT COUNT(*) AS total, COALESCE(MAX(dimensions), 0) AS dims
              FROM chunk_embeddings WHERE workspace_id = ?1 AND model = ?2",
-        )
-        .bind(workspace_id)
-        .bind(model)
-        .fetch_one(self.reader())
-        .await?;
-        let total = row.get::<i64, _>("total").max(0) as usize;
-        let dims = row.get::<i64, _>("dims").max(0) as usize;
+            )
+            .bind(workspace_id)
+            .bind(model)
+            .fetch_one()
+            .await?;
+        let total = row.get::<i64>("total")?.max(0) as usize;
+        let dims = row.get::<i64>("dims")?.max(0) as usize;
         if total == 0 || dims == 0 {
             self.vectors.forget(workspace_id);
             return Ok(None);
@@ -364,25 +366,27 @@ impl StorageEngine {
         let mut built = WorkspaceVectors::new(model, dims, self.vectors.half);
         let mut after = String::new();
         loop {
-            let rows = sqlx::query(
-                "SELECT chunk_id, vector_blob FROM chunk_embeddings
+            let rows = self
+                .db
+                .read(
+                    "SELECT chunk_id, vector_blob FROM chunk_embeddings
                  WHERE workspace_id = ?1 AND model = ?2 AND chunk_id > ?3
                  ORDER BY chunk_id LIMIT ?4",
-            )
-            .bind(workspace_id)
-            .bind(model)
-            .bind(&after)
-            .bind(BUILD_PAGE)
-            .fetch_all(self.reader())
-            .await?;
+                )
+                .bind(workspace_id)
+                .bind(model)
+                .bind(&after)
+                .bind(BUILD_PAGE)
+                .fetch_all()
+                .await?;
             let Some(last) = rows.last() else {
                 break;
             };
-            after = last.get::<String, _>("chunk_id");
+            after = last.get::<String>("chunk_id")?;
             let page = rows.len();
             for row in &rows {
-                if let Some(vector) = decode_embedding(&row.get::<Vec<u8>, _>("vector_blob")) {
-                    built.put(&row.get::<String, _>("chunk_id"), &vector);
+                if let Some(vector) = decode_embedding(&row.get::<Vec<u8>>("vector_blob")?) {
+                    built.put(&row.get::<String>("chunk_id")?, &vector);
                 }
             }
             if (page as i64) < BUILD_PAGE {
@@ -471,5 +475,32 @@ mod tests {
             shared += top(&full).intersection(&top(&half)).count();
         }
         assert!(shared as f32 / 240.0 >= 0.99, "{shared} of 240");
+    }
+
+    crate::tests_postgres::on_both! {
+        async fn a_passage_is_found_by_its_meaning(storage) {
+            use crate::tests_postgres::{add_file, add_passage, person_workspace_file};
+            let (_, workspace, east) = person_workspace_file(storage, "east.md").await;
+            let north = add_file(storage, &workspace, "north.md").await;
+            for file in [&east, &north] {
+                add_passage(storage, &workspace, file, "Where", file).await;
+            }
+            let mut vectors = Vec::new();
+            for waiting in storage.chunks_missing_embeddings(&workspace, "m", 9).await.unwrap() {
+                let vector = if waiting.title == "east.md" { vec![2.0, 0.1] } else { vec![0.0, 1.0] };
+                vectors.push((waiting.chunk_id, vector));
+            }
+            storage.upsert_embeddings(&workspace, "m", vectors).await.unwrap();
+            assert_eq!(storage.embedding_coverage(&workspace, "m").await.unwrap(), (2, 2));
+            let request = SearchRequest { workspace_id: workspace.clone(), ..Default::default() };
+            // From the index in memory, then from the rows of the database.
+            let found = storage.search_chunks_by_embedding(&request, "m", &[1.0, 0.0]).await.unwrap();
+            assert_eq!(found.iter().map(|hit| hit.artifact_id.as_str()).collect::<Vec<_>>(), [&east, &north]);
+            let scanned = storage.scan_chunks_by_embedding(&request, &[], "m", &[1.0, 0.0]).await.unwrap();
+            assert_eq!(scanned[0].artifact_id, east);
+            assert_eq!(storage.artifact_embedding_centroids(&workspace, "m").await.unwrap().len(), 2);
+            assert_eq!(storage.chunk_counts_by_artifact(&workspace, Some("m")).await.unwrap()[&east], (1, 1));
+            assert_eq!(storage.clear_workspace_embeddings(&workspace).await.unwrap(), 2);
+        }
     }
 }
