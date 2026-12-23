@@ -777,4 +777,15 @@ mod tests {
             assert_eq!(found[0].snippet, "The <mark>service</mark> waits and <mark>tries</mark> again.");
         }
     }
+
+    on_both! {
+        async fn accents_do_not_matter(storage) {
+            let (_, workspace, file) = person_workspace_file(storage, "guide.md").await;
+            add_passage(storage, &workspace, &file, "Postuler", "Envoyez votre résumé avant lundi.").await;
+            for typed in ["\"resume\"*", "\"résumé\"*"] {
+                let found = storage.search_chunks(&asked(&workspace), typed).await.unwrap();
+                assert!(found[0].snippet.contains("<mark>résumé</mark>"), "{typed}");
+            }
+        }
+    }
 }
