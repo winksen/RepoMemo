@@ -30,29 +30,31 @@ impl StorageEngine {
         if !QUARANTINE_REASONS.contains(&reason) {
             repomemo_domain::bail_invalid!("That is not a reason for a quarantine.");
         }
-        sqlx::query(
-            r#"INSERT OR IGNORE INTO connector_quarantine (source_id, workspace_id, reason, detail, items, quarantined_at)
+        self.db
+            .write(
+                r#"INSERT INTO connector_quarantine (source_id, workspace_id, reason, detail, items, quarantined_at)
                SELECT sources.id, sources.workspace_id, ?2, ?3,
                       (SELECT COUNT(*) FROM connector_items WHERE connector_items.source_id = sources.id), ?4
-               FROM sources WHERE sources.id = ?1"#,
-        )
-        .bind(source_id)
-        .bind(reason)
-        .bind(detail.chars().take(500).collect::<String>())
-        .bind(Utc::now().to_rfc3339())
-        .execute(self.db.writer())
-        .await?;
+               FROM sources WHERE sources.id = ?1
+               ON CONFLICT DO NOTHING"#,
+            )
+            .bind(source_id)
+            .bind(reason)
+            .bind(detail.chars().take(500).collect::<String>())
+            .bind(Utc::now().to_rfc3339())
+            .execute()
+            .await?;
         // Anything made public from this source stops being served until a publisher confirms it again (V0.8.17).
         self.mark_source_publications_stale(source_id).await?;
         Ok(())
     }
 
     pub async fn connector_quarantine(&self, source_id: &str) -> Result<Option<StoredQuarantine>> {
-        let row = sqlx::query_as::<_, (String, String, String, String, i64, String)>(
+        let row = self.db.read(
             "SELECT source_id, workspace_id, reason, detail, items, quarantined_at FROM connector_quarantine WHERE source_id = ?1",
         )
         .bind(source_id)
-        .fetch_optional(self.reader())
+        .fetch_optional_as::<(String, String, String, String, i64, String)>()
         .await?;
         Ok(row.map(
             |(source_id, workspace_id, reason, detail, items, quarantined_at)| StoredQuarantine {
@@ -68,11 +70,13 @@ impl StorageEngine {
 
     /// Lets the evidence be served again. `true` when there was a quarantine to end.
     pub async fn release_connector_quarantine(&self, source_id: &str) -> Result<bool> {
-        let done = sqlx::query("DELETE FROM connector_quarantine WHERE source_id = ?1")
+        let done = self
+            .db
+            .write("DELETE FROM connector_quarantine WHERE source_id = ?1")
             .bind(source_id)
-            .execute(self.db.writer())
+            .execute()
             .await?;
-        Ok(done.rows_affected() > 0)
+        Ok(done > 0)
     }
 
     /// Whether an artifact belongs to a quarantined connector.
@@ -84,5 +88,26 @@ impl StorageEngine {
         .scalar()
         .await?;
         Ok(held > 0)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    crate::tests_postgres::on_both! {
+        #[ignore = "needs publications (V0.12.33)"]
+        async fn a_quarantine_keeps_its_first_reason_and_ends_once(storage) {
+            let (_, workspace, file) = crate::tests_postgres::person_workspace_file(storage, "guide.md").await;
+            let source = storage.get_artifact(&file).await.unwrap().summary.source_id;
+            assert!(storage.quarantine_connector(&source, "because", "").await.is_err());
+            assert!(!storage.artifact_is_quarantined(&file).await.unwrap());
+            storage.quarantine_connector(&source, "access_denied", "403").await.unwrap();
+            storage.quarantine_connector(&source, "not_found", "404").await.unwrap();
+            let held = storage.connector_quarantine(&source).await.unwrap().unwrap();
+            assert_eq!((held.workspace_id, held.reason.as_str(), held.items), (workspace, "access_denied", 0));
+            assert!(storage.artifact_is_quarantined(&file).await.unwrap());
+            assert!(storage.release_connector_quarantine(&source).await.unwrap());
+            assert!(!storage.release_connector_quarantine(&source).await.unwrap());
+            assert!(storage.connector_quarantine(&source).await.unwrap().is_none());
+        }
     }
 }
