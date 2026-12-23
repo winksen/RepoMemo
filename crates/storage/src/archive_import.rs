@@ -77,7 +77,7 @@ impl StorageEngine {
         revisions.sort_by_key(|found| found.revision);
         revisions.dedup_by_key(|found| found.revision);
         if revisions.is_empty() {
-            crate::memory_revisions::snapshot_memory_card(&mut *tx, card_id, None, None, None).await?;
+            crate::memory_revisions::snapshot_memory_card(&mut **tx, card_id, None, None, None).await?;
             sqlx::query("UPDATE memory_card_revisions SET import_baseline = 1 WHERE card_id = ?1")
                 .bind(card_id)
                 .execute(&mut **tx)
@@ -134,7 +134,7 @@ impl StorageEngine {
                 || newest.body_markdown.trim() != card.body_markdown.trim()
                 || newest.source.trim() != card.source.trim()
             {
-                crate::memory_revisions::snapshot_memory_card(&mut *tx, card_id, None, None, None).await?;
+                crate::memory_revisions::snapshot_memory_card(&mut **tx, card_id, None, None, None).await?;
             }
         }
         let now = Utc::now().to_rfc3339();
@@ -738,7 +738,7 @@ impl StorageEngine {
                 .bind(card_id)
                 .execute(&mut *tx)
                 .await?;
-            crate::memory_revisions::snapshot_memory_card(&mut tx, card_id, None, None, None).await?;
+            crate::memory_revisions::snapshot_memory_card(&mut *tx, card_id, None, None, None).await?;
         }
         tx.commit().await?;
         Ok(())

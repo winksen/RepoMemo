@@ -10,7 +10,7 @@ use std::borrow::Cow;
 use sqlx::{
     postgres::{PgPool, PgRow},
     sqlite::SqliteRow,
-    Postgres, Row, Sqlite, SqlitePool, Transaction,
+    Postgres, Row, Sqlite, SqliteConnection, SqlitePool, Transaction,
 };
 
 use crate::dialect::{self, Backend};
@@ -201,7 +201,25 @@ impl Tx {
     }
 }
 
+/// What a statement of a shared helper runs on: a `Tx`, or the SQLite connection of a caller that is not ported yet.
+pub(crate) trait Runner: Send {
+    fn query<'a>(&'a mut self, sql: impl Into<Cow<'a, str>>) -> Query<'a>;
+}
+
+impl Runner for Tx {
+    fn query<'a>(&'a mut self, sql: impl Into<Cow<'a, str>>) -> Query<'a> {
+        Tx::query(self, sql)
+    }
+}
+
+impl Runner for SqliteConnection {
+    fn query<'a>(&'a mut self, sql: impl Into<Cow<'a, str>>) -> Query<'a> {
+        Query::new(Backend::Sqlite, Target::Connection(self), sql)
+    }
+}
+
 enum Target<'a> {
+    Connection(&'a mut SqliteConnection),
     Read(&'a Db),
     Write(&'a Db),
     Tx(&'a mut Tx),
@@ -331,6 +349,7 @@ impl<'a> Query<'a> {
     pub(crate) async fn execute(self) -> Result<u64, sqlx::Error> {
         let Self { target, sql, binds } = self;
         match target {
+            Target::Connection(connection) => on_sqlite::execute(connection, &sql, binds).await,
             Target::Tx(Tx::Sqlite(tx)) => on_sqlite::execute(&mut **tx, &sql, binds).await,
             Target::Tx(Tx::Postgres(tx)) => on_postgres::execute(&mut **tx, &sql, binds).await,
             Target::Read(db) | Target::Write(db) => match &db.pools {
@@ -343,6 +362,11 @@ impl<'a> Query<'a> {
     pub(crate) async fn fetch_all(self) -> Result<Vec<DbRow>, sqlx::Error> {
         let Self { target, sql, binds } = self;
         Ok(match target {
+            Target::Connection(connection) => on_sqlite::fetch_all(connection, &sql, binds)
+                .await?
+                .into_iter()
+                .map(DbRow::Sqlite)
+                .collect(),
             Target::Tx(Tx::Sqlite(tx)) => on_sqlite::fetch_all(&mut **tx, &sql, binds)
                 .await?
                 .into_iter()
@@ -383,6 +407,9 @@ impl<'a> Query<'a> {
     pub(crate) async fn fetch_optional(self) -> Result<Option<DbRow>, sqlx::Error> {
         let Self { target, sql, binds } = self;
         Ok(match target {
+            Target::Connection(connection) => on_sqlite::fetch_optional(connection, &sql, binds)
+                .await?
+                .map(DbRow::Sqlite),
             Target::Tx(Tx::Sqlite(tx)) => on_sqlite::fetch_optional(&mut **tx, &sql, binds)
                 .await?
                 .map(DbRow::Sqlite),

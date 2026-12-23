@@ -32,6 +32,9 @@ read_in_order! {
     IndexingJobRow { id, workspace_id, source_id, kind, status, stage, progress_current, progress_total, error_message, cancel_requested, created_at, updated_at, attempts, next_attempt_at, artifact_id }
     WorkspaceActivityRow { id, workspace_id, actor_id, actor_email, actor_display_name, action, subject_type, subject_id, summary, created_at }
     ProviderSettingsRow { id, workspace_id, provider_type, name, base_url, model, embedding_model, enabled, metadata_json }
+    MemoryCardRow { id, workspace_id, title, body_markdown, source, confidence, created_at, updated_at, metadata_json }
+    MemoryCardSummaryRow { id, workspace_id, title, body_excerpt, source, evidence_count, created_at, updated_at }
+    MemoryEvidenceRow { link_id, target_id, target_type, artifact_id, chunk_id, title, path, source_id, heading_path, review_status, start_line, end_line, commit }
 }
 
 /// `id, workspace_id, parent_id, name, created_at` and the number of files in it.
@@ -475,7 +478,7 @@ pub(crate) struct IndexingJobRow {
     pub(crate) artifact_id: Option<String>,
 }
 
-#[derive(Debug, sqlx::FromRow)]
+#[derive(Debug)]
 pub(crate) struct MemoryCardRow {
     pub(crate) id: String,
     pub(crate) workspace_id: String,
@@ -488,7 +491,7 @@ pub(crate) struct MemoryCardRow {
     pub(crate) metadata_json: String,
 }
 
-#[derive(Debug, sqlx::FromRow)]
+#[derive(Debug)]
 pub(crate) struct MemoryCardSummaryRow {
     pub(crate) id: String,
     pub(crate) workspace_id: String,
@@ -500,7 +503,7 @@ pub(crate) struct MemoryCardSummaryRow {
     pub(crate) updated_at: String,
 }
 
-#[derive(Debug, sqlx::FromRow)]
+#[derive(Debug)]
 pub(crate) struct MemoryEvidenceRow {
     pub(crate) link_id: String,
     pub(crate) target_id: String,

@@ -42,7 +42,8 @@ impl StorageEngine {
 
         let id = Uuid::new_v4().to_string();
         let now = Utc::now().to_rfc3339();
-        sqlx::query(
+        let mut tx = self.db.begin().await?;
+        tx.query(
             r#"
             INSERT INTO memory_cards (
               id, workspace_id, title, body_markdown, source, confidence,
@@ -58,16 +59,14 @@ impl StorageEngine {
         .bind(confidence)
         .bind(&now)
         .bind(&now)
-        .execute(self.db.writer())
+        .execute()
         .await?;
 
         for citation in citations {
-            insert_citation_link(self.db.writer(), workspace_id, &id, citation, &now).await?;
+            insert_citation_link(&mut tx, workspace_id, &id, citation, &now).await?;
         }
-        {
-            let mut connection = self.db.writer().acquire().await?;
-            crate::memory_revisions::snapshot_memory_card(&mut connection, &id, None, None, author).await?;
-        }
+        crate::memory_revisions::snapshot_memory_card(&mut tx, &id, None, None, author).await?;
+        tx.commit().await?;
 
         self.get_memory_card(&id).await.map(|detail| detail.card)
     }
@@ -137,14 +136,13 @@ impl StorageEngine {
             }
             None => None,
         };
-        let mut tx = self.db.writer().begin().await?;
+        let mut tx = self.db.begin().await?;
         if let Some(expected) = expected_revision {
-            let newest = sqlx::query_scalar::<_, i64>(
-                "SELECT COALESCE(MAX(revision), 0) FROM memory_card_revisions WHERE card_id = ?1",
-            )
-            .bind(card_id)
-            .fetch_one(&mut *tx)
-            .await?;
+            let newest = tx
+                .query("SELECT COALESCE(MAX(revision), 0) FROM memory_card_revisions WHERE card_id = ?1")
+                .bind(card_id)
+                .scalar::<i64>()
+                .await?;
             if newest != expected {
                 repomemo_domain::bail_conflict!(
                     "This card was saved again (revision {newest}) while you were editing revision {expected}. Your text was not saved."
@@ -153,40 +151,40 @@ impl StorageEngine {
         }
         // A card made before revisions were kept (an import, say) gets its present state recorded first, so the edit
         // below is not its only revision.
-        let kept = sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM memory_card_revisions WHERE card_id = ?1")
+        let kept = tx
+            .query("SELECT COUNT(*) FROM memory_card_revisions WHERE card_id = ?1")
             .bind(card_id)
-            .fetch_one(&mut *tx)
+            .scalar::<i64>()
             .await?;
         if kept == 0 {
             crate::memory_revisions::snapshot_memory_card(&mut tx, card_id, None, None, None).await?;
         }
-        let changed = sqlx::query(
-            r#"
+        let changed = tx
+            .query(
+                r#"
             UPDATE memory_cards
             SET title = ?1, body_markdown = ?2, source = ?3, confidence = ?4, updated_at = ?5
             WHERE id = ?6
             "#,
-        )
-        .bind(title.trim())
-        .bind(body_markdown.trim())
-        .bind(source.trim())
-        .bind(confidence)
-        .bind(&now)
-        .bind(card_id)
-        .execute(&mut *tx)
-        .await?;
-        if changed.rows_affected() == 0 {
+            )
+            .bind(title.trim())
+            .bind(body_markdown.trim())
+            .bind(source.trim())
+            .bind(confidence)
+            .bind(&now)
+            .bind(card_id)
+            .execute()
+            .await?;
+        if changed == 0 {
             repomemo_domain::bail_not_found!("Memory card was not found.");
         }
         if let (Some(citations), Some(workspace_id)) = (citations, workspace_id.as_deref()) {
-            sqlx::query(
-                "DELETE FROM links WHERE from_type = 'memory_card' AND from_id = ?1 AND relation_type = 'cites'",
-            )
-            .bind(card_id)
-            .execute(&mut *tx)
-            .await?;
+            tx.query("DELETE FROM links WHERE from_type = 'memory_card' AND from_id = ?1 AND relation_type = 'cites'")
+                .bind(card_id)
+                .execute()
+                .await?;
             for citation in citations {
-                insert_citation_link(&mut *tx, workspace_id, card_id, citation, &now).await?;
+                insert_citation_link(&mut tx, workspace_id, card_id, citation, &now).await?;
             }
         }
         crate::memory_revisions::snapshot_memory_card(&mut tx, card_id, None, None, author).await?;
@@ -225,18 +223,23 @@ impl StorageEngine {
     }
 
     pub async fn get_memory_card(&self, card_id: &str) -> Result<MemoryCardDetail> {
-        let row = sqlx::query_as::<_, MemoryCardRow>(
-            r#"
+        let commit = dialect::json_text(self.db.backend(), "links.metadata_json", "$.commit");
+        let row = self
+            .db
+            .read(
+                r#"
             SELECT id, workspace_id, title, body_markdown, source, confidence,
                    created_at, updated_at, metadata_json
             FROM memory_cards WHERE id = ?1
             "#,
-        )
-        .bind(card_id)
-        .fetch_one(self.reader())
-        .await?;
-        let evidence_rows = sqlx::query_as::<_, MemoryEvidenceRow>(
-            r#"
+            )
+            .bind(card_id)
+            .fetch_one_as::<MemoryCardRow>()
+            .await?;
+        let evidence_rows = self
+            .db
+            .read(format!(
+                r#"
             SELECT
               links.id AS link_id,
               links.to_id AS target_id,
@@ -250,7 +253,7 @@ impl StorageEngine {
               lifecycle.status AS review_status,
               chunks.start_line AS start_line,
               chunks.end_line AS end_line,
-              json_extract(links.metadata_json, '$.commit') AS "commit"
+              {commit} AS "commit"
             FROM links
             LEFT JOIN chunks ON links.to_type = 'chunk' AND chunks.id = links.to_id
             LEFT JOIN artifacts ON artifacts.id = CASE
@@ -259,23 +262,23 @@ impl StorageEngine {
             END
             LEFT JOIN artifact_lifecycle lifecycle ON lifecycle.artifact_id = artifacts.id
             WHERE links.from_type = 'memory_card' AND links.from_id = ?1
-            ORDER BY links.created_at ASC
-            "#,
-        )
-        .bind(card_id)
-        .fetch_all(self.reader())
-        .await?;
+            ORDER BY links.created_at ASC, links.id ASC
+            "#
+            ))
+            .bind(card_id)
+            .fetch_all_as::<MemoryEvidenceRow>()
+            .await?;
         let review = self
             .memory_review_reasons(&row.workspace_id, Some(card_id))
             .await?
             .remove(card_id)
             .unwrap_or_default();
-        let revision = sqlx::query_scalar::<_, i64>(
-            "SELECT COALESCE(MAX(revision), 0) FROM memory_card_revisions WHERE card_id = ?1",
-        )
-        .bind(card_id)
-        .fetch_one(self.reader())
-        .await?;
+        let revision = self
+            .db
+            .read("SELECT COALESCE(MAX(revision), 0) FROM memory_card_revisions WHERE card_id = ?1")
+            .bind(card_id)
+            .scalar::<i64>()
+            .await?;
         Ok(MemoryCardDetail {
             card: MemoryCard::from(row),
             evidence: evidence_rows.into_iter().map(MemoryEvidence::from).collect(),
@@ -295,8 +298,10 @@ impl StorageEngine {
             let Some(words) = card_query(search) else {
                 return Ok(Vec::new());
             };
-            sqlx::query_as::<_, MemoryCardSummaryRow>(
-                r#"
+            // shortcut: the card index is SQLite's alone; PostgreSQL gets it with the search rows (V0.12.88).
+            self.db
+                .read(
+                    r#"
                 WITH found AS (
                   SELECT card_id, bm25(memory_cards_fts, 4.0, 1.0, 1.0) AS rank
                   FROM memory_cards_fts
@@ -312,14 +317,15 @@ impl StorageEngine {
                 JOIN memory_cards ON memory_cards.id = found.card_id
                 ORDER BY found.rank, memory_cards.updated_at DESC
                 "#,
-            )
-            .bind(workspace_id)
-            .bind(words)
-            .fetch_all(self.reader())
-            .await?
+                )
+                .bind(workspace_id)
+                .bind(words)
+                .fetch_all_as::<MemoryCardSummaryRow>()
+                .await?
         } else {
-            sqlx::query_as::<_, MemoryCardSummaryRow>(
-                r#"
+            self.db
+                .read(
+                    r#"
                 SELECT memory_cards.id, memory_cards.workspace_id, memory_cards.title,
                        substr(memory_cards.body_markdown, 1, 220) AS body_excerpt,
                        memory_cards.source, COUNT(links.id) AS evidence_count,
@@ -328,12 +334,12 @@ impl StorageEngine {
                 LEFT JOIN links ON links.from_type = 'memory_card' AND links.from_id = memory_cards.id
                 WHERE memory_cards.workspace_id = ?1
                 GROUP BY memory_cards.id
-                ORDER BY memory_cards.updated_at DESC, memory_cards.title ASC
+                ORDER BY memory_cards.updated_at DESC, memory_cards.title ASC, memory_cards.id ASC
                 "#,
-            )
-            .bind(workspace_id)
-            .fetch_all(self.reader())
-            .await?
+                )
+                .bind(workspace_id)
+                .fetch_all_as::<MemoryCardSummaryRow>()
+                .await?
         };
         let mut review = self.memory_review_reasons(workspace_id, None).await?;
         Ok(rows
@@ -351,7 +357,7 @@ impl StorageEngine {
         if ids.is_empty() {
             return Ok(Vec::new());
         }
-        let mut query = QueryBuilder::<Sqlite>::new(
+        let mut query = db::Statement::new(
             "SELECT memory_cards.id, memory_cards.workspace_id, memory_cards.title, \
                     substr(memory_cards.body_markdown, 1, 220) AS body_excerpt, memory_cards.source, \
                     (SELECT COUNT(*) FROM links \
@@ -360,15 +366,12 @@ impl StorageEngine {
              FROM memory_cards WHERE memory_cards.workspace_id = ",
         );
         query.push_bind(workspace_id);
-        query.push(" AND memory_cards.id IN (");
-        let mut separated = query.separated(", ");
-        for id in ids {
-            separated.push_bind(id);
-        }
-        separated.push_unseparated(")");
-        let rows = query
-            .build_query_as::<MemoryCardSummaryRow>()
-            .fetch_all(self.reader())
+        query.push(" AND memory_cards.id IN ");
+        query.push_list(ids);
+        let rows = self
+            .db
+            .read_statement(query)
+            .fetch_all_as::<MemoryCardSummaryRow>()
             .await?;
         let mut review = self.memory_review_reasons(workspace_id, None).await?;
         let mut cards = rows
@@ -416,7 +419,7 @@ impl StorageEngine {
         workspace_id: &str,
         only_card: Option<&str>,
     ) -> Result<HashMap<String, Vec<MemoryReviewReason>>> {
-        let mut query = QueryBuilder::<Sqlite>::new(
+        let mut query = db::Statement::new(
             r#"
             SELECT links.from_id AS card_id, links.to_type, links.to_id,
                    memory_cards.updated_at AS card_updated_at,
@@ -441,13 +444,14 @@ impl StorageEngine {
             query.push(" AND links.from_id = ");
             query.push_bind(card_id);
         }
-        let rows = query.build().fetch_all(self.reader()).await?;
+        query.push(" ORDER BY links.created_at, links.id");
+        let rows = self.db.read_statement(query).fetch_all().await?;
         let mut reasons: HashMap<String, Vec<MemoryReviewReason>> = HashMap::new();
         for row in rows {
-            let card_id: String = row.get("card_id");
-            let to_type: String = row.get("to_type");
-            let artifact_id: Option<String> = row.get("artifact_id");
-            let title: Option<String> = row.get("title");
+            let card_id: String = row.get(0)?;
+            let to_type: String = row.get(1)?;
+            let artifact_id: Option<String> = row.get(5)?;
+            let title: Option<String> = row.get(6)?;
             let reason = if artifact_id.is_none() {
                 Some(MemoryReviewReason {
                     kind: "missing".to_owned(),
@@ -460,11 +464,11 @@ impl StorageEngine {
                     },
                 })
             } else if matches!(
-                row.get::<Option<String>, _>("status").as_deref(),
+                row.get::<Option<String>>(8)?.as_deref(),
                 Some("outdated" | "superseded")
             ) {
                 let name = title.clone().unwrap_or_default();
-                let successor: Option<String> = row.get("successor_title");
+                let successor: Option<String> = row.get(9)?;
                 Some(MemoryReviewReason {
                     kind: "retired".to_owned(),
                     artifact_id: artifact_id.clone(),
@@ -475,8 +479,7 @@ impl StorageEngine {
                     },
                 })
             } else if to_type == "artifact"
-                && row.get::<Option<String>, _>("artifact_updated_at").as_deref()
-                    > Some(row.get::<String, _>("card_updated_at").as_str())
+                && row.get::<Option<String>>(7)?.as_deref() > Some(row.get::<String>(3)?.as_str())
             {
                 let name = title.clone().unwrap_or_default();
                 Some(MemoryReviewReason {
@@ -497,16 +500,18 @@ impl StorageEngine {
 
     pub(crate) async fn validate_memory_evidence(&self, workspace_id: &str, citation: &Citation) -> Result<()> {
         let exists = if let Some(chunk_id) = &citation.chunk_id {
-            sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM chunks WHERE id = ?1 AND workspace_id = ?2")
+            self.db
+                .read("SELECT COUNT(*) FROM chunks WHERE id = ?1 AND workspace_id = ?2")
                 .bind(chunk_id)
                 .bind(workspace_id)
-                .fetch_one(self.reader())
+                .scalar::<i64>()
                 .await?
         } else {
-            sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM artifacts WHERE id = ?1 AND workspace_id = ?2")
+            self.db
+                .read("SELECT COUNT(*) FROM artifacts WHERE id = ?1 AND workspace_id = ?2")
                 .bind(&citation.artifact_id)
                 .bind(workspace_id)
-                .fetch_one(self.reader())
+                .scalar::<i64>()
                 .await?
         };
         if exists == 0 {
@@ -530,22 +535,19 @@ fn cited_commit_metadata(citation: &Citation) -> String {
     }
 }
 
-async fn insert_citation_link<'e, E>(
-    executor: E,
+async fn insert_citation_link(
+    tx: &mut db::Tx,
     workspace_id: &str,
     card_id: &str,
     citation: &Citation,
     now: &str,
-) -> Result<()>
-where
-    E: sqlx::Executor<'e, Database = Sqlite>,
-{
+) -> Result<()> {
     let (target_id, target_type) = citation
         .chunk_id
         .as_ref()
         .map(|chunk_id| (chunk_id.as_str(), "chunk"))
         .unwrap_or((citation.artifact_id.as_str(), "artifact"));
-    sqlx::query(
+    tx.query(
         r#"
         INSERT INTO links (
           id, workspace_id, from_id, from_type, to_id, to_type,
@@ -561,7 +563,49 @@ where
     .bind(citation.confidence)
     .bind(cited_commit_metadata(citation))
     .bind(now)
-    .execute(executor)
+    .execute()
     .await?;
     Ok(())
+}
+
+#[cfg(test)]
+mod card_tests {
+    use super::*;
+
+    crate::tests_postgres::on_both! {
+        async fn a_card_is_written_cited_changed_and_deleted(storage) {
+            let (user, workspace, file) = crate::tests_postgres::person_workspace_file(storage, "guide.md").await;
+            let cite = Citation {
+                artifact_id: file.clone(),
+                chunk_id: None,
+                title: "guide.md".to_owned(),
+                path: "guide.md".to_owned(),
+                start_line: None,
+                end_line: None,
+                confidence: Some(0.5),
+                commit: Some("ABCDEF1".to_owned()),
+                last_author: None,
+                last_changed_at: None,
+                locator: None,
+            };
+            let card = storage
+                .create_memory_card_by(&workspace, "Retries", "Wait, then retry.", "user", None, &[cite], Some(&user))
+                .await
+                .unwrap();
+            let detail = storage.get_memory_card(&card.id).await.unwrap();
+            assert_eq!((detail.revision, detail.evidence[0].commit.as_deref()), (1, Some("abcdef1")));
+            assert!(storage
+                .update_memory_card_expecting(&card.id, "Retries", "No.", "user", None, None, Some(9))
+                .await
+                .is_err());
+            storage.update_memory_card(&card.id, "Retries", "Wait longer.", "user", None, None).await.unwrap();
+            let listed = storage.list_memory_cards(&workspace).await.unwrap();
+            assert_eq!((listed[0].evidence_count, listed[0].body_excerpt.as_str()), (1, "Wait longer."));
+            let ids = [card.id.clone()];
+            assert_eq!(storage.memory_cards_by_ids(&workspace, &ids).await.unwrap().len(), 1);
+            assert!(storage.memory_cards_needing_review(&workspace).await.unwrap().is_empty());
+            storage.delete_memory_card_by(&card.id, Some(&user)).await.unwrap();
+            assert!(storage.list_memory_cards(&workspace).await.unwrap().is_empty());
+        }
+    }
 }

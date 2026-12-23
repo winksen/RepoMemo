@@ -72,18 +72,19 @@ pub struct MemoryRestore {
 /// citation that is new to the card records the file as it is at the save. `recorded` names the citations to carry
 /// from (a restore passes the revision it restores); otherwise the card's newest earlier revision is used.
 pub(crate) async fn snapshot_memory_card(
-    connection: &mut sqlx::SqliteConnection,
+    runner: &mut impl db::Runner,
     card_id: &str,
     restored_from: Option<i64>,
     recorded: Option<&[RevisionCitation]>,
     author: Option<&str>,
 ) -> Result<i64> {
-    let row =
-        sqlx::query("SELECT workspace_id, title, body_markdown, source, confidence FROM memory_cards WHERE id = ?1")
-            .bind(card_id)
-            .fetch_one(&mut *connection)
-            .await?;
-    let links = sqlx::query(
+    let row = runner
+        .query("SELECT workspace_id, title, body_markdown, source, confidence FROM memory_cards WHERE id = ?1")
+        .bind(card_id)
+        .fetch_one()
+        .await?;
+    let links = runner
+        .query(
         r#"
         SELECT link.to_type, link.to_id, link.confidence, link.metadata_json,
                COALESCE(artifact.title, '') AS title, COALESCE(artifact.path, '') AS path,
@@ -95,67 +96,66 @@ pub(crate) async fn snapshot_memory_card(
         ORDER BY link.created_at ASC, link.id ASC
         "#,
     )
-    .bind(card_id)
-    .fetch_all(&mut *connection)
-    .await?;
+        .bind(card_id)
+        .fetch_all()
+        .await?;
     let earlier: Vec<RevisionCitation> = match recorded {
         Some(citations) => citations.to_vec(),
-        None => sqlx::query_scalar::<_, String>(
-            "SELECT citations_json FROM memory_card_revisions WHERE card_id = ?1 ORDER BY revision DESC LIMIT 1",
-        )
-        .bind(card_id)
-        .fetch_optional(&mut *connection)
-        .await?
-        .and_then(|json| serde_json::from_str(&json).ok())
-        .unwrap_or_default(),
+        None => runner
+            .query("SELECT citations_json FROM memory_card_revisions WHERE card_id = ?1 ORDER BY revision DESC LIMIT 1")
+            .bind(card_id)
+            .scalar_optional::<String>()
+            .await?
+            .and_then(|json| serde_json::from_str(&json).ok())
+            .unwrap_or_default(),
     };
-    let citations: Vec<RevisionCitation> = links
+    let citations = links
         .iter()
         .map(|link| {
-            let target_id: String = link.get("to_id");
-            let artifact_id: String = link.get("artifact_id");
+            let target_id: String = link.get(1)?;
+            let artifact_id: String = link.get(6)?;
             let carried = earlier.iter().find(|citation| citation.target_id == target_id);
             let content_hash = match carried {
                 Some(found) => found.content_hash.clone(),
-                None => link.get("content_hash"),
+                None => link.get(7)?,
             };
-            RevisionCitation {
-                target_type: link.get("to_type"),
+            Ok(RevisionCitation {
+                target_type: link.get(0)?,
                 missing_at_save: artifact_id.is_empty(),
                 target_id,
-                confidence: link.get("confidence"),
-                metadata: link.get("metadata_json"),
-                title: link.get("title"),
-                path: link.get("path"),
+                confidence: link.get(2)?,
+                metadata: link.get(3)?,
+                title: link.get(4)?,
+                path: link.get(5)?,
                 artifact_id,
                 content_hash,
-            }
+            })
         })
-        .collect();
-    let next = sqlx::query_scalar::<_, i64>(
-        "SELECT COALESCE(MAX(revision), 0) + 1 FROM memory_card_revisions WHERE card_id = ?1",
-    )
-    .bind(card_id)
-    .fetch_one(&mut *connection)
-    .await?;
-    sqlx::query(
+        .collect::<Result<Vec<_>, sqlx::Error>>()?;
+    // The cast is for PostgreSQL, which would give the sum a narrower type than it is read as.
+    let next = runner
+        .query("SELECT CAST(COALESCE(MAX(revision), 0) + 1 AS BIGINT) FROM memory_card_revisions WHERE card_id = ?1")
+        .bind(card_id)
+        .scalar::<i64>()
+        .await?;
+    runner.query(
         r#"INSERT INTO memory_card_revisions
            (id, card_id, workspace_id, revision, title, body_markdown, source, confidence, citations_json, created_by_user_id, created_at, restored_from)
            VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?12, ?10, ?11)"#,
     )
     .bind(Uuid::new_v4().to_string())
     .bind(card_id)
-    .bind(row.get::<String, _>("workspace_id"))
+    .bind(row.get::<String>(0)?)
     .bind(next)
-    .bind(row.get::<String, _>("title"))
-    .bind(row.get::<String, _>("body_markdown"))
-    .bind(row.get::<String, _>("source"))
-    .bind(row.get::<Option<f64>, _>("confidence"))
+    .bind(row.get::<String>(1)?)
+    .bind(row.get::<String>(2)?)
+    .bind(row.get::<String>(3)?)
+    .bind(row.get::<Option<f64>>(4)?)
     .bind(serde_json::to_string(&citations)?)
     .bind(Utc::now().to_rfc3339())
     .bind(restored_from)
     .bind(author)
-    .execute(&mut *connection)
+    .execute()
     .await?;
     Ok(next)
 }
@@ -292,7 +292,7 @@ impl StorageEngine {
             .execute(&mut *tx)
             .await?;
         }
-        let created = snapshot_memory_card(&mut tx, card_id, Some(revision), Some(&earlier.citations), author).await?;
+        let created = snapshot_memory_card(&mut *tx, card_id, Some(revision), Some(&earlier.citations), author).await?;
         tx.commit().await?;
         let card = self.get_memory_card(card_id).await?.card;
         Ok(MemoryRestore {
