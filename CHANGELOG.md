@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.12.10 (2026-12-23)
+
+Listed providers reachable by default
+
+### Changed
+- **Security default.** A server that does not set `REPOMEMO_AI_ALLOWED_HOSTS` may now reach Claude, OpenAI, Gemini, Kimi, Mistral, DeepSeek and Groq besides OpenRouter and its own Ollama, each on port 443 and at its own path only. Nothing is sent until an administrator adds a connection and confirms that text leaves the network. The upgrade guide gives the line that keeps the old limit.
+- A `REPOMEMO_AI_ALLOWED_HOSTS` that names only hosts of the default keeps the default's rules (no other path, public addresses only). Before, any list but the exact default dropped them.
+
+### Checks
+- fmt and clippy pass for the AI and server crates. The built-in policy's test covers each host; compiled, not run.
+
 ## V0.12.9 (2026-12-23)
 
 Addresses with a path of their own

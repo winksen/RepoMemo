@@ -440,15 +440,15 @@ async fn build_state(
     .await
     .context("preparing password verification")?;
 
+    // A list that only narrows the built-in one keeps its rules, so naming the providers in use never loosens them.
     let built_in_hosts = config.ai_allowed_hosts.as_deref().is_some_and(|hosts| {
-        hosts.len() == repomemo_ai::DEFAULT_ALLOWED_HOSTS.len()
-            && repomemo_ai::DEFAULT_ALLOWED_HOSTS
-                .iter()
-                .all(|host| hosts.iter().any(|listed| listed == host))
+        hosts
+            .iter()
+            .all(|host| repomemo_ai::DEFAULT_ALLOWED_HOSTS.contains(&host.as_str()))
     });
     if !repomemo_ai::set_endpoint_policy(repomemo_ai::EndpointPolicy {
         allowed_hosts: config.ai_allowed_hosts.clone(),
-        // The built-in list stands for the public OpenRouter and a local Ollama; an operator's own list may name
+        // The built-in list stands for public cloud providers and a local Ollama; an operator's own list may name
         // internal services, other ports and gateways with paths of their own.
         public_hostnames_only: built_in_hosts,
         provider_paths_only: built_in_hosts,

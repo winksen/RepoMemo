@@ -51,8 +51,21 @@ const METADATA_HOSTS: &[&str] = &[
 
 /// The hosts AI providers may be reached at when the operator lists none: this machine's Ollama
 /// (its own port only, so no other service on this machine can be reached through a provider
-/// address) and OpenRouter on the HTTPS port.
-pub const DEFAULT_ALLOWED_HOSTS: &[&str] = &["127.0.0.1:11434", "localhost:11434", "[::1]:11434", "openrouter.ai:443"];
+/// address), and OpenRouter and the listed cloud providers on the HTTPS port. A connection to any
+/// of the cloud ones still needs an administrator's confirmation before it can be on.
+pub const DEFAULT_ALLOWED_HOSTS: &[&str] = &[
+    "127.0.0.1:11434",
+    "localhost:11434",
+    "[::1]:11434",
+    "openrouter.ai:443",
+    "api.anthropic.com:443",
+    "api.openai.com:443",
+    "generativelanguage.googleapis.com:443",
+    "api.moonshot.ai:443",
+    "api.mistral.ai:443",
+    "api.deepseek.com:443",
+    "api.groq.com:443",
+];
 
 /// Cloud providers reached through their OpenAI-compatible API: the host, and the one path it answers at. Each is from the provider's
 /// own documentation. The connection dialog offers the same ones by name.
@@ -1682,7 +1695,7 @@ ok",
     }
 
     #[test]
-    fn the_built_in_policy_allows_this_machine_and_openrouter_only() {
+    fn the_built_in_policy_allows_this_machine_and_the_listed_providers_only() {
         use super::{check_provider_url_for, EndpointPolicy};
         let built_in = EndpointPolicy::built_in();
         let ollama = |url: &str| check_provider_url_for(url, "", &built_in);
@@ -1711,6 +1724,12 @@ ok",
         ] {
             assert!(ollama(refused).is_err(), "{refused} should be refused");
             assert!(openrouter(refused).is_err(), "{refused} should be refused");
+        }
+        for (host, path) in super::LISTED_PROVIDERS {
+            let compatible = |url: String| check_provider_url_for(&url, "/v1", &built_in);
+            assert!(compatible(format!("https://{host}{path}")).is_ok(), "{host}");
+            assert!(compatible(format!("https://{host}:8443{path}")).is_err(), "{host}");
+            assert!(compatible(format!("https://eu.{host}{path}")).is_err(), "{host}");
         }
     }
 

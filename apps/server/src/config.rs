@@ -330,7 +330,7 @@ impl ServerConfig {
                 bail!("REPOMEMO_BACKUP_KEY_PREVIOUS is the same as REPOMEMO_BACKUP_KEY; leave it unset until the key changes");
             }
         }
-        // Unset: this machine's Ollama (its port) and OpenRouter only. `*` opens every host
+        // Unset: this machine's Ollama (its port), OpenRouter and the listed cloud providers. `*` opens every host
         // (link-local and cloud-metadata addresses stay refused). An entry may end in `:port`.
         let ai_allowed_hosts = match env_text("REPOMEMO_AI_ALLOWED_HOSTS") {
             None => Some(

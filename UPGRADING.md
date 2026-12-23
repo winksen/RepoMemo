@@ -133,6 +133,13 @@ Every 0.2.x release upgrades in place from the one before it, and an environment
 - **Restored workspaces.** The brief is not part of a workspace archive, so a workspace restored or imported from one prepares a new brief.
 - **Evaluation.** `npm run cairn:eval` now prepares and approves the brief of its evaluation workspace first; the token's owner must be an owner or admin of that workspace.
 
+### From before V0.12.10 (cloud AI addresses)
+
+- **More cloud AI hosts are allowed by default.** A server that does not set `REPOMEMO_AI_ALLOWED_HOSTS` used to reach only OpenRouter
+  and its own Ollama. It may now also reach Claude, OpenAI, Gemini, Kimi, Mistral, DeepSeek and Groq. Nothing is sent to them until an
+  administrator adds a connection with a key and confirms that text leaves the network. To keep the old limit, set
+  `REPOMEMO_AI_ALLOWED_HOSTS=127.0.0.1:11434,localhost:11434,[::1]:11434,openrouter.ai:443`.
+
 ## Rolling back
 
 Stop, restore the backup into a new environment (`backup restore <backup> <new-name> --yes` on the new version, or copy the folder you saved by hand), point `REPOMEMO_SERVER_DATA_DIR` at it and start the old binary. Data written after the backup is not in it.
