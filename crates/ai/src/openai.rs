@@ -2,6 +2,8 @@
 //! LM Studio, the llama.cpp server and others. The base URL, an optional key and the model are
 //! all it needs. Text goes through `/chat/completions` and vectors through `/embeddings`.
 
+use std::collections::BTreeSet;
+use std::sync::{Mutex, PoisonError};
 use std::time::Duration;
 
 use anyhow::{bail, Context, Result};
@@ -12,12 +14,50 @@ use serde_json::{json, Value};
 use crate::{
     checked, ensure_embeddings, error_message, is_cloud_endpoint, llm_rerank, provider_client, read_json,
     unreachable_result, validate_settings, AiProvider, ChatRequest, ChatResponse, GenerateRequest,
-    ImageAnalysisRequest,
+    ImageAnalysisRequest, ProviderHttpError,
 };
 use crate::{openrouter_chat_body, openrouter_chat_response};
 
 /// The path OpenAI-compatible servers put their API under.
 pub(crate) const OPENAI_COMPATIBLE_PATH: &str = "/v1";
+
+/// Settings some models refuse: Claude, Kimi and GPT's reasoning models a temperature, the last also `max_tokens`.
+const REFUSABLE: [&str; 2] = ["temperature", "max_tokens"];
+
+/// What each model refused, by address and model, so that only the first request is made twice.
+static REFUSED: Mutex<BTreeSet<(String, &'static str)>> = Mutex::new(BTreeSet::new());
+
+/// The setting of `body` a refusal names, if it names one.
+fn refused_setting(body: &Value, error: &anyhow::Error) -> Option<&'static str> {
+    let refusal = error
+        .downcast_ref::<ProviderHttpError>()
+        .filter(|refusal| matches!(refusal.status, 400 | 422))?;
+    REFUSABLE
+        .into_iter()
+        .find(|setting| body.get(setting).is_some() && refusal.detail.contains(setting))
+}
+
+fn leave_out(body: &mut Value, setting: &str) {
+    let Some(fields) = body.as_object_mut() else { return };
+    if fields.remove(setting).is_some() && setting == "max_tokens" {
+        // The limit's newer name. A reasoning model spends part of it before it writes a word.
+        fields.insert("max_completion_tokens".to_owned(), json!(2048));
+    }
+}
+
+/// Where a server lists its models. Claude's API gives twenty at a time unless it is asked for more.
+pub(crate) fn models_path(base_url: &str) -> &'static str {
+    if base_url.starts_with("https://api.anthropic.com/") {
+        "/models?limit=1000"
+    } else {
+        "/models"
+    }
+}
+
+/// Whether a listed id is this model: Gemini lists `models/<id>` and takes the id alone.
+fn is_model(listed: &str, model: &str) -> bool {
+    listed == model || listed.strip_prefix("models/") == Some(model)
+}
 
 #[derive(Debug, Clone)]
 pub struct OpenAiCompatibleProvider {
@@ -65,14 +105,34 @@ impl OpenAiCompatibleProvider {
         "the OpenAI-compatible provider"
     }
 
-    async fn completion(&self, body: Value, action: &str) -> Result<Value> {
-        let response = self
-            .request(reqwest::Method::POST, "/chat/completions")
-            .json(&body)
-            .send()
-            .await
-            .with_context(|| format!("could not reach {}", self.label()))?;
-        let response = checked(response, action).await?;
+    async fn completion(&self, mut body: Value, action: &str) -> Result<Value> {
+        let key = format!("{} {}", self.base_url, self.model);
+        for setting in REFUSABLE {
+            let known = REFUSED.lock().unwrap_or_else(PoisonError::into_inner);
+            if known.contains(&(key.clone(), setting)) {
+                leave_out(&mut body, setting);
+            }
+        }
+        // Each turn leaves one setting out, so it ends.
+        let response = loop {
+            let response = self
+                .request(reqwest::Method::POST, "/chat/completions")
+                .json(&body)
+                .send()
+                .await
+                .with_context(|| format!("could not reach {}", self.label()))?;
+            match checked(response, action).await {
+                Ok(response) => break response,
+                Err(error) => {
+                    let Some(setting) = refused_setting(&body, &error) else {
+                        return Err(error);
+                    };
+                    leave_out(&mut body, setting);
+                    let mut known = REFUSED.lock().unwrap_or_else(PoisonError::into_inner);
+                    known.insert((key.clone(), setting));
+                }
+            }
+        };
         let body: Value = read_json(response, "the OpenAI-compatible provider returned an invalid response").await?;
         if let Some(message) = error_message(&body) {
             tracing::warn!(detail = %message, "the OpenAI-compatible provider could not complete the request");
@@ -108,17 +168,18 @@ pub(crate) fn parse_embeddings(body: &Value) -> Result<Vec<Vec<f32>>> {
 }
 
 /// The model's window when the server lists one: OpenAI-style lists rarely do, vLLM calls it
-/// `max_model_len`, others `context_length` or `context_window`.
+/// `max_model_len`, Claude `max_input_tokens`, others `context_length` or `context_window`.
 pub(crate) fn context_length(models: &Value, model: &str) -> Option<u32> {
     let entry = models["data"]
         .as_array()?
         .iter()
-        .find(|entry| entry["id"].as_str() == Some(model))?;
+        .find(|entry| entry["id"].as_str().is_some_and(|id| is_model(id, model)))?;
     [
         "context_length",
         "max_model_len",
         "context_window",
         "max_context_length",
+        "max_input_tokens",
     ]
     .iter()
     .find_map(|key| entry[*key].as_u64())
@@ -146,7 +207,7 @@ impl AiProvider for OpenAiCompatibleProvider {
 
     async fn context_tokens(&self) -> Result<Option<u32>> {
         let response = self
-            .request(reqwest::Method::GET, "/models")
+            .request(reqwest::Method::GET, models_path(&self.base_url))
             .send()
             .await
             .context("could not reach the OpenAI-compatible provider")?;
@@ -232,7 +293,11 @@ impl AiProvider for OpenAiCompatibleProvider {
             success,
             message,
         };
-        let listed = match self.request(reqwest::Method::GET, "/models").send().await {
+        let listed = match self
+            .request(reqwest::Method::GET, models_path(&self.base_url))
+            .send()
+            .await
+        {
             Ok(response) => response,
             Err(error) => return Ok(unreachable_result(&self.settings.id, &error)),
         };
@@ -251,7 +316,8 @@ impl AiProvider for OpenAiCompatibleProvider {
                         .filter_map(|entry| entry["id"].as_str())
                         .collect::<Vec<_>>()
                 });
-                if let Some(ids) = ids.filter(|ids| !ids.is_empty() && !ids.contains(&self.model.as_str())) {
+                if let Some(ids) = ids.filter(|ids| !ids.is_empty() && !ids.iter().any(|id| is_model(id, &self.model)))
+                {
                     return Ok(result(
                         false,
                         format!(
@@ -291,8 +357,99 @@ impl AiProvider for OpenAiCompatibleProvider {
 
 #[cfg(test)]
 mod tests {
-    use super::{context_length, parse_embeddings};
+    use super::{context_length, leave_out, parse_embeddings, refused_setting, OpenAiCompatibleProvider};
+    use crate::{AiProvider, ChatMessage, ChatRequest, ChatRole, ProviderHttpError};
+    use repomemo_domain::ProviderSettings;
     use serde_json::json;
+
+    fn refusal(status: u16, detail: &str) -> anyhow::Error {
+        anyhow::Error::new(ProviderHttpError {
+            detail: detail.to_owned(),
+            ..ProviderHttpError::new(status, "refused".to_owned())
+        })
+    }
+
+    #[test]
+    fn only_a_setting_the_refusal_names_is_left_out() {
+        let mut body = json!({ "model": "m", "temperature": 0.2, "max_tokens": 16 });
+        let limit = refusal(
+            400,
+            "Unsupported parameter: 'max_tokens'. Use 'max_completion_tokens' instead.",
+        );
+        assert_eq!(refused_setting(&body, &limit), Some("max_tokens"));
+        leave_out(&mut body, "max_tokens");
+        assert_eq!(
+            body,
+            json!({ "model": "m", "temperature": 0.2, "max_completion_tokens": 2048 })
+        );
+        assert_eq!(refused_setting(&body, &limit), None, "it is asked once");
+        assert_eq!(
+            refused_setting(&body, &refusal(400, "invalid temperature")),
+            Some("temperature")
+        );
+        assert_eq!(refused_setting(&body, &refusal(400, "the prompt is too long")), None);
+        assert_eq!(refused_setting(&body, &refusal(500, "temperature sensor failed")), None);
+        assert!(
+            !limit.to_string().contains("Unsupported"),
+            "the provider's words are not shown"
+        );
+    }
+
+    /// A server that refuses a temperature, as current Claude models do, and counts what it is asked.
+    #[tokio::test]
+    async fn a_model_that_refuses_a_temperature_answers_and_is_not_asked_twice_again() {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let server = tokio::spawn(async move {
+            let mut statuses = Vec::new();
+            while statuses.len() < 3 {
+                let (mut stream, _) = listener.accept().await.unwrap();
+                let mut asked = Vec::new();
+                let mut buffer = [0u8; 4096];
+                while !asked.ends_with(b"}") {
+                    let read = stream.read(&mut buffer).await.unwrap();
+                    asked.extend_from_slice(&buffer[..read]);
+                }
+                let refused = String::from_utf8_lossy(&asked).contains("temperature");
+                let (status, body) = if refused {
+                    (
+                        "400 Bad Request",
+                        r#"{"error":{"message":"temperature is not supported"}}"#,
+                    )
+                } else {
+                    ("200 OK", r#"{"choices":[{"message":{"content":"Yes."}}]}"#)
+                };
+                statuses.push(&status[..3]);
+                let length = body.len();
+                let answer =
+                    format!("HTTP/1.1 {status}\r\ncontent-length: {length}\r\nconnection: close\r\n\r\n{body}");
+                stream.write_all(answer.as_bytes()).await.unwrap();
+            }
+            statuses
+        });
+        let provider = OpenAiCompatibleProvider::from_settings(ProviderSettings {
+            id: "p".to_owned(),
+            workspace_id: None,
+            provider_type: "openai_compatible".to_owned(),
+            name: "Test".to_owned(),
+            base_url: Some(format!("http://127.0.0.1:{port}/v1")),
+            model: Some("m".to_owned()),
+            embedding_model: None,
+            enabled: true,
+            metadata: json!({}),
+            api_key: None,
+        })
+        .unwrap();
+        let ask = || ChatRequest {
+            messages: vec![ChatMessage::new(ChatRole::User, "Ready?")],
+            tools: Vec::new(),
+            options: json!({}),
+        };
+        assert_eq!(provider.chat(ask()).await.unwrap().content, "Yes.");
+        assert_eq!(provider.chat(ask()).await.unwrap().content, "Yes.");
+        assert_eq!(server.await.unwrap(), ["400", "200", "200"]);
+    }
 
     #[test]
     fn embeddings_come_back_in_input_order() {

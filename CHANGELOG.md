@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.12.8 (2026-12-23)
+
+Settings a cloud model refuses
+
+### Fixed
+- Claude, Kimi and GPT reasoning models no longer fail through an OpenAI-compatible connection because of a setting they do not take. When a model refuses the temperature or `max_tokens`, CAIRN leaves it out, asks again, and remembers it for that model until the server restarts. A server that takes both gets the same request as before.
+- Testing a connection finds every Claude model, not only the first twenty, and finds a Gemini model by its short name.
+
+### Checks
+- fmt and clippy pass for the AI crate. Two tests were added and compiled, not run. Nothing was tried against a real provider.
+
 ## V0.12.7 (2026-12-23)
 
 Template drawings without ids in code

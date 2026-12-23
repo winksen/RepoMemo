@@ -63,7 +63,11 @@ async fn listed_models(
     base_url: &str,
     key: Option<&str>,
 ) -> Result<(u16, Option<Vec<String>>)> {
-    let path = if kind == "ollama" { "/api/tags" } else { "/models" };
+    let path = if kind == "ollama" {
+        "/api/tags"
+    } else {
+        crate::openai::models_path(base_url)
+    };
     let mut request = client.get(format!("{base_url}{path}"));
     if let Some(key) = key {
         request = request.bearer_auth(key);

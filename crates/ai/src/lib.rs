@@ -953,10 +953,10 @@ async fn checked(response: reqwest::Response, action: &str) -> Result<reqwest::R
         300..=399 => " The provider answered with a redirect, which is not followed; enter the final address as the base URL.",
         _ => "",
     };
-    Err(anyhow::Error::new(ProviderHttpError::new(
-        status.as_u16(),
-        format!("{action} (HTTP {}).{hint}", status.as_u16()),
-    )))
+    Err(anyhow::Error::new(ProviderHttpError {
+        detail,
+        ..ProviderHttpError::new(status.as_u16(), format!("{action} (HTTP {}).{hint}", status.as_u16()))
+    }))
 }
 
 /// A provider answered with an error status. It reads as before, and carries the status so a caller can tell a refusal that would
@@ -965,11 +965,17 @@ async fn checked(response: reqwest::Response, action: &str) -> Result<reqwest::R
 pub struct ProviderHttpError {
     pub status: u16,
     message: String,
+    /// The provider's own words, read only to tell which setting it refuses. Never shown: `Display` leaves them out.
+    pub(crate) detail: String,
 }
 
 impl ProviderHttpError {
     pub fn new(status: u16, message: String) -> Self {
-        Self { status, message }
+        Self {
+            status,
+            message,
+            detail: String::new(),
+        }
     }
 }
 
