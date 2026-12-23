@@ -2,7 +2,7 @@
 //! only filters; it is evaluated against the reader's current rights each time, and `me` means the reader.
 
 use super::*;
-use crate::collaboration::TASK_SELECT;
+use crate::collaboration::task_select;
 use chrono::DateTime;
 use repomemo_domain::{TaskPage, TaskQuery, TaskView};
 
@@ -42,7 +42,7 @@ fn like_pattern(text: &str) -> String {
 }
 
 /// Adds the filters of a query to a builder that already ends in `WHERE <something>`.
-fn push_filters(builder: &mut QueryBuilder<Sqlite>, query: &TaskQuery, requester: &str) {
+fn push_filters(builder: &mut db::Statement, query: &TaskQuery, requester: &str) {
     if let Some(project) = &query.project_id {
         if project == "none" {
             builder.push(" AND task.project_id IS NULL");
@@ -76,12 +76,7 @@ fn push_filters(builder: &mut QueryBuilder<Sqlite>, query: &TaskQuery, requester
     }
     for (column, values) in [("priority", &query.priority), ("status", &query.status)] {
         if !values.is_empty() {
-            builder.push(format!(" AND task.{column} IN ("));
-            let mut separated = builder.separated(", ");
-            for value in values {
-                separated.push_bind(value.clone());
-            }
-            separated.push_unseparated(")");
+            builder.push(format!(" AND task.{column} IN ")).push_list(values);
         }
     }
     if let Some(state) = &query.state_id {
@@ -136,22 +131,22 @@ fn order_by(sort: Option<&str>) -> &'static str {
     }
 }
 
-fn view_from(row: &SqliteRow) -> TaskView {
-    let query_json: String = row.get("query_json");
-    TaskView {
-        id: row.get("id"),
-        workspace_id: row.get("workspace_id"),
-        name: row.get("name"),
+fn view_from(row: &db::DbRow) -> Result<TaskView, sqlx::Error> {
+    let query_json: String = row.get("query_json")?;
+    Ok(TaskView {
+        id: row.get("id")?,
+        workspace_id: row.get("workspace_id")?,
+        name: row.get("name")?,
         query: serde_json::from_str(&query_json).unwrap_or_default(),
-        shared: row.get("shared"),
+        shared: row.get("shared")?,
         owner: SharedUser {
-            id: row.get("owner_id"),
-            display_name: row.get("owner_name"),
-            email: row.get("owner_email"),
+            id: row.get("owner_id")?,
+            display_name: row.get("owner_name")?,
+            email: row.get("owner_email")?,
         },
-        created_at: row.get("created_at"),
-        updated_at: row.get("updated_at"),
-    }
+        created_at: row.get("created_at")?,
+        updated_at: row.get("updated_at")?,
+    })
 }
 
 const SELECT_VIEW: &str = r#"
@@ -173,19 +168,19 @@ impl StorageEngine {
     ) -> Result<TaskPage> {
         let limit = limit.clamp(1, MAX_TASK_PAGE);
         let offset = offset.max(0);
-        let mut count =
-            QueryBuilder::<Sqlite>::new("SELECT COUNT(*) FROM workspace_tasks AS task WHERE task.workspace_id = ");
+        let mut count = db::Statement::new("SELECT COUNT(*) FROM workspace_tasks AS task WHERE task.workspace_id = ");
         count.push_bind(workspace_id.to_owned());
         push_filters(&mut count, query, requester);
-        let total: i64 = count.build_query_scalar().fetch_one(self.reader()).await?;
-        let mut page = QueryBuilder::<Sqlite>::new(format!("{TASK_SELECT} WHERE task.workspace_id = "));
+        let total: i64 = self.db.read_statement(count).scalar().await?;
+        let mut page = db::Statement::new(format!("{} WHERE task.workspace_id = ", task_select(self.db.backend())));
         page.push_bind(workspace_id.to_owned());
         push_filters(&mut page, query, requester);
         page.push(order_by(query.sort.as_deref()));
         page.push(" LIMIT ").push_bind(limit).push(" OFFSET ").push_bind(offset);
-        let rows = page
-            .build_query_as::<CollaborationTaskRow>()
-            .fetch_all(self.reader())
+        let rows = self
+            .db
+            .read_statement(page)
+            .fetch_all_as::<CollaborationTaskRow>()
             .await?;
         let tasks: Vec<CollaborationTask> = rows.into_iter().map(CollaborationTask::from).collect();
         let next = offset + tasks.len() as i64;
@@ -200,23 +195,28 @@ impl StorageEngine {
 
     /// The views a person can use in a workspace: their own and the ones shared with everyone.
     pub async fn list_task_views(&self, workspace_id: &str, user_id: &str) -> Result<Vec<TaskView>> {
-        let rows = sqlx::query(sqlx::AssertSqlSafe(format!(
-            "{SELECT_VIEW} WHERE view.workspace_id = ?1 AND (view.shared = 1 OR view.owner_user_id = ?2)
-             ORDER BY view.name COLLATE NOCASE ASC"
-        )))
-        .bind(workspace_id)
-        .bind(user_id)
-        .fetch_all(self.reader())
-        .await?;
-        Ok(rows.iter().map(view_from).collect())
+        let by_name = dialect::ci(self.db.backend(), "view.name");
+        let rows = self
+            .db
+            .read(format!(
+                "{SELECT_VIEW} WHERE view.workspace_id = ?1 AND (view.shared = 1 OR view.owner_user_id = ?2)
+             ORDER BY {by_name}, view.id"
+            ))
+            .bind(workspace_id)
+            .bind(user_id)
+            .fetch_all()
+            .await?;
+        Ok(rows.iter().map(view_from).collect::<Result<_, _>>()?)
     }
 
     pub async fn get_task_view(&self, view_id: &str) -> Result<TaskView> {
-        sqlx::query(sqlx::AssertSqlSafe(format!("{SELECT_VIEW} WHERE view.id = ?1")))
+        self.db
+            .read(format!("{SELECT_VIEW} WHERE view.id = ?1"))
             .bind(view_id)
-            .fetch_optional(self.reader())
+            .fetch_optional()
             .await?
             .map(|row| view_from(&row))
+            .transpose()?
             .ok_or_else(|| repomemo_domain::not_found!("View was not found."))
     }
 
@@ -227,18 +227,19 @@ impl StorageEngine {
         name: &str,
         query: &TaskQuery,
     ) -> Result<TaskView> {
-        let held: i64 =
-            sqlx::query_scalar("SELECT COUNT(*) FROM saved_task_views WHERE workspace_id = ?1 AND owner_user_id = ?2")
-                .bind(workspace_id)
-                .bind(owner_user_id)
-                .fetch_one(self.db.writer())
-                .await?;
+        let held: i64 = self
+            .db
+            .write("SELECT COUNT(*) FROM saved_task_views WHERE workspace_id = ?1 AND owner_user_id = ?2")
+            .bind(workspace_id)
+            .bind(owner_user_id)
+            .scalar()
+            .await?;
         if held >= MAX_VIEWS_PER_USER {
             repomemo_domain::bail_conflict!("You can save at most {MAX_VIEWS_PER_USER} views in a workspace.");
         }
         let id = Uuid::new_v4().to_string();
         let now = Utc::now().to_rfc3339();
-        sqlx::query(
+        self.db.write(
             "INSERT INTO saved_task_views (id, workspace_id, owner_user_id, name, query_json, shared, created_at, updated_at)
              VALUES (?1, ?2, ?3, ?4, ?5, 0, ?6, ?6)",
         )
@@ -248,45 +249,50 @@ impl StorageEngine {
         .bind(name)
         .bind(serde_json::to_string(query)?)
         .bind(now)
-        .execute(self.db.writer())
+        .execute()
         .await?;
         self.get_task_view(&id).await
     }
 
     pub async fn update_task_view(&self, view_id: &str, name: &str, query: &TaskQuery) -> Result<TaskView> {
-        let changed =
-            sqlx::query("UPDATE saved_task_views SET name = ?2, query_json = ?3, updated_at = ?4 WHERE id = ?1")
-                .bind(view_id)
-                .bind(name)
-                .bind(serde_json::to_string(query)?)
-                .bind(Utc::now().to_rfc3339())
-                .execute(self.db.writer())
-                .await?;
-        if changed.rows_affected() == 0 {
+        let changed = self
+            .db
+            .write("UPDATE saved_task_views SET name = ?2, query_json = ?3, updated_at = ?4 WHERE id = ?1")
+            .bind(view_id)
+            .bind(name)
+            .bind(serde_json::to_string(query)?)
+            .bind(Utc::now().to_rfc3339())
+            .execute()
+            .await?;
+        if changed == 0 {
             repomemo_domain::bail_not_found!("View was not found.");
         }
         self.get_task_view(view_id).await
     }
 
     pub async fn set_task_view_sharing(&self, view_id: &str, shared: bool) -> Result<TaskView> {
-        let changed = sqlx::query("UPDATE saved_task_views SET shared = ?2, updated_at = ?3 WHERE id = ?1")
+        let changed = self
+            .db
+            .write("UPDATE saved_task_views SET shared = ?2, updated_at = ?3 WHERE id = ?1")
             .bind(view_id)
             .bind(shared)
             .bind(Utc::now().to_rfc3339())
-            .execute(self.db.writer())
+            .execute()
             .await?;
-        if changed.rows_affected() == 0 {
+        if changed == 0 {
             repomemo_domain::bail_not_found!("View was not found.");
         }
         self.get_task_view(view_id).await
     }
 
     pub async fn delete_task_view(&self, view_id: &str) -> Result<()> {
-        let removed = sqlx::query("DELETE FROM saved_task_views WHERE id = ?1")
+        let removed = self
+            .db
+            .write("DELETE FROM saved_task_views WHERE id = ?1")
             .bind(view_id)
-            .execute(self.db.writer())
+            .execute()
             .await?;
-        if removed.rows_affected() == 0 {
+        if removed == 0 {
             repomemo_domain::bail_not_found!("View was not found.");
         }
         Ok(())
