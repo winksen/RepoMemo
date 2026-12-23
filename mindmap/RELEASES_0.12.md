@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.12 (data foundations)
 
-> **Current:** `V0.12.43` (2026-12-23) · **Next:** the first 🔜 row below
+> **Current:** `V0.12.44` (2026-12-23) · **Next:** the first 🔜 row below
 
 > **Theme:** One storage layer on SQLite and PostgreSQL, safe under many writers, with durable jobs, files that can live elsewhere, and an API a script can rely on · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -67,7 +67,7 @@
 | **V0.12.41** | 🧪 2026-12-23 | CY. PostgreSQL: knowledge | 🔧 | Port: memory revisions | Port `memory_revisions.rs (9)` to both databases with the recipe | Its tests pass on both databases and it leaves the owed list |
 | **V0.12.42** | 🧪 2026-12-23 | CY. PostgreSQL: knowledge | 🔧 | Port: card recall | Port `card_recall.rs (4)` to both databases with the recipe | Its tests pass on both databases and it leaves the owed list |
 | **V0.12.43** | 🧪 2026-12-23 | CY. PostgreSQL: knowledge | 🔧 | Port: knowledge archives | Port `knowledge.rs (8)` to both databases with the recipe | Its tests pass on both databases and it leaves the owed list |
-| **V0.12.44** | 🔜 | CY. PostgreSQL: knowledge | 🔧 | Port: knowledge edges | Port `knowledge_edges.rs (5)` to both databases with the recipe | Its tests pass on both databases and it leaves the owed list |
+| **V0.12.44** | 🧪 2026-12-23 | CY. PostgreSQL: knowledge | 🔧 | Port: knowledge edges | Port `knowledge_edges.rs (5)` to both databases with the recipe | Its tests pass on both databases and it leaves the owed list |
 | **V0.12.45** | 🔜 | CY. PostgreSQL: knowledge | 🔧 | Port: review assignments | Port `review_assignments.rs (11)` to both databases with the recipe | Its tests pass on both databases and it leaves the owed list |
 | **V0.12.46** | 🔜 | CY. PostgreSQL: knowledge | 🔧 | Port: decisions | Port `decisions.rs (5)` to both databases with the recipe | Its tests pass on both databases and it leaves the owed list |
 | **V0.12.47** | 🔜 | CY. PostgreSQL: knowledge | 🔧 | Port: the glossary | Port `glossary.rs (9)` to both databases with the recipe | Its tests pass on both databases and it leaves the owed list |
