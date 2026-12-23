@@ -21,32 +21,24 @@ pub struct NewProjectUpdate {
     pub memory_card_ids: Vec<String>,
 }
 
-fn update_from(row: &SqliteRow, links: Vec<ProjectUpdateLink>) -> ProjectUpdate {
-    let person = |prefix: &str| -> Option<SharedUser> {
-        let id: Option<String> = row.get(format!("{prefix}_id").as_str());
-        id.map(|id| SharedUser {
-            id,
-            display_name: row.get(format!("{prefix}_name").as_str()),
-            email: row.get(format!("{prefix}_email").as_str()),
-        })
-    };
-    let snapshot: String = row.get("snapshot_json");
-    let changes: String = row.get("changes_json");
-    ProjectUpdate {
-        id: row.get("id"),
-        project_id: row.get("project_id"),
-        workspace_id: row.get("workspace_id"),
-        author: person("author"),
-        health: row.get("health"),
-        summary: row.get("summary"),
-        reason: row.get("reason"),
+fn update_from(row: &db::DbRow, links: Vec<ProjectUpdateLink>) -> Result<ProjectUpdate, sqlx::Error> {
+    let snapshot: String = row.get("snapshot_json")?;
+    let changes: String = row.get("changes_json")?;
+    Ok(ProjectUpdate {
+        id: row.get("id")?,
+        project_id: row.get("project_id")?,
+        workspace_id: row.get("workspace_id")?,
+        author: row.person("author")?,
+        health: row.get("health")?,
+        summary: row.get("summary")?,
+        reason: row.get("reason")?,
         snapshot: serde_json::from_str(&snapshot).unwrap_or_default(),
         changes: serde_json::from_str(&changes).unwrap_or_default(),
         links,
-        created_at: row.get("created_at"),
-        retracted_at: row.get("retracted_at"),
-        retracted_by: person("retractor"),
-    }
+        created_at: row.get("created_at")?,
+        retracted_at: row.get("retracted_at")?,
+        retracted_by: row.person("retractor")?,
+    })
 }
 
 const SELECT_UPDATE: &str = r#"
@@ -114,27 +106,27 @@ impl StorageEngine {
     pub async fn project_snapshot(&self, project_id: &str) -> Result<ProjectSnapshot> {
         let today = Utc::now().format("%Y-%m-%d").to_string();
         let now = Utc::now().to_rfc3339();
-        let row = sqlx::query(
+        let row = self.db.read(
             "SELECT COUNT(*) AS total,
-                    COALESCE(SUM(CASE WHEN status = 'done' THEN 1 ELSE 0 END), 0) AS done,
-                    COALESCE(SUM(CASE WHEN status = 'blocked' THEN 1 ELSE 0 END), 0) AS blocked,
-                    COALESCE(SUM(CASE WHEN status != 'done' AND due_at IS NOT NULL
-                        AND (CASE WHEN length(due_at) = 10 THEN due_at < ?2 ELSE due_at < ?3 END) THEN 1 ELSE 0 END), 0) AS overdue
+                    CAST(COALESCE(SUM(CASE WHEN status = 'done' THEN 1 ELSE 0 END), 0) AS BIGINT) AS done,
+                    CAST(COALESCE(SUM(CASE WHEN status = 'blocked' THEN 1 ELSE 0 END), 0) AS BIGINT) AS blocked,
+                    CAST(COALESCE(SUM(CASE WHEN status != 'done' AND due_at IS NOT NULL
+                        AND (CASE WHEN length(due_at) = 10 THEN due_at < ?2 ELSE due_at < ?3 END) THEN 1 ELSE 0 END), 0) AS BIGINT) AS overdue
              FROM workspace_tasks WHERE project_id = ?1",
         )
         .bind(project_id)
         .bind(&today)
         .bind(&now)
-        .fetch_one(self.reader())
+        .fetch_one()
         .await?;
-        let total: i64 = row.get("total");
-        let done: i64 = row.get("done");
+        let total: i64 = row.get("total")?;
+        let done: i64 = row.get("done")?;
         Ok(ProjectSnapshot {
             task_count: total,
             done_count: done,
             open_count: total - done,
-            blocked_count: row.get("blocked"),
-            overdue_count: row.get("overdue"),
+            blocked_count: row.get("blocked")?,
+            overdue_count: row.get("overdue")?,
             milestones: self
                 .list_milestones(project_id)
                 .await?
@@ -153,8 +145,13 @@ impl StorageEngine {
     }
 
     async fn update_links(&self, update_id: &str) -> Result<Vec<ProjectUpdateLink>> {
-        let rows = sqlx::query(
-            r#"SELECT link.kind, link.target_id, link.label,
+        // SQLite keeps the order they were given in; PostgreSQL has no row number, so they come by kind there.
+        let order = match self.db.backend() {
+            dialect::Backend::Sqlite => "link.rowid",
+            dialect::Backend::Postgres => "link.kind, link.target_id",
+        };
+        let rows = self.db.read(
+            format!(r#"SELECT link.kind, link.target_id, link.label,
                       CASE link.kind
                         WHEN 'milestone' THEN (SELECT name FROM project_milestones WHERE id = link.target_id AND workspace_id = update_row.workspace_id)
                         WHEN 'task' THEN (SELECT 'T-' || COALESCE(number, 0) || ' ' || title FROM workspace_tasks WHERE id = link.target_id AND workspace_id = update_row.workspace_id)
@@ -163,24 +160,24 @@ impl StorageEngine {
                       END AS title_now
                FROM project_update_links AS link
                JOIN project_updates AS update_row ON update_row.id = link.update_id
-               WHERE link.update_id = ?1 ORDER BY link.rowid"#,
+               WHERE link.update_id = ?1 ORDER BY {order}"#),
         )
         .bind(update_id)
-        .fetch_all(self.reader())
+        .fetch_all()
         .await?;
         Ok(rows
             .iter()
             .map(|row| {
-                let title: Option<String> = row.get("title_now");
-                ProjectUpdateLink {
-                    kind: row.get("kind"),
-                    target_id: row.get("target_id"),
-                    label: row.get("label"),
+                let title: Option<String> = row.get("title_now")?;
+                Ok(ProjectUpdateLink {
+                    kind: row.get("kind")?,
+                    target_id: row.get("target_id")?,
+                    label: row.get("label")?,
                     available: title.is_some(),
                     title,
-                }
+                })
             })
-            .collect())
+            .collect::<Result<_, sqlx::Error>>()?)
     }
 
     /// The updates of a project, newest first. Retracted ones are left out unless asked for.
@@ -190,30 +187,34 @@ impl StorageEngine {
         include_retracted: bool,
         limit: i64,
     ) -> Result<Vec<ProjectUpdate>> {
-        let rows = sqlx::query(sqlx::AssertSqlSafe(format!(
-            "{SELECT_UPDATE} WHERE update_row.project_id = ?1 AND (?2 = 1 OR update_row.retracted_at IS NULL)
+        let rows = self
+            .db
+            .read(format!(
+                "{SELECT_UPDATE} WHERE update_row.project_id = ?1 AND (?2 = 1 OR update_row.retracted_at IS NULL)
              ORDER BY update_row.created_at DESC, update_row.id DESC LIMIT ?3"
-        )))
-        .bind(project_id)
-        .bind(include_retracted)
-        .bind(limit)
-        .fetch_all(self.reader())
-        .await?;
+            ))
+            .bind(project_id)
+            .bind(include_retracted)
+            .bind(limit)
+            .fetch_all()
+            .await?;
         let mut updates = Vec::with_capacity(rows.len());
         for row in &rows {
-            let id: String = row.get("id");
-            updates.push(update_from(row, self.update_links(&id).await?));
+            let id: String = row.get("id")?;
+            updates.push(update_from(row, self.update_links(&id).await?)?);
         }
         Ok(updates)
     }
 
     pub async fn get_project_update(&self, update_id: &str) -> Result<ProjectUpdate> {
-        let row = sqlx::query(sqlx::AssertSqlSafe(format!("{SELECT_UPDATE} WHERE update_row.id = ?1")))
+        let row = self
+            .db
+            .read(format!("{SELECT_UPDATE} WHERE update_row.id = ?1"))
             .bind(update_id)
-            .fetch_optional(self.reader())
+            .fetch_optional()
             .await?
             .ok_or_else(|| repomemo_domain::not_found!("Project update was not found."))?;
-        Ok(update_from(&row, self.update_links(update_id).await?))
+        Ok(update_from(&row, self.update_links(update_id).await?)?)
     }
 
     /// The health of the newest update that was not retracted.
@@ -259,14 +260,16 @@ impl StorageEngine {
         ] {
             for id in ids {
                 self.check_reference_target(&project.workspace_id, kind, id).await?;
-                let title: Option<String> = if kind == "memory_card" {
-                    sqlx::query_scalar("SELECT title FROM memory_cards WHERE id = ?1")
-                } else {
-                    sqlx::query_scalar("SELECT title FROM artifacts WHERE id = ?1")
-                }
-                .bind(id)
-                .fetch_optional(self.db.writer())
-                .await?;
+                let title: Option<String> = self
+                    .db
+                    .write(if kind == "memory_card" {
+                        "SELECT title FROM memory_cards WHERE id = ?1"
+                    } else {
+                        "SELECT title FROM artifacts WHERE id = ?1"
+                    })
+                    .bind(id)
+                    .scalar_optional()
+                    .await?;
                 links.push((kind, id.clone(), title.unwrap_or_default()));
             }
         }
@@ -280,8 +283,8 @@ impl StorageEngine {
             None => vec!["This is the project's first update.".to_owned()],
         };
         let id = Uuid::new_v4().to_string();
-        let mut transaction = self.db.writer().begin().await?;
-        sqlx::query(
+        let mut transaction = self.db.begin().await?;
+        transaction.query(
             "INSERT INTO project_updates (id, project_id, workspace_id, author_user_id, health, summary, reason, snapshot_json, changes_json, created_at)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
         )
@@ -295,15 +298,15 @@ impl StorageEngine {
         .bind(serde_json::to_string(&snapshot)?)
         .bind(serde_json::to_string(&changes)?)
         .bind(Utc::now().to_rfc3339())
-        .execute(&mut *transaction)
+        .execute()
         .await?;
         for (kind, target, label) in &links {
-            sqlx::query("INSERT OR IGNORE INTO project_update_links (update_id, kind, target_id, label) VALUES (?1, ?2, ?3, ?4)")
+            transaction.query("INSERT INTO project_update_links (update_id, kind, target_id, label) VALUES (?1, ?2, ?3, ?4) ON CONFLICT DO NOTHING")
                 .bind(&id)
-                .bind(kind)
+                .bind(*kind)
                 .bind(target)
                 .bind(label)
-                .execute(&mut *transaction)
+                .execute()
                 .await?;
         }
         transaction.commit().await?;
@@ -312,15 +315,15 @@ impl StorageEngine {
 
     /// Hides an update from the default list and keeps the record, with who retracted it and when.
     pub async fn retract_project_update(&self, update_id: &str, by: &str) -> Result<ProjectUpdate> {
-        let changed = sqlx::query(
+        let changed = self.db.write(
             "UPDATE project_updates SET retracted_at = ?2, retracted_by_user_id = ?3 WHERE id = ?1 AND retracted_at IS NULL",
         )
         .bind(update_id)
         .bind(Utc::now().to_rfc3339())
         .bind(by)
-        .execute(self.db.writer())
+        .execute()
         .await?;
-        if changed.rows_affected() == 0 {
+        if changed == 0 {
             self.get_project_update(update_id).await?;
             repomemo_domain::bail_conflict!("This update was already retracted.");
         }
