@@ -86,6 +86,24 @@ pub(crate) fn json_items(backend: Backend, column: &str, path: &str) -> String {
     }
 }
 
+/// The JSON object in a text column with one of its keys set to the JSON text `value`, as text. SQLite:
+/// `json_set(col,'$.key',json(value))`; PostgreSQL: `jsonb_set(col::jsonb,'{key}',(value)::jsonb)::text`.
+pub(crate) fn json_put(backend: Backend, column: &str, key: &str, value: &str) -> String {
+    match backend {
+        Backend::Sqlite => format!("json_set({column},'$.{key}',json({value}))"),
+        Backend::Postgres => format!("jsonb_set({column}::jsonb,'{{{key}}}',({value})::jsonb)::text"),
+    }
+}
+
+/// The JSON object in a text column without one of its keys, as text. SQLite: `json_remove(col,'$.key')`; PostgreSQL:
+/// `(col::jsonb - 'key')::text`.
+pub(crate) fn json_drop(backend: Backend, column: &str, key: &str) -> String {
+    match backend {
+        Backend::Sqlite => format!("json_remove({column},'$.{key}')"),
+        Backend::Postgres => format!("({column}::jsonb - '{key}')::text"),
+    }
+}
+
 /// `column` compared or ordered without regard to case. SQLite: `col COLLATE NOCASE`; PostgreSQL: `lower(col)`.
 pub(crate) fn ci(backend: Backend, column: &str) -> String {
     match backend {
@@ -194,6 +212,17 @@ mod tests {
             json_items(Backend::Postgres, "settings_json", "$.p"),
             "jsonb_array_elements_text((settings_json::jsonb -> 'p')) AS json_each(value)"
         );
+    }
+
+    #[test]
+    fn json_put_and_drop_change_one_key_on_both() {
+        assert_eq!(json_put(Backend::Sqlite, "m", "k", "?1"), "json_set(m,'$.k',json(?1))");
+        assert_eq!(
+            json_put(Backend::Postgres, "m", "k", "?1"),
+            "jsonb_set(m::jsonb,'{k}',(?1)::jsonb)::text"
+        );
+        assert_eq!(json_drop(Backend::Sqlite, "m", "k"), "json_remove(m,'$.k')");
+        assert_eq!(json_drop(Backend::Postgres, "m", "k"), "(m::jsonb - 'k')::text");
     }
 
     #[test]

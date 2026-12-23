@@ -37,6 +37,8 @@ self.db.read("SELECT deactivated_at FROM users WHERE id = ?1")
 
 **Case-insensitive order or match.** `ORDER BY name COLLATE NOCASE` becomes `ORDER BY {ci}` with `let ci = dialect::ci(self.db.backend(), "name")`. Build the text with `format!` and pass the `String` to `read`, `write` or `tx.query`; only text of the program goes in, never text from a request.
 
+**`json_set`, `json_remove`.** `dialect::json_put(backend, column, key, value)` sets one key to a JSON text and `dialect::json_drop(backend, column, key)` takes one away; both give the whole object back as text. A plain string is bound as JSON (`serde_json::to_string`). PostgreSQL writes the object in its own spacing and key order, so never compare one as text with JSON made in Rust.
+
 **An ordered union.** PostgreSQL orders a `UNION` by its column names only. Put the union in a sub-query with named columns and order outside it (`owned_places` in `accounts.rs`).
 
 **`instr`.** `dialect::position(backend, haystack, needle)` writes `instr` on SQLite and `strpos` on PostgreSQL.
