@@ -29,47 +29,51 @@ impl StorageEngine {
     pub async fn cairn_usage(&self, days: i64, organizations: Option<&[String]>) -> Result<Vec<UsageGroup>> {
         let since = (Utc::now() - chrono::Duration::days(days.max(1))).to_rfc3339();
         let wanted = serde_json::to_string(&organizations.unwrap_or_default())?;
-        let rows = sqlx::query(
-            r#"
+        let listed = dialect::json_items(self.db.backend(), "?3", "$");
+        let seconds = dialect::seconds_between(self.db.backend(), "r.started_at", "r.ended_at");
+        let rows = self.db.read(
+            format!(r#"
             SELECT wo.organization_id AS organization_id, COALESCE(o.name, '') AS organization_name,
                    r.workspace_id AS workspace_id, w.name AS workspace_name, COALESCE(r.model, '') AS model,
                    COUNT(*) AS runs,
-                   COALESCE(SUM(r.input_tokens + r.output_tokens), 0) AS tokens,
-                   COALESCE(SUM(CASE WHEN r.state IN ('failed', 'partial') THEN 1 ELSE 0 END), 0) AS failures,
-                   COALESCE(SUM(CASE WHEN EXISTS (SELECT 1 FROM agent_steps s WHERE s.run_id = r.id AND s.summary LIKE 'Fallback:%') THEN 1 ELSE 0 END), 0) AS fallbacks,
-                   COALESCE(AVG(r.steps), 0) AS average_steps,
-                   COALESCE(AVG((julianday(r.ended_at) - julianday(r.started_at)) * 86400.0), 0) AS average_seconds,
+                   CAST(COALESCE(SUM(r.input_tokens + r.output_tokens), 0) AS BIGINT) AS tokens,
+                   CAST(COALESCE(SUM(CASE WHEN r.state IN ('failed', 'partial') THEN 1 ELSE 0 END), 0) AS BIGINT) AS failures,
+                   CAST(COALESCE(SUM(CASE WHEN EXISTS (SELECT 1 FROM agent_steps s WHERE s.run_id = r.id AND s.summary LIKE 'Fallback:%') THEN 1 ELSE 0 END), 0) AS BIGINT) AS fallbacks,
+                   CAST(COALESCE(AVG(r.steps), 0) AS DOUBLE PRECISION) AS average_steps,
+                   CAST(COALESCE(AVG({seconds}), 0) AS DOUBLE PRECISION) AS average_seconds,
                    COUNT(DISTINCT r.user_id) AS people
             FROM agent_runs r
             JOIN workspaces w ON w.id = r.workspace_id
             LEFT JOIN workspace_organizations wo ON wo.workspace_id = r.workspace_id
             LEFT JOIN organizations o ON o.id = wo.organization_id
-            WHERE r.started_at >= ?1 AND (?2 = 1 OR wo.organization_id IN (SELECT value FROM json_each(?3)))
-            GROUP BY wo.organization_id, r.workspace_id, COALESCE(r.model, '')
-            ORDER BY organization_name, workspace_name, model
-            "#,
+            WHERE r.started_at >= ?1 AND (?2 = 1 OR wo.organization_id IN (SELECT value FROM {listed}))
+            GROUP BY wo.organization_id, o.name, r.workspace_id, w.name, COALESCE(r.model, '')
+            ORDER BY organization_name, workspace_name, model, r.workspace_id
+            "#),
         )
         .bind(since)
         .bind(organizations.is_none())
         .bind(wanted)
-        .fetch_all(self.reader())
+        .fetch_all()
         .await?;
         Ok(rows
             .iter()
-            .map(|row| UsageGroup {
-                organization_id: row.get("organization_id"),
-                organization_name: row.get("organization_name"),
-                workspace_id: row.get("workspace_id"),
-                workspace_name: row.get("workspace_name"),
-                model: row.get("model"),
-                runs: row.get("runs"),
-                tokens: row.get("tokens"),
-                failures: row.get("failures"),
-                fallbacks: row.get("fallbacks"),
-                average_steps: row.get("average_steps"),
-                average_seconds: row.get("average_seconds"),
-                people: row.get("people"),
+            .map(|row| {
+                Ok(UsageGroup {
+                    organization_id: row.get("organization_id")?,
+                    organization_name: row.get("organization_name")?,
+                    workspace_id: row.get("workspace_id")?,
+                    workspace_name: row.get("workspace_name")?,
+                    model: row.get("model")?,
+                    runs: row.get("runs")?,
+                    tokens: row.get("tokens")?,
+                    failures: row.get("failures")?,
+                    fallbacks: row.get("fallbacks")?,
+                    average_steps: row.get("average_steps")?,
+                    average_seconds: row.get("average_seconds")?,
+                    people: row.get("people")?,
+                })
             })
-            .collect())
+            .collect::<Result<_, sqlx::Error>>()?)
     }
 }

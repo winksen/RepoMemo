@@ -123,6 +123,14 @@ pub(crate) fn ci(backend: Backend, column: &str) -> String {
     }
 }
 
+/// The seconds from one RFC 3339 time to another, with their fraction. SQLite: `julianday`; PostgreSQL: `EXTRACT(EPOCH …)`.
+pub(crate) fn seconds_between(backend: Backend, from: &str, until: &str) -> String {
+    match backend {
+        Backend::Sqlite => format!("((julianday({until}) - julianday({from})) * 86400.0)"),
+        Backend::Postgres => format!("EXTRACT(EPOCH FROM ({until}::timestamptz - {from}::timestamptz))"),
+    }
+}
+
 /// Where `needle` first appears in `haystack`, counted from 1, or 0 when it does not. SQLite: `instr`; PostgreSQL: `strpos`.
 pub(crate) fn position(backend: Backend, haystack: &str, needle: &str) -> String {
     match backend {
