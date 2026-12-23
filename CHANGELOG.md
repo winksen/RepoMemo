@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.12.103 (2026-12-23)
+
+Storage tests on both databases
+
+### Changed
+- The storage tests written before the PostgreSQL port run on either database: each engine opens on a schema of its own when `REPOMEMO_TEST_DATABASE_URL` is set. Six need SQLite itself and say why.
+
+### Checks
+- The storage tests pass on SQLite, and clippy passes, run once over V0.12.102 and V0.12.103 together.
+- **Not run on PostgreSQL**. The CI job *Storage on PostgreSQL 15* is where they run on it, and has not run yet.
+
 ## V0.12.102 (2026-12-23)
 
 The same results on both databases

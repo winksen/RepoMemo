@@ -1244,8 +1244,8 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - run: cargo test --workspace --exclude repomemo-desktop --locked
 
-  # What has been ported runs against the oldest supported PostgreSQL (V0.11.482). The modules still to port are the owed list
-  # of mindmap/technical/postgres-port.md; their tests run on SQLite only, in the job above.
+  # The storage tests against the oldest supported PostgreSQL (V0.11.482, all of them since V0.12.103). The few that need SQLite
+  # itself say why in crates/storage/src/tests.rs.
   postgres-tests:
     name: Storage on PostgreSQL 15
     runs-on: ubuntu-latest
@@ -1268,7 +1268,7 @@ jobs:
         with:
           toolchain: stable
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-      - run: cargo test -p repomemo-storage --locked postgres_
+      - run: cargo test -p repomemo-storage --locked
 
   rust-advisories:
     name: Rust advisories (server)

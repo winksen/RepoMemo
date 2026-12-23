@@ -126,7 +126,9 @@ pub(crate) struct PgEngine {
     dir: std::path::PathBuf,
 }
 
-pub(crate) async fn postgres_engine() -> Option<PgEngine> {
+/// The address of a schema that did not exist before, with the connection that made it and its name, or nothing when no database
+/// is named.
+pub(crate) async fn schema_address() -> Option<(String, PgPool, String)> {
     let url = std::env::var("REPOMEMO_TEST_DATABASE_URL")
         .ok()
         .filter(|url| !url.is_empty())?;
@@ -136,10 +138,19 @@ pub(crate) async fn postgres_engine() -> Option<PgEngine> {
         .execute(&admin)
         .await
         .expect("a schema");
+    let joiner = if url.contains('?') { '&' } else { '?' };
+    Some((
+        format!("{url}{joiner}options=-c%20search_path%3D{schema}"),
+        admin,
+        schema,
+    ))
+}
+
+pub(crate) async fn postgres_engine() -> Option<PgEngine> {
+    let (url, admin, schema) = schema_address().await?;
     let dir = std::env::temp_dir().join(format!("repomemo-pg-{}", uuid::Uuid::new_v4()));
     let mut config = StorageConfig::new(&dir);
-    let joiner = if url.contains('?') { '&' } else { '?' };
-    config.database_url = Some(format!("{url}{joiner}options=-c%20search_path%3D{schema}"));
+    config.database_url = Some(url);
     let engine = StorageEngine::open(config)
         .await
         .expect("the engine opens on PostgreSQL");
