@@ -104,6 +104,17 @@ pub(crate) fn json_drop(backend: Backend, column: &str, key: &str) -> String {
     }
 }
 
+/// A statement that builds JSON with `json_object` and `json_group_array`, which PostgreSQL calls `json_build_object` and
+/// `json_agg` and gives back in a type of its own: cast what they build to `TEXT`.
+pub(crate) fn json_build(backend: Backend, sql: &str) -> String {
+    match backend {
+        Backend::Sqlite => sql.to_owned(),
+        Backend::Postgres => sql
+            .replace("json_group_array(", "json_agg(")
+            .replace("json_object(", "json_build_object("),
+    }
+}
+
 /// `column` compared or ordered without regard to case. SQLite: `col COLLATE NOCASE`; PostgreSQL: `lower(col)`.
 pub(crate) fn ci(backend: Backend, column: &str) -> String {
     match backend {

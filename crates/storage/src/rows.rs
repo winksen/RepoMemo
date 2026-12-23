@@ -32,6 +32,14 @@ read_in_order! {
     IndexingJobRow { id, workspace_id, source_id, kind, status, stage, progress_current, progress_total, error_message, cancel_requested, created_at, updated_at, attempts, next_attempt_at, artifact_id }
     WorkspaceActivityRow { id, workspace_id, actor_id, actor_email, actor_display_name, action, subject_type, subject_id, summary, created_at }
     ProviderSettingsRow { id, workspace_id, provider_type, name, base_url, model, embedding_model, enabled, metadata_json }
+    CollaborationTaskRow { id, workspace_id, number, version, title, description, status, priority, assignee_id, assignee_email, assignee_display_name, creator_id, creator_email, creator_display_name, artifact_id, project_id, project_name, milestone_id, milestone_name, parent_task_id, state_id, state_name, parent_number, child_count, open_child_count, open_blocker_count, blocks_count, labels_json, due_at, completed_at, created_at, updated_at }
+    SavedSearchRow { id, workspace_id, name, query, artifact_types_json, languages_json, source_ids_json, result_limit, shared, creator_id, creator_email, creator_display_name, created_at, updated_at }
+    AgentConversationRow { id, workspace_id, title, turn_count, created_at, updated_at, shared, all_workspaces, origin, cairn_model_id }
+    AgentTurnRow { id, conversation_id, position, label, request_json, reply_json, created_at }
+    TaskChecklistItemRow { id, task_id, workspace_id, body, position, completed_at, completed_by_id, completed_by_email, completed_by_display_name, creator_id, creator_email, creator_display_name, created_at, updated_at }
+    ArtifactCommentRow { id, workspace_id, artifact_id, author_id, author_email, author_display_name, body, created_at, updated_at }
+    ArtifactLifecycleRow { artifact_id, workspace_id, status, owner_id, owner_email, owner_display_name, review_note, reviewer_id, reviewer_email, reviewer_display_name, reviewed_at, superseded_by_artifact_id, created_at, updated_at }
+    ArtifactLifecycleEventRow { id, artifact_id, actor_id, actor_email, actor_display_name, action, detail, created_at }
     SharedNotificationRow { id, workspace_id, notification_type, title, body, href, read_at, created_at }
     MemoryCardRow { id, workspace_id, title, body_markdown, source, confidence, created_at, updated_at, metadata_json }
     MemoryCardSummaryRow { id, workspace_id, title, body_excerpt, source, evidence_count, created_at, updated_at }
@@ -198,7 +206,7 @@ pub(crate) struct CollaborationTaskRow {
     pub(crate) updated_at: String,
 }
 
-#[derive(Debug, sqlx::FromRow)]
+#[derive(Debug)]
 pub(crate) struct SavedSearchRow {
     pub(crate) id: String,
     pub(crate) workspace_id: String,
@@ -216,7 +224,7 @@ pub(crate) struct SavedSearchRow {
     pub(crate) updated_at: String,
 }
 
-pub(crate) const AGENT_CONVERSATION_SELECT: &str = "SELECT conversation.id, conversation.workspace_id, conversation.title, (SELECT COUNT(*) FROM assistant_turns turn WHERE turn.conversation_id = conversation.id) AS turn_count, conversation.created_at, conversation.updated_at, EXISTS (SELECT 1 FROM agent_conversation_shares share WHERE share.conversation_id = conversation.id) AS shared, conversation.all_workspaces AS all_workspaces, conversation.origin AS origin, conversation.cairn_model_id AS cairn_model_id FROM assistant_conversations conversation";
+pub(crate) const AGENT_CONVERSATION_SELECT: &str = "SELECT conversation.id, conversation.workspace_id, conversation.title, (SELECT COUNT(*) FROM assistant_turns turn WHERE turn.conversation_id = conversation.id) AS turn_count, conversation.created_at, conversation.updated_at, CAST(CASE WHEN EXISTS (SELECT 1 FROM agent_conversation_shares share WHERE share.conversation_id = conversation.id) THEN 1 ELSE 0 END AS BIGINT) AS shared, conversation.all_workspaces AS all_workspaces, conversation.origin AS origin, conversation.cairn_model_id AS cairn_model_id FROM assistant_conversations conversation";
 
 #[derive(Debug, sqlx::FromRow)]
 pub(crate) struct AgentConversationRow {
@@ -249,7 +257,7 @@ impl From<AgentConversationRow> for AgentConversation {
     }
 }
 
-#[derive(Debug, sqlx::FromRow)]
+#[derive(Debug)]
 pub(crate) struct AgentTurnRow {
     pub(crate) id: String,
     pub(crate) conversation_id: String,
@@ -276,7 +284,7 @@ impl TryFrom<AgentTurnRow> for AgentTurn {
     }
 }
 
-#[derive(Debug, sqlx::FromRow)]
+#[derive(Debug)]
 pub(crate) struct TaskChecklistItemRow {
     pub(crate) id: String,
     pub(crate) task_id: String,
@@ -294,7 +302,7 @@ pub(crate) struct TaskChecklistItemRow {
     pub(crate) updated_at: String,
 }
 
-#[derive(Debug, sqlx::FromRow)]
+#[derive(Debug)]
 pub(crate) struct ArtifactCommentRow {
     pub(crate) id: String,
     pub(crate) workspace_id: String,
@@ -307,7 +315,7 @@ pub(crate) struct ArtifactCommentRow {
     pub(crate) updated_at: String,
 }
 
-#[derive(Debug, sqlx::FromRow)]
+#[derive(Debug)]
 pub(crate) struct ArtifactLifecycleRow {
     pub(crate) artifact_id: String,
     pub(crate) workspace_id: String,
@@ -325,7 +333,7 @@ pub(crate) struct ArtifactLifecycleRow {
     pub(crate) updated_at: String,
 }
 
-#[derive(Debug, sqlx::FromRow)]
+#[derive(Debug)]
 pub(crate) struct ArtifactLifecycleEventRow {
     pub(crate) id: String,
     pub(crate) artifact_id: String,
@@ -337,7 +345,7 @@ pub(crate) struct ArtifactLifecycleEventRow {
     pub(crate) created_at: String,
 }
 
-#[derive(Debug, sqlx::FromRow)]
+#[derive(Debug)]
 pub(crate) struct SharedNotificationRow {
     pub(crate) id: String,
     pub(crate) workspace_id: Option<String>,

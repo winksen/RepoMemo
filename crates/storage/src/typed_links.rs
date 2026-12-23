@@ -264,7 +264,6 @@ mod tests {
     }
 
     crate::tests_postgres::on_both! {
-        #[ignore = "needs collaboration.rs (V0.12.49)"]
         async fn a_file_is_replaced_and_restored(storage) {
             let (user, workspace, file) = crate::tests_postgres::person_workspace_file(storage, "old.md").await;
             let new = crate::tests_postgres::add_file(storage, &workspace, "new.md").await;

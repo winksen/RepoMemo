@@ -1,6 +1,7 @@
 use super::*;
 
-/// The columns and joins every task read shares; each query adds its own WHERE and ORDER BY.
+/// The columns and joins every task read shares; each query adds its own WHERE and ORDER BY. A ported query takes them from
+/// `task_select`.
 pub(crate) const TASK_SELECT: &str = r#"
     SELECT
       task.id,
@@ -31,7 +32,7 @@ pub(crate) const TASK_SELECT: &str = r#"
       (SELECT COUNT(*) FROM task_dependencies AS link JOIN workspace_tasks AS blocker ON blocker.id = link.blocker_task_id
         WHERE link.blocked_task_id = task.id AND blocker.status != 'done') AS open_blocker_count,
       (SELECT COUNT(*) FROM task_dependencies AS link WHERE link.blocker_task_id = task.id) AS blocks_count,
-      (SELECT COALESCE(json_group_array(json_object('id', label.id, 'name', label.name, 'color', label.color)), '[]')
+      (SELECT CAST(COALESCE(json_group_array(json_object('id', label.id, 'name', label.name, 'color', label.color)), '[]') AS TEXT)
          FROM task_label_links AS link JOIN task_labels AS label ON label.id = link.label_id
          WHERE link.task_id = task.id) AS labels_json,
       task.due_at,
@@ -46,33 +47,41 @@ pub(crate) const TASK_SELECT: &str = r#"
     LEFT JOIN workspace_tasks AS parent ON parent.id = task.parent_task_id
     LEFT JOIN workflow_states AS state ON state.id = task.state_id"#;
 
+/// `TASK_SELECT` as `backend` spells it.
+pub(crate) fn task_select(backend: dialect::Backend) -> String {
+    dialect::json_build(backend, TASK_SELECT)
+}
+
 /// Gives the next number of a workspace's tasks. A number is only ever added, so a deleted task's number is never reused.
-pub(crate) async fn take_task_number(connection: &mut sqlx::SqliteConnection, workspace_id: &str) -> Result<i64> {
-    let number = sqlx::query_scalar(
+pub(crate) async fn take_task_number(runner: &mut impl db::Runner, workspace_id: &str) -> Result<i64> {
+    let number = runner.query(
         "INSERT INTO workspace_task_counters (workspace_id, last_number) VALUES (?1, 1)
-         ON CONFLICT(workspace_id) DO UPDATE SET last_number = last_number + 1 RETURNING last_number",
+         ON CONFLICT(workspace_id) DO UPDATE SET last_number = workspace_task_counters.last_number + 1 RETURNING last_number",
     )
     .bind(workspace_id)
-    .fetch_one(connection)
+    .scalar()
     .await?;
     Ok(number)
 }
 
 impl StorageEngine {
     pub async fn list_collaboration_tasks(&self, workspace_id: &str) -> Result<Vec<CollaborationTask>> {
-        let rows = sqlx::query_as::<_, CollaborationTaskRow>(sqlx::AssertSqlSafe(format!(
-            r#"{TASK_SELECT}
+        let select = task_select(self.db.backend());
+        let rows = self
+            .db
+            .read(format!(
+                r#"{select}
             WHERE task.workspace_id = ?1
             ORDER BY
               CASE task.status WHEN 'in_progress' THEN 0 WHEN 'blocked' THEN 1 WHEN 'open' THEN 2 ELSE 3 END,
               CASE task.priority WHEN 'urgent' THEN 0 WHEN 'high' THEN 1 WHEN 'medium' THEN 2 ELSE 3 END,
               task.due_at IS NULL,
               task.due_at ASC,
-              task.updated_at DESC"#
-        )))
-        .bind(workspace_id)
-        .fetch_all(self.reader())
-        .await?;
+              task.updated_at DESC, task.id"#
+            ))
+            .bind(workspace_id)
+            .fetch_all_as::<CollaborationTaskRow>()
+            .await?;
         Ok(rows.into_iter().map(CollaborationTask::from).collect())
     }
 
@@ -88,7 +97,7 @@ impl StorageEngine {
     ) -> Result<AssignedTasks> {
         let now = Utc::now();
         let assigned = |select: &str| {
-            let mut builder = QueryBuilder::<Sqlite>::new(format!(
+            let mut builder = db::Statement::new(format!(
                 "{select} JOIN workspace_memberships AS membership ON membership.workspace_id = task.workspace_id AND membership.user_id = "
             ));
             builder
@@ -103,34 +112,30 @@ impl StorageEngine {
                     builder.push(" AND 1 = 0");
                 }
                 Some(ids) => {
-                    builder.push(" AND task.workspace_id IN (");
-                    let mut list = builder.separated(", ");
-                    for id in ids {
-                        list.push_bind(id.clone());
-                    }
-                    list.push_unseparated(")");
+                    builder.push(" AND task.workspace_id IN ").push_list(ids);
                 }
                 None => {}
             }
             builder
         };
-        let mut counts = assigned(&format!(
-            "SELECT COUNT(*), COALESCE(SUM(CASE WHEN {} THEN 1 ELSE 0 END), 0) FROM workspace_tasks AS task",
+        let counts = assigned(&format!(
+            "SELECT COUNT(*), CAST(COALESCE(SUM(CASE WHEN {} THEN 1 ELSE 0 END), 0) AS BIGINT) FROM workspace_tasks AS task",
             match today {
                 Some(today) => crate::task_query::overdue_sql_on("task.due_at", today, now),
                 None => crate::task_query::overdue_sql("task.due_at", now),
             }
         ));
-        let (total, overdue): (i64, i64) = counts.build_query_as().fetch_one(self.reader()).await?;
-        let mut page = assigned(TASK_SELECT);
+        let (total, overdue): (i64, i64) = self.db.read_statement(counts).fetch_one_as().await?;
+        let mut page = assigned(&task_select(self.db.backend()));
         page.push(
             " ORDER BY CASE task.priority WHEN 'urgent' THEN 0 WHEN 'high' THEN 1 WHEN 'medium' THEN 2 ELSE 3 END, \
-             task.due_at IS NULL, task.due_at ASC, task.updated_at DESC LIMIT ",
+             task.due_at IS NULL, task.due_at ASC, task.updated_at DESC, task.id LIMIT ",
         )
         .push_bind(limit.clamp(1, crate::MAX_TASK_PAGE));
-        let rows = page
-            .build_query_as::<CollaborationTaskRow>()
-            .fetch_all(self.reader())
+        let rows = self
+            .db
+            .read_statement(page)
+            .fetch_all_as::<CollaborationTaskRow>()
             .await?;
         Ok(AssignedTasks {
             tasks: rows.into_iter().map(CollaborationTask::from).collect(),
@@ -145,22 +150,25 @@ impl StorageEngine {
         workspace_id: &str,
         number: i64,
     ) -> Result<Option<CollaborationTask>> {
-        let row = sqlx::query_as::<_, CollaborationTaskRow>(sqlx::AssertSqlSafe(format!(
-            "{TASK_SELECT} WHERE task.workspace_id = ?1 AND task.number = ?2"
-        )))
-        .bind(workspace_id)
-        .bind(number)
-        .fetch_optional(self.reader())
-        .await?;
+        let select = task_select(self.db.backend());
+        let row = self
+            .db
+            .read(format!("{select} WHERE task.workspace_id = ?1 AND task.number = ?2"))
+            .bind(workspace_id)
+            .bind(number)
+            .fetch_optional_as::<CollaborationTaskRow>()
+            .await?;
         Ok(row.map(CollaborationTask::from))
     }
 
     pub async fn get_collaboration_task(&self, task_id: &str) -> Result<CollaborationTask> {
-        let row =
-            sqlx::query_as::<_, CollaborationTaskRow>(sqlx::AssertSqlSafe(format!("{TASK_SELECT} WHERE task.id = ?1")))
-                .bind(task_id)
-                .fetch_one(self.reader())
-                .await?;
+        let select = task_select(self.db.backend());
+        let row = self
+            .db
+            .read(format!("{select} WHERE task.id = ?1"))
+            .bind(task_id)
+            .fetch_one_as::<CollaborationTaskRow>()
+            .await?;
         Ok(CollaborationTask::from(row))
     }
 
@@ -173,37 +181,38 @@ impl StorageEngine {
         let id = Uuid::new_v4().to_string();
         let now = Utc::now().to_rfc3339();
         let completed_at = (task.status == "done").then(|| now.clone());
-        let mut transaction = self.db.writer().begin().await?;
+        let mut transaction = self.db.begin().await?;
         let number = take_task_number(&mut transaction, workspace_id).await?;
-        sqlx::query(
-            r#"
+        transaction
+            .query(
+                r#"
             INSERT INTO workspace_tasks (
               id, workspace_id, title, description, status, priority,
               assignee_user_id, created_by_user_id, artifact_id, due_at,
               completed_at, created_at, updated_at, project_id, number, milestone_id, parent_task_id, state_id
             ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18)
             "#,
-        )
-        .bind(&id)
-        .bind(workspace_id)
-        .bind(task.title)
-        .bind(task.description)
-        .bind(task.status)
-        .bind(task.priority)
-        .bind(task.assignee_user_id)
-        .bind(created_by_user_id)
-        .bind(task.artifact_id)
-        .bind(task.due_at)
-        .bind(completed_at)
-        .bind(&now)
-        .bind(&now)
-        .bind(task.project_id.flatten())
-        .bind(number)
-        .bind(task.milestone_id.flatten())
-        .bind(task.parent_task_id.flatten())
-        .bind(task.state_id.flatten())
-        .execute(&mut *transaction)
-        .await?;
+            )
+            .bind(&id)
+            .bind(workspace_id)
+            .bind(task.title)
+            .bind(task.description)
+            .bind(task.status)
+            .bind(task.priority)
+            .bind(task.assignee_user_id)
+            .bind(created_by_user_id)
+            .bind(task.artifact_id)
+            .bind(task.due_at)
+            .bind(completed_at)
+            .bind(&now)
+            .bind(&now)
+            .bind(task.project_id.flatten())
+            .bind(number)
+            .bind(task.milestone_id.flatten())
+            .bind(task.parent_task_id.flatten())
+            .bind(task.state_id.flatten())
+            .execute()
+            .await?;
         transaction.commit().await?;
         self.sync_task_artifact_reference(&id).await?;
         self.get_collaboration_task(&id).await
@@ -239,11 +248,12 @@ impl StorageEngine {
             None => match current.state_id.as_str() {
                 id if repomemo_domain::BUILTIN_STATE_CATEGORIES.contains(&id) => None,
                 id => {
-                    let category: Option<String> =
-                        sqlx::query_scalar("SELECT category FROM workflow_states WHERE id = ?1")
-                            .bind(id)
-                            .fetch_optional(self.db.writer())
-                            .await?;
+                    let category: Option<String> = self
+                        .db
+                        .write("SELECT category FROM workflow_states WHERE id = ?1")
+                        .bind(id)
+                        .scalar_optional()
+                        .await?;
                     category
                         .filter(|category| *category == task.status)
                         .map(|_| id.to_owned())
@@ -251,13 +261,13 @@ impl StorageEngine {
             },
         };
         let expected_version = task.expected_version;
-        let saved = sqlx::query(
+        let saved = self.db.write(
             r#"
             UPDATE workspace_tasks
             SET title = ?1, description = ?2, status = ?3, priority = ?4,
                 assignee_user_id = ?5, artifact_id = ?6, due_at = ?7,
                 completed_at = ?8, updated_at = ?9, project_id = ?11, milestone_id = ?13, parent_task_id = ?14, state_id = ?15, version = version + 1
-            WHERE id = ?10 AND (?12 IS NULL OR version = ?12)
+            WHERE id = ?10 AND version = COALESCE(?12, version)
             "#,
         )
         .bind(task.title)
@@ -275,9 +285,9 @@ impl StorageEngine {
         .bind(milestone_id)
         .bind(parent_task_id)
         .bind(state_id)
-        .execute(self.db.writer())
+        .execute()
         .await?;
-        if saved.rows_affected() == 0 {
+        if saved == 0 {
             return Ok(TaskUpdate::Stale(Box::new(self.get_collaboration_task(task_id).await?)));
         }
         self.sync_task_artifact_reference(task_id).await?;
@@ -285,21 +295,22 @@ impl StorageEngine {
     }
 
     pub async fn delete_collaboration_task(&self, task_id: &str) -> Result<()> {
-        let mut transaction = self.db.writer().begin().await?;
+        let mut transaction = self.db.begin().await?;
         // Remember the number, so a link to the task says it was deleted and the number is not reused.
-        sqlx::query(
-            "INSERT OR IGNORE INTO workspace_task_tombstones (workspace_id, number, deleted_at)
-             SELECT workspace_id, number, ?2 FROM workspace_tasks WHERE id = ?1 AND number IS NOT NULL",
+        transaction.query(
+            "INSERT INTO workspace_task_tombstones (workspace_id, number, deleted_at)
+             SELECT workspace_id, number, ?2 FROM workspace_tasks WHERE id = ?1 AND number IS NOT NULL ON CONFLICT DO NOTHING",
         )
         .bind(task_id)
         .bind(Utc::now().to_rfc3339())
-        .execute(&mut *transaction)
+        .execute()
         .await?;
-        let result = sqlx::query("DELETE FROM workspace_tasks WHERE id = ?1")
+        let result = transaction
+            .query("DELETE FROM workspace_tasks WHERE id = ?1")
             .bind(task_id)
-            .execute(&mut *transaction)
+            .execute()
             .await?;
-        if result.rows_affected() == 0 {
+        if result == 0 {
             repomemo_domain::bail_not_found!("Collaboration task was not found.");
         }
         transaction.commit().await?;
@@ -312,37 +323,38 @@ impl StorageEngine {
         workspace_id: &str,
         number: i64,
     ) -> Result<Option<CollaborationTask>> {
-        let row = sqlx::query_as::<_, CollaborationTaskRow>(sqlx::AssertSqlSafe(format!(
-            "{TASK_SELECT} WHERE task.workspace_id = ?1 AND task.number = ?2"
-        )))
-        .bind(workspace_id)
-        .bind(number)
-        .fetch_optional(self.reader())
-        .await?;
+        let select = task_select(self.db.backend());
+        let row = self
+            .db
+            .read(format!("{select} WHERE task.workspace_id = ?1 AND task.number = ?2"))
+            .bind(workspace_id)
+            .bind(number)
+            .fetch_optional_as::<CollaborationTaskRow>()
+            .await?;
         Ok(row.map(CollaborationTask::from))
     }
 
     /// Whether a task with this number existed here and was deleted.
     pub async fn task_number_was_deleted(&self, workspace_id: &str, number: i64) -> Result<bool> {
-        let found: i64 = sqlx::query_scalar(
-            "SELECT COUNT(*) FROM workspace_task_tombstones WHERE workspace_id = ?1 AND number = ?2",
-        )
-        .bind(workspace_id)
-        .bind(number)
-        .fetch_one(self.reader())
-        .await?;
+        let found: i64 = self
+            .db
+            .read("SELECT COUNT(*) FROM workspace_task_tombstones WHERE workspace_id = ?1 AND number = ?2")
+            .bind(workspace_id)
+            .bind(number)
+            .scalar()
+            .await?;
         Ok(found > 0)
     }
 
     pub async fn list_saved_searches(&self, workspace_id: &str) -> Result<Vec<SavedSearch>> {
-        let rows = sqlx::query_as::<_, SavedSearchRow>("SELECT search.id, search.workspace_id, search.name, search.query, search.artifact_types_json, search.languages_json, search.source_ids_json, search.result_limit, search.shared, creator.id AS creator_id, creator.email AS creator_email, creator.display_name AS creator_display_name, search.created_at, search.updated_at FROM workspace_saved_searches search JOIN users creator ON creator.id = search.created_by_user_id WHERE search.workspace_id = ?1 ORDER BY search.updated_at DESC, search.name ASC")
-            .bind(workspace_id).fetch_all(self.reader()).await?;
+        let rows = self.db.read("SELECT search.id, search.workspace_id, search.name, search.query, search.artifact_types_json, search.languages_json, search.source_ids_json, search.result_limit, search.shared, creator.id AS creator_id, creator.email AS creator_email, creator.display_name AS creator_display_name, search.created_at, search.updated_at FROM workspace_saved_searches search JOIN users creator ON creator.id = search.created_by_user_id WHERE search.workspace_id = ?1 ORDER BY search.updated_at DESC, search.name ASC, search.id")
+            .bind(workspace_id).fetch_all_as::<SavedSearchRow>().await?;
         Ok(rows.into_iter().map(SavedSearch::from).collect())
     }
 
     pub async fn list_visible_saved_searches(&self, workspace_id: &str, user_id: &str) -> Result<Vec<SavedSearch>> {
-        let rows = sqlx::query_as::<_, SavedSearchRow>("SELECT search.id, search.workspace_id, search.name, search.query, search.artifact_types_json, search.languages_json, search.source_ids_json, search.result_limit, search.shared, creator.id AS creator_id, creator.email AS creator_email, creator.display_name AS creator_display_name, search.created_at, search.updated_at FROM workspace_saved_searches search JOIN users creator ON creator.id = search.created_by_user_id WHERE search.workspace_id = ?1 AND (search.shared = 1 OR search.created_by_user_id = ?2) ORDER BY search.updated_at DESC, search.name ASC")
-            .bind(workspace_id).bind(user_id).fetch_all(self.reader()).await?;
+        let rows = self.db.read("SELECT search.id, search.workspace_id, search.name, search.query, search.artifact_types_json, search.languages_json, search.source_ids_json, search.result_limit, search.shared, creator.id AS creator_id, creator.email AS creator_email, creator.display_name AS creator_display_name, search.created_at, search.updated_at FROM workspace_saved_searches search JOIN users creator ON creator.id = search.created_by_user_id WHERE search.workspace_id = ?1 AND (search.shared = 1 OR search.created_by_user_id = ?2) ORDER BY search.updated_at DESC, search.name ASC, search.id")
+            .bind(workspace_id).bind(user_id).fetch_all_as::<SavedSearchRow>().await?;
         Ok(rows.into_iter().map(SavedSearch::from).collect())
     }
 
@@ -354,47 +366,51 @@ impl StorageEngine {
     ) -> Result<SavedSearch> {
         let id = Uuid::new_v4().to_string();
         let now = Utc::now().to_rfc3339();
-        sqlx::query("INSERT INTO workspace_saved_searches (id, workspace_id, created_by_user_id, name, query, artifact_types_json, languages_json, source_ids_json, result_limit, shared, created_at, updated_at) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,0,?10,?10)")
+        self.db.write("INSERT INTO workspace_saved_searches (id, workspace_id, created_by_user_id, name, query, artifact_types_json, languages_json, source_ids_json, result_limit, shared, created_at, updated_at) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,0,?10,?10)")
             .bind(&id).bind(workspace_id).bind(user_id).bind(search.name).bind(search.query)
-            .bind(serde_json::to_string(&search.artifact_types)?).bind(serde_json::to_string(&search.languages)?).bind(serde_json::to_string(&search.source_ids)?).bind(search.result_limit).bind(now).execute(self.db.writer()).await?;
+            .bind(serde_json::to_string(&search.artifact_types)?).bind(serde_json::to_string(&search.languages)?).bind(serde_json::to_string(&search.source_ids)?).bind(search.result_limit).bind(now).execute().await?;
         self.get_saved_search(&id).await
     }
 
     pub async fn get_saved_search(&self, search_id: &str) -> Result<SavedSearch> {
-        let row = sqlx::query_as::<_, SavedSearchRow>("SELECT search.id, search.workspace_id, search.name, search.query, search.artifact_types_json, search.languages_json, search.source_ids_json, search.result_limit, search.shared, creator.id AS creator_id, creator.email AS creator_email, creator.display_name AS creator_display_name, search.created_at, search.updated_at FROM workspace_saved_searches search JOIN users creator ON creator.id = search.created_by_user_id WHERE search.id = ?1")
-            .bind(search_id).fetch_one(self.reader()).await?;
+        let row = self.db.read("SELECT search.id, search.workspace_id, search.name, search.query, search.artifact_types_json, search.languages_json, search.source_ids_json, search.result_limit, search.shared, creator.id AS creator_id, creator.email AS creator_email, creator.display_name AS creator_display_name, search.created_at, search.updated_at FROM workspace_saved_searches search JOIN users creator ON creator.id = search.created_by_user_id WHERE search.id = ?1")
+            .bind(search_id).fetch_one_as::<SavedSearchRow>().await?;
         Ok(SavedSearch::from(row))
     }
 
     pub async fn set_saved_search_sharing(&self, search_id: &str, shared: bool) -> Result<SavedSearch> {
-        let changed = sqlx::query("UPDATE workspace_saved_searches SET shared = ?2, updated_at = ?3 WHERE id = ?1")
+        let changed = self
+            .db
+            .write("UPDATE workspace_saved_searches SET shared = ?2, updated_at = ?3 WHERE id = ?1")
             .bind(search_id)
             .bind(shared)
             .bind(Utc::now().to_rfc3339())
-            .execute(self.db.writer())
+            .execute()
             .await?;
-        if changed.rows_affected() == 0 {
+        if changed == 0 {
             repomemo_domain::bail_not_found!("Saved search was not found.");
         }
         self.get_saved_search(search_id).await
     }
 
     pub async fn delete_saved_search(&self, search_id: &str) -> Result<()> {
-        let changed = sqlx::query("DELETE FROM workspace_saved_searches WHERE id = ?1")
+        let changed = self
+            .db
+            .write("DELETE FROM workspace_saved_searches WHERE id = ?1")
             .bind(search_id)
-            .execute(self.db.writer())
+            .execute()
             .await?;
-        if changed.rows_affected() == 0 {
+        if changed == 0 {
             repomemo_domain::bail_not_found!("Saved search was not found.");
         }
         Ok(())
     }
 
     pub async fn list_agent_conversations(&self, workspace_id: &str, user_id: &str) -> Result<Vec<AgentConversation>> {
-        let rows = sqlx::query_as::<_, AgentConversationRow>(sqlx::AssertSqlSafe(format!("{AGENT_CONVERSATION_SELECT} WHERE conversation.workspace_id = ?1 AND conversation.user_id = ?2 ORDER BY conversation.updated_at DESC")))
+        let rows = self.db.read(format!("{AGENT_CONVERSATION_SELECT} WHERE conversation.workspace_id = ?1 AND conversation.user_id = ?2 ORDER BY conversation.updated_at DESC, conversation.id"))
             .bind(workspace_id)
             .bind(user_id)
-            .fetch_all(self.reader())
+            .fetch_all_as::<AgentConversationRow>()
             .await?;
         Ok(rows.into_iter().map(AgentConversation::from).collect())
     }
@@ -409,29 +425,31 @@ impl StorageEngine {
         offset: i64,
     ) -> Result<Vec<AgentConversation>> {
         let ids = serde_json::to_string(workspace_ids)?;
-        let rows = sqlx::query_as::<_, AgentConversationRow>(sqlx::AssertSqlSafe(format!(
-            "{AGENT_CONVERSATION_SELECT} WHERE conversation.user_id = ?1 AND conversation.workspace_id IN (SELECT value FROM json_each(?2)) ORDER BY conversation.updated_at DESC, conversation.id LIMIT ?3 OFFSET ?4"
-        )))
+        let listed = dialect::json_items(self.db.backend(), "?2", "$");
+        let rows = self.db.read(format!(
+            "{AGENT_CONVERSATION_SELECT} WHERE conversation.user_id = ?1 AND conversation.workspace_id IN (SELECT value FROM {listed}) ORDER BY conversation.updated_at DESC, conversation.id LIMIT ?3 OFFSET ?4"
+        ))
         .bind(user_id)
         .bind(ids)
         .bind(limit)
         .bind(offset)
-        .fetch_all(self.reader())
+        .fetch_all_as::<AgentConversationRow>()
         .await?;
         Ok(rows.into_iter().map(AgentConversation::from).collect())
     }
 
     /// The conversation when `user_id` owns it; anyone else gets "not found".
     pub async fn get_agent_conversation(&self, conversation_id: &str, user_id: &str) -> Result<AgentConversation> {
-        sqlx::query_as::<_, AgentConversationRow>(sqlx::AssertSqlSafe(format!(
-            "{AGENT_CONVERSATION_SELECT} WHERE conversation.id = ?1 AND conversation.user_id = ?2"
-        )))
-        .bind(conversation_id)
-        .bind(user_id)
-        .fetch_optional(self.reader())
-        .await?
-        .map(AgentConversation::from)
-        .ok_or_else(|| repomemo_domain::not_found!("Assistant conversation was not found."))
+        self.db
+            .read(format!(
+                "{AGENT_CONVERSATION_SELECT} WHERE conversation.id = ?1 AND conversation.user_id = ?2"
+            ))
+            .bind(conversation_id)
+            .bind(user_id)
+            .fetch_optional_as::<AgentConversationRow>()
+            .await?
+            .map(AgentConversation::from)
+            .ok_or_else(|| repomemo_domain::not_found!("Assistant conversation was not found."))
     }
 
     pub async fn create_agent_conversation(
@@ -442,13 +460,13 @@ impl StorageEngine {
     ) -> Result<AgentConversation> {
         let id = Uuid::new_v4().to_string();
         let now = Utc::now().to_rfc3339();
-        sqlx::query("INSERT INTO assistant_conversations (id, workspace_id, user_id, title, created_at, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?5)")
+        self.db.write("INSERT INTO assistant_conversations (id, workspace_id, user_id, title, created_at, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?5)")
             .bind(&id)
             .bind(workspace_id)
             .bind(user_id)
             .bind(title)
             .bind(now)
-            .execute(self.db.writer())
+            .execute()
             .await?;
         self.get_agent_conversation(&id, user_id).await
     }
@@ -459,25 +477,29 @@ impl StorageEngine {
         user_id: &str,
         title: &str,
     ) -> Result<AgentConversation> {
-        let changed = sqlx::query("UPDATE assistant_conversations SET title = ?3 WHERE id = ?1 AND user_id = ?2")
+        let changed = self
+            .db
+            .write("UPDATE assistant_conversations SET title = ?3 WHERE id = ?1 AND user_id = ?2")
             .bind(conversation_id)
             .bind(user_id)
             .bind(title)
-            .execute(self.db.writer())
+            .execute()
             .await?;
-        if changed.rows_affected() == 0 {
+        if changed == 0 {
             repomemo_domain::bail_not_found!("Assistant conversation was not found.");
         }
         self.get_agent_conversation(conversation_id, user_id).await
     }
 
     pub async fn delete_agent_conversation(&self, conversation_id: &str, user_id: &str) -> Result<()> {
-        let changed = sqlx::query("DELETE FROM assistant_conversations WHERE id = ?1 AND user_id = ?2")
+        let changed = self
+            .db
+            .write("DELETE FROM assistant_conversations WHERE id = ?1 AND user_id = ?2")
             .bind(conversation_id)
             .bind(user_id)
-            .execute(self.db.writer())
+            .execute()
             .await?;
-        if changed.rows_affected() == 0 {
+        if changed == 0 {
             repomemo_domain::bail_not_found!("Assistant conversation was not found.");
         }
         Ok(())
@@ -485,11 +507,12 @@ impl StorageEngine {
 
     /// The rolling summary of a chat's older turns, when it has one (V0.9.48).
     pub async fn get_agent_summary(&self, conversation_id: &str) -> Result<Option<repomemo_domain::AgentSummary>> {
-        let stored: Option<Option<String>> =
-            sqlx::query_scalar("SELECT summary_json FROM assistant_conversations WHERE id = ?1")
-                .bind(conversation_id)
-                .fetch_optional(self.reader())
-                .await?;
+        let stored: Option<Option<String>> = self
+            .db
+            .read("SELECT summary_json FROM assistant_conversations WHERE id = ?1")
+            .bind(conversation_id)
+            .scalar_optional()
+            .await?;
         Ok(stored
             .flatten()
             .and_then(|json| serde_json::from_str::<repomemo_domain::AgentSummary>(&json).ok()))
@@ -502,37 +525,38 @@ impl StorageEngine {
         summary: Option<&repomemo_domain::AgentSummary>,
     ) -> Result<()> {
         let json = summary.map(serde_json::to_string).transpose()?;
-        sqlx::query("UPDATE assistant_conversations SET summary_json = ?2 WHERE id = ?1")
+        self.db
+            .write("UPDATE assistant_conversations SET summary_json = ?2 WHERE id = ?1")
             .bind(conversation_id)
             .bind(json)
-            .execute(self.db.writer())
+            .execute()
             .await?;
         Ok(())
     }
 
     pub async fn list_agent_turns(&self, conversation_id: &str) -> Result<Vec<AgentTurn>> {
-        let rows = sqlx::query_as::<_, AgentTurnRow>("SELECT id, conversation_id, position, label, request_json, reply_json, created_at FROM assistant_turns WHERE conversation_id = ?1 ORDER BY position")
+        let rows = self.db.read("SELECT id, conversation_id, position, label, request_json, reply_json, created_at FROM assistant_turns WHERE conversation_id = ?1 ORDER BY position")
             .bind(conversation_id)
-            .fetch_all(self.reader())
+            .fetch_all_as::<AgentTurnRow>()
             .await?;
         rows.into_iter().map(AgentTurn::try_from).collect()
     }
 
     /// The newest `limit` exchanges of a conversation, oldest first: one read never holds more (V0.11.475).
     pub(crate) async fn latest_agent_turns(&self, conversation_id: &str, limit: i64) -> Result<Vec<AgentTurn>> {
-        let rows = sqlx::query_as::<_, AgentTurnRow>("SELECT id, conversation_id, position, label, request_json, reply_json, created_at FROM assistant_turns WHERE conversation_id = ?1 ORDER BY position DESC LIMIT ?2")
+        let rows = self.db.read("SELECT id, conversation_id, position, label, request_json, reply_json, created_at FROM assistant_turns WHERE conversation_id = ?1 ORDER BY position DESC LIMIT ?2")
             .bind(conversation_id)
             .bind(limit)
-            .fetch_all(self.reader())
+            .fetch_all_as::<AgentTurnRow>()
             .await?;
         rows.into_iter().rev().map(AgentTurn::try_from).collect()
     }
 
     /// One stored exchange.
     pub async fn get_agent_turn(&self, turn_id: &str) -> Result<AgentTurn> {
-        let row = sqlx::query_as::<_, AgentTurnRow>("SELECT id, conversation_id, position, label, request_json, reply_json, created_at FROM assistant_turns WHERE id = ?1")
+        let row = self.db.read("SELECT id, conversation_id, position, label, request_json, reply_json, created_at FROM assistant_turns WHERE id = ?1")
             .bind(turn_id)
-            .fetch_optional(self.reader())
+            .fetch_optional_as::<AgentTurnRow>()
             .await?
             .ok_or_else(|| anyhow::anyhow!("The assistant's message was not found."))?;
         AgentTurn::try_from(row)
@@ -540,10 +564,11 @@ impl StorageEngine {
 
     /// Replaces the reply kept for an exchange, as when a proposal in it was confirmed or dismissed (V0.9.10).
     pub async fn update_agent_turn_reply(&self, turn_id: &str, reply: &AgentReply) -> Result<()> {
-        sqlx::query("UPDATE assistant_turns SET reply_json = ?2 WHERE id = ?1")
+        self.db
+            .write("UPDATE assistant_turns SET reply_json = ?2 WHERE id = ?1")
             .bind(turn_id)
             .bind(serde_json::to_string(reply)?)
-            .execute(self.db.writer())
+            .execute()
             .await?;
         Ok(())
     }
@@ -559,32 +584,33 @@ impl StorageEngine {
     ) -> Result<AgentTurn> {
         let id = Uuid::new_v4().to_string();
         let now = Utc::now().to_rfc3339();
-        let mut transaction = self.db.writer().begin().await?;
-        sqlx::query("INSERT INTO assistant_turns (id, conversation_id, position, label, request_json, reply_json, created_at) VALUES (?1, ?2, (SELECT COALESCE(MAX(position), 0) + 1 FROM assistant_turns WHERE conversation_id = ?2), ?3, ?4, ?5, ?6)")
+        let mut transaction = self.db.begin().await?;
+        transaction.query("INSERT INTO assistant_turns (id, conversation_id, position, label, request_json, reply_json, created_at) VALUES (?1, ?2, (SELECT COALESCE(MAX(position), 0) + 1 FROM assistant_turns WHERE conversation_id = ?2), ?3, ?4, ?5, ?6)")
             .bind(&id)
             .bind(conversation_id)
             .bind(label)
             .bind(serde_json::to_string(request)?)
             .bind(serde_json::to_string(reply)?)
             .bind(&now)
-            .execute(&mut *transaction)
+            .execute()
             .await?;
-        sqlx::query("UPDATE assistant_conversations SET updated_at = ?2 WHERE id = ?1")
+        transaction
+            .query("UPDATE assistant_conversations SET updated_at = ?2 WHERE id = ?1")
             .bind(conversation_id)
             .bind(&now)
-            .execute(&mut *transaction)
+            .execute()
             .await?;
         transaction.commit().await?;
-        let row = sqlx::query_as::<_, AgentTurnRow>("SELECT id, conversation_id, position, label, request_json, reply_json, created_at FROM assistant_turns WHERE id = ?1")
+        let row = self.db.read("SELECT id, conversation_id, position, label, request_json, reply_json, created_at FROM assistant_turns WHERE id = ?1")
             .bind(&id)
-            .fetch_one(self.reader())
+            .fetch_one_as::<AgentTurnRow>()
             .await?;
         AgentTurn::try_from(row)
     }
 
     pub async fn list_task_checklist_items(&self, task_id: &str) -> Result<Vec<TaskChecklistItem>> {
-        let rows = sqlx::query_as::<_, TaskChecklistItemRow>("SELECT item.id,item.task_id,item.workspace_id,item.body,item.position,item.completed_at,completed.id AS completed_by_id,completed.email AS completed_by_email,completed.display_name AS completed_by_display_name,creator.id AS creator_id,creator.email AS creator_email,creator.display_name AS creator_display_name,item.created_at,item.updated_at FROM workspace_task_checklist_items item JOIN users creator ON creator.id=item.created_by_user_id LEFT JOIN users completed ON completed.id=item.completed_by_user_id WHERE item.task_id=?1 ORDER BY item.position,item.created_at")
-            .bind(task_id).fetch_all(self.reader()).await?;
+        let rows = self.db.read("SELECT item.id,item.task_id,item.workspace_id,item.body,item.position,item.completed_at,completed.id AS completed_by_id,completed.email AS completed_by_email,completed.display_name AS completed_by_display_name,creator.id AS creator_id,creator.email AS creator_email,creator.display_name AS creator_display_name,item.created_at,item.updated_at FROM workspace_task_checklist_items item JOIN users creator ON creator.id=item.created_by_user_id LEFT JOIN users completed ON completed.id=item.completed_by_user_id WHERE item.task_id=?1 ORDER BY item.position,item.created_at,item.id")
+            .bind(task_id).fetch_all_as::<TaskChecklistItemRow>().await?;
         Ok(rows.into_iter().map(TaskChecklistItem::from).collect())
     }
 
@@ -597,18 +623,18 @@ impl StorageEngine {
     ) -> Result<TaskChecklistItem> {
         let id = Uuid::new_v4().to_string();
         let now = Utc::now().to_rfc3339();
-        let position: i64 = sqlx::query_scalar(
-            "SELECT COALESCE(MAX(position), -1) + 1 FROM workspace_task_checklist_items WHERE task_id=?1",
-        )
-        .bind(task_id)
-        .fetch_one(self.reader())
-        .await?;
-        sqlx::query("INSERT INTO workspace_task_checklist_items (id,task_id,workspace_id,created_by_user_id,body,position,created_at,updated_at) VALUES (?1,?2,?3,?4,?5,?6,?7,?7)").bind(&id).bind(task_id).bind(workspace_id).bind(user_id).bind(item.body).bind(position).bind(now).execute(self.db.writer()).await?;
+        let position: i64 = self
+            .db
+            .read("SELECT COALESCE(MAX(position), -1) + 1 FROM workspace_task_checklist_items WHERE task_id=?1")
+            .bind(task_id)
+            .scalar()
+            .await?;
+        self.db.write("INSERT INTO workspace_task_checklist_items (id,task_id,workspace_id,created_by_user_id,body,position,created_at,updated_at) VALUES (?1,?2,?3,?4,?5,?6,?7,?7)").bind(&id).bind(task_id).bind(workspace_id).bind(user_id).bind(item.body).bind(position).bind(now).execute().await?;
         self.get_task_checklist_item(&id).await
     }
 
     pub async fn get_task_checklist_item(&self, item_id: &str) -> Result<TaskChecklistItem> {
-        let row=sqlx::query_as::<_,TaskChecklistItemRow>("SELECT item.id,item.task_id,item.workspace_id,item.body,item.position,item.completed_at,completed.id AS completed_by_id,completed.email AS completed_by_email,completed.display_name AS completed_by_display_name,creator.id AS creator_id,creator.email AS creator_email,creator.display_name AS creator_display_name,item.created_at,item.updated_at FROM workspace_task_checklist_items item JOIN users creator ON creator.id=item.created_by_user_id LEFT JOIN users completed ON completed.id=item.completed_by_user_id WHERE item.id=?1").bind(item_id).fetch_one(self.reader()).await?;
+        let row=self.db.read("SELECT item.id,item.task_id,item.workspace_id,item.body,item.position,item.completed_at,completed.id AS completed_by_id,completed.email AS completed_by_email,completed.display_name AS completed_by_display_name,creator.id AS creator_id,creator.email AS creator_email,creator.display_name AS creator_display_name,item.created_at,item.updated_at FROM workspace_task_checklist_items item JOIN users creator ON creator.id=item.created_by_user_id LEFT JOIN users completed ON completed.id=item.completed_by_user_id WHERE item.id=?1").bind(item_id).fetch_one_as::<TaskChecklistItemRow>().await?;
         Ok(TaskChecklistItem::from(row))
     }
 
@@ -619,24 +645,28 @@ impl StorageEngine {
         completed: bool,
     ) -> Result<TaskChecklistItem> {
         let now = Utc::now().to_rfc3339();
-        sqlx::query("UPDATE workspace_task_checklist_items SET completed_at=?1, completed_by_user_id=?2, updated_at=?3 WHERE id=?4").bind(if completed { Some(now.clone()) } else { None }).bind(if completed { Some(user_id) } else { None }).bind(now).bind(item_id).execute(self.db.writer()).await?;
+        self.db.write("UPDATE workspace_task_checklist_items SET completed_at=?1, completed_by_user_id=?2, updated_at=?3 WHERE id=?4").bind(if completed { Some(now.clone()) } else { None }).bind(if completed { Some(user_id) } else { None }).bind(now).bind(item_id).execute().await?;
         self.get_task_checklist_item(item_id).await
     }
 
     pub async fn delete_task_checklist_item(&self, item_id: &str) -> Result<()> {
-        let changed = sqlx::query("DELETE FROM workspace_task_checklist_items WHERE id=?1")
+        let changed = self
+            .db
+            .write("DELETE FROM workspace_task_checklist_items WHERE id=?1")
             .bind(item_id)
-            .execute(self.db.writer())
+            .execute()
             .await?;
-        if changed.rows_affected() == 0 {
+        if changed == 0 {
             repomemo_domain::bail_not_found!("Checklist item was not found.");
         }
         Ok(())
     }
 
     pub async fn list_artifact_comments(&self, artifact_id: &str) -> Result<Vec<ArtifactComment>> {
-        let rows = sqlx::query_as::<_, ArtifactCommentRow>(
-            r#"
+        let rows = self
+            .db
+            .read(
+                r#"
             SELECT
               comment.id,
               comment.workspace_id,
@@ -652,16 +682,18 @@ impl StorageEngine {
             WHERE comment.artifact_id = ?1
             ORDER BY comment.created_at ASC, comment.id ASC
             "#,
-        )
-        .bind(artifact_id)
-        .fetch_all(self.reader())
-        .await?;
+            )
+            .bind(artifact_id)
+            .fetch_all_as::<ArtifactCommentRow>()
+            .await?;
         Ok(rows.into_iter().map(ArtifactComment::from).collect())
     }
 
     pub async fn get_artifact_comment(&self, comment_id: &str) -> Result<ArtifactComment> {
-        let row = sqlx::query_as::<_, ArtifactCommentRow>(
-            r#"
+        let row = self
+            .db
+            .read(
+                r#"
             SELECT
               comment.id,
               comment.workspace_id,
@@ -676,10 +708,10 @@ impl StorageEngine {
             JOIN users AS author ON author.id = comment.author_user_id
             WHERE comment.id = ?1
             "#,
-        )
-        .bind(comment_id)
-        .fetch_one(self.reader())
-        .await?;
+            )
+            .bind(comment_id)
+            .fetch_one_as::<ArtifactCommentRow>()
+            .await?;
         Ok(ArtifactComment::from(row))
     }
 
@@ -692,41 +724,45 @@ impl StorageEngine {
     ) -> Result<ArtifactComment> {
         let id = Uuid::new_v4().to_string();
         let now = Utc::now().to_rfc3339();
-        sqlx::query(
-            r#"
+        self.db
+            .write(
+                r#"
             INSERT INTO artifact_comments (
               id, workspace_id, artifact_id, author_user_id, body, created_at, updated_at
             ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
             "#,
-        )
-        .bind(&id)
-        .bind(workspace_id)
-        .bind(artifact_id)
-        .bind(author_user_id)
-        .bind(body)
-        .bind(&now)
-        .bind(&now)
-        .execute(self.db.writer())
-        .await?;
+            )
+            .bind(&id)
+            .bind(workspace_id)
+            .bind(artifact_id)
+            .bind(author_user_id)
+            .bind(body)
+            .bind(&now)
+            .bind(&now)
+            .execute()
+            .await?;
         self.get_artifact_comment(&id).await
     }
 
     pub async fn update_artifact_comment(&self, comment_id: &str, body: &str) -> Result<ArtifactComment> {
-        sqlx::query("UPDATE artifact_comments SET body = ?1, updated_at = ?2 WHERE id = ?3")
+        self.db
+            .write("UPDATE artifact_comments SET body = ?1, updated_at = ?2 WHERE id = ?3")
             .bind(body)
             .bind(Utc::now().to_rfc3339())
             .bind(comment_id)
-            .execute(self.db.writer())
+            .execute()
             .await?;
         self.get_artifact_comment(comment_id).await
     }
 
     pub async fn delete_artifact_comment(&self, comment_id: &str) -> Result<()> {
-        let result = sqlx::query("DELETE FROM artifact_comments WHERE id = ?1")
+        let result = self
+            .db
+            .write("DELETE FROM artifact_comments WHERE id = ?1")
             .bind(comment_id)
-            .execute(self.db.writer())
+            .execute()
             .await?;
-        if result.rows_affected() == 0 {
+        if result == 0 {
             repomemo_domain::bail_not_found!("Artifact comment was not found.");
         }
         Ok(())
@@ -735,22 +771,24 @@ impl StorageEngine {
     pub async fn get_artifact_lifecycle(&self, artifact_id: &str) -> Result<ArtifactLifecycle> {
         let artifact = self.get_artifact_summary(artifact_id).await?;
         let now = Utc::now().to_rfc3339();
-        sqlx::query(
-            r#"
-            INSERT OR IGNORE INTO artifact_lifecycle (
+        self.db
+            .write(
+                r#"
+            INSERT INTO artifact_lifecycle (
               artifact_id, workspace_id, status, owner_user_id, review_note,
               reviewed_by_user_id, reviewed_at, superseded_by_artifact_id, created_at, updated_at
-            ) VALUES (?1, ?2, 'active', NULL, '', NULL, NULL, NULL, ?3, ?3)
-            "#,
-        )
-        .bind(artifact_id)
-        .bind(&artifact.workspace_id)
-        .bind(now)
-        .execute(self.db.writer())
-        .await?;
+            ) VALUES (?1, ?2, 'active', NULL, '', NULL, NULL, NULL, ?3, ?3) ON CONFLICT DO NOTHING"#,
+            )
+            .bind(artifact_id)
+            .bind(&artifact.workspace_id)
+            .bind(now)
+            .execute()
+            .await?;
 
-        let row = sqlx::query_as::<_, ArtifactLifecycleRow>(
-            r#"
+        let row = self
+            .db
+            .read(
+                r#"
             SELECT
               lifecycle.artifact_id,
               lifecycle.workspace_id,
@@ -771,10 +809,10 @@ impl StorageEngine {
             LEFT JOIN users AS reviewer ON reviewer.id = lifecycle.reviewed_by_user_id
             WHERE lifecycle.artifact_id = ?1
             "#,
-        )
-        .bind(artifact_id)
-        .fetch_one(self.reader())
-        .await?;
+            )
+            .bind(artifact_id)
+            .fetch_one_as::<ArtifactLifecycleRow>()
+            .await?;
         Ok(ArtifactLifecycle::from(row))
     }
 
@@ -786,8 +824,9 @@ impl StorageEngine {
     ) -> Result<ArtifactLifecycle> {
         let artifact = self.get_artifact_summary(artifact_id).await?;
         let now = Utc::now().to_rfc3339();
-        sqlx::query(
-            r#"
+        self.db
+            .write(
+                r#"
             INSERT INTO artifact_lifecycle (
               artifact_id, workspace_id, status, owner_user_id, review_note,
               reviewed_by_user_id, reviewed_at, superseded_by_artifact_id, created_at, updated_at
@@ -801,17 +840,17 @@ impl StorageEngine {
               superseded_by_artifact_id = excluded.superseded_by_artifact_id,
               updated_at = excluded.updated_at
             "#,
-        )
-        .bind(artifact_id)
-        .bind(&artifact.workspace_id)
-        .bind(&lifecycle.status)
-        .bind(&lifecycle.owner_user_id)
-        .bind(&lifecycle.review_note)
-        .bind(actor_user_id)
-        .bind(&now)
-        .bind(&lifecycle.superseded_by_artifact_id)
-        .execute(self.db.writer())
-        .await?;
+            )
+            .bind(artifact_id)
+            .bind(&artifact.workspace_id)
+            .bind(&lifecycle.status)
+            .bind(&lifecycle.owner_user_id)
+            .bind(&lifecycle.review_note)
+            .bind(actor_user_id)
+            .bind(&now)
+            .bind(&lifecycle.superseded_by_artifact_id)
+            .execute()
+            .await?;
 
         let action = if lifecycle.status == "superseded" {
             "artifact_superseded"
@@ -819,21 +858,23 @@ impl StorageEngine {
             "lifecycle_updated"
         };
         let detail = format!("Evidence lifecycle changed to {}.", lifecycle.status);
-        sqlx::query("INSERT INTO artifact_lifecycle_events (id, artifact_id, actor_user_id, action, detail, created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6)")
+        self.db.write("INSERT INTO artifact_lifecycle_events (id, artifact_id, actor_user_id, action, detail, created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6)")
             .bind(Uuid::new_v4().to_string())
             .bind(artifact_id)
             .bind(actor_user_id)
             .bind(action)
             .bind(detail)
             .bind(now)
-            .execute(self.db.writer())
+            .execute()
             .await?;
         self.get_artifact_lifecycle(artifact_id).await
     }
 
     pub async fn list_artifact_lifecycle_events(&self, artifact_id: &str) -> Result<Vec<ArtifactLifecycleEvent>> {
-        let rows = sqlx::query_as::<_, ArtifactLifecycleEventRow>(
-            r#"
+        let rows = self
+            .db
+            .read(
+                r#"
             SELECT event.id, event.artifact_id,
               actor.id AS actor_id, actor.email AS actor_email, actor.display_name AS actor_display_name,
               event.action, event.detail, event.created_at
@@ -842,33 +883,34 @@ impl StorageEngine {
             WHERE event.artifact_id = ?1
             ORDER BY event.created_at DESC, event.id DESC
             "#,
-        )
-        .bind(artifact_id)
-        .fetch_all(self.reader())
-        .await?;
+            )
+            .bind(artifact_id)
+            .fetch_all_as::<ArtifactLifecycleEventRow>()
+            .await?;
         Ok(rows.into_iter().map(ArtifactLifecycleEvent::from).collect())
     }
 
     pub async fn create_shared_notification(&self, notification: NewSharedNotification) -> Result<SharedNotification> {
         let id = Uuid::new_v4().to_string();
         let now = Utc::now().to_rfc3339();
-        sqlx::query(
-            r#"
+        self.db
+            .write(
+                r#"
             INSERT INTO workspace_notifications (
               id, user_id, workspace_id, notification_type, title, body, href, read_at, created_at
             ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, NULL, ?8)
             "#,
-        )
-        .bind(&id)
-        .bind(&notification.user_id)
-        .bind(&notification.workspace_id)
-        .bind(&notification.notification_type)
-        .bind(notification.title)
-        .bind(notification.body)
-        .bind(notification.href)
-        .bind(now)
-        .execute(self.db.writer())
-        .await?;
+            )
+            .bind(&id)
+            .bind(&notification.user_id)
+            .bind(&notification.workspace_id)
+            .bind(&notification.notification_type)
+            .bind(notification.title)
+            .bind(notification.body)
+            .bind(notification.href)
+            .bind(now)
+            .execute()
+            .await?;
         self.emit_account(
             &notification.user_id,
             AccountChange::Notification {
@@ -880,18 +922,20 @@ impl StorageEngine {
     }
 
     pub async fn list_shared_notifications(&self, user_id: &str) -> Result<Vec<SharedNotification>> {
-        let rows = sqlx::query_as::<_, SharedNotificationRow>(
-            r#"
+        let rows = self
+            .db
+            .read(
+                r#"
             SELECT id, workspace_id, notification_type, title, body, href, read_at, created_at
             FROM workspace_notifications
             WHERE user_id = ?1
             ORDER BY CASE WHEN read_at IS NULL THEN 0 ELSE 1 END, created_at DESC, id DESC
             LIMIT 100
             "#,
-        )
-        .bind(user_id)
-        .fetch_all(self.reader())
-        .await?;
+            )
+            .bind(user_id)
+            .fetch_all_as::<SharedNotificationRow>()
+            .await?;
         Ok(rows.into_iter().map(SharedNotification::from).collect())
     }
 
@@ -901,35 +945,36 @@ impl StorageEngine {
         user_id: &str,
     ) -> Result<SharedNotification> {
         let now = Utc::now().to_rfc3339();
-        let result = sqlx::query(
-            "UPDATE workspace_notifications SET read_at = COALESCE(read_at, ?1) WHERE id = ?2 AND user_id = ?3",
-        )
-        .bind(now)
-        .bind(notification_id)
-        .bind(user_id)
-        .execute(self.db.writer())
-        .await?;
-        if result.rows_affected() == 0 {
+        let result = self
+            .db
+            .write("UPDATE workspace_notifications SET read_at = COALESCE(read_at, ?1) WHERE id = ?2 AND user_id = ?3")
+            .bind(now)
+            .bind(notification_id)
+            .bind(user_id)
+            .execute()
+            .await?;
+        if result == 0 {
             repomemo_domain::bail_not_found!("Notification was not found.");
         }
         self.get_shared_notification(notification_id).await
     }
 
     pub async fn mark_all_shared_notifications_read(&self, user_id: &str) -> Result<()> {
-        sqlx::query("UPDATE workspace_notifications SET read_at = ?1 WHERE user_id = ?2 AND read_at IS NULL")
+        self.db
+            .write("UPDATE workspace_notifications SET read_at = ?1 WHERE user_id = ?2 AND read_at IS NULL")
             .bind(Utc::now().to_rfc3339())
             .bind(user_id)
-            .execute(self.db.writer())
+            .execute()
             .await?;
         Ok(())
     }
 
     pub(crate) async fn get_shared_notification(&self, notification_id: &str) -> Result<SharedNotification> {
-        let row = sqlx::query_as::<_, SharedNotificationRow>(
+        let row = self.db.read(
             "SELECT id, workspace_id, notification_type, title, body, href, read_at, created_at FROM workspace_notifications WHERE id = ?1",
         )
         .bind(notification_id)
-        .fetch_one(self.reader())
+        .fetch_one_as::<SharedNotificationRow>()
         .await?;
         Ok(SharedNotification::from(row))
     }

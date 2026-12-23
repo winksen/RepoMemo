@@ -7,10 +7,11 @@
 
 use std::borrow::Cow;
 
+use repomemo_domain::SharedUser;
 use sqlx::{
     postgres::{PgPool, PgRow},
     sqlite::SqliteRow,
-    Postgres, Row, Sqlite, SqliteConnection, SqlitePool, Transaction,
+    Column as _, Postgres, Row, Sqlite, SqliteConnection, SqlitePool, Transaction,
 };
 
 use crate::dialect::{self, Backend};
@@ -136,7 +137,27 @@ tuple_from_row! {
     (A 0, B 1, C 2, D 3, E 4, F 5, G 6, H 7, I 8, J 9, K 10, L 11)
 }
 
-/// A row from either database. Read a column by position.
+/// Which column of a row: a position, or a name for a statement with many columns.
+pub(crate) trait At {
+    fn position(self, row: &DbRow) -> Result<usize, sqlx::Error>;
+}
+
+impl At for usize {
+    fn position(self, _: &DbRow) -> Result<usize, sqlx::Error> {
+        Ok(self)
+    }
+}
+
+impl At for &str {
+    fn position(self, row: &DbRow) -> Result<usize, sqlx::Error> {
+        match row {
+            DbRow::Sqlite(row) => Ok(row.try_column(self)?.ordinal()),
+            DbRow::Postgres(row) => Ok(row.try_column(self)?.ordinal()),
+        }
+    }
+}
+
+/// A row from either database.
 pub(crate) enum DbRow {
     Sqlite(SqliteRow),
     Postgres(PgRow),
@@ -151,9 +172,21 @@ impl DbRow {
         }
     }
 
-    /// The value of column `index`.
-    pub(crate) fn get<T: Column>(&self, index: usize) -> Result<T, sqlx::Error> {
-        T::read(self, index)
+    /// The value of a column, by its position or by the name the statement gives it.
+    pub(crate) fn get<T: Column>(&self, at: impl At) -> Result<T, sqlx::Error> {
+        T::read(self, at.position(self)?)
+    }
+
+    /// The person in the columns `<prefix>_id`, `<prefix>_name` and `<prefix>_email`, or nobody.
+    pub(crate) fn person(&self, prefix: &str) -> Result<Option<SharedUser>, sqlx::Error> {
+        let Some(id) = self.get::<Option<String>>(format!("{prefix}_id").as_str())? else {
+            return Ok(None);
+        };
+        Ok(Some(SharedUser {
+            id,
+            display_name: self.get(format!("{prefix}_name").as_str())?,
+            email: self.get(format!("{prefix}_email").as_str())?,
+        }))
     }
 }
 
@@ -209,6 +242,12 @@ pub(crate) trait Runner: Send {
 impl Runner for Tx {
     fn query<'a>(&'a mut self, sql: impl Into<Cow<'a, str>>) -> Query<'a> {
         Tx::query(self, sql)
+    }
+}
+
+impl Runner for Transaction<'_, Sqlite> {
+    fn query<'a>(&'a mut self, sql: impl Into<Cow<'a, str>>) -> Query<'a> {
+        Query::new(Backend::Sqlite, Target::Connection(self), sql)
     }
 }
 

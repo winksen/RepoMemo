@@ -61,11 +61,7 @@ pub struct TrashRestore {
 async fn json_value(tx: &mut db::Tx, sql: &'static str, id: &str) -> Result<Value> {
     let sql = match tx.backend() {
         dialect::Backend::Sqlite => sql.to_owned(),
-        dialect::Backend::Postgres => format!(
-            "SELECT CAST(({}) AS TEXT)",
-            sql.replace("json_group_array(", "json_agg(")
-                .replace("json_object(", "json_build_object(")
-        ),
+        backend => format!("SELECT CAST(({}) AS TEXT)", dialect::json_build(backend, sql)),
     };
     let text: Option<String> = tx.query(sql).bind(id).scalar_optional().await?.flatten();
     Ok(text
