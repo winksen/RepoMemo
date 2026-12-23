@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.12 (data foundations)
 
-> **Current:** `V0.12.5` (2026-12-23) · **Next:** the first 🔜 row below
+> **Current:** `V0.12.6` (2026-12-23) · **Next:** the first 🔜 row below
 
 > **Theme:** One storage layer on SQLite and PostgreSQL, safe under many writers, with durable jobs, files that can live elsewhere, and an API a script can rely on · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -29,7 +29,7 @@
 | **V0.12.3** | 🧪 2026-12-23 | CU. Checks green again | 📘 | Sixteen routes documented | Add the glossary, decision, label, kind, typed-link, connection, suggestion and local-proof routes to the API reference | `docs:check` finds a row for every route |
 | **V0.12.4** | 🧪 2026-12-23 | CU. Checks green again | 📘 | The test database setting documented | Describe `REPOMEMO_TEST_DATABASE_URL` in the commands guide | `docs:check` finds no undescribed setting |
 | **V0.12.5** | 🧪 2026-12-23 | CU. Checks green again | 🐞 | Donut slices are not mouse-only controls | The Overview's donut has clickable shapes no keyboard reaches; its legend buttons choose the same slices, so keep the click for the mouse and write down why | `a11y:check` passes and the legend still selects a slice |
-| **V0.12.6** | 🔜 | CU. Checks green again | 🐞 | The desktop list names the provider sign-in | List `ProviderSignIn.tsx` with its reason, or stop it asking which runtime it is in | `desktop:check` and its test pass |
+| **V0.12.6** | 🧪 2026-12-23 | CU. Checks green again | 🐞 | The desktop list names the provider sign-in | List `ProviderSignIn.tsx` with its reason, or stop it asking which runtime it is in | `desktop:check` and its test pass |
 | **V0.12.7** | 🔜 | CU. Checks green again | 🐞 | Template drawings without ids in code | `templates:check` refuses template ids written in `TemplateArt.tsx`; allow drawings by rule, as they arrange nothing | `templates:check` and its test pass |
 | **V0.12.8** | 🔜 | CV. Cloud AI answers today | 🐞 | Settings a cloud model refuses | Current Claude models refuse the temperature every request carries, and GPT reasoning models refuse `max_tokens` too; leave a refused setting out and ask once more | A server that refuses either setting gives an answer, and one that accepts them gets the same request as today |
 | **V0.12.9** | 🔜 | CV. Cloud AI answers today | 🐞 | Addresses with a path of their own | Accept the known path of a listed provider, such as Gemini's `/v1beta/openai`, where only `/v1` is accepted today | Each listed address passes the check, and any other path is still refused under the built-in hosts |
