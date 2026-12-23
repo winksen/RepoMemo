@@ -12,11 +12,11 @@ use repomemo_domain::{ArchiveConnectorItem, ArchiveConnectorProvenance, ArchiveI
 impl StorageEngine {
     pub(crate) async fn export_integrations(&self, workspace_id: &str) -> Result<ArchiveIntegrations> {
         let mut connectors = Vec::new();
-        let sources = sqlx::query_as::<_, (String, String, Option<String>, String)>(
-            "SELECT id, name, root_uri, metadata_json FROM sources WHERE workspace_id = ?1 AND type = 'connector' ORDER BY created_at ASC",
+        let sources = self.db.read(
+            "SELECT id, name, root_uri, metadata_json FROM sources WHERE workspace_id = ?1 AND type = 'connector' ORDER BY created_at ASC, id",
         )
         .bind(workspace_id)
-        .fetch_all(self.reader())
+        .fetch_all_as::<(String, String, Option<String>, String)>()
         .await?;
         for (id, name, location, metadata) in sources {
             // A source whose access was lost is held back from an export like the rest of its evidence.
@@ -27,11 +27,11 @@ impl StorageEngine {
                 .ok()
                 .and_then(|value| value.get("provider").and_then(Value::as_str).map(str::to_owned))
                 .unwrap_or_default();
-            let items = sqlx::query_as::<_, (String, String, String, String, String)>(
+            let items = self.db.read(
                 "SELECT artifact_id, external_id, kind, state, remote_updated_at FROM connector_items WHERE source_id = ?1 ORDER BY external_id",
             )
             .bind(&id)
-            .fetch_all(self.reader())
+            .fetch_all_as::<(String, String, String, String, String)>()
             .await?
             .into_iter()
             .map(
@@ -52,11 +52,11 @@ impl StorageEngine {
                 items,
             });
         }
-        let publications = sqlx::query_as::<_, (Option<String>, String, String, String, i64, String)>(
-            "SELECT source_artifact_id, title, body_markdown, status, version, published_at FROM publications WHERE workspace_id = ?1 ORDER BY published_at ASC",
+        let publications = self.db.read(
+            "SELECT source_artifact_id, title, body_markdown, status, version, published_at FROM publications WHERE workspace_id = ?1 ORDER BY published_at ASC, id",
         )
         .bind(workspace_id)
-        .fetch_all(self.reader())
+        .fetch_all_as::<(Option<String>, String, String, String, i64, String)>()
         .await?
         .into_iter()
         .map(
@@ -133,5 +133,46 @@ impl StorageEngine {
             .await?;
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    crate::tests_postgres::on_both! {
+        #[ignore = "needs publications (V0.12.33)"]
+        async fn an_archive_says_where_things_came_from(storage) {
+            let (user, workspace, file) = crate::tests_postgres::person_workspace_file(storage, "guide.md").await;
+            let provider = serde_json::json!({ "provider": "github" });
+            let source = storage
+                .create_connector_source(&workspace, "app", "https://example.com/acme/app", &provider)
+                .await
+                .unwrap()
+                .id;
+            let hash = StorageEngine::content_hash(b"guide.md");
+            let item = crate::ConnectorItemWrite {
+                external_id: "issue:1".to_owned(),
+                kind: "issue".to_owned(),
+                artifact_type: ArtifactType::Issue,
+                title: "It fails".to_owned(),
+                path: "issues/1".to_owned(),
+                content_hash: hash.clone(),
+                size_bytes: 3,
+                state: "open".to_owned(),
+                remote_updated_at: "2026-12-01".to_owned(),
+                metadata: serde_json::json!({}),
+            };
+            storage.write_connector_item(&workspace, &source, &item).await.unwrap();
+            storage.create_publication(&workspace, "Guide", "# Guide", &hash, &file, &user).await.unwrap();
+
+            let found = storage.export_integrations(&workspace).await.unwrap();
+            assert_eq!((found.connectors[0].provider.as_str(), found.connectors[0].items.len()), ("github", 1));
+            assert_eq!(found.publications[0].artifact_id.as_deref(), Some(file.as_str()));
+
+            // What is held back from readers is held back from an archive.
+            storage.quarantine_connector(&source, "access_denied", "").await.unwrap();
+            assert!(storage.export_integrations(&workspace).await.unwrap().connectors.is_empty());
+        }
     }
 }

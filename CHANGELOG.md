@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.12.31 (2026-12-23)
+
+Port: integrations in archives
+
+### Changed
+- What an archive says of the trackers and publications of a workspace is read through the layer that speaks to SQLite and PostgreSQL. Bringing it back shares the transaction of the whole import, so that half moves with the import.
+
+### Checks
+- The storage tests pass on SQLite and clippy passes for the storage crate, run once over V0.12.27 to V0.12.36 together.
+- **Not run on PostgreSQL**: no database was available. The CI job *Storage on PostgreSQL 15* runs the same tests there.
+
 ## V0.12.30 (2026-12-23)
 
 Port: directory imports
