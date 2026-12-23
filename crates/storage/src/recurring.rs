@@ -130,14 +130,14 @@ pub fn occurrence_dates(
     found
 }
 
-fn schedule_of(row: &SqliteRow) -> RecurringSchedule {
-    RecurringSchedule {
-        kind: row.get("schedule_kind"),
-        interval: row.get("interval_count"),
-        weekday: row.get("weekday"),
-        day_of_month: row.get("day_of_month"),
-        start_date: row.get("start_date"),
-    }
+fn schedule_of(row: &db::DbRow) -> Result<RecurringSchedule, sqlx::Error> {
+    Ok(RecurringSchedule {
+        kind: row.get("schedule_kind")?,
+        interval: row.get("interval_count")?,
+        weekday: row.get("weekday")?,
+        day_of_month: row.get("day_of_month")?,
+        start_date: row.get("start_date")?,
+    })
 }
 
 const SELECT_RECURRING: &str = r#"
@@ -152,18 +152,9 @@ const SELECT_RECURRING: &str = r#"
     LEFT JOIN users AS assignee ON assignee.id = recurring.assignee_user_id
     LEFT JOIN users AS creator ON creator.id = recurring.created_by_user_id"#;
 
-fn person(row: &SqliteRow, prefix: &str) -> Option<SharedUser> {
-    let id: Option<String> = row.get(format!("{prefix}_id").as_str());
-    id.map(|id| SharedUser {
-        id,
-        display_name: row.get(format!("{prefix}_name").as_str()),
-        email: row.get(format!("{prefix}_email").as_str()),
-    })
-}
-
-fn recurring_from(row: &SqliteRow, today: NaiveDate) -> RecurringTask {
-    let schedule = schedule_of(row);
-    let status: String = row.get("status");
+fn recurring_from(row: &db::DbRow, today: NaiveDate) -> Result<RecurringTask, sqlx::Error> {
+    let schedule = schedule_of(row)?;
+    let status: String = row.get("status")?;
     let upcoming = if status == "stopped" {
         Vec::new()
     } else {
@@ -177,26 +168,26 @@ fn recurring_from(row: &SqliteRow, today: NaiveDate) -> RecurringTask {
         .map(|date| date.format("%Y-%m-%d").to_string())
         .collect()
     };
-    RecurringTask {
-        id: row.get("id"),
-        workspace_id: row.get("workspace_id"),
-        title: row.get("title"),
-        description: row.get("description"),
-        priority: row.get("priority"),
-        assignee: person(row, "assignee"),
-        project_id: row.get("project_id"),
-        due_after_days: row.get("due_after_days"),
+    Ok(RecurringTask {
+        id: row.get("id")?,
+        workspace_id: row.get("workspace_id")?,
+        title: row.get("title")?,
+        description: row.get("description")?,
+        priority: row.get("priority")?,
+        assignee: row.person("assignee")?,
+        project_id: row.get("project_id")?,
+        due_after_days: row.get("due_after_days")?,
         schedule,
-        missed_policy: row.get("missed_policy"),
+        missed_policy: row.get("missed_policy")?,
         status,
-        processed_through: row.get("processed_through"),
+        processed_through: row.get("processed_through")?,
         next_occurrences: upcoming,
-        occurrences_made: row.get("made_count"),
-        created_by: person(row, "creator"),
-        created_at: row.get("created_at"),
-        updated_at: row.get("updated_at"),
-        stopped_at: row.get("stopped_at"),
-    }
+        occurrences_made: row.get("made_count")?,
+        created_by: row.person("creator")?,
+        created_at: row.get("created_at")?,
+        updated_at: row.get("updated_at")?,
+        stopped_at: row.get("stopped_at")?,
+    })
 }
 
 fn today() -> NaiveDate {
@@ -205,54 +196,60 @@ fn today() -> NaiveDate {
 
 impl StorageEngine {
     pub async fn list_recurring_tasks(&self, workspace_id: &str) -> Result<Vec<RecurringTask>> {
-        let rows = sqlx::query(sqlx::AssertSqlSafe(format!(
-            "{SELECT_RECURRING} WHERE recurring.workspace_id = ?1 ORDER BY CASE recurring.status WHEN 'active' THEN 0 WHEN 'paused' THEN 1 ELSE 2 END, recurring.title COLLATE NOCASE ASC"
-        )))
+        let by_title = dialect::ci(self.db.backend(), "recurring.title");
+        let rows = self.db.read(format!(
+            "{SELECT_RECURRING} WHERE recurring.workspace_id = ?1 ORDER BY CASE recurring.status WHEN 'active' THEN 0 WHEN 'paused' THEN 1 ELSE 2 END, {by_title}, recurring.id"
+        ))
         .bind(workspace_id)
-        .fetch_all(self.reader())
+        .fetch_all()
         .await?;
         let today = today();
-        Ok(rows.iter().map(|row| recurring_from(row, today)).collect())
+        Ok(rows
+            .iter()
+            .map(|row| recurring_from(row, today))
+            .collect::<Result<_, _>>()?)
     }
 
     pub async fn get_recurring_task(&self, recurring_id: &str) -> Result<RecurringTask> {
-        sqlx::query(sqlx::AssertSqlSafe(format!(
-            "{SELECT_RECURRING} WHERE recurring.id = ?1"
-        )))
-        .bind(recurring_id)
-        .fetch_optional(self.reader())
-        .await?
-        .map(|row| recurring_from(&row, today()))
-        .ok_or_else(|| repomemo_domain::not_found!("Recurring task was not found."))
+        self.db
+            .read(format!("{SELECT_RECURRING} WHERE recurring.id = ?1"))
+            .bind(recurring_id)
+            .fetch_optional()
+            .await?
+            .map(|row| recurring_from(&row, today()))
+            .transpose()?
+            .ok_or_else(|| repomemo_domain::not_found!("Recurring task was not found."))
     }
 
     /// The occurrences looked at so far, newest first.
     pub async fn list_recurring_occurrences(&self, recurring_id: &str, limit: i64) -> Result<Vec<RecurringOccurrence>> {
-        let rows = sqlx::query(
-            "SELECT occurrence.occurrence_date, occurrence.outcome, occurrence.task_id, occurrence.created_at,
+        let rows = self
+            .db
+            .read(
+                "SELECT occurrence.occurrence_date, occurrence.outcome, occurrence.task_id, occurrence.created_at,
                     task.number AS task_number, task.title AS task_title, task.status AS task_status
              FROM recurring_occurrences AS occurrence
              LEFT JOIN workspace_tasks AS task ON task.id = occurrence.task_id
              WHERE occurrence.recurring_id = ?1 ORDER BY occurrence.occurrence_date DESC LIMIT ?2",
-        )
-        .bind(recurring_id)
-        .bind(limit)
-        .fetch_all(self.reader())
-        .await?;
+            )
+            .bind(recurring_id)
+            .bind(limit)
+            .fetch_all()
+            .await?;
         Ok(rows
             .iter()
             .map(|row| {
-                let number: Option<i64> = row.get("task_number");
-                RecurringOccurrence {
-                    occurrence_date: row.get("occurrence_date"),
-                    outcome: row.get("outcome"),
-                    task_id: row.get("task_id"),
+                let number: Option<i64> = row.get("task_number")?;
+                Ok(RecurringOccurrence {
+                    occurrence_date: row.get("occurrence_date")?,
+                    outcome: row.get("outcome")?,
+                    task_id: row.get("task_id")?,
                     task_key: number.map(|number| format!("T-{number}")),
-                    task_title: row.get("task_title"),
-                    task_status: row.get("task_status"),
-                }
+                    task_title: row.get("task_title")?,
+                    task_status: row.get("task_status")?,
+                })
             })
-            .collect())
+            .collect::<Result<_, sqlx::Error>>()?)
     }
 
     pub async fn create_recurring_task(
@@ -265,11 +262,12 @@ impl StorageEngine {
             .schedule
             .ok_or_else(|| repomemo_domain::invalid!("A recurring task needs a schedule."))?;
         let start = check_schedule(&schedule).map_err(|message| repomemo_domain::invalid!("{message}"))?;
-        let held: i64 =
-            sqlx::query_scalar("SELECT COUNT(*) FROM recurring_tasks WHERE workspace_id = ?1 AND status != 'stopped'")
-                .bind(workspace_id)
-                .fetch_one(self.db.writer())
-                .await?;
+        let held: i64 = self
+            .db
+            .write("SELECT COUNT(*) FROM recurring_tasks WHERE workspace_id = ?1 AND status != 'stopped'")
+            .bind(workspace_id)
+            .scalar()
+            .await?;
         if held >= MAX_RECURRING_TASKS {
             repomemo_domain::bail_conflict!("A workspace can have at most {MAX_RECURRING_TASKS} recurring tasks.");
         }
@@ -277,7 +275,7 @@ impl StorageEngine {
         let now = Utc::now().to_rfc3339();
         // Looked at through the day before the start, so the start date itself is the first occurrence.
         let processed_through = (start - Duration::days(1)).format("%Y-%m-%d").to_string();
-        sqlx::query(
+        self.db.write(
             "INSERT INTO recurring_tasks (id, workspace_id, title, description, priority, assignee_user_id, project_id, due_after_days,
                 schedule_kind, interval_count, weekday, day_of_month, start_date, missed_policy, status, processed_through,
                 created_by_user_id, created_at, updated_at)
@@ -301,7 +299,7 @@ impl StorageEngine {
         .bind(processed_through)
         .bind(created_by)
         .bind(now)
-        .execute(self.db.writer())
+        .execute()
         .await?;
         self.get_recurring_task(&id).await
     }
@@ -317,7 +315,7 @@ impl StorageEngine {
             .schedule
             .ok_or_else(|| repomemo_domain::invalid!("A recurring task needs a schedule."))?;
         check_schedule(&schedule).map_err(|message| repomemo_domain::invalid!("{message}"))?;
-        let changed = sqlx::query(
+        let changed = self.db.write(
             "UPDATE recurring_tasks SET title = ?2, description = ?3, priority = ?4, assignee_user_id = ?5, project_id = ?6,
                 due_after_days = ?7, schedule_kind = ?8, interval_count = ?9, weekday = ?10, day_of_month = ?11,
                 start_date = ?12, missed_policy = ?13, updated_at = ?14
@@ -337,9 +335,9 @@ impl StorageEngine {
         .bind(&schedule.start_date)
         .bind(recurring.missed_policy)
         .bind(Utc::now().to_rfc3339())
-        .execute(self.db.writer())
+        .execute()
         .await?;
-        if changed.rows_affected() == 0 {
+        if changed == 0 {
             self.get_recurring_task(recurring_id).await?;
             repomemo_domain::bail_conflict!("A stopped recurring task is not changed; make a new one.");
         }
@@ -355,7 +353,7 @@ impl StorageEngine {
         }
         let now = Utc::now().to_rfc3339();
         let yesterday = (today() - Duration::days(1)).format("%Y-%m-%d").to_string();
-        sqlx::query(
+        self.db.write(
             "UPDATE recurring_tasks SET status = ?2,
                 processed_through = CASE WHEN ?2 = 'active' AND processed_through < ?3 THEN ?3 ELSE processed_through END,
                 stopped_at = CASE WHEN ?2 = 'stopped' THEN ?4 ELSE stopped_at END, updated_at = ?4
@@ -365,7 +363,7 @@ impl StorageEngine {
         .bind(status)
         .bind(yesterday)
         .bind(now)
-        .execute(self.db.writer())
+        .execute()
         .await?;
         self.get_recurring_task(recurring_id).await
     }
@@ -374,20 +372,21 @@ impl StorageEngine {
     /// their assignees. Each schedule is one transaction: its occurrence records, its tasks and the date it has been looked at
     /// through are written together, so a crash leaves nothing half made and a second pass makes nothing again.
     pub async fn make_due_recurring_tasks(&self, today: NaiveDate) -> Result<Vec<CollaborationTask>> {
+        let archived = dialect::json_text(self.db.backend(), "settings_json", "$.archived_at");
         let today_text = today.format("%Y-%m-%d").to_string();
-        let due = sqlx::query(sqlx::AssertSqlSafe(format!(
-            "{SELECT_RECURRING} WHERE recurring.status = 'active' AND recurring.processed_through < ?1 AND recurring.workspace_id NOT IN (SELECT id FROM workspaces WHERE json_extract(settings_json, '$.archived_at') IS NOT NULL) ORDER BY recurring.created_at ASC"
-        )))
+        let due = self.db.read(format!(
+            "{SELECT_RECURRING} WHERE recurring.status = 'active' AND recurring.processed_through < ?1 AND recurring.workspace_id NOT IN (SELECT id FROM workspaces WHERE {archived} IS NOT NULL) ORDER BY recurring.created_at ASC, recurring.id"
+        ))
         .bind(&today_text)
-        .fetch_all(self.reader())
+        .fetch_all()
         .await?;
         let mut made = Vec::new();
         for row in &due {
-            let id: String = row.get("id");
-            let workspace_id: String = row.get("workspace_id");
-            let schedule = schedule_of(row);
-            let policy: String = row.get("missed_policy");
-            let through: String = row.get("processed_through");
+            let id: String = row.get("id")?;
+            let workspace_id: String = row.get("workspace_id")?;
+            let schedule = schedule_of(row)?;
+            let policy: String = row.get("missed_policy")?;
+            let through: String = row.get("processed_through")?;
             let after = NaiveDate::parse_from_str(&through, "%Y-%m-%d").ok();
             let pending = occurrence_dates(&schedule, after, today, LOOK_BACK_LIMIT);
             let make_date = match (policy.as_str(), pending.last()) {
@@ -396,69 +395,70 @@ impl StorageEngine {
                 (_, last) => last.copied(),
             };
             let creator: Option<String> = row
-                .get::<Option<String>, _>("creator_id")
-                .or_else(|| row.get::<Option<String>, _>("assignee_id"));
-            let mut transaction = self.db.writer().begin().await?;
+                .get::<Option<String>>("creator_id")?
+                .or(row.get::<Option<String>>("assignee_id")?);
+            let mut transaction = self.db.begin().await?;
             let now = Utc::now().to_rfc3339();
             let mut new_task_id = None;
             for date in &pending {
                 let date_text = date.format("%Y-%m-%d").to_string();
                 let making = Some(*date) == make_date && creator.is_some();
-                let claimed = sqlx::query(
-                    "INSERT OR IGNORE INTO recurring_occurrences (recurring_id, occurrence_date, outcome, task_id, created_at)
-                     VALUES (?1, ?2, ?3, NULL, ?4)",
+                let claimed = transaction.query(
+                    "INSERT INTO recurring_occurrences (recurring_id, occurrence_date, outcome, task_id, created_at)
+                     VALUES (?1, ?2, ?3, NULL, ?4) ON CONFLICT DO NOTHING",
                 )
                 .bind(&id)
                 .bind(&date_text)
                 .bind(if making { "created" } else { "skipped" })
                 .bind(&now)
-                .execute(&mut *transaction)
+                .execute()
                 .await?;
-                if !making || claimed.rows_affected() == 0 {
+                if !making || claimed == 0 {
                     continue;
                 }
                 let task_id = Uuid::new_v4().to_string();
                 let number = crate::collaboration::take_task_number(&mut transaction, &workspace_id).await?;
-                let due_at: Option<i64> = row.get("due_after_days");
-                let description: String = row.get("description");
-                sqlx::query(
+                let due_at: Option<i64> = row.get("due_after_days")?;
+                let description: String = row.get("description")?;
+                transaction.query(
                     "INSERT INTO workspace_tasks (id, workspace_id, title, description, status, priority, assignee_user_id,
                         created_by_user_id, artifact_id, due_at, completed_at, created_at, updated_at, project_id, number)
                      VALUES (?1, ?2, ?3, ?4, 'open', ?5,
-                        (SELECT ?6 WHERE EXISTS (SELECT 1 FROM workspace_memberships wm WHERE wm.workspace_id = ?2 AND wm.user_id = ?6 AND (wm.expires_at IS NULL OR wm.expires_at > ?9))),
+                        (SELECT CAST(?6 AS TEXT) WHERE EXISTS (SELECT 1 FROM workspace_memberships wm WHERE wm.workspace_id = ?2 AND wm.user_id = ?6 AND (wm.expires_at IS NULL OR wm.expires_at > ?9))),
                         ?7, NULL, ?8, NULL, ?9, ?9, ?10, ?11)",
                 )
                 .bind(&task_id)
                 .bind(&workspace_id)
-                .bind(row.get::<String, _>("title"))
+                .bind(row.get::<String>("title")?)
                 .bind(if description.is_empty() {
                     format!("Made by a recurring task for {date_text}.")
                 } else {
                     format!("{description}\n\nMade by a recurring task for {date_text}.")
                 })
-                .bind(row.get::<String, _>("priority"))
-                .bind(row.get::<Option<String>, _>("assignee_id"))
+                .bind(row.get::<String>("priority")?)
+                .bind(row.get::<Option<String>>("assignee_id")?)
                 .bind(creator.clone())
                 .bind(due_at.map(|days| (*date + Duration::days(days)).format("%Y-%m-%d").to_string()))
                 .bind(&now)
-                .bind(row.get::<Option<String>, _>("project_id"))
+                .bind(row.get::<Option<String>>("project_id")?)
                 .bind(number)
-                .execute(&mut *transaction)
+                .execute()
                 .await?;
-                sqlx::query(
+                transaction.query(
                     "UPDATE recurring_occurrences SET task_id = ?3 WHERE recurring_id = ?1 AND occurrence_date = ?2",
                 )
                 .bind(&id)
                 .bind(&date_text)
                 .bind(&task_id)
-                .execute(&mut *transaction)
+                .execute()
                 .await?;
                 new_task_id = Some(task_id);
             }
-            sqlx::query("UPDATE recurring_tasks SET processed_through = ?2 WHERE id = ?1")
+            transaction
+                .query("UPDATE recurring_tasks SET processed_through = ?2 WHERE id = ?1")
                 .bind(&id)
                 .bind(&today_text)
-                .execute(&mut *transaction)
+                .execute()
                 .await?;
             transaction.commit().await?;
             if let Some(task_id) = new_task_id {
