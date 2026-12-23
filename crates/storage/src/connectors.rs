@@ -5,7 +5,6 @@ use anyhow::Result;
 use chrono::Utc;
 use repomemo_domain::{ArtifactSummary, ArtifactType, Source, SourceType};
 use serde_json::Value;
-use sqlx::Row;
 use uuid::Uuid;
 
 use super::{artifact_type_to_db, source_type_to_db, ArtifactSummaryRow, StorageEngine};
@@ -47,56 +46,57 @@ impl StorageEngine {
         location: &str,
         metadata: &Value,
     ) -> Result<Source> {
-        let existing = sqlx::query_scalar::<_, i64>(
-            "SELECT COUNT(*) FROM sources WHERE workspace_id = ?1 AND type = ?2 AND root_uri = ?3",
-        )
-        .bind(workspace_id)
-        .bind(source_type_to_db(&SourceType::Connector))
-        .bind(location)
-        .fetch_one(self.reader())
-        .await?;
+        let existing = self
+            .db
+            .read("SELECT COUNT(*) FROM sources WHERE workspace_id = ?1 AND type = ?2 AND root_uri = ?3")
+            .bind(workspace_id)
+            .bind(source_type_to_db(&SourceType::Connector))
+            .bind(location)
+            .scalar::<i64>()
+            .await?;
         if existing > 0 {
             repomemo_domain::bail_conflict!("This tracker is already connected to the workspace.");
         }
         let id = Uuid::new_v4().to_string();
         let now = Utc::now().to_rfc3339();
-        sqlx::query(
-            r#"
+        self.db
+            .write(
+                r#"
             INSERT INTO sources (id, workspace_id, type, name, root_uri, status, metadata_json, created_at, updated_at)
             VALUES (?1, ?2, ?3, ?4, ?5, 'pending', ?6, ?7, ?7)
             "#,
-        )
-        .bind(&id)
-        .bind(workspace_id)
-        .bind(source_type_to_db(&SourceType::Connector))
-        .bind(name)
-        .bind(location)
-        .bind(serde_json::to_string(metadata)?)
-        .bind(&now)
-        .execute(self.db.writer())
-        .await?;
+            )
+            .bind(&id)
+            .bind(workspace_id)
+            .bind(source_type_to_db(&SourceType::Connector))
+            .bind(name)
+            .bind(location)
+            .bind(serde_json::to_string(metadata)?)
+            .bind(&now)
+            .execute()
+            .await?;
         self.get_source(&id).await
     }
 
     /// The tracker ids of the items kept for a source.
     pub async fn connector_external_ids(&self, source_id: &str) -> Result<Vec<String>> {
-        Ok(
-            sqlx::query_scalar::<_, String>("SELECT external_id FROM connector_items WHERE source_id = ?1")
-                .bind(source_id)
-                .fetch_all(self.reader())
-                .await?,
-        )
+        Ok(self
+            .db
+            .read("SELECT external_id FROM connector_items WHERE source_id = ?1 ORDER BY external_id")
+            .bind(source_id)
+            .scalar_all::<String>()
+            .await?)
     }
 
     /// Takes one item out of the evidence: its file, index and links go with it. `true` when there was one.
     pub async fn remove_connector_item(&self, source_id: &str, external_id: &str) -> Result<bool> {
-        let artifact_id = sqlx::query_scalar::<_, String>(
-            "SELECT artifact_id FROM connector_items WHERE source_id = ?1 AND external_id = ?2",
-        )
-        .bind(source_id)
-        .bind(external_id)
-        .fetch_optional(self.reader())
-        .await?;
+        let artifact_id = self
+            .db
+            .read("SELECT artifact_id FROM connector_items WHERE source_id = ?1 AND external_id = ?2")
+            .bind(source_id)
+            .bind(external_id)
+            .scalar_optional::<String>()
+            .await?;
         match artifact_id {
             Some(artifact_id) => {
                 self.delete_artifact(&artifact_id).await?;
@@ -108,15 +108,16 @@ impl StorageEngine {
 
     /// Items kept for a source, by state: `(open, closed)`.
     pub async fn connector_item_counts(&self, source_id: &str) -> Result<(i64, i64)> {
-        let row = sqlx::query(
-            r#"SELECT COALESCE(SUM(CASE WHEN state = 'open' THEN 1 ELSE 0 END), 0) AS open,
+        Ok(self
+            .db
+            .read(
+                r#"SELECT COALESCE(SUM(CASE WHEN state = 'open' THEN 1 ELSE 0 END), 0) AS open,
                       COALESCE(SUM(CASE WHEN state != 'open' THEN 1 ELSE 0 END), 0) AS closed
                FROM connector_items WHERE source_id = ?1"#,
-        )
-        .bind(source_id)
-        .fetch_one(self.reader())
-        .await?;
-        Ok((row.get("open"), row.get("closed")))
+            )
+            .bind(source_id)
+            .fetch_one_as()
+            .await?)
     }
 
     /// Stores one tracker item as an artifact: new, changed (queued for
@@ -288,8 +289,10 @@ impl StorageEngine {
         source_id: &str,
         current_index_version: i64,
     ) -> Result<Vec<ArtifactSummary>> {
-        let rows = sqlx::query_as::<_, ArtifactSummaryRow>(
-            r#"
+        let rows = self
+            .db
+            .read(
+                r#"
             SELECT
               artifacts.id, artifacts.workspace_id, artifacts.source_id, sources.name AS source_name,
               artifacts.type AS artifact_type, artifacts.title, artifacts.path, artifacts.content_hash,
@@ -300,13 +303,72 @@ impl StorageEngine {
             JOIN sources ON sources.id = artifacts.source_id
             WHERE connector_items.source_id = ?1
               AND (artifacts.indexed_at IS NULL OR artifacts.index_version < ?2)
-            ORDER BY artifacts.path ASC
+            ORDER BY artifacts.path ASC, artifacts.id
             "#,
-        )
-        .bind(source_id)
-        .bind(current_index_version)
-        .fetch_all(self.reader())
-        .await?;
+            )
+            .bind(source_id)
+            .bind(current_index_version)
+            .fetch_all_as::<ArtifactSummaryRow>()
+            .await?;
         Ok(rows.into_iter().map(ArtifactSummary::from).collect())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    crate::tests_postgres::on_both! {
+        #[ignore = "needs trash (V0.12.32)"]
+        async fn an_item_of_a_tracker_follows_the_tracker(storage) {
+            let workspace = storage.create_workspace("Tracker").await.unwrap().id;
+            let address = "https://example.com/acme/app";
+            let none = serde_json::json!({});
+            let source = storage.create_connector_source(&workspace, "app", address, &none).await.unwrap().id;
+            assert!(storage.create_connector_source(&workspace, "app", address, &none).await.is_err());
+            for content in ["one", "two"] {
+                let hash = StorageEngine::content_hash(content.as_bytes());
+                storage.store_blob(&hash, content.as_bytes(), None).await.unwrap();
+            }
+            let item = |content: &str, state: &str| ConnectorItemWrite {
+                external_id: "issue:1".to_owned(),
+                kind: "issue".to_owned(),
+                artifact_type: ArtifactType::Issue,
+                title: "It fails".to_owned(),
+                path: "issues/1".to_owned(),
+                content_hash: StorageEngine::content_hash(content.as_bytes()),
+                size_bytes: 3,
+                state: state.to_owned(),
+                remote_updated_at: "2026-12-01".to_owned(),
+                metadata: serde_json::json!({}),
+            };
+            let mut file = String::new();
+            for (content, state, outcome, lifecycle) in [
+                ("one", "open", ConnectorItemOutcome::Added, None),
+                ("one", "open", ConnectorItemOutcome::Unchanged, None),
+                ("two", "open", ConnectorItemOutcome::Updated, None),
+                ("two", "closed", ConnectorItemOutcome::Updated, Some("outdated")),
+                ("two", "open", ConnectorItemOutcome::Updated, Some("active")),
+            ] {
+                let (id, done) = storage.write_connector_item(&workspace, &source, &item(content, state)).await.unwrap();
+                assert_eq!(done, outcome, "{content} {state}");
+                let found: Option<String> = storage
+                    .db
+                    .read("SELECT status FROM artifact_lifecycle WHERE artifact_id = ?1")
+                    .bind(&id)
+                    .scalar_optional()
+                    .await
+                    .unwrap();
+                assert_eq!(found.as_deref(), lifecycle, "{content} {state}");
+                let counts = if state == "open" { (1, 0) } else { (0, 1) };
+                assert_eq!(storage.connector_item_counts(&source).await.unwrap(), counts);
+                file = id;
+            }
+            assert_eq!(storage.connector_external_ids(&source).await.unwrap(), ["issue:1"]);
+            assert_eq!(storage.list_connector_artifacts_needing_index(&source, 1).await.unwrap()[0].id, file);
+            assert!(storage.remove_connector_item(&source, "issue:1").await.unwrap());
+            assert!(!storage.remove_connector_item(&source, "issue:1").await.unwrap());
+            assert_eq!(storage.connector_item_counts(&source).await.unwrap(), (0, 0));
+        }
     }
 }
