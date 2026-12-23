@@ -16,18 +16,6 @@ pub(crate) fn validate_folder_name(name: &str) -> Result<&str> {
     Ok(name)
 }
 
-pub(crate) fn folder_from_row(row: &SqliteRow) -> Folder {
-    Folder {
-        id: row.get("id"),
-        workspace_id: row.get("workspace_id"),
-        parent_id: row.get("parent_id"),
-        name: row.get("name"),
-        created_at: row.get("created_at"),
-        file_count: row.try_get("file_count").unwrap_or(0),
-        closed_to_cairn: false,
-    }
-}
-
 /// Where provider API keys were kept in plain text before encryption at rest.
 pub(crate) const PROVIDER_API_KEY_FIELD: &str = "api_key";
 

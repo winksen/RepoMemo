@@ -24,9 +24,18 @@ impl StorageEngine {
     /// Writes the context of every passage of these files again, after a file is read, renamed, moved or given another
     /// kind. The keyword index follows by its triggers.
     pub async fn refresh_search_context(&self, artifact_ids: &[String]) -> Result<()> {
+        let backend = self.db.backend();
+        let names = match backend {
+            dialect::Backend::Sqlite => "group_concat(name, ' ')",
+            dialect::Backend::Postgres => "string_agg(name, ' ')",
+        };
+        // Each passage adds the words of its own identifiers (V0.11.285).
+        let identifiers = dialect::json_text(backend, "metadata_json", "$.identifiers");
         for artifact_id in artifact_ids {
-            let found = sqlx::query_as::<_, (String, String, String, Option<String>)>(
-                r#"
+            let found = self
+                .db
+                .read(format!(
+                    r#"
                 WITH RECURSIVE above(id, parent_id, name) AS (
                   SELECT folders.id, folders.parent_id, folders.name
                   FROM folders JOIN artifacts ON artifacts.folder_id = folders.id
@@ -35,25 +44,24 @@ impl StorageEngine {
                   SELECT folders.id, folders.parent_id, folders.name
                   FROM folders JOIN above ON folders.id = above.parent_id
                 )
-                SELECT title, path, type, (SELECT group_concat(name, ' ') FROM above) FROM artifacts WHERE id = ?1
-                "#,
-            )
-            .bind(artifact_id)
-            .fetch_optional(self.reader())
-            .await?;
+                SELECT title, path, type, (SELECT {names} FROM above) FROM artifacts WHERE id = ?1
+                "#
+                ))
+                .bind(artifact_id)
+                .fetch_optional_as::<(String, String, String, Option<String>)>()
+                .await?;
             let Some((title, path, kind, folders)) = found else {
                 continue;
             };
-            // Each passage adds the words of its own identifiers (V0.11.285).
-            sqlx::query(
-                "UPDATE chunks SET context = ?2 || COALESCE(' ' || json_extract(metadata_json, '$.identifiers'), '') \
-                 WHERE artifact_id = ?1 \
-                 AND context IS NOT ?2 || COALESCE(' ' || json_extract(metadata_json, '$.identifiers'), '')",
-            )
-            .bind(artifact_id)
-            .bind(context_of(&title, &path, folders.as_deref().unwrap_or_default(), &kind))
-            .execute(self.db.writer())
-            .await?;
+            self.db
+                .write(format!(
+                    "UPDATE chunks SET context = ?2 || COALESCE(' ' || {identifiers}, '') \
+                 WHERE artifact_id = ?1 AND context IS DISTINCT FROM ?2 || COALESCE(' ' || {identifiers}, '')"
+                ))
+                .bind(artifact_id)
+                .bind(context_of(&title, &path, folders.as_deref().unwrap_or_default(), &kind))
+                .execute()
+                .await?;
         }
         Ok(())
     }

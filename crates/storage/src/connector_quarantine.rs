@@ -77,11 +77,11 @@ impl StorageEngine {
 
     /// Whether an artifact belongs to a quarantined connector.
     pub async fn artifact_is_quarantined(&self, artifact_id: &str) -> Result<bool> {
-        let held: i64 = sqlx::query_scalar(
+        let held: i64 = self.db.read(
             "SELECT COUNT(*) FROM artifacts JOIN connector_quarantine ON connector_quarantine.source_id = artifacts.source_id WHERE artifacts.id = ?1",
         )
         .bind(artifact_id)
-        .fetch_one(self.reader())
+        .scalar()
         .await?;
         Ok(held > 0)
     }

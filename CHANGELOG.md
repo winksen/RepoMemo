@@ -2,6 +2,18 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.12.22 (2026-12-23)
+
+Port: files
+
+### Changed
+- Files, folders, versions, passages and stored contents are read and written through the layer that speaks to SQLite and PostgreSQL, and so are the words that give a passage its context. A SQLite server keeps the same answers.
+- Files that share a time or a name now come in a fixed order.
+
+### Checks
+- The storage tests pass on SQLite and clippy passes for the storage crate, run once over V0.12.16 to V0.12.22 together.
+- **Not run on PostgreSQL**: no database was available. The CI job *Storage on PostgreSQL 15* runs the same tests there.
+
 ## V0.12.21 (2026-12-23)
 
 Port: the personal export

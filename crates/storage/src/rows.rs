@@ -25,7 +25,26 @@ read_in_order! {
     OrganizationMemberRow { id, email, display_name, role, created_at }
     SharedWorkspaceRow { id, name, created_at, updated_at, settings_json, organization_id, role }
     WorkspaceMemberRow { id, email, display_name, role, created_at, updated_at }
+    SourceRow { id, workspace_id, source_type, name, root_uri, last_indexed_at, status, metadata_json, created_at, updated_at }
+    ArtifactSummaryRow { id, workspace_id, source_id, source_name, artifact_type, title, path, content_hash, mime_type, language, size_bytes, created_at, updated_at, indexed_at }
+    ArtifactDetailRow { id, workspace_id, source_id, source_name, artifact_type, title, path, content_hash, mime_type, language, size_bytes, created_at, updated_at, indexed_at, index_version, source_metadata_json, metadata_json }
+    ChunkRow { id, artifact_id, workspace_id, chunk_index, text, token_count, start_line, end_line, heading_path, content_hash, embedding_status, metadata_json }
     ProviderSettingsRow { id, workspace_id, provider_type, name, base_url, model, embedding_model, enabled, metadata_json }
+}
+
+/// `id, workspace_id, parent_id, name, created_at` and the number of files in it.
+impl db::FromDbRow for Folder {
+    fn from_db_row(row: &db::DbRow) -> Result<Self, sqlx::Error> {
+        Ok(Self {
+            id: row.get(0)?,
+            workspace_id: row.get(1)?,
+            parent_id: row.get(2)?,
+            name: row.get(3)?,
+            created_at: row.get(4)?,
+            file_count: row.get(5)?,
+            closed_to_cairn: false,
+        })
+    }
 }
 
 #[derive(Debug)]
@@ -356,7 +375,7 @@ pub(crate) struct ArtifactSummaryRow {
     pub(crate) indexed_at: Option<String>,
 }
 
-#[derive(Debug, sqlx::FromRow)]
+#[derive(Debug)]
 pub(crate) struct ArtifactDetailRow {
     pub(crate) id: String,
     pub(crate) workspace_id: String,

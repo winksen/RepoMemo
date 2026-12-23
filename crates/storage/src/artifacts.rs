@@ -8,8 +8,10 @@ impl StorageEngine {
         name: &str,
         root_uri: Option<&str>,
     ) -> Result<Source> {
-        if let Some(row) = sqlx::query_as::<_, SourceRow>(
-            r#"
+        if let Some(row) = self
+            .db
+            .read(
+                r#"
             SELECT
               id,
               workspace_id,
@@ -27,12 +29,12 @@ impl StorageEngine {
               AND COALESCE(root_uri, '') = COALESCE(?3, '')
             LIMIT 1
             "#,
-        )
-        .bind(workspace_id)
-        .bind(source_type_to_db(&source_type))
-        .bind(root_uri)
-        .fetch_optional(self.reader())
-        .await?
+            )
+            .bind(workspace_id)
+            .bind(source_type_to_db(&source_type))
+            .bind(root_uri)
+            .fetch_optional_as::<SourceRow>()
+            .await?
         {
             return Ok(Source::from(row));
         }
@@ -40,8 +42,9 @@ impl StorageEngine {
         let id = Uuid::new_v4().to_string();
         let now = Utc::now().to_rfc3339();
 
-        sqlx::query(
-            r#"
+        self.db
+            .write(
+                r#"
             INSERT INTO sources (
               id,
               workspace_id,
@@ -55,16 +58,16 @@ impl StorageEngine {
             )
             VALUES (?1, ?2, ?3, ?4, ?5, 'ready', '{}', ?6, ?7)
             "#,
-        )
-        .bind(&id)
-        .bind(workspace_id)
-        .bind(source_type_to_db(&source_type))
-        .bind(name)
-        .bind(root_uri)
-        .bind(&now)
-        .bind(&now)
-        .execute(self.db.writer())
-        .await?;
+            )
+            .bind(&id)
+            .bind(workspace_id)
+            .bind(source_type_to_db(&source_type))
+            .bind(name)
+            .bind(root_uri)
+            .bind(&now)
+            .bind(&now)
+            .execute()
+            .await?;
 
         Ok(Source {
             id,
@@ -91,20 +94,21 @@ impl StorageEngine {
         size_bytes: i64,
         mime_type: Option<&str>,
     ) -> Result<()> {
-        sqlx::query(
-            r#"
+        self.db
+            .write(
+                r#"
             INSERT INTO blobs (hash, storage_uri, size_bytes, mime_type, created_at)
             VALUES (?1, ?2, ?3, ?4, ?5)
             ON CONFLICT(hash) DO UPDATE SET created_at = excluded.created_at
             "#,
-        )
-        .bind(content_hash)
-        .bind(storage_uri)
-        .bind(size_bytes)
-        .bind(mime_type)
-        .bind(Utc::now().to_rfc3339())
-        .execute(self.db.writer())
-        .await?;
+            )
+            .bind(content_hash)
+            .bind(storage_uri)
+            .bind(size_bytes)
+            .bind(mime_type)
+            .bind(Utc::now().to_rfc3339())
+            .execute()
+            .await?;
         Ok(())
     }
 
@@ -148,8 +152,10 @@ impl StorageEngine {
     /// content behind; this reclaims it.
     pub async fn collect_orphan_blobs(&self, grace: chrono::Duration, limit: i64) -> Result<BlobCollection> {
         let cutoff = (Utc::now() - grace).to_rfc3339();
-        let candidates = sqlx::query_as::<_, (String, i64)>(
-            r#"
+        let candidates = self
+            .db
+            .read(
+                r#"
             SELECT hash, size_bytes FROM blobs
             WHERE created_at < ?1
               AND NOT EXISTS (SELECT 1 FROM artifacts WHERE artifacts.content_hash = blobs.hash)
@@ -157,31 +163,32 @@ impl StorageEngine {
               AND NOT EXISTS (SELECT 1 FROM trash_items WHERE trash_items.content_hash = blobs.hash)
             LIMIT ?2
             "#,
-        )
-        .bind(&cutoff)
-        .bind(limit.max(1))
-        .fetch_all(self.reader())
-        .await?;
+            )
+            .bind(&cutoff)
+            .bind(limit.max(1))
+            .fetch_all_as::<(String, i64)>()
+            .await?;
 
         let mut collection = BlobCollection::default();
         for (hash, size_bytes) in candidates {
             let _guard = self.blob_lock.lock().await;
             // Re-check under the lock: the blob may have been stored again or
             // referenced since it was listed.
-            let deleted = sqlx::query(
-                r#"
+            let deleted = self
+                .db
+                .write(
+                    r#"
                 DELETE FROM blobs
                 WHERE hash = ?1 AND created_at < ?2
                   AND NOT EXISTS (SELECT 1 FROM artifacts WHERE artifacts.content_hash = ?1)
                   AND NOT EXISTS (SELECT 1 FROM artifact_versions WHERE artifact_versions.content_hash = ?1)
                   AND NOT EXISTS (SELECT 1 FROM trash_items WHERE trash_items.content_hash = ?1)
                 "#,
-            )
-            .bind(&hash)
-            .bind(&cutoff)
-            .execute(self.db.writer())
-            .await?
-            .rows_affected();
+                )
+                .bind(&hash)
+                .bind(&cutoff)
+                .execute()
+                .await?;
             if deleted == 0 {
                 continue;
             }
@@ -240,9 +247,11 @@ impl StorageEngine {
                 .to_owned();
             let _guard = self.blob_lock.lock().await;
             let tracked = !name.contains('.')
-                && sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM blobs WHERE hash = ?1")
+                && self
+                    .db
+                    .read("SELECT COUNT(*) FROM blobs WHERE hash = ?1")
                     .bind(&name)
-                    .fetch_one(self.reader())
+                    .scalar::<i64>()
                     .await?
                     > 0;
             if !tracked && tokio::fs::remove_file(&path).await.is_ok() {
@@ -254,13 +263,13 @@ impl StorageEngine {
 
     /// Whether a blob with this content hash is still stored.
     pub async fn blob_exists(&self, content_hash: &str) -> Result<bool> {
-        Ok(
-            sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM blobs WHERE hash = ?1")
-                .bind(content_hash)
-                .fetch_one(self.reader())
-                .await?
-                > 0,
-        )
+        Ok(self
+            .db
+            .read("SELECT COUNT(*) FROM blobs WHERE hash = ?1")
+            .bind(content_hash)
+            .scalar::<i64>()
+            .await?
+            > 0)
     }
 
     pub async fn store_artifact(&self, artifact: NewArtifact) -> Result<StoredArtifact> {
@@ -268,9 +277,11 @@ impl StorageEngine {
         let now = Utc::now().to_rfc3339();
         let metadata_json = serde_json::to_string(&artifact.metadata)?;
 
-        let result = sqlx::query(
-            r#"
-            INSERT OR IGNORE INTO artifacts (
+        let result = self
+            .db
+            .write(
+                r#"
+            INSERT INTO artifacts (
               id,
               workspace_id,
               source_id,
@@ -286,25 +297,26 @@ impl StorageEngine {
               metadata_json
             )
             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)
+            ON CONFLICT DO NOTHING
             "#,
-        )
-        .bind(&id)
-        .bind(&artifact.workspace_id)
-        .bind(&artifact.source_id)
-        .bind(artifact_type_to_db(&artifact.artifact_type))
-        .bind(&artifact.title)
-        .bind(&artifact.path)
-        .bind(&artifact.content_hash)
-        .bind(&artifact.mime_type)
-        .bind(&artifact.language)
-        .bind(artifact.size_bytes)
-        .bind(&now)
-        .bind(&now)
-        .bind(&metadata_json)
-        .execute(self.db.writer())
-        .await?;
+            )
+            .bind(&id)
+            .bind(&artifact.workspace_id)
+            .bind(&artifact.source_id)
+            .bind(artifact_type_to_db(&artifact.artifact_type))
+            .bind(&artifact.title)
+            .bind(&artifact.path)
+            .bind(&artifact.content_hash)
+            .bind(&artifact.mime_type)
+            .bind(&artifact.language)
+            .bind(artifact.size_bytes)
+            .bind(&now)
+            .bind(&now)
+            .bind(&metadata_json)
+            .execute()
+            .await?;
 
-        let created = result.rows_affected() > 0;
+        let created = result > 0;
         let stored = self
             .get_artifact_summary_by_identity(
                 &artifact.workspace_id,
@@ -321,7 +333,7 @@ impl StorageEngine {
     }
 
     pub async fn list_artifacts(&self, workspace_id: &str) -> Result<Vec<ArtifactSummary>> {
-        let rows = sqlx::query_as::<_, ArtifactSummaryRow>(
+        let rows = self.db.read(
             r#"
             SELECT
               artifacts.id,
@@ -345,7 +357,7 @@ impl StorageEngine {
             "#,
         )
         .bind(workspace_id)
-        .fetch_all(self.reader())
+        .fetch_all_as::<ArtifactSummaryRow>()
         .await?;
 
         Ok(rows.into_iter().map(ArtifactSummary::from).collect())
@@ -361,7 +373,7 @@ impl StorageEngine {
         limit: i64,
         offset: i64,
     ) -> Result<(Vec<ArtifactSummary>, i64)> {
-        let rows = sqlx::query_as::<_, ArtifactSummaryRow>(
+        let rows = self.db.read(
             r#"
             SELECT
               artifacts.id,
@@ -388,13 +400,13 @@ impl StorageEngine {
         .bind(workspace_id)
         .bind(limit.max(0))
         .bind(offset.max(0))
-        .fetch_all(self.reader())
+        .fetch_all_as::<ArtifactSummaryRow>()
         .await?;
-        let total = sqlx::query_scalar::<_, i64>(
+        let total = self.db.read(
             "SELECT COUNT(*) FROM artifacts WHERE workspace_id = ?1 AND NOT EXISTS (SELECT 1 FROM connector_quarantine WHERE connector_quarantine.source_id = artifacts.source_id)",
         )
             .bind(workspace_id)
-            .fetch_one(self.reader())
+            .scalar::<i64>()
             .await?;
         Ok((rows.into_iter().map(ArtifactSummary::from).collect(), total))
     }
@@ -407,7 +419,7 @@ impl StorageEngine {
         after_id: &str,
         limit: i64,
     ) -> Result<Vec<ArtifactSummary>> {
-        let rows = sqlx::query_as::<_, ArtifactSummaryRow>(
+        let rows = self.db.read(
             r#"
             SELECT artifacts.id, artifacts.workspace_id, artifacts.source_id,
                    sources.name AS source_name, artifacts.type AS artifact_type,
@@ -429,7 +441,7 @@ impl StorageEngine {
         .bind(workspace_id)
         .bind(after_id)
         .bind(limit.clamp(1, 501))
-        .fetch_all(self.reader())
+        .fetch_all_as::<ArtifactSummaryRow>()
         .await?;
         Ok(rows.into_iter().map(ArtifactSummary::from).collect())
     }
@@ -447,8 +459,10 @@ impl StorageEngine {
         current_index_version: i64,
         include_repo_files: bool,
     ) -> Result<Vec<ArtifactSummary>> {
-        let rows = sqlx::query_as::<_, ArtifactSummaryRow>(
-            r#"
+        let rows = self
+            .db
+            .read(
+                r#"
             SELECT
               artifacts.id,
               artifacts.workspace_id,
@@ -467,27 +481,29 @@ impl StorageEngine {
             FROM artifacts
             JOIN sources ON sources.id = artifacts.source_id
             LEFT JOIN repo_files ON repo_files.artifact_id = artifacts.id
-            WHERE (?1 IS NULL OR artifacts.workspace_id = ?1)
+            WHERE (CAST(?1 AS TEXT) IS NULL OR artifacts.workspace_id = ?1)
               AND (
                 artifacts.indexed_at IS NULL
                 OR (artifacts.type != 'image' AND artifacts.index_version < ?2)
               )
-              AND (repo_files.artifact_id IS NULL OR (?3 AND repo_files.removed_at IS NULL))
-            ORDER BY artifacts.created_at ASC
+              AND (repo_files.artifact_id IS NULL OR (?3 = 1 AND repo_files.removed_at IS NULL))
+            ORDER BY artifacts.created_at ASC, artifacts.id
             "#,
-        )
-        .bind(workspace_id)
-        .bind(current_index_version)
-        .bind(include_repo_files)
-        .fetch_all(self.reader())
-        .await?;
+            )
+            .bind(workspace_id)
+            .bind(current_index_version)
+            .bind(include_repo_files)
+            .fetch_all_as::<ArtifactSummaryRow>()
+            .await?;
 
         Ok(rows.into_iter().map(ArtifactSummary::from).collect())
     }
 
     pub async fn get_artifact(&self, artifact_id: &str) -> Result<ArtifactDetail> {
-        let row = sqlx::query_as::<_, ArtifactDetailRow>(
-            r#"
+        let row = self
+            .db
+            .read(
+                r#"
             SELECT
               artifacts.id,
               artifacts.workspace_id,
@@ -510,10 +526,10 @@ impl StorageEngine {
             JOIN sources ON sources.id = artifacts.source_id
             WHERE artifacts.id = ?1
             "#,
-        )
-        .bind(artifact_id)
-        .fetch_one(self.reader())
-        .await?;
+            )
+            .bind(artifact_id)
+            .fetch_one_as::<ArtifactDetailRow>()
+            .await?;
         if self.artifact_is_quarantined(artifact_id).await? {
             repomemo_domain::bail_not_found!("This file is held back while its source's access is checked.");
         }
@@ -558,8 +574,10 @@ impl StorageEngine {
     }
 
     pub async fn get_artifact_summary(&self, artifact_id: &str) -> Result<ArtifactSummary> {
-        let row = sqlx::query_as::<_, ArtifactSummaryRow>(
-            r#"
+        let row = self
+            .db
+            .read(
+                r#"
             SELECT
               artifacts.id,
               artifacts.workspace_id,
@@ -579,10 +597,10 @@ impl StorageEngine {
             JOIN sources ON sources.id = artifacts.source_id
             WHERE artifacts.id = ?1
             "#,
-        )
-        .bind(artifact_id)
-        .fetch_one(self.reader())
-        .await?;
+            )
+            .bind(artifact_id)
+            .fetch_one_as::<ArtifactSummaryRow>()
+            .await?;
         // Every read of a file by its id (the file itself, its passages, versions, comments and previews) starts here, so a
         // connector held back by a quarantine is not readable by guessing an id (V0.8.15).
         if self.artifact_is_quarantined(artifact_id).await? {
@@ -595,13 +613,15 @@ impl StorageEngine {
     pub async fn update_artifact_title(&self, artifact_id: &str, title: &str) -> Result<ArtifactSummary> {
         let title = require_title(title, "Artifact title")?;
         let now = Utc::now().to_rfc3339();
-        let changed = sqlx::query("UPDATE artifacts SET title = ?1, updated_at = ?2 WHERE id = ?3")
+        let changed = self
+            .db
+            .write("UPDATE artifacts SET title = ?1, updated_at = ?2 WHERE id = ?3")
             .bind(&title)
             .bind(&now)
             .bind(artifact_id)
-            .execute(self.db.writer())
+            .execute()
             .await?;
-        if changed.rows_affected() == 0 {
+        if changed == 0 {
             repomemo_domain::bail_not_found!("Artifact was not found.");
         }
         self.refresh_search_context(&[artifact_id.to_owned()]).await?;
@@ -615,34 +635,36 @@ impl StorageEngine {
     /// Deletes a file, keeping an uploaded or authored one in trash (V0.6.15) under `deleted_by`'s name.
     pub async fn delete_artifact_by(&self, artifact_id: &str, deleted_by: Option<&str>) -> Result<()> {
         let summary = self.get_artifact_summary(artifact_id).await?;
-        let mut tx = self.db.writer().begin().await?;
-        crate::trash::trash_artifact(&mut tx, artifact_id, deleted_by).await?;
-        sqlx::query(
+        let mut tx = self.db.begin().await?;
+        crate::trash::trash_artifact(tx.sqlite(), artifact_id, deleted_by).await?;
+        tx.query(
             "DELETE FROM links WHERE workspace_id = ?1 AND (to_id = ?2 OR (to_type = 'chunk' AND to_id IN (SELECT id FROM chunks WHERE artifact_id = ?2)))",
         )
         .bind(&summary.workspace_id)
         .bind(artifact_id)
-        .execute(&mut *tx)
+        .execute()
         .await?;
-        sqlx::query("DELETE FROM artifacts WHERE id = ?1")
+        tx.query("DELETE FROM artifacts WHERE id = ?1")
             .bind(artifact_id)
-            .execute(&mut *tx)
+            .execute()
             .await?;
         tx.commit().await?;
         Ok(())
     }
 
     pub async fn read_artifact_blob(&self, artifact_id: &str) -> Result<Vec<u8>> {
-        let content_hash = sqlx::query_scalar::<_, String>(
-            r#"
+        let content_hash = self
+            .db
+            .read(
+                r#"
             SELECT content_hash
             FROM artifacts
             WHERE id = ?1
             "#,
-        )
-        .bind(artifact_id)
-        .fetch_one(self.reader())
-        .await?;
+            )
+            .bind(artifact_id)
+            .scalar::<String>()
+            .await?;
 
         tokio::fs::read(self.blob_path(&content_hash))
             .await
@@ -667,22 +689,21 @@ impl StorageEngine {
         index_version: i64,
     ) -> Result<()> {
         let now = Utc::now().to_rfc3339();
-        let mut tx = self.db.writer().begin().await?;
+        let mut tx = self.db.begin().await?;
 
         // Take the write lock before reading. A transaction that starts with a
         // read and then tries to write fails at once with "database is locked"
         // when another indexing task commits in between, instead of waiting.
-        sqlx::query("UPDATE artifacts SET index_version = index_version WHERE id = ?1")
+        tx.query("UPDATE artifacts SET index_version = index_version WHERE id = ?1")
             .bind(artifact_id)
-            .execute(&mut *tx)
+            .execute()
             .await?;
 
-        let existing = sqlx::query_as::<_, (String, String)>(
-            "SELECT id, content_hash FROM chunks WHERE artifact_id = ?1 ORDER BY chunk_index",
-        )
-        .bind(artifact_id)
-        .fetch_all(&mut *tx)
-        .await?;
+        let existing = tx
+            .query("SELECT id, content_hash FROM chunks WHERE artifact_id = ?1 ORDER BY chunk_index")
+            .bind(artifact_id)
+            .fetch_all_as::<(String, String)>()
+            .await?;
         let mut reusable: HashMap<String, VecDeque<String>> = HashMap::new();
         for (id, content_hash) in existing {
             reusable.entry(content_hash).or_default().push_back(id);
@@ -696,23 +717,20 @@ impl StorageEngine {
             .collect::<Vec<_>>();
 
         for id in reusable.into_values().flatten() {
-            sqlx::query("DELETE FROM chunks WHERE id = ?1")
-                .bind(id)
-                .execute(&mut *tx)
-                .await?;
+            tx.query("DELETE FROM chunks WHERE id = ?1").bind(id).execute().await?;
         }
         // Park the surviving rows on negative indexes so renumbering cannot
         // collide with UNIQUE(artifact_id, chunk_index) midway.
-        sqlx::query("UPDATE chunks SET chunk_index = -chunk_index - 1 WHERE artifact_id = ?1")
+        tx.query("UPDATE chunks SET chunk_index = -chunk_index - 1 WHERE artifact_id = ?1")
             .bind(artifact_id)
-            .execute(&mut *tx)
+            .execute()
             .await?;
 
         for (mut chunk, reused_id) in planned {
             let metadata_json = serde_json::to_string(&chunk.metadata)?;
 
             if let Some(id) = reused_id {
-                sqlx::query(
+                tx.query(
                     r#"
                     UPDATE chunks
                     SET chunk_index = ?2,
@@ -733,7 +751,7 @@ impl StorageEngine {
                 .bind(chunk.end_line)
                 .bind(&chunk.heading_path)
                 .bind(&metadata_json)
-                .execute(&mut *tx)
+                .execute()
                 .await?;
                 continue;
             }
@@ -742,7 +760,7 @@ impl StorageEngine {
                 chunk.id = Uuid::new_v4().to_string();
             }
 
-            sqlx::query(
+            tx.query(
                 r#"
                 INSERT INTO chunks (
                   id,
@@ -773,13 +791,13 @@ impl StorageEngine {
             .bind(&chunk.content_hash)
             .bind(&chunk.embedding_status)
             .bind(&metadata_json)
-            .execute(&mut *tx)
+            .execute()
             .await?;
         }
 
-        sqlx::query("DELETE FROM symbols WHERE artifact_id = ?1")
+        tx.query("DELETE FROM symbols WHERE artifact_id = ?1")
             .bind(artifact_id)
-            .execute(&mut *tx)
+            .execute()
             .await?;
 
         for mut symbol in symbols {
@@ -787,7 +805,7 @@ impl StorageEngine {
                 symbol.id = Uuid::new_v4().to_string();
             }
             let metadata_json = serde_json::to_string(&symbol.metadata)?;
-            sqlx::query(
+            tx.query(
                 r#"
                 INSERT INTO symbols (
                   id, artifact_id, workspace_id, kind, name, signature,
@@ -805,11 +823,11 @@ impl StorageEngine {
             .bind(symbol.start_line)
             .bind(symbol.end_line)
             .bind(&metadata_json)
-            .execute(&mut *tx)
+            .execute()
             .await?;
         }
 
-        sqlx::query(
+        tx.query(
             r#"
             UPDATE artifacts
             SET updated_at = CASE WHEN indexed_at IS NULL THEN ?1 ELSE updated_at END,
@@ -821,11 +839,12 @@ impl StorageEngine {
         .bind(&now)
         .bind(artifact_id)
         .bind(index_version)
-        .execute(&mut *tx)
+        .execute()
         .await?;
-        let workspace_id = sqlx::query_scalar::<_, String>("SELECT workspace_id FROM artifacts WHERE id = ?1")
+        let workspace_id = tx
+            .query("SELECT workspace_id FROM artifacts WHERE id = ?1")
             .bind(artifact_id)
-            .fetch_optional(&mut *tx)
+            .scalar_optional::<String>()
             .await?;
 
         tx.commit().await?;
@@ -839,17 +858,19 @@ impl StorageEngine {
     }
 
     pub async fn get_folder(&self, folder_id: &str) -> Result<Folder> {
-        let row = sqlx::query("SELECT id, workspace_id, parent_id, name, created_at FROM folders WHERE id = ?1")
+        self.db
+            .read("SELECT id, workspace_id, parent_id, name, created_at, CAST(0 AS BIGINT) FROM folders WHERE id = ?1")
             .bind(folder_id)
-            .fetch_optional(self.reader())
+            .fetch_optional_as()
             .await?
-            .ok_or_else(|| repomemo_domain::not_found!("Folder was not found."))?;
-        Ok(folder_from_row(&row))
+            .ok_or_else(|| repomemo_domain::not_found!("Folder was not found."))
     }
 
     pub async fn list_folders(&self, workspace_id: &str) -> Result<Vec<Folder>> {
-        let rows = sqlx::query(
-            r#"
+        Ok(self
+            .db
+            .read(format!(
+                r#"
             SELECT folders.id, folders.workspace_id, folders.parent_id, folders.name, folders.created_at,
                    COALESCE(counts.files, 0) AS file_count
             FROM folders
@@ -858,13 +879,13 @@ impl StorageEngine {
               WHERE workspace_id = ?1 AND folder_id IS NOT NULL GROUP BY folder_id
             ) counts ON counts.folder_id = folders.id
             WHERE folders.workspace_id = ?1
-            ORDER BY folders.name COLLATE NOCASE
+            ORDER BY {}, folders.id
             "#,
-        )
-        .bind(workspace_id)
-        .fetch_all(self.reader())
-        .await?;
-        Ok(rows.iter().map(folder_from_row).collect())
+                dialect::ci(self.db.backend(), "folders.name")
+            ))
+            .bind(workspace_id)
+            .fetch_all_as()
+            .await?)
     }
 
     /// Creates a folder, enforcing a non-empty name, a unique name among its
@@ -896,64 +917,74 @@ impl StorageEngine {
             }
         }
 
-        let duplicate: Option<i64> = sqlx::query_scalar(
-            r#"
-            SELECT 1 FROM folders
+        let duplicates: i64 = self
+            .db
+            .read(format!(
+                r#"
+            SELECT COUNT(*) FROM folders
             WHERE workspace_id = ?1 AND COALESCE(parent_id, '') = COALESCE(?2, '')
-              AND name = ?3 COLLATE NOCASE
+              AND {} = {}
             "#,
-        )
-        .bind(workspace_id)
-        .bind(parent_id)
-        .bind(name)
-        .fetch_optional(self.reader())
-        .await?;
-        if duplicate.is_some() {
+                dialect::ci(self.db.backend(), "name"),
+                dialect::ci(self.db.backend(), "?3"),
+            ))
+            .bind(workspace_id)
+            .bind(parent_id)
+            .bind(name)
+            .scalar()
+            .await?;
+        if duplicates > 0 {
             repomemo_domain::bail_conflict!("A folder with this name already exists here.");
         }
 
         let id = Uuid::new_v4().to_string();
         let created_at = Utc::now().to_rfc3339();
-        sqlx::query(
-            r#"
+        self.db
+            .write(
+                r#"
             INSERT INTO folders (id, workspace_id, parent_id, name, created_by, created_at)
             VALUES (?1, ?2, ?3, ?4, ?5, ?6)
             "#,
-        )
-        .bind(&id)
-        .bind(workspace_id)
-        .bind(parent_id)
-        .bind(name)
-        .bind(created_by)
-        .bind(&created_at)
-        .execute(self.db.writer())
-        .await?;
+            )
+            .bind(&id)
+            .bind(workspace_id)
+            .bind(parent_id)
+            .bind(name)
+            .bind(created_by)
+            .bind(&created_at)
+            .execute()
+            .await?;
         self.get_folder(&id).await
     }
 
     pub async fn rename_folder(&self, folder_id: &str, name: &str) -> Result<Folder> {
         let name = validate_folder_name(name)?;
         let folder = self.get_folder(folder_id).await?;
-        let duplicate: Option<i64> = sqlx::query_scalar(
-            r#"
-            SELECT 1 FROM folders
+        let duplicates: i64 = self
+            .db
+            .read(format!(
+                r#"
+            SELECT COUNT(*) FROM folders
             WHERE workspace_id = ?1 AND COALESCE(parent_id, '') = COALESCE(?2, '')
-              AND name = ?3 COLLATE NOCASE AND id <> ?4
+              AND {} = {} AND id <> ?4
             "#,
-        )
-        .bind(&folder.workspace_id)
-        .bind(&folder.parent_id)
-        .bind(name)
-        .bind(folder_id)
-        .fetch_optional(self.reader())
-        .await?;
-        if duplicate.is_some() {
+                dialect::ci(self.db.backend(), "name"),
+                dialect::ci(self.db.backend(), "?3"),
+            ))
+            .bind(&folder.workspace_id)
+            .bind(&folder.parent_id)
+            .bind(name)
+            .bind(folder_id)
+            .scalar()
+            .await?;
+        if duplicates > 0 {
             repomemo_domain::bail_conflict!("A folder with this name already exists here.");
         }
-        sqlx::query("UPDATE folders SET name = ?2 WHERE id = ?1")
+        self.db
+            .write("UPDATE folders SET name = ?2 WHERE id = ?1")
             .bind(folder_id)
             .bind(name)
-            .execute(self.db.writer())
+            .execute()
             .await?;
         self.refresh_search_context(&self.folder_subtree(folder_id).await?.1)
             .await?;
@@ -970,10 +1001,11 @@ impl StorageEngine {
         if folder.parent_id.as_deref() == new_parent_id {
             return Ok(folder);
         }
-        sqlx::query("UPDATE folders SET parent_id = ?2 WHERE id = ?1")
+        self.db
+            .write("UPDATE folders SET parent_id = ?2 WHERE id = ?1")
             .bind(folder_id)
             .bind(new_parent_id)
-            .execute(self.db.writer())
+            .execute()
             .await?;
         self.refresh_search_context(&self.folder_subtree(folder_id).await?.1)
             .await?;
@@ -1027,20 +1059,24 @@ impl StorageEngine {
         if folder.parent_id.as_deref() == new_parent_id {
             return Ok(());
         }
-        let duplicate: Option<i64> = sqlx::query_scalar(
-            r#"
-            SELECT 1 FROM folders
+        let duplicates: i64 = self
+            .db
+            .read(format!(
+                r#"
+            SELECT COUNT(*) FROM folders
             WHERE workspace_id = ?1 AND COALESCE(parent_id, '') = COALESCE(?2, '')
-              AND name = ?3 COLLATE NOCASE AND id <> ?4
+              AND {} = {} AND id <> ?4
             "#,
-        )
-        .bind(&folder.workspace_id)
-        .bind(new_parent_id)
-        .bind(&folder.name)
-        .bind(folder_id)
-        .fetch_optional(self.reader())
-        .await?;
-        if duplicate.is_some() {
+                dialect::ci(self.db.backend(), "name"),
+                dialect::ci(self.db.backend(), "?3"),
+            ))
+            .bind(&folder.workspace_id)
+            .bind(new_parent_id)
+            .bind(&folder.name)
+            .bind(folder_id)
+            .scalar()
+            .await?;
+        if duplicates > 0 {
             repomemo_domain::bail_conflict!("A folder with this name already exists there.");
         }
         Ok(())
@@ -1087,24 +1123,30 @@ impl StorageEngine {
         };
         let (folder_ids, artifact_ids) = self.folder_subtree(folder_id).await?;
         let folder_list = serde_json::to_string(&folder_ids)?;
-        let (citations, citing_cards): (i64, i64) = sqlx::query_as(
-            r#"SELECT COUNT(*), COUNT(DISTINCT link.from_id)
+        let inside = format!(
+            "(SELECT id FROM artifacts WHERE folder_id IN (SELECT value FROM {}))",
+            dialect::json_items(self.db.backend(), "?1", "$")
+        );
+        let (citations, citing_cards): (i64, i64) = self
+            .db
+            .read(format!(
+                r#"SELECT COUNT(*), COUNT(DISTINCT link.from_id)
                FROM links AS link
                LEFT JOIN chunks AS chunk ON link.to_type = 'chunk' AND chunk.id = link.to_id
                WHERE link.from_type = 'memory_card' AND link.relation_type = 'cites'
-                 AND COALESCE(chunk.artifact_id, link.to_id) IN
-                     (SELECT id FROM artifacts WHERE folder_id IN (SELECT value FROM json_each(?1)))"#,
-        )
-        .bind(&folder_list)
-        .fetch_one(self.reader())
-        .await?;
-        let comments: i64 = sqlx::query_scalar(
-            r#"SELECT COUNT(*) FROM artifact_comments
-               WHERE artifact_id IN (SELECT id FROM artifacts WHERE folder_id IN (SELECT value FROM json_each(?1)))"#,
-        )
-        .bind(&folder_list)
-        .fetch_one(self.reader())
-        .await?;
+                 AND COALESCE(chunk.artifact_id, link.to_id) IN {inside}"#
+            ))
+            .bind(&folder_list)
+            .fetch_one_as()
+            .await?;
+        let comments: i64 = self
+            .db
+            .read(format!(
+                "SELECT COUNT(*) FROM artifact_comments WHERE artifact_id IN {inside}"
+            ))
+            .bind(&folder_list)
+            .scalar()
+            .await?;
         Ok(repomemo_domain::FolderMovePreview {
             folder_name: folder.name.clone(),
             from_path,
@@ -1156,9 +1198,9 @@ impl StorageEngine {
         let now = Utc::now().to_rfc3339();
         // One transaction: the update comes first, so the write lock is taken
         // at once and a duplicate content leaves no version row behind.
-        let mut tx = self.db.writer().begin().await?;
-        let updated = sqlx::query(
-            "UPDATE artifacts SET content_hash = ?2, size_bytes = ?3, mime_type = COALESCE(?4, mime_type), updated_at = ?5, indexed_at = NULL WHERE id = ?1 AND (?6 IS NULL OR updated_at = ?6)",
+        let mut tx = self.db.begin().await?;
+        let updated = tx.query(
+            "UPDATE artifacts SET content_hash = ?2, size_bytes = ?3, mime_type = COALESCE(?4, mime_type), updated_at = ?5, indexed_at = NULL WHERE id = ?1 AND (CAST(?6 AS TEXT) IS NULL OR updated_at = ?6)",
         )
         .bind(artifact_id)
         .bind(content_hash)
@@ -1166,7 +1208,7 @@ impl StorageEngine {
         .bind(mime_type)
         .bind(&now)
         .bind(expected_updated_at)
-        .execute(&mut *tx)
+        .execute()
         .await;
         match updated {
             Err(error) => {
@@ -1176,24 +1218,24 @@ impl StorageEngine {
                 }
                 return Err(error);
             }
-            Ok(done) if done.rows_affected() == 0 => {
+            Ok(0) => {
                 repomemo_domain::bail_conflict!(
                     "This file was changed after you opened it. Reload it to see the newer version, then upload again."
                 );
             }
             Ok(_) => {}
         }
-        let last = sqlx::query_as::<_, (i64, String)>(
+        let last = tx.query(
             "SELECT version, replaced_at FROM artifact_versions WHERE artifact_id = ?1 ORDER BY version DESC LIMIT 1",
         )
         .bind(artifact_id)
-        .fetch_optional(&mut *tx)
+        .fetch_optional_as::<(i64, String)>()
         .await?;
         let (version, became_current_at) = match last {
             Some((version, replaced_at)) => (version + 1, replaced_at),
             None => (1, current.created_at.clone()),
         };
-        sqlx::query(
+        tx.query(
             r#"
             INSERT INTO artifact_versions (
               id, artifact_id, workspace_id, version, content_hash, size_bytes, mime_type,
@@ -1211,7 +1253,7 @@ impl StorageEngine {
         .bind(&became_current_at)
         .bind(&now)
         .bind(uploaded_by)
-        .execute(&mut *tx)
+        .execute()
         .await?;
         tx.commit().await?;
         self.get_artifact_summary(artifact_id).await
@@ -1221,37 +1263,36 @@ impl StorageEngine {
     /// was never replaced has just its current version.
     pub async fn list_artifact_versions(&self, artifact_id: &str) -> Result<Vec<ArtifactVersion>> {
         let current = self.get_artifact_summary(artifact_id).await?;
-        let rows = sqlx::query(
-            r#"
+        let rows = self
+            .db
+            .read(
+                r#"
             SELECT artifact_versions.version, artifact_versions.content_hash, artifact_versions.size_bytes,
-                   artifact_versions.became_current_at, artifact_versions.replaced_at,
-                   users.display_name AS replaced_by
+                   artifact_versions.became_current_at, artifact_versions.replaced_at, users.display_name
             FROM artifact_versions
             LEFT JOIN users ON users.id = artifact_versions.replaced_by_user_id
             WHERE artifact_versions.artifact_id = ?1
             ORDER BY artifact_versions.version ASC
             "#,
-        )
-        .bind(artifact_id)
-        .fetch_all(self.reader())
-        .await?;
+            )
+            .bind(artifact_id)
+            .fetch_all_as::<(i64, String, i64, String, String, Option<String>)>()
+            .await?;
         let mut versions = Vec::with_capacity(rows.len() + 1);
         // Whoever replaced version n uploaded version n + 1.
         let mut uploaded_by: Option<String> = None;
         let mut became_current_at = current.created_at.clone();
-        for row in rows {
-            let version: i64 = row.get("version");
-            let replaced_at: String = row.get("replaced_at");
+        for (version, content_hash, size_bytes, created_at, replaced_at, replaced_by) in rows {
             versions.push(ArtifactVersion {
                 version,
-                content_hash: row.get("content_hash"),
-                size_bytes: row.get("size_bytes"),
-                created_at: row.get("became_current_at"),
+                content_hash,
+                size_bytes,
+                created_at,
                 uploaded_by: uploaded_by.take(),
                 replaced_at: Some(replaced_at.clone()),
                 is_current: false,
             });
-            uploaded_by = row.get("replaced_by");
+            uploaded_by = replaced_by;
             became_current_at = replaced_at;
         }
         versions.push(ArtifactVersion {
@@ -1292,13 +1333,13 @@ impl StorageEngine {
         if !self.blob_path(&found.content_hash).is_file() {
             repomemo_domain::bail_conflict!("The stored content of that version is missing, so it cannot be restored.");
         }
-        let mime_type = sqlx::query_scalar::<_, Option<String>>(
-            "SELECT mime_type FROM artifact_versions WHERE artifact_id = ?1 AND version = ?2",
-        )
-        .bind(artifact_id)
-        .bind(version)
-        .fetch_one(self.reader())
-        .await?;
+        let mime_type = self
+            .db
+            .read("SELECT mime_type FROM artifact_versions WHERE artifact_id = ?1 AND version = ?2")
+            .bind(artifact_id)
+            .bind(version)
+            .scalar::<Option<String>>()
+            .await?;
         self.replace_artifact_content(
             artifact_id,
             &found.content_hash,
@@ -1335,25 +1376,24 @@ impl StorageEngine {
             index += 1;
         }
         let in_folders: HashSet<&str> = folder_ids.iter().map(String::as_str).collect();
-        let rows = sqlx::query("SELECT id, folder_id FROM artifacts WHERE workspace_id = ?1 AND folder_id IS NOT NULL")
+        let rows = self
+            .db
+            .read("SELECT id, folder_id FROM artifacts WHERE workspace_id = ?1 AND folder_id IS NOT NULL ORDER BY id")
             .bind(&folder.workspace_id)
-            .fetch_all(self.reader())
+            .fetch_all_as::<(String, String)>()
             .await?;
         let artifact_ids = rows
             .into_iter()
-            .filter(|row| in_folders.contains(row.get::<String, _>("folder_id").as_str()))
-            .map(|row| row.get("id"))
+            .filter(|(_, folder_id)| in_folders.contains(folder_id.as_str()))
+            .map(|(id, _)| id)
             .collect();
         Ok((folder_ids, artifact_ids))
     }
 
     pub async fn delete_folders(&self, folder_ids: &[String]) -> Result<()> {
-        let mut tx = self.db.writer().begin().await?;
+        let mut tx = self.db.begin().await?;
         for id in folder_ids {
-            sqlx::query("DELETE FROM folders WHERE id = ?1")
-                .bind(id)
-                .execute(&mut *tx)
-                .await?;
+            tx.query("DELETE FROM folders WHERE id = ?1").bind(id).execute().await?;
         }
         tx.commit().await?;
         Ok(())
@@ -1361,10 +1401,11 @@ impl StorageEngine {
 
     /// Moves an artifact into a folder, or to the top level with `None`.
     pub async fn move_artifact_to_folder(&self, artifact_id: &str, folder_id: Option<&str>) -> Result<()> {
-        sqlx::query("UPDATE artifacts SET folder_id = ?2 WHERE id = ?1")
+        self.db
+            .write("UPDATE artifacts SET folder_id = ?2 WHERE id = ?1")
             .bind(artifact_id)
             .bind(folder_id)
-            .execute(self.db.writer())
+            .execute()
             .await?;
         self.refresh_search_context(&[artifact_id.to_owned()]).await
     }
@@ -1373,10 +1414,11 @@ impl StorageEngine {
     /// a folder stays where it is: a duplicate upload resolves to the existing
     /// artifact and must not pull it out of its folder.
     pub async fn set_artifact_folder(&self, artifact_id: &str, folder_id: Option<&str>) -> Result<()> {
-        sqlx::query("UPDATE artifacts SET folder_id = ?2 WHERE id = ?1 AND folder_id IS NULL")
+        self.db
+            .write("UPDATE artifacts SET folder_id = ?2 WHERE id = ?1 AND folder_id IS NULL")
             .bind(artifact_id)
             .bind(folder_id)
-            .execute(self.db.writer())
+            .execute()
             .await?;
         self.refresh_search_context(&[artifact_id.to_owned()]).await
     }
@@ -1384,52 +1426,47 @@ impl StorageEngine {
     /// Artifact id to folder id for every artifact in the workspace that sits
     /// inside a folder.
     pub async fn artifact_folder_ids(&self, workspace_id: &str) -> Result<HashMap<String, String>> {
-        let rows = sqlx::query("SELECT id, folder_id FROM artifacts WHERE workspace_id = ?1 AND folder_id IS NOT NULL")
+        let rows = self
+            .db
+            .read("SELECT id, folder_id FROM artifacts WHERE workspace_id = ?1 AND folder_id IS NOT NULL")
             .bind(workspace_id)
-            .fetch_all(self.reader())
+            .fetch_all_as::<(String, String)>()
             .await?;
-        Ok(rows
-            .into_iter()
-            .map(|row| (row.get("id"), row.get("folder_id")))
-            .collect())
+        Ok(rows.into_iter().collect())
     }
 
     /// The folder of each of these artifacts that sits inside one (a page's
     /// worth, not the workspace's).
     pub async fn artifact_folder_ids_for(&self, artifact_ids: &[String]) -> Result<HashMap<String, String>> {
-        let mut found = HashMap::new();
-        for ids in artifact_ids.chunks(500) {
-            let mut builder = QueryBuilder::<Sqlite>::new(
-                "SELECT id, folder_id FROM artifacts WHERE folder_id IS NOT NULL AND id IN (",
-            );
-            let mut separated = builder.separated(", ");
-            for id in ids {
-                separated.push_bind(id.clone());
-            }
-            builder.push(")");
-            for row in builder.build().fetch_all(self.reader()).await? {
-                found.insert(row.get("id"), row.get("folder_id"));
-            }
-        }
-        Ok(found)
+        let wanted = dialect::json_items(self.db.backend(), "?1", "$");
+        let rows = self
+            .db
+            .read(format!(
+                "SELECT id, folder_id FROM artifacts WHERE folder_id IS NOT NULL AND id IN (SELECT value FROM {wanted})"
+            ))
+            .bind(serde_json::to_string(artifact_ids)?)
+            .fetch_all_as::<(String, String)>()
+            .await?;
+        Ok(rows.into_iter().collect())
     }
 
     pub async fn record_index_failure(&self, artifact_id: &str, message: &str, attempts: i64) -> Result<()> {
-        sqlx::query(
-            r#"
+        self.db
+            .write(
+                r#"
             INSERT INTO artifact_index_failures (artifact_id, message, attempts, failed_at)
             VALUES (?1, ?2, ?3, ?4)
             ON CONFLICT(artifact_id) DO UPDATE SET
               message = excluded.message, attempts = excluded.attempts,
               failed_at = excluded.failed_at
             "#,
-        )
-        .bind(artifact_id)
-        .bind(message)
-        .bind(attempts)
-        .bind(Utc::now().to_rfc3339())
-        .execute(self.db.writer())
-        .await?;
+            )
+            .bind(artifact_id)
+            .bind(message)
+            .bind(attempts)
+            .bind(Utc::now().to_rfc3339())
+            .execute()
+            .await?;
         Ok(())
     }
 
@@ -1439,20 +1476,17 @@ impl StorageEngine {
         &self,
         workspace_id: &str,
     ) -> Result<HashMap<String, (String, Option<String>)>> {
-        let rows = sqlx::query(
-            "SELECT artifact_id, status, superseded_by_artifact_id FROM artifact_lifecycle WHERE workspace_id = ?1",
-        )
-        .bind(workspace_id)
-        .fetch_all(self.reader())
-        .await?;
+        let rows = self
+            .db
+            .read(
+                "SELECT artifact_id, status, superseded_by_artifact_id FROM artifact_lifecycle WHERE workspace_id = ?1",
+            )
+            .bind(workspace_id)
+            .fetch_all_as::<(String, String, Option<String>)>()
+            .await?;
         Ok(rows
             .into_iter()
-            .map(|row| {
-                (
-                    row.get("artifact_id"),
-                    (row.get("status"), row.get("superseded_by_artifact_id")),
-                )
-            })
+            .map(|(id, status, superseded_by)| (id, (status, superseded_by)))
             .collect())
     }
 
@@ -1467,32 +1501,29 @@ impl StorageEngine {
             return Ok(HashMap::new());
         }
         let ids = serde_json::to_string(artifact_ids)?;
-        let rows = sqlx::query(
-            "SELECT id, updated_at FROM artifacts WHERE workspace_id = ?1 AND id IN (SELECT value FROM json_each(?2))",
-        )
-        .bind(workspace_id)
-        .bind(ids)
-        .fetch_all(self.reader())
-        .await?;
-        Ok(rows
-            .into_iter()
-            .map(|row| (row.get("id"), row.get("updated_at")))
-            .collect())
+        let wanted = dialect::json_items(self.db.backend(), "?2", "$");
+        let rows = self
+            .db
+            .read(format!(
+                "SELECT id, updated_at FROM artifacts WHERE workspace_id = ?1 AND id IN (SELECT value FROM {wanted})"
+            ))
+            .bind(workspace_id)
+            .bind(ids)
+            .fetch_all_as::<(String, String)>()
+            .await?;
+        Ok(rows.into_iter().collect())
     }
 
     /// `artifact id -> when it was last marked verified` (V0.2.182), for the check on evidence nobody has touched. A
     /// file that is not verified now is not in it.
     pub async fn verified_times(&self, workspace_id: &str) -> Result<HashMap<String, String>> {
-        let rows = sqlx::query(
-            "SELECT artifact_id, COALESCE(reviewed_at, updated_at) AS verified_at FROM artifact_lifecycle WHERE workspace_id = ?1 AND status = 'verified'",
+        let rows = self.db.read(
+            "SELECT artifact_id, COALESCE(reviewed_at, updated_at) FROM artifact_lifecycle WHERE workspace_id = ?1 AND status = 'verified'",
         )
         .bind(workspace_id)
-        .fetch_all(self.reader())
+        .fetch_all_as::<(String, String)>()
         .await?;
-        Ok(rows
-            .into_iter()
-            .map(|row| (row.get("artifact_id"), row.get("verified_at")))
-            .collect())
+        Ok(rows.into_iter().collect())
     }
 
     /// Files marked *needs review*, with the note left when they were, the
@@ -1501,60 +1532,54 @@ impl StorageEngine {
         &self,
         workspace_id: &str,
     ) -> Result<Vec<(String, String, String, String, String)>> {
-        let rows = sqlx::query(
-            r#"
+        Ok(self
+            .db
+            .read(
+                r#"
             SELECT artifacts.id, artifacts.title, artifacts.path,
                    artifact_lifecycle.review_note, artifact_lifecycle.updated_at
             FROM artifact_lifecycle
             JOIN artifacts ON artifacts.id = artifact_lifecycle.artifact_id
             WHERE artifact_lifecycle.workspace_id = ?1 AND artifact_lifecycle.status = 'needs_review'
-            ORDER BY artifact_lifecycle.updated_at ASC, artifacts.title ASC
+            ORDER BY artifact_lifecycle.updated_at ASC, artifacts.title ASC, artifacts.id
             "#,
-        )
-        .bind(workspace_id)
-        .fetch_all(self.reader())
-        .await?;
-        Ok(rows
-            .into_iter()
-            .map(|row| {
-                (
-                    row.get("id"),
-                    row.get("title"),
-                    row.get("path"),
-                    row.get("review_note"),
-                    row.get("updated_at"),
-                )
-            })
-            .collect())
+            )
+            .bind(workspace_id)
+            .fetch_all_as()
+            .await?)
     }
 
     pub async fn clear_index_failure(&self, artifact_id: &str) -> Result<()> {
-        sqlx::query("DELETE FROM artifact_index_failures WHERE artifact_id = ?1")
+        self.db
+            .write("DELETE FROM artifact_index_failures WHERE artifact_id = ?1")
             .bind(artifact_id)
-            .execute(self.db.writer())
+            .execute()
             .await?;
         Ok(())
     }
 
     pub async fn list_index_failures(&self, workspace_id: &str) -> Result<Vec<ArtifactIndexFailure>> {
-        let rows = sqlx::query(
-            r#"
+        let rows = self
+            .db
+            .read(
+                r#"
             SELECT failures.artifact_id, failures.message, failures.attempts, failures.failed_at
             FROM artifact_index_failures failures
             JOIN artifacts ON artifacts.id = failures.artifact_id
             WHERE artifacts.workspace_id = ?1 AND artifacts.indexed_at IS NULL
+            ORDER BY failures.artifact_id
             "#,
-        )
-        .bind(workspace_id)
-        .fetch_all(self.reader())
-        .await?;
+            )
+            .bind(workspace_id)
+            .fetch_all_as::<(String, String, i64, String)>()
+            .await?;
         Ok(rows
             .into_iter()
-            .map(|row| ArtifactIndexFailure {
-                artifact_id: row.get("artifact_id"),
-                message: row.get("message"),
-                attempts: row.get("attempts"),
-                failed_at: row.get("failed_at"),
+            .map(|(artifact_id, message, attempts, failed_at)| ArtifactIndexFailure {
+                artifact_id,
+                message,
+                attempts,
+                failed_at,
             })
             .collect())
     }
@@ -1566,8 +1591,10 @@ impl StorageEngine {
         path: &str,
         content_hash: &str,
     ) -> Result<ArtifactSummary> {
-        let row = sqlx::query_as::<_, ArtifactSummaryRow>(
-            r#"
+        let row = self
+            .db
+            .read(
+                r#"
             SELECT
               artifacts.id,
               artifacts.workspace_id,
@@ -1591,20 +1618,22 @@ impl StorageEngine {
               AND artifacts.content_hash = ?4
             LIMIT 1
             "#,
-        )
-        .bind(workspace_id)
-        .bind(source_id)
-        .bind(path)
-        .bind(content_hash)
-        .fetch_one(self.reader())
-        .await?;
+            )
+            .bind(workspace_id)
+            .bind(source_id)
+            .bind(path)
+            .bind(content_hash)
+            .fetch_one_as::<ArtifactSummaryRow>()
+            .await?;
 
         Ok(ArtifactSummary::from(row))
     }
 
     pub async fn list_chunks_for_artifact(&self, artifact_id: &str) -> Result<Vec<Chunk>> {
-        let rows = sqlx::query_as::<_, ChunkRow>(
-            r#"
+        let rows = self
+            .db
+            .read(
+                r#"
             SELECT
               id,
               artifact_id,
@@ -1622,11 +1651,178 @@ impl StorageEngine {
             WHERE artifact_id = ?1
             ORDER BY chunk_index ASC
             "#,
-        )
-        .bind(artifact_id)
-        .fetch_all(self.reader())
-        .await?;
+            )
+            .bind(artifact_id)
+            .fetch_all_as::<ChunkRow>()
+            .await?;
 
         Ok(rows.into_iter().map(Chunk::from).collect())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    crate::tests_postgres::on_both! {
+        async fn a_file_is_stored_read_filed_replaced_and_indexed(storage) {
+            let user = storage.create_user("me@example.com", "Me", "hash").await.unwrap();
+            let workspace = storage.create_workspace("Files").await.unwrap().id;
+            let source = storage
+                .create_or_get_source(&workspace, SourceType::Upload, "Uploads", None)
+                .await
+                .unwrap();
+            let again = storage
+                .create_or_get_source(&workspace, SourceType::Upload, "Uploads", None)
+                .await
+                .unwrap();
+            assert_eq!(source.id, again.id);
+
+            // Stored contents: kept while something refers to them.
+            let (first, second) = ("a".repeat(64), "b".repeat(64));
+            for hash in [&first, &second] {
+                storage.store_blob(hash, b"text", Some("text/plain")).await.unwrap();
+                assert!(storage.blob_exists(hash).await.unwrap());
+            }
+            let new = |path: &str, hash: &str| NewArtifact {
+                workspace_id: workspace.clone(),
+                source_id: source.id.clone(),
+                artifact_type: ArtifactType::MarkdownDoc,
+                title: path.to_owned(),
+                path: path.to_owned(),
+                content_hash: hash.to_owned(),
+                mime_type: Some("text/markdown".to_owned()),
+                language: None,
+                size_bytes: 4,
+                metadata: serde_json::json!({}),
+            };
+            let stored = storage.store_artifact(new("guide.md", &first)).await.unwrap();
+            assert!(stored.created);
+            assert!(!storage.store_artifact(new("guide.md", &first)).await.unwrap().created);
+            let file = stored.artifact.id;
+            let other = storage.store_artifact(new("other.md", &first)).await.unwrap().artifact.id;
+            assert_eq!(storage.list_artifacts(&workspace).await.unwrap().len(), 2);
+            let (page, total) = storage.list_artifacts_page(&workspace, 1, 0).await.unwrap();
+            assert_eq!((page.len(), total), (1, 2));
+            assert_eq!(storage.list_artifacts_after(&workspace, &page[0].id, 10).await.unwrap().len(), 1);
+            assert_eq!(storage.list_artifacts_needing_index(None, 3, false).await.unwrap().len(), 2);
+            assert_eq!(storage.list_artifacts_needing_index(Some(&workspace), 3, true).await.unwrap().len(), 2);
+            storage.record_index_failure(&file, "unreadable", 1).await.unwrap();
+            storage.record_index_failure(&file, "unreadable", 2).await.unwrap();
+            assert_eq!(storage.list_index_failures(&workspace).await.unwrap()[0].attempts, 2);
+            storage.clear_index_failure(&file).await.unwrap();
+            assert!(storage.list_index_failures(&workspace).await.unwrap().is_empty());
+
+            // Folders: names are free of case among siblings, and a folder does not move into itself.
+            let top = storage.create_folder(&workspace, None, "Runbooks", Some(&user.id)).await.unwrap();
+            assert!(storage.create_folder(&workspace, None, "RUNBOOKS", None).await.is_err());
+            let below = storage.create_folder(&workspace, Some(&top.id), "2026", None).await.unwrap();
+            assert!(storage.move_folder(&top.id, Some(&below.id)).await.is_err());
+            storage.create_folder(&workspace, None, "Archive", None).await.unwrap();
+            assert!(storage.rename_folder(&top.id, "archive").await.is_err());
+            storage.set_artifact_folder(&file, Some(&below.id)).await.unwrap();
+            storage.move_artifact_to_folder(&other, Some(&top.id)).await.unwrap();
+            let names = |folders: Vec<Folder>| folders.into_iter().map(|f| (f.name, f.file_count)).collect::<Vec<_>>();
+            assert_eq!(
+                names(storage.list_folders(&workspace).await.unwrap()),
+                [("2026".to_owned(), 1), ("Archive".to_owned(), 0), ("Runbooks".to_owned(), 1)]
+            );
+            let preview = storage.preview_folder_move(&below.id, None).await.unwrap();
+            assert_eq!((preview.files, preview.citations, preview.comments, preview.allowed), (1, 0, 0, true));
+            let (folders, files) = storage.folder_subtree(&top.id).await.unwrap();
+            assert_eq!((folders.len(), files.len()), (2, 2));
+            assert_eq!(storage.artifact_folder_ids(&workspace).await.unwrap().len(), 2);
+            assert_eq!(
+                storage.artifact_folder_ids_for(std::slice::from_ref(&file)).await.unwrap().get(&file),
+                Some(&below.id)
+            );
+            storage.move_folder(&below.id, None).await.unwrap();
+
+            // Passages: one whose text stayed keeps its id when the file is indexed again.
+            let passage = |index: i64, text: &str| Chunk {
+                id: String::new(),
+                artifact_id: file.clone(),
+                workspace_id: workspace.clone(),
+                chunk_index: index,
+                text: text.to_owned(),
+                token_count: Some(1),
+                start_line: Some(1),
+                end_line: None,
+                heading_path: None,
+                content_hash: text.to_owned(),
+                embedding_status: "pending".to_owned(),
+                metadata: serde_json::json!({ "identifiers": "retryPolicy" }),
+            };
+            let symbol = Symbol {
+                id: String::new(),
+                artifact_id: file.clone(),
+                workspace_id: workspace.clone(),
+                kind: SymbolKind::Function,
+                name: "retry".to_owned(),
+                signature: None,
+                start_line: Some(1),
+                end_line: Some(2),
+                metadata: serde_json::json!({}),
+            };
+            storage
+                .replace_artifact_index(&file, vec![passage(0, "one"), passage(1, "two")], vec![symbol], 3)
+                .await
+                .unwrap();
+            let before = storage.list_chunks_for_artifact(&file).await.unwrap();
+            storage.replace_artifact_chunks(&file, vec![passage(0, "two"), passage(1, "three")]).await.unwrap();
+            let after = storage.list_chunks_for_artifact(&file).await.unwrap();
+            assert_eq!(after.iter().map(|c| c.text.as_str()).collect::<Vec<_>>(), ["two", "three"]);
+            assert_eq!(before[1].id, after[0].id);
+            let context: String = storage
+                .db
+                .read("SELECT context FROM chunks WHERE id = ?1")
+                .bind(&after[0].id)
+                .scalar()
+                .await
+                .unwrap();
+            assert_eq!(context, "guide md guide md 2026 retryPolicy");
+            let detail = storage.get_artifact(&file).await.unwrap();
+            assert_eq!((detail.chunks.len(), detail.content_preview.as_deref()), (2, Some("text")));
+
+            // Another content is another version; a change made since is not overwritten.
+            assert!(storage.replace_artifact_content(&file, &first, 4, None, None).await.is_err());
+            assert!(storage
+                .replace_artifact_content_expecting(&file, &second, 5, None, None, Some("2000-01-01T00:00:00+00:00"))
+                .await
+                .is_err());
+            storage.replace_artifact_content(&file, &second, 5, None, Some(&user.id)).await.unwrap();
+            let versions = storage.list_artifact_versions(&file).await.unwrap();
+            assert_eq!(versions.iter().map(|v| (v.version, v.size_bytes)).collect::<Vec<_>>(), [(2, 5), (1, 4)]);
+            assert_eq!(versions[0].uploaded_by.as_deref(), Some("Me"));
+            storage.restore_artifact_version(&file, 1, None).await.unwrap();
+            assert_eq!(storage.list_artifact_versions(&file).await.unwrap().len(), 3);
+            assert_eq!(storage.read_artifact_blob(&file).await.unwrap(), b"text");
+            assert_eq!(storage.update_artifact_title(&file, "Guide").await.unwrap().title, "Guide");
+            assert_eq!(storage.artifact_updated_times(&workspace, std::slice::from_ref(&file)).await.unwrap().len(), 1);
+
+            for (id, status) in [(&file, "verified"), (&other, "needs_review")] {
+                storage
+                    .db
+                    .write(
+                        "INSERT INTO artifact_lifecycle (artifact_id, workspace_id, status, review_note, created_at, updated_at) \
+                         VALUES (?1, ?2, ?3, 'why', '2026-01-01T00:00:00+00:00', '2026-01-01T00:00:00+00:00')",
+                    )
+                    .bind(id)
+                    .bind(&workspace)
+                    .bind(status)
+                    .execute()
+                    .await
+                    .unwrap();
+            }
+            assert_eq!(storage.workspace_lifecycle_states(&workspace).await.unwrap().len(), 2);
+            assert_eq!(storage.verified_times(&workspace).await.unwrap().len(), 1);
+            assert_eq!(storage.artifacts_needing_review(&workspace).await.unwrap()[0].3, "why");
+
+            assert!(storage.collect_orphan_blobs(chrono::Duration::zero(), 10).await.unwrap().removed.is_empty());
+            storage.db.write("DELETE FROM artifacts").execute().await.unwrap();
+            assert_eq!(storage.collect_orphan_blobs(chrono::Duration::zero(), 10).await.unwrap().removed.len(), 2);
+            storage.delete_folders(&folders).await.unwrap();
+            assert_eq!(storage.list_folders(&workspace).await.unwrap().len(), 1);
+        }
     }
 }
