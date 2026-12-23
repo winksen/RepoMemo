@@ -17,35 +17,32 @@ const SELECT_REFERENCE: &str = r#"
     FROM project_references AS reference
     LEFT JOIN users AS adder ON adder.id = reference.added_by_user_id"#;
 
-fn reference_from(row: &SqliteRow) -> ProjectReference {
-    let adder_id: Option<String> = row.get("adder_id");
-    let title: Option<String> = row.get("title");
-    ProjectReference {
-        id: row.get("id"),
-        project_id: row.get("project_id"),
-        kind: row.get("kind"),
-        target_id: row.get("target_id"),
+fn reference_from(row: &db::DbRow) -> Result<ProjectReference, sqlx::Error> {
+    let title: Option<String> = row.get("title")?;
+    Ok(ProjectReference {
+        id: row.get("id")?,
+        project_id: row.get("project_id")?,
+        kind: row.get("kind")?,
+        target_id: row.get("target_id")?,
         available: title.is_some(),
         title,
-        note: row.get("note"),
-        added_by: adder_id.map(|id| SharedUser {
-            id,
-            display_name: row.get("adder_name"),
-            email: row.get("adder_email"),
-        }),
-        created_at: row.get("created_at"),
-    }
+        note: row.get("note")?,
+        added_by: row.person("adder")?,
+        created_at: row.get("created_at")?,
+    })
 }
 
 impl StorageEngine {
     pub async fn list_project_references(&self, project_id: &str) -> Result<Vec<ProjectReference>> {
-        let rows = sqlx::query(sqlx::AssertSqlSafe(format!(
+        let rows = self
+            .db
+            .read(format!(
             "{SELECT_REFERENCE} WHERE reference.project_id = ?1 ORDER BY reference.created_at ASC, reference.id ASC"
-        )))
-        .bind(project_id)
-        .fetch_all(self.reader())
-        .await?;
-        Ok(rows.iter().map(reference_from).collect())
+        ))
+            .bind(project_id)
+            .fetch_all()
+            .await?;
+        Ok(rows.iter().map(reference_from).collect::<Result<_, _>>()?)
     }
 
     /// Cites a memory card (`memory_card`) or a piece of evidence (`evidence`) of the project's own workspace.
@@ -57,38 +54,42 @@ impl StorageEngine {
         target_id: &str,
         note: &str,
     ) -> Result<ProjectReference> {
-        let exists: i64 = if kind == "memory_card" {
-            sqlx::query_scalar("SELECT COUNT(*) FROM memory_cards WHERE id = ?1 AND workspace_id = ?2")
-        } else {
-            sqlx::query_scalar("SELECT COUNT(*) FROM artifacts WHERE id = ?1 AND workspace_id = ?2")
-        }
-        .bind(target_id)
-        .bind(&project.workspace_id)
-        .fetch_one(self.db.writer())
-        .await?;
+        let exists: i64 = self
+            .db
+            .write(if kind == "memory_card" {
+                "SELECT COUNT(*) FROM memory_cards WHERE id = ?1 AND workspace_id = ?2"
+            } else {
+                "SELECT COUNT(*) FROM artifacts WHERE id = ?1 AND workspace_id = ?2"
+            })
+            .bind(target_id)
+            .bind(&project.workspace_id)
+            .scalar()
+            .await?;
         if exists == 0 {
             repomemo_domain::bail_not_found!("The memory card or evidence was not found in this workspace.");
         }
-        let held: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM project_references WHERE project_id = ?1")
+        let held: i64 = self
+            .db
+            .write("SELECT COUNT(*) FROM project_references WHERE project_id = ?1")
             .bind(&project.id)
-            .fetch_one(self.db.writer())
+            .scalar()
             .await?;
         if held >= MAX_PROJECT_REFERENCES {
             repomemo_domain::bail_conflict!("A project can cite at most {MAX_PROJECT_REFERENCES} items.");
         }
-        let already: i64 = sqlx::query_scalar(
-            "SELECT COUNT(*) FROM project_references WHERE project_id = ?1 AND kind = ?2 AND target_id = ?3",
-        )
-        .bind(&project.id)
-        .bind(kind)
-        .bind(target_id)
-        .fetch_one(self.db.writer())
-        .await?;
+        let already: i64 = self
+            .db
+            .write("SELECT COUNT(*) FROM project_references WHERE project_id = ?1 AND kind = ?2 AND target_id = ?3")
+            .bind(&project.id)
+            .bind(kind)
+            .bind(target_id)
+            .scalar()
+            .await?;
         if already > 0 {
             repomemo_domain::bail_conflict!("The project already cites this item.");
         }
         let id = Uuid::new_v4().to_string();
-        sqlx::query(
+        self.db.write(
             "INSERT INTO project_references (id, project_id, workspace_id, kind, target_id, note, added_by_user_id, created_at)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
         )
@@ -100,24 +101,26 @@ impl StorageEngine {
         .bind(note)
         .bind(added_by)
         .bind(Utc::now().to_rfc3339())
-        .execute(self.db.writer())
+        .execute()
         .await?;
-        let row = sqlx::query(sqlx::AssertSqlSafe(format!(
-            "{SELECT_REFERENCE} WHERE reference.id = ?1"
-        )))
-        .bind(&id)
-        .fetch_one(self.db.writer())
-        .await?;
-        Ok(reference_from(&row))
+        let row = self
+            .db
+            .write(format!("{SELECT_REFERENCE} WHERE reference.id = ?1"))
+            .bind(&id)
+            .fetch_one()
+            .await?;
+        Ok(reference_from(&row)?)
     }
 
     pub async fn remove_project_reference(&self, project_id: &str, reference_id: &str) -> Result<()> {
-        let removed = sqlx::query("DELETE FROM project_references WHERE id = ?1 AND project_id = ?2")
+        let removed = self
+            .db
+            .write("DELETE FROM project_references WHERE id = ?1 AND project_id = ?2")
             .bind(reference_id)
             .bind(project_id)
-            .execute(self.db.writer())
+            .execute()
             .await?;
-        if removed.rows_affected() == 0 {
+        if removed == 0 {
             repomemo_domain::bail_not_found!("The reference was not found.");
         }
         Ok(())
@@ -125,13 +128,13 @@ impl StorageEngine {
 
     /// The projects of a workspace whose brief cites an item: the backlinks shown on a card or a file.
     pub async fn list_projects_citing(&self, workspace_id: &str, kind: &str, target_id: &str) -> Result<Vec<Project>> {
-        let ids: Vec<String> = sqlx::query_scalar(
+        let ids: Vec<String> = self.db.read(
             "SELECT DISTINCT project_id FROM project_references WHERE workspace_id = ?1 AND kind = ?2 AND target_id = ?3",
         )
         .bind(workspace_id)
         .bind(kind)
         .bind(target_id)
-        .fetch_all(self.reader())
+        .scalar_all()
         .await?;
         let mut projects = Vec::with_capacity(ids.len());
         for id in ids {
