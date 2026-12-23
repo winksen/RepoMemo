@@ -23,16 +23,7 @@ async fn insert_starter_folder(
     created_at: &str,
 ) -> Result<String> {
     let name = validate_folder_name(name)?;
-    let (taken, wanted) = (dialect::ci(tx.backend(), "name"), dialect::ci(tx.backend(), "?3"));
-    let duplicates: i64 = tx.query(format!("SELECT COUNT(*) FROM folders WHERE workspace_id = ?1 AND COALESCE(parent_id, '') = COALESCE(?2, '') AND {taken} = {wanted}"))
-    .bind(workspace_id)
-    .bind(parent_id)
-    .bind(name)
-    .scalar()
-    .await?;
-    if duplicates > 0 {
-        repomemo_domain::bail_conflict!("A folder with this name already exists here.");
-    }
+    crate::artifacts::check_folder_name(tx, workspace_id, parent_id, name, "").await?;
     let id = Uuid::new_v4().to_string();
     tx.query("INSERT INTO folders (id, workspace_id, parent_id, name, created_by, created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6)")
         .bind(&id)

@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.12.97 (2026-12-23)
+
+One name asked for twice at once
+
+### Fixed
+- Two people creating a folder of one name at the same moment get one folder and one message on PostgreSQL; the same for something CAIRN remembers about a person. Two folders moved into each other at once can no longer both succeed.
+
+### Checks
+- The storage tests pass on SQLite and clippy passes, run once over V0.12.95 to V0.12.98 together.
+- **Not run on PostgreSQL**, where these races can happen: SQLite has one connection that writes. The CI job *Storage on PostgreSQL 15* runs the same tests there.
+
 ## V0.12.96 (2026-12-23)
 
 Counters without a race

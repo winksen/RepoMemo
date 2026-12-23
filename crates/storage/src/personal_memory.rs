@@ -62,21 +62,21 @@ impl StorageEngine {
         source_turn_id: Option<&str>,
     ) -> Result<PersonalMemoryEntry> {
         let text = clean_entry(text)?;
-        let count = self
-            .db
-            .read("SELECT COUNT(*) FROM agent_personal_memory WHERE user_id = ?1")
+        let cap = self.personal_memory_cap(user_id).await?;
+        let mut tx = self.db.begin().await?;
+        tx.lock("users", user_id).await?;
+        let count = tx
+            .query("SELECT COUNT(*) FROM agent_personal_memory WHERE user_id = ?1")
             .bind(user_id)
             .scalar::<i64>()
             .await?;
-        let cap = self.personal_memory_cap(user_id).await?;
         if count as usize >= cap {
             repomemo_domain::bail_conflict!(
                 "CAIRN remembers at most {cap} things about you. Delete one in your profile first."
             );
         }
-        let duplicate = self
-            .db
-            .read("SELECT COUNT(*) FROM agent_personal_memory WHERE user_id = ?1 AND lower(text) = lower(?2)")
+        let duplicate = tx
+            .query("SELECT COUNT(*) FROM agent_personal_memory WHERE user_id = ?1 AND lower(text) = lower(?2)")
             .bind(user_id)
             .bind(&text)
             .scalar::<i64>()
@@ -86,7 +86,7 @@ impl StorageEngine {
         }
         let id = Uuid::new_v4().to_string();
         let now = Utc::now().to_rfc3339();
-        self.db.write(
+        tx.query(
             "INSERT INTO agent_personal_memory (id, user_id, workspace_id, text, source_turn_id, created_at, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?6)",
         )
         .bind(&id)
@@ -97,6 +97,7 @@ impl StorageEngine {
         .bind(&now)
         .execute()
         .await?;
+        tx.commit().await?;
         Ok(PersonalMemoryEntry {
             id,
             workspace_id: workspace_id.map(str::to_owned),

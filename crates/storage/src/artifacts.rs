@@ -1,5 +1,33 @@
 use super::*;
 
+/// Refuses a name that another folder has at the same place (`except`: the folder being renamed or moved, or empty), and keeps
+/// it free until the transaction ends.
+pub(crate) async fn check_folder_name(
+    tx: &mut db::Tx,
+    workspace_id: &str,
+    parent_id: Option<&str>,
+    name: &str,
+    except: &str,
+) -> Result<()> {
+    tx.lock("workspaces", workspace_id).await?;
+    let (taken, wanted) = (dialect::ci(tx.backend(), "name"), dialect::ci(tx.backend(), "?3"));
+    let duplicates: i64 = tx
+        .query(format!(
+            "SELECT COUNT(*) FROM folders WHERE workspace_id = ?1 AND COALESCE(parent_id, '') = COALESCE(?2, '') \
+             AND {taken} = {wanted} AND id <> ?4"
+        ))
+        .bind(workspace_id)
+        .bind(parent_id)
+        .bind(name)
+        .bind(except)
+        .scalar()
+        .await?;
+    if duplicates > 0 {
+        repomemo_domain::bail_conflict!("A folder with this name already exists here.");
+    }
+    Ok(())
+}
+
 impl StorageEngine {
     pub async fn create_or_get_source(
         &self,
@@ -917,75 +945,46 @@ impl StorageEngine {
             }
         }
 
-        let duplicates: i64 = self
-            .db
-            .read(format!(
-                r#"
-            SELECT COUNT(*) FROM folders
-            WHERE workspace_id = ?1 AND COALESCE(parent_id, '') = COALESCE(?2, '')
-              AND {} = {}
-            "#,
-                dialect::ci(self.db.backend(), "name"),
-                dialect::ci(self.db.backend(), "?3"),
-            ))
-            .bind(workspace_id)
-            .bind(parent_id)
-            .bind(name)
-            .scalar()
-            .await?;
-        if duplicates > 0 {
-            repomemo_domain::bail_conflict!("A folder with this name already exists here.");
-        }
-
+        let mut tx = self.db.begin().await?;
+        check_folder_name(&mut tx, workspace_id, parent_id, name, "").await?;
         let id = Uuid::new_v4().to_string();
         let created_at = Utc::now().to_rfc3339();
-        self.db
-            .write(
-                r#"
+        tx.query(
+            r#"
             INSERT INTO folders (id, workspace_id, parent_id, name, created_by, created_at)
             VALUES (?1, ?2, ?3, ?4, ?5, ?6)
             "#,
-            )
-            .bind(&id)
-            .bind(workspace_id)
-            .bind(parent_id)
-            .bind(name)
-            .bind(created_by)
-            .bind(&created_at)
-            .execute()
-            .await?;
+        )
+        .bind(&id)
+        .bind(workspace_id)
+        .bind(parent_id)
+        .bind(name)
+        .bind(created_by)
+        .bind(&created_at)
+        .execute()
+        .await?;
+        tx.commit().await?;
         self.get_folder(&id).await
     }
 
     pub async fn rename_folder(&self, folder_id: &str, name: &str) -> Result<Folder> {
         let name = validate_folder_name(name)?;
         let folder = self.get_folder(folder_id).await?;
-        let duplicates: i64 = self
-            .db
-            .read(format!(
-                r#"
-            SELECT COUNT(*) FROM folders
-            WHERE workspace_id = ?1 AND COALESCE(parent_id, '') = COALESCE(?2, '')
-              AND {} = {} AND id <> ?4
-            "#,
-                dialect::ci(self.db.backend(), "name"),
-                dialect::ci(self.db.backend(), "?3"),
-            ))
-            .bind(&folder.workspace_id)
-            .bind(&folder.parent_id)
-            .bind(name)
-            .bind(folder_id)
-            .scalar()
-            .await?;
-        if duplicates > 0 {
-            repomemo_domain::bail_conflict!("A folder with this name already exists here.");
-        }
-        self.db
-            .write("UPDATE folders SET name = ?2 WHERE id = ?1")
+        let mut tx = self.db.begin().await?;
+        check_folder_name(
+            &mut tx,
+            &folder.workspace_id,
+            folder.parent_id.as_deref(),
+            name,
+            folder_id,
+        )
+        .await?;
+        tx.query("UPDATE folders SET name = ?2 WHERE id = ?1")
             .bind(folder_id)
             .bind(name)
             .execute()
             .await?;
+        tx.commit().await?;
         self.refresh_search_context(&self.folder_subtree(folder_id).await?.1)
             .await?;
         self.get_folder(folder_id).await
@@ -1001,12 +1000,23 @@ impl StorageEngine {
         if folder.parent_id.as_deref() == new_parent_id {
             return Ok(folder);
         }
-        self.db
-            .write("UPDATE folders SET parent_id = ?2 WHERE id = ?1")
+        let mut tx = self.db.begin().await?;
+        check_folder_name(&mut tx, &folder.workspace_id, new_parent_id, &folder.name, folder_id).await?;
+        // Asked again now that no other folder moves: two moves at once could each put one folder below the other.
+        let moved = tx
+            .query(
+                "UPDATE folders SET parent_id = ?2 WHERE id = ?1 AND NOT EXISTS ( \
+                 WITH RECURSIVE above(id) AS (SELECT CAST(?2 AS TEXT) UNION SELECT folders.parent_id FROM folders JOIN above ON folders.id = above.id) \
+                 SELECT 1 FROM above WHERE above.id = ?1)",
+            )
             .bind(folder_id)
             .bind(new_parent_id)
             .execute()
             .await?;
+        if moved == 0 {
+            repomemo_domain::bail_invalid!("A folder cannot be moved into itself or into a folder inside it.");
+        }
+        tx.commit().await?;
         self.refresh_search_context(&self.folder_subtree(folder_id).await?.1)
             .await?;
         self.get_folder(folder_id).await
@@ -1823,6 +1833,33 @@ mod tests {
             assert_eq!(storage.collect_orphan_blobs(chrono::Duration::zero(), 10).await.unwrap().removed.len(), 2);
             storage.delete_folders(&folders).await.unwrap();
             assert_eq!(storage.list_folders(&workspace).await.unwrap().len(), 1);
+        }
+    }
+
+    crate::tests_postgres::on_both! {
+        async fn one_name_asked_for_twice_at_once_is_given_once(storage) {
+            let (user, workspace, _) = crate::tests_postgres::person_workspace_file(storage, "guide.md").await;
+            let mut asking = tokio::task::JoinSet::new();
+            for name in ["Plans", "plans", "PLANS", "Plans"] {
+                let (storage, workspace, user) = (storage.clone(), workspace.clone(), user.clone());
+                asking.spawn(async move {
+                    let folder = storage.create_folder(&workspace, None, name, Some(&user)).await.map(|_| ());
+                    let label = storage.create_task_label(&workspace, name, "blue").await.map(|_| ());
+                    let memory = storage.add_personal_memory(&user, None, name, None).await.map(|_| ());
+                    [folder, label, memory].map(|made| made.map_err(|error| error.to_string()))
+                });
+            }
+            let done = asking.join_all().await;
+            for (kind, message) in [(0, "folder with this name"), (1, "label named"), (2, "already remembers")] {
+                assert_eq!(done.iter().filter(|made| made[kind].is_ok()).count(), 1, "{kind}");
+                assert!(done.iter().filter_map(|made| made[kind].as_ref().err()).all(|error| error.contains(message)), "{done:?}");
+            }
+
+            // Two folders moved into each other at once: one move is refused.
+            let one = storage.create_folder(&workspace, None, "One", Some(&user)).await.unwrap().id;
+            let two = storage.create_folder(&workspace, None, "Two", Some(&user)).await.unwrap().id;
+            let (left, right) = tokio::join!(storage.move_folder(&one, Some(&two)), storage.move_folder(&two, Some(&one)));
+            assert_eq!(usize::from(left.is_ok()) + usize::from(right.is_ok()), 1);
         }
     }
 }
