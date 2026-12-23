@@ -34,6 +34,38 @@ Who decides what about CAIRN, in four tiers. A lower tier can only be **stricter
 
 **The administration page** (`/cairn/admin/{section}`; the rail's *Administration* tab): *Overview*, *Models* (connections and models), *Organizations* (an organization's settings), *Abilities*, *Memory* (cards, playbooks and routines of the workspaces, in figures), *Usage* (runs, tokens, failures and fallbacks over 7 or 30 days, in figures, never a message or a person; a group of fewer than five people shows only its size) and *History* (every change, with who and the values before and after; the same events are in System › Audit). Owners and admins of an organization see only their own organizations, and the History matches events by the organization's and its workspaces' ids.
 
+### Use Claude, GPT, Gemini, Kimi or another cloud provider
+
+You need a key from the provider; most ask for billing to be set up first. The provider charges you directly.
+
+1. On **CAIRN administration › Models**, choose **Add connection** and pick the provider. Its name and address are filled in.
+2. Paste the key, tick **What CAIRN sends to this address leaves my network**, and add the connection. **Test connection** in its menu
+   says whether the provider takes the key.
+3. Under **Models**, choose **Find models…**, then the connection. Choose what the model is for (text, vision or embedding) and **Add** it.
+4. **Test** the model from its menu. This fills in whether it takes tools and how much text it can read at once.
+5. On **Organizations**, tick the model for the organization and make it the default. A workspace can then use it.
+
+| Provider | Where the key comes from | Embedding models (search by meaning) |
+|---|---|---|
+| Claude (Anthropic) | Claude Console | No: add another connection for them |
+| GPT (OpenAI) | OpenAI platform | Yes |
+| Gemini (Google) | Google AI Studio | Yes |
+| Kimi (Moonshot AI) | Kimi platform | No: add another connection for them |
+| Mistral | Mistral console | Yes |
+| DeepSeek | DeepSeek platform | None found: add another connection for them |
+| Groq | Groq console | Not confirmed: test one, or add another connection |
+
+- **For embeddings** next to Claude or Kimi, a local Ollama with `bge-m3` keeps that part on your machine.
+- **What leaves the server:** the question, the passages CAIRN read to answer it, and the chat so far; for an embedding model, the text of
+  every indexed file; for a vision model, the images. What looks like a secret in text is masked first, or the request is refused if the organization chose that; an
+  image is sent as it is. The provider's own terms say what it keeps.
+- **Claude keys** must belong to one workspace of the Claude Console. A key for the whole organization needs an extra header that
+  RepoMemo does not send.
+- **Claude is reached through its OpenAI-compatible address,** which Anthropic offers mainly for testing and which has no prompt caching.
+  A connection to Claude's own API is planned for 0.13.
+- **Another provider** with an OpenAI-compatible API: pick **Other (OpenAI-compatible)**, enter its address, and have the server's operator
+  add the host to [`REPOMEMO_AI_ALLOWED_HOSTS`](DEVELOPMENT_COMMANDS.md).
+
 **Guardrails, in the rough order a request meets them.**
 
 1. *Who may use AI* in the workspace (Settings › AI) decides whether CAIRN uses a model for that role.
