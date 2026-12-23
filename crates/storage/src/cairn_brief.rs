@@ -112,17 +112,17 @@ impl StorageEngine {
     /// people opening CAIRN together from starting two jobs).
     pub async fn begin_cairn_brief(&self, workspace_id: &str, job_id: Option<&str>) -> Result<Option<CairnBrief>> {
         let id = Uuid::new_v4().to_string();
-        let started = sqlx::query(
-            "INSERT OR IGNORE INTO cairn_briefs (id, workspace_id, version, state, job_id, created_at)
-             VALUES (?1, ?2, (SELECT COALESCE(MAX(version), 0) + 1 FROM cairn_briefs WHERE workspace_id = ?2), 'preparing', ?3, ?4)",
+        let started = self.db.write(
+            "INSERT INTO cairn_briefs (id, workspace_id, version, state, job_id, created_at)
+             VALUES (?1, ?2, (SELECT COALESCE(MAX(version), 0) + 1 FROM cairn_briefs WHERE workspace_id = ?2), 'preparing', ?3, ?4) ON CONFLICT DO NOTHING",
         )
         .bind(&id)
         .bind(workspace_id)
         .bind(job_id)
         .bind(Utc::now().to_rfc3339())
-        .execute(self.db.writer())
+        .execute()
         .await?;
-        if started.rows_affected() == 0 {
+        if started == 0 {
             return Ok(None);
         }
         self.get_cairn_brief(&id).await
@@ -130,10 +130,11 @@ impl StorageEngine {
 
     /// Names the job that writes a draft, once the job exists.
     pub async fn set_cairn_brief_job(&self, brief_id: &str, job_id: &str) -> Result<()> {
-        sqlx::query("UPDATE cairn_briefs SET job_id = ?2 WHERE id = ?1")
+        self.db
+            .write("UPDATE cairn_briefs SET job_id = ?2 WHERE id = ?1")
             .bind(brief_id)
             .bind(job_id)
-            .execute(self.db.writer())
+            .execute()
             .await?;
         Ok(())
     }
@@ -151,21 +152,21 @@ impl StorageEngine {
                 );
             }
         }
-        let mut tx = self.db.writer().begin().await?;
-        let moved = sqlx::query(
+        let mut tx = self.db.begin().await?;
+        let moved = tx.query(
             "UPDATE cairn_briefs SET state = 'ready', model = ?2, finished_at = ?3, error = NULL WHERE id = ?1 AND state = 'preparing'",
         )
         .bind(brief_id)
         .bind(model)
         .bind(Utc::now().to_rfc3339())
-        .execute(&mut *tx)
+        .execute()
         .await?;
-        if moved.rows_affected() == 0 {
+        if moved == 0 {
             bail!("The brief is not being prepared.");
         }
         for (position, section) in sections.iter().enumerate() {
             let sources: Vec<&String> = section.sources.iter().take(BRIEF_SOURCES_MAX).collect();
-            sqlx::query(
+            tx.query(
                 "INSERT INTO cairn_brief_sections (brief_id, key, position, title, body, sources_json, edited)
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, 0)",
             )
@@ -175,7 +176,7 @@ impl StorageEngine {
             .bind(title_of(&section.key).unwrap_or_default())
             .bind(section.body.trim())
             .bind(serde_json::to_string(&sources)?)
-            .execute(&mut *tx)
+            .execute()
             .await?;
         }
         tx.commit().await?;
@@ -184,34 +185,35 @@ impl StorageEngine {
 
     /// Records that the job could not write a draft. It never opens CAIRN, and a new draft may be started.
     pub async fn fail_cairn_brief(&self, brief_id: &str, error: &str) -> Result<()> {
-        sqlx::query(
+        self.db.write(
             "UPDATE cairn_briefs SET state = 'failed', error = ?2, finished_at = ?3 WHERE id = ?1 AND state = 'preparing'",
         )
         .bind(brief_id)
         .bind(error)
         .bind(Utc::now().to_rfc3339())
-        .execute(self.db.writer())
+        .execute()
         .await?;
         Ok(())
     }
 
     /// Marks every draft a restart interrupted as failed, so it does not stay "preparing" for good.
     pub async fn fail_interrupted_cairn_briefs(&self, message: &str) -> Result<u64> {
-        Ok(sqlx::query(
-            "UPDATE cairn_briefs SET state = 'failed', error = ?1, finished_at = ?2 WHERE state = 'preparing'",
-        )
-        .bind(message)
-        .bind(Utc::now().to_rfc3339())
-        .execute(self.db.writer())
-        .await?
-        .rows_affected())
+        Ok(self
+            .db
+            .write("UPDATE cairn_briefs SET state = 'failed', error = ?1, finished_at = ?2 WHERE state = 'preparing'")
+            .bind(message)
+            .bind(Utc::now().to_rfc3339())
+            .execute()
+            .await?)
     }
 
     /// One brief by id.
     pub async fn get_cairn_brief(&self, brief_id: &str) -> Result<Option<CairnBrief>> {
-        let row = sqlx::query(sqlx::AssertSqlSafe(brief_select("WHERE b.id = ?1")))
+        let row = self
+            .db
+            .read(brief_select("WHERE b.id = ?1"))
             .bind(brief_id)
-            .fetch_optional(self.reader())
+            .fetch_optional()
             .await?;
         match row {
             Some(row) => Ok(Some(self.brief_from(row).await?)),
@@ -221,12 +223,12 @@ impl StorageEngine {
 
     /// The brief in force in a workspace: the approved one.
     pub async fn current_cairn_brief(&self, workspace_id: &str) -> Result<Option<CairnBrief>> {
-        let row = sqlx::query(sqlx::AssertSqlSafe(brief_select(
-            "WHERE b.workspace_id = ?1 AND b.state = 'approved'",
-        )))
-        .bind(workspace_id)
-        .fetch_optional(self.reader())
-        .await?;
+        let row = self
+            .db
+            .read(brief_select("WHERE b.workspace_id = ?1 AND b.state = 'approved'"))
+            .bind(workspace_id)
+            .fetch_optional()
+            .await?;
         match row {
             Some(row) => Ok(Some(self.brief_from(row).await?)),
             None => Ok(None),
@@ -235,15 +237,17 @@ impl StorageEngine {
 
     /// The newest draft that came after the brief in force: being prepared, waiting for review, failed or rejected.
     pub async fn draft_cairn_brief(&self, workspace_id: &str) -> Result<Option<CairnBrief>> {
-        let row = sqlx::query(sqlx::AssertSqlSafe(brief_select(
-            "WHERE b.workspace_id = ?1 AND b.state IN ('preparing', 'ready', 'failed', 'rejected')
+        let row = self
+            .db
+            .read(brief_select(
+                "WHERE b.workspace_id = ?1 AND b.state IN ('preparing', 'ready', 'failed', 'rejected')
                AND b.version > COALESCE((SELECT MAX(version) FROM cairn_briefs
                                          WHERE workspace_id = ?1 AND state IN ('approved', 'superseded')), 0)
              ORDER BY b.version DESC LIMIT 1",
-        )))
-        .bind(workspace_id)
-        .fetch_optional(self.reader())
-        .await?;
+            ))
+            .bind(workspace_id)
+            .fetch_optional()
+            .await?;
         match row {
             Some(row) => Ok(Some(self.brief_from(row).await?)),
             None => Ok(None),
@@ -254,40 +258,44 @@ impl StorageEngine {
     /// changed, plus the work events on tasks, projects, memory cards, folders and repositories. Figures only; a file's own events are not
     /// counted twice.
     pub async fn brief_changes_since(&self, workspace_id: &str, since: &str) -> Result<i64> {
-        Ok(sqlx::query_scalar::<_, i64>(
-            "SELECT (SELECT COUNT(*) FROM artifacts WHERE workspace_id = ?1 AND updated_at > ?2)
+        Ok(self
+            .db
+            .read(
+                "SELECT (SELECT COUNT(*) FROM artifacts WHERE workspace_id = ?1 AND updated_at > ?2)
                   + (SELECT COUNT(*) FROM workspace_activity WHERE workspace_id = ?1 AND created_at > ?2
                        AND subject_type IN ('task', 'project', 'memory_card', 'folder', 'repository'))",
-        )
-        .bind(workspace_id)
-        .bind(since)
-        .fetch_one(self.reader())
-        .await?)
+            )
+            .bind(workspace_id)
+            .bind(since)
+            .scalar::<i64>()
+            .await?)
     }
 
     /// The files added and the files retired (marked outdated or superseded) since a time, and how many files the workspace has
     /// now (V0.11.295).
     pub async fn brief_drift_counts(&self, workspace_id: &str, since: &str) -> Result<(i64, i64, i64)> {
-        Ok(sqlx::query_as::<_, (i64, i64, i64)>(
-            "SELECT (SELECT COUNT(*) FROM artifacts WHERE workspace_id = ?1 AND created_at > ?2),
+        Ok(self
+            .db
+            .read(
+                "SELECT (SELECT COUNT(*) FROM artifacts WHERE workspace_id = ?1 AND created_at > ?2),
                     (SELECT COUNT(*) FROM artifact_lifecycle WHERE workspace_id = ?1 AND updated_at > ?2
                        AND status IN ('outdated', 'superseded')),
                     (SELECT COUNT(*) FROM artifacts WHERE workspace_id = ?1)",
-        )
-        .bind(workspace_id)
-        .bind(since)
-        .fetch_one(self.reader())
-        .await?)
+            )
+            .bind(workspace_id)
+            .bind(since)
+            .fetch_one_as::<(i64, i64, i64)>()
+            .await?)
     }
 
     /// Whether a workspace has an approved brief, which is what opens CAIRN there.
     pub async fn cairn_ready(&self, workspace_id: &str) -> Result<bool> {
-        Ok(sqlx::query_scalar::<_, i64>(
-            "SELECT EXISTS (SELECT 1 FROM cairn_briefs WHERE workspace_id = ?1 AND state = 'approved')",
-        )
-        .bind(workspace_id)
-        .fetch_one(self.reader())
-        .await?
+        Ok(self
+            .db
+            .read("SELECT COUNT(*) FROM cairn_briefs WHERE workspace_id = ?1 AND state = 'approved'")
+            .bind(workspace_id)
+            .scalar::<i64>()
+            .await?
             != 0)
     }
 
@@ -298,54 +306,58 @@ impl StorageEngine {
                 bail!("A section is at most {BRIEF_SECTION_CHARS} characters.");
             }
         }
-        let waiting: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM cairn_briefs WHERE id = ?1 AND state = 'ready'")
+        let waiting: i64 = self
+            .db
+            .read("SELECT COUNT(*) FROM cairn_briefs WHERE id = ?1 AND state = 'ready'")
             .bind(brief_id)
-            .fetch_one(self.reader())
+            .scalar()
             .await?;
         if waiting == 0 {
             bail!("Only a brief that waits for review can be edited.");
         }
         let changed = match body {
             Some(body) => {
-                sqlx::query("UPDATE cairn_brief_sections SET body = ?3, edited = 1 WHERE brief_id = ?1 AND key = ?2")
+                self.db
+                    .write("UPDATE cairn_brief_sections SET body = ?3, edited = 1 WHERE brief_id = ?1 AND key = ?2")
                     .bind(brief_id)
                     .bind(key)
                     .bind(body.trim())
-                    .execute(self.db.writer())
+                    .execute()
                     .await?
             }
             None => {
-                sqlx::query("DELETE FROM cairn_brief_sections WHERE brief_id = ?1 AND key = ?2")
+                self.db
+                    .write("DELETE FROM cairn_brief_sections WHERE brief_id = ?1 AND key = ?2")
                     .bind(brief_id)
                     .bind(key)
-                    .execute(self.db.writer())
+                    .execute()
                     .await?
             }
         };
-        Ok(changed.rows_affected() > 0)
+        Ok(changed > 0)
     }
 
     /// Signs off a draft that waits for review: it becomes the brief in force and the one it replaces is kept as superseded. Returns none
     /// when the draft is not waiting for review.
     pub async fn approve_cairn_brief(&self, brief_id: &str, actor: &str) -> Result<Option<CairnBrief>> {
-        let mut tx = self.db.writer().begin().await?;
-        let workspace_id: Option<String> =
-            sqlx::query_scalar("SELECT workspace_id FROM cairn_briefs WHERE id = ?1 AND state = 'ready'")
-                .bind(brief_id)
-                .fetch_optional(&mut *tx)
-                .await?;
+        let mut tx = self.db.begin().await?;
+        let workspace_id: Option<String> = tx
+            .query("SELECT workspace_id FROM cairn_briefs WHERE id = ?1 AND state = 'ready'")
+            .bind(brief_id)
+            .scalar_optional()
+            .await?;
         let Some(workspace_id) = workspace_id else {
             return Ok(None);
         };
-        sqlx::query("UPDATE cairn_briefs SET state = 'superseded' WHERE workspace_id = ?1 AND state = 'approved'")
+        tx.query("UPDATE cairn_briefs SET state = 'superseded' WHERE workspace_id = ?1 AND state = 'approved'")
             .bind(&workspace_id)
-            .execute(&mut *tx)
+            .execute()
             .await?;
-        sqlx::query("UPDATE cairn_briefs SET state = 'approved', approved_by = ?2, approved_at = ?3 WHERE id = ?1")
+        tx.query("UPDATE cairn_briefs SET state = 'approved', approved_by = ?2, approved_at = ?3 WHERE id = ?1")
             .bind(brief_id)
             .bind(actor)
             .bind(Utc::now().to_rfc3339())
-            .execute(&mut *tx)
+            .execute()
             .await?;
         tx.commit().await?;
         self.get_cairn_brief(brief_id).await
@@ -353,45 +365,46 @@ impl StorageEngine {
 
     /// Refuses a draft that waits for review. The brief in force, if any, stays. Returns whether it was waiting.
     pub async fn reject_cairn_brief(&self, brief_id: &str) -> Result<bool> {
-        Ok(sqlx::query(
-            "UPDATE cairn_briefs SET state = 'rejected', finished_at = ?2 WHERE id = ?1 AND state = 'ready'",
-        )
-        .bind(brief_id)
-        .bind(Utc::now().to_rfc3339())
-        .execute(self.db.writer())
-        .await?
-        .rows_affected()
+        Ok(self
+            .db
+            .write("UPDATE cairn_briefs SET state = 'rejected', finished_at = ?2 WHERE id = ?1 AND state = 'ready'")
+            .bind(brief_id)
+            .bind(Utc::now().to_rfc3339())
+            .execute()
+            .await?
             > 0)
     }
 
-    async fn brief_from(&self, row: SqliteRow) -> Result<CairnBrief> {
-        let id: String = row.get("id");
-        let sections = sqlx::query(
+    async fn brief_from(&self, row: db::DbRow) -> Result<CairnBrief> {
+        let id: String = row.get("id")?;
+        let sections = self.db.read(
             "SELECT key, title, body, sources_json, edited FROM cairn_brief_sections WHERE brief_id = ?1 ORDER BY position",
         )
         .bind(&id)
-        .fetch_all(self.reader())
+        .fetch_all()
         .await?
         .into_iter()
-        .map(|section| BriefSection {
-            key: section.get("key"),
-            title: section.get("title"),
-            body: section.get("body"),
-            sources: serde_json::from_str(&section.get::<String, _>("sources_json")).unwrap_or_default(),
-            edited: section.get::<i64, _>("edited") != 0,
+        .map(|section| {
+            Ok(BriefSection {
+                key: section.get("key")?,
+                title: section.get("title")?,
+                body: section.get("body")?,
+                sources: serde_json::from_str(&section.get::<String>("sources_json")?).unwrap_or_default(),
+                edited: section.get("edited")?,
+            })
         })
-        .collect();
+        .collect::<Result<_, sqlx::Error>>()?;
         Ok(CairnBrief {
-            workspace_id: row.get("workspace_id"),
-            version: row.get("version"),
-            state: BriefState::parse(&row.get::<String, _>("state")).unwrap_or(BriefState::Failed),
-            model: row.get("model"),
-            error: row.get("error"),
-            job_id: row.get("job_id"),
-            created_at: row.get("created_at"),
-            finished_at: row.get("finished_at"),
-            approved_by_name: row.get("approved_by_name"),
-            approved_at: row.get("approved_at"),
+            workspace_id: row.get("workspace_id")?,
+            version: row.get("version")?,
+            state: BriefState::parse(&row.get::<String>("state")?).unwrap_or(BriefState::Failed),
+            model: row.get("model")?,
+            error: row.get("error")?,
+            job_id: row.get("job_id")?,
+            created_at: row.get("created_at")?,
+            finished_at: row.get("finished_at")?,
+            approved_by_name: row.get("approved_by_name")?,
+            approved_at: row.get("approved_at")?,
             sections,
             id,
         })

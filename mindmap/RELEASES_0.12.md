@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.12 (data foundations)
 
-> **Current:** `V0.12.66` (2026-12-23) · **Next:** the first 🔜 row below
+> **Current:** `V0.12.67` (2026-12-23) · **Next:** the first 🔜 row below
 
 > **Theme:** One storage layer on SQLite and PostgreSQL, safe under many writers, with durable jobs, files that can live elsewhere, and an API a script can rely on · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -90,7 +90,7 @@
 | **V0.12.64** | 🧪 2026-12-23 | DA. PostgreSQL: CAIRN | 🔧 | Port: CAIRN resolution (was V0.11.178) | Port `cairn_resolution.rs` (8) to both databases with the recipe | Its tests pass on both databases and it leaves the owed list |
 | **V0.12.65** | 🧪 2026-12-23 | DA. PostgreSQL: CAIRN | 🔧 | Port: the model catalog | Port `cairn_catalog.rs` (20) to both databases with the recipe | Its tests pass on both databases and it leaves the owed list |
 | **V0.12.66** | 🧪 2026-12-23 | DA. PostgreSQL: CAIRN | 🔧 | Port: CAIRN runs (was V0.11.179) | Port `agent_runs.rs` (5) and `agent_reservations.rs` (4) to both databases with the recipe | Their tests pass on both databases and a PostgreSQL start clears cut-off reservations |
-| **V0.12.67** | 🔜 | DA. PostgreSQL: CAIRN | 🔧 | Port: CAIRN briefs | Port `cairn_brief.rs (18)` to both databases with the recipe | Its tests pass on both databases and it leaves the owed list |
+| **V0.12.67** | 🧪 2026-12-23 | DA. PostgreSQL: CAIRN | 🔧 | Port: CAIRN briefs | Port `cairn_brief.rs (18)` to both databases with the recipe | Its tests pass on both databases and it leaves the owed list |
 | **V0.12.68** | 🔜 | DA. PostgreSQL: CAIRN | 🔧 | Port: abilities | Port `cairn_abilities.rs (16)` to both databases with the recipe | Its tests pass on both databases and it leaves the owed list |
 | **V0.12.69** | 🔜 | DA. PostgreSQL: CAIRN | 🔧 | Port: CAIRN preferences | Port `cairn_preferences.rs (2)` to both databases with the recipe | Its tests pass on both databases and it leaves the owed list |
 | **V0.12.70** | 🔜 | DA. PostgreSQL: CAIRN | 🔧 | Port: CAIRN memory figures | Port `cairn_memory.rs (2)` to both databases with the recipe | Its tests pass on both databases and it leaves the owed list |
