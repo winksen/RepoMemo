@@ -6,17 +6,22 @@ use crate::*;
 pub(crate) const ARCHIVED_SETTING: &str = "archived_at";
 
 /// The ids of the archived workspaces, for `workspace_id NOT IN (...)` in the queries of background work.
-pub(crate) const ARCHIVED_WORKSPACE_IDS: &str =
-    "SELECT id FROM workspaces WHERE json_extract(settings_json, '$.archived_at') IS NOT NULL";
+pub(crate) fn archived_workspace_ids(backend: dialect::Backend) -> String {
+    let archived_at = dialect::json_text(backend, "settings_json", "$.archived_at");
+    format!("SELECT id FROM workspaces WHERE {archived_at} IS NOT NULL")
+}
 
 impl StorageEngine {
     pub async fn workspace_is_archived(&self, workspace_id: &str) -> Result<bool> {
-        Ok(sqlx::query_scalar::<_, i64>(sqlx::AssertSqlSafe(format!(
-            "SELECT COUNT(*) FROM workspaces WHERE id = ?1 AND id IN ({ARCHIVED_WORKSPACE_IDS})"
-        )))
-        .bind(workspace_id)
-        .fetch_one(self.reader())
-        .await?
+        Ok(self
+            .db
+            .read(format!(
+                "SELECT COUNT(*) FROM workspaces WHERE id = ?1 AND id IN ({})",
+                archived_workspace_ids(self.db.backend())
+            ))
+            .bind(workspace_id)
+            .scalar::<i64>()
+            .await?
             > 0)
     }
 

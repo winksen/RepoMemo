@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.12 (data foundations)
 
-> **Current:** `V0.12.17` (2026-12-23) · **Next:** the first 🔜 row below
+> **Current:** `V0.12.18` (2026-12-23) · **Next:** the first 🔜 row below
 
 > **Theme:** One storage layer on SQLite and PostgreSQL, safe under many writers, with durable jobs, files that can live elsewhere, and an API a script can rely on · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -41,7 +41,7 @@
 | **V0.12.15** | 🧪 2026-12-23 | CW. PostgreSQL: accounts and organizations | 🔧 | Storage tests say what the program does | Bring four storage tests up to date with the trash, a third account and the wording of an answer without a model | `cargo test -p repomemo-storage` passes on SQLite |
 | **V0.12.16** | 🧪 2026-12-23 | CW. PostgreSQL: accounts and organizations | 🔧 | Port: organization templates | Port `organization_templates.rs (6)` to both databases with the recipe | Its tests pass on both databases and it leaves the owed list |
 | **V0.12.17** | 🧪 2026-12-23 | CW. PostgreSQL: accounts and organizations | 🔧 | Port: organization CAIRN settings | Port `organization_cairn.rs (5)` to both databases with the recipe | Its tests pass on both databases and it leaves the owed list |
-| **V0.12.18** | 🔜 | CW. PostgreSQL: accounts and organizations | 🔧 | Port: workspace archiving | Port `workspace_archive.rs (1)` to both databases with the recipe | Its tests pass on both databases and it leaves the owed list |
+| **V0.12.18** | 🧪 2026-12-23 | CW. PostgreSQL: accounts and organizations | 🔧 | Port: workspace archiving | Port `workspace_archive.rs (1)` to both databases with the recipe | Its tests pass on both databases and it leaves the owed list |
 | **V0.12.19** | 🔜 | CW. PostgreSQL: accounts and organizations | 🔧 | Port: workspace cleanup | Port `workspace_cleanup.rs (1)` to both databases with the recipe | Its tests pass on both databases and it leaves the owed list |
 | **V0.12.20** | 🔜 | CW. PostgreSQL: accounts and organizations | 🔧 | Port: this computer's sign-in | Port `local_device.rs (4)` to both databases with the recipe | Its tests pass on both databases and it leaves the owed list |
 | **V0.12.21** | 🔜 | CW. PostgreSQL: accounts and organizations | 🔧 | Port: the personal export | Port `personal_export.rs (2)` to both databases with the recipe | Its tests pass on both databases and it leaves the owed list |
