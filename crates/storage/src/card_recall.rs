@@ -21,15 +21,18 @@ impl StorageEngine {
         if query.is_empty() {
             return Ok(Vec::new());
         }
-        Ok(sqlx::query_scalar::<_, String>(
-            "SELECT card_id FROM memory_cards_fts WHERE memory_cards_fts MATCH ?2 AND workspace_id = ?1 \
+        // shortcut: the card index is SQLite's alone; PostgreSQL gets it with the search rows (V0.12.88).
+        Ok(self
+            .db
+            .read(
+                "SELECT card_id FROM memory_cards_fts WHERE memory_cards_fts MATCH ?2 AND workspace_id = ?1 \
              ORDER BY bm25(memory_cards_fts, 4.0, 1.0, 1.0) LIMIT ?3",
-        )
-        .bind(workspace_id)
-        .bind(query)
-        .bind(limit)
-        .fetch_all(self.reader())
-        .await?)
+            )
+            .bind(workspace_id)
+            .bind(query)
+            .bind(limit)
+            .scalar_all::<String>()
+            .await?)
     }
 
     /// The cards with no vector from `model`, or changed since they got one: the id, when it last changed and the text
@@ -40,20 +43,22 @@ impl StorageEngine {
         model: &str,
         limit: i64,
     ) -> Result<Vec<(String, String, String)>> {
-        Ok(sqlx::query_as::<_, (String, String, String)>(
-            "SELECT memory_cards.id, memory_cards.updated_at, \
-                    memory_cards.title || char(10) || char(10) || memory_cards.body_markdown \
+        Ok(self
+            .db
+            .read(
+                "SELECT memory_cards.id, memory_cards.updated_at, \
+                    memory_cards.title || '\n\n' || memory_cards.body_markdown \
              FROM memory_cards \
              LEFT JOIN memory_card_embeddings AS stored ON stored.card_id = memory_cards.id \
              WHERE memory_cards.workspace_id = ?1 AND (stored.card_id IS NULL OR stored.model <> ?2 \
                    OR stored.card_updated_at <> memory_cards.updated_at) \
              ORDER BY memory_cards.updated_at DESC LIMIT ?3",
-        )
-        .bind(workspace_id)
-        .bind(model)
-        .bind(limit)
-        .fetch_all(self.reader())
-        .await?)
+            )
+            .bind(workspace_id)
+            .bind(model)
+            .bind(limit)
+            .fetch_all_as()
+            .await?)
     }
 
     /// Stores the vector of a card as it was at `card_updated_at`. A card deleted in the meantime is left alone.
@@ -65,19 +70,20 @@ impl StorageEngine {
         card_updated_at: &str,
         vector: &[f32],
     ) -> Result<()> {
-        sqlx::query(
-            "INSERT INTO memory_card_embeddings (card_id, workspace_id, model, card_updated_at, vector_blob) \
+        self.db
+            .write(
+                "INSERT INTO memory_card_embeddings (card_id, workspace_id, model, card_updated_at, vector_blob) \
              SELECT id, ?2, ?3, ?4, ?5 FROM memory_cards WHERE id = ?1 \
              ON CONFLICT(card_id) DO UPDATE SET model = excluded.model, \
                  card_updated_at = excluded.card_updated_at, vector_blob = excluded.vector_blob",
-        )
-        .bind(card_id)
-        .bind(workspace_id)
-        .bind(model)
-        .bind(card_updated_at)
-        .bind(encode_embedding(vector))
-        .execute(self.db.writer())
-        .await?;
+            )
+            .bind(card_id)
+            .bind(workspace_id)
+            .bind(model)
+            .bind(card_updated_at)
+            .bind(encode_embedding(vector))
+            .execute()
+            .await?;
         Ok(())
     }
 
@@ -90,13 +96,13 @@ impl StorageEngine {
         query: &[f32],
         limit: usize,
     ) -> Result<Vec<String>> {
-        let rows = sqlx::query_as::<_, (String, Vec<u8>)>(
-            "SELECT card_id, vector_blob FROM memory_card_embeddings WHERE workspace_id = ?1 AND model = ?2",
-        )
-        .bind(workspace_id)
-        .bind(model)
-        .fetch_all(self.reader())
-        .await?;
+        let rows = self
+            .db
+            .read("SELECT card_id, vector_blob FROM memory_card_embeddings WHERE workspace_id = ?1 AND model = ?2 ORDER BY card_id")
+            .bind(workspace_id)
+            .bind(model)
+            .fetch_all_as::<(String, Vec<u8>)>()
+            .await?;
         let mut scored = rows
             .into_iter()
             .filter_map(|(id, blob)| {
@@ -108,5 +114,24 @@ impl StorageEngine {
             .collect::<Vec<_>>();
         scored.sort_by(|left, right| right.0.total_cmp(&left.0));
         Ok(scored.into_iter().take(limit).map(|(_, id)| id).collect())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    crate::tests_postgres::on_both! {
+        async fn a_card_is_embedded_and_found_by_meaning(storage) {
+            let (_, workspace, _) = crate::tests_postgres::person_workspace_file(storage, "guide.md").await;
+            let card = storage.create_memory_card(&workspace, "Retries", "Wait.", "user", None, &[]).await.unwrap();
+            let missing = storage.memory_cards_missing_embeddings(&workspace, "m", 10).await.unwrap();
+            assert_eq!(missing, [(card.id.clone(), card.updated_at.clone(), "Retries\n\nWait.".to_owned())]);
+            storage
+                .upsert_memory_card_embedding(&workspace, "m", &card.id, &card.updated_at, &[1.0, 0.0])
+                .await
+                .unwrap();
+            assert!(storage.memory_cards_missing_embeddings(&workspace, "m", 10).await.unwrap().is_empty());
+            let found = storage.memory_card_ids_by_meaning(&workspace, "m", &[1.0, 0.0], 5).await.unwrap();
+            assert_eq!(found, [card.id]);
+        }
     }
 }
