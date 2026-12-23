@@ -124,47 +124,47 @@ fn connection_secret_context(connection_id: &str) -> String {
     format!("cairn_connections:{connection_id}:api_key")
 }
 
-fn connection_from(row: &SqliteRow) -> CairnConnection {
-    CairnConnection {
-        id: row.get("id"),
-        kind: row.get("kind"),
-        name: row.get("name"),
-        base_url: row.get("base_url"),
-        has_key: row.get::<Option<String>, _>("api_key_sealed").is_some(),
-        locality: row.get("locality"),
-        enabled: row.get::<i64, _>("enabled") != 0,
-        cloud_acknowledged_at: row.get("cloud_acknowledged_at"),
-        cloud_acknowledged_by: row.get("cloud_acknowledged_by"),
-        version: row.get("version"),
-        created_at: row.get("created_at"),
-        updated_at: row.get("updated_at"),
-        updated_by: row.get("updated_by"),
-    }
+fn connection_from(row: &db::DbRow) -> Result<CairnConnection, sqlx::Error> {
+    Ok(CairnConnection {
+        id: row.get("id")?,
+        kind: row.get("kind")?,
+        name: row.get("name")?,
+        base_url: row.get("base_url")?,
+        has_key: row.get::<Option<String>>("api_key_sealed")?.is_some(),
+        locality: row.get("locality")?,
+        enabled: row.get::<i64>("enabled")? != 0,
+        cloud_acknowledged_at: row.get("cloud_acknowledged_at")?,
+        cloud_acknowledged_by: row.get("cloud_acknowledged_by")?,
+        version: row.get("version")?,
+        created_at: row.get("created_at")?,
+        updated_at: row.get("updated_at")?,
+        updated_by: row.get("updated_by")?,
+    })
 }
 
-fn model_from(row: &SqliteRow) -> CairnModel {
-    CairnModel {
-        id: row.get("id"),
-        connection_id: row.get("connection_id"),
-        model_id: row.get("model_id"),
-        display_name: row.get("display_name"),
-        purpose: row.get("purpose"),
-        tool_mode: row.get("tool_mode"),
-        context_tokens: row.get("context_tokens"),
-        vision: row.get::<i64, _>("vision") != 0,
+fn model_from(row: &db::DbRow) -> Result<CairnModel, sqlx::Error> {
+    Ok(CairnModel {
+        id: row.get("id")?,
+        connection_id: row.get("connection_id")?,
+        model_id: row.get("model_id")?,
+        display_name: row.get("display_name")?,
+        purpose: row.get("purpose")?,
+        tool_mode: row.get("tool_mode")?,
+        context_tokens: row.get("context_tokens")?,
+        vision: row.get::<i64>("vision")? != 0,
         evaluation: row
-            .get::<Option<String>, _>("evaluation_json")
+            .get::<Option<String>>("evaluation_json")?
             .and_then(|text| serde_json::from_str(&text).ok()),
-        fallback_model_id: row.get("fallback_model_id"),
+        fallback_model_id: row.get("fallback_model_id")?,
         roles: row
-            .get::<Option<String>, _>("roles_json")
+            .get::<Option<String>>("roles_json")?
             .and_then(|text| serde_json::from_str(&text).ok()),
-        enabled: row.get::<i64, _>("enabled") != 0,
-        version: row.get("version"),
-        created_at: row.get("created_at"),
-        updated_at: row.get("updated_at"),
-        updated_by: row.get("updated_by"),
-    }
+        enabled: row.get::<i64>("enabled")? != 0,
+        version: row.get("version")?,
+        created_at: row.get("created_at")?,
+        updated_at: row.get("updated_at")?,
+        updated_by: row.get("updated_by")?,
+    })
 }
 
 fn checked_name(name: &str, what: &str) -> Result<String> {
@@ -209,29 +209,37 @@ fn roles_json(roles: &Option<Vec<String>>) -> Result<Option<String>> {
 impl StorageEngine {
     /// Every connection, by name.
     pub async fn list_cairn_connections(&self) -> Result<Vec<CairnConnection>> {
-        let rows = sqlx::query("SELECT * FROM cairn_connections ORDER BY name COLLATE NOCASE ASC, id ASC")
-            .fetch_all(self.reader())
+        let rows = self
+            .db
+            .read(format!(
+                "SELECT * FROM cairn_connections ORDER BY {} ASC, id ASC",
+                dialect::ci(self.db.backend(), "name")
+            ))
+            .fetch_all()
             .await?;
-        Ok(rows.iter().map(connection_from).collect())
+        Ok(rows.iter().map(connection_from).collect::<Result<_, _>>()?)
     }
 
     pub async fn get_cairn_connection(&self, id: &str) -> Result<CairnConnection> {
-        let row = sqlx::query("SELECT * FROM cairn_connections WHERE id = ?1")
+        let row = self
+            .db
+            .read("SELECT * FROM cairn_connections WHERE id = ?1")
             .bind(id)
-            .fetch_optional(self.reader())
+            .fetch_optional()
             .await?
             .ok_or_else(|| repomemo_domain::not_found!("The connection was not found."))?;
-        Ok(connection_from(&row))
+        Ok(connection_from(&row)?)
     }
 
     /// The key of a connection, for the server to call the model server with. It is never part of a read the caller serializes.
     pub async fn cairn_connection_key(&self, id: &str) -> Result<Option<String>> {
-        let sealed =
-            sqlx::query_scalar::<_, Option<String>>("SELECT api_key_sealed FROM cairn_connections WHERE id = ?1")
-                .bind(id)
-                .fetch_optional(self.reader())
-                .await?
-                .ok_or_else(|| repomemo_domain::not_found!("The connection was not found."))?;
+        let sealed = self
+            .db
+            .read("SELECT api_key_sealed FROM cairn_connections WHERE id = ?1")
+            .bind(id)
+            .scalar_optional::<Option<String>>()
+            .await?
+            .ok_or_else(|| repomemo_domain::not_found!("The connection was not found."))?;
         sealed
             .map(|sealed| self.secrets.open(&sealed, &connection_secret_context(id)))
             .transpose()
@@ -267,7 +275,7 @@ impl StorageEngine {
             None => None,
         };
         let now = Utc::now().to_rfc3339();
-        sqlx::query(
+        self.db.write(
             "INSERT INTO cairn_connections (id, kind, name, base_url, api_key_sealed, locality, enabled, created_at, updated_at, updated_by,
                cloud_acknowledged_at)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?8, ?9, ?10)",
@@ -282,7 +290,7 @@ impl StorageEngine {
         .bind(&now)
         .bind(actor)
         .bind(acknowledged.then(|| now.clone()))
-        .execute(self.db.writer())
+        .execute()
         .await?;
         self.get_cairn_connection(&id).await
     }
@@ -307,14 +315,15 @@ impl StorageEngine {
             Some("") => None,
             Some(key) => Some(self.secrets.seal(key, &connection_secret_context(id))?),
             None if existing.base_url == base_url => {
-                sqlx::query_scalar::<_, Option<String>>("SELECT api_key_sealed FROM cairn_connections WHERE id = ?1")
+                self.db
+                    .read("SELECT api_key_sealed FROM cairn_connections WHERE id = ?1")
                     .bind(id)
-                    .fetch_one(self.reader())
+                    .scalar::<Option<String>>()
                     .await?
             }
             None => None,
         };
-        let saved = sqlx::query(
+        let saved = self.db.write(
             "UPDATE cairn_connections SET name = ?1, base_url = ?2, api_key_sealed = ?3, locality = ?4, enabled = ?5,
                version = version + 1, updated_at = ?6, updated_by = ?7
              WHERE id = ?8 AND version = ?9",
@@ -328,10 +337,10 @@ impl StorageEngine {
         .bind(actor)
         .bind(id)
         .bind(expected_version)
-        .execute(self.db.writer())
+        .execute()
         .await?;
         let current = self.get_cairn_connection(id).await?;
-        Ok(if saved.rows_affected() == 0 {
+        Ok(if saved == 0 {
             CairnSaved::Stale(current)
         } else {
             CairnSaved::Saved(current)
@@ -340,16 +349,16 @@ impl StorageEngine {
 
     /// Records that an administrator accepted that a cloud connection's models receive what CAIRN sends them.
     pub async fn acknowledge_cairn_connection(&self, id: &str, actor: &str) -> Result<CairnConnection> {
-        let saved = sqlx::query(
+        let saved = self.db.write(
             "UPDATE cairn_connections SET cloud_acknowledged_at = ?1, cloud_acknowledged_by = ?2, version = version + 1, updated_at = ?1
              WHERE id = ?3",
         )
         .bind(Utc::now().to_rfc3339())
         .bind(actor)
         .bind(id)
-        .execute(self.db.writer())
+        .execute()
         .await?;
-        if saved.rows_affected() == 0 {
+        if saved == 0 {
             repomemo_domain::bail_not_found!("The connection was not found.");
         }
         self.get_cairn_connection(id).await
@@ -370,14 +379,14 @@ impl StorageEngine {
         if acknowledged {
             return self.acknowledge_cairn_connection(id, actor).await;
         }
-        sqlx::query(
+        self.db.write(
             "UPDATE cairn_connections SET cloud_acknowledged_at = NULL, cloud_acknowledged_by = NULL, enabled = 0, version = version + 1,
                updated_at = ?1, updated_by = ?2 WHERE id = ?3",
         )
         .bind(Utc::now().to_rfc3339())
         .bind(actor)
         .bind(id)
-        .execute(self.db.writer())
+        .execute()
         .await?;
         self.get_cairn_connection(id).await
     }
@@ -395,18 +404,20 @@ impl StorageEngine {
                 );
             }
         }
-        let mut transaction = self.db.writer().begin().await?;
-        sqlx::query("UPDATE cairn_models SET fallback_model_id = NULL WHERE fallback_model_id IN (SELECT id FROM cairn_models WHERE connection_id = ?1)")
+        let mut transaction = self.db.begin().await?;
+        transaction.query("UPDATE cairn_models SET fallback_model_id = NULL WHERE fallback_model_id IN (SELECT id FROM cairn_models WHERE connection_id = ?1)")
             .bind(id)
-            .execute(&mut *transaction)
+            .execute()
             .await?;
-        sqlx::query("DELETE FROM cairn_models WHERE connection_id = ?1")
+        transaction
+            .query("DELETE FROM cairn_models WHERE connection_id = ?1")
             .bind(id)
-            .execute(&mut *transaction)
+            .execute()
             .await?;
-        sqlx::query("DELETE FROM cairn_connections WHERE id = ?1")
+        transaction
+            .query("DELETE FROM cairn_connections WHERE id = ?1")
             .bind(id)
-            .execute(&mut *transaction)
+            .execute()
             .await?;
         transaction.commit().await?;
         Ok(())
@@ -414,22 +425,27 @@ impl StorageEngine {
 
     /// The models of one connection, or of all, by name.
     pub async fn list_cairn_models(&self, connection_id: Option<&str>) -> Result<Vec<CairnModel>> {
-        let rows = sqlx::query(
-            "SELECT * FROM cairn_models WHERE (?1 IS NULL OR connection_id = ?1) ORDER BY display_name COLLATE NOCASE ASC, id ASC",
-        )
-        .bind(connection_id)
-        .fetch_all(self.reader())
-        .await?;
-        Ok(rows.iter().map(model_from).collect())
+        let rows = self
+            .db
+            .read(format!(
+                "SELECT * FROM cairn_models WHERE connection_id = COALESCE(?1, connection_id) ORDER BY {} ASC, id ASC",
+                dialect::ci(self.db.backend(), "display_name")
+            ))
+            .bind(connection_id)
+            .fetch_all()
+            .await?;
+        Ok(rows.iter().map(model_from).collect::<Result<_, _>>()?)
     }
 
     pub async fn get_cairn_model(&self, id: &str) -> Result<CairnModel> {
-        let row = sqlx::query("SELECT * FROM cairn_models WHERE id = ?1")
+        let row = self
+            .db
+            .read("SELECT * FROM cairn_models WHERE id = ?1")
             .bind(id)
-            .fetch_optional(self.reader())
+            .fetch_optional()
             .await?
             .ok_or_else(|| repomemo_domain::not_found!("The model was not found."))?;
-        Ok(model_from(&row))
+        Ok(model_from(&row)?)
     }
 
     pub async fn create_cairn_model(&self, new: NewCairnModel, actor: &str) -> Result<CairnModel> {
@@ -457,7 +473,7 @@ impl StorageEngine {
         let roles = roles_json(&new.roles)?;
         let id = Uuid::new_v4().to_string();
         let now = Utc::now().to_rfc3339();
-        let inserted = sqlx::query(
+        let inserted = self.db.write(
             "INSERT INTO cairn_models (id, connection_id, model_id, display_name, purpose, tool_mode, context_tokens, vision,
                evaluation_json, fallback_model_id, roles_json, enabled, created_at, updated_at, updated_by)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?13, ?14)",
@@ -476,7 +492,7 @@ impl StorageEngine {
         .bind(new.enabled)
         .bind(now)
         .bind(actor)
-        .execute(self.db.writer())
+        .execute()
         .await;
         match inserted {
             Ok(_) => self.get_cairn_model(&id).await,
@@ -512,7 +528,7 @@ impl StorageEngine {
         )
         .await?;
         let roles = roles_json(&change.roles)?;
-        let saved = sqlx::query(
+        let saved = self.db.write(
             "UPDATE cairn_models SET display_name = ?1, tool_mode = ?2, context_tokens = ?3, vision = ?4, evaluation_json = ?5,
                fallback_model_id = ?6, roles_json = ?7, enabled = ?8, version = version + 1, updated_at = ?9, updated_by = ?10
              WHERE id = ?11 AND version = ?12",
@@ -529,10 +545,10 @@ impl StorageEngine {
         .bind(actor)
         .bind(id)
         .bind(expected_version)
-        .execute(self.db.writer())
+        .execute()
         .await?;
         let current = self.get_cairn_model(id).await?;
-        Ok(if saved.rows_affected() == 0 {
+        Ok(if saved == 0 {
             CairnSaved::Stale(current)
         } else {
             CairnSaved::Saved(current)
@@ -566,11 +582,12 @@ impl StorageEngine {
             );
         }
         if let Some(model_id) = model_id {
-            let named_by =
-                sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM cairn_models WHERE fallback_model_id = ?1")
-                    .bind(model_id)
-                    .fetch_one(self.reader())
-                    .await?;
+            let named_by = self
+                .db
+                .read("SELECT COUNT(*) FROM cairn_models WHERE fallback_model_id = ?1")
+                .bind(model_id)
+                .scalar::<i64>()
+                .await?;
             if named_by > 0 {
                 repomemo_domain::bail_invalid!(
                     "This model is the fallback of another, so it cannot have a fallback itself: a model falls back once."
@@ -590,15 +607,20 @@ impl StorageEngine {
     /// In how many places a model is used: workspace providers that name it, models that name it as their fallback and organizations
     /// that enable it or make it their default. The settings of workspaces that choose models add to this as they arrive.
     pub async fn cairn_model_uses(&self, model_id: &str) -> Result<i64> {
-        let providers = sqlx::query_scalar::<_, i64>(
-            "SELECT COUNT(*) FROM provider_settings WHERE json_extract(metadata_json, '$.cairn_model_id') = ?1",
-        )
-        .bind(model_id)
-        .fetch_one(self.reader())
-        .await?;
-        let fallbacks = sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM cairn_models WHERE fallback_model_id = ?1")
+        let providers = self
+            .db
+            .read(format!(
+                "SELECT COUNT(*) FROM provider_settings WHERE {} = ?1",
+                dialect::json_text(self.db.backend(), "metadata_json", "$.cairn_model_id")
+            ))
             .bind(model_id)
-            .fetch_one(self.reader())
+            .scalar::<i64>()
+            .await?;
+        let fallbacks = self
+            .db
+            .read("SELECT COUNT(*) FROM cairn_models WHERE fallback_model_id = ?1")
+            .bind(model_id)
+            .scalar::<i64>()
             .await?;
         let organizations = self.organizations_using_cairn_model(model_id).await?;
         let workspaces = self.workspaces_using_cairn_model(model_id).await?;
@@ -616,9 +638,10 @@ impl StorageEngine {
                 if uses == 1 { "" } else { "s" }
             );
         }
-        sqlx::query("DELETE FROM cairn_models WHERE id = ?1")
+        self.db
+            .write("DELETE FROM cairn_models WHERE id = ?1")
             .bind(id)
-            .execute(self.db.writer())
+            .execute()
             .await?;
         Ok(())
     }
@@ -683,13 +706,14 @@ mod tests {
             assert!(!read.contains("sealed"), "{read}");
         }
         // It is sealed at rest and opens only for the server.
-        let stored =
-            sqlx::query_scalar::<_, Option<String>>("SELECT api_key_sealed FROM cairn_connections WHERE id = ?1")
-                .bind(&made.id)
-                .fetch_one(storage.db.writer())
-                .await
-                .unwrap()
-                .unwrap();
+        let stored = storage
+            .db
+            .read("SELECT api_key_sealed FROM cairn_connections WHERE id = ?1")
+            .bind(&made.id)
+            .scalar::<Option<String>>()
+            .await
+            .unwrap()
+            .unwrap();
         assert!(!stored.contains("sk-secret-value"));
         assert_eq!(
             storage.cairn_connection_key(&made.id).await.unwrap().as_deref(),
