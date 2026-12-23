@@ -597,7 +597,7 @@ impl StorageEngine {
         let mut tx = self.db.writer().begin().await?;
         sqlx::query("DELETE FROM memory_card_embeddings WHERE workspace_id = ?1")
             .bind(workspace_id)
-            .execute(self.db.writer())
+            .execute(&mut *tx)
             .await?;
         let removed = sqlx::query("DELETE FROM chunk_embeddings WHERE workspace_id = ?1")
             .bind(workspace_id)
