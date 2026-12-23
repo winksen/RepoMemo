@@ -32,6 +32,7 @@ read_in_order! {
     IndexingJobRow { id, workspace_id, source_id, kind, status, stage, progress_current, progress_total, error_message, cancel_requested, created_at, updated_at, attempts, next_attempt_at, artifact_id }
     WorkspaceActivityRow { id, workspace_id, actor_id, actor_email, actor_display_name, action, subject_type, subject_id, summary, created_at }
     ProviderSettingsRow { id, workspace_id, provider_type, name, base_url, model, embedding_model, enabled, metadata_json }
+    SharedNotificationRow { id, workspace_id, notification_type, title, body, href, read_at, created_at }
     MemoryCardRow { id, workspace_id, title, body_markdown, source, confidence, created_at, updated_at, metadata_json }
     MemoryCardSummaryRow { id, workspace_id, title, body_excerpt, source, evidence_count, created_at, updated_at }
     MemoryEvidenceRow { link_id, target_id, target_type, artifact_id, chunk_id, title, path, source_id, heading_path, review_status, start_line, end_line, commit }
