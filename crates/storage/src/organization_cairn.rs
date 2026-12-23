@@ -242,7 +242,9 @@ pub struct OrganizationCairnSettings {
     pub updated_by: Option<String>,
 }
 
-fn settings_from(organization_id: &str, row: Option<SqliteRow>) -> OrganizationCairnSettings {
+type SettingsRow = (i64, String, String, Option<String>);
+
+fn settings_from(organization_id: &str, row: Option<SettingsRow>) -> OrganizationCairnSettings {
     match row {
         None => OrganizationCairnSettings {
             organization_id: organization_id.to_owned(),
@@ -251,25 +253,27 @@ fn settings_from(organization_id: &str, row: Option<SqliteRow>) -> OrganizationC
             updated_at: None,
             updated_by: None,
         },
-        Some(row) => OrganizationCairnSettings {
+        Some((version, policy, updated_at, updated_by)) => OrganizationCairnSettings {
             organization_id: organization_id.to_owned(),
-            version: row.get("version"),
-            policy: serde_json::from_str(&row.get::<String, _>("policy_json")).unwrap_or_default(),
-            updated_at: Some(row.get("updated_at")),
-            updated_by: row.get("updated_by_name"),
+            version,
+            policy: serde_json::from_str(&policy).unwrap_or_default(),
+            updated_at: Some(updated_at),
+            updated_by,
         },
     }
 }
 
-const SELECT_SETTINGS: &str = "SELECT s.version, s.policy_json, s.updated_at, u.display_name AS updated_by_name
+const SELECT_SETTINGS: &str = "SELECT s.version, s.policy_json, s.updated_at, u.display_name
    FROM organization_cairn_settings s LEFT JOIN users u ON u.id = s.updated_by WHERE s.organization_id = ?1";
 
 impl StorageEngine {
     /// The settings of an organization, or the defaults at version 0 when it never saved any.
     pub async fn get_organization_cairn_settings(&self, organization_id: &str) -> Result<OrganizationCairnSettings> {
-        let row = sqlx::query(SELECT_SETTINGS)
+        let row = self
+            .db
+            .read(SELECT_SETTINGS)
             .bind(organization_id)
-            .fetch_optional(self.reader())
+            .fetch_optional_as()
             .await?;
         Ok(settings_from(organization_id, row))
     }
@@ -286,18 +290,18 @@ impl StorageEngine {
         let now = Utc::now().to_rfc3339();
         let json = serde_json::to_string(policy)?;
         let saved = if expected_version == 0 {
-            sqlx::query(
-                "INSERT OR IGNORE INTO organization_cairn_settings (organization_id, policy_json, version, updated_at, updated_by)
-                 VALUES (?1, ?2, 1, ?3, ?4)",
+            self.db.write(
+                "INSERT INTO organization_cairn_settings (organization_id, policy_json, version, updated_at, updated_by)
+                 VALUES (?1, ?2, 1, ?3, ?4) ON CONFLICT DO NOTHING",
             )
             .bind(organization_id)
             .bind(&json)
             .bind(&now)
             .bind(actor)
-            .execute(self.db.writer())
+            .execute()
             .await?
         } else {
-            sqlx::query(
+            self.db.write(
                 "UPDATE organization_cairn_settings SET policy_json = ?2, version = version + 1, updated_at = ?3, updated_by = ?4
                  WHERE organization_id = ?1 AND version = ?5",
             )
@@ -306,11 +310,11 @@ impl StorageEngine {
             .bind(&now)
             .bind(actor)
             .bind(expected_version)
-            .execute(self.db.writer())
+            .execute()
             .await?
         };
         let current = self.get_organization_cairn_settings(organization_id).await?;
-        Ok(if saved.rows_affected() == 0 {
+        Ok(if saved == 0 {
             CairnSaved::Stale(current)
         } else {
             CairnSaved::Saved(current)
@@ -319,14 +323,17 @@ impl StorageEngine {
 
     /// How many organizations enable a model or make it their default.
     pub async fn organizations_using_cairn_model(&self, model_id: &str) -> Result<i64> {
-        Ok(sqlx::query_scalar::<_, i64>(
-            "SELECT COUNT(*) FROM organization_cairn_settings s
-             WHERE EXISTS (SELECT 1 FROM json_each(s.policy_json, '$.enabled_model_ids') WHERE value = ?1)
-                OR json_extract(s.policy_json, '$.default_model_id') = ?1",
-        )
-        .bind(model_id)
-        .fetch_one(self.reader())
-        .await?)
+        let enabled = dialect::json_items(self.db.backend(), "s.policy_json", "$.enabled_model_ids");
+        let default = dialect::json_text(self.db.backend(), "s.policy_json", "$.default_model_id");
+        Ok(self
+            .db
+            .read(format!(
+                "SELECT COUNT(*) FROM organization_cairn_settings s
+             WHERE EXISTS (SELECT 1 FROM {enabled} WHERE value = ?1) OR {default} = ?1"
+            ))
+            .bind(model_id)
+            .scalar::<i64>()
+            .await?)
     }
 }
 
@@ -334,67 +341,64 @@ impl StorageEngine {
 mod tests {
     use super::*;
 
-    #[tokio::test]
-    async fn settings_are_versioned_and_a_stale_save_returns_the_current_ones() {
-        let dir = std::env::temp_dir().join(format!("repomemo-org-cairn-{}", Uuid::new_v4()));
-        let storage = StorageEngine::open(crate::StorageConfig::new(dir.clone()))
-            .await
-            .unwrap();
-        let owner = storage.create_user("owner@example.com", "Owner", "hash").await.unwrap();
-        let organization = storage
-            .create_organization_with(&owner.id, "Org", None, None)
-            .await
-            .unwrap();
-
-        // An organization that never saved any has the defaults at version 0.
-        let none = storage.get_organization_cairn_settings(&organization.id).await.unwrap();
-        assert_eq!(
-            (
-                none.version,
-                none.policy.agent_mode.as_str(),
-                none.policy.enabled_model_ids.len()
-            ),
-            (0, "auto", 0)
-        );
-
-        let policy = OrganizationCairnPolicy {
-            enabled_model_ids: vec!["a".to_owned(), "b".to_owned()],
-            default_model_id: Some("a".to_owned()),
-            agent_mode: "jobs".to_owned(),
-            model_roles: Default::default(),
-            guardrails: Default::default(),
-            instructions: String::new(),
-            knowledge_workspace_id: None,
-            preference_defaults: Default::default(),
-            welcome: Default::default(),
-        };
-        let CairnSaved::Saved(first) = storage
-            .save_organization_cairn_settings(&organization.id, 0, &policy, &owner.id)
-            .await
-            .unwrap()
-        else {
-            panic!("saved")
-        };
-        assert_eq!((first.version, first.updated_by.as_deref()), (1, Some("Owner")));
-        assert_eq!(first.policy, policy);
-
-        // A second first save, and a save on an old version, are stale and change nothing.
-        for old in [0, 5] {
-            let stale = storage
-                .save_organization_cairn_settings(&organization.id, old, &OrganizationCairnPolicy::default(), &owner.id)
+    crate::tests_postgres::on_both! {
+        async fn settings_are_versioned_and_a_stale_save_returns_the_current_ones(storage) {
+                            let owner = storage.create_user("owner@example.com", "Owner", "hash").await.unwrap();
+            let organization = storage
+                .create_organization_with(&owner.id, "Org", None, None)
                 .await
                 .unwrap();
-            assert!(matches!(stale, CairnSaved::Stale(current) if current.version == 1 && current.policy == policy));
+
+            // An organization that never saved any has the defaults at version 0.
+            let none = storage.get_organization_cairn_settings(&organization.id).await.unwrap();
+            assert_eq!(
+                (
+                    none.version,
+                    none.policy.agent_mode.as_str(),
+                    none.policy.enabled_model_ids.len()
+                ),
+                (0, "auto", 0)
+            );
+
+            let policy = OrganizationCairnPolicy {
+                enabled_model_ids: vec!["a".to_owned(), "b".to_owned()],
+                default_model_id: Some("a".to_owned()),
+                agent_mode: "jobs".to_owned(),
+                model_roles: Default::default(),
+                guardrails: Default::default(),
+                instructions: String::new(),
+                knowledge_workspace_id: None,
+                preference_defaults: Default::default(),
+                welcome: Default::default(),
+            };
+            let CairnSaved::Saved(first) = storage
+                .save_organization_cairn_settings(&organization.id, 0, &policy, &owner.id)
+                .await
+                .unwrap()
+            else {
+                panic!("saved")
+            };
+            assert_eq!((first.version, first.updated_by.as_deref()), (1, Some("Owner")));
+            assert_eq!(first.policy, policy);
+            assert_eq!(storage.organizations_using_cairn_model("b").await.unwrap(), 1);
+
+            // A second first save, and a save on an old version, are stale and change nothing.
+            for old in [0, 5] {
+                let stale = storage
+                    .save_organization_cairn_settings(&organization.id, old, &OrganizationCairnPolicy::default(), &owner.id)
+                    .await
+                    .unwrap();
+                assert!(matches!(stale, CairnSaved::Stale(current) if current.version == 1 && current.policy == policy));
+            }
+            let CairnSaved::Saved(second) = storage
+                .save_organization_cairn_settings(&organization.id, 1, &OrganizationCairnPolicy::default(), &owner.id)
+                .await
+                .unwrap()
+            else {
+                panic!("saved")
+            };
+            assert_eq!(second.version, 2);
+            assert_eq!(storage.organizations_using_cairn_model("a").await.unwrap(), 0);
         }
-        let CairnSaved::Saved(second) = storage
-            .save_organization_cairn_settings(&organization.id, 1, &OrganizationCairnPolicy::default(), &owner.id)
-            .await
-            .unwrap()
-        else {
-            panic!("saved")
-        };
-        assert_eq!(second.version, 2);
-        assert_eq!(storage.organizations_using_cairn_model("a").await.unwrap(), 0);
-        let _ = std::fs::remove_dir_all(dir);
     }
 }
