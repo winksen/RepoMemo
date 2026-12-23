@@ -233,6 +233,19 @@ impl Tx {
         query
     }
 
+    /// Keeps other transactions from changing the row `id` of `table`, or taking this lock, until this one ends, so what is read
+    /// next stays true until it is written. SQLite has one connection that writes, so its transactions already take turns.
+    /// Lock a parent before its children, and never two rows of one table, or two transactions can wait for each other.
+    pub(crate) async fn lock(&mut self, table: &'static str, id: &str) -> Result<(), sqlx::Error> {
+        if self.backend() == Backend::Postgres {
+            self.query(format!("SELECT id FROM {table} WHERE id = ?1 FOR NO KEY UPDATE"))
+                .bind(id)
+                .fetch_optional()
+                .await?;
+        }
+        Ok(())
+    }
+
     pub(crate) async fn commit(self) -> Result<(), sqlx::Error> {
         match self {
             Self::Sqlite(tx) => tx.commit().await,

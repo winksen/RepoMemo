@@ -584,6 +584,7 @@ impl StorageEngine {
         let id = Uuid::new_v4().to_string();
         let now = Utc::now().to_rfc3339();
         let mut transaction = self.db.begin().await?;
+        transaction.lock("assistant_conversations", conversation_id).await?;
         transaction.query("INSERT INTO assistant_turns (id, conversation_id, position, label, request_json, reply_json, created_at) VALUES (?1, ?2, (SELECT COALESCE(MAX(position), 0) + 1 FROM assistant_turns WHERE conversation_id = ?2), ?3, ?4, ?5, ?6)")
             .bind(&id)
             .bind(conversation_id)
@@ -622,13 +623,21 @@ impl StorageEngine {
     ) -> Result<TaskChecklistItem> {
         let id = Uuid::new_v4().to_string();
         let now = Utc::now().to_rfc3339();
-        let position: i64 = self
-            .db
-            .read("SELECT COALESCE(MAX(position), -1) + 1 FROM workspace_task_checklist_items WHERE task_id=?1")
-            .bind(task_id)
-            .scalar()
-            .await?;
-        self.db.write("INSERT INTO workspace_task_checklist_items (id,task_id,workspace_id,created_by_user_id,body,position,created_at,updated_at) VALUES (?1,?2,?3,?4,?5,?6,?7,?7)").bind(&id).bind(task_id).bind(workspace_id).bind(user_id).bind(item.body).bind(position).bind(now).execute().await?;
+        let mut tx = self.db.begin().await?;
+        tx.lock("workspace_tasks", task_id).await?;
+        tx.query(
+            "INSERT INTO workspace_task_checklist_items (id, task_id, workspace_id, created_by_user_id, body, position, created_at, updated_at) \
+             VALUES (?1, ?2, ?3, ?4, ?5, (SELECT COALESCE(MAX(position), -1) + 1 FROM workspace_task_checklist_items WHERE task_id = ?2), ?6, ?6)",
+        )
+        .bind(&id)
+        .bind(task_id)
+        .bind(workspace_id)
+        .bind(user_id)
+        .bind(item.body)
+        .bind(now)
+        .execute()
+        .await?;
+        tx.commit().await?;
         self.get_task_checklist_item(&id).await
     }
 
@@ -976,5 +985,29 @@ impl StorageEngine {
         .fetch_one_as::<SharedNotificationRow>()
         .await?;
         Ok(SharedNotification::from(row))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    crate::tests_postgres::on_both! {
+        async fn items_added_at_once_get_a_position_each(storage) {
+            let (user, workspace, _) = crate::tests_postgres::person_workspace_file(storage, "guide.md").await;
+            let new = NewCollaborationTask { title: "First".into(), status: "open".into(), priority: "low".into(), ..Default::default() };
+            let task = storage.create_collaboration_task(&workspace, &user, new).await.unwrap().id;
+            let mut adding = tokio::task::JoinSet::new();
+            for body in ["one", "two", "three", "four", "five", "six"] {
+                let (storage, task, workspace, user) = (storage.clone(), task.clone(), workspace.clone(), user.clone());
+                adding.spawn(async move {
+                    let item = NewTaskChecklistItem { body: body.to_owned() };
+                    storage.create_task_checklist_item(&task, &workspace, &user, item).await.unwrap()
+                });
+            }
+            assert_eq!(adding.join_all().await.len(), 6);
+            let positions: Vec<i64> = storage.list_task_checklist_items(&task).await.unwrap().iter().map(|item| item.position).collect();
+            assert_eq!(positions, [0, 1, 2, 3, 4, 5]);
+        }
     }
 }

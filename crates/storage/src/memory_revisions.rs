@@ -132,6 +132,7 @@ pub(crate) async fn snapshot_memory_card(
             })
         })
         .collect::<Result<Vec<_>, sqlx::Error>>()?;
+    tx.lock("memory_cards", card_id).await?;
     // The cast is for PostgreSQL, which would give the sum a narrower type than it is read as.
     let next = tx
         .query("SELECT CAST(COALESCE(MAX(revision), 0) + 1 AS BIGINT) FROM memory_card_revisions WHERE card_id = ?1")

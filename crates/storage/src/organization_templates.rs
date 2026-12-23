@@ -107,6 +107,7 @@ impl StorageEngine {
         saved_by: &str,
     ) -> Result<()> {
         let mut tx = self.db.begin().await?;
+        tx.lock("organizations", organization_id).await?;
         let owner = tx
             .query("SELECT organization_id FROM organization_templates WHERE template_id = ?1 LIMIT 1")
             .bind(template_id)

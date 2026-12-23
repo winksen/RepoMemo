@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.12.95 (2026-12-23)
+
+Positions without a race
+
+### Fixed
+- Two people adding a checklist item, a chat message, a revision of a memory card or a workspace template at the same moment each get their own position or version on PostgreSQL.
+
+### Checks
+- The storage tests pass on SQLite and clippy passes, run once over V0.12.95 to V0.12.98 together.
+- **Not run on PostgreSQL**, where these races can happen: SQLite has one connection that writes. The CI job *Storage on PostgreSQL 15* runs the same tests there.
+
 ## V0.12.94 (2026-12-23)
 
 No SQLite pool outside the engine
