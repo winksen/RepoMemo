@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.12 (data foundations)
 
-> **Current:** `V0.12.23` (2026-12-23) · **Next:** the first 🔜 row below
+> **Current:** `V0.12.24` (2026-12-23) · **Next:** the first 🔜 row below
 
 > **Theme:** One storage layer on SQLite and PostgreSQL, safe under many writers, with durable jobs, files that can live elsewhere, and an API a script can rely on · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -47,7 +47,7 @@
 | **V0.12.21** | 🧪 2026-12-23 | CW. PostgreSQL: accounts and organizations | 🔧 | Port: the personal export | Port `personal_export.rs (2)` to both databases with the recipe | Its tests pass on both databases and it leaves the owed list |
 | **V0.12.22** | 🧪 2026-12-23 | CX. PostgreSQL: evidence | 🔧 | Port: files (was V0.11.172) | Port `artifacts.rs` (47) to both databases with the recipe | Its tests pass on both databases and it leaves the owed list |
 | **V0.12.23** | 🧪 2026-12-23 | CX. PostgreSQL: evidence | 🔧 | Port: file kinds | Port `artifact_kinds.rs (3)` to both databases with the recipe | Its tests pass on both databases and it leaves the owed list |
-| **V0.12.24** | 🔜 | CX. PostgreSQL: evidence | 🔧 | Port: file labels | Port `artifact_labels.rs (3)` to both databases with the recipe | Its tests pass on both databases and it leaves the owed list |
+| **V0.12.24** | 🧪 2026-12-23 | CX. PostgreSQL: evidence | 🔧 | Port: file labels | Port `artifact_labels.rs (3)` to both databases with the recipe | Its tests pass on both databases and it leaves the owed list |
 | **V0.12.25** | 🔜 | CX. PostgreSQL: evidence | 🔧 | Port: file links | Port `artifact_links.rs (3)` to both databases with the recipe | Its tests pass on both databases and it leaves the owed list |
 | **V0.12.26** | 🔜 | CX. PostgreSQL: evidence | 🔧 | Port: document facts | Port `document_facts.rs (1)` to both databases with the recipe | Its tests pass on both databases and it leaves the owed list |
 | **V0.12.27** | 🔜 | CX. PostgreSQL: evidence | 🔧 | Port: repositories (was V0.11.173) | Port `repo.rs` (28) to both databases with the recipe | Its tests pass on both databases and it leaves the owed list |
