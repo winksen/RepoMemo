@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.12 (data foundations)
 
-> **Current:** `V0.12.72` (2026-12-23) · **Next:** the first 🔜 row below
+> **Current:** `V0.12.73` (2026-12-23) · **Next:** the first 🔜 row below
 
 > **Theme:** One storage layer on SQLite and PostgreSQL, safe under many writers, with durable jobs, files that can live elsewhere, and an API a script can rely on · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -96,7 +96,7 @@
 | **V0.12.70** | 🧪 2026-12-23 | DA. PostgreSQL: CAIRN | 🔧 | Port: CAIRN memory figures | Port `cairn_memory.rs (2)` to both databases with the recipe | Its tests pass on both databases and it leaves the owed list |
 | **V0.12.71** | 🧪 2026-12-23 | DA. PostgreSQL: CAIRN | 🔧 | Port: CAIRN retention | Port `cairn_retention.rs (3)` to both databases with the recipe | Its tests pass on both databases and it leaves the owed list |
 | **V0.12.72** | 🧪 2026-12-23 | DA. PostgreSQL: CAIRN | 🔧 | Port: CAIRN usage | Port `cairn_usage.rs (1)` to both databases with the recipe | Its tests pass on both databases and it leaves the owed list |
-| **V0.12.73** | 🔜 | DA. PostgreSQL: CAIRN | 🔧 | Port: workspace CAIRN settings | Port `workspace_cairn.rs (5)` to both databases with the recipe | Its tests pass on both databases and it leaves the owed list |
+| **V0.12.73** | 🧪 2026-12-23 | DA. PostgreSQL: CAIRN | 🔧 | Port: workspace CAIRN settings | Port `workspace_cairn.rs (5)` to both databases with the recipe | Its tests pass on both databases and it leaves the owed list |
 | **V0.12.74** | 🔜 | DA. PostgreSQL: CAIRN | 🔧 | Port: AI usage | Port `ai_usage.rs (9)` to both databases with the recipe | Its tests pass on both databases and it leaves the owed list |
 | **V0.12.75** | 🔜 | DA. PostgreSQL: CAIRN | 🔧 | Port: routines | Port `agent_routines.rs (19)` to both databases with the recipe | Its tests pass on both databases and it leaves the owed list |
 | **V0.12.76** | 🔜 | DA. PostgreSQL: CAIRN | 🔧 | Port: shared chats | Port `agent_shares.rs (12)` to both databases with the recipe | Its tests pass on both databases and it leaves the owed list |

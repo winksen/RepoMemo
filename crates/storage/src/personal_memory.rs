@@ -209,7 +209,6 @@ mod tests {
     }
 
     crate::tests_postgres::on_both! {
-        #[ignore = "needs workspace_cairn.rs (V0.12.73)"]
         async fn a_run_reads_the_entries_that_apply(storage) {
             let (user, workspace, _) = crate::tests_postgres::person_workspace_file(storage, "guide.md").await;
             storage.add_personal_memory(&user, Some(&workspace), "Here only", None).await.unwrap();

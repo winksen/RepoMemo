@@ -37,8 +37,8 @@ pub struct WorkspaceCairnSettings {
     pub updated_by: Option<String>,
 }
 
-fn settings_from(workspace_id: &str, row: Option<SqliteRow>) -> WorkspaceCairnSettings {
-    match row {
+fn settings_from(workspace_id: &str, row: Option<db::DbRow>) -> Result<WorkspaceCairnSettings> {
+    Ok(match row {
         None => WorkspaceCairnSettings {
             workspace_id: workspace_id.to_owned(),
             version: 0,
@@ -48,25 +48,27 @@ fn settings_from(workspace_id: &str, row: Option<SqliteRow>) -> WorkspaceCairnSe
         },
         Some(row) => WorkspaceCairnSettings {
             workspace_id: workspace_id.to_owned(),
-            version: row.get("version"),
-            policy: serde_json::from_str(&row.get::<String, _>("policy_json")).unwrap_or_default(),
-            updated_at: Some(row.get("updated_at")),
-            updated_by: row.get("updated_by_name"),
+            version: row.get("version")?,
+            policy: serde_json::from_str(&row.get::<String>("policy_json")?).unwrap_or_default(),
+            updated_at: Some(row.get("updated_at")?),
+            updated_by: row.get("updated_by_name")?,
         },
-    }
+    })
 }
 
 impl StorageEngine {
     /// The settings of a workspace, or none at version 0 when it never saved any.
     pub async fn get_workspace_cairn_settings(&self, workspace_id: &str) -> Result<WorkspaceCairnSettings> {
-        let row = sqlx::query(
-            "SELECT s.version, s.policy_json, s.updated_at, u.display_name AS updated_by_name
+        let row = self
+            .db
+            .read(
+                "SELECT s.version, s.policy_json, s.updated_at, u.display_name AS updated_by_name
              FROM workspace_cairn_settings s LEFT JOIN users u ON u.id = s.updated_by WHERE s.workspace_id = ?1",
-        )
-        .bind(workspace_id)
-        .fetch_optional(self.reader())
-        .await?;
-        Ok(settings_from(workspace_id, row))
+            )
+            .bind(workspace_id)
+            .fetch_optional()
+            .await?;
+        settings_from(workspace_id, row)
     }
 
     /// Saves the settings a workspace administrator read at `expected_version` (0 for none yet). A save made on an older version is
@@ -82,18 +84,19 @@ impl StorageEngine {
         let now = Utc::now().to_rfc3339();
         let json = serde_json::to_string(policy)?;
         let saved = if expected_version == 0 {
-            sqlx::query(
-                "INSERT OR IGNORE INTO workspace_cairn_settings (workspace_id, policy_json, version, updated_at, updated_by)
-                 VALUES (?1, ?2, 1, ?3, ?4)",
-            )
-            .bind(workspace_id)
-            .bind(&json)
-            .bind(&now)
-            .bind(actor)
-            .execute(self.db.writer())
-            .await?
+            self.db
+                .write(
+                    "INSERT INTO workspace_cairn_settings (workspace_id, policy_json, version, updated_at, updated_by)
+                 VALUES (?1, ?2, 1, ?3, ?4) ON CONFLICT DO NOTHING",
+                )
+                .bind(workspace_id)
+                .bind(&json)
+                .bind(&now)
+                .bind(actor)
+                .execute()
+                .await?
         } else {
-            sqlx::query(
+            self.db.write(
                 "UPDATE workspace_cairn_settings SET policy_json = ?2, version = version + 1, updated_at = ?3, updated_by = ?4
                  WHERE workspace_id = ?1 AND version = ?5",
             )
@@ -102,11 +105,11 @@ impl StorageEngine {
             .bind(&now)
             .bind(actor)
             .bind(expected_version)
-            .execute(self.db.writer())
+            .execute()
             .await?
         };
         let current = self.get_workspace_cairn_settings(workspace_id).await?;
-        Ok(if saved.rows_affected() == 0 {
+        Ok(if saved == 0 {
             CairnSaved::Stale(current)
         } else {
             CairnSaved::Saved(current)
@@ -115,13 +118,16 @@ impl StorageEngine {
 
     /// How many workspaces offer a model or make it their default.
     pub async fn workspaces_using_cairn_model(&self, model_id: &str) -> Result<i64> {
-        Ok(sqlx::query_scalar::<_, i64>(
-            "SELECT COUNT(*) FROM workspace_cairn_settings s
-             WHERE EXISTS (SELECT 1 FROM json_each(s.policy_json, '$.offered_model_ids') WHERE value = ?1)
-                OR json_extract(s.policy_json, '$.default_model_id') = ?1",
-        )
-        .bind(model_id)
-        .fetch_one(self.reader())
-        .await?)
+        let offered = dialect::json_items(self.db.backend(), "s.policy_json", "$.offered_model_ids");
+        let chosen = dialect::json_text(self.db.backend(), "s.policy_json", "$.default_model_id");
+        Ok(self
+            .db
+            .read(format!(
+                "SELECT COUNT(*) FROM workspace_cairn_settings s
+             WHERE EXISTS (SELECT 1 FROM {offered} WHERE value = ?1) OR {chosen} = ?1"
+            ))
+            .bind(model_id)
+            .scalar::<i64>()
+            .await?)
     }
 }
