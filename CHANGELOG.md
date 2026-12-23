@@ -2,6 +2,16 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.12.4 (2026-12-23)
+
+The test database setting documented
+
+### Added
+- For contributors: the commands guide describes `REPOMEMO_TEST_DATABASE_URL`, the PostgreSQL server the storage tests may use.
+
+### Checks
+- `docs:check` passes for the first time since V0.11.465.
+
 ## V0.12.3 (2026-12-23)
 
 Sixteen routes documented

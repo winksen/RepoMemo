@@ -369,6 +369,11 @@ cargo test
 
 Why: runs unit tests for ingestion rules, content hashing, and future Rust core behavior.
 
+`REPOMEMO_TEST_DATABASE_URL` names a PostgreSQL server the storage tests may use, for example
+`postgres://postgres:throwaway-test@127.0.0.1:55432/postgres`. Each test makes a schema of its own there and drops it. Without it, the
+PostgreSQL half of a test passes without doing anything. Never point it at a database that holds data; the
+[porting recipe](architecture/postgres-porting.md#running-one-module-on-both) starts a throwaway one.
+
 ## Run The Desktop App
 
 ```powershell
