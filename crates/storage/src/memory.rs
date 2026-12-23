@@ -161,6 +161,7 @@ impl StorageEngine {
             None => None,
         };
         let mut tx = self.db.begin().await?;
+        tx.lock("memory_cards", card_id).await?;
         if let Some(expected) = expected_revision {
             let newest = tx
                 .query("SELECT COALESCE(MAX(revision), 0) FROM memory_card_revisions WHERE card_id = ?1")
@@ -626,6 +627,28 @@ mod card_tests {
             assert!(storage.memory_cards_needing_review(&workspace).await.unwrap().is_empty());
             storage.delete_memory_card_by(&card.id, Some(&user)).await.unwrap();
             assert!(storage.list_memory_cards(&workspace).await.unwrap().is_empty());
+        }
+    }
+
+    crate::tests_postgres::on_both! {
+        async fn of_two_saves_made_at_once_one_is_a_conflict(storage) {
+            let (user, workspace, _) = crate::tests_postgres::person_workspace_file(storage, "guide.md").await;
+            let card = storage.create_memory_card(&workspace, "Backoff", "Wait.", "user", None, &[]).await.unwrap().id;
+            let save = |text: &'static str| storage.update_memory_card_by(&card, "Backoff", text, "user", None, None, Some(1), Some(&user));
+            let (left, right) = tokio::join!(save("Wait one second."), save("Wait two seconds."));
+            assert_eq!(usize::from(left.is_ok()) + usize::from(right.is_ok()), 1);
+            assert!(left.err().or(right.err()).unwrap().to_string().contains("was saved again"));
+
+            let new = |title: &str, version| crate::NewCollaborationTask {
+                title: title.into(), status: "open".into(), priority: "low".into(), expected_version: version, ..Default::default()
+            };
+            let task = storage.create_collaboration_task(&workspace, &user, new("Task", None)).await.unwrap();
+            let (left, right) = tokio::join!(
+                storage.update_collaboration_task(&task.id, new("Left", Some(task.version))),
+                storage.update_collaboration_task(&task.id, new("Right", Some(task.version))),
+            );
+            let saved = |update| matches!(update, crate::TaskUpdate::Saved(_));
+            assert_eq!(usize::from(saved(left.unwrap())) + usize::from(saved(right.unwrap())), 1);
         }
     }
 }
