@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.12.21 (2026-12-23)
+
+Port: the personal export
+
+### Changed
+- What the server holds about one person is read through the layer that speaks to SQLite and PostgreSQL. A SQLite server hands over the same file.
+
+### Checks
+- The storage tests of the module pass on SQLite. Clippy passes for the storage crate. On PostgreSQL the test waits for the chats and personal memory, which are ported later in this line.
+- **Not run on PostgreSQL**: no database was available. The CI job *Storage on PostgreSQL 15* runs the same tests there.
+
 ## V0.12.20 (2026-12-23)
 
 Port: this computer's sign-in

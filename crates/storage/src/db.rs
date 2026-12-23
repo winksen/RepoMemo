@@ -143,6 +143,14 @@ pub(crate) enum DbRow {
 }
 
 impl DbRow {
+    /// How many columns the row has.
+    pub(crate) fn len(&self) -> usize {
+        match self {
+            Self::Sqlite(row) => row.len(),
+            Self::Postgres(row) => row.len(),
+        }
+    }
+
     /// The value of column `index`.
     pub(crate) fn get<T: Column>(&self, index: usize) -> Result<T, sqlx::Error> {
         T::read(self, index)

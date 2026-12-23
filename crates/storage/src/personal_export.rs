@@ -15,13 +15,16 @@ impl StorageEngine {
     /// workspace is read for `workspace_ids` only (the ones they still belong to).
     pub async fn personal_data(&self, user_id: &str, workspace_ids: &[String]) -> Result<Value> {
         let ids = serde_json::to_string(workspace_ids)?;
-        let account = sqlx::query("SELECT id, email, display_name, created_at FROM users WHERE id = ?1")
+        let within = format!(
+            "workspace_id IN (SELECT value FROM {})",
+            dialect::json_items(self.db.backend(), "?2", "$")
+        );
+        let (id, email, display_name, created_at) = self
+            .db
+            .read("SELECT id, email, display_name, created_at FROM users WHERE id = ?1")
             .bind(user_id)
-            .fetch_optional(self.reader())
+            .fetch_optional_as::<(String, String, String, String)>()
             .await?
-            .map(|row| {
-                json!({ "id": row.get::<String, _>(0), "email": row.get::<String, _>(1), "display_name": row.get::<String, _>(2), "created_at": row.get::<String, _>(3) })
-            })
             .ok_or_else(|| repomemo_domain::not_found!("The account was not found."))?;
         let sessions = self
             .list_refresh_sessions(user_id, None)
@@ -31,7 +34,7 @@ impl StorageEngine {
             .collect::<Vec<_>>();
         let tokens = self
             .rows(
-                "SELECT name, prefix, CASE WHEN mcp = 1 THEN 'mcp' ELSE scope END, created_at, expires_at, last_used_at, revoked_at FROM personal_access_tokens WHERE user_id = ?1 ORDER BY created_at DESC",
+                "SELECT name, prefix, CASE WHEN mcp = 1 THEN 'mcp' ELSE scope END, created_at, expires_at, last_used_at, revoked_at FROM personal_access_tokens WHERE user_id = ?1 ORDER BY created_at DESC, id",
                 user_id,
                 &ids,
                 false,
@@ -42,9 +45,9 @@ impl StorageEngine {
             .collect::<Vec<_>>();
         let tasks = self
             .rows(
-                "SELECT id, workspace_id, title, CASE WHEN created_by_user_id = ?1 THEN description END, status, priority, due_at, created_at, \
+                &format!("SELECT id, workspace_id, title, CASE WHEN created_by_user_id = ?1 THEN description END, status, priority, due_at, created_at, \
                  CASE WHEN created_by_user_id = ?1 THEN 'made' ELSE 'held' END FROM workspace_tasks \
-                 WHERE (created_by_user_id = ?1 OR assignee_user_id = ?1) AND workspace_id IN (SELECT value FROM json_each(?2)) ORDER BY created_at",
+                 WHERE (created_by_user_id = ?1 OR assignee_user_id = ?1) AND {within} ORDER BY created_at, id"),
                 user_id,
                 &ids,
                 true,
@@ -55,7 +58,7 @@ impl StorageEngine {
             .collect::<Vec<_>>();
         let on_files = self
             .rows(
-                "SELECT id, workspace_id, artifact_id, body, created_at FROM artifact_comments WHERE author_user_id = ?1 AND workspace_id IN (SELECT value FROM json_each(?2)) ORDER BY created_at",
+                &format!("SELECT id, workspace_id, artifact_id, body, created_at FROM artifact_comments WHERE author_user_id = ?1 AND {within} ORDER BY created_at, id"),
                 user_id,
                 &ids,
                 true,
@@ -66,7 +69,7 @@ impl StorageEngine {
             .collect::<Vec<_>>();
         let on_tasks = self
             .rows(
-                "SELECT id, workspace_id, task_id, body, created_at FROM task_comments WHERE author_user_id = ?1 AND workspace_id IN (SELECT value FROM json_each(?2)) ORDER BY created_at",
+                &format!("SELECT id, workspace_id, task_id, body, created_at FROM task_comments WHERE author_user_id = ?1 AND {within} ORDER BY created_at, id"),
                 user_id,
                 &ids,
                 true,
@@ -100,7 +103,7 @@ impl StorageEngine {
         let memory = self.personal_memory(user_id).await?;
         let mut data = json!({
             "exported_at": Utc::now().to_rfc3339(),
-            "account": account,
+            "account": { "id": id, "email": email, "display_name": display_name, "created_at": created_at },
             "sessions": sessions,
             "tokens": tokens,
             "tasks": tasks,
@@ -118,21 +121,56 @@ impl StorageEngine {
 
     /// Rows of text columns for one person; `scoped` also binds the workspaces as `?2`.
     async fn rows(&self, sql: &str, user_id: &str, workspace_ids: &str, scoped: bool) -> Result<Vec<Cells>> {
-        let query = sqlx::query(sqlx::AssertSqlSafe(sql.to_owned())).bind(user_id.to_owned());
-        let rows = if scoped {
-            query.bind(workspace_ids.to_owned())
-        } else {
-            query
-        }
-        .fetch_all(self.reader())
-        .await?;
+        let query = self.db.read(sql).bind(user_id);
+        let rows = if scoped { query.bind(workspace_ids) } else { query }
+            .fetch_all()
+            .await?;
         Ok(rows
             .iter()
-            .map(|row| {
-                (0..row.len())
-                    .map(|index| row.get::<Option<String>, _>(index))
-                    .collect()
-            })
-            .collect())
+            .map(|row| (0..row.len()).map(|index| row.get(index)).collect())
+            .collect::<Result<_, _>>()?)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    crate::tests_postgres::on_both! {
+        #[ignore = "needs chats and personal memory (V0.12.79)"]
+        async fn an_export_holds_the_persons_own_records_of_their_workspaces_only(storage) {
+            let me = storage.create_user("me@example.com", "Me", "hash").await.unwrap();
+            let other = storage.create_user("other@example.com", "Other", "hash").await.unwrap();
+            let mine = storage.create_workspace("Mine").await.unwrap().id;
+            let left = storage.create_workspace("Left").await.unwrap().id;
+            storage.create_personal_token(&me.id, "script", "read", 30).await.unwrap();
+            for (id, workspace, creator, holder) in [
+                ("made", &mine, &me.id, &other.id),
+                ("held", &mine, &other.id, &me.id),
+                ("gone", &left, &me.id, &me.id),
+            ] {
+                storage
+                    .db
+                    .write(
+                        "INSERT INTO workspace_tasks (id, workspace_id, title, description, status, priority, created_by_user_id, assignee_user_id, created_at, updated_at) \
+                         VALUES (?1, ?2, ?1, 'secret', 'todo', 'medium', ?3, ?4, ?1, ?1)",
+                    )
+                    .bind(id)
+                    .bind(workspace)
+                    .bind(creator)
+                    .bind(holder)
+                    .execute()
+                    .await
+                    .unwrap();
+            }
+            let data = storage.personal_data(&me.id, std::slice::from_ref(&mine)).await.unwrap();
+            assert_eq!(data["account"]["email"], "me@example.com");
+            assert_eq!(data["tokens"][0]["scope"], "read");
+            let tasks = data["tasks"].as_array().unwrap();
+            assert_eq!(tasks.iter().map(|task| task["id"].as_str().unwrap()).collect::<Vec<_>>(), ["held", "made"]);
+            // A colleague's description is theirs.
+            assert_eq!((&tasks[0]["description"], &tasks[1]["description"]), (&Value::Null, &json!("secret")));
+            assert!(storage.personal_data("nobody", &[]).await.is_err());
+        }
     }
 }
