@@ -207,6 +207,49 @@ enum Target<'a> {
     Tx(&'a mut Tx),
 }
 
+/// A statement put together piece by piece, for filters that come and go. The text is the program's; every value is bound.
+pub(crate) struct Statement {
+    sql: String,
+    binds: Vec<Val>,
+}
+
+impl Statement {
+    pub(crate) fn new(sql: impl Into<String>) -> Self {
+        Self {
+            sql: sql.into(),
+            binds: Vec::new(),
+        }
+    }
+
+    pub(crate) fn push(&mut self, sql: impl AsRef<str>) -> &mut Self {
+        self.sql.push_str(sql.as_ref());
+        self
+    }
+
+    /// Binds a value and returns its placeholder, for text that a helper of `dialect` writes.
+    pub(crate) fn value(&mut self, value: impl Into<Val>) -> String {
+        self.binds.push(value.into());
+        format!("?{}", self.binds.len())
+    }
+
+    /// Adds the placeholder of a value.
+    pub(crate) fn push_bind(&mut self, value: impl Into<Val>) -> &mut Self {
+        let placeholder = self.value(value);
+        self.push(placeholder)
+    }
+
+    /// Adds `(?1, ?2, …)` with the values, which must not be none.
+    pub(crate) fn push_list<T: Into<Val>>(&mut self, values: impl IntoIterator<Item = T>) -> &mut Self {
+        let placeholders: Vec<_> = values.into_iter().map(|value| self.value(value)).collect();
+        self.push(format!("({})", placeholders.join(", ")))
+    }
+
+    #[cfg(test)]
+    pub(crate) fn sql(&self) -> &str {
+        &self.sql
+    }
+}
+
 /// One statement with its values, run on the connection it was made for.
 pub(crate) struct Query<'a> {
     target: Target<'a>,
@@ -424,6 +467,13 @@ impl Db {
     /// A statement that only looks (SQLite: a read-only connection).
     pub(crate) fn read<'a>(&'a self, sql: impl Into<Cow<'a, str>>) -> Query<'a> {
         Query::new(self.backend(), Target::Read(self), sql)
+    }
+
+    /// A statement that only reads, put together from pieces.
+    pub(crate) fn read_statement(&self, statement: Statement) -> Query<'_> {
+        let mut query = self.read(statement.sql);
+        query.binds = statement.binds;
+        query
     }
 
     /// A statement that writes.

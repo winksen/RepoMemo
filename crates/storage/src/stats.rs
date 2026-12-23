@@ -133,30 +133,20 @@ impl DashboardCount {
     }
 }
 
-fn push_in<'a, T>(query: &mut QueryBuilder<Sqlite>, column: &str, values: Vec<T>)
-where
-    T: 'a + sqlx::Encode<'a, Sqlite> + sqlx::Type<Sqlite> + Send,
-{
-    query.push(" AND ");
-    query.push(column);
-    query.push(" IN (");
-    let mut separated = query.separated(", ");
-    for value in values {
-        separated.push_bind(value);
-    }
-    separated.push_unseparated(")");
+fn push_in(query: &mut db::Statement, column: &str, values: Vec<impl Into<db::Val>>) {
+    query.push(format!(" AND {column} IN ")).push_list(values);
 }
 
-fn push_artifact_filters(query: &mut QueryBuilder<Sqlite>, request: &ArtifactQuery) {
+fn push_artifact_filters(query: &mut db::Statement, backend: dialect::Backend, request: &ArtifactQuery) {
     query.push(" WHERE artifacts.workspace_id = ");
     query.push_bind(&request.workspace_id);
     if !request.text.is_empty() {
-        let text = request.text.to_lowercase();
-        query.push(" AND (instr(lower(artifacts.title), ");
-        query.push_bind(text.clone());
-        query.push(") > 0 OR instr(lower(artifacts.path), ");
-        query.push_bind(text);
-        query.push(") > 0)");
+        let text = query.value(request.text.to_lowercase());
+        query.push(format!(
+            " AND ({} > 0 OR {} > 0)",
+            dialect::position(backend, "lower(artifacts.title)", &text),
+            dialect::position(backend, "lower(artifacts.path)", &text)
+        ));
     }
     if !request.artifact_types.is_empty() {
         push_in(
@@ -230,12 +220,9 @@ fn push_artifact_filters(query: &mut QueryBuilder<Sqlite>, request: &ArtifactQue
                 );
             }
             if !kind.not_artifact_types.is_empty() {
-                query.push(" AND artifacts.type NOT IN (");
-                let mut separated = query.separated(", ");
-                for artifact_type in &kind.not_artifact_types {
-                    separated.push_bind(artifact_type_to_db(artifact_type));
-                }
-                separated.push_unseparated(")");
+                query
+                    .push(" AND artifacts.type NOT IN ")
+                    .push_list(kind.not_artifact_types.iter().map(artifact_type_to_db));
             }
             push_extensions(query, &kind.extensions, false);
             push_extensions(query, &kind.not_extensions, true);
@@ -247,7 +234,7 @@ fn push_artifact_filters(query: &mut QueryBuilder<Sqlite>, request: &ArtifactQue
 
 /// `AND (path ends in one of these)`, or with `negate` none of them. Only letters and digits of an
 /// extension are used, so what arrives from a client can never be a pattern of its own.
-fn push_extensions(query: &mut QueryBuilder<Sqlite>, extensions: &[String], negate: bool) {
+fn push_extensions(query: &mut db::Statement, extensions: &[String], negate: bool) {
     let patterns: Vec<String> = extensions
         .iter()
         .map(|extension| {
@@ -278,18 +265,18 @@ impl StorageEngine {
     /// The files that match, newest change first, and how many match in all
     /// (the page is cut after counting).
     pub async fn query_artifacts(&self, request: &ArtifactQuery) -> Result<(Vec<ArtifactSummary>, i64)> {
-        let mut count = QueryBuilder::<Sqlite>::new("SELECT COUNT(*) FROM artifacts");
-        push_artifact_filters(&mut count, request);
-        let total = count.build_query_scalar::<i64>().fetch_one(self.reader()).await?;
+        let mut count = db::Statement::new("SELECT COUNT(*) FROM artifacts");
+        push_artifact_filters(&mut count, self.db.backend(), request);
+        let total = self.db.read_statement(count).scalar().await?;
 
-        let mut rows = QueryBuilder::<Sqlite>::new(
+        let mut rows = db::Statement::new(
             r#"SELECT artifacts.id, artifacts.workspace_id, artifacts.source_id, sources.name AS source_name,
                  artifacts.type AS artifact_type, artifacts.title, artifacts.path, artifacts.content_hash,
                  artifacts.mime_type, artifacts.language, artifacts.size_bytes, artifacts.created_at,
                  artifacts.updated_at, artifacts.indexed_at
                FROM artifacts JOIN sources ON sources.id = artifacts.source_id"#,
         );
-        push_artifact_filters(&mut rows, request);
+        push_artifact_filters(&mut rows, self.db.backend(), request);
         if let Some(after_id) = &request.after_id {
             rows.push(" AND EXISTS (SELECT 1 FROM artifacts cursor WHERE cursor.id = ")
                 .push_bind(after_id.clone());
@@ -325,9 +312,10 @@ impl StorageEngine {
             rows.push(" OFFSET ");
             rows.push_bind(request.offset.max(0));
         }
-        let page = rows
-            .build_query_as::<ArtifactSummaryRow>()
-            .fetch_all(self.reader())
+        let page = self
+            .db
+            .read_statement(rows)
+            .fetch_all_as::<ArtifactSummaryRow>()
             .await?;
         Ok((page.into_iter().map(ArtifactSummary::from).collect(), total))
     }
@@ -335,41 +323,39 @@ impl StorageEngine {
     /// Counts and sizes by type and language, and how many files were created
     /// and updated since `since` (an RFC 3339 time).
     pub async fn workspace_artifact_stats(&self, workspace_id: &str, since: &str) -> Result<ArtifactStats> {
-        let rows = sqlx::query(
-            r#"SELECT type,
-                 COUNT(*) AS files,
-                 COALESCE(SUM(size_bytes), 0) AS bytes,
-                 COALESCE(SUM(indexed_at IS NOT NULL), 0) AS indexed,
-                 COALESCE(SUM(CASE WHEN indexed_at IS NOT NULL THEN size_bytes ELSE 0 END), 0) AS indexed_bytes,
-                 COALESCE(SUM(created_at >= ?2), 0) AS created_since,
-                 COALESCE(SUM(updated_at >= ?2), 0) AS updated_since
-               FROM artifacts WHERE workspace_id = ?1 GROUP BY type"#,
-        )
-        .bind(workspace_id)
-        .bind(since)
-        .fetch_all(self.reader())
-        .await?;
+        let rows = self
+            .db
+            .read(
+                r#"SELECT type, COUNT(*), CAST(COALESCE(SUM(size_bytes), 0) AS BIGINT), COUNT(indexed_at),
+                 CAST(COALESCE(SUM(CASE WHEN indexed_at IS NOT NULL THEN size_bytes ELSE 0 END), 0) AS BIGINT),
+                 COUNT(CASE WHEN created_at >= ?2 THEN 1 END), COUNT(CASE WHEN updated_at >= ?2 THEN 1 END)
+               FROM artifacts WHERE workspace_id = ?1 GROUP BY type ORDER BY type"#,
+            )
+            .bind(workspace_id)
+            .bind(since)
+            .fetch_all_as::<(String, i64, i64, i64, i64, i64, i64)>()
+            .await?;
         let mut stats = ArtifactStats::default();
-        for row in rows {
-            stats.indexed += row.get::<i64, _>("indexed");
-            stats.total_bytes += row.get::<i64, _>("bytes");
-            stats.indexed_bytes += row.get::<i64, _>("indexed_bytes");
-            stats.created_since += row.get::<i64, _>("created_since");
-            stats.updated_since += row.get::<i64, _>("updated_since");
-            stats.by_type.push((
-                artifact_type_from_db(&row.get::<String, _>("type")),
-                row.get("files"),
-                row.get("bytes"),
-            ));
+        for (artifact_type, files, bytes, indexed, indexed_bytes, created_since, updated_since) in rows {
+            stats.indexed += indexed;
+            stats.total_bytes += bytes;
+            stats.indexed_bytes += indexed_bytes;
+            stats.created_since += created_since;
+            stats.updated_since += updated_since;
+            stats
+                .by_type
+                .push((artifact_type_from_db(&artifact_type), files, bytes));
         }
-        stats.by_language = sqlx::query_as::<_, (String, i64)>(
-            r#"SELECT language, COUNT(*) FROM artifacts
+        stats.by_language = self
+            .db
+            .read(
+                r#"SELECT language, COUNT(*) FROM artifacts
                WHERE workspace_id = ?1 AND language IS NOT NULL AND trim(language) != ''
-               GROUP BY language"#,
-        )
-        .bind(workspace_id)
-        .fetch_all(self.reader())
-        .await?;
+               GROUP BY language ORDER BY language"#,
+            )
+            .bind(workspace_id)
+            .fetch_all_as::<(String, i64)>()
+            .await?;
         Ok(stats)
     }
 
@@ -380,36 +366,47 @@ impl StorageEngine {
         workspace_id: &str,
         reviewed_since: &str,
     ) -> Result<WorkspaceReviewFigures> {
-        let (repositories, in_sync) = sqlx::query_as::<_, (i64, i64)>(
-            "SELECT COUNT(*), COALESCE(SUM(status = 'ready'), 0) FROM sources WHERE workspace_id = ?1 AND type = 'git_repo'",
+        let (repositories, in_sync) = self.db.read(
+            "SELECT COUNT(*), COUNT(CASE WHEN status = 'ready' THEN 1 END) FROM sources WHERE workspace_id = ?1 AND type = 'git_repo'",
         )
         .bind(workspace_id)
-        .fetch_one(self.reader())
+        .fetch_one_as::<(i64, i64)>()
         .await?;
-        let reviewed_recently = sqlx::query_scalar::<_, i64>(
+        let reviewed_recently = self.db.read(
             "SELECT COUNT(*) FROM artifact_lifecycle WHERE workspace_id = ?1 AND reviewed_at IS NOT NULL AND reviewed_at >= ?2",
         )
         .bind(workspace_id)
         .bind(reviewed_since)
-        .fetch_one(self.reader())
+        .scalar::<i64>()
         .await?;
         // A repository's own overview is not a file that repeats another.
-        let duplicate_files = sqlx::query_scalar::<_, i64>(
-            r#"SELECT COALESCE(SUM(copies - 1), 0) FROM (
+        let duplicate_files = self
+            .db
+            .read(
+                r#"SELECT CAST(COALESCE(SUM(copies - 1), 0) AS BIGINT) FROM (
                  SELECT COUNT(*) AS copies FROM artifacts
                  WHERE workspace_id = ?1 AND type != 'repository'
                  GROUP BY content_hash HAVING COUNT(*) > 1
-               )"#,
-        )
-        .bind(workspace_id)
-        .fetch_one(self.reader())
-        .await?;
+               ) AS repeated"#,
+            )
+            .bind(workspace_id)
+            .scalar::<i64>()
+            .await?;
         Ok(WorkspaceReviewFigures {
             repositories,
             repositories_in_sync: in_sync,
             reviewed_recently,
             duplicate_files,
         })
+    }
+
+    /// `(SELECT … ?1)` over a list of workspaces, and the list to bind as `?1`.
+    fn named_workspaces(&self, workspace_ids: &[String]) -> Result<(String, String)> {
+        let items = dialect::json_items(self.db.backend(), "?1", "$");
+        Ok((
+            format!("(SELECT value FROM {items})"),
+            serde_json::to_string(workspace_ids)?,
+        ))
     }
 
     /// The dashboard figures of several workspaces in three queries.
@@ -429,26 +426,24 @@ impl StorageEngine {
                 )
             })
             .collect();
+        let (named, ids) = self.named_workspaces(workspace_ids)?;
         for (table, condition) in [
             ("artifacts", ""),
             ("memory_cards", ""),
             ("workspace_tasks", " AND status IN ('open', 'in_progress')"),
         ] {
-            let mut query = QueryBuilder::<Sqlite>::new(format!(
-                "SELECT workspace_id, COUNT(*) AS total FROM {table} WHERE workspace_id IN ("
-            ));
-            let mut separated = query.separated(", ");
-            for id in workspace_ids {
-                separated.push_bind(id.clone());
-            }
-            separated.push_unseparated(")");
-            query.push(condition);
-            query.push(" GROUP BY workspace_id");
-            for row in query.build().fetch_all(self.reader()).await? {
-                let Some(entry) = by_workspace.get_mut(&row.get::<String, _>("workspace_id")) else {
+            let totals = self
+                .db
+                .read(format!(
+                    "SELECT workspace_id, COUNT(*) FROM {table} WHERE workspace_id IN {named}{condition} GROUP BY workspace_id"
+                ))
+                .bind(&ids)
+                .fetch_all_as::<(String, i64)>()
+                .await?;
+            for (workspace_id, total) in totals {
+                let Some(entry) = by_workspace.get_mut(&workspace_id) else {
                     continue;
                 };
-                let total = row.get::<i64, _>("total");
                 match table {
                     "artifacts" => entry.artifacts = total,
                     "memory_cards" => entry.memory_cards = total,
@@ -457,17 +452,17 @@ impl StorageEngine {
             }
         }
         // The bytes of the files, in one more query over the same table.
-        let mut sizes = QueryBuilder::<Sqlite>::new(
-            "SELECT workspace_id, COALESCE(SUM(size_bytes), 0) AS bytes FROM artifacts WHERE workspace_id IN (",
-        );
-        let mut separated = sizes.separated(", ");
-        for id in workspace_ids {
-            separated.push_bind(id.clone());
-        }
-        separated.push_unseparated(") GROUP BY workspace_id");
-        for row in sizes.build().fetch_all(self.reader()).await? {
-            if let Some(entry) = by_workspace.get_mut(&row.get::<String, _>("workspace_id")) {
-                entry.artifact_bytes = row.get::<i64, _>("bytes");
+        let sizes = self
+            .db
+            .read(format!(
+                "SELECT workspace_id, CAST(COALESCE(SUM(size_bytes), 0) AS BIGINT) FROM artifacts WHERE workspace_id IN {named} GROUP BY workspace_id"
+            ))
+            .bind(&ids)
+            .fetch_all_as::<(String, i64)>()
+            .await?;
+        for (workspace_id, bytes) in sizes {
+            if let Some(entry) = by_workspace.get_mut(&workspace_id) {
+                entry.artifact_bytes = bytes;
             }
         }
         Ok(workspace_ids.iter().filter_map(|id| by_workspace.remove(id)).collect())
@@ -484,22 +479,19 @@ impl StorageEngine {
         if workspace_ids.is_empty() {
             return Ok(days);
         }
-        let mut query = QueryBuilder::<Sqlite>::new(
-            "SELECT workspace_id, substr(created_at, 1, 10) AS day, COUNT(*) AS total, COALESCE(SUM(size_bytes), 0) AS bytes FROM artifacts WHERE workspace_id IN (",
-        );
-        let mut separated = query.separated(", ");
-        for id in workspace_ids {
-            separated.push_bind(id.clone());
-        }
-        separated.push_unseparated(") AND created_at >= ");
-        query.push_bind(since_day.to_owned());
-        query.push(" GROUP BY workspace_id, day ORDER BY day");
-        for row in query.build().fetch_all(self.reader()).await? {
-            days.entry(row.get::<String, _>("workspace_id")).or_default().push((
-                row.get::<String, _>("day"),
-                row.get::<i64, _>("total"),
-                row.get::<i64, _>("bytes"),
-            ));
+        let (named, ids) = self.named_workspaces(workspace_ids)?;
+        let rows = self
+            .db
+            .read(format!(
+                "SELECT workspace_id, substr(created_at, 1, 10) AS day, COUNT(*), CAST(COALESCE(SUM(size_bytes), 0) AS BIGINT) \
+                 FROM artifacts WHERE workspace_id IN {named} AND created_at >= ?2 GROUP BY workspace_id, day ORDER BY day, workspace_id"
+            ))
+            .bind(ids)
+            .bind(since_day)
+            .fetch_all_as::<(String, String, i64, i64)>()
+            .await?;
+        for (workspace_id, day, total, bytes) in rows {
+            days.entry(workspace_id).or_default().push((day, total, bytes));
         }
         Ok(days)
     }
@@ -514,44 +506,43 @@ impl StorageEngine {
         if workspace_ids.is_empty() {
             return Ok(HashMap::new());
         }
-        let mut query = QueryBuilder::<Sqlite>::new(format!(
-            "SELECT workspace_id, COUNT(*) AS total FROM {} WHERE workspace_id IN (",
-            what.table()
-        ));
-        let mut separated = query.separated(", ");
-        for id in workspace_ids {
-            separated.push_bind(id.clone());
-        }
-        separated.push_unseparated(") GROUP BY workspace_id");
-        let mut counts = HashMap::new();
-        for row in query.build().fetch_all(self.reader()).await? {
-            counts.insert(row.get::<String, _>("workspace_id"), row.get::<i64, _>("total"));
-        }
-        Ok(counts)
+        let (named, ids) = self.named_workspaces(workspace_ids)?;
+        let counts = self
+            .db
+            .read(format!(
+                "SELECT workspace_id, COUNT(*) FROM {} WHERE workspace_id IN {named} GROUP BY workspace_id",
+                what.table()
+            ))
+            .bind(ids)
+            .fetch_all_as::<(String, i64)>()
+            .await?;
+        Ok(counts.into_iter().collect())
     }
 
     /// Bytes of evidence a workspace holds: its files' sizes, and the earlier
     /// versions kept of files that were uploaded again.
     pub async fn workspace_stored_bytes(&self, workspace_id: &str) -> Result<i64> {
-        Ok(sqlx::query_scalar::<_, i64>(
-            r#"
-            SELECT (SELECT COALESCE(SUM(size_bytes), 0) FROM artifacts WHERE workspace_id = ?1)
-                 + (SELECT COALESCE(SUM(size_bytes), 0) FROM artifact_versions WHERE workspace_id = ?1)
+        Ok(self
+            .db
+            .read(
+                r#"
+            SELECT CAST((SELECT COALESCE(SUM(size_bytes), 0) FROM artifacts WHERE workspace_id = ?1)
+                 + (SELECT COALESCE(SUM(size_bytes), 0) FROM artifact_versions WHERE workspace_id = ?1) AS BIGINT)
             "#,
-        )
-        .bind(workspace_id)
-        .fetch_one(self.reader())
-        .await?)
+            )
+            .bind(workspace_id)
+            .scalar::<i64>()
+            .await?)
     }
 
     /// Workspaces the person owns.
     pub async fn count_owned_workspaces(&self, user_id: &str) -> Result<i64> {
-        Ok(sqlx::query_scalar::<_, i64>(
-            "SELECT COUNT(*) FROM workspace_memberships WHERE user_id = ?1 AND role = 'owner'",
-        )
-        .bind(user_id)
-        .fetch_one(self.reader())
-        .await?)
+        Ok(self
+            .db
+            .read("SELECT COUNT(*) FROM workspace_memberships WHERE user_id = ?1 AND role = 'owner'")
+            .bind(user_id)
+            .scalar::<i64>()
+            .await?)
     }
 
     /// Writes a consistent copy of the database to `target`, which must not
@@ -571,41 +562,27 @@ impl StorageEngine {
     /// passages, vectors, memory cards and their links, evidence states,
     /// health decisions and the providers.
     pub async fn workspace_content_version(&self, workspace_id: &str) -> Result<String> {
-        let row = sqlx::query(
+        let row = self.db.read(
             r#"SELECT
                  (SELECT COUNT(*) || ':' || COALESCE(MAX(updated_at), '') || ':' || COALESCE(MAX(indexed_at), '')
                     || ':' || COALESCE(SUM(index_version), 0)
-                    FROM artifacts WHERE workspace_id = ?1) AS files,
-                 (SELECT COUNT(*) FROM chunks WHERE workspace_id = ?1) AS passages,
-                 (SELECT COUNT(*) FROM chunk_embeddings WHERE workspace_id = ?1) AS vectors,
-                 (SELECT COUNT(*) || ':' || COALESCE(MAX(updated_at), '') FROM memory_cards WHERE workspace_id = ?1) AS cards,
-                 (SELECT COUNT(*) FROM links WHERE workspace_id = ?1) AS links,
-                 (SELECT COUNT(*) || ':' || COALESCE(MAX(updated_at), '') FROM artifact_lifecycle WHERE workspace_id = ?1) AS states,
-                 (SELECT COUNT(*) FROM workspace_health_actions WHERE workspace_id = ?1) AS decisions,
-                 (SELECT COUNT(*) || ':' || COALESCE(MAX(updated_at), '') FROM provider_settings WHERE workspace_id = ?1) AS providers,
-                 (SELECT COUNT(*) FROM repo_files WHERE removed_at IS NULL AND artifact_id IN
-                    (SELECT id FROM artifacts WHERE workspace_id = ?1)) AS repo_files"#,
+                    FROM artifacts WHERE workspace_id = ?1),
+                 (SELECT CAST(COUNT(*) AS TEXT) FROM chunks WHERE workspace_id = ?1),
+                 (SELECT CAST(COUNT(*) AS TEXT) FROM chunk_embeddings WHERE workspace_id = ?1),
+                 (SELECT COUNT(*) || ':' || COALESCE(MAX(updated_at), '') FROM memory_cards WHERE workspace_id = ?1),
+                 (SELECT CAST(COUNT(*) AS TEXT) FROM links WHERE workspace_id = ?1),
+                 (SELECT COUNT(*) || ':' || COALESCE(MAX(updated_at), '') FROM artifact_lifecycle WHERE workspace_id = ?1),
+                 (SELECT CAST(COUNT(*) AS TEXT) FROM workspace_health_actions WHERE workspace_id = ?1),
+                 (SELECT COUNT(*) || ':' || COALESCE(MAX(updated_at), '') FROM provider_settings WHERE workspace_id = ?1),
+                 (SELECT CAST(COUNT(*) AS TEXT) FROM repo_files WHERE removed_at IS NULL AND artifact_id IN
+                    (SELECT id FROM artifacts WHERE workspace_id = ?1))"#,
         )
         .bind(workspace_id)
-        .fetch_one(self.reader())
+        .fetch_one()
         .await?;
-        let mut parts = Vec::new();
-        for column in [
-            "files",
-            "passages",
-            "vectors",
-            "cards",
-            "links",
-            "states",
-            "decisions",
-            "providers",
-            "repo_files",
-        ] {
-            let value = row
-                .try_get::<String, _>(column)
-                .or_else(|_| row.try_get::<i64, _>(column).map(|number| number.to_string()))?;
-            parts.push(value);
-        }
+        let parts = (0..row.len())
+            .map(|index| row.get(index))
+            .collect::<Result<Vec<String>, _>>()?;
         Ok(parts.join("|"))
     }
 }
@@ -623,12 +600,104 @@ mod tests {
             indexed: Some(true),
             ..Default::default()
         };
-        let mut query = QueryBuilder::<Sqlite>::new("SELECT 1 FROM artifacts");
-        push_artifact_filters(&mut query, &request);
-        let sql = query.sql().as_str().to_owned();
-        assert!(sql.contains("instr(lower(artifacts.title), ?"));
+        let mut query = db::Statement::new("SELECT 1 FROM artifacts");
+        push_artifact_filters(&mut query, dialect::Backend::Sqlite, &request);
+        let sql = query.sql();
+        assert!(sql.contains("instr(lower(artifacts.title),?"));
         assert!(sql.contains("lower(artifacts.language) IN (?"));
         assert!(sql.contains("artifacts.indexed_at IS NOT NULL"));
         assert!(!sql.contains("Markdown"), "values never enter the statement text");
+    }
+    crate::tests_postgres::on_both! {
+        async fn files_are_filtered_ordered_paged_and_counted(storage) {
+            let (user, workspace, guide) = crate::tests_postgres::person_workspace_file(storage, "Guide.md").await;
+            let other = storage.create_workspace("Other").await.unwrap().id;
+            let notes = crate::tests_postgres::add_file(storage, &workspace, "notes.txt").await;
+            let code = crate::tests_postgres::add_file(storage, &workspace, "main.rs").await;
+            for (id, kind, language, bytes, time) in [
+                (&guide, "markdown_doc", "Markdown", 10_i64, "2026-12-01T00:00:00+00:00"),
+                (&notes, "file", "", 30, "2026-12-02T00:00:00+00:00"),
+                (&code, "code_file", "Rust", 20, "2026-12-03T00:00:00+00:00"),
+            ] {
+                storage
+                    .db
+                    .write("UPDATE artifacts SET type = ?2, language = ?3, size_bytes = ?4, created_at = ?5, updated_at = ?5 WHERE id = ?1")
+                    .bind(id)
+                    .bind(kind)
+                    .bind(language)
+                    .bind(bytes)
+                    .bind(time)
+                    .execute()
+                    .await
+                    .unwrap();
+            }
+            storage.db.write("UPDATE artifacts SET indexed_at = '2026-12-04' WHERE id = ?1").bind(&code).execute().await.unwrap();
+            let folder = storage.create_folder(&workspace, None, "Docs", None).await.unwrap().id;
+            storage.set_artifact_folder(&guide, Some(&folder)).await.unwrap();
+            storage.db.write("UPDATE artifacts SET updated_at = '2026-12-01T00:00:00+00:00' WHERE id = ?1").bind(&guide).execute().await.unwrap();
+
+            let all = || ArtifactQuery { workspace_id: workspace.clone(), ..Default::default() };
+            let kind = |extensions: &[&str], not: &[&str]| KindFilter {
+                extensions: extensions.iter().map(|text| (*text).to_owned()).collect(),
+                not_extensions: not.iter().map(|text| (*text).to_owned()).collect(),
+                ..Default::default()
+            };
+            let source = storage.get_artifact(&guide).await.unwrap().summary.source_id;
+            let (g, n, c) = ("Guide.md", "notes.txt", "main.rs");
+            let mut typed = kind(&[], &[]);
+            typed.not_artifact_types = vec![ArtifactType::CodeFile, ArtifactType::File];
+            for (request, expected) in [
+                (all(), vec![c, n, g]),
+                (ArtifactQuery { text: "GUIDE".into(), ..all() }, vec![g]),
+                (ArtifactQuery { artifact_types: vec![ArtifactType::File, ArtifactType::CodeFile], ..all() }, vec![c, n]),
+                (ArtifactQuery { languages: vec!["rust".into()], ..all() }, vec![c]),
+                (ArtifactQuery { source_ids: vec!["none".into()], ..all() }, vec![]),
+                (ArtifactQuery { source_ids: vec![source], ..all() }, vec![c, n, g]),
+                (ArtifactQuery { indexed: Some(true), ..all() }, vec![c]),
+                (ArtifactQuery { indexed: Some(false), ..all() }, vec![n, g]),
+                (ArtifactQuery { in_folder: Some(folder.clone()), ..all() }, vec![g]),
+                (ArtifactQuery { top_level_only: true, ..all() }, vec![c, n]),
+                (ArtifactQuery { label_id: Some("none".into()), ..all() }, vec![]),
+                (ArtifactQuery { ledger_only: true, hide_quarantined: true, ..all() }, vec![c, n, g]),
+                (ArtifactQuery { modified_after: Some("2026-12-02".into()), modified_before: Some("2026-12-03".into()), ..all() }, vec![n]),
+                (ArtifactQuery { min_bytes: Some(20), ..all() }, vec![c, n]),
+                (ArtifactQuery { kinds: vec![kind(&["MD"], &[]), kind(&["txt"], &[])], ..all() }, vec![n, g]),
+                (ArtifactQuery { kinds: vec![kind(&[], &["md", "txt"])], ..all() }, vec![c]),
+                (ArtifactQuery { kinds: vec![typed], ..all() }, vec![g]),
+                (ArtifactQuery { sort: Some(ArtifactSort::Size), descending: true, ..all() }, vec![n, c, g]),
+                (ArtifactQuery { sort: Some(ArtifactSort::Title), ..all() }, vec![g, c, n]),
+                (ArtifactQuery { sort: Some(ArtifactSort::Title), after_id: Some(guide.clone()), ..all() }, vec![c, n]),
+                (ArtifactQuery { after_id: Some(notes.clone()), ..all() }, vec![g]),
+            ] {
+                let (page, _) = storage.query_artifacts(&request).await.unwrap();
+                assert_eq!(page.iter().map(|file| file.title.as_str()).collect::<Vec<_>>(), expected, "{request:?}");
+            }
+            let (page, total) = storage.query_artifacts(&ArtifactQuery { limit: Some(1), offset: 1, ..all() }).await.unwrap();
+            assert_eq!((page.len(), page[0].title.as_str(), total), (1, n, 3));
+
+            let stats = storage.workspace_artifact_stats(&workspace, "2026-12-02").await.unwrap();
+            assert_eq!((stats.indexed, stats.total_bytes, stats.indexed_bytes), (1, 60, 20));
+            assert_eq!((stats.created_since, stats.updated_since, stats.by_type.len()), (2, 2, 3));
+            assert_eq!(stats.by_language, [("Markdown".to_owned(), 1), ("Rust".to_owned(), 1)]);
+            storage.db.write("UPDATE artifacts SET content_hash = (SELECT MIN(hash) FROM blobs)").execute().await.unwrap();
+            let figures = storage.workspace_review_figures(&workspace, "2026-01-01").await.unwrap();
+            assert_eq!((figures.repositories, figures.repositories_in_sync, figures.duplicate_files), (0, 0, 2));
+
+            let ids = [workspace.clone(), other.clone()];
+            let counts = storage.dashboard_counts(&ids).await.unwrap();
+            assert_eq!((counts[0].artifacts, counts[0].artifact_bytes, counts[1].artifacts), (3, 60, 0));
+            let days = storage.dashboard_evidence_days(&ids, "2026-12-02").await.unwrap();
+            assert_eq!(
+                days[&workspace],
+                [("2026-12-02".to_owned(), 1, 30), ("2026-12-03".to_owned(), 1, 20)]
+            );
+            assert_eq!(storage.dashboard_count(DashboardCount::Sources, &ids).await.unwrap()[&workspace], 1);
+            assert_eq!(storage.workspace_stored_bytes(&workspace).await.unwrap(), 60);
+            assert_eq!(storage.count_owned_workspaces(&user).await.unwrap(), 0);
+            assert_eq!(
+                storage.workspace_content_version(&other).await.unwrap(),
+                "0:::0|0|0|0:|0|0:|0|0:|0"
+            );
+        }
     }
 }

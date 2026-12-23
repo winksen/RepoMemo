@@ -41,6 +41,8 @@ self.db.read("SELECT deactivated_at FROM users WHERE id = ?1")
 
 **A sub-query in `FROM`.** PostgreSQL 15 wants a name for it: `FROM (SELECT …) AS kept`.
 
+**A statement with filters that come and go.** sqlx's `QueryBuilder` knows one database. `db::Statement` takes its place: `push` adds text, `push_bind` and `push_list` add bound values, `value` binds one and returns its placeholder for a helper of `dialect`; `self.db.read_statement(statement)` runs it (`query_artifacts` in `stats.rs`). A fixed statement over a list of ids needs none of it: bind the list as JSON and write `IN (SELECT value FROM {items})` with `dialect::json_items(backend, "?1", "$")`.
+
 **An ordered union.** PostgreSQL orders a `UNION` by its column names only. Put the union in a sub-query with named columns and order outside it (`owned_places` in `accounts.rs`).
 
 **`instr`.** `dialect::position(backend, haystack, needle)` writes `instr` on SQLite and `strpos` on PostgreSQL.
