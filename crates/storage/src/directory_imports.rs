@@ -16,12 +16,12 @@ impl StorageEngine {
         workspace_id: &str,
         source_key: &str,
     ) -> Result<std::collections::HashMap<String, ImportedFile>> {
-        let rows = sqlx::query_as::<_, (String, String, String)>(
+        let rows = self.db.read(
             "SELECT path, artifact_id, source_hash FROM directory_imports WHERE workspace_id = ?1 AND source_key = ?2",
         )
         .bind(workspace_id)
         .bind(source_key)
-        .fetch_all(self.reader())
+        .fetch_all_as::<(String, String, String)>()
         .await?;
         Ok(rows
             .into_iter()
@@ -46,20 +46,21 @@ impl StorageEngine {
         artifact_id: &str,
         source_hash: &str,
     ) -> Result<()> {
-        sqlx::query(
-            r#"INSERT INTO directory_imports (workspace_id, source_key, path, artifact_id, source_hash, updated_at)
+        self.db
+            .write(
+                r#"INSERT INTO directory_imports (workspace_id, source_key, path, artifact_id, source_hash, updated_at)
                VALUES (?1, ?2, ?3, ?4, ?5, ?6)
                ON CONFLICT(workspace_id, source_key, path) DO UPDATE SET artifact_id = excluded.artifact_id,
                  source_hash = excluded.source_hash, updated_at = excluded.updated_at"#,
-        )
-        .bind(workspace_id)
-        .bind(source_key)
-        .bind(path)
-        .bind(artifact_id)
-        .bind(source_hash)
-        .bind(Utc::now().to_rfc3339())
-        .execute(self.db.writer())
-        .await?;
+            )
+            .bind(workspace_id)
+            .bind(source_key)
+            .bind(path)
+            .bind(artifact_id)
+            .bind(source_hash)
+            .bind(Utc::now().to_rfc3339())
+            .execute()
+            .await?;
         Ok(())
     }
 
@@ -79,6 +80,26 @@ impl StorageEngine {
         match found {
             Some(folder) => Ok(folder.id),
             None => Ok(self.create_folder(workspace_id, parent_id, name, created_by).await?.id),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    crate::tests_postgres::on_both! {
+        async fn a_second_run_knows_what_the_first_brought_in(storage) {
+            let (_, workspace, file) = crate::tests_postgres::person_workspace_file(storage, "guide.md").await;
+            for hash in ["h1", "h2"] {
+                storage.record_directory_import_file(&workspace, "docs", "guide.md", &file, hash).await.unwrap();
+            }
+            let known = storage.directory_import_files(&workspace, "docs").await.unwrap();
+            assert_eq!((known.len(), known["guide.md"].source_hash.as_str()), (1, "h2"));
+            assert!(storage.directory_import_files(&workspace, "other").await.unwrap().is_empty());
+
+            let top = storage.ensure_folder(&workspace, None, "Docs", None).await.unwrap();
+            let below = storage.ensure_folder(&workspace, Some(&top), "Docs", None).await.unwrap();
+            assert_ne!(top, below);
+            assert_eq!(storage.ensure_folder(&workspace, Some(&top), "Docs", None).await.unwrap(), below);
         }
     }
 }

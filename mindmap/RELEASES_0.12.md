@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.12 (data foundations)
 
-> **Current:** `V0.12.29` (2026-12-23) · **Next:** the first 🔜 row below
+> **Current:** `V0.12.30` (2026-12-23) · **Next:** the first 🔜 row below
 
 > **Theme:** One storage layer on SQLite and PostgreSQL, safe under many writers, with durable jobs, files that can live elsewhere, and an API a script can rely on · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -53,7 +53,7 @@
 | **V0.12.27** | 🧪 2026-12-23 | CX. PostgreSQL: evidence | 🔧 | Port: repositories (was V0.11.173) | Port `repo.rs` (28) to both databases with the recipe | Its tests pass on both databases and it leaves the owed list |
 | **V0.12.28** | 🧪 2026-12-23 | CX. PostgreSQL: evidence | 🔧 | Port: connectors | Port `connectors.rs (7)` to both databases with the recipe | Its tests pass on both databases and it leaves the owed list |
 | **V0.12.29** | 🧪 2026-12-23 | CX. PostgreSQL: evidence | 🔧 | Port: connector quarantine | Port `connector_quarantine.rs (4)` to both databases with the recipe | Its tests pass on both databases and it leaves the owed list |
-| **V0.12.30** | 🔜 | CX. PostgreSQL: evidence | 🔧 | Port: directory imports | Port `directory_imports.rs (2)` to both databases with the recipe | Its tests pass on both databases and it leaves the owed list |
+| **V0.12.30** | 🧪 2026-12-23 | CX. PostgreSQL: evidence | 🔧 | Port: directory imports | Port `directory_imports.rs (2)` to both databases with the recipe | Its tests pass on both databases and it leaves the owed list |
 | **V0.12.31** | 🔜 | CX. PostgreSQL: evidence | 🔧 | Port: integrations in archives | Port `archive_integrations.rs (4)` to both databases with the recipe | Its tests pass on both databases and it leaves the owed list |
 | **V0.12.32** | 🔜 | CX. PostgreSQL: evidence | 🔧 | Port: trash (was V0.11.174) | Port `trash.rs` (16) to both databases with the recipe | Its tests pass on both databases and it leaves the owed list |
 | **V0.12.33** | 🔜 | CX. PostgreSQL: evidence | 🔧 | Port: publications | Port `publications.rs (10)` to both databases with the recipe | Its tests pass on both databases and it leaves the owed list |
