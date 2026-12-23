@@ -170,7 +170,7 @@ pub(crate) struct WorkspaceActivityRow {
     pub(crate) created_at: String,
 }
 
-#[derive(Debug, sqlx::FromRow)]
+#[derive(Debug)]
 pub(crate) struct CollaborationTaskRow {
     pub(crate) id: String,
     pub(crate) workspace_id: String,

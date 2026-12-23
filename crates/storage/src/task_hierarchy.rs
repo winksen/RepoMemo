@@ -2,7 +2,7 @@
 //! that is too deep. A parent that is completed hides none of its sub-tasks: they stay listed and open.
 
 use super::*;
-use crate::collaboration::TASK_SELECT;
+use crate::collaboration::task_select;
 
 /// The deepest a tree of tasks may go, counting the top task as level 1.
 pub const MAX_TASK_DEPTH: usize = 5;
@@ -10,11 +10,11 @@ pub const MAX_TASK_DEPTH: usize = 5;
 impl StorageEngine {
     /// The direct sub-tasks of a task, open ones first.
     pub async fn list_child_tasks(&self, task_id: &str) -> Result<Vec<CollaborationTask>> {
-        let rows = sqlx::query_as::<_, CollaborationTaskRow>(sqlx::AssertSqlSafe(format!(
-            "{TASK_SELECT} WHERE task.parent_task_id = ?1 ORDER BY CASE WHEN task.status = 'done' THEN 1 ELSE 0 END, task.number ASC"
-        )))
+        let rows = self.db.read(format!(
+            "{} WHERE task.parent_task_id = ?1 ORDER BY CASE WHEN task.status = 'done' THEN 1 ELSE 0 END, task.number ASC", task_select(self.db.backend())
+        ))
         .bind(task_id)
-        .fetch_all(self.reader())
+        .fetch_all_as::<CollaborationTaskRow>()
         .await?;
         Ok(rows.into_iter().map(CollaborationTask::from).collect())
     }
@@ -25,11 +25,12 @@ impl StorageEngine {
         let mut found: Vec<String> = Vec::new();
         let mut at = task_id.to_owned();
         for _ in 0..=MAX_TASK_DEPTH * 4 {
-            let parent: Option<Option<String>> =
-                sqlx::query_scalar("SELECT parent_task_id FROM workspace_tasks WHERE id = ?1")
-                    .bind(&at)
-                    .fetch_optional(self.reader())
-                    .await?;
+            let parent: Option<Option<String>> = self
+                .db
+                .read("SELECT parent_task_id FROM workspace_tasks WHERE id = ?1")
+                .bind(&at)
+                .scalar_optional()
+                .await?;
             match parent.flatten() {
                 Some(parent) if !found.contains(&parent) => {
                     found.push(parent.clone());
@@ -48,11 +49,12 @@ impl StorageEngine {
         while !level.is_empty() && height <= MAX_TASK_DEPTH {
             let mut next = Vec::new();
             for id in &level {
-                let children: Vec<String> =
-                    sqlx::query_scalar("SELECT id FROM workspace_tasks WHERE parent_task_id = ?1")
-                        .bind(id)
-                        .fetch_all(self.reader())
-                        .await?;
+                let children: Vec<String> = self
+                    .db
+                    .read("SELECT id FROM workspace_tasks WHERE parent_task_id = ?1")
+                    .bind(id)
+                    .scalar_all()
+                    .await?;
                 next.extend(children);
             }
             if next.is_empty() {

@@ -1,8 +1,7 @@
 use super::*;
 
-/// The columns and joins every task read shares; each query adds its own WHERE and ORDER BY. A ported query takes them from
-/// `task_select`.
-pub(crate) const TASK_SELECT: &str = r#"
+/// The columns and joins every task read shares; each query adds its own WHERE and ORDER BY. Read it with `task_select`.
+const TASK_SELECT: &str = r#"
     SELECT
       task.id,
       task.workspace_id,
