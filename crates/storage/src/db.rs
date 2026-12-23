@@ -17,6 +17,7 @@ use sqlx::{
 use crate::dialect::{self, Backend};
 
 /// A value bound to a placeholder. Flags are integers (`1` or `0`), on both databases.
+#[derive(Clone)]
 pub(crate) enum Val {
     Text(Option<String>),
     Int(Option<i64>),
@@ -303,6 +304,33 @@ impl Statement {
     }
 }
 
+/// Whether PostgreSQL ended a statement only because another writer was in its way (a serialization failure or a deadlock), so the
+/// same work can succeed when it is done again.
+pub(crate) fn lost_to_another_writer(error: &sqlx::Error) -> bool {
+    error
+        .as_database_error()
+        .and_then(|error| error.code())
+        .is_some_and(|code| matches!(code.as_ref(), "40001" | "40P01"))
+}
+
+/// Runs one statement of its own again when it lost to another writer, as SQLite's `busy_timeout` waits for its turn.
+/// shortcut: a transaction is not run again, its caller gets the error (the server answers "try again"); give `begin` a closure to
+/// repeat when that message is seen in practice.
+async fn retried<T, F>(mut run: impl FnMut() -> F) -> Result<T, sqlx::Error>
+where
+    F: std::future::Future<Output = Result<T, sqlx::Error>>,
+{
+    for wait in [20, 100] {
+        match run().await {
+            Err(error) if lost_to_another_writer(&error) => {
+                tokio::time::sleep(std::time::Duration::from_millis(wait)).await;
+            }
+            done => return done,
+        }
+    }
+    run().await
+}
+
 /// One statement with its values, run on the connection it was made for.
 pub(crate) struct Query<'a> {
     target: Target<'a>,
@@ -388,7 +416,7 @@ impl<'a> Query<'a> {
             Target::Tx(Tx::Postgres(tx)) => on_postgres::execute(&mut **tx, &sql, binds).await,
             Target::Read(db) | Target::Write(db) => match &db.pools {
                 Pools::Sqlite { writer, .. } => on_sqlite::execute(writer, &sql, binds).await,
-                Pools::Postgres(pool) => on_postgres::execute(pool, &sql, binds).await,
+                Pools::Postgres(pool) => retried(|| on_postgres::execute(pool, &sql, binds.clone())).await,
             },
         }
     }
@@ -424,7 +452,7 @@ impl<'a> Query<'a> {
                     .into_iter()
                     .map(DbRow::Sqlite)
                     .collect(),
-                Pools::Postgres(pool) => on_postgres::fetch_all(pool, &sql, binds)
+                Pools::Postgres(pool) => retried(|| on_postgres::fetch_all(pool, &sql, binds.clone()))
                     .await?
                     .into_iter()
                     .map(DbRow::Postgres)
@@ -454,7 +482,7 @@ impl<'a> Query<'a> {
                 Pools::Sqlite { writer, .. } => {
                     on_sqlite::fetch_optional(writer, &sql, binds).await?.map(DbRow::Sqlite)
                 }
-                Pools::Postgres(pool) => on_postgres::fetch_optional(pool, &sql, binds)
+                Pools::Postgres(pool) => retried(|| on_postgres::fetch_optional(pool, &sql, binds.clone()))
                     .await?
                     .map(DbRow::Postgres),
             },
@@ -602,6 +630,44 @@ impl Db {
                 writer.close().await;
             }
             Pools::Postgres(pool) => pool.close().await,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    crate::tests_postgres::on_both! {
+        async fn a_write_that_a_deadlock_ends_is_done_once(storage) {
+            let one = storage.create_user("a@example.com", "A", "hash").await.unwrap().id;
+            let two = storage.create_user("b@example.com", "B", "hash").await.unwrap().id;
+            if storage.db.backend() == Backend::Sqlite {
+                return; // one connection writes, so two writers never wait for each other
+            }
+            // The transaction holds `two` and then wants `one`; the statement takes `one` (its first row) and wants `two`.
+            let mut tx = storage.db.begin().await.unwrap();
+            tx.lock("users", &two).await.unwrap();
+            let statement = {
+                let (storage, one, two) = (storage.clone(), one.clone(), two.clone());
+                tokio::spawn(async move {
+                    storage.db.write(
+                        "WITH first AS MATERIALIZED (SELECT id FROM users WHERE id = ?1 FOR UPDATE), \
+                              second AS MATERIALIZED (SELECT id FROM users WHERE id = ?2 AND EXISTS (SELECT 1 FROM first) FOR UPDATE) \
+                         UPDATE users SET display_name = display_name || '!' WHERE id IN (SELECT id FROM second)",
+                    )
+                    .bind(&one)
+                    .bind(&two)
+                    .execute()
+                    .await
+                })
+            };
+            tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+            // Whichever of the two PostgreSQL ends, the statement is written once.
+            let _ = tx.lock("users", &one).await;
+            drop(tx);
+            assert_eq!(statement.await.unwrap().unwrap(), 1);
+            assert_eq!(storage.find_user(&two).await.unwrap().unwrap().display_name, "B!");
         }
     }
 }

@@ -29,6 +29,8 @@ self.db.read("SELECT deactivated_at FROM users WHERE id = ?1")
 
 **A read that decides a write.** SQLite runs one writing transaction at a time; PostgreSQL runs many, and each reads what the others have not committed yet as absent. Inside the transaction, call `tx.lock("workspace_tasks", task_id)` on the parent row before a `MAX(position)`, a count or a "does it exist" that the insert depends on (V0.12.95). Better, let one statement or a unique constraint decide.
 
+**A deadlock.** PostgreSQL ends one of two writers that wait for each other. A statement run with `self.db.write` is run again by itself (V0.12.99); a transaction is not, and its caller gets an error the server answers with "try again". Take locks in the same order everywhere: a parent before its children.
+
 **A row read as a tuple or a struct.** Read it by position: a tuple is `fetch_all_as::<(String, i64)>()` (also `fetch_optional_as`, `scalar_all`). `sqlx::query_as` and `query_scalar` calls convert one to one. A struct that derived `sqlx::FromRow` is named in `read_in_order!` in `rows.rs` instead. Every statement that fills it selects all its columns, in that order.
 
 **A flag.** Flags are `BIGINT` holding 0 or 1 on both. Bind a Rust `bool` (it is sent as 0 or 1), compare with `= 1` or `= 0` (`CASE WHEN ?2 = 1`, never `CASE WHEN ?2`), read as `bool` or `i64`. A test that produces a flag is a boolean on PostgreSQL and an integer on SQLite, so wrap it: `CAST(CASE WHEN EXISTS (…) THEN 1 ELSE 0 END AS BIGINT)` instead of `EXISTS (…)` or `x IS NOT NULL`. Never add a boolean to a number (`+ (?2 IS NULL)`).

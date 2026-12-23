@@ -124,6 +124,9 @@ pub(crate) fn map_storage_error(error: anyhow::Error) -> ApiError {
         Some((ErrorKind::Conflict, message)) => ApiError::conflict(message),
         Some((ErrorKind::Forbidden, message)) => ApiError::forbidden_because(message),
         None if repomemo_storage::is_unique_violation(&error) => ApiError::conflict("This record already exists."),
+        None if repomemo_storage::is_write_conflict(&error) => {
+            ApiError::conflict("Someone else was changing the same thing at that moment. Try again.")
+        }
         None if repomemo_storage::is_row_not_found(&error) => ApiError::not_found("It was not found."),
         None => ApiError::internal(error),
     }

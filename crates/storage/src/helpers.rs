@@ -364,6 +364,14 @@ pub fn is_row_not_found(error: &anyhow::Error) -> bool {
         .any(|error| matches!(error, sqlx::Error::RowNotFound))
 }
 
+/// Whether PostgreSQL gave up on this work only because someone else was writing the same rows; doing it again can succeed.
+pub fn is_write_conflict(error: &anyhow::Error) -> bool {
+    error
+        .chain()
+        .filter_map(|cause| cause.downcast_ref::<sqlx::Error>())
+        .any(db::lost_to_another_writer)
+}
+
 /// Whether an error is a database uniqueness violation (a duplicate row), as
 /// opposed to every other way a statement can fail.
 pub fn is_unique_violation(error: &anyhow::Error) -> bool {
