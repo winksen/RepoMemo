@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.12 (data foundations)
 
-> **Current:** `V0.12.95` (2026-12-23) · **Next:** the first 🔜 row below
+> **Current:** `V0.12.96` (2026-12-23) · **Next:** the first 🔜 row below
 
 > **Theme:** One storage layer on SQLite and PostgreSQL, safe under many writers, with durable jobs, files that can live elsewhere, and an API a script can rely on · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -119,7 +119,7 @@
 | **V0.12.93** | 🧪 2026-12-23 | DC. PostgreSQL: search, jobs and many writers | 🔧 | Jobs on PostgreSQL (was V0.11.185) | Port `jobs.rs` (17) and recover interrupted jobs at start | A restart recovers interrupted jobs on PostgreSQL as on SQLite |
 | **V0.12.94** | 🧪 2026-12-23 | DB. PostgreSQL: system and archives | 🔧 | No SQLite pool outside the engine | Remove `reader()` and `writer()` from modules' reach once the owed list is empty | The crate does not compile with a new direct use of a SQLite pool |
 | **V0.12.95** | 🧪 2026-12-23 | DC. PostgreSQL: search, jobs and many writers | 🐞 | Positions without a race (was V0.11.186) | Make the 13 `MAX(position)` reads safe with a row lock or one statement | Two people adding a checklist item at once get two positions |
-| **V0.12.96** | 🔜 | DC. PostgreSQL: search, jobs and many writers | 🐞 | Counters without a race | Raise task numbers, versions and usage counters in one statement | Fifty concurrent task creations give fifty different numbers |
+| **V0.12.96** | 🧪 2026-12-23 | DC. PostgreSQL: search, jobs and many writers | 🐞 | Counters without a race | Raise task numbers, versions and usage counters in one statement | Fifty concurrent task creations give fifty different numbers |
 | **V0.12.97** | 🔜 | DC. PostgreSQL: search, jobs and many writers | 🐞 | Uniqueness kept by the database | Replace checks made before an insert with a unique constraint and a readable refusal | Two people creating one label at once get one label and one message |
 | **V0.12.98** | 🔜 | DC. PostgreSQL: search, jobs and many writers | 🐞 | Version checks under many writers | Compare and change a version in one statement everywhere an edit conflict is detected | Two simultaneous saves give one success and one conflict panel on PostgreSQL |
 | **V0.12.99** | 🔜 | DC. PostgreSQL: search, jobs and many writers | 🔧 | Transactions retried on PostgreSQL (was V0.11.187) | Retry serialization failures and deadlocks where SQLite's busy errors are retried | A forced deadlock test writes once and returns success |

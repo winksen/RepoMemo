@@ -13,6 +13,7 @@ impl StorageEngine {
     /// Reserves `tokens` for a run of `user_id`, or `None` when that person already has a run that has not finished.
     pub async fn reserve_agent_run(&self, user_id: &str, workspace_id: &str, tokens: i64) -> Result<Option<String>> {
         let mut transaction = self.db.begin().await?;
+        transaction.lock("users", user_id).await?;
         let cutoff = (Utc::now() - chrono::Duration::minutes(STALE_AFTER_MINUTES)).to_rfc3339();
         transaction
             .query("DELETE FROM agent_run_reservations WHERE started_at < ?1")

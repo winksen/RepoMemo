@@ -101,6 +101,7 @@ impl StorageEngine {
         };
         let day = today();
         let mut tx = self.db.begin().await?;
+        tx.lock("workspaces", workspace_id).await?;
         let spent: i64 = tx.query(
             "SELECT CAST(COALESCE(SUM(calls), 0) AS BIGINT) FROM ai_usage_daily WHERE workspace_id = ?1 AND day = ?2",
         )
@@ -297,5 +298,27 @@ mod tests {
         let vision = rows.iter().find(|row| row.kind == "vision").unwrap();
         assert_eq!((vision.calls, vision.refused), (1, 2));
         let _ = std::fs::remove_dir_all(dir);
+    }
+
+    crate::tests_postgres::on_both! {
+        async fn counters_keep_every_change_made_at_once(storage) {
+            let (user, workspace, _) = crate::tests_postgres::person_workspace_file(storage, "guide.md").await;
+            let mut adding = tokio::task::JoinSet::new();
+            for at in 0..50 {
+                let (storage, workspace, user) = (storage.clone(), workspace.clone(), user.clone());
+                adding.spawn(async move {
+                    let task = crate::NewCollaborationTask {
+                        title: format!("Task {at}"), status: "open".into(), priority: "low".into(), ..Default::default()
+                    };
+                    let key = storage.create_collaboration_task(&workspace, &user, task).await.unwrap().key;
+                    let spend = storage.spend_ai_calls(&workspace, "vision", 1, 20).await.unwrap();
+                    (key, spend.allowed, storage.reserve_agent_run(&user, &workspace, 1).await.unwrap().is_some())
+                });
+            }
+            let done = adding.join_all().await;
+            assert_eq!(done.iter().map(|(key, ..)| key).collect::<std::collections::HashSet<_>>().len(), 50);
+            assert_eq!(done.iter().filter(|(_, allowed, _)| *allowed).count(), 20, "never past the limit");
+            assert_eq!(done.iter().filter(|(.., reserved)| *reserved).count(), 1, "one run at a time");
+        }
     }
 }
