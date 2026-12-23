@@ -319,7 +319,6 @@ mod tests {
     use super::*;
 
     crate::tests_postgres::on_both! {
-        #[ignore = "needs trash (V0.12.32)"]
         async fn an_item_of_a_tracker_follows_the_tracker(storage) {
             let workspace = storage.create_workspace("Tracker").await.unwrap().id;
             let address = "https://example.com/acme/app";

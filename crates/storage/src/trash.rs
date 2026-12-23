@@ -56,12 +56,18 @@ pub struct TrashRestore {
     pub citations: Vec<RestoredCitation>,
 }
 
-async fn json_value(tx: &mut sqlx::Transaction<'_, Sqlite>, sql: &'static str, id: &str) -> Result<Value> {
-    let text: Option<String> = sqlx::query_scalar(sql)
-        .bind(id)
-        .fetch_optional(&mut **tx)
-        .await?
-        .flatten();
+/// What `sql` builds with `json_object` and `json_group_array`, which PostgreSQL calls by other names and gives back in a type of
+/// its own.
+async fn json_value(tx: &mut db::Tx, sql: &'static str, id: &str) -> Result<Value> {
+    let sql = match tx.backend() {
+        dialect::Backend::Sqlite => sql.to_owned(),
+        dialect::Backend::Postgres => format!(
+            "SELECT CAST(({}) AS TEXT)",
+            sql.replace("json_group_array(", "json_agg(")
+                .replace("json_object(", "json_build_object(")
+        ),
+    };
+    let text: Option<String> = tx.query(sql).bind(id).scalar_optional().await?.flatten();
     Ok(text
         .and_then(|text| serde_json::from_str(&text).ok())
         .unwrap_or(Value::Null))
@@ -75,44 +81,37 @@ fn optional_text(value: &Value, key: &str) -> Option<String> {
     value.get(key).and_then(Value::as_str).map(str::to_owned)
 }
 
-async fn known_user(tx: &mut sqlx::Transaction<'_, Sqlite>, id: Option<String>) -> Result<Option<String>> {
+async fn known_user(tx: &mut db::Tx, id: Option<String>) -> Result<Option<String>> {
     let Some(id) = id else { return Ok(None) };
-    let found = sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM users WHERE id = ?1")
+    let found = tx
+        .query("SELECT COUNT(*) FROM users WHERE id = ?1")
         .bind(&id)
-        .fetch_one(&mut **tx)
+        .scalar::<i64>()
         .await?;
     Ok((found > 0).then_some(id))
 }
 
 /// Whether a citation's target exists in the workspace being restored into (V0.6.29): a target of another workspace is not one.
-async fn target_exists(
-    tx: &mut sqlx::Transaction<'_, Sqlite>,
-    workspace_id: &str,
-    target_type: &str,
-    target_id: &str,
-) -> Result<bool> {
+async fn target_exists(tx: &mut db::Tx, workspace_id: &str, target_type: &str, target_id: &str) -> Result<bool> {
     let table = match target_type {
         "chunk" => "chunks",
         "artifact" => "artifacts",
         "memory_card" => "memory_cards",
         _ => return Ok(false),
     };
-    Ok(sqlx::query_scalar::<_, i64>(sqlx::AssertSqlSafe(format!(
-        "SELECT COUNT(*) FROM {table} WHERE id = ?1 AND workspace_id = ?2"
-    )))
-    .bind(target_id)
-    .bind(workspace_id)
-    .fetch_one(&mut **tx)
-    .await?
+    Ok(tx
+        .query(format!(
+            "SELECT COUNT(*) FROM {table} WHERE id = ?1 AND workspace_id = ?2"
+        ))
+        .bind(target_id)
+        .bind(workspace_id)
+        .scalar::<i64>()
+        .await?
         > 0)
 }
 
 /// Keeps the card in trash. Called inside the transaction that deletes it, before anything is removed.
-pub(crate) async fn trash_memory_card(
-    tx: &mut sqlx::Transaction<'_, Sqlite>,
-    card_id: &str,
-    deleted_by: Option<&str>,
-) -> Result<()> {
+pub(crate) async fn trash_memory_card(tx: &mut db::Tx, card_id: &str, deleted_by: Option<&str>) -> Result<()> {
     let card = json_value(
         tx,
         "SELECT json_object('workspace_id', workspace_id, 'title', title, 'body_markdown', body_markdown, 'source', source,
@@ -138,7 +137,7 @@ pub(crate) async fn trash_memory_card(
         tx,
         "SELECT json_group_array(json_object('revision', revision, 'decision', decision, 'user_id', user_id, 'note', note,
                 'created_at', created_at))
-         FROM (SELECT * FROM memory_card_approvals WHERE card_id = ?1 ORDER BY id)",
+         FROM (SELECT * FROM memory_card_approvals WHERE card_id = ?1 ORDER BY id) AS kept",
         card_id,
     )
     .await?;
@@ -146,7 +145,7 @@ pub(crate) async fn trash_memory_card(
         tx,
         "SELECT json_group_array(json_object('revision', revision, 'decision', decision, 'person_label', person_label,
                 'note', note, 'decided_at', decided_at, 'imported_at', imported_at))
-         FROM (SELECT * FROM memory_card_imported_approvals WHERE card_id = ?1 ORDER BY id)",
+         FROM (SELECT * FROM memory_card_imported_approvals WHERE card_id = ?1 ORDER BY id) AS kept",
         card_id,
     )
     .await?;
@@ -163,7 +162,7 @@ pub(crate) async fn trash_memory_card(
         tx,
         "SELECT json_group_array(json_object('to_type', to_type, 'to_id', to_id, 'relation_type', relation_type,
                 'confidence', confidence, 'created_by', created_by, 'metadata_json', metadata_json, 'created_at', created_at))
-         FROM (SELECT * FROM links WHERE from_type = 'memory_card' AND from_id = ?1 ORDER BY created_at, id)",
+         FROM (SELECT * FROM links WHERE from_type = 'memory_card' AND from_id = ?1 ORDER BY created_at, id) AS kept",
         card_id,
     )
     .await?;
@@ -187,11 +186,7 @@ pub(crate) async fn trash_memory_card(
 }
 
 /// Keeps a locally uploaded or authored file in trash. A file from any other source is not kept.
-pub(crate) async fn trash_artifact(
-    tx: &mut sqlx::Transaction<'_, Sqlite>,
-    artifact_id: &str,
-    deleted_by: Option<&str>,
-) -> Result<()> {
+pub(crate) async fn trash_artifact(tx: &mut db::Tx, artifact_id: &str, deleted_by: Option<&str>) -> Result<()> {
     let artifact = json_value(
         tx,
         "SELECT json_object('workspace_id', artifacts.workspace_id, 'source_id', artifacts.source_id,
@@ -238,7 +233,7 @@ pub(crate) async fn trash_artifact(
 
 #[allow(clippy::too_many_arguments)]
 async fn put_in_trash(
-    tx: &mut sqlx::Transaction<'_, Sqlite>,
+    tx: &mut db::Tx,
     workspace_id: &str,
     kind: &str,
     item_id: &str,
@@ -250,12 +245,12 @@ async fn put_in_trash(
     let now = Utc::now();
     let deleted_by = known_user(tx, deleted_by.map(str::to_owned)).await?;
     // Deleting the same item again replaces its earlier entry.
-    sqlx::query("DELETE FROM trash_items WHERE kind = ?1 AND item_id = ?2")
+    tx.query("DELETE FROM trash_items WHERE kind = ?1 AND item_id = ?2")
         .bind(kind)
         .bind(item_id)
-        .execute(&mut **tx)
+        .execute()
         .await?;
-    sqlx::query(
+    tx.query(
         r#"INSERT INTO trash_items
            (id, workspace_id, kind, item_id, title, payload_json, content_hash, deleted_by_user_id, deleted_at, expires_at)
            VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)"#,
@@ -270,21 +265,21 @@ async fn put_in_trash(
     .bind(deleted_by)
     .bind(now.to_rfc3339())
     .bind((now + chrono::Duration::days(TRASH_RETENTION_DAYS)).to_rfc3339())
-    .execute(&mut **tx)
+    .execute()
     .await?;
     // Bounded: what has expired goes, then the oldest beyond the limit.
-    sqlx::query("DELETE FROM trash_items WHERE workspace_id = ?1 AND expires_at < ?2")
+    tx.query("DELETE FROM trash_items WHERE workspace_id = ?1 AND expires_at < ?2")
         .bind(workspace_id)
         .bind(now.to_rfc3339())
-        .execute(&mut **tx)
+        .execute()
         .await?;
-    sqlx::query(
-        r#"DELETE FROM trash_items WHERE workspace_id = ?1 AND id IN (
-             SELECT id FROM trash_items WHERE workspace_id = ?1 ORDER BY deleted_at DESC LIMIT -1 OFFSET ?2)"#,
+    tx.query(
+        r#"DELETE FROM trash_items WHERE workspace_id = ?1 AND id NOT IN (
+             SELECT id FROM trash_items WHERE workspace_id = ?1 ORDER BY deleted_at DESC, id LIMIT ?2)"#,
     )
     .bind(workspace_id)
     .bind(TRASH_MAX_ITEMS)
-    .execute(&mut **tx)
+    .execute()
     .await?;
     Ok(())
 }
@@ -292,38 +287,43 @@ async fn put_in_trash(
 impl StorageEngine {
     /// What is in the workspace's trash, newest first. Expired items are not listed.
     pub async fn list_trash(&self, workspace_id: &str) -> Result<Vec<StoredTrashItem>> {
-        let rows = sqlx::query(
-            r#"SELECT trash.id, trash.workspace_id, trash.kind, trash.item_id, trash.title, trash.deleted_at,
-                      trash.expires_at, users.id AS user_id, users.display_name AS user_name, users.email AS user_email
+        let rows = self
+            .db
+            .read(
+                r#"SELECT trash.id, trash.workspace_id, trash.kind, trash.item_id, trash.title, trash.deleted_at,
+                      trash.expires_at, users.id, users.display_name, users.email
                FROM trash_items AS trash LEFT JOIN users ON users.id = trash.deleted_by_user_id
                WHERE trash.workspace_id = ?1 AND trash.expires_at >= ?2
-               ORDER BY trash.deleted_at DESC LIMIT ?3"#,
-        )
-        .bind(workspace_id)
-        .bind(Utc::now().to_rfc3339())
-        .bind(TRASH_MAX_ITEMS)
-        .fetch_all(self.reader())
-        .await?;
+               ORDER BY trash.deleted_at DESC, trash.id LIMIT ?3"#,
+            )
+            .bind(workspace_id)
+            .bind(Utc::now().to_rfc3339())
+            .bind(TRASH_MAX_ITEMS)
+            .fetch_all()
+            .await?;
         Ok(rows
             .iter()
             .map(|row| {
-                let user_id: Option<String> = row.get("user_id");
-                StoredTrashItem {
-                    id: row.get("id"),
-                    workspace_id: row.get("workspace_id"),
-                    kind: row.get("kind"),
-                    item_id: row.get("item_id"),
-                    title: row.get("title"),
-                    deleted_by: user_id.map(|id| SharedUser {
-                        id,
-                        display_name: row.get("user_name"),
-                        email: row.get("user_email"),
-                    }),
-                    deleted_at: row.get("deleted_at"),
-                    expires_at: row.get("expires_at"),
-                }
+                let user_id: Option<String> = row.get(7)?;
+                Ok(StoredTrashItem {
+                    id: row.get(0)?,
+                    workspace_id: row.get(1)?,
+                    kind: row.get(2)?,
+                    item_id: row.get(3)?,
+                    title: row.get(4)?,
+                    deleted_at: row.get(5)?,
+                    expires_at: row.get(6)?,
+                    deleted_by: match user_id {
+                        Some(id) => Some(SharedUser {
+                            id,
+                            display_name: row.get(8)?,
+                            email: row.get(9)?,
+                        }),
+                        None => None,
+                    },
+                })
             })
-            .collect())
+            .collect::<Result<_, sqlx::Error>>()?)
     }
 
     /// The trash entry of one item, in the workspace it was deleted from.
@@ -342,24 +342,28 @@ impl StorageEngine {
     /// The size of the file an item in trash would restore, so a restore can be held to the workspace's allowance first
     /// (V0.6.29). None for a card or an item that is not there.
     pub async fn trash_artifact_size(&self, workspace_id: &str, trash_id: &str) -> Result<Option<i64>> {
-        Ok(sqlx::query_scalar::<_, Option<i64>>(
-            "SELECT json_extract(payload_json, '$.artifact.size_bytes') FROM trash_items WHERE id = ?1 AND workspace_id = ?2 AND kind = 'artifact'",
-        )
-        .bind(trash_id)
-        .bind(workspace_id)
-        .fetch_optional(self.reader())
-        .await?
-        .flatten())
+        Ok(self
+            .db
+            .read(format!(
+                "SELECT CAST({} AS BIGINT) FROM trash_items WHERE id = ?1 AND workspace_id = ?2 AND kind = 'artifact'",
+                dialect::json_text(self.db.backend(), "payload_json", "$.artifact.size_bytes")
+            ))
+            .bind(trash_id)
+            .bind(workspace_id)
+            .scalar_optional::<Option<i64>>()
+            .await?
+            .flatten())
     }
 
     /// Removes an item from trash for good. A file's stored content is left for garbage collection.
     pub async fn purge_trash_item(&self, workspace_id: &str, trash_id: &str) -> Result<()> {
-        let removed = sqlx::query("DELETE FROM trash_items WHERE id = ?1 AND workspace_id = ?2")
+        let removed = self
+            .db
+            .write("DELETE FROM trash_items WHERE id = ?1 AND workspace_id = ?2")
             .bind(trash_id)
             .bind(workspace_id)
-            .execute(self.db.writer())
-            .await?
-            .rows_affected();
+            .execute()
+            .await?;
         if removed == 0 {
             repomemo_domain::bail_not_found!("That item is not in the trash.");
         }
@@ -371,14 +375,15 @@ impl StorageEngine {
     /// places the citations in `citations`.
     pub async fn restore_from_trash(&self, workspace_id: &str, trash_id: &str) -> Result<TrashRestore> {
         let item = self.trash_item(workspace_id, trash_id).await?;
-        let payload_text =
-            sqlx::query_scalar::<_, String>("SELECT payload_json FROM trash_items WHERE id = ?1 AND workspace_id = ?2")
-                .bind(trash_id)
-                .bind(workspace_id)
-                .fetch_one(self.reader())
-                .await?;
+        let payload_text = self
+            .db
+            .read("SELECT payload_json FROM trash_items WHERE id = ?1 AND workspace_id = ?2")
+            .bind(trash_id)
+            .bind(workspace_id)
+            .scalar::<String>()
+            .await?;
         let payload: Value = serde_json::from_str(&payload_text)?;
-        let mut tx = self.db.writer().begin().await?;
+        let mut tx = self.db.begin().await?;
         let mut restore = TrashRestore {
             kind: item.kind.clone(),
             item_id: item.item_id.clone(),
@@ -391,9 +396,9 @@ impl StorageEngine {
         } else {
             restore_artifact(&mut tx, workspace_id, &item.item_id, &payload, &mut restore).await?;
         }
-        sqlx::query("DELETE FROM trash_items WHERE id = ?1")
+        tx.query("DELETE FROM trash_items WHERE id = ?1")
             .bind(trash_id)
-            .execute(&mut *tx)
+            .execute()
             .await?;
         tx.commit().await?;
         Ok(restore)
@@ -409,13 +414,14 @@ impl StorageEngine {
         chunk_id: Option<&str>,
         confidence: Option<f64>,
     ) -> Result<bool> {
-        let exists =
-            sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM memory_cards WHERE id = ?1 AND workspace_id = ?2")
-                .bind(card_id)
-                .bind(workspace_id)
-                .fetch_one(self.reader())
-                .await?
-                > 0;
+        let exists = self
+            .db
+            .read("SELECT COUNT(*) FROM memory_cards WHERE id = ?1 AND workspace_id = ?2")
+            .bind(card_id)
+            .bind(workspace_id)
+            .scalar::<i64>()
+            .await?
+            > 0;
         if !exists {
             return Ok(false);
         }
@@ -423,18 +429,18 @@ impl StorageEngine {
             Some(chunk) => (chunk, "chunk"),
             None => (artifact_id, "artifact"),
         };
-        let present = sqlx::query_scalar::<_, i64>(
+        let present = self.db.read(
             "SELECT COUNT(*) FROM links WHERE from_type = 'memory_card' AND from_id = ?1 AND relation_type = 'cites' AND to_id = ?2",
         )
         .bind(card_id)
         .bind(target)
-        .fetch_one(self.reader())
+        .scalar::<i64>()
         .await?
             > 0;
         if present {
             return Ok(false);
         }
-        sqlx::query(
+        self.db.write(
             r#"INSERT INTO links (id, workspace_id, from_id, from_type, to_id, to_type, relation_type, confidence, created_by, metadata_json, created_at)
                VALUES (?1, ?2, ?3, 'memory_card', ?4, ?5, 'cites', ?6, 'user', '{}', ?7)"#,
         )
@@ -445,28 +451,29 @@ impl StorageEngine {
         .bind(kind)
         .bind(confidence)
         .bind(Utc::now().to_rfc3339())
-        .execute(self.db.writer())
+        .execute()
         .await?;
         Ok(true)
     }
 }
 
 async fn restore_card(
-    tx: &mut sqlx::Transaction<'_, Sqlite>,
+    tx: &mut db::Tx,
     workspace_id: &str,
     card_id: &str,
     payload: &Value,
     restore: &mut TrashRestore,
 ) -> Result<()> {
-    let taken = sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM memory_cards WHERE id = ?1")
+    let taken = tx
+        .query("SELECT COUNT(*) FROM memory_cards WHERE id = ?1")
         .bind(card_id)
-        .fetch_one(&mut **tx)
+        .scalar::<i64>()
         .await?;
     if taken > 0 {
         repomemo_domain::bail_conflict!("This memory card already exists.");
     }
     let card = &payload["card"];
-    sqlx::query(
+    tx.query(
         r#"INSERT INTO memory_cards (id, workspace_id, title, body_markdown, source, confidence, created_at, updated_at, metadata_json)
            VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)"#,
     )
@@ -479,7 +486,7 @@ async fn restore_card(
     .bind(text(card, "created_at"))
     .bind(text(card, "updated_at"))
     .bind(text(card, "metadata_json"))
-    .execute(&mut **tx)
+    .execute()
     .await?;
     let mut revisions: Vec<&Value> = payload["revisions"]
         .as_array()
@@ -488,7 +495,7 @@ async fn restore_card(
     revisions.sort_by_key(|revision| revision["revision"].as_i64().unwrap_or(0));
     for revision in revisions {
         let author = known_user(tx, optional_text(revision, "created_by_user_id")).await?;
-        sqlx::query(
+        tx.query(
             r#"INSERT INTO memory_card_revisions
                (id, card_id, workspace_id, revision, title, body_markdown, source, confidence, citations_json,
                 created_by_user_id, created_at, restored_from, author_label, import_baseline)
@@ -508,12 +515,12 @@ async fn restore_card(
         .bind(revision.get("restored_from").and_then(Value::as_i64))
         .bind(optional_text(revision, "author_label"))
         .bind(revision.get("import_baseline").and_then(Value::as_i64).unwrap_or(0))
-        .execute(&mut **tx)
+        .execute()
         .await?;
     }
     for approval in payload["approvals"].as_array().into_iter().flatten() {
         let user = known_user(tx, optional_text(approval, "user_id")).await?;
-        sqlx::query(
+        tx.query(
             r#"INSERT INTO memory_card_approvals (card_id, workspace_id, revision, decision, user_id, note, created_at)
                VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)"#,
         )
@@ -524,11 +531,11 @@ async fn restore_card(
         .bind(user)
         .bind(text(approval, "note"))
         .bind(text(approval, "created_at"))
-        .execute(&mut **tx)
+        .execute()
         .await?;
     }
     for record in payload["imported_approvals"].as_array().into_iter().flatten() {
-        sqlx::query(
+        tx.query(
             r#"INSERT INTO memory_card_imported_approvals
                (card_id, workspace_id, revision, decision, person_label, note, decided_at, imported_at)
                VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)"#,
@@ -541,14 +548,14 @@ async fn restore_card(
         .bind(text(record, "note"))
         .bind(text(record, "decided_at"))
         .bind(text(record, "imported_at"))
-        .execute(&mut **tx)
+        .execute()
         .await?;
     }
     let assignment = &payload["assignment"];
     if assignment.is_object() {
         let reviewer = known_user(tx, optional_text(assignment, "reviewer_user_id")).await?;
         let assigned_by = known_user(tx, optional_text(assignment, "assigned_by_user_id")).await?;
-        sqlx::query(
+        tx.query(
             r#"INSERT INTO review_assignments
                (item_kind, item_id, workspace_id, reviewer_user_id, reviewer_label, next_review_at, last_reviewed_at,
                 assigned_by_user_id, updated_at)
@@ -566,7 +573,7 @@ async fn restore_card(
         .bind(optional_text(assignment, "last_reviewed_at"))
         .bind(assigned_by)
         .bind(text(assignment, "updated_at"))
-        .execute(&mut **tx)
+        .execute()
         .await?;
     }
     for link in payload["links"].as_array().into_iter().flatten() {
@@ -575,7 +582,7 @@ async fn restore_card(
             restore.skipped_citations += 1;
             continue;
         }
-        sqlx::query(
+        tx.query(
             r#"INSERT INTO links (id, workspace_id, from_id, from_type, to_id, to_type, relation_type, confidence, created_by, metadata_json, created_at)
                VALUES (?1, ?2, ?3, 'memory_card', ?4, ?5, ?6, ?7, ?8, ?9, ?10)"#,
         )
@@ -589,14 +596,14 @@ async fn restore_card(
         .bind(text(link, "created_by"))
         .bind(text(link, "metadata_json"))
         .bind(text(link, "created_at"))
-        .execute(&mut **tx)
+        .execute()
         .await?;
     }
     Ok(())
 }
 
 async fn restore_artifact(
-    tx: &mut sqlx::Transaction<'_, Sqlite>,
+    tx: &mut db::Tx,
     workspace_id: &str,
     artifact_id: &str,
     payload: &Value,
@@ -604,36 +611,37 @@ async fn restore_artifact(
 ) -> Result<()> {
     let artifact = &payload["artifact"];
     let source_id = text(artifact, "source_id");
-    let source_kept = sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM sources WHERE id = ?1 AND workspace_id = ?2")
+    let source_kept = tx
+        .query("SELECT COUNT(*) FROM sources WHERE id = ?1 AND workspace_id = ?2")
         .bind(&source_id)
         .bind(workspace_id)
-        .fetch_one(&mut **tx)
+        .scalar::<i64>()
         .await?
         > 0;
     if !source_kept {
         repomemo_domain::bail_conflict!("The source this file belonged to no longer exists, so it cannot be put back.");
     }
     let hash = text(artifact, "content_hash");
-    let content_kept = sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM blobs WHERE hash = ?1")
+    let content_kept = tx
+        .query("SELECT COUNT(*) FROM blobs WHERE hash = ?1")
         .bind(&hash)
-        .fetch_one(&mut **tx)
+        .scalar::<i64>()
         .await?
         > 0;
     if !content_kept {
         repomemo_domain::bail_conflict!("The stored content of this file is no longer available.");
     }
     let folder = match optional_text(artifact, "folder_id") {
-        Some(folder_id) => {
-            sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM folders WHERE id = ?1 AND workspace_id = ?2")
-                .bind(&folder_id)
-                .bind(workspace_id)
-                .fetch_one(&mut **tx)
-                .await
-                .map(|found| (found > 0).then_some(folder_id))?
-        }
+        Some(folder_id) => tx
+            .query("SELECT COUNT(*) FROM folders WHERE id = ?1 AND workspace_id = ?2")
+            .bind(&folder_id)
+            .bind(workspace_id)
+            .scalar::<i64>()
+            .await
+            .map(|found| (found > 0).then_some(folder_id))?,
         None => None,
     };
-    let duplicate = sqlx::query_scalar::<_, i64>(
+    let duplicate = tx.query(
         "SELECT COUNT(*) FROM artifacts WHERE id = ?1 OR (workspace_id = ?2 AND source_id = ?3 AND path = ?4 AND content_hash = ?5)",
     )
     .bind(artifact_id)
@@ -641,14 +649,14 @@ async fn restore_artifact(
     .bind(&source_id)
     .bind(text(artifact, "path"))
     .bind(&hash)
-    .fetch_one(&mut **tx)
+    .scalar::<i64>()
     .await?;
     if duplicate > 0 {
         repomemo_domain::bail_conflict!(
             "A file with the same name and content already exists, so this one was not put back."
         );
     }
-    sqlx::query(
+    tx.query(
         r#"INSERT INTO artifacts
            (id, workspace_id, source_id, type, title, path, content_hash, mime_type, language, size_bytes, created_at,
             updated_at, indexed_at, metadata_json, folder_id, index_version)
@@ -668,7 +676,7 @@ async fn restore_artifact(
     .bind(Utc::now().to_rfc3339())
     .bind(text(artifact, "metadata_json"))
     .bind(folder)
-    .execute(&mut **tx)
+    .execute()
     .await?;
     for link in payload["links"].as_array().into_iter().flatten() {
         restore.citations.push(RestoredCitation {
@@ -679,4 +687,69 @@ async fn restore_artifact(
         });
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    crate::tests_postgres::on_both! {
+        async fn a_card_and_a_file_are_put_back_or_removed_for_good(storage) {
+            let (user, workspace, file) = crate::tests_postgres::person_workspace_file(storage, "guide.md").await;
+            for sql in [
+                "INSERT INTO memory_cards (id, workspace_id, title, body_markdown, source, confidence, created_at, updated_at, metadata_json) VALUES ('card', ?1, 'Card', 'It \"works\"', 'user', 0.5, '', '', '{}')",
+                "INSERT INTO memory_card_revisions (id, card_id, workspace_id, revision, title, body_markdown, source, confidence, created_at) VALUES ('r1', 'card', ?1, 1, 'Card', 'It', 'user', 0.5, '')",
+                "INSERT INTO memory_card_approvals (card_id, workspace_id, revision, decision, user_id, note, created_at) VALUES ('card', ?1, 1, 'approved', ?2, 'fine', '')",
+            ] {
+                let statement = storage.db.write(sql).bind(&workspace);
+                let statement = if sql.contains("?2") { statement.bind(&user) } else { statement };
+                statement.execute().await.unwrap();
+            }
+            assert!(storage.relink_restored_citation(&workspace, "card", &file, None, Some(0.5)).await.unwrap());
+            assert!(!storage.relink_restored_citation(&workspace, "card", &file, None, None).await.unwrap());
+
+            // The card first, while the file it cites is there.
+            for expected_left_out in [0, 1] {
+                let mut tx = storage.db.begin().await.unwrap();
+                trash_memory_card(&mut tx, "card", Some(&user)).await.unwrap();
+                tx.query("DELETE FROM links WHERE from_id = 'card'").execute().await.unwrap();
+                tx.query("DELETE FROM memory_cards WHERE id = 'card'").execute().await.unwrap();
+                tx.commit().await.unwrap();
+                if expected_left_out == 1 {
+                    storage.delete_artifact_by(&file, Some(&user)).await.unwrap();
+                }
+                let items = storage.list_trash(&workspace).await.unwrap();
+                let card = items.iter().find(|item| item.kind == "memory_card").unwrap();
+                assert_eq!(card.deleted_by.as_ref().unwrap().display_name, "Me");
+                assert_eq!(storage.trash_artifact_size(&workspace, &card.id).await.unwrap(), None);
+                let back = storage.restore_from_trash(&workspace, &card.id).await.unwrap();
+                assert_eq!((back.title.as_str(), back.skipped_citations), ("Card", expected_left_out));
+                let kept: (String, Option<f64>, i64, i64) = storage
+                    .db
+                    .read("SELECT body_markdown, confidence, (SELECT COUNT(*) FROM memory_card_revisions WHERE card_id = 'card'), (SELECT COUNT(*) FROM memory_card_approvals WHERE card_id = 'card') FROM memory_cards WHERE id = 'card'")
+                    .fetch_one_as()
+                    .await
+                    .unwrap();
+                assert_eq!(kept, ("It \"works\"".to_owned(), Some(0.5), 1, 1));
+            }
+
+            // Then the file: put back under its own id, and once more removed for good.
+            let item = storage.list_trash(&workspace).await.unwrap().remove(0);
+            assert_eq!(storage.trash_artifact_size(&workspace, &item.id).await.unwrap(), Some(4));
+            let back = storage.restore_from_trash(&workspace, &item.id).await.unwrap();
+            assert_eq!((back.item_id.as_str(), back.citations.len()), (file.as_str(), 0));
+            assert_eq!(storage.get_artifact(&file).await.unwrap().summary.title, "guide.md");
+            storage.relink_restored_citation(&workspace, "card", &file, None, Some(0.5)).await.unwrap();
+            storage.delete_artifact_by(&file, None).await.unwrap();
+            let item = storage.list_trash(&workspace).await.unwrap().remove(0);
+            assert!(item.deleted_by.is_none());
+            let back = storage.restore_from_trash(&workspace, &item.id).await.unwrap();
+            assert_eq!((back.citations[0].card_id.as_str(), back.citations[0].confidence), ("card", Some(0.5)));
+            storage.delete_artifact(&file).await.unwrap();
+            let item = storage.list_trash(&workspace).await.unwrap().remove(0);
+            storage.purge_trash_item(&workspace, &item.id).await.unwrap();
+            assert!(storage.purge_trash_item(&workspace, &item.id).await.is_err());
+            assert!(storage.list_trash(&workspace).await.unwrap().is_empty());
+        }
+    }
 }

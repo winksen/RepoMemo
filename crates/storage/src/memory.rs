@@ -201,16 +201,16 @@ impl StorageEngine {
     /// Deletes a card, keeping it in trash with its history (V0.6.15) under `deleted_by`'s name.
     pub async fn delete_memory_card_by(&self, card_id: &str, deleted_by: Option<&str>) -> Result<()> {
         let detail = self.get_memory_card(card_id).await?;
-        let mut tx = self.db.writer().begin().await?;
+        let mut tx = self.db.begin().await?;
         crate::trash::trash_memory_card(&mut tx, card_id, deleted_by).await?;
-        sqlx::query("DELETE FROM links WHERE workspace_id = ?1 AND from_type = 'memory_card' AND from_id = ?2")
+        tx.query("DELETE FROM links WHERE workspace_id = ?1 AND from_type = 'memory_card' AND from_id = ?2")
             .bind(&detail.card.workspace_id)
             .bind(card_id)
-            .execute(&mut *tx)
+            .execute()
             .await?;
-        sqlx::query("DELETE FROM memory_cards WHERE id = ?1")
+        tx.query("DELETE FROM memory_cards WHERE id = ?1")
             .bind(card_id)
-            .execute(&mut *tx)
+            .execute()
             .await?;
         tx.commit().await?;
         Ok(())

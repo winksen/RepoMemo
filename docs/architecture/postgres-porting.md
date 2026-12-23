@@ -39,6 +39,8 @@ self.db.read("SELECT deactivated_at FROM users WHERE id = ?1")
 
 **`json_set`, `json_remove`.** `dialect::json_put(backend, column, key, value)` sets one key to a JSON text and `dialect::json_drop(backend, column, key)` takes one away; both give the whole object back as text. A plain string is bound as JSON (`serde_json::to_string`). PostgreSQL writes the object in its own spacing and key order, so never compare one as text with JSON made in Rust.
 
+**A sub-query in `FROM`.** PostgreSQL 15 wants a name for it: `FROM (SELECT …) AS kept`.
+
 **An ordered union.** PostgreSQL orders a `UNION` by its column names only. Put the union in a sub-query with named columns and order outside it (`owned_places` in `accounts.rs`).
 
 **`instr`.** `dialect::position(backend, haystack, needle)` writes `instr` on SQLite and `strpos` on PostgreSQL.

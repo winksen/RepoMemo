@@ -636,7 +636,7 @@ impl StorageEngine {
     pub async fn delete_artifact_by(&self, artifact_id: &str, deleted_by: Option<&str>) -> Result<()> {
         let summary = self.get_artifact_summary(artifact_id).await?;
         let mut tx = self.db.begin().await?;
-        crate::trash::trash_artifact(tx.sqlite(), artifact_id, deleted_by).await?;
+        crate::trash::trash_artifact(&mut tx, artifact_id, deleted_by).await?;
         tx.query(
             "DELETE FROM links WHERE workspace_id = ?1 AND (to_id = ?2 OR (to_type = 'chunk' AND to_id IN (SELECT id FROM chunks WHERE artifact_id = ?2)))",
         )

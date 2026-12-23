@@ -193,14 +193,6 @@ impl Tx {
         Query::new(backend, Target::Tx(self), sql)
     }
 
-    /// SQLite's own transaction, for a helper of a module that is not ported. Like `writer`, it is never called on PostgreSQL.
-    pub(crate) fn sqlite(&mut self) -> &mut Transaction<'static, Sqlite> {
-        match self {
-            Self::Sqlite(tx) => tx,
-            Self::Postgres(_) => unreachable!("this helper is not ported to PostgreSQL yet"),
-        }
-    }
-
     pub(crate) async fn commit(self) -> Result<(), sqlx::Error> {
         match self {
             Self::Sqlite(tx) => tx.commit().await,
