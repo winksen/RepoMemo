@@ -346,6 +346,9 @@ fn finish(state: &AppState, result: &Result<String, String>) {
 /// Makes a backup. Returns its manifest.
 async fn make_backup(state: &AppState, trigger: &str) -> anyhow::Result<BackupManifest> {
     use anyhow::Context;
+    let Some(_claim) = state.storage.exclusive("backup").await? else {
+        anyhow::bail!("Another server on this database is making a backup.");
+    };
     let root = backups_root(state);
     tokio::fs::create_dir_all(&root)
         .await

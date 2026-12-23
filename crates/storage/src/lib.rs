@@ -143,6 +143,7 @@ pub use connector_quarantine::StoredQuarantine;
 pub(crate) use connector_quarantine::NOT_QUARANTINED;
 pub use connectors::{ConnectorItemOutcome, ConnectorItemWrite};
 pub use credentials::{RepoCredentialInfo, RepoSecret, RepoWebhookInfo};
+pub use db::Exclusive;
 pub use decisions::DecisionRow;
 pub use directory_imports::ImportedFile;
 pub use environment::{inspect_environment, inspect_environment_split, EnvironmentState};

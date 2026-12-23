@@ -255,6 +255,11 @@ impl Tx {
     }
 }
 
+/// A piece of scheduled work this process alone does (`Db::exclusive`). Dropping it gives the work back.
+pub struct Exclusive {
+    _tx: Option<Tx>,
+}
+
 enum Target<'a> {
     Read(&'a Db),
     Write(&'a Db),
@@ -578,6 +583,23 @@ impl Db {
         })
     }
 
+    /// Takes the lock named `work` for as long as the answer is kept, or `None` when another process on this PostgreSQL database
+    /// holds it. A SQLite file has one server, so there it is always free. The lock ends with its connection, so a process that
+    /// dies does not keep it.
+    pub(crate) async fn exclusive(&self, work: &str) -> Result<Option<Exclusive>, sqlx::Error> {
+        if self.backend() == Backend::Sqlite {
+            return Ok(Some(Exclusive { _tx: None }));
+        }
+        let mut tx = self.begin().await?;
+        // The schema is in the name: two servers on two schemas of one database do not share their work.
+        let taken = tx
+            .query("SELECT CAST(pg_try_advisory_xact_lock(hashtextextended(current_schema() || ':repomemo:' || ?1, 0)) AS INTEGER)::bigint")
+            .bind(work)
+            .scalar::<bool>()
+            .await?;
+        Ok(taken.then_some(Exclusive { _tx: Some(tx) }))
+    }
+
     /// SQLite's own integrity check: `ok`, or what is wrong. PostgreSQL checks its pages when it reads them.
     pub(crate) async fn check_integrity(&self) -> Result<String, sqlx::Error> {
         match &self.pools {
@@ -668,6 +690,21 @@ mod tests {
             drop(tx);
             assert_eq!(statement.await.unwrap().unwrap(), 1);
             assert_eq!(storage.find_user(&two).await.unwrap().unwrap().display_name, "B!");
+        }
+    }
+
+    crate::tests_postgres::on_both! {
+        async fn one_process_at_a_time_does_the_scheduled_work(storage) {
+            let held = storage.exclusive("maintenance").await.unwrap();
+            assert!(held.is_some());
+            assert!(storage.exclusive("backup").await.unwrap().is_some(), "other work is free");
+            if storage.db.backend() == Backend::Postgres {
+                assert!(storage.exclusive("maintenance").await.unwrap().is_none());
+            }
+            drop(held);
+            // The rollback that gives the lock back is sent just after the drop.
+            tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+            assert!(storage.exclusive("maintenance").await.unwrap().is_some());
         }
     }
 }

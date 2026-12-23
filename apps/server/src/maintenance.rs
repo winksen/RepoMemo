@@ -141,7 +141,7 @@ fn set_next_run(state: &AppState, wait: Option<Duration>) {
 }
 
 /// Runs a pass and records it for the System page. Returns `None` without
-/// running when another pass is still in progress.
+/// running when another pass is still in progress, here or in another server on the same database.
 pub async fn run_tracked(
     state: &AppState,
     trigger: &'static str,
@@ -157,7 +157,25 @@ pub async fn run_tracked(
         status.last_trigger = Some(trigger);
         status.last_started_at = Some(Utc::now().to_rfc3339());
     }
-    let report = run_pass(state, retry_indexing, sweep_untracked).await;
+    let claim = state.storage.exclusive("maintenance").await;
+    let report = match &claim {
+        Ok(Some(_)) => run_pass(state, retry_indexing, sweep_untracked).await,
+        Ok(None) => {
+            tracing::warn!("Another server on this database is doing its maintenance, so this pass was skipped");
+            if let Ok(mut status) = state.maintenance_status.lock() {
+                status.running = false;
+            }
+            return None;
+        }
+        Err(error) => {
+            tracing::warn!(error = %format!("{error:#}"), "Maintenance could not start");
+            MaintenanceReport {
+                failures: 1,
+                ..MaintenanceReport::default()
+            }
+        }
+    };
+    drop(claim);
     if let Ok(mut status) = state.maintenance_status.lock() {
         status.running = false;
         status.last_finished_at = Some(Utc::now().to_rfc3339());

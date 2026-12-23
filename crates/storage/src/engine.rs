@@ -75,6 +75,12 @@ impl StorageEngine {
         Ok(())
     }
 
+    /// Claims a piece of scheduled work (`maintenance`, `backup`) for as long as the answer is kept; `None` when another server on
+    /// the same database is doing it (V0.12.100).
+    pub async fn exclusive(&self, work: &str) -> Result<Option<db::Exclusive>> {
+        Ok(self.db.exclusive(work).await?)
+    }
+
     /// Checks that the database answers, for readiness probes.
     pub async fn ping(&self) -> Result<()> {
         self.db.read("SELECT 1").scalar::<i64>().await?;
