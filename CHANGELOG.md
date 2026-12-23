@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.12.58 (2026-12-23)
+
+Port: task reminders
+
+### Changed
+- Due reminders and the ledger that sends each once: read and written through the layer that speaks to SQLite and PostgreSQL.
+
+### Checks
+- The storage tests pass on SQLite and clippy passes, run once over V0.12.49 to V0.12.63 together.
+- **Not run on PostgreSQL**. The CI job *Storage on PostgreSQL 15* runs the same tests there.
+
 ## V0.12.57 (2026-12-23)
 
 Port: task discussion
