@@ -109,25 +109,25 @@ const SELECT: &str = "SELECT a.id, a.scope, a.organization_id, a.workspace_id, a
      JOIN cairn_ability_versions v ON v.ability_id = a.id AND v.version = a.current_version
      LEFT JOIN users u ON u.id = v.created_by";
 
-fn ability_from(row: &SqliteRow) -> CairnAbility {
-    CairnAbility {
-        id: row.get("id"),
-        scope: row.get("scope"),
-        organization_id: row.get("organization_id"),
-        workspace_id: row.get("workspace_id"),
-        name: row.get("name"),
-        command: row.get("command"),
-        description: row.get("description"),
-        enabled: row.get::<i64, _>("enabled") != 0,
-        version: row.get("current_version"),
-        instructions: row.get("instructions"),
-        tools: serde_json::from_str(&row.get::<String, _>("tools_json")).unwrap_or_default(),
-        inputs: serde_json::from_str(&row.get::<String, _>("inputs_json")).unwrap_or_default(),
-        output_template: row.get("output_template"),
-        updated_at: row.get("updated_at"),
-        updated_by: row.get("updated_by"),
-        source_playbook_id: row.get("source_playbook_id"),
-    }
+fn ability_from(row: &db::DbRow) -> Result<CairnAbility, sqlx::Error> {
+    Ok(CairnAbility {
+        id: row.get("id")?,
+        scope: row.get("scope")?,
+        organization_id: row.get("organization_id")?,
+        workspace_id: row.get("workspace_id")?,
+        name: row.get("name")?,
+        command: row.get("command")?,
+        description: row.get("description")?,
+        enabled: row.get::<i64>("enabled")? != 0,
+        version: row.get("current_version")?,
+        instructions: row.get("instructions")?,
+        tools: serde_json::from_str(&row.get::<String>("tools_json")?).unwrap_or_default(),
+        inputs: serde_json::from_str(&row.get::<String>("inputs_json")?).unwrap_or_default(),
+        output_template: row.get("output_template")?,
+        updated_at: row.get("updated_at")?,
+        updated_by: row.get("updated_by")?,
+        source_playbook_id: row.get("source_playbook_id")?,
+    })
 }
 
 impl StorageEngine {
@@ -137,23 +137,27 @@ impl StorageEngine {
         organization_id: Option<&str>,
         workspace_id: Option<&str>,
     ) -> Result<Vec<CairnAbility>> {
-        let rows = sqlx::query(sqlx::AssertSqlSafe(format!(
-            "{SELECT} WHERE (?1 IS NOT NULL AND a.organization_id = ?1) OR (?2 IS NOT NULL AND a.workspace_id = ?2) ORDER BY a.command"
-        )))
-        .bind(organization_id)
-        .bind(workspace_id)
-        .fetch_all(self.reader())
-        .await?;
-        Ok(rows.iter().map(ability_from).collect())
+        let rows = self
+            .db
+            .read(format!(
+                "{SELECT} WHERE a.organization_id = ?1 OR a.workspace_id = ?2 ORDER BY a.command, a.id"
+            ))
+            .bind(organization_id)
+            .bind(workspace_id)
+            .fetch_all()
+            .await?;
+        Ok(rows.iter().map(ability_from).collect::<Result<_, _>>()?)
     }
 
     pub async fn get_cairn_ability(&self, id: &str) -> Result<CairnAbility> {
-        let row = sqlx::query(sqlx::AssertSqlSafe(format!("{SELECT} WHERE a.id = ?1")))
+        let row = self
+            .db
+            .read(format!("{SELECT} WHERE a.id = ?1"))
             .bind(id)
-            .fetch_optional(self.reader())
+            .fetch_optional()
             .await?
             .ok_or_else(|| repomemo_domain::not_found!("The ability was not found."))?;
-        Ok(ability_from(&row))
+        Ok(ability_from(&row)?)
     }
 
     /// Makes an ability at version 1. The tools must already be checked against the registry.
@@ -166,26 +170,26 @@ impl StorageEngine {
     ) -> Result<CairnAbility> {
         checked(draft)?;
         let command = checked_command(&draft.command)?;
-        let kept: i64 = sqlx::query_scalar(
-            "SELECT COUNT(*) FROM cairn_abilities WHERE (?1 IS NOT NULL AND organization_id = ?1) OR (?2 IS NOT NULL AND workspace_id = ?2)",
-        )
-        .bind(organization_id)
-        .bind(workspace_id)
-        .fetch_one(self.reader())
-        .await?;
+        let kept: i64 = self
+            .db
+            .read("SELECT COUNT(*) FROM cairn_abilities WHERE organization_id = ?1 OR workspace_id = ?2")
+            .bind(organization_id)
+            .bind(workspace_id)
+            .scalar()
+            .await?;
         if kept >= ABILITIES_MAX {
             repomemo_domain::bail_conflict!("There are already {ABILITIES_MAX} abilities here. Delete one first.");
         }
         // A workspace's command may not repeat one its organization teaches, so a /command means one thing.
         if let Some(workspace_id) = workspace_id {
             if let Some(organization_id) = self.workspace_organization(workspace_id).await? {
-                let taken: i64 = sqlx::query_scalar(
-                    "SELECT COUNT(*) FROM cairn_abilities WHERE organization_id = ?1 AND command = ?2",
-                )
-                .bind(organization_id)
-                .bind(&command)
-                .fetch_one(self.reader())
-                .await?;
+                let taken: i64 = self
+                    .db
+                    .read("SELECT COUNT(*) FROM cairn_abilities WHERE organization_id = ?1 AND command = ?2")
+                    .bind(organization_id)
+                    .bind(&command)
+                    .scalar()
+                    .await?;
                 if taken > 0 {
                     repomemo_domain::bail_conflict!(
                         "{command} is already an ability of this workspace's organization."
@@ -195,8 +199,8 @@ impl StorageEngine {
         }
         let id = Uuid::new_v4().to_string();
         let now = Utc::now().to_rfc3339();
-        let mut tx = self.db.writer().begin().await?;
-        let inserted = sqlx::query(
+        let mut tx = self.db.begin().await?;
+        let inserted = tx.query(
             "INSERT INTO cairn_abilities (id, scope, organization_id, workspace_id, name, command, description, created_at, updated_at, created_by, source_playbook_id)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?8, ?9, ?10)",
         )
@@ -210,7 +214,7 @@ impl StorageEngine {
         .bind(&now)
         .bind(actor)
         .bind(&draft.source_playbook_id)
-        .execute(&mut *tx)
+        .execute()
         .await;
         match inserted {
             Ok(_) => {}
@@ -239,8 +243,8 @@ impl StorageEngine {
             return Ok(Err(existing));
         }
         let now = Utc::now().to_rfc3339();
-        let mut tx = self.db.writer().begin().await?;
-        let updated = sqlx::query(
+        let mut tx = self.db.begin().await?;
+        let updated = tx.query(
             "UPDATE cairn_abilities SET name = ?2, command = ?3, description = ?4, current_version = current_version + 1, updated_at = ?5
              WHERE id = ?1 AND current_version = ?6",
         )
@@ -250,10 +254,10 @@ impl StorageEngine {
         .bind(draft.description.trim())
         .bind(&now)
         .bind(expected_version)
-        .execute(&mut *tx)
+        .execute()
         .await;
         match updated {
-            Ok(done) if done.rows_affected() == 1 => {}
+            Ok(1) => {}
             Ok(_) => return Ok(Err(self.get_cairn_ability(id).await?)),
             Err(sqlx::Error::Database(error)) if error.is_unique_violation() => {
                 repomemo_domain::bail_conflict!("{command} is already an ability here.")
@@ -268,16 +272,18 @@ impl StorageEngine {
     /// The abilities a workspace offers: its organization's that are on and that the workspace did not turn off, and its own that are on.
     pub async fn abilities_for_workspace(&self, workspace_id: &str) -> Result<Vec<CairnAbility>> {
         let organization_id = self.workspace_organization(workspace_id).await?;
-        let rows = sqlx::query(sqlx::AssertSqlSafe(format!(
-            "{SELECT} WHERE a.enabled = 1 AND ((?1 IS NOT NULL AND a.organization_id = ?1
+        let rows = self
+            .db
+            .read(format!(
+                "{SELECT} WHERE a.enabled = 1 AND ((a.organization_id = ?1
                  AND a.id NOT IN (SELECT ability_id FROM workspace_ability_off WHERE workspace_id = ?2))
-               OR a.workspace_id = ?2) ORDER BY a.command"
-        )))
-        .bind(organization_id)
-        .bind(workspace_id)
-        .fetch_all(self.reader())
-        .await?;
-        Ok(rows.iter().map(ability_from).collect())
+               OR a.workspace_id = ?2) ORDER BY a.command, a.id"
+            ))
+            .bind(organization_id)
+            .bind(workspace_id)
+            .fetch_all()
+            .await?;
+        Ok(rows.iter().map(ability_from).collect::<Result<_, _>>()?)
     }
 
     /// An organization's abilities as a workspace sees them, each with whether the workspace has it on.
@@ -285,11 +291,12 @@ impl StorageEngine {
         let Some(organization_id) = self.workspace_organization(workspace_id).await? else {
             return Ok(Vec::new());
         };
-        let off: Vec<String> =
-            sqlx::query_scalar("SELECT ability_id FROM workspace_ability_off WHERE workspace_id = ?1")
-                .bind(workspace_id)
-                .fetch_all(self.reader())
-                .await?;
+        let off: Vec<String> = self
+            .db
+            .read("SELECT ability_id FROM workspace_ability_off WHERE workspace_id = ?1")
+            .bind(workspace_id)
+            .scalar_all()
+            .await?;
         Ok(self
             .list_cairn_abilities(Some(&organization_id), None)
             .await?
@@ -315,20 +322,21 @@ impl StorageEngine {
             repomemo_domain::bail_invalid!("That ability is not one of this workspace's organization.");
         }
         if on {
-            sqlx::query("DELETE FROM workspace_ability_off WHERE workspace_id = ?1 AND ability_id = ?2")
+            self.db
+                .write("DELETE FROM workspace_ability_off WHERE workspace_id = ?1 AND ability_id = ?2")
                 .bind(workspace_id)
                 .bind(ability_id)
-                .execute(self.db.writer())
+                .execute()
                 .await?;
         } else {
-            sqlx::query(
-                "INSERT OR IGNORE INTO workspace_ability_off (workspace_id, ability_id, turned_off_at, turned_off_by) VALUES (?1, ?2, ?3, ?4)",
+            self.db.write(
+                "INSERT INTO workspace_ability_off (workspace_id, ability_id, turned_off_at, turned_off_by) VALUES (?1, ?2, ?3, ?4) ON CONFLICT DO NOTHING",
             )
             .bind(workspace_id)
             .bind(ability_id)
             .bind(Utc::now().to_rfc3339())
             .bind(actor)
-            .execute(self.db.writer())
+            .execute()
             .await?;
         }
         Ok(())
@@ -336,62 +344,66 @@ impl StorageEngine {
 
     /// The abilities a workspace made from its playbooks, by the playbook's file id.
     pub async fn abilities_from_playbooks(&self, workspace_id: &str) -> Result<Vec<CairnAbility>> {
-        let rows = sqlx::query(sqlx::AssertSqlSafe(format!(
-            "{SELECT} WHERE a.workspace_id = ?1 AND a.source_playbook_id IS NOT NULL ORDER BY a.command"
-        )))
-        .bind(workspace_id)
-        .fetch_all(self.reader())
-        .await?;
-        Ok(rows.iter().map(ability_from).collect())
+        let rows = self
+            .db
+            .read(format!(
+                "{SELECT} WHERE a.workspace_id = ?1 AND a.source_playbook_id IS NOT NULL ORDER BY a.command, a.id"
+            ))
+            .bind(workspace_id)
+            .fetch_all()
+            .await?;
+        Ok(rows.iter().map(ability_from).collect::<Result<_, _>>()?)
     }
 
     /// Turns an ability on or off.
     pub async fn set_cairn_ability_enabled(&self, id: &str, enabled: bool) -> Result<CairnAbility> {
-        let done = sqlx::query("UPDATE cairn_abilities SET enabled = ?2, updated_at = ?3 WHERE id = ?1")
+        let done = self
+            .db
+            .write("UPDATE cairn_abilities SET enabled = ?2, updated_at = ?3 WHERE id = ?1")
             .bind(id)
             .bind(enabled)
             .bind(Utc::now().to_rfc3339())
-            .execute(self.db.writer())
+            .execute()
             .await?;
-        if done.rows_affected() == 0 {
+        if done == 0 {
             repomemo_domain::bail_not_found!("The ability was not found.");
         }
         self.get_cairn_ability(id).await
     }
 
     pub async fn delete_cairn_ability(&self, id: &str) -> Result<()> {
-        sqlx::query("DELETE FROM cairn_abilities WHERE id = ?1")
+        self.db
+            .write("DELETE FROM cairn_abilities WHERE id = ?1")
             .bind(id)
-            .execute(self.db.writer())
+            .execute()
             .await?;
         Ok(())
     }
 
     /// Every version of an ability, newest first, with who published it.
     pub async fn cairn_ability_versions(&self, id: &str) -> Result<Vec<(i64, String, Option<String>)>> {
-        let rows = sqlx::query(
-            "SELECT v.version, v.created_at, u.display_name AS by_name FROM cairn_ability_versions v
+        let rows = self
+            .db
+            .read(
+                "SELECT v.version, v.created_at, u.display_name AS by_name FROM cairn_ability_versions v
              LEFT JOIN users u ON u.id = v.created_by WHERE v.ability_id = ?1 ORDER BY v.version DESC",
-        )
-        .bind(id)
-        .fetch_all(self.reader())
-        .await?;
-        Ok(rows
-            .iter()
-            .map(|row| (row.get("version"), row.get("created_at"), row.get("by_name")))
-            .collect())
+            )
+            .bind(id)
+            .fetch_all_as()
+            .await?;
+        Ok(rows)
     }
 }
 
 async fn insert_version(
-    tx: &mut sqlx::Transaction<'_, Sqlite>,
+    tx: &mut db::Tx,
     id: &str,
     version: i64,
     draft: &AbilityDraft,
     actor: &str,
     now: &str,
 ) -> Result<()> {
-    sqlx::query(
+    tx.query(
         "INSERT INTO cairn_ability_versions (ability_id, version, instructions, tools_json, inputs_json, output_template, created_at, created_by)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
     )
@@ -403,7 +415,7 @@ async fn insert_version(
     .bind(draft.output_template.trim())
     .bind(now)
     .bind(actor)
-    .execute(&mut **tx)
+    .execute()
     .await?;
     Ok(())
 }
