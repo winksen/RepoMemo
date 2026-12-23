@@ -70,6 +70,7 @@ function BreakdownDonut({ breakdown, onSelect, selected }: { breakdown: Breakdow
           const focus = chosen?.id === part.id ? FOCUS : 0;
           const className = chosen && chosen.id !== part.id ? "is-dimmed" : undefined;
           return fraction > 0.999
+            // a11y-allow: click the legend's buttons choose the same slice by keyboard; the click is for the mouse
             ? <circle className={className} cx="70" cy="70" fill="none" key={part.id} onClick={() => toggle(part.id)} r={RADIUS} stroke={part.color} strokeWidth={STROKE + focus * 2}><title>{part.label}</title></circle>
             : <path className={className} d={slicePath(70, 70, RADIUS - STROKE / 2 - focus, RADIUS + STROKE / 2 + focus, from + GAP_ANGLE / 2, to - GAP_ANGLE / 2)} fill={part.color} key={part.id} onClick={() => toggle(part.id)}><title>{part.label}</title></path>;
         })}
