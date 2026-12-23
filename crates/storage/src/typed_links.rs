@@ -31,12 +31,7 @@ impl StorageEngine {
             "card" => "SELECT COUNT(*) FROM memory_cards WHERE id = ?1 AND workspace_id = ?2",
             _ => return Ok(false),
         };
-        Ok(sqlx::query_scalar::<_, i64>(sql)
-            .bind(id)
-            .bind(workspace_id)
-            .fetch_one(self.reader())
-            .await?
-            > 0)
+        Ok(self.db.read(sql).bind(id).bind(workspace_id).scalar::<i64>().await? > 0)
     }
 
     /// States a link between two things of a workspace. Returns whether it is new.
@@ -62,23 +57,24 @@ impl StorageEngine {
                 repomemo_domain::bail_not_found!("Both ends of a link must be in this workspace.");
             }
         }
-        let mut tx = self.db.writer().begin().await?;
-        let existing = sqlx::query_scalar::<_, i64>(
-            "SELECT COUNT(*) FROM links WHERE workspace_id = ?1 AND from_type = ?2 AND from_id = ?3 \
+        let mut tx = self.db.begin().await?;
+        let existing = tx
+            .query(
+                "SELECT COUNT(*) FROM links WHERE workspace_id = ?1 AND from_type = ?2 AND from_id = ?3 \
              AND to_type = ?4 AND to_id = ?5 AND relation_type = ?6",
-        )
-        .bind(workspace_id)
-        .bind(from_type)
-        .bind(from.1)
-        .bind(to_type)
-        .bind(to.1)
-        .bind(relation)
-        .fetch_one(&mut *tx)
-        .await?;
+            )
+            .bind(workspace_id)
+            .bind(from_type)
+            .bind(from.1)
+            .bind(to_type)
+            .bind(to.1)
+            .bind(relation)
+            .scalar::<i64>()
+            .await?;
         if existing > 0 {
             return Ok(false);
         }
-        sqlx::query(
+        tx.query(
             "INSERT INTO links (id, workspace_id, from_id, from_type, to_id, to_type, relation_type, confidence, \
              created_by, metadata_json, created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, NULL, ?8, '{}', ?9)",
         )
@@ -91,7 +87,7 @@ impl StorageEngine {
         .bind(relation)
         .bind(created_by)
         .bind(Utc::now().to_rfc3339())
-        .execute(&mut *tx)
+        .execute()
         .await?;
         tx.commit().await?;
         Ok(true)
@@ -111,19 +107,21 @@ impl StorageEngine {
         if !TYPED_RELATIONS.contains(&relation) {
             return Ok(false);
         }
-        let removed = sqlx::query(
-            "DELETE FROM links WHERE workspace_id = ?1 AND from_type = ?2 AND from_id = ?3 AND to_type = ?4 \
+        let removed = self
+            .db
+            .write(
+                "DELETE FROM links WHERE workspace_id = ?1 AND from_type = ?2 AND from_id = ?3 AND to_type = ?4 \
              AND to_id = ?5 AND relation_type = ?6",
-        )
-        .bind(workspace_id)
-        .bind(from_type)
-        .bind(from.1)
-        .bind(to_type)
-        .bind(to.1)
-        .bind(relation)
-        .execute(self.db.writer())
-        .await?;
-        Ok(removed.rows_affected() > 0)
+            )
+            .bind(workspace_id)
+            .bind(from_type)
+            .bind(from.1)
+            .bind(to_type)
+            .bind(to.1)
+            .bind(relation)
+            .execute()
+            .await?;
+        Ok(removed > 0)
     }
 
     /// Replaces the typed links a file's front matter states with the ones it states now.
@@ -133,9 +131,10 @@ impl StorageEngine {
         artifact_id: &str,
         links: &[(&str, &str)],
     ) -> Result<()> {
-        sqlx::query("DELETE FROM links WHERE from_type = 'artifact' AND from_id = ?1 AND created_by = 'front_matter'")
+        self.db
+            .write("DELETE FROM links WHERE from_type = 'artifact' AND from_id = ?1 AND created_by = 'front_matter'")
             .bind(artifact_id)
-            .execute(self.db.writer())
+            .execute()
             .await?;
         for (relation, target_id) in links {
             self.add_typed_link(
@@ -167,15 +166,17 @@ impl StorageEngine {
             .rsplit_once('/')
             .map(|(folder, _)| format!("{}/{wanted}", folder.to_lowercase()))
             .unwrap_or_else(|| wanted.clone());
-        let found = sqlx::query_scalar::<_, String>(
-            "SELECT id FROM artifacts WHERE workspace_id = ?1 AND (lower(path) IN (?2, ?3) OR lower(title) = ?2 \
+        let found = self
+            .db
+            .read(
+                "SELECT id FROM artifacts WHERE workspace_id = ?1 AND (lower(path) IN (?2, ?3) OR lower(title) = ?2 \
              OR replace(lower(title), '.md', '') = ?2) LIMIT 2",
-        )
-        .bind(workspace_id)
-        .bind(&wanted)
-        .bind(&folder)
-        .fetch_all(self.reader())
-        .await?;
+            )
+            .bind(workspace_id)
+            .bind(&wanted)
+            .bind(&folder)
+            .scalar_all::<String>()
+            .await?;
         Ok(match found.as_slice() {
             [only] => Some(only.clone()),
             _ => None,
@@ -208,14 +209,14 @@ impl StorageEngine {
                 .await?;
             }
             None => {
-                sqlx::query(
+                self.db.write(
                     "UPDATE artifact_lifecycle SET status = 'superseded', superseded_by_artifact_id = ?2, updated_at = ?3 \
                      WHERE artifact_id = ?1",
                 )
                 .bind(old_id)
                 .bind(new_id)
                 .bind(Utc::now().to_rfc3339())
-                .execute(self.db.writer())
+                .execute()
                 .await?;
             }
         }
@@ -240,5 +241,36 @@ impl StorageEngine {
         )
         .await?;
         Ok(true)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    crate::tests_postgres::on_both! {
+        async fn a_link_is_stated_once_and_taken_away(storage) {
+            let (_, workspace, file) = crate::tests_postgres::person_workspace_file(storage, "guide.md").await;
+            let other = crate::tests_postgres::add_file(storage, &workspace, "docs/other.md").await;
+            let (from, to) = (("file", file.as_str()), ("file", other.as_str()));
+            assert!(storage.add_typed_link(&workspace, from, to, "amends", "user").await.unwrap());
+            assert!(!storage.add_typed_link(&workspace, from, to, "amends", "user").await.unwrap());
+            assert!(storage.add_typed_link(&workspace, from, from, "amends", "user").await.is_err());
+            assert!(storage.remove_typed_link(&workspace, from, to, "amends").await.unwrap());
+            storage.replace_front_matter_links(&workspace, &file, &[("see_also", &other)]).await.unwrap();
+            storage.replace_front_matter_links(&workspace, &file, &[]).await.unwrap();
+            assert!(!storage.remove_typed_link(&workspace, from, to, "see_also").await.unwrap());
+            let named = storage.file_named(&workspace, "docs/a.md", "./Other.md").await.unwrap();
+            assert_eq!(named.as_deref(), Some(other.as_str()));
+        }
+    }
+
+    crate::tests_postgres::on_both! {
+        #[ignore = "needs collaboration.rs (V0.12.49)"]
+        async fn a_file_is_replaced_and_restored(storage) {
+            let (user, workspace, file) = crate::tests_postgres::person_workspace_file(storage, "old.md").await;
+            let new = crate::tests_postgres::add_file(storage, &workspace, "new.md").await;
+            assert!(storage.supersede_artifact(&file, &new, Some(&user)).await.unwrap());
+            assert!(!storage.supersede_artifact(&file, &new, Some(&user)).await.unwrap());
+            assert!(storage.restore_superseded(&file, &new, &user).await.unwrap());
+        }
     }
 }

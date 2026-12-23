@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.12 (data foundations)
 
-> **Current:** `V0.12.47` (2026-12-23) · **Next:** the first 🔜 row below
+> **Current:** `V0.12.48` (2026-12-23) · **Next:** the first 🔜 row below
 
 > **Theme:** One storage layer on SQLite and PostgreSQL, safe under many writers, with durable jobs, files that can live elsewhere, and an API a script can rely on · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -71,7 +71,7 @@
 | **V0.12.45** | 🧪 2026-12-23 | CY. PostgreSQL: knowledge | 🔧 | Port: review assignments | Port `review_assignments.rs (11)` to both databases with the recipe | Its tests pass on both databases and it leaves the owed list |
 | **V0.12.46** | 🧪 2026-12-23 | CY. PostgreSQL: knowledge | 🔧 | Port: decisions | Port `decisions.rs (5)` to both databases with the recipe | Its tests pass on both databases and it leaves the owed list |
 | **V0.12.47** | 🧪 2026-12-23 | CY. PostgreSQL: knowledge | 🔧 | Port: the glossary | Port `glossary.rs (9)` to both databases with the recipe | Its tests pass on both databases and it leaves the owed list |
-| **V0.12.48** | 🔜 | CY. PostgreSQL: knowledge | 🔧 | Port: typed links | Port `typed_links.rs (6)` to both databases with the recipe | Its tests pass on both databases and it leaves the owed list |
+| **V0.12.48** | 🧪 2026-12-23 | CY. PostgreSQL: knowledge | 🔧 | Port: typed links | Port `typed_links.rs (6)` to both databases with the recipe | Its tests pass on both databases and it leaves the owed list |
 | **V0.12.49** | 🔜 | CZ. PostgreSQL: work | 🔧 | Port: collaboration (was V0.11.176) | Port `collaboration.rs` (53) to both databases with the recipe | Its tests pass on both databases and it leaves the owed list |
 | **V0.12.50** | 🔜 | CZ. PostgreSQL: work | 🔧 | Port: task queries | Port `task_query.rs (10)` to both databases with the recipe | Its tests pass on both databases and it leaves the owed list |
 | **V0.12.51** | 🔜 | CZ. PostgreSQL: work | 🔧 | Port: task references | Port `task_references.rs (11)` to both databases with the recipe | Its tests pass on both databases and it leaves the owed list |
