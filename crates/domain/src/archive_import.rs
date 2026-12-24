@@ -120,6 +120,38 @@ mod tests {
     }
 
     #[test]
+    fn a_time_that_would_sort_in_the_wrong_place_is_a_problem() {
+        for good in [
+            "2026-12-24T09:00:00+00:00",
+            "2026-12-24T09:00:00Z",
+            "2026-12-24T09:00:00.123456789+00:00",
+        ] {
+            assert!(is_stored_time(good), "{good}");
+        }
+        for wrong in [
+            "",
+            "now",
+            "2026-12-24",
+            "2026-12-24 09:00:00",
+            "2026-12-24T09:00:00+02:00",
+            "2026-13-24T09:00:00Z",
+            "2026-12-24T25:00:00Z",
+            "2026-12-24T09:00:00",
+        ] {
+            assert!(!is_stored_time(wrong), "{wrong}");
+        }
+        let mut found = Vec::new();
+        wrong_times(
+            &serde_json::json!({
+                "workspace": {"created_at": "yesterday", "settings": {"seen_at": "x"}},
+                "tasks": [{"due_at": "2027-01-01", "completed_at": null, "created_at": "2026-12-24T09:00:00Z"}]
+            }),
+            &mut found,
+        );
+        assert_eq!(found, ["\"yesterday\" (created_at) is not a time in UTC."]);
+    }
+
+    #[test]
     fn the_total_of_declared_sizes_saturates_instead_of_wrapping() {
         assert_eq!(manifest(&[10, 20]).blob_bytes(), 30);
         assert_eq!(manifest(&[u64::MAX / 2 + 1, u64::MAX / 2 + 1]).blob_bytes(), u64::MAX);
@@ -138,6 +170,55 @@ fn chrono_free_date(text: &str) -> bool {
         (number(0..4), number(5..7), number(8..10)),
         (Some(_), Some(1..=12), Some(1..=31))
     )
+}
+
+/// Whether text is a time as this product stores them: RFC 3339, in UTC. Times are compared as text, so another offset would sort
+/// in the wrong place.
+fn is_stored_time(text: &str) -> bool {
+    let Some((date, rest)) = text.split_once('T') else {
+        return false;
+    };
+    let Some(time) = rest.strip_suffix('Z').or_else(|| rest.strip_suffix("+00:00")) else {
+        return false;
+    };
+    let (clock, fraction) = time.split_once('.').unwrap_or((time, "0"));
+    let bytes = clock.as_bytes();
+    let number = |range: std::ops::Range<usize>| clock.get(range).and_then(|part| part.parse::<u32>().ok());
+    chrono_free_date(date)
+        && bytes.len() == 8
+        && bytes[2] == b':'
+        && bytes[5] == b':'
+        && matches!(
+            (number(0..2), number(3..5), number(6..8)),
+            (Some(0..=23), Some(0..=59), Some(0..=60))
+        )
+        && !fraction.is_empty()
+        && fraction.bytes().all(|byte| byte.is_ascii_digit())
+}
+
+/// The values that are not stored times among the `…_at` fields of an archive's records. Free objects (`metadata`, `settings`) hold
+/// whatever they hold, and a date a person chose may be a day.
+fn wrong_times(value: &serde_json::Value, found: &mut Vec<String>) {
+    match value {
+        serde_json::Value::Array(items) => items.iter().for_each(|item| wrong_times(item, found)),
+        serde_json::Value::Object(fields) => {
+            for (name, value) in fields {
+                match value {
+                    serde_json::Value::String(text) => {
+                        if name.ends_with("_at")
+                            && !matches!(name.as_str(), "due_at" | "next_review_at")
+                            && !is_stored_time(text)
+                        {
+                            found.push(format!("\"{text}\" ({name}) is not a time in UTC."));
+                        }
+                    }
+                    _ if matches!(name.as_str(), "metadata" | "settings") => {}
+                    _ => wrong_times(value, found),
+                }
+            }
+        }
+        _ => {}
+    }
 }
 
 fn limited(check: &mut ArchiveCheck, found: Vec<String>, what: &str) {
@@ -195,6 +276,10 @@ impl WorkspaceArchiveData {
             .map(|id| format!("The id {id} is used twice."))
             .collect::<Vec<_>>();
         limited(&mut check, duplicates, "records");
+
+        let mut times = Vec::new();
+        wrong_times(&serde_json::to_value(self).unwrap_or_default(), &mut times);
+        limited(&mut check, times, "times");
 
         let sources: HashSet<&str> = self.sources.iter().map(|source| source.id.as_str()).collect();
         let artifacts: HashSet<&str> = self.artifacts.iter().map(|artifact| artifact.id.as_str()).collect();
