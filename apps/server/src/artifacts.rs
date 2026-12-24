@@ -919,19 +919,20 @@ pub(crate) async fn list_artifact_chunks(
     subject: AuthenticatedSubject,
     State(state): State<AppState>,
     Path(artifact_id): Path<String>,
-) -> Result<Json<Vec<Chunk>>, ApiError> {
+    Query(page): Query<ListPage>,
+) -> Result<(HeaderMap, Json<Vec<Chunk>>), ApiError> {
     let summary = state
         .storage
         .get_artifact_summary(&artifact_id)
         .await
         .map_err(map_storage_error)?;
     require_workspace_admin(&state, &subject, &summary.workspace_id).await?;
-    state
+    let listed = state
         .storage
         .list_chunks_for_artifact(&artifact_id)
         .await
-        .map(Json)
-        .map_err(map_storage_error)
+        .map_err(map_storage_error)?;
+    page.of(listed, |chunk| &chunk.id)
 }
 
 pub(crate) async fn update_artifact(

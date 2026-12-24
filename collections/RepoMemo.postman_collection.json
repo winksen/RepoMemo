@@ -6203,7 +6203,7 @@
                     "chunks"
                   ]
                 },
-                "description": "Authentication: auth.\n\nGuards: require_workspace_admin.\n\nResponse: Vec<Chunk."
+                "description": "Authentication: auth.\n\nGuards: require_workspace_admin.\n\nResponse: Vec<Chunk; `?limit=&cursor=` for pages (V0.12.174)."
               }
             },
             {
@@ -10636,7 +10636,7 @@
                     "comments"
                   ]
                 },
-                "description": "Authentication: auth.\n\nGuards: require_workspace_read.\n\nResponse: Vec<TaskComment>."
+                "description": "Authentication: auth.\n\nGuards: require_workspace_read.\n\nResponse: Vec<TaskComment>; `?limit=&cursor=` for pages (V0.12.174)."
               }
             },
             {
@@ -11073,7 +11073,7 @@
                     "tasks"
                   ]
                 },
-                "description": "Authentication: auth.\n\nGuards: require_workspace_read.\n\nResponse: Vec<CollaborationTask."
+                "description": "Authentication: auth.\n\nGuards: require_workspace_read.\n\nResponse: Vec<CollaborationTask; `?limit=&cursor=` for pages (V0.12.174)."
               }
             },
             {

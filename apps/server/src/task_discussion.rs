@@ -21,19 +21,20 @@ pub(crate) async fn list_task_comments(
     subject: AuthenticatedSubject,
     State(state): State<AppState>,
     Path(task_id): Path<String>,
-) -> Result<Json<Vec<TaskComment>>, ApiError> {
+    Query(page): Query<ListPage>,
+) -> Result<(HeaderMap, Json<Vec<TaskComment>>), ApiError> {
     let task = state
         .storage
         .get_collaboration_task(&task_id)
         .await
         .map_err(map_storage_error)?;
     require_workspace_read(&state, &subject, &task.workspace_id).await?;
-    state
+    let listed = state
         .storage
         .list_task_comments(&task_id)
         .await
-        .map(Json)
-        .map_err(map_storage_error)
+        .map_err(map_storage_error)?;
+    page.of(listed, |comment| &comment.id)
 }
 
 pub(crate) async fn add_task_comment(

@@ -264,7 +264,7 @@
 | GET | `/v1/artifacts/{artifact_id}` | auth | require_workspace_read | — | ArtifactDetail |
 | PUT | `/v1/artifacts/{artifact_id}` | auth | require_workspace_write | UpdateArtifactRequest | ArtifactSummary |
 | DELETE | `/v1/artifacts/{artifact_id}` | auth | require_workspace_write | — | status |
-| GET | `/v1/artifacts/{artifact_id}/chunks` | auth | require_workspace_admin | — | Vec<Chunk |
+| GET | `/v1/artifacts/{artifact_id}/chunks` | auth | require_workspace_admin | — | Vec<Chunk; `?limit=&cursor=` for pages (V0.12.174) |
 | GET | `/v1/artifacts/{artifact_id}/comments` | auth | require_workspace_read | — | Vec<ArtifactComment; `?limit=&cursor=` for pages (V0.12.168) |
 | POST | `/v1/artifacts/{artifact_id}/comments` | auth | require_workspace_write | SaveArtifactCommentRequest | ArtifactComment |
 | GET | `/v1/workspaces/{workspace_id}/mention-suggestions` | auth | require_workspace_write | `q` query | Vec<SharedUser> |
@@ -477,7 +477,7 @@
 | DELETE | `/v1/projects/{project_id}/references/{reference_id}` | auth | require_workspace_write | — | — |
 | GET | `/v1/workspaces/{workspace_id}/projects/citing` | auth | require_workspace_read | — (`?kind=&target_id=`) | Vec<Project> |
 | GET | `/v1/workspaces/{workspace_id}/tasks/{task_ref}` | auth | require_workspace_read | — (`T-12`, `12` or an id) | TaskDetail (`410` when deleted) |
-| GET | `/v1/tasks/{task_id}/comments` | auth | require_workspace_read | — | Vec<TaskComment> |
+| GET | `/v1/tasks/{task_id}/comments` | auth | require_workspace_read | — | Vec<TaskComment>; `?limit=&cursor=` for pages (V0.12.174) |
 | POST | `/v1/tasks/{task_id}/comments` | auth | require_workspace_write | SaveTaskCommentRequest | TaskComment |
 | PUT | `/v1/task-comments/{comment_id}` | auth | require_workspace_write (author) | SaveTaskCommentRequest | TaskComment |
 | DELETE | `/v1/task-comments/{comment_id}` | auth | require_workspace_write (author or admin) | — | — |
@@ -531,7 +531,7 @@
 | POST | `/v1/project-updates/{update_id}/retract` | auth | require_workspace_write (author or admin) | — | ProjectUpdate |
 | GET | `/v1/workspaces/{workspace_id}/tasks/export.csv` | auth | require_workspace_read | — (the list's filters) | `text/csv` |
 | POST | `/v1/workspaces/{workspace_id}/tasks/import` | auth | require_workspace_write | ImportTasksRequest | CsvImportReport (`409` when refused) |
-| GET | `/v1/workspaces/{workspace_id}/tasks` | auth | require_workspace_read | — (`?label=`) | Vec<CollaborationTask |
+| GET | `/v1/workspaces/{workspace_id}/tasks` | auth | require_workspace_read | — (`?label=`) | Vec<CollaborationTask; `?limit=&cursor=` for pages (V0.12.174) |
 | POST | `/v1/workspaces/{workspace_id}/tasks` | auth | require_workspace_write | SaveCollaborationTaskRequest | CollaborationTask |
 | GET | `/v1/workspaces/{workspace_id}/saved-searches` | auth | require_workspace_read | — | Vec<SavedSearch |
 | POST | `/v1/workspaces/{workspace_id}/saved-searches` | auth | require_workspace_write | SaveSearchRequest | SavedSearch |

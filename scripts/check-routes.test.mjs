@@ -1,7 +1,7 @@
 // node --test scripts/check-routes.test.mjs  (npm run routes:test)
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { check, checkMarked, clientPaths, normalise, serverRoutes } from "./check-routes.mjs";
+import { check, checkMarked, clientPaths, normalise, serverRoutes, checkLists, unpagedLists } from "./check-routes.mjs";
 
 test("a path reads its parameters as {} and drops the query string", () => {
   assert.equal(normalise("/v1/workspaces/{workspace_id}/tasks/{key}"), "/v1/workspaces/{}/tasks/{}");
@@ -67,4 +67,20 @@ test("a route without an authorization call must be listed with a reason, and a 
   assert.ok(problems.some((line) => /POST \/v1\/new shows no authorization call/.test(line)));
   assert.ok(problems.some((line) => /lists GET \/v1\/gone, which the route lister no longer marks/.test(line)));
   assert.ok(problems.some((line) => /gives no reason for GET \/v1\/bare/.test(line)));
+});
+
+test("a list route that takes no limit must say what keeps its list short", () => {
+  const answers = (type) => ({ "200": { content: { "application/json": { schema: { type } } } } });
+  const description = { paths: {
+    "/v1/paged": { get: { parameters: [{ name: "limit" }], responses: answers("array") } },
+    "/v1/one": { get: { responses: answers("object") } },
+    "/v1/short": { get: { responses: answers("array") } },
+    "/v1/new": { get: { responses: answers("array") }, post: { responses: answers("array") } },
+  } };
+  const unpaged = unpagedLists(description);
+  assert.deepEqual(unpaged, ["/v1/short", "/v1/new"]);
+  const problems = checkLists(unpaged, { "/v1/short": "At most 20 of them.", "/v1/paged": "At most 20 of them." });
+  assert.equal(problems.length, 2);
+  assert.match(problems[0], /GET \/v1\/new answers its whole list/);
+  assert.match(problems[1], /lists \/v1\/paged, which is not an unpaged list/);
 });

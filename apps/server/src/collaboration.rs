@@ -13,7 +13,8 @@ pub(crate) async fn list_collaboration_tasks(
     State(state): State<AppState>,
     Path(workspace_id): Path<String>,
     Query(filter): Query<TaskListFilter>,
-) -> Result<Json<Vec<CollaborationTask>>, ApiError> {
+    Query(page): Query<ListPage>,
+) -> Result<(HeaderMap, Json<Vec<CollaborationTask>>), ApiError> {
     require_workspace_read(&state, &subject, &workspace_id).await?;
     let tasks = match filter.label.as_deref() {
         Some(label_id) => {
@@ -24,7 +25,7 @@ pub(crate) async fn list_collaboration_tasks(
         }
         None => state.storage.list_collaboration_tasks(&workspace_id).await,
     };
-    tasks.map(Json).map_err(map_storage_error)
+    page.of(tasks.map_err(map_storage_error)?, |task| &task.id)
 }
 
 pub(crate) async fn get_collaboration_task(

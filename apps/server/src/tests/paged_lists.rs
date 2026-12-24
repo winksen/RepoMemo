@@ -18,6 +18,13 @@ async fn every_paged_list_takes_a_limit_and_gives_the_total() {
         .await
         .unwrap();
     let artifact_id = response_json(note).await["id"].as_str().unwrap().to_owned();
+    let task = make(
+        format!("/v1/workspaces/{workspace_id}/tasks"),
+        json!({ "title": "A task" }),
+    )
+    .await
+    .unwrap();
+    let task_id = response_json(task).await["id"].as_str().unwrap().to_owned();
     let paged: &[&str] = &[
         "/v1/workspaces/{workspace_id}/memory-cards",
         "/v1/workspaces/{workspace_id}/projects",
@@ -30,13 +37,17 @@ async fn every_paged_list_takes_a_limit_and_gives_the_total() {
         "/v1/workspaces/{workspace_id}/decisions",
         "/v1/workspaces/{workspace_id}/recurring-tasks",
         "/v1/system/users",
+        "/v1/artifacts/{artifact_id}/chunks",
+        "/v1/tasks/{task_id}/comments",
+        "/v1/workspaces/{workspace_id}/tasks",
         // the next
     ];
     for route in paged {
         let path = route
             .replace("{workspace_id}", &workspace_id)
             .replace("{organization_id}", &organization_id)
-            .replace("{artifact_id}", &artifact_id);
+            .replace("{artifact_id}", &artifact_id)
+            .replace("{task_id}", &task_id);
         for query in ["", "?limit=1", "?limit=1&cursor=zzz"] {
             let listed = read(format!("{path}{query}")).await.unwrap();
             assert_eq!(listed.status(), 200, "{path}{query}");

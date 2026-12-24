@@ -107,6 +107,27 @@ export function checkMarked(marked, listed) {
   return problems;
 }
 
+/** The GET routes of the OpenAPI file that answer a list and take no `limit` (V0.12.174). */
+export function unpagedLists(description) {
+  return Object.entries(description.paths)
+    .filter(([, { get }]) => get?.responses["200"]?.content?.["application/json"]?.schema.type === "array"
+      && !(get.parameters ?? []).some((parameter) => parameter.name === "limit"))
+    .map(([path]) => path);
+}
+
+/** Those routes against scripts/unpaged-lists.json, which says of each what keeps its list short. */
+export function checkLists(unpaged, listed) {
+  const problems = [];
+  for (const route of unpaged) {
+    if (!(route in listed)) problems.push(`GET ${route} answers its whole list: take a ListPage (apps/server/src/paging.rs), or list it in scripts/unpaged-lists.json with what keeps it short`);
+  }
+  for (const [route, reason] of Object.entries(listed)) {
+    if (!unpaged.includes(route)) problems.push(`scripts/unpaged-lists.json lists ${route}, which is not an unpaged list; remove it`);
+    if (typeof reason !== "string" || reason.trim().length < MIN_REASON) problems.push(`scripts/unpaged-lists.json gives no reason for ${route}`);
+  }
+  return problems;
+}
+
 function files(dir) {
   return readdirSync(dir).flatMap((name) => {
     const path = join(dir, name);
@@ -130,6 +151,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const marked = execFileSync(process.execPath, [join(root, "scripts/list-routes.mjs"), "--marked"], { cwd: root, encoding: "utf8" }).split(/\r?\n/).filter(Boolean);
   const unguarded = JSON.parse(readFileSync(join(root, "scripts/unguarded-routes.json"), "utf8")).routes;
   problems.push(...checkMarked(marked, unguarded));
+  const unpaged = unpagedLists(JSON.parse(readFileSync(join(root, "docs/api/openapi.json"), "utf8")));
+  problems.push(...checkLists(unpaged, JSON.parse(readFileSync(join(root, "scripts/unpaged-lists.json"), "utf8")).routes));
   if (process.argv.includes("--list")) {
     for (const route of [...routes].sort()) console.log(`${called.has(route) ? "called" : route in listed ? "listed" : "UNCOVERED"}\t${route}\t${listed[route] ?? ""}`);
   }
@@ -141,4 +164,5 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const reachable = [...routes].filter((route) => called.has(route)).length;
   console.log(`Every one of the server's ${routes.size} routes is called by the client (${reachable}) or listed with a reason (${routes.size - reachable}, ${owed.length} of them owed a screen).`);
   console.log(`Every route without an authorization call (${marked.length}) is listed with why none is needed.`);
+  console.log(`Every list without pages (${unpaged.length}) is listed with what keeps it short.`);
 }
