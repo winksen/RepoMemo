@@ -265,7 +265,7 @@
 | PUT | `/v1/artifacts/{artifact_id}` | auth | require_workspace_write | UpdateArtifactRequest | ArtifactSummary |
 | DELETE | `/v1/artifacts/{artifact_id}` | auth | require_workspace_write | — | status |
 | GET | `/v1/artifacts/{artifact_id}/chunks` | auth | require_workspace_admin | — | Vec<Chunk |
-| GET | `/v1/artifacts/{artifact_id}/comments` | auth | require_workspace_read | — | Vec<ArtifactComment |
+| GET | `/v1/artifacts/{artifact_id}/comments` | auth | require_workspace_read | — | Vec<ArtifactComment; `?limit=&cursor=` for pages (V0.12.168) |
 | POST | `/v1/artifacts/{artifact_id}/comments` | auth | require_workspace_write | SaveArtifactCommentRequest | ArtifactComment |
 | GET | `/v1/workspaces/{workspace_id}/mention-suggestions` | auth | require_workspace_write | `q` query | Vec<SharedUser> |
 | GET | `/v1/workspaces/{workspace_id}/export` | managing | require_workspace_admin | — | `application/gzip` stream |

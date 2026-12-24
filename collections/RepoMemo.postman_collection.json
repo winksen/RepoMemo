@@ -6223,7 +6223,7 @@
                     "comments"
                   ]
                 },
-                "description": "Authentication: auth.\n\nGuards: require_workspace_read.\n\nResponse: Vec<ArtifactComment."
+                "description": "Authentication: auth.\n\nGuards: require_workspace_read.\n\nResponse: Vec<ArtifactComment; `?limit=&cursor=` for pages (V0.12.168)."
               }
             },
             {

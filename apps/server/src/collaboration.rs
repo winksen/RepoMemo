@@ -591,19 +591,20 @@ pub(crate) async fn list_artifact_comments(
     subject: AuthenticatedSubject,
     State(state): State<AppState>,
     Path(artifact_id): Path<String>,
-) -> Result<Json<Vec<ArtifactComment>>, ApiError> {
+    Query(page): Query<ListPage>,
+) -> Result<(HeaderMap, Json<Vec<ArtifactComment>>), ApiError> {
     let artifact = state
         .storage
         .get_artifact_summary(&artifact_id)
         .await
         .map_err(map_storage_error)?;
     require_workspace_read(&state, &subject, &artifact.workspace_id).await?;
-    state
+    let listed = state
         .storage
         .list_artifact_comments(&artifact_id)
         .await
-        .map(Json)
-        .map_err(map_storage_error)
+        .map_err(map_storage_error)?;
+    page.of(listed, |comment| &comment.id)
 }
 
 pub(crate) async fn create_artifact_comment(
