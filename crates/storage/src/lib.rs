@@ -155,6 +155,7 @@ pub use directory_imports::ImportedFile;
 pub use environment::{
     inspect_environment, inspect_environment_split, remember_database, remembered_database, EnvironmentState,
 };
+pub use file_store::FileMove;
 use file_store::FileStore;
 pub use identity::{
     identity_confirmation_hash, valid_group_role, FlowGate, GroupChange, GroupMapping, GroupSyncPlan, IdentityProvider,

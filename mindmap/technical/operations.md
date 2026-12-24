@@ -307,6 +307,8 @@ By default everything is in the data folder: `repomemo.sqlite` (with its write-a
 `crates/storage/src/file_store.rs` is the one place that keeps the content of files: the disk, and with `REPOMEMO_BUCKET_URL` a bucket of an S3-compatible object store besides (`bucket.rs`: `PUT`, `GET`, `HEAD` and `DELETE` by path, signed with AWS signature version 4, tried three times).
 
 - **Where a file is.** New content goes to the bucket. Reading looks on the disk first and then in the bucket, so a server changes over without a stop and an environment restored from a backup (its files are on the disk) works at once. Deleting removes both.
+- **Moving (V0.12.148).** At start (`file_move.rs`) the files on the disk go to the bucket one at a time: checked against their hash, sent, then deleted from the disk, while everything can be read. A failure waits five minutes and goes on; a file whose content is not what its name says stays and is counted. *System › Overview › Storage* says how many are left.
+- **Going back.** Set `REPOMEMO_BUCKET_LEAVING=true` and start: new files go to the disk and the others follow. When the overview has none left to move, unset the bucket's settings. Without this step the files in the bucket are not found.
 - **Names.** `repomemo-<id>/<sha256>`. The id is in `bucket-part` in the data folder. A restored environment has no such file and starts a part of its own, so its collection of unused files never deletes what the first one needs.
 - **Uploads** still wait in `tmp/` (or `.incoming`) on the disk until they are whole, then go up in one request; object stores take 5 GB in one.
 - **Backups** hold the files of the bucket too. A plain backup shares the ones the backup before has and fetches the rest; a sealed one fetches all.

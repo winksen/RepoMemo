@@ -501,6 +501,8 @@ async fn fill_backup(
     .context("the stored files could not be copied")?;
     if from.storage.files_in_bucket() {
         let before = previous_files.as_deref();
+        // One that was moved during the copy of the folder is found again by its row.
+        stats.missing = 0;
         copy_bucket(
             from.storage,
             &partial.join("blobs"),

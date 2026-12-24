@@ -89,6 +89,10 @@ impl Bucket {
         Ok(Self { config, prefix, client })
     }
 
+    pub fn url(&self) -> &str {
+        &self.config.url
+    }
+
     /// Whether new contents go here.
     pub fn takes_new(&self) -> bool {
         !self.config.leaving

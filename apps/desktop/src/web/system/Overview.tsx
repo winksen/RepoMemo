@@ -19,6 +19,14 @@ function officePreviewsText(previews: SystemOverview["background"]["office_previ
   return previews.requested ? "turned on, release being checked" : "installed, previews off (REPOMEMO_OFFICE_PREVIEWS)";
 }
 
+/** Where the stored files are, and how far moving them is. */
+function bucketText(bucket: SystemOverview["storage"]["bucket"]): string {
+  if (!bucket) return "the files folder";
+  const place = bucket.leaving ? `the files folder; leaving ${bucket.url}` : bucket.url;
+  const moving = bucket.moving.left ? ` · ${count(bucket.moving.left)} to move` : "";
+  return `${place}${moving}${bucket.moving.damaged ? ` · ${count(bucket.moving.damaged)} damaged, not moved` : ""}`;
+}
+
 /** What a template says about where it came from, in words. */
 function templateSource(template: SystemTemplateFiles["templates"][number]): string {
   if (template.source === "custom") return `Custom · ${template.file ?? "a file"}`;
@@ -93,6 +101,7 @@ export function OverviewSection({ accessToken }: { accessToken: string }) {
             ? [["Write-ahead log", formatBytes(storage.write_ahead_log_bytes)] satisfies [string, string]]
             : [["Tables most read in full", storage.database.scanned_tables.map((table) => `${table.name} (${count(table.rows_read)} rows)`).join(" · ") || "none"] satisfies [string, string]]),
           ["Stored files", `${count(statistics.blob_count)} · ${formatBytes(storage.blob_bytes)}`],
+          ["Kept in", bucketText(storage.bucket)],
           ["Cached previews", `${count(storage.preview_count)} · ${formatBytes(storage.preview_bytes)}`],
           ["Free disk", storage.disk_free_bytes == null ? "unknown" : `${formatBytes(storage.disk_free_bytes)}${storage.disk_floor_bytes ? ` · uploads stop below ${formatBytes(storage.disk_floor_bytes)}` : ""}`],
           ["Storage per workspace", storage.workspace_storage_bytes ? formatBytes(storage.workspace_storage_bytes) : "unlimited"],

@@ -5,8 +5,10 @@
 //! them.
 
 use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
 
 use anyhow::{Context, Result};
+use sha2::{Digest, Sha256};
 use tokio::io::AsyncReadExt;
 use uuid::Uuid;
 
@@ -27,6 +29,17 @@ pub(crate) struct Stored {
 pub(crate) struct FileStore {
     dir: PathBuf,
     bucket: Option<Bucket>,
+    moving: Arc<Mutex<FileMove>>,
+}
+
+/// How far the move of the files to where new ones go is (V0.12.148).
+#[derive(Debug, Clone, Default, serde::Serialize)]
+pub struct FileMove {
+    pub moved: u64,
+    /// Files still to move; 0 once all are there.
+    pub left: u64,
+    /// Files that stay where they are because their content is not what their name says.
+    pub damaged: u64,
 }
 
 impl FileStore {
@@ -39,12 +52,26 @@ impl FileStore {
             }
             None => None,
         };
-        Ok(Self { dir, bucket })
+        Ok(Self {
+            dir,
+            bucket,
+            moving: Arc::default(),
+        })
     }
 
     /// Whether some of the files may be in a bucket.
     pub fn has_bucket(&self) -> bool {
         self.bucket.is_some()
+    }
+
+    /// Where the bucket is, whether new files go there, and how far moving the others is.
+    pub fn state(&self) -> Option<(&str, bool, FileMove)> {
+        let bucket = self.bucket.as_ref()?;
+        Some((bucket.url(), bucket.takes_new(), self.moving(|moving| moving.clone())))
+    }
+
+    fn moving<R>(&self, change: impl FnOnce(&mut FileMove) -> R) -> R {
+        change(&mut self.moving.lock().unwrap_or_else(|poisoned| poisoned.into_inner()))
     }
 
     /// The bucket when new content goes there.
@@ -62,10 +89,12 @@ impl FileStore {
 
     /// The size of a stored content; `None` when it is not there.
     pub async fn size(&self, hash: &str) -> Result<Option<u64>> {
-        match (self.size_on_disk(hash).await?, &self.bucket) {
-            (None, Some(bucket)) => bucket.size(hash).await,
-            (found, _) => Ok(found),
-        }
+        let found = match (self.size_on_disk(hash).await?, &self.bucket) {
+            (None, Some(bucket)) => bucket.size(hash).await?,
+            (found, _) => return Ok(found),
+        };
+        // One that was moved to the disk between the two looks.
+        Ok(found.or(self.size_on_disk(hash).await?))
     }
 
     async fn size_on_disk(&self, hash: &str) -> Result<Option<u64>> {
@@ -164,7 +193,11 @@ impl FileStore {
             (Err(error), None) => error,
             (Err(error), Some(bucket)) => match bucket.get(hash, limit).await? {
                 Some(answer) => return Ok(Reading::Bucket(answer)),
-                None => error,
+                // One that was moved to the disk between the two looks.
+                None => match tokio::fs::File::open(self.path(hash)).await {
+                    Ok(file) => return Ok(Reading::Disk(file)),
+                    Err(_) => error,
+                },
             },
         };
         Err(missing).with_context(|| format!("failed to read blob {hash}"))
@@ -212,6 +245,131 @@ impl FileStore {
     pub async fn discard(&self, stored: &Stored) -> Result<()> {
         Ok(tokio::fs::remove_file(&stored.place).await?)
     }
+}
+
+impl crate::StorageEngine {
+    /// Where the bucket is, whether new files go there, and how far moving the others is; `None` without a bucket.
+    pub fn bucket_state(&self) -> Option<(&str, bool, FileMove)> {
+        self.files.state()
+    }
+
+    /// Moves the files that are not where new ones go: from the disk to the bucket, or back when it is being left (V0.12.148).
+    /// Each is copied, checked against its hash and only then deleted where it was, so all of them can be read all the time, and a
+    /// stop loses nothing. Fails when the bucket or the disk does; what was moved stays moved.
+    pub async fn move_files(&self) -> Result<FileMove> {
+        let Some(bucket) = &self.files.bucket else {
+            return Ok(FileMove::default());
+        };
+        let to_disk = !bucket.takes_new();
+        let waiting: Vec<String> = if to_disk {
+            let mut names = Vec::new();
+            loop {
+                let page = self
+                    .stored_files_after(names.last().map_or("", String::as_str), 1000)
+                    .await?;
+                if page.is_empty() {
+                    break;
+                }
+                names.extend(page.into_iter().map(|(hash, _)| hash));
+            }
+            names
+        } else {
+            // A name with an ending is what a crash left; the sweep deletes it.
+            let there = self.files.stored().await?;
+            there
+                .into_iter()
+                .map(|stored| stored.name)
+                .filter(|name| is_hash(name))
+                .collect()
+        };
+        self.files.moving(|moving| {
+            *moving = FileMove {
+                left: waiting.len() as u64,
+                ..FileMove::default()
+            };
+        });
+        for hash in waiting {
+            let outcome = if to_disk {
+                self.move_to_disk(bucket, &hash).await
+            } else {
+                self.move_to_bucket(bucket, &hash).await
+            };
+            let outcome = outcome.with_context(|| format!("the file {hash} could not be moved"))?;
+            self.files.moving(|moving| {
+                moving.left -= 1;
+                match outcome {
+                    Moved::Yes => moving.moved += 1,
+                    Moved::Damaged => moving.damaged += 1,
+                    Moved::NotNeeded => {}
+                }
+            });
+        }
+        Ok(self.files.moving(|moving| moving.clone()))
+    }
+
+    async fn move_to_bucket(&self, bucket: &Bucket, hash: &str) -> Result<Moved> {
+        let path = self.files.path(hash);
+        let looked = path.clone();
+        let found = tokio::task::spawn_blocking(move || -> std::io::Result<String> {
+            let mut digest = Sha256::new();
+            std::io::copy(&mut std::fs::File::open(looked)?, &mut digest)?;
+            Ok(hex::encode(digest.finalize()))
+        })
+        .await?;
+        match found {
+            Ok(found) if found == hash => {}
+            Ok(_) => return Ok(Moved::Damaged),
+            // Deleted since it was listed.
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(Moved::NotNeeded),
+            Err(error) => return Err(error.into()),
+        }
+        if bucket.size(hash).await?.is_none() {
+            bucket.put(hash, Content::File(&path)).await?;
+        }
+        // The collection of unused files may have deleted it meanwhile; it does not take one that has a row.
+        let _guard = self.blob_lock.lock().await;
+        if !self.blob_exists(hash).await? {
+            bucket.remove(hash).await?;
+        }
+        tokio::fs::remove_file(&path).await?;
+        Ok(Moved::Yes)
+    }
+
+    async fn move_to_disk(&self, bucket: &Bucket, hash: &str) -> Result<Moved> {
+        if self.files.size_on_disk(hash).await?.is_none() {
+            let Some(answer) = bucket.get(hash, None).await? else {
+                return Ok(Moved::NotNeeded);
+            };
+            let mut reading = Reading::Bucket(answer);
+            let mut received = self.begin_staged_blob().await?;
+            while let Some(piece) = reading.next().await? {
+                received.write(&piece).await?;
+            }
+            let received = received.finish().await?;
+            if received.content_hash != hash {
+                return Ok(Moved::Damaged);
+            }
+            let path = self.files.path(hash);
+            self.files.make_room(&path).await?;
+            received.move_to(&path).await?;
+        }
+        let _guard = self.blob_lock.lock().await;
+        if !self.blob_exists(hash).await? {
+            self.files.remove(hash).await?;
+        }
+        bucket.remove(hash).await?;
+        Ok(Moved::Yes)
+    }
+}
+
+enum Moved {
+    Yes,
+    NotNeeded,
+    Damaged,
+}
+
+fn is_hash(name: &str) -> bool {
+    name.len() == 64 && name.bytes().all(|byte| byte.is_ascii_hexdigit())
 }
 
 /// What names this environment's part of the bucket, made the first time.
@@ -305,7 +463,7 @@ mod tests {
         assert_eq!(store.size(&hash(new)).await.unwrap(), None);
         assert_eq!(objects.lock().unwrap().len(), 1);
 
-        let mut wrong = config(url);
+        let mut wrong = config(url.clone());
         wrong.region = "elsewhere".into();
         let refused = FileStore::open(folder.join("blobs"), &folder, Some(wrong))
             .await
@@ -315,5 +473,40 @@ mod tests {
             "{refused:#}"
         );
         let _ = tokio::fs::remove_dir_all(folder).await;
+    }
+
+    crate::tests_postgres::on_both! {
+        async fn files_move_to_the_bucket_and_back(storage) {
+            crate::tests_postgres::person_workspace_file(storage, "guide.md").await;
+            let hash = crate::StorageEngine::content_hash(b"guide.md");
+            let gone = crate::StorageEngine::content_hash(b"no row names it");
+            storage.files.put(&gone, b"no row names it").await.unwrap();
+            let bent = "ab".repeat(32);
+            storage.files.put(&bent, b"other bytes").await.unwrap();
+            let (dir, data) = (storage.files.dir.clone(), storage.data_dir().to_path_buf());
+            let (url, objects) = object_store().await;
+            let on = |leaving| {
+                let mut storage = storage.clone();
+                let (dir, data, mut bucket) = (dir.clone(), data.clone(), config(url.clone()));
+                bucket.leaving = leaving;
+                async move {
+                    storage.files = FileStore::open(dir, &data, Some(bucket)).await.unwrap();
+                    storage
+                }
+            };
+
+            let there = on(false).await;
+            let moved = there.move_files().await.unwrap();
+            assert_eq!((moved.moved, moved.left, moved.damaged), (2, 0, 1));
+            assert_eq!(objects.lock().unwrap().len(), 1, "only the one a row names");
+            assert!(!there.files.path(&hash).exists() && there.files.path(&bent).exists());
+            assert_eq!(there.read_blob(&hash).await.unwrap(), b"guide.md");
+            assert_eq!(there.move_files().await.unwrap().moved, 0);
+
+            let back = on(true).await;
+            assert_eq!(back.move_files().await.unwrap().moved, 1);
+            assert!(objects.lock().unwrap().is_empty() && back.files.path(&hash).exists());
+            assert_eq!(back.read_blob(&hash).await.unwrap(), b"guide.md");
+        }
     }
 }

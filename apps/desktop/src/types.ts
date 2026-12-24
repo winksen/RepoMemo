@@ -747,6 +747,8 @@ export interface SystemOverview {
     database_bytes: number;
     write_ahead_log_bytes: number;
     blob_bytes: number;
+    /** The bucket that keeps files; none when all are on the disk. */
+    bucket?: { url: string; leaving: boolean; moving: { moved: number; left: number; damaged: number } } | null;
     preview_bytes: number;
     preview_count: number;
     /** Free space on the disk of the data folder, when the server can tell. */

@@ -44,6 +44,7 @@ mod embedding;
 mod environment;
 mod errors;
 mod events;
+mod file_move;
 mod follow_ups;
 mod health;
 mod health_probe;
@@ -580,6 +581,7 @@ async fn build_state(
     let connector_task = connector_sync.start_polling(move || connector_polling.current().repo_poll_interval);
     let outbound = outbound::OutboundService::new(core.clone(), config.outbound_allowed_hosts.clone())?;
     let outbound_task = outbound.start();
+    let file_move_task = file_move::start(storage.clone());
 
     // The previews live under the data folder unless the operator put them on a volume of their own.
     let preview_base = config.preview_root.clone().unwrap_or_else(|| data_dir.clone());
@@ -700,7 +702,14 @@ async fn build_state(
     let maintenance_task = maintenance::start(state.clone());
     Ok((
         state,
-        vec![polling_task, connector_task, outbound_task, maintenance_task, mail_task],
+        vec![
+            polling_task,
+            connector_task,
+            outbound_task,
+            file_move_task,
+            maintenance_task,
+            mail_task,
+        ],
     ))
 }
 

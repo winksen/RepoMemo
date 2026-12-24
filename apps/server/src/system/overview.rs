@@ -479,11 +479,21 @@ pub(crate) struct InstanceView {
 }
 
 #[derive(Debug, Serialize)]
+pub(crate) struct BucketView {
+    pub(crate) url: String,
+    /// New files go to the disk again.
+    pub(crate) leaving: bool,
+    pub(crate) moving: repomemo_storage::FileMove,
+}
+
+#[derive(Debug, Serialize)]
 pub(crate) struct StorageView {
     pub(crate) database: repomemo_storage::DatabaseState,
     pub(crate) database_bytes: u64,
     pub(crate) write_ahead_log_bytes: u64,
     pub(crate) blob_bytes: i64,
+    /// The bucket that keeps files; none when all are on the disk.
+    pub(crate) bucket: Option<BucketView>,
     pub(crate) preview_bytes: u64,
     pub(crate) preview_count: u64,
     /// Free space on the disk of the data folder, when the platform tells.
@@ -606,6 +616,11 @@ pub(crate) async fn overview(
             write_ahead_log_bytes: database.log_bytes,
             database,
             blob_bytes: statistics.blob_bytes,
+            bucket: state.storage.bucket_state().map(|(url, takes_new, moving)| BucketView {
+                url: url.to_owned(),
+                leaving: !takes_new,
+                moving,
+            }),
             preview_bytes,
             preview_count,
             disk_free_bytes: crate::quotas::free_disk_bytes(&data_dir),
