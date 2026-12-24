@@ -479,7 +479,7 @@ pub(crate) async fn update_workspace_color(
 
 #[derive(Debug, serde::Deserialize)]
 pub(crate) struct ArchiveWorkspaceRequest {
-    archived: bool,
+    pub(crate) archived: bool,
 }
 
 #[derive(Debug, serde::Serialize)]

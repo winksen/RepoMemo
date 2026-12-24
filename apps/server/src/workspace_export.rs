@@ -191,7 +191,7 @@ async fn send(sender: &Sender<Piece>, piece: Vec<u8>) -> bool {
 }
 
 /// `repomemo-<workspace name>-<date>.tar.gz`, safe for a header and a disk.
-fn archive_filename(workspace_name: &str) -> String {
+pub(crate) fn archive_filename(workspace_name: &str) -> String {
     let mut slug = String::new();
     for character in workspace_name.chars() {
         if character.is_ascii_alphanumeric() {

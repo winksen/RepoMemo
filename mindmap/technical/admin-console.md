@@ -108,6 +108,10 @@ flowchart LR
 | `backup reseal <backup>` | **yes** | `POST /v1/system/backups/{name}/reseal` (V0.3.24: seals a backup made with `REPOMEMO_BACKUP_KEY_PREVIOUS` again with the current key; system administrators) |
 | `backup delete <backup>` | **yes** | `DELETE /v1/system/backups/{name}` |
 | `workspace list` | no | the workspaces of the server with their file and memory card counts (system administrators) |
+| `workspace storage [--workspace w]` | no | V0.12.200: what each workspace stores against its allowance, or the 20 largest files of one |
+| `workspace archive <workspace> on\|off` | **yes** | `PUT /v1/workspaces/{id}/archived` |
+| `workspace export <workspace>` | **yes** | writes the workspace's archive to `exports/` in the data folder |
+| `workspace import <file> --organization o [--name n]` | **yes** | makes a workspace from an archive in `exports/`; the dry run reads and checks the whole archive |
 | `workspace reindex <workspace>` | **yes** | `POST /v1/workspaces/{id}/index` (V0.2.6: `202` with the job); the dry run counts the files the current indexer has not indexed (system administrators) |
 | `repo list [--workspace w]` | no | the linked repositories with their sync state (system administrators) |
 | `repo sync <repository>` | **yes** | the repository sync runner, as `POST /v1/repositories/{id}/sync` does; `409` while it is syncing (system administrators) |

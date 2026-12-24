@@ -76,6 +76,10 @@ const COMMANDS: &[CommandSpec] = &[
     CommandSpec { name: "mail status", usage: "mail status", summary: "The mail server in use, whether sending is on, and what the outbox holds.", changes: false, arguments: 0, flags: &[] },
     CommandSpec { name: "mail test", usage: "mail test <address> --yes", summary: "Queues a test message to an address; its result is on the outbox entry (mail status) (system administrators).", changes: true, arguments: 1, flags: &[] },
     CommandSpec { name: "workspace list", usage: "workspace list", summary: "Every workspace on the server with its id (system administrators).", changes: false, arguments: 0, flags: &[] },
+    CommandSpec { name: "workspace storage", usage: "workspace storage [--workspace id-or-name]", summary: "What each workspace stores against its allowance, or one workspace's largest files (system administrators).", changes: false, arguments: 0, flags: &["workspace"] },
+    CommandSpec { name: "workspace archive", usage: "workspace archive <workspace> on|off --yes", summary: "Makes a workspace read-only and keeps all of it, or opens it again (system administrators).", changes: true, arguments: 2, flags: &[] },
+    CommandSpec { name: "workspace export", usage: "workspace export <workspace> --yes", summary: "Writes a workspace as an archive into the exports folder of the data folder (system administrators).", changes: true, arguments: 1, flags: &[] },
+    CommandSpec { name: "workspace import", usage: "workspace import <file> --organization id-or-name [--name name] --yes", summary: "Makes a workspace from an archive in the exports folder. Without --yes the archive is read and checked (system administrators).", changes: true, arguments: 1, flags: &["organization", "name"] },
     CommandSpec { name: "workspace reindex", usage: "workspace reindex <workspace> --yes", summary: "Re-indexes the files of a workspace that the current indexer has not indexed, as a background job (system administrators). The workspace is its id or its name.", changes: true, arguments: 1, flags: &[] },
     CommandSpec { name: "repo list", usage: "repo list [--workspace id-or-name]", summary: "Linked repositories across the server, or in one workspace, with their sync state (system administrators).", changes: false, arguments: 0, flags: &["workspace"] },
     CommandSpec { name: "repo sync", usage: "repo sync <repository> --yes", summary: "Syncs a linked repository now, as a background job (system administrators). The repository is its id or its name.", changes: true, arguments: 1, flags: &[] },
@@ -1480,6 +1484,136 @@ async fn execute(
             ))
         }
 
+        "workspace storage" => {
+            super::require_full_system_admin(subject)?;
+            if let Some(which) = line.flag("workspace") {
+                let workspace = find_workspace(state, &which).await?;
+                let files = state.storage.largest_files(&workspace.id, 20).await.map_err(map_storage_error)?;
+                let rows = files
+                    .iter()
+                    .map(|(title, bytes)| json!({ "file": title, "size": crate::quotas::format_bytes(bytes.unsigned_abs()), "bytes": bytes }))
+                    .collect::<Vec<_>>();
+                return Ok(answer(
+                    spec,
+                    format!("The {} largest file(s) of {}.", rows.len(), workspace.name),
+                    View::Table { columns: &["file", "size"] },
+                    Value::Array(rows),
+                ));
+            }
+            let allowance = state.settings().workspace_storage_mb * 1024 * 1024;
+            let mut rows = Vec::new();
+            for workspace in state.core.list_workspaces().await.map_err(map_storage_error)? {
+                let files = state.storage.workspace_stored_bytes(&workspace.id).await.map_err(map_storage_error)?;
+                let clones = state.core.workspace_clone_bytes(&workspace.id).await.map_err(map_storage_error)?;
+                let total = files.unsigned_abs() + clones;
+                rows.push((total, json!({
+                    "id": workspace.id,
+                    "name": workspace.name,
+                    "files": crate::quotas::format_bytes(files.unsigned_abs()),
+                    "repository_copies": crate::quotas::format_bytes(clones),
+                    "used": (allowance > 0).then(|| format!("{} %", total * 100 / allowance)),
+                    "bytes": total,
+                })));
+            }
+            rows.sort_by_key(|(total, _)| std::cmp::Reverse(*total));
+            let summary = match allowance {
+                0 => format!("{} workspace(s), largest first. A workspace has no allowance.", rows.len()),
+                _ => format!("{} workspace(s), largest first. Each may hold {}.", rows.len(), crate::quotas::format_bytes(allowance)),
+            };
+            Ok(answer(
+                spec,
+                summary,
+                View::Table { columns: &["id", "name", "files", "repository_copies", "used"] },
+                rows.into_iter().map(|(_, row)| row).collect(),
+            ))
+        }
+
+        "workspace archive" => {
+            super::require_full_system_admin(subject)?;
+            let workspace = find_workspace(state, &arguments[0]).await?;
+            let archived = match arguments[1].to_lowercase().as_str() {
+                "on" => true,
+                "off" => false,
+                _ => return Err(usage_error(spec, "Say on or off.")),
+            };
+            let (would, done) = match archived {
+                true => ("make {} read-only for everyone and keep all of it", "is read-only now"),
+                false => ("open {} for changes again", "can be changed again"),
+            };
+            if !line.yes {
+                return Ok(dry_run(spec, format!("Would {}.", would.replace("{}", &workspace.name))));
+            }
+            let request = crate::workspaces::ArchiveWorkspaceRequest { archived };
+            let subject = crate::ManagingSubject(who);
+            let answered = crate::workspaces::set_workspace_archived(subject, state_, Path(workspace.id), Json(request)).await?;
+            Ok(applied(spec, format!("{} {done}.", workspace.name), View::Text, to_json(answered.0)?))
+        }
+
+        "workspace export" => {
+            super::require_full_system_admin(subject)?;
+            let workspace = find_workspace(state, &arguments[0]).await?;
+            let file = crate::workspace_export::archive_filename(&workspace.name);
+            let folder = exports_folder(state);
+            if !line.yes {
+                let bytes = state.storage.workspace_stored_bytes(&workspace.id).await.map_err(map_storage_error)?;
+                let size = crate::quotas::format_bytes(bytes.unsigned_abs());
+                let folder = folder.display();
+                return Ok(dry_run(spec, format!("Would write {} ({size} of files before compression) to {file} in {folder}.", workspace.name)));
+            }
+            tokio::fs::create_dir_all(&folder).await.map_err(ApiError::internal)?;
+            let path = folder.join(&file);
+            if path.exists() {
+                return Err(ApiError::conflict(format!("{file} is there already. Move or delete it first.")));
+            }
+            let exported = state.core.export_workspace_archive(&workspace.id, &path).await;
+            exported.map_err(crate::errors::map_core_error)?;
+            let size = tokio::fs::metadata(&path).await.map_or(0, |file| file.len());
+            let summary = "Exported the workspace as an archive, from the console.".to_owned();
+            let user = &subject.user_id;
+            crate::record_workspace_activity(state, &workspace.id, user, "workspace_exported", "workspace", Some(&workspace.id), summary).await;
+            Ok(applied(
+                spec,
+                format!("Wrote {} to {} ({}).", workspace.name, path.display(), crate::quotas::format_bytes(size)),
+                View::Text,
+                json!({ "file": file, "path": path, "bytes": size }),
+            ))
+        }
+
+        "workspace import" => {
+            super::require_full_system_admin(subject)?;
+            let file = &arguments[0];
+            // A name only: the console never reaches a file outside the folder.
+            if file.contains(['/', '\\', ':']) || file.starts_with('.') {
+                return Err(usage_error(spec, "Give the name of a file in the exports folder, not a path."));
+            }
+            let path = exports_folder(state).join(file);
+            if !path.is_file() {
+                let folder = exports_folder(state).display().to_string();
+                return Err(ApiError::not_found(format!("{file} is not in {folder}. Copy the archive there first.")));
+            }
+            let Some(which) = line.flag("organization") else {
+                return Err(usage_error(spec, "Say which organization the workspace goes in with --organization."));
+            };
+            let all = state.storage.list_organizations_for_system_admin(&subject.user_id).await.map_err(map_storage_error)?;
+            let found = all.iter().filter(|one| one.id == which || one.name.eq_ignore_ascii_case(&which)).collect::<Vec<_>>();
+            let [organization] = found.as_slice() else {
+                let several = "Several organizations have that name; use the id.".to_owned();
+                return Err(if found.is_empty() { ApiError::not_found(format!("No organization has the id or name {which}.")) } else { ApiError::conflict(several) });
+            };
+            let report = crate::workspace_import::import_file(state, subject, &path, &organization.id, line.flag("name"), !line.yes).await?;
+            let what = format!(
+                "{} from {file}: {} file(s), {} memory card(s), {} task(s)",
+                report.workspace_name, report.counts.artifacts, report.counts.memory_cards, report.counts.tasks
+            );
+            if !report.problems.is_empty() {
+                return Err(ApiError::bad_request(format!("The archive cannot be imported: {}", report.problems.join(" "))));
+            }
+            if !line.yes {
+                return Ok(dry_run(spec, format!("The archive is sound. Would make {what} in {}.", organization.name)));
+            }
+            Ok(applied(spec, format!("Made {what} in {}.", organization.name), View::Text, to_json(report)?))
+        }
+
         "workspace reindex" => {
             super::require_full_system_admin(subject)?;
             let workspace = find_workspace(state, &arguments[0]).await?;
@@ -1698,6 +1832,11 @@ async fn execute(
             "The console command {other} has no implementation"
         ))),
     }
+}
+
+/// Where the console writes archives and takes them from.
+fn exports_folder(state: &AppState) -> std::path::PathBuf {
+    std::path::Path::new(state.storage.data_dir()).join("exports")
 }
 
 /// A workspace by id, or by name when exactly one has it.

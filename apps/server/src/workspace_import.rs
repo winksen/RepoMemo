@@ -484,6 +484,26 @@ pub(crate) async fn import_workspace(
     Ok((status, Json(report)).into_response())
 }
 
+/// Imports an archive that is already on this server, for the console (V0.12.200); the archive stays.
+pub(crate) async fn import_file(
+    state: &AppState,
+    subject: &AuthenticatedSubject,
+    path: &FsPath,
+    organization_id: &str,
+    name: Option<String>,
+    dry_run: bool,
+) -> Result<ArchiveImportReport, ApiError> {
+    let query = ImportQuery {
+        organization_id: organization_id.to_owned(),
+        workspace_id: None,
+        dry_run,
+        name,
+        background: false,
+    };
+    let _slot = ImportSlot::take(&state.import_jobs, &subject.user_id)?;
+    read_archive(state, subject, &query, path, &Progress::none()).await
+}
+
 /// Runs a background import to its end and then removes its archive. A server that is closing leaves both for the next start.
 async fn run_kept(state: AppState, subject: AuthenticatedSubject, note: KeptImport, archive: PathBuf) {
     let started = Instant::now();
