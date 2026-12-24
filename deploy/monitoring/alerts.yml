@@ -1,0 +1,40 @@
+# Alert rules for the server's own figures (V0.12.191). Prometheus shows the ones that fire at /alerts; to be told of them, give
+# Prometheus an Alertmanager. The limits are a start: change them to what is usual for your server.
+groups:
+  - name: repomemo
+    rules:
+      - alert: RepoMemoDown
+        expr: up{job="repomemo"} == 0
+        for: 2m
+        labels: { severity: critical }
+        annotations: { summary: "RepoMemo does not answer, or refuses the metrics token." }
+      - alert: RepoMemoServerErrors
+        expr: rate(repomemo_http_server_errors_total[5m]) > 0.1
+        for: 10m
+        labels: { severity: warning }
+        annotations: { summary: "Requests fail with a server error; read System > Logs." }
+      - alert: RepoMemoSlow
+        expr: histogram_quantile(0.95, sum by (le) (rate(repomemo_http_request_seconds_bucket[10m]))) > 2.5
+        for: 15m
+        labels: { severity: warning }
+        annotations: { summary: "One request in twenty takes over 2.5 seconds; the dashboard names the route." }
+      - alert: RepoMemoDiskLow
+        expr: repomemo_disk_free_bytes < 5e9
+        for: 5m
+        labels: { severity: critical }
+        annotations: { summary: "Under 5 GB is free on the disk of the data folder." }
+      - alert: RepoMemoDiskFillsSoon
+        expr: predict_linear(repomemo_disk_free_bytes[2d], 14 * 86400) < 0
+        for: 6h
+        labels: { severity: warning }
+        annotations: { summary: "At the pace of the last two days the disk is full within two weeks." }
+      - alert: RepoMemoBackupOld
+        expr: time() - repomemo_backup_last_timestamp_seconds > 129600
+        for: 30m
+        labels: { severity: warning }
+        annotations: { summary: "The newest backup is older than a day and a half." }
+      - alert: RepoMemoIndexingStuck
+        expr: repomemo_indexing_queued > 0 and delta(repomemo_indexing_queued[30m]) >= 0
+        for: 1h
+        labels: { severity: warning }
+        annotations: { summary: "Files wait to be indexed and the queue does not get shorter." }

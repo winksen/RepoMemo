@@ -287,11 +287,58 @@ services:
       - "127.0.0.1:9090:9090"
     volumes:
       - ./deploy/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./deploy/monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
       - ${REPOMEMO_METRICS_TOKEN_FILE:-./deploy/monitoring/metrics-token}:/etc/prometheus/metrics-token:ro
       - prometheus-data:/prometheus
     networks:
       repomemo:
         ipv4_address: 172.29.0.5
+
+  # The dashboard over those figures (V0.12.191), with the same profile, on this machine only. Whoever reaches the port may look and
+  # nobody may change it: there is no account, and no password to forget.
+  grafana:
+    profiles:
+      - monitoring
+    image: grafana/grafana:13.4.1@sha256:5733544633c2af3000acf7cb689848aaa9a87f8562d15e3f27b3f0f1341263a7
+    restart: unless-stopped
+    stop_grace_period: 10s
+    logging: *logging
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /var/lib/grafana:uid=472,gid=0
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_SECURITY_DISABLE_INITIAL_ADMIN_CREATION: "true"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/grafana/repomemo/repomemo.json
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--output-document=/dev/null", "http://127.0.0.1:3000/api/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+    depends_on:
+      prometheus:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - ./deploy/monitoring/grafana/datasources.yml:/etc/grafana/provisioning/datasources/repomemo.yml:ro
+      - ./deploy/monitoring/grafana/dashboards.yml:/etc/grafana/provisioning/dashboards/repomemo.yml:ro
+      - ./deploy/monitoring/grafana/repomemo.json:/etc/grafana/repomemo/repomemo.json:ro
+    networks:
+      repomemo:
+        ipv4_address: 172.29.0.7
 
 networks:
   repomemo:

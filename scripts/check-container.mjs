@@ -769,6 +769,15 @@ if (!/\{\$REPOMEMO_HOST/.test(caddyfile)) problems.push("docker/Caddyfile.edge d
   if (!scrape.includes("/v1/system/metrics") || !scrape.includes("credentials_file: /etc/prometheus/metrics-token") || !scrape.includes("server:3020")) problems.push("deploy/monitoring/prometheus.yml does not scrape the server's metrics with the token");
   if (!/^deploy\/monitoring\/metrics-token$/m.test(read(".gitignore"))) problems.push(".gitignore does not keep the metrics token out of the repository");
   if (!/^  monitoring:/m.test(ci) || !/query=repomemo_users/.test(ci)) problems.push(".github/workflows/ci.yml does not start the monitoring example and read a figure from it");
+  // The dashboard and the alerts (V0.12.191) only ask for figures the server gives.
+  const figures = readFileSync("apps/server/src/system/overview.rs", "utf8");
+  for (const file of ["deploy/monitoring/alerts.yml", "deploy/monitoring/grafana/repomemo.json"]) {
+    for (const [name] of read(file).matchAll(/\brepomemo_[a-z_]+/g)) {
+      const metric = name.replace(/_(total|bucket|count|sum)$/, "");
+      if (!figures.includes(`"${metric}"`)) problems.push(`${file} asks for ${name}, which the server does not answer`);
+    }
+  }
+  if (!/"127\.0\.0\.1:3000:3000"/.test(compose)) problems.push("docker-compose.yml: Grafana is published beyond the loopback");
   if (!readFileSync("apps/server/src/system.rs", "utf8").includes("repomemo_users")) problems.push("the server no longer has the repomemo_users metric the example reads");
 }
 

@@ -14,6 +14,10 @@ deploy/migrate-volumes.sh
 deploy/certs/README.md
 deploy/monitoring/README.md
 deploy/monitoring/prometheus.yml
+deploy/monitoring/alerts.yml
+deploy/monitoring/grafana/dashboards.yml
+deploy/monitoring/grafana/datasources.yml
+deploy/monitoring/grafana/repomemo.json
 deploy/proxies/README.md
 deploy/proxies/nginx.conf
 deploy/proxies/traefik.yml

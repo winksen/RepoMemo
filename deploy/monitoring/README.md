@@ -23,5 +23,14 @@ by `kind` (read, write, transaction), `repomemo_queue_wait_seconds`, `repomemo_j
 histogram_quantile(0.95, sum by (route, le) (rate(repomemo_http_request_seconds_bucket[5m])))
 ```
 
-Prometheus keeps its data in the `prometheus-data` volume. The dashboards and the alerts are yours to write; the server's
-metric names are in the operations guide (section 7).
+## The dashboard and the alerts
+
+Open <http://127.0.0.1:3000> for the dashboard (V0.12.191): the slowest routes, the database, the AI providers, background work and the
+disk. It has no sign-in and nothing in it can be changed from there, so keep it on the loopback. For a Grafana of your own, import
+`grafana/repomemo.json` and choose your Prometheus.
+
+`alerts.yml` holds the alert rules: the server is down, fails, is slow, has little disk left or fills it within two weeks, or stopped
+indexing. Prometheus lists them at <http://127.0.0.1:9090/alerts>. To be told, add an Alertmanager to `prometheus.yml`.
+
+Prometheus keeps its data in the `prometheus-data` volume; Grafana keeps none. The server's metric names are in the operations guide
+(section 7).

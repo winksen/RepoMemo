@@ -1,0 +1,8 @@
+# Where the dashboard reads from (V0.12.191): the Prometheus of the same compose profile.
+apiVersion: 1
+datasources:
+  - name: Prometheus
+    uid: repomemo-prometheus
+    type: prometheus
+    url: http://prometheus:9090
+    isDefault: true

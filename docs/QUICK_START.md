@@ -23,6 +23,7 @@ registry, never a build.
 | `repomemo-edge` | TLS and Let's Encrypt in front | the edge profile; `init.sh` turns it on unless `--no-edge` |
 | `repomemo-converter` | Office previews | `COMPOSE_PROFILES=previews` |
 | `prom/prometheus` (pinned by digest) | Metrics | `COMPOSE_PROFILES=monitoring` |
+| `grafana/grafana` (pinned by digest) | The dashboard over them | `COMPOSE_PROFILES=monitoring` |
 
 ## The command
 
