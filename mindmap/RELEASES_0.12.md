@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.12 (data foundations)
 
-> **Current:** `V0.12.189` (2026-12-24) · **Next:** the first 🔜 row below
+> **Current:** `V0.12.190` (2026-12-24) · **Next:** the first 🔜 row below
 
 > **Theme:** One storage layer on SQLite and PostgreSQL, safe under many writers, with durable jobs, files that can live elsewhere, and an API a script can rely on · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -213,7 +213,7 @@
 | **V0.12.187** | 🧪 2026-12-24 | DH. A server that explains itself | 🔧 | One server per data folder | Take a lock on the data folder at start and refuse a second server | Two servers on one folder are impossible, and a stale lock after a crash clears itself |
 | **V0.12.188** | 🧪 2026-12-24 | DH. A server that explains itself | 🔧 | Templates read again without a restart | Reload `REPOMEMO_TEMPLATES_DIR` on request and when a file changes | A corrected template is offered without stopping the server |
 | **V0.12.189** | 🧪 2026-12-24 | DH. A server that explains itself | ✨ | Slow queries in System | Keep the slowest statements of the day with their count and plan, without their values | An administrator can name the slow query in a report |
-| **V0.12.190** | 🔜 | DH. A server that explains itself | ✨ | Metrics by route and job | Add request, query, queue and provider histograms to the metrics endpoint | The Prometheus example graphs p95 by route |
+| **V0.12.190** | 🧪 2026-12-24 | DH. A server that explains itself | ✨ | Metrics by route and job | Add request, query, queue and provider histograms to the metrics endpoint | The Prometheus example graphs p95 by route |
 | **V0.12.191** | 🔜 | DH. A server that explains itself | ✨ | Dashboards for Grafana | Ship a dashboard and alert rules matching the metrics | It opens with figures on the example stack |
 | **V0.12.192** | 🔜 | DH. A server that explains itself | ✨ | Traces for operators | Export spans to an OpenTelemetry collector when an address is set | One slow search shows its database and provider time |
 | **V0.12.193** | 🔜 | DH. A server that explains itself | 🔧 | Readiness says what is missing | Name the failing dependency in the readiness answer for an administrator | A full disk and an unreachable database read differently |

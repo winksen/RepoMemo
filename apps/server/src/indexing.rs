@@ -177,6 +177,7 @@ impl IndexSender {
         loop {
             let notified = self.wake.notified();
             if let Some(request) = self.state.lock().expect("index queue lock").pop() {
+                repomemo_domain::timings::observe("queue", "indexing", request.queued_at.elapsed());
                 return request;
             }
             notified.await;

@@ -142,6 +142,13 @@ impl StorageEngine {
             .await?;
 
         let job = self.get_indexing_job(job_id).await?;
+        if matches!(status, "completed" | "failed" | "cancelled") {
+            let started = chrono::DateTime::parse_from_rfc3339(&job.created_at);
+            let took = started
+                .ok()
+                .and_then(|started| (Utc::now() - started.to_utc()).to_std().ok());
+            repomemo_domain::timings::observe("job", &job.kind, took.unwrap_or_default());
+        }
         self.emit_job(&job);
         Ok(job)
     }

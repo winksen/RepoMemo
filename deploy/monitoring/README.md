@@ -13,5 +13,15 @@ example of reading it with Prometheus. It is off unless you ask for it.
    `repomemo_disk_free_bytes`. Prometheus listens on this machine's loopback only; put your own front door in front of it
    or point an existing Prometheus at `server:3020` (its address on the compose network) with the same scrape block.
 
+## How long things take
+
+Since V0.12.190 the server answers histograms, each since it started: `repomemo_http_request_seconds` by `route`, `repomemo_database_seconds`
+by `kind` (read, write, transaction), `repomemo_queue_wait_seconds`, `repomemo_job_seconds` by `kind` and `repomemo_provider_seconds` by
+`provider`. The time that 95 of 100 requests stay under, for each route:
+
+```promql
+histogram_quantile(0.95, sum by (route, le) (rate(repomemo_http_request_seconds_bucket[5m])))
+```
+
 Prometheus keeps its data in the `prometheus-data` volume. The dashboards and the alerts are yours to write; the server's
 metric names are in the operations guide (section 7).

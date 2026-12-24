@@ -8,6 +8,7 @@ mod archive_merge;
 pub mod console;
 mod error;
 pub mod limits;
+pub mod timings;
 
 pub use archive::*;
 pub use archive_import::*;

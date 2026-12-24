@@ -384,7 +384,15 @@ pub(crate) struct TrafficView {
 /// from load balancers are counted but not listed as clients.
 pub(crate) async fn track_requests(State(state): State<AppState>, request: Request, next: Next) -> Response {
     let sighting = sighting(&state, &request);
+    let route = request.extensions().get::<axum::extract::MatchedPath>();
+    // What matches no route has one name, so that a scan cannot make a thousand.
+    let route = route.map_or_else(
+        || "none".to_owned(),
+        |route| format!("{} {}", request.method(), route.as_str()),
+    );
+    let started = Instant::now();
     let response = next.run(request).await;
+    repomemo_domain::timings::observe("request", &route, started.elapsed());
     state.telemetry.record(response.status(), sighting);
     response
 }
@@ -798,6 +806,26 @@ impl Exposition {
         }
     }
 
+    /// The times of one kind of work, by its label.
+    pub(crate) fn times(&mut self, name: &str, help: &str, label: &str, work: &str) {
+        use repomemo_domain::timings::{read, BOUNDS};
+        self.family(name, "histogram", help);
+        for (value, histogram) in read(work) {
+            let label = format!("{label}=\"{}\"", Self::escape(&value));
+            let mut so_far = 0;
+            for (bound, count) in BOUNDS.iter().zip(histogram.buckets) {
+                so_far += count;
+                self.text
+                    .push_str(&format!("{name}_bucket{{{label},le=\"{bound:?}\"}} {so_far}\n"));
+            }
+            self.text.push_str(&format!(
+                "{name}_bucket{{{label},le=\"+Inf\"}} {count}\n{name}_count{{{label}}} {count}\n{name}_sum{{{label}}} {}\n",
+                histogram.seconds,
+                count = histogram.count,
+            ));
+        }
+    }
+
     pub(crate) fn finish(mut self) -> String {
         self.text.push_str("# EOF\n");
         self.text
@@ -867,6 +895,41 @@ pub(crate) async fn metrics(
         "Responses with status 429.",
         traffic.rate_limited,
     );
+
+    for (name, help, label, work) in [
+        (
+            "repomemo_http_request_seconds",
+            "How long requests took, until the answer began.",
+            "route",
+            "request",
+        ),
+        (
+            "repomemo_database_seconds",
+            "How long statements took, with the wait for a connection.",
+            "kind",
+            "database",
+        ),
+        (
+            "repomemo_queue_wait_seconds",
+            "How long work waited for its turn.",
+            "queue",
+            "queue",
+        ),
+        (
+            "repomemo_job_seconds",
+            "How long jobs took from when they were made to their end.",
+            "kind",
+            "job",
+        ),
+        (
+            "repomemo_provider_seconds",
+            "How long AI providers took to answer.",
+            "provider",
+            "provider",
+        ),
+    ] {
+        out.times(name, help, label, work);
+    }
 
     out.gauge("repomemo_users", "Accounts.", statistics.user_count);
     out.gauge(

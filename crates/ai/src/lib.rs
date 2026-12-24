@@ -1066,13 +1066,14 @@ enum Backend {
 
 pub fn provider_from_settings(settings: ProviderSettings) -> Result<ConfiguredProvider> {
     let guard = SecretGuard::for_settings(&settings);
+    let kind = settings.provider_type.clone();
     let backend = match settings.provider_type.as_str() {
         "ollama" => Backend::Ollama(OllamaProvider::from_settings(settings)?),
         "openrouter" => Backend::OpenRouter(OpenRouterProvider::from_settings(settings)?),
         "openai_compatible" => Backend::OpenAiCompatible(OpenAiCompatibleProvider::from_settings(settings)?),
         _ => bail!("Unsupported AI provider."),
     };
-    Ok(ConfiguredProvider { backend, guard })
+    Ok(ConfiguredProvider { backend, kind, guard })
 }
 
 /// What a provider keeps from a model that is outside the network (V0.9.94): what looks like a secret is replaced by a marker, or the
@@ -1121,10 +1122,20 @@ pub const SECRETS_REFUSED: &str = "What CAIRN was about to send to the model hol
 /// A provider as the workspace's settings describe it, guarded when its model is outside the network.
 pub struct ConfiguredProvider {
     backend: Backend,
+    /// The kind of provider, for the metrics.
+    kind: String,
     guard: Option<SecretGuard>,
 }
 
 impl ConfiguredProvider {
+    /// Waits for an answer of the provider and notes how long it took.
+    async fn timed<T>(&self, answer: impl std::future::Future<Output = Result<T>>) -> Result<T> {
+        let started = std::time::Instant::now();
+        let answer = answer.await;
+        repomemo_domain::timings::observe("provider", &self.kind, started.elapsed());
+        answer
+    }
+
     /// What was replaced by a marker so far.
     pub fn masked(&self) -> usize {
         self.guard
@@ -1157,9 +1168,9 @@ impl AiProvider for ConfiguredProvider {
     async fn chat(&self, request: ChatRequest) -> Result<ChatResponse> {
         let request = self.clean_chat(request)?;
         match &self.backend {
-            Backend::Ollama(provider) => provider.chat(request).await,
-            Backend::OpenRouter(provider) => provider.chat(request).await,
-            Backend::OpenAiCompatible(provider) => provider.chat(request).await,
+            Backend::Ollama(provider) => self.timed(provider.chat(request)).await,
+            Backend::OpenRouter(provider) => self.timed(provider.chat(request)).await,
+            Backend::OpenAiCompatible(provider) => self.timed(provider.chat(request)).await,
         }
     }
     async fn generate(&self, mut request: GenerateRequest) -> Result<String> {
@@ -1171,9 +1182,9 @@ impl AiProvider for ConfiguredProvider {
             }
         }
         match &self.backend {
-            Backend::Ollama(provider) => provider.generate(request).await,
-            Backend::OpenRouter(provider) => provider.generate(request).await,
-            Backend::OpenAiCompatible(provider) => provider.generate(request).await,
+            Backend::Ollama(provider) => self.timed(provider.generate(request)).await,
+            Backend::OpenRouter(provider) => self.timed(provider.generate(request)).await,
+            Backend::OpenAiCompatible(provider) => self.timed(provider.generate(request)).await,
         }
     }
     async fn context_tokens(&self) -> Result<Option<u32>> {
@@ -1190,17 +1201,17 @@ impl AiProvider for ConfiguredProvider {
             texts
         };
         match &self.backend {
-            Backend::Ollama(provider) => provider.embed(texts, options).await,
-            Backend::OpenRouter(provider) => provider.embed(texts, options).await,
-            Backend::OpenAiCompatible(provider) => provider.embed(texts, options).await,
+            Backend::Ollama(provider) => self.timed(provider.embed(texts, options)).await,
+            Backend::OpenRouter(provider) => self.timed(provider.embed(texts, options)).await,
+            Backend::OpenAiCompatible(provider) => self.timed(provider.embed(texts, options)).await,
         }
     }
     async fn summarize(&self, target: String, options: Value) -> Result<String> {
         let target = self.clean(&target)?;
         match &self.backend {
-            Backend::Ollama(provider) => provider.summarize(target, options).await,
-            Backend::OpenRouter(provider) => provider.summarize(target, options).await,
-            Backend::OpenAiCompatible(provider) => provider.summarize(target, options).await,
+            Backend::Ollama(provider) => self.timed(provider.summarize(target, options)).await,
+            Backend::OpenRouter(provider) => self.timed(provider.summarize(target, options)).await,
+            Backend::OpenAiCompatible(provider) => self.timed(provider.summarize(target, options)).await,
         }
     }
     async fn rerank(&self, query: String, candidates: Vec<String>) -> Result<Vec<usize>> {
@@ -1210,16 +1221,16 @@ impl AiProvider for ConfiguredProvider {
             .map(|text| self.clean(text))
             .collect::<Result<Vec<_>>>()?;
         match &self.backend {
-            Backend::Ollama(provider) => provider.rerank(query, candidates).await,
-            Backend::OpenRouter(provider) => provider.rerank(query, candidates).await,
-            Backend::OpenAiCompatible(provider) => provider.rerank(query, candidates).await,
+            Backend::Ollama(provider) => self.timed(provider.rerank(query, candidates)).await,
+            Backend::OpenRouter(provider) => self.timed(provider.rerank(query, candidates)).await,
+            Backend::OpenAiCompatible(provider) => self.timed(provider.rerank(query, candidates)).await,
         }
     }
     async fn analyze_image(&self, request: ImageAnalysisRequest) -> Result<String> {
         match &self.backend {
-            Backend::Ollama(provider) => provider.analyze_image(request).await,
-            Backend::OpenRouter(provider) => provider.analyze_image(request).await,
-            Backend::OpenAiCompatible(provider) => provider.analyze_image(request).await,
+            Backend::Ollama(provider) => self.timed(provider.analyze_image(request)).await,
+            Backend::OpenRouter(provider) => self.timed(provider.analyze_image(request)).await,
+            Backend::OpenAiCompatible(provider) => self.timed(provider.analyze_image(request)).await,
         }
     }
     async fn test_connection(&self) -> Result<ProviderTestResult> {

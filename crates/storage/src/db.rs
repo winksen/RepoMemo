@@ -361,6 +361,22 @@ where
     run().await
 }
 
+impl Target<'_> {
+    /// How the metrics name the statement.
+    fn kind(&self) -> &'static str {
+        match self {
+            Self::Read(_) => "read",
+            Self::Write(_) => "write",
+            Self::Tx(_) => "transaction",
+        }
+    }
+}
+
+fn took(kind: &'static str, sql: &str, took: std::time::Duration) {
+    repomemo_domain::timings::observe("database", kind, took);
+    crate::slow_statements::note(sql, took);
+}
+
 /// One statement with its values, run on the connection it was made for.
 pub(crate) struct Query<'a> {
     target: Target<'a>,
@@ -441,22 +457,25 @@ impl<'a> Query<'a> {
     /// Runs the statement and returns how many rows it changed.
     pub(crate) async fn execute(self) -> Result<u64, sqlx::Error> {
         let started = std::time::Instant::now();
+        let kind = self.target.kind();
         let done = Self::execute_on(self.target, &self.sql, self.binds).await;
-        crate::slow_statements::note(&self.sql, started.elapsed());
+        took(kind, &self.sql, started.elapsed());
         done
     }
 
     pub(crate) async fn fetch_all(self) -> Result<Vec<DbRow>, sqlx::Error> {
         let started = std::time::Instant::now();
+        let kind = self.target.kind();
         let done = Self::fetch_all_on(self.target, &self.sql, self.binds).await;
-        crate::slow_statements::note(&self.sql, started.elapsed());
+        took(kind, &self.sql, started.elapsed());
         done
     }
 
     pub(crate) async fn fetch_optional(self) -> Result<Option<DbRow>, sqlx::Error> {
         let started = std::time::Instant::now();
+        let kind = self.target.kind();
         let done = Self::fetch_optional_on(self.target, &self.sql, self.binds).await;
-        crate::slow_statements::note(&self.sql, started.elapsed());
+        took(kind, &self.sql, started.elapsed());
         done
     }
 

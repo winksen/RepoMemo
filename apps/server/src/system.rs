@@ -490,7 +490,18 @@ mod tests {
             "status",
             &[("running".to_owned(), 2), ("say \"hi\"".to_owned(), 1)],
         );
+        repomemo_domain::timings::observe("exposition test", "a\"b", Duration::from_millis(300));
+        out.times("repomemo_wait_seconds", "Waits.", "queue", "exposition test");
         let text = out.finish();
+        for line in [
+            "# TYPE repomemo_wait_seconds histogram",
+            r#"repomemo_wait_seconds_bucket{queue="a\"b",le="0.25"} 0"#,
+            r#"repomemo_wait_seconds_bucket{queue="a\"b",le="0.5"} 1"#,
+            r#"repomemo_wait_seconds_bucket{queue="a\"b",le="+Inf"} 1"#,
+            r#"repomemo_wait_seconds_sum{queue="a\"b"} 0.3"#,
+        ] {
+            assert!(text.lines().any(|found| found == line), "{line} in {text}");
+        }
         assert!(text.contains(
             "# TYPE repomemo_users gauge
 # HELP repomemo_users Accounts.
