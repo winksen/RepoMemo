@@ -477,7 +477,7 @@ impl ServerConfig {
             trusted_proxies,
             public_url,
             allow_insecure_http,
-            max_upload_bytes: env_parse::<usize>("REPOMEMO_MAX_UPLOAD_MB", 10)?.clamp(1, 1024) * 1024 * 1024,
+            max_upload_bytes: env_parse::<usize>("REPOMEMO_MAX_UPLOAD_MB", 10)?.clamp(1, 4096) * 1024 * 1024,
             upload_inflight_bytes: env_parse::<u64>("REPOMEMO_UPLOAD_INFLIGHT_MB", 512)?.clamp(1, 1_048_576)
                 * 1024
                 * 1024,

@@ -104,6 +104,20 @@ pub(super) fn routes() -> Router<AppState> {
         )
         .route("/v1/workspaces/{workspace_id}/artifacts/upload", post(upload_artifact))
         .route(
+            "/v1/workspaces/{workspace_id}/uploads",
+            post(upload_parts::begin_upload),
+        )
+        .route(
+            "/v1/workspaces/{workspace_id}/uploads/{upload_id}",
+            get(upload_parts::upload_progress)
+                .put(upload_parts::upload_part)
+                .delete(upload_parts::cancel_upload),
+        )
+        .route(
+            "/v1/workspaces/{workspace_id}/uploads/{upload_id}/finish",
+            post(upload_parts::finish_upload),
+        )
+        .route(
             "/v1/artifacts/{artifact_id}",
             get(get_artifact).put(update_artifact).delete(delete_artifact),
         )

@@ -2,6 +2,20 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.12.150 (2026-12-24)
+
+Large uploads in parts
+
+### Added
+- Files above 8 MB are uploaded in parts: after a dropped connection the upload goes on where it stopped, a restart of the server included. Scripts can do the same, with a SHA-256 to check at the end (docs/API.md).
+
+### Changed
+- `REPOMEMO_MAX_UPLOAD_MB` goes up to 4096.
+
+### Checks
+- The storage tests pass on SQLite, and clippy passes on the storage and server crates.
+- **Not run**: the tests of the server crate and of the web client, and anything on PostgreSQL. CI runs the tests.
+
 ## V0.12.149 (2026-12-24)
 
 Files compressed at rest

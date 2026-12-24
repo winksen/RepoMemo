@@ -643,7 +643,7 @@ struct ReceivedUpload {
     _room: tokio::sync::OwnedSemaphorePermit,
 }
 
-fn upload_too_large(limit: u64) -> ApiError {
+pub(crate) fn upload_too_large(limit: u64) -> ApiError {
     ApiError::new(
         StatusCode::PAYLOAD_TOO_LARGE,
         "payload_too_large",
@@ -662,21 +662,11 @@ fn declared_length(headers: &HeaderMap) -> Option<u64> {
         .and_then(|value| value.parse().ok())
 }
 
-/// Streams an upload to a temporary file while it is hashed and counted, so a
-/// large file is never held whole in memory: what is in memory is one chunk.
-/// The bytes of uploads in flight are capped together (`REPOMEMO_UPLOAD_INFLIGHT_MB`):
-/// past it the answer is `503` with `Retry-After`. The file stops at
-/// `REPOMEMO_MAX_UPLOAD_MB` however it announces its size.
-async fn receive_upload(state: &AppState, headers: &HeaderMap, body: Body) -> Result<ReceivedUpload, ApiError> {
-    let limit = state.max_upload_bytes;
-    let declared = declared_length(headers);
-    if declared.is_some_and(|length| length > limit) {
-        return Err(upload_too_large(limit));
-    }
-    // A body of unknown length is reserved at the largest size it may reach; one larger than the
-    // whole gate takes all of it, and waits for the others to end.
-    let room = declared.unwrap_or(limit).clamp(1, state.upload_gate_bytes.max(1));
-    let permit = state
+/// Holds room among the uploads that arrive at once until it is dropped. One larger than all of it takes all, and waits for the
+/// others to end.
+pub(crate) fn hold_room(state: &AppState, bytes: u64) -> Result<tokio::sync::OwnedSemaphorePermit, ApiError> {
+    let room = bytes.clamp(1, state.upload_gate_bytes.max(1));
+    state
         .upload_gate
         .clone()
         .try_acquire_many_owned(u32::try_from(room.div_ceil(1024)).unwrap_or(u32::MAX))
@@ -688,7 +678,22 @@ async fn receive_upload(state: &AppState, headers: &HeaderMap, body: Body) -> Re
             );
             error.retry_after = Some(5);
             error
-        })?;
+        })
+}
+
+/// Streams an upload to a temporary file while it is hashed and counted, so a
+/// large file is never held whole in memory: what is in memory is one chunk.
+/// The bytes of uploads in flight are capped together (`REPOMEMO_UPLOAD_INFLIGHT_MB`):
+/// past it the answer is `503` with `Retry-After`. The file stops at
+/// `REPOMEMO_MAX_UPLOAD_MB` however it announces its size.
+async fn receive_upload(state: &AppState, headers: &HeaderMap, body: Body) -> Result<ReceivedUpload, ApiError> {
+    let limit = state.max_upload_bytes;
+    let declared = declared_length(headers);
+    if declared.is_some_and(|length| length > limit) {
+        return Err(upload_too_large(limit));
+    }
+    // A body of unknown length is reserved at the largest size it may reach.
+    let permit = hold_room(state, declared.unwrap_or(limit))?;
     let mut writer = state.storage.begin_staged_blob().await.map_err(ApiError::internal)?;
     let mut stream = body.into_data_stream();
     while let Some(chunk) = stream.next().await {
@@ -719,11 +724,7 @@ pub(crate) async fn upload_artifact(
         .and_then(decode_filename_header)
         .filter(|value| !value.trim().is_empty())
         .ok_or_else(|| ApiError::bad_request("X-RepoMemo-Filename is required for uploads."))?;
-    if filename.chars().count() > MAX_UPLOAD_FILENAME_CHARS || filename.chars().any(char::is_control) {
-        return Err(ApiError::bad_request(format!(
-            "File names must be at most {MAX_UPLOAD_FILENAME_CHARS} characters long, without control characters."
-        )));
-    }
+    check_filename(&filename)?;
     // Images are accepted with no AI provider (V0.6.21): they are stored, previewed and found by name and path, and a
     // vision provider, when there is one, adds a description of what they show.
     // Check room against the declared length before reading, then count the upload only after the
@@ -731,10 +732,31 @@ pub(crate) async fn upload_artifact(
     let declared = declared_length(&headers).unwrap_or(0);
     quotas::check_incoming(&state, &subject, &workspace_id, declared, false).await?;
     let received = receive_upload(&state, &headers, body).await?;
-    quotas::check_incoming(&state, &subject, &workspace_id, received.staged.size_bytes, true).await?;
+    store_upload(&state, &subject, workspace_id, filename, folder_id, received.staged).await
+}
+
+pub(crate) fn check_filename(filename: &str) -> Result<(), ApiError> {
+    if filename.chars().count() > MAX_UPLOAD_FILENAME_CHARS || filename.chars().any(char::is_control) {
+        return Err(ApiError::bad_request(format!(
+            "File names must be at most {MAX_UPLOAD_FILENAME_CHARS} characters long, without control characters."
+        )));
+    }
+    Ok(())
+}
+
+/// Makes evidence of a file that has arrived whole, in one request or in parts.
+pub(crate) async fn store_upload(
+    state: &AppState,
+    subject: &AuthenticatedSubject,
+    workspace_id: String,
+    filename: String,
+    folder_id: Option<String>,
+    staged: StagedBlob,
+) -> Result<(StatusCode, Json<SharedArtifactSummary>), ApiError> {
+    quotas::check_incoming(state, subject, &workspace_id, staged.size_bytes, true).await?;
     let artifact = state
         .core
-        .import_staged_upload(workspace_id.clone(), filename, received.staged)
+        .import_staged_upload(workspace_id.clone(), filename, staged)
         .await
         .map_err(map_core_error)?;
     // Start rendering the faithful preview now so it is ready when opened.
@@ -747,7 +769,7 @@ pub(crate) async fn upload_artifact(
             .map_err(map_storage_error)?;
     }
     record_workspace_activity(
-        &state,
+        state,
         &workspace_id,
         &subject.user_id,
         "evidence_uploaded",

@@ -894,6 +894,56 @@ async fn json_bodies_stop_at_a_mebibyte_and_files_keep_the_upload_limit() {
 }
 
 #[tokio::test]
+async fn a_large_file_arrives_in_parts_that_can_go_on() {
+    let data_dir = temp_data_dir("parted-uploads");
+    let app = router(ServerConfig::for_test(data_dir.clone())).await.unwrap();
+    let (owner, _) = register_account(&app, "parts-owner@example.com").await;
+    let workspace_id = create_workspace(&app, &owner).await;
+    let uploads = format!("/v1/workspaces/{workspace_id}/uploads");
+    let begin = json!({ "filename": "parts.txt", "size_bytes": 10 });
+    let begun = app
+        .clone()
+        .oneshot(json_request("POST", &uploads, &owner, begin))
+        .await
+        .unwrap();
+    assert_eq!(begun.status(), 201);
+    let id = response_json(begun).await["id"].as_str().unwrap().to_owned();
+    let part = |offset: u64, bytes: &'static [u8]| {
+        Request::builder()
+            .method("PUT")
+            .uri(format!("{uploads}/{id}?offset={offset}"))
+            .header("authorization", &owner)
+            .body(Body::from(bytes))
+            .unwrap()
+    };
+    let finish = || json_request("POST", &format!("{uploads}/{id}/finish"), &owner, json!({}));
+
+    let first = app.clone().oneshot(part(0, b"01234")).await.unwrap();
+    assert_eq!(response_json(first).await["received_bytes"], 5);
+    let again = app.clone().oneshot(part(0, b"01234")).await.unwrap();
+    assert_eq!(again.status(), 409, "a part that has arrived is not added twice");
+    assert_eq!(
+        app.clone().oneshot(finish()).await.unwrap().status(),
+        409,
+        "not whole yet"
+    );
+    let more = app.clone().oneshot(part(5, b"567890")).await.unwrap();
+    assert_eq!(more.status(), 413, "more than the size it began with");
+    let rest = app.clone().oneshot(part(5, b"56789")).await.unwrap();
+    assert_eq!(response_json(rest).await["received_bytes"], 10);
+
+    let (stranger, _) = register_account(&app, "parts-stranger@example.com").await;
+    let peek = auth_request("GET", &format!("{uploads}/{id}"), &stranger);
+    assert_ne!(app.clone().oneshot(peek).await.unwrap().status(), 200);
+
+    let stored = app.clone().oneshot(finish()).await.unwrap();
+    assert_eq!(stored.status(), 201);
+    let hash = repomemo_storage::StorageEngine::content_hash(b"0123456789");
+    assert_eq!(response_json(stored).await["content_hash"], hash);
+    let _ = std::fs::remove_dir_all(data_dir);
+}
+
+#[tokio::test]
 async fn uploads_are_streamed_to_disk_and_the_bytes_in_flight_are_capped() {
     let data_dir = temp_data_dir("streamed-uploads");
     let mut config = ServerConfig::for_test(data_dir.clone());

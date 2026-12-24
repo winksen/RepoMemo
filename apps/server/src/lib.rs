@@ -105,6 +105,7 @@ mod trash;
 mod turns;
 mod two_step;
 mod upgrade;
+mod upload_parts;
 mod verification;
 mod web_files;
 mod web_session;

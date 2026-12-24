@@ -35,6 +35,7 @@ auth="Authorization: Bearer $REPOMEMO_TOKEN"
 - **Invitations.** Registering with an `invitation_token` makes the account but does not use the invitation: call `POST /v1/invitations/accept` with the same token while signed in to join the organization or workspace.
 - **Text limits are in characters.** A name or title may be 120 characters, a task title 180 and a comment 5,000, whatever the script: a title in Arabic or Chinese has the room of one in English. Titles refuse control and text-direction characters (`400`).
 - **Uploads** send the file bytes as the body with `X-RepoMemo-Filename` (percent-encoded) and, optionally, `X-RepoMemo-Folder-Id`; the limit is `REPOMEMO_MAX_UPLOAD_MB` (10).
+- **Large uploads in parts** go on after a dropped connection (V0.12.150). `POST /v1/workspaces/{id}/uploads` with `filename`, `size_bytes` and, optionally, `folder_id` answers an `id`. `PUT …/uploads/{upload_id}?offset=<bytes that have arrived>` adds the next part, of at most `part_max_bytes` (64 MiB); an offset that is not where the file ends is `409`. After a failure `GET …/uploads/{upload_id}` says `received_bytes`: go on from there. `POST …/uploads/{upload_id}/finish` stores the file, and with `sha256` in its body refuses one that is not what was sent. `DELETE` cancels it; one that is left is forgotten a day after its last part.
 
 ## Stability
 

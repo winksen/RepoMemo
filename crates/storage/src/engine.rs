@@ -63,7 +63,7 @@ impl StorageEngine {
             .clone()
             .unwrap_or_else(|| config.data_dir.join("backups"));
         // Files that were being received when the last process stopped.
-        let _ = tokio::fs::remove_dir_all(&staging_dir).await;
+        staging::clear_staging(&staging_dir).await;
 
         let files = FileStore::open(blob_dir, &config.data_dir, config.bucket.clone()).await?;
 

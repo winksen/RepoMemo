@@ -254,6 +254,11 @@
 | POST | `/v1/workspaces/{workspace_id}/artifacts/query` | reading | require_workspace_read | QueryArtifactsRequest | Vec<SharedArtifactSummary |
 | POST | `/v1/workspaces/{workspace_id}/artifacts/text` | auth | require_workspace_write | CreateTextArtifactRequest | SharedArtifactSummary |
 | POST | `/v1/workspaces/{workspace_id}/artifacts/upload` | auth | require_workspace_write | — | SharedArtifactSummary |
+| POST | `/v1/workspaces/{workspace_id}/uploads` | auth | require_workspace_write | BeginUploadRequest | UploadProgress |
+| GET | `/v1/workspaces/{workspace_id}/uploads/{upload_id}` | auth | require_workspace_write (own upload) | — | UploadProgress |
+| PUT | `/v1/workspaces/{workspace_id}/uploads/{upload_id}` | auth | require_workspace_write (own upload) | the bytes, `?offset=` | UploadProgress |
+| DELETE | `/v1/workspaces/{workspace_id}/uploads/{upload_id}` | auth | require_workspace_write (own upload) | — | 204 |
+| POST | `/v1/workspaces/{workspace_id}/uploads/{upload_id}/finish` | auth | require_workspace_write (own upload) | FinishUploadRequest | SharedArtifactSummary |
 | GET | `/v1/artifacts/{artifact_id}` | auth | require_workspace_read | — | ArtifactDetail |
 | PUT | `/v1/artifacts/{artifact_id}` | auth | require_workspace_write | UpdateArtifactRequest | ArtifactSummary |
 | DELETE | `/v1/artifacts/{artifact_id}` | auth | require_workspace_write | — | status |

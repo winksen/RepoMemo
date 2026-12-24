@@ -378,7 +378,46 @@ export function createSharedTextArtifact(accessToken: string, workspaceId: strin
   }, accessToken);
 }
 
+/** Files above this arrive in parts of this size (V0.12.150). */
+const PART_BYTES = 8 * 1024 * 1024;
+/** Attempts in a row that bring nothing before an upload is given up; the waits between them add up to a minute. */
+const PART_ATTEMPTS = 7;
+
+/** Sends a large file in parts: after a dropped connection it asks how much has arrived and goes on from there. */
+async function uploadInParts(accessToken: string, workspaceId: string, file: File, folderId?: string | null): Promise<ArtifactSummary> {
+  type Progress = { id: string; received_bytes: number };
+  const { id } = await request<Progress>(`/v1/workspaces/${workspaceId}/uploads`, {
+    method: "POST",
+    body: JSON.stringify({ filename: file.name, size_bytes: file.size, folder_id: folderId ?? null }),
+  }, accessToken);
+  let received = 0;
+  let failures = 0;
+  while (received < file.size) {
+    try {
+      if (failures) received = (await request<Progress>(`/v1/workspaces/${workspaceId}/uploads/${id}`, {}, accessToken)).received_bytes;
+      if (received >= file.size) break;
+      const response = await authFetch(`${API_URL}/v1/workspaces/${workspaceId}/uploads/${id}?offset=${received}`, {
+        method: "PUT",
+        headers: { Accept: "application/json", Authorization: `Bearer ${accessToken}`, "Content-Type": "application/octet-stream" },
+        body: file.slice(received, received + PART_BYTES),
+      });
+      const payload = await response.json().catch(() => null) as { received_bytes?: number; error?: { message?: string } } | null;
+      if (!response.ok || payload?.received_bytes === undefined) throw new SharedApiError(response.status, payload?.error?.message ?? `The shared API returned ${response.status}.`);
+      received = payload.received_bytes;
+      failures = 0;
+    } catch (error) {
+      // A refusal stays one; a lost connection, a busy server and a part that is still arriving pass.
+      const passing = !(error instanceof SharedApiError) || error.status >= 500 || [0, 408, 409, 429].includes(error.status);
+      failures += 1;
+      if (!passing || failures >= PART_ATTEMPTS) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 1000 * 2 ** (failures - 1)));
+    }
+  }
+  return request<ArtifactSummary>(`/v1/workspaces/${workspaceId}/uploads/${id}/finish`, { method: "POST", body: "{}" }, accessToken);
+}
+
 export async function uploadSharedArtifact(accessToken: string, workspaceId: string, file: File, folderId?: string | null): Promise<ArtifactSummary> {
+  if (file.size > PART_BYTES) return uploadInParts(accessToken, workspaceId, file, folderId);
   const response = await authFetch(`${API_URL}/v1/workspaces/${workspaceId}/artifacts/upload`, {
     method: "POST",
     headers: {
