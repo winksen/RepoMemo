@@ -41,6 +41,7 @@ mod config;
 mod confluence_import;
 mod connectors;
 mod conversion;
+mod data_lock;
 mod deprecations;
 mod derived;
 mod directory_import;

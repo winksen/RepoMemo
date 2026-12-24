@@ -157,7 +157,7 @@ pub use db::{for_request, Exclusive};
 pub use decisions::DecisionRow;
 pub use directory_imports::ImportedFile;
 pub use environment::{
-    inspect_environment, inspect_environment_split, remember_database, remembered_database, EnvironmentState,
+    inspect_environment, inspect_environment_split, remember_database, remembered_database, EnvironmentState, LOCK_FILE,
 };
 pub use file_store::FileMove;
 use file_store::FileStore;

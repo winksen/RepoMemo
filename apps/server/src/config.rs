@@ -9,6 +9,8 @@ pub struct ServerConfig {
     /// `None` starts the server detached: an administrator picks the
     /// environment in the web app.
     pub data_dir: Option<PathBuf>,
+    /// Refuse a data folder another server is using; the tests open one folder several times.
+    pub(crate) lock_data_dir: bool,
     /// Where the database file lives (`REPOMEMO_DB_DIR`); `None` keeps it in the data folder.
     pub db_dir: Option<PathBuf>,
     /// Where the stored files live (`REPOMEMO_BLOB_DIR`); `None` keeps them in `<data folder>/blobs`.
@@ -449,6 +451,7 @@ impl ServerConfig {
             service_name: std::env::var("REPOMEMO_SERVICE_NAME").unwrap_or_else(|_| "repomemo-server".to_owned()),
             bind_address,
             data_dir,
+            lock_data_dir: true,
             db_dir,
             blob_dir,
             bucket: bucket()?,
@@ -620,6 +623,7 @@ impl ServerConfig {
             service_name: "repomemo-server-test".to_owned(),
             bind_address: "127.0.0.1:0".parse().unwrap(),
             data_dir: Some(data_dir.clone()),
+            lock_data_dir: false,
             db_dir: None,
             blob_dir: None,
             bucket: None,

@@ -73,6 +73,8 @@ struct Attachment {
     router: Router,
     state: AppState,
     tasks: Vec<tokio::task::JoinHandle<()>>,
+    /// Keeps other servers from the folder until it is detached (V0.12.187).
+    _lock: Option<std::fs::File>,
 }
 
 pub(crate) struct Host {
@@ -307,6 +309,11 @@ impl Host {
             .and_then(|n| n.to_str())
             .unwrap_or("environment")
             .to_owned();
+        let lock = if self.config.lock_data_dir {
+            crate::data_lock::take(dir)?
+        } else {
+            None
+        };
         let mut scoped = self.config.clone();
         scoped.data_dir = Some(dir.to_path_buf());
         // Chosen when the environment was created (V0.12.110); the server's own setting comes first.
@@ -323,6 +330,7 @@ impl Host {
             router,
             state,
             tasks,
+            _lock: lock,
         });
         Ok(())
     }

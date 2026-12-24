@@ -42,9 +42,10 @@ async fn migrate(arguments: &[String]) -> Result<bool> {
     if config.database_url.is_some() {
         bail!("REPOMEMO_DATABASE_URL is set, so this server is on PostgreSQL already. Leave it out to move the SQLite database of the data folder");
     }
+    let data_dir = config.data_dir;
     let db_dir = config
         .db_dir
-        .or(config.data_dir)
+        .or_else(|| data_dir.clone())
         .context("set REPOMEMO_SERVER_DATA_DIR to the environment to move")?;
     let plan = plan_move(&db_dir, &url, config.postgres.allow_superuser).await?;
     println!(
@@ -76,6 +77,11 @@ async fn migrate(arguments: &[String]) -> Result<bool> {
         println!("Nothing stands in the way. This was a dry run: nothing was changed. Stop the server and add --copy to move.");
         return Ok(true);
     }
+    // A server that is still running would go on writing to the database that is left behind.
+    let _lock = match &data_dir {
+        Some(dir) => crate::data_lock::take(dir)?,
+        None => None,
+    };
     let moved = move_to_postgres(&db_dir, &url, config.postgres.allow_superuser, &mut |line| {
         println!("{line}");
     })

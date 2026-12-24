@@ -41,7 +41,9 @@ pub fn remembered_database(dir: &Path, master_key: Option<&str>) -> anyhow::Resu
 }
 
 /// Names tolerated next to nothing else in a folder that still counts as empty.
-const IGNORED_WHEN_EMPTY: &[&str] = &[".gitkeep", ".gitignore", ".DS_Store", "Thumbs.db"];
+const IGNORED_WHEN_EMPTY: &[&str] = &[".gitkeep", ".gitignore", ".DS_Store", "Thumbs.db", LOCK_FILE];
+/// The file a server locks while it uses the folder (V0.12.187).
+pub const LOCK_FILE: &str = ".repomemo.lock";
 /// Tables every RepoMemo database has after its migrations.
 const REQUIRED_TABLES: &[&str] = &["_sqlx_migrations", "users", "workspaces", "artifacts", "blobs"];
 const SQLITE_HEADER: &[u8; 16] = b"SQLite format 3\0";
