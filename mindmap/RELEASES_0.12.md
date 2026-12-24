@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.12 (data foundations)
 
-> **Current:** `V0.12.152` (2026-12-24) · **Next:** the first 🔜 row below
+> **Current:** `V0.12.153` (2026-12-24) · **Next:** the first 🔜 row below
 
 > **Theme:** One storage layer on SQLite and PostgreSQL, safe under many writers, with durable jobs, files that can live elsewhere, and an API a script can rely on · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -176,7 +176,7 @@
 | **V0.12.150** | 🧪 2026-12-24 | DF. Jobs and files | 🔧 | Large uploads in parts | Accept an upload in resumable parts with a check at the end | A 2 GB upload continues after a dropped connection |
 | **V0.12.151** | 🧪 2026-12-24 | DF. Jobs and files | 🔧 | Upload limit by kind | Let an administrator set the largest file by kind | The refusal names the limit and who can change it |
 | **V0.12.152** | 🧪 2026-12-24 | DF. Jobs and files | 🔧 | Storage used, by kind | Break a workspace's storage into evidence, versions, previews and trash | The four figures add up to the total |
-| **V0.12.153** | 🔜 | DF. Jobs and files | 🔧 | Garbage collection in small steps | Collect unused files in bounded steps with a dry run | A pass never holds the database longer than a second |
+| **V0.12.153** | 🧪 2026-12-24 | DF. Jobs and files | 🔧 | Garbage collection in small steps | Collect unused files in bounded steps with a dry run | A pass never holds the database longer than a second |
 | **V0.12.154** | 🔜 | DF. Jobs and files | ✨ | Read-only mode | Let an operator put the server in read-only mode for a move or repair | Reads work, writes answer with the reason, and a banner says until when |
 | **V0.12.155** | 🔜 | DF. Jobs and files | ✨ | Quota warnings | Warn owners at 80 and 95 percent of a limit | The notice names the limit, the use and the largest items |
 | **V0.12.156** | 🔜 | DG. An API to build on | ✨ | OpenAPI description | Generate an OpenAPI 3.1 file from the routes and request structs | CI fails when it is stale and a public validator accepts it |

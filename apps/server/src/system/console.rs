@@ -1356,7 +1356,21 @@ async fn execute(
 
         "maintenance run" => {
             if !line.yes {
-                return Ok(dry_run(spec, "Would run a full maintenance pass now: expired sessions, old jobs, unreferenced files, failed indexing retried, database checkpoint."));
+                let mut unused = "no stored file, since deleting unused ones is off".to_owned();
+                if state.settings().maintenance.blob_gc {
+                    let grace = chrono::Duration::from_std(crate::maintenance::BLOB_GRACE).unwrap_or_default();
+                    let found = state
+                        .storage
+                        .unused_blobs(grace, crate::maintenance::BLOB_BATCH)
+                        .await
+                        .map_err(ApiError::internal)?;
+                    let size: i64 = found.iter().map(|(_, size)| size).sum();
+                    unused = format!("{} stored file(s) nothing refers to ({})", found.len(), bytes(&json!(size)));
+                }
+                return Ok(dry_run(
+                    spec,
+                    format!("Would run a full maintenance pass now: expired sessions, old jobs and {unused} deleted, failed indexing retried, database checkpoint."),
+                ));
             }
             let status = super::run_maintenance(who, state_).await?.0;
             let failures = status.last_report.as_ref().map_or(0, |report| report.failures);

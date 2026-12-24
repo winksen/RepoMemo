@@ -159,25 +159,8 @@ impl StorageEngine {
     /// content behind; this reclaims it.
     pub async fn collect_orphan_blobs(&self, grace: chrono::Duration, limit: i64) -> Result<BlobCollection> {
         let cutoff = (Utc::now() - grace).to_rfc3339();
-        let candidates = self
-            .db
-            .read(
-                r#"
-            SELECT hash, size_bytes FROM blobs
-            WHERE created_at < ?1
-              AND NOT EXISTS (SELECT 1 FROM artifacts WHERE artifacts.content_hash = blobs.hash)
-              AND NOT EXISTS (SELECT 1 FROM artifact_versions WHERE artifact_versions.content_hash = blobs.hash)
-              AND NOT EXISTS (SELECT 1 FROM trash_items WHERE trash_items.content_hash = blobs.hash)
-            LIMIT ?2
-            "#,
-            )
-            .bind(&cutoff)
-            .bind(limit.max(1))
-            .fetch_all_as::<(String, i64)>()
-            .await?;
-
         let mut collection = BlobCollection::default();
-        for (hash, size_bytes) in candidates {
+        for (hash, size_bytes) in self.unused_files(&cutoff, limit).await? {
             let _guard = self.blob_lock.lock().await;
             // Re-check under the lock: the blob may have been stored again or
             // referenced since it was listed.
@@ -206,6 +189,46 @@ impl StorageEngine {
             collection.removed.push(hash);
         }
         Ok(collection)
+    }
+
+    /// The files [`collect_orphan_blobs`](Self::collect_orphan_blobs) would delete, at most `limit`, with their sizes; nothing is
+    /// changed (V0.12.153).
+    pub async fn unused_blobs(&self, grace: chrono::Duration, limit: i64) -> Result<Vec<(String, i64)>> {
+        self.unused_files(&(Utc::now() - grace).to_rfc3339(), limit).await
+    }
+
+    /// Looks at the stored files a thousand at a time, in the order of their hashes, so that no query is long however many there are.
+    async fn unused_files(&self, cutoff: &str, limit: i64) -> Result<Vec<(String, i64)>> {
+        let mut unused = Vec::new();
+        let mut after = String::new();
+        loop {
+            let looked_at = self
+                .db
+                .read(
+                    r#"
+                SELECT hash, size_bytes, CASE WHEN created_at < ?1
+                  AND NOT EXISTS (SELECT 1 FROM artifacts WHERE artifacts.content_hash = blobs.hash)
+                  AND NOT EXISTS (SELECT 1 FROM artifact_versions WHERE artifact_versions.content_hash = blobs.hash)
+                  AND NOT EXISTS (SELECT 1 FROM trash_items WHERE trash_items.content_hash = blobs.hash)
+                  THEN 1 ELSE 0 END
+                FROM blobs WHERE hash > ?2 ORDER BY hash LIMIT 1000
+                "#,
+                )
+                .bind(cutoff)
+                .bind(&after)
+                .fetch_all_as::<(String, i64, i64)>()
+                .await?;
+            let Some((last, _, _)) = looked_at.last() else {
+                return Ok(unused);
+            };
+            after.clone_from(last);
+            let found = looked_at.into_iter().filter(|(_, _, is_unused)| *is_unused == 1);
+            unused.extend(found.map(|(hash, size_bytes, _)| (hash, size_bytes)));
+            if unused.len() as i64 >= limit {
+                unused.truncate(limit.max(1) as usize);
+                return Ok(unused);
+            }
+        }
     }
 
     /// Deletes files in the blob directory that have no `blobs` row (left by a
@@ -1805,6 +1828,9 @@ mod tests {
 
             assert!(storage.collect_orphan_blobs(chrono::Duration::zero(), 10).await.unwrap().removed.is_empty());
             storage.db.write("DELETE FROM artifacts").execute().await.unwrap();
+            assert_eq!(storage.unused_blobs(chrono::Duration::zero(), 1).await.unwrap().len(), 1);
+            assert_eq!(storage.unused_blobs(chrono::Duration::hours(1), 10).await.unwrap().len(), 0);
+            assert_eq!(storage.unused_blobs(chrono::Duration::zero(), 10).await.unwrap().len(), 2, "looking changes nothing");
             assert_eq!(storage.collect_orphan_blobs(chrono::Duration::zero(), 10).await.unwrap().removed.len(), 2);
             storage.delete_folders(&folders).await.unwrap();
             assert_eq!(storage.list_folders(&workspace).await.unwrap().len(), 1);

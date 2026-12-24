@@ -25,9 +25,9 @@ use crate::AppState;
 
 /// Blobs stored again (or newly stored) within this window are never
 /// collected, whatever references them yet.
-const BLOB_GRACE: Duration = Duration::from_secs(3600);
+pub(crate) const BLOB_GRACE: Duration = Duration::from_secs(3600);
 /// Blobs examined per pass, so a large backlog is spread over passes.
-const BLOB_BATCH: i64 = 2_000;
+pub(crate) const BLOB_BATCH: i64 = 20_000;
 /// Files in the blob folder with no record are swept this often.
 const UNTRACKED_SWEEP_EVERY: Duration = Duration::from_secs(24 * 3600);
 /// First pass shortly after startup, once startup work has settled.
