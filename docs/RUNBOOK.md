@@ -58,6 +58,8 @@ repomemo-console workspace reindex <workspace> --yes
 
 **Expected:** failed jobs are few and have a reason; running jobs finish. A file that fails to index is retried a few times and again every few hours. **Recover:** cancel a job that is stuck; run maintenance when `repomemo.sqlite-wal` is large; re-index a workspace after you add an AI provider.
 
+**Search misses what is there, or a restore was partial:** `repomemo-console data check --yes` compares the records, the stored files and the search tables and repairs what can be worked out again; `data rebuild --yes` builds the search tables and the index of every file again (V0.12.128). Search answers meanwhile.
+
 ## 5. Disk
 
 Uploads answer `507 disk_low` when free space is under `REPOMEMO_DISK_FLOOR_MB` (1,024 by default). **Recover:** free space (delete old backups with `backup delete <backup> --yes`, or move the second copy), or lower the floor knowingly. Keep the floor above the size of one backup.

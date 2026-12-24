@@ -82,6 +82,8 @@ const COMMANDS: &[CommandSpec] = &[
     CommandSpec { name: "templates list", usage: "templates list", summary: "The workspace templates this server offers, built in and from REPOMEMO_TEMPLATES_DIR, and the files of that folder it left out.", changes: false, arguments: 0, flags: &[] },
     CommandSpec { name: "templates show", usage: "templates show <template>", summary: "What one template arranges: its tabs, cards, assistant, search weights, checks, map and repository rules.", changes: false, arguments: 1, flags: &[] },
     CommandSpec { name: "templates validate", usage: "templates validate <file>", summary: "Checks a template file on your machine with the rules the server applies to REPOMEMO_TEMPLATES_DIR. It runs in repomemo-console, which needs no sign-in for it.", changes: false, arguments: 1, flags: &[] },
+    CommandSpec { name: "data check", usage: "data check --yes", summary: "Looks for records that name something gone, missing stored files and search tables that disagree, and repairs what can be worked out again (system administrators).", changes: true, arguments: 0, flags: &[] },
+    CommandSpec { name: "data rebuild", usage: "data rebuild --yes", summary: "Builds the search tables again now, then the passages, symbols and links of every file from its content, in the background (system administrators).", changes: true, arguments: 0, flags: &[] },
     CommandSpec { name: "embeddings rebuild", usage: "embeddings rebuild <workspace> --yes", summary: "Removes a workspace's stored vectors and embeds every passage again with its embedding provider, in the background (system administrators).", changes: true, arguments: 1, flags: &[] },
 ];
 
@@ -94,6 +96,7 @@ const GROUP_DEFAULTS: &[(&str, &str)] = &[
     ("maintenance", "maintenance status"),
     ("audit", "audit verify"),
     ("backup", "backup list"),
+    ("data", "data check"),
     ("mail", "mail status"),
     ("workspace", "workspace list"),
     ("repo", "repo list"),
@@ -1473,6 +1476,46 @@ async fn execute(
                 ),
                 View::Text,
                 to_json(job.0)?,
+            ))
+        }
+
+        "data check" => {
+            super::require_full_system_admin(subject)?;
+            if !line.yes {
+                return Ok(dry_run(
+                    spec,
+                    "Would read every record and look for every stored file. What people wrote is only reported.",
+                ));
+            }
+            let found = state.storage.check_consistency().await.map_err(map_storage_error)?;
+            let summary = if found.is_empty() {
+                "The records agree with each other and every stored file is there.".to_owned()
+            } else {
+                format!("{}.", found.join(".\n"))
+            };
+            Ok(applied(spec, summary, View::Text, to_json(found)?))
+        }
+
+        "data rebuild" => {
+            super::require_full_system_admin(subject)?;
+            if !line.yes {
+                return Ok(dry_run(
+                    spec,
+                    "Would build the search tables again, then index every file of the server again in the background. Search works meanwhile.",
+                ));
+            }
+            state
+                .storage
+                .rebuild_search_tables()
+                .await
+                .map_err(map_storage_error)?;
+            let files = state.storage.forget_index().await.map_err(map_storage_error)?;
+            state.index_queue.resume_pending().await;
+            Ok(applied(
+                spec,
+                format!("The search tables are built. {files} file(s) are indexed again in the background; status shows how many wait."),
+                View::Text,
+                json!({ "files": files }),
             ))
         }
 

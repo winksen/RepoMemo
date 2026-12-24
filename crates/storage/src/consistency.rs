@@ -124,6 +124,16 @@ impl StorageEngine {
         }
     }
 
+    /// Marks every file as never indexed, so the indexer makes its passages, symbols and links again from its content. What is
+    /// there stays searchable until then. Returns how many.
+    pub async fn forget_index(&self) -> Result<u64> {
+        Ok(self
+            .db
+            .write("UPDATE artifacts SET index_version = 0 WHERE index_version <> 0")
+            .execute()
+            .await?)
+    }
+
     /// Fills the search tables of SQLite again from what they are made of. PostgreSQL has none.
     pub async fn rebuild_search_tables(&self) -> Result<()> {
         if self.db.backend() == dialect::Backend::Postgres {
