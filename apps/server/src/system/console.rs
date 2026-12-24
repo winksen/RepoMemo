@@ -1018,7 +1018,7 @@ async fn execute(
         }
 
         "users list" => {
-            let users = super::list_users(who, state_).await?.0;
+            let (_, Json(users)) = super::list_users(who, state_, Query(crate::ListPage::default())).await?;
             let summary = format!("{} account(s).", users.len());
             Ok(answer(
                 spec,

@@ -1,18 +1,16 @@
 //! Accounts as an administrator sees them: roles, sessions, deactivating, offboarding and anonymizing.
 
 use super::*;
+use crate::ListPage;
 
 pub(crate) async fn list_users(
     subject: AuthenticatedSubject,
     State(state): State<AppState>,
-) -> Result<Json<Vec<SystemUser>>, ApiError> {
+    Query(page): Query<ListPage>,
+) -> Result<(HeaderMap, Json<Vec<SystemUser>>), ApiError> {
     require_system_admin(&subject)?;
-    state
-        .storage
-        .list_system_users()
-        .await
-        .map(Json)
-        .map_err(map_storage_error)
+    let listed = state.storage.list_system_users().await.map_err(map_storage_error)?;
+    page.of(listed, |user| &user.id)
 }
 
 #[derive(Debug, Deserialize)]

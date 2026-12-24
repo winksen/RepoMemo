@@ -94,7 +94,7 @@
 |---|---|---|---|---|---|
 | GET | `/v1/system/overview` | auth | require_system_admin | — | — |
 | GET | `/v1/system/usage` | auth | require_system_admin | — | UsageResponse |
-| GET | `/v1/system/users` | auth | require_system_admin | — | Vec<SystemUser |
+| GET | `/v1/system/users` | auth | require_system_admin | — | Vec<SystemUser; `?limit=&cursor=` for pages (V0.12.173) |
 | PUT | `/v1/system/users/{user_id}/system-admin` | session | require_full_system_admin | SystemAdminRequest | status |
 | PUT | `/v1/system/users/{user_id}/app-admin` | session | require_full_system_admin | SystemAdminRequest | status |
 | PUT | `/v1/system/users/{user_id}/cairn-admin` | session | require_full_system_admin | SystemAdminRequest | status |

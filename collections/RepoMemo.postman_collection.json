@@ -1884,7 +1884,7 @@
                     "users"
                   ]
                 },
-                "description": "Authentication: auth.\n\nGuards: require_system_admin.\n\nResponse: Vec<SystemUser."
+                "description": "Authentication: auth.\n\nGuards: require_system_admin.\n\nResponse: Vec<SystemUser; `?limit=&cursor=` for pages (V0.12.173)."
               }
             },
             {
