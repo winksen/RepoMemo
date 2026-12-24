@@ -131,6 +131,10 @@ const serverBlock = service("server");
 const converterBlock = service("converter");
 // The database of a new install (V0.12.112): behind its profile, locked down, and reached by the server alone.
 const postgresBlock = service("postgres");
+// `pg_dump` refuses a database newer than itself, so the server image's client is at least the database of the stack (V0.12.116).
+const clientTools = Number(/postgresql-client-(\d+)/.exec(dockerfile)?.[1] ?? 0);
+const databaseVersion = Number(/image: postgres:(\d+)/.exec(postgresBlock ?? "")?.[1] ?? 0);
+if (!clientTools || clientTools < databaseVersion) problems.push(`the server image has PostgreSQL client ${clientTools}, older than the stack's PostgreSQL ${databaseVersion}: backups would fail`);
 if (!postgresBlock) problems.push("docker-compose.yml has no postgres service");
 else {
   lockedDown("postgres", postgresBlock);

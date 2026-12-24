@@ -53,6 +53,7 @@ RUN cargo build --release --locked -p repomemo-server \
 # ---------------------------------------------------------------------------
 # The server, on Debian 13 (trixie): its git 2.47.3 is a release the remote-clone check
 # accepts, where Debian 12's 2.39.5 is refused (`npm run container:check` asserts the pair).
+# postgresql-client-17 is `pg_dump` and `pg_restore` for the backups of a server on PostgreSQL (V0.12.116): it reads 15 to 17.
 # Readings of documents start this same program again, so it must stay where it is.
 # Layout-accurate Office previews need LibreOffice, which is large and parses files strangers uploaded:
 # the compose file runs it in the `converter` stage below, a container of its own with no network, and
@@ -62,7 +63,7 @@ FROM debian:trixie-slim@sha256:f6b08b09a05725f9431502d3b5714f5c4576e82c1a84fa1de
 ARG WITH_LIBREOFFICE=false
 RUN apt-get update \
     && apt-get upgrade -y \
-    && apt-get install -y --no-install-recommends ca-certificates git socat \
+    && apt-get install -y --no-install-recommends ca-certificates git socat postgresql-client-17 \
     && if [ "$WITH_LIBREOFFICE" = "true" ]; then \
          apt-get install -y --no-install-recommends libreoffice-core libreoffice-writer libreoffice-calc libreoffice-impress fonts-dejavu-core; \
        fi \

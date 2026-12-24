@@ -94,9 +94,17 @@ fn database(url: &str, allow_superuser: bool, report: &mut CheckReport) {
         .map_err(anyhow::Error::from)
         .and_then(|runtime| runtime.block_on(repomemo_storage::check_database(url, allow_superuser, false)));
     match checked {
-        Ok(missing) if missing.is_empty() => report
-            .lines
-            .push("database check    answers, and has what RepoMemo needs".to_owned()),
+        Ok(missing) if missing.is_empty() => {
+            report
+                .lines
+                .push("database check    answers, and has what RepoMemo needs".to_owned());
+            if std::process::Command::new("pg_dump").arg("--version").output().is_err() {
+                report.warnings.push(
+                    "pg_dump was not found, so backups from System > Backups will fail; install PostgreSQL's client tools on the server's PATH"
+                        .to_owned(),
+                );
+            }
+        }
         Ok(missing) => report.errors.extend(missing),
         Err(error) => report.errors.push(format!("{error:#}")),
     }
