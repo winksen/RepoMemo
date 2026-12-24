@@ -237,6 +237,16 @@ pub async fn move_to_postgres(
     for (table, name, _) in &references {
         run(&mut target, format!("ALTER TABLE {table} DROP CONSTRAINT {name}")).await?;
     }
+    // Triggers would write rows that are copied too.
+    let triggers: Vec<String> = sqlx::query_scalar(
+        "SELECT DISTINCT quote_ident(relname) FROM pg_trigger JOIN pg_class ON pg_class.oid = tgrelid \
+         WHERE NOT tgisinternal AND pg_class.relnamespace = current_schema()::regnamespace ORDER BY 1",
+    )
+    .fetch_all(&mut *target)
+    .await?;
+    for table in &triggers {
+        run(&mut target, format!("ALTER TABLE {table} DISABLE TRIGGER USER")).await?;
+    }
 
     let mut moved = Moved {
         tables: 0,
@@ -270,6 +280,9 @@ pub async fn move_to_postgres(
         )
         .await
         .with_context(|| format!("{table} holds rows whose reference leads nowhere, so nothing was copied"))?;
+    }
+    for table in &triggers {
+        run(&mut target, format!("ALTER TABLE {table} ENABLE TRIGGER USER")).await?;
     }
     target.commit().await?;
     run(&mut *pool.acquire().await?, "ANALYZE".to_owned()).await?;

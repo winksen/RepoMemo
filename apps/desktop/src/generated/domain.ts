@@ -96,6 +96,25 @@ export interface CollaborationTask {
   updated_at: string;
 }
 
+/** The last change of a file, memory card, task or project (V0.12.177). */
+export interface WorkspaceChange {
+  /** `file`, `memory_card`, `task` or `project`. */
+  kind: string;
+  id: string;
+  /** It was deleted, or belongs to a connector that is held back. */
+  removed: boolean;
+  changed_at: string;
+}
+
+/** One part of a workspace's changes, oldest first. */
+export interface WorkspaceChanges {
+  changes: WorkspaceChange[];
+  /** Keep it, and send it as `cursor` the next time to be told of what changed since. */
+  cursor: string | null;
+  /** There are more already: ask again at once. */
+  more: boolean;
+}
+
 /** What a refused save of a task said (V0.7.6): kept and returned with the task as it is now, so the change is not lost. */
 export interface TaskAttempt {
   title: string;

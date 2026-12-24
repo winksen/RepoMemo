@@ -1,5 +1,5 @@
 //! Several things of a workspace in one request (V0.12.176), for a client that holds their ids: a page of links, or the changes a
-//! follower was told of.
+//! follower was told of (V0.12.177), which is here too.
 
 use std::collections::HashMap;
 
@@ -76,4 +76,35 @@ pub(crate) async fn bulk_read(
         tasks: in_order(&request.tasks, tasks, |task| &task.id, &mut missing),
         missing,
     }))
+}
+
+#[derive(Debug, Deserialize)]
+pub(crate) struct ChangesQuery {
+    /// The `cursor` of the last answer; without it the list starts with everything there is.
+    #[serde(default)]
+    pub(crate) cursor: Option<String>,
+    /// Changes in an answer, 1 to 1,000 (the default is 500).
+    #[serde(default)]
+    pub(crate) limit: Option<i64>,
+}
+
+/// What changed in a workspace since a cursor: files, memory cards, tasks and projects, each once with its last change, and what
+/// was removed.
+pub(crate) async fn workspace_changes(
+    subject: AuthenticatedSubject,
+    State(state): State<AppState>,
+    Path(workspace_id): Path<String>,
+    Query(query): Query<ChangesQuery>,
+) -> Result<Json<repomemo_domain::WorkspaceChanges>, ApiError> {
+    require_workspace_read(&state, &subject, &workspace_id).await?;
+    state
+        .storage
+        .workspace_changes(
+            &workspace_id,
+            query.cursor.as_deref(),
+            query.limit.unwrap_or(500).clamp(1, 1_000),
+        )
+        .await
+        .map(Json)
+        .map_err(map_storage_error)
 }

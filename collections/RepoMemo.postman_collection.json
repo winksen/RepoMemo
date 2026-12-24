@@ -12271,6 +12271,26 @@
               }
             },
             {
+              "name": "GET /workspaces/{workspace_id}/changes",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/workspaces/{{workspaceId}}/changes",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "workspaces",
+                    "{{workspaceId}}",
+                    "changes"
+                  ]
+                },
+                "description": "Authentication: auth.\n\nGuards: require_workspace_read.\n\nResponse: WorkspaceChanges."
+              }
+            },
+            {
               "name": "POST /projects/{project_id}/archive",
               "request": {
                 "method": "POST",

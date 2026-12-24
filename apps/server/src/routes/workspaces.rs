@@ -77,6 +77,10 @@ pub(super) fn routes() -> Router<AppState> {
         .route("/v1/workspaces/{workspace_id}/activity", get(list_workspace_activity))
         .route("/v1/workspaces/{workspace_id}/bulk-read", post(bulk_read::bulk_read))
         .route(
+            "/v1/workspaces/{workspace_id}/changes",
+            get(bulk_read::workspace_changes),
+        )
+        .route(
             "/v1/workspaces/{workspace_id}/activity/calendar",
             get(workspace_activity_calendar),
         )

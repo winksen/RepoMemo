@@ -49,6 +49,7 @@ mod cairn_resolution;
 mod cairn_retention;
 mod cairn_usage;
 mod card_recall;
+mod changes;
 mod chat;
 mod chat_search;
 mod collaboration;

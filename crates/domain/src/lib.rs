@@ -117,6 +117,27 @@ pub struct CollaborationTask {
     pub updated_at: String,
 }
 
+/// The last change of a file, memory card, task or project (V0.12.177).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct WorkspaceChange {
+    /// `file`, `memory_card`, `task` or `project`.
+    pub kind: String,
+    pub id: String,
+    /// It was deleted, or belongs to a connector that is held back.
+    pub removed: bool,
+    pub changed_at: String,
+}
+
+/// One part of a workspace's changes, oldest first.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct WorkspaceChanges {
+    pub changes: Vec<WorkspaceChange>,
+    /// Keep it, and send it as `cursor` the next time to be told of what changed since.
+    pub cursor: Option<String>,
+    /// There are more already: ask again at once.
+    pub more: bool,
+}
+
 /// What a refused save of a task said (V0.7.6): kept and returned with the task as it is now, so the change is not lost.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct TaskAttempt {

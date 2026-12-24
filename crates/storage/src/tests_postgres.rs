@@ -749,6 +749,7 @@ const WITHOUT_A_CONSTRAINT: &[(&str, &str, &str)] = &[
     ("trash_items", "item_id", "a card or a file, by kind"),
     ("webhook_deliveries", "delivery_id", "the sender's own id"),
     ("workspace_activity", "subject_id", "of many kinds, and kept after its subject"),
+    ("workspace_changes", "item_id", "of four kinds, and kept after it is gone"),
 ];
 
 #[tokio::test]

@@ -468,6 +468,7 @@
 |---|---|---|---|---|---|
 | GET | `/v1/workspaces/{workspace_id}/activity` | auth | require_workspace_admin | — | Vec<WorkspaceActivityEvent |
 | POST | `/v1/workspaces/{workspace_id}/bulk-read` | reading | require_workspace_read | files, memory_cards, tasks: up to 200 ids in all (V0.12.176) | BulkReadResponse |
+| GET | `/v1/workspaces/{workspace_id}/changes` | auth | require_workspace_read | — (`?cursor=&limit=`, V0.12.177) | WorkspaceChanges |
 | GET | `/v1/workspaces/{workspace_id}/activity/calendar` | auth | require_workspace_admin | — | WorkspaceActivityCalendarResponse |
 | GET | `/v1/workspaces/{workspace_id}/projects` | auth | require_workspace_read | — (`?status=`) | Vec<Project>; `?limit=&cursor=` for pages (V0.12.164) |
 | POST | `/v1/workspaces/{workspace_id}/projects` | auth | require_workspace_write | SaveProjectRequest | Project |

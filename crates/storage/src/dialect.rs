@@ -65,6 +65,19 @@ pub(crate) fn json_text(backend: Backend, column: &str, path: &str) -> String {
     }
 }
 
+/// The time before which every change is there to be read, as the triggers of `workspace_changes` write it. SQLite has one writer
+/// at a time, so that is now; PostgreSQL has several, and one that began before now may still add a change of a moment ago.
+/// Ask for it in a statement of its own, before the one that reads.
+pub(crate) fn settled_until(backend: Backend) -> &'static str {
+    match backend {
+        Backend::Sqlite => "SELECT strftime('%Y-%m-%dT%H:%M:%fZ', 'now')",
+        Backend::Postgres => {
+            "SELECT to_char(LEAST(clock_timestamp(), MIN(xact_start)) AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') \
+             FROM pg_stat_activity WHERE datname = current_database() AND backend_xid IS NOT NULL"
+        }
+    }
+}
+
 /// The items of a JSON array at `path`, one row each, in a column named `value` on both databases. SQLite:
 /// `json_each(col,'$.p')`; PostgreSQL: `jsonb_array_elements_text(col::jsonb -> 'p') AS json_each(value)`, so `json_each.value` reads
 /// the same on both.
