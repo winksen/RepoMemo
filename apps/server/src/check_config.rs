@@ -65,7 +65,12 @@ impl CheckReport {
 /// Reads the environment as a start would and checks the data folder; prints the report and
 /// returns the exit code.
 pub fn check_config() -> i32 {
-    let report = check_config_report(ServerConfig::from_env());
+    let config = ServerConfig::from_env();
+    let database_url = config.as_ref().ok().and_then(|config| config.database_url.clone());
+    let mut report = check_config_report(config);
+    if let Some(url) = database_url {
+        database(&url, &mut report);
+    }
     let text = report.render();
     if report.errors.is_empty() {
         print!("{text}");
@@ -73,6 +78,20 @@ pub fn check_config() -> i32 {
         eprint!("{text}");
     }
     report.exit_code()
+}
+
+/// Connects to PostgreSQL and says what it lacks.
+fn database(url: &str, report: &mut CheckReport) {
+    let checked = tokio::runtime::Runtime::new()
+        .map_err(anyhow::Error::from)
+        .and_then(|runtime| runtime.block_on(repomemo_storage::check_database(url)));
+    match checked {
+        Ok(missing) if missing.is_empty() => report
+            .lines
+            .push("database check    answers, and has what RepoMemo needs".to_owned()),
+        Ok(missing) => report.errors.extend(missing),
+        Err(error) => report.errors.push(format!("{error:#}")),
+    }
 }
 
 pub(crate) fn check_config_report(config: Result<ServerConfig>) -> CheckReport {

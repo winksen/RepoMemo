@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.12.108 (2026-12-24)
+
+Database checks before start
+
+### Added
+- `--check-config` connects to PostgreSQL and names each thing it lacks in one line with its fix: version 15 or later, UTF-8, the right to make tables, the extensions `unaccent` and `pg_trgm`. A start makes the same checks before it changes anything.
+
+### Checks
+- The storage tests pass on SQLite, and clippy passes on the storage and server crates, run once over V0.12.107 to V0.12.109 together.
+- **Not run**: the tests of the server crate, and anything on PostgreSQL. CI runs both.
+
 ## V0.12.107 (2026-12-24)
 
 TLS to the database

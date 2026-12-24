@@ -240,6 +240,73 @@ pub fn database_tls_warning(url: &str) -> Option<String> {
     }
 }
 
+/// The oldest PostgreSQL RepoMemo runs on (ADR 0011).
+const OLDEST_POSTGRES: i32 = 15;
+
+/// What the database lacks to hold RepoMemo, one line each with its fix; empty when it can start. Changes nothing.
+pub async fn check_database(url: &str) -> Result<Vec<String>> {
+    let name = database_name(url)?;
+    let pool = sqlx::postgres::PgPoolOptions::new()
+        .max_connections(1)
+        .acquire_timeout(std::time::Duration::from_secs(10))
+        .connect(url)
+        .await
+        .with_context(|| format!("The database {name} could not be opened"))?;
+    let missing = missing_requirements(&pool).await;
+    pool.close().await;
+    Ok(missing?)
+}
+
+async fn missing_requirements(pool: &sqlx::postgres::PgPool) -> Result<Vec<String>, sqlx::Error> {
+    let (version, encoding, can_create, can_extend): (i32, String, bool, bool) = sqlx::query_as(
+        "SELECT current_setting('server_version_num')::int, current_setting('server_encoding'), \
+                COALESCE(has_schema_privilege(current_schema(), 'CREATE'), has_database_privilege(current_database(), 'CREATE')), \
+                has_database_privilege(current_database(), 'CREATE')",
+    )
+    .fetch_one(pool)
+    .await?;
+    let mut missing = Vec::new();
+    if version / 10_000 < OLDEST_POSTGRES {
+        missing.push(format!(
+            "the database runs PostgreSQL {}; RepoMemo needs {OLDEST_POSTGRES} or later, so upgrade it",
+            version / 10_000
+        ));
+    }
+    if encoding != "UTF8" {
+        missing.push(format!(
+            "the database keeps its text as {encoding}; make one with CREATE DATABASE … ENCODING 'UTF8' TEMPLATE template0"
+        ));
+    }
+    if !can_create {
+        missing.push(
+            "the database's user may not make tables; run GRANT USAGE, CREATE ON SCHEMA <schema> TO <user>, or make the user the owner of the database"
+                .to_owned(),
+        );
+    }
+    let extensions: Vec<(String, bool, bool)> = sqlx::query_as(
+        "SELECT wanted.name, EXISTS (SELECT 1 FROM pg_extension WHERE extname = wanted.name), \
+                EXISTS (SELECT 1 FROM pg_available_extensions AS known WHERE known.name = wanted.name) \
+         FROM (VALUES ('unaccent'), ('pg_trgm')) AS wanted(name)",
+    )
+    .fetch_all(pool)
+    .await?;
+    for (extension, installed, available) in extensions {
+        if installed {
+            continue;
+        }
+        if !available {
+            missing.push(format!(
+                "the extension {extension} is not on the database server; install PostgreSQL's contrib package, or allow the extension at your provider"
+            ));
+        } else if !can_extend {
+            missing.push(format!(
+                "the extension {extension} is not installed and the database's user may not install it; as an administrator run CREATE EXTENSION {extension} SCHEMA public"
+            ));
+        }
+    }
+    Ok(missing)
+}
+
 /// Opens PostgreSQL and brings its schema up to date.
 async fn open_postgres(url: &str, limits: &PostgresPool) -> Result<db::Db> {
     let name = database_name(url)?;
@@ -259,6 +326,10 @@ async fn open_postgres(url: &str, limits: &PostgresPool) -> Result<db::Db> {
     tracing::info!(database = %name, "Using PostgreSQL");
     if let Some(weak) = database_tls_warning(url) {
         tracing::warn!("{weak}");
+    }
+    let missing = missing_requirements(&work).await?;
+    if !missing.is_empty() {
+        bail!("The database {name} cannot be used: {}", missing.join("; "));
     }
     // A schema the address names (`options=-c search_path=…`) is made the first time.
     let missing = sqlx::query_scalar::<_, Option<String>>(
