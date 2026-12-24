@@ -29,6 +29,13 @@ export async function getSupportBundle(accessToken: string): Promise<Blob> {
   return new Blob([JSON.stringify(bundle, null, 2)], { type: "application/json" });
 }
 
+/** A statement of the database that was slow today (V0.12.189), without the values it ran with. */
+export interface SlowStatement { sql: string; count: number; total_ms: number; longest_ms: number; plan: string[] }
+
+export function getSlowStatements(accessToken: string): Promise<SlowStatement[]> {
+  return request<SlowStatement[]>("/v1/system/slow-statements", {}, accessToken);
+}
+
 export function getSystemUsage(accessToken: string, days: number): Promise<SystemUsage> {
   return request<SystemUsage>(`/v1/system/usage?days=${days}`, {}, accessToken);
 }

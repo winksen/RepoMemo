@@ -55,6 +55,7 @@
     "/v1/templates": "The built-in templates and the caller's organizations' own.",
     "/v1/workspaces/{workspace_id}/mention-suggestions": "A few suggestions while typing (MENTION_SUGGESTION_LIMIT).",
     "/v1/workspaces/{workspace_id}/activity": "The 100 newest.",
-    "/v1/workspaces/{workspace_id}/invitations": "Only the invitations nobody answered yet; they expire."
+    "/v1/workspaces/{workspace_id}/invitations": "Only the invitations nobody answered yet; they expire.",
+    "/v1/system/slow-statements": "At most 20 (SHOWN)."
   }
 }

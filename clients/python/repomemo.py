@@ -1507,6 +1507,10 @@ class RepoMemo:
         """
         return self._call("PUT", f"/v1/workspaces/{_part(workspace_id)}/archive", {}, body, headers)[0]
 
+    def slow_statements(self, *, headers=None):
+        """The statements that took the most time today, without their values (V0.12.189). GET /v1/system/slow-statements"""
+        return self._call("GET", f"/v1/system/slow-statements", {}, None, headers)[0]
+
     def snooze_review_item(self, workspace_id, body, *, headers=None):
         """Hides an item from the caller's review list until a date (V0.3.10). PUT /v1/workspaces/{workspace_id}/review/snoozes
         body: kind, id, until

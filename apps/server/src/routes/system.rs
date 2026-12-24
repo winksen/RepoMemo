@@ -21,6 +21,7 @@ pub(super) fn routes() -> Router<AppState> {
         .route("/v1/system/tokens/{token_id}", delete(access::admin_revoke_token))
         .route("/v1/system/overview", get(system::overview))
         .route("/v1/system/support-bundle", get(system::support_bundle))
+        .route("/v1/system/slow-statements", get(system::slow_statements))
         .route("/v1/system/usage", get(system::usage))
         .route("/v1/system/users", get(system::list_users))
         .route("/v1/system/service-accounts", post(access::create_service_account))

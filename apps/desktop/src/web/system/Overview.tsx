@@ -14,6 +14,7 @@ import { apiMessage, formatBytes, formatDuration, formatTime } from "../format";
 import { useSystemData, count, RefreshButton, Facts, BarStrip } from "./shared";
 import { MaintenancePanel } from "./Maintenance";
 import { ReadOnlyPanel } from "./ReadOnly";
+import { SlowStatements } from "./SlowStatements";
 import { systemKeys } from "../../lib/queryClient";
 
 /** What System › Overview says about the Office previews: working, off, refused or absent. */
@@ -164,6 +165,7 @@ export function OverviewSection({ accessToken }: { accessToken: string }) {
         <div className="rm-system-chart"><p className="rm-system-chart-title">Requests per minute, last hour</p><BarStrip label="Requests per minute over the last hour" values={minuteBars} /></div>
       </section>
     </div>
+    <SlowStatements accessToken={accessToken} />
     <TemplatesPanel files={overview.template_files} />
     <section className="shared-settings-group">
       <PanelHeading description="seen in the last 24 hours" icon={World} title="Front-end clients" />

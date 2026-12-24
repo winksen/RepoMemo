@@ -152,6 +152,7 @@ export const openApiKey = ["openapi"] as const;
 export const systemKeys = {
   all: ["system"] as const,
   overview: () => ["system", "overview"] as const,
+  slowStatements: () => ["system", "slow-statements"] as const,
   usage: (days: number) => ["system", "usage", days] as const,
   users: () => ["system", "users"] as const,
   settings: () => ["system", "settings"] as const,

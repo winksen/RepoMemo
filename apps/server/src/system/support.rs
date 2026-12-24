@@ -78,6 +78,7 @@ pub(crate) async fn support_bundle(
         "database": storage.database_state().await.map_err(map_storage_error)?,
         "statistics": storage.system_statistics().await.map_err(map_storage_error)?,
         "traffic": state.telemetry.traffic(),
+        "slow_statements": storage.slow_statements().await,
         "settings": settings,
         "jobs_of_the_week": storage.job_history(&week_ago).await.map_err(map_storage_error)?,
         "failed_jobs": failures

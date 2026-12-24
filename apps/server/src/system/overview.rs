@@ -684,6 +684,15 @@ pub(crate) async fn overview(
     }))
 }
 
+/// The statements that took the most time today, without their values (V0.12.189).
+pub(crate) async fn slow_statements(
+    subject: AuthenticatedSubject,
+    State(state): State<AppState>,
+) -> Result<Json<Vec<repomemo_storage::SlowStatement>>, ApiError> {
+    require_system_admin(&subject)?;
+    Ok(Json(state.storage.slow_statements().await))
+}
+
 pub(crate) fn maintenance_status(state: &AppState) -> MaintenanceStatus {
     state
         .maintenance_status

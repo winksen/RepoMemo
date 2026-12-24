@@ -440,52 +440,71 @@ impl<'a> Query<'a> {
 
     /// Runs the statement and returns how many rows it changed.
     pub(crate) async fn execute(self) -> Result<u64, sqlx::Error> {
-        let Self { target, sql, binds } = self;
+        let started = std::time::Instant::now();
+        let done = Self::execute_on(self.target, &self.sql, self.binds).await;
+        crate::slow_statements::note(&self.sql, started.elapsed());
+        done
+    }
+
+    pub(crate) async fn fetch_all(self) -> Result<Vec<DbRow>, sqlx::Error> {
+        let started = std::time::Instant::now();
+        let done = Self::fetch_all_on(self.target, &self.sql, self.binds).await;
+        crate::slow_statements::note(&self.sql, started.elapsed());
+        done
+    }
+
+    pub(crate) async fn fetch_optional(self) -> Result<Option<DbRow>, sqlx::Error> {
+        let started = std::time::Instant::now();
+        let done = Self::fetch_optional_on(self.target, &self.sql, self.binds).await;
+        crate::slow_statements::note(&self.sql, started.elapsed());
+        done
+    }
+
+    async fn execute_on(target: Target<'_>, sql: &str, binds: Vec<Val>) -> Result<u64, sqlx::Error> {
         match target {
-            Target::Tx(Tx::Sqlite(tx)) => on_sqlite::execute(&mut **tx, &sql, binds).await,
-            Target::Tx(Tx::Postgres(tx)) => on_postgres::execute(&mut **tx, &sql, binds).await,
+            Target::Tx(Tx::Sqlite(tx)) => on_sqlite::execute(&mut **tx, sql, binds).await,
+            Target::Tx(Tx::Postgres(tx)) => on_postgres::execute(&mut **tx, sql, binds).await,
             Target::Read(db) | Target::Write(db) => match &db.pools {
-                Pools::Sqlite { writer, .. } => on_sqlite::execute(writer, &sql, binds).await,
+                Pools::Sqlite { writer, .. } => on_sqlite::execute(writer, sql, binds).await,
                 Pools::Postgres { requests, work } => {
-                    retried(|| on_postgres::execute(pool_for(requests, work), &sql, binds.clone())).await
+                    retried(|| on_postgres::execute(pool_for(requests, work), sql, binds.clone())).await
                 }
             },
         }
     }
 
-    pub(crate) async fn fetch_all(self) -> Result<Vec<DbRow>, sqlx::Error> {
-        let Self { target, sql, binds } = self;
+    async fn fetch_all_on(target: Target<'_>, sql: &str, binds: Vec<Val>) -> Result<Vec<DbRow>, sqlx::Error> {
         Ok(match target {
-            Target::Tx(Tx::Sqlite(tx)) => on_sqlite::fetch_all(&mut **tx, &sql, binds)
+            Target::Tx(Tx::Sqlite(tx)) => on_sqlite::fetch_all(&mut **tx, sql, binds)
                 .await?
                 .into_iter()
                 .map(DbRow::Sqlite)
                 .collect(),
-            Target::Tx(Tx::Postgres(tx)) => on_postgres::fetch_all(&mut **tx, &sql, binds)
+            Target::Tx(Tx::Postgres(tx)) => on_postgres::fetch_all(&mut **tx, sql, binds)
                 .await?
                 .into_iter()
                 .map(DbRow::Postgres)
                 .collect(),
             Target::Read(db) => match &db.pools {
-                Pools::Sqlite { reader, .. } => on_sqlite::fetch_all(reader, &sql, binds)
+                Pools::Sqlite { reader, .. } => on_sqlite::fetch_all(reader, sql, binds)
                     .await?
                     .into_iter()
                     .map(DbRow::Sqlite)
                     .collect(),
-                Pools::Postgres { requests, work } => on_postgres::fetch_all(pool_for(requests, work), &sql, binds)
+                Pools::Postgres { requests, work } => on_postgres::fetch_all(pool_for(requests, work), sql, binds)
                     .await?
                     .into_iter()
                     .map(DbRow::Postgres)
                     .collect(),
             },
             Target::Write(db) => match &db.pools {
-                Pools::Sqlite { writer, .. } => on_sqlite::fetch_all(writer, &sql, binds)
+                Pools::Sqlite { writer, .. } => on_sqlite::fetch_all(writer, sql, binds)
                     .await?
                     .into_iter()
                     .map(DbRow::Sqlite)
                     .collect(),
                 Pools::Postgres { requests, work } => {
-                    retried(|| on_postgres::fetch_all(pool_for(requests, work), &sql, binds.clone()))
+                    retried(|| on_postgres::fetch_all(pool_for(requests, work), sql, binds.clone()))
                         .await?
                         .into_iter()
                         .map(DbRow::Postgres)
@@ -495,31 +514,24 @@ impl<'a> Query<'a> {
         })
     }
 
-    pub(crate) async fn fetch_optional(self) -> Result<Option<DbRow>, sqlx::Error> {
-        let Self { target, sql, binds } = self;
+    async fn fetch_optional_on(target: Target<'_>, sql: &str, binds: Vec<Val>) -> Result<Option<DbRow>, sqlx::Error> {
         Ok(match target {
-            Target::Tx(Tx::Sqlite(tx)) => on_sqlite::fetch_optional(&mut **tx, &sql, binds)
+            Target::Tx(Tx::Sqlite(tx)) => on_sqlite::fetch_optional(&mut **tx, sql, binds)
                 .await?
                 .map(DbRow::Sqlite),
-            Target::Tx(Tx::Postgres(tx)) => on_postgres::fetch_optional(&mut **tx, &sql, binds)
+            Target::Tx(Tx::Postgres(tx)) => on_postgres::fetch_optional(&mut **tx, sql, binds)
                 .await?
                 .map(DbRow::Postgres),
             Target::Read(db) => match &db.pools {
-                Pools::Sqlite { reader, .. } => {
-                    on_sqlite::fetch_optional(reader, &sql, binds).await?.map(DbRow::Sqlite)
-                }
-                Pools::Postgres { requests, work } => {
-                    on_postgres::fetch_optional(pool_for(requests, work), &sql, binds)
-                        .await?
-                        .map(DbRow::Postgres)
-                }
+                Pools::Sqlite { reader, .. } => on_sqlite::fetch_optional(reader, sql, binds).await?.map(DbRow::Sqlite),
+                Pools::Postgres { requests, work } => on_postgres::fetch_optional(pool_for(requests, work), sql, binds)
+                    .await?
+                    .map(DbRow::Postgres),
             },
             Target::Write(db) => match &db.pools {
-                Pools::Sqlite { writer, .. } => {
-                    on_sqlite::fetch_optional(writer, &sql, binds).await?.map(DbRow::Sqlite)
-                }
+                Pools::Sqlite { writer, .. } => on_sqlite::fetch_optional(writer, sql, binds).await?.map(DbRow::Sqlite),
                 Pools::Postgres { requests, work } => {
-                    retried(|| on_postgres::fetch_optional(pool_for(requests, work), &sql, binds.clone()))
+                    retried(|| on_postgres::fetch_optional(pool_for(requests, work), sql, binds.clone()))
                         .await?
                         .map(DbRow::Postgres)
                 }
@@ -638,6 +650,23 @@ impl Db {
         match &self.pools {
             Pools::Sqlite { reader, .. } => sqlx::query_scalar("PRAGMA integrity_check").fetch_one(reader).await,
             Pools::Postgres { .. } => Ok("ok".to_owned()),
+        }
+    }
+
+    /// How the database would run a statement, a line each. Nothing runs, so it needs no values.
+    pub(crate) async fn plan(&self, sql: &str) -> Result<Vec<String>, sqlx::Error> {
+        match &self.pools {
+            Pools::Sqlite { reader, .. } => {
+                let explain = sqlx::AssertSqlSafe(format!("EXPLAIN QUERY PLAN {sql}"));
+                let lines: Vec<(i64, i64, i64, String)> = sqlx::query_as(explain).fetch_all(reader).await?;
+                Ok(lines.into_iter().map(|(_, _, _, line)| line).collect())
+            }
+            Pools::Postgres { work, .. } => {
+                // The simple protocol: a statement with `$1` cannot be prepared without a value for it.
+                let explain = sqlx::AssertSqlSafe(format!("EXPLAIN (GENERIC_PLAN) {sql}"));
+                let lines = sqlx::raw_sql(explain).fetch_all(work).await?;
+                lines.iter().map(|line| sqlx::Row::try_get(line, 0)).collect()
+            }
         }
     }
 

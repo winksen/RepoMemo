@@ -99,6 +99,7 @@ mod search_names;
 mod secrets;
 mod service_accounts;
 mod setup;
+mod slow_statements;
 mod staging;
 mod stats;
 mod system;
@@ -193,6 +194,7 @@ pub use recurring::{check_schedule, occurrence_dates, NewRecurringTask, MAX_RECU
 pub use repo::RepoLastChange;
 pub use repo::{RepoFileRecord, RepoFileWrite};
 pub use review_assignments::{DueReview, ReminderCandidate, ReviewAssignment};
+pub use slow_statements::SlowStatement;
 pub use task_dependencies::MAX_TASK_DEPENDENCIES;
 pub use task_hierarchy::MAX_TASK_DEPTH;
 pub use task_imports::{row_fingerprint, ImportedTaskRow};

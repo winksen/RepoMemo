@@ -3365,6 +3365,25 @@
               }
             },
             {
+              "name": "GET /system/slow-statements",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/system/slow-statements",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "system",
+                    "slow-statements"
+                  ]
+                },
+                "description": "Authentication: auth.\n\nGuards: require_system_admin.\n\nResponse: SlowStatement[], at most 20 (V0.12.189)."
+              }
+            },
+            {
               "name": "GET /system/usage",
               "request": {
                 "method": "GET",

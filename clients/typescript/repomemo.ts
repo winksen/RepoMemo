@@ -297,6 +297,7 @@ export type SharedUser = { id: string; display_name: string; email: string | nul
 export type SharedWorkspace = { workspace: Workspace; organization_id: string; role: WorkspaceRole };
 export type SheetPreview = { name: string; rows: Array<Array<string>>; total_rows: number; total_columns: number };
 export type SlidePreview = { number: number; title: string | null; text: Array<string>; notes: string | null };
+export type SlowStatement = { sql: string; count: number; total_ms: number; longest_ms: number; plan: Array<string> };
 export type SnapshotPreview = { title: string; body_markdown: string; removed: Array<string>; review_token: string };
 export type SnoozeRequest = { kind: string; id: string; until: string };
 export type SubmitFeedback = { kind: string; query: string; artifact_id?: string | null; note?: string };
@@ -969,6 +970,8 @@ export interface Operations {
   set_token_workspaces: { input: { token_id: string; body: TokenWorkspacesRequest; headers?: Record<string, string> }; answer: void };
   /** Archives a workspace (kept whole, read-only) or restores it. `PUT /v1/workspaces/{workspace_id}/archive` */
   set_workspace_archived: { input: { workspace_id: string; body: ArchiveWorkspaceRequest; headers?: Record<string, string> }; answer: ArchiveWorkspaceResponse };
+  /** The statements that took the most time today, without their values (V0.12.189). `GET /v1/system/slow-statements` */
+  slow_statements: { input: { headers?: Record<string, string> }; answer: Array<SlowStatement> };
   /** Hides an item from the caller's review list until a date (V0.3.10). `PUT /v1/workspaces/{workspace_id}/review/snoozes` */
   snooze_review_item: { input: { workspace_id: string; body: SnoozeRequest; headers?: Record<string, string> }; answer: void };
   /** Stop recurring task. `POST /v1/recurring-tasks/{recurring_id}/stop` */
@@ -1388,6 +1391,7 @@ const ROUTES: { [Name in keyof Operations]: [method: string, path: string, query
   set_task_watch: ["PUT", "/v1/tasks/{task_id}/watch", []],
   set_token_workspaces: ["PUT", "/v1/profile/tokens/{token_id}/workspaces", []],
   set_workspace_archived: ["PUT", "/v1/workspaces/{workspace_id}/archive", []],
+  slow_statements: ["GET", "/v1/system/slow-statements", []],
   snooze_review_item: ["PUT", "/v1/workspaces/{workspace_id}/review/snoozes", []],
   stop_recurring_task: ["POST", "/v1/recurring-tasks/{recurring_id}/stop", []],
   submit_search_feedback: ["POST", "/v1/workspaces/{workspace_id}/search-feedback", []],
