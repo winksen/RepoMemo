@@ -9,7 +9,7 @@ use axum::body::Body;
 use repomemo_storage::PartedUpload;
 use tokio::io::AsyncWriteExt;
 
-use crate::artifacts::{check_filename, hold_room, store_upload, upload_too_large};
+use crate::artifacts::{check_filename, hold_room, store_upload, UploadLimit};
 use crate::*;
 
 /// The most one part holds. The web app sends 8 MiB.
@@ -93,8 +93,9 @@ pub(crate) async fn begin_upload(
         ));
     }
     check_filename(&request.filename)?;
-    if request.size_bytes > state.max_upload_bytes {
-        return Err(upload_too_large(state.max_upload_bytes));
+    let allowed = UploadLimit::of(&state, &request.filename);
+    if request.size_bytes > allowed.bytes {
+        return Err(allowed.refusal());
     }
     quotas::check_incoming(&state, &subject, &workspace_id, request.size_bytes, false).await?;
     let upload = PartedUpload {

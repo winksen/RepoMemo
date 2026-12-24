@@ -643,15 +643,43 @@ struct ReceivedUpload {
     _room: tokio::sync::OwnedSemaphorePermit,
 }
 
-pub(crate) fn upload_too_large(limit: u64) -> ApiError {
-    ApiError::new(
-        StatusCode::PAYLOAD_TOO_LARGE,
-        "payload_too_large",
-        format!(
-            "This file is larger than the {} this server accepts. An administrator can raise REPOMEMO_MAX_UPLOAD_MB.",
-            quotas::format_bytes(limit)
-        ),
-    )
+/// How large a file of this name may be, and what to say of a larger one.
+pub(crate) struct UploadLimit {
+    pub(crate) bytes: u64,
+    files: &'static str,
+    /// An administrator set it for this kind; else it is the server's own.
+    of_kind: bool,
+}
+
+impl UploadLimit {
+    pub(crate) fn of(state: &AppState, filename: &str) -> Self {
+        let settings = state.settings();
+        let (files, megabytes) = match repomemo_api::upload_kind(std::path::Path::new(filename)) {
+            repomemo_api::UploadKind::Image => ("Images", settings.upload_image_mb),
+            repomemo_api::UploadKind::Document => ("Documents", settings.upload_document_mb),
+            repomemo_api::UploadKind::Text => ("Text files", settings.upload_text_mb),
+        };
+        let chosen = megabytes * 1024 * 1024;
+        let of_kind = chosen > 0 && chosen < state.max_upload_bytes;
+        Self {
+            bytes: if of_kind { chosen } else { state.max_upload_bytes },
+            files,
+            of_kind,
+        }
+    }
+
+    pub(crate) fn refusal(&self) -> ApiError {
+        let limit = quotas::format_bytes(self.bytes);
+        let message = if self.of_kind {
+            format!(
+                "{} may be at most {limit} on this server. A system administrator can change this in System › Settings › Limits.",
+                self.files
+            )
+        } else {
+            format!("Files may be at most {limit} on this server. Whoever runs it can raise REPOMEMO_MAX_UPLOAD_MB.")
+        };
+        ApiError::new(StatusCode::PAYLOAD_TOO_LARGE, "payload_too_large", message)
+    }
 }
 
 /// The size a request says its body has, when it says.
@@ -686,11 +714,17 @@ pub(crate) fn hold_room(state: &AppState, bytes: u64) -> Result<tokio::sync::Own
 /// The bytes of uploads in flight are capped together (`REPOMEMO_UPLOAD_INFLIGHT_MB`):
 /// past it the answer is `503` with `Retry-After`. The file stops at
 /// `REPOMEMO_MAX_UPLOAD_MB` however it announces its size.
-async fn receive_upload(state: &AppState, headers: &HeaderMap, body: Body) -> Result<ReceivedUpload, ApiError> {
-    let limit = state.max_upload_bytes;
+async fn receive_upload(
+    state: &AppState,
+    headers: &HeaderMap,
+    filename: &str,
+    body: Body,
+) -> Result<ReceivedUpload, ApiError> {
+    let allowed = UploadLimit::of(state, filename);
+    let limit = allowed.bytes;
     let declared = declared_length(headers);
     if declared.is_some_and(|length| length > limit) {
-        return Err(upload_too_large(limit));
+        return Err(allowed.refusal());
     }
     // A body of unknown length is reserved at the largest size it may reach.
     let permit = hold_room(state, declared.unwrap_or(limit))?;
@@ -699,7 +733,7 @@ async fn receive_upload(state: &AppState, headers: &HeaderMap, body: Body) -> Re
     while let Some(chunk) = stream.next().await {
         let chunk = chunk.map_err(|_| ApiError::bad_request("The upload was interrupted."))?;
         if writer.size() + chunk.len() as u64 > limit {
-            return Err(upload_too_large(limit));
+            return Err(allowed.refusal());
         }
         writer.write(&chunk).await.map_err(ApiError::internal)?;
     }
@@ -731,7 +765,7 @@ pub(crate) async fn upload_artifact(
     // actual bytes also fit. A rejected upload must not use up the hourly allowance.
     let declared = declared_length(&headers).unwrap_or(0);
     quotas::check_incoming(&state, &subject, &workspace_id, declared, false).await?;
-    let received = receive_upload(&state, &headers, body).await?;
+    let received = receive_upload(&state, &headers, &filename, body).await?;
     store_upload(&state, &subject, workspace_id, filename, folder_id, received.staged).await
 }
 
@@ -1610,7 +1644,7 @@ pub(crate) async fn upload_artifact_version(
     }
     let declared = declared_length(&headers).unwrap_or(0);
     quotas::check_incoming(&state, &subject, &workspace_id, declared, false).await?;
-    let received = receive_upload(&state, &headers, body).await?;
+    let received = receive_upload(&state, &headers, &filename, body).await?;
     quotas::check_incoming(&state, &subject, &workspace_id, received.staged.size_bytes, true).await?;
     let artifact = state
         .core

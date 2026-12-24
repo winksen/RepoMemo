@@ -74,7 +74,8 @@ pub use repo_sync::RepoHead;
 pub use repomemo_ingestion::{
     abandoned_readings, default_reader_limit, killed_readings, reads_in_a_process, recent_readings_of,
     run_as_document_reader_if_requested, served_mime_type, set_document_memory_limit_mb, set_document_time_limit,
-    set_reader_limit, set_reader_process, started_readings, LimitedAllocator, ReaderProcess, DEFAULT_MEMORY_LIMIT_MB,
+    set_reader_limit, set_reader_process, started_readings, upload_kind, LimitedAllocator, ReaderProcess, UploadKind,
+    DEFAULT_MEMORY_LIMIT_MB,
 };
 
 /// Passages Ask puts in front of the model, after reranking a wider pool.

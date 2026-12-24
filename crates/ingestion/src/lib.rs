@@ -142,6 +142,28 @@ pub fn detect_artifact_type(path: &Path) -> Option<ArtifactType> {
     }
 }
 
+/// The kinds of file an administrator can limit apart (V0.12.151).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum UploadKind {
+    Image,
+    /// PDF, Office files and mail.
+    Document,
+    /// Text, notes and source code.
+    Text,
+}
+
+/// What a file counts as when its size is limited, by its name.
+pub fn upload_kind(path: &Path) -> UploadKind {
+    let extension = extension(path).unwrap_or_default();
+    if IMAGE_EXTENSIONS.contains(&extension.as_str()) {
+        UploadKind::Image
+    } else if document_extensions().contains(&extension.as_str()) {
+        UploadKind::Document
+    } else {
+        UploadKind::Text
+    }
+}
+
 pub fn detect_language(path: &Path) -> Option<String> {
     let extension = extension(path)?;
     let language = match extension.as_str() {

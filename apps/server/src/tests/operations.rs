@@ -803,6 +803,7 @@ async fn uploads_stop_when_the_disk_is_nearly_full() {
 async fn json_bodies_stop_at_a_mebibyte_and_files_keep_the_upload_limit() {
     let data_dir = temp_data_dir("body-limits");
     let mut config = ServerConfig::for_test(data_dir.clone());
+    config.system_admin_emails = vec!["limits-owner@example.com".to_owned()];
     config.max_upload_bytes = 4 * 1024 * 1024;
     let app = router(config).await.unwrap();
     let (owner, _) = register_account(&app, "limits-owner@example.com").await;
@@ -885,6 +886,22 @@ async fn json_bodies_stop_at_a_mebibyte_and_files_keep_the_upload_limit() {
             .body(Body::from(bytes))
             .unwrap()
     };
+    // A limit for one kind holds for that kind, and says who can change it.
+    let limit = json!({ "values": { "upload_image_mb": 1 } });
+    let set = app
+        .clone()
+        .oneshot(json_request("PUT", "/v1/system/settings", &owner, limit))
+        .await
+        .unwrap();
+    assert_eq!(set.status(), 200);
+    assert_eq!(
+        upload(&app, &owner, &workspace_id, "two.png", vec![0; 2 * 1024 * 1024]).await,
+        413
+    );
+    assert_eq!(
+        upload(&app, &owner, &workspace_id, "two.txt", vec![b'a'; 2 * 1024 * 1024]).await,
+        201
+    );
     // The note was stored as plain text, so the new version keeps that extension.
     let big_version = app.clone().oneshot(version(vec![b'b'; 5 * 1024 * 1024])).await.unwrap();
     assert_eq!(big_version.status(), 413, "a new version above the upload limit");
