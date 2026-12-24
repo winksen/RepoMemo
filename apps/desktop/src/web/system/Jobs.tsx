@@ -21,6 +21,44 @@ import { BackupsPanel } from "./Backups";
 import { systemKeys, invalidateKeys } from "../../lib/queryClient";
 import { useServerState } from "../../lib/useServerState";
 
+/** How long a job of a kind usually takes, in words. */
+export function medianText(seconds: number | null): string {
+  if (seconds === null) return "—";
+  if (seconds < 1) return "under a second";
+  return seconds < 90 ? `${count(Math.round(seconds))} seconds` : `${count(Math.round(seconds / 60))} minutes`;
+}
+
+/** The share of the jobs that ended by themselves and went well. */
+export function successText(kind: { completed: number; failed: number }): string {
+  const ended = kind.completed + kind.failed;
+  // Rounded down, so one failure among thousands never reads as 100%.
+  return ended ? `${Math.floor((kind.completed / ended) * 100)}%` : "—";
+}
+
+/** Success, usual time and what waits, for each kind of job (V0.12.143). */
+function JobKinds({ background }: { background: SystemOverview["background"] }) {
+  if (!background.job_kinds.length) return null;
+  const waiting: Record<string, { files: number; seconds: number | null; what: string }> = {
+    indexing: { files: background.indexing_queued, seconds: background.indexing_oldest_queue_seconds, what: "files" },
+    embedding: { files: background.embedding_workspaces_waiting, seconds: background.embedding_oldest_queue_seconds, what: "workspaces" },
+  };
+  const waits = (kind: string, running: number) => {
+    const entry = waiting[kind] ?? { files: running, seconds: null, what: "running or waiting" };
+    if (!entry.files) return "nothing";
+    return `${count(entry.files)} ${entry.what}${entry.seconds ? `, the oldest for ${medianText(entry.seconds)}` : ""}`;
+  };
+  return <section className="shared-settings-group">
+    <PanelHeading description="last 7 days" icon={Activity} title="How jobs go" />
+    <Table>
+      <thead><tr><th scope="col">Kind</th><th scope="col">Went well</th><th scope="col">Completed</th><th scope="col">Failed</th><th scope="col">Usual time</th><th scope="col">Waiting now</th></tr></thead>
+      <tbody>{background.job_kinds.map((kind) => <tr key={kind.kind}>
+        <th scope="row">{kind.kind.replace(/_/g, " ")}</th>
+        <td>{successText(kind)}</td><td>{count(kind.completed)}</td><td>{count(kind.failed)}</td><td>{medianText(kind.median_seconds)}</td><td>{waits(kind.kind, kind.running)}</td>
+      </tr>)}</tbody>
+    </Table>
+  </section>;
+}
+
 export function JobsSection({ accessToken, canChange }: { accessToken: string; canChange: boolean }) {
   const [status, setStatus] = useAddressState("status", "all");
   const [page, setPage] = useState(0);
@@ -64,6 +102,7 @@ export function JobsSection({ accessToken, canChange }: { accessToken: string; c
   return <>
     <MaintenancePanel accessToken={accessToken} onChanged={setMaintenance} status={overview?.background.maintenance ?? null} />
     <BackupsPanel accessToken={accessToken} canChange={canChange} />
+    {overview ? <JobKinds background={overview.background} /> : null}
     <section className="shared-settings-group">
       <PanelHeading description={isLive ? "newest first · live" : "newest first · refreshes every 10 seconds"} icon={Activity} title="Jobs" />
       <Toolbar end={<RefreshButton isLoading={isLoading} onClick={() => void reload()} />} label="Job filters">

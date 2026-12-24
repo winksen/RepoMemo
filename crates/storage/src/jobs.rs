@@ -1,4 +1,5 @@
 use super::*;
+use std::collections::BTreeMap;
 
 impl StorageEngine {
     pub async fn record_health_action(
@@ -245,6 +246,50 @@ impl StorageEngine {
         Ok(ids.into_iter().collect())
     }
 
+    /// How the jobs of each kind went since a time: how many ended how, and how long the ones that were completed took (V0.12.143).
+    pub async fn job_history(&self, since: &str) -> Result<Vec<JobKindHistory>> {
+        let counts = self
+            .db
+            .read("SELECT kind, status, COUNT(*) FROM indexing_jobs WHERE created_at >= ?1 GROUP BY kind, status ORDER BY kind")
+            .bind(since)
+            .fetch_all_as::<(String, String, i64)>()
+            .await?;
+        let mut kinds: BTreeMap<String, JobKindHistory> = BTreeMap::new();
+        for (kind, status, count) in counts {
+            let history = kinds.entry(kind.clone()).or_default();
+            history.kind = kind;
+            match status.as_str() {
+                "completed" => history.completed = count,
+                "failed" => history.failed = count,
+                "cancelled" => history.cancelled = count,
+                _ => history.running += count,
+            }
+        }
+        for history in kinds.values_mut() {
+            let times = self
+                .db
+                .read(
+                    "SELECT created_at, updated_at FROM indexing_jobs WHERE kind = ?1 AND status = 'completed' AND created_at >= ?2 \
+                     ORDER BY created_at DESC LIMIT 500",
+                )
+                .bind(&history.kind)
+                .bind(since)
+                .fetch_all_as::<(String, String)>()
+                .await?;
+            let mut seconds: Vec<f64> = times
+                .iter()
+                .filter_map(|(from, to)| {
+                    let from = chrono::DateTime::parse_from_rfc3339(from).ok()?;
+                    let to = chrono::DateTime::parse_from_rfc3339(to).ok()?;
+                    Some((to - from).num_milliseconds().max(0) as f64 / 1000.0)
+                })
+                .collect();
+            seconds.sort_by(f64::total_cmp);
+            history.median_seconds = seconds.get(seconds.len() / 2).copied();
+        }
+        Ok(kinds.into_values().collect())
+    }
+
     /// Deletes finished jobs (completed, failed or cancelled) last updated
     /// before `cutoff`.
     pub async fn prune_finished_jobs(&self, cutoff: &str) -> Result<u64> {
@@ -458,6 +503,18 @@ impl StorageEngine {
     }
 }
 
+/// One kind of job over some days.
+#[derive(Debug, Clone, Default, PartialEq, serde::Serialize)]
+pub struct JobKindHistory {
+    pub kind: String,
+    pub completed: i64,
+    pub failed: i64,
+    pub cancelled: i64,
+    pub running: i64,
+    /// The median time of the newest 500 that were completed.
+    pub median_seconds: Option<f64>,
+}
+
 /// A file that was being indexed when the server ended.
 #[derive(Debug, Clone, PartialEq)]
 pub struct InterruptedIndexJob {
@@ -512,6 +569,11 @@ mod tests {
             let all = storage.list_workspace_jobs(&workspace, None, None, 5).await.unwrap();
             let rest = storage.list_workspace_jobs_after(&workspace, None, None, &all[0].id, 5).await.unwrap();
             assert_eq!(rest.iter().map(|job| &job.id).collect::<Vec<_>>(), [&all[1].id]);
+            let history = storage.job_history("2000").await.unwrap();
+            assert_eq!(history.iter().map(|kind| kind.kind.as_str()).collect::<Vec<_>>(), ["embedding", "indexing"]);
+            assert_eq!((history[0].completed, history[0].median_seconds.is_some()), (1, true));
+            assert_eq!((history[1].failed, history[1].median_seconds), (1, None));
+            assert!(storage.job_history("2999").await.unwrap().is_empty());
             assert_eq!(storage.prune_finished_jobs("2999").await.unwrap(), 2);
 
             storage.record_health_action(&workspace, "f", "duplicates", "dismiss", None).await.unwrap();

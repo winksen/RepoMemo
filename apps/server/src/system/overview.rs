@@ -541,6 +541,8 @@ pub(crate) struct OfficePreviewsView {
 pub(crate) struct BackgroundView {
     /// The kinds of work an administrator paused, and how many pieces of any kind run now (V0.12.142).
     pub(crate) paused: Vec<&'static str>,
+    /// How the jobs of each kind went over the last seven days (V0.12.143).
+    pub(crate) job_kinds: Vec<repomemo_storage::JobKindHistory>,
     pub(crate) running: usize,
     pub(crate) indexing_queued: usize,
     pub(crate) indexing_oldest_queue_seconds: Option<u64>,
@@ -586,6 +588,8 @@ pub(crate) async fn overview(
                 .fold((0, 0), |(count, bytes), metadata| (count + 1, bytes + metadata.len()))
         })
         .unwrap_or((0, 0));
+    let week_ago = (chrono::Utc::now() - chrono::Duration::days(7)).to_rfc3339();
+    let job_kinds = state.storage.job_history(&week_ago).await.map_err(map_storage_error)?;
     let remote_clones = state.core.remote_clone_sizes(None).await.map_err(map_storage_error)?;
     let (event_channels, event_subscribers) = state.event_bus.stats();
     let (tracked_rate_limit_keys, locked_sign_in_keys) = state.guards.stats();
@@ -622,6 +626,7 @@ pub(crate) async fn overview(
         statistics,
         background: BackgroundView {
             paused: state.work_gate.paused(),
+            job_kinds,
             running: state.work_gate.running(),
             indexing_queued: state.index_queue.queued_count(),
             indexing_oldest_queue_seconds,

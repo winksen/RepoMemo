@@ -153,7 +153,7 @@ pub use environment::{
 pub use identity::{
     identity_confirmation_hash, valid_group_role, FlowGate, GroupChange, GroupMapping, GroupSyncPlan, IdentityProvider,
 };
-pub use jobs::InterruptedIndexJob;
+pub use jobs::{InterruptedIndexJob, JobKindHistory};
 pub use knowledge::{OnboardingFacts, OwnedReview};
 pub use mail::{DigestCandidate, DigestNotice, MailOutboxCounts, MailSettingsUpdate, QueuedMail, StoredMailSettings};
 pub use memory_revisions::{
