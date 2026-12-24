@@ -41,6 +41,9 @@ pub async fn run_server(shutdown: impl Future<Output = ()>) -> i32 {
         );
         return 1;
     }
+    if let Some(url) = &config.traces_url {
+        crate::traces::start(url);
+    }
     let address = config.bind_address;
     let limits = crate::ConnectionLimits {
         header_read_timeout: config.header_read_timeout,

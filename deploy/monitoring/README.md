@@ -34,3 +34,10 @@ indexing. Prometheus lists them at <http://127.0.0.1:9090/alerts>. To be told, a
 
 Prometheus keeps its data in the `prometheus-data` volume; Grafana keeps none. The server's metric names are in the operations guide
 (section 7).
+
+## Traces
+
+To see what one slow request waited for, give the server the address of an OpenTelemetry collector (V0.12.192), for example
+`REPOMEMO_TRACES_URL=http://collector:4318/v1/traces`. Every request becomes a trace named after its route, with its database statements
+and AI provider calls as parts and its reference (`X-Request-Id`) as `request.id`. The collector is yours to run; none ships with the
+stack.

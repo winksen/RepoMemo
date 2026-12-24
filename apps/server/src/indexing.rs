@@ -404,7 +404,8 @@ async fn run_worker(
         let manual = manual.clone();
         let sender = sender.clone();
         tokio::spawn(async move {
-            let retry_pending = index_one(&core, &embeddings, &request, &sender, &manual).await;
+            let indexed = index_one(&core, &embeddings, &request, &sender, &manual);
+            let retry_pending = crate::traces::record("job indexing", indexed, |retry| *retry).await;
             // A request waiting for its retry stays "queued" so duplicates are
             // not added; the permit is released so other files keep moving.
             if !retry_pending {

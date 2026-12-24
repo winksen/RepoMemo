@@ -97,6 +97,8 @@ pub struct ServerConfig {
     pub idle_timeout: Duration,
     /// How often an HTTP/2 connection is pinged (`REPOMEMO_HTTP2_KEEPALIVE_SECONDS`, 0 turns it off).
     pub http2_keep_alive: Duration,
+    /// The OpenTelemetry collector traces are sent to (`REPOMEMO_TRACES_URL`); none sends nothing.
+    pub traces_url: Option<String>,
     /// Connections held at once (`REPOMEMO_MAX_CONNECTIONS`, 0 turns the limit off).
     pub max_connections: usize,
     /// How long running requests get to finish once the server is asked to stop (`REPOMEMO_SHUTDOWN_GRACE_SECONDS`).
@@ -489,6 +491,7 @@ impl ServerConfig {
             header_read_timeout: Duration::from_secs(env_parse("REPOMEMO_HEADER_TIMEOUT_SECONDS", 30)?),
             idle_timeout: Duration::from_secs(env_parse("REPOMEMO_IDLE_TIMEOUT_SECONDS", 300)?),
             http2_keep_alive: Duration::from_secs(env_parse("REPOMEMO_HTTP2_KEEPALIVE_SECONDS", 30)?),
+            traces_url: traces_url(env_text("REPOMEMO_TRACES_URL"))?,
             max_connections: env_parse("REPOMEMO_MAX_CONNECTIONS", 1024)?,
             shutdown_grace: Duration::from_secs(env_parse("REPOMEMO_SHUTDOWN_GRACE_SECONDS", 30)?),
             max_event_streams_per_user: env_parse::<usize>("REPOMEMO_MAX_EVENT_STREAMS_PER_USER", 10)?.clamp(1, 1000),
@@ -660,6 +663,7 @@ impl ServerConfig {
             header_read_timeout: Duration::from_secs(30),
             idle_timeout: Duration::from_secs(300),
             http2_keep_alive: Duration::from_secs(30),
+            traces_url: None,
             max_connections: 1024,
             shutdown_grace: Duration::from_secs(5),
             max_event_streams_per_user: 10,
@@ -773,6 +777,17 @@ fn test_database(data_dir: &std::path::Path) -> Option<String> {
     let folder = hex::encode(sha2::Sha256::digest(data_dir.to_string_lossy().as_bytes()));
     let joiner = if url.contains('?') { '&' } else { '?' };
     Some(format!("{url}{joiner}options=-c%20search_path%3Dt_{}", &folder[..32]))
+}
+
+/// The address of the collector, in full: `http://collector:4318/v1/traces`.
+fn traces_url(value: Option<String>) -> Result<Option<String>> {
+    if let Some(url) = &value {
+        let url = url::Url::parse(url).context("REPOMEMO_TRACES_URL is not an address")?;
+        if !matches!(url.scheme(), "http" | "https") || url.path().len() < 2 {
+            bail!("REPOMEMO_TRACES_URL needs the whole address, such as http://collector:4318/v1/traces");
+        }
+    }
+    Ok(value)
 }
 
 pub(crate) fn env_text(name: &str) -> Option<String> {

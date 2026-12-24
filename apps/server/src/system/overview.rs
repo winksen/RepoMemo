@@ -391,7 +391,8 @@ pub(crate) async fn track_requests(State(state): State<AppState>, request: Reque
         |route| format!("{} {}", request.method(), route.as_str()),
     );
     let started = Instant::now();
-    let response = next.run(request).await;
+    let failed = |response: &Response| response.status().is_server_error();
+    let response = crate::traces::record(&route, next.run(request), failed).await;
     repomemo_domain::timings::observe("request", &route, started.elapsed());
     state.telemetry.record(response.status(), sighting);
     response

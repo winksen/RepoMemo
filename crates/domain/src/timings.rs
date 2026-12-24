@@ -20,8 +20,20 @@ pub struct Histogram {
 
 static ALL: Mutex<BTreeMap<&'static str, BTreeMap<String, Histogram>>> = Mutex::new(BTreeMap::new());
 
+/// Told of each time as well, in the task that did the work.
+type Told = fn(&'static str, &str, Duration);
+static TOLD: std::sync::OnceLock<Told> = std::sync::OnceLock::new();
+
+/// Tells `told` of every time from now on; only the first caller is.
+pub fn on_observe(told: Told) {
+    let _ = TOLD.set(told);
+}
+
 /// Notes that one piece of `work` took `took`. `label` is one of a few names of ours (a route, a kind of job), never from a person.
 pub fn observe(work: &'static str, label: &str, took: Duration) {
+    if let Some(told) = TOLD.get() {
+        told(work, label, took);
+    }
     let seconds = took.as_secs_f64();
     let mut all = ALL.lock().unwrap_or_else(PoisonError::into_inner);
     let labels = all.entry(work).or_default();

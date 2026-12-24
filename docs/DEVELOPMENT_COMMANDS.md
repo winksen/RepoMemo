@@ -519,6 +519,7 @@ reader). Do not set them. The performance runs read `REPOMEMO_PERF_PASSAGES`,
 | `REPOMEMO_BOOTSTRAP_SECRET_FILE` | unset | Personal profile only: a file of at least 32 characters from which the owner's account is made on the first start. The file is removed once read. A later file replaces the secret the owner's app signs in with (`POST /v1/local/session`). |
 | `REPOMEMO_IDLE_TIMEOUT_SECONDS` | `300` | A connection on which nothing moves either way for this long is closed. Keep it above `REPOMEMO_REQUEST_TIMEOUT_SECONDS`. `0` turns it off. |
 | `REPOMEMO_HTTP2_KEEPALIVE_SECONDS` | `30` | How often an HTTP/2 connection is pinged; one that does not answer within 20 s is closed. `0` turns it off. |
+| `REPOMEMO_TRACES_URL` | unset | The address of an OpenTelemetry collector (V0.12.192), in full: `http://collector:4318/v1/traces`. Each request and each indexed file is sent to it as OTLP over HTTP (JSON), with the time of the database statements and AI provider calls it waited for: names and times only, never an address, a text or a value. When the collector is away traces are dropped. |
 | `REPOMEMO_MAX_CONNECTIONS` | `1024` | Connections the server holds at once; the next one waits to be accepted. `0` turns the limit off. |
 | `REPOMEMO_MAX_EVENT_STREAMS_PER_USER` | `10` | Live event streams one account may hold open (one per open workspace page or System jobs page). |
 | `REPOMEMO_INDEX_CONCURRENCY` | `2` | Artifacts indexed at once (1–16). Indexing may call a vision provider. |

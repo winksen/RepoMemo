@@ -48,6 +48,7 @@ Printed as the first line of the log and on standard error; `--check-config` pri
 | `REPOMEMO_DATABASE_URL and REPOMEMO_DB_DIR are both set; REPOMEMO_DB_DIR is the folder of a SQLite database, so remove it` | PostgreSQL and a folder for SQLite are both given. | Remove one of the two. |
 | `The personal profile keeps its data in SQLite; remove REPOMEMO_DATABASE_URL` | The desktop app's own server was given a PostgreSQL address. | Unset it, or run a server of your own. |
 | `REPOMEMO_BUCKET_URL is missing: the keys of a bucket are set and its address is not` | The keys are there without the bucket. | Set the address, with the bucket's name at its end, or unset the keys. |
+| `REPOMEMO_TRACES_URL needs the whole address, such as http://collector:4318/v1/traces` | The variable holds something that is not a web address. | Write the address of your OpenTelemetry collector with `http://` or `https://` and its path, or remove the variable to send no traces. |
 | `REPOMEMO_BUCKET_URL needs REPOMEMO_BUCKET_ACCESS_KEY and REPOMEMO_BUCKET_SECRET_KEY` | A key is missing. | Set both, or the same names ending in `_FILE`. |
 | `The bucket at` … `cannot be used` | The server could not write, find and delete a file in the bucket; the rest of the line says what the store answered. | Check the address, region and keys, and that the account may list the bucket and read, write and delete its objects. |
 | `must be an absolute path, not` | A folder setting is relative. | Give a full path. |
