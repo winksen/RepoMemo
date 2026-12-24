@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.12 (data foundations)
 
-> **Current:** `V0.12.126` (2026-12-24) · **Next:** the first 🔜 row below
+> **Current:** `V0.12.127` (2026-12-24) · **Next:** the first 🔜 row below
 
 > **Theme:** One storage layer on SQLite and PostgreSQL, safe under many writers, with durable jobs, files that can live elsewhere, and an API a script can rely on · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -150,7 +150,7 @@
 | **V0.12.124** | 🧪 2026-12-24 | DE. Data that stays right | 🔧 | Foreign keys checked everywhere | Declare the missing foreign keys found by comparing id columns with constraints | A check lists every id column with its constraint or a reason |
 | **V0.12.125** | 🧪 2026-12-24 | DE. Data that stays right | 🔧 | Closed values enforced by the schema | Add `CHECK` constraints for states, kinds and roles kept as text | An unknown state cannot be stored by any path |
 | **V0.12.126** | 🧪 2026-12-24 | DE. Data that stays right | 🔧 | Times checked when written | Everything the server writes takes its time from one clock, in UTC. Narrowed to the one way in for the times of others: an archive whose times are not RFC 3339 in UTC is refused | A test tries every shape of wrong time, in any record of an archive |
-| **V0.12.127** | 🔜 | DE. Data that stays right | ✨ | Consistency check of the data | Add a maintenance step that finds orphan files, passages without a file, links to nothing and counters that disagree | It reports by kind and repairs only what is derived |
+| **V0.12.127** | 🧪 2026-12-24 | DE. Data that stays right | ✨ | Consistency check of the data | Add a maintenance step that finds orphan files, passages without a file, links to nothing and counters that disagree | It reports by kind and repairs only what is derived |
 | **V0.12.128** | 🔜 | DE. Data that stays right | ✨ | Rebuild derived data | Add a console command that rebuilds passages, search tables, edges and figures from evidence | A server with dropped search tables is whole again after it |
 | **V0.12.129** | 🔜 | DE. Data that stays right | 🔧 | Migrations report their progress | Say which migration runs and how far a long one is, on the setup page and in the log | A ten-minute migration never looks like a hang |
 | **V0.12.130** | 🔜 | DE. Data that stays right | 🔧 | Migrations refuse too little disk | Estimate the space a migration needs and refuse before it starts | A full disk leaves the database at the version it had |

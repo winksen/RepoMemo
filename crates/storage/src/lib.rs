@@ -53,6 +53,7 @@ mod chat_search;
 mod collaboration;
 mod connector_quarantine;
 mod connectors;
+mod consistency;
 mod credentials;
 mod db;
 mod decisions;

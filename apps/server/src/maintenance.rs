@@ -347,5 +347,16 @@ pub async fn run_pass(state: &AppState, retry_indexing: bool, sweep_untracked: b
         Ok(done) => report.database = done,
         Err(error) => failed(&mut report, "database optimize", error),
     }
+    // Reads every record and looks for every stored file, so it goes with the daily sweep.
+    if sweep_untracked {
+        match storage.check_consistency().await {
+            Ok(found) if found.is_empty() => report.database.push("the records agree with each other".to_owned()),
+            Ok(found) => {
+                tracing::warn!(found = found.join("; "), "The check of the data found something");
+                report.database.extend(found);
+            }
+            Err(error) => failed(&mut report, "data check", error),
+        }
+    }
     report
 }
