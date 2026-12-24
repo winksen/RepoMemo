@@ -257,6 +257,11 @@ const SESSIONS = {
 };
 const rows = JSON.parse(execFileSync("node", ["scripts/list-routes.mjs", "--json"], { encoding: "utf8", maxBuffer: 1 << 28 }));
 const handlerNames = Map.groupBy(rows, (row) => row.handler.split("::").at(-1));
+// The creating routes that take an `Idempotency-Key`, from the server's own list (V0.12.160).
+const creating = [.../const CREATING[^=]*= &\[([^]*?)\];/.exec(read("apps/server/src/idempotency.rs"))[1].matchAll(/"([^"]+)"/g)].map((match) => match[1]);
+for (const path of creating) {
+  if (!rows.some((row) => row.method === "POST" && row.path === path)) throw new Error(`apps/server/src/idempotency.rs lists POST ${path}, which is not a route`);
+}
 const operations = new Set();
 const paths = {};
 for (const row of rows) {
@@ -276,6 +281,9 @@ for (const row of rows) {
       const { description, ...rest } = schema;
       parameters.push({ name, in: "query", required: shape.required?.includes(name) ?? false, ...(description ? { description } : {}), schema: rest });
     }
+  }
+  if (row.method === "POST" && creating.includes(row.path)) {
+    parameters.push({ name: "Idempotency-Key", in: "header", required: false, description: "A text of your own for this request; sent again with the same key within a day, it is answered as the first time and makes nothing.", schema: { type: "string", maxLength: 200 } });
   }
   const sentences = row.doc.split(/(?<=[.!?])\s+(?=[A-Z])/);
   const summary = (sentences[0] || `${short[0].toUpperCase()}${short.slice(1).replace(/_/g, " ")}`).replace(/\.$/, "");

@@ -64,3 +64,36 @@ async fn of_two_uploads_from_the_same_state_exactly_one_is_stored() {
     assert_eq!(app.clone().oneshot(unchecked).await.unwrap().status(), 200);
     let _ = std::fs::remove_dir_all(&fixture.data_dir);
 }
+
+/// V0.12.160: a creating request sent again with its `Idempotency-Key` makes nothing twice.
+#[tokio::test]
+async fn a_repeated_creating_request_gets_the_first_answer() {
+    let app = router(ServerConfig::for_test(temp_data_dir("idempotency")))
+        .await
+        .unwrap();
+    let (ada, _) = register_account(&app, "repeat-ada@example.com").await;
+    let (bob, _) = register_account(&app, "repeat-bob@example.com").await;
+    let workspace_id = create_workspace(&app, &ada).await;
+    let tasks = format!("/v1/workspaces/{workspace_id}/tasks");
+    let send = |who: &str, title: &str| {
+        let mut request = json_request("POST", &tasks, who, json!({ "title": title }));
+        request.headers_mut().insert("idempotency-key", "one".parse().unwrap());
+        app.clone().oneshot(request)
+    };
+    // A refused request does not use the key up.
+    assert_eq!(send(&ada, "").await.unwrap().status(), 400);
+    let first = send(&ada, "Write it down").await.unwrap();
+    assert_eq!(first.status(), 201);
+    let first = response_json(first).await;
+    let again = send(&ada, "Write it down").await.unwrap();
+    assert_eq!(again.status(), 201);
+    assert_eq!(again.headers()["idempotency-replayed"], "true");
+    assert_eq!(response_json(again).await, first);
+    let other = send(&ada, "Something else").await.unwrap();
+    assert_eq!(other.status(), 422);
+    assert_eq!(response_json(other).await["error"]["code"], "idempotency_key_reused");
+    // The key is the caller's own: another person's is another key.
+    assert_eq!(send(&bob, "Write it down").await.unwrap().status(), 403);
+    let listed = app.clone().oneshot(auth_request("GET", &tasks, &ada)).await.unwrap();
+    assert_eq!(response_json(listed).await.as_array().unwrap().len(), 1);
+}

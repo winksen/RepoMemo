@@ -31,6 +31,14 @@ pub(crate) const CODES: &[(&str, &str)] = &[
     ("environment_required", "The server has no environment attached."),
     ("forbidden", "The account or token may not do this."),
     ("gone", "It existed and was removed or used up, such as an old link."),
+    (
+        "idempotency_in_progress",
+        "The first request with this Idempotency-Key still runs; ask again shortly.",
+    ),
+    (
+        "idempotency_key_reused",
+        "The Idempotency-Key was used for another request.",
+    ),
     ("imports_busy", "Another import is running; try again later."),
     (
         "internal_error",

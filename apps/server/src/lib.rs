@@ -48,6 +48,7 @@ mod file_move;
 mod follow_ups;
 mod health;
 mod health_probe;
+mod idempotency;
 mod identity;
 mod indexing;
 mod instance;
@@ -732,10 +733,13 @@ fn cors_layer(config: &ServerConfig) -> CorsLayer {
                 HeaderName::from_static("x-repomemo-filename"),
                 HeaderName::from_static("x-repomemo-folder-id"),
                 HeaderName::from_static("x-repomemo-client"),
+                HeaderName::from_static("x-repomemo-expected-updated-at"),
+                HeaderName::from_static("idempotency-key"),
             ])
             .expose_headers([
                 HeaderName::from_static("x-total-count"),
                 HeaderName::from_static("x-request-id"),
+                HeaderName::from_static("idempotency-replayed"),
                 HeaderName::from_static("x-repomemo-truncated"),
                 HeaderName::from_static("x-repomemo-semantic-search"),
                 header::RETRY_AFTER,
@@ -774,6 +778,10 @@ fn routes(state: AppState, config: &ServerConfig) -> Router {
         .route("/v1/workspaces/{workspace_id}/events", get(workspace_events))
         .route("/v1/system/events", get(system_events))
         .route("/v1/profile/events", get(account_events))
+        .layer(middleware::from_fn_with_state(
+            state.clone(),
+            idempotency::answer_repeats,
+        ))
         .layer(middleware::from_fn_with_state(state.clone(), read_only::refuse_changes))
         .layer(middleware::from_fn_with_state(state.clone(), web_session::web_session))
         // On PostgreSQL a request's statements must end soon; what it leaves running in the background may take longer.

@@ -93,7 +93,7 @@ export type ApiOperation = {
   security?: unknown[];
   /** What 1.x keeps: only `public` routes are a promise. */
   "x-stability": "public" | "internal" | "experimental";
-  parameters?: Array<{ name: string; in: "path" | "query"; required: boolean; description?: string; schema: ApiSchema }>;
+  parameters?: Array<{ name: string; in: "path" | "query" | "header"; required: boolean; description?: string; schema: ApiSchema }>;
   requestBody?: { content: ApiContent };
   responses: Record<string, { content?: ApiContent }>;
 };

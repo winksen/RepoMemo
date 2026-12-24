@@ -64,6 +64,7 @@ mod document_facts;
 mod environment;
 mod file_store;
 mod glossary;
+mod idempotency;
 mod identity;
 mod jobs;
 mod knowledge;
@@ -157,6 +158,7 @@ pub use environment::{
 };
 pub use file_store::FileMove;
 use file_store::FileStore;
+pub use idempotency::IdempotencyClaim;
 pub use identity::{
     identity_confirmation_hash, valid_group_role, FlowGate, GroupChange, GroupMapping, GroupSyncPlan, IdentityProvider,
 };
