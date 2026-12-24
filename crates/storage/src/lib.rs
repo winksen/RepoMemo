@@ -199,7 +199,7 @@ mod engine;
 mod helpers;
 mod rows;
 pub use embeddings::*;
-pub use engine::database_name;
+pub use engine::{database_name, database_tls_warning};
 pub use helpers::*;
 pub(crate) use rows::*;
 

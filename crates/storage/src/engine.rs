@@ -214,6 +214,32 @@ pub fn database_name(url: &str) -> Result<String> {
     ))
 }
 
+/// What is weak about how the address reaches the database: over a network, only `verify-ca` and `verify-full` prove that the
+/// server answering is the right one. Nothing for a database on this machine.
+pub fn database_tls_warning(url: &str) -> Option<String> {
+    use sqlx::postgres::PgSslMode;
+    let options: sqlx::postgres::PgConnectOptions = url.parse().ok()?;
+    let host = options.get_host();
+    let local = options.get_socket().is_some()
+        || host == "localhost"
+        || host
+            .trim_matches(['[', ']'])
+            .parse::<std::net::IpAddr>()
+            .is_ok_and(|address| address.is_loopback());
+    if local {
+        return None;
+    }
+    match options.get_ssl_mode() {
+        PgSslMode::VerifyCa | PgSslMode::VerifyFull => None,
+        PgSslMode::Require => Some(format!(
+            "the connection to {host} is encrypted but its certificate is not checked; use sslmode=verify-full, with sslrootcert=<file> for an authority of your own"
+        )),
+        _ => Some(format!(
+            "the connection to {host} may be unencrypted; add sslmode=verify-full to the database address, with sslrootcert=<file> for an authority of your own"
+        )),
+    }
+}
+
 /// Opens PostgreSQL and brings its schema up to date.
 async fn open_postgres(url: &str, limits: &PostgresPool) -> Result<db::Db> {
     let name = database_name(url)?;
@@ -231,6 +257,9 @@ async fn open_postgres(url: &str, limits: &PostgresPool) -> Result<db::Db> {
         .await
         .with_context(|| format!("The database {name} could not be opened"))?;
     tracing::info!(database = %name, "Using PostgreSQL");
+    if let Some(weak) = database_tls_warning(url) {
+        tracing::warn!("{weak}");
+    }
     // A schema the address names (`options=-c search_path=…`) is made the first time.
     let missing = sqlx::query_scalar::<_, Option<String>>(
         "SELECT CASE WHEN current_schema() IS NULL THEN quote_ident(split_part(current_setting('search_path'), ',', 1)) END",
@@ -297,7 +326,23 @@ async fn open_sqlite(config: &StorageConfig, db_dir: &Path) -> Result<db::Db> {
 
 #[cfg(test)]
 mod tests {
-    use super::database_name;
+    use super::{database_name, database_tls_warning};
+
+    #[test]
+    fn a_connection_over_a_network_should_check_its_certificate() {
+        let warning = |tail: &str| database_tls_warning(&format!("postgres://repomemo:s3cret@{tail}"));
+        assert!(warning("db.example.com/team").unwrap().contains("may be unencrypted"));
+        assert!(warning("db.example.com/team?sslmode=require")
+            .unwrap()
+            .contains("not checked"));
+        for fine in [
+            "db.example.com/team?sslmode=verify-full",
+            "127.0.0.1/team",
+            "localhost/team",
+        ] {
+            assert_eq!(warning(fine), None, "{fine}");
+        }
+    }
 
     #[test]
     fn a_database_is_named_without_its_password() {

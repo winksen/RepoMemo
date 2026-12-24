@@ -124,6 +124,13 @@ pub(crate) fn check_config_report(config: Result<ServerConfig>) -> CheckReport {
             None => "SQLite, in the database folder".to_owned(),
         }
     ));
+    if let Some(weak) = config
+        .database_url
+        .as_deref()
+        .and_then(repomemo_storage::database_tls_warning)
+    {
+        report.warnings.push(weak);
+    }
     folders(&config, &mut report);
     for (label, folder) in [
         ("backup copy      ", config.backup_copy_dir.as_deref()),
