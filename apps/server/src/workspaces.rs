@@ -961,14 +961,15 @@ pub(crate) async fn workspace_decisions(
     subject: AuthenticatedSubject,
     State(state): State<AppState>,
     Path(workspace_id): Path<String>,
-) -> Result<Json<Vec<repomemo_domain::DecisionEntry>>, ApiError> {
+    Query(page): Query<ListPage>,
+) -> Result<(HeaderMap, Json<Vec<repomemo_domain::DecisionEntry>>), ApiError> {
     require_workspace_read(&state, &subject, &workspace_id).await?;
-    state
+    let listed = state
         .core
         .decisions(&workspace_id, repomemo_api::EdgeReader::Person)
         .await
-        .map(Json)
-        .map_err(map_core_error)
+        .map_err(map_core_error)?;
+    page.of(listed, |decision| &decision.artifact_id)
 }
 
 /// States a typed link between two files or memory cards of the workspace (V0.11.296). The person must be able to change it.

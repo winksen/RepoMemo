@@ -6633,7 +6633,7 @@
                     "decisions"
                   ]
                 },
-                "description": "Authentication: auth.\n\nGuards: require_workspace_read.\n\nResponse: Vec<DecisionEntry>."
+                "description": "Authentication: auth.\n\nGuards: require_workspace_read.\n\nResponse: Vec<DecisionEntry>; `?limit=&cursor=` for pages (V0.12.171)."
               }
             },
             {

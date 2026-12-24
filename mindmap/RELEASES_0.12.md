@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.12 (data foundations)
 
-> **Current:** `V0.12.170` (2026-12-24) · **Next:** the first 🔜 row below
+> **Current:** `V0.12.171` (2026-12-24) · **Next:** the first 🔜 row below
 
 > **Theme:** One storage layer on SQLite and PostgreSQL, safe under many writers, with durable jobs, files that can live elsewhere, and an API a script can rely on · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -194,7 +194,7 @@
 | **V0.12.168** | 🧪 2026-12-24 | DG. An API to build on | 🔧 | Paged: file comments | Page `GET /v1/artifacts/{id}/comments` with a cursor, a limit and a total where it is cheap | Ten thousand entries come back in pages with none missing or repeated |
 | **V0.12.169** | 🧪 2026-12-24 | DG. An API to build on | 🔧 | Paged: publications | Page `GET /v1/workspaces/{id}/publications` with a cursor, a limit and a total where it is cheap | Ten thousand entries come back in pages with none missing or repeated |
 | **V0.12.170** | 🧪 2026-12-24 | DG. An API to build on | 🔧 | Paged: the glossary | Page `GET /v1/workspaces/{id}/glossary` with a cursor, a limit and a total where it is cheap | Ten thousand entries come back in pages with none missing or repeated |
-| **V0.12.171** | 🔜 | DG. An API to build on | 🔧 | Paged: decisions | Page `GET /v1/workspaces/{id}/decisions` with a cursor, a limit and a total where it is cheap | Ten thousand entries come back in pages with none missing or repeated |
+| **V0.12.171** | 🧪 2026-12-24 | DG. An API to build on | 🔧 | Paged: decisions | Page `GET /v1/workspaces/{id}/decisions` with a cursor, a limit and a total where it is cheap | Ten thousand entries come back in pages with none missing or repeated |
 | **V0.12.172** | 🔜 | DG. An API to build on | 🔧 | Paged: recurring tasks | Page `GET /v1/workspaces/{id}/recurring-tasks` with a cursor, a limit and a total where it is cheap | Ten thousand entries come back in pages with none missing or repeated |
 | **V0.12.173** | 🔜 | DG. An API to build on | 🔧 | Paged: users in System | Page `GET /v1/system/users` with a cursor, a limit and a total where it is cheap | Ten thousand entries come back in pages with none missing or repeated |
 | **V0.12.174** | 🔜 | DG. An API to build on | 🔧 | Unpaged lists refused | Add a check that a new list route takes a limit or is on a short list with a reason | CI names the route that returns everything |

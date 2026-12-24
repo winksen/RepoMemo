@@ -292,7 +292,7 @@
 | PUT | `/v1/artifacts/{artifact_id}/kind` | auth | require_workspace_write (via the artifact) | SetArtifactKindRequest | ArtifactKind |
 | GET | `/v1/artifacts/{artifact_id}/decision` | auth | require_workspace_read (via the artifact) | — | DecisionRecord or `null` |
 | PUT | `/v1/artifacts/{artifact_id}/decision` | auth | require_workspace_write (via the artifact) | SetDecisionRequest | DecisionRecord |
-| GET | `/v1/workspaces/{workspace_id}/decisions` | auth | require_workspace_read | — | Vec<DecisionEntry> |
+| GET | `/v1/workspaces/{workspace_id}/decisions` | auth | require_workspace_read | — | Vec<DecisionEntry>; `?limit=&cursor=` for pages (V0.12.171) |
 | GET | `/v1/workspaces/{workspace_id}/connections` | auth | require_workspace_read | query: kind, id | Vec<Connection> |
 | POST | `/v1/workspaces/{workspace_id}/typed-links` | auth | require_workspace_write | TypedLinkRequest | Vec<Connection> |
 | DELETE | `/v1/workspaces/{workspace_id}/typed-links` | auth | require_workspace_write | query: the fields of TypedLinkRequest | Vec<Connection> |
