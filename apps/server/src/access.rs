@@ -1146,7 +1146,11 @@ pub(crate) async fn token_inventory(
     State(state): State<AppState>,
 ) -> Result<Json<serde_json::Value>, ApiError> {
     crate::system::require_full_system_admin(&subject)?;
-    let tokens = state.storage.token_inventory().await.map_err(map_storage_error)?;
+    let mut tokens = state.storage.token_inventory().await.map_err(map_storage_error)?;
+    for token in &mut tokens {
+        let routes = state.deprecated_calls.of(token["id"].as_str().unwrap_or_default());
+        token["deprecated_routes"] = serde_json::json!(routes);
+    }
     Ok(Json(serde_json::json!({"tokens":tokens})))
 }
 

@@ -271,6 +271,9 @@ function listed(file, name, method) {
 }
 const creating = listed("apps/server/src/idempotency.rs", "CREATING", "POST");
 const tagged = listed("apps/server/src/conditional.rs", "TAGGED", "GET");
+// The routes that will go (V0.12.184), as the server announces them.
+const going = [.../const DEPRECATED[^=]*= &\[([^]*?)\];/.exec(read("apps/server/src/deprecations.rs"))[1].matchAll(/method: "(\w+)",\s*path: "([^"]+)"/g)].map((match) => `${match[1]} ${match[2]}`);
+for (const route of going) if (!rows.some((row) => `${row.method} ${row.path}` === route)) throw new Error(`apps/server/src/deprecations.rs lists ${route}, which is not a route`);
 const operations = new Set();
 const paths = {};
 for (const row of rows) {
@@ -301,7 +304,7 @@ for (const row of rows) {
   const summary = (sentences[0] || `${short[0].toUpperCase()}${short.slice(1).replace(/_/g, " ")}`).replace(/\.$/, "");
   const description = [sentences.slice(1).join(" "), SESSIONS[row.authn]].filter(Boolean).join("\n\n");
   const operation = {
-    operationId: id, tags: [sections.get(context) ?? "Other"], summary, "x-stability": stabilityOf(context, row.path), ...(description ? { description } : {}),
+    operationId: id, tags: [sections.get(context) ?? "Other"], summary, "x-stability": stabilityOf(context, row.path), ...(going.includes(context) ? { deprecated: true } : {}), ...(description ? { description } : {}),
     ...(row.authn === "public" ? { security: [] } : {}), ...(parameters.length ? { parameters } : {}),
   };
   const body = held(row.params, "Json") ?? held(row.params, "PreconditionJson");

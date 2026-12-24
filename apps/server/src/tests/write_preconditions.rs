@@ -277,3 +277,33 @@ async fn a_token_is_told_where_it_stands_with_the_limit() {
     // A browser session has no use for them.
     assert!(left(&send("GET", "tasks", &ada).await.unwrap()).is_none());
 }
+
+/// V0.12.184: a route that will go says so, and an administrator sees which token still calls it.
+#[tokio::test]
+async fn a_deprecated_route_announces_its_end_and_its_callers() {
+    let app = router(ServerConfig::for_test(temp_data_dir("deprecations")))
+        .await
+        .unwrap();
+    // The first account administers the server.
+    let (root, _) = register_account(&app, "deprecated-root@example.com").await;
+    let body = json!({ "name": "Old script", "scope": "read", "expires_in_days": 7 });
+    let made = app
+        .clone()
+        .oneshot(json_request("POST", "/v1/profile/tokens", &root, body))
+        .await
+        .unwrap();
+    let token = response_json(made).await["secret"].as_str().unwrap().to_owned();
+    let read = |path: &str, who: &str| app.clone().oneshot(auth_request("GET", path, who));
+    let answer = read("/v1/profile/tasks", &token).await.unwrap();
+    assert_eq!(answer.status(), 200);
+    assert_eq!(answer.headers()["deprecation"], "@1798761600");
+    assert_eq!(answer.headers()["sunset"], "Thu, 01 Jul 2027 00:00:00 GMT");
+    assert_eq!(answer.headers()["link"], "</v1/my-work>; rel=\"successor-version\"");
+    let other = read("/v1/profile/tokens", &root).await.unwrap();
+    assert!(!other.headers().contains_key("deprecation"));
+    let tokens = response_json(read("/v1/system/tokens", &root).await.unwrap()).await;
+    assert_eq!(
+        tokens["tokens"][0]["deprecated_routes"],
+        json!(["GET /v1/profile/tasks"])
+    );
+}

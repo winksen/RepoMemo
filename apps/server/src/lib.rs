@@ -41,6 +41,7 @@ mod config;
 mod confluence_import;
 mod connectors;
 mod conversion;
+mod deprecations;
 mod derived;
 mod directory_import;
 mod embedding;
@@ -270,6 +271,7 @@ struct AppState {
     connector_sync: ConnectorRunner,
     /// Signed outbound webhooks (V0.8.4).
     outbound: outbound::OutboundService,
+    deprecated_calls: Arc<deprecations::DeprecatedCalls>,
     /// Public publishing exists (V0.8.16).
     public_publishing: bool,
     /// Counts anonymous requests per address (V0.8.18).
@@ -694,6 +696,7 @@ async fn build_state(
         repo_sync,
         connector_sync,
         outbound,
+        deprecated_calls: Arc::default(),
         public_publishing: config.public_publishing,
         public_limiter: Arc::new(security::RateLimiter::default()),
         mail,
@@ -754,6 +757,9 @@ fn cors_layer(config: &ServerConfig) -> CorsLayer {
                 HeaderName::from_static("ratelimit-limit"),
                 HeaderName::from_static("ratelimit-remaining"),
                 HeaderName::from_static("ratelimit-reset"),
+                HeaderName::from_static("deprecation"),
+                HeaderName::from_static("sunset"),
+                header::LINK,
             ])
             // The web app's refresh cookie crosses ports of the same site.
             .allow_credentials(true)
@@ -794,6 +800,7 @@ fn routes(state: AppState, config: &ServerConfig) -> Router {
             idempotency::answer_repeats,
         ))
         .layer(middleware::from_fn(conditional::tag))
+        .layer(middleware::from_fn_with_state(state.clone(), deprecations::announce))
         .layer(middleware::from_fn_with_state(state.clone(), security::token_limits))
         .layer(middleware::from_fn_with_state(state.clone(), read_only::refuse_changes))
         .layer(middleware::from_fn_with_state(state.clone(), web_session::web_session))

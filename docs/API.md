@@ -63,8 +63,10 @@ From 1.0 the **public** routes under `/v1` are a promise: a script written again
 - makes an optional request field required;
 - asks a token for a higher scope than before, except to close a security hole, which the changelog says.
 
-**Deprecation.** Something that will go in 2.0 is announced at least one minor release ahead: in the changelog, and by a `Deprecation`
-header on the responses of the route concerned. Nothing is deprecated today. Writes that send no precondition (*Conventions*) stay for
+**Deprecation.** Something that will go in 2.0 is announced at least one minor release ahead: in the changelog, and by headers on the
+responses of the route concerned (V0.12.184): `Deprecation` (since when), `Sunset` (the day it can go) and `Link` (what to call instead).
+The OpenAPI file marks it `deprecated`, and *System › Users › API token inventory* shows an administrator which tokens called it since the
+server started. Nothing is deprecated today. Writes that send no precondition (*Conventions*) stay for
 all of 1.x.
 
 The web and desktop apps work with any server of the same major version. Upgrade the server first: a newer app may use what an older

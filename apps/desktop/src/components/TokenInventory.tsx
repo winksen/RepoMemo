@@ -12,7 +12,7 @@ import { Table } from "./ui/table";
 import { showToast } from "./ui/toast";
 import { LearnMore } from "./ui/learn-more";
 
-interface Entry { id: string; display_name: string; email: string | null; name: string; prefix: string; scope: string; expires_at: string; last_used_at: string | null; workspaces: string[] | null }
+interface Entry { id: string; display_name: string; email: string | null; name: string; prefix: string; scope: string; expires_at: string; last_used_at: string | null; workspaces: string[] | null; /** The routes it called that will go, since the server started (V0.12.184). */ deprecated_routes?: string[] }
 
 export function TokenInventory({ accessToken }: { accessToken: string }) {
   const [tokens, , query] = useServerState<Entry[] | null>({ key: systemKeys.tokens(), fetch: async () => (await request<{ tokens: Entry[] }>("/v1/system/tokens", {}, accessToken)).tokens, initial: null, staleTime: 0 });
@@ -36,7 +36,7 @@ export function TokenInventory({ accessToken }: { accessToken: string }) {
       <thead><tr><th scope="col">Owner</th><th scope="col">Token</th><th scope="col">Scope</th><th scope="col">Reaches</th><th scope="col">Expires</th><th scope="col">Last used</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
       <tbody>{tokens.map((entry) => <tr key={entry.id}>
         <th scope="row">{entry.display_name}{entry.email ? ` · ${entry.email}` : ""}</th>
-        <td>{entry.name} <code>{entry.prefix}…</code></td>
+        <td>{entry.name} <code>{entry.prefix}…</code>{entry.deprecated_routes?.length ? <small className="shared-muted-copy"> Calls {entry.deprecated_routes.join(", ")}, which will go</small> : null}</td>
         <td>{entry.scope}</td>
         <td>{entry.workspaces ? `${entry.workspaces.length} workspace${entry.workspaces.length === 1 ? "" : "s"}` : "Everything the owner can open"}</td>
         <td>{formatDate(entry.expires_at, "never")}</td>

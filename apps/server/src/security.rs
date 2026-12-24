@@ -457,9 +457,9 @@ pub(crate) fn consume_heavy_quota(state: &AppState, subject: &crate::Authenticat
     })
 }
 
-/// Where the way a token is checked leaves whose it is, for [`token_limits`].
+/// Where the way a token is checked leaves whose it is and which, for [`token_limits`] and `deprecations`.
 #[derive(Clone, Default)]
-pub(crate) struct TokenOwner(pub(crate) std::sync::Arc<std::sync::OnceLock<String>>);
+pub(crate) struct TokenOwner(pub(crate) std::sync::Arc<std::sync::OnceLock<(String, String)>>);
 
 /// Tells a program that uses a personal access token where it stands with the limit on searches and reports (V0.12.178), so it can
 /// slow down before it is refused.
@@ -468,7 +468,7 @@ pub(crate) async fn token_limits(State(state): State<AppState>, mut request: Req
     request.extensions_mut().insert(owner.clone());
     let mut response = next.run(request).await;
     let quota = state.settings().heavy_quota;
-    if let Some(owner) = owner.0.get().filter(|_| quota.is_enabled()) {
+    if let Some((owner, _)) = owner.0.get().filter(|_| quota.is_enabled()) {
         let (left, ends) = state.guards.heavy.standing(owner, quota);
         let headers = response.headers_mut();
         for (name, value) in [

@@ -339,7 +339,7 @@ pub(crate) async fn authenticate_personal_token(
         .map_err(ApiError::internal)?
         .ok_or_else(ApiError::unauthorized)?;
     if let Some(owner) = parts.extensions.get::<security::TokenOwner>() {
-        let _ = owner.0.set(grant.user_id.clone());
+        let _ = owner.0.set((grant.user_id.clone(), grant.token_id.clone()));
     }
     let access = state
         .storage
