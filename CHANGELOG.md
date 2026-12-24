@@ -2,6 +2,16 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.12.207 (2026-12-24)
+
+Security review of 0.12
+
+### Security
+- The database roles, connection secrets, object storage, accounts for programs and stored answers of the 0.12 line were reviewed by reading. No finding is high or medium.
+
+### Checks
+- cargo-deny and npm audit pass. **Not covered**: gitleaks, which is not installed here, and anything on a running server.
+
 ## V0.12.206 (2026-12-24)
 
 Guides follow the line
