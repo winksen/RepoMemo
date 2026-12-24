@@ -3,6 +3,33 @@
 For the person who runs a team server on PostgreSQL. Every setting is in
 [Development commands](DEVELOPMENT_COMMANDS.md#optional-server-settings); this page says what to do with them.
 
+## Moving a server from SQLite
+
+`migrate-db` copies the database of an environment into an empty PostgreSQL database. Files, key and logs stay where they are, and the
+SQLite file is only read.
+
+1. Look first. This changes nothing, and can be done while the server runs. It lists every table with its rows and what stands in the
+   way. Put the address in a file, so that its password is not kept in a shell's history:
+
+   ```bash
+   export REPOMEMO_SERVER_DATA_DIR=main
+   repomemo-server migrate-db --to-file /etc/repomemo/database-url
+   ```
+
+2. Make a backup (*System › Backups*), then stop the server. A copy is refused while it runs.
+3. Copy. Every table is read back from PostgreSQL and compared with what was sent:
+
+   ```bash
+   repomemo-server migrate-db --to-file /etc/repomemo/database-url --copy
+   ```
+
+   The copy is one transaction: if it is cut off, nothing is in the new database and the same command starts again.
+4. Set `REPOMEMO_DATABASE_URL_FILE` to that file, remove `REPOMEMO_DB_DIR` if it is set, and start the server.
+5. Compare *System › Overview* with what it showed before, open a file and run a search.
+
+To go back before anybody has worked on the new database, take the setting away and start: `repomemo.sqlite` is as it was. Work done on
+PostgreSQL is not copied back; a [workspace archive](USER_GUIDE.md) carries a workspace either way.
+
 ## Recovering to a chosen minute
 
 RepoMemo's own backups (System › Backups) are made once a day by default, so a lost disk can cost a day of work. A team that cannot

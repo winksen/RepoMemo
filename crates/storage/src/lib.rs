@@ -160,7 +160,7 @@ pub use memory_revisions::{
 pub use mentions::{MentionRow, MentionWrite, WorkspaceFileIndex};
 pub use mfa::recovery_code_hash;
 pub use milestones::NewMilestone;
-pub use move_to_postgres::{plan_move, MovePlan};
+pub use move_to_postgres::{move_to_postgres, plan_move, MovePlan, Moved};
 pub use organization_cairn::{
     Guardrails, OrganizationCairnPolicy, OrganizationCairnSettings, AGENT_MODES, DEFAULT_MAX_CHANGES, MAX_DAILY_RUNS,
     MAX_DAILY_TOKENS, MAX_MONTHLY_TOKENS, MAX_RETENTION_DAYS, ORGANIZATION_MODELS_MAX,

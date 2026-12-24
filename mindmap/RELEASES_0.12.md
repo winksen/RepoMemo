@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.12 (data foundations)
 
-> **Current:** `V0.12.120` (2026-12-24) · **Next:** the first 🔜 row below
+> **Current:** `V0.12.121` (2026-12-24) · **Next:** the first 🔜 row below
 
 > **Theme:** One storage layer on SQLite and PostgreSQL, safe under many writers, with durable jobs, files that can live elsewhere, and an API a script can rely on · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -144,7 +144,7 @@
 | **V0.12.118** | 🧪 2026-12-24 | DD. PostgreSQL: running it | 🔧 | Database state in System (was V0.11.194) | Show the backend, version, size, connections and slowest tables | Overview and Maintenance name the right database |
 | **V0.12.119** | 🧪 2026-12-24 | DD. PostgreSQL: running it | 🔧 | Maintenance on PostgreSQL | Run `ANALYZE` and report vacuum age and bloat where SQLite runs its checks | Maintenance completes on both databases with its own steps listed |
 | **V0.12.120** | 🧪 2026-12-24 | DD. PostgreSQL: running it | ✨ | Move to PostgreSQL: dry run (was V0.11.195) | Add `migrate-db --to <url>` that checks versions, space and an empty target and prints a plan | A dry run changes nothing and lists every table with its count |
-| **V0.12.121** | 🔜 | DD. PostgreSQL: running it | ✨ | Move to PostgreSQL: the copy | Copy table by table with counts and hashes checked and the source untouched | A copied server passes the same checks as its source, and a cut-off copy can start again |
+| **V0.12.121** | 🧪 2026-12-24 | DD. PostgreSQL: running it | ✨ | Move to PostgreSQL: the copy | Copy table by table with counts and hashes checked and the source untouched | A copied server passes the same checks as its source, and a cut-off copy can start again |
 | **V0.12.122** | 🔜 | DD. PostgreSQL: running it | 🔧 | Archives across databases (was V0.11.196) | Test export, import and anonymization between servers of either database | An archive crosses in both directions with nothing lost |
 | **V0.12.123** | 🔜 | DD. PostgreSQL: running it | 📘 | PostgreSQL guide (was V0.11.198) | Write versions, managed services, sizing, roles, TLS, backups and moving | An administrator sets up a managed PostgreSQL from the guide alone |
 | **V0.12.124** | 🔜 | DE. Data that stays right | 🔧 | Foreign keys checked everywhere | Declare the missing foreign keys found by comparing id columns with constraints | A check lists every id column with its constraint or a reason |

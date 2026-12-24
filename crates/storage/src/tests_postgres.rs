@@ -184,6 +184,84 @@ on_both! {
     }
 }
 
+#[tokio::test]
+async fn a_server_moves_from_sqlite_to_postgres_whole_or_not_at_all() {
+    let Some((url, admin, schema)) = schema_address().await else {
+        return;
+    };
+    let (source, dir) = sqlite_engine().await;
+    let (_, workspace, file) = person_workspace_file(&source, "Harbour study").await;
+    add_passage(
+        &source,
+        &workspace,
+        &file,
+        "Harbour",
+        "Résumé of the harbour\u{0} study",
+    )
+    .await;
+    let before = source.system_statistics().await.unwrap();
+    let quiet = &mut |_: String| {};
+
+    let plan = super::plan_move(&dir, &url, true).await.unwrap();
+    assert!(plan.problems.is_empty(), "{plan:?}");
+    assert!(plan.tables.contains(&("users".to_owned(), 1)), "{plan:?}");
+    let refused = super::move_to_postgres(&dir, &url, true, quiet).await.unwrap_err();
+    assert!(refused.to_string().contains("Stop the server"), "{refused:#}");
+
+    // A row whose reference leads nowhere stops the move at its very end; once it is gone, the same move starts again.
+    let mut raw = source.db.writer().acquire().await.unwrap();
+    sqlx::query("PRAGMA foreign_keys = OFF")
+        .execute(&mut *raw)
+        .await
+        .unwrap();
+    sqlx::query("UPDATE artifacts SET workspace_id = 'nowhere'")
+        .execute(&mut *raw)
+        .await
+        .unwrap();
+    drop(raw);
+    source.close().await;
+    let refused = super::move_to_postgres(&dir, &url, true, quiet).await.unwrap_err();
+    assert!(refused.to_string().contains("leads nowhere"), "{refused:#}");
+    let options = sqlx::sqlite::SqliteConnectOptions::new().filename(dir.join("repomemo.sqlite"));
+    let repair = sqlx::SqlitePool::connect_with(options).await.unwrap();
+    sqlx::query("UPDATE artifacts SET workspace_id = ?1")
+        .bind(&workspace)
+        .execute(&repair)
+        .await
+        .unwrap();
+    repair.close().await;
+
+    let moved = super::move_to_postgres(&dir, &url, true, quiet).await.unwrap();
+    assert_eq!((moved.tables, moved.cleaned_texts), (plan.tables.len(), 1));
+    let again = super::plan_move(&dir, &url, true).await.unwrap();
+    assert!(again.problems[0].contains("1 accounts"), "{again:?}");
+
+    let mut config = StorageConfig::new(&dir);
+    config.database_url = Some(url);
+    config.postgres.allow_superuser = true;
+    let engine = StorageEngine::open(config).await.unwrap();
+    let after = engine.system_statistics().await.unwrap();
+    assert_eq!(
+        (after.workspace_count, after.artifact_count, after.user_count),
+        (before.workspace_count, before.artifact_count, before.user_count)
+    );
+    let hits: i64 = engine
+        .db
+        .read("SELECT COUNT(*) FROM chunks WHERE words @@ to_tsquery('repomemo', 'resume')")
+        .scalar()
+        .await
+        .unwrap();
+    assert_eq!(hits, 1, "the search columns are filled by the copy");
+    PgEngine {
+        engine,
+        admin,
+        schema,
+        dir,
+    }
+    .finish()
+    .await;
+}
+
 /// Needs `pg_dump` and `pg_restore`, of the database's version or later, on the `PATH`.
 #[tokio::test]
 async fn a_dump_of_postgres_is_restored_into_an_empty_schema() {

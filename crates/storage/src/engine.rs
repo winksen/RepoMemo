@@ -335,7 +335,7 @@ async fn missing_requirements(pool: &sqlx::postgres::PgPool) -> Result<Vec<Strin
 }
 
 /// Checks the database and brings its schema up to date, as the role that owns the tables.
-async fn migrate_postgres(pool: &sqlx::postgres::PgPool, name: &str) -> Result<()> {
+pub(crate) async fn migrate_postgres(pool: &sqlx::postgres::PgPool, name: &str) -> Result<()> {
     let missing = missing_requirements(pool).await?;
     if !missing.is_empty() {
         bail!("The database {name} cannot be used: {}", missing.join("; "));

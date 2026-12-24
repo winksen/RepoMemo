@@ -1,7 +1,8 @@
-//! `migrate-db --to <address>`: what moving this server's SQLite database to PostgreSQL would do (V0.12.120).
+//! `migrate-db --to <address>`: what moving this server's SQLite database to PostgreSQL would do (V0.12.120), and with `--copy`
+//! the move itself (V0.12.121).
 
 use anyhow::{bail, Context, Result};
-use repomemo_storage::plan_move;
+use repomemo_storage::{move_to_postgres, plan_move};
 
 use crate::config::ServerConfig;
 
@@ -71,7 +72,29 @@ async fn migrate(arguments: &[String]) -> Result<bool> {
         }
         return Ok(false);
     }
-    println!("Nothing stands in the way. This was a dry run: nothing was changed.");
+    if !arguments.iter().any(|argument| argument == "--copy") {
+        println!("Nothing stands in the way. This was a dry run: nothing was changed. Stop the server and add --copy to move.");
+        return Ok(true);
+    }
+    let moved = move_to_postgres(&db_dir, &url, config.postgres.allow_superuser, &mut |line| {
+        println!("{line}");
+    })
+    .await?;
+    println!(
+        "Moved {} tables and {} rows; each was read back and is the same.",
+        moved.tables, moved.rows
+    );
+    if moved.cleaned_texts > 0 {
+        println!(
+            "{} texts held a NUL character, which PostgreSQL does not store; it was taken out of them.",
+            moved.cleaned_texts
+        );
+    }
+    println!("Now set REPOMEMO_DATABASE_URL to the new database, leave REPOMEMO_DB_DIR out, and start the server.");
+    println!(
+        "The stored files and the key stay where they are. {} was not changed: it is your way back until people work on the new database.",
+        plan.source.display()
+    );
     Ok(true)
 }
 
