@@ -202,12 +202,14 @@ impl StorageEngine {
     }
 
     /// Before a stop that was asked for: a file being indexed goes on at the next start, every other running job is over (V0.12.139).
-    pub async fn close_jobs_for_stop(&self, message: &str) -> Result<u64> {
-        self.db
+    /// Gives how many were returned that way and how many were closed.
+    pub async fn close_jobs_for_stop(&self, message: &str) -> Result<(u64, u64)> {
+        let returned = self
+            .db
             .write("UPDATE indexing_jobs SET status = 'pending' WHERE status = 'running' AND kind = 'indexing' AND artifact_id IS NOT NULL")
             .execute()
             .await?;
-        Ok(self
+        let closed = self
             .db
             .write(
                 "UPDATE indexing_jobs SET status = 'failed', stage = 'failed', error_message = ?1, updated_at = ?2 \
@@ -216,7 +218,8 @@ impl StorageEngine {
             .bind(message)
             .bind(Utc::now().to_rfc3339())
             .execute()
-            .await?)
+            .await?;
+        Ok((returned, closed))
     }
 
     /// The files the last process was indexing when it ended, to go on with (V0.12.139). Read before
@@ -549,7 +552,7 @@ mod tests {
             assert_eq!((found.len(), found[0].starts, found[0].started_by.as_ref()), (1, 2, Some(&user)));
 
             // A stop that was asked for is not held against the file.
-            assert_eq!(storage.close_jobs_for_stop("Stopped").await.unwrap(), 1);
+            assert_eq!(storage.close_jobs_for_stop("Stopped").await.unwrap(), (1, 1));
             assert_eq!(storage.get_job(&sync.id).await.unwrap().unwrap().status, "failed");
             assert_eq!(storage.interrupted_index_jobs().await.unwrap()[0].starts, 1);
             assert_eq!(storage.fail_all_interrupted_jobs("Restart").await.unwrap(), 1);

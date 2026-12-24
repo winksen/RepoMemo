@@ -67,6 +67,9 @@ const MAX_NAME_CHARS: usize = 48;
 const MAX_CODE_FAILURES: u32 = 10;
 const CODE_LOCKOUT: Duration = Duration::from_secs(15 * 60);
 
+/// What running work gets at a stop at most, after the requests had theirs: service managers wait 45 seconds in all.
+const WORK_GRACE: std::time::Duration = std::time::Duration::from_secs(10);
+
 /// What a running attachment owns, so detaching can stop it.
 struct Attachment {
     name: String,
@@ -370,6 +373,7 @@ impl Host {
                 .closing
                 .store(true, std::sync::atomic::Ordering::SeqCst);
             attachment.state.closing_signal.notify_waiters();
+            attachment.state.work_gate.close();
         }
     }
 
@@ -380,6 +384,15 @@ impl Host {
         let Some(attachment) = self.current.write().await.take() else {
             return;
         };
+        // Files being indexed and syncs get the time running requests had; what is left then is handed back below.
+        let left = attachment
+            .state
+            .work_gate
+            .finished(self.config.shutdown_grace.min(WORK_GRACE))
+            .await;
+        if left > 0 {
+            tracing::warn!(left, "Work that did not end in time is stopped");
+        }
         for task in &attachment.tasks {
             task.abort();
         }
@@ -392,8 +405,12 @@ impl Host {
             .close_jobs_for_stop("Interrupted by a server stop; run it again.")
             .await
         {
-            Ok(0) => {}
-            Ok(count) => tracing::info!(count, "Closed jobs that were still running as interrupted"),
+            Ok((0, 0)) => {}
+            Ok((returned, closed)) => tracing::info!(
+                returned,
+                closed,
+                "Files whose indexing goes on at the next start were returned to the queue, and other running jobs closed as interrupted"
+            ),
             Err(error) => tracing::warn!(error = %error, "Could not close the running jobs"),
         }
         attachment.state.storage.close().await;
