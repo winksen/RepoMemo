@@ -2,6 +2,16 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.12.208 (2026-12-24)
+
+Walkthrough of 0.12
+
+### Added
+- A list of what to try on a running server of each database before the rows of the 0.12 line count as shipped.
+
+### Checks
+- The documentation checks pass. **Nothing of the walkthrough has been done yet.**
+
 ## V0.12.207 (2026-12-24)
 
 Security review of 0.12
