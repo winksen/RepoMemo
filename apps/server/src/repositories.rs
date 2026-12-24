@@ -13,8 +13,8 @@ use std::{
 };
 
 use axum::{
-    extract::{Path, State},
-    http::StatusCode,
+    extract::{Path, Query, State},
+    http::{HeaderMap, StatusCode},
     Json,
 };
 use repomemo_api::RepoMemoCore;
@@ -30,7 +30,7 @@ use crate::{
     record_workspace_activity, require_workspace_admin, require_workspace_read, require_workspace_write,
     system::SettingsCell,
     work_gate::{Work, WorkGate},
-    ApiError, AppState, AuthenticatedSubject, ManagingSubject,
+    ApiError, AppState, AuthenticatedSubject, ListPage, ManagingSubject,
 };
 
 /// An automatic sync towards the same commit is not tried again sooner than
@@ -769,15 +769,12 @@ pub(crate) async fn list_repository_files(
     subject: AuthenticatedSubject,
     State(state): State<AppState>,
     Path(source_id): Path<String>,
-) -> Result<Json<Vec<RepoFile>>, ApiError> {
+    Query(page): Query<ListPage>,
+) -> Result<(HeaderMap, Json<Vec<RepoFile>>), ApiError> {
     let repository = load_repository(&state, &source_id).await?;
     require_workspace_read(&state, &subject, &repository.workspace_id).await?;
-    state
-        .core
-        .list_repo_files(&source_id)
-        .await
-        .map(Json)
-        .map_err(map_repo_error)
+    let listed = state.core.list_repo_files(&source_id).await.map_err(map_repo_error)?;
+    page.of(listed, |file| &file.artifact_id)
 }
 
 /// Refuses edits that a repository sync would undo.

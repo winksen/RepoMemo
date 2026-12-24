@@ -275,8 +275,8 @@ for (const row of rows) {
   while (operations.has(id)) id += "_";
   operations.add(id);
   const parameters = [...row.path.matchAll(/\{(\w+)\}/g)].map((match) => ({ name: match[1], in: "path", required: true, schema: { type: "string" } }));
-  const query = held(row.params, "Query");
-  if (query && !/^(Hash|BTree)Map</.test(query)) {
+  const queries = [...row.params.matchAll(/\bQuery<(\w+(?:::\w+)*)>/g)].map((match) => match[1]);
+  for (const query of queries) {
     const type = find(query, row.file);
     if (!type) throw new Error(`${context}: the query ${query} was not found`);
     const shape = object(type.body, type, true);
@@ -310,9 +310,14 @@ for (const row of rows) {
   const made = /StatusCode::(CREATED|ACCEPTED|NO_CONTENT)/.exec(row.body)?.[1];
   const plain = !answer && /StatusCode/.test(row.returns) && !/Response/.test(row.returns);
   const status = made && /StatusCode|Response/.test(row.returns) ? { CREATED: "201", ACCEPTED: "202", NO_CONTENT: "204" }[made] : plain ? "204" : "200";
+  const paged = parameters.some((parameter) => parameter.name === "cursor") && /HeaderMap|Response/.test(row.returns);
   operation.responses = {
     [status]: {
       description: "Done",
+      ...(paged ? { headers: {
+        "X-Next-Cursor": { description: "Send it as `cursor` for the next page; absent on the last one", schema: { type: "string" } },
+        "X-Total-Count": { description: "How many entries there are in all", schema: { type: "integer" } },
+      } } : {}),
       ...(answer ? { content: { "application/json": { schema: schemaOf(answer, row.file, false, context) } } }
         : status === "204" || plain ? {} : { content: { "*/*": {} } }),
     },

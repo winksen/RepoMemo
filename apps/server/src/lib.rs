@@ -68,6 +68,7 @@ mod organization_cairn;
 mod organization_templates;
 mod organizations;
 mod outbound;
+mod paging;
 mod personal;
 mod personal_export;
 mod profile;
@@ -205,6 +206,7 @@ use crate::conversion::{Converter, ConverterStatus, RenderState};
 use crate::embedding::EmbeddingQueue;
 use crate::events::{BusAccountObserver, BusActivityObserver, BusJobObserver, WorkspaceEventBus};
 use crate::indexing::IndexQueue;
+use crate::paging::ListPage;
 use crate::repositories::RepoSyncRunner;
 use crate::security::{consume_heavy_quota, too_many_requests, wait_text, ClientIp, Guards};
 use crate::system::{InstanceInfo, MaintenanceStatus, SettingsCell, Telemetry};
@@ -740,6 +742,7 @@ fn cors_layer(config: &ServerConfig) -> CorsLayer {
             ])
             .expose_headers([
                 HeaderName::from_static("x-total-count"),
+                HeaderName::from_static("x-next-cursor"),
                 HeaderName::from_static("x-request-id"),
                 HeaderName::from_static("idempotency-replayed"),
                 header::ETAG,

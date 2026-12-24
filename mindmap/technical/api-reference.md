@@ -447,7 +447,7 @@
 | PUT | `/v1/repositories/{source_id}/token` | managing | require_workspace_admin | RepositoryTokenRequest | RepoSource |
 | DELETE | `/v1/repositories/{source_id}/token` | managing | require_workspace_admin | — | status |
 | POST | `/v1/repositories/{source_id}/sync` | auth | require_workspace_write | — | RepositorySyncResponse |
-| GET | `/v1/repositories/{source_id}/files` | auth | require_workspace_read | — | Vec<RepoFile |
+| GET | `/v1/repositories/{source_id}/files` | auth | require_workspace_read | — | Vec<RepoFile; `?limit=&cursor=` for pages (V0.12.162) |
 | GET | `/v1/repositories/{source_id}/detail` | auth | require_workspace_read | — | RepositoryDetailResponse |
 | POST | `/v1/repositories/{source_id}/summary` | auth | require_workspace_write, authorize_ai_use | — | RepoSummary |
 
