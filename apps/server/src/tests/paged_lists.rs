@@ -25,6 +25,7 @@ async fn every_paged_list_takes_a_limit_and_gives_the_total() {
         "/v1/organizations/{organization_id}/members",
         "/v1/workspaces/{workspace_id}/folders",
         "/v1/artifacts/{artifact_id}/comments",
+        "/v1/workspaces/{workspace_id}/publications",
         // the next
     ];
     for route in paged {

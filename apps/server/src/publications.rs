@@ -317,7 +317,8 @@ pub(crate) async fn list(
     ManagingSubject(subject): ManagingSubject,
     State(state): State<AppState>,
     Path(workspace_id): Path<String>,
-) -> Result<Json<Vec<PublicationView>>, ApiError> {
+    Query(page): Query<ListPage>,
+) -> Result<(HeaderMap, Json<Vec<PublicationView>>), ApiError> {
     require_workspace_admin(&state, &subject, &workspace_id).await?;
     let mut views = Vec::new();
     for publication in state
@@ -328,7 +329,7 @@ pub(crate) async fn list(
     {
         views.push(view_of(&state, publication).await?);
     }
-    Ok(Json(views))
+    page.of(views, |view| &view.publication.id)
 }
 
 async fn admin_publication(

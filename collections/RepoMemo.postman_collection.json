@@ -9679,7 +9679,7 @@
                     "publications"
                   ]
                 },
-                "description": "Authentication: managing.\n\nGuards: require_workspace_admin.\n\nResponse: Publication[]."
+                "description": "Authentication: managing.\n\nGuards: require_workspace_admin.\n\nResponse: Publication[]; `?limit=&cursor=` for pages (V0.12.169)."
               }
             },
             {

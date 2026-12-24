@@ -428,7 +428,7 @@
 | POST | `/v1/workspaces/{workspace_id}/imports/directory` | auth | require_workspace_write | DirectoryImportRequest (`source_key`, `files[{path, text\|base64}]`, `dry_run` default true, `skip_invalid`) | DirectoryImportReport (200; 409 with the report when a file has a problem and `skip_invalid` is not set) |
 | POST | `/v1/artifacts/{artifact_id}/publication-preview` | managing | require_workspace_admin | — | SnapshotPreview (`body_markdown`, `removed`, `review_token`); 404 when publishing is off |
 | POST | `/v1/artifacts/{artifact_id}/publication` | managing | require_workspace_admin | `{review_token, title?}` | Publication (201); 409 when the file changed since the preview or is already published |
-| GET | `/v1/workspaces/{workspace_id}/publications` | managing | require_workspace_admin | — | Publication[] |
+| GET | `/v1/workspaces/{workspace_id}/publications` | managing | require_workspace_admin | — | Publication[]; `?limit=&cursor=` for pages (V0.12.169) |
 | GET | `/v1/publications/{id}/public-preview` | managing | require_workspace_admin | — | PublicPreview (what readers are served now, its version and the cache time) |
 | POST | `/v1/publications/{id}/withdraw` | managing | require_workspace_admin | — | PublicationView (status `withdrawn`, version raised) |
 | POST | `/v1/publications/{id}/republish` | managing | require_workspace_admin | `{review_token}` | PublicationView (live again with the newly reviewed text) |
