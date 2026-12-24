@@ -135,3 +135,67 @@ async fn an_unchanged_read_is_answered_without_a_body() {
     assert_eq!(changed.status(), 200);
     assert_eq!(read(&ada, Some(&tag)).await.unwrap().status(), 200);
 }
+
+/// V0.12.175: one field is changed without sending the rest.
+#[tokio::test]
+async fn a_patch_changes_the_fields_it_names_and_keeps_the_others() {
+    let app = router(ServerConfig::for_test(temp_data_dir("patches"))).await.unwrap();
+    let (ada, _) = register_account(&app, "patch-ada@example.com").await;
+    let (bob, _) = register_account(&app, "patch-bob@example.com").await;
+    let workspace_id = create_workspace(&app, &ada).await;
+    let send = |who: &str, method: &str, path: String, body: Value| {
+        app.clone().oneshot(json_request(method, &path, who, body))
+    };
+    let make = |kind: &str, body: Value| send(&ada, "POST", format!("/v1/workspaces/{workspace_id}/{kind}"), body);
+
+    let project = response_json(
+        make("projects", json!({ "name": "Port", "goal": "Move it" }))
+            .await
+            .unwrap(),
+    )
+    .await;
+    let project_path = format!("/v1/projects/{}", project["id"].as_str().unwrap());
+    let changed = send(&ada, "PATCH", project_path, json!({ "status": "on_hold" }))
+        .await
+        .unwrap();
+    let changed = response_json(changed).await;
+    assert_eq!(
+        (&changed["name"], &changed["goal"]),
+        (&json!("Port"), &json!("Move it"))
+    );
+    assert_eq!(changed["status"], "on_hold");
+
+    let task = json!({ "title": "Write", "description": "All of it", "status": "open", "priority": "low",
+        "project_id": project["id"] });
+    let task = response_json(make("tasks", task).await.unwrap()).await;
+    let path = format!("/v1/tasks/{}", task["id"].as_str().unwrap());
+    let done = send(&ada, "PATCH", path.clone(), json!({ "status": "done" }))
+        .await
+        .unwrap();
+    let done = response_json(done).await;
+    assert_eq!((&done["status"], &done["state_id"]), (&json!("done"), &json!("done")));
+    assert_eq!(
+        (&done["description"], &done["project_id"]),
+        (&json!("All of it"), &project["id"])
+    );
+    let out = send(&ada, "PATCH", path.clone(), json!({ "project_id": null }))
+        .await
+        .unwrap();
+    assert_eq!(response_json(out).await["project_id"], Value::Null);
+    let old = json!({ "title": "Late", "expected_version": 1 });
+    assert_eq!(send(&ada, "PATCH", path.clone(), old).await.unwrap().status(), 409);
+    let misspelt = send(&ada, "PATCH", path.clone(), json!({ "titel": "x" }))
+        .await
+        .unwrap();
+    assert_eq!(misspelt.status(), 400);
+    let refused = send(&bob, "PATCH", path, json!({ "title": "Mine" })).await.unwrap();
+    assert_eq!(refused.status(), 403);
+
+    let note = json!({ "title": "Note", "content": "Something." });
+    let file = response_json(make("artifacts/text", note).await.unwrap()).await;
+    let folder = response_json(make("folders", json!({ "name": "Kept" })).await.unwrap()).await;
+    let both = json!({ "title": "Renamed", "folder_id": folder["id"] });
+    let path = format!("/v1/artifacts/{}", file["id"].as_str().unwrap());
+    let renamed = send(&ada, "PATCH", path, both).await.unwrap();
+    assert_eq!(response_json(renamed).await["title"], "Renamed");
+}

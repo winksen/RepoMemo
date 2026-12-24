@@ -30,6 +30,7 @@ mod cairn_models;
 mod cairn_preferences;
 mod cairn_tools;
 mod catalog_migration;
+mod changes;
 mod chat;
 mod check_config;
 mod collaboration;

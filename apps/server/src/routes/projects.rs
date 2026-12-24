@@ -10,7 +10,9 @@ pub(super) fn routes() -> Router<AppState> {
         )
         .route(
             "/v1/projects/{project_id}",
-            get(projects::get_project).put(projects::update_project),
+            get(projects::get_project)
+                .put(projects::update_project)
+                .patch(changes::change_project),
         )
         .route("/v1/projects/{project_id}/brief", get(projects::get_project_brief))
         .route(

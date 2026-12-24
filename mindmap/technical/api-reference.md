@@ -263,6 +263,7 @@
 | POST | `/v1/workspaces/{workspace_id}/uploads/{upload_id}/finish` | auth | require_workspace_write (own upload) | FinishUploadRequest | SharedArtifactSummary |
 | GET | `/v1/artifacts/{artifact_id}` | auth | require_workspace_read | — | ArtifactDetail |
 | PUT | `/v1/artifacts/{artifact_id}` | auth | require_workspace_write | UpdateArtifactRequest | ArtifactSummary |
+| PATCH | `/v1/artifacts/{artifact_id}` | auth | require_workspace_write | only the fields to change: title, folder_id (V0.12.175) | ArtifactSummary |
 | DELETE | `/v1/artifacts/{artifact_id}` | auth | require_workspace_write | — | status |
 | GET | `/v1/artifacts/{artifact_id}/chunks` | auth | require_workspace_admin | — | Vec<Chunk; `?limit=&cursor=` for pages (V0.12.174) |
 | GET | `/v1/artifacts/{artifact_id}/comments` | auth | require_workspace_read | — | Vec<ArtifactComment; `?limit=&cursor=` for pages (V0.12.168) |
@@ -373,6 +374,7 @@
 | POST | `/v1/workspaces/{workspace_id}/memory-cards/search` | reading | require_workspace_read | SearchMemoryCardsRequest | Vec<MemoryCardSummary |
 | GET | `/v1/memory-cards/{card_id}` | auth | require_workspace_read | — | MemoryCardDetail |
 | PUT | `/v1/memory-cards/{card_id}` | auth | require_workspace_write | UpdateMemoryCardBody | MemoryCard |
+| PATCH | `/v1/memory-cards/{card_id}` | auth | require_workspace_write | only the fields to change: any field of UpdateMemoryCardBody (V0.12.175) | MemoryCard |
 | DELETE | `/v1/memory-cards/{card_id}` | auth | require_workspace_write | — | status |
 | GET | `/v1/memory-cards/{card_id}/export` | auth | require_workspace_read | — | — |
 | GET | `/v1/memory-cards/{card_id}/approval` | auth | require_workspace_read | — | MemoryApprovalStatus |
@@ -470,6 +472,7 @@
 | POST | `/v1/workspaces/{workspace_id}/projects` | auth | require_workspace_write | SaveProjectRequest | Project |
 | GET | `/v1/projects/{project_id}` | auth | require_workspace_read | — | Project |
 | PUT | `/v1/projects/{project_id}` | auth | require_workspace_write | SaveProjectRequest | Project |
+| PATCH | `/v1/projects/{project_id}` | auth | require_workspace_write | only the fields to change: any field of SaveProjectRequest (V0.12.175) | Project |
 | POST | `/v1/projects/{project_id}/archive` | auth | require_workspace_write | — | Project |
 | POST | `/v1/projects/{project_id}/restore` | auth | require_workspace_write | — | Project |
 | GET | `/v1/projects/{project_id}/brief` | auth | require_workspace_read | — | ProjectBrief |
@@ -537,6 +540,7 @@
 | POST | `/v1/workspaces/{workspace_id}/saved-searches` | auth | require_workspace_write | SaveSearchRequest | SavedSearch |
 | GET | `/v1/tasks/{task_id}` | auth | require_workspace_read | — | CollaborationTask |
 | PUT | `/v1/tasks/{task_id}` | auth | require_workspace_write | SaveCollaborationTaskRequest | CollaborationTask |
+| PATCH | `/v1/tasks/{task_id}` | auth | require_workspace_write | only the fields to change: any field of SaveCollaborationTaskRequest (V0.12.175) | CollaborationTask |
 | DELETE | `/v1/tasks/{task_id}` | auth | require_workspace_write | — | status |
 | GET | `/v1/tasks/{task_id}/checklist` | auth | require_workspace_read | — | Vec<TaskChecklistItem |
 | POST | `/v1/tasks/{task_id}/checklist` | auth | require_workspace_write | CreateChecklistItemRequest | TaskChecklistItem |

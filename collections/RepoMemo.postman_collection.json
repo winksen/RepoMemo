@@ -5533,6 +5533,39 @@
               }
             },
             {
+              "name": "PATCH /artifacts/{artifact_id}",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/artifacts/{{artifactId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "artifacts",
+                    "{{artifactId}}"
+                  ]
+                },
+                "description": "Authentication: auth.\n\nGuards: require_workspace_write.\n\nBody: only the fields to change: title, folder_id (V0.12.175). Required fields are filled with placeholders; optional ones are left out.\n\nResponse: ArtifactSummary.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
               "name": "DELETE /artifacts/{artifact_id}",
               "request": {
                 "method": "DELETE",
@@ -8329,6 +8362,39 @@
               }
             },
             {
+              "name": "PATCH /memory-cards/{card_id}",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/memory-cards/{{cardId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "memory-cards",
+                    "{{cardId}}"
+                  ]
+                },
+                "description": "Authentication: auth.\n\nGuards: require_workspace_write.\n\nBody: only the fields to change: any field of UpdateMemoryCardBody (V0.12.175). Required fields are filled with placeholders; optional ones are left out.\n\nResponse: MemoryCard.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
               "name": "DELETE /memory-cards/{card_id}",
               "request": {
                 "method": "DELETE",
@@ -10573,6 +10639,39 @@
               }
             },
             {
+              "name": "PATCH /projects/{project_id}",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/projects/{{projectId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "projects",
+                    "{{projectId}}"
+                  ]
+                },
+                "description": "Authentication: auth.\n\nGuards: require_workspace_write.\n\nBody: only the fields to change: any field of SaveProjectRequest (V0.12.175). Required fields are filled with placeholders; optional ones are left out.\n\nResponse: Project.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
               "name": "GET /workspaces/{workspace_id}/projects/citing",
               "request": {
                 "method": "GET",
@@ -11154,6 +11253,39 @@
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"title\": \"Title\",\n  \"priority\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "PATCH /tasks/{task_id}",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/tasks/{{taskId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "tasks",
+                    "{{taskId}}"
+                  ]
+                },
+                "description": "Authentication: auth.\n\nGuards: require_workspace_write.\n\nBody: only the fields to change: any field of SaveCollaborationTaskRequest (V0.12.175). Required fields are filled with placeholders; optional ones are left out.\n\nResponse: CollaborationTask.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
                   "options": {
                     "raw": {
                       "language": "json"

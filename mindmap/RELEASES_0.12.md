@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.12 (data foundations)
 
-> **Current:** `V0.12.174` (2026-12-24) · **Next:** the first 🔜 row below
+> **Current:** `V0.12.175` (2026-12-24) · **Next:** the first 🔜 row below
 
 > **Theme:** One storage layer on SQLite and PostgreSQL, safe under many writers, with durable jobs, files that can live elsewhere, and an API a script can rely on · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -198,7 +198,7 @@
 | **V0.12.172** | 🧪 2026-12-24 | DG. An API to build on | 🔧 | Paged: recurring tasks | Page `GET /v1/workspaces/{id}/recurring-tasks` with a cursor, a limit and a total where it is cheap | Ten thousand entries come back in pages with none missing or repeated |
 | **V0.12.173** | 🧪 2026-12-24 | DG. An API to build on | 🔧 | Paged: users in System | Page `GET /v1/system/users` with a cursor, a limit and a total where it is cheap | Ten thousand entries come back in pages with none missing or repeated |
 | **V0.12.174** | 🧪 2026-12-24 | DG. An API to build on | 🔧 | Unpaged lists refused | Add a check that a new list route takes a limit or is on a short list with a reason | CI names the route that returns everything |
-| **V0.12.175** | 🔜 | DG. An API to build on | ✨ | Partial updates | Accept only the changed fields of a task, card, project and file | A script changes one field without sending the rest |
+| **V0.12.175** | 🧪 2026-12-24 | DG. An API to build on | ✨ | Partial updates | Accept only the changed fields of a task, card, project and file | A script changes one field without sending the rest |
 | **V0.12.176** | 🔜 | DG. An API to build on | ✨ | Bulk reads by id | Read up to 200 files, cards or tasks in one request | A client needs one request for a page of links |
 | **V0.12.177** | 🔜 | DG. An API to build on | ✨ | Changes since | Give a workspace's changes since a cursor for incremental copies | A follower catches up after a day offline without reading everything |
 | **V0.12.178** | 🔜 | DG. An API to build on | ✨ | Token rate limits shown | Return the limit, what is left and when it resets on token requests | A script can slow down before it is refused |

@@ -118,6 +118,7 @@ pub(super) fn routes() -> Router<AppState> {
             "/v1/tasks/{task_id}",
             get(get_collaboration_task)
                 .put(update_collaboration_task)
+                .patch(changes::change_task)
                 .delete(delete_collaboration_task),
         )
         .route(

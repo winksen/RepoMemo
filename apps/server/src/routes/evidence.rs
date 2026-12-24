@@ -119,7 +119,10 @@ pub(super) fn routes() -> Router<AppState> {
         )
         .route(
             "/v1/artifacts/{artifact_id}",
-            get(get_artifact).put(update_artifact).delete(delete_artifact),
+            get(get_artifact)
+                .put(update_artifact)
+                .patch(changes::change_artifact)
+                .delete(delete_artifact),
         )
         .route("/v1/artifacts/{artifact_id}/chunks", get(list_artifact_chunks))
         .route(
@@ -199,7 +202,10 @@ pub(super) fn routes() -> Router<AppState> {
         )
         .route(
             "/v1/memory-cards/{card_id}",
-            get(get_memory_card).put(update_memory_card).delete(delete_memory_card),
+            get(get_memory_card)
+                .put(update_memory_card)
+                .patch(changes::change_memory_card)
+                .delete(delete_memory_card),
         )
         .route("/v1/memory-cards/{card_id}/export", get(export_memory_card))
         .route(

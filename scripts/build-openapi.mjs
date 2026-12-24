@@ -153,6 +153,12 @@ function schemaOf(rust, from, sent, context) {
   if (/^f(32|64)$/.test(type)) return { type: "number" };
   if (/^(serde_json::)?Value$/.test(type)) return {};
   if (/^DateTime</.test(type) || /^(chrono::)?DateTime/.test(type)) return { type: "string", format: "date-time" };
+  if (wrapped("Changes") !== undefined) {
+    // What PATCH takes: any of the fields the full save has.
+    const whole = find(wrapped("Changes"), from);
+    const { required: _, ...fields } = object(whole.body, whole, sent);
+    return { ...fields, minProperties: 1 };
+  }
   if (wrapped("Option") !== undefined) return nullable(inner(wrapped("Option")));
   if (wrapped("Box|Arc|Cow") !== undefined) return inner(parts(wrapped("Box|Arc|Cow")).at(-1));
   if (wrapped("Vec|VecDeque|BTreeSet|HashSet") !== undefined) return { type: "array", items: inner(wrapped("Vec|VecDeque|BTreeSet|HashSet")) };
