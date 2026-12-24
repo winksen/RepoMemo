@@ -46,6 +46,7 @@ mod data_lock;
 mod deprecations;
 mod derived;
 mod directory_import;
+mod disk_days;
 mod embedding;
 mod environment;
 mod errors;

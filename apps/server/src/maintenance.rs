@@ -215,6 +215,13 @@ pub async fn run_pass(state: &AppState, retry_indexing: bool, sweep_untracked: b
         Err(error) => failed(&mut report, "refresh tokens", error),
     }
 
+    // The free space of the day, for the forecast (V0.12.194).
+    if let Some(free) = crate::quotas::free_disk_bytes(storage.data_dir()) {
+        if let Err(error) = crate::disk_days::note(storage.data_dir(), Utc::now().date_naive(), free) {
+            failed(&mut report, "disk forecast", error);
+        }
+    }
+
     // The answers kept for a repeated request (V0.12.160).
     if let Err(error) = storage.purge_idempotency_keys().await {
         failed(&mut report, "idempotency keys", error);
@@ -288,6 +295,10 @@ pub async fn run_pass(state: &AppState, retry_indexing: bool, sweep_untracked: b
     {
         Ok(count) => report.access_links_purged = count,
         Err(error) => failed(&mut report, "invitation and reset links", error),
+    }
+
+    for problem in crate::attention::problems(state) {
+        tracing::warn!("{problem}");
     }
 
     if settings.job_retention_days > 0 {

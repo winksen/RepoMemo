@@ -25,6 +25,11 @@ pub(crate) fn problems(state: &AppState) -> Vec<String> {
     if let Some(free) = quotas::free_disk_bytes(state.storage.data_dir()) {
         problems.extend(disk(free, state.settings().disk_floor_mb * 1024 * 1024));
     }
+    if let Some(days) = disk_days::full_in_days(state.storage.data_dir()).filter(|days| *days <= disk_days::WARN_DAYS) {
+        problems.push(format!(
+            "At the pace of the last thirty days the disk of the data folder is full in {days} days."
+        ));
+    }
     problems
 }
 
