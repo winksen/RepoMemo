@@ -2,6 +2,20 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.12.135 (2026-12-24)
+
+Stored files exported in slices
+
+### Changed
+- Exporting a workspace reads each stored file a slice at a time, so memory stays flat, and refuses a damaged file by name instead of putting it in the archive.
+
+### Fixed
+- An archive with items from a tracker is no longer refused for the way that tracker writes its times (V0.12.126).
+
+### Checks
+- The storage tests pass on SQLite, and clippy passes on the storage and server crates.
+- **Not run**: the tests of the server crate and of the web client, and anything on PostgreSQL. CI runs the tests.
+
 ## V0.12.134 (2026-12-24)
 
 One place for limits

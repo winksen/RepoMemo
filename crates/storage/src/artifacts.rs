@@ -1370,6 +1370,34 @@ impl StorageEngine {
             .with_context(|| format!("failed to read blob {content_hash}"))
     }
 
+    /// Reads a stored file a slice at a time, so the largest costs no more memory than the smallest, and fails at the end when it is
+    /// not the content its name says (V0.12.135).
+    pub async fn read_blob_in_slices(
+        &self,
+        content_hash: &str,
+        slice_bytes: usize,
+        mut each: impl FnMut(&[u8]) -> Result<()>,
+    ) -> Result<()> {
+        use tokio::io::AsyncReadExt;
+        let mut stored = tokio::fs::File::open(self.blob_path(content_hash))
+            .await
+            .with_context(|| format!("failed to read blob {content_hash}"))?;
+        let mut digest = Sha256::new();
+        let mut slice = vec![0; slice_bytes];
+        loop {
+            let read = stored.read(&mut slice).await?;
+            if read == 0 {
+                break;
+            }
+            digest.update(&slice[..read]);
+            each(&slice[..read])?;
+        }
+        if hex::encode(digest.finalize()) != content_hash {
+            bail!("the stored file {content_hash} is damaged; restore it from a backup");
+        }
+        Ok(())
+    }
+
     /// Ids of a folder, every folder below it, and every artifact inside any of them.
     pub async fn folder_subtree(&self, folder_id: &str) -> Result<(Vec<String>, Vec<String>)> {
         let folder = self.get_folder(folder_id).await?;

@@ -144,6 +144,7 @@ mod tests {
         wrong_times(
             &serde_json::json!({
                 "workspace": {"created_at": "yesterday", "settings": {"seen_at": "x"}},
+                "items": [{"remote_updated_at": "2026-12-24T09:00:00.000+0200"}],
                 "tasks": [{"due_at": "2027-01-01", "completed_at": null, "created_at": "2026-12-24T09:00:00Z"}]
             }),
             &mut found,
@@ -197,7 +198,7 @@ fn is_stored_time(text: &str) -> bool {
 }
 
 /// The values that are not stored times among the `…_at` fields of an archive's records. Free objects (`metadata`, `settings`) hold
-/// whatever they hold, and a date a person chose may be a day.
+/// whatever they hold, a date a person chose may be a day, and a tracker writes its own times its own way.
 fn wrong_times(value: &serde_json::Value, found: &mut Vec<String>) {
     match value {
         serde_json::Value::Array(items) => items.iter().for_each(|item| wrong_times(item, found)),
@@ -206,7 +207,7 @@ fn wrong_times(value: &serde_json::Value, found: &mut Vec<String>) {
                 match value {
                     serde_json::Value::String(text) => {
                         if name.ends_with("_at")
-                            && !matches!(name.as_str(), "due_at" | "next_review_at")
+                            && !matches!(name.as_str(), "due_at" | "next_review_at" | "remote_updated_at")
                             && !is_stored_time(text)
                         {
                             found.push(format!("\"{text}\" ({name}) is not a time in UTC."));

@@ -375,15 +375,15 @@ async fn write_entries(
     encoder.add(ARCHIVE_DATA_ENTRY, data_bytes, now)?;
     file.write_all(&encoder.drain())?;
     for blob in &manifest.blobs {
-        let bytes = storage.read_blob(&blob.hash).await?;
-        if bytes.len() as u64 != blob.size_bytes {
-            bail!("the stored file {} changed while it was exported", blob.hash);
-        }
         encoder.start(&format!("{ARCHIVE_BLOB_PREFIX}{}", blob.hash), blob.size_bytes, now)?;
-        for slice in bytes.chunks(SLICE_BYTES) {
-            encoder.write(slice)?;
-            file.write_all(&encoder.drain())?;
-        }
+        storage
+            .read_blob_in_slices(&blob.hash, SLICE_BYTES, |slice| {
+                encoder.write(slice)?;
+                file.write_all(&encoder.drain())?;
+                Ok(())
+            })
+            .await
+            .context("the workspace cannot be exported whole")?;
         encoder.end()?;
     }
     file.write_all(&encoder.finish()?)?;
