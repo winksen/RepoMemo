@@ -17,7 +17,8 @@
 //   7. The commands the guides show exist: npm scripts, files under deploy/ and console commands.
 //   8. The setup paths agree: one fetch URL for the quick start, no Compose v1 syntax, and the
 //      prerequisites (Node, Rust) match package.json and Cargo.toml.
-//   9. collections/RepoMemo.postman_collection.json is the collection the routes and request structs give.
+//   9. collections/RepoMemo.postman_collection.json is the collection the routes and request structs give, and
+//      docs/api/openapi.json the description they give (V0.12.156).
 
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
@@ -196,6 +197,11 @@ if (fetchUrls.size > 1) problems.push(`The guides show more than one quick start
 // 9. The Postman collection is the one the routes give (V0.11.455) ------------------------
 try {
   execFileSync("node", [join(root, "scripts", "build-postman-collection.mjs"), "--check"], { cwd: root, stdio: "pipe" });
+} catch (error) {
+  problems.push(String(error.stderr || error.message).trim());
+}
+try {
+  execFileSync("node", [join(root, "scripts", "build-openapi.mjs"), "--check"], { cwd: root, stdio: "pipe" });
 } catch (error) {
   problems.push(String(error.stderr || error.message).trim());
 }

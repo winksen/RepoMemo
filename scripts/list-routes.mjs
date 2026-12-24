@@ -1,6 +1,6 @@
 // Lists every route of the server with its handler, authentication extractor,
 // authorization calls and request and response types.
-// usage: node routes.mjs [--markdown]
+// usage: node list-routes.mjs [--markdown | --json | --marked]
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 
@@ -31,7 +31,11 @@ for (const [path, text] of Object.entries(texts)) {
       else if (char === "}") depth--;
     }
     const module = path.split(/[\\/]/).pop().replace(".rs", "");
-    handlers.set(`${module}::${match[1]}`, { file: path, params: match[2], returns: match[3], body: text.slice(start, index) });
+    const above = text.slice(0, match.index).trimEnd().split("\n");
+    let first = above.length;
+    while (first > 0 && /^\s*(\/\/\/|#\[)/.test(above[first - 1])) first--;
+    const doc = above.slice(first).filter((line) => line.trim().startsWith("///")).map((line) => line.trim().slice(3).trim()).join(" ");
+    handlers.set(`${module}::${match[1]}`, { file: path, params: match[2], returns: match[3], body: text.slice(start, index), doc });
     if (!handlers.has(match[1])) handlers.set(match[1], handlers.get(`${module}::${match[1]}`));
   }
 }
@@ -108,7 +112,8 @@ const guards = [
   "require_local_link_right", "require_finishing_admin",
 ];
 const rows = routes.map((entry) => {
-  const key = entry.handler.includes("::") ? entry.handler : entry.handler;
+  // The handlers are known by their file: `system::console::run` is `console::run`.
+  const key = entry.handler.split("::").slice(-2).join("::");
   const found = handlers.get(key) ?? handlers.get(key.split("::").pop());
   if (!found) return { ...entry, authn: "?", guards: [], request: "", response: "", note: "handler not found" };
   const authn = /SessionSubject/.test(found.params)
@@ -126,12 +131,15 @@ const rows = routes.map((entry) => {
   const used = guards.filter((guard) => reached.includes(guard));
   const request = [...found.params.matchAll(/Json<([^>]+(?:<[^>]*>)?)>/g)].map((m) => m[1]).join(", ");
   const response = (found.returns.match(/Json<([^;{]+?)>(?:,|\))?/) ?? [])[1] ?? (found.returns.includes("StatusCode") ? "status" : "");
-  return { ...entry, authn, guards: used, request, response, note: "" };
+  return { ...entry, authn, guards: used, request, response, note: "", file: found.file.split("\\").join("/"), params: found.params, returns: found.returns, body: found.body, doc: found.doc };
 });
 
 if (process.argv.includes("--marked")) {
   // The routes whose way to the data shows no authorization call, one `METHOD path` a line, for `routes:check` (V0.11.450).
   for (const row of rows) if ((row.authn !== "public" && row.guards.length === 0) || row.authn === "?") console.log(`${row.method} ${row.path}`);
+} else if (process.argv.includes("--json")) {
+  // Everything read of each route, for `build-openapi.mjs`.
+  process.stdout.write(JSON.stringify(rows));
 } else if (process.argv.includes("--markdown")) {
   for (const row of rows) {
     console.log(`| ${row.method} | \`${row.path}\` | ${row.authn} | ${row.guards.join(", ") || "—"} | ${row.request || "—"} | ${row.response || "—"} |`);
