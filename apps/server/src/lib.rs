@@ -109,6 +109,7 @@ mod web_files;
 mod web_session;
 mod webhooks;
 mod winservice;
+mod work_gate;
 mod workflow;
 mod workspace_cairn;
 mod workspace_export;
@@ -253,6 +254,7 @@ struct AppState {
     template_files: Arc<templates::TemplateFiles>,
     event_bus: WorkspaceEventBus,
     index_queue: IndexQueue,
+    work_gate: work_gate::WorkGate,
     embedding_queue: EmbeddingQueue,
     converter: Converter,
     repo_sync: RepoSyncRunner,
@@ -546,17 +548,33 @@ async fn build_state(
     storage.set_activity_observer(Arc::new(BusActivityObserver::new(event_bus.clone())));
     storage.set_account_observer(Arc::new(BusAccountObserver::new(event_bus.clone())));
 
-    let embedding_queue = EmbeddingQueue::start(core.clone(), config.embedding_concurrency);
-    let index_queue = IndexQueue::start(core.clone(), embedding_queue.clone(), config.index_concurrency);
+    let work_gate = work_gate::WorkGate::new(runtime.clone());
+    let embedding_queue = EmbeddingQueue::start(core.clone(), config.embedding_concurrency, work_gate.clone());
+    let index_queue = IndexQueue::start(
+        core.clone(),
+        embedding_queue.clone(),
+        config.index_concurrency,
+        work_gate.clone(),
+    );
     index_queue.resume_interrupted(unfinished).await;
     index_queue.resume_pending().await;
     embedding_queue.resume_pending().await;
-    let repo_sync = RepoSyncRunner::new(core.clone(), embedding_queue.clone(), runtime.clone());
+    let repo_sync = RepoSyncRunner::new(
+        core.clone(),
+        embedding_queue.clone(),
+        runtime.clone(),
+        work_gate.clone(),
+    );
     repo_sync.resume_all().await;
     cairn_init::close_interrupted(&storage).await;
     let polling = runtime.clone();
     let polling_task = repo_sync.start_polling(move || polling.current().repo_poll_interval);
-    let connector_sync = ConnectorRunner::new(core.clone(), embedding_queue.clone(), runtime.clone());
+    let connector_sync = ConnectorRunner::new(
+        core.clone(),
+        embedding_queue.clone(),
+        runtime.clone(),
+        work_gate.clone(),
+    );
     let connector_polling = runtime.clone();
     let connector_task = connector_sync.start_polling(move || connector_polling.current().repo_poll_interval);
     let outbound = outbound::OutboundService::new(core.clone(), config.outbound_allowed_hosts.clone())?;
@@ -657,6 +675,7 @@ async fn build_state(
         event_bus,
         index_queue,
         embedding_queue,
+        work_gate,
         converter,
         repo_sync,
         connector_sync,

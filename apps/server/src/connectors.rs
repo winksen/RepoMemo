@@ -21,8 +21,11 @@ use repomemo_domain::{ConnectorAccessCheck, ConnectorSource, ConnectorSyncReport
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    embedding::EmbeddingQueue, record_workspace_activity, require_workspace_admin, require_workspace_read,
-    require_workspace_write, system::SettingsCell, ApiError, AppState, AuthenticatedSubject, ManagingSubject,
+    embedding::EmbeddingQueue,
+    record_workspace_activity, require_workspace_admin, require_workspace_read, require_workspace_write,
+    system::SettingsCell,
+    work_gate::{Work, WorkGate},
+    ApiError, AppState, AuthenticatedSubject, ManagingSubject,
 };
 
 /// Runs connector syncs in the background, one at a time across the server,
@@ -34,16 +37,23 @@ pub(crate) struct ConnectorRunner {
     running: Arc<Mutex<HashSet<String>>>,
     turns: crate::turns::Turns,
     runtime: Arc<SettingsCell>,
+    gate: WorkGate,
 }
 
 impl ConnectorRunner {
-    pub(crate) fn new(core: RepoMemoCore, embeddings: EmbeddingQueue, runtime: Arc<SettingsCell>) -> Self {
+    pub(crate) fn new(
+        core: RepoMemoCore,
+        embeddings: EmbeddingQueue,
+        runtime: Arc<SettingsCell>,
+        gate: WorkGate,
+    ) -> Self {
         Self {
             core,
             embeddings,
             running: Arc::new(Mutex::new(HashSet::new())),
             turns: Default::default(),
             runtime,
+            gate,
         }
     }
 
@@ -118,8 +128,9 @@ impl ConnectorRunner {
         let job_id = job.id.clone();
         tokio::spawn(async move {
             let turn = runner.turns.take(&source.workspace_id).await;
+            let working = runner.gate.enter(Work::Sync).await;
             let result = runner.core.run_connector_sync(&source.id, &job_id).await;
-            drop(turn);
+            drop((working, turn));
             runner.forget(&source.id);
             runner.finish(&source, actor_user_id.as_deref(), result).await;
         });

@@ -14,6 +14,8 @@ use std::{
 use repomemo_api::{EmbeddingRun, RepoMemoCore};
 use tokio::sync::mpsc;
 
+use crate::work_gate::{Work, WorkGate};
+
 #[derive(Clone)]
 pub struct EmbeddingQueue {
     sender: mpsc::UnboundedSender<String>,
@@ -25,7 +27,7 @@ impl EmbeddingQueue {
     /// Starts the worker on the current Tokio runtime. Up to `concurrency`
     /// workspaces are embedded at once (one by default, so a local embedding
     /// model is not overloaded).
-    pub fn start(core: RepoMemoCore, concurrency: usize) -> Self {
+    pub fn start(core: RepoMemoCore, concurrency: usize, gate: WorkGate) -> Self {
         let (sender, receiver) = mpsc::unbounded_channel();
         let waiting = Arc::new(Mutex::new(HashMap::new()));
         tokio::spawn(run_worker(
@@ -34,6 +36,7 @@ impl EmbeddingQueue {
             sender.clone(),
             receiver,
             concurrency.max(1),
+            gate,
         ));
         Self { sender, waiting, core }
     }
@@ -92,12 +95,14 @@ async fn run_worker(
     sender: mpsc::UnboundedSender<String>,
     mut receiver: mpsc::UnboundedReceiver<String>,
     concurrency: usize,
+    gate: WorkGate,
 ) {
     let permits = Arc::new(tokio::sync::Semaphore::new(concurrency));
     while let Some(workspace_id) = receiver.recv().await {
         let Ok(permit) = permits.clone().acquire_owned().await else {
             break;
         };
+        let working = gate.enter(Work::Embedding).await;
         // Leave the waiting set before running, so chunks indexed during this
         // pass queue another one instead of being dropped.
         if let Ok(mut waiting) = waiting.lock() {
@@ -123,7 +128,7 @@ async fn run_worker(
                     let _ = sender.send(workspace_id);
                 }
             }
-            drop(permit);
+            drop((working, permit));
         });
     }
 }

@@ -539,6 +539,9 @@ pub(crate) struct OfficePreviewsView {
 
 #[derive(Debug, Serialize)]
 pub(crate) struct BackgroundView {
+    /// The kinds of work an administrator paused, and how many pieces of any kind run now (V0.12.142).
+    pub(crate) paused: Vec<&'static str>,
+    pub(crate) running: usize,
     pub(crate) indexing_queued: usize,
     pub(crate) indexing_oldest_queue_seconds: Option<u64>,
     pub(crate) indexing_retries_waiting: usize,
@@ -618,6 +621,8 @@ pub(crate) async fn overview(
         },
         statistics,
         background: BackgroundView {
+            paused: state.work_gate.paused(),
+            running: state.work_gate.running(),
             indexing_queued: state.index_queue.queued_count(),
             indexing_oldest_queue_seconds,
             indexing_retries_waiting,

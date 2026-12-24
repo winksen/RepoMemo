@@ -18,6 +18,7 @@ use repomemo_domain::{ArtifactSummary, IndexingJobStatus};
 use tokio::sync::{Notify, Semaphore};
 
 use crate::embedding::EmbeddingQueue;
+use crate::work_gate::{Work, WorkGate};
 
 /// An attempt that failed for a passing reason ([`is_passing`]) is retried after
 /// each of these delays, then given up on so an unreachable provider is not
@@ -213,7 +214,7 @@ impl IndexQueue {
     ///
     /// Indexing can call a vision provider, so `concurrency` caps how many
     /// artifacts are processed at once instead of one task per upload.
-    pub fn start(core: RepoMemoCore, embeddings: EmbeddingQueue, concurrency: usize) -> Self {
+    pub(crate) fn start(core: RepoMemoCore, embeddings: EmbeddingQueue, concurrency: usize, gate: WorkGate) -> Self {
         let sender = IndexSender::new();
         let queued = Arc::new(Mutex::new(HashSet::new()));
         let manual = ManualIndexes::default();
@@ -224,6 +225,7 @@ impl IndexQueue {
             manual.clone(),
             sender.clone(),
             concurrency.max(1),
+            gate,
         ));
         Self {
             sender,
@@ -386,6 +388,7 @@ async fn run_worker(
     manual: ManualIndexes,
     sender: IndexSender,
     concurrency: usize,
+    gate: WorkGate,
 ) {
     let permits = Arc::new(Semaphore::new(concurrency));
     loop {
@@ -393,6 +396,7 @@ async fn run_worker(
             break;
         };
         let request = sender.next().await;
+        let working = gate.enter(Work::Indexing).await;
         let core = core.clone();
         let embeddings = embeddings.clone();
         let queued = queued.clone();
@@ -423,7 +427,7 @@ async fn run_worker(
                     queue_request(&queued, &sender, &summary, Some(&actor), 0, true);
                 }
             }
-            drop(permit);
+            drop((working, permit));
         });
     }
 }

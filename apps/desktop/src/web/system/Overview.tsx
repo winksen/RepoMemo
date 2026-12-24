@@ -105,8 +105,9 @@ export function OverviewSection({ accessToken }: { accessToken: string }) {
         ]} />
       </section>
       <section className="shared-settings-group">
-        <PanelHeading description={background.indexing_queued + background.repository_syncs_running ? "busy" : "idle"} icon={Activity} title="Background work" />
+        <PanelHeading description={background.paused.length ? `paused: ${background.paused.join(", ")}` : background.indexing_queued + background.repository_syncs_running ? "busy" : "idle"} icon={Activity} title="Background work" />
         <Facts items={[
+          ["Running now", background.running ? count(background.running) : "nothing"],
           ["Files waiting for indexing", count(background.indexing_queued)],
           ["Oldest indexing wait", background.indexing_oldest_queue_seconds === null ? "—" : `${count(background.indexing_oldest_queue_seconds)} seconds`],
           ["Index retries waiting", count(background.indexing_retries_waiting)],

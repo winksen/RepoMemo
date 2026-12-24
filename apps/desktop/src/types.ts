@@ -763,6 +763,9 @@ export interface SystemOverview {
     remote_clone_limit_bytes: number;
   };
   background: {
+    /** The kinds of work an administrator paused, and how many pieces of any kind run now (V0.12.142). */
+    paused: string[];
+    running: number;
     indexing_queued: number;
     indexing_oldest_queue_seconds: number | null;
     indexing_retries_waiting: number;
