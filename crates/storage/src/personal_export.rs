@@ -153,7 +153,7 @@ mod tests {
                     .db
                     .write(
                         "INSERT INTO workspace_tasks (id, workspace_id, title, description, status, priority, created_by_user_id, assignee_user_id, created_at, updated_at) \
-                         VALUES (?1, ?2, ?1, 'secret', 'todo', 'medium', ?3, ?4, ?1, ?1)",
+                         VALUES (?1, ?2, ?1, 'secret', 'open', 'medium', ?3, ?4, ?1, ?1)",
                     )
                     .bind(id)
                     .bind(workspace)

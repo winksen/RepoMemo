@@ -788,3 +788,29 @@ on_both! {
         assert!(storage.list_folders(&workspace).await.unwrap().iter().all(|folder| folder.name != "2026"));
     }
 }
+
+on_both! {
+    async fn a_value_the_product_does_not_know_is_refused_by_the_database(storage) {
+        let (user, workspace, file) = person_workspace_file(storage, "guide.md").await;
+        add_passage(storage, &workspace, &file, "Guide", "Words").await;
+        let task = crate::NewCollaborationTask {
+            title: "First".into(), status: "open".into(), priority: "low".into(), ..Default::default()
+        };
+        storage.create_collaboration_task(&workspace, &user, task).await.unwrap();
+        storage.create_indexing_job(&workspace, None, "reading", None).await.unwrap();
+        storage.create_invitation("b@example.com", "workspace", &workspace, "viewer", &user, 7).await.unwrap();
+        for (table, column, known) in [
+            ("artifacts", "type", "runbook"),
+            ("sources", "type", "folder"),
+            ("symbols", "kind", "class"),
+            ("workspace_tasks", "status", "done"),
+            ("workspace_tasks", "priority", "high"),
+            ("indexing_jobs", "status", "failed"),
+            ("invitations", "role", "member"),
+        ] {
+            let set = |value: &str| storage.db.write(format!("UPDATE {table} SET {column} = '{value}'")).execute();
+            assert_eq!(set(known).await.unwrap(), 1, "{table}.{column}");
+            assert!(set("nonsense").await.is_err(), "{table}.{column}");
+        }
+    }
+}
