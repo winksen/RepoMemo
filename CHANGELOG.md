@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.12.185 (2026-12-24)
+
+Support bundle
+
+### Added
+- *System › Overview › Support bundle* saves one JSON file for the people who help: the version, the settings and which were changed, counts, checks, the state of jobs, and where in the code recent warnings and errors came from. It leaves out every name, address, text and secret, the words of the log lines too.
+
+### Checks
+- The storage tests pass on SQLite, and clippy passes on the storage and server crates.
+- **Not run**: the tests of the server crate and of the web client, and anything on PostgreSQL. CI runs the tests.
+
 ## V0.12.184 (2026-12-24)
 
 Deprecation notices

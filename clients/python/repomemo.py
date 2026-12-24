@@ -1539,6 +1539,12 @@ class RepoMemo:
         """Generates and keeps an AI summary of the repository. POST /v1/repositories/{source_id}/summary"""
         return self._call("POST", f"/v1/repositories/{_part(source_id)}/summary", {}, None, headers)[0]
 
+    def support_bundle(self, *, headers=None):
+        """Support bundle. GET /v1/system/support-bundle
+        Returns bytes.
+        """
+        return self._call("GET", f"/v1/system/support-bundle", {}, None, headers)[0]
+
     def sync_connector(self, source_id, *, headers=None):
         """Sync connector. POST /v1/connectors/{source_id}/sync"""
         return self._call("POST", f"/v1/connectors/{_part(source_id)}/sync", {}, None, headers)[0]

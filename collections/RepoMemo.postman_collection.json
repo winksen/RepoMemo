@@ -3346,6 +3346,25 @@
               }
             },
             {
+              "name": "GET /system/support-bundle",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/system/support-bundle",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "system",
+                    "support-bundle"
+                  ]
+                },
+                "description": "Authentication: auth.\n\nGuards: require_full_system_admin.\n\nResponse: A JSON file (V0.12.185)."
+              }
+            },
+            {
               "name": "GET /system/usage",
               "request": {
                 "method": "GET",

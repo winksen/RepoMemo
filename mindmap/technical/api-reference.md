@@ -93,6 +93,7 @@
 | Method | Path | Authentication | Guards | Request body | Response |
 |---|---|---|---|---|---|
 | GET | `/v1/system/overview` | auth | require_system_admin | — | — |
+| GET | `/v1/system/support-bundle` | auth | require_full_system_admin | — | A JSON file (V0.12.185) |
 | GET | `/v1/system/usage` | auth | require_system_admin | — | UsageResponse |
 | GET | `/v1/system/users` | auth | require_system_admin | — | Vec<SystemUser; `?limit=&cursor=` for pages (V0.12.173) |
 | POST | `/v1/system/service-accounts` | session | require_full_system_admin | CreateServiceAccountRequest (V0.12.179) | CreatedServiceAccount, with the token once |

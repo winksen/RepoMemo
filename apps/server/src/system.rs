@@ -44,10 +44,12 @@ use crate::{
 mod log_views;
 mod overview;
 mod settings;
+mod support;
 mod users;
 pub(crate) use log_views::*;
 pub(crate) use overview::*;
 pub(crate) use settings::*;
+pub(crate) use support::support_bundle;
 pub(crate) use users::*;
 
 // ---------------------------------------------------------------------------

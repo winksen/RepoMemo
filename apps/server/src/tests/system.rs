@@ -3854,3 +3854,53 @@ async fn a_listed_address_registered_after_it_was_listed_is_not_promoted_by_a_re
     assert_eq!(session["is_system_admin"], false);
     let _ = std::fs::remove_dir_all(data_dir);
 }
+
+/// V0.12.185: a bundle says how the server is, and nothing of what people keep in it.
+#[tokio::test]
+async fn a_support_bundle_names_nothing_of_a_workspace() {
+    let data_dir = temp_data_dir("support-bundle");
+    let app = router(ServerConfig::for_test(data_dir.clone())).await.unwrap();
+    let (root, _) = register_account(&app, "bundle-root@example.com").await;
+    let (ada, _) = register_account(&app, "bundle-ada@example.com").await;
+    let workspace = json!({ "name": "Payroll secrets" });
+    let made = app
+        .clone()
+        .oneshot(json_request("POST", "/v1/workspaces", &root, workspace))
+        .await
+        .unwrap();
+    let workspace_id = response_json(made).await["id"].as_str().unwrap().to_owned();
+    let note = json!({ "title": "salaries.md", "content": "Everyone earns the same." });
+    let path = format!("/v1/workspaces/{workspace_id}/artifacts/text");
+    assert!(app
+        .clone()
+        .oneshot(json_request("POST", &path, &root, note))
+        .await
+        .unwrap()
+        .status()
+        .is_success());
+
+    let read = |who: &str| {
+        app.clone()
+            .oneshot(auth_request("GET", "/v1/system/support-bundle", who))
+    };
+    assert_eq!(read(&ada).await.unwrap().status(), 403);
+    let bundle = response_json(read(&root).await.unwrap()).await;
+    assert_eq!(bundle["checks"]["database_answers"], true);
+    assert_eq!(bundle["statistics"]["workspace_count"], 1);
+    assert_eq!(
+        bundle["settings"]["pause_syncs"],
+        json!({ "value": false, "changed": false })
+    );
+    let text = bundle.to_string().to_lowercase();
+    let folder = data_dir.file_name().unwrap().to_str().unwrap().to_lowercase();
+    for hidden in [
+        "payroll",
+        "salaries",
+        "everyone earns",
+        "example.com",
+        &workspace_id,
+        &folder,
+    ] {
+        assert!(!text.contains(hidden), "{hidden}");
+    }
+}

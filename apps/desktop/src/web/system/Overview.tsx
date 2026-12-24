@@ -1,12 +1,16 @@
+import { useState } from "react";
 import { Pulse as Activity, Database, HardDrives as Server, ShieldCheck, Layout as Template, Users, Globe as World } from "@phosphor-icons/react";
-import { getSystemOverview } from "../../lib/sharedApi";
+import { getSupportBundle, getSystemOverview } from "../../lib/sharedApi";
+import { saveBlob } from "../../lib/saveBlob";
 import type { MaintenanceStatus, SystemOverview, SystemTemplateFiles } from "../../types";
 import { Badge } from "../../components/ui/badge";
 import { Table } from "../../components/ui/table";
 import { PanelHeading } from "../../components/ui/panel-heading";
 import { SkeletonList, SkeletonTiles } from "../../components/ui/skeleton";
 import { FigureTiles } from "../../components/blocks";
-import { formatBytes, formatDuration, formatTime } from "../format";
+import { Button } from "../../components/ui/button";
+import { showToast } from "../../components/ui/toast";
+import { apiMessage, formatBytes, formatDuration, formatTime } from "../format";
 import { useSystemData, count, RefreshButton, Facts, BarStrip } from "./shared";
 import { MaintenancePanel } from "./Maintenance";
 import { ReadOnlyPanel } from "./ReadOnly";
@@ -64,6 +68,20 @@ export function TemplatesPanel({ files }: { files: SystemTemplateFiles }) {
   </section>;
 }
 
+/** One file for the people who help, to read before it is sent. */
+function SupportBundleButton({ accessToken }: { accessToken: string }) {
+  const [isBusy, setIsBusy] = useState(false);
+  async function make() {
+    setIsBusy(true);
+    try {
+      const saved = await saveBlob(await getSupportBundle(accessToken), `repomemo-support-${new Date().toISOString().slice(0, 10)}.json`);
+      if (saved) showToast("success", "The bundle is saved. Read it before you send it.");
+    } catch (error) { showToast("error", apiMessage(error, "The bundle could not be made.")); }
+    finally { setIsBusy(false); }
+  }
+  return <Button busy={isBusy} onClick={() => void make()} type="button" variant="secondary">Support bundle</Button>;
+}
+
 export function OverviewSection({ accessToken }: { accessToken: string }) {
   const [overview, isLoading, reload, setOverview] = useSystemData<SystemOverview>(systemKeys.overview(), () => getSystemOverview(accessToken), { refreshMs: 30_000 });
   const setMaintenance = (next: MaintenanceStatus) => setOverview((current) => current ? { ...current, background: { ...current.background, maintenance: next } } : current);
@@ -71,7 +89,7 @@ export function OverviewSection({ accessToken }: { accessToken: string }) {
   const { instance, statistics, storage, background, traffic, protection } = overview;
   const minuteBars = traffic.requests_per_minute_last_hour.map((value, index, all) => ({ label: `${all.length - 1 - index} min ago`, value }));
   return <>
-    <div className="rm-system-toolbar"><span className="shared-muted-copy">Refreshes every 30 seconds.</span><RefreshButton isLoading={isLoading} onClick={() => void reload()} /></div>
+    <div className="rm-system-toolbar"><span className="shared-muted-copy">Refreshes every 30 seconds.</span><SupportBundleButton accessToken={accessToken} /><RefreshButton isLoading={isLoading} onClick={() => void reload()} /></div>
     <FigureTiles tiles={[
       { label: "Users", value: count(statistics.user_count), note: `${count(statistics.users_active_last_7_days)} active this week` },
       { label: "Organizations", value: count(statistics.organization_count), note: `${count(statistics.workspace_count)} workspaces` },

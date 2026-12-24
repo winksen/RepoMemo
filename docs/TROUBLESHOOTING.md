@@ -124,3 +124,7 @@ and the reason, and nothing in the file is used until it is fixed ([DESKTOP_ADMI
 
 **How do I get back to the previous version?** Restore the backup made before the upgrade into a new environment ([DEPLOYMENT.md](DEPLOYMENT.md), § 5);
 a migration that already ran is not undone.
+
+## Asking for help
+
+**System › Overview › Support bundle** saves one JSON file (V0.12.185): the version, the settings and which were changed, counts, the state of jobs and checks, and where in the code recent warnings and errors came from. It holds no text, name or address from a workspace and no secret, and the words of the log lines are left out because they can quote one. Read it before you send it, and add the log lines you are free to share.

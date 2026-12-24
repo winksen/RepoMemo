@@ -353,6 +353,9 @@ pub struct LogRecord {
     pub message: String,
     /// The event's other fields as `name=value` pairs.
     pub fields: String,
+    /// Where in the code it was written (`backup.rs:120`), for the support bundle; not known for a line read from a file.
+    #[serde(skip)]
+    pub place: String,
 }
 
 /// A line of a log file.
@@ -386,6 +389,10 @@ fn record_of(event: &Event<'_>, sequence: u64) -> LogRecord {
         category: category_of(metadata.target()),
         message: truncate(visitor.message),
         fields: truncate(visitor.fields),
+        place: match (metadata.file(), metadata.line()) {
+            (Some(file), Some(line)) => format!("{}:{line}", file.rsplit(['/', '\\']).next().unwrap_or(file)),
+            _ => String::new(),
+        },
     }
 }
 
@@ -726,6 +733,7 @@ pub fn read_log_file(data_dir: &Path, day: &str, query: &LogQuery) -> Result<Vec
                 target: line.target,
                 message: line.message,
                 fields: line.fields,
+                place: String::new(),
             })
         })
         .filter(|record| query.matches(record))
@@ -1008,6 +1016,7 @@ mod tests {
             category: "activity",
             message: "Stored".to_owned(),
             fields: "workspace_id=w".to_owned(),
+            place: String::new(),
         };
         sink.write(&record);
         sink.configure(None);

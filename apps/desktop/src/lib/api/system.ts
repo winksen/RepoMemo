@@ -23,6 +23,12 @@ export function getSystemOverview(accessToken: string): Promise<SystemOverview> 
   return request<SystemOverview>("/v1/system/overview", {}, accessToken);
 }
 
+/** What a server says of itself for support (V0.12.185), as a file: figures and settings, no names, addresses or secrets. */
+export async function getSupportBundle(accessToken: string): Promise<Blob> {
+  const bundle = await request<Record<string, unknown>>("/v1/system/support-bundle", {}, accessToken);
+  return new Blob([JSON.stringify(bundle, null, 2)], { type: "application/json" });
+}
+
 export function getSystemUsage(accessToken: string, days: number): Promise<SystemUsage> {
   return request<SystemUsage>(`/v1/system/usage?days=${days}`, {}, accessToken);
 }
