@@ -262,6 +262,111 @@ async fn a_server_moves_from_sqlite_to_postgres_whole_or_not_at_all() {
     .await;
 }
 
+/// Sends a workspace of `from` to a new workspace of `to`, as an archive does: the records as JSON, and each stored file. Returns
+/// what was sent and the workspace it became.
+async fn send(
+    from: &StorageEngine,
+    workspace: &str,
+    to: &StorageEngine,
+) -> (repomemo_domain::WorkspaceArchiveData, String) {
+    let sent = from.export_workspace_data(workspace).await.unwrap();
+    for (hash, _) in sent.stored_files() {
+        let bytes = from.read_blob(hash).await.unwrap();
+        to.store_blob(hash, &bytes, None).await.unwrap();
+    }
+    let read = serde_json::from_slice(&serde_json::to_vec(&sent).unwrap()).unwrap();
+    let person = match to.find_user_by_email("mover@example.com").await.unwrap() {
+        Some(user) => user.id,
+        None => to.create_user("mover@example.com", "Mover", "hash").await.unwrap().id,
+    };
+    let there = to.create_workspace("Arrived").await.unwrap().id;
+    to.import_workspace_data(&there, &person, &read).await.unwrap();
+    (sent, there)
+}
+
+/// With a PostgreSQL named, an archive goes there and comes back; without one, both servers are on SQLite.
+#[tokio::test]
+async fn an_archive_crosses_between_databases_with_nothing_lost() {
+    let (first, dir) = sqlite_engine().await;
+    let (_, workspace, file) = person_workspace_file(&first, "Étude du port ☕.md").await;
+    first.create_folder(&workspace, None, "Études", None).await.unwrap();
+    first
+        .create_memory_card(&workspace, "L’accès", "Fermé à 18 h.", "user", Some(0.25), &[])
+        .await
+        .unwrap();
+    first
+        .create_glossary_term(
+            &workspace,
+            "Quai",
+            &["Dock".to_owned()],
+            "Où l’on accoste.",
+            &[],
+            true,
+            None,
+        )
+        .await
+        .unwrap();
+    // Somebody who left, and whose name was taken off what they wrote.
+    let gone = first
+        .create_user("gone@example.com", "Gone Person", "hash")
+        .await
+        .unwrap()
+        .id;
+    first
+        .create_artifact_comment(&workspace, &file, &gone, "À relire")
+        .await
+        .unwrap();
+    first.deactivate_user(&gone).await.unwrap();
+    first.anonymize_user(&gone).await.unwrap();
+
+    let postgres = postgres_engine().await;
+    let (other, other_dir) = sqlite_engine().await;
+    let second = postgres.as_ref().map_or(&other, |found| &found.engine);
+    let (sent, there) = send(&first, &workspace, second).await;
+    let (returned, back) = send(second, &there, &first).await;
+    let last = first.export_workspace_data(&back).await.unwrap();
+
+    let text = serde_json::to_string(&sent).unwrap();
+    assert!(
+        !text.contains("Gone Person") && !text.contains("gone@example.com") && !text.contains("anonymized.invalid")
+    );
+    assert_eq!(sent.comments[0].author.email, None);
+    // Everything but the ids, which are new on every server, and the names a comment or a card gathers on its way.
+    let kept = |data: &repomemo_domain::WorkspaceArchiveData| {
+        let artifact = &data.artifacts[0];
+        let card = &data.memory_cards[0];
+        let term = &data.work.glossary[0];
+        (
+            data.counts(0),
+            data.folders[0].name.clone(),
+            (
+                artifact.title.clone(),
+                artifact.path.clone(),
+                artifact.content_hash.clone(),
+                artifact.metadata["kept"].clone(),
+            ),
+            (
+                card.title.clone(),
+                card.body_markdown.clone(),
+                card.confidence,
+                card.created_at.clone(),
+            ),
+            (term.term.clone(), term.synonyms.clone(), term.definition.clone()),
+        )
+    };
+    assert_eq!(kept(&sent), kept(&returned));
+    assert_eq!(kept(&sent), kept(&last));
+    assert!(last.comments[0].body.contains("À relire"), "{}", last.comments[0].body);
+
+    if let Some(postgres) = postgres {
+        postgres.finish().await;
+    }
+    other.close().await;
+    first.close().await;
+    let _ = std::fs::remove_dir_all(other_dir);
+    let _ = std::fs::remove_dir_all(dir);
+}
+
 /// Needs `pg_dump` and `pg_restore`, of the database's version or later, on the `PATH`.
 #[tokio::test]
 async fn a_dump_of_postgres_is_restored_into_an_empty_schema() {
