@@ -4666,7 +4666,7 @@
                     "members"
                   ]
                 },
-                "description": "Authentication: auth.\n\nGuards: require_organization_read.\n\nResponse: Vec<OrganizationMember."
+                "description": "Authentication: auth.\n\nGuards: require_organization_read.\n\nResponse: Vec<OrganizationMember; `?limit=&cursor=` for pages (V0.12.166)."
               }
             },
             {

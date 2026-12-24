@@ -162,7 +162,8 @@ pub(crate) async fn list_organization_members(
     subject: AuthenticatedSubject,
     State(state): State<AppState>,
     Path(organization_id): Path<String>,
-) -> Result<Json<Vec<OrganizationMember>>, ApiError> {
+    Query(page): Query<ListPage>,
+) -> Result<(HeaderMap, Json<Vec<OrganizationMember>>), ApiError> {
     require_organization_read(&state, &subject, &organization_id).await?;
     // The member list names people beyond the workspaces a limited token was given.
     if subject.token.as_ref().is_some_and(|grant| grant.workspaces.is_some()) {
@@ -170,12 +171,12 @@ pub(crate) async fn list_organization_members(
             "A token limited to some workspaces cannot list the organization's members.",
         ));
     }
-    state
+    let listed = state
         .storage
         .list_organization_members(&organization_id)
         .await
-        .map(Json)
-        .map_err(ApiError::internal)
+        .map_err(ApiError::internal)?;
+    page.of(listed, |member| &member.user.id)
 }
 
 pub(crate) async fn upsert_organization_member(

@@ -209,7 +209,7 @@
 | PUT | `/v1/organizations/{organization_id}/cairn` | session or admin token | organization owner or admin, or require_cairn_admin | `{enabled_model_ids, default_model_id, agent_mode, expected_version}` | OrganizationCairnSettings |
 | PUT | `/v1/organizations/{organization_id}` | managing | require_organization_owner | UpdateOrganizationRequest (name, description, icon) | Organization |
 | GET | `/v1/organizations/{organization_id}/overview` | auth | require_organization_read | — | OrganizationOverviewResponse |
-| GET | `/v1/organizations/{organization_id}/members` | auth | require_organization_read | — | Vec<OrganizationMember |
+| GET | `/v1/organizations/{organization_id}/members` | auth | require_organization_read | — | Vec<OrganizationMember; `?limit=&cursor=` for pages (V0.12.166) |
 | PUT | `/v1/organizations/{organization_id}/members` | managing | require_organization_admin | UpsertOrganizationMemberRequest | OrganizationMember |
 | GET | `/v1/organizations/{organization_id}/invitations` | auth | require_organization_admin | — | Vec<Invitation |
 | POST | `/v1/organizations/{organization_id}/invitations` | managing | require_organization_admin | CreateInvitationRequest | CreatedInvitation |
