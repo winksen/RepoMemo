@@ -303,7 +303,7 @@ mod tests {
             storage.set_upkeep_enabled(&workspace, true).await.unwrap();
             assert_eq!(storage.workspaces_due_for_upkeep("2026-12-01").await.unwrap(), std::slice::from_ref(&workspace));
             assert!(storage.asked_questions_since(&workspace, "2026-12-01", 5).await.unwrap().is_empty());
-            assert!(storage.due_agent_routines("2026-12-01").await.unwrap().is_empty());
+            assert!(storage.due_agent_routines(Utc::now()).await.unwrap().is_empty());
             assert_eq!(storage.routine_event_files(&workspace, "files_indexed", None, "2000").await.unwrap().1, 0);
             storage.add_agent_correction(&workspace, &user, Some(&chat.id), None, "No, it is blue.").await.unwrap();
             assert_eq!(storage.open_agent_corrections(&workspace, &user, 5).await.unwrap().len(), 1);

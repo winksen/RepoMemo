@@ -98,10 +98,11 @@ impl StorageEngine {
         } else if routine.event_folder_id.is_some() {
             repomemo_domain::bail_invalid!("A folder only goes with an event.");
         }
+        let today = self.person_today(&routine.owner_id).await?;
         let next = if routine.event_kind.is_some() {
-            Some(Utc::now().format("%Y-%m-%d").to_string())
+            Some(today.to_string())
         } else {
-            next_run_on_or_after(&routine.schedule, Utc::now().date_naive())
+            next_run_on_or_after(&routine.schedule, today)
         };
         let Some(next) = next else {
             repomemo_domain::bail_invalid!("That schedule never runs.");
@@ -170,16 +171,24 @@ impl StorageEngine {
         Ok(())
     }
 
-    /// The active routines whose date has come, oldest first.
-    pub async fn due_agent_routines(&self, today: &str) -> Result<Vec<AgentRoutine>> {
+    /// The active routines whose date has come where their owner is, oldest first.
+    pub async fn due_agent_routines(&self, now: chrono::DateTime<Utc>) -> Result<Vec<AgentRoutine>> {
         let archived = dialect::json_text(self.db.backend(), "settings_json", "$.archived_at");
         let rows = self.db.read(format!(
             "{SELECT} WHERE routine.state = 'active' AND routine.event_kind IS NULL AND routine.next_run_date <= ?1 AND routine.workspace_id NOT IN (SELECT id FROM workspaces WHERE {archived} IS NOT NULL) ORDER BY routine.next_run_date, routine.created_at, routine.id LIMIT 50"
         ))
-        .bind(today)
+        .bind(crate::zones::latest_day(now).to_string())
         .fetch_all()
         .await?;
-        Ok(rows.iter().map(routine_from).collect::<Result<_, _>>()?)
+        let mut due = Vec::new();
+        for routine in rows.iter().map(routine_from) {
+            let routine = routine?;
+            let zone = self.user_time_zone(&routine.owner_id).await?;
+            if routine.next_run_date <= day_in(zone.as_deref(), now).to_string() {
+                due.push(routine);
+            }
+        }
+        Ok(due)
     }
 
     /// The active routines that run on an event.
@@ -307,7 +316,8 @@ impl StorageEngine {
     /// Resumes a routine from its next date, with its failures forgotten.
     pub async fn resume_agent_routine(&self, routine_id: &str) -> Result<AgentRoutine> {
         let routine = self.get_agent_routine(routine_id).await?;
-        let next = next_run_on_or_after(&routine.schedule, Utc::now().date_naive()).unwrap_or(routine.next_run_date);
+        let next = next_run_on_or_after(&routine.schedule, self.person_today(&routine.owner_id).await?)
+            .unwrap_or(routine.next_run_date);
         self.db.write(
             "UPDATE agent_routines SET state = 'active', pause_reason = NULL, failures = 0, next_run_date = ?2 WHERE id = ?1",
         )
@@ -328,7 +338,7 @@ impl StorageEngine {
         failure: &str,
     ) -> Result<AgentRoutine> {
         let routine = self.get_agent_routine(routine_id).await?;
-        let today = Utc::now().date_naive();
+        let today = self.person_today(&routine.owner_id).await?;
         let tomorrow = today.succ_opt().unwrap_or(today);
         let next = next_run_on_or_after(&routine.schedule, tomorrow).unwrap_or(routine.next_run_date.clone());
         let failures = if succeeded { 0 } else { routine.failures + 1 };

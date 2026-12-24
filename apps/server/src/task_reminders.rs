@@ -29,7 +29,7 @@ fn zoned(at: DateTime<Utc>, time_zone: Option<&str>) -> Option<jiff::Zoned> {
 
 /// "Today" for a person (V0.11.424): the day `now` falls on in their IANA time zone, or in UTC when they have none.
 pub(crate) fn today_in(time_zone: Option<&str>, now: DateTime<Utc>) -> String {
-    zoned(now, time_zone).map_or_else(|| now.format("%Y-%m-%d").to_string(), |at| at.date().to_string())
+    repomemo_storage::day_in(time_zone, now).to_string()
 }
 
 /// What a task's due date says about it at a moment, for a person in `time_zone`: `due`, `overdue` or nothing yet.

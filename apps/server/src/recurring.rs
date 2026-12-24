@@ -18,10 +18,7 @@ async fn creator_still_here(state: &AppState, user_id: &str, workspace_id: &str)
 
 /// Makes the tasks that are owed today, tells their assignees and writes them to the activity feed. Returns how many were made.
 pub(crate) async fn make_due(state: &AppState) -> anyhow::Result<usize> {
-    let tasks = state
-        .storage
-        .make_due_recurring_tasks(chrono::Utc::now().date_naive())
-        .await?;
+    let tasks = state.storage.make_due_recurring_tasks(chrono::Utc::now()).await?;
     for task in &tasks {
         // The person who set the schedule up may have left: then what it does today is nobody's doing (V0.11.244).
         let creator = creator_still_here(state, &task.created_by.id, &task.workspace_id).await;

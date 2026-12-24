@@ -146,13 +146,14 @@ const SELECT_RECURRING: &str = r#"
            recurring.weekday, recurring.day_of_month, recurring.start_date, recurring.missed_policy, recurring.status,
            recurring.processed_through, recurring.created_at, recurring.updated_at, recurring.stopped_at,
            assignee.id AS assignee_id, assignee.display_name AS assignee_name, assignee.email AS assignee_email,
-           creator.id AS creator_id, creator.display_name AS creator_name, creator.email AS creator_email,
+           creator.id AS creator_id, creator.display_name AS creator_name, creator.email AS creator_email, creator.time_zone AS creator_zone,
            (SELECT COUNT(*) FROM recurring_occurrences AS made WHERE made.recurring_id = recurring.id AND made.outcome = 'created') AS made_count
     FROM recurring_tasks AS recurring
     LEFT JOIN users AS assignee ON assignee.id = recurring.assignee_user_id
     LEFT JOIN users AS creator ON creator.id = recurring.created_by_user_id"#;
 
-fn recurring_from(row: &db::DbRow, today: NaiveDate) -> Result<RecurringTask, sqlx::Error> {
+fn recurring_from(row: &db::DbRow) -> Result<RecurringTask, sqlx::Error> {
+    let today = day_in(row.get::<Option<String>>("creator_zone")?.as_deref(), Utc::now());
     let schedule = schedule_of(row)?;
     let status: String = row.get("status")?;
     let upcoming = if status == "stopped" {
@@ -190,10 +191,6 @@ fn recurring_from(row: &db::DbRow, today: NaiveDate) -> Result<RecurringTask, sq
     })
 }
 
-fn today() -> NaiveDate {
-    Utc::now().date_naive()
-}
-
 impl StorageEngine {
     pub async fn list_recurring_tasks(&self, workspace_id: &str) -> Result<Vec<RecurringTask>> {
         let by_title = dialect::ci(self.db.backend(), "recurring.title");
@@ -203,11 +200,7 @@ impl StorageEngine {
         .bind(workspace_id)
         .fetch_all()
         .await?;
-        let today = today();
-        Ok(rows
-            .iter()
-            .map(|row| recurring_from(row, today))
-            .collect::<Result<_, _>>()?)
+        Ok(rows.iter().map(recurring_from).collect::<Result<_, _>>()?)
     }
 
     pub async fn get_recurring_task(&self, recurring_id: &str) -> Result<RecurringTask> {
@@ -216,7 +209,7 @@ impl StorageEngine {
             .bind(recurring_id)
             .fetch_optional()
             .await?
-            .map(|row| recurring_from(&row, today()))
+            .map(|row| recurring_from(&row))
             .transpose()?
             .ok_or_else(|| repomemo_domain::not_found!("Recurring task was not found."))
     }
@@ -352,7 +345,11 @@ impl StorageEngine {
             repomemo_domain::bail_conflict!("A stopped recurring task cannot be started again; make a new one.");
         }
         let now = Utc::now().to_rfc3339();
-        let yesterday = (today() - Duration::days(1)).format("%Y-%m-%d").to_string();
+        let today = match &current.created_by {
+            Some(creator) => self.person_today(&creator.id).await?,
+            None => Utc::now().date_naive(),
+        };
+        let yesterday = (today - Duration::days(1)).format("%Y-%m-%d").to_string();
         self.db.write(
             "UPDATE recurring_tasks SET status = ?2,
                 processed_through = CASE WHEN ?2 = 'active' AND processed_through < ?3 THEN ?3 ELSE processed_through END,
@@ -368,26 +365,30 @@ impl StorageEngine {
         self.get_recurring_task(recurring_id).await
     }
 
-    /// Makes the tasks that are owed for every active schedule up to `today`. Returns the tasks made, so the caller can tell
+    /// Makes the tasks that are owed for every active schedule up to the day `now` is for whoever set it up. Returns the tasks made, so the caller can tell
     /// their assignees. Each schedule is one transaction: its occurrence records, its tasks and the date it has been looked at
     /// through are written together, so a crash leaves nothing half made and a second pass makes nothing again.
-    pub async fn make_due_recurring_tasks(&self, today: NaiveDate) -> Result<Vec<CollaborationTask>> {
+    pub async fn make_due_recurring_tasks(&self, now: chrono::DateTime<Utc>) -> Result<Vec<CollaborationTask>> {
         let archived = dialect::json_text(self.db.backend(), "settings_json", "$.archived_at");
-        let today_text = today.format("%Y-%m-%d").to_string();
         let due = self.db.read(format!(
             "{SELECT_RECURRING} WHERE recurring.status = 'active' AND recurring.processed_through < ?1 AND recurring.workspace_id NOT IN (SELECT id FROM workspaces WHERE {archived} IS NOT NULL) ORDER BY recurring.created_at ASC, recurring.id"
         ))
-        .bind(&today_text)
+        .bind(crate::zones::latest_day(now).to_string())
         .fetch_all()
         .await?;
         let mut made = Vec::new();
         for row in &due {
+            let today = day_in(row.get::<Option<String>>("creator_zone")?.as_deref(), now);
+            let today_text = today.to_string();
             let id: String = row.get("id")?;
             let workspace_id: String = row.get("workspace_id")?;
             let schedule = schedule_of(row)?;
             let policy: String = row.get("missed_policy")?;
             let through: String = row.get("processed_through")?;
             let after = NaiveDate::parse_from_str(&through, "%Y-%m-%d").ok();
+            if after.is_some_and(|after| after >= today) {
+                continue;
+            }
             let pending = occurrence_dates(&schedule, after, today, LOOK_BACK_LIMIT);
             let make_date = match (policy.as_str(), pending.last()) {
                 ("skip", Some(last)) if *last == today => Some(*last),

@@ -520,8 +520,7 @@ async fn notify(state: &AppState, routine: &AgentRoutine, title: &str, body: &st
 
 /// Runs the routines whose date has come. Returns how many ran.
 pub(crate) async fn run_due(state: &AppState) -> anyhow::Result<usize> {
-    let today = chrono::Utc::now().format("%Y-%m-%d").to_string();
-    let due = state.storage.due_agent_routines(&today).await?;
+    let due = state.storage.due_agent_routines(chrono::Utc::now()).await?;
     for routine in &due {
         run_routine(state, routine).await;
     }
