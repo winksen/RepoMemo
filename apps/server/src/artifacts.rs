@@ -108,7 +108,8 @@ pub(crate) async fn list_folders(
     subject: AuthenticatedSubject,
     State(state): State<AppState>,
     Path(workspace_id): Path<String>,
-) -> Result<Json<Vec<Folder>>, ApiError> {
+    Query(page): Query<ListPage>,
+) -> Result<(HeaderMap, Json<Vec<Folder>>), ApiError> {
     require_workspace_read(&state, &subject, &workspace_id).await?;
     let mut folders = state
         .storage
@@ -124,7 +125,7 @@ pub(crate) async fn list_folders(
     for folder in &mut folders {
         folder.closed_to_cairn = closed.contains(&folder.id);
     }
-    Ok(Json(folders))
+    page.of(folders, |folder| &folder.id)
 }
 
 pub(crate) async fn create_folder(

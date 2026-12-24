@@ -243,7 +243,7 @@
 | Method | Path | Authentication | Guards | Request body | Response |
 |---|---|---|---|---|---|
 | GET | `/v1/workspaces/{workspace_id}/artifacts` | auth | require_workspace_read | — | Vec<SharedArtifactSummary |
-| GET | `/v1/workspaces/{workspace_id}/folders` | auth | require_workspace_read | — | Vec<Folder |
+| GET | `/v1/workspaces/{workspace_id}/folders` | auth | require_workspace_read | — | Vec<Folder; `?limit=&cursor=` for pages (V0.12.167) |
 | POST | `/v1/workspaces/{workspace_id}/folders` | auth | require_workspace_write | CreateFolderRequest | Folder |
 | PUT | `/v1/artifacts/{artifact_id}/folder` | auth | require_workspace_write | MoveArtifactRequest | SharedArtifactSummary |
 | GET | `/v1/artifacts/{artifact_id}/file` | auth | require_workspace_read | — | — |

@@ -5608,7 +5608,7 @@
                     "folders"
                   ]
                 },
-                "description": "Authentication: auth.\n\nGuards: require_workspace_read.\n\nResponse: Vec<Folder."
+                "description": "Authentication: auth.\n\nGuards: require_workspace_read.\n\nResponse: Vec<Folder; `?limit=&cursor=` for pages (V0.12.167)."
               }
             },
             {
