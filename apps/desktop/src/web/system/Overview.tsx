@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { Pulse as Activity, Database, HardDrives as Server, ShieldCheck, Layout as Template, Users, Globe as World } from "@phosphor-icons/react";
+import { Pulse as Activity, Database, HardDrives as Server, ShieldCheck, Layout as Template, Users, Globe as World, Warning } from "@phosphor-icons/react";
 import { getSupportBundle, getSystemOverview } from "../../lib/sharedApi";
 import { saveBlob } from "../../lib/saveBlob";
 import type { MaintenanceStatus, SystemOverview, SystemTemplateFiles } from "../../types";
@@ -91,6 +91,10 @@ export function OverviewSection({ accessToken }: { accessToken: string }) {
   const minuteBars = traffic.requests_per_minute_last_hour.map((value, index, all) => ({ label: `${all.length - 1 - index} min ago`, value }));
   return <>
     <div className="rm-system-toolbar"><span className="shared-muted-copy">Refreshes every 30 seconds.</span><SupportBundleButton accessToken={accessToken} /><RefreshButton isLoading={isLoading} onClick={() => void reload()} /></div>
+    {overview.problems.length ? <section className="shared-settings-group" role="status">
+      <PanelHeading icon={Warning} title="Needs attention" />
+      <ul>{overview.problems.map((problem) => <li key={problem}>{problem}</li>)}</ul>
+    </section> : null}
     <FigureTiles tiles={[
       { label: "Users", value: count(statistics.user_count), note: `${count(statistics.users_active_last_7_days)} active this week` },
       { label: "Organizations", value: count(statistics.organization_count), note: `${count(statistics.workspace_count)} workspaces` },

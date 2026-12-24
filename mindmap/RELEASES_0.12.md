@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.12 (data foundations)
 
-> **Current:** `V0.12.192` (2026-12-24) · **Next:** the first 🔜 row below
+> **Current:** `V0.12.193` (2026-12-24) · **Next:** the first 🔜 row below
 
 > **Theme:** One storage layer on SQLite and PostgreSQL, safe under many writers, with durable jobs, files that can live elsewhere, and an API a script can rely on · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -216,7 +216,7 @@
 | **V0.12.190** | 🧪 2026-12-24 | DH. A server that explains itself | ✨ | Metrics by route and job | Add request, query, queue and provider histograms to the metrics endpoint | The Prometheus example graphs p95 by route |
 | **V0.12.191** | 🧪 2026-12-24 | DH. A server that explains itself | ✨ | Dashboards for Grafana | Ship a dashboard and alert rules matching the metrics | It opens with figures on the example stack |
 | **V0.12.192** | 🧪 2026-12-24 | DH. A server that explains itself | ✨ | Traces for operators | Export spans to an OpenTelemetry collector when an address is set | One slow search shows its database and provider time |
-| **V0.12.193** | 🔜 | DH. A server that explains itself | 🔧 | Readiness says what is missing | Name the failing dependency in the readiness answer for an administrator | A full disk and an unreachable database read differently |
+| **V0.12.193** | 🧪 2026-12-24 | DH. A server that explains itself | 🔧 | Readiness says what is missing | Name the failing dependency in the readiness answer for an administrator | A full disk and an unreachable database read differently |
 | **V0.12.194** | 🔜 | DH. A server that explains itself | 🔧 | Disk forecast | Estimate when the disk fills from the last thirty days | System warns two weeks ahead on steady growth |
 | **V0.12.195** | 🔜 | DH. A server that explains itself | 🔧 | Clock checked | Compare the server's clock with the database's and the identity provider's | A clock five minutes off is named before sign-in fails for it |
 | **V0.12.196** | 🔜 | DH. A server that explains itself | 🔧 | Graceful stop finishes writes | Stop taking work, finish or return leased jobs, then close the database | A restart during a busy import loses nothing and logs what was returned |

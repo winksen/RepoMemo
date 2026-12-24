@@ -467,6 +467,8 @@ pub(crate) fn describe_agent(agent: &str) -> String {
 
 #[derive(Debug, Serialize)]
 pub(crate) struct OverviewResponse {
+    /// What needs an administrator now, a sentence each (V0.12.193).
+    pub(crate) problems: Vec<String>,
     pub(crate) instance: InstanceView,
     pub(crate) statistics: SystemStatistics,
     pub(crate) storage: StorageView,
@@ -617,6 +619,7 @@ pub(crate) async fn overview(
     let (indexing_oldest_queue_seconds, indexing_retries_waiting, indexing_retries_scheduled) =
         state.index_queue.queue_metrics();
     Ok(Json(OverviewResponse {
+        problems: crate::attention::problems(&state),
         instance: InstanceView {
             info: (*state.instance).clone(),
             uptime_seconds: state.instance.started.elapsed().as_secs(),

@@ -15,7 +15,7 @@ repomemo-console status
 | Signal | Healthy | If not |
 |---|---|---|
 | `/health` | 200, `status: ok`, the `version` you expect, `setup_required: false` | No answer: the process or the proxy is down (§ 2). `setup_required: true` on a server that had accounts: it is looking at a new, empty environment ([Troubleshooting](TROUBLESHOOTING.md)) |
-| `/health/ready` | 200 | 503: the database does not answer; read the logs, check the disk and the data folder |
+| `/health/ready` | 200 | 503: the database does not answer; read the logs, check the disk and the data folder. Asked with an administrator's token, `problems` names what else is wrong, such as a full disk |
 | `status` | version, uptime, free disk above the floor, queues draining, a recent backup | Act on whichever line is off: disk (§ 5), backup (§ 6), queues (§ 4) |
 | Containers | `docker compose ps` shows every service `healthy` | `docker compose logs <service>` for the one that is not |
 

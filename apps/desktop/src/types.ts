@@ -721,6 +721,8 @@ export interface SystemClient {
 }
 
 export interface SystemOverview {
+  /** What needs an administrator now, a sentence each (V0.12.193). */
+  problems: string[];
   instance: {
     service_name: string;
     version: string;

@@ -398,7 +398,7 @@
                 "ready"
               ]
             },
-            "description": "Authentication: public.\n\nResponse: ReadinessResponse.",
+            "description": "Authentication: public.\n\nResponse: ReadinessResponse; an administrator is told what needs attention in `problems` (V0.12.193).",
             "auth": {
               "type": "noauth"
             }

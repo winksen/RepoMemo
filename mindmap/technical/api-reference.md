@@ -25,7 +25,7 @@
 | Method | Path | Authentication | Guards | Request body | Response |
 |---|---|---|---|---|---|
 | GET | `/health` | public | — | — | HealthResponse |
-| GET | `/health/ready` | public | — | — | ReadinessResponse |
+| GET | `/health/ready` | public | — | — | ReadinessResponse; an administrator is told what needs attention in `problems` (V0.12.193) |
 | GET | `/v1/setup` | public | — | — | SetupStatus |
 | POST | `/v1/setup/verify-code` | public | — | VerifyCodeRequest | status |
 | POST | `/v1/setup/admin` | public | — | CreateAdminRequest | TokenResponse |

@@ -14,6 +14,7 @@ mod ai_access;
 mod ai_admin;
 mod approvals;
 mod artifacts;
+mod attention;
 mod audit_export;
 mod auth;
 mod avatars;
@@ -333,6 +334,9 @@ pub struct HealthResponse {
 pub struct ReadinessResponse {
     pub status: &'static str,
     pub database: &'static str,
+    /// What an administrator should see to; left out for everybody else.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub problems: Vec<String>,
 }
 
 /// The whole application. With `config.data_dir` set the environment is
@@ -866,13 +870,21 @@ async fn openapi(_subject: AuthenticatedSubject) -> impl IntoResponse {
 }
 
 /// Readiness for load balancers and orchestrators: the database answers.
-async fn readiness(State(state): State<AppState>) -> (StatusCode, Json<ReadinessResponse>) {
+async fn readiness(
+    subject: Result<AuthenticatedSubject, ApiError>,
+    State(state): State<AppState>,
+) -> (StatusCode, Json<ReadinessResponse>) {
+    let problems = match subject {
+        Ok(subject) if system::require_full_system_admin(&subject).is_ok() => attention::problems(&state),
+        _ => Vec::new(),
+    };
     match state.storage.ping().await {
         Ok(()) => (
             StatusCode::OK,
             Json(ReadinessResponse {
                 status: "ready",
                 database: "ok",
+                problems,
             }),
         ),
         Err(error) => {
@@ -882,6 +894,7 @@ async fn readiness(State(state): State<AppState>) -> (StatusCode, Json<Readiness
                 Json(ReadinessResponse {
                     status: "unavailable",
                     database: "unavailable",
+                    problems,
                 }),
             )
         }
