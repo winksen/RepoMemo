@@ -468,6 +468,8 @@ pub(crate) struct OverviewResponse {
     pub(crate) logs: LogsView,
     /// The operator's folder of templates, and what became of its files (V0.2.189).
     pub(crate) template_files: crate::templates::TemplateFiles,
+    /// A release newer than this server, when an administrator asked to look for one (V0.12.186).
+    pub(crate) newer_version: Option<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -678,6 +680,7 @@ pub(crate) async fn overview(
             buffered: logs::buffer().map_or(0, |buffer| buffer.len()),
         },
         template_files: (*state.template_files).clone(),
+        newer_version: state.newer_version.lock().ok().and_then(|version| version.clone()),
     }))
 }
 

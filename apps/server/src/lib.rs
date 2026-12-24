@@ -66,6 +66,7 @@ mod mfa;
 mod migrate_db;
 mod milestones;
 mod my_work;
+mod newer_version;
 mod onboarding;
 mod organization_cairn;
 mod organization_templates;
@@ -262,6 +263,7 @@ struct AppState {
     backup_copy_dir: Option<PathBuf>,
     /// The templates the operator's folder added, and the files it left out (V0.2.189).
     template_files: Arc<templates::TemplateFiles>,
+    newer_version: newer_version::Newer,
     event_bus: WorkspaceEventBus,
     index_queue: IndexQueue,
     work_gate: work_gate::WorkGate,
@@ -688,6 +690,7 @@ async fn build_state(
         backup_key_use: Default::default(),
         backup_copy_dir: config.backup_copy_dir.clone(),
         template_files: Arc::new(template_files),
+        newer_version: Default::default(),
         event_bus,
         index_queue,
         embedding_queue,
@@ -714,6 +717,7 @@ async fn build_state(
     };
     workspace_import::resume(&state).await;
     let maintenance_task = maintenance::start(state.clone());
+    let newer_version_task = newer_version::start(state.clone());
     Ok((
         state,
         vec![
@@ -722,6 +726,7 @@ async fn build_state(
             outbound_task,
             file_move_task,
             maintenance_task,
+            newer_version_task,
             mail_task,
         ],
     ))

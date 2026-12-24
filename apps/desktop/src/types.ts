@@ -801,6 +801,8 @@ export interface SystemOverview {
   logs: { capturing: boolean; buffered: number };
   /** The operator's folder of workspace templates and what became of its files. */
   template_files: SystemTemplateFiles;
+  /** A release newer than the server; null when there is none or nobody asked to look. */
+  newer_version: string | null;
 }
 
 /** What REPOMEMO_TEMPLATES_DIR gave: the templates it added and the files it left out, each with why. */

@@ -183,6 +183,7 @@ pub(crate) const SETTINGS: &[SettingSpec] = &[
     SettingSpec { key: "pause_indexing", group: "Background", label: "Pause indexing", description: "New and changed files wait and cannot be found by their text until this is off. A file that is being indexed is finished. Pause all three kinds before an upgrade: when the overview says nothing is running, the server can stop with nothing half done.", kind: SettingKind::Boolean, min: 0, max: 1, unit: "", options: &[] },
     SettingSpec { key: "pause_embeddings", group: "Background", label: "Pause search vectors", description: "No passages are sent to the embedding provider. Search still finds words.", kind: SettingKind::Boolean, min: 0, max: 1, unit: "", options: &[] },
     SettingSpec { key: "pause_syncs", group: "Background", label: "Pause syncs", description: "Linked repositories and trackers are not synced. A sync that is running is finished; one that is asked for waits.", kind: SettingKind::Boolean, min: 0, max: 1, unit: "", options: &[] },
+    SettingSpec { key: "update_check", group: "Background", label: "Look for newer versions", description: "Once a day the server asks github.com for the newest release and shows it in System › Overview. It sends nothing about itself.", kind: SettingKind::Boolean, min: 0, max: 0, unit: "", options: &[] },
     SettingSpec { key: "job_retention_days", group: "Background", label: "Job history", description: "Finished jobs are kept this long. 0 keeps them forever.", kind: SettingKind::Integer, min: 0, max: 3_650, unit: "days", options: &[] },
     SettingSpec { key: "index_retry_hours", group: "Background", label: "Failed indexing retry", description: "How often indexing that failed for good is tried again.", kind: SettingKind::Integer, min: 1, max: 720, unit: "hours", options: &[] },
     SettingSpec { key: "log_level", group: "Logging", label: "Default level", description: "Applies to the server itself and to every source not listed below. Debug and trace are verbose and can include request details: use them briefly. Changing any level here replaces a RUST_LOG filter set in the environment.", kind: SettingKind::Choice, min: 0, max: 0, unit: "", options: LEVEL_OPTIONS },
@@ -240,6 +241,7 @@ pub(crate) fn read_setting(settings: &RuntimeSettings, key: &str) -> Value {
         "pause_indexing" => json!(settings.pause_indexing),
         "pause_embeddings" => json!(settings.pause_embeddings),
         "pause_syncs" => json!(settings.pause_syncs),
+        "update_check" => json!(settings.update_check),
         "job_retention_days" => json!(maintenance.job_retention_days),
         "index_retry_hours" => json!(maintenance.index_retry_interval.as_secs() / 3600),
         "system_audit_retention_days" => json!(settings.system_audit_retention_days),
@@ -282,6 +284,7 @@ pub(crate) fn apply_setting(settings: &mut RuntimeSettings, key: &str, value: &V
                 "pause_indexing" => settings.pause_indexing = flag,
                 "pause_embeddings" => settings.pause_embeddings = flag,
                 "pause_syncs" => settings.pause_syncs = flag,
+                "update_check" => settings.update_check = flag,
                 _ => unreachable!("every boolean setting is handled"),
             }
         }

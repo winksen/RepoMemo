@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.12 (data foundations)
 
-> **Current:** `V0.12.185` (2026-12-24) · **Next:** the first 🔜 row below
+> **Current:** `V0.12.186` (2026-12-24) · **Next:** the first 🔜 row below
 
 > **Theme:** One storage layer on SQLite and PostgreSQL, safe under many writers, with durable jobs, files that can live elsewhere, and an API a script can rely on · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -209,7 +209,7 @@
 | **V0.12.183** | 🧪 2026-12-24 | DG. An API to build on | ✨ | Webhook events for every entity | Send events for files, cards, decisions, projects and comments as well as today's | A subscriber can follow a whole workspace |
 | **V0.12.184** | 🧪 2026-12-24 | DG. An API to build on | 🔧 | Deprecation notices | Send `Deprecation` and `Sunset` headers on a route that will go, and list its callers in System | An administrator sees which tokens still use it |
 | **V0.12.185** | 🧪 2026-12-24 | DH. A server that explains itself | ✨ | Support bundle | Collect versions, settings without secrets, recent errors, job states and checks in one file an administrator can read before sending | A test finds no secret, address or file name of a workspace in it |
-| **V0.12.186** | 🔜 | DH. A server that explains itself | ✨ | Newer version notice for servers | Let an administrator turn on a daily check of the release feed and show the notice in System | Off by default; turned on, it sends nothing but the request |
+| **V0.12.186** | 🧪 2026-12-24 | DH. A server that explains itself | ✨ | Newer version notice for servers | Let an administrator turn on a daily check of the release feed and show the notice in System | Off by default; turned on, it sends nothing but the request |
 | **V0.12.187** | 🔜 | DH. A server that explains itself | 🔧 | One server per data folder | Take a lock on the data folder at start and refuse a second server | Two servers on one folder are impossible, and a stale lock after a crash clears itself |
 | **V0.12.188** | 🔜 | DH. A server that explains itself | 🔧 | Templates read again without a restart | Reload `REPOMEMO_TEMPLATES_DIR` on request and when a file changes | A corrected template is offered without stopping the server |
 | **V0.12.189** | 🔜 | DH. A server that explains itself | ✨ | Slow queries in System | Keep the slowest statements of the day with their count and plan, without their values | An administrator can name the slow query in a report |

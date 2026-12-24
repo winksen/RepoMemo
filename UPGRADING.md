@@ -8,6 +8,8 @@ How to move an existing server from any V0.1.x release (V0.1.40 and later) to **
 2. **Copy the backup to another machine.** A backup sits in the data folder. If you seal backups (`REPOMEMO_BACKUP_KEY`, V0.2.42 and later), keep that passphrase apart from them: restoring needs it.
 3. Note your environment variables. The ones that changed meaning are below.
 
+**Knowing that a release is out.** *System › Settings › Look for newer versions* (V0.12.186, off by default) makes the server ask GitHub once a day for the newest release and name it in System › Overview. The request says nothing about your server, and nothing is downloaded or installed.
+
 ## The upgrade
 
 1. Stop the service (a graceful stop: SIGTERM, Ctrl-C or a normal service stop).

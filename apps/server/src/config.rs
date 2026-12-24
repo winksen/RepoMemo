@@ -1036,6 +1036,8 @@ pub(crate) struct RuntimeSettings {
     pub(crate) pause_indexing: bool,
     pub(crate) pause_embeddings: bool,
     pub(crate) pause_syncs: bool,
+    /// Ask the release feed once a day whether a newer version is out (V0.12.186).
+    pub(crate) update_check: bool,
     /// Nothing can be changed while this is set (V0.12.154); an administrator turns it on and off.
     pub(crate) read_only: Option<crate::read_only::ReadOnly>,
     pub(crate) system_audit_retention_days: i64,
@@ -1097,6 +1099,7 @@ impl RuntimeSettings {
             pause_indexing: false,
             pause_embeddings: false,
             pause_syncs: false,
+            update_check: false,
             read_only: None,
             system_audit_retention_days: config.system_audit_retention_days,
             cairn_trace_days: config.cairn_trace_days,
