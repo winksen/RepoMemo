@@ -743,7 +743,8 @@ async fn execute(
                 [
                     "Database (+ write-ahead log)",
                     format!(
-                        "{} (+ {})",
+                        "{} · {} (+ {})",
+                        storage["database"]["backend"].as_str().unwrap_or_default(),
                         bytes(&storage["database_bytes"]),
                         bytes(&storage["write_ahead_log_bytes"])
                     )

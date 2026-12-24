@@ -732,6 +732,16 @@ export interface SystemOverview {
   };
   statistics: SystemStatistics;
   storage: {
+    database: {
+      backend: "SQLite" | "PostgreSQL";
+      version: string;
+      bytes: number;
+      log_bytes: number;
+      connections: number;
+      connection_limit: number;
+      /** PostgreSQL's tables most read from end to end; empty on SQLite. */
+      scanned_tables: { name: string; scans: number; rows_read: number }[];
+    };
     database_bytes: number;
     write_ahead_log_bytes: number;
     blob_bytes: number;

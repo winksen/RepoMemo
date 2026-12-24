@@ -87,8 +87,11 @@ export function OverviewSection({ accessToken }: { accessToken: string }) {
       <section className="shared-settings-group">
         <PanelHeading description={formatBytes(storage.database_bytes + storage.write_ahead_log_bytes + storage.blob_bytes + storage.preview_bytes)} icon={Database} title="Storage" />
         <Facts items={[
-          ["Database", formatBytes(storage.database_bytes)],
-          ["Write-ahead log", formatBytes(storage.write_ahead_log_bytes)],
+          ["Database", `${storage.database.backend} ${storage.database.version} · ${formatBytes(storage.database_bytes)}`],
+          ["Database connections", `${count(storage.database.connections)} open · at most ${count(storage.database.connection_limit)}`],
+          ...(storage.database.backend === "SQLite"
+            ? [["Write-ahead log", formatBytes(storage.write_ahead_log_bytes)] satisfies [string, string]]
+            : [["Tables most read in full", storage.database.scanned_tables.map((table) => `${table.name} (${count(table.rows_read)} rows)`).join(" · ") || "none"] satisfies [string, string]]),
           ["Stored files", `${count(statistics.blob_count)} · ${formatBytes(storage.blob_bytes)}`],
           ["Cached previews", `${count(storage.preview_count)} · ${formatBytes(storage.preview_bytes)}`],
           ["Free disk", storage.disk_free_bytes == null ? "unknown" : `${formatBytes(storage.disk_free_bytes)}${storage.disk_floor_bytes ? ` · uploads stop below ${formatBytes(storage.disk_floor_bytes)}` : ""}`],

@@ -545,6 +545,17 @@ impl StorageEngine {
             .await?)
     }
 
+    /// Which database holds the data, its size and connections, for System › Overview.
+    pub async fn database_state(&self) -> Result<DatabaseState> {
+        let mut state = self.db.state().await?;
+        if !self.on_postgres() {
+            let size = |name: &str| std::fs::metadata(self.db_dir.join(name)).map_or(0, |metadata| metadata.len());
+            state.bytes = size(DATABASE_FILE);
+            state.log_bytes = size(&format!("{DATABASE_FILE}-wal"));
+        }
+        Ok(state)
+    }
+
     /// Writes a consistent copy of the database to `target`, which must not
     /// exist. Reads and writes carry on while it is made.
     ///

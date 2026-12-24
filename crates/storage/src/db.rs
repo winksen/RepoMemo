@@ -641,6 +641,51 @@ impl Db {
         }
     }
 
+    /// Which database this is and how it is doing. The sizes of SQLite's files are the caller's to read.
+    pub(crate) async fn state(&self) -> Result<crate::DatabaseState, sqlx::Error> {
+        let used = |pools: [(u32, u32); 2]| (pools[0].0 + pools[1].0, pools[0].1 + pools[1].1);
+        match &self.pools {
+            Pools::Sqlite { writer, reader } => {
+                let (connections, connection_limit) =
+                    used([writer, reader].map(|pool| (pool.size(), pool.options().get_max_connections())));
+                Ok(crate::DatabaseState {
+                    backend: "SQLite",
+                    version: sqlx::query_scalar("SELECT sqlite_version()").fetch_one(reader).await?,
+                    connections,
+                    connection_limit,
+                    ..Default::default()
+                })
+            }
+            Pools::Postgres { requests, work } => {
+                let (connections, connection_limit) =
+                    used([requests, work].map(|pool| (pool.size(), pool.options().get_max_connections())));
+                let (version, bytes): (String, i64) = sqlx::query_as(
+                    "SELECT split_part(current_setting('server_version'), ' ', 1), pg_database_size(current_database())",
+                )
+                .fetch_one(work)
+                .await?;
+                let scanned_tables = sqlx::query_as::<_, (String, i64, i64)>(
+                    "SELECT relname::text, seq_scan, seq_tup_read FROM pg_stat_user_tables \
+                     WHERE schemaname = current_schema() AND seq_tup_read > 0 ORDER BY seq_tup_read DESC LIMIT 5",
+                )
+                .fetch_all(work)
+                .await?
+                .into_iter()
+                .map(|(name, scans, rows_read)| crate::ScannedTable { name, scans, rows_read })
+                .collect();
+                Ok(crate::DatabaseState {
+                    backend: "PostgreSQL",
+                    version,
+                    bytes: bytes.unsigned_abs(),
+                    log_bytes: 0,
+                    connections,
+                    connection_limit,
+                    scanned_tables,
+                })
+            }
+        }
+    }
+
     /// Refreshes SQLite's query-planner statistics and folds its write-ahead log back. PostgreSQL has its own autovacuum.
     pub(crate) async fn optimize(&self) -> Result<(), sqlx::Error> {
         if let Pools::Sqlite { writer, .. } = &self.pools {

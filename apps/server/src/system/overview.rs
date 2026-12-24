@@ -480,6 +480,7 @@ pub(crate) struct InstanceView {
 
 #[derive(Debug, Serialize)]
 pub(crate) struct StorageView {
+    pub(crate) database: repomemo_storage::DatabaseState,
     pub(crate) database_bytes: u64,
     pub(crate) write_ahead_log_bytes: u64,
     pub(crate) blob_bytes: i64,
@@ -573,8 +574,7 @@ pub(crate) async fn overview(
     require_system_admin(&subject)?;
     let statistics = state.storage.system_statistics().await.map_err(map_storage_error)?;
     let data_dir = PathBuf::from(&state.instance.data_dir);
-    let db_dir = state.storage.db_dir().to_path_buf();
-    let file_size = |name: &str| std::fs::metadata(db_dir.join(name)).map_or(0, |metadata| metadata.len());
+    let database = state.storage.database_state().await.map_err(map_storage_error)?;
     let (preview_count, preview_bytes) = std::fs::read_dir(state.converter.cache_dir())
         .map(|entries| {
             entries
@@ -595,8 +595,9 @@ pub(crate) async fn overview(
             system_admin_count: statistics.system_admin_count,
         },
         storage: StorageView {
-            database_bytes: file_size("repomemo.sqlite"),
-            write_ahead_log_bytes: file_size("repomemo.sqlite-wal"),
+            database_bytes: database.bytes,
+            write_ahead_log_bytes: database.log_bytes,
+            database,
             blob_bytes: statistics.blob_bytes,
             preview_bytes,
             preview_count,
@@ -781,8 +782,7 @@ pub(crate) async fn metrics(
     }
     let statistics = state.storage.system_statistics().await.map_err(map_storage_error)?;
     let data_dir = PathBuf::from(state.storage.data_dir());
-    let file_size =
-        |name: &str| std::fs::metadata(state.storage.db_dir().join(name)).map_or(0, |metadata| metadata.len());
+    let database = state.storage.database_state().await.map_err(map_storage_error)?;
     let traffic = state.telemetry.traffic();
     let (tracked_keys, locked_sign_ins) = state.guards.stats();
     let (vector_bytes, vector_workspaces) = state.storage.vector_index_usage();
@@ -884,15 +884,16 @@ pub(crate) async fn metrics(
             .collect::<Vec<_>>(),
     );
 
-    out.gauge(
-        "repomemo_database_bytes",
-        "Size of the database file.",
-        file_size("repomemo.sqlite"),
-    );
+    out.gauge("repomemo_database_bytes", "Size of the database.", database.bytes);
     out.gauge(
         "repomemo_wal_bytes",
-        "Size of the write-ahead log.",
-        file_size("repomemo.sqlite-wal"),
+        "Size of SQLite's write-ahead log.",
+        database.log_bytes,
+    );
+    out.gauge(
+        "repomemo_database_connections",
+        "Database connections this server has open.",
+        u64::from(database.connections),
     );
     if let Some(free) = crate::quotas::free_disk_bytes(&data_dir) {
         out.gauge(

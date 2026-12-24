@@ -174,6 +174,15 @@ impl PgEngine {
     }
 }
 
+on_both! {
+    async fn the_database_says_which_it_is(storage) {
+        let state = storage.database_state().await.unwrap();
+        assert_eq!(state.backend == "PostgreSQL", storage.on_postgres());
+        assert!(state.version.starts_with(|first: char| first.is_ascii_digit()), "{}", state.version);
+        assert!(state.bytes > 0 && state.connections > 0 && state.connections <= state.connection_limit, "{state:?}");
+    }
+}
+
 /// Needs `pg_dump` and `pg_restore`, of the database's version or later, on the `PATH`.
 #[tokio::test]
 async fn a_dump_of_postgres_is_restored_into_an_empty_schema() {

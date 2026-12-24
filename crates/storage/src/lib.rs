@@ -373,6 +373,29 @@ pub struct BlobCollection {
     pub bytes: i64,
 }
 
+/// The database that holds the data and how it is doing.
+#[derive(Debug, Clone, Default, serde::Serialize)]
+pub struct DatabaseState {
+    /// `SQLite` or `PostgreSQL`.
+    pub backend: &'static str,
+    pub version: String,
+    pub bytes: u64,
+    /// SQLite's write-ahead log. PostgreSQL's belongs to its whole server and is not read.
+    pub log_bytes: u64,
+    /// Connections this server has open, and the most it opens.
+    pub connections: u32,
+    pub connection_limit: u32,
+    /// PostgreSQL's tables most read from end to end since its figures began: where an index may be missing.
+    pub scanned_tables: Vec<ScannedTable>,
+}
+
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct ScannedTable {
+    pub name: String,
+    pub scans: i64,
+    pub rows_read: i64,
+}
+
 #[derive(Clone)]
 pub struct StorageEngine {
     /// The connections: the one that writes and the ones that only read (ADR 0011).
