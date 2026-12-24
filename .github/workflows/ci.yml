@@ -595,6 +595,29 @@ jobs:
           after="$(sudo sha256sum /etc/repomemo/repomemo.env /etc/systemd/system/repomemo.service | sha256sum; readlink /opt/repomemo)"
           test "$before" = "$after"
           systemctl is-active repomemo
+      - name: The same archive installs on a PostgreSQL that is there already
+        run: |
+          home="$(echo "$RUNNER_TEMP"/clean/repomemo-server-*-linux-x64)"
+          docker run --detach --name install-db --publish 127.0.0.1:5433:5432 --env POSTGRES_PASSWORD=throwaway-test \
+            --volume "$PWD/deploy/postgres/init.sh:/docker-entrypoint-initdb.d/repomemo.sh:ro" \
+            postgres:17-trixie@sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57
+          for attempt in $(seq 1 60); do
+            if docker exec install-db pg_isready --quiet --host 127.0.0.1; then break; fi
+            sleep 1
+          done
+          sudo systemctl stop repomemo
+          sudo mv /etc/repomemo/repomemo.env /etc/repomemo/repomemo.env.sqlite
+          sudo mv /var/lib/repomemo/workspace-data /var/lib/repomemo/workspace-data.sqlite
+          echo 'mysql://repomemo@127.0.0.1/repomemo' > address
+          if sudo sh "$home/service/install.sh" --generate-secrets --database-url-file address; then echo "it should have refused" >&2; exit 1; fi
+          echo 'postgres://repomemo:throwaway-test@127.0.0.1:5433/repomemo' > address
+          sudo sh "$home/service/install.sh" --generate-secrets --start --database-url-file address
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:3020/health/ready > /dev/null; then break; fi
+            sleep 1
+          done
+          curl --fail --silent http://127.0.0.1:3020/health/ready
+          docker exec install-db psql --username postgres --dbname repomemo --tuples-only --command 'SELECT count(*) FROM users'
       - name: It stops cleanly
         run: |
           sudo systemctl stop repomemo

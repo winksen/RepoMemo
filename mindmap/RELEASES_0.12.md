@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.12 (data foundations)
 
-> **Current:** `V0.12.112` (2026-12-24) · **Next:** the first 🔜 row below
+> **Current:** `V0.12.113` (2026-12-24) · **Next:** the first 🔜 row below
 
 > **Theme:** One storage layer on SQLite and PostgreSQL, safe under many writers, with durable jobs, files that can live elsewhere, and an API a script can rely on · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -136,7 +136,7 @@
 | **V0.12.110** | 🧪 2026-12-24 | DD. PostgreSQL: running it | ✨ | Setup mode (was V0.11.190) | The mode exists since the environment menu: a server with no environment answers only `/v1/platform/*` behind the one-time code. Narrowed to what it lacked: a database can be tested there and given to a new environment, which keeps its address sealed | A new environment opens on the PostgreSQL address it was given, and again after a restart |
 | **V0.12.111** | 🧪 2026-12-24 | DD. PostgreSQL: running it | ✨ | Setup chooses the database (was V0.11.191) | Add the page: PostgreSQL preselected with *Test connection*, SQLite as the other choice | A fresh server reaches its first administrator on either database |
 | **V0.12.112** | 🧪 2026-12-24 | DD. PostgreSQL: running it | 🔧 | Compose stack with PostgreSQL (was V0.11.192) | Add a pinned `postgres` service with volume, health check and generated password; `--sqlite` keeps the one-file setup | `init.sh` and `init.ps1` give a running stack on PostgreSQL |
-| **V0.12.113** | 🔜 | DD. PostgreSQL: running it | 🔧 | Direct installs on PostgreSQL | Take the address in the systemd and Windows service installers and the server MSI | Each installer finishes on an existing database |
+| **V0.12.113** | 🧪 2026-12-24 | DD. PostgreSQL: running it | 🔧 | Direct installs on PostgreSQL | Take the address in the systemd and Windows service installers and the server MSI | Each installer finishes on an existing database |
 | **V0.12.114** | 🔜 | DD. PostgreSQL: running it | ✨ | Backups with `pg_dump` (was V0.11.193) | Back up a PostgreSQL server beside its files, sealed as today | A backup taken on PostgreSQL lists and verifies like any other |
 | **V0.12.115** | 🔜 | DD. PostgreSQL: running it | ✨ | Restore with `pg_restore` | Restore a sealed PostgreSQL backup into an empty database from System › Backups | The restored server opens with the same figures |
 | **V0.12.116** | 🔜 | DD. PostgreSQL: running it | 🔧 | Client tools in the image | Carry the PostgreSQL client matching the supported versions in the server image | A backup works in the container without extra installation |

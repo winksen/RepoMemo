@@ -62,6 +62,14 @@ if (Test-Path $envFile) {
             else { $_ }
         } else { $_ }
     }
+    # The address of a PostgreSQL database that is there already (V0.12.113), left by an administrator beside the settings
+    # before the install: a property of the installer would put its password on a command line and in the installer's log.
+    $databaseFile = Join-Path $DataDir "database-url.txt"
+    Assert-MadeByAdministrator $databaseFile
+    if (Test-Path $databaseFile) {
+        $lines = @($lines) + "" + "REPOMEMO_DATABASE_URL_FILE=$databaseFile"
+        Say "the database is the PostgreSQL named in $databaseFile"
+    }
     [System.IO.File]::WriteAllLines($envFile, [string[]]$lines, (New-Object System.Text.UTF8Encoding($false)))
     & icacls $envFile /inheritance:r /grant:r "*S-1-5-18:F" "*S-1-5-32-544:F" "*S-1-5-19:R" | Out-Null
     Say "made $envFile with new secrets: keep a copy of REPOMEMO_SECRET_KEY somewhere safe"

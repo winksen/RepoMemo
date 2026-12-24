@@ -68,6 +68,9 @@ Download `repomemo-server-<version>-windows-x64.msi` and run it as an administra
 msiexec /i repomemo-server-<version>-windows-x64.msi /qn PORT=3020
 ```
 
+The MSI keeps the database in SQLite. For a PostgreSQL that is there already, write its address as an administrator in
+`C:\ProgramData\RepoMemo\database-url.txt` before the first install, and leave the file there: the server reads it at each start.
+
 It installs to `C:\Program Files\RepoMemo\server`, makes `C:\ProgramData\RepoMemo` with new secrets in `repomemo.env`, registers and
 starts the service **RepoMemo** and adds a firewall rule for the port. Its last page opens the setup page and shows the setup code
 (later: `msi\show-setup.cmd` in the program folder). The server answers this machine only until you put a front door in front of it.
@@ -79,7 +82,8 @@ it, then move it away.
 
 1. Download the archive for your system and `SHA256SUMS` from the release, and check it (`sha256sum --check --ignore-missing SHA256SUMS`).
 2. Unpack it and run its installer: Linux `sudo sh service/install.sh --generate-secrets --start`; Windows, in an administrator PowerShell,
-   `.\service\install.ps1 -GenerateSecrets -Start`. The installer makes the user, the folders and the settings file once, and is safe to
+   `.\service\install.ps1 -GenerateSecrets -Start`. For a PostgreSQL that is there already, put its address in a file and add
+   `--database-url-file FILE` (`-DatabaseUrlFile FILE`). The installer makes the user, the folders and the settings file once, and is safe to
    run again.
 3. Put a front door in front of it: [FRONT_DOORS.md](FRONT_DOORS.md) (Caddy, nginx, or the server alone on a trusted network) and set
    `REPOMEMO_PUBLIC_URL`, `REPOMEMO_ALLOWED_ORIGIN` and `REPOMEMO_TRUST_PROXY` as it says.

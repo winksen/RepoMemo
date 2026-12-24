@@ -11,11 +11,14 @@
 #     secrets; an existing file is never touched;
 #   - registers the service RepoMemo (starts when Windows does, runs as Local Service, restarts after a failure) through
 #     `repomemo-server service install`; -Start starts it.
+# -DatabaseUrlFile names a file whose only line is the address of a PostgreSQL database that is there already
+# (postgres://user:password@host:5432/database): it goes into the new settings file. Without it: SQLite.
 # It can be run again: every step checks first, and a run with nothing to change changes nothing.
 param(
     [string]$Prefix = (Join-Path $env:ProgramFiles "RepoMemo"),
     [string]$DataDir = (Join-Path $env:ProgramData "RepoMemo"),
     [switch]$GenerateSecrets,
+    [string]$DatabaseUrlFile,
     [switch]$Start
 )
 $ErrorActionPreference = "Stop"
@@ -33,6 +36,13 @@ foreach ($required in "bin\repomemo-server.exe", "VERSION", "SHA256SUMS", "confi
 }
 $version = (Get-Content (Join-Path $root "VERSION") -Raw).Trim()
 if ($version -notmatch '^[A-Za-z0-9._-]+$') { Fail "the VERSION file holds something that is not a version" }
+
+$database = ""
+if ($DatabaseUrlFile) {
+    $database = ([System.IO.File]::ReadAllText((Resolve-Path $DatabaseUrlFile).Path)).Trim()
+    if ($database -notmatch '^postgres(ql)?://[^\s"''\\]+$') { Fail "$DatabaseUrlFile must hold one postgres:// address and nothing else (a special character in the password is written %XX)" }
+    if (Test-Path (Join-Path $DataDir "repomemo.env")) { Fail "$DataDir\repomemo.env exists and is never changed; set REPOMEMO_DATABASE_URL in it yourself" }
+}
 
 # The release, and the junction to it.
 $release = Join-Path $Prefix "repomemo-$version"
@@ -96,6 +106,7 @@ if (Test-Path $envFile) {
         elseif ($GenerateSecrets -and $_ -match '^REPOMEMO_SECRET_KEY=') { "REPOMEMO_SECRET_KEY=$(New-Secret)" }
         else { $_ }
     }
+    if ($database) { $lines = @($lines) + "" + "REPOMEMO_DATABASE_URL=$database" }
     [System.IO.File]::WriteAllLines($envFile, $lines, (New-Object System.Text.UTF8Encoding($false)))
     & icacls $envFile /inheritance:r /grant:r "*S-1-5-18:F" "*S-1-5-32-544:F" "*S-1-5-19:R" | Out-Null
     if ($GenerateSecrets) { Say "made $envFile with new secrets: keep a copy of REPOMEMO_SECRET_KEY somewhere safe" }

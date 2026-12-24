@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.12.113 (2026-12-24)
+
+Direct installs on PostgreSQL
+
+### Added
+- The systemd installer (`--database-url-file`), the Windows service installer (`-DatabaseUrlFile`) and the server MSI (`C:\ProgramData\RepoMemo\database-url.txt`) take the address of a PostgreSQL database from a file.
+
+### Checks
+- The scripts parse, and the address check of `install.sh` was tried with good and bad addresses.
+- **Not run**: the installers. The step added to CI runs the systemd one.
+
 ## V0.12.112 (2026-12-24)
 
 Compose stack with PostgreSQL

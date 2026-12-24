@@ -13,12 +13,15 @@
 #   - installs /etc/systemd/system/repomemo.service and enables it; --start also starts it.
 # It can be run again: every step checks first, and a run with nothing to change changes nothing.
 #
-# Options: --prefix DIR (default /opt), --generate-secrets, --start.
+# Options: --prefix DIR (default /opt), --generate-secrets, --start, and --database-url-file FILE: a file whose only line is
+# the address of a PostgreSQL database that is there already (postgres://user:password@host:5432/database). It goes into the
+# new settings file, and is asked for as a file so that the password is not on a command line. Without it: SQLite.
 set -eu
 
 prefix="/opt"
 generate=no
 start=no
+database=""
 
 say() { echo "install: $*"; }
 fail() { echo "install: $*" >&2; exit 1; }
@@ -28,7 +31,17 @@ while [ $# -gt 0 ]; do
     --prefix) [ $# -ge 2 ] || fail "--prefix needs a folder"; prefix="$2"; shift 2 ;;
     --generate-secrets) generate=yes; shift ;;
     --start) start=yes; shift ;;
-    -h|--help) sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    --database-url-file)
+      [ $# -ge 2 ] || fail "--database-url-file needs a file"
+      [ -r "$2" ] || fail "cannot read $2"
+      database="$(tr -d '\r' < "$2")"
+      case "$database" in
+        *[[:space:]\"\'\\]*) fail "$2 must hold one address and nothing else (a special character in the password is written %XX)" ;;
+        postgres://?*|postgresql://?*) ;;
+        *) fail "$2 does not hold a postgres:// address" ;;
+      esac
+      shift 2 ;;
+    -h|--help) sed -n '2,21p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) fail "unknown argument: $1 (try --help)" ;;
   esac
 done
@@ -78,6 +91,7 @@ secret() {
   if command -v openssl > /dev/null 2>&1; then openssl rand -hex 32; else head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n'; fi
 }
 if [ -e "$env" ]; then
+  [ -z "$database" ] || fail "$env exists and is never changed; set REPOMEMO_DATABASE_URL in it yourself"
   say "$env exists; leaving it as it is"
 else
   umask 077
@@ -87,6 +101,10 @@ else
   else
     cp "$home/config/repomemo.env.example" "$env"
     say "made $env from the example: fill in REPOMEMO_JWT_SECRET and REPOMEMO_SECRET_KEY before starting (or run again with --generate-secrets after removing it)"
+  fi
+  if [ -n "$database" ]; then
+    printf '\nREPOMEMO_DATABASE_URL=%s\n' "$database" >> "$env"
+    say "the database is the PostgreSQL you named"
   fi
   chown root:root "$env"
   chmod 0600 "$env"
