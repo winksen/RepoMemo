@@ -112,7 +112,8 @@ async fn run_worker(
         let waiting = waiting.clone();
         let sender = sender.clone();
         tokio::spawn(async move {
-            if embed_workspace(&core, &workspace_id).await {
+            let about = format!("workspace_id={workspace_id}");
+            if crate::request_id::work(about, embed_workspace(&core, &workspace_id)).await {
                 let newly_waiting = waiting
                     .lock()
                     .map(|mut waiting| {

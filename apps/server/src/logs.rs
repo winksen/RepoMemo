@@ -373,12 +373,12 @@ fn record_of(event: &Event<'_>, sequence: u64) -> LogRecord {
     let mut visitor = FieldVisitor::default();
     event.record(&mut visitor);
     // An event made while a request is served carries the request's id (V0.11.6), so a reference copied from an error toast
-    // finds its lines by the text of the id.
-    if let Some(id) = crate::request_id::current() {
+    // finds its lines by the text of the id. A line of background work says the workspace, the job and the request that asked.
+    if let Some(about) = crate::request_id::of_this_line() {
         if !visitor.fields.is_empty() {
             visitor.fields.push(' ');
         }
-        let _ = write!(visitor.fields, "request_id={id}");
+        let _ = visitor.fields.write_str(&about);
     }
     let metadata = event.metadata();
     LogRecord {

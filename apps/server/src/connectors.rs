@@ -129,10 +129,15 @@ impl ConnectorRunner {
         tokio::spawn(async move {
             let turn = runner.turns.take(&source.workspace_id).await;
             let working = runner.gate.enter(Work::Sync).await;
-            let result = runner.core.run_connector_sync(&source.id, &job_id).await;
+            let about = format!(
+                "workspace_id={} source_id={} job_id={job_id}",
+                source.workspace_id, source.id
+            );
+            let result =
+                crate::request_id::work(about.clone(), runner.core.run_connector_sync(&source.id, &job_id)).await;
             drop((working, turn));
             runner.forget(&source.id);
-            runner.finish(&source, actor_user_id.as_deref(), result).await;
+            crate::request_id::work(about, runner.finish(&source, actor_user_id.as_deref(), result)).await;
         });
         Ok(Some(job))
     }

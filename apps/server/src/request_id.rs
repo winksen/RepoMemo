@@ -12,7 +12,7 @@ use axum::{
     middleware::Next,
     response::Response,
 };
-use std::net::SocketAddr;
+use std::{future::Future, net::SocketAddr};
 
 /// The header that carries the id, on the request (set here) and on the response.
 pub(crate) const REQUEST_ID_HEADER: &str = "x-request-id";
@@ -23,6 +23,26 @@ const MAX_SENT_LEN: usize = 64;
 tokio::task_local! {
     /// The id of the request being served, read by the log to write it on each line.
     static CURRENT: String;
+}
+
+tokio::task_local! {
+    /// What background work is about, such as `workspace_id=… artifact_id=…`, written on each of its log lines (V0.12.204).
+    static WORK: String;
+}
+
+/// Does background work with what it is about on its log lines, after what is there already.
+pub(crate) async fn work<T>(about: String, work: impl Future<Output = T>) -> T {
+    let about = match WORK.try_with(Clone::clone) {
+        Ok(outer) => format!("{outer} {about}"),
+        Err(_) => about,
+    };
+    WORK.scope(about, work).await
+}
+
+/// What the log writes after a line's own fields: the request being served, or what the work is about.
+pub(crate) fn of_this_line() -> Option<String> {
+    let request = current().map(|id| format!("request_id={id}"));
+    request.or_else(|| WORK.try_with(Clone::clone).ok())
 }
 
 /// The id of the request this task is serving, if it is serving one.
@@ -120,5 +140,13 @@ mod tests {
         assert_eq!(current(), None);
         let seen = CURRENT.scope("abc123".to_owned(), async { current() }).await;
         assert_eq!(seen.as_deref(), Some("abc123"));
+    }
+
+    #[tokio::test]
+    async fn a_line_of_background_work_says_what_it_is_about() {
+        assert_eq!(of_this_line(), None);
+        let inner = work("job_id=j".to_owned(), async { of_this_line() });
+        let seen = work("workspace_id=w".to_owned(), inner).await;
+        assert_eq!(seen.as_deref(), Some("workspace_id=w job_id=j"));
     }
 }

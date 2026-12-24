@@ -52,6 +52,8 @@ struct IndexRequest {
     /// Someone added the file or asked for it, so it goes before what the server does by itself (V0.12.140).
     waited_for: bool,
     queued_at: Instant,
+    /// The request that added it, so its log lines are found with the upload's (V0.12.204).
+    asked_by: Option<String>,
 }
 
 /// After this many files somebody waits for, one of the others goes, so a busy day never holds them up for good.
@@ -375,6 +377,7 @@ fn queue_request(
         record_activity: artifact.indexed_at.is_none(),
         waited_for,
         queued_at: Instant::now(),
+        asked_by: crate::request_id::current(),
     };
     if sender.send(request).is_err() {
         tracing::error!(artifact_id = %artifact.id, "Indexing queue is closed");
@@ -405,7 +408,16 @@ async fn run_worker(
         let sender = sender.clone();
         tokio::spawn(async move {
             let indexed = index_one(&core, &embeddings, &request, &sender, &manual);
-            let retry_pending = crate::traces::record("job indexing", indexed, |retry| *retry).await;
+            let mut about = format!(
+                "workspace_id={} artifact_id={}",
+                request.workspace_id, request.artifact_id
+            );
+            if let Some(id) = &request.asked_by {
+                about.push_str(&format!(" request_id={id}"));
+            }
+            let indexed =
+                crate::request_id::work(about, crate::traces::record("job indexing", indexed, |retry| *retry));
+            let retry_pending = indexed.await;
             // A request waiting for its retry stays "queued" so duplicates are
             // not added; the permit is released so other files keep moving.
             if !retry_pending {
@@ -451,7 +463,8 @@ async fn index_one(
             .map(|pending| (pending, entry.actor_user_id.clone()))
     });
     if let Some((pending, actor)) = claimed {
-        match core.finish_index_artifact(pending).await {
+        let about = format!("job_id={}", pending.job.id);
+        match crate::request_id::work(about, core.finish_index_artifact(pending)).await {
             Ok(_) => {
                 embeddings.request(&request.workspace_id);
                 if let Err(error) = core
@@ -485,8 +498,9 @@ async fn index_one(
                     tracing::error!(error = %error, "Failed to record which try an indexing job is");
                 }
             }
+            let about = format!("job_id={id}");
             job_id = Some(id);
-            core.finish_index_artifact(pending).await
+            crate::request_id::work(about, core.finish_index_artifact(pending)).await
         }
         Err(error) => Err(error),
     };
@@ -535,6 +549,7 @@ async fn index_one(
                 let next = IndexRequest {
                     attempt: request.attempt + 1,
                     queued_at: Instant::now(),
+                    asked_by: None,
                     ..request.clone()
                 };
                 let sender = sender.clone();
@@ -639,6 +654,7 @@ mod tests {
                 record_activity: false,
                 waited_for: false,
                 queued_at: Instant::now(),
+                asked_by: None,
             });
         }
         let order = (0..4).map(|_| queue.pop().unwrap().artifact_id).collect::<Vec<_>>();
@@ -652,6 +668,7 @@ mod tests {
             record_activity: false,
             waited_for: false,
             queued_at: Instant::now(),
+            asked_by: None,
         });
         assert_eq!(queue.metrics().1, 1);
         assert_eq!(queue.metrics().2, 1);
@@ -668,6 +685,7 @@ mod tests {
             record_activity: false,
             waited_for,
             queued_at: Instant::now(),
+            asked_by: None,
         };
         let mut queue = FairIndexQueue::default();
         for index in 0..3 {
@@ -697,6 +715,7 @@ mod tests {
             record_activity: false,
             waited_for: false,
             queued_at: Instant::now(),
+            asked_by: None,
         };
         for concurrency in [1, 2, 8] {
             let mut queue = FairIndexQueue::default();
