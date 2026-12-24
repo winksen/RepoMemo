@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.12 (data foundations)
 
-> **Current:** `V0.12.163` (2026-12-24) · **Next:** the first 🔜 row below
+> **Current:** `V0.12.164` (2026-12-24) · **Next:** the first 🔜 row below
 
 > **Theme:** One storage layer on SQLite and PostgreSQL, safe under many writers, with durable jobs, files that can live elsewhere, and an API a script can rely on · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -187,7 +187,7 @@
 | **V0.12.161** | 🧪 2026-12-24 | DG. An API to build on | 🔧 | Conditional reads | Answer `ETag` and `304` on file, card, task and project reads | A script polling an unchanged file transfers no body |
 | **V0.12.162** | 🧪 2026-12-24 | DG. An API to build on | 🔧 | Paged: files of a repository | Page `GET /v1/repositories/{id}/files` with a cursor, a limit and a total where it is cheap | Ten thousand entries come back in pages with none missing or repeated |
 | **V0.12.163** | 🧪 2026-12-24 | DG. An API to build on | 🔧 | Paged: memory cards | Page `GET /v1/workspaces/{id}/memory-cards` with a cursor, a limit and a total where it is cheap | Ten thousand entries come back in pages with none missing or repeated |
-| **V0.12.164** | 🔜 | DG. An API to build on | 🔧 | Paged: projects | Page `GET /v1/workspaces/{id}/projects` with a cursor, a limit and a total where it is cheap | Ten thousand entries come back in pages with none missing or repeated |
+| **V0.12.164** | 🧪 2026-12-24 | DG. An API to build on | 🔧 | Paged: projects | Page `GET /v1/workspaces/{id}/projects` with a cursor, a limit and a total where it is cheap | Ten thousand entries come back in pages with none missing or repeated |
 | **V0.12.165** | 🔜 | DG. An API to build on | 🔧 | Paged: workspace members | Page `GET /v1/workspaces/{id}/members` with a cursor, a limit and a total where it is cheap | Ten thousand entries come back in pages with none missing or repeated |
 | **V0.12.166** | 🔜 | DG. An API to build on | 🔧 | Paged: organization members | Page `GET /v1/organizations/{id}/members` with a cursor, a limit and a total where it is cheap | Ten thousand entries come back in pages with none missing or repeated |
 | **V0.12.167** | 🔜 | DG. An API to build on | 🔧 | Paged: folders | Page `GET /v1/workspaces/{id}/folders` with a cursor, a limit and a total where it is cheap | Ten thousand entries come back in pages with none missing or repeated |

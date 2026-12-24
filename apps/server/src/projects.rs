@@ -75,7 +75,8 @@ pub(crate) async fn list_projects(
     State(state): State<AppState>,
     Path(workspace_id): Path<String>,
     Query(filter): Query<ProjectFilter>,
-) -> Result<Json<Vec<Project>>, ApiError> {
+    Query(page): Query<ListPage>,
+) -> Result<(HeaderMap, Json<Vec<Project>>), ApiError> {
     require_workspace_read(&state, &subject, &workspace_id).await?;
     if let Some(status) = filter.status.as_deref() {
         if !matches!(status, "active" | "on_hold" | "done" | "archived") {
@@ -84,12 +85,12 @@ pub(crate) async fn list_projects(
             ));
         }
     }
-    state
+    let listed = state
         .storage
         .list_projects(&workspace_id, filter.status.as_deref())
         .await
-        .map(Json)
-        .map_err(map_storage_error)
+        .map_err(map_storage_error)?;
+    page.of(listed, |project| &project.id)
 }
 
 pub(crate) async fn create_project(

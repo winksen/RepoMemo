@@ -466,7 +466,7 @@
 |---|---|---|---|---|---|
 | GET | `/v1/workspaces/{workspace_id}/activity` | auth | require_workspace_admin | — | Vec<WorkspaceActivityEvent |
 | GET | `/v1/workspaces/{workspace_id}/activity/calendar` | auth | require_workspace_admin | — | WorkspaceActivityCalendarResponse |
-| GET | `/v1/workspaces/{workspace_id}/projects` | auth | require_workspace_read | — (`?status=`) | Vec<Project> |
+| GET | `/v1/workspaces/{workspace_id}/projects` | auth | require_workspace_read | — (`?status=`) | Vec<Project>; `?limit=&cursor=` for pages (V0.12.164) |
 | POST | `/v1/workspaces/{workspace_id}/projects` | auth | require_workspace_write | SaveProjectRequest | Project |
 | GET | `/v1/projects/{project_id}` | auth | require_workspace_read | — | Project |
 | PUT | `/v1/projects/{project_id}` | auth | require_workspace_write | SaveProjectRequest | Project |

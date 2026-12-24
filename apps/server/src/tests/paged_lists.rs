@@ -20,6 +20,7 @@ async fn every_paged_list_takes_a_limit_and_gives_the_total() {
     let artifact_id = response_json(note).await["id"].as_str().unwrap().to_owned();
     let paged: &[&str] = &[
         "/v1/workspaces/{workspace_id}/memory-cards",
+        "/v1/workspaces/{workspace_id}/projects",
         // the next
     ];
     for route in paged {
