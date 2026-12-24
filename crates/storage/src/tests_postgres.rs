@@ -716,3 +716,75 @@ pub(crate) async fn person_workspace_file(storage: &StorageEngine, title: &str) 
     let file = add_file(storage, &workspace, title).await;
     (user, workspace, file)
 }
+
+/// The id columns no constraint covers, each with why (V0.12.124).
+const WITHOUT_A_CONSTRAINT: &[(&str, &str, &str)] = &[
+    ("agent_runs", "provider_id", "a run keeps the provider it used after that is removed"),
+    ("artifacts", "folder_id", "SQLite would have to make the table, and all that hangs from it, again; the files of a folder are deleted before it"),
+    ("artifacts", "kind_set_by", "as folder_id; nobody's account is ever deleted, only anonymized"),
+    ("assistant_conversations", "cairn_model_id", "a chat whose model is gone falls back to the default"),
+    ("cairn_abilities", "source_playbook_id", "says where an ability came from, after the playbook too"),
+    ("cairn_briefs", "job_id", "finished jobs are pruned; the brief stays"),
+    ("cairn_models", "model_id", "the provider's own name for the model"),
+    ("connector_items", "external_id", "the tracker's own id"),
+    ("identity_group_grants", "target_id", "an organization or a workspace, by kind"),
+    ("indexing_jobs", "artifact_id", "a job without its file would be taken for one of the whole workspace"),
+    ("invitations", "target_id", "an organization or a workspace, by kind"),
+    ("links", "from_id", "a card or a file, by kind"),
+    ("links", "to_id", "a card, a file or a passage, by kind"),
+    ("links", "created_by", "user, import or a rule, not an account"),
+    ("organization_templates", "template_id", "the name a template gives itself"),
+    ("outbound_deliveries", "event_id", "the id the receiver sees; events are not kept"),
+    ("project_references", "target_id", "a card or a file, by kind"),
+    ("project_update_links", "target_id", "of several kinds, and kept as published"),
+    ("refresh_tokens", "reauth_by", "a time, not a person"),
+    ("review_assignments", "item_id", "a card or a file, by kind"),
+    ("review_reminders", "item_id", "a card or a file, by kind"),
+    ("review_snoozes", "item_id", "a card or a file, by kind"),
+    ("search_feedback", "resolution_id", "a card or a file, by kind"),
+    ("search_names", "workspace_id", "a search table, filled by triggers"),
+    ("search_names", "artifact_id", "a search table, filled by triggers"),
+    ("search_names", "symbol_id", "a search table, filled by triggers"),
+    ("task_references", "target_id", "a card or a file, by kind"),
+    ("trash_items", "item_id", "a card or a file, by kind"),
+    ("webhook_deliveries", "delivery_id", "the sender's own id"),
+    ("workspace_activity", "subject_id", "of many kinds, and kept after its subject"),
+];
+
+#[tokio::test]
+async fn every_id_column_has_a_constraint_or_a_reason() {
+    let sqlite = sqlx::SqlitePool::connect("sqlite::memory:").await.unwrap();
+    super::MIGRATOR.run(&sqlite).await.unwrap();
+    let found: std::collections::BTreeSet<(String, String)> = sqlx::query_as(
+        r#"SELECT tables.name, columns.name FROM sqlite_master AS tables JOIN pragma_table_info(tables.name) AS columns 
+         WHERE tables.type = 'table' AND tables.name NOT LIKE '%fts%' AND tables.name NOT LIKE 'sqlite_%' 
+           AND (columns.name LIKE '%\_id' ESCAPE '\' OR columns.name LIKE '%\_by' ESCAPE '\') 
+           AND columns.name NOT IN (SELECT "from" FROM pragma_foreign_key_list(tables.name))"#,
+    )
+    .fetch_all(&sqlite)
+    .await
+    .unwrap()
+    .into_iter()
+    .collect();
+    let explained = WITHOUT_A_CONSTRAINT
+        .iter()
+        .map(|(table, column, _)| ((*table).to_owned(), (*column).to_owned()))
+        .collect();
+    assert_eq!(
+        found, explained,
+        "declare the reference in a migration, or give the reason above"
+    );
+}
+
+on_both! {
+    async fn a_file_that_is_gone_leaves_no_failure_and_a_folder_goes_with_its_parent(storage) {
+        let (_, workspace, file) = person_workspace_file(storage, "guide.md").await;
+        storage.record_index_failure(&file, "unreadable", 1).await.unwrap();
+        storage.record_index_failure("deleted-meanwhile", "unreadable", 1).await.unwrap();
+        assert_eq!(storage.list_index_failures(&workspace).await.unwrap().len(), 1);
+        let parent = storage.create_folder(&workspace, None, "Plans", None).await.unwrap().id;
+        storage.create_folder(&workspace, Some(&parent), "2026", None).await.unwrap();
+        storage.delete_folders(&[parent]).await.unwrap();
+        assert!(storage.list_folders(&workspace).await.unwrap().iter().all(|folder| folder.name != "2026"));
+    }
+}

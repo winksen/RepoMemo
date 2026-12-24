@@ -1460,12 +1460,13 @@ impl StorageEngine {
         Ok(rows.into_iter().collect())
     }
 
+    /// Notes that a file could not be indexed. One deleted meanwhile has nothing to note.
     pub async fn record_index_failure(&self, artifact_id: &str, message: &str, attempts: i64) -> Result<()> {
         self.db
             .write(
                 r#"
             INSERT INTO artifact_index_failures (artifact_id, message, attempts, failed_at)
-            VALUES (?1, ?2, ?3, ?4)
+            SELECT id, ?2, ?3, ?4 FROM artifacts WHERE id = ?1
             ON CONFLICT(artifact_id) DO UPDATE SET
               message = excluded.message, attempts = excluded.attempts,
               failed_at = excluded.failed_at

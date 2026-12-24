@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.12 (data foundations)
 
-> **Current:** `V0.12.123` (2026-12-24) · **Next:** the first 🔜 row below
+> **Current:** `V0.12.124` (2026-12-24) · **Next:** the first 🔜 row below
 
 > **Theme:** One storage layer on SQLite and PostgreSQL, safe under many writers, with durable jobs, files that can live elsewhere, and an API a script can rely on · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -147,7 +147,7 @@
 | **V0.12.121** | 🧪 2026-12-24 | DD. PostgreSQL: running it | ✨ | Move to PostgreSQL: the copy | Copy table by table with counts and hashes checked and the source untouched | A copied server passes the same checks as its source, and a cut-off copy can start again |
 | **V0.12.122** | 🧪 2026-12-24 | DD. PostgreSQL: running it | 🔧 | Archives across databases (was V0.11.196) | Test export, import and anonymization between servers of either database | An archive crosses in both directions with nothing lost |
 | **V0.12.123** | 🧪 2026-12-24 | DD. PostgreSQL: running it | 📘 | PostgreSQL guide (was V0.11.198) | Write versions, managed services, sizing, roles, TLS, backups and moving | An administrator sets up a managed PostgreSQL from the guide alone |
-| **V0.12.124** | 🔜 | DE. Data that stays right | 🔧 | Foreign keys checked everywhere | Declare the missing foreign keys found by comparing id columns with constraints | A check lists every id column with its constraint or a reason |
+| **V0.12.124** | 🧪 2026-12-24 | DE. Data that stays right | 🔧 | Foreign keys checked everywhere | Declare the missing foreign keys found by comparing id columns with constraints | A check lists every id column with its constraint or a reason |
 | **V0.12.125** | 🔜 | DE. Data that stays right | 🔧 | Closed values enforced by the schema | Add `CHECK` constraints for states, kinds and roles kept as text | An unknown state cannot be stored by any path |
 | **V0.12.126** | 🔜 | DE. Data that stays right | 🔧 | Times checked when written | Refuse a stored time that is not RFC 3339 in UTC at one place in `db.rs` | A test tries each table's time columns |
 | **V0.12.127** | 🔜 | DE. Data that stays right | ✨ | Consistency check of the data | Add a maintenance step that finds orphan files, passages without a file, links to nothing and counters that disagree | It reports by kind and repairs only what is derived |
