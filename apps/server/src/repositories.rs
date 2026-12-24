@@ -23,7 +23,6 @@ use repomemo_domain::{
     RepoSyncReport, REPO_SYNC_JOB_KIND,
 };
 use serde::{Deserialize, Serialize};
-use tokio::sync::Semaphore;
 
 use crate::{
     ai_access, embedding::EmbeddingQueue, record_workspace_activity, require_workspace_admin, require_workspace_read,
@@ -41,7 +40,7 @@ pub(crate) struct RepoSyncRunner {
     core: RepoMemoCore,
     embeddings: EmbeddingQueue,
     running: Arc<Mutex<HashSet<String>>>,
-    permits: Arc<Semaphore>,
+    turns: crate::turns::Turns,
     /// The commit each repository was last synced towards automatically, and
     /// when.
     auto_attempts: Arc<Mutex<HashMap<String, (String, Instant)>>>,
@@ -56,7 +55,7 @@ impl RepoSyncRunner {
             core,
             embeddings,
             running: Arc::new(Mutex::new(HashSet::new())),
-            permits: Arc::new(Semaphore::new(1)),
+            turns: Default::default(),
             auto_attempts: Arc::new(Mutex::new(HashMap::new())),
         }
     }
@@ -198,9 +197,9 @@ impl RepoSyncRunner {
         let source = source.clone();
         let job_id = job.id.clone();
         tokio::spawn(async move {
-            let permit = runner.permits.clone().acquire_owned().await;
+            let turn = runner.turns.take(&source.workspace_id).await;
             let result = runner.core.run_repo_sync(&source.id, &job_id).await;
-            drop(permit);
+            drop(turn);
             runner.forget(&source.id);
             runner.finish(&source, actor_user_id.as_deref(), result).await;
         });

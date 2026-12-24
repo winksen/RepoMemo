@@ -19,7 +19,6 @@ use axum::{
 use repomemo_api::RepoMemoCore;
 use repomemo_domain::{ConnectorAccessCheck, ConnectorSource, ConnectorSyncReport, IndexingJobStatus};
 use serde::{Deserialize, Serialize};
-use tokio::sync::Semaphore;
 
 use crate::{
     embedding::EmbeddingQueue, record_workspace_activity, require_workspace_admin, require_workspace_read,
@@ -33,7 +32,7 @@ pub(crate) struct ConnectorRunner {
     core: RepoMemoCore,
     embeddings: EmbeddingQueue,
     running: Arc<Mutex<HashSet<String>>>,
-    permits: Arc<Semaphore>,
+    turns: crate::turns::Turns,
     runtime: Arc<SettingsCell>,
 }
 
@@ -43,7 +42,7 @@ impl ConnectorRunner {
             core,
             embeddings,
             running: Arc::new(Mutex::new(HashSet::new())),
-            permits: Arc::new(Semaphore::new(1)),
+            turns: Default::default(),
             runtime,
         }
     }
@@ -118,9 +117,9 @@ impl ConnectorRunner {
         let source = source.clone();
         let job_id = job.id.clone();
         tokio::spawn(async move {
-            let permit = runner.permits.clone().acquire_owned().await;
+            let turn = runner.turns.take(&source.workspace_id).await;
             let result = runner.core.run_connector_sync(&source.id, &job_id).await;
-            drop(permit);
+            drop(turn);
             runner.forget(&source.id);
             runner.finish(&source, actor_user_id.as_deref(), result).await;
         });
