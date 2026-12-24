@@ -201,6 +201,11 @@ try {
   problems.push(String(error.stderr || error.message).trim());
 }
 try {
+  execFileSync("node", [join(root, "scripts", "build-webhook-events.mjs"), "--check"], { cwd: root, stdio: "pipe" });
+} catch (error) {
+  problems.push(String(error.stderr || error.message).trim());
+}
+try {
   execFileSync("node", [join(root, "scripts", "build-openapi.mjs"), "--check"], { cwd: root, stdio: "pipe" });
   execFileSync("node", [join(root, "scripts", "build-api-clients.mjs"), "--check"], { cwd: root, stdio: "pipe" });
 } catch (error) {

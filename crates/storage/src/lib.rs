@@ -81,6 +81,7 @@ mod organization_cairn;
 mod organization_templates;
 mod organizations;
 mod outbound;
+mod outbound_events;
 mod personal_export;
 mod personal_memory;
 mod project_references;
@@ -181,7 +182,8 @@ pub use organization_cairn::{
 pub use organization_cairn::{Welcome, ORGANIZATION_INSTRUCTIONS_CHARS, QUESTIONS_MAX};
 pub use organization_templates::StoredOrganizationTemplate;
 pub use organizations::StarterSetup;
-pub use outbound::{retry_delay_seconds, DueDelivery, MAX_DELIVERY_ATTEMPTS, OUTBOUND_EVENTS};
+pub use outbound::{retry_delay_seconds, DueDelivery, MAX_DELIVERY_ATTEMPTS};
+pub use outbound_events::{outbound_event, OutboundEvent, OUTBOUND_EVENTS};
 pub use personal_memory::PERSONAL_MEMORY_ENTRIES;
 pub use pg_tools::restore_postgres;
 pub use project_references::MAX_PROJECT_REFERENCES;

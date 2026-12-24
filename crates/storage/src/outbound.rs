@@ -3,15 +3,6 @@
 use super::*;
 use repomemo_domain::{OutboundDelivery, OutboundEndpoint};
 
-/// The events an endpoint may subscribe to. Payloads carry identifiers and counts, never titles or text.
-pub const OUTBOUND_EVENTS: [&str; 5] = [
-    "ping",
-    "connector.sync_completed",
-    "connector.sync_failed",
-    "connector.quarantined",
-    "connector.released",
-];
-
 /// Attempts made before a delivery is given up on.
 pub const MAX_DELIVERY_ATTEMPTS: i64 = 5;
 /// Deliveries kept per endpoint for inspection.
@@ -233,6 +224,14 @@ impl StorageEngine {
         event_type: &str,
         data: &serde_json::Value,
     ) -> Result<(String, usize)> {
+        // What is sent is what the table says, and so what the guide says.
+        if !outbound_event(event_type).is_some_and(|event| crate::outbound_events::fits(event, data)) {
+            debug_assert!(
+                false,
+                "{event_type} does not match its entry in outbound_events.rs: {data}"
+            );
+            bail!("the event {event_type} does not match its description");
+        }
         let event_id = format!("evt_{}", Uuid::new_v4().simple());
         let payload = serde_json::json!({
             "id": event_id,

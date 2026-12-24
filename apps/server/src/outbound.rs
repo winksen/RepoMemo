@@ -21,7 +21,7 @@ use axum::{
 };
 use repomemo_api::{RemoteGitPolicy, RepoMemoCore};
 use repomemo_domain::{OutboundDelivery, OutboundEndpoint};
-use repomemo_storage::{DueDelivery, OUTBOUND_EVENTS};
+use repomemo_storage::{outbound_event, DueDelivery, OUTBOUND_EVENTS};
 use ring::hmac;
 use serde::{Deserialize, Serialize};
 use tokio::sync::Notify;
@@ -325,10 +325,10 @@ fn check_name(name: &str) -> Result<String, ApiError> {
 fn check_events(events: &[String]) -> Result<Vec<String>, ApiError> {
     let mut chosen = Vec::new();
     for event in events {
-        if !OUTBOUND_EVENTS.contains(&event.as_str()) {
+        if outbound_event(event).is_none() {
             return Err(ApiError::bad_request(format!(
                 "{event} is not an event. Choose from: {}.",
-                OUTBOUND_EVENTS.join(", ")
+                event_names().join(", ")
             )));
         }
         if !chosen.contains(event) {
@@ -339,6 +339,10 @@ fn check_events(events: &[String]) -> Result<Vec<String>, ApiError> {
         return Err(ApiError::bad_request("Choose at least one event."));
     }
     Ok(chosen)
+}
+
+fn event_names() -> Vec<&'static str> {
+    OUTBOUND_EVENTS.iter().map(|event| event.name).collect()
 }
 
 fn map_error(error: anyhow::Error) -> ApiError {
@@ -363,7 +367,7 @@ pub(crate) async fn list_endpoints(
         .map_err(map_error)?;
     Ok(Json(EndpointsResponse {
         endpoints,
-        events: OUTBOUND_EVENTS.to_vec(),
+        events: event_names(),
         available: state.outbound.policy.is_enabled(),
     }))
 }
