@@ -83,6 +83,16 @@ impl RateLimiter {
         self.windows.lock().map(|windows| windows.len()).unwrap_or(0)
     }
 
+    /// How many requests `key` may still make in its window, and when the window ends. Counts nothing.
+    pub fn standing(&self, key: &str, quota: Quota) -> (u32, Duration) {
+        let used = self.windows.lock().ok().and_then(|windows| {
+            let window = windows.get(key)?;
+            let left = quota.period.checked_sub(window.started.elapsed())?;
+            Some((quota.limit.saturating_sub(window.count), left))
+        });
+        used.unwrap_or((quota.limit, quota.period))
+    }
+
     /// Counts one request for `key`. Returns how long to wait when the quota
     /// for the current window is used up.
     pub fn check(&self, key: &str, quota: Quota) -> Result<(), Duration> {
@@ -445,6 +455,31 @@ pub(crate) fn consume_heavy_quota(state: &AppState, subject: &crate::Authenticat
             wait,
         )
     })
+}
+
+/// Where the way a token is checked leaves whose it is, for [`token_limits`].
+#[derive(Clone, Default)]
+pub(crate) struct TokenOwner(pub(crate) std::sync::Arc<std::sync::OnceLock<String>>);
+
+/// Tells a program that uses a personal access token where it stands with the limit on searches and reports (V0.12.178), so it can
+/// slow down before it is refused.
+pub(crate) async fn token_limits(State(state): State<AppState>, mut request: Request, next: Next) -> Response {
+    let owner = TokenOwner::default();
+    request.extensions_mut().insert(owner.clone());
+    let mut response = next.run(request).await;
+    let quota = state.settings().heavy_quota;
+    if let Some(owner) = owner.0.get().filter(|_| quota.is_enabled()) {
+        let (left, ends) = state.guards.heavy.standing(owner, quota);
+        let headers = response.headers_mut();
+        for (name, value) in [
+            ("ratelimit-limit", u64::from(quota.limit)),
+            ("ratelimit-remaining", u64::from(left)),
+            ("ratelimit-reset", ends.as_secs().max(1)),
+        ] {
+            headers.insert(HeaderName::from_static(name), HeaderValue::from(value));
+        }
+    }
+    response
 }
 
 /// The path of a request as it may be logged. A file link carries its bearer

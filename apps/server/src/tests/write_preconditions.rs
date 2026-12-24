@@ -236,3 +236,44 @@ async fn a_bulk_read_answers_in_order_and_names_what_is_missing() {
     let many = vec!["x"; 201];
     assert_eq!(read(&ada, json!({ "files": many })).await.unwrap().status(), 400);
 }
+
+/// V0.12.178: a program sees how much of the limit is left before it is refused.
+#[tokio::test]
+async fn a_token_is_told_where_it_stands_with_the_limit() {
+    let mut config = ServerConfig::for_test(temp_data_dir("token-limits"));
+    config.heavy_quota = crate::Quota::per_minute(2);
+    let app = router(config).await.unwrap();
+    let (ada, _) = register_account(&app, "limit-ada@example.com").await;
+    let workspace_id = create_workspace(&app, &ada).await;
+    let body = json!({ "name": "Script", "scope": "read", "expires_in_days": 7 });
+    let made = app
+        .clone()
+        .oneshot(json_request("POST", "/v1/profile/tokens", &ada, body))
+        .await
+        .unwrap();
+    let token = response_json(made).await["secret"].as_str().unwrap().to_owned();
+    let send = |method: &str, path: &str, who: &str| {
+        app.clone().oneshot(json_request(
+            method,
+            &format!("/v1/workspaces/{workspace_id}/{path}"),
+            who,
+            json!({}),
+        ))
+    };
+    let left = |response: &axum::response::Response| response.headers().get("ratelimit-remaining").cloned();
+    let light = send("GET", "tasks", &token).await.unwrap();
+    assert_eq!(left(&light).unwrap(), "2");
+    assert_eq!(light.headers()["ratelimit-limit"], "2");
+    for expected in ["1", "0"] {
+        assert_eq!(
+            left(&send("POST", "artifacts/query", &token).await.unwrap()).unwrap(),
+            expected
+        );
+    }
+    let refused = send("POST", "artifacts/query", &token).await.unwrap();
+    assert_eq!(refused.status(), 429);
+    assert_eq!(left(&refused).unwrap(), "0");
+    assert!(refused.headers().contains_key("ratelimit-reset"));
+    // A browser session has no use for them.
+    assert!(left(&send("GET", "tasks", &ada).await.unwrap()).is_none());
+}

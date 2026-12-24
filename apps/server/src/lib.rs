@@ -751,6 +751,9 @@ fn cors_layer(config: &ServerConfig) -> CorsLayer {
                 HeaderName::from_static("x-repomemo-truncated"),
                 HeaderName::from_static("x-repomemo-semantic-search"),
                 header::RETRY_AFTER,
+                HeaderName::from_static("ratelimit-limit"),
+                HeaderName::from_static("ratelimit-remaining"),
+                HeaderName::from_static("ratelimit-reset"),
             ])
             // The web app's refresh cookie crosses ports of the same site.
             .allow_credentials(true)
@@ -791,6 +794,7 @@ fn routes(state: AppState, config: &ServerConfig) -> Router {
             idempotency::answer_repeats,
         ))
         .layer(middleware::from_fn(conditional::tag))
+        .layer(middleware::from_fn_with_state(state.clone(), security::token_limits))
         .layer(middleware::from_fn_with_state(state.clone(), read_only::refuse_changes))
         .layer(middleware::from_fn_with_state(state.clone(), web_session::web_session))
         // On PostgreSQL a request's statements must end soon; what it leaves running in the background may take longer.
