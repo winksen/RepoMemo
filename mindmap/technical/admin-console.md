@@ -89,6 +89,9 @@ flowchart LR
 | `status` | no | `GET /v1/system/overview` |
 | `jobs list [--status s] [--limit n]` | no | `GET /v1/system/jobs` |
 | `jobs cancel <job-id>` | **yes** | `POST /v1/jobs/{id}/cancel` |
+| `jobs pause <kind>`, `jobs resume <kind>` | **yes** | V0.12.201: the *Pause* settings (`pause_indexing`, `pause_embeddings`, `pause_syncs`, or all) |
+| `jobs drain` | **yes** | pauses all three and waits up to 20 seconds until nothing runs |
+| `jobs retry <kind>` | **yes** | `POST /v1/system/jobs/{id}/retry` for each failed job of the kind, one for each file, source or workspace |
 | `settings list` | no | `GET /v1/system/settings` |
 | `settings set <key> <value>` | **yes** | `PUT /v1/system/settings` |
 | `settings reset <key>` | **yes** | `DELETE /v1/system/settings/{key}` |

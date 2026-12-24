@@ -52,6 +52,10 @@ const COMMANDS: &[CommandSpec] = &[
     CommandSpec { name: "status", usage: "status", summary: "Version, uptime, storage, background work and traffic.", changes: false, arguments: 0, flags: &[] },
     CommandSpec { name: "jobs list", usage: "jobs list [--status pending|running|completed|failed|cancelled] [--limit n]", summary: "Jobs across every workspace, newest first.", changes: false, arguments: 0, flags: &["status", "limit"] },
     CommandSpec { name: "jobs cancel", usage: "jobs cancel <job-id> --yes", summary: "Asks a pending or running job to stop at its next step.", changes: true, arguments: 1, flags: &[] },
+    CommandSpec { name: "jobs pause", usage: "jobs pause indexing|embeddings|syncs|all --yes", summary: "Lets no new work of a kind begin; what runs is finished (system administrators).", changes: true, arguments: 1, flags: &[] },
+    CommandSpec { name: "jobs resume", usage: "jobs resume indexing|embeddings|syncs|all --yes", summary: "Lets paused work go on (system administrators).", changes: true, arguments: 1, flags: &[] },
+    CommandSpec { name: "jobs drain", usage: "jobs drain --yes", summary: "Pauses every kind of work and waits up to 20 seconds for what runs, before a stop or an upgrade (system administrators).", changes: true, arguments: 0, flags: &[] },
+    CommandSpec { name: "jobs retry", usage: "jobs retry indexing|embedding|repo_sync|connector_sync|all --yes", summary: "Runs the failed jobs of a kind again, each once, newest first (at most 200).", changes: true, arguments: 1, flags: &[] },
     CommandSpec { name: "settings list", usage: "settings list", summary: "Run-time settings with their value and server default.", changes: false, arguments: 0, flags: &[] },
     CommandSpec { name: "settings set", usage: "settings set <key> <value> --yes", summary: "Changes a run-time setting.", changes: true, arguments: 2, flags: &[] },
     CommandSpec { name: "settings reset", usage: "settings reset <key> --yes", summary: "Restores a setting's server default.", changes: true, arguments: 1, flags: &[] },
@@ -91,6 +95,14 @@ const COMMANDS: &[CommandSpec] = &[
     CommandSpec { name: "data rebuild", usage: "data rebuild --yes", summary: "Builds the search tables again now, then the passages, symbols and links of every file from its content, in the background (system administrators).", changes: true, arguments: 0, flags: &[] },
     CommandSpec { name: "embeddings rebuild", usage: "embeddings rebuild <workspace> --yes", summary: "Removes a workspace's stored vectors and embeds every passage again with its embedding provider, in the background (system administrators).", changes: true, arguments: 1, flags: &[] },
 ];
+
+/// The kinds of work that can be paused, with their setting.
+const PAUSES: &[(&str, &str)] = &[
+    ("indexing", "pause_indexing"),
+    ("embeddings", "pause_embeddings"),
+    ("syncs", "pause_syncs"),
+];
+const RETRIED_KINDS: &[&str] = &["indexing", "embedding", "repo_sync", "connector_sync"];
 
 /// A group name alone runs its first command.
 const GROUP_DEFAULTS: &[(&str, &str)] = &[
@@ -838,6 +850,70 @@ async fn execute(
                 },
                 to_json(jobs)?,
             ))
+        }
+
+        "jobs pause" | "jobs resume" | "jobs drain" => {
+            super::require_full_system_admin(subject)?;
+            let pause = spec.name != "jobs resume";
+            let all = "all".to_owned();
+            let kind = arguments.first().unwrap_or(&all).to_lowercase();
+            let keys = PAUSES
+                .iter()
+                .filter(|(name, _)| kind == "all" || *name == kind)
+                .map(|(_, key)| *key)
+                .collect::<Vec<_>>();
+            if keys.is_empty() {
+                return Err(usage_error(spec, format!("{kind} is not a kind of work.")));
+            }
+            let what = if kind == "all" { "every kind of background work" } else { kind.as_str() };
+            if !line.yes {
+                let verb = if pause { "pause" } else { "let go on" };
+                let running = state.work_gate.running();
+                return Ok(dry_run(spec, format!("Would {verb} {what}. {running} piece(s) of work run now.")));
+            }
+            let values = keys.iter().map(|key| ((*key).to_owned(), json!(pause))).collect();
+            let _ = super::update_settings(as_session(who)?, state_, Json(UpdateSettingsRequest { values })).await?;
+            let running = match spec.name {
+                "jobs drain" => state.work_gate.finished(std::time::Duration::from_secs(20)).await,
+                _ => state.work_gate.running(),
+            };
+            let summary = match (pause, running) {
+                (false, _) => format!("Let {what} go on."),
+                (true, 0) => format!("Paused {what}. Nothing runs, so the server can be stopped."),
+                (true, _) => format!("Paused {what}. {running} piece(s) of work still run and are finished."),
+            };
+            Ok(applied(spec, summary, View::Text, json!({ "paused": state.work_gate.paused(), "running": running })))
+        }
+
+        "jobs retry" => {
+            let kind = arguments[0].to_lowercase();
+            if kind != "all" && !RETRIED_KINDS.contains(&kind.as_str()) {
+                return Err(usage_error(spec, format!("{kind} is not a kind of job that can be run again.")));
+            }
+            let failed = state.storage.list_all_jobs(Some("failed"), 1_000).await.map_err(map_storage_error)?;
+            // One for each file, source or workspace: an older failure of the same thing is history.
+            let mut seen = std::collections::HashSet::new();
+            let jobs = failed
+                .into_iter()
+                .filter(|job| (kind == "all" || job.kind == kind) && super::retryable(job))
+                .filter(|job| seen.insert((job.kind.clone(), job.workspace_id.clone(), job.source_id.clone(), job.artifact_id.clone())))
+                .take(200)
+                .collect::<Vec<_>>();
+            if jobs.is_empty() {
+                return Ok(answer(spec, "No failed job of that kind can be run again.", View::Text, json!({ "started": 0, "refused": [] })));
+            }
+            if !line.yes {
+                return Ok(dry_run(spec, format!("Would run {} failed job(s) again.", jobs.len())));
+            }
+            let (mut started, mut refused) = (0, Vec::new());
+            for job in jobs {
+                match super::retry_job(who.clone(), state_.clone(), Path(job.id.clone())).await {
+                    Ok(_) => started += 1,
+                    Err(error) => refused.push(json!({ "job": job.id, "reason": error.message })),
+                }
+            }
+            let left = if refused.is_empty() { String::new() } else { format!(" {} could not be; --json says why.", refused.len()) };
+            Ok(applied(spec, format!("Runs {started} failed job(s) again.{left}"), View::Text, json!({ "started": started, "refused": refused })))
         }
 
         "jobs cancel" => {
