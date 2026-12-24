@@ -143,6 +143,9 @@ export const cairnAdminKeys = {
 };
 
 /** Cache keys of the System area (administrators only). Every key starts with `["system"]`, so one call clears them all. */
+/** What `/health` says; every page asks it for the read-only notice. */
+export const healthKey = ["health"] as const;
+
 export const systemKeys = {
   all: ["system"] as const,
   overview: () => ["system", "overview"] as const,

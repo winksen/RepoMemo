@@ -17,7 +17,7 @@ import type {
   BackupsOverview,
   MaintenanceStatus,
 } from "../../types";
-import { API_URL, SharedApiError, type TokenResponse, authFetch, request, storeTokens } from "./core";
+import { API_URL, SharedApiError, type ReadOnlyMode, type TokenResponse, authFetch, request, storeTokens } from "./core";
 
 export function getSystemOverview(accessToken: string): Promise<SystemOverview> {
   return request<SystemOverview>("/v1/system/overview", {}, accessToken);
@@ -182,6 +182,11 @@ export function retrySystemJob(accessToken: string, jobId: string): Promise<unkn
 
 export function getSystemMaintenance(accessToken: string): Promise<MaintenanceStatus> {
   return request<MaintenanceStatus>("/v1/system/maintenance", {}, accessToken);
+}
+
+/** Read-only mode: `null` turns it off. */
+export function setReadOnlyMode(accessToken: string, mode: ReadOnlyMode | null): Promise<{ read_only: ReadOnlyMode | null }> {
+  return request<{ read_only: ReadOnlyMode | null }>("/v1/system/read-only", { method: "PUT", body: JSON.stringify({ on: mode !== null, ...mode }) }, accessToken);
 }
 
 export function runSystemMaintenance(accessToken: string): Promise<MaintenanceStatus> {

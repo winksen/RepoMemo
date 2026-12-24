@@ -5,6 +5,7 @@ import { ASSISTANT_NAME } from "../lib/assistantName";
 import { parseRoute } from "../web/router";
 import { rememberCairnWorkspace } from "../web/cairn";
 import { NotificationsMenu } from "./NotificationsMenu";
+import { ReadOnlyNotice } from "./ReadOnlyNotice";
 import { UserMenu } from "./UserMenu";
 import { Bell, Buildings as Building, CaretDown as ChevronDown, MagnifyingGlass as Search, SignOut as Logout, Moon, HardDrives as Server, LockKey as Shield, Sun, UserCircle } from "@phosphor-icons/react";
 import type { SharedSession } from "../types";
@@ -83,6 +84,7 @@ function LayoutFrame({ accessToken, cairnAdmin = false, chatsOnly = false, sessi
         <div className="shared-rail-body" id="shared-rail-body">{sidebar}{chatsOnly ? (cairnAdmin ? <CairnAdministrationButton onNavigate={onNavigate} /> : null) : <><AdministrationRail onNavigate={onNavigate} showSystem={Boolean(session.is_system_admin || session.is_app_admin)} /><DesktopServerNote signedIn /></>}<UserMenu onNavigate={onNavigate} session={session} signOut={signOut} /></div>
       </aside>
       <main className="shared-home-content" id={MAIN_CONTENT_ID} tabIndex={-1}>
+        <ReadOnlyNotice />
         {slots ? <div className="shared-shell-slot" ref={slots.setNavigation} /> : navigation}
         <div className="shared-layout-body">
           {slots ? <div className="shared-layout-content" ref={slots.setContent} /> : <div className="shared-layout-content">{children}</div>}

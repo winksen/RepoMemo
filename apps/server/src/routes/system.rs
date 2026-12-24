@@ -7,6 +7,7 @@ pub(super) fn routes() -> Router<AppState> {
         .route("/health", get(health))
         .route("/v1/instance", get(instance::get_branding))
         .route("/v1/system/instance", put(instance::put_branding))
+        .route("/v1/system/read-only", put(read_only::set_read_only))
         .route("/health/ready", get(readiness))
         .route("/v1/system/users/{user_id}/mfa-reset", post(mfa::admin_reset))
         .route("/v1/system/identity/groups/preview", post(identity::preview_groups))

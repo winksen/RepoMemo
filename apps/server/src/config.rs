@@ -1036,6 +1036,8 @@ pub(crate) struct RuntimeSettings {
     pub(crate) pause_indexing: bool,
     pub(crate) pause_embeddings: bool,
     pub(crate) pause_syncs: bool,
+    /// Nothing can be changed while this is set (V0.12.154); an administrator turns it on and off.
+    pub(crate) read_only: Option<crate::read_only::ReadOnly>,
     pub(crate) system_audit_retention_days: i64,
     pub(crate) cairn_trace_days: i64,
     pub(crate) cairn_max_steps: i64,
@@ -1095,6 +1097,7 @@ impl RuntimeSettings {
             pause_indexing: false,
             pause_embeddings: false,
             pause_syncs: false,
+            read_only: None,
             system_audit_retention_days: config.system_audit_retention_days,
             cairn_trace_days: config.cairn_trace_days,
             cairn_max_steps: config.cairn_max_steps,

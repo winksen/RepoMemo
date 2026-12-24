@@ -2176,3 +2176,40 @@ async fn an_address_cannot_be_flooded_with_invitations_through_the_server() {
     assert_eq!(response_json(other).await["mail"], "queued");
     let _ = std::fs::remove_dir_all(data_dir);
 }
+
+/// V0.12.154: in read-only mode reading works, a change is refused with the reason, and an administrator can end it.
+#[tokio::test]
+async fn read_only_mode_refuses_changes_with_the_reason_until_it_is_turned_off() {
+    let data_dir = temp_data_dir("read-only");
+    let mut config = ServerConfig::for_test(data_dir);
+    config.system_admin_emails = vec!["mode-admin@example.com".to_owned()];
+    let app = router(config).await.unwrap();
+    let (admin, _) = register_account(&app, "mode-admin@example.com").await;
+    let workspace_id = create_workspace(&app, &admin).await;
+    let tasks = format!("/v1/workspaces/{workspace_id}/tasks");
+    let mode = |body: Value| {
+        app.clone()
+            .oneshot(json_request("PUT", "/v1/system/read-only", &admin, body))
+    };
+    assert_eq!(mode(json!({ "on": true })).await.unwrap().status(), 400);
+    let on = json!({ "on": true, "reason": "Moving to a new disk.", "until": "2999-01-01T00:00:00Z" });
+    assert_eq!(mode(on).await.unwrap().status(), 200);
+
+    let add = || {
+        app.clone()
+            .oneshot(json_request("POST", &tasks, &admin, json!({ "title": "Later" })))
+    };
+    let refused = add().await.unwrap();
+    assert_eq!(refused.status(), 503);
+    let said = response_json(refused).await;
+    assert_eq!(said["error"]["code"], "read_only");
+    assert!(said["error"]["message"]
+        .as_str()
+        .unwrap()
+        .contains("Moving to a new disk. It is expected to end"));
+    let read = app.clone().oneshot(auth_request("GET", &tasks, &admin)).await.unwrap();
+    assert_eq!(read.status(), 200);
+
+    assert_eq!(mode(json!({ "on": false })).await.unwrap().status(), 200);
+    assert_eq!(add().await.unwrap().status(), 201);
+}

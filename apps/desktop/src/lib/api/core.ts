@@ -58,7 +58,11 @@ export type SharedHealth = {
   commit?: string;
   built_at?: string;
   image?: string;
+  /** Set while nothing can be changed (V0.12.154). */
+  read_only?: ReadOnlyMode | null;
 };
+
+export type ReadOnlyMode = { reason: string; until?: string | null };
 
 export function getSharedHealth(): Promise<SharedHealth> {
   return request<SharedHealth>("/health");

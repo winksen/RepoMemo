@@ -135,6 +135,7 @@
 | GET | `/v1/system/audit/export` | auth | require_full_system_admin, require_system_change | `format`, `from`, `to`, `scope=identity` query | file stream; `scope=identity` returns only identity, sign-in and break-glass events |
 | POST | `/v1/system/jobs/{job_id}/retry` | auth | require_system_admin | — | status |
 | GET | `/v1/system/jobs` | auth | require_system_admin | — | Vec<SystemJob |
+| PUT | `/v1/system/read-only` | session | require_full_system_admin | { on, reason, until? } | { read_only }; while it is on, everything that changes data answers 503 `read_only` with the reason, and `/health` carries it |
 | GET | `/v1/system/maintenance` | auth | require_system_admin | — | MaintenanceStatus |
 | POST | `/v1/system/maintenance/run` | auth | require_system_admin, require_system_change | — | MaintenanceStatus |
 | GET | `/v1/system/backups` | auth | require_system_admin | — | BackupsResponse |

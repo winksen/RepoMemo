@@ -196,6 +196,9 @@ async fn propose(state: &AppState, subject: &AuthenticatedSubject, tool: &str, a
             .unwrap_or_default()
             .to_owned()
     };
+    if let Some(mode) = state.settings().read_only.as_ref() {
+        return text_result(crate::read_only::refusal(mode).message, true);
+    }
     let workspace_id = text("workspace");
     if require_workspace_write(state, subject, &workspace_id).await.is_err() {
         return text_result(

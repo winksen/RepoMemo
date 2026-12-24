@@ -85,7 +85,9 @@ impl SettingsCell {
         let mut settings = self.defaults.clone();
         // The instance's logo and name are kept in the same table but are no run-time setting.
         for (key, value) in overrides.iter().filter(|(key, _)| key != crate::instance::KEY) {
-            if let Err(message) = apply_setting(&mut settings, key, value) {
+            if key == crate::read_only::KEY {
+                settings.read_only = serde_json::from_value(value.clone()).unwrap_or_default();
+            } else if let Err(message) = apply_setting(&mut settings, key, value) {
                 tracing::warn!(setting = %key, error = %message, "Ignoring an invalid stored system setting");
             }
         }

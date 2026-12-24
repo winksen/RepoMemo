@@ -3479,6 +3479,39 @@
               }
             },
             {
+              "name": "PUT /system/read-only",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/system/read-only",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "system",
+                    "read-only"
+                  ]
+                },
+                "description": "Authentication: session.\n\nGuards: require_full_system_admin.\n\nBody: { on, reason, until? }. Required fields are filled with placeholders; optional ones are left out.\n\nResponse: { read_only }; while it is on, everything that changes data answers 503 `read_only` with the reason, and `/health` carries it.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
               "name": "GET /system/maintenance",
               "request": {
                 "method": "GET",

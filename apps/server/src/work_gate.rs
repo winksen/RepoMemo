@@ -30,11 +30,12 @@ impl Work {
     }
 
     fn paused(self, settings: &RuntimeSettings) -> bool {
-        match self {
-            Work::Indexing => settings.pause_indexing,
-            Work::Embedding => settings.pause_embeddings,
-            Work::Sync => settings.pause_syncs,
-        }
+        settings.read_only.is_some()
+            || match self {
+                Work::Indexing => settings.pause_indexing,
+                Work::Embedding => settings.pause_embeddings,
+                Work::Sync => settings.pause_syncs,
+            }
     }
 }
 

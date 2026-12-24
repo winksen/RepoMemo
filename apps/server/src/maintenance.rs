@@ -106,7 +106,7 @@ pub fn start(state: AppState) -> tokio::task::JoinHandle<()> {
             set_next_run(&state, Some(wait));
             tokio::time::sleep(wait).await;
             let settings = state.settings().maintenance.clone();
-            if settings.interval.is_zero() {
+            if settings.interval.is_zero() || state.settings().read_only.is_some() {
                 set_next_run(&state, None);
                 wait = DISABLED_RECHECK;
                 continue;

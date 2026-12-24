@@ -9,6 +9,7 @@ import { FigureTiles } from "../../components/blocks";
 import { formatBytes, formatDuration, formatTime } from "../format";
 import { useSystemData, count, RefreshButton, Facts, BarStrip } from "./shared";
 import { MaintenancePanel } from "./Maintenance";
+import { ReadOnlyPanel } from "./ReadOnly";
 import { systemKeys } from "../../lib/queryClient";
 
 /** What System › Overview says about the Office previews: working, off, refused or absent. */
@@ -156,5 +157,6 @@ export function OverviewSection({ accessToken }: { accessToken: string }) {
       </Table> : <p className="shared-muted-copy">No clients seen yet.</p>}
     </section>
     <MaintenancePanel accessToken={accessToken} onChanged={setMaintenance} status={background.maintenance} />
+    <ReadOnlyPanel accessToken={accessToken} />
   </>;
 }

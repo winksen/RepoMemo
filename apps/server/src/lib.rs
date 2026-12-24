@@ -74,6 +74,7 @@ mod projects;
 mod public_site;
 mod publications;
 mod quotas;
+pub mod read_only;
 mod recurring;
 mod repositories;
 mod request_id;
@@ -301,6 +302,9 @@ pub struct HealthResponse {
     pub authentication: &'static str,
     /// The server still has to be set up through the onboarding.
     pub setup_required: bool,
+    /// Why nothing can be changed now and until when, while the server is read-only (V0.12.154).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub read_only: Option<read_only::ReadOnly>,
     /// The version, commit, date and image tag this server was built as (V0.4.3).
     #[serde(flatten)]
     pub build: BuildInfo,
@@ -770,6 +774,7 @@ fn routes(state: AppState, config: &ServerConfig) -> Router {
         .route("/v1/workspaces/{workspace_id}/events", get(workspace_events))
         .route("/v1/system/events", get(system_events))
         .route("/v1/profile/events", get(account_events))
+        .layer(middleware::from_fn_with_state(state.clone(), read_only::refuse_changes))
         .layer(middleware::from_fn_with_state(state.clone(), web_session::web_session))
         // On PostgreSQL a request's statements must end soon; what it leaves running in the background may take longer.
         .layer(middleware::from_fn(|request, next: middleware::Next| {
@@ -804,6 +809,7 @@ async fn health(State(state): State<AppState>) -> Json<HealthResponse> {
         status: "ok",
         authentication: "jwt",
         setup_required: setup::setup_pending(&state).await.unwrap_or(false),
+        read_only: state.settings().read_only.clone(),
         build: BUILD,
     })
 }
