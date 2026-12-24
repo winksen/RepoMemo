@@ -80,6 +80,62 @@ pub(crate) struct TemplateFileIssue {
     pub(crate) column: Option<usize>,
 }
 
+/// What the folder gave when it was last read (V0.12.188).
+pub(crate) type HeldTemplateFiles = Arc<std::sync::RwLock<Arc<TemplateFiles>>>;
+
+/// How often the folder is looked at.
+const LOOK: std::time::Duration = std::time::Duration::from_secs(15);
+
+/// The JSON files of the folder with their size and time: when this changes, so may a template have.
+fn seen(folder: &std::path::Path) -> Vec<(std::ffi::OsString, u64, Option<std::time::SystemTime>)> {
+    let mut files: Vec<_> = std::fs::read_dir(folder)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter(|entry| entry.path().extension().is_some_and(|extension| extension == "json"))
+        .filter_map(|entry| {
+            let metadata = entry.metadata().ok()?;
+            Some((entry.file_name(), metadata.len(), metadata.modified().ok()))
+        })
+        .collect();
+    files.sort();
+    files
+}
+
+/// Reads the folder again and offers what it gives now; how many templates it adds and how many files were left out.
+pub(crate) async fn reload(state: &AppState, folder: std::path::PathBuf) -> anyhow::Result<(usize, usize)> {
+    let (catalogue, files) = tokio::task::spawn_blocking(move || load_catalogue(Some(&folder))).await?;
+    let counts = (files.loaded.len(), files.problems.len());
+    for problem in state.core.replace_template_catalogue(catalogue).await? {
+        tracing::warn!(source = %problem.source, "An organization template was left out of the catalogue");
+    }
+    *state
+        .template_files
+        .write()
+        .unwrap_or_else(std::sync::PoisonError::into_inner) = Arc::new(files);
+    Ok(counts)
+}
+
+/// Reads the folder again whenever a file of it changed.
+pub(crate) fn watch(state: AppState, folder: Option<std::path::PathBuf>) -> tokio::task::JoinHandle<()> {
+    tokio::spawn(async move {
+        let Some(folder) = folder else { return };
+        let mut known = seen(&folder);
+        loop {
+            tokio::time::sleep(LOOK).await;
+            let now = seen(&folder);
+            if now != known {
+                match reload(&state, folder.clone()).await {
+                    Ok(_) => known = now,
+                    Err(error) => {
+                        tracing::warn!(error = %format!("{error:#}"), "The changed template files could not be read; trying again")
+                    }
+                }
+            }
+        }
+    })
+}
+
 /// The templates this server offers: its own, and the valid files of the operator's folder. A file that is not valid
 /// is left out and named; nothing here can stop the server.
 pub(crate) fn load_catalogue(folder: Option<&std::path::Path>) -> (Catalogue, TemplateFiles) {

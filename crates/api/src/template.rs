@@ -178,7 +178,7 @@ pub struct TemplateChange {
 #[derive(Debug, Clone)]
 pub(crate) struct TemplateResolver {
     /// The built-in templates and the operator's folder: what organization templates are added to.
-    base: Arc<Catalogue>,
+    base: Arc<RwLock<Arc<Catalogue>>>,
     /// The catalogue in force: `base` and the templates of every organization (V0.6.23). Replaced whole when an
     /// organization saves a template, so a change is seen without a restart.
     current: Arc<RwLock<Arc<Catalogue>>>,
@@ -193,7 +193,7 @@ type KeptAnswer = (Option<WorkspaceTemplateRef>, EffectiveTemplate);
 impl Default for TemplateResolver {
     fn default() -> Self {
         Self {
-            base: Arc::new(Catalogue::builtin().clone()),
+            base: Arc::new(RwLock::new(Arc::new(Catalogue::builtin().clone()))),
             current: Arc::new(RwLock::new(Arc::new(Catalogue::builtin().clone()))),
             owners: Arc::default(),
             kept: Arc::default(),
@@ -202,12 +202,20 @@ impl Default for TemplateResolver {
 }
 
 impl TemplateResolver {
+    fn base(&self) -> Arc<Catalogue> {
+        // A poisoned lock still holds a whole catalogue.
+        self.base
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone()
+    }
+
     /// The catalogue in force right now.
     pub(crate) fn catalogue(&self) -> Arc<Catalogue> {
         self.current
             .read()
             .map(|current| current.clone())
-            .unwrap_or_else(|_| self.base.clone())
+            .unwrap_or_else(|_| self.base())
     }
 
     fn resolve(&self, workspace_id: &str, reference: Option<WorkspaceTemplateRef>) -> EffectiveTemplate {
@@ -310,12 +318,20 @@ impl RepoMemoCore {
     pub fn with_template_catalogue(mut self, catalogue: Catalogue) -> Self {
         let catalogue = Arc::new(catalogue);
         self.templates = TemplateResolver {
-            base: catalogue.clone(),
+            base: Arc::new(RwLock::new(catalogue.clone())),
             current: Arc::new(RwLock::new(catalogue)),
             owners: Arc::default(),
             kept: Arc::default(),
         };
         self
+    }
+
+    /// Offers the templates of `base` in place of those read at the start (V0.12.188), with the organizations' own as they are.
+    pub async fn replace_template_catalogue(&self, base: Catalogue) -> Result<Vec<repomemo_templates::SourceProblem>> {
+        if let Ok(mut held) = self.templates.base.write() {
+            *held = Arc::new(base);
+        }
+        self.reload_organization_templates().await
     }
 
     /// Rebuilds the catalogue from the built-in and operator templates and the newest saved version of every
@@ -334,7 +350,7 @@ impl RepoMemoCore {
             .collect();
         let (catalogue, problems) = self
             .templates
-            .base
+            .base()
             .extended(sources.iter().map(|(label, text)| (label.as_str(), text.as_str())));
         let owners: HashMap<String, String> = saved
             .iter()
@@ -362,7 +378,7 @@ impl RepoMemoCore {
     ) -> std::result::Result<TemplateDefinition, Vec<String>> {
         let template = TemplateDefinition::parse(text)
             .map_err(|issues| issues.iter().map(ToString::to_string).collect::<Vec<_>>())?;
-        if self.templates.base.get(template.id()).is_some() {
+        if self.templates.base().get(template.id()).is_some() {
             return Err(vec![format!(
                 "The id {} is already a template of this server. Choose another id.",
                 template.id()

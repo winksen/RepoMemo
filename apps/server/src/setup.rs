@@ -597,7 +597,7 @@ pub(crate) async fn checks(
     });
 
     // Only when an operator set a folder of templates: without one there is nothing to check.
-    let template_files = &state.template_files;
+    let template_files = state.template_files();
     if let Some(folder) = &template_files.folder {
         let left_out = template_files.problems.len();
         checks.push(SetupCheck {
@@ -614,7 +614,7 @@ pub(crate) async fn checks(
                 }
             ),
             advice: (left_out > 0).then_some(
-                "System › Overview says what is wrong with each file. A file that is left out never stops the server; fix it and restart to load it.",
+                "System › Overview says what is wrong with each file. A file that is left out never stops the server; it is read again once you correct it.",
             ),
         });
     }

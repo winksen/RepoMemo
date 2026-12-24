@@ -263,7 +263,7 @@ struct AppState {
     /// Where each backup is copied to and checked, when set.
     backup_copy_dir: Option<PathBuf>,
     /// The templates the operator's folder added, and the files it left out (V0.2.189).
-    template_files: Arc<templates::TemplateFiles>,
+    template_files: templates::HeldTemplateFiles,
     newer_version: newer_version::Newer,
     event_bus: WorkspaceEventBus,
     index_queue: IndexQueue,
@@ -300,6 +300,13 @@ struct AppState {
 }
 
 impl AppState {
+    pub(crate) fn template_files(&self) -> Arc<templates::TemplateFiles> {
+        self.template_files
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone()
+    }
+
     /// The run-time settings in force now.
     fn settings(&self) -> Arc<RuntimeSettings> {
         self.runtime.current()
@@ -690,7 +697,7 @@ async fn build_state(
         backup_previous_key: config.backup_previous_key.as_deref().map(Arc::from),
         backup_key_use: Default::default(),
         backup_copy_dir: config.backup_copy_dir.clone(),
-        template_files: Arc::new(template_files),
+        template_files: Arc::new(std::sync::RwLock::new(Arc::new(template_files))),
         newer_version: Default::default(),
         event_bus,
         index_queue,
@@ -719,6 +726,7 @@ async fn build_state(
     workspace_import::resume(&state).await;
     let maintenance_task = maintenance::start(state.clone());
     let newer_version_task = newer_version::start(state.clone());
+    let templates_task = templates::watch(state.clone(), config.templates_dir.clone());
     Ok((
         state,
         vec![
@@ -728,6 +736,7 @@ async fn build_state(
             file_move_task,
             maintenance_task,
             newer_version_task,
+            templates_task,
             mail_task,
         ],
     ))

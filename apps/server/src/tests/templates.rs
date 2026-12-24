@@ -1098,3 +1098,44 @@ async fn a_workspaces_setup_downloads_as_a_template_file() {
 
     let _ = std::fs::remove_dir_all(data_dir);
 }
+
+/// V0.12.188: a corrected file is offered without a restart.
+#[tokio::test]
+async fn a_corrected_template_is_offered_without_a_restart() {
+    let folder = temp_data_dir("templates-reload-files");
+    std::fs::create_dir_all(&folder).unwrap();
+    let write = |sections: &str| {
+        let text = format!(
+            r#"{{"format": 1, "meta": {{"id": "support", "name": "Customer support", "summary": "Tickets.", "version": 1, "icon": "messages"}}{sections}}}"#
+        );
+        std::fs::write(folder.join("support.json"), text).unwrap();
+    };
+    write(r#", "sections": {"order": ["evidnce"]}"#);
+    let mut config = ServerConfig::for_test(temp_data_dir("templates-reload"));
+    config.templates_dir = Some(folder.clone());
+    let app = router(config).await.unwrap();
+    let (admin, _) = register_account(&app, "templates-reload@example.com").await;
+    let offered = || async {
+        let listed = app
+            .clone()
+            .oneshot(auth_request("GET", "/v1/templates", &admin))
+            .await
+            .unwrap();
+        let listed = response_json(listed).await;
+        listed
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|template| template["id"] == "support")
+    };
+    assert!(!offered().await);
+    write("");
+    let command = json!({ "command": "templates reload --yes" });
+    let done = app
+        .clone()
+        .oneshot(json_request("POST", "/v1/system/console", &admin, command))
+        .await
+        .unwrap();
+    assert_eq!(done.status(), 200, "{}", response_json(done).await);
+    assert!(offered().await);
+}

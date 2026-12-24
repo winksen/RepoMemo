@@ -63,8 +63,8 @@ export function TemplatesPanel({ files }: { files: SystemTemplateFiles }) {
           <th scope="row">{problem.file}</th><td>{issuePlace(issue)}</td><td>{issue.message}</td>
         </tr>))}</tbody>
       </Table>
-      <p className="shared-muted-copy">A file that is left out never stops the server. Fix it and restart to load it; <code>repomemo-console templates validate &lt;file&gt;</code> shows the same messages before a restart.</p>
-    </> : files.folder ? <p className="shared-muted-copy">Every file in the folder was loaded. A change needs a restart.</p> : null}
+      <p className="shared-muted-copy">A file that is left out never stops the server. Fix it and it is read again; <code>repomemo-console templates validate &lt;file&gt;</code> shows the same messages on your machine.</p>
+    </> : files.folder ? <p className="shared-muted-copy">Every file in the folder was loaded. A changed file is read again within 15 seconds.</p> : null}
   </section>;
 }
 

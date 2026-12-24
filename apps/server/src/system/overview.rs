@@ -679,7 +679,7 @@ pub(crate) async fn overview(
             capturing: logs::buffer().is_some(),
             buffered: logs::buffer().map_or(0, |buffer| buffer.len()),
         },
-        template_files: (*state.template_files).clone(),
+        template_files: (*state.template_files()).clone(),
         newer_version: state.newer_version.lock().ok().and_then(|version| version.clone()),
     }))
 }

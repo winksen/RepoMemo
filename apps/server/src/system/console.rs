@@ -80,6 +80,7 @@ const COMMANDS: &[CommandSpec] = &[
     CommandSpec { name: "repo list", usage: "repo list [--workspace id-or-name]", summary: "Linked repositories across the server, or in one workspace, with their sync state (system administrators).", changes: false, arguments: 0, flags: &["workspace"] },
     CommandSpec { name: "repo sync", usage: "repo sync <repository> --yes", summary: "Syncs a linked repository now, as a background job (system administrators). The repository is its id or its name.", changes: true, arguments: 1, flags: &[] },
     CommandSpec { name: "templates list", usage: "templates list", summary: "The workspace templates this server offers, built in and from REPOMEMO_TEMPLATES_DIR, and the files of that folder it left out.", changes: false, arguments: 0, flags: &[] },
+    CommandSpec { name: "templates reload", usage: "templates reload --yes", summary: "Reads the files of REPOMEMO_TEMPLATES_DIR again now; a changed file is also noticed within 15 seconds.", changes: true, arguments: 0, flags: &[] },
     CommandSpec { name: "templates show", usage: "templates show <template>", summary: "What one template arranges: its tabs, cards, assistant, search weights, checks, map and repository rules.", changes: false, arguments: 1, flags: &[] },
     CommandSpec { name: "templates validate", usage: "templates validate <file>", summary: "Checks a template file on your machine with the rules the server applies to REPOMEMO_TEMPLATES_DIR. It runs in repomemo-console, which needs no sign-in for it.", changes: false, arguments: 1, flags: &[] },
     CommandSpec { name: "data check", usage: "data check --yes", summary: "Looks for records that name something gone, missing stored files and search tables that disagree, and repairs what can be worked out again (system administrators).", changes: true, arguments: 0, flags: &[] },
@@ -552,7 +553,7 @@ async fn execute(
         }
 
         "templates list" => {
-            let files = &state.template_files;
+            let files = state.template_files();
             let mut rows: Vec<Value> = files
                 .templates
                 .iter()
@@ -601,6 +602,20 @@ async fn execute(
             ))
         }
 
+        "templates reload" => {
+            let Some(folder) = state.template_files().folder.clone() else {
+                return Err(ApiError::bad_request("No folder of templates is set (REPOMEMO_TEMPLATES_DIR)."));
+            };
+            if !line.yes {
+                return Ok(dry_run(spec, format!("Would read the template files of {folder} again.")));
+            }
+            let (loaded, left_out) = crate::templates::reload(state, folder.into())
+                .await
+                .map_err(ApiError::internal)?;
+            let summary = format!("Read the folder again: {loaded} template(s) added, {left_out} file(s) left out.");
+            Ok(applied(spec, summary, View::Text, Value::Null))
+        }
+
         "templates show" => {
             let id = arguments[0].to_lowercase();
             let detail = state.core.template_detail(&id).ok_or_else(|| {
@@ -609,7 +624,8 @@ async fn execute(
                     arguments[0]
                 ))
             })?;
-            let listed = state.template_files.templates.iter().find(|template| template.id == id);
+            let files = state.template_files();
+            let listed = files.templates.iter().find(|template| template.id == id);
             let source = listed.map_or_else(|| "unknown".to_owned(), template_source);
             let list = |items: &[String]| {
                 if items.is_empty() {
