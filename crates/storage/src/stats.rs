@@ -535,6 +535,22 @@ impl StorageEngine {
             .await?)
     }
 
+    /// What a workspace's stored files come to by what they are kept for: its evidence, the earlier versions and the trash.
+    pub async fn workspace_bytes_by_use(&self, workspace_id: &str) -> Result<(i64, i64, i64)> {
+        let in_trash = dialect::json_text(self.db.backend(), "payload_json", "$.artifact.size_bytes");
+        Ok(self
+            .db
+            .read(format!(
+                "SELECT CAST((SELECT COALESCE(SUM(size_bytes), 0) FROM artifacts WHERE workspace_id = ?1) AS BIGINT),
+                    CAST((SELECT COALESCE(SUM(size_bytes), 0) FROM artifact_versions WHERE workspace_id = ?1) AS BIGINT),
+                    CAST((SELECT COALESCE(SUM(CAST({in_trash} AS BIGINT)), 0) FROM trash_items
+                          WHERE workspace_id = ?1 AND kind = 'artifact') AS BIGINT)"
+            ))
+            .bind(workspace_id)
+            .fetch_one_as()
+            .await?)
+    }
+
     /// Workspaces the person owns.
     pub async fn count_owned_workspaces(&self, user_id: &str) -> Result<i64> {
         Ok(self

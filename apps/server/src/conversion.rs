@@ -351,6 +351,19 @@ impl Converter {
         self.inner.cache_dir.join(format!("{content_hash}.pdf"))
     }
 
+    /// What the previews made for a workspace take.
+    pub fn workspace_preview_bytes(&self, workspace_id: &str) -> u64 {
+        let asked = safe_id(workspace_id)
+            .then(|| std::fs::read_dir(self.inner.cache_dir.join(WORKSPACES_DIR).join(workspace_id)).ok())
+            .flatten();
+        let ready = asked.into_iter().flatten().flatten().map(|entry| entry.path());
+        ready
+            .filter(|path| path.extension().is_some_and(|extension| extension == "ready"))
+            .filter_map(|path| std::fs::metadata(self.pdf_path(path.file_stem()?.to_str()?)).ok())
+            .map(|pdf| pdf.len())
+            .sum()
+    }
+
     /// What a workspace has been told about a file: `<hash>.ready` once its own request found the PDF
     /// done, `<hash>.failed` (with the reason) when it failed. Kept per workspace, so a workspace
     /// cannot tell from a preview being "ready" at once that another one holds the same file (E19).

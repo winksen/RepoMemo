@@ -523,6 +523,8 @@ pub(crate) struct WorkspaceMetricsResponse {
     pub(crate) member_roles: Vec<WorkspaceMetricBreakdown>,
     pub(crate) artifact_types: Vec<WorkspaceMetricBreakdown>,
     pub(crate) artifact_bytes_by_type: Vec<WorkspaceMetricBreakdown>,
+    /// What everything stored for the workspace takes, by what it is kept for (V0.12.152): the four add up to all of it.
+    pub(crate) storage_by_use: Vec<WorkspaceMetricBreakdown>,
     pub(crate) languages: Vec<WorkspaceMetricBreakdown>,
 }
 

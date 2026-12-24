@@ -31,6 +31,7 @@ export function OverviewSection({ page }: { page: WorkspacePage }) {
   const breakdowns: Breakdown[] = useMemo(() => [
     { key: "type", label: "Evidence by type", unit: "artifacts", empty: "No files stored", items: workspaceMetrics?.artifact_types ?? [], format: (value) => count(value), icon: File },
     { key: "size", label: "Storage by type", unit: "in total", empty: "No files stored", items: workspaceMetrics?.artifact_bytes_by_type ?? [], format: formatBytes, icon: HardDrives },
+    { key: "use", label: "Storage by use", unit: "in total", empty: "Nothing stored", items: (workspaceMetrics?.storage_by_use ?? []).filter((item) => item.value > 0), format: formatBytes, icon: HardDrives },
     { key: "language", label: "Languages", unit: "files", empty: "No languages detected", items: workspaceMetrics?.languages ?? [], format: (value) => count(value), icon: Code },
   ], [workspaceMetrics]);
   const loading = workspaceMetrics === null;

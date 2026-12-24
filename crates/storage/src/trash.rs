@@ -732,6 +732,7 @@ mod tests {
             // Then the file: put back under its own id, and once more removed for good.
             let item = storage.list_trash(&workspace).await.unwrap().remove(0);
             assert_eq!(storage.trash_artifact_size(&workspace, &item.id).await.unwrap(), Some(4));
+            assert_eq!(storage.workspace_bytes_by_use(&workspace).await.unwrap().2, 4);
             let back = storage.restore_from_trash(&workspace, &item.id).await.unwrap();
             assert_eq!((back.item_id.as_str(), back.citations.len()), (file.as_str(), 0));
             assert_eq!(storage.get_artifact(&file).await.unwrap().summary.title, "guide.md");

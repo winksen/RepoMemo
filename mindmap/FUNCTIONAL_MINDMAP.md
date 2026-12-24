@@ -2,7 +2,7 @@
 
 > **Audience:** product owners, new teammates, and anyone who needs to know *what RepoMemo does* without reading code.
 > **Companion:** [TECHNICAL_MINDMAP.md](TECHNICAL_MINDMAP.md) covers *how* it works, for engineers. [ROADMAP.md](ROADMAP.md) covers what has shipped and what comes next.
-> **Scope:** reflects the code at `V0.12.151` (2026-12-24). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+> **Scope:** reflects the code at `V0.12.152` (2026-12-24). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
 
 ## V0.11.82 — Background AI counts under CAIRN.
 
@@ -2822,7 +2822,7 @@ The template is chosen when the workspace is created (the form on the dashboard 
 
 ### Workspace pulse (Overview)
 
-**Layout (V0.11.83).** The Overview opens as the dashboard does: five tiles (evidence, indexed share, memory, active tasks, people), then *Evidence breakdown* (a donut divided by type, by size or by language; a slice or its list entry brings it forward) beside *Evidence added* (files or data stored in the last 30 days against the 30 before, from the dashboard's figures for the workspace). An organization's Overview has the same two cards narrowed to its workspaces.
+**Layout (V0.11.83).** The Overview opens as the dashboard does: five tiles (evidence, indexed share, memory, active tasks, people), then *Evidence breakdown* (a donut divided by type, by size, by language or by what is kept: evidence, earlier versions, previews and trash (V0.12.152); a slice or its list entry brings it forward) beside *Evidence added* (files or data stored in the last 30 days against the 30 before, from the dashboard's figures for the workspace). An organization's Overview has the same two cards narrowed to its workspaces.
 
 This is a live snapshot computed on each visit:
 

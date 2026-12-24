@@ -672,6 +672,20 @@ pub(crate) async fn workspace_metrics(
             .or_default() += 1;
     }
 
+    let (evidence, versions, trash) = state
+        .storage
+        .workspace_bytes_by_use(&workspace_id)
+        .await
+        .map_err(map_storage_error)?;
+    let previews = state.converter.workspace_preview_bytes(&workspace_id) as i64;
+    let storage_by_use = [
+        ("Evidence", evidence),
+        ("Earlier versions", versions),
+        ("Previews", previews),
+        ("Trash", trash),
+    ];
+    let storage_by_use = storage_by_use.map(|(label, bytes)| (label.to_owned(), bytes));
+
     let embedded_chunk_count = state
         .core
         .embedding_coverage(&workspace_id)
@@ -720,6 +734,7 @@ pub(crate) async fn workspace_metrics(
         member_roles: metric_breakdown(member_roles),
         artifact_types: metric_breakdown(artifact_types),
         artifact_bytes_by_type: metric_breakdown(artifact_bytes_by_type),
+        storage_by_use: metric_breakdown(BTreeMap::from(storage_by_use)),
         languages: metric_breakdown(languages),
     }))
 }

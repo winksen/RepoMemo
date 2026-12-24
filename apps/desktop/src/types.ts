@@ -404,6 +404,8 @@ export interface WorkspaceMetrics {
   member_roles: WorkspaceMetricBreakdown[];
   artifact_types: WorkspaceMetricBreakdown[];
   artifact_bytes_by_type: WorkspaceMetricBreakdown[];
+  /** What everything stored for the workspace takes: evidence, earlier versions, previews and trash. */
+  storage_by_use?: WorkspaceMetricBreakdown[];
   languages: WorkspaceMetricBreakdown[];
 }
 
