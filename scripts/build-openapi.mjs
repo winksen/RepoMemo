@@ -310,6 +310,16 @@ for (const row of rows) {
 
 for (const { pattern, used } of stability) if (!used) throw new Error(`scripts/route-stability.json: no route matches ${pattern}`);
 
+// The codes of errors, from the server's own table (V0.12.159).
+const table = /const CODES[^=]*= &\[([^]*?)\n\];/.exec(read("apps/server/src/errors.rs"))[1];
+const codes = [...table.matchAll(/\(\s*"(\w+)",\s*"([^"]+)",?\s*\)/g)].map((match) => `- \`${match[1]}\`: ${match[2]}`);
+if (!codes.length) throw new Error("the error codes could not be read from apps/server/src/errors.rs");
+for (const path of files("apps/server/src")) {
+  for (const used of read(path).matchAll(/ApiError::new\(\s*[\w:]+,\s*"(\w+)"/g)) {
+    if (!codes.some((code) => code.startsWith(`- \`${used[1]}\``))) throw new Error(`${path}: the error code ${used[1]} is not in the list in errors.rs`);
+  }
+}
+
 const description = {
   openapi: "3.1.0",
   info: {
@@ -327,7 +337,7 @@ const description = {
     schemas: {
       ApiFailure: {
         type: "object", required: ["error"],
-        properties: { error: { type: "object", required: ["code", "message"], properties: { code: { type: "string" }, message: { type: "string" } } } },
+        properties: { error: { type: "object", required: ["code", "message"], properties: { code: { type: "string", description: `One of these; a later server may add others:\n\n${codes.join("\n")}` }, message: { type: "string", description: "A sentence for a person; it may change." } } } },
       },
       ...Object.fromEntries(Object.entries(schemas).sort(([left], [right]) => (left < right ? -1 : 1))),
     },

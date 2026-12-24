@@ -784,6 +784,7 @@ fn routes(state: AppState, config: &ServerConfig) -> Router {
         // the event streams are outside the count).
         .layer(middleware::from_fn_with_state(state.clone(), load::shed_load))
         .layer(CatchPanicLayer::custom(panic_response))
+        .layer(middleware::from_fn(errors::one_shape))
         .layer(middleware::from_fn_with_state(
             security::HeaderPolicy {
                 hsts: config

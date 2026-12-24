@@ -1,5 +1,86 @@
 use crate::*;
 
+/// Every code an error of the API carries, with what it means (V0.12.159). A code is a promise as a route is: one may be added
+/// under a status, none is renamed. `scripts/build-openapi.mjs` reads this table.
+pub(crate) const CODES: &[(&str, &str)] = &[
+    (
+        "archive_too_large",
+        "The workspace archive is larger than an import may be.",
+    ),
+    (
+        "bad_request",
+        "The request cannot be read, or a value in it is not allowed.",
+    ),
+    ("budget_used", "The person's allowance of AI use is spent."),
+    ("cairn_not_ready", "CAIRN has no approved brief for the workspace yet."),
+    ("chat_limit_used", "The chat has reached the AI use one chat may have."),
+    (
+        "conflict",
+        "It changed since it was read, exists already, or is in a state that does not allow this.",
+    ),
+    (
+        "database_busy",
+        "Every database connection is in use; try again shortly.",
+    ),
+    ("database_timeout", "The database took too long to answer."),
+    ("disk_full", "There is no room on the server for the import."),
+    (
+        "disk_low",
+        "The server is nearly out of disk space and stores nothing now.",
+    ),
+    ("environment_required", "The server has no environment attached."),
+    ("forbidden", "The account or token may not do this."),
+    ("gone", "It existed and was removed or used up, such as an old link."),
+    ("imports_busy", "Another import is running; try again later."),
+    (
+        "internal_error",
+        "The server failed; its log has the reason under the request's reference.",
+    ),
+    ("invalid_credentials", "The email or password is wrong."),
+    ("invalid_mfa_code", "The two-step code is wrong or old."),
+    ("invitation_required", "The person has to be invited."),
+    ("method_not_allowed", "The route exists and does not take this method."),
+    ("mfa_enrolment_required", "Two-step sign-in has to be set up first."),
+    ("mfa_required", "A two-step code is needed."),
+    (
+        "mfa_required_by_server",
+        "The server requires two-step sign-in, so it cannot be turned off.",
+    ),
+    ("not_found", "There is no such thing, or the caller may not know of it."),
+    (
+        "organization_budget_used",
+        "The organization's allowance of AI use is spent.",
+    ),
+    (
+        "overloaded",
+        "The server serves as many requests as it can; try again shortly.",
+    ),
+    ("payload_too_large", "The body or file is larger than the limit."),
+    ("rate_limited", "Too many requests; wait for `Retry-After`."),
+    (
+        "read_only",
+        "The server is in read-only mode; the message says why and until when.",
+    ),
+    ("request_timeout", "The request took too long and was stopped."),
+    ("review_already_requested", "A review of the file is already asked for."),
+    ("run_in_progress", "CAIRN is still answering in this chat."),
+    ("unauthorized", "There is no valid token or session."),
+    (
+        "unsupported_media_type",
+        "The body is not of the type the route takes; send `Content-Type: application/json`.",
+    ),
+    ("uploads_busy", "Too many uploads arrive at once; try again shortly."),
+    (
+        "version_required",
+        "The request has to say which version it started from.",
+    ),
+    ("workspace_full", "The workspace has used its storage allowance."),
+    (
+        "workspace_limit",
+        "The person owns as many workspaces as the server allows.",
+    ),
+];
+
 #[derive(Debug, Serialize)]
 pub(crate) struct ErrorBody {
     pub(crate) error: ErrorDetail,
@@ -22,6 +103,10 @@ pub(crate) struct ApiError {
 
 impl ApiError {
     pub(crate) fn new(status: StatusCode, code: &'static str, message: impl Into<String>) -> Self {
+        debug_assert!(
+            CODES.iter().any(|(known, _)| *known == code),
+            "{code} is not in the list of error codes"
+        );
         Self {
             status,
             code,
@@ -94,6 +179,45 @@ impl IntoResponse for ApiError {
     }
 }
 
+/// The middleware that gives every refusal of the API the same shape: what the framework answers by itself (a body that is not
+/// JSON, an unknown route, a method a route does not take, a timeout) is plain text or empty.
+pub(crate) async fn one_shape(request: axum::extract::Request, next: middleware::Next) -> Response {
+    let of_the_api = request.uri().path().starts_with("/v1/");
+    let response = next.run(request).await;
+    let status = response.status();
+    let is_json = response
+        .headers()
+        .get(header::CONTENT_TYPE)
+        .is_some_and(|kind| kind.as_bytes().starts_with(b"application/json"));
+    if !of_the_api || is_json || !(status.is_client_error() || status.is_server_error()) {
+        return response;
+    }
+    let (mut parts, body) = response.into_parts();
+    let (code, meaning) = match status {
+        StatusCode::UNAUTHORIZED => ("unauthorized", "A valid bearer token is required."),
+        StatusCode::FORBIDDEN => ("forbidden", "This is not allowed."),
+        StatusCode::NOT_FOUND => ("not_found", "There is no such route."),
+        StatusCode::METHOD_NOT_ALLOWED => ("method_not_allowed", "This route does not take that method."),
+        StatusCode::REQUEST_TIMEOUT => ("request_timeout", "The request took too long and was stopped."),
+        StatusCode::PAYLOAD_TOO_LARGE => ("payload_too_large", "The request is larger than this route accepts."),
+        StatusCode::UNSUPPORTED_MEDIA_TYPE => ("unsupported_media_type", "Send the body as application/json."),
+        _ if status.is_client_error() => ("bad_request", "The request could not be read."),
+        _ => ("internal_error", "The server could not complete this request."),
+    };
+    // What the framework says of a body it could not read helps the caller; what a failure says stays here.
+    let said = match axum::body::to_bytes(body, 4096).await {
+        Ok(said) if status.is_client_error() => String::from_utf8(said.to_vec()).unwrap_or_default(),
+        _ => String::new(),
+    };
+    let message = if said.trim().is_empty() { meaning } else { said.trim() };
+    let mut shaped = ApiError::new(status, code, message).into_response();
+    for name in [header::CONTENT_TYPE, header::CONTENT_LENGTH] {
+        parts.headers.remove(name);
+    }
+    shaped.headers_mut().extend(parts.headers);
+    shaped
+}
+
 /// A panic inside a handler becomes the usual JSON error instead of a dropped
 /// connection, and is logged.
 pub(crate) fn panic_response(panic: Box<dyn std::any::Any + Send + 'static>) -> Response {
@@ -158,6 +282,40 @@ pub(crate) fn map_core_error(error: anyhow::Error) -> ApiError {
 mod tests {
     use super::*;
     use repomemo_domain::{conflict, invalid, not_found};
+
+    #[tokio::test]
+    async fn what_the_framework_refuses_has_a_code_too() {
+        let app = Router::new()
+            .route(
+                "/v1/made",
+                post(|Json(_): Json<serde_json::Value>| async { StatusCode::CREATED }),
+            )
+            .layer(middleware::from_fn(one_shape));
+        let ask = |method: &str, path: &str, body: &str| {
+            let request = axum::extract::Request::builder().method(method).uri(path);
+            let request = request.header(header::CONTENT_TYPE, "application/json");
+            tower::ServiceExt::oneshot(
+                app.clone(),
+                request.body(axum::body::Body::from(body.to_owned())).unwrap(),
+            )
+        };
+        for (method, path, status, code) in [
+            ("POST", "/v1/made", StatusCode::BAD_REQUEST, "bad_request"),
+            ("GET", "/v1/made", StatusCode::METHOD_NOT_ALLOWED, "method_not_allowed"),
+            ("GET", "/v1/none", StatusCode::NOT_FOUND, "not_found"),
+        ] {
+            let refused = ask(method, path, "{").await.unwrap();
+            assert_eq!(refused.status(), status);
+            assert_eq!(
+                refused.headers().contains_key(header::ALLOW),
+                code == "method_not_allowed"
+            );
+            let body = axum::body::to_bytes(refused.into_body(), 4096).await.unwrap();
+            let body: serde_json::Value = serde_json::from_slice(&body).unwrap();
+            assert_eq!(body["error"]["code"], code);
+            assert!(!body["error"]["message"].as_str().unwrap().is_empty());
+        }
+    }
 
     #[test]
     fn what_a_person_caused_keeps_its_kind_and_server_failures_stay_generic() {
