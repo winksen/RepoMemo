@@ -101,7 +101,7 @@ pub struct ServerConfig {
     pub index_concurrency: usize,
     /// Workspaces embedded at once (`REPOMEMO_EMBEDDING_CONCURRENCY`).
     pub embedding_concurrency: usize,
-    /// A PostgreSQL address; none keeps SQLite.
+    /// A PostgreSQL address (`REPOMEMO_DATABASE_URL`, or a file that holds it in `REPOMEMO_DATABASE_URL_FILE`); none keeps SQLite.
     pub database_url: Option<String>,
     /// Database connections that serve reads (`REPOMEMO_DB_READ_CONNECTIONS`).
     pub db_read_connections: u32,
@@ -269,6 +269,19 @@ impl ServerConfig {
             _ => None,
         };
         let db_dir = env_folder("REPOMEMO_DB_DIR")?;
+        let database_url = env_secret("REPOMEMO_DATABASE_URL")?;
+        if let Some(url) = &database_url {
+            repomemo_storage::database_name(url).context("REPOMEMO_DATABASE_URL")?;
+            if data_dir.is_none() {
+                bail!("REPOMEMO_DATABASE_URL belongs to one environment, so REPOMEMO_SERVER_DATA_DIR must be set too: that folder keeps the files and the key");
+            }
+            if db_dir.is_some() {
+                bail!("REPOMEMO_DATABASE_URL and REPOMEMO_DB_DIR are both set; REPOMEMO_DB_DIR is the folder of a SQLite database, so remove it");
+            }
+            if personal {
+                bail!("The personal profile keeps its data in SQLite; remove REPOMEMO_DATABASE_URL");
+            }
+        }
         let blob_dir = env_folder("REPOMEMO_BLOB_DIR")?;
         let backup_dir = env_folder("REPOMEMO_BACKUP_DIR")?;
         let web_dir = env_folder("REPOMEMO_WEB_DIR")?;
@@ -467,7 +480,7 @@ impl ServerConfig {
             max_event_streams_per_user: env_parse::<usize>("REPOMEMO_MAX_EVENT_STREAMS_PER_USER", 10)?.clamp(1, 1000),
             index_concurrency: env_parse::<usize>("REPOMEMO_INDEX_CONCURRENCY", 2)?.clamp(1, 16),
             embedding_concurrency: env_parse::<usize>("REPOMEMO_EMBEDDING_CONCURRENCY", 1)?.clamp(1, 8),
-            database_url: None,
+            database_url,
             db_read_connections: env_parse::<u32>("REPOMEMO_DB_READ_CONNECTIONS", 4)?.clamp(1, 64),
             max_in_flight: env_parse::<usize>(
                 "REPOMEMO_MAX_IN_FLIGHT",

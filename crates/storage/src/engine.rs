@@ -194,8 +194,29 @@ const REQUEST_STATEMENT_TIMEOUT: &str = "30s";
 /// The same for background work: maintenance, indexing, backups, migrations.
 const BACKGROUND_STATEMENT_TIMEOUT: &str = "1h";
 
+/// A PostgreSQL address as it may be shown and logged: who, where and which database, never the password. An error for one that
+/// is not an address, which does not repeat it.
+pub fn database_name(url: &str) -> Result<String> {
+    if !url.starts_with("postgres://") && !url.starts_with("postgresql://") {
+        bail!("The database address must start with postgres://");
+    }
+    let options: sqlx::postgres::PgConnectOptions = url.parse().context(
+        "The database address could not be read; write it as postgres://user:password@host:5432/database, with special characters of the password percent-encoded",
+    )?;
+    let place = match options.get_socket() {
+        Some(socket) => socket.display().to_string(),
+        None => format!("{}:{}", options.get_host(), options.get_port()),
+    };
+    let user = options.get_username();
+    Ok(format!(
+        "postgres://{user}@{place}/{}",
+        options.get_database().unwrap_or(user)
+    ))
+}
+
 /// Opens PostgreSQL and brings its schema up to date.
 async fn open_postgres(url: &str) -> Result<db::Db> {
+    let name = database_name(url)?;
     let options: sqlx::postgres::PgConnectOptions = url
         .parse()
         .context("The database address is not a PostgreSQL address")?;
@@ -204,7 +225,10 @@ async fn open_postgres(url: &str) -> Result<db::Db> {
             .max_connections(connections)
             .connect_with(options.clone().options([("statement_timeout", statement_timeout)]))
     };
-    let work = pool(5, BACKGROUND_STATEMENT_TIMEOUT).await?;
+    let work = pool(5, BACKGROUND_STATEMENT_TIMEOUT)
+        .await
+        .with_context(|| format!("The database {name} could not be opened"))?;
+    tracing::info!(database = %name, "Using PostgreSQL");
     // A schema the address names (`options=-c search_path=…`) is made the first time.
     let missing = sqlx::query_scalar::<_, Option<String>>(
         "SELECT CASE WHEN current_schema() IS NULL THEN quote_ident(split_part(current_setting('search_path'), ',', 1)) END",
@@ -264,4 +288,25 @@ async fn open_sqlite(config: &StorageConfig, db_dir: &Path) -> Result<db::Db> {
         .connect_with(read_options)
         .await?;
     Ok(db::Db::sqlite(pool, read_pool))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::database_name;
+
+    #[test]
+    fn a_database_is_named_without_its_password() {
+        assert_eq!(
+            database_name("postgres://repomemo:s3cret@db.example.com:6432/team?sslmode=require").unwrap(),
+            "postgres://repomemo@db.example.com:6432/team"
+        );
+        for wrong in [
+            "mysql://repomemo:s3cret@db/team",
+            "postgres://repomemo:s3cret@db:port/team",
+            "s3cret",
+        ] {
+            let error = format!("{:#}", database_name(wrong).unwrap_err());
+            assert!(!error.contains("s3cret"), "{error}");
+        }
+    }
 }

@@ -199,6 +199,7 @@ mod engine;
 mod helpers;
 mod rows;
 pub use embeddings::*;
+pub use engine::database_name;
 pub use helpers::*;
 pub(crate) use rows::*;
 
@@ -293,7 +294,7 @@ pub struct StorageConfig {
     pub read_cache_mb: u32,
     /// How much of the database each read connection may map into memory, in MiB; 0 turns it off.
     pub read_mmap_mb: u32,
-    /// A PostgreSQL address (ADR 0011). `None` keeps SQLite, in `db_dir`. Not read by the server yet: V0.11.188 adds the setting.
+    /// A PostgreSQL address (ADR 0011). `None` keeps SQLite, in `db_dir`.
     pub database_url: Option<String>,
 }
 

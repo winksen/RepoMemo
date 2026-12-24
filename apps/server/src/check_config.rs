@@ -6,7 +6,8 @@ use crate::*;
 use std::path::Path;
 
 /// Every secret the server reads, with the variable that holds it.
-const SECRETS: [&str; 5] = [
+const SECRETS: [&str; 6] = [
+    "REPOMEMO_DATABASE_URL",
     "REPOMEMO_JWT_SECRET",
     "REPOMEMO_SECRET_KEY",
     "REPOMEMO_BACKUP_KEY",
@@ -115,6 +116,14 @@ pub(crate) fn check_config_report(config: Result<ServerConfig>) -> CheckReport {
     for name in SECRETS {
         report.lines.push(secret_line(name, &mut report.warnings));
     }
+    report.lines.push(format!(
+        "database          {}",
+        match &config.database_url {
+            // The configuration was refused already when the address is not one.
+            Some(url) => repomemo_storage::database_name(url).unwrap_or_default(),
+            None => "SQLite, in the database folder".to_owned(),
+        }
+    ));
     folders(&config, &mut report);
     for (label, folder) in [
         ("backup copy      ", config.backup_copy_dir.as_deref()),
