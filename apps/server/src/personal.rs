@@ -97,7 +97,7 @@ async fn restore_over_data(source: &Path) -> Result<String> {
     for leftover in ["data.restored", "data.restored.restoring"] {
         let _ = std::fs::remove_dir_all(home.join(leftover));
     }
-    let restored = crate::backup::restore_into(source, name, key, None, home, "data.restored").await?;
+    let restored = crate::backup::restore_into(source, name, key, None, home, "data.restored", None).await?;
     let stamp = chrono::Utc::now().format("%Y%m%d-%H%M%S").to_string();
     let aside = swap_in(&data, &home.join("data.restored"), &stamp)?;
     let kept = aside.map_or_else(String::new, |aside| {

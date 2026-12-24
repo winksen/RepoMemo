@@ -174,6 +174,60 @@ impl PgEngine {
     }
 }
 
+/// Needs `pg_dump` and `pg_restore`, of the database's version or later, on the `PATH`.
+#[tokio::test]
+async fn a_dump_of_postgres_is_restored_into_an_empty_schema() {
+    let Some((url, admin, schema)) = schema_address().await else {
+        return;
+    };
+    let dir = std::env::temp_dir().join(format!("repomemo-pg-{}", uuid::Uuid::new_v4()));
+    let open = || {
+        let mut config = StorageConfig::new(&dir);
+        config.database_url = Some(url.clone());
+        config.postgres.allow_superuser = true;
+        StorageEngine::open(config)
+    };
+    let engine = open().await.unwrap();
+    let (_, workspace, file) = person_workspace_file(&engine, "Harbour study").await;
+    add_passage(&engine, &workspace, &file, "Harbour", "Résumé of the harbour study").await;
+    let before = engine.system_statistics().await.unwrap();
+    let dump = dir.join("database.pgdump");
+    assert_eq!(engine.snapshot_database(&dump).await.unwrap(), Some(schema.clone()));
+
+    let refused = super::restore_postgres(&url, true, &schema, &dump).await.unwrap_err();
+    assert!(refused.to_string().contains("holds a RepoMemo already"), "{refused:#}");
+    engine.close().await;
+    for step in ["DROP SCHEMA {} CASCADE", "CREATE SCHEMA {}"] {
+        sqlx::query(sqlx::AssertSqlSafe(step.replace("{}", &schema)))
+            .execute(&admin)
+            .await
+            .unwrap();
+    }
+
+    super::restore_postgres(&url, true, &schema, &dump).await.unwrap();
+    let engine = open().await.unwrap();
+    let after = engine.system_statistics().await.unwrap();
+    assert_eq!(
+        (after.workspace_count, after.artifact_count, after.user_count),
+        (before.workspace_count, before.artifact_count, before.user_count)
+    );
+    let words: i64 = engine
+        .db
+        .read("SELECT COUNT(*) FROM chunks WHERE words @@ to_tsquery('repomemo', 'resume')")
+        .scalar()
+        .await
+        .unwrap();
+    assert_eq!(words, 1, "the search columns are there again");
+    PgEngine {
+        engine,
+        admin,
+        schema,
+        dir,
+    }
+    .finish()
+    .await;
+}
+
 /// Accounts, sessions, two-step sign-in and the deactivation of an account, one after the other. It runs on SQLite and on
 /// PostgreSQL, and must give the same answers.
 async fn sign_in_flow(storage: &StorageEngine) {

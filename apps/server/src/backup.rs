@@ -125,6 +125,9 @@ pub(crate) struct BackupsResponse {
 pub(crate) struct RestoreRequest {
     /// The name of the new environment folder.
     pub environment: String,
+    /// The empty PostgreSQL database a dump is restored into; absent for a backup of SQLite.
+    #[serde(default)]
+    pub database_url: Option<String>,
 }
 
 // ---------------------------------------------------------------------------
@@ -813,7 +816,12 @@ pub(crate) fn start_copy(state: &AppState) -> Result<(), ApiError> {
     Ok(())
 }
 
-async fn restore_backup(state: &AppState, name: &str, environment: &str) -> anyhow::Result<String> {
+async fn restore_backup(
+    state: &AppState,
+    name: &str,
+    environment: &str,
+    database_url: Option<&str>,
+) -> anyhow::Result<String> {
     let restored = restore_into(
         &backups_root(state).join(name),
         name,
@@ -821,14 +829,21 @@ async fn restore_backup(state: &AppState, name: &str, environment: &str) -> anyh
         state.backup_previous_key.clone(),
         &crate::environment::environments_root()?,
         environment,
+        database_url,
     )
     .await?;
     Ok(format!(
-        "Restored {name} (made by {}) as the environment {environment}: {}{}. Attach it from the environment menu.",
+        "Restored {name} (made by {}) as the environment {environment}: {}{}. Attach it from the environment menu.{}",
         restored.made_by,
         restored.holds,
         if restored.with_previous {
             "; it was opened with REPOMEMO_BACKUP_KEY_PREVIOUS, so seal it again to retire that key"
+        } else {
+            ""
+        },
+        // The setting comes before what the environment remembers.
+        if database_url.is_some() {
+            " Where REPOMEMO_DATABASE_URL is set, give it the address of the restored database too."
         } else {
             ""
         }
@@ -844,7 +859,17 @@ pub(crate) struct Restored {
     with_previous: bool,
 }
 
-/// Restores the backup in `source` as the new folder `root/environment`, then opens it to prove that it works.
+/// Whether `database_url` is what this backup needs: an empty PostgreSQL database for a dump, nothing for SQLite.
+fn fits_backup(manifest: &BackupManifest, database_url: Option<&str>) -> Result<(), &'static str> {
+    match (&manifest.postgres_schema, database_url) {
+        (Some(_), None) => Err("This backup holds a PostgreSQL database. Give the address of an empty one to restore it into (System › Backups)."),
+        (None, Some(_)) => Err("This backup holds a SQLite database, which is restored into the environment folder; leave the database address out."),
+        _ => Ok(()),
+    }
+}
+
+/// Restores the backup in `source` as the new folder `root/environment`, then opens it to prove that it works. A dump of
+/// PostgreSQL goes into the empty database at `database_url`, which the environment then remembers.
 pub(crate) async fn restore_into(
     source: &Path,
     name: &str,
@@ -852,13 +877,12 @@ pub(crate) async fn restore_into(
     previous_key: Option<std::sync::Arc<str>>,
     root: &Path,
     environment: &str,
+    database_url: Option<&str>,
 ) -> anyhow::Result<Restored> {
     use anyhow::Context;
     let source = source.to_path_buf();
     let manifest = read_manifest(&source).context("The backup is incomplete or its manifest cannot be read.")?;
-    if manifest.postgres_schema.is_some() {
-        anyhow::bail!("This backup holds a PostgreSQL database ({DUMP_FILE}), which cannot be restored from here yet.");
-    }
+    fits_backup(&manifest, database_url).map_err(anyhow::Error::msg)?;
     if source.join(crate::backup_copy::SUMS_FILE).exists() {
         crate::backup_copy::verify_copy(&source).context("The backup copy failed its SHA-256 checksums.")?;
     }
@@ -891,7 +915,12 @@ pub(crate) async fn restore_into(
         anyhow::bail!("An environment named {environment} exists already; choose another name.");
     }
     tokio::fs::create_dir_all(&staging).await?;
-    let copied = copy_into(&source, &staging, cipher, &manifest.name).await;
+    let database = if manifest.postgres_schema.is_some() {
+        DUMP_FILE
+    } else {
+        DATABASE_FILE
+    };
+    let copied = copy_into(&source, &staging, cipher, &manifest.name, database).await;
     if let Err(error) = copied {
         let _ = tokio::fs::remove_dir_all(&staging).await;
         return Err(error);
@@ -900,33 +929,57 @@ pub(crate) async fn restore_into(
         .await
         .context("the restored environment could not be put in place")?;
 
+    let master_key = crate::config::env_secret("REPOMEMO_SECRET_KEY").ok().flatten();
+    let allow_superuser = crate::config::env_flag("REPOMEMO_DATABASE_ALLOW_SUPERUSER", false)?;
+    let mut undo = "it was removed".to_owned();
+    if let (Some(schema), Some(url)) = (&manifest.postgres_schema, database_url) {
+        let dump = target.join(DUMP_FILE);
+        let filled = async {
+            repomemo_storage::restore_postgres(url, allow_superuser, schema, &dump).await?;
+            repomemo_storage::remember_database(&target, master_key.as_deref(), url)
+        }
+        .await;
+        let _ = tokio::fs::remove_file(&dump).await;
+        if let Err(error) = filled {
+            let _ = tokio::fs::remove_dir_all(&target).await;
+            return Err(error);
+        }
+        undo = format!(
+            "its folder was removed; {} was filled, so empty it before trying again",
+            repomemo_storage::database_name(url)?
+        );
+    }
+
     // The proof that it works: open it, count what is in it, close it.
     let opened = StorageEngine::open(StorageConfig {
         data_dir: target.clone(),
         db_dir: None,
         blob_dir: None,
         backup_dir: None,
-        master_key: crate::config::env_secret("REPOMEMO_SECRET_KEY").ok().flatten(),
+        master_key,
         read_connections: 1,
         vector_index_mb: 0,
         vector_half_precision: false,
         read_cache_mb: 0,
         read_mmap_mb: 0,
-        database_url: None,
-        postgres: Default::default(),
+        database_url: database_url.map(str::to_owned),
+        postgres: repomemo_storage::PostgresPool {
+            allow_superuser,
+            ..Default::default()
+        },
     })
     .await;
     let engine = match opened {
         Ok(engine) => engine,
         Err(error) => {
             let _ = tokio::fs::remove_dir_all(&target).await;
-            return Err(error.context("The restored database did not open, so it was removed."));
+            return Err(error.context(format!("The restored database did not open; {undo}.")));
         }
     };
     if let Err(error) = engine.check_integrity().await {
         engine.close().await;
         let _ = tokio::fs::remove_dir_all(&target).await;
-        return Err(error.context("The restored database failed its integrity check, so it was removed."));
+        return Err(error.context(format!("The restored database failed its integrity check; {undo}.")));
     }
     let statistics = engine.system_statistics().await;
     engine.close().await;
@@ -946,11 +999,12 @@ async fn copy_into(
     staging: &Path,
     cipher: Option<std::sync::Arc<BackupCipher>>,
     backup: &str,
+    database: &'static str,
 ) -> anyhow::Result<()> {
     use anyhow::Context;
     match cipher.clone() {
         None => {
-            tokio::fs::copy(source.join(DATABASE_FILE), staging.join(DATABASE_FILE))
+            tokio::fs::copy(source.join(database), staging.join(database))
                 .await
                 .context("the database could not be copied")?;
             if source.join(SECRET_KEY_FILE_NAME).exists() {
@@ -965,9 +1019,9 @@ async fn copy_into(
             let backup = backup.to_owned();
             tokio::task::spawn_blocking(move || -> anyhow::Result<()> {
                 cipher.open_file(
-                    &from.join(format!("{DATABASE_FILE}{SEALED_SUFFIX}")),
-                    &to.join(DATABASE_FILE),
-                    &place(&backup, &format!("{DATABASE_FILE}{SEALED_SUFFIX}")),
+                    &from.join(format!("{database}{SEALED_SUFFIX}")),
+                    &to.join(database),
+                    &place(&backup, &format!("{database}{SEALED_SUFFIX}")),
                 )?;
                 let sealed_key = from.join(format!("{SECRET_KEY_FILE_NAME}{SEALED_SUFFIX}"));
                 if sealed_key.exists() {
@@ -1247,17 +1301,25 @@ pub(crate) fn start_reseal(state: &AppState, name: &str) -> Result<(), ApiError>
 }
 
 /// Starts a restore into a new environment folder in the background.
-pub(crate) fn start_restore(state: &AppState, name: &str, environment: &str) -> Result<(), ApiError> {
+pub(crate) fn start_restore(
+    state: &AppState,
+    name: &str,
+    environment: &str,
+    database_url: Option<String>,
+) -> Result<(), ApiError> {
     if !valid_backup_name(name) || !backups_root(state).join(name).is_dir() {
         return Err(ApiError::not_found("There is no backup with that name."));
     }
     crate::environment::validate_name(environment).map_err(ApiError::bad_request)?;
+    if let Some(manifest) = read_manifest(&backups_root(state).join(name)) {
+        fits_backup(&manifest, database_url.as_deref()).map_err(ApiError::bad_request)?;
+    }
     if !begin(state, "restore") {
         return Err(ApiError::conflict("A backup or restore is already running."));
     }
     let (state, name, environment) = (state.clone(), name.to_owned(), environment.to_owned());
     tokio::spawn(async move {
-        let result = restore_backup(&state, &name, &environment)
+        let result = restore_backup(&state, &name, &environment, database_url.as_deref())
             .await
             .map_err(|error| format!("The restore failed: {error:#}"));
         if let Err(message) = &result {
@@ -1399,7 +1461,11 @@ pub(crate) async fn restore(
     require_full_system_admin(&subject)?;
     require_system_change(&subject)?;
     let environment = request.environment.trim().to_owned();
-    start_restore(&state, &name, &environment)?;
+    let database_url = request
+        .database_url
+        .map(|url| url.trim().to_owned())
+        .filter(|url| !url.is_empty());
+    start_restore(&state, &name, &environment, database_url)?;
     audit(
         &state,
         &subject,
@@ -1519,6 +1585,21 @@ mod tests {
         for path in [live, first, second, opened, wrong] {
             let _ = std::fs::remove_dir_all(path);
         }
+    }
+
+    #[test]
+    fn a_dump_asks_for_a_database_and_a_file_for_none_and_the_signature_covers_which_it_is() {
+        let cipher = BackupCipher::create("a-long-enough-passphrase").unwrap();
+        let root = folder("kinds");
+        let (_, mut manifest) = sealed_backup(&root, "backup-20261001-000000", b"database", &cipher);
+        assert!(fits_backup(&manifest, None).is_ok());
+        assert!(fits_backup(&manifest, Some("postgres://db/team")).is_err());
+        let before = manifest_text(&manifest, &cipher.description());
+        manifest.postgres_schema = Some("public".to_owned());
+        assert!(fits_backup(&manifest, None).is_err());
+        assert!(fits_backup(&manifest, Some("postgres://db/team")).is_ok());
+        assert_ne!(before, manifest_text(&manifest, &cipher.description()));
+        let _ = std::fs::remove_dir_all(root);
     }
 
     #[test]
@@ -1786,7 +1867,7 @@ mod tests {
         manifest.encryption.as_mut().unwrap().format = 1;
         verify_sealed_backup(&legacy, &manifest, &cipher).unwrap();
         let staging = folder("legacy-staging");
-        copy_into(&legacy, &staging, Some(cipher.clone()), &manifest.name)
+        copy_into(&legacy, &staging, Some(cipher.clone()), &manifest.name, DATABASE_FILE)
             .await
             .unwrap();
         assert_eq!(std::fs::read(staging.join(DATABASE_FILE)).unwrap(), b"an old database");
@@ -1795,9 +1876,15 @@ mod tests {
         let (current, current_manifest) = sealed_backup(&root, "backup-20261001-000000", b"a new database", &cipher);
         verify_sealed_backup(&current, &current_manifest, &cipher).unwrap();
         let staging = folder("current-staging");
-        copy_into(&current, &staging, Some(cipher.clone()), &current_manifest.name)
-            .await
-            .unwrap();
+        copy_into(
+            &current,
+            &staging,
+            Some(cipher.clone()),
+            &current_manifest.name,
+            DATABASE_FILE,
+        )
+        .await
+        .unwrap();
         assert_eq!(std::fs::read(staging.join(DATABASE_FILE)).unwrap(), b"a new database");
         assert_eq!(
             std::fs::read(staging.join("blobs").join("ab").join("stored")).unwrap(),

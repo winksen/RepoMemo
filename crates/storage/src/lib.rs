@@ -169,6 +169,7 @@ pub use organization_templates::StoredOrganizationTemplate;
 pub use organizations::StarterSetup;
 pub use outbound::{retry_delay_seconds, DueDelivery, MAX_DELIVERY_ATTEMPTS, OUTBOUND_EVENTS};
 pub use personal_memory::PERSONAL_MEMORY_ENTRIES;
+pub use pg_tools::restore_postgres;
 pub use project_references::MAX_PROJECT_REFERENCES;
 pub use project_updates::{NewProjectUpdate, MAX_UPDATE_LINKS};
 pub use projects::NewProject;

@@ -338,7 +338,13 @@ async fn migrate_postgres(pool: &sqlx::postgres::PgPool, name: &str) -> Result<(
     if !missing.is_empty() {
         bail!("The database {name} cannot be used: {}", missing.join("; "));
     }
-    // A schema the address names (`options=-c search_path=…`) is made the first time.
+    make_schema(pool).await?;
+    POSTGRES_MIGRATOR.run(pool).await?;
+    Ok(())
+}
+
+/// Makes the schema the address names (`options=-c search_path=…`) the first time.
+pub(crate) async fn make_schema(pool: &sqlx::postgres::PgPool) -> Result<(), sqlx::Error> {
     let schema = sqlx::query_scalar::<_, Option<String>>(
         "SELECT CASE WHEN current_schema() IS NULL THEN quote_ident(split_part(current_setting('search_path'), ',', 1)) END",
     )
@@ -349,7 +355,6 @@ async fn migrate_postgres(pool: &sqlx::postgres::PgPool, name: &str) -> Result<(
             .execute(pool)
             .await?;
     }
-    POSTGRES_MIGRATOR.run(pool).await?;
     Ok(())
 }
 

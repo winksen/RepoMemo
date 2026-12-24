@@ -660,6 +660,8 @@ export interface BackupManifest {
   missing_blobs: number;
   reused_blobs: number;
   includes_key: boolean;
+  /** The schema in the dump of a PostgreSQL database; absent when the backup holds a SQLite file. */
+  postgres_schema?: string | null;
   /** Present when the backup is sealed; holds nothing that can open it. */
   encryption?: { cipher: string; kdf: string; iterations: number; salt: string; key_check: string; chunk_bytes: number } | null;
   /** Files in the backup and their size; what a second copy must add up to. */

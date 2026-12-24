@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.12.115 (2026-12-24)
+
+Restore with pg_restore
+
+### Added
+- System › Backups restores a PostgreSQL backup into an empty database whose address you give. The database is opened and checked before the restore reports success.
+
+### Checks
+- The storage tests pass on SQLite, and clippy passes on the storage and server crates, run once over V0.12.114 to V0.12.119 together; the web client type-checks.
+- **Not run**: the tests of the server crate and of the web client, and anything on PostgreSQL, `pg_dump` and `pg_restore` included. CI runs the tests.
+
 ## V0.12.114 (2026-12-24)
 
 Backups with pg_dump

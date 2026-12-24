@@ -22,7 +22,8 @@ import { LearnMore } from "../../components/ui/learn-more";
 export function BackupsPanel({ accessToken, canChange }: { accessToken: string; canChange: boolean }) {
   // While a backup or restore runs, the list is read again every two seconds.
   const [overview, , reload, setOverview] = useSystemData<BackupsOverview>(systemKeys.backups(), () => getSystemBackups(accessToken), { failure: "Backups could not be listed.", refreshMs: (current) => current?.status.running ? 2_000 : false });
-  const [restoring, setRestoring] = useState<string | null>(null);
+  const [restoring, setRestoring] = useState<BackupManifest | null>(null);
+  const [databaseUrl, setDatabaseUrl] = useState("");
   const [deleting, setDeleting] = useState<string | null>(null);
   const [environment, setEnvironment] = useState("");
   const [isBusy, setIsBusy] = useState(false);
@@ -56,7 +57,7 @@ export function BackupsPanel({ accessToken, canChange }: { accessToken: string; 
   async function restore() {
     if (!restoring) return;
     setIsBusy(true);
-    try { setOverview(await restoreSystemBackup(accessToken, restoring, environment.trim())); setRestoring(null); setEnvironment(""); }
+    try { setOverview(await restoreSystemBackup(accessToken, restoring.name, environment.trim(), restoring.postgres_schema ? databaseUrl.trim() : undefined)); setRestoring(null); setEnvironment(""); setDatabaseUrl(""); }
     catch (error) { showToast("error", apiMessage(error, "The restore could not start.")); }
     finally { setIsBusy(false); }
   }
@@ -68,6 +69,7 @@ export function BackupsPanel({ accessToken, canChange }: { accessToken: string; 
     finally { setIsBusy(false); }
   }
 
+  const canRestore = Boolean(environment.trim()) && (!restoring?.postgres_schema || Boolean(databaseUrl.trim()));
   const status = overview?.status;
   return <section className="shared-settings-group">
     <PanelHeading description={running ? `${status?.operation ?? "backup"} running…` : undefined} icon={Database} title="Backups" />
@@ -90,7 +92,7 @@ export function BackupsPanel({ accessToken, canChange }: { accessToken: string; 
     {overview ? <DataTable<BackupManifest>
       actions={canChange ? (backup) => [
         ...(backup.sealed_with === "previous" ? [{ label: "Seal again with the current key", onSelect: () => void reseal(backup.name) }] : []),
-        { label: "Restore as a new environment…", onSelect: () => { setEnvironment(""); setRestoring(backup.name); } },
+        { label: "Restore as a new environment…", onSelect: () => { setEnvironment(""); setDatabaseUrl(""); setRestoring(backup); } },
         { label: "Delete", onSelect: () => setDeleting(backup.name), destructive: true },
       ] : undefined}
       actionsLabel={(backup) => `Actions for ${backup.name}`}
@@ -107,8 +109,9 @@ export function BackupsPanel({ accessToken, canChange }: { accessToken: string; 
       rowKey={(backup) => backup.name}
       rows={overview.backups}
     /> : <SkeletonTable label="Loading backups" />}
-    <Dialog description="Restoring makes a new environment, checked to open. The running one is not changed." footer={<><DialogCancel onClick={() => setRestoring(null)} /><Button busy={isBusy} disabled={!environment.trim()} type="submit" variant="main">Restore</Button></>} onClose={() => setRestoring(null)} onSubmit={() => { if (environment.trim()) void restore(); }} open={Boolean(restoring)} title={`Restore ${restoring ?? "the backup"}`}>
+    <Dialog description="Restoring makes a new environment, checked to open. The running one is not changed." footer={<><DialogCancel onClick={() => setRestoring(null)} /><Button busy={isBusy} disabled={!canRestore} type="submit" variant="main">Restore</Button></>} onClose={() => setRestoring(null)} onSubmit={() => { if (canRestore) void restore(); }} open={Boolean(restoring)} title={`Restore ${restoring?.name ?? "the backup"}`}>
       <Field label="New environment name"><Input onChange={(event) => setEnvironment(event.target.value)} placeholder="restored-2026-10" value={environment} /></Field>
+      {restoring?.postgres_schema ? <Field hint="An empty PostgreSQL database. The address is kept encrypted in the new environment." label="Database address" required><Input autoComplete="off" onChange={(event) => setDatabaseUrl(event.target.value)} placeholder="postgres://user:password@host:5432/database" spellCheck={false} type="password" value={databaseUrl} /></Field> : null}
     </Dialog>
     <Dialog description="The backup is deleted from the backups folder. Other backups that share its stored files keep them." footer={<><DialogCancel onClick={() => setDeleting(null)} /><Button busy={isBusy} onClick={() => void remove()} variant="danger">Delete backup</Button></>} onClose={() => setDeleting(null)} open={Boolean(deleting)} title={`Delete ${deleting ?? "the backup"}?`} />
   </section>;

@@ -368,8 +368,6 @@ Plan disk as: stored files + database (roughly a tenth of the text) + the cached
 
 A folder in `<data folder>/backups/`: a consistent snapshot of the database (taken while the server runs), a copy of the stored files, the key file when there is one, and a manifest. A backup reuses the files of the one before it through hard links, so only new files cost space. Nothing is compressed. By default nothing is encrypted either: **copy backups to another machine, and protect them like the data**, since they contain `secret.key`. Set `REPOMEMO_BACKUP_KEY` (16 or more characters) to seal them (see *Encrypting backups* below). When you use `REPOMEMO_SECRET_KEY`, keep that value with your other secrets: a restore needs the same one to read the provider keys.
 
-**On PostgreSQL** (V0.12.114) the snapshot is a file of `pg_dump`, `repomemo.pgdump`, instead of `repomemo.sqlite`; the rest is the same, sealing included. The server runs `pg_dump` itself, so the PostgreSQL client tools must be installed beside it, of the major version of the database or a later one. The password reaches it through its environment, never its command line.
-
 ### Making them
 
 | How | |

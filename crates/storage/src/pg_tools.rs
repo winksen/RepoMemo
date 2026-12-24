@@ -1,4 +1,4 @@
-//! Dumping a PostgreSQL database with the client tools of PostgreSQL itself (V0.12.114): they are not part of the server, so
+//! Dumping and restoring a PostgreSQL database with the client tools of PostgreSQL itself (V0.12.114): they are not part of the server, so
 //! they are looked for on the `PATH`.
 
 use std::{ffi::OsStr, process::Stdio};
@@ -86,6 +86,50 @@ pub(crate) async fn dump(url: &str, schema: &str, target: &Path) -> Result<()> {
             "--no-privileges".as_ref(),
             schema.as_ref(),
             file.as_ref(),
+        ],
+    )
+    .await
+}
+
+/// Fills the empty database at `url` with the schema `schema` from the dump `dump`: all of it, or nothing.
+pub async fn restore_postgres(url: &str, allow_superuser: bool, schema: &str, dump: &Path) -> Result<()> {
+    let name = database_name(url)?;
+    let missing = check_database(url, allow_superuser, true).await?;
+    if !missing.is_empty() {
+        bail!("{name} cannot be used: {}", missing.join("; "));
+    }
+    let pool = sqlx::postgres::PgPoolOptions::new()
+        .max_connections(1)
+        .connect(url)
+        .await?;
+    engine::make_schema(&pool).await?;
+    let found: Option<String> = sqlx::query_scalar("SELECT current_schema()::text")
+        .fetch_one(&pool)
+        .await?;
+    if found.as_deref() != Some(schema) {
+        bail!("The backup holds the schema {schema}; end the address of {name} with ?options=-c%20search_path%3D{schema} to restore it");
+    }
+    // They live outside the schema, so the dump only refers to them.
+    for extension in ["unaccent", "pg_trgm"] {
+        sqlx::query(sqlx::AssertSqlSafe(format!(
+            "CREATE EXTENSION IF NOT EXISTS {extension} SCHEMA public"
+        )))
+        .execute(&pool)
+        .await?;
+    }
+    pool.close().await;
+    let schema = format!("--schema={schema}");
+    run(
+        "pg_restore",
+        url,
+        &[
+            "--no-owner".as_ref(),
+            "--no-privileges".as_ref(),
+            "--no-comments".as_ref(),
+            "--exit-on-error".as_ref(),
+            "--single-transaction".as_ref(),
+            schema.as_ref(),
+            dump.as_os_str(),
         ],
     )
     .await

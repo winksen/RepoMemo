@@ -235,10 +235,11 @@ export function resealSystemBackup(accessToken: string, name: string): Promise<B
   return request<BackupsOverview>(`/v1/system/backups/${encodeURIComponent(name)}/reseal`, { method: "POST", body: JSON.stringify({}) }, accessToken);
 }
 
-export function restoreSystemBackup(accessToken: string, name: string, environment: string): Promise<BackupsOverview> {
+/** Restores a backup as a new environment; a PostgreSQL one goes into the empty database at `databaseUrl`. */
+export function restoreSystemBackup(accessToken: string, name: string, environment: string, databaseUrl?: string): Promise<BackupsOverview> {
   return request<BackupsOverview>(`/v1/system/backups/${encodeURIComponent(name)}/restore`, {
     method: "POST",
-    body: JSON.stringify({ environment }),
+    body: JSON.stringify({ environment, database_url: databaseUrl }),
   }, accessToken);
 }
 

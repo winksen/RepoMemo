@@ -1289,7 +1289,7 @@ async fn execute(
                 ));
             }
             crate::system::require_full_system_admin(subject)?;
-            crate::backup::start_restore(state, name, environment)?;
+            crate::backup::start_restore(state, name, environment, None)?;
             Ok(applied(
                 spec,
                 format!("Restoring {name} into {environment}. Check it with backup list; attach it from the environment menu when it is done."),
