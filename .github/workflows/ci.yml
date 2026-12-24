@@ -96,6 +96,8 @@ jobs:
         run: npm run types:check
       - name: The OpenAPI description is valid (docs:check says whether it is current)
         run: npx --yes --package=@seriousme/openapi-schema-validator@2.12.0 validate-api docs/api/openapi.json
+      - name: The API guide's examples work with the generated clients
+        run: npm run clients:test
       - name: Stylesheets are small and imported in order
         run: npm run styles:check
       - name: The words of the product are short

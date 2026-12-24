@@ -277,7 +277,8 @@ for (const row of rows) {
   const context = `${row.method} ${row.path}`;
   if (row.note) throw new Error(`${context}: ${row.note}`);
   const short = row.handler.split("::").at(-1);
-  let id = handlerNames.get(short).length > 1 ? row.handler.replace("::", "_") : short;
+  // A name of one word says too little by itself: `backups_delete`, not `delete`.
+  let id = handlerNames.get(short).length > 1 || !short.includes("_") ? row.handler.split("::").filter((part, index, all) => part !== all[index - 1]).join("_") : short;
   while (operations.has(id)) id += "_";
   operations.add(id);
   const parameters = [...row.path.matchAll(/\{(\w+)\}/g)].map((match) => ({ name: match[1], in: "path", required: true, schema: { type: "string" } }));

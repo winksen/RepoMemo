@@ -175,6 +175,32 @@ A task joins a project with `project_id` on the task routes. **Left out, a save 
 
 **Moving projects with an archive.** A workspace archive (`GET /v1/workspaces/{id}/export`, format 4) now also carries the work of the 0.7 line in a `work` section: projects with their brief citations, milestones, task labels, named workflow states, each task's **number**, project, milestone, parent, labels, state, citations, comments and the tasks that block it, recurring schedules with their occurrence history, and project updates with their links. Everything is named by the archive's own ids and by name and address, never by account id. **Importing it** (`POST /v1/workspaces/import`, which checks first and can be a `dry_run`) is refused, with the reasons, when a record points at something the archive does not hold (a task in a project that is not there, a milestone of another project, a parent or blocker that is missing or loops, a schedule this server cannot run), so nothing can point at a record of another workspace; a citation of a file or card that was left out is dropped with a warning. Tasks keep their number and the counter continues above the highest number ever given out. **A recurring schedule always comes back paused** (or stopped, if it was) and makes nothing until it is resumed; an occurrence that was already made is not made again. Comments and updates come back credited to the importer with the original author named in the text, and an update keeps the health its author chose. An archive older than format 4 imports as before.
 
+## 4b. The same from TypeScript
+
+[`clients/typescript/repomemo.ts`](../clients/typescript/repomemo.ts) is the public API as one typed file with no dependency (V0.12.180): copy it into your project. `call` takes a route by its name in the OpenAPI file, `each` reads a paged list to its end, and a refusal is a `RepoMemoError` with its `code`.
+
+```ts
+import { RepoMemo, RepoMemoError } from "./repomemo";
+
+export async function noteFailover(url: string, token: string) {
+  const repomemo = new RepoMemo(url, token);
+  const [mine] = await repomemo.call("list_workspaces", {});
+  if (!mine) return [];
+  try {
+    await repomemo.call("create_collaboration_task", {
+      workspace_id: mine.workspace.id,
+      body: { title: "Check step 4", priority: "medium" },
+      idempotency_key: "failover-step-4",
+    });
+  } catch (error) {
+    if (!(error instanceof RepoMemoError && error.code === "forbidden")) throw error;
+  }
+  const titles: string[] = [];
+  for await (const file of repomemo.each("list_artifacts", { workspace_id: mine.workspace.id })) titles.push(file.title);
+  return titles;
+}
+```
+
 ## 5. Live updates
 
 `GET /v1/workspaces/{id}/events` (and `GET /v1/system/events` for system administrators) is a **server-sent events** stream, so use `curl -N`:
