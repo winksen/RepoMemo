@@ -307,6 +307,27 @@ async fn missing_requirements(pool: &sqlx::postgres::PgPool) -> Result<Vec<Strin
     Ok(missing)
 }
 
+/// Checks the database and brings its schema up to date, as the role that owns the tables.
+async fn migrate_postgres(pool: &sqlx::postgres::PgPool, name: &str) -> Result<()> {
+    let missing = missing_requirements(pool).await?;
+    if !missing.is_empty() {
+        bail!("The database {name} cannot be used: {}", missing.join("; "));
+    }
+    // A schema the address names (`options=-c search_path=…`) is made the first time.
+    let schema = sqlx::query_scalar::<_, Option<String>>(
+        "SELECT CASE WHEN current_schema() IS NULL THEN quote_ident(split_part(current_setting('search_path'), ',', 1)) END",
+    )
+    .fetch_one(pool)
+    .await?;
+    if let Some(schema) = schema {
+        sqlx::query(sqlx::AssertSqlSafe(format!("CREATE SCHEMA IF NOT EXISTS {schema}")))
+            .execute(pool)
+            .await?;
+    }
+    POSTGRES_MIGRATOR.run(pool).await?;
+    Ok(())
+}
+
 /// Opens PostgreSQL and brings its schema up to date.
 async fn open_postgres(url: &str, limits: &PostgresPool) -> Result<db::Db> {
     let name = database_name(url)?;
@@ -327,22 +348,39 @@ async fn open_postgres(url: &str, limits: &PostgresPool) -> Result<db::Db> {
     if let Some(weak) = database_tls_warning(url) {
         tracing::warn!("{weak}");
     }
-    let missing = missing_requirements(&work).await?;
-    if !missing.is_empty() {
-        bail!("The database {name} cannot be used: {}", missing.join("; "));
-    }
-    // A schema the address names (`options=-c search_path=…`) is made the first time.
-    let missing = sqlx::query_scalar::<_, Option<String>>(
-        "SELECT CASE WHEN current_schema() IS NULL THEN quote_ident(split_part(current_setting('search_path'), ',', 1)) END",
-    )
-    .fetch_one(&work)
-    .await?;
-    if let Some(schema) = missing {
-        sqlx::query(sqlx::AssertSqlSafe(format!("CREATE SCHEMA IF NOT EXISTS {schema}")))
-            .execute(&work)
+    let (user, superuser): (String, bool) =
+        sqlx::query_as("SELECT rolname::text, rolsuper FROM pg_roles WHERE rolname = current_user")
+            .fetch_one(&work)
             .await?;
+    if superuser && !limits.allow_superuser {
+        bail!("The database user {user} is a superuser, which RepoMemo does not need: a flaw in the server would reach the whole database server. Make a user for RepoMemo, or set REPOMEMO_DATABASE_ALLOW_SUPERUSER=true");
     }
-    POSTGRES_MIGRATOR.run(&work).await?;
+    match &limits.owner_url {
+        None => migrate_postgres(&work, &name).await?,
+        Some(owner_url) => {
+            let owner = database_name(owner_url)?;
+            let pool = sqlx::postgres::PgPoolOptions::new()
+                .max_connections(2)
+                .connect(owner_url)
+                .await
+                .with_context(|| format!("The database {owner} could not be opened"))?;
+            migrate_postgres(&pool, &owner).await?;
+            // New tables are the owner's, so the server's role is given what it works with, and nothing more.
+            let (schema, role): (String, String) =
+                sqlx::query_as("SELECT quote_ident(current_schema()), quote_ident($1)")
+                    .bind(&user)
+                    .fetch_one(&pool)
+                    .await?;
+            for grant in [
+                format!("GRANT USAGE ON SCHEMA {schema} TO {role}"),
+                format!("GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA {schema} TO {role}"),
+                format!("GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA {schema} TO {role}"),
+            ] {
+                sqlx::query(sqlx::AssertSqlSafe(grant)).execute(&pool).await?;
+            }
+            pool.close().await;
+        }
+    }
     Ok(db::Db::postgres(
         pool(limits.connections, REQUEST_STATEMENT_TIMEOUT).await?,
         work,

@@ -6,8 +6,9 @@ use crate::*;
 use std::path::Path;
 
 /// Every secret the server reads, with the variable that holds it.
-const SECRETS: [&str; 6] = [
+const SECRETS: [&str; 7] = [
     "REPOMEMO_DATABASE_URL",
+    "REPOMEMO_DATABASE_OWNER_URL",
     "REPOMEMO_JWT_SECRET",
     "REPOMEMO_SECRET_KEY",
     "REPOMEMO_BACKUP_KEY",
@@ -66,7 +67,14 @@ impl CheckReport {
 /// returns the exit code.
 pub fn check_config() -> i32 {
     let config = ServerConfig::from_env();
-    let database_url = config.as_ref().ok().and_then(|config| config.database_url.clone());
+    let database_url = config.as_ref().ok().and_then(|config| {
+        // What the schema needs is asked of the role that makes it.
+        config
+            .postgres
+            .owner_url
+            .clone()
+            .or_else(|| config.database_url.clone())
+    });
     let mut report = check_config_report(config);
     if let Some(url) = database_url {
         database(&url, &mut report);

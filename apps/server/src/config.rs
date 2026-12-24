@@ -104,7 +104,8 @@ pub struct ServerConfig {
     /// A PostgreSQL address (`REPOMEMO_DATABASE_URL`, or a file that holds it in `REPOMEMO_DATABASE_URL_FILE`); none keeps SQLite.
     pub database_url: Option<String>,
     /// The connections to PostgreSQL (`REPOMEMO_DATABASE_CONNECTIONS`, `REPOMEMO_DATABASE_ACQUIRE_TIMEOUT_SECONDS`,
-    /// `REPOMEMO_DATABASE_IDLE_TIMEOUT_SECONDS`).
+    /// `REPOMEMO_DATABASE_IDLE_TIMEOUT_SECONDS`) and its roles (`REPOMEMO_DATABASE_OWNER_URL`,
+    /// `REPOMEMO_DATABASE_ALLOW_SUPERUSER`).
     pub postgres: repomemo_storage::PostgresPool,
     /// Database connections that serve reads (`REPOMEMO_DB_READ_CONNECTIONS`).
     pub db_read_connections: u32,
@@ -654,6 +655,7 @@ impl ServerConfig {
             database_url: test_database(&data_dir),
             postgres: repomemo_storage::PostgresPool {
                 connections: 4,
+                allow_superuser: true,
                 ..Default::default()
             },
             db_read_connections: 4,
@@ -738,6 +740,14 @@ fn postgres_pool() -> Result<repomemo_storage::PostgresPool> {
             "REPOMEMO_DATABASE_IDLE_TIMEOUT_SECONDS",
             default.idle_timeout.as_secs(),
         )?),
+        owner_url: match env_secret("REPOMEMO_DATABASE_OWNER_URL")? {
+            Some(url) => {
+                repomemo_storage::database_name(&url).context("REPOMEMO_DATABASE_OWNER_URL")?;
+                Some(url)
+            }
+            None => None,
+        },
+        allow_superuser: env_flag("REPOMEMO_DATABASE_ALLOW_SUPERUSER", false)?,
     })
 }
 

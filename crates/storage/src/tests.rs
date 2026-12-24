@@ -452,6 +452,7 @@ async fn test_config(data_dir: &std::path::Path) -> StorageConfig {
     let mut config = StorageConfig::new(data_dir);
     if let Some((url, _, _)) = crate::tests_postgres::schema_address().await {
         config.database_url = Some(url);
+        config.postgres.allow_superuser = true;
     }
     config
 }

@@ -151,6 +151,7 @@ pub(crate) async fn postgres_engine() -> Option<PgEngine> {
     let dir = std::env::temp_dir().join(format!("repomemo-pg-{}", uuid::Uuid::new_v4()));
     let mut config = StorageConfig::new(&dir);
     config.database_url = Some(url);
+    config.postgres.allow_superuser = true;
     let engine = StorageEngine::open(config)
         .await
         .expect("the engine opens on PostgreSQL");

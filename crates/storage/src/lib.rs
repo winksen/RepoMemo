@@ -300,7 +300,7 @@ pub struct StorageConfig {
     pub postgres: PostgresPool,
 }
 
-/// The connections to PostgreSQL (V0.12.106).
+/// How the server uses PostgreSQL: its connections (V0.12.106) and its roles (V0.12.109).
 #[derive(Debug, Clone)]
 pub struct PostgresPool {
     /// Connections for requests. Background work has a third as many besides, at least 2.
@@ -309,6 +309,11 @@ pub struct PostgresPool {
     pub acquire_timeout: std::time::Duration,
     /// How long a connection may stay unused before it is closed; zero keeps it.
     pub idle_timeout: std::time::Duration,
+    /// The address of the role that owns the tables: it runs the migrations, and the server's own role needs no right to change
+    /// the schema. `None`: the server's role does both.
+    pub owner_url: Option<String>,
+    /// Lets the server run as a superuser of the database.
+    pub allow_superuser: bool,
 }
 
 impl Default for PostgresPool {
@@ -318,6 +323,8 @@ impl Default for PostgresPool {
             connections: (processors * 2).clamp(8, 32),
             acquire_timeout: std::time::Duration::from_secs(5),
             idle_timeout: std::time::Duration::from_secs(600),
+            owner_url: None,
+            allow_superuser: false,
         }
     }
 }
