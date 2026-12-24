@@ -1367,6 +1367,16 @@ export interface ArchiveImportReport {
   warnings: string[];
   widened_citations: number;
   workspace: SharedWorkspace | null;
+  /** What is new, the same or different, for an archive that goes into a workspace that is there (V0.12.138). */
+  merge?: ArchiveMergeKind[];
+}
+
+export interface ArchiveMergeKind {
+  kind: "files" | "memory_cards" | "tasks" | "projects";
+  new: number;
+  same: number;
+  changed: number;
+  changed_names: string[];
 }
 
 /** Where a workspace's CAIRN brief is (V0.9.159). */

@@ -8,7 +8,9 @@
 
 use super::*;
 use crate::archive::archive_review;
+use crate::archive_import::by_archive_id;
 use crate::typed_links::TYPED_RELATIONS;
+use repomemo_domain::ArchiveMatches;
 use repomemo_domain::{
     ArchiveFileReview, ArchiveMilestone, ArchiveOccurrence, ArchivePerson, ArchiveProject, ArchiveProjectUpdate,
     ArchiveRecurring, ArchiveReference, ArchiveTaskComment, ArchiveTaskExtra, ArchiveTaskView, ArchiveTypedLink,
@@ -323,12 +325,13 @@ impl StorageEngine {
         workspace_id: &str,
         importer: &str,
         work: &ArchiveWork,
+        known: &ArchiveMatches,
         artifact_ids: &HashMap<String, String>,
         task_ids: &HashMap<String, String>,
         card_ids: &HashMap<String, String>,
     ) -> Result<()> {
         let now = Utc::now().to_rfc3339();
-        let mut label_map: HashMap<&str, String> = HashMap::new();
+        let mut label_map = by_archive_id(&known.labels);
         for label in &work.labels {
             let id = Uuid::new_v4().to_string();
             let color = if LABEL_COLOR_NAMES.contains(&label.color.as_str()) {
@@ -368,7 +371,7 @@ impl StorageEngine {
             // A name the new workspace already has is left as it is.
             self.insert_imported_term(tx, workspace_id, term, &now).await?;
         }
-        let mut state_map: HashMap<&str, String> = HashMap::new();
+        let mut state_map = by_archive_id(&known.states);
         for state in &work.workflow_states {
             let id = Uuid::new_v4().to_string();
             tx.query(
@@ -399,7 +402,7 @@ impl StorageEngine {
             }
         };
 
-        let mut project_map: HashMap<&str, String> = HashMap::new();
+        let mut project_map = by_archive_id(&known.projects);
         for project in &work.projects {
             let id = Uuid::new_v4().to_string();
             let mut owner = None;
@@ -446,7 +449,7 @@ impl StorageEngine {
             }
             project_map.insert(project.id.as_str(), id);
         }
-        let mut milestone_map: HashMap<&str, String> = HashMap::new();
+        let mut milestone_map = by_archive_id(&known.milestones);
         for milestone in &work.milestones {
             let Some(project_id) = project_map.get(milestone.project_id.as_str()) else {
                 continue;
@@ -830,6 +833,32 @@ mod tests {
             assert_eq!(again.work.file_reviews[0].review.next_review_at.as_deref(), Some("2027-01-01"));
             assert_eq!(again.work.task_views.len(), 1, "a view of one person stays theirs");
             assert_eq!(again.work.task_views[0].query.label_id.as_ref(), Some(&again.work.labels[0].id));
+
+            // Into a workspace that has it all, nothing is added; what changed there stays, and what is new arrives (V0.12.138).
+            let mut second = data.clone();
+            let (known, kinds) = second.keep_new(&again);
+            assert!(kinds.iter().all(|kind| (kind.new, kind.changed) == (0, 0)), "{kinds:?}");
+            storage.merge_workspace_data(&copy, &user, &second, &known).await.unwrap();
+            let twice = storage.export_workspace_data(&copy).await.unwrap();
+            assert_eq!(serde_json::to_value(twice.counts(0)).unwrap(), serde_json::to_value(data.counts(0)).unwrap());
+            assert_eq!((twice.work.typed_links.len(), twice.work.task_views.len()), (1, 1));
+
+            storage.create_memory_card(&workspace, "Quay", "Two", "user", None, &[]).await.unwrap();
+            let next = crate::NewCollaborationTask {
+                title: "Second".into(), status: "open".into(), priority: "low".into(), ..Default::default()
+            };
+            storage.create_collaboration_task(&workspace, &user, next.clone()).await.unwrap();
+            let own = crate::NewCollaborationTask { title: "Its own".into(), ..next };
+            storage.create_collaboration_task(&copy, &user, own).await.unwrap();
+            let mut third = storage.export_workspace_data(&workspace).await.unwrap();
+            third.memory_cards.iter_mut().find(|card| card.title == "Harbour").unwrap().body_markdown = "Seven".to_owned();
+            let (known, kinds) = third.keep_new(&storage.export_workspace_data(&copy).await.unwrap());
+            let cards = kinds.iter().find(|kind| kind.kind == "memory_cards").unwrap();
+            assert_eq!((cards.new, cards.changed, cards.changed_names[0].as_str()), (1, 1, "Harbour"));
+            storage.merge_workspace_data(&copy, &user, &third, &known).await.unwrap();
+            let merged = storage.export_workspace_data(&copy).await.unwrap();
+            assert_eq!(merged.memory_cards.iter().find(|card| card.title == "Harbour").unwrap().body_markdown, "Six");
+            assert_eq!((merged.memory_cards.len(), merged.tasks.len(), merged.work.projects.len()), (2, 3, 1));
         }
     }
 }

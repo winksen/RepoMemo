@@ -11,6 +11,7 @@ import { ChatDestinationsPanel } from "../settings/ChatDestinationsPanel";
 import { ImportPanel } from "../settings/ImportPanel";
 import { AiUsagePanel } from "../settings/AiUsagePanel";
 import { PublicationsPanel } from "../settings/PublicationsPanel";
+import { WorkspaceImport } from "../../components/WorkspaceImport";
 import { WorkspaceExportSettings } from "../../components/WorkspaceExportSettings";
 import { WorkspaceTrashSettings } from "../../components/WorkspaceTrashSettings";
 import { WorkspaceCustomization } from "../../components/WorkspaceCustomization";
@@ -66,7 +67,7 @@ export function SettingsSection({ page }: { page: WorkspacePage }) {
     { key: "connections.webhooks", group: "Connections", label: "Webhooks", content: <OutboundWebhooksPanel accessToken={accessToken} key={`outbound-${workspace.workspace.id}`} workspaceId={workspace.workspace.id} /> },
     { key: "connections.chat", group: "Connections", label: "Chat", content: <ChatDestinationsPanel accessToken={accessToken} key={`chat-${workspace.workspace.id}`} workspaceId={workspace.workspace.id} /> },
     { key: "connections.publications", group: "Connections", label: "Publications", content: <PublicationsPanel accessToken={accessToken} key={`publications-${workspace.workspace.id}`} workspaceId={workspace.workspace.id} /> },
-    { key: "data.import", group: "Data", label: "Import", content: <ImportPanel accessToken={accessToken} key={`import-${workspace.workspace.id}`} workspaceId={workspace.workspace.id} /> },
+    { key: "data.import", group: "Data", label: "Import", content: <div key={`import-${workspace.workspace.id}`}><ImportPanel accessToken={accessToken} workspaceId={workspace.workspace.id} />{canManageWorkspace ? <WorkspaceImport accessToken={accessToken} onAdded={() => void load()} workspaceId={workspace.workspace.id} /> : null}</div> },
     { key: "data.export", group: "Data", label: "Export", content: <WorkspaceExportSettings accessToken={accessToken} key={`export-${workspace.workspace.id}`} workspaceId={workspace.workspace.id} /> },
     { key: "data.trash", group: "Data", label: "Trash", content: <WorkspaceTrashSettings accessToken={accessToken} canPurge={canManageWorkspace} key={`trash-${workspace.workspace.id}`} onRestored={() => void load()} workspaceId={workspace.workspace.id} /> },
     ...(canManageWorkspace ? [{ key: "danger", label: "Danger zone", content: <DangerZone key={`danger-${workspace.workspace.id}`} page={page} /> }] : []),

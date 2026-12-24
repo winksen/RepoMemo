@@ -289,13 +289,17 @@ export const IMPORT_POLL_MS = 700;
  * one) is understood too.
  */
 export async function importSharedWorkspaceArchive(accessToken: string, input: {
-  organizationId: string;
+  /** Where the new workspace goes, or the workspace the archive is added to. */
+  organizationId?: string;
+  workspaceId?: string;
   archive: Blob;
   dryRun: boolean;
   name?: string;
   onProgress?: (progress: import("../../types").ArchiveImportProgress) => void;
 }): Promise<ArchiveImportReport> {
-  const query = new URLSearchParams({ organization_id: input.organizationId, background: "true" });
+  const query = new URLSearchParams({ background: "true" });
+  if (input.workspaceId) query.set("workspace_id", input.workspaceId);
+  else query.set("organization_id", input.organizationId ?? "");
   if (input.dryRun) query.set("dry_run", "true");
   if (input.name?.trim()) query.set("name", input.name.trim());
   input.onProgress?.({ stage: "uploading", current: 0, total: 0 });
@@ -319,7 +323,7 @@ export async function importSharedWorkspaceArchive(accessToken: string, input: {
       job = await request<import("../../types").ArchiveImportJob>(jobPath, {}, accessToken);
     } catch (error) {
       if (error instanceof SharedApiError && error.status === 404) {
-        throw new SharedApiError(404, "The import stopped before it finished, perhaps because the server restarted. Nothing was created; try again.");
+        throw new SharedApiError(404, "The import is no longer known to the server. Look whether it is there before you try again.");
       }
       throw error;
     }

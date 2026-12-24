@@ -855,4 +855,7 @@ pub struct ArchiveImportReport {
     pub widened_citations: u64,
     /// The new workspace, once imported.
     pub workspace: Option<SharedWorkspace>,
+    /// What is new, the same or different, when the archive goes into a workspace that is there (V0.12.138). Empty otherwise.
+    #[serde(default)]
+    pub merge: Vec<crate::ArchiveMergeKind>,
 }

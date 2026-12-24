@@ -18,6 +18,7 @@ use repomemo_domain::{
 use crate::organizations::TEMPLATE_SETTING;
 
 use super::*;
+use repomemo_domain::ArchiveMatches;
 
 /// A citation of a passage, which can only be placed once its file is indexed.
 #[derive(Debug, Clone)]
@@ -33,6 +34,11 @@ pub struct ImportedWorkspace {
     /// Artifact id in the archive to its id here.
     pub artifact_ids: HashMap<String, String>,
     pub pending_passages: Vec<PendingPassage>,
+}
+
+/// What is known already, to look up and add to by the archive's ids.
+pub(crate) fn by_archive_id(known: &HashMap<String, String>) -> HashMap<&str, String> {
+    known.iter().map(|(old, own)| (old.as_str(), own.clone())).collect()
 }
 
 fn credit(person: &ArchivePerson) -> &str {
@@ -236,7 +242,23 @@ impl StorageEngine {
         importer_user_id: &str,
         data: &WorkspaceArchiveData,
     ) -> Result<ImportedWorkspace> {
-        let mut imported = ImportedWorkspace::default();
+        self.merge_workspace_data(workspace_id, importer_user_id, data, &ArchiveMatches::default())
+            .await
+    }
+
+    /// The same into a workspace that holds things: `data` is what it does not have and `known` where the rest is, both from
+    /// [`WorkspaceArchiveData::keep_new`] (V0.12.138).
+    pub async fn merge_workspace_data(
+        &self,
+        workspace_id: &str,
+        importer_user_id: &str,
+        data: &WorkspaceArchiveData,
+        known: &ArchiveMatches,
+    ) -> Result<ImportedWorkspace> {
+        let mut imported = ImportedWorkspace {
+            artifact_ids: known.artifacts.clone(),
+            ..Default::default()
+        };
         let mut tx = self.db.begin().await?;
         let started = Utc::now();
         let mut tick = 0_i64;
@@ -247,7 +269,7 @@ impl StorageEngine {
 
         // Sources. Links to a folder, a repository or a tracker are not
         // carried, so those sources become uploads that keep their name.
-        let mut source_ids = HashMap::new();
+        let mut source_ids = by_archive_id(&known.sources);
         for source in &data.sources {
             let id = Uuid::new_v4().to_string();
             let (kind, root_uri) = match source.source_type.as_str() {
@@ -273,7 +295,7 @@ impl StorageEngine {
         }
 
         // Folders, parents first.
-        let mut folder_ids: HashMap<&str, String> = HashMap::new();
+        let mut folder_ids = by_archive_id(&known.folders);
         let mut waiting: Vec<_> = data.folders.iter().collect();
         while !waiting.is_empty() {
             let before = waiting.len();
@@ -521,7 +543,7 @@ impl StorageEngine {
             .execute()
             .await?;
         }
-        let mut task_ids: HashMap<String, String> = HashMap::new();
+        let mut task_ids = known.tasks.clone();
         for task in &data.tasks {
             if !TASK_STATUSES.contains(&task.status.as_str()) || !TASK_PRIORITIES.contains(&task.priority.as_str()) {
                 bail!("the task {} has a state this server does not know", task.title);
@@ -588,7 +610,7 @@ impl StorageEngine {
 
         // Memory cards. A file citation is linked now; a passage waits for
         // the file's index.
-        let mut card_ids: HashMap<String, String> = HashMap::new();
+        let mut card_ids = known.cards.clone();
         for card in &data.memory_cards {
             let id = Uuid::new_v4().to_string();
             card_ids.insert(card.id.clone(), id.clone());
@@ -656,6 +678,7 @@ impl StorageEngine {
             workspace_id,
             importer_user_id,
             &data.work,
+            known,
             &imported.artifact_ids,
             &task_ids,
             &card_ids,

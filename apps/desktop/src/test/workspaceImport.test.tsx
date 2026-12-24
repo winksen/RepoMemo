@@ -83,6 +83,19 @@ describe("WorkspaceImport", () => {
     expect(screen.getByText("This archive cannot be imported.")).toBeTruthy();
   });
 
+  it("adds an archive to a workspace after showing what is new, the same and different", async () => {
+    const merge = [{ kind: "files" as const, new: 2, same: 5, changed: 1, changed_names: ["guide.md"] }];
+    vi.mocked(importSharedWorkspaceArchive).mockResolvedValue(report({ merge, workspace: null }));
+    const onAdded = vi.fn();
+    render(<WorkspaceImport accessToken="t" onAdded={onAdded} workspaceId="w1" />);
+    choose(archive());
+    fireEvent.click(screen.getByRole("button", { name: /check the archive/i }));
+    await screen.findByText("Files: 2 new, 5 the same, 1 different and left as they are (guide.md)");
+    fireEvent.click(screen.getByRole("button", { name: "Add to this workspace" }));
+    await waitFor(() => expect(onAdded).toHaveBeenCalled());
+    expect(importSharedWorkspaceArchive).toHaveBeenLastCalledWith("t", expect.objectContaining({ workspaceId: "w1", dryRun: false }));
+  });
+
   it("shows the server's reason as a toast when the file is refused", async () => {
     vi.mocked(importSharedWorkspaceArchive).mockRejectedValue(new Error("This file is not a readable workspace archive."));
     render(<WorkspaceImport accessToken="t" onImported={vi.fn()} organizationId="o1" />);

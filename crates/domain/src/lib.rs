@@ -4,12 +4,14 @@ use std::collections::BTreeMap;
 
 mod archive;
 mod archive_import;
+mod archive_merge;
 pub mod console;
 mod error;
 pub mod limits;
 
 pub use archive::*;
 pub use archive_import::*;
+pub use archive_merge::*;
 pub use error::{classify, DomainError, ErrorKind};
 
 /// Temporary server-side identity shape. Production authentication replaces

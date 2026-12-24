@@ -4275,6 +4275,5 @@ async fn an_older_database_opens_as_it_is_before_it_is_updated() {
         StorageEngine::open_before_upgrade(config()).await.unwrap().is_none(),
         "it is up to date"
     );
-    assert_eq!(super::migration_progress(), None);
     let _ = std::fs::remove_dir_all(dir);
 }

@@ -13,6 +13,9 @@
 //! stay in the data folder until the import ends, so a server that stops in between begins it again under the same id (V0.12.137):
 //! the stored files are the same ones, and a workspace it had begun is removed first.
 //!
+//! With `workspace_id=` the archive goes into that workspace instead of a new one (V0.12.138): what is there already is left as it
+//! is, the report counts what is new, the same and different, and only what is new is stored and written.
+//!
 //! An archive is only as trustworthy as whoever wrote it, so the importer
 //! gets what it holds and nothing more: records are credited to the importer
 //! (the archive's names are kept in the text), no account is matched by
@@ -34,8 +37,8 @@ use axum::{
 };
 use repomemo_api::ArchiveReader;
 use repomemo_domain::{
-    ArchiveImportReport, ArchiveManifest, WorkspaceArchiveData, ARCHIVE_BLOB_PREFIX, ARCHIVE_DATA_ENTRY,
-    ARCHIVE_MANIFEST_ENTRY,
+    ArchiveImportReport, ArchiveManifest, ArchiveMatches, ArchiveMergeKind, WorkspaceArchiveData, ARCHIVE_BLOB_PREFIX,
+    ARCHIVE_DATA_ENTRY, ARCHIVE_MANIFEST_ENTRY,
 };
 use repomemo_storage::StorageEngine;
 use serde::{Deserialize, Serialize};
@@ -44,8 +47,8 @@ use tokio_stream::StreamExt;
 
 use crate::quotas::{format_bytes, free_disk_bytes};
 use crate::{
-    consume_heavy_quota, map_storage_error, record_workspace_activity, ApiError, AppState, AuthenticatedSubject,
-    ManagingSubject,
+    consume_heavy_quota, map_storage_error, record_workspace_activity, require_workspace_admin, ApiError, AppState,
+    AuthenticatedSubject, ManagingSubject,
 };
 
 const MIB: u64 = 1024 * 1024;
@@ -360,7 +363,12 @@ impl Progress {
 
 #[derive(Debug, Serialize, Deserialize)]
 pub(crate) struct ImportQuery {
+    /// The organization of the new workspace.
+    #[serde(default)]
     organization_id: String,
+    /// The workspace to bring the archive into, instead of a new one (V0.12.138).
+    #[serde(default)]
+    workspace_id: Option<String>,
     #[serde(default)]
     dry_run: bool,
     /// A name for the new workspace; the archive's own by default.
@@ -391,19 +399,26 @@ impl Drop for TempFile {
 pub(crate) async fn import_workspace(
     ManagingSubject(subject): ManagingSubject,
     State(state): State<AppState>,
-    Query(query): Query<ImportQuery>,
+    Query(mut query): Query<ImportQuery>,
     headers: HeaderMap,
     body: Body,
 ) -> Result<Response, ApiError> {
     crate::verification::require_verified(&state, &subject.user_id).await?;
-    if !query.dry_run {
-        crate::quotas::check_new_workspace(&state, &subject).await?;
+    if let Some(workspace_id) = &query.workspace_id {
+        require_workspace_admin(&state, &subject, workspace_id).await?;
+        // The templates and the timings of an import go by its organization, which the workspace says.
+        let organization = state.storage.workspace_organization(workspace_id).await;
+        query.organization_id = organization.map_err(map_storage_error)?.unwrap_or_default();
+    } else {
+        if !query.dry_run {
+            crate::quotas::check_new_workspace(&state, &subject).await?;
+        }
+        state
+            .storage
+            .check_can_create_workspace(&subject.user_id, &query.organization_id)
+            .await
+            .map_err(map_storage_error)?;
     }
-    state
-        .storage
-        .check_can_create_workspace(&subject.user_id, &query.organization_id)
-        .await
-        .map_err(map_storage_error)?;
     consume_heavy_quota(&state, &subject)?;
     let started = std::time::Instant::now();
 
@@ -538,23 +553,6 @@ pub(crate) async fn resume(state: &AppState) {
             }
         }
         note.starts += 1;
-        let allowed = state
-            .storage
-            .check_can_create_workspace(&note.user_id, &note.query.organization_id)
-            .await;
-        let refused = if note.starts > MAX_STARTS {
-            Some("The server stopped during this import every time it began, so it was given up.".to_owned())
-        } else if let Err(error) = allowed {
-            Some(format!("{error:#}"))
-        } else {
-            note.save(&archive).err().map(|error| error.to_string())
-        };
-        if let Some(refused) = refused {
-            KeptImport::forget(&archive);
-            state.import_jobs.finish(&note.id, None, Some(refused));
-            continue;
-        }
-        tracing::info!(import = %note.id, starts = note.starts, "Beginning an interrupted import again");
         let subject = AuthenticatedSubject {
             user_id: note.user_id.clone(),
             expires_at: u64::try_from(chrono::Utc::now().timestamp()).unwrap_or(0) + 600,
@@ -565,6 +563,27 @@ pub(crate) async fn resume(state: &AppState) {
             token: None,
             writes: true,
         };
+        let allowed = match &note.query.workspace_id {
+            Some(workspace_id) => require_workspace_admin(state, &subject, workspace_id).await.map(|_| ()),
+            None => state
+                .storage
+                .check_can_create_workspace(&note.user_id, &note.query.organization_id)
+                .await
+                .map_err(map_storage_error),
+        };
+        let refused = if note.starts > MAX_STARTS {
+            Some("The server stopped during this import every time it began, so it was given up.".to_owned())
+        } else if let Err(error) = allowed {
+            Some(error.message)
+        } else {
+            note.save(&archive).err().map(|error| error.to_string())
+        };
+        if let Some(refused) = refused {
+            KeptImport::forget(&archive);
+            state.import_jobs.finish(&note.id, None, Some(refused));
+            continue;
+        }
+        tracing::info!(import = %note.id, starts = note.starts, "Beginning an interrupted import again");
         tokio::spawn(run_kept(state.clone(), subject, note, archive));
     }
 }
@@ -709,7 +728,7 @@ async fn read_archive(
     let mut problems = manifest.check().problems;
     if !problems.is_empty() {
         // Nothing else in it can be trusted to mean what this server expects.
-        return Ok(report(&manifest, None, problems, Vec::new(), query.dry_run));
+        return Ok(report(&manifest, None, problems, Vec::new(), Vec::new(), query.dry_run));
     }
 
     // A small file that claims to hold something huge is refused before any of it is unpacked, and
@@ -726,6 +745,7 @@ async fn read_archive(
                 format_bytes(compressed),
                 format_bytes(declared)
             )],
+            Vec::new(),
             Vec::new(),
             query.dry_run,
         ));
@@ -745,7 +765,8 @@ async fn read_archive(
             "its data does not match its checksum, so it was damaged or changed",
         ));
     }
-    let data: WorkspaceArchiveData = serde_json::from_slice(&bytes).map_err(|_| damaged("its data cannot be read"))?;
+    let mut data: WorkspaceArchiveData =
+        serde_json::from_slice(&bytes).map_err(|_| damaged("its data cannot be read"))?;
     drop(bytes);
     let check = data.check();
     problems.extend(check.problems);
@@ -758,7 +779,7 @@ async fn read_archive(
         .get("template")
         .and_then(repomemo_domain::WorkspaceTemplateRef::from_setting)
     {
-        if !template_usable(state, &reference.id, &query.organization_id) {
+        if query.workspace_id.is_none() && !template_usable(state, &reference.id, &query.organization_id) {
             warnings.push(format!(
                 "The workspace used the template {}, which this organization does not have. It starts on General.",
                 reference.id
@@ -783,9 +804,47 @@ async fn read_archive(
             "{unlisted} file(s) are missing from the archive's list of stored files."
         ));
     }
-    problems.extend(room_problems(state, manifest.blob_bytes()));
+    // Into a workspace that is there goes only what it does not have. The archive's own counts and people are still what it says.
+    let whole = report(
+        &manifest,
+        Some(&data),
+        Vec::new(),
+        Vec::new(),
+        Vec::new(),
+        query.dry_run,
+    );
+    let mut known = ArchiveMatches::default();
+    let mut merge = Vec::new();
+    if let Some(workspace_id) = query.workspace_id.as_deref().filter(|_| problems.is_empty()) {
+        // shortcut: what someone adds while the archive's files are read is not seen, and may then be there twice; compare again
+        // inside the write if that ever matters
+        let current = state.storage.export_workspace_data(workspace_id).await;
+        (known, merge) = data.keep_new(&current.map_err(map_storage_error)?);
+    }
+    let answer = |problems: Vec<String>, warnings: Vec<String>, merge: Vec<ArchiveMergeKind>| ArchiveImportReport {
+        ok: problems.is_empty(),
+        problems,
+        warnings,
+        merge,
+        ..whole.clone()
+    };
+    let needed: HashSet<String> = data.stored_files().iter().map(|(hash, _)| (*hash).to_owned()).collect();
+    let incoming = manifest
+        .blobs
+        .iter()
+        .filter(|blob| needed.contains(&blob.hash))
+        .map(|blob| blob.size_bytes)
+        .sum();
+    match query.workspace_id.as_deref() {
+        Some(workspace_id) => {
+            if let Err(error) = crate::quotas::check_incoming(state, subject, workspace_id, incoming, false).await {
+                problems.push(error.message);
+            }
+        }
+        None => problems.extend(room_problems(state, incoming)),
+    }
     if !problems.is_empty() {
-        return Ok(report(&manifest, Some(&data), problems, warnings, query.dry_run));
+        return Ok(answer(problems, warnings, merge));
     }
 
     // The stored files: each checked against the hash it is named by, and
@@ -824,7 +883,7 @@ async fn read_archive(
             ));
             break;
         }
-        if seen.insert(hash.to_owned()) && !query.dry_run {
+        if seen.insert(hash.to_owned()) && !query.dry_run && needed.contains(hash) {
             state
                 .storage
                 .store_blob(hash, &bytes, mimes.get(hash).copied())
@@ -841,11 +900,10 @@ async fn read_archive(
         }
     }
     if !problems.is_empty() || query.dry_run {
-        return Ok(report(&manifest, Some(&data), problems, warnings, query.dry_run));
+        return Ok(answer(problems, warnings, merge));
     }
 
     // The sizes the records state are the sizes of the files that were just read and checked.
-    let mut data = data;
     let corrected = data.use_stored_sizes(&expected);
     if corrected > 0 {
         warnings.push(format!(
@@ -853,12 +911,13 @@ async fn read_archive(
         ));
     }
     progress.stage("writing_records", 0);
-    let mut finished = create_workspace(state, subject, query, &data, progress).await?;
+    let mut finished = write_records(state, subject, query, &data, &known, progress).await?;
     warnings.append(&mut finished.warnings);
-    let mut summary = report(&manifest, Some(&data), problems, warnings, false);
-    summary.widened_citations = finished.widened;
-    summary.workspace = Some(finished.workspace.take().expect("created above"));
-    Ok(summary)
+    Ok(ArchiveImportReport {
+        widened_citations: finished.widened,
+        workspace: finished.workspace,
+        ..answer(problems, warnings, merge)
+    })
 }
 
 /// Whether a workspace of the organization can use the template: the server has it and it is not another organization's.
@@ -872,6 +931,7 @@ fn report(
     data: Option<&WorkspaceArchiveData>,
     problems: Vec<String>,
     warnings: Vec<String>,
+    merge: Vec<ArchiveMergeKind>,
     dry_run: bool,
 ) -> ArchiveImportReport {
     ArchiveImportReport {
@@ -888,6 +948,7 @@ fn report(
         warnings,
         widened_citations: 0,
         workspace: None,
+        merge,
     }
 }
 
@@ -912,6 +973,7 @@ fn room_problems(state: &AppState, incoming: u64) -> Vec<String> {
 }
 
 struct Created {
+    /// The new workspace; none when the archive went into one that was there.
     workspace: Option<repomemo_domain::SharedWorkspace>,
     widened: u64,
     /// What the import left out or changed, said to the person who imported (V0.9.85).
@@ -983,34 +1045,46 @@ async fn import_cairn_settings(
     warnings
 }
 
-async fn create_workspace(
+/// Writes the records into the workspace that was asked for, or into a new one.
+async fn write_records(
     state: &AppState,
     subject: &AuthenticatedSubject,
     query: &ImportQuery,
     data: &WorkspaceArchiveData,
+    known: &ArchiveMatches,
     progress: &Progress,
 ) -> Result<Created, ApiError> {
-    let name = query
-        .name
-        .as_deref()
-        .map(str::trim)
-        .filter(|name| !name.is_empty())
-        .unwrap_or(data.workspace.name.as_str());
-    let workspace = state
-        .storage
-        .create_shared_workspace(&subject.user_id, &query.organization_id, name)
-        .await
-        .map_err(map_storage_error)?;
-    let workspace_id = workspace.workspace.id.clone();
-    // shortcut: a stop between these two lines leaves an empty workspace; the note would have to be in the database
-    progress.made(&workspace_id)?;
+    let (workspace, workspace_id) = match &query.workspace_id {
+        Some(workspace_id) => (None, workspace_id.clone()),
+        None => {
+            let name = query
+                .name
+                .as_deref()
+                .map(str::trim)
+                .filter(|name| !name.is_empty())
+                .unwrap_or(data.workspace.name.as_str());
+            let workspace = state
+                .storage
+                .create_shared_workspace(&subject.user_id, &query.organization_id, name)
+                .await
+                .map_err(map_storage_error)?;
+            let id = workspace.workspace.id.clone();
+            // shortcut: a stop between these two lines leaves an empty workspace; the note would have to be in the database
+            progress.made(&id)?;
+            (Some(workspace), id)
+        }
+    };
     let imported = match state
         .storage
-        .import_workspace_data(&workspace_id, &subject.user_id, data)
+        .merge_workspace_data(&workspace_id, &subject.user_id, data, known)
         .await
     {
         Ok(imported) => imported,
         Err(error) => {
+            // The records are one transaction, so a workspace that was there is as it was.
+            if workspace.is_none() {
+                return Err(ApiError::internal(error));
+            }
             // Nothing of a failed import stays; when even the removal fails, the log names what is left (V0.11.433).
             if let Err(cleanup) = state.storage.delete_workspace(&workspace_id).await {
                 tracing::error!(
@@ -1095,7 +1169,12 @@ async fn create_workspace(
         "workspace",
         Some(&workspace_id),
         format!(
-            "Imported the workspace from an archive: {} files, {} memory cards, {} tasks, {} comments.",
+            "{} an archive: {} files, {} memory cards, {} tasks, {} comments.",
+            if workspace.is_some() {
+                "Imported the workspace from"
+            } else {
+                "Added what was new in"
+            },
             data.artifacts.len(),
             data.memory_cards.len(),
             data.tasks.len(),
@@ -1105,7 +1184,7 @@ async fn create_workspace(
     .await;
     let warnings = import_cairn_settings(state, subject, &workspace_id, data).await;
     Ok(Created {
-        workspace: Some(workspace),
+        workspace,
         widened,
         warnings,
     })
@@ -1125,6 +1204,7 @@ mod tests {
         assert!(archive.exists(), "a kept file outlives the request");
         let query = ImportQuery {
             organization_id: "org".to_owned(),
+            workspace_id: None,
             dry_run: false,
             name: None,
             background: true,

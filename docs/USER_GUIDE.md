@@ -651,6 +651,8 @@ An archive also carries each memory card's **revision history** with the content
 
 An archive is a copy, not a sync: importing the same file twice makes two workspaces.
 
+**Add an archive to a workspace that is there** (owners and admins, **Settings › Data › Import**): the check lists what is new, the same and different, and only what is new is added. What differs is named and stays as this workspace has it, and so do its settings. Adding the same archive again adds nothing. A file counts as the same when its source, folder and path match; a card, a task or a project when its name and the moment it was made do.
+
 ---
 
 ## 12. For admins

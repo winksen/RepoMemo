@@ -6112,7 +6112,7 @@
                     "import"
                   ]
                 },
-                "description": "Authentication: managing.\n\nGuards: create-workspace role check in storage.\n\nBody: raw archive; `organization_id`, `dry_run`, `name`, `background` query. Required fields are filled with placeholders; optional ones are left out.\n\nResponse: ArchiveImportReport, or `202` `{job_id}` with `background=true`.",
+                "description": "Authentication: managing.\n\nGuards: create-workspace role check in storage.\n\nBody: raw archive; `organization_id` (or `workspace_id`, whose admins can add an archive to it, V0.12.138), `dry_run`, `name`, `background` query. Required fields are filled with placeholders; optional ones are left out.\n\nResponse: ArchiveImportReport, or `202` `{job_id}` with `background=true`.",
                 "body": {
                   "mode": "raw",
                   "raw": "{}",
@@ -6142,7 +6142,7 @@
                     "{{jobId}}"
                   ]
                 },
-                "description": "Authentication: the person who started the import (or a system administrator).\n\nGuards: job held in memory.\n\nResponse: ImportJobStatus (`status`, `stage`, `progress_current`, `progress_total`, `report`, `error`)."
+                "description": "Authentication: the person who started the import (or a system administrator).\n\nGuards: job held in memory; begun again after a restart (V0.12.137).\n\nResponse: ImportJobStatus (`status`, `stage`, `progress_current`, `progress_total`, `report`, `error`)."
               }
             },
             {
