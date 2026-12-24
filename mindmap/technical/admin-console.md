@@ -61,6 +61,7 @@ flowchart LR
 - **Execution.** Each command calls the **existing handler** (for example `system::jobs`, `system::update_settings`, the workspace `cancel_job`) with the caller's identity. Access checks, validation messages and audit records are therefore the same as on the pages. The console has no storage access of its own, except to resolve an email to a user.
 - **Changes need `--yes`.** Without it the command is a **dry run**: it checks what it can (the user exists, the setting value is valid, the job is running) and answers "Would …". With it, the handler runs, and a `console_command` audit event records the exact line, so the audit trail shows the action and that it came from the console.
 - **Answer.** `{command, summary, dry_run, view, data}`. `data` is the handler's JSON. `view` is a hint for display: `table` (with the columns worth showing), `facts`, or `json`. A script can ignore the hint and read `data`.
+- **`--json` is a promise to scripts (V0.12.203).** Every command prints one object on standard output: the answer above, or `{command, error: {kind, message}}` with `kind` one of `refused`, `session_ended`, `unreachable`, `server`. An empty result is an empty `data` and exit code 0; a failure is exit code 1 or 2. Fields are added, never renamed.
 - **Errors** use the normal error envelope: 400 for usage, 403 for rights, 404 for an unknown user or job, 409 for a conflict (maintenance already running).
 
 ### Terminal client ([apps/console](../../apps/console/src/main.rs))

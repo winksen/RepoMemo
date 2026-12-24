@@ -44,6 +44,9 @@ Environment:
 
 Exit codes: 0 done, 1 the server refused the command, 2 sign-in or connection problem.
 
+With --json a command prints one JSON object: {command, summary, dry_run, view, data}, or
+{command, error: {kind, message}} when it fails. An empty list is an empty data with exit code 0.
+
 Examples:
   repomemo-console
   repomemo-console status
@@ -130,19 +133,37 @@ fn join_words(words: &[String]) -> String {
         .join(" ")
 }
 
-/// `--json` is handled here, as in the web console: the server never sees it.
+/// `--json` is handled here, as in the web console: the server never sees it. What stands in quotes is left as it is.
 fn strip_json(line: &str) -> (String, bool) {
-    let raw = line.split_whitespace().any(|word| word == "--json");
+    let mut quote = None;
+    let mut words = vec![String::new()];
+    for character in line.chars() {
+        match quote {
+            Some(open) if character == open => quote = None,
+            None if character == '"' || character == '\'' => quote = Some(character),
+            None if character.is_whitespace() => {
+                words.push(String::new());
+                continue;
+            }
+            _ => {}
+        }
+        if let Some(word) = words.last_mut() {
+            word.push(character);
+        }
+    }
+    let raw = words.iter().any(|word| word == "--json");
     if !raw {
         return (line.to_owned(), false);
     }
-    (
-        line.split_whitespace()
-            .filter(|word| *word != "--json")
-            .collect::<Vec<_>>()
-            .join(" "),
-        true,
-    )
+    words.retain(|word| word != "--json" && !word.is_empty());
+    (words.join(" "), true)
+}
+
+/// What `--json` prints when a command fails (V0.12.203): the same `command` as an answer, and `error` in place of the rest.
+fn failure_json(command: &str, kind: &str, message: &str) -> String {
+    let command = command.split(" --").next().unwrap_or(command);
+    let failure = serde_json::json!({ "command": command, "error": { "kind": kind, "message": message } });
+    serde_json::to_string_pretty(&failure).unwrap_or_default()
 }
 
 fn describe(failure: &Failure, client: &Client) -> String {
@@ -280,7 +301,7 @@ fn validate_template(paint: &Paint, path: &str) -> Outcome {
     }
 }
 
-/// Runs one line and prints its answer.
+/// Runs one line and prints its answer. With `--json` an answer and a refusal are both one JSON object on standard output.
 async fn execute(client: &mut Client, paint: &Paint, line: &str) -> Outcome {
     if let Some(path) = templates::validate_request(line) {
         return validate_template(paint, &path);
@@ -289,25 +310,30 @@ async fn execute(client: &mut Client, paint: &Paint, line: &str) -> Outcome {
         return follow_logs(client, paint, &command).await;
     }
     let (command, raw) = strip_json(line);
-    match client.run(&command).await {
+    let failure = match client.run(&command).await {
         Ok(response) => {
             if raw {
                 println!("{}", serde_json::to_string_pretty(&response).unwrap_or_default());
             } else {
                 print!("{}", render::answer(paint, &response));
             }
-            Outcome::Done
+            return Outcome::Done;
         }
-        Err(Failure::Refused(message)) => {
-            eprintln!("{}", paint.error(&message));
-            Outcome::Refused
-        }
-        Err(Failure::Expired) => Outcome::Expired,
-        Err(failure) => {
-            eprintln!("{}", paint.error(&describe(&failure, client)));
-            Outcome::Trouble
-        }
+        Err(failure) => failure,
+    };
+    let message = describe(&failure, client);
+    let (outcome, kind) = match failure {
+        Failure::Refused(_) => (Outcome::Refused, "refused"),
+        Failure::Expired => (Outcome::Expired, "session_ended"),
+        Failure::Unreachable(_) => (Outcome::Trouble, "unreachable"),
+        Failure::Server(_) => (Outcome::Trouble, "server"),
+    };
+    if raw {
+        println!("{}", failure_json(&command, kind, &message));
+    } else if !matches!(outcome, Outcome::Expired) {
+        eprintln!("{}", paint.error(&message));
     }
+    outcome
 }
 
 async fn interactive(client: &mut Client, paint: &Paint, options: &Options, welcome: &client::Welcome) -> ExitCode {
@@ -450,6 +476,15 @@ mod tests {
     }
 
     #[test]
+    fn a_failure_in_json_names_the_command_and_the_kind() {
+        let failure: serde_json::Value =
+            serde_json::from_str(&failure_json("jobs list --status lost", "refused", "No such status.")).unwrap();
+        assert_eq!(failure["command"], "jobs list");
+        assert_eq!(failure["error"]["kind"], "refused");
+        assert!(failure.get("data").is_none());
+    }
+
+    #[test]
     fn follow_is_recognised_only_for_logs() {
         assert_eq!(
             follow_request("logs --level warn --follow"),
@@ -497,6 +532,10 @@ mod tests {
             r#"logs --grep 'say "hi" now'"#
         );
         assert_eq!(strip_json("jobs list --json"), ("jobs list".to_owned(), true));
+        assert_eq!(
+            strip_json(r#"logs --json --grep "two  words --json""#),
+            (r#"logs --grep "two  words --json""#.to_owned(), true)
+        );
         assert_eq!(strip_json("status"), ("status".to_owned(), false));
     }
 }

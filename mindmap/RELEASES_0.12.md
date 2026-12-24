@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.12 (data foundations)
 
-> **Current:** `V0.12.202` (2026-12-24) · **Next:** the first 🔜 row below
+> **Current:** `V0.12.203` (2026-12-24) · **Next:** the first 🔜 row below
 
 > **Theme:** One storage layer on SQLite and PostgreSQL, safe under many writers, with durable jobs, files that can live elsewhere, and an API a script can rely on · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -226,7 +226,7 @@
 | **V0.12.200** | 🧪 2026-12-24 | DH. A server that explains itself | ✨ | Console: workspaces | Add list, export, import, archive and storage commands | Each has a dry run and an audit entry |
 | **V0.12.201** | 🧪 2026-12-24 | DH. A server that explains itself | ✨ | Console: jobs and queues | Add pause, resume, drain and retry by kind | The commands match System › Jobs |
 | **V0.12.202** | 🧪 2026-12-24 | DH. A server that explains itself | ✨ | Console: database | Add check, rebuild, analyze and migrate status | Each says what it will read or change first |
-| **V0.12.203** | 🔜 | DH. A server that explains itself | ✨ | Console output for scripts | Give every console command `--json` with a stable shape and an exit code | A script tells failure from an empty result |
+| **V0.12.203** | 🧪 2026-12-24 | DH. A server that explains itself | ✨ | Console output for scripts | Give every console command `--json` with a stable shape and an exit code | A script tells failure from an empty result |
 | **V0.12.204** | 🔜 | DH. A server that explains itself | 🔧 | Log lines name the workspace and job | Carry the workspace, job and request in every line of their work | One search in System › Logs follows a file from upload to index |
 | **V0.12.205** | 🔜 | DH. A server that explains itself | 🔧 | Scheduled work seen in one place | List every scheduled task with its last run, next run and result | A backup that has not run for two days stands out |
 | **V0.12.206** | 🔜 | DI. Closing | 📘 | Guides follow the line | Bring the deployment, administrator, API and command guides and both mindmaps to what was built | `docs:check` passes and a reader finds every new setting |
