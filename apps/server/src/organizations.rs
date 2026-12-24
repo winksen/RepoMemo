@@ -272,14 +272,15 @@ pub(crate) async fn list_workspace_members(
     subject: AuthenticatedSubject,
     State(state): State<AppState>,
     Path(workspace_id): Path<String>,
-) -> Result<Json<Vec<WorkspaceMember>>, ApiError> {
+    Query(page): Query<ListPage>,
+) -> Result<(HeaderMap, Json<Vec<WorkspaceMember>>), ApiError> {
     require_workspace_admin(&state, &subject, &workspace_id).await?;
-    state
+    let listed = state
         .storage
         .list_workspace_members(&workspace_id)
         .await
-        .map(Json)
-        .map_err(map_storage_error)
+        .map_err(map_storage_error)?;
+    page.of(listed, |member| &member.user.id)
 }
 
 pub(crate) async fn upsert_workspace_member(

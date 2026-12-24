@@ -21,6 +21,7 @@ async fn every_paged_list_takes_a_limit_and_gives_the_total() {
     let paged: &[&str] = &[
         "/v1/workspaces/{workspace_id}/memory-cards",
         "/v1/workspaces/{workspace_id}/projects",
+        "/v1/workspaces/{workspace_id}/members",
         // the next
     ];
     for route in paged {

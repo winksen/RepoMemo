@@ -12000,7 +12000,7 @@
                     "members"
                   ]
                 },
-                "description": "Authentication: auth.\n\nGuards: require_workspace_admin.\n\nResponse: Vec<WorkspaceMember."
+                "description": "Authentication: auth.\n\nGuards: require_workspace_admin.\n\nResponse: Vec<WorkspaceMember; `?limit=&cursor=` for pages (V0.12.165)."
               }
             },
             {
