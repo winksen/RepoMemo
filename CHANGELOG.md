@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.12.117 (2026-12-24)
+
+Point-in-time recovery guide
+
+### Added
+- [RepoMemo on PostgreSQL](docs/POSTGRESQL.md) says how to archive every change and recover to a chosen minute, stored files included.
+
+### Checks
+- The documentation check passes.
+- **Not run**: the recovery itself; the guide says so.
+
 ## V0.12.116 (2026-12-24)
 
 Client tools in the image
