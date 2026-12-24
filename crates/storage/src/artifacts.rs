@@ -114,7 +114,7 @@ impl StorageEngine {
     /// The blob's row is written (or refreshed) before its file: `created_at`
     /// doubles as "last stored at", so garbage collection treats a blob that is
     /// being stored again as fresh even if no artifact references it yet. The
-    /// caller holds `blob_lock`.
+    /// lock is not held while the content is written, which may take long.
     pub(crate) async fn record_blob(
         &self,
         content_hash: &str,
@@ -122,6 +122,7 @@ impl StorageEngine {
         size_bytes: i64,
         mime_type: Option<&str>,
     ) -> Result<()> {
+        let _guard = self.blob_lock.lock().await;
         self.db
             .write(
                 r#"
@@ -146,7 +147,6 @@ impl StorageEngine {
         }
 
         let storage_uri = self.blob_storage_uri(content_hash);
-        let _guard = self.blob_lock.lock().await;
         self.record_blob(content_hash, &storage_uri, bytes.len() as i64, mime_type)
             .await?;
         self.files.put(content_hash, bytes).await?;
@@ -1307,6 +1307,22 @@ impl StorageEngine {
         self.files.read(content_hash).await
     }
 
+    /// Whether files may be in a bucket, where a copy of the files folder does not find them.
+    pub fn files_in_bucket(&self) -> bool {
+        self.files.has_bucket()
+    }
+
+    /// Up to `limit` of the stored files after `hash`, in the order of their hashes, with their sizes.
+    pub async fn stored_files_after(&self, hash: &str, limit: i64) -> Result<Vec<(String, i64)>> {
+        self.db
+            .read("SELECT hash, size_bytes FROM blobs WHERE hash > ?1 ORDER BY hash LIMIT ?2")
+            .bind(hash)
+            .bind(limit)
+            .fetch_all_as()
+            .await
+            .map_err(Into::into)
+    }
+
     /// The size of a stored file; `None` when its content is missing.
     pub async fn stored_file_size(&self, content_hash: &str) -> Result<Option<u64>> {
         self.files.size(content_hash).await
@@ -1320,16 +1336,11 @@ impl StorageEngine {
         slice_bytes: usize,
         mut each: impl FnMut(&[u8]) -> Result<()>,
     ) -> Result<()> {
-        let mut stored = self.files.open(content_hash).await?;
+        let mut stored = self.files.open_content(content_hash).await?;
         let mut digest = Sha256::new();
-        let mut slice = vec![0; slice_bytes];
-        loop {
-            let read = stored.read(&mut slice).await?;
-            if read == 0 {
-                break;
-            }
-            digest.update(&slice[..read]);
-            each(&slice[..read])?;
+        while let Some(piece) = stored.next().await? {
+            digest.update(&piece);
+            piece.chunks(slice_bytes).try_for_each(&mut each)?;
         }
         if hex::encode(digest.finalize()) != content_hash {
             bail!("the stored file {content_hash} is damaged; restore it from a backup");

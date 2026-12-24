@@ -76,6 +76,12 @@ services:
       REPOMEMO_DATABASE_URL: ${REPOMEMO_DATABASE_URL:-}
       REPOMEMO_DB_DIR: ${REPOMEMO_DB_DIR-/var/lib/repomemo-db}
       REPOMEMO_BLOB_DIR: /var/lib/repomemo-files
+      # An S3-compatible bucket that keeps the stored files instead of that volume; unset: the volume.
+      REPOMEMO_BUCKET_URL: ${REPOMEMO_BUCKET_URL:-}
+      REPOMEMO_BUCKET_REGION: ${REPOMEMO_BUCKET_REGION:-}
+      REPOMEMO_BUCKET_ACCESS_KEY: ${REPOMEMO_BUCKET_ACCESS_KEY:-}
+      REPOMEMO_BUCKET_SECRET_KEY: ${REPOMEMO_BUCKET_SECRET_KEY:-}
+      REPOMEMO_BUCKET_LEAVING: ${REPOMEMO_BUCKET_LEAVING:-}
       REPOMEMO_BACKUP_DIR: /var/lib/repomemo-backups
       # The address people use; it turns on HSTS and secure cookies.
       REPOMEMO_PUBLIC_URL: https://${REPOMEMO_HOST:-localhost}

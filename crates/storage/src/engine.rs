@@ -65,6 +65,8 @@ impl StorageEngine {
         // Files that were being received when the last process stopped.
         let _ = tokio::fs::remove_dir_all(&staging_dir).await;
 
+        let files = FileStore::open(blob_dir, &config.data_dir, config.bucket.clone()).await?;
+
         let secrets = SecretBox::load(&config.data_dir, config.master_key.as_deref())?;
 
         let db = match &config.database_url {
@@ -78,7 +80,7 @@ impl StorageEngine {
             database_url: config.database_url,
             data_dir: config.data_dir,
             db_dir,
-            files: FileStore::on_disk(blob_dir),
+            files,
             staging_dir,
             backup_dir,
             secrets,

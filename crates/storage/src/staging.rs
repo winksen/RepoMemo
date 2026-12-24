@@ -93,7 +93,6 @@ impl StorageEngine {
         }
         let storage_uri = self.blob_storage_uri(&content_hash);
 
-        let _guard = self.blob_lock.lock().await;
         self.record_blob(&content_hash, &storage_uri, staged.size_bytes as i64, mime_type)
             .await?;
         let Some(source) = staged.path.take() else {

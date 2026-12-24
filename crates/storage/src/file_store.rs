@@ -1,6 +1,8 @@
 //! Where the content of files is kept (V0.12.146): each under the SHA-256 of its bytes, written whole or not at all and never
-//! changed. Everything that stores, reads or deletes content goes through [`FileStore`]; the disk is the only place today.
-//! The `blobs` table says which contents there are; this only holds them.
+//! changed. Everything that stores, reads or deletes content goes through [`FileStore`]. It is the disk, and a bucket of an object
+//! store besides when the operator gives one (V0.12.147): new content goes to the bucket and what is on the disk is still read, so a
+//! server can change over, or a backup be restored, without a stop. The `blobs` table says which contents there are; this only holds
+//! them.
 
 use std::path::{Path, PathBuf};
 
@@ -8,7 +10,13 @@ use anyhow::{Context, Result};
 use tokio::io::AsyncReadExt;
 use uuid::Uuid;
 
-/// One stored thing as its place names it, for the sweep of what nothing refers to.
+use crate::bucket::{Bucket, BucketConfig, Content};
+
+/// The file of the data folder that names the environment's part of the bucket. A restored environment has none, so it starts a part
+/// of its own and never deletes what another still needs.
+const BUCKET_PART_FILE: &str = "bucket-part";
+
+/// One stored thing as the disk names it, for the sweep of what nothing refers to.
 pub(crate) struct Stored {
     pub name: String,
     pub age: std::time::Duration,
@@ -18,11 +26,30 @@ pub(crate) struct Stored {
 #[derive(Debug, Clone)]
 pub(crate) struct FileStore {
     dir: PathBuf,
+    bucket: Option<Bucket>,
 }
 
 impl FileStore {
-    pub fn on_disk(dir: PathBuf) -> Self {
-        Self { dir }
+    pub async fn open(dir: PathBuf, data_dir: &Path, bucket: Option<BucketConfig>) -> Result<Self> {
+        let bucket = match bucket {
+            Some(config) => {
+                let bucket = Bucket::new(config, bucket_part(&data_dir.join(BUCKET_PART_FILE)).await?)?;
+                bucket.check().await?;
+                Some(bucket)
+            }
+            None => None,
+        };
+        Ok(Self { dir, bucket })
+    }
+
+    /// Whether some of the files may be in a bucket.
+    pub fn has_bucket(&self) -> bool {
+        self.bucket.is_some()
+    }
+
+    /// The bucket when new content goes there.
+    fn target(&self) -> Option<&Bucket> {
+        self.bucket.as_ref().filter(|bucket| bucket.takes_new())
     }
 
     pub fn dir(&self) -> &Path {
@@ -35,6 +62,13 @@ impl FileStore {
 
     /// The size of a stored content; `None` when it is not there.
     pub async fn size(&self, hash: &str) -> Result<Option<u64>> {
+        match (self.size_on_disk(hash).await?, &self.bucket) {
+            (None, Some(bucket)) => bucket.size(hash).await,
+            (found, _) => Ok(found),
+        }
+    }
+
+    async fn size_on_disk(&self, hash: &str) -> Result<Option<u64>> {
         match tokio::fs::metadata(self.path(hash)).await {
             Ok(found) => Ok(found.is_file().then_some(found.len())),
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
@@ -46,6 +80,9 @@ impl FileStore {
     pub async fn put(&self, hash: &str, bytes: &[u8]) -> Result<()> {
         if self.size(hash).await?.is_some() {
             return Ok(());
+        }
+        if let Some(bucket) = self.target() {
+            return bucket.put(hash, Content::Bytes(bytes)).await;
         }
         let path = self.path(hash);
         self.make_room(&path).await?;
@@ -66,7 +103,12 @@ impl FileStore {
     /// Takes a received file over; the file is gone afterwards, whatever happens.
     pub async fn put_file(&self, hash: &str, source: &Path) -> Result<()> {
         let moved = async {
-            if self.size(hash).await?.is_none() {
+            if self.size(hash).await?.is_some() {
+                return Ok(());
+            }
+            if let Some(bucket) = self.target() {
+                bucket.put(hash, Content::File(source)).await?;
+            } else {
                 let path = self.path(hash);
                 self.make_room(&path).await?;
                 // The same volume, so this is a rename and never a second copy.
@@ -89,35 +131,59 @@ impl FileStore {
     }
 
     pub async fn read(&self, hash: &str) -> Result<Vec<u8>> {
-        tokio::fs::read(self.path(hash))
-            .await
-            .with_context(|| format!("failed to read blob {hash}"))
+        let mut reading = self.open_content(hash).await?;
+        let mut bytes = Vec::new();
+        while let Some(piece) = reading.next().await? {
+            bytes.extend_from_slice(&piece);
+        }
+        Ok(bytes)
     }
 
     /// At most the first `limit` bytes.
     pub async fn read_start(&self, hash: &str, limit: u64) -> Result<Vec<u8>> {
+        let mut reading = self.open_first(hash, Some(limit)).await?;
         let mut bytes = Vec::new();
-        self.open(hash).await?.file.take(limit).read_to_end(&mut bytes).await?;
+        while let Some(piece) = reading.next().await? {
+            bytes.extend_from_slice(&piece);
+            if bytes.len() as u64 >= limit {
+                bytes.truncate(limit as usize);
+                break;
+            }
+        }
         Ok(bytes)
     }
 
-    /// Opens a content to read it a slice at a time.
-    pub async fn open(&self, hash: &str) -> Result<Reading> {
-        let file = tokio::fs::File::open(self.path(hash))
-            .await
-            .with_context(|| format!("failed to read blob {hash}"))?;
-        Ok(Reading { file })
+    /// Opens a content to read it a piece at a time.
+    pub async fn open_content(&self, hash: &str) -> Result<Reading> {
+        self.open_first(hash, None).await
+    }
+
+    async fn open_first(&self, hash: &str, limit: Option<u64>) -> Result<Reading> {
+        let missing = match (tokio::fs::File::open(self.path(hash)).await, &self.bucket) {
+            (Ok(file), _) => return Ok(Reading::Disk(file)),
+            (Err(error), None) => error,
+            (Err(error), Some(bucket)) => match bucket.get(hash, limit).await? {
+                Some(answer) => return Ok(Reading::Bucket(answer)),
+                None => error,
+            },
+        };
+        Err(missing).with_context(|| format!("failed to read blob {hash}"))
     }
 
     /// Deletes a content; one that is not there is no mistake.
     pub async fn remove(&self, hash: &str) -> Result<()> {
         match tokio::fs::remove_file(self.path(hash)).await {
-            Err(error) if error.kind() != std::io::ErrorKind::NotFound => Err(error.into()),
-            _ => Ok(()),
+            Err(error) if error.kind() != std::io::ErrorKind::NotFound => return Err(error.into()),
+            _ => {}
+        }
+        match &self.bucket {
+            Some(bucket) => bucket.remove(hash).await,
+            None => Ok(()),
         }
     }
 
-    /// Everything that is there, left-overs of a crash included. Files still being received are not.
+    /// Everything on the disk, left-overs of a crash included. Files still being received are not. A bucket has no left-overs: an
+    /// object is there whole or not at all, and its row is written first.
     pub async fn stored(&self) -> Result<Vec<Stored>> {
         let mut found = Vec::new();
         let mut directories = vec![self.dir.clone()];
@@ -148,14 +214,106 @@ impl FileStore {
     }
 }
 
+/// What names this environment's part of the bucket, made the first time.
+async fn bucket_part(file: &Path) -> Result<String> {
+    if let Ok(kept) = tokio::fs::read_to_string(file).await {
+        let kept = kept.trim();
+        if kept.is_empty()
+            || !kept
+                .chars()
+                .all(|character| character.is_ascii_alphanumeric() || character == '-')
+        {
+            anyhow::bail!("{} does not name a part of the bucket", file.display());
+        }
+        return Ok(kept.to_owned());
+    }
+    let part = format!("repomemo-{}", Uuid::new_v4().simple());
+    tokio::fs::write(file, &part)
+        .await
+        .with_context(|| format!("failed to write {}", file.display()))?;
+    Ok(part)
+}
+
+/// How much of a file is read at once.
+const PIECE_BYTES: usize = 256 * 1024;
+
 /// A content being read.
-pub(crate) struct Reading {
-    file: tokio::fs::File,
+pub(crate) enum Reading {
+    Disk(tokio::fs::File),
+    Bucket(reqwest::Response),
 }
 
 impl Reading {
-    /// The next bytes, at most as many as `slice` holds; 0 at the end.
-    pub async fn read(&mut self, slice: &mut [u8]) -> std::io::Result<usize> {
-        self.file.read(slice).await
+    /// The next piece; `None` at the end.
+    pub async fn next(&mut self) -> Result<Option<Vec<u8>>> {
+        match self {
+            Self::Disk(file) => {
+                let mut piece = vec![0; PIECE_BYTES];
+                let read = file.read(&mut piece).await?;
+                piece.truncate(read);
+                Ok((read > 0).then_some(piece))
+            }
+            Self::Bucket(answer) => Ok(answer.chunk().await?.map(|piece| piece.to_vec())),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::bucket::tests::{config, object_store};
+
+    #[tokio::test]
+    async fn files_go_to_the_bucket_and_those_on_the_disk_are_still_read() {
+        let folder = std::env::temp_dir().join(format!("repomemo-bucket-{}", Uuid::new_v4()));
+        let files = folder.join("blobs");
+        tokio::fs::create_dir_all(&files).await.unwrap();
+        let hash = |bytes: &[u8]| crate::StorageEngine::content_hash(bytes);
+        let (old, new, received) = (b"on the disk", b"in the bucket", b"received");
+        let disk = FileStore::open(files.clone(), &folder, None).await.unwrap();
+        disk.put(&hash(old), old).await.unwrap();
+
+        let (url, objects) = object_store().await;
+        let store = FileStore::open(files.clone(), &folder, Some(config(url.clone())))
+            .await
+            .unwrap();
+        assert!(objects.lock().unwrap().is_empty(), "the check leaves nothing behind");
+        store.put(&hash(new), new).await.unwrap();
+        let upload = folder.join("upload.part");
+        tokio::fs::write(&upload, received).await.unwrap();
+        store.put_file(&hash(received), &upload).await.unwrap();
+        assert!(!upload.exists());
+        assert_eq!(objects.lock().unwrap().len(), 2);
+        assert!(!store.path(&hash(new)).exists());
+
+        for bytes in [&old[..], new, received] {
+            assert_eq!(store.read(&hash(bytes)).await.unwrap(), bytes);
+            assert_eq!(store.size(&hash(bytes)).await.unwrap(), Some(bytes.len() as u64));
+            assert_eq!(store.read_start(&hash(bytes), 4).await.unwrap(), &bytes[..4]);
+        }
+        assert!(store.read(&hash(b"nothing")).await.is_err());
+
+        // Opened again, it finds its part of the bucket; on the way back to the disk it only reads there.
+        let mut back = config(url.clone());
+        back.leaving = true;
+        let store = FileStore::open(files, &folder, Some(back)).await.unwrap();
+        store.put(&hash(b"later"), b"later").await.unwrap();
+        assert!(store.path(&hash(b"later")).exists());
+        assert_eq!(store.read(&hash(new)).await.unwrap(), new);
+        store.remove(&hash(new)).await.unwrap();
+        store.remove(&hash(old)).await.unwrap();
+        assert_eq!(store.size(&hash(new)).await.unwrap(), None);
+        assert_eq!(objects.lock().unwrap().len(), 1);
+
+        let mut wrong = config(url);
+        wrong.region = "elsewhere".into();
+        let refused = FileStore::open(folder.join("blobs"), &folder, Some(wrong))
+            .await
+            .unwrap_err();
+        assert!(
+            format!("{refused:#}").contains("AccessDenied; check the two keys"),
+            "{refused:#}"
+        );
+        let _ = tokio::fs::remove_dir_all(folder).await;
     }
 }

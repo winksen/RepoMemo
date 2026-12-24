@@ -354,6 +354,7 @@ fn storage_config(config: &ServerConfig, data_dir: std::path::PathBuf) -> Storag
         data_dir,
         db_dir: config.db_dir.clone(),
         blob_dir: config.blob_dir.clone(),
+        bucket: config.bucket.clone(),
         backup_dir: config.backup_dir.clone(),
         master_key: config.secret_key.clone(),
         read_connections: config.db_read_connections,

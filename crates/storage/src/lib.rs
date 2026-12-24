@@ -39,6 +39,7 @@ mod artifact_labels;
 mod artifact_links;
 mod artifacts;
 mod audit_chain;
+mod bucket;
 mod cairn_abilities;
 mod cairn_brief;
 mod cairn_catalog;
@@ -125,6 +126,7 @@ pub use ai_usage::{AiSpend, AiUsageRow, BackgroundUsage};
 pub use approvals::{StoredApproval, StoredImportedApproval};
 pub use archive_import::{ImportedWorkspace, PendingPassage};
 pub use audit_chain::{event_hash, AuditBreak, AuditVerification, SealedFields};
+pub use bucket::BucketConfig;
 pub use cairn_abilities::{AbilityDraft, AbilityInput, CairnAbility, ABILITY_INSTRUCTIONS_CHARS};
 pub use cairn_brief::{
     BriefSection, BriefState, CairnBrief, NewBriefSection, BRIEF_SECTIONS, BRIEF_SECTION_CHARS, BRIEF_SOURCES_MAX,
@@ -289,6 +291,8 @@ pub struct StorageConfig {
     /// Where the stored files live; `None` keeps them in `data_dir/blobs`. Received files wait in a folder
     /// of their own beside them, so that storing one is a rename on one volume.
     pub blob_dir: Option<PathBuf>,
+    /// A bucket of an object store that keeps the stored files instead (V0.12.147).
+    pub bucket: Option<BucketConfig>,
     /// Where backups are made and kept; `None` keeps them in `data_dir/backups`.
     pub backup_dir: Option<PathBuf>,
     /// Key material used to encrypt secrets (AI provider API keys) at rest.
@@ -349,6 +353,7 @@ impl StorageConfig {
             data_dir: data_dir.into(),
             db_dir: None,
             blob_dir: None,
+            bucket: None,
             backup_dir: None,
             master_key: None,
             read_connections: DEFAULT_READ_CONNECTIONS,

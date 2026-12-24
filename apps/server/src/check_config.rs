@@ -6,7 +6,7 @@ use crate::*;
 use std::path::Path;
 
 /// Every secret the server reads, with the variable that holds it.
-const SECRETS: [&str; 7] = [
+const SECRETS: [&str; 9] = [
     "REPOMEMO_DATABASE_URL",
     "REPOMEMO_DATABASE_OWNER_URL",
     "REPOMEMO_JWT_SECRET",
@@ -14,6 +14,8 @@ const SECRETS: [&str; 7] = [
     "REPOMEMO_BACKUP_KEY",
     "REPOMEMO_BACKUP_KEY_PREVIOUS",
     "REPOMEMO_SETUP_CODE",
+    "REPOMEMO_BUCKET_ACCESS_KEY",
+    "REPOMEMO_BUCKET_SECRET_KEY",
 ];
 
 /// How errors about the folders begin; they are exit code 2.
@@ -159,6 +161,22 @@ pub(crate) fn check_config_report(config: Result<ServerConfig>) -> CheckReport {
             None => "SQLite, in the database folder".to_owned(),
         }
     ));
+    if let Some(bucket) = &config.bucket {
+        let use_of_it = if bucket.leaving {
+            "being left for the disk"
+        } else {
+            "keeps the files"
+        };
+        report.lines.push(format!(
+            "bucket            {} in {}, {use_of_it}",
+            bucket.url, bucket.region
+        ));
+        if bucket.url.starts_with("http://") {
+            report.warnings.push(
+                "REPOMEMO_BUCKET_URL is http://: files travel unencrypted, so keep it to a private network".to_owned(),
+            );
+        }
+    }
     if let Some(weak) = config
         .database_url
         .as_deref()

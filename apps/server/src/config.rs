@@ -13,6 +13,9 @@ pub struct ServerConfig {
     pub db_dir: Option<PathBuf>,
     /// Where the stored files live (`REPOMEMO_BLOB_DIR`); `None` keeps them in `<data folder>/blobs`.
     pub blob_dir: Option<PathBuf>,
+    /// The bucket of an object store that keeps the files (`REPOMEMO_BUCKET_URL`, `REPOMEMO_BUCKET_REGION`,
+    /// `REPOMEMO_BUCKET_ACCESS_KEY`, `REPOMEMO_BUCKET_SECRET_KEY`, `REPOMEMO_BUCKET_LEAVING`).
+    pub bucket: Option<repomemo_storage::BucketConfig>,
     /// Where backups are made (`REPOMEMO_BACKUP_DIR`); `None` keeps them in `<data folder>/backups`.
     pub backup_dir: Option<PathBuf>,
     pub jwt_secret: String,
@@ -448,6 +451,7 @@ impl ServerConfig {
             data_dir,
             db_dir,
             blob_dir,
+            bucket: bucket()?,
             backup_dir,
             jwt_secret,
             allowed_origins,
@@ -618,6 +622,7 @@ impl ServerConfig {
             data_dir: Some(data_dir.clone()),
             db_dir: None,
             blob_dir: None,
+            bucket: None,
             backup_dir: None,
             jwt_secret: "test-secret-that-is-long-enough-for-jwt-signing".to_owned(),
             allowed_origins: Vec::new(),
@@ -902,6 +907,28 @@ pub(crate) fn parse_same_site(value: Option<&str>, public_url: Option<&str>) -> 
 }
 
 /// A folder given by an environment variable: an absolute path, or unset.
+/// Where the files are kept when not on the disk (V0.12.147).
+fn bucket() -> Result<Option<repomemo_storage::BucketConfig>> {
+    let access_key = env_secret("REPOMEMO_BUCKET_ACCESS_KEY")?;
+    let secret_key = env_secret("REPOMEMO_BUCKET_SECRET_KEY")?;
+    let Some(url) = env_text("REPOMEMO_BUCKET_URL") else {
+        if access_key.is_some() || secret_key.is_some() {
+            bail!("REPOMEMO_BUCKET_URL is missing: the keys of a bucket are set and its address is not");
+        }
+        return Ok(None);
+    };
+    let (Some(access_key), Some(secret_key)) = (access_key, secret_key) else {
+        bail!("REPOMEMO_BUCKET_URL needs REPOMEMO_BUCKET_ACCESS_KEY and REPOMEMO_BUCKET_SECRET_KEY");
+    };
+    Ok(Some(repomemo_storage::BucketConfig {
+        url: repomemo_storage::BucketConfig::check_url(&url).context("REPOMEMO_BUCKET_URL")?,
+        region: env_text("REPOMEMO_BUCKET_REGION").unwrap_or_else(|| "us-east-1".to_owned()),
+        access_key,
+        secret_key,
+        leaving: env_flag("REPOMEMO_BUCKET_LEAVING", false)?,
+    }))
+}
+
 fn env_folder(name: &str) -> Result<Option<PathBuf>> {
     let Some(value) = env_text(name) else {
         return Ok(None);

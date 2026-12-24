@@ -42,6 +42,12 @@ Printed as the first line of the log and on standard error; `--check-config` pri
 | `REPOMEMO_DOCUMENT_READER must be "process" or "thread", not "` | A wrong value. | Use `process` (the default) or `thread`. |
 | ``REPOMEMO_VECTOR_PRECISION is `full` or `half`, not `` | A wrong value. | Use `full` (the default) or `half`, or leave it unset. |
 | `REPOMEMO_DB_DIR, REPOMEMO_BLOB_DIR and REPOMEMO_BACKUP_DIR belong to one environment, so REPOMEMO_SERVER_DATA_DIR must be set too` | A split data folder is named without the environment it belongs to. | Set `REPOMEMO_SERVER_DATA_DIR` as well. |
+| `REPOMEMO_DATABASE_URL belongs to one environment, so REPOMEMO_SERVER_DATA_DIR must be set too: that folder keeps the files and the key` | The database is named without the environment it belongs to. | Set `REPOMEMO_SERVER_DATA_DIR` as well. |
+| `REPOMEMO_DATABASE_URL and REPOMEMO_DB_DIR are both set; REPOMEMO_DB_DIR is the folder of a SQLite database, so remove it` | PostgreSQL and a folder for SQLite are both given. | Remove one of the two. |
+| `The personal profile keeps its data in SQLite; remove REPOMEMO_DATABASE_URL` | The desktop app's own server was given a PostgreSQL address. | Unset it, or run a server of your own. |
+| `REPOMEMO_BUCKET_URL is missing: the keys of a bucket are set and its address is not` | The keys are there without the bucket. | Set the address, with the bucket's name at its end, or unset the keys. |
+| `REPOMEMO_BUCKET_URL needs REPOMEMO_BUCKET_ACCESS_KEY and REPOMEMO_BUCKET_SECRET_KEY` | A key is missing. | Set both, or the same names ending in `_FILE`. |
+| `The bucket at` … `cannot be used` | The server could not write, find and delete a file in the bucket; the rest of the line says what the store answered. | Check the address, region and keys, and that the account may list the bucket and read, write and delete its objects. |
 | `must be an absolute path, not` | A folder setting is relative. | Give a full path. |
 | `must be true or false, not` | A yes/no setting has another value. | Use `true` or `false`. |
 | `has an invalid value:` | A setting has a value of the wrong kind (a number that is not one). | Read the setting's description in [DEVELOPMENT_COMMANDS.md](DEVELOPMENT_COMMANDS.md). |
@@ -82,6 +88,7 @@ The check of the folders runs before anything is opened (V0.4.5). The first line
 | --- | --- | --- |
 | `) does not; it was written by a newer RepoMemo. Nothing was changed. Start the newer release, or restore a backup made before the upgrade.` | The database has a migration this program does not know. | Start the release that wrote it; to go back, restore a backup made before the upgrade into a new environment. |
 | `or later, or restore a backup made before the upgrade (the upgrade guide, docs/DIRECT_UPGRADE.md).` (after `this database was written by RepoMemo`) | The marker beside the database names a newer release than this program. | The same: nothing was changed. See [DIRECT_UPGRADE.md](DIRECT_UPGRADE.md). |
+| `The backup made before that upgrade is` (after either of the two above) | The server made a backup before it updated the database. | To go back, restore the backup it names. |
 | A failed migration | A migration did not apply. | Restore the backup you made before the upgrade ([DEPLOYMENT.md](DEPLOYMENT.md), § 5) and report it with the log. |
 
 ## The first-run setup

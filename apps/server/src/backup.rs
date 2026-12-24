@@ -478,11 +478,12 @@ async fn fill_backup(
         .filter(|backup| {
             backup.encryption.as_ref().map(|sealed| &sealed.salt) == description.as_ref().map(|sealed| &sealed.salt)
         })
-        .map(|backup| root.join(backup.name));
+        .map(|backup| root.join(backup.name).join("blobs"));
+    let previous_files = previous.clone();
     let (source, target) = (from.storage.blob_dir().to_path_buf(), partial.join("blobs"));
     let blob_cipher = cipher.clone();
     let backup_name = name.to_owned();
-    let stats = tokio::task::spawn_blocking(move || {
+    let mut stats = tokio::task::spawn_blocking(move || {
         let mode = match blob_cipher.as_deref() {
             Some(cipher) => CopyMode::Seal(
                 cipher,
@@ -493,16 +494,24 @@ async fn fill_backup(
             ),
             None => CopyMode::Plain,
         };
-        copy_files(
-            &source,
-            &target,
-            previous.map(|folder| folder.join("blobs")).as_deref(),
-            mode,
-        )
+        copy_files(&source, &target, previous.as_deref(), mode)
     })
     .await
     .context("the file copy stopped unexpectedly")?
     .context("the stored files could not be copied")?;
+    if from.storage.files_in_bucket() {
+        let before = previous_files.as_deref();
+        copy_bucket(
+            from.storage,
+            &partial.join("blobs"),
+            before,
+            cipher.clone(),
+            name,
+            &mut stats,
+        )
+        .await
+        .context("the files in the bucket could not be copied")?;
+    }
 
     let key = from.storage.data_dir().join(SECRET_KEY_FILE_NAME);
     let includes_key = match cipher.clone() {
@@ -568,6 +577,82 @@ async fn fill_backup(
     }
     tokio::fs::write(partial.join(MANIFEST_FILE), serde_json::to_vec_pretty(&manifest)?).await?;
     Ok(manifest)
+}
+
+/// How many files are fetched from the bucket before they are put in the backup.
+const FETCHED_AT_ONCE: i64 = 100;
+
+/// Adds the files of the bucket to a backup that has those of the disk already (V0.12.147): what the backup before has is shared
+/// with it as for the disk, and the rest is fetched, checked against its hash and copied or sealed.
+async fn copy_bucket(
+    storage: &StorageEngine,
+    target: &Path,
+    previous: Option<&Path>,
+    cipher: Option<std::sync::Arc<BackupCipher>>,
+    name: &str,
+    stats: &mut CopyStats,
+) -> anyhow::Result<()> {
+    let fetched = target.with_file_name("fetched");
+    let mut after = String::new();
+    loop {
+        let files = storage.stored_files_after(&after, FETCHED_AT_ONCE).await?;
+        let Some((last, _)) = files.last() else {
+            break;
+        };
+        after.clone_from(last);
+        for (hash, size) in &files {
+            let place = Path::new(&hash[0..2]).join(&hash[2..4]);
+            let suffix = if cipher.is_some() { SEALED_SUFFIX } else { "" };
+            let copy = target.join(&place).join(format!("{hash}{suffix}"));
+            if copy.exists() {
+                continue;
+            }
+            tokio::fs::create_dir_all(target.join(&place)).await?;
+            let shared = previous.filter(|_| cipher.is_none()).is_some_and(|previous| {
+                let known = previous.join(&place).join(hash);
+                std::fs::metadata(&known).is_ok_and(|found| i64::try_from(found.len()) == Ok(*size))
+                    && std::fs::hard_link(&known, &copy).is_ok()
+            });
+            if shared {
+                stats.files += 1;
+                stats.bytes += *size as u64;
+                stats.reused += 1;
+                continue;
+            }
+            if storage.stored_file_size(hash).await?.is_none() {
+                stats.missing += 1;
+                continue;
+            }
+            tokio::fs::create_dir_all(fetched.join(&place)).await?;
+            let mut file = std::fs::File::create(fetched.join(&place).join(hash))?;
+            storage
+                .read_blob_in_slices(hash, 256 * 1024, |slice| {
+                    Ok(std::io::Write::write_all(&mut file, slice)?)
+                })
+                .await?;
+        }
+        let (source, target) = (fetched.clone(), target.to_path_buf());
+        let (cipher, backup) = (cipher.clone(), name.to_owned());
+        let added = tokio::task::spawn_blocking(move || {
+            let bind = Bind {
+                backup: &backup,
+                folder: "blobs",
+            };
+            let mode = cipher
+                .as_deref()
+                .map_or(CopyMode::Plain, |cipher| CopyMode::Seal(cipher, bind));
+            let added = copy_files(&source, &target, None, mode)?;
+            if source.exists() {
+                std::fs::remove_dir_all(&source)?;
+            }
+            std::io::Result::Ok(added)
+        })
+        .await??;
+        stats.files += added.files;
+        stats.bytes += added.bytes;
+        stats.missing += added.missing;
+    }
+    Ok(())
 }
 
 /// Writes the list of a sealed backup's files and the SHA-256 of each (the list itself and the manifest left out);
@@ -989,6 +1074,7 @@ pub(crate) async fn restore_into(
         data_dir: target.clone(),
         db_dir: None,
         blob_dir: None,
+        bucket: None,
         backup_dir: None,
         master_key,
         read_connections: 1,

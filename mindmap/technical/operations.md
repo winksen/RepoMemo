@@ -302,6 +302,16 @@ By default everything is in the data folder: `repomemo.sqlite` (with its write-a
 - **Moving an existing install:** stop the server, move the database file (and its `-wal` and `-shm` files if any), `blobs/` or `backups/` to the new folder, set the variable, start. A server that finds no database in `REPOMEMO_DB_DIR` starts a new empty one.
 - `repomemo-server --check-config` tries each folder that is set.
 
+### Files in a bucket (V0.12.147)
+
+`crates/storage/src/file_store.rs` is the one place that keeps the content of files: the disk, and with `REPOMEMO_BUCKET_URL` a bucket of an S3-compatible object store besides (`bucket.rs`: `PUT`, `GET`, `HEAD` and `DELETE` by path, signed with AWS signature version 4, tried three times).
+
+- **Where a file is.** New content goes to the bucket. Reading looks on the disk first and then in the bucket, so a server changes over without a stop and an environment restored from a backup (its files are on the disk) works at once. Deleting removes both.
+- **Names.** `repomemo-<id>/<sha256>`. The id is in `bucket-part` in the data folder. A restored environment has no such file and starts a part of its own, so its collection of unused files never deletes what the first one needs.
+- **Uploads** still wait in `tmp/` (or `.incoming`) on the disk until they are whole, then go up in one request; object stores take 5 GB in one.
+- **Backups** hold the files of the bucket too. A plain backup shares the ones the backup before has and fetches the rest; a sealed one fetches all.
+- **Rights.** List the bucket, and read, write and delete objects. Without the right to list, a store answers "forbidden" for what is missing, and the start says so.
+
 ### Stopping it cleanly (V0.4.6)
 
 On SIGTERM (what `docker stop`, systemd and Kubernetes send) or Ctrl+C the server, in this order: stops listening, so a new connection is refused by the system; ends the live event streams at once (the browser reconnects to whatever comes next); lets running requests finish for up to `REPOMEMO_SHUTDOWN_GRACE_SECONDS` (30); stops the background work; marks the jobs that were still running as interrupted (*Interrupted by a server stop; run it again*), so none shows progress forever and none is lost; and folds the write-ahead log into the database before closing it, so the next start opens a database that needs no recovery. A kill (SIGKILL, power loss) is still safe for the data (SQLite recovers), but leaves the log to be replayed.
