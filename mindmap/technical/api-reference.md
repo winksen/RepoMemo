@@ -368,7 +368,7 @@
 | POST | `/v1/workspaces/{workspace_id}/glossary/suggest` | auth | require_workspace_write | — | Vec<GlossaryTerm> |
 | POST | `/v1/workspaces/{workspace_id}/glossary/{term_id}/approve` | auth | require_workspace_write | — | GlossaryTerm |
 | GET | `/v1/workspaces/{workspace_id}/symbols` | auth | require_workspace_read | — | Vec<repomemo_domain::SymbolSearchResult |
-| GET | `/v1/workspaces/{workspace_id}/memory-cards` | auth | require_workspace_read | — | Vec<MemoryCardSummary |
+| GET | `/v1/workspaces/{workspace_id}/memory-cards` | auth | require_workspace_read | — | Vec<MemoryCardSummary; `?limit=&cursor=` for pages (V0.12.163) |
 | POST | `/v1/workspaces/{workspace_id}/memory-cards` | auth | require_workspace_write | CreateMemoryCardBody | MemoryCard |
 | POST | `/v1/workspaces/{workspace_id}/memory-cards/search` | reading | require_workspace_read | SearchMemoryCardsRequest | Vec<MemoryCardSummary |
 | GET | `/v1/memory-cards/{card_id}` | auth | require_workspace_read | — | MemoryCardDetail |

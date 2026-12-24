@@ -8204,7 +8204,7 @@
                     "memory-cards"
                   ]
                 },
-                "description": "Authentication: auth.\n\nGuards: require_workspace_read.\n\nResponse: Vec<MemoryCardSummary."
+                "description": "Authentication: auth.\n\nGuards: require_workspace_read.\n\nResponse: Vec<MemoryCardSummary; `?limit=&cursor=` for pages (V0.12.163)."
               }
             },
             {

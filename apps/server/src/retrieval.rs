@@ -407,14 +407,15 @@ pub(crate) async fn list_memory_cards(
     subject: AuthenticatedSubject,
     State(state): State<AppState>,
     Path(workspace_id): Path<String>,
-) -> Result<Json<Vec<MemoryCardSummary>>, ApiError> {
+    Query(page): Query<ListPage>,
+) -> Result<(HeaderMap, Json<Vec<MemoryCardSummary>>), ApiError> {
     require_workspace_read(&state, &subject, &workspace_id).await?;
-    state
+    let listed = state
         .core
         .list_memory_cards(workspace_id)
         .await
-        .map(Json)
-        .map_err(map_core_error)
+        .map_err(map_core_error)?;
+    page.of(listed, |card| &card.id)
 }
 
 pub(crate) async fn search_memory_cards(
