@@ -250,6 +250,13 @@ pub async fn run_pass(state: &AppState, retry_indexing: bool, sweep_untracked: b
         Err(error) => failed(&mut report, "recurring tasks", error),
     }
 
+    // Owners of workspaces that are nearly at their storage allowance (V0.12.155).
+    match crate::quotas::warn_nearly_full(state).await {
+        Ok(0) => {}
+        Ok(count) => tracing::info!(count, "Owners were told that a workspace is nearly full"),
+        Err(error) => failed(&mut report, "storage warnings", error),
+    }
+
     // The people whose tasks are due or overdue are told once for each due date.
     match crate::task_reminders::send_due(state).await {
         Ok(0) => {}

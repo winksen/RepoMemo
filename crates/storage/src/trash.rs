@@ -732,6 +732,32 @@ mod tests {
             // Then the file: put back under its own id, and once more removed for good.
             let item = storage.list_trash(&workspace).await.unwrap().remove(0);
             assert_eq!(storage.trash_artifact_size(&workspace, &item.id).await.unwrap(), Some(4));
+            storage
+                .db
+                .write("INSERT INTO workspace_memberships (workspace_id, user_id, role, created_at, updated_at) VALUES (?1, ?2, 'owner', '2026-01-01', '2026-01-01')")
+                .bind(&workspace)
+                .bind(&user)
+                .execute()
+                .await
+                .unwrap();
+            let owners = storage.workspace_owners().await.unwrap();
+            assert_eq!(owners.len(), 1);
+            assert_eq!(owners[0].0, workspace);
+            assert!(storage.largest_files(&workspace, 3).await.unwrap().is_empty());
+            let told = || storage.was_notified(&user, &workspace, "storage_quota", "Full", "2000-01-01");
+            assert!(!told().await.unwrap());
+            storage
+                .create_shared_notification(crate::NewSharedNotification {
+                    user_id: user.clone(),
+                    workspace_id: Some(workspace.clone()),
+                    notification_type: "storage_quota".to_owned(),
+                    title: "Full".to_owned(),
+                    body: String::new(),
+                    href: String::new(),
+                })
+                .await
+                .unwrap();
+            assert!(told().await.unwrap());
             assert_eq!(storage.workspace_bytes_by_use(&workspace).await.unwrap().2, 4);
             let back = storage.restore_from_trash(&workspace, &item.id).await.unwrap();
             assert_eq!((back.item_id.as_str(), back.citations.len()), (file.as_str(), 0));

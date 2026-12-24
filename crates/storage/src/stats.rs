@@ -535,6 +535,61 @@ impl StorageEngine {
             .await?)
     }
 
+    /// The owners of every workspace, as (workspace, its name, owner).
+    pub async fn workspace_owners(&self) -> Result<Vec<(String, String, String)>> {
+        Ok(self
+            .db
+            .read(
+                r#"
+            SELECT workspaces.id, workspaces.name, workspace_memberships.user_id
+            FROM workspaces JOIN workspace_memberships ON workspace_memberships.workspace_id = workspaces.id
+            WHERE workspace_memberships.role = 'owner' ORDER BY workspaces.id, workspace_memberships.user_id
+            "#,
+            )
+            .fetch_all_as()
+            .await?)
+    }
+
+    /// The titles and sizes of a workspace's largest files, the largest first.
+    pub async fn largest_files(&self, workspace_id: &str, limit: i64) -> Result<Vec<(String, i64)>> {
+        Ok(self
+            .db
+            .read(
+                "SELECT title, size_bytes FROM artifacts WHERE workspace_id = ?1 ORDER BY size_bytes DESC, id LIMIT ?2",
+            )
+            .bind(workspace_id)
+            .bind(limit)
+            .fetch_all_as()
+            .await?)
+    }
+
+    /// Whether a person was told this about a workspace since a time.
+    pub async fn was_notified(
+        &self,
+        user_id: &str,
+        workspace_id: &str,
+        notification_type: &str,
+        title: &str,
+        since: &str,
+    ) -> Result<bool> {
+        let told = self
+            .db
+            .read(
+                r#"
+            SELECT 1 FROM workspace_notifications
+            WHERE user_id = ?1 AND workspace_id = ?2 AND notification_type = ?3 AND title = ?4 AND created_at > ?5 LIMIT 1
+            "#,
+            )
+            .bind(user_id)
+            .bind(workspace_id)
+            .bind(notification_type)
+            .bind(title)
+            .bind(since)
+            .scalar_optional::<i64>()
+            .await?;
+        Ok(told.is_some())
+    }
+
     /// What a workspace's stored files come to by what they are kept for: its evidence, the earlier versions and the trash.
     pub async fn workspace_bytes_by_use(&self, workspace_id: &str) -> Result<(i64, i64, i64)> {
         let in_trash = dialect::json_text(self.db.backend(), "payload_json", "$.artifact.size_bytes");

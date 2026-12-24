@@ -152,6 +152,72 @@ pub(crate) async fn room_for_sync(
     Ok(())
 }
 
+/// How long the same warning is not repeated.
+const WARN_AGAIN_DAYS: i64 = 30;
+
+/// The share of an allowance worth a warning that this use has reached.
+fn warning_level(used: u64, allowance: u64) -> Option<u64> {
+    [95, 80]
+        .into_iter()
+        .find(|level| allowance > 0 && u128::from(used) * 100 >= u128::from(allowance) * u128::from(*level))
+}
+
+/// Tells the owners of a workspace that it is at 80 or 95 percent of its storage allowance, with its largest files
+/// (V0.12.155). Each level is told once in thirty days.
+pub(crate) async fn warn_nearly_full(state: &AppState) -> anyhow::Result<usize> {
+    let allowance = state.settings().workspace_storage_mb * MIB;
+    if allowance == 0 {
+        return Ok(0);
+    }
+    let since = (Utc::now() - ChronoDuration::days(WARN_AGAIN_DAYS)).to_rfc3339();
+    let mut workspaces = BTreeMap::<(String, String), Vec<String>>::new();
+    for (workspace_id, name, owner) in state.storage.workspace_owners().await? {
+        workspaces.entry((workspace_id, name)).or_default().push(owner);
+    }
+    let mut told = 0;
+    for ((workspace_id, name), owners) in workspaces {
+        let used = state.storage.workspace_stored_bytes(&workspace_id).await?.max(0) as u64
+            + state.core.workspace_clone_bytes(&workspace_id).await?;
+        let Some(level) = warning_level(used, allowance) else {
+            continue;
+        };
+        let title = format!("Storage is {level}% used");
+        let largest = state.storage.largest_files(&workspace_id, 3).await?;
+        let largest = largest
+            .iter()
+            .map(|(title, bytes)| format!("{title} ({})", format_bytes(bytes.max(&0).unsigned_abs())))
+            .collect::<Vec<_>>()
+            .join(", ");
+        for owner in owners {
+            if state
+                .storage
+                .was_notified(&owner, &workspace_id, "storage_quota", &title, &since)
+                .await?
+            {
+                continue;
+            }
+            state
+                .storage
+                .create_shared_notification(NewSharedNotification {
+                    user_id: owner,
+                    workspace_id: Some(workspace_id.clone()),
+                    notification_type: "storage_quota".to_owned(),
+                    title: title.clone(),
+                    body: format!(
+                        "{name} holds {} of its {} allowance; at the limit nothing more can be added. Largest files: {}.",
+                        format_bytes(used),
+                        format_bytes(allowance),
+                        if largest.is_empty() { "none, the space is taken by repository copies" } else { &largest }
+                    ),
+                    href: format!("/workspaces/{workspace_id}/evidence"),
+                })
+                .await?;
+            told += 1;
+        }
+    }
+    Ok(told)
+}
+
 /// Refuses a new workspace when the person already owns the allowed number.
 pub(crate) async fn check_new_workspace(state: &AppState, subject: &AuthenticatedSubject) -> Result<(), ApiError> {
     let limit = state.settings().workspaces_per_person;
@@ -192,6 +258,15 @@ pub(crate) fn format_bytes(bytes: u64) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_warning_names_the_highest_level_reached() {
+        assert_eq!(warning_level(79, 100), None);
+        assert_eq!(warning_level(80, 100), Some(80));
+        assert_eq!(warning_level(94, 100), Some(80));
+        assert_eq!(warning_level(200, 100), Some(95));
+        assert_eq!(warning_level(200, 0), None);
+    }
 
     #[test]
     fn sizes_are_written_for_people() {
