@@ -1,13 +1,14 @@
 // The examples of docs/API.md, compiled against the generated client and run against a stand-in for a server.
 // node --test scripts/build-api-clients.test.mjs
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFile, execFileSync } from "node:child_process";
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
 import { pathToFileURL } from "node:url";
+import { promisify } from "node:util";
 
 const root = join(import.meta.dirname, "..");
 const folder = mkdtempSync(join(tmpdir(), "repomemo-clients-"));
@@ -54,5 +55,16 @@ test("the TypeScript example compiles against the client and does what it says",
   const { noteFailover } = await import(pathToFileURL(join(folder, "example.js")));
   seen.length = 0;
   assert.deepEqual(await noteFailover(url, "rmp_test"), ["one.md", "two.md"]);
+  assertCalls();
+});
+
+test("the Python example does what it says", async () => {
+  cpSync(join(root, "clients/python/repomemo.py"), join(folder, "repomemo.py"));
+  writeFileSync(join(folder, "example.py"), `${example("python")}\nimport json, sys\nprint(json.dumps(note_failover(sys.argv[1], "rmp_test")))\n`);
+  seen.length = 0;
+  // Not execFileSync: the server above answers from this process.
+  const python = process.platform === "win32" ? "python" : "python3";
+  const { stdout } = await promisify(execFile)(python, ["example.py", url], { cwd: folder });
+  assert.deepEqual(JSON.parse(stdout), ["one.md", "two.md"]);
   assertCalls();
 });

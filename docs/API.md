@@ -201,6 +201,26 @@ export async function noteFailover(url: string, token: string) {
 }
 ```
 
+## 4c. The same from Python
+
+[`clients/python/repomemo.py`](../clients/python/repomemo.py) is the public API as one file for Python 3.9 and later, with the standard library only (V0.12.181). Each route is a method; a list that answers in pages yields every entry unless you give it a `limit`.
+
+```python
+from repomemo import RepoMemo, RepoMemoError
+
+
+def note_failover(url, token):
+    repomemo = RepoMemo(url, token)
+    workspace = repomemo.list_workspaces()[0]["workspace"]["id"]
+    try:
+        task = {"title": "Check step 4", "priority": "medium"}
+        repomemo.create_collaboration_task(workspace, task, idempotency_key="failover-step-4")
+    except RepoMemoError as error:
+        if error.code != "forbidden":
+            raise
+    return [file["title"] for file in repomemo.list_artifacts(workspace)]
+```
+
 ## 5. Live updates
 
 `GET /v1/workspaces/{id}/events` (and `GET /v1/system/events` for system administrators) is a **server-sent events** stream, so use `curl -N`:
