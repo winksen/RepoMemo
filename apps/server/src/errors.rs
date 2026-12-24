@@ -127,6 +127,16 @@ pub(crate) fn map_storage_error(error: anyhow::Error) -> ApiError {
         None if repomemo_storage::is_write_conflict(&error) => {
             ApiError::conflict("Someone else was changing the same thing at that moment. Try again.")
         }
+        None if repomemo_storage::is_database_busy(&error) => {
+            tracing::warn!("Every database connection was busy, so a request was refused");
+            let mut busy = ApiError::new(
+                StatusCode::SERVICE_UNAVAILABLE,
+                "database_busy",
+                "The server is busy: every database connection is in use. Try again in a moment.",
+            );
+            busy.retry_after = Some(2);
+            busy
+        }
         None if repomemo_storage::is_statement_timeout(&error) => {
             tracing::warn!(error = %format!("{error:#}"), "A database statement ran too long and was ended");
             ApiError::new(

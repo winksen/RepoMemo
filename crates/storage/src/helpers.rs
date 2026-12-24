@@ -372,6 +372,14 @@ pub fn is_write_conflict(error: &anyhow::Error) -> bool {
         .any(db::lost_to_another_writer)
 }
 
+/// Whether every connection to the database stayed busy for as long as a request may wait for one.
+pub fn is_database_busy(error: &anyhow::Error) -> bool {
+    error
+        .chain()
+        .filter_map(|cause| cause.downcast_ref::<sqlx::Error>())
+        .any(|error| matches!(error, sqlx::Error::PoolTimedOut))
+}
+
 /// Whether PostgreSQL ended a statement because it ran longer than a request may.
 pub fn is_statement_timeout(error: &anyhow::Error) -> bool {
     error

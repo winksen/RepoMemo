@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.12 (data foundations)
 
-> **Current:** `V0.12.105` (2026-12-24) · **Next:** the first 🔜 row below
+> **Current:** `V0.12.106` (2026-12-24) · **Next:** the first 🔜 row below
 
 > **Theme:** One storage layer on SQLite and PostgreSQL, safe under many writers, with durable jobs, files that can live elsewhere, and an API a script can rely on · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -129,7 +129,7 @@
 | **V0.12.103** | 🧪 2026-12-23 | DC. PostgreSQL: search, jobs and many writers | 📘 | Storage tests on both databases | Turn the SQLite-only tests of `tests.rs` into `on_both!` tests | No storage test runs on one database without a written reason |
 | **V0.12.104** | 🧪 2026-12-23 | DC. PostgreSQL: search, jobs and many writers | 📘 | Server tests on PostgreSQL | Let the server's test harness open a PostgreSQL schema and run its suite there in CI | The server suite passes on both databases in CI |
 | **V0.12.105** | 🧪 2026-12-24 | DD. PostgreSQL: running it | ✨ | Database address in the configuration (was V0.11.188) | Add `REPOMEMO_DATABASE_URL` and `REPOMEMO_DATABASE_URL_FILE`, with the password never logged | A server starts on the address and the log names the host without the password |
-| **V0.12.106** | 🔜 | DD. PostgreSQL: running it | ✨ | Connection pool settings | Add the pool size, acquire timeout and idle timeout, with defaults by processor count | Saturating the pool answers with a clear 503 and recovers |
+| **V0.12.106** | 🧪 2026-12-24 | DD. PostgreSQL: running it | ✨ | Connection pool settings | Add the pool size, acquire timeout and idle timeout, with defaults by processor count | Saturating the pool answers with a clear 503 and recovers |
 | **V0.12.107** | 🔜 | DD. PostgreSQL: running it | ✨ | TLS to the database | Support `require`, `verify-ca` and `verify-full` with a CA file | A server with a wrong certificate is refused with its reason |
 | **V0.12.108** | 🔜 | DD. PostgreSQL: running it | 🔧 | Database checks before start | `check-config` connects, checks version 15 or later, the extensions, the encoding and the role's rights | Each missing requirement is named in one line with its fix |
 | **V0.12.109** | 🔜 | DD. PostgreSQL: running it | 🔒 | Least-privilege roles (was V0.11.189) | Run migrations as an owner role and the server as a role without DDL, and refuse a superuser unless told | The guide's roles work and the server refuses to run as superuser |

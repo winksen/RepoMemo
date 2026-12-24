@@ -356,6 +356,7 @@ fn storage_config(config: &ServerConfig, data_dir: std::path::PathBuf) -> Storag
         read_cache_mb: config.db_read_cache_mb,
         read_mmap_mb: config.db_read_mmap_mb,
         database_url: config.database_url.clone(),
+        postgres: config.postgres.clone(),
     }
 }
 

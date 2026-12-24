@@ -103,6 +103,9 @@ pub struct ServerConfig {
     pub embedding_concurrency: usize,
     /// A PostgreSQL address (`REPOMEMO_DATABASE_URL`, or a file that holds it in `REPOMEMO_DATABASE_URL_FILE`); none keeps SQLite.
     pub database_url: Option<String>,
+    /// The connections to PostgreSQL (`REPOMEMO_DATABASE_CONNECTIONS`, `REPOMEMO_DATABASE_ACQUIRE_TIMEOUT_SECONDS`,
+    /// `REPOMEMO_DATABASE_IDLE_TIMEOUT_SECONDS`).
+    pub postgres: repomemo_storage::PostgresPool,
     /// Database connections that serve reads (`REPOMEMO_DB_READ_CONNECTIONS`).
     pub db_read_connections: u32,
     /// Requests served at once, all accounts together (`REPOMEMO_MAX_IN_FLIGHT`, 0 for no limit).
@@ -481,6 +484,7 @@ impl ServerConfig {
             index_concurrency: env_parse::<usize>("REPOMEMO_INDEX_CONCURRENCY", 2)?.clamp(1, 16),
             embedding_concurrency: env_parse::<usize>("REPOMEMO_EMBEDDING_CONCURRENCY", 1)?.clamp(1, 8),
             database_url,
+            postgres: postgres_pool()?,
             db_read_connections: env_parse::<u32>("REPOMEMO_DB_READ_CONNECTIONS", 4)?.clamp(1, 64),
             max_in_flight: env_parse::<usize>(
                 "REPOMEMO_MAX_IN_FLIGHT",
@@ -648,6 +652,10 @@ impl ServerConfig {
             index_concurrency: 2,
             embedding_concurrency: 1,
             database_url: test_database(&data_dir),
+            postgres: repomemo_storage::PostgresPool {
+                connections: 4,
+                ..Default::default()
+            },
             db_read_connections: 4,
             max_in_flight: 256,
             max_in_flight_per_account: 128,
@@ -712,6 +720,25 @@ impl ServerConfig {
             product_name: "RepoMemo".to_owned(),
         }
     }
+}
+
+/// The PostgreSQL pool settings, each with the default of `PostgresPool`.
+fn postgres_pool() -> Result<repomemo_storage::PostgresPool> {
+    let default = repomemo_storage::PostgresPool::default();
+    Ok(repomemo_storage::PostgresPool {
+        connections: env_parse("REPOMEMO_DATABASE_CONNECTIONS", default.connections)?.clamp(1, 500),
+        acquire_timeout: Duration::from_secs(
+            env_parse(
+                "REPOMEMO_DATABASE_ACQUIRE_TIMEOUT_SECONDS",
+                default.acquire_timeout.as_secs(),
+            )?
+            .clamp(1, 600),
+        ),
+        idle_timeout: Duration::from_secs(env_parse(
+            "REPOMEMO_DATABASE_IDLE_TIMEOUT_SECONDS",
+            default.idle_timeout.as_secs(),
+        )?),
+    })
 }
 
 /// Where a test's server keeps its data: a schema named after its folder when `REPOMEMO_TEST_DATABASE_URL` names a PostgreSQL

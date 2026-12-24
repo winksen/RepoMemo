@@ -893,6 +893,7 @@ pub(crate) async fn restore_into(
         read_cache_mb: 0,
         read_mmap_mb: 0,
         database_url: None,
+        postgres: Default::default(),
     })
     .await;
     let engine = match opened {

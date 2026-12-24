@@ -296,6 +296,30 @@ pub struct StorageConfig {
     pub read_mmap_mb: u32,
     /// A PostgreSQL address (ADR 0011). `None` keeps SQLite, in `db_dir`.
     pub database_url: Option<String>,
+    /// How PostgreSQL's connections are kept.
+    pub postgres: PostgresPool,
+}
+
+/// The connections to PostgreSQL (V0.12.106).
+#[derive(Debug, Clone)]
+pub struct PostgresPool {
+    /// Connections for requests. Background work has a third as many besides, at least 2.
+    pub connections: u32,
+    /// How long a request waits for a free connection before it is refused.
+    pub acquire_timeout: std::time::Duration,
+    /// How long a connection may stay unused before it is closed; zero keeps it.
+    pub idle_timeout: std::time::Duration,
+}
+
+impl Default for PostgresPool {
+    fn default() -> Self {
+        let processors = std::thread::available_parallelism().map_or(4, |count| count.get() as u32);
+        Self {
+            connections: (processors * 2).clamp(8, 32),
+            acquire_timeout: std::time::Duration::from_secs(5),
+            idle_timeout: std::time::Duration::from_secs(600),
+        }
+    }
 }
 
 impl StorageConfig {
@@ -312,6 +336,7 @@ impl StorageConfig {
             read_cache_mb: DEFAULT_READ_CACHE_MB,
             read_mmap_mb: DEFAULT_READ_MMAP_MB,
             database_url: None,
+            postgres: PostgresPool::default(),
         }
     }
 }

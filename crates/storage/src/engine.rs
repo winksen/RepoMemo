@@ -25,7 +25,7 @@ impl StorageEngine {
         let secrets = SecretBox::load(&config.data_dir, config.master_key.as_deref())?;
 
         let db = match &config.database_url {
-            Some(url) => open_postgres(url).await?,
+            Some(url) => open_postgres(url, &config.postgres).await?,
             None => open_sqlite(&config, &db_dir).await?,
         };
 
@@ -215,7 +215,7 @@ pub fn database_name(url: &str) -> Result<String> {
 }
 
 /// Opens PostgreSQL and brings its schema up to date.
-async fn open_postgres(url: &str) -> Result<db::Db> {
+async fn open_postgres(url: &str, limits: &PostgresPool) -> Result<db::Db> {
     let name = database_name(url)?;
     let options: sqlx::postgres::PgConnectOptions = url
         .parse()
@@ -223,9 +223,11 @@ async fn open_postgres(url: &str) -> Result<db::Db> {
     let pool = |connections, statement_timeout: &'static str| {
         sqlx::postgres::PgPoolOptions::new()
             .max_connections(connections)
+            .acquire_timeout(limits.acquire_timeout)
+            .idle_timeout((!limits.idle_timeout.is_zero()).then_some(limits.idle_timeout))
             .connect_with(options.clone().options([("statement_timeout", statement_timeout)]))
     };
-    let work = pool(5, BACKGROUND_STATEMENT_TIMEOUT)
+    let work = pool((limits.connections / 3).max(2), BACKGROUND_STATEMENT_TIMEOUT)
         .await
         .with_context(|| format!("The database {name} could not be opened"))?;
     tracing::info!(database = %name, "Using PostgreSQL");
@@ -241,7 +243,10 @@ async fn open_postgres(url: &str) -> Result<db::Db> {
             .await?;
     }
     POSTGRES_MIGRATOR.run(&work).await?;
-    Ok(db::Db::postgres(pool(10, REQUEST_STATEMENT_TIMEOUT).await?, work))
+    Ok(db::Db::postgres(
+        pool(limits.connections, REQUEST_STATEMENT_TIMEOUT).await?,
+        work,
+    ))
 }
 
 /// Opens the SQLite database in `db_dir`: one connection that writes, and read-only ones.
