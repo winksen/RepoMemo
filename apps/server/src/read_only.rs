@@ -80,6 +80,7 @@ fn goes_through(method: &Method, path: &str) -> bool {
         "/search",
         "/artifacts/query",
         "/artifacts/text",
+        "/bulk-read",
         "/ask",
         "/open-link",
         "/preview",

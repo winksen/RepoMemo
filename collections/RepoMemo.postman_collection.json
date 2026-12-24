@@ -12237,6 +12237,40 @@
               }
             },
             {
+              "name": "POST /workspaces/{workspace_id}/bulk-read",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/workspaces/{{workspaceId}}/bulk-read",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "workspaces",
+                    "{{workspaceId}}",
+                    "bulk-read"
+                  ]
+                },
+                "description": "Authentication: reading.\n\nGuards: require_workspace_read.\n\nBody: files, memory_cards, tasks: up to 200 ids in all (V0.12.176). Required fields are filled with placeholders; optional ones are left out.\n\nResponse: BulkReadResponse.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
               "name": "POST /projects/{project_id}/archive",
               "request": {
                 "method": "POST",

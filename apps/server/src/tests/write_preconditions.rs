@@ -199,3 +199,40 @@ async fn a_patch_changes_the_fields_it_names_and_keeps_the_others() {
     let renamed = send(&ada, "PATCH", path, both).await.unwrap();
     assert_eq!(response_json(renamed).await["title"], "Renamed");
 }
+
+/// V0.12.176: files, cards and tasks by id in one request, and only those of the workspace.
+#[tokio::test]
+async fn a_bulk_read_answers_in_order_and_names_what_is_missing() {
+    let app = router(ServerConfig::for_test(temp_data_dir("bulk-read")))
+        .await
+        .unwrap();
+    let (ada, _) = register_account(&app, "bulk-ada@example.com").await;
+    let (bob, _) = register_account(&app, "bulk-bob@example.com").await;
+    let (here, there) = (create_workspace(&app, &ada).await, create_workspace(&app, &ada).await);
+    let task = |workspace: String, title: &'static str| {
+        let path = format!("/v1/workspaces/{workspace}/tasks");
+        let request = json_request("POST", &path, &ada, json!({ "title": title }));
+        let app = app.clone();
+        async move { response_json(app.oneshot(request).await.unwrap()).await["id"].clone() }
+    };
+    let (one, two) = (task(here.clone(), "One").await, task(here.clone(), "Two").await);
+    let other = task(there, "Elsewhere").await;
+    let path = format!("/v1/workspaces/{here}/bulk-read");
+    let read = |who: &str, body: Value| app.clone().oneshot(json_request("POST", &path, who, body));
+    let found = read(&ada, json!({ "tasks": [&two, &other, &one, &two], "files": ["gone"] }))
+        .await
+        .unwrap();
+    assert_eq!(found.status(), 200);
+    let found = response_json(found).await;
+    let ids: Vec<&Value> = found["tasks"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|task| &task["id"])
+        .collect();
+    assert_eq!(ids, [&two, &one]);
+    assert_eq!(found["missing"], json!(["gone", other]));
+    assert_eq!(read(&bob, json!({ "tasks": [one] })).await.unwrap().status(), 403);
+    let many = vec!["x"; 201];
+    assert_eq!(read(&ada, json!({ "files": many })).await.unwrap().status(), 400);
+}

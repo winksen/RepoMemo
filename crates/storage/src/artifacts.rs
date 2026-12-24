@@ -437,6 +437,31 @@ impl StorageEngine {
         Ok(rows.into_iter().map(ArtifactSummary::from).collect())
     }
 
+    /// The summaries of these files of a workspace, in no order; one that is not there or is held back is left out.
+    pub async fn artifacts_by_ids(&self, workspace_id: &str, ids: &[String]) -> Result<Vec<ArtifactSummary>> {
+        if ids.is_empty() {
+            return Ok(Vec::new());
+        }
+        let mut query = db::Statement::new(
+            "SELECT artifacts.id, artifacts.workspace_id, artifacts.source_id, sources.name AS source_name, \
+                    artifacts.type AS artifact_type, artifacts.title, artifacts.path, artifacts.content_hash, \
+                    artifacts.mime_type, artifacts.language, artifacts.size_bytes, artifacts.created_at, \
+                    artifacts.updated_at, artifacts.indexed_at \
+             FROM artifacts JOIN sources ON sources.id = artifacts.source_id WHERE artifacts.workspace_id = ",
+        );
+        query.push_bind(workspace_id);
+        query.push(" AND ");
+        query.push(crate::connector_quarantine::NOT_QUARANTINED);
+        query.push(" AND artifacts.id IN ");
+        query.push_list(ids);
+        let rows = self
+            .db
+            .read_statement(query)
+            .fetch_all_as::<ArtifactSummaryRow>()
+            .await?;
+        Ok(rows.into_iter().map(ArtifactSummary::from).collect())
+    }
+
     /// Artifacts whose index is missing or was produced by an older indexer,
     /// oldest first. Images are only listed while they have never been
     /// indexed, so a version bump never re-runs paid vision analysis.

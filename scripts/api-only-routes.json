@@ -21,6 +21,7 @@
     "/v1/tasks/{}/children": "The task page reads its sub-tasks from the task detail; this route lists them for API clients.",
     "/v1/webhooks/connectors/{}": "Where a tracker delivers its events; the provider calls it, not a screen.",
     "/v1/webhooks/repositories/{}": "Where a git host delivers its push events; the provider calls it, not a screen.",
-    "/v1/workspaces/{}/agent/shared-conversations/{}": "Reads one shared chat; the page opens a shared chat by continuing it, so reading it alone has no screen."
+    "/v1/workspaces/{}/agent/shared-conversations/{}": "Reads one shared chat; the page opens a shared chat by continuing it, so reading it alone has no screen.",
+    "/v1/workspaces/{}/bulk-read": "For scripts that hold ids; the screens read what they show as pages and lists."
   }
 }

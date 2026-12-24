@@ -75,6 +75,7 @@ pub(super) fn routes() -> Router<AppState> {
             post(health::apply_health_action),
         )
         .route("/v1/workspaces/{workspace_id}/activity", get(list_workspace_activity))
+        .route("/v1/workspaces/{workspace_id}/bulk-read", post(bulk_read::bulk_read))
         .route(
             "/v1/workspaces/{workspace_id}/activity/calendar",
             get(workspace_activity_calendar),

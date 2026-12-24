@@ -21,6 +21,7 @@ mod backup;
 mod backup_copy;
 mod backup_crypto;
 mod build_info;
+mod bulk_read;
 mod cairn_abilities;
 mod cairn_admin;
 mod cairn_brief;

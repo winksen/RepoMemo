@@ -84,6 +84,28 @@ impl StorageEngine {
         Ok(rows.into_iter().map(CollaborationTask::from).collect())
     }
 
+    /// These tasks of a workspace, in no order; one that is not there is left out.
+    pub async fn collaboration_tasks_by_ids(
+        &self,
+        workspace_id: &str,
+        ids: &[String],
+    ) -> Result<Vec<CollaborationTask>> {
+        if ids.is_empty() {
+            return Ok(Vec::new());
+        }
+        let mut query = db::Statement::new(task_select(self.db.backend()));
+        query.push(" WHERE task.workspace_id = ");
+        query.push_bind(workspace_id);
+        query.push(" AND task.id IN ");
+        query.push_list(ids);
+        let rows = self
+            .db
+            .read_statement(query)
+            .fetch_all_as::<CollaborationTaskRow>()
+            .await?;
+        Ok(rows.into_iter().map(CollaborationTask::from).collect())
+    }
+
     /// The open tasks assigned to a person in workspaces they still belong to (V0.11.422): the first `limit` in My work's order,
     /// with how many there are and how many are overdue, counted in SQL. `workspaces` narrows them for a token limited to some;
     /// `today` is the day in the person's time zone (V0.11.424), UTC's when `None`.
