@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.12.111 (2026-12-24)
+
+Setup chooses the database
+
+### Added
+- The page that creates an environment asks where its data goes: PostgreSQL, chosen first, with *Test connection* and what the database lacks, or SQLite.
+
+### Checks
+- The storage tests pass on SQLite, and clippy passes on the storage and server crates, run once over V0.12.110 and V0.12.111 together; the web client type-checks.
+- **Not run**: the tests of the server crate and of the web client, the page in a browser, and anything on PostgreSQL. CI runs the tests.
+
 ## V0.12.110 (2026-12-24)
 
 Setup mode takes a database

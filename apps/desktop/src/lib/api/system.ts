@@ -316,8 +316,14 @@ export function listEnvironments(code: string): Promise<EnvironmentEntry[]> {
   return request<EnvironmentEntry[]>("/v1/platform/environments/list", { method: "POST", body: JSON.stringify({ code }) });
 }
 
-export function createEnvironment(code: string, name: string): Promise<PlatformStatus> {
-  return request<PlatformStatus>("/v1/platform/environments/create", { method: "POST", body: JSON.stringify({ code, name }) });
+/** Creates an environment; `databaseUrl` keeps its data in that PostgreSQL database instead of a SQLite file in the folder. */
+export function createEnvironment(code: string, name: string, databaseUrl?: string): Promise<PlatformStatus> {
+  return request<PlatformStatus>("/v1/platform/environments/create", { method: "POST", body: JSON.stringify({ code, name, database_url: databaseUrl }) });
+}
+
+/** Connects to a PostgreSQL database and says what it lacks for a new environment; changes nothing. */
+export function testEnvironmentDatabase(code: string, databaseUrl: string): Promise<{ database: string; missing: string[] }> {
+  return request<{ database: string; missing: string[] }>("/v1/platform/environments/database", { method: "POST", body: JSON.stringify({ code, database_url: databaseUrl }) });
 }
 
 export function attachEnvironment(code: string, name: string): Promise<PlatformStatus> {

@@ -702,7 +702,7 @@ flowchart LR
 
 **Accounts and sign-in.** Registration is closed by default, so people join by invitation. Accounts lock after repeated failed sign-ins. Password reset links are created by an admin or requested by the user with *Forgot password?* on the sign-in page.
 
-**Operators.** Beyond the web pages: choose an environment folder at start-up, add custom **templates** as JSON files, run the server in a container with a ready-made compose file, and check a template file offline with `repomemo-console templates validate`.
+**Operators.** Beyond the web pages: choose an environment folder at start-up, and for a new one its database (PostgreSQL, with *Test connection*, or one SQLite file in the folder), add custom **templates** as JSON files, run the server in a container with a ready-made compose file, and check a template file offline with `repomemo-console templates validate`.
 
 ---
 

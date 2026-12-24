@@ -7,13 +7,14 @@ vi.mock("../lib/sharedApi", () => ({
   createSetupAdmin: vi.fn(),
   getSetupChecks: vi.fn(),
   listEnvironments: vi.fn(),
+  testEnvironmentDatabase: vi.fn(),
   verifySetupCode: vi.fn(),
   SharedApiError: class SharedApiError extends Error { status = 0; },
 }));
 vi.mock("../components/ui/toast", () => ({ showToast: vi.fn() }));
 vi.mock("../components/SharedLayout", () => ({ ThemeToggle: () => null }));
 
-import { createSetupAdmin, getSetupChecks, listEnvironments, verifySetupCode } from "../lib/sharedApi";
+import { createEnvironment, createSetupAdmin, getSetupChecks, listEnvironments, testEnvironmentDatabase, verifySetupCode } from "../lib/sharedApi";
 import { PlatformSetup } from "../components/PlatformSetup";
 import { AdminStep } from "../web/setup/AdminStep";
 import { ChecksStep } from "../web/setup/ChecksStep";
@@ -81,5 +82,24 @@ describe("the environment menu on the shared pieces", () => {
     const name = screen.getByLabelText("Name") as HTMLInputElement;
     expect(name.closest(".rm-field")).not.toBeNull();
     expect(screen.getByText(/It is created as/)).toBeTruthy();
+  });
+
+  it("tests a PostgreSQL address and lists what is missing, or keeps the data in the folder", async () => {
+    vi.mocked(listEnvironments).mockResolvedValue([]);
+    vi.mocked(testEnvironmentDatabase).mockResolvedValue({ database: "postgres://r@db/team", missing: ["the extension pg_trgm is not on the database server"] });
+    vi.mocked(createEnvironment).mockReturnValue(new Promise(() => undefined));
+    render(<PlatformSetup folder="environments" onAttached={vi.fn()} pinned={null} />);
+    fireEvent.change(screen.getByLabelText("Code"), { target: { value: "ABCD" } });
+    fireEvent.click(screen.getByRole("button", { name: "Unlock" }));
+    fireEvent.change(await screen.findByLabelText("Name"), { target: { value: "main" } });
+    const create = screen.getByRole("button", { name: "Create and use" }) as HTMLButtonElement;
+    expect(create.disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText("Database address"), { target: { value: "postgres://r:p@db/team" } });
+    fireEvent.click(screen.getByRole("button", { name: "Test connection" }));
+    expect(await screen.findByText(/pg_trgm is not on/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("radio", { name: "SQLite" }));
+    await waitFor(() => expect(create.disabled).toBe(false));
+    fireEvent.click(create);
+    await waitFor(() => expect(createEnvironment).toHaveBeenCalledWith("ABCD", "main", undefined));
   });
 });

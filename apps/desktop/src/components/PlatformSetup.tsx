@@ -1,13 +1,14 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { WarningCircle as AlertCircle, ArrowRight, CheckCircle as CircleCheck, Folder, FolderSimplePlus as FolderPlus, Key, Lock, ArrowsClockwise as Refresh, LockKey as ShieldLock } from "@phosphor-icons/react";
-import { attachEnvironment, createEnvironment, listEnvironments, SharedApiError } from "../lib/sharedApi";
+import { attachEnvironment, createEnvironment, listEnvironments, SharedApiError, testEnvironmentDatabase } from "../lib/sharedApi";
 import type { EnvironmentEntry, PlatformStatus } from "../lib/sharedApi";
 import { ThemeToggle } from "./SharedLayout";
 import { Button } from "./ui/button";
 import { EmptyState } from "./ui/empty-state";
 import { Field } from "./ui/field";
 import { Input } from "./ui/input";
+import { SegmentedControl } from "./ui/segmented-control";
 import { showToast } from "./ui/toast";
 import { ICON_SIZE } from "./ui/icon";
 import { apiMessage } from "../web/format";
@@ -23,7 +24,11 @@ export function PlatformSetup({ folder, onAttached, pinned }: { folder: string; 
   const [code, setCode] = useState("");
   const [environments, setEnvironments] = useState<EnvironmentEntry[] | null>(null);
   const [name, setName] = useState("");
+  const [database, setDatabase] = useState<"postgresql" | "sqlite">("postgresql");
+  const [databaseUrl, setDatabaseUrl] = useState("");
+  const [missing, setMissing] = useState<string[]>([]);
   const [isBusy, setIsBusy] = useState(false);
+  const isPostgres = database === "postgresql";
 
   async function load() {
     setIsBusy(true);
@@ -54,10 +59,22 @@ export function PlatformSetup({ folder, onAttached, pinned }: { folder: string; 
     event.preventDefault();
     setIsBusy(true);
     try {
-      const status = await createEnvironment(code, name.trim());
+      const status = await createEnvironment(code, name.trim(), isPostgres ? databaseUrl.trim() : undefined);
       showToast("success", `Created ${name.trim()} in ${folder}/.`);
       onAttached(status);
     } catch (error) { showToast("error", apiMessage(error, "The environment could not be created.")); }
+    finally { setIsBusy(false); }
+  }
+
+  async function testDatabase() {
+    setIsBusy(true);
+    setMissing([]);
+    try {
+      const check = await testEnvironmentDatabase(code, databaseUrl.trim());
+      setMissing(check.missing);
+      if (check.missing.length === 0) showToast("success", `${check.database} can be used.`);
+      else showToast("error", `${check.database} cannot be used yet.`);
+    } catch (error) { showToast("error", apiMessage(error, "The database could not be reached.")); }
     finally { setIsBusy(false); }
   }
 
@@ -71,7 +88,7 @@ export function PlatformSetup({ folder, onAttached, pinned }: { folder: string; 
         <div className="shared-auth-heading rm-setup-heading">
           <p className="shared-eyebrow">Platform</p>
           <h2>Choose the environment</h2>
-          <p>All data of this server (database, files, logs) lives in one environment folder inside <code>{folder}/</code>. Nothing outside that folder can be used.</p>
+          <p>The files, the key and the logs of this server live in one environment folder inside <code>{folder}/</code>. Its database is on PostgreSQL, or a file in that folder.</p>
         </div>
         {pinned
           ? <p className="rm-platform-note" role="note"><AlertCircle size={ICON_SIZE.md} /><span>This server starts with <code>{pinned}</code>, set by <code>REPOMEMO_SERVER_DATA_DIR</code>. The environment you choose here is used until the server restarts, then it goes back to <code>{pinned}</code>. To keep a choice made here, start the server without that variable.</span></p>
@@ -97,7 +114,12 @@ export function PlatformSetup({ folder, onAttached, pinned }: { folder: string; 
           <form className="shared-setup-form rm-platform-create" onSubmit={create}>
             <h3>Create a new environment</h3>
             <Field hint={<>It is created as <code>{folder}/{name.trim() || "name"}</code>. Letters, digits, "-", "_" and "." only.</>} label="Name" required><Input maxLength={48} onChange={(event) => setName(event.target.value)} pattern="[A-Za-z0-9][A-Za-z0-9._\-]*" placeholder="main" spellCheck={false} value={name} /></Field>
-            <div className="rm-setup-actions"><span /><Button busy={isBusy} disabled={!name.trim()} type="submit" variant="main">Create and use</Button></div>
+            <SegmentedControl aria-label="Database" onValueChange={setDatabase} options={[{ label: "PostgreSQL", value: "postgresql" }, { label: "SQLite", value: "sqlite" }]} value={database} />
+            {isPostgres ? <>
+              <Field hint="PostgreSQL 15 or later, an empty database. The address is kept encrypted in the environment folder." label="Database address" required><Input autoComplete="off" onChange={(event) => { setDatabaseUrl(event.target.value); setMissing([]); }} placeholder="postgres://user:password@host:5432/database" spellCheck={false} type="password" value={databaseUrl} /></Field>
+              {missing.length > 0 ? <ul className="rm-setup-points">{missing.map((line) => <li key={line}><AlertCircle size={ICON_SIZE.md} /> {line}</li>)}</ul> : null}
+            </> : <p className="rm-platform-note" role="note"><CircleCheck size={ICON_SIZE.md} /><span>One file in the environment folder, with nothing to install. Right for a small team on one machine.</span></p>}
+            <div className="rm-setup-actions">{isPostgres ? <Button busy={isBusy} disabled={!databaseUrl.trim()} onClick={() => void testDatabase()} type="button" variant="secondary">Test connection</Button> : <span />}<Button busy={isBusy} disabled={!name.trim() || (isPostgres && !databaseUrl.trim())} type="submit" variant="main">Create and use</Button></div>
           </form>
         </>}
       </section>
