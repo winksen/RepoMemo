@@ -11,8 +11,8 @@
 //! the text. The same goes for owners and assignees.
 
 use repomemo_domain::{
-    ArchiveChunkRef, ArchiveMemoryCard, ArchivePerson, ArchiveRevision, WorkspaceArchiveData, WorkspaceTemplateRef,
-    LIFECYCLE_STATUSES, TASK_PRIORITIES, TASK_STATUSES,
+    ArchiveChunkRef, ArchiveMemoryCard, ArchivePerson, ArchiveReview, ArchiveRevision, WorkspaceArchiveData,
+    WorkspaceTemplateRef, LIFECYCLE_STATUSES, TASK_PRIORITIES, TASK_STATUSES,
 };
 
 use crate::organizations::TEMPLATE_SETTING;
@@ -165,6 +165,23 @@ impl StorageEngine {
             .await?;
         }
         if let Some(review) = &card.review {
+            self.import_review(tx, workspace_id, "memory_card", card_id, review)
+                .await?;
+        }
+        Ok(())
+    }
+
+    /// The review of a card or a file. The reviewer keeps it when they have an account here and may write in the workspace;
+    /// otherwise their name stays.
+    pub(crate) async fn import_review(
+        &self,
+        tx: &mut db::Tx,
+        workspace_id: &str,
+        kind: &str,
+        item_id: &str,
+        review: &ArchiveReview,
+    ) -> Result<()> {
+        {
             let mut reviewer: Option<(String, String)> = None;
             if let Some(person) = &review.reviewer {
                 if let Some(email) = person.email.as_deref().filter(|email| !email.is_empty()) {
@@ -184,19 +201,20 @@ impl StorageEngine {
                 r#"INSERT INTO review_assignments
                    (item_kind, item_id, workspace_id, reviewer_user_id, reviewer_label, next_review_at, last_reviewed_at,
                     assigned_by_user_id, updated_at)
-                   VALUES ('memory_card', ?1, ?2, ?3, ?4, ?5, ?6, NULL, ?7)
+                   VALUES (?8, ?1, ?2, ?3, ?4, ?5, ?6, NULL, ?7)
                    ON CONFLICT (item_kind, item_id) DO UPDATE SET workspace_id = excluded.workspace_id,
                     reviewer_user_id = excluded.reviewer_user_id, reviewer_label = excluded.reviewer_label,
                     next_review_at = excluded.next_review_at, last_reviewed_at = excluded.last_reviewed_at,
                     assigned_by_user_id = excluded.assigned_by_user_id, updated_at = excluded.updated_at"#,
             )
-            .bind(card_id)
+            .bind(item_id)
             .bind(workspace_id)
             .bind(reviewer.as_ref().map(|(id, _)| id.as_str()))
             .bind(label)
             .bind(&review.next_review_at)
             .bind(&review.last_reviewed_at)
-            .bind(&now)
+            .bind(Utc::now().to_rfc3339())
+            .bind(kind)
             .execute()
             .await?;
         }

@@ -7,10 +7,12 @@
 //! comes back paused** (or stopped, if it was), so nothing is made until someone resumes it.
 
 use super::*;
+use crate::archive::archive_review;
+use crate::typed_links::TYPED_RELATIONS;
 use repomemo_domain::{
-    ArchiveMilestone, ArchiveOccurrence, ArchivePerson, ArchiveProject, ArchiveProjectUpdate, ArchiveRecurring,
-    ArchiveReference, ArchiveTaskComment, ArchiveTaskExtra, ArchiveUpdateLink, ArchiveWork, ArchiveWorkflowState,
-    BUILTIN_STATE_CATEGORIES, LABEL_COLOR_NAMES,
+    ArchiveFileReview, ArchiveMilestone, ArchiveOccurrence, ArchivePerson, ArchiveProject, ArchiveProjectUpdate,
+    ArchiveRecurring, ArchiveReference, ArchiveTaskComment, ArchiveTaskExtra, ArchiveTaskView, ArchiveTypedLink,
+    ArchiveUpdateLink, ArchiveWork, ArchiveWorkflowState, BUILTIN_STATE_CATEGORIES, LABEL_COLOR_NAMES,
 };
 
 fn archive_person(user: SharedUser) -> ArchivePerson {
@@ -229,7 +231,53 @@ impl StorageEngine {
                 occurrences,
             });
         }
+        let typed_links = self
+            .db
+            .read(
+                "SELECT from_type, from_id, to_type, to_id, relation_type, created_at FROM links \
+                 WHERE workspace_id = ?1 AND relation_type <> 'cites' AND created_by <> 'front_matter' \
+                   AND from_type IN ('artifact', 'memory_card') AND to_type IN ('artifact', 'memory_card') \
+                 ORDER BY created_at, id",
+            )
+            .bind(workspace_id)
+            .fetch_all_as::<(String, String, String, String, String, String)>()
+            .await?
+            .into_iter()
+            .map(
+                |(from_kind, from_id, to_kind, to_id, relation, created_at)| ArchiveTypedLink {
+                    from_kind,
+                    from_id,
+                    to_kind,
+                    to_id,
+                    relation,
+                    created_at,
+                },
+            )
+            .collect();
+        let mut file_reviews: Vec<ArchiveFileReview> = self
+            .review_assignments(workspace_id)
+            .await?
+            .into_iter()
+            .filter(|((kind, _), _)| kind == "evidence")
+            .map(|((_, artifact_id), found)| ArchiveFileReview {
+                artifact_id,
+                review: archive_review(found),
+            })
+            .collect();
+        file_reviews.sort_by(|a, b| a.artifact_id.cmp(&b.artifact_id));
+        let task_views = self
+            .list_task_views(workspace_id, "")
+            .await?
+            .into_iter()
+            .map(|view| ArchiveTaskView {
+                name: view.name,
+                query: view.query,
+            })
+            .collect();
         Ok(ArchiveWork {
+            typed_links,
+            file_reviews,
+            task_views,
             task_counter,
             projects,
             milestones,
@@ -515,6 +563,73 @@ impl StorageEngine {
         .execute()
         .await?;
 
+        let mut linked = HashSet::new();
+        for link in &work.typed_links {
+            let end = |kind: &str, id: &String| match kind {
+                "memory_card" => card_ids.get(id),
+                "artifact" => artifact_ids.get(id),
+                _ => None,
+            };
+            let known = link.relation != "supersedes" && TYPED_RELATIONS.contains(&link.relation.as_str());
+            let (Some(from), Some(to), true) = (
+                end(&link.from_kind, &link.from_id),
+                end(&link.to_kind, &link.to_id),
+                known,
+            ) else {
+                continue;
+            };
+            if from == to || !linked.insert((from, to, link.relation.as_str())) {
+                continue;
+            }
+            tx.query(
+                "INSERT INTO links (id, workspace_id, from_id, from_type, to_id, to_type, relation_type, confidence, \
+                 created_by, metadata_json, created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, NULL, 'user', '{}', ?8)",
+            )
+            .bind(Uuid::new_v4().to_string())
+            .bind(workspace_id)
+            .bind(from)
+            .bind(&link.from_kind)
+            .bind(to)
+            .bind(&link.to_kind)
+            .bind(&link.relation)
+            .bind(&link.created_at)
+            .execute()
+            .await?;
+        }
+        for file in &work.file_reviews {
+            if let Some(artifact_id) = artifact_ids.get(&file.artifact_id) {
+                self.import_review(tx, workspace_id, "evidence", artifact_id, &file.review)
+                    .await?;
+            }
+        }
+        for view in work.task_views.iter().take(MAX_VIEWS_PER_USER as usize) {
+            // What a view points at has a new id here; a person it names does not come along.
+            let mut query = view.query.clone();
+            let same_or = |id: Option<String>, new: &dyn Fn(&str) -> Option<String>| {
+                id.and_then(|id| if id == "none" { Some(id) } else { new(&id) })
+            };
+            query.project_id = same_or(query.project_id, &|id| project_map.get(id).cloned());
+            query.milestone_id = same_or(query.milestone_id, &|id| milestone_map.get(id).cloned());
+            query.label_id = query.label_id.and_then(|id| label_map.get(id.as_str()).cloned());
+            query.state_id = query.state_id.and_then(|id| match state_map.get(id.as_str()) {
+                Some(new) => Some(new.clone()),
+                None => BUILTIN_STATE_CATEGORIES.contains(&id.as_str()).then_some(id),
+            });
+            query.assignee = query.assignee.filter(|who| matches!(who.as_str(), "me" | "none"));
+            tx.query(
+                "INSERT INTO saved_task_views (id, workspace_id, owner_user_id, name, query_json, shared, created_at, updated_at)
+                 VALUES (?1, ?2, ?3, ?4, ?5, 1, ?6, ?6)",
+            )
+            .bind(Uuid::new_v4().to_string())
+            .bind(workspace_id)
+            .bind(importer)
+            .bind(&view.name)
+            .bind(serde_json::to_string(&query)?)
+            .bind(&now)
+            .execute()
+            .await?;
+        }
+
         // Schedules always come back paused (or stopped); what they looked at before is kept as history.
         let yesterday = (Utc::now() - chrono::Duration::days(1)).format("%Y-%m-%d").to_string();
         for recurring in &work.recurring {
@@ -686,6 +801,18 @@ mod tests {
                 title: "First".into(), status: "open".into(), priority: "low".into(), artifact_id: Some(file), ..Default::default()
             };
             storage.create_collaboration_task(&workspace, &user, task).await.unwrap();
+            let card = storage.create_memory_card(&workspace, "Harbour", "Six", "user", None, &[]).await.unwrap();
+            let file = storage.list_artifacts(&workspace).await.unwrap()[0].id.clone();
+            storage.add_typed_link(&workspace, ("card", &card.id), ("file", &file), "implements", "user").await.unwrap();
+            storage
+                .set_review_assignment(&workspace, "evidence", &file, Some(&user), Some("2027-01-01"), &user)
+                .await
+                .unwrap();
+            let label = storage.create_task_label(&workspace, "Urgent", "red").await.unwrap();
+            let query = repomemo_domain::TaskQuery { label_id: Some(label.id.clone()), ..Default::default() };
+            let view = storage.create_task_view(&workspace, &user, "Now", &query).await.unwrap();
+            storage.create_task_view(&workspace, &user, "Mine alone", &query).await.unwrap();
+            storage.set_task_view_sharing(&view.id, true).await.unwrap();
             let data = storage.export_workspace_data(&workspace).await.unwrap();
             let copy = storage.create_workspace("Copy").await.unwrap().id;
             storage.import_workspace_data(&copy, &user, &data).await.unwrap();
@@ -693,6 +820,16 @@ mod tests {
             assert_eq!((tasks[0].key.as_str(), tasks[0].title.as_str()), ("T-1", "First"));
             assert_eq!(storage.list_task_references(&tasks[0].id).await.unwrap().len(), 1);
             assert_eq!(storage.list_projects(&copy, None).await.unwrap()[0].name, "Launch");
+
+            // Out again, it is the same workspace.
+            let again = storage.export_workspace_data(&copy).await.unwrap();
+            assert_eq!(serde_json::to_value(again.counts(0)).unwrap(), serde_json::to_value(data.counts(0)).unwrap());
+            assert_eq!((again.work.typed_links.len(), again.work.typed_links[0].relation.as_str()), (1, "implements"));
+            assert_eq!(again.work.typed_links[0].from_id, again.memory_cards[0].id);
+            assert_eq!(again.work.file_reviews[0].artifact_id, again.artifacts[0].id);
+            assert_eq!(again.work.file_reviews[0].review.next_review_at.as_deref(), Some("2027-01-01"));
+            assert_eq!(again.work.task_views.len(), 1, "a view of one person stays theirs");
+            assert_eq!(again.work.task_views[0].query.label_id.as_ref(), Some(&again.work.labels[0].id));
         }
     }
 }

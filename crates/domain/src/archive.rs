@@ -539,6 +539,38 @@ pub struct ArchiveWork {
     pub updates: Vec<ArchiveProjectUpdate>,
     #[serde(default)]
     pub glossary: Vec<ArchiveGlossaryTerm>,
+    /// Links people stated between files and cards (V0.12.136). Those a file's front matter states are read from it again.
+    #[serde(default)]
+    pub typed_links: Vec<ArchiveTypedLink>,
+    /// Who reviews a file, and when next (V0.12.136); a card's review is with the card.
+    #[serde(default)]
+    pub file_reviews: Vec<ArchiveFileReview>,
+    /// The task views shared with everyone (V0.12.136).
+    #[serde(default)]
+    pub task_views: Vec<ArchiveTaskView>,
+}
+
+/// A link between two things of the archive; a kind is `artifact` or `memory_card`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ArchiveTypedLink {
+    pub from_kind: String,
+    pub from_id: String,
+    pub to_kind: String,
+    pub to_id: String,
+    pub relation: String,
+    pub created_at: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ArchiveFileReview {
+    pub artifact_id: String,
+    pub review: ArchiveReview,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ArchiveTaskView {
+    pub name: String,
+    pub query: crate::TaskQuery,
 }
 
 /// The content of `workspace.json`.

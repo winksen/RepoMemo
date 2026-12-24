@@ -18,6 +18,20 @@ use crate::cairn_catalog::CairnModel;
 /// The address an anonymized account was given; it is not an address worth carrying.
 const ANONYMIZED_ADDRESS_SUFFIX: &str = "@anonymized.invalid";
 
+/// Who reviews a card or a file, and when, as it is exported.
+pub(crate) fn archive_review(found: ReviewAssignment) -> ArchiveReview {
+    ArchiveReview {
+        reviewer: found.reviewer.map(person_from_user).or_else(|| {
+            found.reviewer_label.map(|label| ArchivePerson {
+                name: label,
+                email: None,
+            })
+        }),
+        next_review_at: found.next_review_at,
+        last_reviewed_at: found.last_reviewed_at,
+    }
+}
+
 /// A card's revisions, approvals and review assignment, as they are exported.
 type CardKnowledge = (Vec<ArchiveRevision>, Vec<ArchiveApproval>, Option<ArchiveReview>);
 
@@ -486,16 +500,7 @@ impl StorageEngine {
                 .review_assignment("memory_card", &id)
                 .await?
                 .filter(|found| found.reviewer.is_some() || found.next_review_at.is_some())
-                .map(|found| ArchiveReview {
-                    reviewer: found.reviewer.map(person_from_user).or_else(|| {
-                        found.reviewer_label.map(|label| ArchivePerson {
-                            name: label,
-                            email: None,
-                        })
-                    }),
-                    next_review_at: found.next_review_at,
-                    last_reviewed_at: found.last_reviewed_at,
-                });
+                .map(archive_review);
             knowledge.insert(id, (revisions, approvals, review));
         }
 
