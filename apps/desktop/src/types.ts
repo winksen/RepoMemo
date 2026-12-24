@@ -1200,6 +1200,8 @@ export interface SystemJob extends IndexingJobStatus {
   workspace_name: string | null;
   /** A failed job that *Retry* can run again. */
   retryable?: boolean;
+  /** What to change so that a failed job does not fail again (V0.12.144). */
+  advice?: string | null;
 }
 
 /** One command of the admin console's catalog. */

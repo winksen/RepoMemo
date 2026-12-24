@@ -291,11 +291,15 @@ impl StorageEngine {
     }
 
     /// Deletes finished jobs (completed, failed or cancelled) last updated
-    /// before `cutoff`.
+    /// before `cutoff`. The failed job of a file that still cannot be indexed stays: it says why (V0.12.144).
     pub async fn prune_finished_jobs(&self, cutoff: &str) -> Result<u64> {
         Ok(self
             .db
-            .write("DELETE FROM indexing_jobs WHERE status IN ('completed', 'failed', 'cancelled') AND updated_at < ?1")
+            .write("DELETE FROM indexing_jobs WHERE status IN ('completed', 'failed', 'cancelled') AND updated_at < ?1 \
+                 AND NOT (status = 'failed' AND EXISTS (SELECT 1 FROM artifact_index_failures \
+                   WHERE artifact_index_failures.artifact_id = indexing_jobs.artifact_id) \
+                   AND NOT EXISTS (SELECT 1 FROM indexing_jobs later \
+                     WHERE later.artifact_id = indexing_jobs.artifact_id AND later.created_at > indexing_jobs.created_at))")
             .bind(cutoff)
             .execute()
             .await?)
@@ -574,7 +578,10 @@ mod tests {
             assert_eq!((history[0].completed, history[0].median_seconds.is_some()), (1, true));
             assert_eq!((history[1].failed, history[1].median_seconds), (1, None));
             assert!(storage.job_history("2999").await.unwrap().is_empty());
-            assert_eq!(storage.prune_finished_jobs("2999").await.unwrap(), 2);
+            storage.record_index_failure(&file, "The server stopped", 1).await.unwrap();
+            assert_eq!(storage.prune_finished_jobs("2999").await.unwrap(), 1, "a file that still fails keeps its job");
+            storage.clear_index_failure(&file).await.unwrap();
+            assert_eq!(storage.prune_finished_jobs("2999").await.unwrap(), 1);
 
             storage.record_health_action(&workspace, "f", "duplicates", "dismiss", None).await.unwrap();
             assert_eq!(storage.list_health_actions(&workspace).await.unwrap().len(), 1);

@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.12 (data foundations)
 
-> **Current:** `V0.12.143` (2026-12-24) · **Next:** the first 🔜 row below
+> **Current:** `V0.12.144` (2026-12-24) · **Next:** the first 🔜 row below
 
 > **Theme:** One storage layer on SQLite and PostgreSQL, safe under many writers, with durable jobs, files that can live elsewhere, and an API a script can rely on · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -167,7 +167,7 @@
 | **V0.12.141** | 🧪 2026-12-24 | DF. Jobs and files | 🔧 | Fair share between workspaces | Give repository and tracker syncs, which run one at a time, to workspaces in turns (indexing and embedding did so already) | One workspace's twenty repositories do not hold up another's one |
 | **V0.12.142** | 🧪 2026-12-24 | DF. Jobs and files | ✨ | Pause and drain jobs | Let an administrator pause indexing, search vectors or syncs in **System › Settings**, and show on the overview when nothing runs any more | A drained server stops with nothing half done |
 | **V0.12.143** | 🧪 2026-12-24 | DF. Jobs and files | ✨ | Job history by kind | Show success rate, median time and backlog per kind in System › Jobs | A rising backlog is visible before people notice |
-| **V0.12.144** | 🔜 | DF. Jobs and files | 🔧 | Dead jobs kept and explained | Keep a job that failed for good with its reason and a Retry | Every failed job names what to change |
+| **V0.12.144** | 🧪 2026-12-24 | DF. Jobs and files | 🔧 | Dead jobs kept and explained | Keep a job that failed for good with its reason and a Retry | Every failed job names what to change |
 | **V0.12.145** | 🔜 | DF. Jobs and files | 🔧 | Schedules survive clock changes | Compute the next run in the person's or server's time zone across daylight-saving changes | A daily 09:00 routine runs once on both change days |
 | **V0.12.146** | 🔜 | DF. Jobs and files | ✨ | File store behind an interface | Put the content-addressed store behind one trait with the disk as first implementation | No behaviour changes and every caller goes through it |
 | **V0.12.147** | 🔜 | DF. Jobs and files | ✨ | Files in object storage | Add an S3-compatible store with signed requests | Uploads, previews, backups and garbage collection work against a compatible server |

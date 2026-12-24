@@ -119,7 +119,7 @@ export function JobsSection({ accessToken, canChange }: { accessToken: string; c
           <td>{job.status}{job.cancel_requested && job.status === "running" ? " (stopping)" : ""}</td>
           <td>{job.progress_total ? `${count(job.progress_current)} / ${count(job.progress_total)}` : count(job.progress_current)}</td>
           <td>{formatTime(job.created_at)}</td><td>{formatTime(job.updated_at)}</td>
-          <td>{detail(job)}</td>
+          <td>{detail(job)}{job.advice ? <p className="shared-muted-copy">{job.advice}</p> : null}</td>
           <td>{job.status === "running" && !job.cancel_requested ? <Button onClick={() => void cancel(job)} variant="secondary">Stop</Button> : canChange && job.retryable ? <Button onClick={() => void retry(job)} variant="secondary">Retry</Button> : null}</td>
         </tr>)}</tbody>
       </Table>

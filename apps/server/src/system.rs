@@ -28,6 +28,7 @@ use axum::{
 use chrono::Utc;
 use repomemo_domain::{
     CountByLabel, IndexingJobStatus, SystemAuditEvent, SystemStatistics, SystemUser, WorkspaceUsage,
+    CONNECTOR_SYNC_JOB_KIND, REPO_SYNC_JOB_KIND,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -177,14 +178,82 @@ pub(crate) struct SystemJob {
     workspace_name: Option<String>,
     /// Whether *Retry* can run it again.
     retryable: bool,
+    /// What to change so that it does not fail again, for a failed job (V0.12.144).
+    advice: Option<&'static str>,
 }
 
-/// A failed indexing job can be run again when what it was for is known: one file, or a whole workspace.
+/// A failed job can be run again when what it was for is known: a file, a workspace, or the repository or tracker of a sync.
 fn retryable(job: &IndexingJobStatus) -> bool {
-    job.status == "failed" && job.kind == "indexing" && (job.artifact_id.is_some() || job.source_id.is_none())
+    job.status == "failed"
+        && match job.kind.as_str() {
+            "indexing" => job.artifact_id.is_some() || job.source_id.is_none(),
+            "embedding" => true,
+            REPO_SYNC_JOB_KIND | CONNECTOR_SYNC_JOB_KIND => job.source_id.is_some(),
+            _ => false,
+        }
 }
 
-/// Runs a failed indexing job again (V0.11.246): its one file, or the whole workspace. Answers with the new job.
+/// What to change after a failure, from what it says. The words are the ones the providers, the git client, the database and this
+/// server use; what none of them matches gets the advice for its kind.
+fn advice(kind: &str, message: &str) -> &'static str {
+    let message = message.to_lowercase();
+    let says = |words: &[&str]| words.iter().any(|word| message.contains(word));
+    if says(&["interrupted by a server", "server stopped"]) {
+        return "The server stopped while this ran. Run it again; if the server stops each time, look at its memory and its log.";
+    }
+    if says(&["disk is full", "no space left", "out of disk space"]) {
+        return "The disk is full. Free some space or move the data folder, then run it again.";
+    }
+    if says(&["allowance", "storage limit", "larger than"]) {
+        return "A limit was reached. Raise it in System › Settings › Limits, or make what it read smaller.";
+    }
+    if says(&["database is locked", "pool timed out"]) {
+        return "The database was busy. Run it again; if it repeats, lower the number of files indexed at once.";
+    }
+    if says(&["rate limit", "too many requests", "429"]) {
+        return "The other side asked to wait. Run it again later, or ask it for a higher limit.";
+    }
+    if says(&[
+        "401",
+        "403",
+        "api key",
+        "unauthorized",
+        "refused the token",
+        "authentication",
+        "permission denied",
+    ]) {
+        return match kind {
+            REPO_SYNC_JOB_KIND => {
+                "Replace the repository's token or deploy key in the workspace's Settings › Repositories."
+            }
+            CONNECTOR_SYNC_JOB_KIND => "Replace the connector's token in the workspace's Settings › Connectors.",
+            _ => "Check the key of the AI provider in CAIRN's administration.",
+        };
+    }
+    if says(&[
+        "timed out",
+        "timeout",
+        "to connect",
+        "connection",
+        "dns",
+        "unreachable",
+        "error sending request",
+    ]) {
+        return "The other side did not answer. Check that this server can reach its address, then run it again.";
+    }
+    match kind {
+        REPO_SYNC_JOB_KIND => {
+            "Check the repository's address, branch and token in the workspace's Settings › Repositories."
+        }
+        CONNECTOR_SYNC_JOB_KIND => "Check the connector's address and token in the workspace's Settings › Connectors.",
+        "embedding" => "Check the embedding model and its address in CAIRN's administration.",
+        "cairn_init" => "Set CAIRN up again in the workspace's Settings › CAIRN and models.",
+        _ => "Open the file to see whether it can be read; replace it with a good copy, or delete it.",
+    }
+}
+
+/// Runs a failed job again (V0.11.246): its one file or the whole workspace; since V0.12.144 also a sync, or the passages of a
+/// workspace that have no search vector yet. Answers with the new job, or the failed one when the work waits for its turn.
 pub(crate) async fn retry_job(
     subject: AuthenticatedSubject,
     State(state): State<AppState>,
@@ -199,15 +268,36 @@ pub(crate) async fn retry_job(
         .map_err(map_storage_error)?
         .ok_or_else(|| ApiError::not_found("Job was not found."))?;
     if !retryable(&job) {
-        return Err(ApiError::conflict("Only a failed indexing job can be run again."));
+        return Err(ApiError::conflict(
+            "Only a failed job whose file, workspace, repository or tracker is known can be run again.",
+        ));
     }
-    let started = match job.artifact_id.as_deref() {
-        Some(artifact_id) => state
-            .index_queue
-            .enqueue_manual(artifact_id, &subject.user_id)
-            .await
-            .map_err(crate::errors::map_core_error)?,
-        None => crate::artifacts::start_workspace_index(&state, &subject.user_id, job.workspace_id.clone()).await?,
+    let running = || ApiError::conflict("This is already running.");
+    let actor = Some(subject.user_id.clone());
+    let started = match (job.kind.as_str(), job.source_id.as_deref()) {
+        ("embedding", _) => {
+            state.embedding_queue.request(&job.workspace_id);
+            job
+        }
+        (REPO_SYNC_JOB_KIND, Some(source_id)) => {
+            let source = state
+                .core
+                .repo_source(source_id)
+                .await
+                .map_err(crate::errors::map_core_error)?;
+            let started = state.repo_sync.start(&source, actor).await;
+            started.map_err(crate::errors::map_core_error)?.ok_or_else(running)?
+        }
+        (CONNECTOR_SYNC_JOB_KIND, Some(source_id)) => {
+            let source = state
+                .core
+                .connector_source(source_id)
+                .await
+                .map_err(crate::errors::map_core_error)?;
+            let started = state.connector_sync.start(&source, actor).await;
+            started.map_err(crate::errors::map_core_error)?.ok_or_else(running)?
+        }
+        _ => index_again(&state, &subject, &job).await?,
     };
     audit(
         &state,
@@ -217,6 +307,21 @@ pub(crate) async fn retry_job(
     )
     .await;
     Ok((StatusCode::ACCEPTED, Json(started)))
+}
+
+async fn index_again(
+    state: &AppState,
+    subject: &AuthenticatedSubject,
+    job: &IndexingJobStatus,
+) -> Result<IndexingJobStatus, ApiError> {
+    match job.artifact_id.as_deref() {
+        Some(artifact_id) => state
+            .index_queue
+            .enqueue_manual(artifact_id, &subject.user_id)
+            .await
+            .map_err(crate::errors::map_core_error),
+        None => crate::artifacts::start_workspace_index(state, &subject.user_id, job.workspace_id.clone()).await,
+    }
 }
 
 pub(crate) async fn jobs(
@@ -258,6 +363,8 @@ pub(crate) async fn jobs(
                 .map(|job| SystemJob {
                     workspace_name: names.get(&job.workspace_id).cloned(),
                     retryable: retryable(&job),
+                    advice: (job.status == "failed")
+                        .then(|| advice(&job.kind, job.error_message.as_deref().unwrap_or_default())),
                     job,
                 })
                 .collect(),
@@ -301,6 +408,37 @@ pub(crate) async fn run_maintenance(
 mod tests {
     use super::*;
 
+    #[test]
+    fn a_failure_says_what_to_change() {
+        for (kind, message, expected) in [
+            ("indexing", "Interrupted by a server restart.", "The server stopped"),
+            ("indexing", "database or disk is full", "The disk is full"),
+            (
+                "repo_sync",
+                "Authentication failed for the repository",
+                "Replace the repository's token",
+            ),
+            (
+                "connector_sync",
+                "The tracker refused the token.",
+                "Replace the connector's token",
+            ),
+            (
+                "connector_sync",
+                "Connector was not found.",
+                "Check the connector's address",
+            ),
+            (
+                "embedding",
+                "error sending request for url",
+                "The other side did not answer",
+            ),
+            ("embedding", "The model gave no vector", "Check the embedding model"),
+            ("indexing", "", "Open the file"),
+        ] {
+            assert!(advice(kind, message).starts_with(expected), "{kind}: {message}");
+        }
+    }
     #[test]
     fn every_setting_reads_back_what_was_applied() {
         let mut settings = crate::tests_support::runtime_settings();
