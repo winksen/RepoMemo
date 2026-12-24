@@ -2,7 +2,16 @@
 
 > **Audience:** product owners, new teammates, and anyone who needs to know *what RepoMemo does* without reading code.
 > **Companion:** [TECHNICAL_MINDMAP.md](TECHNICAL_MINDMAP.md) covers *how* it works, for engineers. [ROADMAP.md](ROADMAP.md) covers what has shipped and what comes next.
-> **Scope:** reflects the code at `V0.12.205` (2026-12-24). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+> **Scope:** reflects the code at `V0.12.206` (2026-12-24). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+
+## V0.12 — What the data foundations line added
+
+- **PostgreSQL.** A new environment chooses SQLite, one file and still the default, or a PostgreSQL 15 or later database, with *Test connection*. A server moves from one to the other with one command, and backups and restores work on both. [Guide](../docs/POSTGRESQL.md).
+- **Files elsewhere.** The files can live in an S3-compatible bucket. On disk they are compressed, and a large upload goes on where it broke off.
+- **Data that stays right.** Once a day the server compares its records with each other and with the stored files, and reports or repairs what does not fit.
+- **For programs.** Accounts of their own, a change feed, live events, webhook events for every kind of record with a [catalogue](../docs/WEBHOOK_EVENTS.md), `Idempotency-Key`, paged lists, an OpenAPI file, and TypeScript and Python clients. [Guide](../docs/API.md).
+- **A server that explains itself.** *System › Overview* lists what needs attention and the slow statements, *System › Jobs* what the server does by itself, and *System › Settings* where each setting comes from. A support bundle, a settings file, metrics, traces, a dashboard and alert rules are there for operators.
+- **What it does not do:** several servers on one database (0.15), and `pgvector`.
 
 ## V0.11.82 — Background AI counts under CAIRN.
 

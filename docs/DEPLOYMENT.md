@@ -126,5 +126,8 @@ An app and a server must be the same release line (from 1.0, the same major vers
 
 ## 6. When something is wrong
 
+*System › Overview* lists under *Needs attention* what the server found itself; `/health/ready` gives an administrator the same list. For figures, a
+dashboard, alerts and traces, see [the monitoring example](../deploy/monitoring/README.md); for help from somebody else, send the support bundle of *System › Overview*.
+
 Start with *System › Overview* and *System › Logs*, then `/health/ready`; [the production guide](../mindmap/technical/operations.md), § 10, lists
 the usual causes. Images can be checked before you run them: [VERIFYING_IMAGES.md](VERIFYING_IMAGES.md).

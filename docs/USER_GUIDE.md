@@ -699,6 +699,13 @@ flowchart LR
 | **Audit trail** | What admins did, exportable as JSON lines or CSV. Each event carries a hash of the one before it, and **Check the chain** says whether any was changed or removed |
 | **Console** | A command line for the server (`status`, `jobs list`, `users reset-link`…). Anything that changes something only previews its effect until you add `--yes` |
 
+**When you look after a server** (since 0.12):
+
+- *Overview* says under **Needs attention** what to see to: a disk that fills up, a late backup, a clock that is wrong. **Slow statements** shows what the database takes long for, and the **support bundle** is one file for whoever helps you.
+- *Jobs* lists under **Scheduled work** what the server does by itself, with the last run, the next and the result.
+- *Settings* says where each value comes from, and **Settings file** brings the settings to another server.
+- *Users* makes accounts for **programs**: no password, a token, and nothing they can read until a workspace adds them.
+
 **Backups.** Back up now or on a schedule. Restore always creates a *new* environment, so a running one is never overwritten, and you can verify it first. Backups can be **encrypted** and **copied to a second location** (another disk or share) and checked.
 
 **Mail.** Configure SMTP once (over TLS) and RepoMemo emails invitations, password resets, address verification, mentions and assignments, and the daily digest. Without mail, links are shown to copy and pass on by hand.
