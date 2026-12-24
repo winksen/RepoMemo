@@ -61,6 +61,7 @@ mod dialect;
 mod directory_imports;
 mod document_facts;
 mod environment;
+mod file_store;
 mod glossary;
 mod identity;
 mod jobs;
@@ -113,6 +114,7 @@ mod workspace_archive;
 mod workspace_cairn;
 mod workspace_cleanup;
 mod zones;
+
 pub use access::{PasswordReset, PersonalTokenGrant, StoredInvitation, PERSONAL_TOKEN_PREFIX};
 pub use accounts::{Anonymization, Deactivation, OwnedPlace, FORMER_MEMBER};
 pub use agent_routines::{next_run_on_or_after, NewRoutine, EVENT_DEBOUNCE_MINUTES, ROUTINES_MAX};
@@ -151,6 +153,7 @@ pub use directory_imports::ImportedFile;
 pub use environment::{
     inspect_environment, inspect_environment_split, remember_database, remembered_database, EnvironmentState,
 };
+use file_store::FileStore;
 pub use identity::{
     identity_confirmation_hash, valid_group_role, FlowGate, GroupChange, GroupMapping, GroupSyncPlan, IdentityProvider,
 };
@@ -411,8 +414,8 @@ pub struct StorageEngine {
     database_url: Option<String>,
     data_dir: PathBuf,
     db_dir: PathBuf,
-    blob_dir: PathBuf,
-    /// Where files being received wait: always on the volume of `blob_dir`.
+    files: FileStore,
+    /// Where files being received wait: always on the volume of the stored ones.
     staging_dir: PathBuf,
     backup_dir: PathBuf,
     secrets: SecretBox,
@@ -432,7 +435,7 @@ impl std::fmt::Debug for StorageEngine {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("StorageEngine")
             .field("data_dir", &self.data_dir)
-            .field("blob_dir", &self.blob_dir)
+            .field("files", &self.files)
             .finish_non_exhaustive()
     }
 }

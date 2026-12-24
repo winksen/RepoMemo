@@ -91,10 +91,6 @@ impl StorageEngine {
         if content_hash.len() < 4 || !content_hash.chars().all(|value| value.is_ascii_alphanumeric()) {
             bail!("content hash is invalid");
         }
-        let blob_path = self.blob_path(&content_hash);
-        if let Some(parent) = blob_path.parent() {
-            tokio::fs::create_dir_all(parent).await?;
-        }
         let storage_uri = self.blob_storage_uri(&content_hash);
 
         let _guard = self.blob_lock.lock().await;
@@ -103,15 +99,7 @@ impl StorageEngine {
         let Some(source) = staged.path.take() else {
             bail!("the received file is gone");
         };
-        if tokio::fs::metadata(&blob_path).await.is_err() {
-            // The same volume, so this is a rename and never a second copy.
-            if let Err(error) = tokio::fs::rename(&source, &blob_path).await {
-                let _ = tokio::fs::remove_file(&source).await;
-                return Err(error).with_context(|| format!("failed to move the upload to {}", blob_path.display()));
-            }
-        } else {
-            let _ = tokio::fs::remove_file(&source).await;
-        }
+        self.files.put_file(&content_hash, &source).await?;
         Ok(storage_uri)
     }
 }

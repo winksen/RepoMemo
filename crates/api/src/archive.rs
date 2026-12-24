@@ -316,9 +316,9 @@ pub async fn write_workspace_archive(
         if sizes.contains_key(hash) {
             continue;
         }
-        match tokio::fs::metadata(storage.blob_path_for_hash(hash)).await {
-            Ok(metadata) if metadata.is_file() => {
-                sizes.insert(hash.to_owned(), metadata.len());
+        match storage.stored_file_size(hash).await {
+            Ok(Some(size)) => {
+                sizes.insert(hash.to_owned(), size);
             }
             _ => missing.push(name),
         }

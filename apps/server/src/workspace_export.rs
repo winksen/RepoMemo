@@ -126,9 +126,9 @@ async fn distinct_blobs(storage: &StorageEngine, data: &WorkspaceArchiveData) ->
         if sizes.contains_key(hash) {
             continue;
         }
-        match tokio::fs::metadata(storage.blob_path_for_hash(hash)).await {
-            Ok(metadata) if metadata.is_file() => {
-                sizes.insert(hash, metadata.len());
+        match storage.stored_file_size(hash).await {
+            Ok(Some(size)) => {
+                sizes.insert(hash, size);
             }
             _ => missing.push(name),
         }

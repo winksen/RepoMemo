@@ -78,7 +78,7 @@ impl StorageEngine {
             database_url: config.database_url,
             data_dir: config.data_dir,
             db_dir,
-            blob_dir,
+            files: FileStore::on_disk(blob_dir),
             staging_dir,
             backup_dir,
             secrets,
@@ -172,7 +172,7 @@ impl StorageEngine {
     }
 
     pub fn blob_dir(&self) -> &Path {
-        &self.blob_dir
+        self.files.dir()
     }
 
     /// Install a job observer that receives every job insert/update. Replaces
@@ -227,6 +227,7 @@ impl StorageEngine {
         hex::encode(digest)
     }
 
+    /// Where a content is on the disk, for tests that damage or delete it.
     pub fn blob_path_for_hash(&self, content_hash: &str) -> PathBuf {
         self.blob_path(content_hash)
     }
@@ -239,10 +240,7 @@ impl StorageEngine {
     }
 
     pub(crate) fn blob_path(&self, content_hash: &str) -> PathBuf {
-        self.blob_dir
-            .join(&content_hash[0..2])
-            .join(&content_hash[2..4])
-            .join(content_hash)
+        self.files.path(content_hash)
     }
 
     pub(crate) fn blob_storage_uri(&self, content_hash: &str) -> String {

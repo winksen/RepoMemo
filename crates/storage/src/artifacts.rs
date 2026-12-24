@@ -145,32 +145,11 @@ impl StorageEngine {
             bail!("content hash is invalid");
         }
 
-        let blob_path = self.blob_path(content_hash);
-        if let Some(parent) = blob_path.parent() {
-            tokio::fs::create_dir_all(parent).await?;
-        }
-
         let storage_uri = self.blob_storage_uri(content_hash);
-
         let _guard = self.blob_lock.lock().await;
         self.record_blob(content_hash, &storage_uri, bytes.len() as i64, mime_type)
             .await?;
-
-        if tokio::fs::metadata(&blob_path).await.is_err() {
-            // Write to a temporary name and rename, so a crash mid-write never
-            // leaves a truncated blob that later looks complete.
-            let staging = blob_path.with_extension(format!("tmp-{}", Uuid::new_v4().simple()));
-            let written = async {
-                tokio::fs::write(&staging, bytes).await?;
-                tokio::fs::rename(&staging, &blob_path).await
-            }
-            .await;
-            if let Err(error) = written {
-                let _ = tokio::fs::remove_file(&staging).await;
-                return Err(error).with_context(|| format!("failed to write blob {}", blob_path.display()));
-            }
-        }
-
+        self.files.put(content_hash, bytes).await?;
         Ok(storage_uri)
     }
 
@@ -220,12 +199,8 @@ impl StorageEngine {
             if deleted == 0 {
                 continue;
             }
-            match tokio::fs::remove_file(self.blob_path(&hash)).await {
-                Ok(()) => {}
-                Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
-                Err(error) => {
-                    tracing::warn!(hash = %hash, error = %error, "Could not delete an unreferenced blob file");
-                }
+            if let Err(error) = self.files.remove(&hash).await {
+                tracing::warn!(hash = %hash, error = %error, "Could not delete an unreferenced blob file");
             }
             collection.bytes += size_bytes;
             collection.removed.push(hash);
@@ -237,52 +212,21 @@ impl StorageEngine {
     /// crash between writing a file and recording it, or by an interrupted
     /// write) once they are older than `grace`. Returns how many were removed.
     pub async fn sweep_untracked_blob_files(&self, grace: std::time::Duration) -> Result<u64> {
-        let mut files = Vec::new();
-        let mut directories = vec![self.blob_dir.clone()];
-        while let Some(directory) = directories.pop() {
-            let mut entries = match tokio::fs::read_dir(&directory).await {
-                Ok(entries) => entries,
-                Err(_) => continue,
-            };
-            while let Some(entry) = entries.next_entry().await? {
-                let file_type = entry.file_type().await?;
-                if file_type.is_dir() {
-                    // Files being received wait in a folder of their own; they are not untracked.
-                    if entry.file_name() != crate::STAGING_DIR {
-                        directories.push(entry.path());
-                    }
-                } else if file_type.is_file() {
-                    files.push(entry.path());
-                }
-            }
-        }
-
         let mut removed = 0;
-        for path in files {
-            let old_enough = tokio::fs::metadata(&path)
-                .await
-                .and_then(|metadata| metadata.modified())
-                .ok()
-                .and_then(|modified| modified.elapsed().ok())
-                .is_some_and(|age| age >= grace);
-            if !old_enough {
+        for stored in self.files.stored().await? {
+            if stored.age < grace {
                 continue;
             }
-            let name = path
-                .file_name()
-                .and_then(|name| name.to_str())
-                .unwrap_or_default()
-                .to_owned();
             let _guard = self.blob_lock.lock().await;
-            let tracked = !name.contains('.')
+            let tracked = !stored.name.contains('.')
                 && self
                     .db
                     .read("SELECT COUNT(*) FROM blobs WHERE hash = ?1")
-                    .bind(&name)
+                    .bind(&stored.name)
                     .scalar::<i64>()
                     .await?
                     > 0;
-            if !tracked && tokio::fs::remove_file(&path).await.is_ok() {
+            if !tracked && self.files.discard(&stored).await.is_ok() {
                 removed += 1;
             }
         }
@@ -570,17 +514,11 @@ impl StorageEngine {
         // Only the start of the file is wanted: the page never shows more, and a
         // large upload is not read whole to show a few thousand characters.
         let preview_limit = 120_000;
-        let blob_path = self.blob_path(&row.content_hash);
-        let bytes = tokio::task::spawn_blocking(move || {
-            use std::io::Read;
-            let mut bytes = Vec::new();
-            if let Ok(file) = std::fs::File::open(blob_path) {
-                let _ = file.take(preview_limit as u64 + 1).read_to_end(&mut bytes);
-            }
-            bytes
-        })
-        .await
-        .unwrap_or_default();
+        let bytes = self
+            .files
+            .read_start(&row.content_hash, preview_limit as u64 + 1)
+            .await
+            .unwrap_or_default();
         let content_truncated = bytes.len() > preview_limit;
         let preview_bytes = if content_truncated {
             &bytes[..preview_limit]
@@ -694,7 +632,8 @@ impl StorageEngine {
             .scalar::<String>()
             .await?;
 
-        tokio::fs::read(self.blob_path(&content_hash))
+        self.files
+            .read(&content_hash)
             .await
             .with_context(|| format!("failed to read blob for artifact {artifact_id}"))
     }
@@ -1340,7 +1279,7 @@ impl StorageEngine {
         if found.is_current {
             repomemo_domain::bail_conflict!("That is already the current version of this file.");
         }
-        if !self.blob_path(&found.content_hash).is_file() {
+        if self.stored_file_size(&found.content_hash).await?.is_none() {
             repomemo_domain::bail_conflict!("The stored content of that version is missing, so it cannot be restored.");
         }
         let mime_type = self
@@ -1365,9 +1304,12 @@ impl StorageEngine {
         if content_hash.len() < 4 || !content_hash.chars().all(|character| character.is_ascii_hexdigit()) {
             anyhow::bail!("not a content hash");
         }
-        tokio::fs::read(self.blob_path(content_hash))
-            .await
-            .with_context(|| format!("failed to read blob {content_hash}"))
+        self.files.read(content_hash).await
+    }
+
+    /// The size of a stored file; `None` when its content is missing.
+    pub async fn stored_file_size(&self, content_hash: &str) -> Result<Option<u64>> {
+        self.files.size(content_hash).await
     }
 
     /// Reads a stored file a slice at a time, so the largest costs no more memory than the smallest, and fails at the end when it is
@@ -1378,10 +1320,7 @@ impl StorageEngine {
         slice_bytes: usize,
         mut each: impl FnMut(&[u8]) -> Result<()>,
     ) -> Result<()> {
-        use tokio::io::AsyncReadExt;
-        let mut stored = tokio::fs::File::open(self.blob_path(content_hash))
-            .await
-            .with_context(|| format!("failed to read blob {content_hash}"))?;
+        let mut stored = self.files.open(content_hash).await?;
         let mut digest = Sha256::new();
         let mut slice = vec![0; slice_bytes];
         loop {

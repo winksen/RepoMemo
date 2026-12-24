@@ -119,8 +119,9 @@ impl StorageEngine {
                 return Ok(missing);
             };
             after.clone_from(last);
-            let paths: Vec<_> = hashes.iter().map(|(hash,)| self.blob_path(hash)).collect();
-            missing += tokio::task::spawn_blocking(move || paths.iter().filter(|path| !path.exists()).count()).await?;
+            for (hash,) in &hashes {
+                missing += usize::from(self.files.size(hash).await?.is_none());
+            }
         }
     }
 
