@@ -37,7 +37,7 @@ If the new release is wrong and you want the old one:
 3. **Start** it. Two outcomes:
    - It starts: the new release made no change the old one cannot read (a patch release usually does not). Done.
    - **It refuses**, with a message like *this database was written by RepoMemo 0.4.36, which is newer than this program (0.4.20). Nothing
-     was changed.* The new release changed the database. **Restore the backup you made in step 1 of the upgrade:** stop the service, move
+     was changed. The backup made before that upgrade is …* The new release changed the database. **Restore the backup the message names, or the one you made in step 1 of the upgrade:** stop the service, move
      the data folder aside (`workspace-data` -> `workspace-data.new`), restore the backup into a new environment with the old release
      (System > Backups > Restore, or `workspace-data/main` replaced by the backup's contents), then start. What was written after the
      backup, in the new release, is in the folder you moved aside and is not in the restored copy.

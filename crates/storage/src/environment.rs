@@ -161,7 +161,7 @@ async fn check_schema(pool: &sqlx::SqlitePool) -> Result<(), String> {
     }
     let newest_known = MIGRATOR.iter().map(|migration| migration.version).max().unwrap_or(0);
     if applied.iter().any(|(version, _)| *version > newest_known) {
-        return Err("This environment was written by a newer version of RepoMemo.".to_owned());
+        return Err("This environment was written by a newer version of RepoMemo. Start that version, or restore the backup its upgrade made (backup-…-to-…, in the backups folder).".to_owned());
     }
     Ok(())
 }

@@ -7,7 +7,7 @@ use std::path::Path;
 use anyhow::{bail, Result};
 use sqlx::SqlitePool;
 
-use super::MIGRATOR;
+use super::{MIGRATOR, POSTGRES_MIGRATOR};
 
 /// The file beside the database that names the release that last opened it.
 pub(crate) const MARKER_FILE: &str = "repomemo.version";
@@ -47,6 +47,45 @@ pub(crate) fn check(marker: Option<&str>, applied: Option<i64>, known: Option<i6
         }
     }
     Ok(())
+}
+
+/// Refuses a PostgreSQL database with a migration this program does not know. The marker says nothing here: it is this server's,
+/// and the address may name another database.
+pub(crate) async fn refuse_newer_postgres(pool: &sqlx::PgPool) -> Result<()> {
+    check(
+        None,
+        applied_on_postgres(pool).await?,
+        POSTGRES_MIGRATOR.iter().map(|migration| migration.version).max(),
+        THIS_VERSION,
+    )
+}
+
+/// The newest backup in `backups` that an upgrade made of data this program can open, for the message that refuses a newer
+/// database.
+pub(crate) fn backup_to_restore(backups: &Path, current: &str) -> Option<String> {
+    let current = parse(current)?;
+    std::fs::read_dir(backups)
+        .ok()?
+        .flatten()
+        .filter_map(|entry| entry.file_name().into_string().ok())
+        .filter(|name| {
+            // backup-<date>-<time>-<from>-to-<to>
+            let from = name.splitn(4, '-').nth(3).and_then(|rest| rest.split_once("-to-"));
+            from.and_then(|(from, _)| parse(&from.replace('_', ".")))
+                .is_some_and(|from| from <= current)
+        })
+        .max()
+}
+
+/// Adds the backup to restore to a refusal, when there is one.
+pub(crate) fn with_backup(error: anyhow::Error, backups: &Path) -> anyhow::Error {
+    match backup_to_restore(backups, THIS_VERSION) {
+        Some(name) if error.to_string().contains("Nothing was changed") => anyhow::anyhow!(
+            "{error} The backup made before that upgrade is {}.",
+            backups.join(name).display()
+        ),
+        _ => error,
+    }
 }
 
 /// The newest migration a PostgreSQL database has applied; `None` for a new one.
@@ -148,6 +187,28 @@ mod tests {
         );
         assert!(check(None, Some(43), Some(43), "0.4.36").is_ok());
         assert!(check(None, None, Some(43), "0.4.36").is_ok(), "a new database has none");
+    }
+
+    #[test]
+    fn the_newest_backup_this_program_can_open_is_named() {
+        let dir = std::env::temp_dir().join(format!("repomemo-backups-{}", uuid::Uuid::new_v4()));
+        assert_eq!(backup_to_restore(&dir, "0.12.5"), None);
+        for name in [
+            "backup-20261201-000000-0_12_1-to-0_12_4",
+            "backup-20261202-000000-0_12_5-to-0_12_9",
+            "backup-20261203-000000-0_12_9-to-0_13_0",
+            "backup-20261204-000000",
+            "backup-20261205-000000-unknown-to-0_13_0",
+        ] {
+            std::fs::create_dir_all(dir.join(name)).unwrap();
+        }
+        let named = backup_to_restore(&dir, "0.12.5");
+        assert_eq!(named.as_deref(), Some("backup-20261202-000000-0_12_5-to-0_12_9"));
+        let refused = check(Some("99.0.0"), None, None, THIS_VERSION).unwrap_err();
+        assert!(with_backup(refused, &dir)
+            .to_string()
+            .contains("made before that upgrade is"));
+        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]

@@ -68,9 +68,10 @@ impl StorageEngine {
         let secrets = SecretBox::load(&config.data_dir, config.master_key.as_deref())?;
 
         let db = match &config.database_url {
-            Some(url) => open_postgres(url, &config.postgres, update).await?,
-            None => open_sqlite(&config, &db_dir, update).await?,
-        };
+            Some(url) => open_postgres(url, &config.postgres, update).await,
+            None => open_sqlite(&config, &db_dir, update).await,
+        }
+        .map_err(|error| newer::with_backup(error, &backup_dir))?;
 
         let engine = Self {
             db,
@@ -487,6 +488,8 @@ async fn open_postgres(url: &str, limits: &PostgresPool, update: bool) -> Result
     if superuser && !limits.allow_superuser {
         bail!("The database user {user} is a superuser, which RepoMemo does not need: a flaw in the server would reach the whole database server. Make a user for RepoMemo, or set REPOMEMO_DATABASE_ALLOW_SUPERUSER=true");
     }
+    // A database from a newer release is refused before anything is changed (V0.12.132).
+    newer::refuse_newer_postgres(&work).await?;
     match &limits.owner_url {
         _ if !update => {}
         None => migrate_postgres(&work, &name).await?,
