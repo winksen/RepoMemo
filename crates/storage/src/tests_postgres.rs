@@ -181,6 +181,9 @@ on_both! {
         assert!(state.version.starts_with(|first: char| first.is_ascii_digit()), "{}", state.version);
         assert!(state.bytes > 0 && state.connections > 0 && state.connections <= state.connection_limit, "{state:?}");
         assert!(storage.optimize().await.unwrap()[0].starts_with("query statistics refreshed"));
+        let steps = storage.migration_states().await.unwrap();
+        assert!(steps.len() > 1 && steps[0].version > steps[1].version);
+        assert!(steps.iter().all(|step| step.applied_at.is_some()), "{steps:?}");
     }
 }
 

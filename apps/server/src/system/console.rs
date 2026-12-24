@@ -92,6 +92,8 @@ const COMMANDS: &[CommandSpec] = &[
     CommandSpec { name: "templates show", usage: "templates show <template>", summary: "What one template arranges: its tabs, cards, assistant, search weights, checks, map and repository rules.", changes: false, arguments: 1, flags: &[] },
     CommandSpec { name: "templates validate", usage: "templates validate <file>", summary: "Checks a template file on your machine with the rules the server applies to REPOMEMO_TEMPLATES_DIR. It runs in repomemo-console, which needs no sign-in for it.", changes: false, arguments: 1, flags: &[] },
     CommandSpec { name: "data check", usage: "data check --yes", summary: "Looks for records that name something gone, missing stored files and search tables that disagree, and repairs what can be worked out again (system administrators).", changes: true, arguments: 0, flags: &[] },
+    CommandSpec { name: "data analyze", usage: "data analyze --yes", summary: "Refreshes the statistics the database plans its queries with, and says what it found (system administrators).", changes: true, arguments: 0, flags: &[] },
+    CommandSpec { name: "data migrations", usage: "data migrations", summary: "The steps of the database's schema with when each was taken, newest first.", changes: false, arguments: 0, flags: &[] },
     CommandSpec { name: "data rebuild", usage: "data rebuild --yes", summary: "Builds the search tables again now, then the passages, symbols and links of every file from its content, in the background (system administrators).", changes: true, arguments: 0, flags: &[] },
     CommandSpec { name: "embeddings rebuild", usage: "embeddings rebuild <workspace> --yes", summary: "Removes a workspace's stored vectors and embeds every passage again with its embedding provider, in the background (system administrators).", changes: true, arguments: 1, flags: &[] },
 ];
@@ -1734,6 +1736,33 @@ async fn execute(
                 format!("{}.", found.join(".\n"))
             };
             Ok(applied(spec, summary, View::Text, to_json(found)?))
+        }
+
+        "data analyze" => {
+            super::require_full_system_admin(subject)?;
+            if !line.yes {
+                return Ok(dry_run(
+                    spec,
+                    "Would read a sample of every table and write the database's own statistics. No record changes.",
+                ));
+            }
+            let done = state.storage.optimize().await.map_err(map_storage_error)?;
+            Ok(applied(spec, format!("{}.", done.join(".\n")), View::Text, to_json(done)?))
+        }
+
+        "data migrations" => {
+            let steps = state.storage.migration_states().await.map_err(map_storage_error)?;
+            let waiting = steps.iter().filter(|step| step.applied_at.is_none()).count();
+            let summary = match (waiting, steps.first()) {
+                (0, Some(newest)) => format!("The database is up to date, at step {}.", newest.version),
+                _ => format!("{waiting} step(s) are not taken yet; the next start takes them."),
+            };
+            Ok(answer(
+                spec,
+                summary,
+                View::Table { columns: &["version", "description", "applied_at"] },
+                to_json(steps)?,
+            ))
         }
 
         "data rebuild" => {

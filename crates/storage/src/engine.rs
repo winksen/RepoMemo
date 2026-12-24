@@ -401,6 +401,43 @@ async fn missing_requirements(pool: &sqlx::postgres::PgPool) -> Result<Vec<Strin
     Ok(missing)
 }
 
+/// A step of the schema and when this database took it (V0.12.202).
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct MigrationState {
+    pub version: i64,
+    pub description: String,
+    /// None when this program has the step and the database does not.
+    pub applied_at: Option<String>,
+}
+
+impl StorageEngine {
+    /// Every step of the schema this program has, newest first, with when the database took it.
+    pub async fn migration_states(&self) -> Result<Vec<MigrationState>> {
+        let applied: std::collections::HashMap<i64, String> = self
+            .db
+            .read("SELECT version, CAST(installed_on AS TEXT) FROM _sqlx_migrations WHERE success")
+            .fetch_all_as::<(i64, String)>()
+            .await?
+            .into_iter()
+            .collect();
+        let migrator = if self.on_postgres() {
+            &POSTGRES_MIGRATOR
+        } else {
+            &MIGRATOR
+        };
+        let mut states: Vec<_> = migrator
+            .iter()
+            .map(|migration| MigrationState {
+                version: migration.version,
+                description: migration.description.to_string(),
+                applied_at: applied.get(&migration.version).cloned(),
+            })
+            .collect();
+        states.reverse();
+        Ok(states)
+    }
+}
+
 /// The migration that runs now, in words; `None` when none does.
 static MIGRATING: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
 
