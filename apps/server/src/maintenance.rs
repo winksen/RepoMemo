@@ -77,6 +77,8 @@ pub struct MaintenanceReport {
     /// What the database did for its own upkeep and what it found, a line each.
     pub database: Vec<String>,
     pub failures: usize,
+    /// The steps that failed, by name.
+    pub failed_steps: Vec<String>,
 }
 
 impl MaintenanceReport {
@@ -196,6 +198,7 @@ pub async fn run_pass(state: &AppState, retry_indexing: bool, sweep_untracked: b
     fn failed(report: &mut MaintenanceReport, step: &str, error: anyhow::Error) {
         tracing::warn!(step, error = %format!("{error:#}"), "A maintenance step failed");
         report.failures += 1;
+        report.failed_steps.push(step.to_owned());
     }
 
     // Workspaces that were being deleted when the server stopped; their files are collected below.

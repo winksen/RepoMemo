@@ -562,6 +562,8 @@ pub(crate) struct OfficePreviewsView {
 
 #[derive(Debug, Serialize)]
 pub(crate) struct BackgroundView {
+    /// What the server does by itself, with its last and next run (V0.12.205).
+    pub(crate) scheduled: Vec<crate::scheduled::ScheduledWork>,
     /// The kinds of work an administrator paused, and how many pieces of any kind run now (V0.12.142).
     pub(crate) paused: Vec<&'static str>,
     /// How the jobs of each kind went over the last seven days (V0.12.143).
@@ -654,6 +656,7 @@ pub(crate) async fn overview(
         },
         statistics,
         background: BackgroundView {
+            scheduled: crate::scheduled::list(&state),
             paused: state.work_gate.paused(),
             job_kinds,
             running: state.work_gate.running(),

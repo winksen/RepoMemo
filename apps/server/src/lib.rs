@@ -97,6 +97,7 @@ mod review_reminders;
 mod routes;
 mod run_reservation;
 mod runner;
+mod scheduled;
 mod search_feedback;
 mod security;
 mod serve;

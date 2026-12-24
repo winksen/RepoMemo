@@ -103,6 +103,7 @@ impl RepoSyncRunner {
                     continue;
                 }
                 let started = runner.poll_once().await;
+                crate::scheduled::ended(crate::scheduled::REPOSITORIES, format!("{started} sync(s) started"));
                 if started > 0 {
                     tracing::info!(
                         count = started,

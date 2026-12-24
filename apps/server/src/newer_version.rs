@@ -27,7 +27,10 @@ pub(crate) fn start(state: AppState) -> tokio::task::JoinHandle<()> {
             } else if asked.is_none_or(|asked| asked.elapsed() >= EVERY) {
                 asked = Some(tokio::time::Instant::now());
                 match latest(&state).await {
-                    Ok(tag) => keep(&state.newer_version, newer(&tag, env!("CARGO_PKG_VERSION"))),
+                    Ok(tag) => {
+                        crate::scheduled::ended(crate::scheduled::NEWER_VERSION, format!("the newest is {tag}"));
+                        keep(&state.newer_version, newer(&tag, env!("CARGO_PKG_VERSION")));
+                    }
                     Err(problem) => {
                         tracing::warn!(%problem, "Could not look for a newer version; it is tried again tomorrow")
                     }

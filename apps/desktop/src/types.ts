@@ -787,6 +787,8 @@ export interface SystemOverview {
     event_subscribers: number;
     open_event_streams: number;
     maintenance: MaintenanceStatus;
+    /** What the server does by itself (V0.12.205). */
+    scheduled: { name: string; every_seconds: number | null; last_run_at: string | null; next_run_at: string | null; result: string; needs_a_look: boolean }[];
   };
   protection: { tracked_rate_limit_keys: number; locked_sign_in_keys: number };
   traffic: {

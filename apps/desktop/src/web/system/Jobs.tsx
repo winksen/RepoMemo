@@ -17,6 +17,7 @@ import { useLiveEventHub, useLiveEvents } from "../../lib/liveEvents";
 import { apiMessage, formatTime } from "../format";
 import { useSystemData, count, RefreshButton } from "./shared";
 import { MaintenancePanel } from "./Maintenance";
+import { ScheduledPanel } from "./Scheduled";
 import { BackupsPanel } from "./Backups";
 import { systemKeys, invalidateKeys } from "../../lib/queryClient";
 import { useServerState } from "../../lib/useServerState";
@@ -100,6 +101,7 @@ export function JobsSection({ accessToken, canChange }: { accessToken: string; c
   }
 
   return <>
+    {overview ? <ScheduledPanel works={overview.background.scheduled} /> : null}
     <MaintenancePanel accessToken={accessToken} onChanged={setMaintenance} status={overview?.background.maintenance ?? null} />
     <BackupsPanel accessToken={accessToken} canChange={canChange} />
     {overview ? <JobKinds background={overview.background} /> : null}

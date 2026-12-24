@@ -232,6 +232,7 @@ impl ConnectorRunner {
                 let Ok(ids) = runner.core.list_all_connector_ids().await else {
                     continue;
                 };
+                crate::scheduled::ended(crate::scheduled::CONNECTORS, format!("{} looked at", ids.len()));
                 for id in ids {
                     if runner.is_running(&id) {
                         continue;

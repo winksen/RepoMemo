@@ -31,6 +31,12 @@ pub(crate) fn problems(state: &AppState) -> Vec<String> {
         ));
     }
     problems.extend(clock::problems());
+    for work in scheduled::list(state).into_iter().filter(|work| work.needs_a_look) {
+        problems.push(format!(
+            "Scheduled work needs a look: {}. Last: {}.",
+            work.name, work.result
+        ));
+    }
     problems
 }
 
