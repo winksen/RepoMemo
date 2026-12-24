@@ -209,6 +209,45 @@ pub(crate) fn spec(key: &str) -> Option<&'static SettingSpec> {
     SETTINGS.iter().find(|spec| spec.key == key)
 }
 
+/// The variable that gives a setting its server default, when there is one (V0.12.197).
+fn variable(key: &str) -> Option<&'static str> {
+    Some(match key {
+        "allow_registration" => "REPOMEMO_ALLOW_REGISTRATION",
+        "access_token_ttl_minutes" => "REPOMEMO_ACCESS_TOKEN_TTL_MINUTES",
+        "refresh_token_ttl_days" => "REPOMEMO_REFRESH_TOKEN_TTL_DAYS",
+        "auth_requests_per_minute" => "REPOMEMO_AUTH_REQUESTS_PER_MINUTE",
+        "login_max_failures" => "REPOMEMO_LOGIN_MAX_FAILURES",
+        "login_lockout_minutes" => "REPOMEMO_LOGIN_LOCKOUT_MINUTES",
+        "ai_requests_per_hour" => "REPOMEMO_AI_REQUESTS_PER_HOUR",
+        "heavy_requests_per_minute" => "REPOMEMO_HEAVY_REQUESTS_PER_MINUTE",
+        "background_ai_per_day" => "REPOMEMO_BACKGROUND_AI_PER_DAY",
+        "workspace_storage_mb" => "REPOMEMO_WORKSPACE_STORAGE_MB",
+        "uploads_per_hour" => "REPOMEMO_UPLOADS_PER_HOUR",
+        "workspaces_per_person" => "REPOMEMO_WORKSPACES_PER_PERSON",
+        "disk_floor_mb" => "REPOMEMO_DISK_FLOOR_MB",
+        "backup_interval_hours" => "REPOMEMO_BACKUP_INTERVAL_HOURS",
+        "backup_keep" => "REPOMEMO_BACKUP_KEEP",
+        "repo_poll_seconds" => "REPOMEMO_REPO_POLL_SECONDS",
+        "repo_clone_max_mb" => "REPOMEMO_REPO_CLONE_MAX_MB",
+        "repo_clone_timeout_minutes" => "REPOMEMO_REPO_CLONE_TIMEOUT_MINUTES",
+        "maintenance_interval_minutes" => "REPOMEMO_MAINTENANCE_INTERVAL_MINUTES",
+        "blob_gc" => "REPOMEMO_BLOB_GC",
+        "job_retention_days" => "REPOMEMO_JOB_RETENTION_DAYS",
+        "index_retry_hours" => "REPOMEMO_INDEX_RETRY_HOURS",
+        "system_audit_retention_days" => "REPOMEMO_SYSTEM_AUDIT_RETENTION_DAYS",
+        "cairn_trace_days" => "REPOMEMO_CAIRN_TRACE_DAYS",
+        "cairn_max_steps" => "REPOMEMO_CAIRN_MAX_STEPS",
+        "cairn_max_run_seconds" => "REPOMEMO_CAIRN_MAX_RUN_SECONDS",
+        "cairn_max_run_tokens" => "REPOMEMO_CAIRN_MAX_RUN_TOKENS",
+        "cairn_background_max_files" => "REPOMEMO_CAIRN_BACKGROUND_MAX_FILES",
+        "log_console_format" => "REPOMEMO_LOG_FORMAT",
+        "log_to_file" => "REPOMEMO_LOG_TO_FILE",
+        "log_retention_days" => "REPOMEMO_LOG_RETENTION_DAYS",
+        key if key.starts_with("log_") => "RUST_LOG",
+        _ => return None,
+    })
+}
+
 pub(crate) fn read_setting(settings: &RuntimeSettings, key: &str) -> Value {
     let maintenance = &settings.maintenance;
     match key {
@@ -400,6 +439,12 @@ pub(crate) struct SettingView {
     pub(crate) default_value: Value,
     /// Changed by a system administrator, overriding the server default.
     pub(crate) overridden: bool,
+    /// What gives the setting its value: `page` (changed here), `environment` or `default`.
+    pub(crate) source: &'static str,
+    /// The variable of the environment that sets the server default, when the setting has one.
+    pub(crate) variable: Option<&'static str>,
+    /// Whether that variable is set on this server.
+    pub(crate) variable_set: bool,
     pub(crate) updated_at: Option<String>,
     pub(crate) updated_by: Option<String>,
 }
@@ -451,7 +496,16 @@ pub(crate) async fn settings_response(state: &AppState) -> Result<SettingsRespon
         .iter()
         .map(|spec| {
             let stored = stored.get(spec.key);
+            let variable = variable(spec.key);
+            let variable_set = variable.is_some_and(|name| crate::env_text(name).is_some());
             SettingView {
+                source: match (stored.is_some(), variable_set) {
+                    (true, _) => "page",
+                    (false, true) => "environment",
+                    (false, false) => "default",
+                },
+                variable,
+                variable_set,
                 key: spec.key,
                 group: spec.group,
                 label: spec.label,
@@ -719,4 +773,19 @@ pub(crate) async fn detach_environment(
     .await;
     host.detach().await?;
     Ok(axum::http::StatusCode::NO_CONTENT)
+}
+
+#[cfg(test)]
+mod variable_tests {
+    use super::*;
+
+    #[test]
+    fn every_variable_named_is_one_the_server_reads() {
+        let read = concat!(include_str!("../config.rs"), include_str!("../logs.rs"));
+        for spec in SETTINGS {
+            if let Some(name) = variable(spec.key) {
+                assert!(read.contains(&format!("\"{name}\"")), "{name} of {}", spec.key);
+            }
+        }
+    }
 }

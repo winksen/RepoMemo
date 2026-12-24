@@ -880,7 +880,7 @@ async fn execute(
                 spec,
                 format!("{} settings, {changed} changed from the server default.", rows.len()),
                 View::Table {
-                    columns: &["key", "value", "default_value", "unit", "overridden", "group"],
+                    columns: &["key", "value", "default_value", "unit", "source", "group"],
                 },
                 Value::Array(rows),
             ))

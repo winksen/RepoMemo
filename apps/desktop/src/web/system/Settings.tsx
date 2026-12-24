@@ -120,7 +120,7 @@ export function SettingsSection({ accessToken, session }: { accessToken: string;
           const inputId = `system-setting-${setting.key}`;
           return <div className="rm-system-setting" key={setting.key}>
             <div><label htmlFor={inputId}><strong>{setting.label}</strong></label><p id={`${inputId}-description`}>{setting.description}</p>
-              <small>Server default: {settingValueLabel(setting, setting.default_value)}{setting.overridden ? ` · changed${setting.updated_by ? ` by ${setting.updated_by}` : ""} ${formatTime(setting.updated_at)}` : ""}</small>
+              <small>{settingSource(setting)}</small>
             </div>
             <div className="rm-system-setting-control">
               <SettingControl describedBy={`${inputId}-description`} disabled={readOnly} id={inputId} onChange={(next) => edit(setting, next)} setting={setting} value={value} />
@@ -169,6 +169,14 @@ export function SettingsSection({ accessToken, session }: { accessToken: string;
     })()}
     {readOnly ? null : <SaveBar busy={isBusy} changes={changed} disabled={hasProblem} onDiscard={() => setDraft({})} onSave={() => void save()} />}
   </>;
+}
+
+/** What decides the value in force, and what it would be otherwise (V0.12.197). */
+function settingSource(setting: SystemSetting): string {
+  const fallback = `${settingValueLabel(setting, setting.default_value)}${setting.variable_set ? ` from ${setting.variable}` : ""}`;
+  if (setting.source === "page") return `Set on this page${setting.updated_by ? ` by ${setting.updated_by}` : ""} ${formatTime(setting.updated_at)}. The server's own is ${fallback}.`;
+  if (setting.source === "environment") return `Set by ${setting.variable} on the server. A change here goes before it.`;
+  return "The default of RepoMemo.";
 }
 
 function settingValueLabel(setting: SystemSetting, value: boolean | number | string): string {

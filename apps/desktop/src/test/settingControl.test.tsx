@@ -5,7 +5,7 @@ import type { SystemSetting } from "../types";
 
 afterEach(() => { cleanup(); });
 
-const base = { key: "k", group: "g", label: "Retention", description: "How long.", min: 1, max: 365, unit: "days", options: [], overridden: false, updated_at: null, updated_by: null };
+const base = { key: "k", group: "g", label: "Retention", description: "How long.", min: 1, max: 365, unit: "days", options: [], overridden: false, source: "default", variable: null, variable_set: false, updated_at: null, updated_by: null };
 const integer = { ...base, kind: "integer", value: 30, default_value: 30 } as SystemSetting;
 const flag = { ...base, kind: "boolean", value: false, default_value: false } as SystemSetting;
 const choice = { ...base, kind: "choice", value: "info", default_value: "info", options: [{ value: "info", label: "Info" }, { value: "debug", label: "Debug" }] } as SystemSetting;

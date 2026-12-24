@@ -1165,6 +1165,10 @@ export interface SystemSetting {
   value: boolean | number | string;
   default_value: boolean | number | string;
   overridden: boolean;
+  /** What gives the setting its value (V0.12.197). */
+  source: "page" | "environment" | "default";
+  variable: string | null;
+  variable_set: boolean;
   updated_at: string | null;
   updated_by: string | null;
 }
