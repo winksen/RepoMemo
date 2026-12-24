@@ -15,6 +15,8 @@ Tokens are made by a person signed in to the browser (never by another token): *
 
 A token lives 7 to 365 days, is shown **once**, is stored only as a hash, and is revoked at any time from the same page. Choose the narrowest scope that works. It acts as you: it can never do more than your role in a workspace allows, and a viewer's `write` token still cannot write.
 
+For a program that belongs to nobody, a system administrator makes a **service account** (*System › Users › New program*, V0.12.179): an account with a token and no password. It cannot sign in to the web app, shows as *(program)* wherever a name does, and reaches only the workspaces whose administrators add its address to their members. Its tokens have the `read` or the `write` scope.
+
 ```bash
 export REPOMEMO_URL=https://memo.example.com
 export REPOMEMO_TOKEN=rmp_...            # shown once, when created

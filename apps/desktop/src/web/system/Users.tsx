@@ -1,11 +1,12 @@
 import { useMemo, useState } from "react";
 import { Toolbar } from "../../components/ui/toolbar";
-import { Buildings as Building, Crown, Eye, Key, LockOpen, SignOut as Logout, HardDrives as ServerCog, ShieldCheck, ShieldSlash as ShieldOff, User as UserIcon, UserCheck, UserGear as UserCog, UserMinus as UserOff, Users } from "@phosphor-icons/react";
+import { Buildings as Building, Crown, Eye, Key, LockOpen, SignOut as Logout, HardDrives as ServerCog, Robot as ProgramIcon, ShieldCheck, ShieldSlash as ShieldOff, User as UserIcon, UserCheck, UserGear as UserCog, UserMinus as UserOff, Users } from "@phosphor-icons/react";
 import { UserAvatar } from "../../components/UserAvatar";
 import {
   anonymizeSystemUser,
   deactivateSystemUser,
   endSystemUserSessions,
+  isProgram,
   issueSharedPasswordReset,
   listSystemUsers,
   reactivateSystemUser,
@@ -35,6 +36,7 @@ import { OffboardDialog } from "../../components/OffboardDialog";
 import { TokenInventory } from "../../components/TokenInventory";
 import { ICON_SIZE } from "../../components/ui/icon";
 import { apiMessage, formatTime } from "../format";
+import { ProgramDialog } from "./ProgramDialog";
 import { useSystemData, count, RefreshButton } from "./shared";
 import { systemKeys } from "../../lib/queryClient";
 
@@ -86,9 +88,11 @@ export function UsersSection({ accessToken, session }: { accessToken: string; se
   const [isBusy, setIsBusy] = useState(false);
   const [offboarding, setOffboarding] = useState<SystemUser | null>(null);
   const [confirmText, setConfirmText] = useState("");
+  /** The dialog for a program: a new one, or the one to make another token for. */
+  const [program, setProgram] = useState<{ user?: SystemUser } | null>(null);
   const visible = useMemo(() => {
     const needle = filter.trim().toLowerCase();
-    const hasRole = (user: SystemUser) => role === "system" ? user.is_system_admin : role === "app" ? user.is_app_admin : role === "cairn" ? user.is_cairn_admin : role === "deactivated" ? Boolean(user.deactivated_at) : true;
+    const hasRole = (user: SystemUser) => role === "system" ? user.is_system_admin : role === "app" ? user.is_app_admin : role === "cairn" ? user.is_cairn_admin : role === "program" ? isProgram(user) : role === "deactivated" ? Boolean(user.deactivated_at) : true;
     return (users ?? []).filter((user) => hasRole(user) && (!needle || user.display_name.toLowerCase().includes(needle) || user.email.toLowerCase().includes(needle))).sort((left, right) => {
       if (sort === "joined") return right.created_at.localeCompare(left.created_at) || left.id.localeCompare(right.id);
       if (sort === "connected") return (right.last_connected_at ?? "").localeCompare(left.last_connected_at ?? "") || left.id.localeCompare(right.id);
@@ -160,14 +164,14 @@ export function UsersSection({ accessToken, session }: { accessToken: string; se
   }[pending.kind] : null;
 
   return <>
-    <Toolbar end={<RefreshButton isLoading={isLoading} onClick={() => void reload()} />} label="User filters" search={<SearchField aria-label="Filter users" onValueChange={setFilter} placeholder="Filter by name or email" value={filter} />}>
-      <Dropdown aria-label="Users by role" onValueChange={setRole} options={[{ label: "Every user", value: "all" }, { label: "System administrators", value: "system" }, { label: "App administrators", value: "app" }, { label: "CAIRN administrators", value: "cairn" }, { label: "Deactivated", value: "deactivated" }]} value={role} />
+    <Toolbar end={<>{session.is_system_admin ? <Button onClick={() => setProgram({})} type="button" variant="secondary"><ProgramIcon size={ICON_SIZE.sm} />New program</Button> : null}<RefreshButton isLoading={isLoading} onClick={() => void reload()} /></>} label="User filters" search={<SearchField aria-label="Filter users" onValueChange={setFilter} placeholder="Filter by name or email" value={filter} />}>
+      <Dropdown aria-label="Users by role" onValueChange={setRole} options={[{ label: "Every user", value: "all" }, { label: "System administrators", value: "system" }, { label: "App administrators", value: "app" }, { label: "CAIRN administrators", value: "cairn" }, { label: "Programs", value: "program" }, { label: "Deactivated", value: "deactivated" }]} value={role} />
       <Dropdown aria-label="Sort users" onValueChange={setSort} options={[{ label: "Name A–Z", value: "name" }, { label: "Recently connected", value: "connected" }, { label: "Newest joined", value: "joined" }]} value={sort} />
     </Toolbar>
     {users ? <>
     <DataTable<SystemUser>
       actions={(user) => session.is_system_admin && !user.anonymized_at ? [
-        user.is_system_admin
+        ...(isProgram(user) ? user.deactivated_at ? [] : [{ label: "Make another token…", icon: <Key size={ICON_SIZE.sm} />, onSelect: () => setProgram({ user }) }] : [user.is_system_admin
           ? { label: "Remove system administrator role", icon: <ShieldOff size={ICON_SIZE.sm} />, onSelect: () => setPending({ kind: "revoke", user }), destructive: true }
           : { label: "Make system administrator", icon: <ShieldCheck size={ICON_SIZE.sm} />, onSelect: () => setPending({ kind: "grant", user }) },
         user.is_app_admin
@@ -178,7 +182,7 @@ export function UsersSection({ accessToken, session }: { accessToken: string; se
           : { label: "Make CAIRN administrator", icon: <ShieldCheck size={ICON_SIZE.sm} />, onSelect: () => setPending({ kind: "grant-cairn", user }) },
         { label: "Create password reset link", icon: <Key size={ICON_SIZE.sm} />, onSelect: () => setPending({ kind: "reset", user }) },
         { label: "Sign out everywhere", icon: <Logout size={ICON_SIZE.sm} />, onSelect: () => setPending({ kind: "sign-out", user }), destructive: true },
-        { label: "Lift sign-in lockout", icon: <LockOpen size={ICON_SIZE.sm} />, onSelect: () => void unlock(user) },
+        { label: "Lift sign-in lockout", icon: <LockOpen size={ICON_SIZE.sm} />, onSelect: () => void unlock(user) }]),
         user.deactivated_at
           ? { label: "Reactivate account", icon: <UserCheck size={ICON_SIZE.sm} />, onSelect: () => setPending({ kind: "reactivate", user }) }
           : { label: "Deactivate account", icon: <UserOff size={ICON_SIZE.sm} />, onSelect: () => setPending({ kind: "deactivate", user }), destructive: true },
@@ -189,8 +193,8 @@ export function UsersSection({ accessToken, session }: { accessToken: string; se
       actionsLabel={(user) => `Actions for ${user.display_name}`}
       className="rm-dense-table rm-users-table"
       columns={[
-        { key: "person", header: "Person", rowHeader: true, render: (user) => <span className="rm-system-person"><UserAvatar name={user.display_name} size={32} userId={user.id} /><span><strong>{user.display_name}{user.id === session.user.id ? " (you)" : ""}</strong>{!user.two_step && !user.deactivated_at ? <small className="shared-muted-copy">No two-step sign-in</small> : null}<small>{user.email}{user.two_step ? " · two-step on" : ""}</small>{user.deactivated_at ? <small><Tooltip content={`Deactivated ${formatTime(user.deactivated_at)}`}><Badge icon={<UserOff size={ICON_SIZE.sm} />} tone="warning">{user.anonymized_at ? "Anonymized" : "Deactivated"}</Badge></Tooltip></small> : null}</span></span> },
-        { key: "role", header: "Role", render: (user) => <>{user.is_system_admin ? <Tooltip content="Administers the server and every organization and workspace"><Badge icon={<ServerCog size={ICON_SIZE.sm} />}>System admin</Badge></Tooltip> : user.is_app_admin ? <Tooltip content="Uses the System pages, without access to every organization and workspace"><Badge icon={<UserCog size={ICON_SIZE.sm} />}>App admin</Badge></Tooltip> : <Badge icon={<UserIcon size={ICON_SIZE.sm} />}>User</Badge>}{user.is_cairn_admin && !user.is_system_admin ? <> <Tooltip content="Administers CAIRN's models, limits and settings, not the server"><Badge icon={<ShieldCheck size={ICON_SIZE.sm} />}>CAIRN Admin</Badge></Tooltip></> : null}</> },
+        { key: "person", header: "Person", rowHeader: true, render: (user) => <span className="rm-system-person"><UserAvatar name={user.display_name} size={32} userId={user.id} /><span><strong>{user.display_name}{user.id === session.user.id ? " (you)" : ""}</strong>{!user.two_step && !user.deactivated_at && !isProgram(user) ? <small className="shared-muted-copy">No two-step sign-in</small> : null}<small>{user.email}{user.two_step ? " · two-step on" : ""}</small>{user.deactivated_at ? <small><Tooltip content={`Deactivated ${formatTime(user.deactivated_at)}`}><Badge icon={<UserOff size={ICON_SIZE.sm} />} tone="warning">{user.anonymized_at ? "Anonymized" : "Deactivated"}</Badge></Tooltip></small> : null}</span></span> },
+        { key: "role", header: "Role", render: (user) => <>{user.is_system_admin ? <Tooltip content="Administers the server and every organization and workspace"><Badge icon={<ServerCog size={ICON_SIZE.sm} />}>System admin</Badge></Tooltip> : user.is_app_admin ? <Tooltip content="Uses the System pages, without access to every organization and workspace"><Badge icon={<UserCog size={ICON_SIZE.sm} />}>App admin</Badge></Tooltip> : isProgram(user) ? <Tooltip content="Works through tokens: no password and no browser session"><Badge icon={<ProgramIcon size={ICON_SIZE.sm} />}>Program</Badge></Tooltip> : <Badge icon={<UserIcon size={ICON_SIZE.sm} />}>User</Badge>}{user.is_cairn_admin && !user.is_system_admin ? <> <Tooltip content="Administers CAIRN's models, limits and settings, not the server"><Badge icon={<ShieldCheck size={ICON_SIZE.sm} />}>CAIRN Admin</Badge></Tooltip></> : null}</> },
         { key: "access", header: "Organizations and workspaces", render: (user) => <AccessTree user={user} /> },
         { key: "sessions", header: "Sessions", render: (user) => count(user.active_sessions) },
         { key: "connected", header: "Last connected", render: (user) => formatTime(user.last_connected_at) },
@@ -207,6 +211,7 @@ export function UsersSection({ accessToken, session }: { accessToken: string; se
       {pending?.kind === "anonymize" || pending?.kind === "mfa-reset" ? <Field label="Confirm the email address"><Input autoComplete="off" onChange={(event) => setConfirmText(event.target.value)} placeholder={pending.user.email} value={confirmText} /></Field> : null}
     </Dialog>
     {session.is_system_admin ? <TokenInventory accessToken={accessToken} /> : null}
+    {program ? <ProgramDialog accessToken={accessToken} onClose={() => setProgram(null)} onMade={() => void reload()} program={program.user} /> : null}
     {offboarding ? <OffboardDialog accessToken={accessToken} candidates={users ?? []} onClose={() => setOffboarding(null)} onDone={() => { setOffboarding(null); void reload(); }} user={offboarding} /> : null}
     {resetLink ? <SecretDialog description={`Send this link through a channel you trust. It lets whoever opens it choose the password, once, until ${formatTime(resetLink.expiresAt)}.`} onClose={() => setResetLink(null)} title="Password reset link" value={resetLink.url} /> : null}
   </>;

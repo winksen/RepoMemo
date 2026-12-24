@@ -2754,3 +2754,84 @@ async fn the_browser_gives_a_time_zone_at_sign_in_until_the_person_chooses_one_i
     assert_eq!(zone(token.clone()).await, "America/Los_Angeles");
     let _ = std::fs::remove_dir_all(data_dir);
 }
+
+/// V0.12.179: a program has a token and no password, and only an administrator of the server makes one.
+#[tokio::test]
+async fn a_program_works_through_its_token_and_cannot_sign_in() {
+    let app = router(ServerConfig::for_test(temp_data_dir("service-accounts")))
+        .await
+        .unwrap();
+    // The first account administers the server.
+    let (root, _) = register_account(&app, "root@example.com").await;
+    let (ada, _) = register_account(&app, "ada@example.com").await;
+    let send = |who: &str, method: &str, path: String, body: Value| {
+        app.clone().oneshot(json_request(method, &path, who, body))
+    };
+    let wanted = || json!({ "name": "Nightly import", "scope": "write", "expires_in_days": 30 });
+    let accounts = "/v1/system/service-accounts".to_owned();
+    assert_eq!(
+        send(&ada, "POST", accounts.clone(), wanted()).await.unwrap().status(),
+        403
+    );
+    let too_much = json!({ "name": "Import", "scope": "admin", "expires_in_days": 30 });
+    assert_eq!(
+        send(&root, "POST", accounts.clone(), too_much).await.unwrap().status(),
+        400
+    );
+    let made = send(&root, "POST", accounts.clone(), wanted()).await.unwrap();
+    assert_eq!(made.status(), 201);
+    let made = response_json(made).await;
+    let (token, address) = (
+        made["secret"].as_str().unwrap(),
+        made["user"]["email"].as_str().unwrap(),
+    );
+
+    // It reaches a workspace once it is a member, and shows as a program.
+    let workspace_id = create_workspace(&app, &root).await;
+    let tasks = format!("/v1/workspaces/{workspace_id}/tasks");
+    assert_eq!(
+        send(token, "POST", tasks.clone(), json!({ "title": "No" }))
+            .await
+            .unwrap()
+            .status(),
+        403
+    );
+    let member = json!({ "email": address, "role": "member" });
+    let added = send(&root, "PUT", format!("/v1/workspaces/{workspace_id}/members"), member)
+        .await
+        .unwrap();
+    assert!(added.status().is_success(), "{}", added.status());
+    let task = send(token, "POST", tasks, json!({ "title": "Imported" }))
+        .await
+        .unwrap();
+    assert_eq!(task.status(), 201);
+    assert_eq!(
+        response_json(task).await["created_by"]["display_name"],
+        "Nightly import (program)"
+    );
+
+    // No password signs it in, and no link gives it one.
+    for password in ["", "!", "password-of-a-program"] {
+        let login = json!({ "email": address, "password": password });
+        assert!(send("", "POST", "/v1/auth/login".into(), login)
+            .await
+            .unwrap()
+            .status()
+            .is_client_error());
+    }
+    let id = made["user"]["id"].as_str().unwrap();
+    let reset = send(
+        &root,
+        "POST",
+        format!("/v1/system/users/{id}/password-reset"),
+        json!({}),
+    )
+    .await
+    .unwrap();
+    assert_eq!(reset.status(), 400);
+    let another = json!({ "scope": "read", "expires_in_days": 7 });
+    let another = send(&root, "POST", format!("{accounts}/{id}/tokens"), another)
+        .await
+        .unwrap();
+    assert_eq!(another.status(), 201);
+}

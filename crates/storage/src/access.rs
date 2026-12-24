@@ -288,6 +288,7 @@ impl StorageEngine {
         created_by: &str,
         ttl_hours: i64,
     ) -> Result<(String, String)> {
+        self.refuse_service_account(user_id).await?;
         let raw = new_secret();
         let now = Utc::now();
         let expires_at = (now + Duration::hours(ttl_hours)).to_rfc3339();

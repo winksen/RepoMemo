@@ -140,7 +140,8 @@ impl MailService {
         kind: &str,
     ) -> Result<MailOutboxEntry, NotQueued> {
         let to = to.trim();
-        if !valid_address(to) {
+        // A program's address receives nothing.
+        if !valid_address(to) || repomemo_storage::is_service_address(to) {
             return Err(NotQueued::BadAddress);
         }
         if !self.is_ready().await {

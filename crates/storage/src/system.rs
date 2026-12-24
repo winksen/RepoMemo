@@ -68,6 +68,9 @@ impl StorageEngine {
 
     /// Grants or removes the CAIRN-administrator role.
     pub async fn set_cairn_admin(&self, user_id: &str, enabled: bool) -> Result<()> {
+        if enabled {
+            self.refuse_service_account(user_id).await?;
+        }
         let changed = self
             .db
             .write("UPDATE users SET is_cairn_admin = ?1 WHERE id = ?2 AND anonymized_at IS NULL")
@@ -83,6 +86,9 @@ impl StorageEngine {
 
     /// Grants or removes the app-administrator role.
     pub async fn set_app_admin(&self, user_id: &str, enabled: bool) -> Result<()> {
+        if enabled {
+            self.refuse_service_account(user_id).await?;
+        }
         let changed = self
             .db
             .write("UPDATE users SET is_app_admin = ?1 WHERE id = ?2")
@@ -107,6 +113,9 @@ impl StorageEngine {
     /// Grants or removes the system-administrator role. The last system
     /// administrator cannot be removed, so the server always keeps one.
     pub async fn set_system_admin(&self, user_id: &str, enabled: bool) -> Result<()> {
+        if enabled {
+            self.refuse_service_account(user_id).await?;
+        }
         let mut tx = self.db.begin().await?;
         // Take the write lock first so two concurrent removals cannot both
         // see another administrator left.

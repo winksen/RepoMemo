@@ -31,6 +31,15 @@ export function listSystemUsers(accessToken: string): Promise<SystemUser[]> {
   return request<SystemUser[]>("/v1/system/users", {}, accessToken);
 }
 
+/** The end of the address of an account made for a program (V0.12.179); `SERVICE_ADDRESS_SUFFIX` on the server. */
+export const isProgram = (user: { email: string }) => user.email.endsWith("@service.invalid");
+
+/** Makes an account for a program, or another token for one (`userId`). The token itself is in the answer once. */
+export function createProgramToken(accessToken: string, token: { name: string; scope: string; expires_in_days: number }, userId?: string): Promise<{ user: { display_name: string; email: string }; secret: string }> {
+  const path = userId ? `/v1/system/service-accounts/${encodeURIComponent(userId)}/tokens` : "/v1/system/service-accounts";
+  return request(path, { method: "POST", body: JSON.stringify(token) }, accessToken);
+}
+
 export function setAppAdmin(accessToken: string, userId: string, enabled: boolean): Promise<void> {
   return request<void>(`/v1/system/users/${encodeURIComponent(userId)}/app-admin`, {
     method: "PUT",

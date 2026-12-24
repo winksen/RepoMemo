@@ -113,6 +113,14 @@ pub(crate) fn require_title(value: &str, field: &str) -> Result<String> {
     Ok(value.to_owned())
 }
 
+/// The addresses of accounts made for a program (V0.12.179). `.invalid` is reserved, so none can ever receive mail.
+pub const SERVICE_ADDRESS_SUFFIX: &str = "@service.invalid";
+
+/// Whether an address is of an account made for a program: it has no password and no browser session.
+pub fn is_service_address(email: &str) -> bool {
+    email.ends_with(SERVICE_ADDRESS_SUFFIX)
+}
+
 /// An address given for a new account, invitation or change: one `@` between two non-empty parts, no
 /// white space, control or text-direction characters. Looking an address up stays as lenient as before
 /// ([`normalize_email`]), so accounts made earlier still sign in.
@@ -122,6 +130,7 @@ pub(crate) fn normalize_new_email(value: &str) -> Result<String> {
     if local.is_empty()
         || domain.is_empty()
         || domain.contains('@')
+        || is_service_address(&email)
         || email
             .chars()
             .any(|character| character.is_whitespace() || is_hidden_character(character))

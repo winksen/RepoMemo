@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.12.179 (2026-12-24)
+
+Service accounts
+
+### Added
+- A system administrator makes an account for a program in *System › Users › New program*: it has a token and no password, cannot sign in to the web app or administer the server, and shows as *(program)* wherever a name does. A workspace's administrator adds its address to the members.
+
+### Checks
+- The storage tests pass on SQLite, and clippy passes on the storage and server crates.
+- **Not run**: the tests of the server crate and of the web client, and anything on PostgreSQL. CI runs the tests.
+
 ## V0.12.178 (2026-12-24)
 
 Token rate limits shown

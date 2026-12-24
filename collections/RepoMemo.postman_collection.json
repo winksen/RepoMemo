@@ -3365,6 +3365,74 @@
               }
             },
             {
+              "name": "POST /system/service-accounts",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/system/service-accounts",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "system",
+                    "service-accounts"
+                  ]
+                },
+                "description": "Authentication: session.\n\nGuards: require_full_system_admin.\n\nBody: CreateServiceAccountRequest (V0.12.179). Required fields are filled with placeholders; optional ones are left out.\n\nResponse: CreatedServiceAccount, with the token once.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Name\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST /system/service-accounts/{user_id}/tokens",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/system/service-accounts/{{userId}}/tokens",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "system",
+                    "service-accounts",
+                    "{{userId}}",
+                    "tokens"
+                  ]
+                },
+                "description": "Authentication: session.\n\nGuards: require_full_system_admin.\n\nBody: ServiceTokenRequest. Required fields are filled with placeholders; optional ones are left out.\n\nResponse: CreatedServiceAccount, with the token once.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"scope\": \"\",\n  \"expires_in_days\": 0\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
               "name": "GET /instance",
               "request": {
                 "method": "GET",

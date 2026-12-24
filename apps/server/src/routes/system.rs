@@ -22,6 +22,11 @@ pub(super) fn routes() -> Router<AppState> {
         .route("/v1/system/overview", get(system::overview))
         .route("/v1/system/usage", get(system::usage))
         .route("/v1/system/users", get(system::list_users))
+        .route("/v1/system/service-accounts", post(access::create_service_account))
+        .route(
+            "/v1/system/service-accounts/{user_id}/tokens",
+            post(access::create_service_token),
+        )
         .route("/v1/system/users/{user_id}/system-admin", put(system::set_system_admin))
         .route("/v1/system/users/{user_id}/app-admin", put(system::set_app_admin))
         .route("/v1/system/users/{user_id}/cairn-admin", put(system::set_cairn_admin))

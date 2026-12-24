@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.12 (data foundations)
 
-> **Current:** `V0.12.178` (2026-12-24) · **Next:** the first 🔜 row below
+> **Current:** `V0.12.179` (2026-12-24) · **Next:** the first 🔜 row below
 
 > **Theme:** One storage layer on SQLite and PostgreSQL, safe under many writers, with durable jobs, files that can live elsewhere, and an API a script can rely on · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -202,7 +202,7 @@
 | **V0.12.176** | 🧪 2026-12-24 | DG. An API to build on | ✨ | Bulk reads by id | Read up to 200 files, cards or tasks in one request | A client needs one request for a page of links |
 | **V0.12.177** | 🧪 2026-12-24 | DG. An API to build on | ✨ | Changes since | Give a workspace's changes since a cursor for incremental copies | A follower catches up after a day offline without reading everything |
 | **V0.12.178** | 🧪 2026-12-24 | DG. An API to build on | ✨ | Token rate limits shown | Return the limit, what is left and when it resets on token requests | A script can slow down before it is refused |
-| **V0.12.179** | 🔜 | DG. An API to build on | ✨ | Service accounts | Let an administrator create an account for a program, with a token and no password | It cannot sign in to the web app and shows as a program in activity |
+| **V0.12.179** | 🧪 2026-12-24 | DG. An API to build on | ✨ | Service accounts | Let an administrator create an account for a program, with a token and no password | It cannot sign in to the web app and shows as a program in activity |
 | **V0.12.180** | 🔜 | DG. An API to build on | ✨ | TypeScript client | Publish a small typed client generated from the description | The example script in the guide compiles against it |
 | **V0.12.181** | 🔜 | DG. An API to build on | ✨ | Python client | Publish a small Python client generated from the description | The example in the guide runs against a test server |
 | **V0.12.182** | 🔜 | DG. An API to build on | ✨ | Webhook event catalogue | List every event with its fields and an example, generated from the code | The guide and the payloads cannot disagree |

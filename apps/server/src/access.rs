@@ -837,6 +837,114 @@ pub(crate) struct CreateTokenRequest {
     mfa_code: Option<String>,
 }
 
+/// A token for a program's account.
+#[derive(Debug, Deserialize)]
+pub(crate) struct ServiceTokenRequest {
+    /// `read` or `write`. What it reaches is decided by the workspaces the account is a member of.
+    scope: String,
+    /// 7, 30, 90 or 365.
+    expires_in_days: i64,
+}
+
+#[derive(Debug, Deserialize)]
+pub(crate) struct CreateServiceAccountRequest {
+    /// What the program is called; it shows with "(program)" after it.
+    name: String,
+    #[serde(flatten)]
+    token: ServiceTokenRequest,
+}
+
+#[derive(Serialize)]
+pub(crate) struct CreatedServiceAccount {
+    user: repomemo_domain::SharedUser,
+    token: PersonalAccessToken,
+    /// The token itself, shown once.
+    secret: String,
+}
+
+fn check_service_token(request: &ServiceTokenRequest) -> Result<(), ApiError> {
+    if !matches!(request.scope.as_str(), "read" | "write") {
+        return Err(ApiError::bad_request(
+            "A program's token has the read or the write scope.",
+        ));
+    }
+    if !TOKEN_TTL_DAYS.contains(&request.expires_in_days) {
+        return Err(ApiError::bad_request("A token lasts 7, 30, 90 or 365 days."));
+    }
+    Ok(())
+}
+
+/// Makes an account for a program, with its first token: no password, no browser session. It reaches nothing until an
+/// administrator of a workspace adds its address to the members.
+pub(crate) async fn create_service_account(
+    SessionSubject(subject): SessionSubject,
+    State(state): State<AppState>,
+    Json(request): Json<CreateServiceAccountRequest>,
+) -> Result<(StatusCode, Json<CreatedServiceAccount>), ApiError> {
+    crate::system::require_full_system_admin(&subject)?;
+    check_service_token(&request.token)?;
+    let user = state
+        .storage
+        .create_service_account(&request.name)
+        .await
+        .map_err(map_storage_error)?;
+    let made = service_token(&state, &subject, user, &request.token).await?;
+    Ok((StatusCode::CREATED, Json(made)))
+}
+
+/// Makes another token for a program's account, to replace one that ends. The others go on until they end or are revoked.
+pub(crate) async fn create_service_token(
+    SessionSubject(subject): SessionSubject,
+    State(state): State<AppState>,
+    Path(user_id): Path<String>,
+    Json(request): Json<ServiceTokenRequest>,
+) -> Result<(StatusCode, Json<CreatedServiceAccount>), ApiError> {
+    crate::system::require_full_system_admin(&subject)?;
+    check_service_token(&request)?;
+    let user = state
+        .storage
+        .find_user(&user_id)
+        .await
+        .map_err(ApiError::internal)?
+        .filter(|user| user.email.as_deref().is_some_and(repomemo_storage::is_service_address))
+        .ok_or_else(|| ApiError::not_found("There is no program with this account."))?;
+    if state
+        .storage
+        .is_deactivated(&user_id)
+        .await
+        .map_err(ApiError::internal)?
+    {
+        return Err(ApiError::conflict("This account is deactivated. Reactivate it first."));
+    }
+    let made = service_token(&state, &subject, user, &request).await?;
+    Ok((StatusCode::CREATED, Json(made)))
+}
+
+async fn service_token(
+    state: &AppState,
+    subject: &AuthenticatedSubject,
+    user: repomemo_domain::SharedUser,
+    request: &ServiceTokenRequest,
+) -> Result<CreatedServiceAccount, ApiError> {
+    let name = format!("Made on {}", chrono::Utc::now().format("%Y-%m-%d"));
+    let (token, secret) = state
+        .storage
+        .create_personal_token_for(&user.id, &name, &request.scope, request.expires_in_days, None)
+        .await
+        .map_err(map_storage_error)?;
+    crate::system::audit(
+        state,
+        subject,
+        "service_token_created",
+        format!(
+            "Made a token of {} days with the {} scope for {}.",
+            request.expires_in_days, request.scope, user.display_name
+        ),
+    )
+    .await;
+    Ok(CreatedServiceAccount { user, token, secret })
+}
+
 #[derive(Serialize)]
 pub(crate) struct CreatedToken {
     token: PersonalAccessToken,
