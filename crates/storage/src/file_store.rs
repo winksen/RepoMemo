@@ -1,7 +1,8 @@
 //! Where the content of files is kept (V0.12.146): each under the SHA-256 of its bytes, written whole or not at all and never
 //! changed. Everything that stores, reads or deletes content goes through [`FileStore`]. It is the disk, and a bucket of an object
 //! store besides when the operator gives one (V0.12.147): new content goes to the bucket and what is on the disk is still read, so a
-//! server can change over, or a backup be restored, without a stop. The `blobs` table says which contents there are; this only holds
+//! server can change over, or a backup be restored, without a stop. On the disk a file that shrinks by a tenth or more is compressed,
+//! as `<hash>.gz` (V0.12.149); in a bucket all are as they are, so the store can check them against their hash. The `blobs` table says which contents there are; this only holds
 //! them.
 
 use std::path::{Path, PathBuf};
@@ -17,6 +18,59 @@ use crate::bucket::{Bucket, BucketConfig, Content};
 /// The file of the data folder that names the environment's part of the bucket. A restored environment has none, so it starts a part
 /// of its own and never deletes what another still needs.
 const BUCKET_PART_FILE: &str = "bucket-part";
+
+/// The ending of a compressed file.
+const PACKED: &str = "gz";
+/// Smaller files take one block of the disk either way.
+const PACK_FROM_BYTES: u64 = 4097;
+/// shortcut: a compressed file is unpacked in memory, so larger ones stay as they are; stream them when text that large is common.
+const PACK_UP_TO_BYTES: u64 = 64 * 1024 * 1024;
+/// How much of a file is tried before all of it is compressed.
+const PACK_TRIAL_BYTES: usize = 64 * 1024;
+
+/// The compressed form of a content, when it saves a tenth or more.
+fn packed(bytes: &[u8]) -> Option<Vec<u8>> {
+    let pack = |bytes: &[u8]| {
+        let mut encoder = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
+        std::io::Write::write_all(&mut encoder, bytes).ok()?;
+        encoder
+            .finish()
+            .ok()
+            .filter(|packed| packed.len() <= bytes.len() / 10 * 9)
+    };
+    if !(PACK_FROM_BYTES..=PACK_UP_TO_BYTES).contains(&(bytes.len() as u64)) {
+        return None;
+    }
+    pack(&bytes[..bytes.len().min(PACK_TRIAL_BYTES)])?;
+    pack(bytes)
+}
+
+/// Unpacks a compressed file, or its first bytes.
+fn unpacked(path: &Path, limit: Option<u64>) -> std::io::Result<Vec<u8>> {
+    let mut bytes = Vec::new();
+    let file = std::io::BufReader::new(std::fs::File::open(path)?);
+    std::io::Read::read_to_end(
+        &mut std::io::Read::take(flate2::read::GzDecoder::new(file), limit.unwrap_or(u64::MAX)),
+        &mut bytes,
+    )?;
+    Ok(bytes)
+}
+
+/// The size of what a compressed file holds: its last four bytes say it.
+fn unpacked_size(path: &Path) -> std::io::Result<u64> {
+    use std::io::{Read, Seek, SeekFrom};
+    let mut file = std::fs::File::open(path)?;
+    file.seek(SeekFrom::End(-4))?;
+    let mut size = [0; 4];
+    file.read_exact(&mut size)?;
+    Ok(u32::from_le_bytes(size).into())
+}
+
+/// The hash a name in the files folder stands for; `None` for what is not a stored file.
+pub(crate) fn hash_of(name: &str) -> Option<&str> {
+    let hash = name.strip_suffix(".gz").unwrap_or(name);
+    (!hash.contains('.')).then_some(hash)
+}
 
 /// One stored thing as the disk names it, for the sweep of what nothing refers to.
 pub(crate) struct Stored {
@@ -98,10 +152,17 @@ impl FileStore {
     }
 
     async fn size_on_disk(&self, hash: &str) -> Result<Option<u64>> {
-        match tokio::fs::metadata(self.path(hash)).await {
+        let path = self.path(hash);
+        let found = match tokio::fs::metadata(&path).await {
             Ok(found) => Ok(found.is_file().then_some(found.len())),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+                tokio::task::spawn_blocking(move || unpacked_size(&path.with_extension(PACKED)).map(Some)).await?
+            }
+            Err(error) => Err(error),
+        };
+        match found {
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
-            Err(error) => Err(error).with_context(|| format!("failed to look at blob {hash}")),
+            found => found.with_context(|| format!("failed to look at blob {hash}")),
         }
     }
 
@@ -113,7 +174,18 @@ impl FileStore {
         if let Some(bucket) = self.target() {
             return bucket.put(hash, Content::Bytes(bytes)).await;
         }
-        let path = self.path(hash);
+        let owned = bytes.to_vec();
+        let packed = tokio::task::spawn_blocking(move || packed(&owned)).await?;
+        self.write(hash, packed.as_deref(), bytes).await
+    }
+
+    /// Writes a content to the disk, compressed when that form is given.
+    async fn write(&self, hash: &str, packed: Option<&[u8]>, plain: &[u8]) -> Result<()> {
+        let mut path = self.path(hash);
+        if packed.is_some() {
+            path.set_extension(PACKED);
+        }
+        let bytes = packed.unwrap_or(plain);
         self.make_room(&path).await?;
         // Write to a temporary name and rename, so a crash mid-write never
         // leaves a truncated blob that later looks complete.
@@ -137,19 +209,35 @@ impl FileStore {
             }
             if let Some(bucket) = self.target() {
                 bucket.put(hash, Content::File(source)).await?;
-            } else {
-                let path = self.path(hash);
-                self.make_room(&path).await?;
-                // The same volume, so this is a rename and never a second copy.
-                tokio::fs::rename(source, &path)
-                    .await
-                    .with_context(|| format!("failed to move the upload to {}", path.display()))?;
+                return Ok(());
             }
-            Ok(())
+            self.take_over(hash, source).await
         }
         .await;
         let _ = tokio::fs::remove_file(source).await;
         moved
+    }
+
+    /// Puts a received file in its place on the disk.
+    async fn take_over(&self, hash: &str, source: &Path) -> Result<()> {
+        let received = source.to_path_buf();
+        let packed = tokio::task::spawn_blocking(move || -> std::io::Result<_> {
+            let size = std::fs::metadata(&received)?.len();
+            if !(PACK_FROM_BYTES..=PACK_UP_TO_BYTES).contains(&size) {
+                return Ok(None);
+            }
+            Ok(packed(&std::fs::read(&received)?))
+        })
+        .await??;
+        if packed.is_some() {
+            return self.write(hash, packed.as_deref(), &[]).await;
+        }
+        let path = self.path(hash);
+        self.make_room(&path).await?;
+        // The same volume, so this is a rename and never a second copy.
+        tokio::fs::rename(source, &path)
+            .await
+            .with_context(|| format!("failed to move the upload to {}", path.display()))
     }
 
     async fn make_room(&self, path: &Path) -> std::io::Result<()> {
@@ -188,14 +276,14 @@ impl FileStore {
     }
 
     async fn open_first(&self, hash: &str, limit: Option<u64>) -> Result<Reading> {
-        let missing = match (tokio::fs::File::open(self.path(hash)).await, &self.bucket) {
-            (Ok(file), _) => return Ok(Reading::Disk(file)),
+        let missing = match (self.open_on_disk(hash, limit).await, &self.bucket) {
+            (Ok(found), _) => return Ok(found),
             (Err(error), None) => error,
             (Err(error), Some(bucket)) => match bucket.get(hash, limit).await? {
                 Some(answer) => return Ok(Reading::Bucket(answer)),
                 // One that was moved to the disk between the two looks.
-                None => match tokio::fs::File::open(self.path(hash)).await {
-                    Ok(file) => return Ok(Reading::Disk(file)),
+                None => match self.open_on_disk(hash, limit).await {
+                    Ok(found) => return Ok(found),
                     Err(_) => error,
                 },
             },
@@ -203,12 +291,32 @@ impl FileStore {
         Err(missing).with_context(|| format!("failed to read blob {hash}"))
     }
 
+    async fn open_on_disk(&self, hash: &str, limit: Option<u64>) -> std::io::Result<Reading> {
+        let path = self.path(hash);
+        match tokio::fs::File::open(&path).await {
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+                let packed = path.with_extension(PACKED);
+                let bytes = tokio::task::spawn_blocking(move || unpacked(&packed, limit)).await??;
+                Ok(Reading::Unpacked(Some(bytes)))
+            }
+            opened => opened.map(Reading::Disk),
+        }
+    }
+
+    async fn remove_on_disk(&self, hash: &str) -> std::io::Result<()> {
+        let path = self.path(hash);
+        for path in [path.with_extension(PACKED), path] {
+            match tokio::fs::remove_file(path).await {
+                Err(error) if error.kind() != std::io::ErrorKind::NotFound => return Err(error),
+                _ => {}
+            }
+        }
+        Ok(())
+    }
+
     /// Deletes a content; one that is not there is no mistake.
     pub async fn remove(&self, hash: &str) -> Result<()> {
-        match tokio::fs::remove_file(self.path(hash)).await {
-            Err(error) if error.kind() != std::io::ErrorKind::NotFound => return Err(error.into()),
-            _ => {}
-        }
+        self.remove_on_disk(hash).await?;
         match &self.bucket {
             Some(bucket) => bucket.remove(hash).await,
             None => Ok(()),
@@ -274,13 +382,10 @@ impl crate::StorageEngine {
             }
             names
         } else {
-            // A name with an ending is what a crash left; the sweep deletes it.
+            // Anything else is what a crash left; the sweep deletes it.
             let there = self.files.stored().await?;
-            there
-                .into_iter()
-                .map(|stored| stored.name)
-                .filter(|name| is_hash(name))
-                .collect()
+            let hashes = there.iter().filter_map(|stored| hash_of(&stored.name));
+            hashes.filter(|hash| is_hash(hash)).map(str::to_owned).collect()
         };
         self.files.moving(|moving| {
             *moving = FileMove {
@@ -308,30 +413,34 @@ impl crate::StorageEngine {
     }
 
     async fn move_to_bucket(&self, bucket: &Bucket, hash: &str) -> Result<Moved> {
-        let path = self.files.path(hash);
-        let looked = path.clone();
-        let found = tokio::task::spawn_blocking(move || -> std::io::Result<String> {
-            let mut digest = Sha256::new();
-            std::io::copy(&mut std::fs::File::open(looked)?, &mut digest)?;
-            Ok(hex::encode(digest.finalize()))
-        })
-        .await?;
-        match found {
-            Ok(found) if found == hash => {}
-            Ok(_) => return Ok(Moved::Damaged),
+        let mut reading = match self.files.open_on_disk(hash, None).await {
             // Deleted since it was listed.
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(Moved::NotNeeded),
-            Err(error) => return Err(error.into()),
+            opened => opened?,
+        };
+        let whole = match &mut reading {
+            Reading::Unpacked(bytes) => bytes.take(),
+            _ => None,
+        };
+        let mut digest = Sha256::new();
+        digest.update(whole.as_deref().unwrap_or_default());
+        while let Some(piece) = reading.next().await? {
+            digest.update(&piece);
+        }
+        if hex::encode(digest.finalize()) != hash {
+            return Ok(Moved::Damaged);
         }
         if bucket.size(hash).await?.is_none() {
-            bucket.put(hash, Content::File(&path)).await?;
+            let path = self.files.path(hash);
+            let content = whole.as_deref().map_or(Content::File(&path), Content::Bytes);
+            bucket.put(hash, content).await?;
         }
         // The collection of unused files may have deleted it meanwhile; it does not take one that has a row.
         let _guard = self.blob_lock.lock().await;
         if !self.blob_exists(hash).await? {
             bucket.remove(hash).await?;
         }
-        tokio::fs::remove_file(&path).await?;
+        self.files.remove_on_disk(hash).await?;
         Ok(Moved::Yes)
     }
 
@@ -349,9 +458,7 @@ impl crate::StorageEngine {
             if received.content_hash != hash {
                 return Ok(Moved::Damaged);
             }
-            let path = self.files.path(hash);
-            self.files.make_room(&path).await?;
-            received.move_to(&path).await?;
+            self.files.take_over(hash, received.path()).await?;
         }
         let _guard = self.blob_lock.lock().await;
         if !self.blob_exists(hash).await? {
@@ -398,6 +505,8 @@ const PIECE_BYTES: usize = 256 * 1024;
 /// A content being read.
 pub(crate) enum Reading {
     Disk(tokio::fs::File),
+    /// What a compressed file holds, once.
+    Unpacked(Option<Vec<u8>>),
     Bucket(reqwest::Response),
 }
 
@@ -411,6 +520,7 @@ impl Reading {
                 piece.truncate(read);
                 Ok((read > 0).then_some(piece))
             }
+            Self::Unpacked(bytes) => Ok(bytes.take()),
             Self::Bucket(answer) => Ok(answer.chunk().await?.map(|piece| piece.to_vec())),
         }
     }
@@ -420,6 +530,49 @@ impl Reading {
 mod tests {
     use super::*;
     use crate::bucket::tests::{config, object_store};
+
+    #[tokio::test]
+    async fn text_is_compressed_on_the_disk_and_read_as_it_was() {
+        let folder = std::env::temp_dir().join(format!("repomemo-packed-{}", Uuid::new_v4()));
+        let store = FileStore::open(folder.join("blobs"), &folder, None).await.unwrap();
+        let source = "fn main() { println!(\"hello\"); }\n".repeat(4000).into_bytes();
+        // Noise does not shrink, and a small file takes one block anyway.
+        let noise: Vec<u8> = (0..200u32)
+            .flat_map(|number| Sha256::digest(number.to_le_bytes()))
+            .collect();
+        let small = b"a".repeat(4096);
+        tokio::fs::create_dir_all(&folder).await.unwrap();
+        for (bytes, shrinks) in [(&source, true), (&noise, false), (&small, false)] {
+            let hash = crate::StorageEngine::content_hash(bytes);
+            for received in [false, true] {
+                if received {
+                    let upload = folder.join("upload.part");
+                    tokio::fs::write(&upload, bytes).await.unwrap();
+                    store.put_file(&hash, &upload).await.unwrap();
+                    assert!(!upload.exists());
+                } else {
+                    store.put(&hash, bytes).await.unwrap();
+                }
+                let stored = store.stored().await.unwrap().remove(0);
+                assert_eq!(
+                    (hash_of(&stored.name), stored.name.ends_with(".gz")),
+                    (Some(hash.as_str()), shrinks)
+                );
+                let taken = std::fs::metadata(&stored.place).unwrap().len();
+                assert!(if shrinks {
+                    taken < 4096
+                } else {
+                    taken == bytes.len() as u64
+                });
+                assert_eq!(store.size(&hash).await.unwrap(), Some(bytes.len() as u64));
+                assert_eq!(&store.read(&hash).await.unwrap(), bytes);
+                assert_eq!(store.read_start(&hash, 10).await.unwrap(), &bytes[..10]);
+                store.remove(&hash).await.unwrap();
+                assert_eq!(store.size(&hash).await.unwrap(), None);
+            }
+        }
+        let _ = tokio::fs::remove_dir_all(folder).await;
+    }
 
     #[tokio::test]
     async fn files_go_to_the_bucket_and_those_on_the_disk_are_still_read() {

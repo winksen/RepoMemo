@@ -623,7 +623,7 @@ async fn a_received_file_is_hashed_as_it_arrives_and_moved_into_the_blob_store()
         .store_staged_blob(staged, Some("application/octet-stream"))
         .await
         .unwrap();
-    assert_eq!(std::fs::read(storage.blob_path_for_hash(&hash)).unwrap(), bytes);
+    assert_eq!(storage.read_blob(&hash).await.unwrap(), bytes);
     assert_eq!(leftovers(), 0, "the received file moved, it was not copied");
 
     // The same content again keeps the one stored file and deletes the received copy.
@@ -633,7 +633,7 @@ async fn a_received_file_is_hashed_as_it_arrives_and_moved_into_the_blob_store()
         .store_staged_blob(again.finish().await.unwrap(), Some("application/octet-stream"))
         .await
         .unwrap();
-    assert_eq!(std::fs::read(storage.blob_path_for_hash(&hash)).unwrap(), bytes);
+    assert_eq!(storage.read_blob(&hash).await.unwrap(), bytes);
     assert_eq!(leftovers(), 0);
 
     // An upload that stops half way, or a received file nobody stores, leaves nothing.
@@ -3165,7 +3165,7 @@ async fn the_database_the_files_and_the_backups_can_sit_in_three_folders() {
     let hash = staged.content_hash.clone();
     storage.store_staged_blob(staged, Some("text/plain")).await.unwrap();
     assert!(storage.blob_path_for_hash(&hash).starts_with(&blobs));
-    assert_eq!(std::fs::read(storage.blob_path_for_hash(&hash)).unwrap(), bytes);
+    assert_eq!(storage.read_blob(&hash).await.unwrap(), bytes);
 
     // The sweep of untracked files leaves a file that is still being received alone.
     let waiting = blobs.join(".incoming").join("upload-waiting.part");

@@ -218,14 +218,10 @@ impl StorageEngine {
                 continue;
             }
             let _guard = self.blob_lock.lock().await;
-            let tracked = !stored.name.contains('.')
-                && self
-                    .db
-                    .read("SELECT COUNT(*) FROM blobs WHERE hash = ?1")
-                    .bind(&stored.name)
-                    .scalar::<i64>()
-                    .await?
-                    > 0;
+            let tracked = match crate::file_store::hash_of(&stored.name) {
+                Some(hash) => self.blob_exists(hash).await?,
+                None => false,
+            };
             if !tracked && self.files.discard(&stored).await.is_ok() {
                 removed += 1;
             }

@@ -606,7 +606,8 @@ async fn copy_bucket(
             let place = Path::new(&hash[0..2]).join(&hash[2..4]);
             let suffix = if cipher.is_some() { SEALED_SUFFIX } else { "" };
             let copy = target.join(&place).join(format!("{hash}{suffix}"));
-            if copy.exists() {
+            // Those of the disk are there already, some of them compressed.
+            if copy.exists() || target.join(&place).join(format!("{hash}.gz{suffix}")).exists() {
                 continue;
             }
             tokio::fs::create_dir_all(target.join(&place)).await?;

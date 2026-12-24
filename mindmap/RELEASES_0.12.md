@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.12 (data foundations)
 
-> **Current:** `V0.12.148` (2026-12-24) · **Next:** the first 🔜 row below
+> **Current:** `V0.12.149` (2026-12-24) · **Next:** the first 🔜 row below
 
 > **Theme:** One storage layer on SQLite and PostgreSQL, safe under many writers, with durable jobs, files that can live elsewhere, and an API a script can rely on · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -172,7 +172,7 @@
 | **V0.12.146** | 🧪 2026-12-24 | DF. Jobs and files | ✨ | File store behind an interface | Put the content-addressed store behind one trait with the disk as first implementation | No behaviour changes and every caller goes through it |
 | **V0.12.147** | 🧪 2026-12-24 | DF. Jobs and files | ✨ | Files in object storage | Add an S3-compatible store with signed requests | Uploads, previews, backups and garbage collection work against a compatible server |
 | **V0.12.148** | 🧪 2026-12-24 | DF. Jobs and files | ✨ | Move files between stores | Add a job that copies files to the other store, verified by hash, with a cut-over | A server moves to object storage while people read |
-| **V0.12.149** | 🔜 | DF. Jobs and files | 🔧 | Files compressed at rest | Compress text files when it saves a tenth or more | A workspace of source code takes measurably less disk and reads the same bytes |
+| **V0.12.149** | 🧪 2026-12-24 | DF. Jobs and files | 🔧 | Files compressed at rest | Compress text files when it saves a tenth or more | A workspace of source code takes measurably less disk and reads the same bytes |
 | **V0.12.150** | 🔜 | DF. Jobs and files | 🔧 | Large uploads in parts | Accept an upload in resumable parts with a check at the end | A 2 GB upload continues after a dropped connection |
 | **V0.12.151** | 🔜 | DF. Jobs and files | 🔧 | Upload limit by kind | Let an administrator set the largest file by kind | The refusal names the limit and who can change it |
 | **V0.12.152** | 🔜 | DF. Jobs and files | 🔧 | Storage used, by kind | Break a workspace's storage into evidence, versions, previews and trash | The four figures add up to the total |

@@ -50,13 +50,9 @@ impl StagedBlobWriter {
 }
 
 impl StagedBlob {
-    /// Puts the received file in its place, on the same volume.
-    pub(crate) async fn move_to(mut self, place: &Path) -> std::io::Result<()> {
-        if let Some(source) = &self.path {
-            tokio::fs::rename(source, place).await?;
-        }
-        self.path = None;
-        Ok(())
+    /// Where it waits.
+    pub(crate) fn path(&self) -> &Path {
+        self.path.as_deref().unwrap_or(Path::new(""))
     }
 }
 
