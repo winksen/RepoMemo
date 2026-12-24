@@ -146,7 +146,9 @@ pub use credentials::{RepoCredentialInfo, RepoSecret, RepoWebhookInfo};
 pub use db::{for_request, Exclusive};
 pub use decisions::DecisionRow;
 pub use directory_imports::ImportedFile;
-pub use environment::{inspect_environment, inspect_environment_split, EnvironmentState};
+pub use environment::{
+    inspect_environment, inspect_environment_split, remember_database, remembered_database, EnvironmentState,
+};
 pub use identity::{
     identity_confirmation_hash, valid_group_role, FlowGate, GroupChange, GroupMapping, GroupSyncPlan, IdentityProvider,
 };

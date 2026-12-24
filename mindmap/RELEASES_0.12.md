@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.12 (data foundations)
 
-> **Current:** `V0.12.109` (2026-12-24) · **Next:** the first 🔜 row below
+> **Current:** `V0.12.110` (2026-12-24) · **Next:** the first 🔜 row below
 
 > **Theme:** One storage layer on SQLite and PostgreSQL, safe under many writers, with durable jobs, files that can live elsewhere, and an API a script can rely on · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -133,7 +133,7 @@
 | **V0.12.107** | 🧪 2026-12-24 | DD. PostgreSQL: running it | ✨ | TLS to the database | Support `require`, `verify-ca` and `verify-full` with a CA file | A server with a wrong certificate is refused with its reason |
 | **V0.12.108** | 🧪 2026-12-24 | DD. PostgreSQL: running it | 🔧 | Database checks before start | `check-config` connects, checks version 15 or later, the extensions, the encoding and the role's rights | Each missing requirement is named in one line with its fix |
 | **V0.12.109** | 🧪 2026-12-24 | DD. PostgreSQL: running it | 🔒 | Least-privilege roles (was V0.11.189) | Run migrations as an owner role and the server as a role without DDL, and refuse a superuser unless told | The guide's roles work and the server refuses to run as superuser |
-| **V0.12.110** | 🔜 | DD. PostgreSQL: running it | ✨ | Setup mode (was V0.11.190) | Start a fresh server with no database in a mode that serves only the setup routes behind the one-time code | No other route answers until a database is chosen |
+| **V0.12.110** | 🧪 2026-12-24 | DD. PostgreSQL: running it | ✨ | Setup mode (was V0.11.190) | The mode exists since the environment menu: a server with no environment answers only `/v1/platform/*` behind the one-time code. Narrowed to what it lacked: a database can be tested there and given to a new environment, which keeps its address sealed | A new environment opens on the PostgreSQL address it was given, and again after a restart |
 | **V0.12.111** | 🔜 | DD. PostgreSQL: running it | ✨ | Setup chooses the database (was V0.11.191) | Add the page: PostgreSQL preselected with *Test connection*, SQLite as the other choice | A fresh server reaches its first administrator on either database |
 | **V0.12.112** | 🔜 | DD. PostgreSQL: running it | 🔧 | Compose stack with PostgreSQL (was V0.11.192) | Add a pinned `postgres` service with volume, health check and generated password; `--sqlite` keeps the one-file setup | `init.sh` and `init.ps1` give a running stack on PostgreSQL |
 | **V0.12.113** | 🔜 | DD. PostgreSQL: running it | 🔧 | Direct installs on PostgreSQL | Take the address in the systemd and Windows service installers and the server MSI | Each installer finishes on an existing database |

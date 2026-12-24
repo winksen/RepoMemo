@@ -243,8 +243,9 @@ pub fn database_tls_warning(url: &str) -> Option<String> {
 /// The oldest PostgreSQL RepoMemo runs on (ADR 0011).
 const OLDEST_POSTGRES: i32 = 15;
 
-/// What the database lacks to hold RepoMemo, one line each with its fix; empty when it can start. Changes nothing.
-pub async fn check_database(url: &str) -> Result<Vec<String>> {
+/// What the database lacks to hold RepoMemo, one line each with its fix; empty when it can start. Changes nothing. A new
+/// environment asks for a database (or schema) with no RepoMemo in it yet.
+pub async fn check_database(url: &str, allow_superuser: bool, must_be_new: bool) -> Result<Vec<String>> {
     let name = database_name(url)?;
     let pool = sqlx::postgres::PgPoolOptions::new()
         .max_connections(1)
@@ -252,9 +253,25 @@ pub async fn check_database(url: &str) -> Result<Vec<String>> {
         .connect(url)
         .await
         .with_context(|| format!("The database {name} could not be opened"))?;
-    let missing = missing_requirements(&pool).await;
+    let mut missing = missing_requirements(&pool).await?;
+    let (superuser, in_use): (bool, bool) =
+        sqlx::query_as("SELECT current_setting('is_superuser') = 'on', to_regclass('_sqlx_migrations') IS NOT NULL")
+            .fetch_one(&pool)
+            .await?;
     pool.close().await;
-    Ok(missing?)
+    if superuser && !allow_superuser {
+        missing.push(
+            "the database's user is a superuser, which RepoMemo does not need; make a user for it, or set REPOMEMO_DATABASE_ALLOW_SUPERUSER=true"
+                .to_owned(),
+        );
+    }
+    if in_use && must_be_new {
+        missing.push(
+            "the database holds a RepoMemo already; name an empty one, or another schema with ?options=-c%20search_path%3D<schema>"
+                .to_owned(),
+        );
+    }
+    Ok(missing)
 }
 
 async fn missing_requirements(pool: &sqlx::postgres::PgPool) -> Result<Vec<String>, sqlx::Error> {

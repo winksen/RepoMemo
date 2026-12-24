@@ -7,9 +7,38 @@
 
 use std::path::Path;
 
+use anyhow::Context;
+
 use sqlx::sqlite::{SqliteConnectOptions, SqlitePoolOptions};
 
 use super::{DATABASE_FILE, MIGRATOR};
+
+/// Holds the address of the environment's PostgreSQL database, sealed with its key, when one was chosen in the setup page.
+const DATABASE_ADDRESS_FILE: &str = "database.sealed";
+/// Binds the sealed address to its purpose.
+const DATABASE_ADDRESS_CONTEXT: &str = "environment/database-address";
+
+/// Keeps the database chosen for the environment in `dir`, sealed: the address holds a password.
+pub fn remember_database(dir: &Path, master_key: Option<&str>, url: &str) -> anyhow::Result<()> {
+    let sealed = crate::secrets::SecretBox::load(dir, master_key)?.seal(url, DATABASE_ADDRESS_CONTEXT)?;
+    let path = dir.join(DATABASE_ADDRESS_FILE);
+    std::fs::write(&path, sealed).with_context(|| format!("{} could not be written", path.display()))?;
+    crate::secrets::restrict_to_owner(&path);
+    Ok(())
+}
+
+/// The database chosen for the environment in `dir`; none is SQLite, in the folder.
+pub fn remembered_database(dir: &Path, master_key: Option<&str>) -> anyhow::Result<Option<String>> {
+    let path = dir.join(DATABASE_ADDRESS_FILE);
+    match std::fs::read_to_string(&path) {
+        Ok(sealed) => crate::secrets::SecretBox::load(dir, master_key)?
+            .open(sealed.trim(), DATABASE_ADDRESS_CONTEXT)
+            .with_context(|| format!("The database address in {} could not be read", path.display()))
+            .map(Some),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(error) => Err(error).with_context(|| format!("{} could not be read", path.display())),
+    }
+}
 
 /// Names tolerated next to nothing else in a folder that still counts as empty.
 const IGNORED_WHEN_EMPTY: &[&str] = &[".gitkeep", ".gitignore", ".DS_Store", "Thumbs.db"];
@@ -44,6 +73,10 @@ pub async fn inspect_environment_split(dir: &Path, database_dir: &Path) -> Envir
 }
 
 async fn inspect(dir: &Path, database_dir: &Path) -> Result<EnvironmentState, String> {
+    // Its database is elsewhere; opening it says what is wrong with it.
+    if dir.join(DATABASE_ADDRESS_FILE).is_file() {
+        return Ok(EnvironmentState::Valid);
+    }
     if database_dir != dir {
         match tokio::fs::metadata(dir).await {
             Ok(metadata) if !metadata.is_dir() => return Err("This is a file, not a folder.".to_owned()),
@@ -168,5 +201,22 @@ mod tests {
         engine.close().await;
         assert_eq!(inspect_environment(&real).await, EnvironmentState::Valid);
         let _ = std::fs::remove_dir_all(real);
+    }
+
+    #[tokio::test]
+    async fn the_database_of_an_environment_is_kept_sealed() {
+        let dir = temp("database-address");
+        std::fs::create_dir_all(&dir).unwrap();
+        assert_eq!(remembered_database(&dir, None).unwrap(), None);
+        let url = "postgres://repomemo:s3cret@db.example.com/team";
+        remember_database(&dir, None, url).unwrap();
+        let kept = std::fs::read_to_string(dir.join(DATABASE_ADDRESS_FILE)).unwrap();
+        assert!(!kept.contains("s3cret") && !kept.contains("example"), "{kept}");
+        assert_eq!(remembered_database(&dir, None).unwrap().as_deref(), Some(url));
+        assert_eq!(inspect_environment(&dir).await, EnvironmentState::Valid);
+        // The key was lost: said, instead of starting an empty SQLite database.
+        std::fs::remove_file(dir.join(crate::SECRET_KEY_FILE_NAME)).unwrap();
+        assert!(remembered_database(&dir, None).is_err());
+        let _ = std::fs::remove_dir_all(dir);
     }
 }

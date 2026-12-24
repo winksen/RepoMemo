@@ -67,17 +67,17 @@ impl CheckReport {
 /// returns the exit code.
 pub fn check_config() -> i32 {
     let config = ServerConfig::from_env();
-    let database_url = config.as_ref().ok().and_then(|config| {
-        // What the schema needs is asked of the role that makes it.
-        config
-            .postgres
-            .owner_url
-            .clone()
-            .or_else(|| config.database_url.clone())
-    });
+    // What the schema needs is asked of the role that makes it, which may be a superuser; the server's own role may not.
+    let database_url = config
+        .as_ref()
+        .ok()
+        .and_then(|config| match &config.postgres.owner_url {
+            Some(owner) => Some((owner.clone(), true)),
+            None => Some((config.database_url.clone()?, config.postgres.allow_superuser)),
+        });
     let mut report = check_config_report(config);
-    if let Some(url) = database_url {
-        database(&url, &mut report);
+    if let Some((url, allow_superuser)) = database_url {
+        database(&url, allow_superuser, &mut report);
     }
     let text = report.render();
     if report.errors.is_empty() {
@@ -89,10 +89,10 @@ pub fn check_config() -> i32 {
 }
 
 /// Connects to PostgreSQL and says what it lacks.
-fn database(url: &str, report: &mut CheckReport) {
+fn database(url: &str, allow_superuser: bool, report: &mut CheckReport) {
     let checked = tokio::runtime::Runtime::new()
         .map_err(anyhow::Error::from)
-        .and_then(|runtime| runtime.block_on(repomemo_storage::check_database(url)));
+        .and_then(|runtime| runtime.block_on(repomemo_storage::check_database(url, allow_superuser, false)));
     match checked {
         Ok(missing) if missing.is_empty() => report
             .lines

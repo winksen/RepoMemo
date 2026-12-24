@@ -42,7 +42,10 @@ use axum::{
     routing::{get, post},
     Json, Router,
 };
-use repomemo_storage::{inspect_environment, inspect_environment_split, EnvironmentState};
+use repomemo_storage::{
+    check_database, database_name, inspect_environment, inspect_environment_split, remember_database,
+    remembered_database, EnvironmentState,
+};
 use serde::{Deserialize, Serialize};
 use tokio::sync::{Mutex, RwLock};
 use tower::ServiceExt;
@@ -306,6 +309,10 @@ impl Host {
             .to_owned();
         let mut scoped = self.config.clone();
         scoped.data_dir = Some(dir.to_path_buf());
+        // Chosen when the environment was created (V0.12.110); the server's own setting comes first.
+        if scoped.database_url.is_none() {
+            scoped.database_url = remembered_database(dir, scoped.secret_key.as_deref())?;
+        }
         // The platform code also opens the first-run onboarding of a new environment.
         scoped.setup_code.get_or_insert_with(|| self.code.clone());
         let (state, tasks) = build_state(&scoped, Arc::downgrade(self)).await?;
@@ -393,6 +400,7 @@ impl Host {
             .route("/v1/platform", get(status))
             .route("/v1/platform/environments/list", post(list))
             .route("/v1/platform/environments/create", post(create))
+            .route("/v1/platform/environments/database", post(test_database))
             .route("/v1/platform/environments/attach", post(attach))
             .layer(axum::middleware::from_fn_with_state(
                 crate::security::HeaderPolicy {
@@ -450,6 +458,22 @@ impl Host {
             ));
         }
         Ok(())
+    }
+
+    /// Whether a database can hold a new environment.
+    async fn new_database(&self, url: &str) -> Result<DatabaseCheck, ApiError> {
+        if self.config.database_url.is_some() {
+            return Err(ApiError::conflict(
+                "This server's database is set by REPOMEMO_DATABASE_URL, so it cannot be chosen here.",
+            ));
+        }
+        let refused = |error: anyhow::Error| ApiError::bad_request(format!("{error:#}"));
+        Ok(DatabaseCheck {
+            database: database_name(url).map_err(refused)?,
+            missing: check_database(url, self.config.postgres.allow_superuser, true)
+                .await
+                .map_err(refused)?,
+        })
     }
 
     /// What the folder holds. With PostgreSQL the database is not in it, and opening it says what is wrong with it.
@@ -592,11 +616,45 @@ struct EnvironmentRequest {
     name: String,
 }
 
+#[derive(Deserialize)]
+struct DatabaseRequest {
+    code: String,
+    database_url: String,
+}
+
+#[derive(Serialize)]
+struct DatabaseCheck {
+    /// The database as it may be shown: without its password.
+    database: String,
+    /// What it lacks for a new environment, one line each with its fix; empty when it can be used.
+    missing: Vec<String>,
+}
+
+/// *Test connection* of the environment page: connects to a PostgreSQL database and changes nothing.
+async fn test_database(
+    State(host): State<Arc<Host>>,
+    Peer(client): Peer,
+    Json(request): Json<DatabaseRequest>,
+) -> Result<Json<DatabaseCheck>, ApiError> {
+    host.check_code(&client, &request.code)?;
+    host.require_detached().await?;
+    host.new_database(request.database_url.trim()).await.map(Json)
+}
+
+#[derive(Deserialize)]
+struct CreateRequest {
+    code: String,
+    name: String,
+    /// A PostgreSQL address; none keeps the database in the folder, on SQLite.
+    #[serde(default)]
+    database_url: Option<String>,
+}
+
 /// Creates `workspace-data/<name>` and attaches it.
 async fn create(
     State(host): State<Arc<Host>>,
     Peer(client): Peer,
-    Json(request): Json<EnvironmentRequest>,
+    Json(request): Json<CreateRequest>,
 ) -> Result<(StatusCode, Json<PlatformStatus>), ApiError> {
     host.check_code(&client, &request.code)?;
     host.require_detached().await?;
@@ -607,7 +665,25 @@ async fn create(
             "A folder with this name exists already. Choose it from the list instead.",
         ));
     }
+    let database_url = request
+        .database_url
+        .as_deref()
+        .map(str::trim)
+        .filter(|url| !url.is_empty());
+    if let Some(url) = database_url {
+        let check = host.new_database(url).await?;
+        if !check.missing.is_empty() {
+            return Err(ApiError::bad_request(format!(
+                "{} cannot be used: {}",
+                check.database,
+                check.missing.join("; ")
+            )));
+        }
+    }
     tokio::fs::create_dir_all(&dir).await.map_err(ApiError::internal)?;
+    if let Some(url) = database_url {
+        remember_database(&dir, host.config.secret_key.as_deref(), url).map_err(ApiError::internal)?;
+    }
     if let Err(error) = host.attach_dir(&dir).await {
         let _ = tokio::fs::remove_dir(&dir).await;
         return Err(ApiError::internal(format!("{error:#}")));
@@ -794,6 +870,27 @@ mod tests {
             let (status, _) = call(&app, "POST", "/v1/platform/environments/create", Some(&body)).await;
             assert_eq!(status, StatusCode::BAD_REQUEST, "{name}");
         }
+    }
+
+    #[tokio::test]
+    async fn a_database_is_tested_behind_the_code_and_a_wrong_one_makes_no_folder() {
+        let mut config = ServerConfig::for_test(std::env::temp_dir()).on_sqlite();
+        config.data_dir = None;
+        config.setup_code = Some("ABCD-EFGH-JKLM".to_owned());
+        let app = crate::router(config).await.unwrap();
+        let ask = |code: &str| format!(r#"{{"code":"{code}","database_url":"mysql://repomemo:s3cret@db/team"}}"#);
+        let path = "/v1/platform/environments/database";
+        let (status, _) = call(&app, "POST", path, Some(&ask("WRNG-WRNG-WRNG"))).await;
+        assert_eq!(status, StatusCode::FORBIDDEN);
+        let (status, body) = call(&app, "POST", path, Some(&ask("ABCD-EFGH-JKLM"))).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST);
+        assert!(!body.to_string().contains("s3cret"), "{body}");
+
+        let name = format!("no-database-{}", uuid::Uuid::new_v4().simple());
+        let body = format!(r#"{{"code":"ABCD-EFGH-JKLM","name":"{name}","database_url":"mysql://db/team"}}"#);
+        let (status, _) = call(&app, "POST", "/v1/platform/environments/create", Some(&body)).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST);
+        assert!(!environments_root().unwrap().join(name).exists());
     }
 
     #[tokio::test]
