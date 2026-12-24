@@ -160,6 +160,7 @@ pub use memory_revisions::{
 pub use mentions::{MentionRow, MentionWrite, WorkspaceFileIndex};
 pub use mfa::recovery_code_hash;
 pub use milestones::NewMilestone;
+pub use move_to_postgres::{plan_move, MovePlan};
 pub use organization_cairn::{
     Guardrails, OrganizationCairnPolicy, OrganizationCairnSettings, AGENT_MODES, DEFAULT_MAX_CHANGES, MAX_DAILY_RUNS,
     MAX_DAILY_TOKENS, MAX_MONTHLY_TOKENS, MAX_RETENTION_DAYS, ORGANIZATION_MODELS_MAX,
@@ -186,6 +187,7 @@ pub use task_references::MAX_TASK_REFERENCES;
 pub use task_reminders::TaskReminderCandidate;
 pub use workflow::MAX_CUSTOM_STATES;
 pub use workspace_cairn::{WorkspaceCairnPolicy, WorkspaceCairnSettings};
+mod move_to_postgres;
 mod newer;
 mod pg_tools;
 pub use search_feedback::{StoredSearchFeedback, CLOSED_RETENTION_DAYS, MAX_OPEN_PER_USER, OPEN_RETENTION_DAYS};

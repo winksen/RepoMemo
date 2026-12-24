@@ -471,6 +471,8 @@ reader). Do not set them. The performance runs read `REPOMEMO_PERF_PASSAGES`,
 
 **Health check (V0.4.8).** `repomemo-server --health` asks the server on this machine (the address in `REPOMEMO_SERVER_ADDR`, with an all-interfaces address asked on the loopback) for `/health/ready` and exits `0` when it answers 200, else `1`. It is the container's health check, so the image needs no `curl`.
 
+**Moving to PostgreSQL (V0.12.120).** `repomemo-server migrate-db --to <address>`, or `--to-file FILE` so that the password is not on the command line, reads the environment named by `REPOMEMO_SERVER_DATA_DIR` and an empty PostgreSQL database, prints every table with its rows and what stands in the way, and changes nothing. It exits 1 when something does.
+
 **Checking a configuration (V0.4.2).** `repomemo-server --check-config` reads the environment as a start would, prints what it would use with the secrets hidden, checks that the data folder exists and is writable (or can be created), and exits without serving: `0` the configuration can start, `1` it is invalid, `2` the data folder cannot be used. In a container: `docker compose run --rm server --check-config`.
 
 | Variable | Default | What it does |

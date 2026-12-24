@@ -38,6 +38,10 @@ fn main() {
     if arguments.first().map(String::as_str) == Some("restore-backup") {
         std::process::exit(repomemo_server::restore_command(&arguments[1..]));
     }
+    // `migrate-db --to <address>` moves the SQLite database to PostgreSQL (V0.12.120).
+    if arguments.first().map(String::as_str) == Some("migrate-db") {
+        std::process::exit(repomemo_server::migrate_db_command(&arguments[1..]));
+    }
     // `service install|uninstall|run` is the Windows service (V0.4.33).
     if arguments.first().map(String::as_str) == Some("service") {
         std::process::exit(repomemo_server::service_command(&arguments[1..]));
