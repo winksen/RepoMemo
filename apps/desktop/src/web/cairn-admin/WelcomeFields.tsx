@@ -2,6 +2,7 @@ import type { Welcome } from "../../types";
 import { Field } from "../../components/ui/field";
 import { Input } from "../../components/ui/input";
 import { Textarea } from "../../components/ui/textarea";
+import { GREETING_CHARS } from "../../lib/limits";
 
 /** The questions as one per line, and back: blanks and repeats are dropped, and the most is six. */
 export function questionsFromText(text: string): string[] {
@@ -24,7 +25,7 @@ export function sameWelcome(left: Welcome | undefined, right: Welcome | undefine
  */
 export function WelcomeFields({ disabled, onChange, value }: { disabled?: boolean; onChange: (next: Welcome) => void; value: Welcome }) {
   return <>
-    <Field hint="One line where CAIRN says hello, at most 120 characters. Empty keeps the standard one." label="Greeting"><Input disabled={disabled} maxLength={120} onChange={(event) => onChange({ ...value, greeting: event.target.value })} value={value.greeting} /></Field>
+    <Field hint="One line where CAIRN says hello, at most 120 characters. Empty keeps the standard one." label="Greeting"><Input disabled={disabled} maxLength={GREETING_CHARS} onChange={(event) => onChange({ ...value, greeting: event.target.value })} value={value.greeting} /></Field>
     <Field hint="One question per line, up to six, each at most 140 characters. They replace the template's suggested questions." label="Starter questions"><Textarea disabled={disabled} onChange={(event) => onChange({ ...value, questions: event.target.value.split(String.fromCharCode(10)) })} rows={4} value={value.questions.join(String.fromCharCode(10))} /></Field>
   </>;
 }

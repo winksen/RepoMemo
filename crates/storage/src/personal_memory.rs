@@ -8,7 +8,7 @@ use super::*;
 /// The most entries a person has.
 pub const PERSONAL_MEMORY_ENTRIES: usize = 40;
 /// The most characters of an entry.
-pub const PERSONAL_MEMORY_CHARS: usize = 280;
+pub const PERSONAL_MEMORY_CHARS: usize = repomemo_domain::limits::PERSONAL_MEMORY_CHARS;
 
 /// What an entry may say: one line of text, not empty and within the bound.
 fn clean_entry(text: &str) -> Result<String> {

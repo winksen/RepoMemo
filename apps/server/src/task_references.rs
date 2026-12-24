@@ -35,7 +35,7 @@ pub(crate) fn check_task_reference_input(kind: &str, note: &str) -> Result<Strin
         return Err(ApiError::bad_request("The kind must be evidence or memory_card."));
     }
     let note = note.trim().to_owned();
-    if note.chars().count() > 500 {
+    if note.chars().count() > repomemo_domain::limits::NOTE_CHARS {
         return Err(ApiError::bad_request("A note cannot exceed 500 characters."));
     }
     Ok(note)

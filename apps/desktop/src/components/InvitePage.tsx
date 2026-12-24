@@ -13,6 +13,7 @@ import { SkeletonForm } from "./ui/skeleton";
 import { showToast } from "./ui/toast";
 import { ICON_SIZE } from "./ui/icon";
 import { apiMessage, formatTime } from "../web/format";
+import { NAME_CHARS } from "../lib/limits";
 
 /** Where to go once the invitation is accepted. */
 export function invitationDestination(accepted: AcceptedInvitation): string {
@@ -133,7 +134,7 @@ export function InvitePage({
             <p>{preview.account_exists ? `An account exists for ${preview.email}. Sign in and you join ${place} right away.` : `Your account uses ${preview.email}. You join ${place} as soon as it is created.`}</p>
           </div>
           <form className="shared-auth-form" onSubmit={signInAndJoin}>
-            {preview.account_exists ? null : <Field label="Display name" required><Input autoComplete="name" maxLength={120} onChange={(event) => setDisplayName(event.target.value)} placeholder="Ada Lovelace" value={displayName} /></Field>}
+            {preview.account_exists ? null : <Field label="Display name" required><Input autoComplete="name" maxLength={NAME_CHARS} onChange={(event) => setDisplayName(event.target.value)} placeholder="Ada Lovelace" value={displayName} /></Field>}
             <Field label="Email"><Input autoComplete="email" readOnly type="email" value={preview.email} /></Field>
             <Field label="Password" required><Input autoComplete={preview.account_exists ? "current-password" : "new-password"} minLength={12} onChange={(event) => setPassword(event.target.value)} placeholder="At least 12 characters" type="password" value={password} /></Field>
             <Button busy={isBusy} type="submit" variant="main"><ArrowRight size={ICON_SIZE.md} /> {preview.account_exists ? "Sign in and join" : "Create account and join"}</Button>

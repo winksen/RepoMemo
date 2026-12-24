@@ -4,7 +4,7 @@
 use crate::*;
 use repomemo_domain::{TaskLabel, TaskLabelTag, LABEL_COLOR_NAMES};
 
-const MAX_NAME_CHARS: usize = 40;
+const MAX_NAME_CHARS: usize = repomemo_domain::limits::LABEL_CHARS;
 
 fn clean_label(request: SaveTaskLabelRequest) -> Result<(String, String), ApiError> {
     let name = request.name.split_whitespace().collect::<Vec<_>>().join(" ");

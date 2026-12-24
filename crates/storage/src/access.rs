@@ -377,7 +377,7 @@ impl StorageEngine {
         workspaces: Option<&[String]>,
     ) -> Result<(PersonalAccessToken, String)> {
         let name = name.trim();
-        if name.is_empty() || name.chars().count() > 80 {
+        if name.is_empty() || name.chars().count() > repomemo_domain::limits::SHORT_NAME_CHARS {
             repomemo_domain::bail_invalid!("Token name must be between 1 and 80 characters.");
         }
         if !matches!(scope, "read" | "write" | "admin" | "system" | "mcp") {

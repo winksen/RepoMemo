@@ -25,7 +25,7 @@ use crate::{
 
 /// What marks a reply written with personal memory in front of the model (V0.11.41); the client counts these before a chat is shared.
 const PERSONAL_MEMORY_NOTE: &str = "Written with your personal memory in mind: it may restate your preferences.";
-const MAX_TITLE_CHARS: usize = 120;
+const MAX_TITLE_CHARS: usize = repomemo_domain::limits::NAME_CHARS;
 
 #[derive(Debug, Serialize)]
 pub(crate) struct AgentCapabilitiesResponse {

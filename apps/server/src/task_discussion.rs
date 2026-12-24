@@ -5,7 +5,7 @@
 use crate::*;
 use repomemo_domain::{TaskComment, TaskWatch};
 
-const MAX_COMMENT_CHARS: usize = 5_000;
+const MAX_COMMENT_CHARS: usize = repomemo_domain::limits::BODY_CHARS;
 
 fn clean_comment(body: &str) -> Result<String, ApiError> {
     let body = body.trim().to_owned();

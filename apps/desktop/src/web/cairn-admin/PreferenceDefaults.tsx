@@ -1,6 +1,7 @@
 import { Dropdown } from "../../components/ui/dropdown";
 import { Field } from "../../components/ui/field";
 import { Input } from "../../components/ui/input";
+import { LANGUAGE_CHARS } from "../../lib/limits";
 
 export interface PreferenceDefaultsValue {
   language?: string | null;
@@ -18,7 +19,7 @@ const MODES = [{ label: "No default", value: NONE }, { label: "Agent", value: "a
 export function PreferenceDefaults({ disabled, onChange, value }: { disabled?: boolean; onChange: (next: PreferenceDefaultsValue) => void; value: PreferenceDefaultsValue }) {
   return <>
     <p className="shared-eyebrow">Defaults for people who have not chosen</p>
-    <Field hint="For example French. A person's own choice in their profile wins." label="Answer language"><Input disabled={disabled} maxLength={40} onChange={(event) => onChange({ ...value, language: event.target.value })} value={value.language ?? ""} /></Field>
+    <Field hint="For example French. A person's own choice in their profile wins." label="Answer language"><Input disabled={disabled} maxLength={LANGUAGE_CHARS} onChange={(event) => onChange({ ...value, language: event.target.value })} value={value.language ?? ""} /></Field>
     <Field label="Length of answers"><Dropdown aria-label="Default length of answers" disabled={disabled} onValueChange={(next) => onChange({ ...value, length: next === NONE ? null : next })} options={LENGTHS} value={value.length ?? NONE} /></Field>
     <Field label="Steps under an answer"><Dropdown aria-label="Default for the steps under an answer" disabled={disabled} onValueChange={(next) => onChange({ ...value, steps_open: next === NONE ? null : next === "open" })} options={STEPS} value={value.steps_open == null ? NONE : value.steps_open ? "open" : "closed"} /></Field>
     <Field hint="Where a workspace's model can run in both." label="Agent or Jobs"><Dropdown aria-label="Default mode" disabled={disabled} onValueChange={(next) => onChange({ ...value, mode: next === NONE ? null : next })} options={MODES} value={value.mode ?? NONE} /></Field>

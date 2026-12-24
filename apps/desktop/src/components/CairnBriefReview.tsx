@@ -12,9 +12,10 @@ import { SkeletonDocument } from "./ui/skeleton";
 import { Textarea } from "./ui/textarea";
 import { showToast } from "./ui/toast";
 import { formatNumber } from "../lib/locale";
+import { BRIEF_SECTION_CHARS } from "../lib/limits";
 
 /** The most characters of one section; the server says the same. */
-const SECTION_CHARS = 900;
+const SECTION_CHARS = BRIEF_SECTION_CHARS;
 
 /**
  * An administrator reads CAIRN's brief of a workspace before CAIRN opens there (V0.9.160): each section with the sources it rests on,

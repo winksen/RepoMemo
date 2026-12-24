@@ -12,6 +12,7 @@ import { invalidateKeys, workspaceInvalidation, workspaceKeys } from "../lib/que
 import { createSharedTaskLabel, deleteSharedTaskLabel, LABEL_COLOR_NAMES, listSharedTaskLabels, mergeSharedTaskLabels, setSharedTaskLabels, updateSharedTaskLabel, type TaskLabel } from "../lib/sharedApi";
 import { useServerState } from "../lib/useServerState";
 import { apiMessage } from "./format";
+import { LABEL_CHARS } from "../lib/limits";
 
 /** The labels of a workspace (V0.11.13). */
 export function useTaskLabels(accessToken: string, workspaceId: string) {
@@ -90,7 +91,7 @@ export function TaskLabelManager({ accessToken, canWrite, isAdmin, workspaceId }
       ))}</ul> : <p className="shared-muted-copy">No labels yet. A label names a kind of work, such as Bug or Docs.</p>}
       {editing ? (
         <div className="shared-task-label-edit">
-          <Field label="Name"><Input maxLength={40} onChange={(event) => setEditName(event.target.value)} value={editName} /></Field>
+          <Field label="Name"><Input maxLength={LABEL_CHARS} onChange={(event) => setEditName(event.target.value)} value={editName} /></Field>
           <Field label="Colour">{(control) => <Dropdown id={control.id} onValueChange={setEditColor} options={colorOptions} value={editColor} />}</Field>
           <Button busy={busy} disabled={!editName.trim()} onClick={() => void save()} type="button" variant="main">Save label</Button>
           <Button onClick={() => setEditing(null)} type="button" variant="secondary">Cancel</Button>
@@ -103,7 +104,7 @@ export function TaskLabelManager({ accessToken, canWrite, isAdmin, workspaceId }
       ) : null}
       {canWrite ? (
         <div className="shared-task-label-edit">
-          <Field label="New label"><Input maxLength={40} onChange={(event) => setName(event.target.value)} placeholder="For example, Bug" value={name} /></Field>
+          <Field label="New label"><Input maxLength={LABEL_CHARS} onChange={(event) => setName(event.target.value)} placeholder="For example, Bug" value={name} /></Field>
           <Field label="Colour">{(control) => <Dropdown id={control.id} onValueChange={setColor} options={colorOptions} value={color} />}</Field>
           <Button busy={busy} disabled={!name.trim()} onClick={() => void create()} type="button" variant="secondary">Create label</Button>
         </div>

@@ -9,8 +9,8 @@ use crate::recurring::{check_schedule, occurrence_dates};
 
 /// The most routines a workspace has, the characters of a title and of a prompt, and the failures in a row that pause a routine.
 pub const ROUTINES_MAX: i64 = 10;
-pub const ROUTINE_TITLE_CHARS: usize = 80;
-pub const ROUTINE_PROMPT_CHARS: usize = 2_000;
+pub const ROUTINE_TITLE_CHARS: usize = repomemo_domain::limits::SHORT_NAME_CHARS;
+pub const ROUTINE_PROMPT_CHARS: usize = repomemo_domain::limits::ROUTINE_PROMPT_CHARS;
 pub const ROUTINE_FAILURES_MAX: i64 = 3;
 
 /// A routine to make.

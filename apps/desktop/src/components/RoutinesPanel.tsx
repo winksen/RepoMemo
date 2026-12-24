@@ -13,6 +13,7 @@ import { Input } from "./ui/input";
 import { Textarea } from "./ui/textarea";
 import { showToast } from "./ui/toast";
 import { LearnMore } from "./ui/learn-more";
+import { ROUTINE_PROMPT_CHARS, SHORT_NAME_CHARS } from "../lib/limits";
 
 const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
@@ -77,8 +78,8 @@ export function RoutinesPanel({ accessToken, canWrite, workspaceId }: { accessTo
     </li>)}</ul> : <p className="shared-muted-copy">No routine yet.</p>}
     {canWrite ? <form onSubmit={(event) => { event.preventDefault(); create(); }}>
       <Button onClick={() => { setTitle("Review what is waiting"); setPrompt("Look at the files marked as needing review. For each of the first five, review it and tell me what changed since it was last verified and which state you would give it, with your reasons."); setWhen("weekly"); }} type="button" variant="secondary">Use the review template</Button>
-      <Field label="Title"><Input maxLength={80} onChange={(event) => setTitle(event.target.value)} value={title} /></Field>
-      <Field label="What to ask"><Textarea maxLength={2000} onChange={(event) => setPrompt(event.target.value)} rows={3} value={prompt} /></Field>
+      <Field label="Title"><Input maxLength={SHORT_NAME_CHARS} onChange={(event) => setTitle(event.target.value)} value={title} /></Field>
+      <Field label="What to ask"><Textarea maxLength={ROUTINE_PROMPT_CHARS} onChange={(event) => setPrompt(event.target.value)} rows={3} value={prompt} /></Field>
       <Field label="Run">{(control) => <Dropdown id={control.id} onValueChange={setWhen} options={[{ label: "Every day", value: "daily" }, { label: "Every week", value: "weekly" }, { label: "Every month", value: "monthly" }, { label: "When files are indexed", value: "files_indexed" }, { label: "When a file is marked outdated", value: "file_outdated" }]} value={when} />}</Field>
       {when === "monthly" ? <Field label="On day of the month (1 to 28)">{(control) => <Dropdown id={control.id} onValueChange={setDay} options={Array.from({ length: 28 }, (_, index) => ({ label: String(index + 1), value: String(index + 1) }))} value={day} />}</Field> : when === "daily" ? null : when === "weekly" ? <Field label="Every week on">{(control) => <Dropdown id={control.id} onValueChange={setWeekday} options={WEEKDAYS.map((name, index) => ({ label: name, value: String(index) }))} value={weekday} />}</Field> : <p className="shared-muted-copy">At most once every 15 minutes, told which files are new.</p>}
       <Button busy={busy} disabled={!title.trim() || !prompt.trim()} type="submit" variant="main">Make the routine</Button>

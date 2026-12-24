@@ -11,6 +11,7 @@ import { useServerState } from "../lib/useServerState";
 import { TASK_COLUMNS } from "./constants";
 import { apiMessage } from "./format";
 import { LearnMore } from "../components/ui/learn-more";
+import { LABEL_CHARS } from "../lib/limits";
 
 export function useWorkflow(accessToken: string, workspaceId: string) {
   return useServerState<WorkflowStateView[]>({ key: workspaceKeys.workflow(workspaceId), fetch: () => listSharedWorkflow(accessToken, workspaceId), initial: [] });
@@ -76,12 +77,12 @@ export function WorkflowStates({ accessToken, workspaceId }: { accessToken: stri
         </li>
       ))}</ul>
       <div className="shared-task-label-edit">
-        <Field label="New state"><Input maxLength={40} onChange={(event) => setName(event.target.value)} placeholder="For example, Review" value={name} /></Field>
+        <Field label="New state"><Input maxLength={LABEL_CHARS} onChange={(event) => setName(event.target.value)} placeholder="For example, Review" value={name} /></Field>
         <Field label="Counts as">{(control) => <Dropdown id={control.id} onValueChange={setCategory} options={CATEGORY_OPTIONS} value={category} />}</Field>
         <Button busy={busy} disabled={!name.trim() || named.length >= 20} onClick={() => void add()} type="button" variant="secondary">Add state</Button>
       </div>
       <Dialog footer={<><DialogCancel onClick={() => setEditing(null)} /><Button busy={busy} disabled={!editName.trim()} type="submit" variant="main">Save state</Button></>} onClose={() => setEditing(null)} onSubmit={() => void save()} open={editing !== null} title="Edit the state">
-        <Field label="Name" required><Input maxLength={40} onChange={(event) => setEditName(event.target.value)} value={editName} /></Field>
+        <Field label="Name" required><Input maxLength={LABEL_CHARS} onChange={(event) => setEditName(event.target.value)} value={editName} /></Field>
         <Field label="Counts as">{(control) => <Dropdown id={control.id} onValueChange={setEditCategory} options={CATEGORY_OPTIONS} value={editCategory} />}</Field>
       </Dialog>
       <Dialog

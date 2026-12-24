@@ -9,6 +9,7 @@ import { showToast } from "../../components/ui/toast";
 import { ICON_SIZE } from "../../components/ui/icon";
 import { apiMessage } from "../format";
 import { StepHeading } from "./StepFrame";
+import { NAME_CHARS } from "../../lib/limits";
 
 export function AdminStep({ code, onBack, onCodeRejected, onCreated }: { code: string; onBack: () => void; onCodeRejected: () => void; onCreated: (accessToken: string) => void }) {
   const [displayName, setDisplayName] = useState("");
@@ -35,7 +36,7 @@ export function AdminStep({ code, onBack, onCodeRejected, onCreated }: { code: s
       Use an address you keep long-term and a strong password: this account can change everything on the server.
     </StepHeading>
     <form className="shared-setup-form" onSubmit={submit}>
-      <Field label="Name" required><Input autoComplete="name" autoFocus maxLength={120} onChange={(event) => setDisplayName(event.target.value)} placeholder="Ada Lovelace" value={displayName} /></Field>
+      <Field label="Name" required><Input autoComplete="name" autoFocus maxLength={NAME_CHARS} onChange={(event) => setDisplayName(event.target.value)} placeholder="Ada Lovelace" value={displayName} /></Field>
       <Field label="Email" required><Input autoComplete="email" onChange={(event) => setEmail(event.target.value)} placeholder="admin@company.com" type="email" value={email} /></Field>
       <Field label="Password" required><Input autoComplete="new-password" minLength={12} onChange={(event) => setPassword(event.target.value)} placeholder="At least 12 characters" type="password" value={password} /></Field>
       <Field label="Confirm password" required><Input autoComplete="new-password" minLength={12} onChange={(event) => setConfirmation(event.target.value)} type="password" value={confirmation} /></Field>

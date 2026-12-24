@@ -23,6 +23,7 @@ import { ProjectUpdates } from "./ProjectUpdates";
 import { SharedRecordLayout } from "./MemoryCardDetail";
 import { projectProgress, projectStatusLabel } from "./workspace/ProjectsSection";
 import { useMembers } from "./workspace/data";
+import { NAME_CHARS } from "../lib/limits";
 
 const NO_OWNER = "__none__";
 const STATUSES = [{ label: "Active", value: "active" }, { label: "On hold", value: "on_hold" }, { label: "Done", value: "done" }];
@@ -122,7 +123,7 @@ export function SharedProjectPage({ accessToken, apiAvailable, onBack, onOpenArt
           <h2>Project</h2>
           {canWrite && !archived ? (
             <form className="shared-record-edit-form" onSubmit={(event) => void save(event)}>
-              <Field label="Name" required><Input maxLength={80} onChange={(event) => setForm({ ...form, name: event.target.value })} value={form.name} /></Field>
+              <Field label="Name" required><Input maxLength={NAME_CHARS} onChange={(event) => setForm({ ...form, name: event.target.value })} value={form.name} /></Field>
               <Field label="Goal"><Textarea onChange={(event) => setForm({ ...form, goal: event.target.value })} value={form.goal} /></Field>
               <div className="shared-task-create-fields">
                 <Field label="Status">{(control) => <Dropdown id={control.id} onValueChange={(value) => setForm({ ...form, status: value })} options={STATUSES} value={form.status} />}</Field>

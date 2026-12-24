@@ -7,6 +7,7 @@ import { Input } from "./ui/input";
 import { showToast } from "./ui/toast";
 import { ICON_SIZE } from "./ui/icon";
 import { apiMessage } from "../web/format";
+import { NOTE_CHARS } from "../lib/limits";
 
 /**
  * "Not what you needed? Tell the owners" (V0.6.25). It sends what was searched for, and optionally the result that did not
@@ -38,7 +39,7 @@ export function SearchFeedbackButton({ accessToken, artifactId, query, workspace
   return (
     <form className="rm-search-feedback-form" onSubmit={(event) => { event.preventDefault(); void send(); }}>
       <p className="shared-muted-copy">The owners will see “{query}”{artifactId ? " and the result that did not help" : ""}. It is removed 30 days after it is answered, or after 180 days if nobody answers.</p>
-      <Field label="What were you hoping to find?" optional><Input maxLength={500} onChange={(event) => setNote(event.target.value)} value={note} /></Field>
+      <Field label="What were you hoping to find?" optional><Input maxLength={NOTE_CHARS} onChange={(event) => setNote(event.target.value)} value={note} /></Field>
       <div className="shared-detail-actions">
         <Button busy={isSending} type="submit" variant="main">Send</Button>
         <Button disabled={isSending} onClick={() => setIsOpen(false)} type="button" variant="secondary">Cancel</Button>

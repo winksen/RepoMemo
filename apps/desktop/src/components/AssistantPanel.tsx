@@ -53,6 +53,7 @@ import { AnswerActions } from "./AnswerActions";
 import { sendsMessage } from "../lib/shortcuts";
 import { announce, spokenText } from "../lib/announce";
 import { formatNumber } from "../lib/locale";
+import { NAME_CHARS } from "../lib/limits";
 
 /** A new line, for the fields an ability asks. */
 const NL = String.fromCharCode(10);
@@ -616,7 +617,7 @@ export function AssistantPanel({ accessToken, composerHeader, hideChatList = fal
 
   const dialog = chatDialog?.kind === "rename"
     ? <Dialog footer={<><DialogCancel onClick={() => setChatDialog(null)} /><Button busy={isSavingChat} disabled={!renameValue.trim()} type="submit" variant="main">Rename</Button></>} onClose={() => setChatDialog(null)} onSubmit={() => { if (renameValue.trim()) void renameChat(chatDialog.conversation); }} open title="Rename chat">
-      <Field label="Chat name" required><Input maxLength={120} onChange={(event) => setRenameValue(event.target.value)} value={renameValue} /></Field>
+      <Field label="Chat name" required><Input maxLength={NAME_CHARS} onChange={(event) => setRenameValue(event.target.value)} value={renameValue} /></Field>
     </Dialog>
     : chatDialog?.kind === "delete"
       ? <Dialog description={<>Delete <strong>{chatDialog.conversation.title}</strong> and its {chatDialog.conversation.turn_count} {chatDialog.conversation.turn_count === 1 ? "message" : "messages"}? This cannot be undone.</>} footer={<><DialogCancel onClick={() => setChatDialog(null)} /><Button busy={isSavingChat} onClick={() => void deleteChat(chatDialog.conversation)} variant="danger">Delete chat</Button></>} onClose={() => setChatDialog(null)} open title="Delete chat" />

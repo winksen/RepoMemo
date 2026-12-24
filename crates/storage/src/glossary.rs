@@ -10,11 +10,11 @@ pub const GLOSSARY_MAX_TERMS: i64 = 2000;
 /// A term as written, checked: trimmed, within bounds, with its synonyms free of repeats.
 pub fn clean_term(term: &str, synonyms: &[String], definition: &str) -> Result<(String, Vec<String>, String)> {
     let term = term.split_whitespace().collect::<Vec<_>>().join(" ");
-    if term.is_empty() || term.chars().count() > 80 {
+    if term.is_empty() || term.chars().count() > repomemo_domain::limits::SHORT_NAME_CHARS {
         repomemo_domain::bail_invalid!("A term is one to 80 characters.");
     }
     let definition = definition.trim().to_owned();
-    if definition.chars().count() > 1000 {
+    if definition.chars().count() > repomemo_domain::limits::GLOSSARY_DEFINITION_CHARS {
         repomemo_domain::bail_invalid!("A definition is at most 1000 characters.");
     }
     let mut kept: Vec<String> = Vec::new();
@@ -26,7 +26,7 @@ pub fn clean_term(term: &str, synonyms: &[String], definition: &str) -> Result<(
         {
             continue;
         }
-        if synonym.chars().count() > 80 {
+        if synonym.chars().count() > repomemo_domain::limits::SHORT_NAME_CHARS {
             repomemo_domain::bail_invalid!("A synonym is at most 80 characters.");
         }
         kept.push(synonym);

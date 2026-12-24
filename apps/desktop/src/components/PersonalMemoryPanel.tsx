@@ -16,6 +16,7 @@ import { Input } from "./ui/input";
 import { PanelHeading } from "./ui/panel-heading";
 import { showToast } from "./ui/toast";
 import { ASSISTANT_NAME } from "../lib/assistantName";
+import { PERSONAL_MEMORY_CHARS } from "../lib/limits";
 
 /** What CAIRN remembers about the person (V0.9.51): their entries to read, add, edit and delete, and a switch. It is read into their own requests only. */
 export function PersonalMemoryPanel({ accessToken }: { accessToken: string }) {
@@ -43,7 +44,7 @@ export function PersonalMemoryPanel({ accessToken }: { accessToken: string }) {
       {memory.entries.length ? <ul className="shared-personal-memory">{memory.entries.map((entry) => <li key={entry.id}>
         {editing?.id === entry.id
           ? <form onSubmit={(event) => { event.preventDefault(); void act(async () => { await updatePersonalMemory(accessToken, entry.id, editing.text); setEditing(null); }, "The entry could not be saved."); }}>
-              <Field label="Entry"><Input maxLength={280} onChange={(event) => setEditing({ id: entry.id, text: event.target.value })} value={editing.text} /></Field>
+              <Field label="Entry"><Input maxLength={PERSONAL_MEMORY_CHARS} onChange={(event) => setEditing({ id: entry.id, text: event.target.value })} value={editing.text} /></Field>
               <Button busy={busy} type="submit" variant="main">Save entry</Button> <Button disabled={busy} onClick={() => setEditing(null)} type="button" variant="secondary">Cancel</Button>
             </form>
           : <><span>{entry.text}</span>
@@ -56,7 +57,7 @@ export function PersonalMemoryPanel({ accessToken }: { accessToken: string }) {
       </div>
       <ConfirmDialog action="Delete everything" danger description="Every entry CAIRN remembers about you is deleted. This cannot be undone." onCancel={() => setClearing(false)} onConfirm={() => { setClearing(false); void act(async () => { const result = await deleteAllPersonalMemory(accessToken); showToast("success", `${result.deleted} ${result.deleted === 1 ? "entry was" : "entries were"} deleted.`); }, "Your memory could not be deleted."); }} open={clearing} title="Delete everything CAIRN remembers about you?" />
       <form onSubmit={(event) => { event.preventDefault(); if (!draft.trim()) return; void act(async () => { await addPersonalMemory(accessToken, draft); setDraft(""); }, "That could not be added."); }}>
-        <Field label="Add something"><Input maxLength={280} onChange={(event) => setDraft(event.target.value)} placeholder="For example: I work on the billing project" value={draft} /></Field>
+        <Field label="Add something"><Input maxLength={PERSONAL_MEMORY_CHARS} onChange={(event) => setDraft(event.target.value)} placeholder="For example: I work on the billing project" value={draft} /></Field>
         <Button busy={busy} type="submit" variant="secondary">Add</Button>
       </form>
     </> : null}

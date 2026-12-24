@@ -177,7 +177,7 @@ pub(crate) struct DestinationUpdate {
 
 fn check_name(name: &str) -> Result<String, ApiError> {
     let name = name.trim();
-    if name.is_empty() || name.chars().count() > 80 {
+    if name.is_empty() || name.chars().count() > repomemo_domain::limits::SHORT_NAME_CHARS {
         return Err(ApiError::bad_request("Name the destination in up to 80 characters."));
     }
     Ok(name.to_owned())

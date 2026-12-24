@@ -12,6 +12,7 @@ import { actOnSharedRecurringTask, createSharedRecurringTask, listSharedRecurrin
 import { useServerState } from "../lib/useServerState";
 import type { CollaborationTaskPriority } from "../types";
 import { apiMessage } from "./format";
+import { TASK_TITLE_CHARS } from "../lib/limits";
 
 const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
@@ -100,7 +101,7 @@ export function RecurringTasks({ accessToken, canWrite, members, workspaceId }: 
       <Dialog footer={<><DialogCancel onClick={() => setCreating(false)} /><Button busy={busy} disabled={!title.trim() || !startDate} type="submit" variant="main">Create</Button></>} onClose={() => setCreating(false)} onSubmit={() => void create()} open={creating} size="lg" title="New recurring task">
         {/* The schedule as a sentence above its fields; the rarely changed ones behind More options (V0.11.393). */}
         <p className="shared-recurring-sentence" aria-live="polite">{scheduleWords(buildSchedule({ kind, interval, weekday, dayOfMonth, startDate: startDate || "…" }))}{assignee ? `, assigned to ${members.find((member) => member.user.id === assignee)?.user.display_name ?? "someone"}` : ""}.</p>
-        <Field label="Title" required><Input maxLength={200} onChange={(event) => setTitle(event.target.value)} value={title} /></Field>
+        <Field label="Title" required><Input maxLength={TASK_TITLE_CHARS} onChange={(event) => setTitle(event.target.value)} value={title} /></Field>
         <Field label="Repeats">{(control) => <Dropdown id={control.id} onValueChange={(value) => setKind(value as RecurringScheduleView["kind"])} options={[{ label: "Daily", value: "daily" }, { label: "Weekly", value: "weekly" }, { label: "Monthly", value: "monthly" }]} value={kind} />}</Field>
         <Field label="Repeat every"><Input max={60} min={1} onChange={(event) => setInterval(Math.max(1, Math.min(60, Number(event.target.value) || 1)))} suffix={kind === "daily" ? "days" : kind === "weekly" ? "weeks" : "months"} type="number" value={interval} /></Field>
         {kind === "weekly" ? <Field label="On">{(control) => <Dropdown id={control.id} onValueChange={(value) => setWeekday(Number(value))} options={WEEKDAYS.map((name, index) => ({ label: name, value: String(index) }))} value={String(weekday)} />}</Field> : null}

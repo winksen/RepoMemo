@@ -34,6 +34,7 @@ import type { Welcome } from "../../types";
 import type { Guardrails } from "../../types";
 import { CairnIcon } from "../../components/CairnIcon";
 import { formatNumber } from "../../lib/locale";
+import { ORGANIZATION_INSTRUCTIONS_CHARS } from "../../lib/limits";
 
 const MODES = [
   { label: "Automatic: Agent only for a model that passed the live evaluation", value: "auto" },
@@ -103,7 +104,7 @@ function Editor({ accessToken, canChange, models, onSaved, organizationId, setti
     </Table>
     <Field hint="The model the organization's workspaces use unless they choose another of those above." label="Default model"><Dropdown aria-label="Default model" disabled={!canChange || chosen.length === 0} onValueChange={setDefault} options={defaultChoices.filter((model) => chosen.includes(model.id)).map((model) => ({ label: model.display_name, value: model.id }))} placeholder="Choose models first" value={defaultId} /></Field>
     <Field hint="A workspace that chose its own mode keeps it." label="Agent mode"><Dropdown aria-label="Agent mode" disabled={!canChange} onValueChange={setMode} options={MODES} value={mode} /></Field>
-    <Field hint={`Read into every run, before a workspace's own CAIRN.md. Each save is a new version. At most 4,000 characters.`} label="Instructions for CAIRN"><Textarea disabled={!canChange} maxLength={4000} onChange={(event) => setInstructions(event.target.value)} rows={5} value={instructions} /></Field>
+    <Field hint={`Read into every run, before a workspace's own CAIRN.md. Each save is a new version. At most 4,000 characters.`} label="Instructions for CAIRN"><Textarea disabled={!canChange} maxLength={ORGANIZATION_INSTRUCTIONS_CHARS} onChange={(event) => setInstructions(event.target.value)} rows={5} value={instructions} /></Field>
     <Field hint="Its memory cards and playbooks are offered in the other workspaces, to people who can read it." label="Knowledge workspace"><Dropdown aria-label="Knowledge workspace" disabled={!canChange} onValueChange={setKnowledgeId} options={[{ label: "None", value: "none" }, ...(workspaces ?? []).map((workspace) => ({ label: workspace.name, value: workspace.workspace_id }))]} value={knowledgeId} /></Field>
     <PreferenceDefaults disabled={!canChange} onChange={setDefaults} value={defaults} />
     <WelcomeFields disabled={!canChange} onChange={setWelcome} value={welcome} />

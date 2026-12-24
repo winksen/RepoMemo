@@ -31,7 +31,7 @@ use crate::{record_workspace_activity, require_workspace_admin, ApiError, AppSta
 const SEND_TIMEOUT: Duration = Duration::from_secs(10);
 const POLL: Duration = Duration::from_secs(3);
 const BATCH: i64 = 50;
-const MAX_NAME_CHARS: usize = 80;
+const MAX_NAME_CHARS: usize = repomemo_domain::limits::SHORT_NAME_CHARS;
 const MAX_URL_CHARS: usize = 2_000;
 /// The most pinned clients kept; past it the cache starts again.
 const MAX_CLIENTS: usize = 64;

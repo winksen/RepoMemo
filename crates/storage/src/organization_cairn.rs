@@ -160,7 +160,7 @@ pub struct Welcome {
 }
 
 /// The longest greeting, and question, in characters, and the most questions.
-pub const GREETING_CHARS: usize = 120;
+pub const GREETING_CHARS: usize = repomemo_domain::limits::GREETING_CHARS;
 pub const QUESTION_CHARS: usize = 140;
 pub const QUESTIONS_MAX: usize = 6;
 
@@ -208,7 +208,7 @@ impl Welcome {
 }
 
 /// The most characters of the organization's instructions.
-pub const ORGANIZATION_INSTRUCTIONS_CHARS: usize = 4_000;
+pub const ORGANIZATION_INSTRUCTIONS_CHARS: usize = repomemo_domain::limits::ORGANIZATION_INSTRUCTIONS_CHARS;
 
 fn auto_mode() -> String {
     "auto".to_owned()

@@ -16,6 +16,7 @@ import { approveSharedGlossaryTerm, createSharedGlossaryTerm, deleteSharedGlossa
 import { useServerState } from "../../lib/useServerState";
 import type { GlossaryTerm } from "../../types";
 import { apiMessage } from "../format";
+import { GLOSSARY_DEFINITION_CHARS, SHORT_NAME_CHARS } from "../../lib/limits";
 
 /** The approved terms that match a search, by the first letter of their name, and the proposals that match it. */
 export function groupGlossary(terms: GlossaryTerm[], query: string): { letters: { letter: string; terms: GlossaryTerm[] }[]; proposed: GlossaryTerm[] } {
@@ -109,9 +110,9 @@ export function GlossaryView({ accessToken, canWrite, workspaceId }: { accessTok
       open={editing !== null}
       title={editing === "new" ? "Add a term" : "Edit the term"}
     >
-      <Field label="Term" required><Input maxLength={80} onChange={(event) => setName(event.target.value)} value={name} /></Field>
+      <Field label="Term" required><Input maxLength={SHORT_NAME_CHARS} onChange={(event) => setName(event.target.value)} value={name} /></Field>
       <Field hint="Separated by commas" label="Other names"><Input onChange={(event) => setSynonyms(event.target.value)} value={synonyms} /></Field>
-      <Field label="Definition"><Textarea maxLength={1000} onChange={(event) => setDefinition(event.target.value)} value={definition} /></Field>
+      <Field label="Definition"><Textarea maxLength={GLOSSARY_DEFINITION_CHARS} onChange={(event) => setDefinition(event.target.value)} value={definition} /></Field>
     </Dialog>
   </div>;
 }

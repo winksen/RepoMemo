@@ -382,11 +382,11 @@ pub(crate) async fn import_tasks_csv(
         let title = cell(record, "title");
         if title.is_empty() {
             problems.push("The title is empty.".to_owned());
-        } else if title.chars().count() > 180 {
+        } else if title.chars().count() > repomemo_domain::limits::TASK_TITLE_CHARS {
             problems.push("The title is longer than 180 characters.".to_owned());
         }
         let description = cell(record, "description");
-        if description.chars().count() > 5_000 {
+        if description.chars().count() > repomemo_domain::limits::BODY_CHARS {
             problems.push("The description is longer than 5,000 characters.".to_owned());
         }
         let status_text = cell(record, "status");

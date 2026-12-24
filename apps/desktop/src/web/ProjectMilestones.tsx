@@ -13,6 +13,7 @@ import { invalidateKeys, workspaceInvalidation, workspaceKeys } from "../lib/que
 import { completeSharedMilestone, createSharedMilestone, deleteSharedMilestone, listSharedMilestones, reopenSharedMilestone, updateSharedMilestone, type Milestone, type MilestoneInput } from "../lib/sharedApi";
 import { useServerState } from "../lib/useServerState";
 import { apiMessage } from "./format";
+import { NAME_CHARS } from "../lib/limits";
 
 const EMPTY: MilestoneInput = { name: "", description: "", dueDate: "", completionRule: "all_tasks" };
 
@@ -80,7 +81,7 @@ export function ProjectMilestones({ accessToken, canWrite, projectId, workspaceI
       ) : query.isLoading ? null : <EmptyState description="A milestone groups some of the project's tasks under a name and a date." title="No milestones yet" />}
       <Dialog footer={<><DialogCancel onClick={() => setEditing(null)} /><Button busy={busy} disabled={!editing?.input.name.trim()} type="submit" variant="main">Save milestone</Button></>} onClose={() => setEditing(null)} onSubmit={() => void save()} open={editing !== null} title={editing?.id ? "Edit the milestone" : "New milestone"}>
         {editing ? <>
-          <Field label="Name" required><Input maxLength={80} onChange={(event) => setEditing({ ...editing, input: { ...editing.input, name: event.target.value } })} value={editing.input.name} /></Field>
+          <Field label="Name" required><Input maxLength={NAME_CHARS} onChange={(event) => setEditing({ ...editing, input: { ...editing.input, name: event.target.value } })} value={editing.input.name} /></Field>
           <Field label="Description"><Textarea onChange={(event) => setEditing({ ...editing, input: { ...editing.input, description: event.target.value } })} value={editing.input.description} /></Field>
           <Field label="Date"><Input onChange={(event) => setEditing({ ...editing, input: { ...editing.input, dueDate: event.target.value } })} type="date" value={editing.input.dueDate} /></Field>
           <Field label="Completes">{(control) => <Dropdown id={control.id} onValueChange={(value) => setEditing({ ...editing, input: { ...editing.input, completionRule: value as MilestoneInput["completionRule"] } })} options={[{ label: "When all its tasks are done", value: "all_tasks" }, { label: "When a person marks it complete", value: "manual" }]} value={editing.input.completionRule} />}</Field>

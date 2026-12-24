@@ -11,6 +11,7 @@ import { ICON_SIZE } from "./ui/icon";
 import { Input } from "./ui/input";
 import { PanelHeading } from "./ui/panel-heading";
 import { showToast } from "./ui/toast";
+import { LANGUAGE_CHARS } from "../lib/limits";
 
 const NONE = "none";
 const LENGTHS = [{ label: "No preference", value: NONE }, { label: "Brief", value: "brief" }, { label: "Standard", value: "standard" }, { label: "Detailed", value: "detailed" }];
@@ -70,7 +71,7 @@ export function CairnPreferencesPanel({ accessToken, workspaces }: { accessToken
   return <section className="shared-profile-panel" id="cairn-preferences">
     <PanelHeading description="Your own choices, used only in your requests" icon={SlidersHorizontal} title={`${ASSISTANT_NAME} preferences`} />
     <form onSubmit={(event) => { event.preventDefault(); void save(); }}>
-      <Field hint={`For example French or Português. Empty leaves it to ${organizationValue(saved, "language") ? `your organization (${organizationValue(saved, "language")})` : "the language you write in"}.`} label="Answer language"><Input maxLength={40} onChange={(event) => setDraft({ ...draft, language: event.target.value })} value={draft.language ?? ""} /></Field>
+      <Field hint={`For example French or Português. Empty leaves it to ${organizationValue(saved, "language") ? `your organization (${organizationValue(saved, "language")})` : "the language you write in"}.`} label="Answer language"><Input maxLength={LANGUAGE_CHARS} onChange={(event) => setDraft({ ...draft, language: event.target.value })} value={draft.language ?? ""} /></Field>
       <Field hint={organizationValue(saved, "length") ? `Your organization's default: ${organizationValue(saved, "length")}.` : undefined} label="Length of answers"><Dropdown aria-label="Length of answers" onValueChange={(value) => setDraft({ ...draft, length: value === NONE ? null : (value as CairnPreferences["length"]) })} options={LENGTHS} value={draft.length ?? NONE} /></Field>
       <Field hint={organizationValue(saved, "steps_open") ? `Your organization's default: ${organizationValue(saved, "steps_open") === "true" ? "open" : "closed"}.` : undefined} label={`Steps under an answer ("What ${ASSISTANT_NAME} did")`}><Dropdown aria-label="Steps under an answer" onValueChange={(value) => setDraft({ ...draft, steps_open: value === NONE ? null : value === "open" })} options={STEPS} value={draft.steps_open == null ? NONE : draft.steps_open ? "open" : "closed"} /></Field>
       <Field hint={`Where a workspace's model can run in both. Jobs answers by CAIRN's rules, and abilities need Agent.${organizationValue(saved, "mode") ? ` Your organization's default: ${organizationValue(saved, "mode")}.` : ""}`} label="Agent or Jobs"><Dropdown aria-label="Agent or Jobs" onValueChange={(value) => setDraft({ ...draft, mode: value === NONE ? null : (value as CairnPreferences["mode"]) })} options={MODES} value={draft.mode ?? NONE} /></Field>

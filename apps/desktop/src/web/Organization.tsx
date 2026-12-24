@@ -33,6 +33,7 @@ import { archivedAt } from "./workspaceArchive";
 import { OrganizationCairnPanel } from "./cairn-admin/OrganizationCairnPanel";
 import { navigate, routePath, workspaceHomePath } from "./router";
 import { ICON_SIZE } from "../components/ui/icon";
+import { NOTE_CHARS } from "../lib/limits";
 
 export function OrganizationAdministration({
   accessToken,
@@ -114,7 +115,7 @@ export function OrganizationAdministration({
       { key: "general", label: "General", content: <>
       {canRename ? <form className="shared-organization-profile" onSubmit={saveOrganization}>
         <Field label="Organization name" required><Input onChange={(event) => setOrganizationName(event.target.value)} value={organizationName} /></Field>
-        <Field label="Description" optional><Textarea maxLength={500} onChange={(event) => setDescription(event.target.value)} placeholder="What this organization is for" rows={3} value={description} /></Field>
+        <Field label="Description" optional><Textarea maxLength={NOTE_CHARS} onChange={(event) => setDescription(event.target.value)} placeholder="What this organization is for" rows={3} value={description} /></Field>
         <div className="shared-organization-profile-icon"><strong>Icon</strong><OrganizationIconPicker onChange={setIcon} value={icon} /></div>
         <Button busy={isSaving} disabled={organizationName.trim() === organization.name && description.trim() === (organization.description ?? "") && icon === organizationIconKey(organization)} type="submit" variant="secondary">Save profile</Button>
       </form> : <p className="shared-muted-copy">Only the organization's owner can change its name, description and icon.</p>}

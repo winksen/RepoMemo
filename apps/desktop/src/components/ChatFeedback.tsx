@@ -9,10 +9,11 @@ import { IconButton } from "./ui/icon-button";
 import { ICON_SIZE } from "./ui/icon";
 import { Textarea } from "./ui/textarea";
 import { showToast } from "./ui/toast";
+import { PERSONAL_MEMORY_CHARS } from "../lib/limits";
 
 const PREFIX = "Feedback on your answers: ";
 /** The longest a memory entry may be, as the server holds it. */
-const ENTRY_CHARS = 280;
+const ENTRY_CHARS = PERSONAL_MEMORY_CHARS;
 
 /** What the person thinks of how CAIRN is doing in the chat, asked in a dialog and kept in CAIRN's memory of them. */
 export function ChatFeedback({ accessToken, iconOnly = false, onOpenChange, open: shown }: { accessToken: string; iconOnly?: boolean; /** Opened from elsewhere (a menu): only the dialog is drawn. */ onOpenChange?: (open: boolean) => void; open?: boolean }) {

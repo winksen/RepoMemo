@@ -16,8 +16,8 @@ use crate::{
     ApiError, AppState, AuthenticatedSubject,
 };
 
-const MAX_TASK_TITLE_CHARS: usize = 180;
-const MAX_TASK_DESCRIPTION_CHARS: usize = 5_000;
+const MAX_TASK_TITLE_CHARS: usize = repomemo_domain::limits::TASK_TITLE_CHARS;
+const MAX_TASK_DESCRIPTION_CHARS: usize = repomemo_domain::limits::BODY_CHARS;
 
 pub(crate) async fn workspace_health(
     subject: AuthenticatedSubject,

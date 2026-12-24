@@ -12,6 +12,7 @@ import { createSharedChatDestination, deleteSharedChatDestination, listSharedCha
 import { useServerState } from "../../lib/useServerState";
 import { apiMessage, formatTime } from "../format";
 import { LearnMore } from "../../components/ui/learn-more";
+import { SHORT_NAME_CHARS } from "../../lib/limits";
 
 /** What a digest is, in words: a count and a link, never a title or a name. */
 export function digestLabel(digest: string): string {
@@ -77,7 +78,7 @@ export function ChatDestinationsPanel({ accessToken, workspaceId }: { accessToke
       ))}</ul> : <p className="shared-muted-copy">No Slack channel yet.</p>}
       {data.available ? (
         <div className="shared-task-label-edit">
-          <Field label="Name"><Input maxLength={80} onChange={(event) => setName(event.target.value)} value={name} /></Field>
+          <Field label="Name"><Input maxLength={SHORT_NAME_CHARS} onChange={(event) => setName(event.target.value)} value={name} /></Field>
           <Field label="Slack incoming-webhook address"><Input autoComplete="off" onChange={(event) => setUrl(event.target.value)} placeholder="https://hooks.slack.com/services/…" type="password" value={url} /></Field>
           <fieldset><legend>Digests</legend>{data.digests.map((digest) => <Checkbox checked={digests.includes(digest)} key={digest} label={digestLabel(digest)} onCheckedChange={(checked) => setDigests(checked ? [...digests, digest] : digests.filter((entry) => entry !== digest))} />)}</fieldset>
           <Button busy={busy} disabled={!name.trim() || !url.trim() || digests.length === 0} onClick={() => void add()} type="button" variant="main">Add destination</Button>

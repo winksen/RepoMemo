@@ -292,7 +292,7 @@ pub(crate) async fn create_saved_search(
     let query = request.query.trim().to_owned();
     let result_limit = request.result_limit.unwrap_or(20);
     if name.is_empty()
-        || name.chars().count() > 120
+        || name.chars().count() > repomemo_domain::limits::NAME_CHARS
         || query.is_empty()
         || query.chars().count() > 500
         || !(1..=100).contains(&result_limit)
@@ -488,7 +488,7 @@ pub(crate) async fn normalize_collaboration_task(
     let current_milestone_id = current.and_then(|task| task.milestone_id.as_deref());
     let title = request.title.trim().to_owned();
     let description = request.description.trim().to_owned();
-    if title.is_empty() || title.chars().count() > 180 {
+    if title.is_empty() || title.chars().count() > repomemo_domain::limits::TASK_TITLE_CHARS {
         return Err(ApiError::bad_request(
             "Task title must be between 1 and 180 characters.",
         ));
@@ -497,7 +497,7 @@ pub(crate) async fn normalize_collaboration_task(
     if current.is_none_or(|task| task.title != title) {
         refuse_hidden_characters(&title, "Task title")?;
     }
-    if description.chars().count() > 5_000 {
+    if description.chars().count() > repomemo_domain::limits::BODY_CHARS {
         return Err(ApiError::bad_request(
             "Task description cannot exceed 5,000 characters.",
         ));
@@ -726,7 +726,7 @@ pub(crate) fn refuse_hidden_characters(value: &str, field: &str) -> Result<(), A
 
 pub(crate) fn validate_comment_body(body: &str) -> Result<String, ApiError> {
     let body = body.trim().to_owned();
-    if body.is_empty() || body.chars().count() > 5_000 {
+    if body.is_empty() || body.chars().count() > repomemo_domain::limits::BODY_CHARS {
         return Err(ApiError::bad_request("Comment must be between 1 and 5,000 characters."));
     }
     Ok(body)

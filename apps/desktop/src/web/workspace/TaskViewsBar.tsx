@@ -12,6 +12,7 @@ import { createSharedTaskView, deleteSharedTaskView, setSharedTaskViewSharing, u
 import type { TaskQuery, TaskView } from "../../types";
 import { apiMessage } from "../format";
 import { describeTaskQuery, orderTaskViews } from "./taskViews";
+import { SHORT_NAME_CHARS } from "../../lib/limits";
 
 const ALL_TASKS = "__all__";
 
@@ -117,7 +118,7 @@ export function TaskViewsBar({ accessToken, activeViewId, currentQuery, memberNa
         open={dialog === "save"}
         title="Save as a view"
       >
-        <Field label="Name" required><Input maxLength={80} onChange={(event) => setName(event.target.value)} placeholder="For example, Blocked for me" value={name} /></Field>
+        <Field label="Name" required><Input maxLength={SHORT_NAME_CHARS} onChange={(event) => setName(event.target.value)} placeholder="For example, Blocked for me" value={name} /></Field>
         <p className="shared-task-views-note">{describeTaskQuery(currentQuery, memberName)}.</p>
         <Switch checked={shared} label="Share with the workspace" onCheckedChange={setShared} />
       </Dialog>
@@ -128,7 +129,7 @@ export function TaskViewsBar({ accessToken, activeViewId, currentQuery, memberNa
         open={dialog === "rename"}
         title="Rename the view"
       >
-        <Field label="Name" required><Input maxLength={80} onChange={(event) => setName(event.target.value)} value={name} /></Field>
+        <Field label="Name" required><Input maxLength={SHORT_NAME_CHARS} onChange={(event) => setName(event.target.value)} value={name} /></Field>
       </Dialog>
     </div>
   );

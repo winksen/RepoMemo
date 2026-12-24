@@ -4,7 +4,7 @@
 use crate::*;
 use repomemo_domain::{WorkflowState, BUILTIN_STATE_CATEGORIES};
 
-const MAX_NAME_CHARS: usize = 40;
+const MAX_NAME_CHARS: usize = repomemo_domain::limits::LABEL_CHARS;
 
 #[derive(Debug, Deserialize)]
 pub(crate) struct RemoveStateFilter {

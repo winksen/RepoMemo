@@ -257,7 +257,7 @@ pub(crate) async fn list_task_page(
 
 fn clean_view_name(name: &str) -> Result<String, ApiError> {
     let name = name.trim().to_owned();
-    if name.is_empty() || name.chars().count() > 80 {
+    if name.is_empty() || name.chars().count() > repomemo_domain::limits::SHORT_NAME_CHARS {
         return Err(ApiError::bad_request(
             "A view name must be between 1 and 80 characters.",
         ));

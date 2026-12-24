@@ -53,13 +53,13 @@ async fn normalize_recurring(
 ) -> Result<NewRecurringTask, ApiError> {
     let title = request.title.trim().to_owned();
     let description = request.description.trim().to_owned();
-    if title.is_empty() || title.chars().count() > 180 {
+    if title.is_empty() || title.chars().count() > repomemo_domain::limits::TASK_TITLE_CHARS {
         return Err(ApiError::bad_request(
             "Task title must be between 1 and 180 characters.",
         ));
     }
     crate::collaboration::refuse_hidden_characters(&title, "Task title")?;
-    if description.chars().count() > 5_000 {
+    if description.chars().count() > repomemo_domain::limits::BODY_CHARS {
         return Err(ApiError::bad_request(
             "Task description cannot exceed 5,000 characters.",
         ));

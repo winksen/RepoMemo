@@ -20,6 +20,7 @@ import { showToast } from "./ui/toast";
 import { ICON_SIZE } from "./ui/icon";
 import { apiMessage, formatDate } from "../web/format";
 import { LearnMore } from "./ui/learn-more";
+import { SHORT_NAME_CHARS } from "../lib/limits";
 
 const EXPIRY_OPTIONS = [
   { label: "7 days", value: "7" },
@@ -117,7 +118,7 @@ export function ApiTokensPanel({ accessToken, isAdministrator }: { accessToken: 
     <PanelHeading description={tokens?.length ?? 0} icon={ApiIcon} title="API tokens" />
     <p className="shared-muted-copy">For scripts, CI and the terminal console: send <code>Authorization: Bearer &lt;token&gt;</code>, or set <code>REPOMEMO_TOKEN</code> for <code>repomemo-console</code>. A token acts as you, so it only reaches what you can. It cannot manage tokens or change your password; granting access, deleting, linking and exporting need the admin scope. It keeps working when you change your password; revoke it here, or ask an administrator to sign you out everywhere.</p>
     <form className="rm-tokens-form" onSubmit={create}>
-      <Field label="Name" required><Input maxLength={80} onChange={(event) => setName(event.target.value)} placeholder="CI release notes" value={name} /></Field>
+      <Field label="Name" required><Input maxLength={SHORT_NAME_CHARS} onChange={(event) => setName(event.target.value)} placeholder="CI release notes" value={name} /></Field>
       <Field label="Access">{(control) => <Dropdown id={control.id} onValueChange={(value) => setScope(value as "read" | "write" | "admin" | "system" | "mcp")} options={isAdministrator ? [...SCOPE_OPTIONS, ADMIN_SCOPE_OPTION, MCP_SCOPE_OPTION, SYSTEM_SCOPE_OPTION] : [...SCOPE_OPTIONS, ADMIN_SCOPE_OPTION, MCP_SCOPE_OPTION]} value={scope} />}</Field>
       <Field label="Expires after">{(control) => <Dropdown id={control.id} onValueChange={setExpiry} options={EXPIRY_OPTIONS} value={expiry} />}</Field>
       {asksForPassword ? <Field label="Your password" required><Input autoComplete="current-password" onChange={(event) => setPassword(event.target.value)} type="password" value={password} /></Field> : null}

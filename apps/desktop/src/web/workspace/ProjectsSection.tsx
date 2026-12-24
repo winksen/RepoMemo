@@ -20,6 +20,7 @@ import { apiMessage } from "../format";
 import { navigate, projectPath } from "../router";
 import { useMembers } from "./data";
 import { type WorkspacePage } from "./page";
+import { NAME_CHARS } from "../../lib/limits";
 
 /** A project's status in words. */
 export function projectStatusLabel(project: Pick<Project, "status" | "archived_at">): string {
@@ -106,7 +107,7 @@ export function ProjectsSection({ page }: { page: WorkspacePage }) {
         open={creating}
         title="New project"
       >
-        <Field label="Name" required><Input maxLength={80} onChange={(event) => setName(event.target.value)} value={name} /></Field>
+        <Field label="Name" required><Input maxLength={NAME_CHARS} onChange={(event) => setName(event.target.value)} value={name} /></Field>
         <Field label="Goal"><Textarea onChange={(event) => setGoal(event.target.value)} placeholder="What is this project for?" value={goal} /></Field>
         <Field label="Owner">{(control) => <Dropdown id={control.id} onValueChange={(value) => setOwner(value === "__none__" ? "" : value)} options={[{ label: "No owner", value: "__none__" }, ...members.map((member) => ({ label: member.user.display_name, value: member.user.id }))]} value={owner || "__none__"} />}</Field>
         <Field label="Target date"><Input onChange={(event) => setTargetDate(event.target.value)} type="date" value={targetDate} /></Field>

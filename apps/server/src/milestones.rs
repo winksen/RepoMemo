@@ -5,7 +5,7 @@ use crate::*;
 use repomemo_domain::{Milestone, Project};
 use repomemo_storage::NewMilestone;
 
-const MAX_NAME_CHARS: usize = 120;
+const MAX_NAME_CHARS: usize = repomemo_domain::limits::NAME_CHARS;
 const MAX_DESCRIPTION_CHARS: usize = 2_000;
 
 fn normalize_milestone(request: SaveMilestoneRequest) -> Result<NewMilestone, ApiError> {

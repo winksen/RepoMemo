@@ -13,6 +13,7 @@ import { createSharedOutboundEndpoint, deleteSharedOutboundEndpoint, listSharedO
 import { useServerState } from "../../lib/useServerState";
 import { apiMessage, formatTime } from "../format";
 import { LearnMore } from "../../components/ui/learn-more";
+import { SHORT_NAME_CHARS } from "../../lib/limits";
 
 /** A delivery's state in words: what happened and, while it is retried, when it is tried next. */
 export function deliveryWords(delivery: Pick<OutboundDelivery, "status" | "attempts" | "last_status_code" | "last_error" | "next_attempt_at">): string {
@@ -90,7 +91,7 @@ export function OutboundWebhooksPanel({ accessToken, workspaceId }: { accessToke
       ))}</ul> : <p className="shared-muted-copy">No endpoints yet.</p>}
       {data.available ? (
         <div className="shared-task-label-edit">
-          <Field label="Name"><Input maxLength={80} onChange={(event) => setName(event.target.value)} value={name} /></Field>
+          <Field label="Name"><Input maxLength={SHORT_NAME_CHARS} onChange={(event) => setName(event.target.value)} value={name} /></Field>
           <Field label="Address (https, on the allowed list)"><Input onChange={(event) => setUrl(event.target.value)} placeholder="https://hooks.example.com/repomemo" value={url} /></Field>
           <fieldset><legend>Events</legend>{data.events.map((event) => <Checkbox checked={events.includes(event)} key={event} label={eventLabel(event)} onCheckedChange={(checked) => setEvents(checked ? [...events, event] : events.filter((entry) => entry !== event))} />)}</fieldset>
           <Button busy={busy} disabled={!name.trim() || !url.trim() || events.length === 0} onClick={() => void add()} type="button" variant="main">Add endpoint</Button>

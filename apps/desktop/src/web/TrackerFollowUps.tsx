@@ -8,6 +8,7 @@ import { createSharedFollowUp, getSharedItemFollowUps, type ItemFollowUps } from
 import { useServerState } from "../lib/useServerState";
 import { apiMessage, formatTime } from "./format";
 import { navigate, taskPath } from "./router";
+import { TASK_TITLE_CHARS } from "../lib/limits";
 
 /** The tracker's state, said as the tracker's: the task's own status is a different thing. */
 export function trackerStateWords(remote: { state: string; source_name: string; synced_at: string }): string {
@@ -50,7 +51,7 @@ export function TrackerFollowUps({ accessToken, artifactId, canWrite, workspaceI
       {data.projects.length ? <p className="shared-muted-copy">Cited by projects: {data.projects.map((project) => project.name).join(", ")}.</p> : null}
       {canWrite ? (
         <div className="shared-task-reference-add">
-          <Field label="Title of the follow-up" optional><Input maxLength={180} onChange={(event) => setTitle(event.target.value)} value={title} /></Field>
+          <Field label="Title of the follow-up" optional><Input maxLength={TASK_TITLE_CHARS} onChange={(event) => setTitle(event.target.value)} value={title} /></Field>
           <Button busy={busy} onClick={() => void make()} type="button" variant="main">{open.length ? "Make another follow-up task" : "Make a follow-up task"}</Button>
         </div>
       ) : null}

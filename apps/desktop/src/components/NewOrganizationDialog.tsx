@@ -15,6 +15,7 @@ import { Switch } from "./ui/switch";
 import { Textarea } from "./ui/textarea";
 import { showToast } from "./ui/toast";
 import { DEFAULT_WORKSPACE_SETUP, type WorkspaceSetup, WorkspaceSetupFields, applyWorkspaceLook, lookWarning } from "./workspaceSetup";
+import { NOTE_CHARS } from "../lib/limits";
 
 /**
  * *New organization*, in two sections so that nothing about the workspace is mistaken for the organization: first the
@@ -88,7 +89,7 @@ export function NewOrganizationDialog({ accessToken, onClose, onCreated, open }:
       <div className="shared-new-workspace-row">
         <div className="shared-dialog-stack">
           <Field label="Organization name" required><Input autoFocus disabled={busy} onChange={(event) => setName(event.target.value)} placeholder="Engineering" required value={name} /></Field>
-          <Field label="Description"><Textarea disabled={busy} maxLength={500} onChange={(event) => setDescription(event.target.value)} placeholder="What this organization is for" rows={3} value={description} /></Field>
+          <Field label="Description"><Textarea disabled={busy} maxLength={NOTE_CHARS} onChange={(event) => setDescription(event.target.value)} placeholder="What this organization is for" rows={3} value={description} /></Field>
         </div>
         <div className="shared-dialog-stack">
           <div className="shared-new-workspace-look-block"><strong>Icon</strong><OrganizationIconPicker disabled={busy} onChange={setIcon} value={icon} /></div>

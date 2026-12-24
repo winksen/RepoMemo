@@ -18,7 +18,7 @@ use crate::{
 };
 
 const MAX_QUERY_CHARS: usize = 512;
-const MAX_NOTE_CHARS: usize = 500;
+const MAX_NOTE_CHARS: usize = repomemo_domain::limits::NOTE_CHARS;
 
 #[derive(Debug, Deserialize)]
 pub(crate) struct SubmitFeedback {

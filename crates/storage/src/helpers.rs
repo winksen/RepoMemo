@@ -7,7 +7,7 @@ pub(crate) fn validate_folder_name(name: &str) -> Result<&str> {
     if name.is_empty() {
         repomemo_domain::bail_invalid!("Folder name is required.");
     }
-    if name.chars().count() > 80 {
+    if name.chars().count() > repomemo_domain::limits::SHORT_NAME_CHARS {
         repomemo_domain::bail_invalid!("Folder names must be 80 characters or fewer.");
     }
     if name.contains(['/', '\\']) {
@@ -62,7 +62,7 @@ pub fn is_hidden_character(character: char) -> bool {
 /// V0.2.146 are left as they are.
 pub(crate) fn require_name(value: &str, field: &str) -> Result<String> {
     let value = value.trim();
-    if value.is_empty() || value.chars().count() > 120 {
+    if value.is_empty() || value.chars().count() > repomemo_domain::limits::NAME_CHARS {
         repomemo_domain::bail_invalid!("{field} must be between 1 and 120 characters.");
     }
     if value.chars().any(is_hidden_character) {
@@ -76,7 +76,7 @@ pub(crate) fn optional_description(value: Option<&str>) -> Result<Option<String>
     let Some(value) = value.map(str::trim).filter(|value| !value.is_empty()) else {
         return Ok(None);
     };
-    if value.chars().count() > 500 {
+    if value.chars().count() > repomemo_domain::limits::NOTE_CHARS {
         repomemo_domain::bail_invalid!("The description must be 500 characters or fewer.");
     }
     if value.chars().any(|c| is_hidden_character(c) && c != '\n') {
@@ -104,7 +104,7 @@ pub(crate) fn optional_icon_key(value: Option<&str>) -> Result<Option<String>> {
 /// repository can hold a file name this release would not accept for a person's name.
 pub(crate) fn require_title(value: &str, field: &str) -> Result<String> {
     let value = value.trim();
-    if value.is_empty() || value.chars().count() > 120 {
+    if value.is_empty() || value.chars().count() > repomemo_domain::limits::NAME_CHARS {
         repomemo_domain::bail_invalid!("{field} must be between 1 and 120 characters.");
     }
     if value.chars().any(char::is_control) {

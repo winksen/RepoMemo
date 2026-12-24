@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.12 (data foundations)
 
-> **Current:** `V0.12.133` (2026-12-24) · **Next:** the first 🔜 row below
+> **Current:** `V0.12.134` (2026-12-24) · **Next:** the first 🔜 row below
 
 > **Theme:** One storage layer on SQLite and PostgreSQL, safe under many writers, with durable jobs, files that can live elsewhere, and an API a script can rely on · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -157,7 +157,7 @@
 | **V0.12.131** | 🧪 2026-12-24 | DE. Data that stays right | 🔧 | A backup before every migration | Take a sealed backup before the first migration of an upgrade unless told not to | The backup is named after both versions |
 | **V0.12.132** | 🧪 2026-12-24 | DE. Data that stays right | ✨ | Downgrade refused with help | Refuse to open a database newer than the program and name the backup to restore | An old binary changes nothing and says what to do |
 | **V0.12.133** | 🧪 2026-12-24 | DE. Data that stays right | 🔧 | Deleting a workspace in steps | Delete a large workspace in batches in the background instead of one transaction; it is closed to everyone at once, and maintenance ends what a restart interrupted | A million passages are deleted while other people work |
-| **V0.12.134** | 🔜 | DE. Data that stays right | 🔧 | One place for limits | Read every length and count limit from the domain crate in server, storage and client | No limit is written twice; a test compares them |
+| **V0.12.134** | 🧪 2026-12-24 | DE. Data that stays right | 🔧 | One place for limits | Keep the lengths that server, storage and client share in the domain crate and one client file. A limit only one place knows stays beside its code | The two lists are equal; a test compares them |
 | **V0.12.135** | 🔜 | DE. Data that stays right | 🔧 | Archive format 2 | Stream archives entry by entry with a manifest at the end, still reading format 1 | A 20 GB workspace exports with flat memory |
 | **V0.12.136** | 🔜 | DE. Data that stays right | 🔧 | Archives carry what they leave out | Include project history, reviewers, glossary, typed links and label colours where missing | A round trip compares every table named in the manifest |
 | **V0.12.137** | 🔜 | DE. Data that stays right | ✨ | Resume an interrupted import | Keep an import's position and continue after a restart | Killing the server halfway loses no entry and repeats none |

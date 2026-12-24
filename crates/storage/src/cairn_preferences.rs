@@ -11,7 +11,7 @@ use super::*;
 /// The lengths of an answer.
 pub const ANSWER_LENGTHS: [&str; 3] = ["brief", "standard", "detailed"];
 /// The most characters of a language's name.
-pub const LANGUAGE_CHARS: usize = 40;
+pub const LANGUAGE_CHARS: usize = repomemo_domain::limits::LANGUAGE_CHARS;
 /// The most workspaces a person keeps a preferred model for.
 pub const PREFERRED_MODELS_MAX: usize = 50;
 

@@ -6,6 +6,7 @@ mod archive;
 mod archive_import;
 pub mod console;
 mod error;
+pub mod limits;
 
 pub use archive::*;
 pub use archive_import::*;

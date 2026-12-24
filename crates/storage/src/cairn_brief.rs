@@ -16,7 +16,7 @@ pub const BRIEF_SECTIONS: [(&str, &str); 5] = [
     ("vocabulary", "Vocabulary"),
 ];
 /// The most characters of one section's text.
-pub const BRIEF_SECTION_CHARS: usize = 900;
+pub const BRIEF_SECTION_CHARS: usize = repomemo_domain::limits::BRIEF_SECTION_CHARS;
 /// The most sources one section names.
 pub const BRIEF_SOURCES_MAX: usize = 12;
 

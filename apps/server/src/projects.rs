@@ -5,8 +5,8 @@ use crate::*;
 use repomemo_domain::{Project, ProjectBrief, ProjectReference};
 use repomemo_storage::NewProject;
 
-const MAX_NAME_CHARS: usize = 120;
-const MAX_GOAL_CHARS: usize = 5_000;
+const MAX_NAME_CHARS: usize = repomemo_domain::limits::NAME_CHARS;
+const MAX_GOAL_CHARS: usize = repomemo_domain::limits::BODY_CHARS;
 
 #[derive(Debug, Deserialize)]
 pub(crate) struct ProjectFilter {
@@ -293,7 +293,7 @@ pub(crate) async fn add_project_reference(
     require_workspace_write(&state, &subject, &project.workspace_id).await?;
     check_reference_kind(&request.kind)?;
     let note = request.note.trim().to_owned();
-    if note.chars().count() > 500 {
+    if note.chars().count() > repomemo_domain::limits::NOTE_CHARS {
         return Err(ApiError::bad_request("A note cannot exceed 500 characters."));
     }
     if project.status == "archived" {
