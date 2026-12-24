@@ -9,8 +9,9 @@
 //!
 //! With `background=true` (V0.3.20) the archive is still received by the request, but the checking and the
 //! writing run as a job the request does not wait for: it answers `202` with a job id, and
-//! `GET /v1/workspaces/import/jobs/{id}` reports the stage and the progress, then the report. A job lives in the
-//! server's memory, so a restart ends it; nothing is created until its last step, and a failed one leaves nothing.
+//! `GET /v1/workspaces/import/jobs/{id}` reports the stage and the progress, then the report. The archive and a note of what was asked
+//! stay in the data folder until the import ends, so a server that stops in between begins it again under the same id (V0.12.137):
+//! the stored files are the same ones, and a workspace it had begun is removed first.
 //!
 //! An archive is only as trustworthy as whoever wrote it, so the importer
 //! gets what it holds and nothing more: records are credited to the importer
@@ -95,6 +96,60 @@ struct ImportJob {
     status: ImportJobStatus,
 }
 
+impl ImportJob {
+    fn new(owner: &str, id: &str) -> Self {
+        Self {
+            owner: owner.to_owned(),
+            finished: None,
+            status: ImportJobStatus {
+                id: id.to_owned(),
+                status: "running",
+                stage: "checking",
+                progress_current: 0,
+                progress_total: 0,
+                report: None,
+                error: None,
+            },
+        }
+    }
+}
+
+/// How often an import is begun again: one that stops the server every time must not do so for ever.
+const MAX_STARTS: u32 = 3;
+
+/// What was asked of a background import, kept beside its archive until it ends.
+#[derive(Debug, Serialize, Deserialize)]
+struct KeptImport {
+    id: String,
+    user_id: String,
+    query: ImportQuery,
+    starts: u32,
+    /// The workspace it made, which is not whole until the import ends.
+    workspace_id: Option<String>,
+}
+
+impl KeptImport {
+    fn path(archive: &FsPath) -> PathBuf {
+        archive.with_extension("json")
+    }
+
+    fn save(&self, archive: &FsPath) -> std::io::Result<()> {
+        // Written beside and renamed, so a stop never leaves half a note.
+        let partial = archive.with_extension("json-part");
+        std::fs::write(&partial, serde_json::to_vec(self)?)?;
+        std::fs::rename(partial, Self::path(archive))
+    }
+
+    fn read(note: &FsPath) -> Option<Self> {
+        serde_json::from_slice(&std::fs::read(note).ok()?).ok()
+    }
+
+    fn forget(archive: &FsPath) {
+        let _ = std::fs::remove_file(Self::path(archive));
+        let _ = std::fs::remove_file(archive);
+    }
+}
+
 /// The background imports of the server.
 #[derive(Clone, Default)]
 pub(crate) struct ImportJobs(Arc<Mutex<HashMap<String, ImportJob>>>);
@@ -122,23 +177,13 @@ impl ImportJobs {
             ));
         }
         let id = crate::auth::random_secret();
-        jobs.insert(
-            id.clone(),
-            ImportJob {
-                owner: owner.to_owned(),
-                finished: None,
-                status: ImportJobStatus {
-                    id: id.clone(),
-                    status: "running",
-                    stage: "checking",
-                    progress_current: 0,
-                    progress_total: 0,
-                    report: None,
-                    error: None,
-                },
-            },
-        );
+        jobs.insert(id.clone(), ImportJob::new(owner, &id));
         Ok(id)
+    }
+
+    /// Takes up an import the last process did not end, under the id its owner knows.
+    fn resume(&self, owner: &str, id: &str) {
+        self.lock().insert(id.to_owned(), ImportJob::new(owner, id));
     }
 
     /// Gives a slot back without a result: an import that was answered directly, or whose request went away.
@@ -269,6 +314,8 @@ impl EntryReader {
 struct Progress {
     jobs: ImportJobs,
     id: Option<String>,
+    /// The archive of an import that is begun again when the server stops.
+    kept: Option<PathBuf>,
 }
 
 impl Progress {
@@ -276,7 +323,20 @@ impl Progress {
         Self {
             jobs: ImportJobs::default(),
             id: None,
+            kept: None,
         }
+    }
+
+    /// Notes the workspace the import made, so that beginning again removes it first.
+    fn made(&self, workspace_id: &str) -> Result<(), ApiError> {
+        let Some(archive) = &self.kept else {
+            return Ok(());
+        };
+        let Some(mut note) = KeptImport::read(&KeptImport::path(archive)) else {
+            return Ok(());
+        };
+        note.workspace_id = Some(workspace_id.to_owned());
+        note.save(archive).map_err(ApiError::internal)
     }
 
     fn stage(&self, stage: &'static str, total: u64) {
@@ -298,7 +358,7 @@ impl Progress {
     }
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Serialize, Deserialize)]
 pub(crate) struct ImportQuery {
     organization_id: String,
     #[serde(default)]
@@ -312,6 +372,13 @@ pub(crate) struct ImportQuery {
 
 /// Removes the temporary file however the import ends.
 struct TempFile(PathBuf);
+
+impl TempFile {
+    /// The file stays; whoever keeps it removes it.
+    fn keep(mut self) -> PathBuf {
+        std::mem::take(&mut self.0)
+    }
+}
 
 impl Drop for TempFile {
     fn drop(&mut self) {
@@ -360,33 +427,25 @@ pub(crate) async fn import_workspace(
     };
     if query.background {
         let id = slot.keep();
-        // The checking and the writing run on their own; this answers as soon as the archive is here.
-        let progress = Progress {
-            jobs: state.import_jobs.clone(),
-            id: Some(id.clone()),
-        };
         let answer = serde_json::json!({ "job_id": id });
-        let task_state = state.clone();
-        tokio::spawn(async move {
-            let outcome = read_archive(&task_state, &subject, &query, &temporary.0, &progress).await;
-            drop(temporary);
-            match outcome {
-                Ok(report) if report.problems.is_empty() || report.dry_run => {
-                    crate::record_timing(
-                        "workspace_import",
-                        &query.organization_id,
-                        started,
-                        report.counts.artifacts as usize,
-                    );
-                    task_state.import_jobs.finish(&id, Some(report), None)
-                }
-                Ok(report) => {
-                    let message = summarize(&report.problems);
-                    task_state.import_jobs.finish(&id, Some(report), Some(message))
-                }
-                Err(error) => task_state.import_jobs.finish(&id, None, Some(error.message)),
-            }
-        });
+        let note = KeptImport {
+            id,
+            user_id: subject.user_id.clone(),
+            query,
+            starts: 1,
+            workspace_id: None,
+        };
+        // From here on the archive goes when the import ends, not when this request does.
+        let archive = temporary.keep();
+        if let Err(error) = note.save(&archive) {
+            KeptImport::forget(&archive);
+            state
+                .import_jobs
+                .finish(&note.id, None, Some("The import could not be started.".to_owned()));
+            return Err(ApiError::internal(error));
+        }
+        // The checking and the writing run on their own; this answers as soon as the archive is here.
+        tokio::spawn(run_kept(state, subject, note, archive));
         return Ok((StatusCode::ACCEPTED, Json(answer)).into_response());
     }
     let report = read_archive(&state, &subject, &query, &temporary.0, &Progress::none()).await?;
@@ -410,6 +469,106 @@ pub(crate) async fn import_workspace(
     Ok((status, Json(report)).into_response())
 }
 
+/// Runs a background import to its end and then removes its archive. A server that is closing leaves both for the next start.
+async fn run_kept(state: AppState, subject: AuthenticatedSubject, note: KeptImport, archive: PathBuf) {
+    let started = Instant::now();
+    let KeptImport { id, query, .. } = note;
+    let progress = Progress {
+        jobs: state.import_jobs.clone(),
+        id: Some(id.clone()),
+        kept: Some(archive.clone()),
+    };
+    let outcome = read_archive(&state, &subject, &query, &archive, &progress).await;
+    if outcome.is_err() && state.closing.load(Ordering::SeqCst) {
+        return;
+    }
+    KeptImport::forget(&archive);
+    match outcome {
+        Ok(report) if report.problems.is_empty() || report.dry_run => {
+            crate::record_timing(
+                "workspace_import",
+                &query.organization_id,
+                started,
+                report.counts.artifacts as usize,
+            );
+            state.import_jobs.finish(&id, Some(report), None)
+        }
+        Ok(report) => {
+            let message = summarize(&report.problems);
+            state.import_jobs.finish(&id, Some(report), Some(message))
+        }
+        Err(error) => state.import_jobs.finish(&id, None, Some(error.message)),
+    }
+}
+
+/// Begins again the background imports the last process did not end.
+pub(crate) async fn resume(state: &AppState) {
+    let Ok(entries) = std::fs::read_dir(state.storage.data_dir().join("imports")) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if path.extension().is_none_or(|extension| extension != "json") {
+            continue;
+        }
+        let archive = path.with_extension("tmp");
+        let Some(mut note) = KeptImport::read(&path).filter(|_| archive.exists()) else {
+            KeptImport::forget(&archive);
+            continue;
+        };
+        state.import_jobs.resume(&note.user_id, &note.id);
+        // What it had made is not whole; the archive makes it again.
+        if let Some(workspace_id) = note.workspace_id.take() {
+            match state.storage.delete_workspace(&workspace_id).await {
+                Err(error)
+                    if !matches!(
+                        repomemo_domain::classify(&error),
+                        Some((repomemo_domain::ErrorKind::NotFound, _))
+                    ) =>
+                {
+                    tracing::error!(workspace_id, error = %format!("{error:#}"), "The workspace of an interrupted import could not be removed");
+                    state.import_jobs.finish(
+                        &note.id,
+                        None,
+                        Some("The import was interrupted and could not begin again.".to_owned()),
+                    );
+                    continue;
+                }
+                _ => {}
+            }
+        }
+        note.starts += 1;
+        let allowed = state
+            .storage
+            .check_can_create_workspace(&note.user_id, &note.query.organization_id)
+            .await;
+        let refused = if note.starts > MAX_STARTS {
+            Some("The server stopped during this import every time it began, so it was given up.".to_owned())
+        } else if let Err(error) = allowed {
+            Some(format!("{error:#}"))
+        } else {
+            note.save(&archive).err().map(|error| error.to_string())
+        };
+        if let Some(refused) = refused {
+            KeptImport::forget(&archive);
+            state.import_jobs.finish(&note.id, None, Some(refused));
+            continue;
+        }
+        tracing::info!(import = %note.id, starts = note.starts, "Beginning an interrupted import again");
+        let subject = AuthenticatedSubject {
+            user_id: note.user_id.clone(),
+            expires_at: u64::try_from(chrono::Utc::now().timestamp()).unwrap_or(0) + 600,
+            session_version: 0,
+            is_system_admin: false,
+            is_app_admin: false,
+            is_cairn_admin: false,
+            token: None,
+            writes: true,
+        };
+        tokio::spawn(run_kept(state.clone(), subject, note, archive));
+    }
+}
+
 fn summarize(problems: &[String]) -> String {
     problems.iter().take(3).cloned().collect::<Vec<_>>().join(" ")
 }
@@ -425,9 +584,7 @@ pub(crate) async fn import_job(
         .import_jobs
         .status_for(&job_id, &subject.user_id, subject.is_system_admin)
         .map(Json)
-        .ok_or_else(|| {
-            ApiError::not_found("That import was not found. It may have finished long ago, or the server restarted.")
-        })
+        .ok_or_else(|| ApiError::not_found("That import was not found. It may have finished long ago."))
 }
 
 /// Refuses, from the size the request announces, an archive that is too large or that the disk could not take.
@@ -696,7 +853,7 @@ async fn read_archive(
         ));
     }
     progress.stage("writing_records", 0);
-    let mut finished = create_workspace(state, subject, query, &data).await?;
+    let mut finished = create_workspace(state, subject, query, &data, progress).await?;
     warnings.append(&mut finished.warnings);
     let mut summary = report(&manifest, Some(&data), problems, warnings, false);
     summary.widened_citations = finished.widened;
@@ -831,6 +988,7 @@ async fn create_workspace(
     subject: &AuthenticatedSubject,
     query: &ImportQuery,
     data: &WorkspaceArchiveData,
+    progress: &Progress,
 ) -> Result<Created, ApiError> {
     let name = query
         .name
@@ -844,6 +1002,8 @@ async fn create_workspace(
         .await
         .map_err(map_storage_error)?;
     let workspace_id = workspace.workspace.id.clone();
+    // shortcut: a stop between these two lines leaves an empty workspace; the note would have to be in the database
+    progress.made(&workspace_id)?;
     let imported = match state
         .storage
         .import_workspace_data(&workspace_id, &subject.user_id, data)
@@ -956,6 +1116,44 @@ mod tests {
     use super::*;
 
     #[test]
+    fn a_kept_import_is_noted_beside_its_archive_until_it_ends() {
+        let folder = std::env::temp_dir().join(format!("repomemo-kept-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let archive = folder.join("import-1-0.tmp");
+        std::fs::write(&archive, b"archive").unwrap();
+        let archive = TempFile(archive).keep();
+        assert!(archive.exists(), "a kept file outlives the request");
+        let query = ImportQuery {
+            organization_id: "org".to_owned(),
+            dry_run: false,
+            name: None,
+            background: true,
+        };
+        let note = KeptImport {
+            id: "job".to_owned(),
+            user_id: "ada".to_owned(),
+            query,
+            starts: 1,
+            workspace_id: None,
+        };
+        note.save(&archive).unwrap();
+        let progress = Progress {
+            jobs: ImportJobs::default(),
+            id: None,
+            kept: Some(archive.clone()),
+        };
+        progress.made("workspace").unwrap();
+        let read = KeptImport::read(&KeptImport::path(&archive)).unwrap();
+        assert_eq!(
+            (read.id.as_str(), read.workspace_id.as_deref()),
+            ("job", Some("workspace"))
+        );
+        KeptImport::forget(&archive);
+        assert_eq!(std::fs::read_dir(&folder).unwrap().count(), 0);
+        let _ = std::fs::remove_dir_all(folder);
+    }
+
+    #[test]
     fn a_person_has_one_import_at_a_time_and_the_server_a_few_and_only_the_owner_reads_a_job() {
         let jobs = ImportJobs::default();
         let first = jobs.start("ada").unwrap();
@@ -1021,6 +1219,7 @@ mod tests {
         let progress = Progress {
             jobs: jobs.clone(),
             id: Some(id.clone()),
+            kept: None,
         };
         let now = || jobs.status_for(&id, "ada", false).unwrap();
         assert_eq!((now().stage, now().progress_total), ("checking", 0));

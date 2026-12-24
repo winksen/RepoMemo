@@ -673,6 +673,7 @@ async fn build_state(
         closing: Arc::new(std::sync::atomic::AtomicBool::new(false)),
         closing_signal: Arc::new(tokio::sync::Notify::new()),
     };
+    workspace_import::resume(&state).await;
     let maintenance_task = maintenance::start(state.clone());
     Ok((
         state,

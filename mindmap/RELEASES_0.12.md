@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.12 (data foundations)
 
-> **Current:** `V0.12.136` (2026-12-24) · **Next:** the first 🔜 row below
+> **Current:** `V0.12.137` (2026-12-24) · **Next:** the first 🔜 row below
 
 > **Theme:** One storage layer on SQLite and PostgreSQL, safe under many writers, with durable jobs, files that can live elsewhere, and an API a script can rely on · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -160,7 +160,7 @@
 | **V0.12.134** | 🧪 2026-12-24 | DE. Data that stays right | 🔧 | One place for limits | Keep the lengths that server, storage and client share in the domain crate and one client file. A limit only one place knows stays beside its code | The two lists are equal; a test compares them |
 | **V0.12.135** | 🧪 2026-12-24 | DE. Data that stays right | 🔧 | Stored files exported in slices | Narrowed: an archive (format 5 by now) is written and read entry by entry already, so no new format is needed. Read each stored file a slice at a time, and check it against its hash on the way | A 20 GB workspace exports with flat memory, and a damaged file is named instead of archived |
 | **V0.12.136** | 🧪 2026-12-24 | DE. Data that stays right | 🔧 | Archives carry what they leave out | Include what was missing: links people stated, reviewers of files and shared task views (project history, card reviewers, glossary and label colours were there) | A round trip compares every figure of the manifest and the three new lists |
-| **V0.12.137** | 🔜 | DE. Data that stays right | ✨ | Resume an interrupted import | Keep an import's position and continue after a restart | Killing the server halfway loses no entry and repeats none |
+| **V0.12.137** | 🧪 2026-12-24 | DE. Data that stays right | ✨ | Resume an interrupted import | Keep the archive and what was asked until a background import ends, and begin it again after a restart under the same id: stored files are kept by content, and the workspace it had begun is removed first | Killing the server halfway loses no entry and repeats none |
 | **V0.12.138** | 🔜 | DE. Data that stays right | ✨ | Merge an archive into a workspace | Import into an existing workspace with a preview of new, changed and same items | Importing twice adds nothing the second time |
 | **V0.12.139** | 🔜 | DF. Jobs and files | ✨ | Durable job queue | Store queued work with a lease, attempts and a due time instead of in-process channels | Killing the server during indexing loses no file |
 | **V0.12.140** | 🔜 | DF. Jobs and files | 🔧 | Job priorities | Run what a person waits for before background work, with ageing so nothing starves | An upload during a 100,000-file sync is searchable within a minute |
