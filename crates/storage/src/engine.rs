@@ -230,6 +230,8 @@ pub fn database_tls_warning(url: &str) -> Option<String> {
         return None;
     }
     match options.get_ssl_mode() {
+        // Turned off on purpose for a name without a domain: a container beside this one.
+        PgSslMode::Disable if !host.contains(['.', ':']) => None,
         PgSslMode::VerifyCa | PgSslMode::VerifyFull => None,
         PgSslMode::Require => Some(format!(
             "the connection to {host} is encrypted but its certificate is not checked; use sslmode=verify-full, with sslrootcert=<file> for an authority of your own"
@@ -461,8 +463,10 @@ mod tests {
         assert!(warning("db.example.com/team?sslmode=require")
             .unwrap()
             .contains("not checked"));
+        assert!(warning("db.example.com/team?sslmode=disable").is_some());
         for fine in [
             "db.example.com/team?sslmode=verify-full",
+            "postgres/team?sslmode=disable",
             "127.0.0.1/team",
             "localhost/team",
         ] {

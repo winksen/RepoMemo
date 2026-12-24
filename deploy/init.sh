@@ -6,6 +6,7 @@
 #   deploy/init.sh                                  a .env for localhost, with the edge (TLS) profile
 #   deploy/init.sh --host memo.example.com          for a public name (Let's Encrypt gets the certificate)
 #   deploy/init.sh --no-edge                        no TLS piece: a proxy of your own is in front
+#   deploy/init.sh --sqlite                         the database in one file, instead of the postgres service
 #   deploy/init.sh --output /path/to/.env           another file than ./.env
 set -eu
 
@@ -13,6 +14,7 @@ here="$(cd "$(dirname "$0")" && pwd)"
 example="$here/../.env.example"
 host="localhost"
 edge=yes
+database=postgres
 output=".env"
 
 fail() {
@@ -25,8 +27,9 @@ while [ $# -gt 0 ]; do
     --host) [ $# -ge 2 ] || fail "--host needs a name"; host="$2"; shift 2 ;;
     --no-edge) edge=no; shift ;;
     --edge) edge=yes; shift ;;
+    --sqlite) database=sqlite; shift ;;
     --output) [ $# -ge 2 ] || fail "--output needs a path"; output="$2"; shift 2 ;;
-    -h|--help) sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) fail "unknown argument: $1 (try --help)" ;;
   esac
 done
@@ -47,8 +50,10 @@ random_secret() {
 
 jwt="$(random_secret)"
 key="$(random_secret)"
-[ "${#jwt}" -ge 32 ] && [ "${#key}" -ge 32 ] || fail "could not make strong secrets (no openssl and no /dev/urandom?)"
+dbpass="$(random_secret)"
+[ "${#jwt}" -ge 32 ] && [ "${#key}" -ge 32 ] && [ "${#dbpass}" -ge 32 ] || fail "could not make strong secrets (no openssl and no /dev/urandom?)"
 if [ "$edge" = yes ]; then profiles="edge"; else profiles=""; fi
+if [ "$database" = postgres ]; then profiles="${profiles:+$profiles,}postgres"; fi
 
 umask 077
 sed \
@@ -57,9 +62,18 @@ sed \
   -e "s|^REPOMEMO_SECRET_KEY=.*|REPOMEMO_SECRET_KEY=$key|" \
   -e "s|^COMPOSE_PROFILES=.*|COMPOSE_PROFILES=$profiles|" \
   "$example" > "$output"
+if [ "$database" = postgres ]; then
+  # The two talk on a network of their own on this machine, so the connection is not encrypted.
+  sed \
+    -e "s|^REPOMEMO_DATABASE_URL=.*|REPOMEMO_DATABASE_URL=postgres://repomemo:$dbpass@postgres/repomemo?sslmode=disable|" \
+    -e "s|^REPOMEMO_POSTGRES_PASSWORD=.*|REPOMEMO_POSTGRES_PASSWORD=$dbpass|" \
+    -e "s|^# REPOMEMO_DB_DIR=.*|REPOMEMO_DB_DIR=|" \
+    "$output" > "$output.new"
+  mv "$output.new" "$output"
+fi
 
 cat <<DONE
-init: wrote $output for $host (edge: $edge), readable by you alone.
+init: wrote $output for $host (edge: $edge, database: $database), readable by you alone.
 Keep a copy of REPOMEMO_SECRET_KEY somewhere safe: without it the AI provider keys and repository tokens stored in the
 database must be entered again. Then:
   docker compose pull && docker compose up -d --wait

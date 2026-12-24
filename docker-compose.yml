@@ -6,6 +6,9 @@
 # The images are the released ones (ghcr.io/repomemo/repomemo-<name>:${REPOMEMO_VERSION}), pulled, not built: no compiler is
 # needed. To build them from this checkout instead, add docker-compose.build.yml (see that file).
 #
+# deploy/init.sh makes that .env, with the database on PostgreSQL (the `postgres` profile below); --sqlite keeps it in one
+# file instead, which is also what an .env without REPOMEMO_DATABASE_URL does.
+#
 # Open https://<REPOMEMO_HOST> and follow the first-run setup. The data lives in three volumes (the database, the stored
 # files, the backups) and `repomemo-data` (the key file and the logs); a 0.3.x install moves its single volume into them
 # with deploy/migrate-volumes.sh. Back it up from System > Backups, as in the
@@ -55,6 +58,11 @@ services:
       - SETPCAP
     security_opt:
       - no-new-privileges:true
+    # Only when the `postgres` profile is on.
+    depends_on:
+      postgres:
+        condition: service_healthy
+        required: false
     environment:
       REPOMEMO_SERVER_ADDR: 0.0.0.0:3020
       REPOMEMO_SERVER_DATA_DIR: main
@@ -64,7 +72,9 @@ services:
       REPOMEMO_LOG_TO_FILE: "false"
       # The database, the stored files and the backups sit in volumes of their own (V0.4.22); the key file, the logs and
       # the previews stay in repomemo-data.
-      REPOMEMO_DB_DIR: /var/lib/repomemo-db
+      # With a PostgreSQL address, REPOMEMO_DB_DIR is given empty in .env: it is the folder of a SQLite database.
+      REPOMEMO_DATABASE_URL: ${REPOMEMO_DATABASE_URL:-}
+      REPOMEMO_DB_DIR: ${REPOMEMO_DB_DIR-/var/lib/repomemo-db}
       REPOMEMO_BLOB_DIR: /var/lib/repomemo-files
       REPOMEMO_BACKUP_DIR: /var/lib/repomemo-backups
       # The address people use; it turns on HSTS and secure cookies.
@@ -97,6 +107,43 @@ services:
     networks:
       repomemo:
         ipv4_address: 172.29.0.3
+
+  # The database of a new install (V0.12.112), only with COMPOSE_PROFILES=postgres. It publishes no port. Its major version
+  # stays: a volume written by one is not read by the next.
+  postgres:
+    profiles:
+      - postgres
+    image: postgres:17-trixie@sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57
+    restart: unless-stopped
+    # A stop waits for the server above to finish, then for a clean shutdown of the database.
+    stop_grace_period: 60s
+    logging: *logging
+    user: postgres
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /var/run/postgresql:mode=1777
+    shm_size: 256m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    # Over TCP: while the database is being made, the image answers on its socket only.
+    healthcheck:
+      test: ["CMD", "pg_isready", "--quiet", "--host", "127.0.0.1", "--username", "repomemo", "--dbname", "repomemo"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    environment:
+      # The password of the role `repomemo`, the one in REPOMEMO_DATABASE_URL; read once, when the volume is empty.
+      POSTGRES_PASSWORD: ${REPOMEMO_POSTGRES_PASSWORD:-}
+    volumes:
+      - repomemo-postgres:/var/lib/postgresql/data
+      - ./deploy/postgres/init.sh:/docker-entrypoint-initdb.d/repomemo.sh:ro
+    networks:
+      repomemo:
+        ipv4_address: 172.29.0.6
 
   # LibreOffice for layout-accurate previews, only with COMPOSE_PROFILES=previews. No network, a read-only
   # root, no capabilities, and a view of nothing but the previews volume and the socket it answers on.
@@ -249,6 +296,7 @@ networks:
 volumes:
   repomemo-data:
   repomemo-db:
+  repomemo-postgres:
   repomemo-files:
   repomemo-backups:
   repomemo-previews:

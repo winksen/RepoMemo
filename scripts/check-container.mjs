@@ -129,6 +129,14 @@ const lockedDown = (name, block) => {
 };
 const serverBlock = service("server");
 const converterBlock = service("converter");
+// The database of a new install (V0.12.112): behind its profile, locked down, and reached by the server alone.
+const postgresBlock = service("postgres");
+if (!postgresBlock) problems.push("docker-compose.yml has no postgres service");
+else {
+  lockedDown("postgres", postgresBlock);
+  if (!/^\s+profiles:\s*\n\s+-\s*postgres\s*$/m.test(postgresBlock)) problems.push("docker-compose.yml: postgres is not behind the postgres profile");
+  if (/ports:/.test(postgresBlock)) problems.push("docker-compose.yml: postgres publishes a port");
+}
 if (!serverBlock) problems.push("docker-compose.yml has no server service");
 else lockedDown("server", serverBlock);
 if (converterBlock) {
@@ -239,7 +247,7 @@ const walk = (folder) => {
 };
 walk("apps/server/src");
 const sourceText = serverSource.join("\n");
-const composeOnly = new Set(["REPOMEMO_HOST", "REPOMEMO_VERSION", "REPOMEMO_CONVERTER_IMAGE", "REPOMEMO_REGISTRY", "REPOMEMO_WEB_API_URL", "REPOMEMO_PRODUCT_NAME", "REPOMEMO_API_UPSTREAM", "REPOMEMO_WEB_PORT", "REPOMEMO_TLS_DIR", "REPOMEMO_METRICS_TOKEN_FILE", "REPOMEMO_WEB_TRUSTED_PROXIES"]);
+const composeOnly = new Set(["REPOMEMO_HOST", "REPOMEMO_VERSION", "REPOMEMO_CONVERTER_IMAGE", "REPOMEMO_REGISTRY", "REPOMEMO_WEB_API_URL", "REPOMEMO_PRODUCT_NAME", "REPOMEMO_API_UPSTREAM", "REPOMEMO_WEB_PORT", "REPOMEMO_TLS_DIR", "REPOMEMO_METRICS_TOKEN_FILE", "REPOMEMO_WEB_TRUSTED_PROXIES", "REPOMEMO_POSTGRES_PASSWORD"]);
 const used = new Set([...compose.matchAll(/\b(REPOMEMO_[A-Z0-9_]+)\b/g)].map((match) => match[1]));
 for (const name of used) {
   if (!composeOnly.has(name) && !sourceText.includes(`"${name}"`)) problems.push(`docker-compose.yml sets ${name}, which the server does not read`);
@@ -865,6 +873,7 @@ if (!/docker compose logs --no-log-prefix[^\n]*server/.test(ci) || !/JSON\.parse
     for (const needle of ["REPOMEMO_JWT_SECRET", "REPOMEMO_SECRET_KEY", "REPOMEMO_HOST", "COMPOSE_PROFILES"]) {
       if (!text.includes(needle)) problems.push(`deploy/${name} does not set ${needle}`);
     }
+    if (!/REPOMEMO_DATABASE_URL=postgres:\/\//.test(text) || !/sqlite/i.test(text)) problems.push(`deploy/${name} does not offer both databases`);
     if (!/exists already/.test(text)) problems.push(`deploy/${name} does not refuse to overwrite a .env`);
   }
   if (!/openssl rand -hex 32/.test(sh) || !/RandomNumberGenerator/.test(ps)) problems.push("the init scripts do not draw their secrets from a strong source");
@@ -876,7 +885,7 @@ if (!/docker compose logs --no-log-prefix[^\n]*server/.test(ci) || !/JSON\.parse
 // The data is in three volumes of its own and a 0.3.x install can move into them (V0.4.22).
 for (const [file, text] of [["docker-compose.yml", compose], ["deploy/api.yml", read("deploy/api.yml")]]) {
   for (const [volume, variable, folder] of [["repomemo-db", "REPOMEMO_DB_DIR", "/var/lib/repomemo-db"], ["repomemo-files", "REPOMEMO_BLOB_DIR", "/var/lib/repomemo-files"], ["repomemo-backups", "REPOMEMO_BACKUP_DIR", "/var/lib/repomemo-backups"]]) {
-    if (!text.includes(`${variable}: ${folder}`)) problems.push(`${file} does not set ${variable} to ${folder}`);
+    if (!text.includes(`${variable}: ${folder}`) && !text.includes(`${variable}: \${${variable}-${folder}}`)) problems.push(`${file} does not set ${variable} to ${folder}`);
     if (!text.includes(`- ${volume}:${folder}`)) problems.push(`${file} does not mount the ${volume} volume at ${folder}`);
     if (!new RegExp(`^volumes:[\\s\\S]*^  ${volume}:`, "m").test(text)) problems.push(`${file} does not declare the ${volume} volume`);
   }

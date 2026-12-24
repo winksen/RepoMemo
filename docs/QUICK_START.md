@@ -19,6 +19,7 @@ registry, never a build.
 |---|---|---|
 | `repomemo-server` | The API and the background jobs | always |
 | `repomemo-web` | The web client | always |
+| `postgres` (pinned by digest) | The database | `COMPOSE_PROFILES=postgres`; `init.sh` turns it on unless `--sqlite` |
 | `repomemo-edge` | TLS and Let's Encrypt in front | the edge profile; `init.sh` turns it on unless `--no-edge` |
 | `repomemo-converter` | Office previews | `COMPOSE_PROFILES=previews` |
 | `prom/prometheus` (pinned by digest) | Metrics | `COMPOSE_PROFILES=monitoring` |
@@ -56,6 +57,9 @@ sh deploy/init.sh --host memo.example.com        # a public name: Let's Encrypt 
 docker compose pull && docker compose up -d --wait
 docker compose logs server                       # the first-run setup code
 ```
+
+The database is a PostgreSQL that runs beside the server, with a password of its own. For a small team, `--sqlite` keeps it in one file
+and starts no database service; an install made before V0.12.112 stays on SQLite when it is upgraded.
 
 `init.sh` makes `.env` with strong secrets (readable by you alone); keep a copy of `REPOMEMO_SECRET_KEY` somewhere safe. Open
 `https://memo.example.com` (or `http://127.0.0.1:8080` without the edge) and finish the first-run setup. On Windows,

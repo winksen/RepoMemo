@@ -42,6 +42,8 @@ out="$(cd "$out" && pwd)"
 [ ! -e "$out/backup.txt" ] || fail "$out holds a backup already; use a new folder (a copy is never overwritten)"
 
 if [ "$all" = yes ]; then volumes="repomemo-backups repomemo-data repomemo-db repomemo-files"; else volumes="repomemo-backups repomemo-data"; fi
+# The PostgreSQL of the `postgres` profile (V0.12.112).
+if [ "$all" = yes ] && docker volume inspect "${project}_repomemo-postgres" > /dev/null 2>&1; then volumes="$volumes repomemo-postgres"; fi
 for short in $volumes; do
   docker volume inspect "${project}_${short}" > /dev/null 2>&1 || fail "the volume ${project}_${short} does not exist (is the project called $project? --project NAME)"
 done

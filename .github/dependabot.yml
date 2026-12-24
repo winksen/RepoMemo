@@ -55,6 +55,9 @@ updates:
     schedule:
       interval: monthly
     ignore:
+      # A PostgreSQL volume is read by the major version that wrote it only.
+      - dependency-name: postgres
+        update-types: ["version-update:semver-major"]
       # Node stays on the line CI and `engines` name; moving it is a release of its own.
       - dependency-name: node
         update-types: ["version-update:semver-major"]

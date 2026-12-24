@@ -6,6 +6,7 @@ docker-compose.build.yml
 .env.example
 deploy/init.sh
 deploy/init.ps1
+deploy/postgres/init.sh
 deploy/upgrade.sh
 deploy/backup-volumes.sh
 deploy/restore-volumes.sh

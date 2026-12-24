@@ -34,7 +34,7 @@ command -v docker > /dev/null 2>&1 || fail "docker is not installed or not on th
 from="$(cd "$from" && pwd)"
 
 found=""
-for short in repomemo-data repomemo-db repomemo-files repomemo-backups; do
+for short in repomemo-data repomemo-db repomemo-postgres repomemo-files repomemo-backups; do
   [ -f "$from/$short.tar.gz" ] || continue
   found="$found $short"
   volume="${project}_${short}"

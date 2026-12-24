@@ -978,7 +978,9 @@ jobs:
         run: |
           sh deploy/init.sh --host memo.example.com --output sh.env
           grep -q '^REPOMEMO_HOST=memo.example.com$' sh.env
-          grep -q '^COMPOSE_PROFILES=edge$' sh.env
+          grep -q '^COMPOSE_PROFILES=edge,postgres$' sh.env
+          grep -Eq '^REPOMEMO_DATABASE_URL=postgres://repomemo:[0-9a-f]{64}@postgres/repomemo[?]sslmode=disable$' sh.env
+          grep -q '^REPOMEMO_DB_DIR=$' sh.env
           grep -Eq '^REPOMEMO_JWT_SECRET=[0-9a-f]{64}$' sh.env
           grep -Eq '^REPOMEMO_SECRET_KEY=[0-9a-f]{64}$' sh.env
           test "$(stat -c %a sh.env)" = "600"
@@ -990,13 +992,21 @@ jobs:
         run: |
           sh deploy/init.sh --no-edge --output other.env
           test "$(grep '^REPOMEMO_JWT_SECRET=' sh.env)" != "$(grep '^REPOMEMO_JWT_SECRET=' other.env)"
-          grep -q '^COMPOSE_PROFILES=$' other.env
+          grep -q '^COMPOSE_PROFILES=postgres$' other.env
+      - name: SQLite is one option away
+        run: |
+          sh deploy/init.sh --sqlite --no-edge --output sqlite.env
+          grep -q '^COMPOSE_PROFILES=$' sqlite.env
+          grep -q '^REPOMEMO_DATABASE_URL=$' sqlite.env
+          docker compose --env-file sqlite.env config --format json | grep -q '"REPOMEMO_DB_DIR": "/var/lib/repomemo-db"'
       - name: The PowerShell script makes the same
         shell: pwsh
         run: |
           ./deploy/init.ps1 -HostName memo.example.com -Output ps.env
           if (-not (Select-String -Path ps.env -Pattern '^REPOMEMO_JWT_SECRET=[0-9a-f]{64}$' -Quiet)) { throw "no strong JWT secret" }
-          if (-not (Select-String -Path ps.env -Pattern '^COMPOSE_PROFILES=edge$' -Quiet)) { throw "no edge profile" }
+          if (-not (Select-String -Path ps.env -Pattern '^COMPOSE_PROFILES=edge,postgres$' -Quiet)) { throw "no edge and postgres profiles" }
+          if (-not (Select-String -Path ps.env -Pattern '^REPOMEMO_DATABASE_URL=postgres://repomemo:[0-9a-f]{64}@postgres/repomemo[?]sslmode=disable$' -Quiet)) { throw "no database address" }
+          if (-not (Select-String -Path ps.env -Pattern '^REPOMEMO_DB_DIR=$' -Quiet)) { throw "the SQLite folder is not emptied" }
           $failed = $false
           try { ./deploy/init.ps1 -Output ps.env } catch { $failed = $true }
           if (-not $failed) { throw "the second run should have been refused" }
