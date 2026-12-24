@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.12 (data foundations)
 
-> **Current:** `V0.12.197` (2026-12-24) · **Next:** the first 🔜 row below
+> **Current:** `V0.12.198` (2026-12-24) · **Next:** the first 🔜 row below
 
 > **Theme:** One storage layer on SQLite and PostgreSQL, safe under many writers, with durable jobs, files that can live elsewhere, and an API a script can rely on · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -8,7 +8,7 @@
 
 **Status:** proposed on 2026-12-23. One commit per row, named `v0.12.N Title`. Read the code before building a row: if its *done when* already holds, mark it dropped and say so. Split a row that is too large and renumber only unshipped rows. Each built row sets the product version to its own number and updates the changelog, this index, the roadmap and the guides in the same commit.
 
-**Tracks:** CU. Checks green again (V0.12.1 to V0.12.7) · CV. Cloud AI answers today (V0.12.8 to V0.12.12) · CW. PostgreSQL: accounts and organizations (V0.12.13 to V0.12.21) · CX. PostgreSQL: evidence (V0.12.22 to V0.12.36) · CY. PostgreSQL: knowledge (V0.12.37 to V0.12.48) · CZ. PostgreSQL: work (V0.12.49 to V0.12.63) · DA. PostgreSQL: CAIRN (V0.12.64 to V0.12.79) · DB. PostgreSQL: system and archives (V0.12.80 to V0.12.87) · DC. PostgreSQL: search, jobs and many writers (V0.12.88 to V0.12.104) · DD. PostgreSQL: running it (V0.12.105 to V0.12.123) · DE. Data that stays right (V0.12.124 to V0.12.138) · DF. Jobs and files (V0.12.139 to V0.12.155) · DG. An API to build on (V0.12.156 to V0.12.184) · DH. A server that explains itself (V0.12.185 to V0.12.204) · DI. Closing (V0.12.205 to V0.12.207).
+**Tracks:** CU. Checks green again (V0.12.1 to V0.12.7) · CV. Cloud AI answers today (V0.12.8 to V0.12.12) · CW. PostgreSQL: accounts and organizations (V0.12.13 to V0.12.21) · CX. PostgreSQL: evidence (V0.12.22 to V0.12.36) · CY. PostgreSQL: knowledge (V0.12.37 to V0.12.48) · CZ. PostgreSQL: work (V0.12.49 to V0.12.63) · DA. PostgreSQL: CAIRN (V0.12.64 to V0.12.79) · DB. PostgreSQL: system and archives (V0.12.80 to V0.12.87) · DC. PostgreSQL: search, jobs and many writers (V0.12.88 to V0.12.104) · DD. PostgreSQL: running it (V0.12.105 to V0.12.123) · DE. Data that stays right (V0.12.124 to V0.12.138) · DF. Jobs and files (V0.12.139 to V0.12.155) · DG. An API to build on (V0.12.156 to V0.12.184) · DH. A server that explains itself (V0.12.185 to V0.12.205) · DI. Closing (V0.12.206 to V0.12.208).
 
 **Entry:** `V0.11.501`; the 0.11 rows still open have moved to the lines named beside them.
 
@@ -221,16 +221,17 @@
 | **V0.12.195** | 🧪 2026-12-24 | DH. A server that explains itself | 🔧 | Clock checked | Compare the server's clock with the database's and the identity provider's | A clock five minutes off is named before sign-in fails for it |
 | **V0.12.196** | 🧪 2026-12-24 | DH. A server that explains itself | 🔧 | Graceful stop finishes writes | Stop taking work, finish or return leased jobs, then close the database | A restart during a busy import loses nothing and logs what was returned |
 | **V0.12.197** | 🧪 2026-12-24 | DH. A server that explains itself | 🔧 | Settings explain where they come from | Show for each setting whether the environment, the page or the default decides, and who changed it last | An administrator never edits a value that something else overrides |
-| **V0.12.198** | 🔜 | DH. A server that explains itself | ✨ | Settings as a file | Export the run-time settings and import them on another server with a preview | A second server is configured without retyping, and secrets are left out |
-| **V0.12.199** | 🔜 | DH. A server that explains itself | ✨ | Console: workspaces | Add list, export, import, archive and storage commands | Each has a dry run and an audit entry |
-| **V0.12.200** | 🔜 | DH. A server that explains itself | ✨ | Console: jobs and queues | Add pause, resume, drain and retry by kind | The commands match System › Jobs |
-| **V0.12.201** | 🔜 | DH. A server that explains itself | ✨ | Console: database | Add check, rebuild, analyze and migrate status | Each says what it will read or change first |
-| **V0.12.202** | 🔜 | DH. A server that explains itself | ✨ | Console output for scripts | Give every console command `--json` with a stable shape and an exit code | A script tells failure from an empty result |
-| **V0.12.203** | 🔜 | DH. A server that explains itself | 🔧 | Log lines name the workspace and job | Carry the workspace, job and request in every line of their work | One search in System › Logs follows a file from upload to index |
-| **V0.12.204** | 🔜 | DH. A server that explains itself | 🔧 | Scheduled work seen in one place | List every scheduled task with its last run, next run and result | A backup that has not run for two days stands out |
-| **V0.12.205** | 🔜 | DI. Closing | 📘 | Guides follow the line | Bring the deployment, administrator, API and command guides and both mindmaps to what was built | `docs:check` passes and a reader finds every new setting |
-| **V0.12.206** | 🔜 | DI. Closing | 🔒 | Security review of 0.12 | Review database roles, connection secrets, object storage, service accounts and idempotency storage | No open high or medium finding |
-| **V0.12.207** | 🔜 | DI. Closing | 📘 | Walkthrough of 0.12 | Tick or narrow each row on a running server of each database | Every row is ✅ or narrowed with its reason |
+| **V0.12.198** | 🧪 2026-12-24 | DH. A server that explains itself | 🔧 | The server starts on Windows again | Give the program the 8 MiB of main-thread stack it has on Linux | A debug build starts on Windows without a stack overflow |
+| **V0.12.199** | 🔜 | DH. A server that explains itself | ✨ | Settings as a file | Export the run-time settings and import them on another server with a preview | A second server is configured without retyping, and secrets are left out |
+| **V0.12.200** | 🔜 | DH. A server that explains itself | ✨ | Console: workspaces | Add list, export, import, archive and storage commands | Each has a dry run and an audit entry |
+| **V0.12.201** | 🔜 | DH. A server that explains itself | ✨ | Console: jobs and queues | Add pause, resume, drain and retry by kind | The commands match System › Jobs |
+| **V0.12.202** | 🔜 | DH. A server that explains itself | ✨ | Console: database | Add check, rebuild, analyze and migrate status | Each says what it will read or change first |
+| **V0.12.203** | 🔜 | DH. A server that explains itself | ✨ | Console output for scripts | Give every console command `--json` with a stable shape and an exit code | A script tells failure from an empty result |
+| **V0.12.204** | 🔜 | DH. A server that explains itself | 🔧 | Log lines name the workspace and job | Carry the workspace, job and request in every line of their work | One search in System › Logs follows a file from upload to index |
+| **V0.12.205** | 🔜 | DH. A server that explains itself | 🔧 | Scheduled work seen in one place | List every scheduled task with its last run, next run and result | A backup that has not run for two days stands out |
+| **V0.12.206** | 🔜 | DI. Closing | 📘 | Guides follow the line | Bring the deployment, administrator, API and command guides and both mindmaps to what was built | `docs:check` passes and a reader finds every new setting |
+| **V0.12.207** | 🔜 | DI. Closing | 🔒 | Security review of 0.12 | Review database roles, connection secrets, object storage, service accounts and idempotency storage | No open high or medium finding |
+| **V0.12.208** | 🔜 | DI. Closing | 📘 | Walkthrough of 0.12 | Tick or narrow each row on a running server of each database | Every row is ✅ or narrowed with its reason |
 
 ## Decisions to agree before V0.12.1
 

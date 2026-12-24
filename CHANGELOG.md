@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.12.198 (2026-12-24)
+
+The server starts on Windows again
+
+### Fixed
+- A debug build of the server stopped with a stack overflow while it started on Windows. The program now has 8 MiB of stack for its main thread there, as on Linux.
+
+### Checks
+- Clippy passes on the server crate; the cause was read from the crash dump of V0.12.191.
+- **Not run**: the server itself on Windows with this change.
+
 ## V0.12.197 (2026-12-24)
 
 Settings say where they come from
