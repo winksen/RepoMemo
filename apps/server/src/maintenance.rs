@@ -198,6 +198,18 @@ pub async fn run_pass(state: &AppState, retry_indexing: bool, sweep_untracked: b
         report.failures += 1;
     }
 
+    // Workspaces that were being deleted when the server stopped; their files are collected below.
+    match storage.unfinished_workspace_deletions().await {
+        Ok(unfinished) => {
+            for workspace_id in unfinished {
+                if let Err(error) = storage.finish_workspace_deletion(&workspace_id).await {
+                    failed(&mut report, "workspace deletion", error);
+                }
+            }
+        }
+        Err(error) => failed(&mut report, "workspace deletion", error),
+    }
+
     match storage.purge_expired_refresh_tokens(&Utc::now().to_rfc3339()).await {
         Ok(count) => report.refresh_tokens_purged = count,
         Err(error) => failed(&mut report, "refresh tokens", error),

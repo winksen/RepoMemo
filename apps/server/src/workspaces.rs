@@ -558,9 +558,15 @@ pub(crate) async fn delete_workspace(
     require_workspace_owner(&state, &subject, &workspace_id).await?;
     state
         .core
-        .delete_workspace(workspace_id)
+        .delete_workspace(workspace_id.clone())
         .await
         .map_err(map_core_error)?;
+    // Maintenance ends it when the server stops before that.
+    tokio::spawn(async move {
+        if let Err(error) = state.storage.finish_workspace_deletion(&workspace_id).await {
+            tracing::warn!(workspace_id, error = %format!("{error:#}"), "A deleted workspace still has content; maintenance tries again");
+        }
+    });
     Ok(StatusCode::NO_CONTENT)
 }
 

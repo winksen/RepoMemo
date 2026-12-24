@@ -244,9 +244,10 @@ impl RepoMemoCore {
         self.storage.update_workspace_name(&workspace_id, &name).await
     }
 
+    /// Takes the workspace away from everyone. The caller has its content removed with `finish_workspace_deletion`.
     pub async fn delete_workspace(&self, workspace_id: String) -> Result<()> {
         self.templates.forget(&workspace_id);
-        self.storage.delete_workspace(&workspace_id).await
+        self.storage.begin_workspace_deletion(&workspace_id).await
     }
 
     pub async fn import_paths(&self, request: ImportRequest) -> Result<ImportReport> {

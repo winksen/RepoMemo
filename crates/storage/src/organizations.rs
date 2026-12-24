@@ -126,19 +126,6 @@ impl StorageEngine {
         Ok(Workspace::from(row))
     }
 
-    pub async fn delete_workspace(&self, workspace_id: &str) -> Result<()> {
-        let changed = self
-            .db
-            .write("DELETE FROM workspaces WHERE id = ?1")
-            .bind(workspace_id)
-            .execute()
-            .await?;
-        if changed == 0 {
-            repomemo_domain::bail_not_found!("Workspace was not found.");
-        }
-        Ok(())
-    }
-
     /// The workspace's settings object (`{}` when none were saved).
     pub async fn workspace_settings(&self, workspace_id: &str) -> Result<Value> {
         let settings_json = self
