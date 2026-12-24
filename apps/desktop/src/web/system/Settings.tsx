@@ -27,6 +27,7 @@ import { cairnAdminPath, navigate } from "../router";
 import { Facts, useSystemData } from "./shared";
 import { SectionedSettings, type SettingsSection as SectionOfSettings } from "../../components/blocks";
 import { SettingControl, settingProblem } from "./SettingControl";
+import { SettingsFile } from "./SettingsFile";
 import { systemKeys } from "../../lib/queryClient";
 import { useServerState } from "../../lib/useServerState";
 import { SaveBar } from "../../components/ui/save-bar";
@@ -146,6 +147,7 @@ export function SettingsSection({ accessToken, session }: { accessToken: string;
         { key: "sign-in", label: "Sign-in providers", content: <IdentitySettings accessToken={accessToken} /> },
         { key: "environment", label: "Environment", content: <EnvironmentGroup accessToken={accessToken} /> },
       ] : []),
+      ...(session.is_system_admin ? [{ key: "file", label: "Settings file", content: <SettingsFile accessToken={accessToken} label={settingValueLabel} onSaved={setSettings} settings={settings} /> }] : []),
       { key: "server", label: "Set by the server", content: <section className="shared-settings-group">
         <PanelHeading description="read only" icon={Server} title="Set by the server environment" />
         <p className="shared-muted-copy">These are chosen by whoever runs the server, through environment variables, and need a restart to change.</p>

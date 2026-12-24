@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.12 (data foundations)
 
-> **Current:** `V0.12.198` (2026-12-24) · **Next:** the first 🔜 row below
+> **Current:** `V0.12.199` (2026-12-24) · **Next:** the first 🔜 row below
 
 > **Theme:** One storage layer on SQLite and PostgreSQL, safe under many writers, with durable jobs, files that can live elsewhere, and an API a script can rely on · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -222,7 +222,7 @@
 | **V0.12.196** | 🧪 2026-12-24 | DH. A server that explains itself | 🔧 | Graceful stop finishes writes | Stop taking work, finish or return leased jobs, then close the database | A restart during a busy import loses nothing and logs what was returned |
 | **V0.12.197** | 🧪 2026-12-24 | DH. A server that explains itself | 🔧 | Settings explain where they come from | Show for each setting whether the environment, the page or the default decides, and who changed it last | An administrator never edits a value that something else overrides |
 | **V0.12.198** | 🧪 2026-12-24 | DH. A server that explains itself | 🔧 | The server starts on Windows again | Give the program the 8 MiB of main-thread stack it has on Linux | A debug build starts on Windows without a stack overflow |
-| **V0.12.199** | 🔜 | DH. A server that explains itself | ✨ | Settings as a file | Export the run-time settings and import them on another server with a preview | A second server is configured without retyping, and secrets are left out |
+| **V0.12.199** | 🧪 2026-12-24 | DH. A server that explains itself | ✨ | Settings as a file | Export the run-time settings and import them on another server with a preview | A second server is configured without retyping, and secrets are left out |
 | **V0.12.200** | 🔜 | DH. A server that explains itself | ✨ | Console: workspaces | Add list, export, import, archive and storage commands | Each has a dry run and an audit entry |
 | **V0.12.201** | 🔜 | DH. A server that explains itself | ✨ | Console: jobs and queues | Add pause, resume, drain and retry by kind | The commands match System › Jobs |
 | **V0.12.202** | 🔜 | DH. A server that explains itself | ✨ | Console: database | Add check, rebuild, analyze and migrate status | Each says what it will read or change first |
