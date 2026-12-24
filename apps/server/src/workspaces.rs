@@ -828,14 +828,15 @@ pub(crate) async fn list_glossary(
     subject: AuthenticatedSubject,
     State(state): State<AppState>,
     Path(workspace_id): Path<String>,
-) -> Result<Json<Vec<repomemo_domain::GlossaryTerm>>, ApiError> {
+    Query(page): Query<ListPage>,
+) -> Result<(HeaderMap, Json<Vec<repomemo_domain::GlossaryTerm>>), ApiError> {
     require_workspace_read(&state, &subject, &workspace_id).await?;
-    state
+    let listed = state
         .storage
         .list_glossary(&workspace_id, false)
         .await
-        .map(Json)
-        .map_err(map_storage_error)
+        .map_err(map_storage_error)?;
+    page.of(listed, |term| &term.id)
 }
 
 /// A person who can edit adds a term; it is approved at once.

@@ -363,7 +363,7 @@
 | POST | `/v1/search` | reading | effective_workspace_role (per workspace) | SearchAllRequest | CrossSearchResponse |
 | POST | `/v1/workspaces/{workspace_id}/search` | reading | require_workspace_read | SearchWorkspaceRequest | Vec<SearchResult |
 | GET | `/v1/workspaces/{workspace_id}/search/suggestion` | auth | require_workspace_read | query: q | SearchSuggestion |
-| GET | `/v1/workspaces/{workspace_id}/glossary` | auth | require_workspace_read | — | Vec<GlossaryTerm> |
+| GET | `/v1/workspaces/{workspace_id}/glossary` | auth | require_workspace_read | — | Vec<GlossaryTerm>; `?limit=&cursor=` for pages (V0.12.170) |
 | POST | `/v1/workspaces/{workspace_id}/glossary` | auth | require_workspace_write | GlossaryTermRequest | GlossaryTerm |
 | POST | `/v1/workspaces/{workspace_id}/glossary/suggest` | auth | require_workspace_write | — | Vec<GlossaryTerm> |
 | POST | `/v1/workspaces/{workspace_id}/glossary/{term_id}/approve` | auth | require_workspace_write | — | GlossaryTerm |
