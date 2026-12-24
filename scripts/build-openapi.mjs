@@ -239,6 +239,18 @@ function held(text, extractor) {
   return text.slice(open + 1, closing(text, open, "<>") - 1).trim();
 }
 
+// What 1.x keeps: the first pattern of the table that a route matches (V0.12.158).
+const stability = JSON.parse(read("scripts/route-stability.json")).routes.map(([kind, pattern]) => {
+  if (!["public", "internal", "experimental"].includes(kind)) throw new Error(`scripts/route-stability.json: ${kind} is not a kind of route`);
+  return { kind, pattern, used: false, expression: new RegExp(`^${pattern.split("*").map((part) => part.replace(/[.?+^$()[\\]{}|\\\\]/g, "\\\\$&")).join(".*")}$`) };
+});
+function stabilityOf(context, path) {
+  const found = stability.find((entry) => entry.expression.test(path));
+  if (!found) throw new Error(`${context}: scripts/route-stability.json says nothing of it; decide whether 1.x keeps it`);
+  found.used = true;
+  return found.kind;
+}
+
 const SESSIONS = {
   session: "Needs a signed-in session; a personal access token is refused.",
   managing: "A personal access token needs the scope for managing workspaces.",
@@ -269,7 +281,7 @@ for (const row of rows) {
   const summary = (sentences[0] || `${short[0].toUpperCase()}${short.slice(1).replace(/_/g, " ")}`).replace(/\.$/, "");
   const description = [sentences.slice(1).join(" "), SESSIONS[row.authn]].filter(Boolean).join("\n\n");
   const operation = {
-    operationId: id, tags: [sections.get(context) ?? "Other"], summary, ...(description ? { description } : {}),
+    operationId: id, tags: [sections.get(context) ?? "Other"], summary, "x-stability": stabilityOf(context, row.path), ...(description ? { description } : {}),
     ...(row.authn === "public" ? { security: [] } : {}), ...(parameters.length ? { parameters } : {}),
   };
   const body = held(row.params, "Json") ?? held(row.params, "PreconditionJson");
@@ -295,6 +307,8 @@ for (const row of rows) {
   };
   (paths[row.path] ??= {})[row.method.toLowerCase()] = operation;
 }
+
+for (const { pattern, used } of stability) if (!used) throw new Error(`scripts/route-stability.json: no route matches ${pattern}`);
 
 const description = {
   openapi: "3.1.0",

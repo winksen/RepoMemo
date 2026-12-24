@@ -5,6 +5,7 @@ import { Button } from "../components/ui/button";
 import { EmptyState } from "../components/ui/empty-state";
 import { PageHeader } from "../components/ui/page-header";
 import { SearchField } from "../components/ui/search-field";
+import { SegmentedControl } from "../components/ui/segmented-control";
 import { SkeletonList } from "../components/ui/skeleton";
 import { Table } from "../components/ui/table";
 import { Toast } from "../components/ui/toast";
@@ -16,6 +17,12 @@ import { fieldsOf, namedIn, typeText, type ApiField } from "./apiSchema";
 import { apiMessage } from "./format";
 import { OrganizationRail } from "./Organization";
 import { navigate } from "./router";
+
+const KINDS = [
+  { value: "public", label: "Public", meaning: "Kept for all of 1.x: a script written against them keeps working." },
+  { value: "experimental", label: "Experimental", meaning: "Usable, but a minor release may change them; the changelog says so." },
+  { value: "internal", label: "Internal", meaning: "Made for RepoMemo's own clients. Do not build on them." },
+] as const;
 
 type Route = { method: string; path: string; operation: ApiOperation };
 
@@ -62,23 +69,26 @@ export function ApiReference({ accessToken, apiAvailable, organizations, session
   const [api, , query] = useServerState<ApiDescription | null>({ key: openApiKey, fetch: () => getApiDescription(accessToken), initial: null, staleTime: Infinity });
   const [search, setSearch] = useState("");
   const [open, setOpen] = useState<string | null>(null);
+  const [kind, setKind] = useState<ApiOperation["x-stability"]>("public");
   const sections = useMemo(() => {
     const words = search.toLowerCase().split(/\s+/).filter(Boolean);
     const found = new Map<string, Route[]>();
     for (const [path, methods] of Object.entries(api?.paths ?? {})) for (const [method, operation] of Object.entries(methods)) {
       const text = `${method} ${path} ${operation.summary}`.toLowerCase();
-      if (!words.every((word) => text.includes(word))) continue;
+      if (operation["x-stability"] !== kind || !words.every((word) => text.includes(word))) continue;
       const tag = operation.tags[0];
       found.set(tag, [...(found.get(tag) ?? []), { method: method.toUpperCase(), path, operation }]);
     }
     return [...found];
-  }, [api, search]);
+  }, [api, kind, search]);
 
   return <SharedLayout apiAvailable={apiAvailable} onNavigate={navigate} session={session} signOut={signOut} sidebar={<OrganizationRail organizations={organizations} workspaces={workspaces} />}>
     <section aria-busy={query.isLoading} className="shared-page-content">
       <PageHeader description={<>Every route of this server. Send a token from your profile as <code>Authorization: Bearer</code>.</>} title="API reference" />
       <Toast kind="error" message={query.error ? apiMessage(query.error, "The API reference could not be loaded.") : null} />
       <SearchField aria-label="Search the routes" onValueChange={setSearch} placeholder="Search by path or what it does" value={search} />
+      <SegmentedControl aria-label="Kind of route" onValueChange={setKind} options={KINDS.map(({ label, value }) => ({ label, value }))} value={kind} />
+      <p className="shared-muted-copy">{KINDS.find((entry) => entry.value === kind)?.meaning}</p>
       {!api ? (query.isLoading ? <SkeletonList label="Loading the API reference" rows={8} /> : null) : sections.length ? sections.map(([tag, routes]) => <section className="rm-api-section" key={tag}>
         <h3>{tag}</h3>
         {routes.map(({ method, path, operation }) => <div className="rm-api-route" key={operation.operationId}>

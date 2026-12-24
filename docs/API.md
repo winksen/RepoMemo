@@ -39,7 +39,7 @@ auth="Authorization: Bearer $REPOMEMO_TOKEN"
 
 ## Stability
 
-From 1.0 the routes under `/v1` are a promise: a script written against 1.0 keeps working on every 1.x server, and `/v1` stays until 2.0.
+From 1.0 the **public** routes under `/v1` are a promise: a script written against 1.0 keeps working on every 1.x server, and `/v1` stays until 2.0. The reference (`/docs/api`, and `x-stability` in the OpenAPI file) says of every route whether it is public, **experimental** (usable, but a minor release may change it, which the changelog says; CAIRN's routes are) or **internal** (made for RepoMemo's own clients). The one table that decides is [scripts/route-stability.json](../scripts/route-stability.json).
 
 **A 1.x minor release may:**
 - add a route;
