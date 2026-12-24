@@ -700,7 +700,7 @@ pub(crate) async fn run_import(
     }
     for id in &touched {
         if let Ok(artifact) = state.storage.get_artifact_summary(id).await {
-            state.index_queue.enqueue(&artifact, Some(&subject.user_id));
+            state.index_queue.enqueue_bulk(&artifact, &subject.user_id);
         }
     }
     record_workspace_activity(

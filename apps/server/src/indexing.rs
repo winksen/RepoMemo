@@ -48,12 +48,45 @@ struct IndexRequest {
     /// First-time indexing is worth an activity entry; a background refresh of
     /// an already indexed artifact is not.
     record_activity: bool,
+    /// Someone added the file or asked for it, so it goes before what the server does by itself (V0.12.140).
+    waited_for: bool,
     queued_at: Instant,
+}
+
+/// After this many files somebody waits for, one of the others goes, so a busy day never holds them up for good.
+const WAITED_FOR_IN_A_ROW: u32 = 4;
+
+/// One workspace's waiting files: those somebody waits for, and the rest.
+#[derive(Default)]
+struct Lanes {
+    waited_for: VecDeque<IndexRequest>,
+    rest: VecDeque<IndexRequest>,
+    in_a_row: u32,
+}
+
+impl Lanes {
+    fn iter(&self) -> impl Iterator<Item = &IndexRequest> {
+        self.waited_for.iter().chain(&self.rest)
+    }
+
+    fn is_empty(&self) -> bool {
+        self.waited_for.is_empty() && self.rest.is_empty()
+    }
+
+    fn pop(&mut self) -> Option<IndexRequest> {
+        if self.rest.is_empty() || (self.in_a_row < WAITED_FOR_IN_A_ROW && !self.waited_for.is_empty()) {
+            self.in_a_row += 1;
+            self.waited_for.pop_front()
+        } else {
+            self.in_a_row = 0;
+            self.rest.pop_front()
+        }
+    }
 }
 
 #[derive(Default)]
 struct FairIndexQueue {
-    by_workspace: HashMap<String, VecDeque<IndexRequest>>,
+    by_workspace: HashMap<String, Lanes>,
     turns: VecDeque<String>,
     retries_scheduled: u64,
 }
@@ -68,13 +101,29 @@ impl FairIndexQueue {
         if request.attempt > 0 {
             self.retries_scheduled += 1;
         }
-        queue.push_back(request);
+        if request.waited_for {
+            queue.waited_for.push_back(request);
+        } else {
+            queue.rest.push_back(request);
+        }
+    }
+
+    /// Somebody now waits for a file that is in the queue already.
+    fn move_up(&mut self, workspace_id: &str, artifact_id: &str) {
+        let Some(lanes) = self.by_workspace.get_mut(workspace_id) else {
+            return;
+        };
+        let place = lanes.rest.iter().position(|request| request.artifact_id == artifact_id);
+        if let Some(mut request) = place.and_then(|place| lanes.rest.remove(place)) {
+            request.waited_for = true;
+            lanes.waited_for.push_back(request);
+        }
     }
 
     fn pop(&mut self) -> Option<IndexRequest> {
         let workspace = self.turns.pop_front()?;
         let queue = self.by_workspace.get_mut(&workspace)?;
-        let request = queue.pop_front();
+        let request = queue.pop();
         if queue.is_empty() {
             self.by_workspace.remove(&workspace);
         } else {
@@ -117,6 +166,11 @@ impl IndexSender {
         self.state.lock().map_err(|_| ())?.push(request);
         self.wake.notify_one();
         Ok(())
+    }
+    fn move_up(&self, workspace_id: &str, artifact_id: &str) {
+        if let Ok(mut state) = self.state.lock() {
+            state.move_up(workspace_id, artifact_id);
+        }
     }
     async fn next(&self) -> IndexRequest {
         loop {
@@ -185,11 +239,14 @@ impl IndexQueue {
         if artifact.indexed_at.is_some() {
             return;
         }
-        self.push(artifact, actor_user_id);
+        queue_request(&self.queued, &self.sender, artifact, actor_user_id, 0, true);
     }
 
-    fn push(&self, artifact: &ArtifactSummary, actor_user_id: Option<&str>) {
-        queue_request(&self.queued, &self.sender, artifact, actor_user_id, 0);
+    /// The same for one of many files that came together, which nobody waits for one by one.
+    pub fn enqueue_bulk(&self, artifact: &ArtifactSummary, actor_user_id: &str) {
+        if artifact.indexed_at.is_none() {
+            queue_request(&self.queued, &self.sender, artifact, Some(actor_user_id), 0, false);
+        }
     }
 
     /// Goes on with the files the last process was indexing when it ended. Call before [`Self::resume_pending`], which would
@@ -211,6 +268,7 @@ impl IndexQueue {
                         &artifact,
                         job.started_by.as_deref(),
                         attempt,
+                        job.started_by.is_some(),
                     )
                 })
             };
@@ -248,7 +306,7 @@ impl IndexQueue {
         drop(manual);
         // If the file is already waiting (or running) for an automatic pass, that
         // pass takes this work when its turn comes, or the worker queues it again.
-        queue_request(&self.queued, &self.sender, &summary, Some(actor_user_id), 0);
+        queue_request(&self.queued, &self.sender, &summary, Some(actor_user_id), 0, true);
         Ok(job)
     }
 
@@ -276,7 +334,7 @@ impl IndexQueue {
                     tracing::info!(count = pending.len(), "Resuming pending evidence indexing");
                 }
                 for artifact in &pending {
-                    self.push(artifact, None);
+                    queue_request(&self.queued, &self.sender, artifact, None, 0, false);
                 }
             }
             Err(error) => {
@@ -293,12 +351,16 @@ fn queue_request(
     artifact: &ArtifactSummary,
     actor_user_id: Option<&str>,
     attempt: usize,
+    waited_for: bool,
 ) {
     let newly_queued = queued
         .lock()
         .map(|mut queued| queued.insert(artifact.id.clone()))
         .unwrap_or(false);
     if !newly_queued {
+        if waited_for {
+            sender.move_up(&artifact.workspace_id, &artifact.id);
+        }
         return;
     }
     let request = IndexRequest {
@@ -308,6 +370,7 @@ fn queue_request(
         title: artifact.title.clone(),
         actor_user_id: actor_user_id.map(str::to_owned),
         record_activity: artifact.indexed_at.is_none(),
+        waited_for,
         queued_at: Instant::now(),
     };
     if sender.send(request).is_err() {
@@ -357,7 +420,7 @@ async fn run_worker(
                     }
                 };
                 if let Some((summary, actor)) = waiting {
-                    queue_request(&queued, &sender, &summary, Some(&actor), 0);
+                    queue_request(&queued, &sender, &summary, Some(&actor), 0, true);
                 }
             }
             drop(permit);
@@ -568,6 +631,7 @@ mod tests {
                 title: artifact_id.to_owned(),
                 actor_user_id: None,
                 record_activity: false,
+                waited_for: false,
                 queued_at: Instant::now(),
             });
         }
@@ -580,10 +644,38 @@ mod tests {
             title: "Retry".to_owned(),
             actor_user_id: None,
             record_activity: false,
+            waited_for: false,
             queued_at: Instant::now(),
         });
         assert_eq!(queue.metrics().1, 1);
         assert_eq!(queue.metrics().2, 1);
+    }
+
+    #[test]
+    fn a_file_someone_waits_for_goes_first_and_the_rest_still_moves() {
+        let request = |artifact_id: String, waited_for| IndexRequest {
+            attempt: 0,
+            title: artifact_id.clone(),
+            artifact_id,
+            workspace_id: "a".to_owned(),
+            actor_user_id: None,
+            record_activity: false,
+            waited_for,
+            queued_at: Instant::now(),
+        };
+        let mut queue = FairIndexQueue::default();
+        for index in 0..3 {
+            queue.push(request(format!("old{index}"), false));
+        }
+        for index in 0..5 {
+            queue.push(request(format!("new{index}"), true));
+        }
+        // Someone asks for one that was waiting behind.
+        queue.move_up("a", "old2");
+        let order: Vec<String> = std::iter::from_fn(|| queue.pop())
+            .map(|request| request.artifact_id)
+            .collect();
+        assert_eq!(order, ["new0", "new1", "new2", "new3", "old0", "new4", "old2", "old1"]);
     }
 
     /// V0.11.247: one workspace's backlog does not hold up another's single file. With a hundred files waiting for A and
@@ -597,6 +689,7 @@ mod tests {
             workspace_id: workspace_id.to_owned(),
             actor_user_id: None,
             record_activity: false,
+            waited_for: false,
             queued_at: Instant::now(),
         };
         for concurrency in [1, 2, 8] {
