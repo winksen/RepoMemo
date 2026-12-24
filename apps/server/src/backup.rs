@@ -33,7 +33,7 @@ use crate::{ApiError, AppState, AuthenticatedSubject};
 /// The folder inside the data folder that holds backups.
 const MANIFEST_FILE: &str = "manifest.json";
 const COPY_RECORD_FILE: &str = "copy.json";
-const DATABASE_FILE: &str = "repomemo.sqlite";
+pub(crate) const DATABASE_FILE: &str = "repomemo.sqlite";
 /// The database of a server on PostgreSQL, as `pg_dump` writes it.
 const DUMP_FILE: &str = "repomemo.pgdump";
 const PARTIAL_SUFFIX: &str = ".partial";

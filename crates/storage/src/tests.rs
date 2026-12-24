@@ -4241,3 +4241,40 @@ async fn the_delivery_list_holds_one_to_two_hundred_whatever_limit_is_asked() {
     );
     let _ = std::fs::remove_dir_all(data_dir);
 }
+
+#[tokio::test]
+async fn an_older_database_opens_as_it_is_before_it_is_updated() {
+    let dir = std::env::temp_dir().join(format!("repomemo-upgrade-{}", uuid::Uuid::new_v4()));
+    let config = || super::StorageConfig::new(dir.clone());
+    assert!(StorageEngine::open_before_upgrade(config()).await.unwrap().is_none());
+    assert!(!dir.join(super::DATABASE_FILE).exists(), "looking makes no database");
+
+    std::fs::create_dir_all(&dir).unwrap();
+    let options = sqlx::sqlite::SqliteConnectOptions::new()
+        .filename(dir.join(super::DATABASE_FILE))
+        .create_if_missing(true);
+    let pool = sqlx::SqlitePool::connect_with(options).await.unwrap();
+    super::MIGRATOR.run_to(120, &pool).await.unwrap();
+    pool.close().await;
+
+    let before = StorageEngine::open_before_upgrade(config())
+        .await
+        .unwrap()
+        .expect("it is behind");
+    let applied: i64 = before
+        .db
+        .read("SELECT MAX(version) FROM _sqlx_migrations")
+        .scalar()
+        .await
+        .unwrap();
+    assert_eq!(applied, 120, "nothing was updated");
+    before.close().await;
+
+    StorageEngine::open(config()).await.unwrap().close().await;
+    assert!(
+        StorageEngine::open_before_upgrade(config()).await.unwrap().is_none(),
+        "it is up to date"
+    );
+    assert_eq!(super::migration_progress(), None);
+    let _ = std::fs::remove_dir_all(dir);
+}

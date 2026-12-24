@@ -4,6 +4,49 @@ use super::*;
 
 impl StorageEngine {
     pub async fn open(config: StorageConfig) -> Result<Self> {
+        Self::open_with(config, true).await
+    }
+
+    /// Opens a database that this release has yet to bring up to date, as it is, so it can be looked at and backed up first
+    /// (V0.12.130). `None` when there is nothing to update: a new database, or one that is up to date. Close it before
+    /// [`open`](Self::open).
+    pub async fn open_before_upgrade(config: StorageConfig) -> Result<Option<Self>> {
+        let db_dir = config.db_dir.as_ref().unwrap_or(&config.data_dir);
+        if config.database_url.is_none() && !db_dir.join(DATABASE_FILE).exists() {
+            return Ok(None);
+        }
+        let engine = Self::open_with(config, false).await?;
+        let (applied, newest) = if engine.on_postgres() {
+            // Nothing was made yet, so the table may be missing.
+            let exists = engine
+                .db
+                .read("SELECT to_regclass('_sqlx_migrations') IS NOT NULL")
+                .scalar::<bool>()
+                .await?;
+            if !exists {
+                engine.db.close().await;
+                return Ok(None);
+            }
+            (engine.newest_applied().await?, POSTGRES_MIGRATOR.iter().last())
+        } else {
+            (engine.newest_applied().await?, MIGRATOR.iter().last())
+        };
+        if applied.is_some() && applied < newest.map(|migration| migration.version) {
+            return Ok(Some(engine));
+        }
+        engine.db.close().await;
+        Ok(None)
+    }
+
+    async fn newest_applied(&self) -> Result<Option<i64>> {
+        Ok(self
+            .db
+            .read("SELECT MAX(version) FROM _sqlx_migrations")
+            .scalar::<Option<i64>>()
+            .await?)
+    }
+
+    async fn open_with(config: StorageConfig, update: bool) -> Result<Self> {
         tokio::fs::create_dir_all(&config.data_dir).await?;
 
         let db_dir = config.db_dir.clone().unwrap_or_else(|| config.data_dir.clone());
@@ -25,8 +68,8 @@ impl StorageEngine {
         let secrets = SecretBox::load(&config.data_dir, config.master_key.as_deref())?;
 
         let db = match &config.database_url {
-            Some(url) => open_postgres(url, &config.postgres).await?,
-            None => open_sqlite(&config, &db_dir).await?,
+            Some(url) => open_postgres(url, &config.postgres, update).await?,
+            None => open_sqlite(&config, &db_dir, update).await?,
         };
 
         let engine = Self {
@@ -48,6 +91,9 @@ impl StorageEngine {
             activity_observer: Arc::new(RwLock::new(None)),
             account_observer: Arc::new(RwLock::new(None)),
         };
+        if !update {
+            return Ok(engine);
+        }
         // A starting server owns its database alone: a run that was waiting for a model when the last one stopped is gone.
         engine.clear_agent_run_reservations().await?;
         let sealed = engine.seal_plaintext_provider_keys().await?;
@@ -408,7 +454,7 @@ pub(crate) async fn make_schema(pool: &sqlx::postgres::PgPool) -> Result<(), sql
 }
 
 /// Opens PostgreSQL and brings its schema up to date.
-async fn open_postgres(url: &str, limits: &PostgresPool) -> Result<db::Db> {
+async fn open_postgres(url: &str, limits: &PostgresPool, update: bool) -> Result<db::Db> {
     let name = database_name(url)?;
     let options: sqlx::postgres::PgConnectOptions = url
         .parse()
@@ -435,6 +481,7 @@ async fn open_postgres(url: &str, limits: &PostgresPool) -> Result<db::Db> {
         bail!("The database user {user} is a superuser, which RepoMemo does not need: a flaw in the server would reach the whole database server. Make a user for RepoMemo, or set REPOMEMO_DATABASE_ALLOW_SUPERUSER=true");
     }
     match &limits.owner_url {
+        _ if !update => {}
         None => migrate_postgres(&work, &name).await?,
         Some(owner_url) => {
             let owner = database_name(owner_url)?;
@@ -467,7 +514,7 @@ async fn open_postgres(url: &str, limits: &PostgresPool) -> Result<db::Db> {
 }
 
 /// Opens the SQLite database in `db_dir`: one connection that writes, and read-only ones.
-async fn open_sqlite(config: &StorageConfig, db_dir: &Path) -> Result<db::Db> {
+async fn open_sqlite(config: &StorageConfig, db_dir: &Path, update: bool) -> Result<db::Db> {
     let db_path = db_dir.join(DATABASE_FILE);
     // WAL with `synchronous = NORMAL` never corrupts the database; at worst
     // the last transactions before a power loss are rolled back.
@@ -489,8 +536,10 @@ async fn open_sqlite(config: &StorageConfig, db_dir: &Path) -> Result<db::Db> {
 
     // A database from a newer release is refused before anything is changed (V0.4.36).
     let applied = newer::refuse_newer_database(&pool, db_dir).await?;
-    run_migrations(&MIGRATOR, applied, &pool).await?;
-    newer::leave_marker(db_dir);
+    if update {
+        run_migrations(&MIGRATOR, applied, &pool).await?;
+        newer::leave_marker(db_dir);
+    }
 
     // The readers do the searching, so they get a larger page cache, memory-mapped reads and
     // temporary tables in memory; the connection that writes keeps SQLite's defaults.

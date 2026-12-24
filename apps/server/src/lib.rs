@@ -102,6 +102,7 @@ mod task_reminders;
 mod templates;
 mod trash;
 mod two_step;
+mod upgrade;
 mod verification;
 mod web_files;
 mod web_session;
@@ -373,6 +374,7 @@ async fn build_state(
         .data_dir
         .clone()
         .context("an environment folder is required to open storage")?;
+    upgrade::prepare(storage_config(config, data_dir.clone())).await?;
     let storage = StorageEngine::open(storage_config(config, data_dir.clone())).await?;
 
     // Workspace providers join the model catalog (V0.9.78); a provider already linked is left alone.
