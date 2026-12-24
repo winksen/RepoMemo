@@ -352,17 +352,52 @@ fn finish(state: &AppState, result: &Result<String, String>) {
     });
 }
 
+/// What a backup is made of. A server that has yet to update its database has no `AppState` (V0.12.131).
+struct Source<'a> {
+    storage: &'a StorageEngine,
+    key: Option<std::sync::Arc<str>>,
+    /// The release that wrote the data.
+    version: &'a str,
+}
+
 /// Makes a backup. Returns its manifest.
 async fn make_backup(state: &AppState, trigger: &str) -> anyhow::Result<BackupManifest> {
+    let source = Source {
+        storage: &state.storage,
+        key: state.backup_key.clone(),
+        version: state.instance.version,
+    };
+    let manifest = back_up(&source, "", trigger).await?;
+    prune(state, &backups_root(state)).await;
+    Ok(manifest)
+}
+
+/// Backs up a database that release `from` wrote, before this release updates it. The backup is named after both; older ones stay,
+/// since the setting that says how many to keep is in the database.
+pub(crate) async fn before_upgrade(
+    storage: &StorageEngine,
+    key: Option<std::sync::Arc<str>>,
+    from: &str,
+) -> anyhow::Result<String> {
+    let source = Source {
+        storage,
+        key,
+        version: from,
+    };
+    let suffix = repomemo_storage::upgrade_backup_suffix(from);
+    Ok(back_up(&source, &suffix, "upgrade").await?.name)
+}
+
+async fn back_up(source: &Source<'_>, suffix: &str, trigger: &str) -> anyhow::Result<BackupManifest> {
     use anyhow::Context;
-    let Some(_claim) = state.storage.exclusive("backup").await? else {
+    let Some(_claim) = source.storage.exclusive("backup").await? else {
         anyhow::bail!("Another server on this database is making a backup.");
     };
-    let root = backups_root(state);
+    let root = source.storage.backup_dir().to_path_buf();
     tokio::fs::create_dir_all(&root)
         .await
         .context("the backup folder could not be created")?;
-    let name = format!("{BACKUP_PREFIX}{}", Utc::now().format("%Y%m%d-%H%M%S"));
+    let name = format!("{BACKUP_PREFIX}{}{suffix}", Utc::now().format("%Y%m%d-%H%M%S"));
     if root.join(&name).exists() {
         anyhow::bail!("A backup named {name} exists already; try again in a moment.");
     }
@@ -371,15 +406,14 @@ async fn make_backup(state: &AppState, trigger: &str) -> anyhow::Result<BackupMa
         let _ = tokio::fs::remove_dir_all(&partial).await;
     }
     // Chosen first, so a bad key fails the backup before any file is copied.
-    let cipher = choose_cipher(state, &root).await?;
+    let cipher = choose_cipher(source).await?;
     tokio::fs::create_dir_all(&partial).await?;
-    let outcome = fill_backup(state, &root, &partial, &name, trigger, cipher).await;
+    let outcome = fill_backup(source, &root, &partial, &name, trigger, cipher).await;
     match outcome {
         Ok(manifest) => {
             rename_with_retries(&partial, &root.join(&name))
                 .await
                 .context("the finished backup could not be put in place")?;
-            prune(state, &root).await;
             Ok(manifest)
         }
         Err(error) => {
@@ -391,9 +425,9 @@ async fn make_backup(state: &AppState, trigger: &str) -> anyhow::Result<BackupMa
 
 /// The cipher new backups are sealed with: none when `REPOMEMO_BACKUP_KEY` is not set. Every backup gets a salt of its own
 /// (V0.11.241), so its files are not shared with the backup before.
-async fn choose_cipher(state: &AppState, _root: &Path) -> anyhow::Result<Option<std::sync::Arc<BackupCipher>>> {
+async fn choose_cipher(source: &Source<'_>) -> anyhow::Result<Option<std::sync::Arc<BackupCipher>>> {
     use anyhow::Context;
-    let Some(passphrase) = state.backup_key.clone() else {
+    let Some(passphrase) = source.key.clone() else {
         return Ok(None);
     };
     let cipher = tokio::task::spawn_blocking(move || BackupCipher::create(&passphrase))
@@ -404,7 +438,7 @@ async fn choose_cipher(state: &AppState, _root: &Path) -> anyhow::Result<Option<
 }
 
 async fn fill_backup(
-    state: &AppState,
+    from: &Source<'_>,
     root: &Path,
     partial: &Path,
     name: &str,
@@ -413,12 +447,12 @@ async fn fill_backup(
 ) -> anyhow::Result<BackupManifest> {
     use anyhow::Context;
     // Taken first: every stored file the snapshot names exists by then.
-    let database = if state.storage.on_postgres() {
+    let database = if from.storage.on_postgres() {
         DUMP_FILE
     } else {
         DATABASE_FILE
     };
-    let postgres_schema = state.storage.snapshot_database(&partial.join(database)).await?;
+    let postgres_schema = from.storage.snapshot_database(&partial.join(database)).await?;
     let database_bytes = tokio::fs::metadata(partial.join(database)).await?.len();
     if let Some(cipher) = cipher.clone() {
         // The plain snapshot is sealed and removed at once.
@@ -445,7 +479,7 @@ async fn fill_backup(
             backup.encryption.as_ref().map(|sealed| &sealed.salt) == description.as_ref().map(|sealed| &sealed.salt)
         })
         .map(|backup| root.join(backup.name));
-    let (source, target) = (state.storage.blob_dir().to_path_buf(), partial.join("blobs"));
+    let (source, target) = (from.storage.blob_dir().to_path_buf(), partial.join("blobs"));
     let blob_cipher = cipher.clone();
     let backup_name = name.to_owned();
     let stats = tokio::task::spawn_blocking(move || {
@@ -470,7 +504,7 @@ async fn fill_backup(
     .context("the file copy stopped unexpectedly")?
     .context("the stored files could not be copied")?;
 
-    let key = state.storage.data_dir().join(SECRET_KEY_FILE_NAME);
+    let key = from.storage.data_dir().join(SECRET_KEY_FILE_NAME);
     let includes_key = match cipher.clone() {
         Some(cipher) => {
             let sealed = partial.join(format!("{SECRET_KEY_FILE_NAME}{SEALED_SUFFIX}"));
@@ -514,7 +548,7 @@ async fn fill_backup(
     let mut manifest = BackupManifest {
         name: name.to_owned(),
         created_at: Utc::now().to_rfc3339(),
-        version: state.instance.version.to_owned(),
+        version: from.version.to_owned(),
         trigger: trigger.to_owned(),
         database_bytes,
         blob_count: stats.files,

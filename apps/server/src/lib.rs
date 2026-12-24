@@ -374,7 +374,12 @@ async fn build_state(
         .data_dir
         .clone()
         .context("an environment folder is required to open storage")?;
-    upgrade::prepare(storage_config(config, data_dir.clone())).await?;
+    upgrade::prepare(
+        storage_config(config, data_dir.clone()),
+        config.upgrade_backup,
+        config.backup_key.as_deref(),
+    )
+    .await?;
     let storage = StorageEngine::open(storage_config(config, data_dir.clone())).await?;
 
     // Workspace providers join the model catalog (V0.9.78); a provider already linked is left alone.

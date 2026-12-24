@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.12.131 (2026-12-24)
+
+A backup before every migration
+
+### Added
+- Before a new release changes an existing database, the server backs it up, sealed when there is a backup key. The backup is named after both versions. `REPOMEMO_UPGRADE_BACKUP=false` turns it off.
+
+### Checks
+- The storage tests pass on SQLite, and clippy passes on the storage and server crates.
+- **Not run**: the tests of the server crate and of the web client, and anything on PostgreSQL. CI runs the tests.
+
 ## V0.12.130 (2026-12-24)
 
 Migrations refuse too little disk

@@ -208,6 +208,7 @@ mod rows;
 pub use embeddings::*;
 pub use engine::{check_database, database_name, database_tls_warning, migration_progress};
 pub use helpers::*;
+pub use newer::upgrade_backup_suffix;
 pub(crate) use rows::*;
 
 /// The database file inside an environment folder.

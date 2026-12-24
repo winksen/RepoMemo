@@ -22,6 +22,9 @@ across an upgrade, and the only one.
 4. **Look.** `curl https://memo.example.com/health` names the version; System > Overview shows it too; sign in and open a workspace.
    The logs: `journalctl -u repomemo -n 50` (Linux), the files under `workspace-data\main\logs` (Windows).
 
+When the new release has to change the database it makes a backup first, named after both versions (`backup-<time>-0_12_100-to-0_12_131`, in
+System > Backups). If the disk has no room for it, the server does not start and changes nothing (V0.12.131).
+
 Old releases stay next to the new one (`/opt/repomemo-<old>`), so the way back is a link, not a download.
 
 ## Rolling back

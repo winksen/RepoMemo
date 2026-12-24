@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.12 (data foundations)
 
-> **Current:** `V0.12.130` (2026-12-24) · **Next:** the first 🔜 row below
+> **Current:** `V0.12.131` (2026-12-24) · **Next:** the first 🔜 row below
 
 > **Theme:** One storage layer on SQLite and PostgreSQL, safe under many writers, with durable jobs, files that can live elsewhere, and an API a script can rely on · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -154,7 +154,7 @@
 | **V0.12.128** | 🧪 2026-12-24 | DE. Data that stays right | ✨ | Rebuild derived data | Add a console command that rebuilds passages, search tables, edges and figures from evidence | A server with dropped search tables is whole again after it |
 | **V0.12.129** | 🧪 2026-12-24 | DE. Data that stays right | 🔧 | Migrations report their progress | Say which migration runs and how many are left, in the log and on the environment page. A server that attaches its environment as it starts has no page yet, so there it is the log | A ten-minute migration never looks like a hang |
 | **V0.12.130** | 🧪 2026-12-24 | DE. Data that stays right | 🔧 | Migrations refuse too little disk | Estimate the space a migration needs and refuse before it starts | A full disk leaves the database at the version it had |
-| **V0.12.131** | 🔜 | DE. Data that stays right | 🔧 | A backup before every migration | Take a sealed backup before the first migration of an upgrade unless told not to | The backup is named after both versions |
+| **V0.12.131** | 🧪 2026-12-24 | DE. Data that stays right | 🔧 | A backup before every migration | Take a sealed backup before the first migration of an upgrade unless told not to | The backup is named after both versions |
 | **V0.12.132** | 🔜 | DE. Data that stays right | ✨ | Downgrade refused with help | Refuse to open a database newer than the program and name the backup to restore | An old binary changes nothing and says what to do |
 | **V0.12.133** | 🔜 | DE. Data that stays right | 🔧 | Deleting a workspace in steps | Delete a large workspace in batches as a job instead of one transaction | A million passages are deleted while other people work |
 | **V0.12.134** | 🔜 | DE. Data that stays right | 🔧 | One place for limits | Read every length and count limit from the domain crate in server, storage and client | No limit is written twice; a test compares them |

@@ -85,6 +85,19 @@ pub(crate) async fn refuse_newer_database(pool: &SqlitePool, db_dir: &Path) -> R
     Ok(applied)
 }
 
+/// The release that last opened the database beside `db_dir`; `unknown` for one before V0.4.36.
+pub(crate) fn last_version(db_dir: &Path) -> String {
+    std::fs::read_to_string(db_dir.join(MARKER_FILE))
+        .ok()
+        .filter(|text| parse(text).is_some())
+        .map_or_else(|| "unknown".to_owned(), |text| text.trim().to_owned())
+}
+
+/// How the name of the backup made before an upgrade ends: both versions, with nothing a folder name may not have.
+pub fn upgrade_backup_suffix(from: &str) -> String {
+    format!("-{from}-to-{THIS_VERSION}").replace(['.', '+'], "_")
+}
+
 /// Leaves the marker: this release has opened the database. It never goes backwards.
 pub(crate) fn leave_marker(db_dir: &Path) {
     let current = parse(THIS_VERSION);

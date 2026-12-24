@@ -94,6 +94,8 @@ impl StorageEngine {
         if !update {
             return Ok(engine);
         }
+        // PostgreSQL has no folder of its own; this server's says which release used it last.
+        newer::leave_marker(&engine.db_dir);
         // A starting server owns its database alone: a run that was waiting for a model when the last one stopped is gone.
         engine.clear_agent_run_reservations().await?;
         let sealed = engine.seal_plaintext_provider_keys().await?;
@@ -151,6 +153,11 @@ impl StorageEngine {
     /// The folder that holds the database file.
     pub fn db_dir(&self) -> &Path {
         &self.db_dir
+    }
+
+    /// The release that last opened this database, as the marker beside it says; `unknown` when there is none.
+    pub fn last_version(&self) -> String {
+        newer::last_version(&self.db_dir)
     }
 
     /// Whether the data is in PostgreSQL rather than in SQLite.
@@ -538,7 +545,6 @@ async fn open_sqlite(config: &StorageConfig, db_dir: &Path, update: bool) -> Res
     let applied = newer::refuse_newer_database(&pool, db_dir).await?;
     if update {
         run_migrations(&MIGRATOR, applied, &pool).await?;
-        newer::leave_marker(db_dir);
     }
 
     // The readers do the searching, so they get a larger page cache, memory-mapped reads and

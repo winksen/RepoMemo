@@ -41,6 +41,8 @@ pub struct ServerConfig {
     pub secret_key: Option<String>,
     /// Seals backups when set (`REPOMEMO_BACKUP_KEY`, at least 16 characters).
     pub backup_key: Option<String>,
+    /// Whether an existing database is backed up before a new release updates it (`REPOMEMO_UPGRADE_BACKUP`).
+    pub upgrade_backup: bool,
     /// The key backups were sealed with before the last change of `REPOMEMO_BACKUP_KEY`
     /// (`REPOMEMO_BACKUP_KEY_PREVIOUS`): it opens those backups, and they can be sealed again with the new key.
     pub backup_previous_key: Option<String>,
@@ -458,6 +460,7 @@ impl ServerConfig {
                 .unwrap_or_default(),
             secret_key,
             backup_key,
+            upgrade_backup: env_flag("REPOMEMO_UPGRADE_BACKUP", true)?,
             backup_previous_key,
             backup_copy_dir: env_text("REPOMEMO_BACKUP_COPY_DIR").map(std::path::PathBuf::from),
             templates_dir: env_text("REPOMEMO_TEMPLATES_DIR").map(std::path::PathBuf::from),
@@ -627,6 +630,7 @@ impl ServerConfig {
             bootstrap_secret_file: None,
             secret_key: None,
             backup_key: None,
+            upgrade_backup: true,
             backup_previous_key: None,
             backup_copy_dir: None,
             templates_dir: None,
