@@ -41,7 +41,7 @@ New here? Start with the [README](../README.md) to choose how to run RepoMemo.
 |---|---|
 | Health, logs, jobs, backup, restore and limits | [Production guide](../mindmap/technical/operations.md) |
 | Day-to-day procedures: health, logs, jobs, backup, restore, upgrade, rollback | [Operator runbook](RUNBOOK.md) |
-| Run on PostgreSQL, and recover to a chosen minute | [RepoMemo on PostgreSQL](POSTGRESQL.md) |
+| Run on PostgreSQL: set it up, move to it, recover to a chosen minute | [RepoMemo on PostgreSQL](POSTGRESQL.md) |
 | The command console | [Admin console](../mindmap/technical/admin-console.md) |
 | Rotate secrets, manage tokens and sessions, TLS, proxies, audit | [Security administration](SECURITY_ADMIN.md) |
 | Team access, identity rollout and pending validation | [Team access](TEAM_ACCESS.md) |

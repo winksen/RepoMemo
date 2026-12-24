@@ -1,7 +1,92 @@
 # RepoMemo on PostgreSQL
 
-For the person who runs a team server on PostgreSQL. Every setting is in
+For the person who runs a team server on PostgreSQL. PostgreSQL is an option; without it a server keeps everything in one SQLite file. Every setting is in
 [Development commands](DEVELOPMENT_COMMANDS.md#optional-server-settings); this page says what to do with them.
+
+## Is it for you?
+
+SQLite needs nothing to install and serves a team well from one machine. Choose PostgreSQL when many people write at once, when your
+organization already runs and backs up PostgreSQL, or when you must be able to recover to a chosen minute. Support for it is **new in
+V0.12 and in preview**. One RepoMemo server uses one database: two servers must not share it.
+
+## What it needs
+
+- **PostgreSQL 15 or later**, with the encoding UTF-8.
+- The extensions **`unaccent`** and **`pg_trgm`**. Both come with PostgreSQL (the `postgresql-contrib` package on some systems) and are
+  offered by the usual managed services. The first start adds them if the role may; otherwise an administrator of the database runs
+  `CREATE EXTENSION unaccent; CREATE EXTENSION pg_trgm;` in it once.
+- A role that is **not** a superuser.
+- `pg_dump` and `pg_restore` beside the server, of the major version of the database or later, for backups. The container image has those
+  of version 17.
+- Little distance: a page asks the database several questions in turn, so keep both in the same region.
+
+`repomemo-server --check-config` connects, changes nothing and names whatever is missing with its fix.
+
+## Setting up
+
+### In the container stack
+
+`deploy/init.sh` (or `init.ps1`) sets up a PostgreSQL in the stack: see the [quick start](QUICK_START.md). Nothing below is needed.
+
+### On a managed service or a server of your own
+
+1. Create the database server: version 17, two processors, 4 GB of memory and 20 GB of disk that can grow are enough to start. Let only
+   the RepoMemo server reach it, and turn on the service's own backups.
+2. As its administrator, make a role and a database. Use a long random password made of letters and digits, which an address can hold as
+   it is (`openssl rand -hex 24`):
+
+   ```sql
+   CREATE ROLE repomemo LOGIN PASSWORD '…';
+   CREATE DATABASE repomemo OWNER repomemo ENCODING 'UTF8' TEMPLATE template0;
+   ```
+
+   On a managed service, if the second line is refused with *must be able to SET ROLE*, run `GRANT repomemo TO CURRENT_USER;` first.
+3. In the new database, still as administrator: `CREATE EXTENSION unaccent; CREATE EXTENSION pg_trgm;`
+4. Put the address in a file that only the account of the server can read:
+
+   ```text
+   postgres://repomemo:PASSWORD@db.example.com:5432/repomemo?sslmode=verify-full
+   ```
+
+5. Set `REPOMEMO_DATABASE_URL_FILE` to that file, keep `REPOMEMO_SERVER_DATA_DIR` (the stored files and the key stay in its folder) and
+   check:
+
+   ```bash
+   repomemo-server --check-config
+   ```
+
+6. Start the server. The first start makes the tables. *System › Overview* names the database it runs on.
+
+The installers take the same file: [Deploying RepoMemo](DEPLOYMENT.md). An existing server is [moved](#moving-a-server-from-sqlite).
+
+## TLS
+
+Add `sslmode=verify-full` for any database on another machine: the connection is encrypted and the certificate must be the right one.
+Certificates of public authorities are known. For a private one, or a managed service that signs its own, download its certificate and add
+`sslrootcert=/etc/repomemo/database-ca.pem`. Without `sslmode` the start and `--check-config` warn.
+
+## Two roles
+
+By default one role owns the tables and runs the server. To let the running server change data but not the schema, make a second role and
+give the owner's address in `REPOMEMO_DATABASE_OWNER_URL_FILE`: it is used at start only, for the migrations and to give the other role
+its rights. `REPOMEMO_DATABASE_URL_FILE` then names the second role.
+
+## Sizing
+
+| Setting | Start with | Look at it when |
+|---|---|---|
+| Disk | three times the SQLite file you move, or 20 GB | *System › Overview* shows the size of the database |
+| `REPOMEMO_DATABASE_CONNECTIONS` | the default: twice the processors, 8 to 32 | requests are refused with `503` while the database is idle |
+| `max_connections` of the database | the above and a third more, plus a few for you | the server cannot connect |
+| `shared_buffers` | a quarter of the memory of the database's machine | searches read from disk |
+
+Do not put a pooler in transaction mode (PgBouncer, or the "pooled" address of a service) between them: use the direct address.
+
+## Backups
+
+*System › Backups* works as on SQLite, stored files and key included, and restores into an empty database whose address you give. The
+backups of a managed service hold the database only: copy the stored files and `secret.key` as well. For less than a day's loss, see
+below.
 
 ## Moving a server from SQLite
 
