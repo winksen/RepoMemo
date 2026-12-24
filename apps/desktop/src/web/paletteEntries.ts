@@ -189,6 +189,7 @@ export function paletteEntries(input: PaletteInput): PaletteEntry[] {
     ...(input.canAdministerCairn ? [{ id: "cairn-admin", label: `${ASSISTANT_NAME} administration`, hint: "Models, limits and settings", to: routePath({ name: "cairn-admin", section: "overview" }) }] : []),
     { id: "orgs", label: "Organizations", hint: "Manage every organization", to: routePath({ name: "orgs" }) },
     { id: "notifications", label: "Notifications", hint: "Mentions and assignments", to: routePath({ name: "notifications" }) },
+    { id: "api-reference", label: "API reference", hint: "Every route for scripts and tools", to: routePath({ name: "api-reference" }) },
     { id: "profile", label: "Profile and security", hint: "Your account, password and tokens", to: routePath({ name: "profile" }) },
   ]
     .filter((page) => matchesAll(words, page.label, page.hint))

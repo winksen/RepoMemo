@@ -1,6 +1,7 @@
 {
   "_": "Routes whose way to the data shows no authorization call to scripts/list-routes.mjs (V0.11.450), each with why that is right: they reach only the caller's own records, by the caller's user id, or a catalogue with no workspace data. `npm run routes:check` fails on a route the lister marks that is not here, and on an entry it no longer marks. Before adding one, make sure the handler cannot reach another person's data.",
   "routes": {
+    "GET /v1/openapi.json": "The description of the API itself, the same for everyone signed in; it holds no data of the environment.",
     "GET /v1/workspaces/import/jobs/{job_id}": "An import's progress: `status_for` answers only the person who started it, or a system administrator.",
     "GET /v1/profile/events": "The caller's own account events stream, filtered by the caller's user id.",
     "GET /v1/local/lock": "The personal edition's lock of the one account: the session's own, and the route exists in the personal profile only.",

@@ -68,6 +68,43 @@ export function getSharedHealth(): Promise<SharedHealth> {
   return request<SharedHealth>("/health");
 }
 
+/** The parts of an OpenAPI schema the reference shows. */
+export type ApiSchema = {
+  $ref?: string;
+  type?: string | string[];
+  const?: string;
+  enum?: string[];
+  format?: string;
+  description?: string;
+  items?: ApiSchema;
+  prefixItems?: ApiSchema[];
+  additionalProperties?: ApiSchema;
+  allOf?: ApiSchema[];
+  anyOf?: ApiSchema[];
+  properties?: Record<string, ApiSchema>;
+  required?: string[];
+};
+type ApiContent = Record<string, { schema?: ApiSchema }>;
+export type ApiOperation = {
+  operationId: string;
+  tags: string[];
+  summary: string;
+  description?: string;
+  security?: unknown[];
+  parameters?: Array<{ name: string; in: "path" | "query"; required: boolean; description?: string; schema: ApiSchema }>;
+  requestBody?: { content: ApiContent };
+  responses: Record<string, { content?: ApiContent }>;
+};
+export type ApiDescription = {
+  paths: Record<string, Record<string, ApiOperation>>;
+  components: { schemas: Record<string, ApiSchema> };
+};
+
+/** The OpenAPI description of the server's own API (V0.12.157). */
+export function getApiDescription(accessToken: string): Promise<ApiDescription> {
+  return request<ApiDescription>("/v1/openapi.json", {}, accessToken);
+}
+
 // The access token lives in this page's memory only (V0.11.35): a script that reads browser storage finds none, and a reload
 // renews it from the HttpOnly cookie. Before then it was kept in `sessionStorage` under this key, which is cleared once.
 const RETIRED_ACCESS_KEY = "repomemo.shared.access-token";

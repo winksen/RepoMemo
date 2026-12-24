@@ -207,7 +207,7 @@ Until 1.0, any route can change between minor releases. The [changelog](../CHANG
 
 `repomemo-console` is the same API as a command line, for administrators; it reads `REPOMEMO_TOKEN`. Commands that change something preview their effect until you add `--yes`. See [Admin console](../mindmap/technical/admin-console.md). The Postman collection of the whole API is `collections/RepoMemo.postman_collection.json` (import it into Postman, then set `baseUrl` and `accessToken` once in its *Variables*; every folder and request inherits them). Rebuild it with `node scripts/build-postman-collection.mjs` after the API reference changes. The collections in `docs/api/` are old and are not maintained.
 
-**OpenAPI.** `docs/api/openapi.json` describes every route, body and answer (OpenAPI 3.1, V0.12.156), for generators and other tools. It is generated from the server's own routes and structs with `node scripts/build-openapi.mjs`, and CI fails when it is out of date.
+**OpenAPI.** `docs/api/openapi.json` describes every route, body and answer (OpenAPI 3.1, V0.12.156), for generators and other tools. It is generated from the server's own routes and structs with `node scripts/build-openapi.mjs`, and CI fails when it is out of date. A server answers its own at `GET /v1/openapi.json`, and the web app shows it as a page at `/docs/api`, to anyone signed in.
 
 **Retrying a job.** `POST /v1/system/jobs/{id}/retry` (system administrator) runs a failed indexing job again and answers `202` with the new job; any other job is `409`. Jobs carry `attempts`, `next_attempt_at` and `artifact_id`, and `GET /v1/system/jobs` adds `retryable`.
 

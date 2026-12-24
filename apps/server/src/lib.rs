@@ -814,6 +814,12 @@ async fn health(State(state): State<AppState>) -> Json<HealthResponse> {
     })
 }
 
+/// The description of this API (V0.12.157), as `scripts/build-openapi.mjs` wrote it when the server was built.
+async fn openapi(_subject: AuthenticatedSubject) -> impl IntoResponse {
+    let described = include_str!("../../../docs/api/openapi.json");
+    ([(header::CONTENT_TYPE, "application/json")], described)
+}
+
 /// Readiness for load balancers and orchestrators: the database answers.
 async fn readiness(State(state): State<AppState>) -> (StatusCode, Json<ReadinessResponse>) {
     match state.storage.ping().await {

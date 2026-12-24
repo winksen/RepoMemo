@@ -574,3 +574,15 @@ body:has(.shared-cairn-float-launcher) .rm-toast-viewport { bottom: 96px; }
 .rm-file-picker-copy span { margin-top: var(--space-4); color: var(--color-text-muted); font-size: 12px; }
 .rm-file-picker-action { padding: var(--space-6) var(--space-8); background: var(--color-surface-3); border-radius: 6px; font-size: 12px; font-weight: 700; }
 .shared-import-row .rm-file-picker { flex: 1 1 280px; min-width: 0; }
+
+/* The API reference (V0.12.157): routes by section, one open at a time. */
+.rm-api-section { display: grid; gap: var(--space-4); margin-top: var(--space-20); }
+.rm-api-section h3 { margin: 0 0 var(--space-6); font-size: 15px; }
+.rm-api-route { min-width: 0; border-bottom: 1px solid var(--color-border); }
+.rm-api-route > .rm-button { display: flex; justify-content: flex-start; gap: var(--space-10); width: 100%; height: auto; padding-block: var(--space-8); text-align: start; white-space: normal; }
+.rm-api-route > .rm-button code { overflow-wrap: anywhere; }
+.rm-api-route > .rm-button span:last-child { margin-inline-start: auto; color: var(--color-text-muted); font-size: 13px; }
+.rm-api-detail { display: grid; gap: var(--space-14); min-width: 0; padding: var(--space-6) var(--space-10) var(--space-16); font-size: 13px; }
+.rm-api-detail p { margin: 0; }
+.rm-api-part { display: grid; gap: var(--space-10); min-width: 0; }
+.rm-api-part h4, .rm-api-part h5 { margin: 0; font-size: 13px; }

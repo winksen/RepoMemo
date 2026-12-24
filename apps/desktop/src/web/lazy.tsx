@@ -102,3 +102,6 @@ export const SharedRouteNotFound = lazily<Module<"SharedRouteNotFound", typeof i
 );
 export const CairnAdminArea = lazily<ComponentProps<typeof import("./CairnAdminArea").default>>(() => import("./CairnAdminArea"), true);
 export const SystemArea = lazily<ComponentProps<typeof import("./SystemArea").default>>(() => import("./SystemArea"), true);
+export const ApiReference = lazily<Module<"ApiReference", typeof import("./ApiReference")>>(
+  () => import("./ApiReference").then((module) => ({ default: module.ApiReference })), true,
+);

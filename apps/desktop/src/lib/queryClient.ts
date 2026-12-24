@@ -146,6 +146,9 @@ export const cairnAdminKeys = {
 /** What `/health` says; every page asks it for the read-only notice. */
 export const healthKey = ["health"] as const;
 
+/** The description of the API; it changes only with the server. */
+export const openApiKey = ["openapi"] as const;
+
 export const systemKeys = {
   all: ["system"] as const,
   overview: () => ["system", "overview"] as const,

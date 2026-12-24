@@ -125,6 +125,7 @@
 | PUT | `/v1/system/settings` | session | require_full_system_admin | UpdateSettingsRequest | SettingsResponse |
 | DELETE | `/v1/system/settings/{key}` | session | require_full_system_admin | — | SettingsResponse |
 | GET | `/v1/instance` | public | — | — | Branding (name, description, logo) |
+| GET | `/v1/openapi.json` | auth | — | — | The OpenAPI 3.1 description of this API (V0.12.157); the client shows it at `/docs/api` |
 | PUT | `/v1/system/instance` | session | require_full_system_admin | Branding | Branding |
 | POST | `/v1/system/environment/detach` | session | require_full_system_admin | — | status |
 | GET | `/v1/system/logs` | auth | require_system_admin | — | LogsResponse |

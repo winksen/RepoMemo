@@ -38,7 +38,7 @@ import { pageKey } from "./web/pageTitle";
 import { type PageState } from "./web/constants";
 import { apiMessage } from "./web/format";
 import { currentLinkSecret, currentLocation, currentPathname, legacyRedirect, navigate, organizationPath, parseRoute, routePath, workspaceHomePath } from "./web/router";
-import { CairnAdminArea, CairnRail, SharedArtifactDetail, SharedCairnPage, SharedDashboard, SharedMemoryCardDetail, SharedNotifications, SharedOrganizations, SharedProfile, SharedProjectPage, SharedRouteNotFound, SharedTaskPage, SharedWorkspaceDetail, SharedWorkspaceHome, SystemArea } from "./web/lazy";
+import { ApiReference, CairnAdminArea, CairnRail, SharedArtifactDetail, SharedCairnPage, SharedDashboard, SharedMemoryCardDetail, SharedNotifications, SharedOrganizations, SharedProfile, SharedProjectPage, SharedRouteNotFound, SharedTaskPage, SharedWorkspaceDetail, SharedWorkspaceHome, SystemArea } from "./web/lazy";
 import { cairnAdminSections } from "./lib/cairnAdminAccess";
 import { SettingsScopeContext, type SettingsScopeLinks } from "./components/SettingsScopes";
 import { OrganizationNavigationProvider } from "./web/navigation";
@@ -386,6 +386,9 @@ function SharedWebAppContent() {
 
     case "notifications":
       return <SharedNotifications accessToken={accessToken} apiAvailable={apiAvailable} organizations={organizations} session={session} signOut={signOut} workspaces={workspaces} />;
+
+    case "api-reference":
+      return <ApiReference accessToken={accessToken} apiAvailable={apiAvailable} organizations={organizations} session={session} signOut={signOut} workspaces={workspaces} />;
 
     case "dashboard":
       return <SharedDashboard accessToken={accessToken} apiAvailable={apiAvailable} organizations={organizations} onOpenWorkspace={(entry) => openWorkspace(entry.workspace.id)} session={session} signOut={signOut} workspaces={workspaces} />;

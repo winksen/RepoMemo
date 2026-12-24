@@ -54,6 +54,8 @@ export type Route =
   | { name: "new-organization" }
   | { name: "profile" }
   | { name: "notifications" }
+  /** The API reference, `/docs/api` (V0.12.157). */
+  | { name: "api-reference" }
   | { name: "system"; section: SystemSection }
   /** The CAIRN administration page and one of its sections (V0.9.72). */
   | { name: "cairn-admin"; section: CairnAdminSection }
@@ -85,6 +87,7 @@ export function parseRoute(pathname: string): Route {
     if (first === "system") return { name: "system", section: "overview" };
     return { name: "not-found", workspaceId: null };
   }
+  if (parts.length === 2 && first === "docs" && second === "api") return { name: "api-reference" };
   if (first === "cairn" && second === "admin") {
     if (parts.length === 2) return { name: "cairn-admin", section: "overview" };
     if (parts.length === 3 && (CAIRN_ADMIN_SECTIONS as readonly string[]).includes(third)) {
@@ -140,6 +143,7 @@ export function routePath(route: Exclude<Route, { name: "not-found" }>): string 
     case "new-organization": return "/orgs/new";
     case "profile": return "/profile";
     case "notifications": return "/notifications";
+    case "api-reference": return "/docs/api";
     case "system": return `/system/${route.section}`;
     case "cairn-admin": return cairnAdminPath(route.section);
     case "workspace": return `/spaces/${encode(route.workspaceId)}/${route.section}`;

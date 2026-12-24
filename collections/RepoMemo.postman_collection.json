@@ -3419,6 +3419,24 @@
               }
             },
             {
+              "name": "GET /openapi.json",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/openapi.json",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "openapi.json"
+                  ]
+                },
+                "description": "Authentication: auth.\n\nResponse: The OpenAPI 3.1 description of this API (V0.12.157); the client shows it at `/docs/api`."
+              }
+            },
+            {
               "name": "POST /system/environment/detach",
               "request": {
                 "method": "POST",

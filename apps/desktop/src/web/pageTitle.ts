@@ -21,6 +21,7 @@ export function pageTitle(route: Route, names: { workspace?: string; artifact?: 
     case "new-organization": return "New organization";
     case "profile": return "Profile";
     case "notifications": return "Notifications";
+    case "api-reference": return "API reference";
     case "system": return `System · ${sectionLabel(route.section)}`;
     case "cairn-admin": return `${ASSISTANT_NAME} administration · ${sectionLabel(route.section)}`;
     case "workspace": return `${names.workspace ?? "Workspace"} · ${sectionLabel(route.section, names.sectionLabels)}`;

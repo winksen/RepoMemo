@@ -19,6 +19,7 @@ describe("parseRoute", () => {
     expect(parseRoute("/assistant")).toEqual({ name: "not-found", workspaceId: null });
     expect(parseRoute("/profile")).toEqual({ name: "profile" });
     expect(parseRoute("/notifications")).toEqual({ name: "notifications" });
+    expect(parseRoute(routePath({ name: "api-reference" }))).toEqual({ name: "api-reference" });
   });
 
   it("reads workspace sections, artifacts and memory cards", () => {

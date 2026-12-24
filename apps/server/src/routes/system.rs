@@ -6,6 +6,7 @@ pub(super) fn routes() -> Router<AppState> {
     Router::new()
         .route("/health", get(health))
         .route("/v1/instance", get(instance::get_branding))
+        .route("/v1/openapi.json", get(openapi))
         .route("/v1/system/instance", put(instance::put_branding))
         .route("/v1/system/read-only", put(read_only::set_read_only))
         .route("/health/ready", get(readiness))
