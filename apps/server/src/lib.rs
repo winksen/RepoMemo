@@ -35,6 +35,7 @@ mod catalog_migration;
 mod changes;
 mod chat;
 mod check_config;
+mod clock;
 mod collaboration;
 mod compression;
 mod conditional;

@@ -135,6 +135,19 @@ impl StorageEngine {
         Ok(self.db.exclusive(work).await?)
     }
 
+    /// What the database's own clock says; none for SQLite, which has this machine's.
+    pub async fn database_time(&self) -> Result<Option<chrono::DateTime<Utc>>> {
+        if !self.on_postgres() {
+            return Ok(None);
+        }
+        let now: String = self
+            .db
+            .read("SELECT to_char(clock_timestamp() AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"')")
+            .scalar()
+            .await?;
+        Ok(Some(chrono::DateTime::parse_from_rfc3339(&now)?.to_utc()))
+    }
+
     /// Checks that the database answers, for readiness probes.
     pub async fn ping(&self) -> Result<()> {
         self.db.read("SELECT 1").scalar::<i64>().await?;

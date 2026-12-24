@@ -662,7 +662,17 @@ async fn fetch_json(address: &str) -> Result<Value, ApiError> {
             "The provider could not be reached securely. Check its address, certificate and availability.",
         )
     })?;
+    crate::clock::heard_in("identity provider", response.headers());
     bounded_json(response).await
+}
+
+/// Asks the identity provider for its keys, for the time in its answer (V0.12.195).
+pub(crate) async fn check_clock(state: &AppState) {
+    if let Ok(Some(provider)) = state.storage.identity_provider().await {
+        if let Err(error) = fetch_json(&provider.jwks_uri).await {
+            tracing::warn!(error = %error.message, "The identity provider did not answer when its clock was checked");
+        }
+    }
 }
 
 fn endpoint(document: &Value, key: &str, issuer: &Url) -> Result<String, ApiError> {

@@ -30,6 +30,7 @@ pub(crate) fn problems(state: &AppState) -> Vec<String> {
             "At the pace of the last thirty days the disk of the data folder is full in {days} days."
         ));
     }
+    problems.extend(clock::problems());
     problems
 }
 

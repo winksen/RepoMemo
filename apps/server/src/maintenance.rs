@@ -297,6 +297,14 @@ pub async fn run_pass(state: &AppState, retry_indexing: bool, sweep_untracked: b
         Err(error) => failed(&mut report, "invitation and reset links", error),
     }
 
+    // The clocks this one has to agree with (V0.12.195).
+    match storage.database_time().await {
+        Ok(Some(time)) => crate::clock::heard("database", time),
+        Ok(None) => {}
+        Err(error) => failed(&mut report, "the database's clock", error),
+    }
+    crate::identity::check_clock(state).await;
+
     for problem in crate::attention::problems(state) {
         tracing::warn!("{problem}");
     }
