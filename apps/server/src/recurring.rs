@@ -107,14 +107,15 @@ pub(crate) async fn list_recurring_tasks(
     subject: AuthenticatedSubject,
     State(state): State<AppState>,
     Path(workspace_id): Path<String>,
-) -> Result<Json<Vec<RecurringTask>>, ApiError> {
+    Query(page): Query<ListPage>,
+) -> Result<(HeaderMap, Json<Vec<RecurringTask>>), ApiError> {
     require_workspace_read(&state, &subject, &workspace_id).await?;
-    state
+    let listed = state
         .storage
         .list_recurring_tasks(&workspace_id)
         .await
-        .map(Json)
-        .map_err(map_storage_error)
+        .map_err(map_storage_error)?;
+    page.of(listed, |recurring| &recurring.id)
 }
 
 pub(crate) async fn create_recurring_task(
