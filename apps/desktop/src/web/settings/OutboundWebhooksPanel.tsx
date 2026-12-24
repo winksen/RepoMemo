@@ -93,7 +93,7 @@ export function OutboundWebhooksPanel({ accessToken, workspaceId }: { accessToke
         <div className="shared-task-label-edit">
           <Field label="Name"><Input maxLength={SHORT_NAME_CHARS} onChange={(event) => setName(event.target.value)} value={name} /></Field>
           <Field label="Address (https, on the allowed list)"><Input onChange={(event) => setUrl(event.target.value)} placeholder="https://hooks.example.com/repomemo" value={url} /></Field>
-          <fieldset><legend>Events</legend>{data.events.map((event) => <Checkbox checked={events.includes(event)} key={event} label={eventLabel(event)} onCheckedChange={(checked) => setEvents(checked ? [...events, event] : events.filter((entry) => entry !== event))} />)}</fieldset>
+          <fieldset><legend>Events</legend><Checkbox checked={events.length === data.events.length} label="All of them, to follow the whole workspace" onCheckedChange={(checked) => setEvents(checked ? data.events : [])} />{data.events.map((event) => <Checkbox checked={events.includes(event)} key={event} label={eventLabel(event)} onCheckedChange={(checked) => setEvents(checked ? [...events, event] : events.filter((entry) => entry !== event))} />)}</fieldset>
           <Button busy={busy} disabled={!name.trim() || !url.trim() || events.length === 0} onClick={() => void add()} type="button" variant="main">Add endpoint</Button>
         </div>
       ) : null}

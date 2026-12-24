@@ -26,6 +26,14 @@ impl StorageEngine {
         .execute()
         .await?;
 
+        // Told to the workspace's webhooks too (V0.12.183); one that cannot be queued never undoes what was done.
+        if let Some(event) = crate::outbound_events::event_of_activity(action, subject_type) {
+            let data = crate::outbound_events::data_of_activity(event, action, subject_type, subject_id, actor_user_id);
+            if let Err(error) = self.enqueue_outbound_event(workspace_id, event, &data).await {
+                tracing::warn!(event, error = %error, "An outbound event could not be queued");
+            }
+        }
+
         // Emit only if someone is listening. Fetching the joined actor row
         // is cheap and keeps SSE payloads identical to the REST list view.
         if self

@@ -95,7 +95,7 @@ async fn outbound_webhooks_need_an_approved_destination_and_sign_what_they_send(
         owner.clone(),
         "POST",
         endpoints_uri.clone(),
-        json!({"name": "Ops", "url": hook, "events": ["task.deleted"]}),
+        json!({"name": "Ops", "url": hook, "events": ["task.vanished"]}),
     )
     .await;
     assert_eq!(unknown.status(), 400);
@@ -250,4 +250,60 @@ async fn outbound_webhooks_need_an_approved_destination_and_sign_what_they_send(
     );
     assert_eq!(call(owner, "GET", deliveries_uri, json!({})).await.status(), 404);
     let _ = std::fs::remove_dir_all(data_dir);
+}
+
+/// V0.12.183: a subscriber hears of what people do, by identifiers only.
+#[tokio::test]
+async fn a_subscriber_can_follow_a_workspace() {
+    let receiver = Receiver::default();
+    *receiver.status.lock().unwrap() = 200;
+    let hook = start_receiver(receiver.clone()).await;
+    let mut config = ServerConfig::for_test(temp_data_dir("outbound-follow"));
+    config.outbound_allowed_hosts = vec!["127.0.0.1".to_owned()];
+    let app = router(config).await.unwrap();
+    let (owner, _) = register_account(&app, "outbound-follow@example.com").await;
+    let workspace = format!("/v1/workspaces/{}", create_workspace(&app, &owner).await);
+    let send = |path: String, body: Value| app.clone().oneshot(json_request("POST", &path, &owner, body));
+    let endpoint = json!({ "name": "All", "url": hook, "events": ["task.created", "comment.created", "file.created"] });
+    let made = send(format!("{workspace}/outbound-endpoints"), endpoint).await.unwrap();
+    assert_eq!(made.status(), 201);
+    let task = json!({ "title": "A secret title" });
+    let task = response_json(send(format!("{workspace}/tasks"), task).await.unwrap()).await;
+    let task_id = task["id"].as_str().unwrap().to_owned();
+    let comment = json!({ "body": "A secret comment" });
+    assert_eq!(
+        send(format!("/v1/tasks/{task_id}/comments"), comment)
+            .await
+            .unwrap()
+            .status(),
+        201
+    );
+    let note = json!({ "title": "A secret note", "content": "Text." });
+    assert!(send(format!("{workspace}/artifacts/text"), note)
+        .await
+        .unwrap()
+        .status()
+        .is_success());
+
+    let mut heard = Vec::new();
+    for _ in 0..100 {
+        heard.clone_from(&receiver.calls.lock().unwrap());
+        if heard.len() == 3 {
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+    }
+    let bodies: Vec<Value> = heard
+        .iter()
+        .map(|(_, body)| serde_json::from_str(body).unwrap())
+        .collect();
+    let mut types: Vec<_> = bodies.iter().map(|body| body["type"].as_str().unwrap()).collect();
+    types.sort_unstable();
+    assert_eq!(types, ["comment.created", "file.created", "task.created"]);
+    let comment = bodies.iter().find(|body| body["type"] == "comment.created").unwrap();
+    assert_eq!(
+        (&comment["data"]["on"], &comment["data"]["on_id"]),
+        (&json!("task"), &json!(task_id))
+    );
+    assert!(heard.iter().all(|(_, body)| !body.contains("secret")));
 }
