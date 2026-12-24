@@ -193,6 +193,58 @@ impl StorageEngine {
             .await?)
     }
 
+    /// Before a stop that was asked for: a file being indexed goes on at the next start, every other running job is over (V0.12.139).
+    pub async fn close_jobs_for_stop(&self, message: &str) -> Result<u64> {
+        self.db
+            .write("UPDATE indexing_jobs SET status = 'pending' WHERE status = 'running' AND kind = 'indexing' AND artifact_id IS NOT NULL")
+            .execute()
+            .await?;
+        Ok(self
+            .db
+            .write(
+                "UPDATE indexing_jobs SET status = 'failed', stage = 'failed', error_message = ?1, updated_at = ?2 \
+                 WHERE status = 'running' OR (status = 'pending' AND artifact_id IS NULL)",
+            )
+            .bind(message)
+            .bind(Utc::now().to_rfc3339())
+            .execute()
+            .await?)
+    }
+
+    /// The files the last process was indexing when it ended, to go on with (V0.12.139). Read before
+    /// [`Self::fail_all_interrupted_jobs`].
+    pub async fn interrupted_index_jobs(&self) -> Result<Vec<InterruptedIndexJob>> {
+        let rows = self
+            .db
+            .read(
+                "SELECT artifact_id, MAX(started_by), MAX(CASE WHEN status = 'running' THEN attempts ELSE attempts - 1 END) FROM indexing_jobs \
+                 WHERE status IN ('running', 'pending') AND kind = 'indexing' AND artifact_id IS NOT NULL \
+                 AND EXISTS (SELECT 1 FROM artifacts WHERE artifacts.id = indexing_jobs.artifact_id) \
+                 GROUP BY artifact_id ORDER BY MIN(created_at), artifact_id",
+            )
+            .fetch_all_as::<(String, Option<String>, i64)>()
+            .await?;
+        Ok(rows
+            .into_iter()
+            .map(|(artifact_id, started_by, starts)| InterruptedIndexJob {
+                artifact_id,
+                started_by,
+                starts,
+            })
+            .collect())
+    }
+
+    /// Files whose indexing was given up with this message.
+    pub async fn files_given_up(&self, message: &str) -> Result<HashSet<String>> {
+        let ids = self
+            .db
+            .read("SELECT artifact_id FROM artifact_index_failures WHERE message = ?1")
+            .bind(message)
+            .scalar_all::<String>()
+            .await?;
+        Ok(ids.into_iter().collect())
+    }
+
     /// Deletes finished jobs (completed, failed or cancelled) last updated
     /// before `cutoff`.
     pub async fn prune_finished_jobs(&self, cutoff: &str) -> Result<u64> {
@@ -406,8 +458,41 @@ impl StorageEngine {
     }
 }
 
+/// A file that was being indexed when the server ended.
+#[derive(Debug, Clone, PartialEq)]
+pub struct InterruptedIndexJob {
+    pub artifact_id: String,
+    pub started_by: Option<String>,
+    /// How many times a server ended while it indexed the file; a stop that was asked for does not count.
+    pub starts: i64,
+}
+
 #[cfg(test)]
 mod tests {
+    crate::tests_postgres::on_both! {
+        async fn a_file_being_indexed_goes_on_after_a_stop(storage) {
+            let (user, workspace, file) = crate::tests_postgres::person_workspace_file(storage, "guide.md").await;
+            let job = storage.create_indexing_job(&workspace, None, "reading", Some(1)).await.unwrap();
+            storage.set_job_artifact(&job.id, &file).await.unwrap();
+            storage.set_job_started_by(&job.id, &user).await.unwrap();
+            storage.set_job_retry(&job.id, 2, None).await.unwrap();
+            let sync = storage.create_job(&workspace, None, "sync", "reading", None).await.unwrap();
+            let found = storage.interrupted_index_jobs().await.unwrap();
+            assert_eq!((found.len(), found[0].starts, found[0].started_by.as_ref()), (1, 2, Some(&user)));
+
+            // A stop that was asked for is not held against the file.
+            assert_eq!(storage.close_jobs_for_stop("Stopped").await.unwrap(), 1);
+            assert_eq!(storage.get_job(&sync.id).await.unwrap().unwrap().status, "failed");
+            assert_eq!(storage.interrupted_index_jobs().await.unwrap()[0].starts, 1);
+            assert_eq!(storage.fail_all_interrupted_jobs("Restart").await.unwrap(), 1);
+            assert!(storage.interrupted_index_jobs().await.unwrap().is_empty());
+
+            storage.record_index_failure(&file, "It stops the server", 4).await.unwrap();
+            assert!(storage.files_given_up("It stops the server").await.unwrap().contains(&file));
+            assert!(storage.files_given_up("Another reason").await.unwrap().is_empty());
+        }
+    }
+
     crate::tests_postgres::on_both! {
         async fn a_restart_ends_the_jobs_it_interrupted(storage) {
             let (user, workspace, file) = crate::tests_postgres::person_workspace_file(storage, "guide.md").await;

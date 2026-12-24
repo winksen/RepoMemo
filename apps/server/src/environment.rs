@@ -381,7 +381,7 @@ impl Host {
         match attachment
             .state
             .storage
-            .fail_all_interrupted_jobs("Interrupted by a server stop; run it again.")
+            .close_jobs_for_stop("Interrupted by a server stop; run it again.")
             .await
         {
             Ok(0) => {}

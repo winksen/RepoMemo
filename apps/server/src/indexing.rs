@@ -2,8 +2,10 @@
 //!
 //! Notes and uploads are indexed automatically after they are stored, so no
 //! one has to press an "index" button per file. The queue lives in the server
-//! process; anything left unindexed by a restart is picked up again by
-//! [`IndexQueue::resume_pending`].
+//! process, and what it holds is in the database too: a file without a current index is
+//! picked up again by [`IndexQueue::resume_pending`], and one that was being indexed (again,
+//! for a person, perhaps) by [`IndexQueue::resume_interrupted`]. A file that ends the server
+//! every time is given up after as many tries as any other failure gets (V0.12.139).
 
 use std::{
     collections::{HashMap, HashSet, VecDeque},
@@ -30,6 +32,10 @@ const RETRY_DELAYS: [Duration; 3] = [
 ];
 #[cfg(test)]
 const RETRY_DELAYS: [Duration; 3] = [Duration::from_millis(20); 3];
+
+/// Why a file is not tried again by itself: indexing it ended the server each time.
+const STOPS_THE_SERVER: &str =
+    "The server stopped every time it indexed this file, so it is left alone until someone indexes it again.";
 
 #[derive(Debug, Clone)]
 struct IndexRequest {
@@ -183,7 +189,35 @@ impl IndexQueue {
     }
 
     fn push(&self, artifact: &ArtifactSummary, actor_user_id: Option<&str>) {
-        queue_request(&self.queued, &self.sender, artifact, actor_user_id);
+        queue_request(&self.queued, &self.sender, artifact, actor_user_id, 0);
+    }
+
+    /// Goes on with the files the last process was indexing when it ended. Call before [`Self::resume_pending`], which would
+    /// queue them as if they had never been tried.
+    pub async fn resume_interrupted(&self, interrupted: Vec<repomemo_storage::InterruptedIndexJob>) {
+        let storage = self.core.storage();
+        for job in interrupted {
+            let result = if job.starts > RETRY_DELAYS.len() as i64 {
+                tracing::error!(artifact_id = %job.artifact_id, starts = job.starts, "Indexing this file ends the server; it is given up");
+                storage
+                    .record_index_failure(&job.artifact_id, STOPS_THE_SERVER, job.starts)
+                    .await
+            } else {
+                storage.get_artifact_summary(&job.artifact_id).await.map(|artifact| {
+                    let attempt = usize::try_from(job.starts).unwrap_or(0);
+                    queue_request(
+                        &self.queued,
+                        &self.sender,
+                        &artifact,
+                        job.started_by.as_deref(),
+                        attempt,
+                    )
+                })
+            };
+            if let Err(error) = result {
+                tracing::error!(error = %error, artifact_id = %job.artifact_id, "Failed to go on with an interrupted file");
+            }
+        }
     }
 
     /// A person's request to index one file again. The file goes through this
@@ -214,7 +248,7 @@ impl IndexQueue {
         drop(manual);
         // If the file is already waiting (or running) for an automatic pass, that
         // pass takes this work when its turn comes, or the worker queues it again.
-        queue_request(&self.queued, &self.sender, &summary, Some(actor_user_id));
+        queue_request(&self.queued, &self.sender, &summary, Some(actor_user_id), 0);
         Ok(job)
     }
 
@@ -232,8 +266,12 @@ impl IndexQueue {
     /// indexed by an older indexer version, so improvements to chunking reach
     /// existing evidence without anyone re-indexing by hand.
     pub async fn resume_pending(&self) {
+        let given_up = self.core.storage().files_given_up(STOPS_THE_SERVER).await;
         match self.core.artifacts_needing_index().await {
-            Ok(pending) => {
+            Ok(mut pending) => {
+                if let Ok(given_up) = given_up {
+                    pending.retain(|artifact| !given_up.contains(&artifact.id));
+                }
                 if !pending.is_empty() {
                     tracing::info!(count = pending.len(), "Resuming pending evidence indexing");
                 }
@@ -254,6 +292,7 @@ fn queue_request(
     sender: &IndexSender,
     artifact: &ArtifactSummary,
     actor_user_id: Option<&str>,
+    attempt: usize,
 ) {
     let newly_queued = queued
         .lock()
@@ -263,7 +302,7 @@ fn queue_request(
         return;
     }
     let request = IndexRequest {
-        attempt: 0,
+        attempt,
         artifact_id: artifact.id.clone(),
         workspace_id: artifact.workspace_id.clone(),
         title: artifact.title.clone(),
@@ -318,7 +357,7 @@ async fn run_worker(
                     }
                 };
                 if let Some((summary, actor)) = waiting {
-                    queue_request(&queued, &sender, &summary, Some(&actor));
+                    queue_request(&queued, &sender, &summary, Some(&actor), 0);
                 }
             }
             drop(permit);
@@ -575,6 +614,47 @@ mod tests {
                 "concurrency {concurrency}: {first:?}"
             );
         }
+    }
+
+    #[tokio::test]
+    async fn a_file_that_ends_the_server_each_time_is_given_up() {
+        let data_dir = std::env::temp_dir().join(format!("repomemo-index-stops-{}", uuid::Uuid::new_v4()));
+        let core = RepoMemoCore::boot(data_dir.clone()).await.unwrap();
+        let workspace = core.create_workspace("Queue".to_owned()).await.unwrap();
+        let mut files = Vec::new();
+        for title in ["Once", "Always"] {
+            let text = format!("{title}: one passage.");
+            files.push(
+                core.import_text(workspace.id.clone(), title.to_owned(), text, None)
+                    .await
+                    .unwrap()
+                    .id,
+            );
+        }
+        let queue = IndexQueue {
+            sender: IndexSender::new(),
+            queued: Arc::default(),
+            manual: ManualIndexes::default(),
+            core: core.clone(),
+        };
+        let job = |artifact_id: &String, starts| repomemo_storage::InterruptedIndexJob {
+            artifact_id: artifact_id.clone(),
+            started_by: None,
+            starts,
+        };
+        queue
+            .resume_interrupted(vec![job(&files[0], 1), job(&files[1], 4)])
+            .await;
+        queue.resume_pending().await;
+        let next = queue.sender.next().await;
+        assert_eq!((next.artifact_id.as_str(), next.attempt), (files[0].as_str(), 1));
+        assert!(
+            queue.sender.state.lock().unwrap().pop().is_none(),
+            "the other is left alone"
+        );
+        drop(queue);
+        drop(core);
+        let _ = std::fs::remove_dir_all(data_dir);
     }
 
     /// V0.2.151: a person's re-index of one file is one job however often it is

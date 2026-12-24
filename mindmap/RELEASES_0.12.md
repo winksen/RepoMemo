@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.12 (data foundations)
 
-> **Current:** `V0.12.138` (2026-12-24) · **Next:** the first 🔜 row below
+> **Current:** `V0.12.139` (2026-12-24) · **Next:** the first 🔜 row below
 
 > **Theme:** One storage layer on SQLite and PostgreSQL, safe under many writers, with durable jobs, files that can live elsewhere, and an API a script can rely on · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -162,7 +162,7 @@
 | **V0.12.136** | 🧪 2026-12-24 | DE. Data that stays right | 🔧 | Archives carry what they leave out | Include what was missing: links people stated, reviewers of files and shared task views (project history, card reviewers, glossary and label colours were there) | A round trip compares every figure of the manifest and the three new lists |
 | **V0.12.137** | 🧪 2026-12-24 | DE. Data that stays right | ✨ | Resume an interrupted import | Keep the archive and what was asked until a background import ends, and begin it again after a restart under the same id: stored files are kept by content, and the workspace it had begun is removed first | Killing the server halfway loses no entry and repeats none |
 | **V0.12.138** | 🧪 2026-12-24 | DE. Data that stays right | ✨ | Merge an archive into a workspace | Import into an existing workspace with a preview of new, changed and same items; only what is new is added, and what differs is named and left as it is | Importing twice adds nothing the second time |
-| **V0.12.139** | 🔜 | DF. Jobs and files | ✨ | Durable job queue | Store queued work with a lease, attempts and a due time instead of in-process channels | Killing the server during indexing loses no file |
+| **V0.12.139** | 🧪 2026-12-24 | DF. Jobs and files | ✨ | Interrupted indexing goes on | Narrowed: what waits for indexing is read from the files themselves at every start, so a second queue table would only repeat it. Go on with the files that were being indexed, a person's request to index again included, counting the tries, and give up a file that ends the server each time | Killing the server during indexing loses no file |
 | **V0.12.140** | 🔜 | DF. Jobs and files | 🔧 | Job priorities | Run what a person waits for before background work, with ageing so nothing starves | An upload during a 100,000-file sync is searchable within a minute |
 | **V0.12.141** | 🔜 | DF. Jobs and files | 🔧 | Fair share between workspaces | Take jobs in turns between workspaces | One large import does not stop another team's indexing |
 | **V0.12.142** | 🔜 | DF. Jobs and files | ✨ | Pause and drain jobs | Let an administrator pause one kind of job and drain before an upgrade | A drained server stops with nothing half done |

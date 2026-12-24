@@ -400,6 +400,7 @@ async fn build_state(
 
     // Jobs a previous process left running will never finish; close them
     // before new work starts so no progress bar spins forever.
+    let unfinished = storage.interrupted_index_jobs().await?;
     let interrupted = storage
         .fail_all_interrupted_jobs("Interrupted by a server restart.")
         .await?;
@@ -546,6 +547,7 @@ async fn build_state(
 
     let embedding_queue = EmbeddingQueue::start(core.clone(), config.embedding_concurrency);
     let index_queue = IndexQueue::start(core.clone(), embedding_queue.clone(), config.index_concurrency);
+    index_queue.resume_interrupted(unfinished).await;
     index_queue.resume_pending().await;
     embedding_queue.resume_pending().await;
     let repo_sync = RepoSyncRunner::new(core.clone(), embedding_queue.clone(), runtime.clone());
