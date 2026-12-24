@@ -34,6 +34,7 @@ mod chat;
 mod check_config;
 mod collaboration;
 mod compression;
+mod conditional;
 mod config;
 mod confluence_import;
 mod connectors;
@@ -735,11 +736,13 @@ fn cors_layer(config: &ServerConfig) -> CorsLayer {
                 HeaderName::from_static("x-repomemo-client"),
                 HeaderName::from_static("x-repomemo-expected-updated-at"),
                 HeaderName::from_static("idempotency-key"),
+                header::IF_NONE_MATCH,
             ])
             .expose_headers([
                 HeaderName::from_static("x-total-count"),
                 HeaderName::from_static("x-request-id"),
                 HeaderName::from_static("idempotency-replayed"),
+                header::ETAG,
                 HeaderName::from_static("x-repomemo-truncated"),
                 HeaderName::from_static("x-repomemo-semantic-search"),
                 header::RETRY_AFTER,
@@ -782,6 +785,7 @@ fn routes(state: AppState, config: &ServerConfig) -> Router {
             state.clone(),
             idempotency::answer_repeats,
         ))
+        .layer(middleware::from_fn(conditional::tag))
         .layer(middleware::from_fn_with_state(state.clone(), read_only::refuse_changes))
         .layer(middleware::from_fn_with_state(state.clone(), web_session::web_session))
         // On PostgreSQL a request's statements must end soon; what it leaves running in the background may take longer.

@@ -97,3 +97,41 @@ async fn a_repeated_creating_request_gets_the_first_answer() {
     let listed = app.clone().oneshot(auth_request("GET", &tasks, &ada)).await.unwrap();
     assert_eq!(response_json(listed).await.as_array().unwrap().len(), 1);
 }
+
+/// V0.12.161: something read again with its tag is not sent again until it changes.
+#[tokio::test]
+async fn an_unchanged_read_is_answered_without_a_body() {
+    let app = router(ServerConfig::for_test(temp_data_dir("conditional")))
+        .await
+        .unwrap();
+    let (ada, _) = register_account(&app, "tag-ada@example.com").await;
+    let (bob, _) = register_account(&app, "tag-bob@example.com").await;
+    let workspace_id = create_workspace(&app, &ada).await;
+    let tasks = format!("/v1/workspaces/{workspace_id}/tasks");
+    let made = json_request("POST", &tasks, &ada, json!({ "title": "Poll me" }));
+    let task = response_json(app.clone().oneshot(made).await.unwrap()).await;
+    let path = format!("/v1/tasks/{}", task["id"].as_str().unwrap());
+    let read = |who: &str, tag: Option<&str>| {
+        let mut request = auth_request("GET", &path, who);
+        if let Some(tag) = tag {
+            request.headers_mut().insert("if-none-match", tag.parse().unwrap());
+        }
+        app.clone().oneshot(request)
+    };
+    let first = read(&ada, None).await.unwrap();
+    assert_eq!(first.status(), 200);
+    let tag = first.headers()["etag"].to_str().unwrap().to_owned();
+    let again = read(&ada, Some(&tag)).await.unwrap();
+    assert_eq!(again.status(), 304);
+    assert!(axum::body::to_bytes(again.into_body(), 1024).await.unwrap().is_empty());
+    // The tag gives nothing to somebody who may not read it.
+    assert_eq!(read(&bob, Some(&tag)).await.unwrap().status(), 403);
+    let change = json!({ "title": "Changed", "status": "open", "priority": "medium" });
+    let changed = app
+        .clone()
+        .oneshot(json_request("PUT", &path, &ada, change))
+        .await
+        .unwrap();
+    assert_eq!(changed.status(), 200);
+    assert_eq!(read(&ada, Some(&tag)).await.unwrap().status(), 200);
+}

@@ -257,11 +257,14 @@ const SESSIONS = {
 };
 const rows = JSON.parse(execFileSync("node", ["scripts/list-routes.mjs", "--json"], { encoding: "utf8", maxBuffer: 1 << 28 }));
 const handlerNames = Map.groupBy(rows, (row) => row.handler.split("::").at(-1));
-// The creating routes that take an `Idempotency-Key`, from the server's own list (V0.12.160).
-const creating = [.../const CREATING[^=]*= &\[([^]*?)\];/.exec(read("apps/server/src/idempotency.rs"))[1].matchAll(/"([^"]+)"/g)].map((match) => match[1]);
-for (const path of creating) {
-  if (!rows.some((row) => row.method === "POST" && row.path === path)) throw new Error(`apps/server/src/idempotency.rs lists POST ${path}, which is not a route`);
+/** The routes the server lists in a constant for something it does to some of them; each has to be a route. */
+function listed(file, name, method) {
+  const paths = [...new RegExp(`const ${name}[^=]*= &\\[([^]*?)\\];`).exec(read(file))[1].matchAll(/"([^"]+)"/g)].map((match) => match[1]);
+  for (const path of paths) if (!rows.some((row) => row.method === method && row.path === path)) throw new Error(`${file} lists ${method} ${path}, which is not a route`);
+  return paths;
 }
+const creating = listed("apps/server/src/idempotency.rs", "CREATING", "POST");
+const tagged = listed("apps/server/src/conditional.rs", "TAGGED", "GET");
 const operations = new Set();
 const paths = {};
 for (const row of rows) {
@@ -285,6 +288,8 @@ for (const row of rows) {
   if (row.method === "POST" && creating.includes(row.path)) {
     parameters.push({ name: "Idempotency-Key", in: "header", required: false, description: "A text of your own for this request; sent again with the same key within a day, it is answered as the first time and makes nothing.", schema: { type: "string", maxLength: 200 } });
   }
+  const tags = row.method === "GET" && tagged.includes(row.path);
+  if (tags) parameters.push({ name: "If-None-Match", in: "header", required: false, description: "The `ETag` of the answer you have; `304` without a body says it has not changed.", schema: { type: "string" } });
   const sentences = row.doc.split(/(?<=[.!?])\s+(?=[A-Z])/);
   const summary = (sentences[0] || `${short[0].toUpperCase()}${short.slice(1).replace(/_/g, " ")}`).replace(/\.$/, "");
   const description = [sentences.slice(1).join(" "), SESSIONS[row.authn]].filter(Boolean).join("\n\n");
@@ -311,6 +316,7 @@ for (const row of rows) {
       ...(answer ? { content: { "application/json": { schema: schemaOf(answer, row.file, false, context) } } }
         : status === "204" || plain ? {} : { content: { "*/*": {} } }),
     },
+    ...(tags ? { 304: { description: "Not changed since the answer named in `If-None-Match`" } } : {}),
     default: { $ref: "#/components/responses/Error" },
   };
   (paths[row.path] ??= {})[row.method.toLowerCase()] = operation;

@@ -167,17 +167,6 @@ fn accepts(headers: &HeaderMap, coding: &str) -> bool {
         })
 }
 
-/// Whether `If-None-Match` names the representation the reader would be sent.
-fn matches_etag(headers: &HeaderMap, etag: &str) -> bool {
-    headers
-        .get_all(header::IF_NONE_MATCH)
-        .iter()
-        .filter_map(|value| value.to_str().ok())
-        .flat_map(|value| value.split(','))
-        .map(str::trim)
-        .any(|offer| offer == "*" || offer.trim_start_matches("W/") == etag)
-}
-
 /// The page, a file or a refusal for a request the API does not answer.
 pub(crate) fn respond(
     config: &ServerConfig,
@@ -226,7 +215,7 @@ pub(crate) fn respond(
             Some(coding) => format!("\"{}-{coding}\"", held.hash),
             None => format!("\"{}\"", held.hash),
         };
-        if matches_etag(request, &tag) {
+        if crate::conditional::names_tag(request, &tag) {
             status = StatusCode::NOT_MODIFIED;
         }
         etag = HeaderValue::from_str(&tag).ok();
