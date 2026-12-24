@@ -299,6 +299,8 @@ export interface PlatformStatus {
   /** The environment every start attaches (`REPOMEMO_SERVER_DATA_DIR`). Null: the
    *  environment chosen in the web app is remembered and attached again at startup. */
   pinned_environment: string | null;
+  /** The step of the database update an environment being attached waits for. */
+  progress?: string | null;
 }
 
 export interface EnvironmentEntry {

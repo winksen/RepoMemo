@@ -528,6 +528,8 @@ struct PlatformStatus {
     /// The environment every start attaches (`REPOMEMO_SERVER_DATA_DIR`).
     /// `None`: the choice made in the web app is remembered instead.
     pinned_environment: Option<String>,
+    /// What an environment being attached waits for: the step of its database update (V0.12.129).
+    progress: Option<String>,
 }
 
 async fn status(State(host): State<Arc<Host>>) -> Json<PlatformStatus> {
@@ -537,6 +539,7 @@ async fn status(State(host): State<Arc<Host>>) -> Json<PlatformStatus> {
         environment,
         folder: ENVIRONMENTS_DIR,
         pinned_environment: host.pinned.clone(),
+        progress: repomemo_storage::migration_progress(),
     })
 }
 

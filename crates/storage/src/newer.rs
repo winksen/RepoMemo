@@ -49,8 +49,21 @@ pub(crate) fn check(marker: Option<&str>, applied: Option<i64>, known: Option<i6
     Ok(())
 }
 
-/// Reads the two signs and refuses if they say the database is from the future.
-pub(crate) async fn refuse_newer_database(pool: &SqlitePool, db_dir: &Path) -> Result<()> {
+/// The newest migration a PostgreSQL database has applied; `None` for a new one.
+pub(crate) async fn applied_on_postgres(pool: &sqlx::PgPool) -> Result<Option<i64>> {
+    let has_table: bool = sqlx::query_scalar("SELECT to_regclass('_sqlx_migrations') IS NOT NULL")
+        .fetch_one(pool)
+        .await?;
+    if !has_table {
+        return Ok(None);
+    }
+    Ok(sqlx::query_scalar("SELECT MAX(version) FROM _sqlx_migrations")
+        .fetch_one(pool)
+        .await?)
+}
+
+/// Reads the two signs and refuses if they say the database is from the future. Answers the newest migration it has.
+pub(crate) async fn refuse_newer_database(pool: &SqlitePool, db_dir: &Path) -> Result<Option<i64>> {
     let marker = std::fs::read_to_string(db_dir.join(MARKER_FILE)).ok();
     let has_table: Option<i64> =
         sqlx::query_scalar("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = '_sqlx_migrations'")
@@ -68,7 +81,8 @@ pub(crate) async fn refuse_newer_database(pool: &SqlitePool, db_dir: &Path) -> R
         applied,
         MIGRATOR.iter().map(|migration| migration.version).max(),
         THIS_VERSION,
-    )
+    )?;
+    Ok(applied)
 }
 
 /// Leaves the marker: this release has opened the database. It never goes backwards.

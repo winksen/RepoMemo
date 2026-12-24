@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { WarningCircle as AlertCircle, ArrowRight, CheckCircle as CircleCheck, Folder, FolderSimplePlus as FolderPlus, Key, Lock, ArrowsClockwise as Refresh, LockKey as ShieldLock } from "@phosphor-icons/react";
-import { attachEnvironment, createEnvironment, listEnvironments, SharedApiError, testEnvironmentDatabase } from "../lib/sharedApi";
+import { attachEnvironment, createEnvironment, getPlatformStatus, listEnvironments, SharedApiError, testEnvironmentDatabase } from "../lib/sharedApi";
 import type { EnvironmentEntry, PlatformStatus } from "../lib/sharedApi";
 import { ThemeToggle } from "./SharedLayout";
 import { Button } from "./ui/button";
@@ -28,6 +28,13 @@ export function PlatformSetup({ folder, onAttached, pinned }: { folder: string; 
   const [databaseUrl, setDatabaseUrl] = useState("");
   const [missing, setMissing] = useState<string[]>([]);
   const [isBusy, setIsBusy] = useState(false);
+  const [progress, setProgress] = useState<string | null>(null);
+  // The update of an older database can take minutes: the server says which step it is at.
+  useEffect(() => {
+    if (!isBusy) { setProgress(null); return; }
+    const timer = window.setInterval(() => { getPlatformStatus().then((status) => setProgress(status.progress ?? null)).catch(() => undefined); }, 2000);
+    return () => window.clearInterval(timer);
+  }, [isBusy]);
   const isPostgres = database === "postgresql";
 
   async function load() {
@@ -93,6 +100,7 @@ export function PlatformSetup({ folder, onAttached, pinned }: { folder: string; 
         {pinned
           ? <p className="rm-platform-note" role="note"><AlertCircle size={ICON_SIZE.md} /><span>This server starts with <code>{pinned}</code>, set by <code>REPOMEMO_SERVER_DATA_DIR</code>. The environment you choose here is used until the server restarts, then it goes back to <code>{pinned}</code>. To keep a choice made here, start the server without that variable.</span></p>
           : <p className="rm-platform-note" role="note"><CircleCheck size={ICON_SIZE.md} /><span>The environment you choose here is remembered: the server attaches it again when it restarts, until it is detached in System settings.</span></p>}
+        {progress ? <p className="rm-platform-note" role="status"><Refresh size={ICON_SIZE.md} /><span>{progress}. Keep this page open; the server opens the environment when it is done.</span></p> : null}
         {environments === null ? <>
           <ul className="rm-setup-points">
             <li><ShieldLock size={ICON_SIZE.md} /> Enter the code printed on the server console when it started (or the value of <code>REPOMEMO_SETUP_CODE</code>).</li>

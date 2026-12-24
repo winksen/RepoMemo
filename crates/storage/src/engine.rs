@@ -334,6 +334,54 @@ async fn missing_requirements(pool: &sqlx::postgres::PgPool) -> Result<Vec<Strin
     Ok(missing)
 }
 
+/// The migration that runs now, in words; `None` when none does.
+static MIGRATING: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
+
+/// What to tell people who wait while an existing database is brought up to date (V0.12.129).
+pub fn migration_progress() -> Option<String> {
+    MIGRATING.lock().ok().and_then(|now| now.clone())
+}
+
+fn say_migrating(now: Option<String>) {
+    if let Ok(mut current) = MIGRATING.lock() {
+        *current = now;
+    }
+}
+
+/// Runs the migrations an existing database lacks one at a time, saying which; a new database gets them all at once.
+async fn run_migrations<'a, D>(migrator: &sqlx::migrate::Migrator, applied: Option<i64>, database: D) -> Result<()>
+where
+    D: sqlx::Acquire<'a> + Copy,
+    <D::Connection as std::ops::Deref>::Target: sqlx::migrate::Migrate,
+{
+    let pending: Vec<_> = migrator
+        .iter()
+        .filter(|migration| applied.is_some_and(|applied| migration.version > applied))
+        .collect();
+    for (index, migration) in pending.iter().enumerate() {
+        let what = format!(
+            "Updating the database: step {} of {}, {}",
+            index + 1,
+            pending.len(),
+            migration.description
+        );
+        tracing::info!(migration = migration.version, "{what}");
+        say_migrating(Some(what));
+        let started = std::time::Instant::now();
+        let result = migrator.run_to(migration.version, database).await;
+        say_migrating(None);
+        result.with_context(|| format!("The database could not be updated (migration {})", migration.version))?;
+        tracing::info!(
+            migration = migration.version,
+            elapsed_ms = started.elapsed().as_millis() as u64,
+            "Database step done"
+        );
+    }
+    // Also compares every applied migration with this program's.
+    migrator.run(database).await?;
+    Ok(())
+}
+
 /// Checks the database and brings its schema up to date, as the role that owns the tables.
 pub(crate) async fn migrate_postgres(pool: &sqlx::postgres::PgPool, name: &str) -> Result<()> {
     let missing = missing_requirements(pool).await?;
@@ -341,8 +389,7 @@ pub(crate) async fn migrate_postgres(pool: &sqlx::postgres::PgPool, name: &str) 
         bail!("The database {name} cannot be used: {}", missing.join("; "));
     }
     make_schema(pool).await?;
-    POSTGRES_MIGRATOR.run(pool).await?;
-    Ok(())
+    run_migrations(&POSTGRES_MIGRATOR, newer::applied_on_postgres(pool).await?, pool).await
 }
 
 /// Makes the schema the address names (`options=-c search_path=…`) the first time.
@@ -441,8 +488,8 @@ async fn open_sqlite(config: &StorageConfig, db_dir: &Path) -> Result<db::Db> {
         .await?;
 
     // A database from a newer release is refused before anything is changed (V0.4.36).
-    newer::refuse_newer_database(&pool, db_dir).await?;
-    MIGRATOR.run(&pool).await?;
+    let applied = newer::refuse_newer_database(&pool, db_dir).await?;
+    run_migrations(&MIGRATOR, applied, &pool).await?;
     newer::leave_marker(db_dir);
 
     // The readers do the searching, so they get a larger page cache, memory-mapped reads and
