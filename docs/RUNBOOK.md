@@ -71,6 +71,8 @@ repomemo-console backup list
 
 **Expected:** the backup appears in `backup list` as complete; with `REPOMEMO_BACKUP_COPY_DIR` set, its copy is checked and `sha256sum -c SHA256SUMS` passes in the destination. Automatic backups run every `REPOMEMO_BACKUP_INTERVAL_HOURS`; `REPOMEMO_BACKUP_KEEP` (7) are kept. For containers' volumes: `deploy/backup-volumes.sh` (add `--all` with the stack stopped for the database and files).
 
+On PostgreSQL the backup needs `pg_dump` beside the server, of the version of the database or later; a backup that fails for it says so.
+
 **Recover:** a failed copy is retried on the next maintenance pass, or run *Copy to the second location now*. Check that backups happen with the metrics in § 3.
 
 ## 7. Restore

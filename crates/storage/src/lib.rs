@@ -186,6 +186,7 @@ pub use task_reminders::TaskReminderCandidate;
 pub use workflow::MAX_CUSTOM_STATES;
 pub use workspace_cairn::{WorkspaceCairnPolicy, WorkspaceCairnSettings};
 mod newer;
+mod pg_tools;
 pub use search_feedback::{StoredSearchFeedback, CLOSED_RETENTION_DAYS, MAX_OPEN_PER_USER, OPEN_RETENTION_DAYS};
 use secrets::SecretBox;
 pub use secrets::{restrict_to_owner, KEY_FILE_NAME as SECRET_KEY_FILE_NAME, MIN_MASTER_KEY_CHARS};
@@ -375,6 +376,8 @@ pub struct BlobCollection {
 pub struct StorageEngine {
     /// The connections: the one that writes and the ones that only read (ADR 0011).
     db: db::Db,
+    /// The address of the PostgreSQL database, for its own tools; none on SQLite.
+    database_url: Option<String>,
     data_dir: PathBuf,
     db_dir: PathBuf,
     blob_dir: PathBuf,

@@ -547,17 +547,22 @@ impl StorageEngine {
 
     /// Writes a consistent copy of the database to `target`, which must not
     /// exist. Reads and writes carry on while it is made.
-    pub async fn snapshot_database(&self, target: &Path) -> Result<()> {
+    ///
+    /// SQLite is copied as a database file (`None`). PostgreSQL is dumped with `pg_dump`, and the answer names the schema in it.
+    pub async fn snapshot_database(&self, target: &Path) -> Result<Option<String>> {
+        if let Some(url) = &self.database_url {
+            let schema = self.db.read("SELECT current_schema()::text").scalar::<String>().await?;
+            pg_tools::dump(url, &schema, target)
+                .await
+                .context("the database could not be dumped")?;
+            return Ok(Some(schema));
+        }
         let target = target.to_str().context("the backup path is not valid text")?;
-        let copied = self
-            .db
+        self.db
             .copy_into(target)
             .await
             .context("the database snapshot could not be written")?;
-        if !copied {
-            repomemo_domain::bail_conflict!("A PostgreSQL database is backed up with pg_dump, not from here.");
-        }
-        Ok(())
+        Ok(None)
     }
 
     /// A short text that changes whenever something the knowledge map or

@@ -31,6 +31,7 @@ impl StorageEngine {
 
         let engine = Self {
             db,
+            database_url: config.database_url,
             data_dir: config.data_dir,
             db_dir,
             blob_dir,
@@ -102,6 +103,11 @@ impl StorageEngine {
     /// The folder that holds the database file.
     pub fn db_dir(&self) -> &Path {
         &self.db_dir
+    }
+
+    /// Whether the data is in PostgreSQL rather than in SQLite.
+    pub fn on_postgres(&self) -> bool {
+        self.database_url.is_some()
     }
 
     /// The folder backups are made in.

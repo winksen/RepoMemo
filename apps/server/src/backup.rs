@@ -1,7 +1,8 @@
 //! Backup and restore of an environment (roadmap O1).
 //!
 //! A backup is a folder in `<data folder>/backups/` holding a consistent
-//! snapshot of the database (`VACUUM INTO`, taken while the server runs), a
+//! snapshot of the database (`VACUUM INTO`, or `pg_dump` on PostgreSQL, taken
+//! while the server runs), a
 //! copy of the stored files, the key file when there is one, and a manifest.
 //! Stored files never change once written, so a backup reuses the files of the
 //! one before it through hard links where it can: only new files cost space.
@@ -33,6 +34,8 @@ use crate::{ApiError, AppState, AuthenticatedSubject};
 const MANIFEST_FILE: &str = "manifest.json";
 const COPY_RECORD_FILE: &str = "copy.json";
 const DATABASE_FILE: &str = "repomemo.sqlite";
+/// The database of a server on PostgreSQL, as `pg_dump` writes it.
+const DUMP_FILE: &str = "repomemo.pgdump";
 const PARTIAL_SUFFIX: &str = ".partial";
 const BACKUP_PREFIX: &str = "backup-";
 /// The list of a sealed backup's files and their hashes (V0.11.241). Its own hash is in the manifest, under the MAC.
@@ -55,6 +58,9 @@ pub(crate) struct BackupManifest {
     /// Files that cost no space because the previous backup had them.
     pub reused_blobs: u64,
     pub includes_key: bool,
+    /// The schema in the dump of a PostgreSQL database; absent when the database is a SQLite file.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub postgres_schema: Option<String>,
     /// How the files were sealed; absent for a plain backup. Holds nothing that can open the backup.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub encryption: Option<BackupEncryption>,
@@ -404,13 +410,18 @@ async fn fill_backup(
 ) -> anyhow::Result<BackupManifest> {
     use anyhow::Context;
     // Taken first: every stored file the snapshot names exists by then.
-    state.storage.snapshot_database(&partial.join(DATABASE_FILE)).await?;
-    let database_bytes = tokio::fs::metadata(partial.join(DATABASE_FILE)).await?.len();
+    let database = if state.storage.on_postgres() {
+        DUMP_FILE
+    } else {
+        DATABASE_FILE
+    };
+    let postgres_schema = state.storage.snapshot_database(&partial.join(database)).await?;
+    let database_bytes = tokio::fs::metadata(partial.join(database)).await?.len();
     if let Some(cipher) = cipher.clone() {
         // The plain snapshot is sealed and removed at once.
-        let plain = partial.join(DATABASE_FILE);
-        let sealed = partial.join(format!("{DATABASE_FILE}{SEALED_SUFFIX}"));
-        let context = place(name, &format!("{DATABASE_FILE}{SEALED_SUFFIX}"));
+        let plain = partial.join(database);
+        let sealed = partial.join(format!("{database}{SEALED_SUFFIX}"));
+        let context = place(name, &format!("{database}{SEALED_SUFFIX}"));
         tokio::task::spawn_blocking(move || -> anyhow::Result<()> {
             cipher.seal_file(&plain, &sealed, &context)?;
             std::fs::remove_file(&plain)?;
@@ -508,6 +519,7 @@ async fn fill_backup(
         missing_blobs: stats.missing,
         reused_blobs: stats.reused,
         includes_key,
+        postgres_schema,
         encryption: description,
         files,
         bytes,
@@ -542,7 +554,7 @@ fn sha256_hex(bytes: &[u8]) -> String {
 
 /// What the manifest's MAC covers: the fields that say what the backup is, and how it was sealed.
 fn manifest_text(manifest: &BackupManifest, encryption: &BackupEncryption) -> String {
-    format!(
+    let mut text = format!(
         "repomemo backup manifest\nname={}\ncreated_at={}\nversion={}\ntrigger={}\ndatabase_bytes={}\nblob_count={}\nblob_bytes={}\nmissing_blobs={}\nreused_blobs={}\nincludes_key={}\nfiles={}\nbytes={}\nsalt={}\niterations={}\nformat={}\nkey_check={}\nfiles_digest={}\n",
         manifest.name,
         manifest.created_at,
@@ -561,7 +573,12 @@ fn manifest_text(manifest: &BackupManifest, encryption: &BackupEncryption) -> St
         encryption.format,
         encryption.key_check,
         encryption.files_digest.as_deref().unwrap_or_default(),
-    )
+    );
+    // Added only when there is one, so the MAC of every backup made before stays right.
+    if let Some(schema) = &manifest.postgres_schema {
+        text.push_str(&format!("postgres_schema={schema}\n"));
+    }
+    text
 }
 
 /// Gives the manifest its sealing description, the digest of the list of files and the MAC over both.
@@ -839,6 +856,9 @@ pub(crate) async fn restore_into(
     use anyhow::Context;
     let source = source.to_path_buf();
     let manifest = read_manifest(&source).context("The backup is incomplete or its manifest cannot be read.")?;
+    if manifest.postgres_schema.is_some() {
+        anyhow::bail!("This backup holds a PostgreSQL database ({DUMP_FILE}), which cannot be restored from here yet.");
+    }
     if source.join(crate::backup_copy::SUMS_FILE).exists() {
         crate::backup_copy::verify_copy(&source).context("The backup copy failed its SHA-256 checksums.")?;
     }
@@ -1515,6 +1535,7 @@ mod tests {
             missing_blobs: 0,
             reused_blobs: 0,
             includes_key: false,
+            postgres_schema: None,
             encryption: None,
             files: 0,
             bytes: 0,
@@ -1653,6 +1674,7 @@ mod tests {
             missing_blobs: 0,
             reused_blobs: 0,
             includes_key: false,
+            postgres_schema: None,
             encryption: None,
             files,
             bytes,
@@ -1754,6 +1776,7 @@ mod tests {
             missing_blobs: 0,
             reused_blobs: 0,
             includes_key: false,
+            postgres_schema: None,
             encryption: Some(cipher.description()),
             files: 1,
             bytes: 0,
