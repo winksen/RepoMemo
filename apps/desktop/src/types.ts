@@ -646,6 +646,8 @@ export interface MaintenanceReport {
   counters_pruned: number;
   channels_pruned: number;
   system_events_pruned: number;
+  /** What the database did for its own upkeep and what it found. */
+  database?: string[];
   failures: number;
 }
 

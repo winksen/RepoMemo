@@ -180,6 +180,7 @@ on_both! {
         assert_eq!(state.backend == "PostgreSQL", storage.on_postgres());
         assert!(state.version.starts_with(|first: char| first.is_ascii_digit()), "{}", state.version);
         assert!(state.bytes > 0 && state.connections > 0 && state.connections <= state.connection_limit, "{state:?}");
+        assert!(storage.optimize().await.unwrap()[0].starts_with("query statistics refreshed"));
     }
 }
 

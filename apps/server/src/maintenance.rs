@@ -8,7 +8,8 @@
 //!   provider that comes back is picked up without a restart;
 //! - forgets idle rate-limit counters, event channels and client sightings,
 //!   and system audit events past their retention;
-//! - lets SQLite refresh its statistics and fold its write-ahead log back.
+//! - refreshes the statistics of the database; SQLite folds its write-ahead
+//!   log back, PostgreSQL says what its autovacuum has not come to.
 //!
 //! A step that fails is logged and the others still run. The interval and the
 //! other settings are read again before every pass, so changes a system
@@ -73,6 +74,8 @@ pub struct MaintenanceReport {
     /// CAIRN run traces past their retention (V0.9.39).
     pub agent_runs_pruned: u64,
     pub log_files_removed: usize,
+    /// What the database did for its own upkeep and what it found, a line each.
+    pub database: Vec<String>,
     pub failures: usize,
 }
 
@@ -340,8 +343,9 @@ pub async fn run_pass(state: &AppState, retry_indexing: bool, sweep_untracked: b
     // workspace or one without an embedding provider.
     state.embedding_queue.resume_pending().await;
 
-    if let Err(error) = storage.optimize().await {
-        failed(&mut report, "database optimize", error);
+    match storage.optimize().await {
+        Ok(done) => report.database = done,
+        Err(error) => failed(&mut report, "database optimize", error),
     }
     report
 }

@@ -61,8 +61,10 @@ impl StorageEngine {
     /// environment folder can be left, moved or attached again. Clones of
     /// this engine fail afterwards.
     pub async fn close(&self) {
-        if let Err(error) = self.optimize().await {
-            tracing::warn!(error = %error, "Could not fold the write-ahead log before closing");
+        if !self.on_postgres() {
+            if let Err(error) = self.optimize().await {
+                tracing::warn!(error = %error, "Could not fold the write-ahead log before closing");
+            }
         }
         self.db.close().await;
     }
@@ -88,12 +90,12 @@ impl StorageEngine {
         Ok(())
     }
 
-    /// Lets SQLite refresh its query-planner statistics and folds the
-    /// write-ahead log back into the database file, so the log does not grow
+    /// Refreshes the database's query-planner statistics and, on SQLite, folds
+    /// the write-ahead log back into the database file, so the log does not grow
     /// without bound on a server that is never idle. Safe to run at any time.
-    pub async fn optimize(&self) -> Result<()> {
-        self.db.optimize().await?;
-        Ok(())
+    /// Answers what was done and found, a line each.
+    pub async fn optimize(&self) -> Result<Vec<String>> {
+        Ok(self.db.optimize().await?)
     }
 
     pub fn data_dir(&self) -> &Path {

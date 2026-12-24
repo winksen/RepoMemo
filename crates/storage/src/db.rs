@@ -686,13 +686,48 @@ impl Db {
         }
     }
 
-    /// Refreshes SQLite's query-planner statistics and folds its write-ahead log back. PostgreSQL has its own autovacuum.
-    pub(crate) async fn optimize(&self) -> Result<(), sqlx::Error> {
-        if let Pools::Sqlite { writer, .. } = &self.pools {
-            sqlx::query("PRAGMA optimize").execute(writer).await?;
-            sqlx::query("PRAGMA wal_checkpoint(TRUNCATE)").execute(writer).await?;
+    /// The database's own upkeep; answers what was done and found, a line each. PostgreSQL reclaims deleted rows by itself
+    /// (autovacuum), so what it has not come to yet is reported.
+    pub(crate) async fn optimize(&self) -> Result<Vec<String>, sqlx::Error> {
+        match &self.pools {
+            Pools::Sqlite { writer, .. } => {
+                sqlx::query("PRAGMA optimize").execute(writer).await?;
+                sqlx::query("PRAGMA wal_checkpoint(TRUNCATE)").execute(writer).await?;
+                Ok(vec![
+                    "query statistics refreshed".to_owned(),
+                    "write-ahead log folded back".to_owned(),
+                ])
+            }
+            Pools::Postgres { work, .. } => {
+                sqlx::query("ANALYZE").execute(work).await?;
+                let mut done = vec!["query statistics refreshed (ANALYZE)".to_owned()];
+                let (dead, live, age): (i64, i64, i32) = sqlx::query_as(
+                    "SELECT COALESCE(SUM(n_dead_tup), 0)::bigint, COALESCE(SUM(n_live_tup), 0)::bigint, \
+                            (SELECT age(datfrozenxid) FROM pg_database WHERE datname = current_database()) \
+                     FROM pg_stat_user_tables WHERE schemaname = current_schema()",
+                )
+                .fetch_one(work)
+                .await?;
+                let worst: Option<(String, i64, Option<String>)> = sqlx::query_as(
+                    "SELECT relname::text, n_dead_tup, to_char(GREATEST(last_vacuum, last_autovacuum), 'YYYY-MM-DD') \
+                     FROM pg_stat_user_tables WHERE schemaname = current_schema() AND n_dead_tup > 0 \
+                     ORDER BY n_dead_tup DESC LIMIT 1",
+                )
+                .fetch_optional(work)
+                .await?;
+                let share = dead * 100 / (dead + live).max(1);
+                done.push(match worst {
+                    None => "no deleted rows waiting for a vacuum".to_owned(),
+                    Some((table, rows, vacuumed)) => format!(
+                        "{dead} deleted rows waiting for a vacuum ({share} % of all), {rows} of them in {table}, vacuumed {}",
+                        vacuumed.map_or_else(|| "never".to_owned(), |day| format!("last on {day}"))
+                    ),
+                });
+                // Past 2 billion PostgreSQL stops taking writes; autovacuum acts at 200 million.
+                done.push(format!("transaction age {} million of 2,000", age / 1_000_000));
+                Ok(done)
+            }
         }
-        Ok(())
     }
 
     /// Copies the SQLite database into the file `target`, or `false` on PostgreSQL, where no file holds it.

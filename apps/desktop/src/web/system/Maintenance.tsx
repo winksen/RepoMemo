@@ -34,6 +34,7 @@ export function MaintenancePanel({ accessToken, status, onChanged }: { accessTok
       ["Cached previews removed", report ? count(report.previews_removed) : "—"],
       ["Old jobs removed", report ? count(report.jobs_pruned) : "—"],
       ["Expired sessions removed", report ? count(report.refresh_tokens_purged) : "—"],
+      ["Database", report?.database?.join(" · ") || "—"],
       ["Failed steps", report ? count(report.failures) : "—"],
     ]} />
     <div><Button disabled={isRunning || status?.running} onClick={() => void run()} type="button" variant="main">{isRunning ? <Loader className="spin" size={ICON_SIZE.md} /> : <Rotate size={ICON_SIZE.md} />} Run maintenance now</Button></div>
