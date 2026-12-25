@@ -306,6 +306,16 @@ pub(crate) struct ChooseModelRequest {
     confirm_rebuild: bool,
 }
 
+/// What embedding a workspace in a cloud sends there and costs, before anybody says yes.
+fn cost_before(connection: &str, passages: i64, characters: i64, price: Option<i64>) -> String {
+    let tokens = characters / 4;
+    let cost = match price {
+        Some(price) => format!("about ${:.2}", tokens as f64 * price as f64 / 1e12),
+        None => "at a price RepoMemo does not know".to_owned(),
+    };
+    format!("The text of {passages} passage(s), about {tokens} tokens, goes to {connection}, {cost}. ")
+}
+
 /// Chooses a workspace's embedding or vision model from the catalog (V0.9.89): one the organization enabled, of that purpose, that can
 /// be chosen now. It becomes the workspace's provider of that purpose, so indexing and search read it as before. Changing the embedding
 /// model asks first, because every stored vector is removed and every passage embedded again in the background.
@@ -375,11 +385,32 @@ pub(crate) async fn choose_model(
     } else {
         0
     };
-    if stored > 0 && !request.confirm_rebuild {
-        return Err(ApiError::conflict(format!(
-            "Changing the embedding model to {} removes the {stored} stored vector(s) of this workspace and embeds every passage again in the background. Search by meaning is partial until it finishes; keyword search is not affected. Confirm to continue.",
-            catalog.display_name
-        )));
+    // What goes to a cloud is said before it does, with its price (V0.13.80).
+    let leaves = changes_embedding && connection.locality == "cloud";
+    if (stored > 0 || leaves) && !request.confirm_rebuild {
+        let (passages, characters) = state
+            .storage
+            .passages_size(&workspace_id)
+            .await
+            .map_err(map_storage_error)?;
+        let mut said = String::new();
+        if stored > 0 {
+            said.push_str(&format!(
+                "Changing the embedding model to {} removes the {stored} stored vector(s) of this workspace and embeds every passage again in the background. Search by meaning is partial until it finishes; keyword search is not affected. ",
+                catalog.display_name
+            ));
+        }
+        if leaves {
+            said.push_str(&cost_before(
+                &connection.name,
+                passages,
+                characters,
+                catalog.prices.input,
+            ));
+        }
+        if passages > 0 || stored > 0 {
+            return Err(ApiError::conflict(format!("{said}Confirm to continue.")));
+        }
     }
     let key = state
         .storage
@@ -680,4 +711,19 @@ pub(crate) async fn update_settings(
     .await;
     audit(&state, &subject, "workspace_cairn_settings_changed", detail).await;
     Ok(Json(saved))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::cost_before;
+
+    #[test]
+    fn the_cost_of_embedding_is_said_with_its_price_or_as_unknown() {
+        let said = cost_before("OpenAI", 1200, 4_000_000, Some(130_000));
+        assert!(
+            said.contains("1200 passage(s), about 1000000 tokens") && said.contains("about $0.13"),
+            "{said}"
+        );
+        assert!(cost_before("OpenAI", 1, 4, None).contains("does not know"));
+    }
 }

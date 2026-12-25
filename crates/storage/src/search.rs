@@ -582,6 +582,17 @@ impl StorageEngine {
         Ok(removed)
     }
 
+    /// How many passages a workspace has, and their characters together (V0.13.80).
+    pub async fn passages_size(&self, workspace_id: &str) -> Result<(i64, i64)> {
+        let row = self
+            .db
+            .read("SELECT COUNT(*) AS passages, CAST(COALESCE(SUM(LENGTH(text)), 0) AS BIGINT) AS characters FROM chunks WHERE workspace_id = ?1")
+            .bind(workspace_id)
+            .fetch_one()
+            .await?;
+        Ok((row.get("passages")?, row.get("characters")?))
+    }
+
     pub async fn embedding_count(&self, workspace_id: &str) -> Result<i64> {
         let row = self
             .db

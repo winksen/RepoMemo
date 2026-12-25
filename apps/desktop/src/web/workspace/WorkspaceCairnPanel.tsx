@@ -77,7 +77,7 @@ function PurposeModels({ accessToken, onChanged, status, view, workspaceId }: { 
     {field("embedding", "Embedding model", view.embedding, "Builds the vectors that search by meaning uses. Changing it removes the stored vectors and embeds every passage again.")}
     {field("vision", "Vision model", view.vision, "Describes the images of the workspace so they can be searched.")}
     {status ? <p className="shared-ai-provider-status rm-ai-wide">{status}</p> : null}
-    <ConfirmDialog action="Change and rebuild" danger description={pending?.message} onCancel={() => setPending(null)} onConfirm={() => pending && void choose(pending.purpose, pending.modelId, true)} open={Boolean(pending)} title="Change the embedding model?" />
+    <ConfirmDialog action="Change the model" danger description={pending?.message} onCancel={() => setPending(null)} onConfirm={() => pending && void choose(pending.purpose, pending.modelId, true)} open={Boolean(pending)} title="Change the embedding model?" />
   </div>;
 }
 
