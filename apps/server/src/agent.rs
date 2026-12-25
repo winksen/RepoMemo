@@ -671,6 +671,7 @@ pub(crate) async fn run_message(
         history,
         provider_id.as_deref(),
         context_tokens,
+        role_name(&role),
     )
     .await;
     let started_at = chrono::Utc::now();
@@ -1454,6 +1455,39 @@ pub(crate) async fn delete_agent_conversation(
 /// The most stored turns of a chat read to build its history; the core keeps the newest that fit the model's window.
 const MAX_TURNS_READ: usize = 200;
 
+/// The provider of the operator's model for summaries (V0.13.61), where this workspace offers that model to the person's role. A chat on a
+/// local model is never summarized by a cloud one.
+async fn summary_provider(state: &AppState, workspace_id: &str, chat: &str, role: &str) -> Option<String> {
+    let wanted = state.settings().cairn_summary_model.clone()?;
+    let is_cloud = |provider: &repomemo_domain::ProviderSettings| {
+        repomemo_ai::is_cloud_endpoint(&provider.provider_type, provider.base_url.as_deref())
+    };
+    let chat = state.storage.get_provider_settings(chat).await.ok()?;
+    let offered = state
+        .storage
+        .offered_text_model_ids_for(workspace_id, Some(role))
+        .await
+        .ok()?;
+    for id in offered {
+        let model = state.storage.get_cairn_model(&id).await.ok()?;
+        if model.model_id != wanted {
+            continue;
+        }
+        let resolution = state
+            .storage
+            .resolve_text_provider_for(workspace_id, Some(&id), Some(role))
+            .await
+            .ok()?;
+        // With a notice, another model than the wanted one would answer.
+        let small = resolution
+            .resolved
+            .filter(|resolved| resolved.notice.is_none())?
+            .provider;
+        return (is_cloud(&chat) || !is_cloud(&small)).then_some(small.id);
+    }
+    None
+}
+
 /// What goes with a message from the chat's older turns (V0.9.48). With a provider, the newest turns that fit 40% of the model's
 /// window and a stored summary of the older ones, rewritten with one AI call when more than a few turns have fallen out since it
 /// was written (the call uses one of the person's AI requests, and is skipped when none is left). A summary that claims turns the
@@ -1474,6 +1508,7 @@ async fn conversation_memory(
     history: Vec<AgentHistoryTurn>,
     provider_id: Option<&str>,
     context_tokens: Option<u32>,
+    role: &str,
 ) -> (
     Vec<AgentHistoryTurn>,
     Option<repomemo_domain::AgentSummary>,
@@ -1503,6 +1538,8 @@ async fn conversation_memory(
         })
         .collect();
     if fallen.len() > TURNS_BEFORE_REFRESH && ai_access::consume_ai_quota(state, subject).is_ok() {
+        let small = summary_provider(state, workspace_id, provider_id, role).await;
+        let provider_id = small.as_deref().unwrap_or(provider_id);
         match state
             .core
             .summarize_conversation(provider_id, workspace_id, summary.as_ref(), &fallen)
