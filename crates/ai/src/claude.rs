@@ -183,7 +183,7 @@ fn written(body: &Value, answer: &Value) -> Option<Written> {
 }
 
 /// Adds what a call asks for beside its text, where the model has it: a small step of CAIRN's own asks for little effort. An answer
-/// to a person asks for none, so the model's own default holds.
+/// to a person asks for none, so the model's own default holds. One that has to be JSON asks for its shape (V0.13.20).
 fn fit(body: &mut Value, options: &Value, model: &Value) {
     let can = |what: &str| model.pointer(&format!("/capabilities/{what}/supported")) == Some(&Value::Bool(true));
     if let Some(effort) = options["effort"]
@@ -191,6 +191,9 @@ fn fit(body: &mut Value, options: &Value, model: &Value) {
         .filter(|effort| can(&format!("effort/{effort}")))
     {
         body["output_config"]["effort"] = json!(effort);
+    }
+    if options["shape"].is_object() && can("structured_outputs") {
+        body["output_config"]["format"] = json!({ "type": "json_schema", "schema": options["shape"] });
     }
 }
 
@@ -254,10 +257,16 @@ fn usage_of(usage: &Value) -> Option<Usage> {
 impl AiProvider for ClaudeProvider {
     async fn chat(&self, request: ChatRequest) -> Result<ChatResponse> {
         let mut body = body_of(&self.model, &request);
-        if request.options.get("effort").is_some() {
+        if ["effort", "shape"]
+            .iter()
+            .any(|option| request.options.get(option).is_some())
+        {
             fit(&mut body, &request.options, &self.described().await);
         }
         let answer = self.message(&body, "Claude rejected the request").await?;
+        if answer["stop_reason"] == "schema_enforcement_failed" {
+            bail!("Claude did not keep to the shape that was asked for. Try again.")
+        }
         Ok(ChatResponse {
             written: written(&body, &answer),
             ..response_of(&answer)
@@ -484,6 +493,15 @@ mod tests {
                 .all(|key| ["model", "max_tokens", "messages", "tools", "cache_control"].contains(&key.as_str())),
             "{sent:?}"
         );
+    }
+
+    #[test]
+    fn a_shape_is_sent_as_a_schema() {
+        let model = json!({ "capabilities": { "structured_outputs": { "supported": true } } });
+        let mut body = json!({});
+        fit(&mut body, &json!({ "shape": { "type": "object" } }), &model);
+        let format = json!({ "type": "json_schema", "schema": { "type": "object" } });
+        assert_eq!(body["output_config"]["format"], format);
     }
 
     #[test]

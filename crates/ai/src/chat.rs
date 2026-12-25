@@ -275,6 +275,7 @@ pub(crate) fn ollama_chat_body(model: &str, request: &ChatRequest) -> Value {
     if let Some(options) = options.as_object_mut() {
         // Meant for a cloud model; Ollama warns about an option it does not know.
         options.remove("effort");
+        options.remove("shape");
         options.entry("num_ctx").or_insert(json!(OLLAMA_NUM_CTX));
     }
     let mut body = json!({

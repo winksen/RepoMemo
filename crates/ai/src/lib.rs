@@ -895,10 +895,15 @@ pub async fn llm_rerank<P: AiProvider + ?Sized>(
         .generate(GenerateRequest {
             system: Some("You rank search results for relevance. You reply with JSON only.".to_owned()),
             prompt: format!(
-                "Query: {query}\n\nRank the passages in the context by how well they help answer the query, most useful first. Leave out passages that are irrelevant. Reply with only a JSON array of passage numbers, for example [3, 0, 5]."
+                "Query: {query}\n\nRank the passages in the context by how well they help answer the query, most useful first. Leave out passages that are irrelevant. Reply with only JSON, the passage numbers in order, for example {{\"order\": [3, 0, 5]}}."
             ),
             context: listing,
-            options: json!({ "temperature": 0.0, "effort": "low" }),
+            options: json!({ "temperature": 0.0, "effort": "low", "shape": {
+                "type": "object",
+                "properties": { "order": { "type": "array", "items": { "type": "integer" } } },
+                "required": ["order"],
+                "additionalProperties": false,
+            } }),
         })
         .await?;
     Ok(parse_ranking(&raw, candidates.len()))
