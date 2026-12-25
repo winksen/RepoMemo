@@ -313,29 +313,28 @@ impl AiProvider for OpenAiCompatibleProvider {
                 "The provider rejected the API key. Enter a valid key and save the provider again.".to_owned(),
             ));
         }
-        // Not every server lists its models; one that does must list this one.
-        if listed.status().is_success() {
-            if let Ok(models) = read_json::<Value>(listed, "invalid model list").await {
-                let ids = models["data"].as_array().map(|entries| {
-                    entries
+        // A model released today may not be listed yet, so the list only explains a refusal (V0.13.10).
+        let unlisted = match listed.status().is_success() {
+            true => read_json::<Value>(listed, "invalid model list")
+                .await
+                .ok()
+                .and_then(|models| {
+                    let ids = models["data"]
+                        .as_array()?
                         .iter()
-                        .filter_map(|entry| entry["id"].as_str())
-                        .collect::<Vec<_>>()
-                });
-                if let Some(ids) = ids.filter(|ids| !ids.is_empty() && !ids.iter().any(|id| is_model(id, &self.model)))
-                {
-                    return Ok(result(
-                        false,
+                        .filter_map(|entry| entry["id"].as_str());
+                    let ids = ids.collect::<Vec<_>>();
+                    let missing = !ids.is_empty() && !ids.iter().any(|id| is_model(id, &self.model));
+                    missing.then(|| {
                         format!(
-                            "The provider does not serve a model with the id '{}'. It lists {} model(s), for example '{}'.",
-                            self.model,
+                            "It lists {} model(s), for example '{}', and not this one.",
                             ids.len(),
                             ids[0]
-                        ),
-                    ));
-                }
-            }
-        }
+                        )
+                    })
+                }),
+            false => None,
+        };
         let probe = self
             .completion(
                 json!({
@@ -347,7 +346,8 @@ impl AiProvider for OpenAiCompatibleProvider {
             )
             .await;
         if let Err(error) = probe {
-            return Ok(result(false, error.to_string()));
+            let unlisted = unlisted.unwrap_or_default();
+            return Ok(result(false, format!("{error} {unlisted}").trim_end().to_owned()));
         }
         let leaves = if is_cloud_endpoint(&self.settings.provider_type, self.settings.base_url.as_deref()) {
             " Workspace content will leave this device only when you request an AI action."
@@ -356,7 +356,13 @@ impl AiProvider for OpenAiCompatibleProvider {
         };
         Ok(result(
             true,
-            format!("The provider is ready with {}.{leaves}", self.model),
+            match unlisted {
+                Some(_) => format!(
+                    "The provider is ready with {}, which it does not list.{leaves}",
+                    self.model
+                ),
+                None => format!("The provider is ready with {}.{leaves}", self.model),
+            },
         ))
     }
 }

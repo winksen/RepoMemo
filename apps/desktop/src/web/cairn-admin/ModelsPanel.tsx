@@ -168,6 +168,6 @@ function FindModels({ accessToken, connection, onAdded, onClose }: { accessToken
           <td><Button busy={busy === model.model_id} disabled={already} onClick={() => void add(model.model_id)} type="button" variant="secondary">{already ? "Added" : "Add"}</Button></td>
         </tr>;
       })}</tbody>
-    </Table> : <EmptyState icon={<MagnifyingGlass size={25} />} title={available.length ? "No model matches" : "The server lists no model"} /> : isLoading ? <SkeletonTable label="Asking the server" /> : <EmptyState description="Check the connection with Test connection, or add a model by the name its server knows it by." title="The server could not be asked" />}
+    </Table> : <EmptyState action={filter.trim() ? <Button busy={busy === filter.trim()} onClick={() => void add(filter.trim())} type="button" variant="secondary">Add {filter.trim()} by name</Button> : undefined} description="A new model may not be listed yet. Add it by the name its provider gives, then test it." icon={<MagnifyingGlass size={25} />} title={available.length ? "No model matches" : "The server lists no model"} /> : isLoading ? <SkeletonTable label="Asking the server" /> : <EmptyState description="Check the connection with Test connection, or add a model by the name its server knows it by." title="The server could not be asked" />}
   </Dialog>;
 }

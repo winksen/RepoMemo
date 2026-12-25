@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.13 (any AI provider)
 
-> **Current:** `V0.13.9` (2026-12-25) · **Next:** the first 🔜 row below
+> **Current:** `V0.13.10` (2026-12-25) · **Next:** the first 🔜 row below
 
 > **Theme:** A person, a team or a company connects the AI they already pay for, sees what leaves and what it costs, and gets the same CAIRN from every one of them · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -35,7 +35,7 @@
 | **V0.13.7** | 🧪 2026-12-25 | DJ. One list of providers | 🔧 | Connection test says what works | Test a short answer, tools and pictures, each with its result. The key and the list are tested on the connection | A key without access to a model says that |
 | **V0.13.8** | 🧪 2026-12-25 | DJ. One list of providers | 🔧 | Models listed with their abilities | Read the model list and show context, tools, pictures and reasoning where the provider gives them | No ability is typed by hand when the provider says it |
 | **V0.13.9** | 🧪 2026-12-25 | DJ. One list of providers | 🔧 | New and retired models noticed | Compare the list weekly and say which model in use is gone. Narrowed: providers do not list a date | A chosen model that is no longer listed is named to the administrators |
-| **V0.13.10** | 🔜 | DJ. One list of providers | 🔧 | Unknown models allowed | Accept a model the list does not name, with defaults and a note | A model released today can be used today |
+| **V0.13.10** | 🧪 2026-12-25 | DJ. One list of providers | 🔧 | Unknown models allowed | Accept a model the list does not name, with defaults and a note | A model released today can be used today |
 | **V0.13.11** | 🔜 | DJ. One list of providers | 🔧 | Marks and names used rightly | Follow each provider's brand rules in the picker and the documentation | A page lists each rule and where it is met |
 | **V0.13.12** | 🔜 | DJ. One list of providers | 📘 | What each provider supports | Generate the table of providers and abilities from the file | The documentation cannot disagree with the product |
 | **V0.13.13** | 🔜 | DK. Claude | ✨ | Claude: its own adapter | Speak the Messages API with its key header, version and system field | A chat with tools runs from question to answer |
