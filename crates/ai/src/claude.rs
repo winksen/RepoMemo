@@ -106,6 +106,33 @@ impl ClaudeProvider {
         model
     }
 
+    /// Has a prompt that may not leave room for its answer counted by the API, free of charge, and shortens the answer to what is left.
+    async fn make_room(&self, body: &mut Value) -> Result<()> {
+        // Three bytes make a token or less in every script, so most prompts need no count.
+        let most = body.to_string().len() as u64 / 3;
+        if most < COUNT_FROM {
+            return Ok(());
+        }
+        let Some(window) = self.described().await["max_input_tokens"].as_u64() else {
+            return Ok(());
+        };
+        if most + u64::from(MAX_TOKENS) < window {
+            return Ok(());
+        }
+        let mut counted = body.clone();
+        if let Some(fields) = counted.as_object_mut() {
+            fields.retain(|name, _| ["model", "messages", "system", "tools"].contains(&name.as_str()));
+        }
+        let request = self
+            .request(reqwest::Method::POST, "/messages/count_tokens")
+            .json(&counted);
+        let response = request.send().await.context("could not reach Claude")?;
+        let response = checked(response, "Claude could not count the request").await?;
+        let count: Value = read_json(response, "Claude returned an invalid count").await?;
+        body["max_tokens"] = json!(room(count["input_tokens"].as_u64().unwrap_or_default(), window)?);
+        Ok(())
+    }
+
     /// Asks, and asks again when Claude is busy, after the time it names.
     async fn message(&self, body: &Value, action: &str) -> Result<Value> {
         let mut body = body.clone();
@@ -143,6 +170,20 @@ impl ClaudeProvider {
         }
         reply.whole()
     }
+}
+
+/// No model has a window so small that a prompt under this needs a count.
+const COUNT_FROM: u64 = 100_000;
+/// An answer shorter than this is not worth asking for.
+const LEAST_TOKENS: u64 = 2_000;
+
+/// How long the answer may be after a prompt of `count` tokens.
+fn room(count: u64, window: u64) -> Result<u64> {
+    let left = window.saturating_sub(count);
+    if left < LEAST_TOKENS {
+        bail!("This is {count} tokens, and the model reads {window} with its answer. Ask about fewer or shorter files.")
+    }
+    Ok(left.min(u64::from(MAX_TOKENS)))
 }
 
 /// The longest a request waits for a busy provider, all its pauses together; after that the fallback model answers, or the person
@@ -432,6 +473,7 @@ impl AiProvider for ClaudeProvider {
         {
             fit(&mut body, &request.options, &self.described().await);
         }
+        self.make_room(&mut body).await?;
         let answer = self.message(&body, "Claude rejected the request").await?;
         if answer["stop_reason"] == "schema_enforcement_failed" {
             bail!("Claude did not keep to the shape that was asked for. Try again.")
@@ -757,6 +799,16 @@ mod tests {
             (Some(2), Some(4))
         );
         assert_eq!(pause(&busy(400, Some(1)), 0), None);
+    }
+
+    #[test]
+    fn an_answer_gets_the_room_its_prompt_leaves() {
+        assert_eq!(room(150_000, 200_000).unwrap(), u64::from(MAX_TOKENS));
+        assert_eq!(room(190_000, 200_000).unwrap(), 10_000);
+        assert!(room(199_500, 200_000)
+            .unwrap_err()
+            .to_string()
+            .contains("199500 tokens"));
     }
 
     #[test]
