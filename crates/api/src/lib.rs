@@ -1162,6 +1162,10 @@ impl RepoMemoCore {
         if settings.workspace_id.as_deref() != Some(detail.summary.workspace_id.as_str()) {
             repomemo_domain::bail_invalid!("The selected provider belongs to a different workspace.");
         }
+        let kept = self.kept_here(&detail.summary.workspace_id, &settings).await?;
+        if kept.contains(&detail.summary.id) {
+            repomemo_domain::bail_invalid!("This file is in a folder closed to CAIRN, so its text does not go to a cloud model. No content was sent.");
+        }
         let provider = provider_from_settings(settings)?;
         let title = detail.summary.title.clone();
         let sections = detail
@@ -1259,7 +1263,9 @@ impl RepoMemoCore {
         if settings.workspace_id.as_deref() != Some(workspace_id.as_str()) {
             repomemo_domain::bail_invalid!("The selected provider belongs to a different workspace.");
         }
-        let artifacts = self.storage.list_artifacts(&workspace_id).await?;
+        let kept = self.kept_here(&workspace_id, &settings).await?;
+        let mut artifacts = self.storage.list_artifacts(&workspace_id).await?;
+        artifacts.retain(|artifact| !kept.contains(&artifact.id));
         let mut context_sections = Vec::new();
         let mut citations = Vec::new();
         let mut used_chars = 0_usize;
@@ -1332,7 +1338,9 @@ impl RepoMemoCore {
         if settings.workspace_id.as_deref() != Some(workspace_id.as_str()) {
             repomemo_domain::bail_invalid!("The selected provider belongs to a different workspace.");
         }
-        let chunks = self.storage.list_workspace_chunks(&workspace_id).await?;
+        let kept = self.kept_here(&workspace_id, &settings).await?;
+        let mut chunks = self.storage.list_workspace_chunks(&workspace_id).await?;
+        chunks.retain(|chunk| !kept.contains(&chunk.artifact_id));
         if chunks.is_empty() {
             repomemo_domain::bail_invalid!("Index artifacts before building embeddings.");
         }
@@ -1413,6 +1421,7 @@ impl RepoMemoCore {
         if settings.workspace_id.as_deref() != Some(request.workspace_id.as_str()) {
             repomemo_domain::bail_invalid!("The selected provider belongs to a different workspace.");
         }
+        let kept = self.kept_here(&request.workspace_id, &settings).await?;
         let provider = provider_from_settings(settings)?;
         let search_query = agent::follow_up_query(&request.question, history);
         let mut warnings = Vec::new();
@@ -1431,7 +1440,7 @@ impl RepoMemoCore {
             }
         };
         let profile = self.ranking_profile(&request.workspace_id).await;
-        let (candidates, used_embeddings) = self
+        let (mut candidates, used_embeddings) = self
             .retrieval
             .hybrid_search(
                 SearchRequest {
@@ -1450,15 +1459,22 @@ impl RepoMemoCore {
                 &profile,
             )
             .await?;
+        let found = candidates.len();
+        candidates.retain(|result| !kept.contains(&result.artifact_id));
+        if candidates.len() < found {
+            warnings.push(
+                "Files in folders closed to CAIRN matched and were left out: their text does not go to a cloud model."
+                    .to_owned(),
+            );
+        }
         if candidates.is_empty() {
+            warnings.push("No matching indexed context was found; no provider generation was requested.".to_owned());
             return Ok(AskAnswer {
                 answer_markdown: "Indexed context is insufficient for a reliable answer.".to_owned(),
                 citations: Vec::new(),
                 retrieved_context: candidates,
                 confidence: Some(0.0),
-                warnings: vec![
-                    "No matching indexed context was found; no provider generation was requested.".to_owned(),
-                ],
+                warnings,
             });
         }
 
@@ -1695,7 +1711,7 @@ impl RepoMemoCore {
         let facts = facts_off_thread(&summary.path, bytes.clone()).await;
         let text = holds_links(summary).then(|| String::from_utf8_lossy(&bytes).into_owned());
         let (output, stage) = if matches!(summary.artifact_type, ArtifactType::Image) {
-            match self.vision_provider_for_workspace(&summary.workspace_id).await? {
+            match self.vision_provider_for_file(summary).await? {
                 Some(settings) => {
                     let picture = ImageAnalysisRequest {
                         prompt: image_analysis_prompt(summary),
@@ -1772,9 +1788,18 @@ impl RepoMemoCore {
             return Ok(None);
         }
         Ok(self
-            .vision_provider_for_workspace(&summary.workspace_id)
+            .vision_provider_for_file(summary)
             .await?
             .filter(repomemo_ai::reads_scans))
+    }
+
+    /// The vision provider of a file's workspace, unless the file may not go to it.
+    async fn vision_provider_for_file(&self, summary: &ArtifactSummary) -> Result<Option<ProviderSettings>> {
+        let Some(settings) = self.vision_provider_for_workspace(&summary.workspace_id).await? else {
+            return Ok(None);
+        };
+        let kept = self.kept_here(&summary.workspace_id, &settings).await?;
+        Ok((!kept.contains(&summary.id)).then_some(settings))
     }
 
     /// What the vision model reads in a picture or a scan, within the workspace's and the organization's limits.

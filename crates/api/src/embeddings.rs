@@ -55,6 +55,19 @@ pub struct EmbeddingRebuildPlan {
 }
 
 impl RepoMemoCore {
+    /// The files whose text may not go to this model (V0.13.71): those of folders closed to CAIRN, when the model is outside the network.
+    pub(crate) async fn kept_here(
+        &self,
+        workspace_id: &str,
+        settings: &ProviderSettings,
+    ) -> Result<std::collections::HashSet<String>> {
+        if repomemo_ai::leaves_the_network(settings) {
+            self.storage.closed_artifact_ids(workspace_id).await
+        } else {
+            Ok(Default::default())
+        }
+    }
+
     /// The enabled provider set up for embeddings, if any.
     pub async fn embedding_provider_for_workspace(&self, workspace_id: &str) -> Result<Option<ProviderSettings>> {
         Ok(self
@@ -138,6 +151,13 @@ impl RepoMemoCore {
         if missing <= 0 {
             return Ok(EmbeddingRun::UpToDate);
         }
+        let left_out = self.kept_here(workspace_id, &settings).await?;
+        let waiting = self
+            .storage
+            .chunks_missing_embeddings(workspace_id, &model, 1, &left_out);
+        if waiting.await?.is_empty() {
+            return Ok(EmbeddingRun::UpToDate);
+        }
         let provider = provider_from_settings(settings.clone())?;
         let job = self
             .storage
@@ -154,7 +174,7 @@ impl RepoMemoCore {
             }
             let batch = self
                 .storage
-                .chunks_missing_embeddings(workspace_id, &model, EMBED_BATCH)
+                .chunks_missing_embeddings(workspace_id, &model, EMBED_BATCH, &left_out)
                 .await?;
             if batch.is_empty() {
                 break;

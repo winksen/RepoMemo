@@ -382,27 +382,32 @@ impl StorageEngine {
     }
 
     /// The next chunks that have no embedding from `model`, either because
-    /// they are new or because the workspace switched embedding models.
+    /// they are new or because the workspace switched embedding models. The files of `left_out` are not among them.
     pub async fn chunks_missing_embeddings(
         &self,
         workspace_id: &str,
         model: &str,
         limit: i64,
+        left_out: &std::collections::HashSet<String>,
     ) -> Result<Vec<EmbeddingCandidate>> {
+        let left_out = serde_json::to_string(left_out)?;
         let rows = self
             .db
-            .read(
+            .read(format!(
                 r#"SELECT chunks.id AS chunk_id, artifacts.title, chunks.heading_path, chunks.text
                FROM chunks JOIN artifacts ON artifacts.id = chunks.artifact_id
                LEFT JOIN chunk_embeddings ON chunk_embeddings.chunk_id = chunks.id
                WHERE chunks.workspace_id = ?1
                  AND (chunk_embeddings.chunk_id IS NULL OR chunk_embeddings.model != ?2)
+                 AND chunks.artifact_id NOT IN (SELECT value FROM {})
                ORDER BY chunks.artifact_id, chunks.chunk_index
                LIMIT ?3"#,
-            )
+                dialect::json_items(self.db.backend(), "?4", "$")
+            ))
             .bind(workspace_id)
             .bind(model)
             .bind(limit)
+            .bind(left_out)
             .fetch_all_as::<EmbeddingCandidate>()
             .await?;
         Ok(rows)

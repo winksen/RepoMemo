@@ -296,7 +296,7 @@ impl StorageEngine {
     }
 
     /// The files in the folders closed to CAIRN (V0.9.93): CAIRN's tools, its chats across workspaces and the MCP endpoint never return
-    /// them. Ask outside CAIRN is unchanged.
+    /// them. Elsewhere their text goes to no model outside the network (V0.13.71).
     pub async fn closed_artifact_ids(&self, workspace_id: &str) -> Result<std::collections::HashSet<String>> {
         let folders = self.closed_folder_ids(workspace_id).await?;
         if folders.is_empty() {

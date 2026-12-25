@@ -349,6 +349,7 @@ impl RepoMemoCore {
             repomemo_domain::bail_invalid!("The selected provider belongs to a different workspace.");
         }
         let provider_name = settings.name.clone();
+        let kept = self.kept_here(&repository.workspace_id, &settings).await?;
         let provider = provider_from_settings(settings)?;
 
         let mut context = vec![format!(
@@ -357,7 +358,11 @@ impl RepoMemoCore {
         )];
         let mut used = context[0].len();
         let mut citations = Vec::new();
-        for file in overview.key_files.iter().take(SUMMARY_KEY_FILES) {
+        let key_files = overview
+            .key_files
+            .iter()
+            .filter(|file| !kept.contains(&file.artifact_id));
+        for file in key_files.take(SUMMARY_KEY_FILES) {
             if used >= SUMMARY_CONTEXT_CHARS {
                 break;
             }

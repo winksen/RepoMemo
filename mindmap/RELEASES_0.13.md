@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.13 (any AI provider)
 
-> **Current:** `V0.13.70` (2026-12-25) · **Next:** the first 🔜 row below
+> **Current:** `V0.13.71` (2026-12-25) · **Next:** the first 🔜 row below
 
 > **Theme:** A person, a team or a company connects the AI they already pay for, sees what leaves and what it costs, and gets the same CAIRN from every one of them · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -98,7 +98,7 @@
 | **V0.13.68** | 🧪 2026-12-25 | DU. What leaves, and who decides | 🔧 | Where this goes, before asking | Show the provider and whether it is local or cloud beside the question box | A person never has to open settings to know |
 | **V0.13.69** | 🧪 2026-12-25 | DU. What leaves, and who decides | ✨ | See what was sent | Show what a run sent to the model, step by step, to the person who asked | The view is the text after masking |
 | **V0.13.70** | 🧪 2026-12-25 | DU. What leaves, and who decides | ✨ | Where a workspace may send | Choose any provider or only models on the network for a workspace. *None* is a workspace that offers no model, and who may use a cloud model is set by role on the model already | The server refuses the rest, whatever a client asks, and the strictest rule counts |
-| **V0.13.71** | 🔜 | DU. What leaves, and who decides | ✨ | Files that never leave | Close a folder to cloud models only | A local model reads it, a cloud run does not and says something was left out |
+| **V0.13.71** | 🧪 2026-12-25 | DU. What leaves, and who decides | ✨ | Closed folders never leave | Keep the text of the folders closed to CAIRN from every cloud model: Ask, summaries, vectors and pictures sent it. No second list is added, since a chat begun with a local model can go on with a cloud one | A local model reads it, a cloud one does not, and Ask says something was left out |
 | **V0.13.72** | 🔜 | DU. What leaves, and who decides | 🔧 | Personal details put back | Restore the addresses and numbers that were masked when the answer comes back, and say how many of each kind | The provider sees placeholders and the reader sees the details |
 | **V0.13.73** | 🔜 | DU. What leaves, and who decides | 🔧 | Provider terms at hand | Show whether a provider trains on or keeps what is sent and where it works, with the date it was read | Each cloud provider has an entry with its link |
 | **V0.13.74** | 🔜 | DU. What leaves, and who decides | 🔒 | Confirmation renewed | Drop the confirmation when a connection moves to another address | An old confirmation never covers a new destination |

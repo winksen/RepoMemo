@@ -1270,9 +1270,14 @@ enum Backend {
     Claude(ClaudeProvider),
 }
 
+/// Whether what this model is sent leaves the network.
+pub fn leaves_the_network(settings: &ProviderSettings) -> bool {
+    SecretGuard::for_settings(settings).is_some()
+}
+
 /// Whether the rules of a workspace let this model be called (V0.13.70): where only models on the network are allowed, a cloud one is not.
 pub fn may_be_called(settings: &ProviderSettings) -> Result<()> {
-    let cloud = SecretGuard::for_settings(settings).is_some();
+    let cloud = leaves_the_network(settings);
     if cloud && settings.metadata.get("cloud_mode").and_then(Value::as_str) == Some("refuse") {
         repomemo_domain::bail_invalid!(
             "This workspace uses only models on your network, and this one is outside it. Nothing was sent."

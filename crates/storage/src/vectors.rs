@@ -486,7 +486,10 @@ mod tests {
                 add_passage(storage, &workspace, file, "Where", file).await;
             }
             let mut vectors = Vec::new();
-            for waiting in storage.chunks_missing_embeddings(&workspace, "m", 9).await.unwrap() {
+            let kept = [east.clone()].into();
+            let rest = storage.chunks_missing_embeddings(&workspace, "m", 9, &kept).await.unwrap();
+            assert_eq!(rest.iter().map(|waiting| waiting.title.as_str()).collect::<Vec<_>>(), ["north.md"]);
+            for waiting in storage.chunks_missing_embeddings(&workspace, "m", 9, &Default::default()).await.unwrap() {
                 let vector = if waiting.title == "east.md" { vec![2.0, 0.1] } else { vec![0.0, 1.0] };
                 vectors.push((waiting.chunk_id, vector));
             }
