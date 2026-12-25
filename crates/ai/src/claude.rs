@@ -272,6 +272,23 @@ fn body_of(model: &str, request: &ChatRequest) -> Value {
     body
 }
 
+const REFUSED: &str = "Claude declined to answer this. Ask it in another way, or choose another model.";
+const CUT_OFF: &str = "The answer was cut off: it reached the longest reply the model may give. Ask for a part of it.";
+
+enum Ending {
+    Refused,
+    CutOff,
+}
+
+/// How a reply ended, when it did not end because it was finished or called a tool.
+fn ending(answer: &Value) -> Option<Ending> {
+    match answer["stop_reason"].as_str()? {
+        "refusal" => Some(Ending::Refused),
+        "max_tokens" | "model_context_window_exceeded" => Some(Ending::CutOff),
+        _ => None,
+    }
+}
+
 /// What a turn answers: the model, the system text, the tools and every message before it.
 fn digest(model: &str, system: &str, tools: &Value, messages: &[Value]) -> u64 {
     use std::hash::{DefaultHasher, Hash, Hasher};
@@ -385,10 +402,24 @@ impl AiProvider for ClaudeProvider {
         if answer["stop_reason"] == "schema_enforcement_failed" {
             bail!("Claude did not keep to the shape that was asked for. Try again.")
         }
-        Ok(ChatResponse {
+        let mut response = ChatResponse {
             written: written(&body, &answer),
             ..response_of(&answer)
-        })
+        };
+        match ending(&answer) {
+            // A step of CAIRN's own gets no words in place of what it asked for.
+            Some(Ending::Refused) if request.tools.is_empty() => bail!("{REFUSED}"),
+            Some(Ending::Refused) => {
+                tracing::info!(category = %answer["stop_details"]["category"], "Claude declined a request");
+                response.content = REFUSED.to_owned();
+            }
+            Some(Ending::CutOff) if response.content.is_empty() => bail!("{CUT_OFF}"),
+            Some(Ending::CutOff) if !request.tools.is_empty() => {
+                response.content.push_str(&format!("\n\n*{CUT_OFF}*"));
+            }
+            _ => {}
+        }
+        Ok(response)
     }
 
     async fn generate(&self, request: GenerateRequest) -> Result<String> {
@@ -668,6 +699,14 @@ mod tests {
             Some((7, 9))
         );
         assert!(Reply::default().whole().is_err(), "one that broke off is no reply");
+    }
+
+    #[test]
+    fn a_refusal_is_told_from_a_reply_that_was_cut_off() {
+        let ended = |reason: &str| ending(&json!({ "stop_reason": reason }));
+        assert!(matches!(ended("refusal"), Some(Ending::Refused)));
+        assert!(matches!(ended("max_tokens"), Some(Ending::CutOff)));
+        assert!(ended("end_turn").is_none() && ended("tool_use").is_none());
     }
 
     #[test]
