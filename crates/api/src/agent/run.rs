@@ -1064,10 +1064,10 @@ The person chose the job “{label}” from the menu. Call the tool {name} first
             if !turn.content.trim().is_empty() {
                 draft = turn.content.trim().to_owned();
             }
-            messages.push(ChatMessage::assistant_calls(
-                turn.content.clone(),
-                turn.tool_calls.clone(),
-            ));
+            messages.push(ChatMessage {
+                written: turn.written.clone(),
+                ..ChatMessage::assistant_calls(turn.content.clone(), turn.tool_calls.clone())
+            });
             for call in &turn.tool_calls {
                 let called = Instant::now();
                 // Until the job the person picked has been called, any other tool is turned back with what to do.

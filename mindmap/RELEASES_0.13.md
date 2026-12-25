@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.13 (any AI provider)
 
-> **Current:** `V0.13.14` (2026-12-25) · **Next:** the first 🔜 row below
+> **Current:** `V0.13.15` (2026-12-25) · **Next:** the first 🔜 row below
 
 > **Theme:** A person, a team or a company connects the AI they already pay for, sees what leaves and what it costs, and gets the same CAIRN from every one of them · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -40,7 +40,7 @@
 | **V0.13.12** | 🧪 2026-12-25 | DJ. One list of providers | 📘 | What each provider supports | Generate the table of providers and abilities from the file | The documentation cannot disagree with the product |
 | **V0.13.13** | 🧪 2026-12-25 | DK. Claude | ✨ | Claude: its own adapter | Speak the Messages API with its key header, version and system field | A chat with tools runs from question to answer |
 | **V0.13.14** | 🧪 2026-12-25 | DK. Claude | 🔧 | Claude: tools | Run a call only when the reply that holds it is whole. Narrowed: definitions, results and several calls at once came with V0.13.13 | A call that was cut off is not run |
-| **V0.13.15** | 🔜 | DK. Claude | 🔧 | Claude: reasoning kept in a run | Send reasoning blocks back unchanged while a tool loop goes on | A ten-step run is never refused for a changed block |
+| **V0.13.15** | 🧪 2026-12-25 | DK. Claude | 🔧 | Claude: reasoning kept in a run | Send reasoning blocks back unchanged while a tool loop goes on | A ten-step run is never refused for a changed block |
 | **V0.13.16** | 🔜 | DK. Claude | 🐞 | Claude: trimmed history | Drop reasoning from turns whose earlier text CAIRN shortened, since a changed prefix is refused | A long chat that is compacted keeps answering |
 | **V0.13.17** | 🔜 | DK. Claude | 🔧 | Claude: effort | Offer the effort levels the model lists and leave the default alone | Quick, normal and careful map to it and the run records which |
 | **V0.13.18** | 🔜 | DK. Claude | 🔧 | Claude: no sampling settings | Leave temperature and similar out for models that refuse them | No request fails for a setting nobody chose |

@@ -11,7 +11,7 @@ use serde_json::{json, Value};
 
 use crate::{
     checked, llm_rerank, openai, provider_client, read_json, unreachable_result, validate_settings, AiProvider,
-    ChatMessage, ChatRequest, ChatResponse, ChatRole, GenerateRequest, ImageAnalysisRequest, ToolCall, Usage,
+    ChatMessage, ChatRequest, ChatResponse, ChatRole, GenerateRequest, ImageAnalysisRequest, ToolCall, Usage, Written,
 };
 
 /// The host whose connections speak the Messages API.
@@ -72,7 +72,15 @@ impl ClaudeProvider {
 
 /// The conversation in the API's shape: the system text apart, a call and its result as blocks, and all the results of a turn in one
 /// message, since the model stops asking for several at once when they come apart.
+///
+/// Claude wants its reasoning back with the calls it led to, unchanged, and refuses it after a text that is not the one it answered.
+/// So a turn goes back as it was written while all before it is the same, and as plain text and calls otherwise.
 fn body_of(model: &str, request: &ChatRequest) -> Value {
+    let tools = request
+        .tools
+        .iter()
+        .map(|tool| json!({ "name": tool.name, "description": tool.description, "input_schema": tool.parameters }));
+    let tools: Value = tools.collect();
     let mut system = String::new();
     let mut messages: Vec<Value> = Vec::new();
     for message in &request.messages {
@@ -84,7 +92,12 @@ fn body_of(model: &str, request: &ChatRequest) -> Value {
                 system.push_str(&message.content);
                 continue;
             }
-            ChatRole::Assistant => ("assistant", assistant_blocks(message)),
+            ChatRole::Assistant => {
+                let before = digest(model, &system, &tools, &messages);
+                let written = message.written.as_ref().filter(|written| written.after == before);
+                let blocks = written.map_or_else(|| assistant_blocks(message), |written| written.blocks.clone());
+                ("assistant", blocks)
+            }
             ChatRole::Tool => ("user", vec![result_block(message)]),
             ChatRole::User => ("user", text_block(&message.content)),
         };
@@ -102,13 +115,37 @@ fn body_of(model: &str, request: &ChatRequest) -> Value {
         body["system"] = json!(system);
     }
     if !request.tools.is_empty() {
-        let tools = request
-            .tools
-            .iter()
-            .map(|tool| json!({ "name": tool.name, "description": tool.description, "input_schema": tool.parameters }));
-        body["tools"] = tools.collect();
+        body["tools"] = tools;
     }
     body
+}
+
+/// What a turn answers: the model, the system text, the tools and every message before it.
+fn digest(model: &str, system: &str, tools: &Value, messages: &[Value]) -> u64 {
+    use std::hash::{DefaultHasher, Hash, Hasher};
+    let mut hasher = DefaultHasher::new();
+    (model, system, tools.to_string()).hash(&mut hasher);
+    messages
+        .iter()
+        .for_each(|message| message.to_string().hash(&mut hasher));
+    hasher.finish()
+}
+
+/// The turn to send back with the next request, when it holds reasoning; `body` is the request it answered.
+fn written(body: &Value, answer: &Value) -> Option<Written> {
+    let blocks = answer["content"].as_array()?;
+    let reasons = |block: &Value| matches!(block["type"].as_str(), Some("thinking" | "redacted_thinking"));
+    if answer["stop_reason"] != "tool_use" || !blocks.iter().any(reasons) {
+        return None;
+    }
+    let text = |name: &str| body[name].as_str().unwrap_or_default();
+    let none = json!([]);
+    let tools = body.get("tools").unwrap_or(&none);
+    let after = digest(text("model"), text("system"), tools, body["messages"].as_array()?);
+    Some(Written {
+        blocks: blocks.clone(),
+        after,
+    })
 }
 
 /// The API refuses an empty text.
@@ -170,7 +207,11 @@ fn usage_of(usage: &Value) -> Option<Usage> {
 impl AiProvider for ClaudeProvider {
     async fn chat(&self, request: ChatRequest) -> Result<ChatResponse> {
         let body = body_of(&self.model, &request);
-        Ok(response_of(&self.message(&body, "Claude rejected the request").await?))
+        let answer = self.message(&body, "Claude rejected the request").await?;
+        Ok(ChatResponse {
+            written: written(&body, &answer),
+            ..response_of(&answer)
+        })
     }
 
     async fn generate(&self, request: GenerateRequest) -> Result<String> {
@@ -334,6 +375,32 @@ mod tests {
             "stop_reason": "max_tokens",
         }));
         assert!(response.tool_calls.is_empty());
+    }
+
+    #[test]
+    fn reasoning_goes_back_unchanged_while_a_run_goes_on() {
+        let mut messages = vec![ChatMessage::new(ChatRole::User, "What does a say?")];
+        for step in ["a", "b", "c"] {
+            let body = body_of("claude-x", &asked(messages.clone()));
+            let blocks = json!([
+                { "type": "thinking", "thinking": "", "signature": step },
+                { "type": "tool_use", "id": step, "name": "read", "input": { "path": step } },
+            ]);
+            let answer = json!({ "stop_reason": "tool_use", "content": blocks });
+            messages.push(ChatMessage {
+                written: written(&body, &answer),
+                ..ChatMessage::assistant_calls("", vec![call(step)])
+            });
+            messages.push(ChatMessage::tool_result(step, "found"));
+        }
+        let kept = |model: &str, messages: &[ChatMessage]| {
+            body_of(model, &asked(messages.to_vec()))
+                .to_string()
+                .matches("signature")
+                .count()
+        };
+        assert_eq!(kept("claude-x", &messages), 3);
+        assert_eq!(kept("claude-y", &messages), 0, "another model does not read it");
     }
 
     #[test]

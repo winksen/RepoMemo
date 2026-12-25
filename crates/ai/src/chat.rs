@@ -59,6 +59,16 @@ pub struct ChatMessage {
     pub tool_calls: Vec<ToolCall>,
     /// The call a tool message answers.
     pub tool_call_id: Option<String>,
+    /// The turn as its provider wrote it, reasoning included, for the provider that wants it back unchanged (V0.13.15).
+    pub written: Option<Written>,
+}
+
+/// An assistant's turn in its provider's own shape. Only the provider that wrote it reads it; it is never shown or stored.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Written {
+    pub(crate) blocks: Vec<Value>,
+    /// What the turn answered, as a digest: a turn is sent back only after the very same text.
+    pub(crate) after: u64,
 }
 
 impl ChatMessage {
@@ -68,6 +78,7 @@ impl ChatMessage {
             content: content.into(),
             tool_calls: Vec::new(),
             tool_call_id: None,
+            written: None,
         }
     }
 
@@ -115,6 +126,7 @@ pub struct ChatResponse {
     pub content: String,
     pub tool_calls: Vec<ToolCall>,
     pub usage: Option<Usage>,
+    pub written: Option<Written>,
 }
 
 impl ChatResponse {
@@ -123,6 +135,7 @@ impl ChatResponse {
             content: content.into(),
             tool_calls: Vec::new(),
             usage: None,
+            written: None,
         }
     }
 
@@ -135,6 +148,7 @@ impl ChatResponse {
                 arguments,
             }],
             usage: None,
+            written: None,
         }
     }
 }
@@ -279,6 +293,7 @@ pub(crate) fn ollama_chat_response(body: &Value) -> ChatResponse {
             .to_owned(),
         tool_calls: parse_tool_calls(body.pointer("/message/tool_calls")),
         usage: usage_from(count("prompt_eval_count"), count("eval_count")),
+        written: None,
     }
 }
 
@@ -306,6 +321,7 @@ pub(crate) fn openrouter_chat_response(body: &Value) -> ChatResponse {
             .to_owned(),
         tool_calls: parse_tool_calls(body.pointer("/choices/0/message/tool_calls")),
         usage: usage_from(count("prompt_tokens"), count("completion_tokens")),
+        written: None,
     }
 }
 
@@ -515,6 +531,7 @@ pub struct ToolTurn {
     pub content: String,
     pub tool_calls: Vec<ToolCall>,
     pub usage: Option<Usage>,
+    pub written: Option<Written>,
 }
 
 /// Messages rewritten for the JSON protocol, which has no tool role: a call becomes the assistant's
@@ -574,6 +591,7 @@ pub async fn json_tool_turn<P: AiProvider + ?Sized>(provider: &P, request: ChatR
                     content: answer,
                     tool_calls: call.into_iter().collect(),
                     usage,
+                    written: None,
                 })
             }
             Err(error) => {
@@ -601,6 +619,7 @@ pub async fn tool_turn<P: AiProvider + ?Sized>(provider: &P, mode: ToolMode, req
                 content: response.content,
                 tool_calls: response.tool_calls,
                 usage: response.usage,
+                written: response.written,
             })
         }
         ToolMode::Json | ToolMode::None => {
@@ -614,6 +633,7 @@ pub async fn tool_turn<P: AiProvider + ?Sized>(provider: &P, mode: ToolMode, req
                 content: response.content,
                 tool_calls: Vec::new(),
                 usage: response.usage,
+                written: None,
             })
         }
     }
