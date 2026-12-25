@@ -16,6 +16,15 @@ pub(crate) fn is_gpt(base_url: &str) -> bool {
     host.is_some_and(|host| host == "api.openai.com" || host.ends_with(".api.openai.com"))
 }
 
+/// Names the project or the organization a key works for, when the connection holds one: an older key of a person can have several.
+pub(crate) fn with_account(request: reqwest::RequestBuilder, account: Option<&str>) -> reqwest::RequestBuilder {
+    match account {
+        Some(id) if id.starts_with("org-") => request.header("OpenAI-Organization", id),
+        Some(id) => request.header("OpenAI-Project", id),
+        None => request,
+    }
+}
+
 /// A request: the conversation goes with each, and OpenAI is asked to keep none of it.
 pub(crate) fn asking(model: &str, input: Value) -> Value {
     json!({ "model": model, "input": input, "store": false, "stream": true })
@@ -335,6 +344,16 @@ mod tests {
         assert!(ending(&cut("content_filter")).unwrap().contains("filter"));
         assert!(ending(&cut("max_output_tokens")).unwrap().contains("cut off"));
         assert!(ending(&json!({ "status": "completed", "incomplete_details": null, "output": [] })).is_none());
+    }
+
+    #[test]
+    fn an_id_goes_in_the_header_of_its_kind() {
+        let sent = |id: Option<&str>, header: &str| {
+            let request = with_account(reqwest::Client::new().get("https://api.openai.com/v1/models"), id);
+            request.build().unwrap().headers().get(header).is_some()
+        };
+        assert!(sent(Some("proj_1"), "OpenAI-Project") && !sent(Some("proj_1"), "OpenAI-Organization"));
+        assert!(sent(Some("org-1"), "OpenAI-Organization") && !sent(None, "OpenAI-Project"));
     }
 
     #[test]

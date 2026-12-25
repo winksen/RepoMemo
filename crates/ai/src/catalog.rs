@@ -112,6 +112,9 @@ async fn listed_models(
         request = crate::claude::with_key(request, key, workspace);
     } else if let Some(key) = key {
         request = request.bearer_auth(key);
+        if crate::gpt::is_gpt(base_url) {
+            request = crate::gpt::with_account(request, workspace);
+        }
     }
     let response = request.send().await?;
     let status = response.status().as_u16();

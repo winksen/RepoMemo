@@ -61,6 +61,12 @@ function KeyHint({ draft }: { draft: Draft }) {
   return <>{draft.hadKey ? "A key is saved. Leave empty to keep it; it is only sent to the address it was saved for." : "Sent only to this address."}{provider?.key_page ? <> <a href={provider.key_page} rel="noreferrer" target="_blank">Make a key at {provider.runs.split(",")[0]}</a>. {provider.key_help}</> : null}</>;
 }
 
+/** What a key may need beside itself, for the providers whose keys can serve more than one workspace or project. */
+const ACCOUNTS: Record<string, { label: string; hint: string } | undefined> = {
+  claude: { label: "Workspace ID", hint: "Only for a key made for the whole organization. It starts with wrkspc_." },
+  gpt: { label: "Project or organization ID", hint: "Only for an older key that has several. It starts with proj_ or org-." },
+};
+
 /** A listed cloud provider has one address, which the list gives; the others are asked for theirs. */
 function asksAddress(draft: Draft): boolean {
   return providerAt(draft.kind, draft.baseUrl)?.place !== "cloud";
@@ -113,6 +119,7 @@ export function ConnectionsPanel({ accessToken, canChange }: { accessToken: stri
   }
 
   const cloud = draft?.kind === "openrouter" || (draft?.kind === "openai_compatible" && draft.baseUrl.trim() !== "" && !/^https?:\/\/(localhost|127\.|10\.|192\.168\.|\[::1\])/i.test(draft.baseUrl.trim()));
+  const account = draft ? ACCOUNTS[providerAt(draft.kind, draft.baseUrl)?.id ?? ""] : undefined;
   return <section className="shared-settings-group">
     <PanelHeading actions={canChange ? <Button onClick={() => setDraft({ ...BLANK })} type="button" variant="main"><Plus size={ICON_SIZE.md} /> Add connection</Button> : undefined} description={connections ? `${connections.length} connection${connections.length === 1 ? "" : "s"}` : undefined} icon={Plugs} title="Connections" />
     {connections ? connections.length ? <Table className="rm-dense-table">
@@ -140,7 +147,7 @@ export function ConnectionsPanel({ accessToken, canChange }: { accessToken: stri
         <Field label="Name"><Input autoComplete="off" onChange={(event) => setDraft({ ...draft, name: event.target.value })} value={draft.name} /></Field>
         {asksAddress(draft) ? <Field hint={draft.kind === "ollama" ? "Leave empty for the Ollama on this machine." : "For example https://api.example.com/v1."} label="Address"><Input autoComplete="off" onChange={(event) => setDraft({ ...draft, baseUrl: event.target.value })} value={draft.baseUrl} /></Field> : null}
         <Field hint={<KeyHint draft={draft} />} label="API key"><Input autoComplete="off" onChange={(event) => setDraft({ ...draft, apiKey: event.target.value })} type="password" value={draft.apiKey} /></Field>
-        {providerAt(draft.kind, draft.baseUrl)?.id === "claude" ? <Field hint="Only for a key made for the whole organization. It starts with wrkspc_." label="Workspace ID"><Input autoComplete="off" onChange={(event) => setDraft({ ...draft, keyWorkspace: event.target.value })} value={draft.keyWorkspace} /></Field> : null}
+        {account ? <Field hint={account.hint} label={account.label}><Input autoComplete="off" onChange={(event) => setDraft({ ...draft, keyWorkspace: event.target.value })} value={draft.keyWorkspace} /></Field> : null}
         <Checkbox checked={draft.enabled} label="On" onCheckedChange={(enabled) => setDraft({ ...draft, enabled })} />
         {cloud ? <Checkbox checked={draft.acknowledged} description="Needed before a connection at this address can be on." label="What CAIRN sends to this address leaves my network" onCheckedChange={(acknowledged) => setDraft({ ...draft, acknowledged })} /> : null}
       </> : null}

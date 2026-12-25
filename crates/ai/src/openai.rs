@@ -97,7 +97,10 @@ impl OpenAiCompatibleProvider {
     }
 
     fn request(&self, method: reqwest::Method, path: &str) -> reqwest::RequestBuilder {
-        let request = self.client.request(method, format!("{}{}", self.base_url, path));
+        let mut request = self.client.request(method, format!("{}{}", self.base_url, path));
+        if gpt::is_gpt(&self.base_url) {
+            request = gpt::with_account(request, self.settings.metadata["key_workspace"].as_str());
+        }
         match &self.api_key {
             Some(key) => request.bearer_auth(key),
             None => request,
