@@ -20,6 +20,7 @@ import { showToast } from "../../components/ui/toast";
 import { Table } from "../../components/ui/table";
 import { apiMessage, formatTime } from "../format";
 import { useSystemData } from "../system/shared";
+import { PROVIDERS } from "../../lib/providers";
 
 const KINDS = [
   { label: "Ollama", value: "ollama" },
@@ -28,17 +29,9 @@ const KINDS = [
 ];
 const KIND_LABELS: Record<string, string> = Object.fromEntries(KINDS.map((kind) => [kind.value, kind.label]));
 
-/** Cloud providers offered by name: an OpenAI-compatible connection at this address. `repomemo-ai` lists the same ones (`LISTED_PROVIDERS`). */
-const LISTED_PROVIDERS = [
-  { label: "Claude (Anthropic)", value: "https://api.anthropic.com/v1" },
-  { label: "GPT (OpenAI)", value: "https://api.openai.com/v1" },
-  { label: "Gemini (Google)", value: "https://generativelanguage.googleapis.com/v1beta/openai" },
-  { label: "Kimi (Moonshot AI)", value: "https://api.moonshot.ai/v1" },
-  { label: "Mistral", value: "https://api.mistral.ai/v1" },
-  { label: "DeepSeek", value: "https://api.deepseek.com" },
-  { label: "Groq", value: "https://api.groq.com/openai/v1" },
-];
-const PROVIDERS = [...KINDS.slice(0, 2), ...LISTED_PROVIDERS, { label: "Other (OpenAI-compatible)", value: "openai_compatible" }];
+/** The providers of the shared list, then any other address. An OpenAI-compatible one is a connection at the provider's own address. */
+const LISTED = PROVIDERS.filter((provider) => provider.kind === "openai_compatible");
+const CHOICES = [...PROVIDERS.map((provider) => ({ label: provider.name, value: provider.id })), { label: "Other (OpenAI-compatible)", value: "openai_compatible" }];
 
 interface Draft {
   id: string | null;
@@ -56,15 +49,14 @@ const BLANK: Draft = { id: null, version: null, kind: "ollama", name: "", baseUr
 
 /** The provider the dialog shows for a draft: a listed one by its address, any other by its kind. */
 function providerOf(draft: Draft): string {
-  const listed = draft.kind === "openai_compatible" && LISTED_PROVIDERS.some((provider) => provider.value === draft.baseUrl);
-  return listed ? draft.baseUrl : draft.kind;
+  return LISTED.find((provider) => draft.kind === provider.kind && provider.base_url === draft.baseUrl)?.id ?? draft.kind;
 }
 
 /** Another provider is another address: the key and the confirmation given for the one before do not carry over. */
-function withProvider(draft: Draft, value: string): Draft {
-  const listed = LISTED_PROVIDERS.find((provider) => provider.value === value);
-  const named = draft.name.trim() !== "" && !LISTED_PROVIDERS.some((provider) => provider.label === draft.name);
-  return { ...draft, kind: listed ? "openai_compatible" : value, name: named ? draft.name : listed?.label ?? "", baseUrl: listed?.value ?? "", apiKey: "", acknowledged: false };
+function withProvider(draft: Draft, id: string): Draft {
+  const listed = LISTED.find((provider) => provider.id === id);
+  const named = draft.name.trim() !== "" && !LISTED.some((provider) => provider.name === draft.name);
+  return { ...draft, kind: listed?.kind ?? id, name: named ? draft.name : listed?.name ?? "", baseUrl: listed?.base_url ?? "", apiKey: "", acknowledged: false };
 }
 
 /** The connections to model servers: the first half of the model catalog (V0.9.76). The key is write-only. */
@@ -137,7 +129,7 @@ export function ConnectionsPanel({ accessToken, canChange }: { accessToken: stri
     </Table> : <EmptyState description={canChange ? "Add the server CAIRN's models run on: Ollama on a machine of yours, or Claude, GPT, Gemini, Kimi and others with a key." : "A CAIRN administrator adds them."} icon={<Plugs size={25} />} title="No connection yet" /> : isLoading ? <SkeletonTable label="Loading the connections" /> : null}
     <Dialog description="The address must be on a host the server allows. The key is never shown again." footer={<><DialogCancel onClick={() => setDraft(null)} /><Button busy={isBusy} disabled={!draft?.name.trim()} type="submit" variant="main">{draft?.id ? "Save connection" : "Add connection"}</Button></>} onClose={() => setDraft(null)} onSubmit={() => void save()} open={Boolean(draft)} title={draft?.id ? "Edit connection" : "Add connection"}>
       {draft ? <>
-        <Field label="Provider"><Dropdown aria-label="Provider" disabled={Boolean(draft.id)} onValueChange={(value) => setDraft(withProvider(draft, value))} options={PROVIDERS} value={providerOf(draft)} /></Field>
+        <Field label="Provider"><Dropdown aria-label="Provider" disabled={Boolean(draft.id)} onValueChange={(value) => setDraft(withProvider(draft, value))} options={CHOICES} value={providerOf(draft)} /></Field>
         <Field label="Name"><Input autoComplete="off" onChange={(event) => setDraft({ ...draft, name: event.target.value })} value={draft.name} /></Field>
         <Field hint={draft.kind === "ollama" ? "Leave empty for the Ollama on this machine." : draft.kind === "openrouter" ? "Leave empty for openrouter.ai." : "For example https://api.example.com/v1."} label="Address"><Input autoComplete="off" onChange={(event) => setDraft({ ...draft, baseUrl: event.target.value })} value={draft.baseUrl} /></Field>
         <Field hint={draft.hadKey ? "A key is saved. Leave empty to keep it, or enter a new one. It is only sent to the address it was saved for." : "Sent only to this address."} label="API key"><Input autoComplete="off" onChange={(event) => setDraft({ ...draft, apiKey: event.target.value })} type="password" value={draft.apiKey} /></Field>

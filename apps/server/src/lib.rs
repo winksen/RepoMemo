@@ -495,7 +495,7 @@ async fn build_state(
     let built_in_hosts = config.ai_allowed_hosts.as_deref().is_some_and(|hosts| {
         hosts
             .iter()
-            .all(|host| repomemo_ai::DEFAULT_ALLOWED_HOSTS.contains(&host.as_str()))
+            .all(|host| repomemo_ai::default_allowed_hosts().contains(host))
     });
     if !repomemo_ai::set_endpoint_policy(repomemo_ai::EndpointPolicy {
         allowed_hosts: config.ai_allowed_hosts.clone(),

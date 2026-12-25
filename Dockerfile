@@ -22,6 +22,8 @@ COPY package.json package-lock.json ./
 COPY apps/desktop/package.json apps/desktop/package.json
 RUN npm ci --no-audit --no-fund
 COPY apps/desktop apps/desktop
+# The list of AI providers, which the client and the server share.
+COPY crates/ai/providers.json crates/ai/providers.json
 ENV VITE_REPOMEMO_API_URL=""
 RUN npm run build
 

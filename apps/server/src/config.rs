@@ -361,12 +361,7 @@ impl ServerConfig {
         // Unset: this machine's Ollama (its port), OpenRouter and the listed cloud providers. `*` opens every host
         // (link-local and cloud-metadata addresses stay refused). An entry may end in `:port`.
         let ai_allowed_hosts = match env_text("REPOMEMO_AI_ALLOWED_HOSTS") {
-            None => Some(
-                repomemo_ai::DEFAULT_ALLOWED_HOSTS
-                    .iter()
-                    .map(|host| (*host).to_owned())
-                    .collect(),
-            ),
+            None => Some(repomemo_ai::default_allowed_hosts().to_vec()),
             Some(hosts) if hosts.trim() == "*" => None,
             Some(hosts) => {
                 let hosts = hosts

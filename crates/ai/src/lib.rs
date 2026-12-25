@@ -12,6 +12,7 @@ mod catalog;
 mod chat;
 mod fallback;
 mod openai;
+mod providers;
 mod secrets;
 
 pub use catalog::{
@@ -22,6 +23,7 @@ pub use chat::*;
 use chat::{ollama_chat_body, ollama_chat_response, openrouter_chat_body, openrouter_chat_response};
 pub use fallback::{is_fallback_error, FallbackProvider};
 pub use openai::OpenAiCompatibleProvider;
+pub use providers::{default_allowed_hosts, ListedProvider};
 pub use secrets::{mask_secrets, MARKER as SECRET_MARKER};
 
 const DEFAULT_BASE_URL: &str = "http://127.0.0.1:11434";
@@ -47,36 +49,6 @@ const METADATA_HOSTS: &[&str] = &[
     "instance-data",
     "instance-data.ec2.internal",
     "metadata.azure.internal",
-];
-
-/// The hosts AI providers may be reached at when the operator lists none: this machine's Ollama
-/// (its own port only, so no other service on this machine can be reached through a provider
-/// address), and OpenRouter and the listed cloud providers on the HTTPS port. A connection to any
-/// of the cloud ones still needs an administrator's confirmation before it can be on.
-pub const DEFAULT_ALLOWED_HOSTS: &[&str] = &[
-    "127.0.0.1:11434",
-    "localhost:11434",
-    "[::1]:11434",
-    "openrouter.ai:443",
-    "api.anthropic.com:443",
-    "api.openai.com:443",
-    "generativelanguage.googleapis.com:443",
-    "api.moonshot.ai:443",
-    "api.mistral.ai:443",
-    "api.deepseek.com:443",
-    "api.groq.com:443",
-];
-
-/// Cloud providers reached through their OpenAI-compatible API: the host, and the one path it answers at. Each is from the provider's
-/// own documentation. The connection dialog offers the same ones by name.
-const LISTED_PROVIDERS: &[(&str, &str)] = &[
-    ("api.anthropic.com", "/v1"),
-    ("api.openai.com", "/v1"),
-    ("generativelanguage.googleapis.com", "/v1beta/openai"),
-    ("api.moonshot.ai", "/v1"),
-    ("api.mistral.ai", "/v1"),
-    ("api.deepseek.com", ""),
-    ("api.groq.com", "/openai/v1"),
 ];
 
 /// The one answer for an address nothing answers at: a refused connection, a reset, a timeout and a
@@ -112,7 +84,7 @@ impl EndpointPolicy {
     /// The policy used when the operator lists no hosts.
     pub fn built_in() -> Self {
         Self {
-            allowed_hosts: Some(DEFAULT_ALLOWED_HOSTS.iter().map(|host| (*host).to_owned()).collect()),
+            allowed_hosts: Some(default_allowed_hosts().to_vec()),
             public_hostnames_only: true,
             provider_paths_only: true,
         }
@@ -243,8 +215,8 @@ fn check_provider_url_for(base_url: &str, provider_path: &str, policy: &Endpoint
             bail!("The provider base URL is not the built-in host for this provider.")
         }
         // A listed provider is reached as an OpenAI-compatible one, at its own path in place of `/v1`.
-        let provider_path = match LISTED_PROVIDERS.iter().find(|(listed, _)| *listed == host) {
-            Some((_, path)) if provider_path == openai::OPENAI_COMPATIBLE_PATH => path,
+        let provider_path = match providers::listed_path(&host) {
+            Some(path) if provider_path == openai::OPENAI_COMPATIBLE_PATH => path,
             Some(_) => bail!("Choose OpenAI-compatible for the provider at {host}."),
             None => provider_path,
         };
@@ -1736,7 +1708,7 @@ ok",
             assert!(ollama(refused).is_err(), "{refused} should be refused");
             assert!(openrouter(refused).is_err(), "{refused} should be refused");
         }
-        for (host, path) in super::LISTED_PROVIDERS {
+        for (host, path) in super::providers::listed_hosts() {
             let compatible = |url: String| check_provider_url_for(&url, "/v1", &built_in);
             assert!(compatible(format!("https://{host}{path}")).is_ok(), "{host}");
             assert!(compatible(format!("https://{host}:8443{path}")).is_err(), "{host}");
@@ -1785,13 +1757,13 @@ ok",
     /// The dialog offers each listed provider at an address the policy takes, and no other path of its host passes.
     #[test]
     fn a_listed_provider_is_reached_at_its_own_path_only() {
-        use super::{check_provider_url_for, EndpointPolicy, LISTED_PROVIDERS};
+        use super::{check_provider_url_for, EndpointPolicy};
         let any_host = EndpointPolicy {
             allowed_hosts: None,
             public_hostnames_only: true,
             provider_paths_only: true,
         };
-        for (host, path) in LISTED_PROVIDERS {
+        for (host, path) in super::providers::listed_hosts() {
             let address = format!("https://{host}{path}");
             assert!(check_provider_url_for(&address, "/v1", &any_host).is_ok(), "{address}");
             assert!(check_provider_url_for(&format!("{address}/"), "/v1", &any_host).is_ok());
@@ -1806,24 +1778,6 @@ ok",
             assert!(check_provider_url_for(&format!("https://{host}"), "", &any_host).is_err());
             assert!(check_provider_url_for(&format!("https://{host}"), "/api/v1", &any_host).is_err());
         }
-    }
-
-    #[test]
-    fn the_dialog_offers_the_listed_providers_at_their_addresses() {
-        let dialog = include_str!("../../../apps/desktop/src/web/cairn-admin/ConnectionsPanel.tsx");
-        let offered: Vec<&str> = dialog
-            .lines()
-            .filter(|line| line.trim_start().starts_with("{ label: "))
-            .filter_map(|line| line.split("value: \"https://").nth(1)?.split('"').next())
-            .collect();
-        let listed: Vec<String> = super::LISTED_PROVIDERS
-            .iter()
-            .map(|(host, path)| format!("{host}{path}"))
-            .collect();
-        assert_eq!(
-            offered, listed,
-            "ConnectionsPanel.tsx and repomemo-ai list different providers"
-        );
     }
 
     #[test]

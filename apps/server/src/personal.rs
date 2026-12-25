@@ -203,10 +203,11 @@ fn random_secret() -> String {
 const LOCAL_MODEL_HOSTS: [&str; 4] = ["127.0.0.1:1234", "localhost:1234", "127.0.0.1:8080", "localhost:8080"];
 
 fn default_ai_hosts() -> Vec<String> {
-    repomemo_ai::DEFAULT_ALLOWED_HOSTS
+    let local = LOCAL_MODEL_HOSTS.map(str::to_owned);
+    repomemo_ai::default_allowed_hosts()
         .iter()
-        .chain(LOCAL_MODEL_HOSTS.iter())
-        .map(|host| (*host).to_owned())
+        .cloned()
+        .chain(local)
         .collect()
 }
 

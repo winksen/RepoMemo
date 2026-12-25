@@ -1,0 +1,46 @@
+[
+  {
+    "id": "ollama", "name": "Ollama", "runs": "You, on a machine of yours", "kind": "ollama", "base_url": "http://127.0.0.1:11434", "place": "local",
+    "docs": "https://docs.ollama.com", "tools": true, "pictures": true, "embeddings": true
+  },
+  {
+    "id": "claude", "name": "Claude (Anthropic)", "runs": "Anthropic", "kind": "openai_compatible", "base_url": "https://api.anthropic.com/v1", "place": "cloud",
+    "key_page": "https://platform.claude.com/settings/keys", "key_help": "Choose Create key, and give it to one workspace.", "key_starts": ["sk-ant-"],
+    "docs": "https://platform.claude.com/docs", "tools": true, "pictures": true, "embeddings": false
+  },
+  {
+    "id": "gpt", "name": "GPT (OpenAI)", "runs": "OpenAI", "kind": "openai_compatible", "base_url": "https://api.openai.com/v1", "place": "cloud",
+    "key_page": "https://platform.openai.com/api-keys", "key_help": "Choose Create new secret key, in the project that pays for it.", "key_starts": ["sk-proj-", "sk-svcacct-"],
+    "docs": "https://platform.openai.com/docs", "tools": true, "pictures": true, "embeddings": true
+  },
+  {
+    "id": "gemini", "name": "Gemini (Google)", "runs": "Google", "kind": "openai_compatible", "base_url": "https://generativelanguage.googleapis.com/v1beta/openai", "place": "cloud",
+    "key_page": "https://aistudio.google.com/apikey", "key_help": "Choose Create API key, in a project with billing for private content.", "key_starts": ["AIza"],
+    "docs": "https://ai.google.dev/gemini-api/docs", "tools": true, "pictures": true, "embeddings": true
+  },
+  {
+    "id": "kimi", "name": "Kimi (Moonshot AI)", "runs": "Moonshot AI", "kind": "openai_compatible", "base_url": "https://api.moonshot.ai/v1", "place": "cloud",
+    "key_page": "https://platform.moonshot.ai/console/api-keys", "key_help": "Choose Create API key.",
+    "docs": "https://platform.moonshot.ai/docs", "tools": true, "pictures": true, "embeddings": false
+  },
+  {
+    "id": "mistral", "name": "Mistral", "runs": "Mistral AI", "kind": "openai_compatible", "base_url": "https://api.mistral.ai/v1", "place": "cloud",
+    "key_page": "https://console.mistral.ai/api-keys", "key_help": "Choose Create new key.",
+    "docs": "https://docs.mistral.ai", "tools": true, "pictures": true, "embeddings": true
+  },
+  {
+    "id": "deepseek", "name": "DeepSeek", "runs": "DeepSeek", "kind": "openai_compatible", "base_url": "https://api.deepseek.com", "place": "cloud",
+    "key_page": "https://platform.deepseek.com/api_keys", "key_help": "Choose Create new API key.",
+    "docs": "https://api-docs.deepseek.com", "tools": true, "pictures": false, "embeddings": false
+  },
+  {
+    "id": "groq", "name": "Groq", "runs": "Groq", "kind": "openai_compatible", "base_url": "https://api.groq.com/openai/v1", "place": "cloud",
+    "key_page": "https://console.groq.com/keys", "key_help": "Choose Create API Key.", "key_starts": ["gsk_"],
+    "docs": "https://console.groq.com/docs", "tools": true, "pictures": true, "embeddings": false
+  },
+  {
+    "id": "openrouter", "name": "OpenRouter", "runs": "OpenRouter, which passes requests on to many providers", "kind": "openrouter", "base_url": "https://openrouter.ai/api/v1", "place": "cloud",
+    "key_page": "https://openrouter.ai/settings/keys", "key_help": "Choose Create key.", "key_starts": ["sk-or-"],
+    "docs": "https://openrouter.ai/docs", "tools": true, "pictures": true, "embeddings": true
+  }
+]
