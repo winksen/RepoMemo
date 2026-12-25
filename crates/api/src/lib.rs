@@ -1667,47 +1667,15 @@ impl RepoMemoCore {
         let (output, stage) = if matches!(summary.artifact_type, ArtifactType::Image) {
             match self.vision_provider_for_workspace(&summary.workspace_id).await? {
                 Some(settings) => {
-                    if !self
-                        .organization_budget_allows(&summary.workspace_id, &settings)
-                        .await?
-                    {
-                        bail!("Your organization used its monthly CAIRN token budget. Images are described again next month.");
-                    }
-                    let spend = self.spend_ai_call(&summary.workspace_id, "vision").await?;
-                    if !spend.allowed {
-                        bail!(
-                            "This workspace reached its daily limit of {} background AI calls. Images are described again tomorrow.",
-                            spend.limit
-                        );
-                    }
-                    let provider = provider_from_settings(settings)?;
-                    // Fail fast with a readable reason (Ollama stopped, model
-                    // missing) instead of waiting on a doomed image request.
-                    let check = provider
-                        .test_connection()
-                        .await
-                        .context("the image AI provider is not reachable")?;
-                    if !check.success {
-                        bail!("{}", check.message);
-                    }
-                    let description = provider
-                        .analyze_image(ImageAnalysisRequest {
-                            prompt: image_analysis_prompt(summary),
-                            image_bytes: bytes,
-                            mime_type: summary
-                                .mime_type
-                                .clone()
-                                .unwrap_or_else(|| "application/octet-stream".to_owned()),
-                        })
-                        .await?;
-                    // The image itself is counted as a thousand tokens beside the words of its description.
-                    self.storage
-                        .record_ai_tokens(
-                            &summary.workspace_id,
-                            "vision",
-                            1_000 + embeddings::estimated_tokens(description.chars().count()),
-                        )
-                        .await?;
+                    let picture = ImageAnalysisRequest {
+                        prompt: image_analysis_prompt(summary),
+                        image_bytes: bytes,
+                        mime_type: summary
+                            .mime_type
+                            .clone()
+                            .unwrap_or_else(|| "application/octet-stream".to_owned()),
+                    };
+                    let description = self.read_by_vision(&summary.workspace_id, settings, picture).await?;
                     (
                         index_image_description(summary, &description),
                         "described_image".to_owned(),
@@ -1719,7 +1687,22 @@ impl RepoMemoCore {
                 ),
             }
         } else {
-            (index_off_thread(summary, bytes).await?, "chunked_text".to_owned())
+            let output = index_off_thread(summary, bytes.clone()).await?;
+            match self.scan_reader(summary, &output).await? {
+                Some(settings) => {
+                    let scan = ImageAnalysisRequest {
+                        prompt: SCAN_PROMPT.to_owned(),
+                        image_bytes: bytes,
+                        mime_type: "application/pdf".to_owned(),
+                    };
+                    let text = self.read_by_vision(&summary.workspace_id, settings, scan).await?;
+                    (
+                        repomemo_indexer::index_scan(summary, &text),
+                        "described_image".to_owned(),
+                    )
+                }
+                None => (output, "chunked_text".to_owned()),
+            }
         };
         self.storage
             .replace_artifact_index(&summary.id, output.chunks, output.symbols, INDEXER_VERSION)
@@ -1747,6 +1730,61 @@ impl RepoMemoCore {
         }
 
         Ok(ArtifactIndexResult { stage })
+    }
+
+    /// The vision provider for a PDF without text, when it can read one (V0.13.48).
+    async fn scan_reader(
+        &self,
+        summary: &ArtifactSummary,
+        output: &repomemo_indexer::IndexArtifactOutput,
+    ) -> Result<Option<ProviderSettings>> {
+        if !output.chunks.is_empty() || !summary.path.to_ascii_lowercase().ends_with(".pdf") {
+            return Ok(None);
+        }
+        Ok(self
+            .vision_provider_for_workspace(&summary.workspace_id)
+            .await?
+            .filter(repomemo_ai::reads_scans))
+    }
+
+    /// What the vision model reads in a picture or a scan, within the workspace's and the organization's limits.
+    async fn read_by_vision(
+        &self,
+        workspace_id: &str,
+        settings: ProviderSettings,
+        picture: ImageAnalysisRequest,
+    ) -> Result<String> {
+        if !self.organization_budget_allows(workspace_id, &settings).await? {
+            bail!("Your organization used its monthly CAIRN token budget. Images are described again next month.");
+        }
+        let spend = self.spend_ai_call(workspace_id, "vision").await?;
+        if !spend.allowed {
+            bail!(
+                "This workspace reached its daily limit of {} background AI calls. Images are described again tomorrow.",
+                spend.limit
+            );
+        }
+        let provider = provider_from_settings(settings)?;
+        // Fail fast with a readable reason (Ollama stopped, model
+        // missing) instead of waiting on a doomed image request.
+        let check = provider
+            .test_connection()
+            .await
+            .context("the image AI provider is not reachable")?;
+        if !check.success {
+            bail!("{}", check.message);
+        }
+        let description = provider.analyze_image(picture).await?;
+        // The image itself is counted as a thousand tokens beside the words of its description.
+        // shortcut: so is a scan, whose pages cost more; count what the provider says once `analyze_image` returns it.
+        self.storage
+            .record_ai_tokens(
+                workspace_id,
+                "vision",
+                1_000 + embeddings::estimated_tokens(description.chars().count()),
+            )
+            .await?;
+        Ok(description)
     }
 
     /// The provider that describes images: an enabled provider set up for
@@ -1855,6 +1893,9 @@ fn evenly_spaced<T>(items: Vec<T>, count: usize) -> Vec<T> {
         .filter_map(|(index, item)| keep.contains(&index).then_some(item))
         .collect()
 }
+
+/// shortcut: a scan is read in one reply, so a very long one ends early; send it in parts of pages when that is missed.
+const SCAN_PROMPT: &str = "This PDF is a scan without text. Write out everything it says, exactly and in reading order. Start each page with a line that holds only [page] and nothing else. Keep headings, lists and tables as Markdown, and describe a drawing or a photo in one or two sentences. Mark what cannot be read as [unreadable]. Do not add anything of your own.";
 
 fn image_analysis_prompt(summary: &ArtifactSummary) -> String {
     format!(

@@ -217,6 +217,27 @@ pub fn index_image_description(summary: &ArtifactSummary, description: &str) -> 
     }
 }
 
+/// The passages of a scanned PDF from what a vision model read in it, whose pages start with a line `[page]` (V0.13.48). Each says its
+/// page, as in a PDF that has text.
+pub fn index_scan(summary: &ArtifactSummary, text: &str) -> IndexArtifactOutput {
+    let text = text.trim();
+    let text = text.strip_prefix("[page]").unwrap_or(text);
+    let pages = text
+        .lines()
+        .map(|line| if line.trim() == "[page]" { "\u{c}" } else { line })
+        .collect::<Vec<_>>()
+        .join("\n");
+    let mut chunks = chunk_located(summary, page_sections(&pages));
+    for chunk in &mut chunks {
+        chunk.metadata["representation"] = json!("scan_read_by_model");
+    }
+    IndexArtifactOutput {
+        chunks,
+        symbols: Vec::new(),
+        warnings: Vec::new(),
+    }
+}
+
 fn tree_sitter_language(summary: &ArtifactSummary) -> Option<Language> {
     Some(match summary.language.as_deref() {
         Some("TypeScript") if summary.path.to_ascii_lowercase().ends_with(".tsx") => {
@@ -1297,8 +1318,20 @@ mod tests {
         let summary = artifact_summary(ArtifactType::Image, None);
         let output = index_artifact(&summary, &[0x89, b'P', b'N', b'G', 0, 1]).unwrap();
 
-        assert!(output.chunks.is_empty());
+        assert_eq!(output.chunks.len(), 1, "its name and path only");
+        assert_eq!(output.chunks[0].metadata["representation"], "image_metadata");
         assert_eq!(output.warnings.len(), 1);
+    }
+
+    #[test]
+    fn a_scan_read_by_a_model_keeps_its_pages() {
+        let summary = artifact_summary(ArtifactType::File, None);
+        let output = index_scan(&summary, "[page]\nRental contract\n[page]\nSigned in Oran");
+
+        let pages = output.chunks.iter().map(|chunk| chunk.heading_path.as_deref());
+        assert_eq!(pages.collect::<Vec<_>>(), [Some("Page 1"), Some("Page 2")]);
+        assert!(output.chunks[1].text.contains("Oran"));
+        assert!(index_scan(&summary, " ").chunks.is_empty());
     }
 
     #[test]

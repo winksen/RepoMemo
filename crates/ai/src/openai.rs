@@ -324,19 +324,22 @@ impl AiProvider for OpenAiCompatibleProvider {
     }
 
     async fn analyze_image(&self, request: ImageAnalysisRequest) -> Result<String> {
+        let (is_pdf, size) = (request.mime_type == crate::PDF, request.image_bytes.len());
         let image_url = format!(
             "data:{};base64,{}",
             request.mime_type,
             STANDARD.encode(request.image_bytes)
         );
         if gpt::is_gpt(&self.base_url) {
-            if let Some(why) = gpt::refused_picture(&request.mime_type) {
+            if let Some(why) = gpt::refused_picture(&request.mime_type, size) {
                 bail!("{why}")
             }
-            let content = json!([
-                { "type": "input_text", "text": request.prompt },
-                { "type": "input_image", "image_url": image_url },
-            ]);
+            let file = if is_pdf {
+                json!({ "type": "input_file", "filename": "scan.pdf", "file_data": image_url })
+            } else {
+                json!({ "type": "input_image", "image_url": image_url })
+            };
+            let content = json!([{ "type": "input_text", "text": request.prompt }, file]);
             let mut body = gpt::asking(&self.model, json!([{ "role": "user", "content": content }]));
             body["instructions"] = json!("Describe repository images faithfully. Do not invent details.");
             let answer = self

@@ -1006,6 +1006,22 @@ fn named_wait(detail: &str) -> Option<u64> {
     }
 }
 
+pub(crate) const PDF: &str = "application/pdf";
+/// The largest PDF sent: 32 MB with the rest of the request, and as text it is a third longer than the file.
+pub(crate) const PDF_BYTES: usize = 22_000_000;
+pub(crate) const PDF_TOO_LARGE: &str =
+    "This PDF is larger than the 22 MB a model takes. Split it and upload the parts.";
+
+/// Whether the provider reads the pages of a PDF as pictures (V0.13.48). The OpenAI style has no agreed way to send one, so only
+/// Claude and GPT at their own addresses do.
+pub fn reads_scans(settings: &ProviderSettings) -> bool {
+    settings.provider_type == "openai_compatible"
+        && settings
+            .base_url
+            .as_deref()
+            .is_some_and(|url| claude::is_claude(url) || gpt::is_gpt(url))
+}
+
 /// A provider answered with an error status. It reads as before, and carries the status so a caller can tell a refusal that would
 /// repeat from one a fallback model can answer (V0.9.80).
 #[derive(Debug)]
@@ -1791,6 +1807,16 @@ ok",
         assert_eq!(named_wait("You have no credit left."), None);
         let gemini = json!([{ "error": { "code": 400, "message": "Bad request." } }]);
         assert_eq!(error_message(&gemini).as_deref(), Some("Bad request"));
+    }
+
+    #[test]
+    fn only_claude_and_gpt_read_a_scan() {
+        assert!(super::reads_scans(&compatible("https://api.anthropic.com/v1")));
+        assert!(super::reads_scans(&compatible("https://api.openai.com/v1")));
+        assert!(!super::reads_scans(&compatible("https://api.groq.com/openai/v1")));
+        assert!(!super::reads_scans(&settings()));
+        assert!(super::gpt::refused_picture(super::PDF, super::PDF_BYTES + 1).is_some());
+        assert!(super::gpt::refused_picture(super::PDF, 1_000).is_none());
     }
 
     /// E2: a provider address is a host and a port, with no other service of this machine and no

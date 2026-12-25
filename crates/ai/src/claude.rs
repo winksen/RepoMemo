@@ -55,6 +55,9 @@ const PICTURE_BYTES: usize = 10_000_000;
 
 /// Why a picture cannot be sent, said before it is. A picture with too many pixels is made smaller by the API itself.
 fn refused_picture(mime_type: &str, bytes: usize) -> Option<String> {
+    if mime_type == crate::PDF {
+        return (bytes > crate::PDF_BYTES).then(|| crate::PDF_TOO_LARGE.to_owned());
+    }
     if !["image/jpeg", "image/png", "image/gif", "image/webp"].contains(&mime_type) {
         return Some(format!(
             "Claude reads JPEG, PNG, GIF and WebP pictures, and this one is {mime_type}."
@@ -569,6 +572,11 @@ impl AiProvider for ClaudeProvider {
         if let Some(why) = refused_picture(&request.mime_type, request.image_bytes.len()) {
             bail!("{why}")
         }
+        let kind = if request.mime_type == crate::PDF {
+            "document"
+        } else {
+            "image"
+        };
         let picture =
             json!({ "type": "base64", "media_type": request.mime_type, "data": STANDARD.encode(request.image_bytes) });
         let body = json!({
@@ -576,7 +584,7 @@ impl AiProvider for ClaudeProvider {
             "max_tokens": MAX_TOKENS,
             "system": "Describe repository images faithfully. Do not invent details.",
             "messages": [{ "role": "user", "content": [
-                { "type": "image", "source": picture },
+                { "type": kind, "source": picture },
                 { "type": "text", "text": request.prompt },
             ] }],
         });
