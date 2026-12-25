@@ -89,9 +89,9 @@ pub struct OpenAiCompatibleProvider {
 impl OpenAiCompatibleProvider {
     pub fn from_settings(settings: ProviderSettings) -> Result<Self> {
         validate_settings(&settings)?;
-        // A model that reasons first takes longer than one that does not.
-        let own = settings.base_url.as_deref().is_some_and(gpt::is_gpt);
-        let patience = Duration::from_secs(if own { 300 } else { 90 });
+        // A cloud model that reasons first can take minutes before it says a word.
+        let cloud = is_cloud_endpoint(&settings.provider_type, settings.base_url.as_deref());
+        let patience = Duration::from_secs(if cloud { 300 } else { 90 });
         let api_key = settings
             .api_key
             .as_deref()
@@ -122,6 +122,11 @@ impl OpenAiCompatibleProvider {
             Some(key) => request.bearer_auth(key),
             None => request,
         }
+    }
+
+    /// A server of one's own that is busy is left to the fallback model at once.
+    fn is_cloud(&self) -> bool {
+        is_cloud_endpoint(&self.settings.provider_type, Some(&self.base_url))
     }
 
     /// What this endpoint is called to a person: it can be a machine of their own.
@@ -164,13 +169,7 @@ impl OpenAiCompatibleProvider {
             match checked(response, action).await {
                 Ok(response) => return Ok(response),
                 Err(error) => {
-                    let busy = error
-                        .downcast_ref::<ProviderHttpError>()
-                        .filter(|_| gpt::is_gpt(&self.base_url));
-                    if let Some(wait) = busy.and_then(|busy| crate::claude::pause(busy, waited)) {
-                        tracing::info!(seconds = wait, "OpenAI is busy; asking again after a pause");
-                        tokio::time::sleep(Duration::from_secs(wait)).await;
-                        waited += wait;
+                    if self.is_cloud() && crate::claude::waited_for(&error, &mut waited).await {
                         continue;
                     }
                     let Some(setting) = refused_setting(&body, &error) else {

@@ -212,6 +212,18 @@ pub(crate) fn pause(error: &ProviderHttpError, waited: u64) -> Option<u64> {
     (waited + wait <= LONGEST_WAIT).then_some(wait)
 }
 
+/// Waits when that would help and says whether the request is to be made again; `waited` counts the seconds so far.
+pub(crate) async fn waited_for(error: &anyhow::Error, waited: &mut u64) -> bool {
+    let busy = error.downcast_ref::<ProviderHttpError>();
+    let Some(wait) = busy.and_then(|busy| pause(busy, *waited)) else {
+        return false;
+    };
+    tracing::info!(seconds = wait, "The provider is busy; asking again after a pause");
+    tokio::time::sleep(Duration::from_secs(wait)).await;
+    *waited += wait;
+    true
+}
+
 /// A reply put together from the parts it arrives in (V0.13.22). A long one would otherwise leave the connection silent for minutes,
 /// and some networks cut that.
 /// shortcut: the words are shown when the reply is whole; pass each part on when the chat itself streams.

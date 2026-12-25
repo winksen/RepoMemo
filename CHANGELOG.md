@@ -2,6 +2,20 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.13.45 (2026-12-25)
+
+Waiting that behaves, for every cloud provider
+
+### Changed
+- When any cloud provider is busy, a request waits for the time it names, a minute at most, before the fallback model answers. A cloud model that reasons first has five minutes to answer, in place of 60 or 90 seconds.
+
+### Fixed
+- Gemini's errors, which it sends in a list, are read.
+
+### Checks
+- Clippy passes on the crates that changed.
+- **Not run**: the tests of the AI, server and API crates and of the web client; CI runs them. **No provider was called.**
+
 ## V0.13.44 (2026-12-25)
 
 Why an answer stopped, for every provider

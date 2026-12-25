@@ -623,7 +623,7 @@ impl OpenRouterProvider {
                 .to_owned(),
             model: settings.model.as_deref().unwrap_or_default().trim().to_owned(),
             api_key,
-            client: provider_client(Duration::from_secs(60)).context("failed to configure cloud AI client")?,
+            client: provider_client(Duration::from_secs(300)).context("failed to configure cloud AI client")?,
             settings,
         })
     }
@@ -639,13 +639,21 @@ impl OpenRouterProvider {
 
 impl AiProvider for OpenRouterProvider {
     async fn chat(&self, request: ChatRequest) -> Result<ChatResponse> {
-        let response = self
-            .request(reqwest::Method::POST, "/chat/completions")
-            .json(&openrouter_chat_body(&self.model, &request))
-            .send()
-            .await
-            .context("could not reach OpenRouter")?;
-        let response = checked(response, "OpenRouter rejected the request").await?;
+        let asked = openrouter_chat_body(&self.model, &request);
+        let mut waited = 0;
+        let response = loop {
+            let response = self
+                .request(reqwest::Method::POST, "/chat/completions")
+                .json(&asked)
+                .send()
+                .await
+                .context("could not reach OpenRouter")?;
+            match checked(response, "OpenRouter rejected the request").await {
+                Ok(response) => break response,
+                Err(error) if claude::waited_for(&error, &mut waited).await => {}
+                Err(error) => return Err(error),
+            }
+        };
         let body: Value = read_json(response, "OpenRouter returned an invalid response").await?;
         if let Some(message) = error_message(&body) {
             tracing::warn!(detail = %message, "OpenRouter could not complete the request");
@@ -962,6 +970,7 @@ async fn checked(response: reqwest::Response, action: &str) -> Result<reqwest::R
         .ok()
         .and_then(|value| error_message(&value))
         .unwrap_or_else(|| body.trim().chars().take(300).collect::<String>());
+    let wait = wait.or_else(|| named_wait(&detail));
     tracing::warn!(status = status.as_u16(), detail = %detail, "{action}");
     let hint = match status.as_u16() {
         429 | 529 if wait.is_some() => &format!(" The provider is busy and asked to wait {} seconds.", wait.unwrap_or_default()),
@@ -978,6 +987,23 @@ async fn checked(response: reqwest::Response, action: &str) -> Result<reqwest::R
         wait,
         ..ProviderHttpError::new(status.as_u16(), format!("{action} (HTTP {}).{hint}", status.as_u16()))
     }))
+}
+
+/// The seconds a provider asks for in its words, as Gemini does, which sends no header: `Please retry in 12.5s`.
+fn named_wait(detail: &str) -> Option<u64> {
+    let rest = ["retry in ", "try again in "]
+        .iter()
+        .find_map(|mark| detail.split_once(mark))?
+        .1;
+    let number = rest
+        .split(|letter: char| !letter.is_ascii_digit() && letter != '.')
+        .next()?;
+    let seconds = number.parse::<f64>().ok()?;
+    match &rest[number.len()..] {
+        unit if unit.starts_with("ms") => Some(1),
+        unit if unit.starts_with('s') => Some(seconds.ceil() as u64),
+        _ => None,
+    }
 }
 
 /// A provider answered with an error status. It reads as before, and carries the status so a caller can tell a refusal that would
@@ -1012,7 +1038,8 @@ impl std::fmt::Display for ProviderHttpError {
 impl std::error::Error for ProviderHttpError {}
 
 fn error_message(value: &Value) -> Option<String> {
-    let error = value.get("error")?;
+    // Gemini puts its error in a list.
+    let error = value.get(0).unwrap_or(value).get("error")?;
     let message = error
         .get("message")
         .and_then(Value::as_str)
@@ -1752,6 +1779,18 @@ ok",
             assert!(compatible(format!("https://{host}:8443{path}")).is_err(), "{host}");
             assert!(compatible(format!("https://eu.{host}{path}")).is_err(), "{host}");
         }
+    }
+
+    #[test]
+    fn a_wait_is_read_from_the_words_and_an_error_from_a_list() {
+        use super::named_wait;
+        assert_eq!(named_wait("Quota exceeded. Please retry in 12.5s."), Some(13));
+        assert_eq!(named_wait("Rate limit reached. Please try again in 7s."), Some(7));
+        assert_eq!(named_wait("Please try again in 120ms."), Some(1));
+        assert_eq!(named_wait("Please try again in 2m59.5s."), None, "too long to wait");
+        assert_eq!(named_wait("You have no credit left."), None);
+        let gemini = json!([{ "error": { "code": 400, "message": "Bad request." } }]);
+        assert_eq!(error_message(&gemini).as_deref(), Some("Bad request"));
     }
 
     /// E2: a provider address is a host and a port, with no other service of this machine and no
