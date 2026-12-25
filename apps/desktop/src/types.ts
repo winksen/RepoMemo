@@ -515,9 +515,11 @@ export interface CairnPreferences {
   length?: "brief" | "standard" | "detailed" | null;
   steps_open?: boolean | null;
   mode?: "agent" | "jobs" | null;
+  /** How much the model thinks; not set leaves it to the model (V0.13.58). */
+  care?: "quick" | "careful" | null;
   updated_at?: string | null;
   /** What the person's organizations set for people who have not chosen (V0.9.115); only those that set any. */
-  organization_defaults?: { organization_id: string; organization_name: string; language: string | null; length: string | null; steps_open: boolean | null; mode: string | null }[];
+  organization_defaults?: { organization_id: string; organization_name: string; language: string | null; length: string | null; steps_open: boolean | null; mode: string | null; care?: string | null }[];
 }
 
 /** An ability as the chat offers it. */

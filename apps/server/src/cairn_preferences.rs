@@ -25,6 +25,7 @@ pub(crate) struct OrganizationDefaults {
     length: Option<String>,
     steps_open: Option<bool>,
     mode: Option<String>,
+    care: Option<String>,
 }
 
 /// `GET /v1/profile/cairn`: the caller's preferences.
@@ -57,6 +58,7 @@ pub(crate) async fn get_preferences(
             || defaults.length.is_some()
             || defaults.steps_open.is_some()
             || defaults.mode.is_some()
+            || defaults.care.is_some()
         {
             organization_defaults.push(OrganizationDefaults {
                 organization_id: organization.id,
@@ -65,6 +67,7 @@ pub(crate) async fn get_preferences(
                 length: defaults.length,
                 steps_open: defaults.steps_open,
                 mode: defaults.mode,
+                care: defaults.care,
             });
         }
     }

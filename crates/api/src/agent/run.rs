@@ -84,6 +84,8 @@ Write the answer in this shape:
 pub struct AgentLoopSetup {
     /// How the person prefers answers (V0.9.114): a short note built from the settings they chose, not from memory.
     pub style: Option<String>,
+    /// `low` or `high` when the person prefers quick or careful answers; none asks for nothing (V0.13.58).
+    pub effort: Option<&'static str>,
     /// The organization's knowledge workspace the person may read (V0.9.110): its current memory cards and verified playbooks join
     /// the run's. The server sets it only after checking that the person can read that workspace.
     pub knowledge_workspace: Option<String>,
@@ -908,6 +910,11 @@ The person chose the job “{label}” from the menu. Call the tool {name} first
         let mut ran: Vec<String> = Vec::new();
         let mut draft = String::new();
 
+        let mut options = json!({ "temperature": 0.2 });
+        if let Some(effort) = setup.effort {
+            options["effort"] = json!(effort);
+        }
+
         for step in 1..=setup.max_steps.max(1) {
             if cancelled() || started.elapsed() >= limit {
                 return Ok(stopped(
@@ -955,7 +962,7 @@ The person chose the job “{label}” from the menu. Call the tool {name} first
                 ChatRequest {
                     messages: messages.clone(),
                     tools: specs.clone(),
-                    options: json!({ "temperature": 0.2 }),
+                    options: options.clone(),
                 },
             );
             // A request that is let go closes its connection, and the provider stops writing (V0.13.57). An answer on its way at the time

@@ -126,7 +126,7 @@ Also set here: *routine limits* (routines a person and a workspace may have, the
 
 **Instructions and the knowledge workspace.** The organization's instructions (4,000 characters) are read into every Agent-mode run in its workspaces, after the rules and before the workspace's `CAIRN.md`, and the run's trace begins with their version. The knowledge workspace's current memory cards and verified playbooks are offered in the others, only to people who can read it; a chat that used its cards cannot be shared.
 
-**Preferences and welcome.** People set their own language, length, steps and Agent or Jobs in their profile; the organization's defaults apply where they chose nothing. The greeting and up to six starter questions replace the standard ones.
+**Preferences and welcome.** People set their own language, length, steps, Agent or Jobs, and quick or careful in their profile; the organization's defaults apply where they chose nothing. The greeting and up to six starter questions replace the standard ones.
 
 **Open items of the latest review** are in [the CAIRN administration review](../mindmap/security/2026-11-27-cairn-administration-review.md): the audit text keeps what administrators write in full, and one administrator can change instructions and abilities for a whole organization. No setting was added to `DEVELOPMENT_COMMANDS.md` and no console command: the run budgets are on the page, and the evaluation is still `npm run cairn:eval`.
 

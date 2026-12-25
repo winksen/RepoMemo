@@ -16,10 +16,11 @@ import { LANGUAGE_CHARS } from "../lib/limits";
 const NONE = "none";
 const LENGTHS = [{ label: "No preference", value: NONE }, { label: "Brief", value: "brief" }, { label: "Standard", value: "standard" }, { label: "Detailed", value: "detailed" }];
 const STEPS = [{ label: "No preference (closed)", value: NONE }, { label: "Open", value: "open" }, { label: "Closed", value: "closed" }];
+const CARES = [{ label: "No preference", value: NONE }, { label: "Quick", value: "quick" }, { label: "Careful", value: "careful" }];
 const MODES = [{ label: "No preference", value: NONE }, { label: "Agent", value: "agent" }, { label: "Jobs", value: "jobs" }];
 
 /** What the person's organizations set for a field, as text, so the profile can say which values are the organization's (V0.9.115). */
-function organizationValue(preferences: CairnPreferences, field: "language" | "length" | "steps_open" | "mode"): string {
+function organizationValue(preferences: CairnPreferences, field: "language" | "length" | "steps_open" | "mode" | "care"): string {
   const values = (preferences.organization_defaults ?? [])
     .map((entry) => entry[field])
     .filter((value) => value !== null && value !== undefined && value !== "")
@@ -74,6 +75,7 @@ export function CairnPreferencesPanel({ accessToken, workspaces }: { accessToken
       <Field hint={`For example French or Português. Empty leaves it to ${organizationValue(saved, "language") ? `your organization (${organizationValue(saved, "language")})` : "the language you write in"}.`} label="Answer language"><Input maxLength={LANGUAGE_CHARS} onChange={(event) => setDraft({ ...draft, language: event.target.value })} value={draft.language ?? ""} /></Field>
       <Field hint={organizationValue(saved, "length") ? `Your organization's default: ${organizationValue(saved, "length")}.` : undefined} label="Length of answers"><Dropdown aria-label="Length of answers" onValueChange={(value) => setDraft({ ...draft, length: value === NONE ? null : (value as CairnPreferences["length"]) })} options={LENGTHS} value={draft.length ?? NONE} /></Field>
       <Field hint={organizationValue(saved, "steps_open") ? `Your organization's default: ${organizationValue(saved, "steps_open") === "true" ? "open" : "closed"}.` : undefined} label={`Steps under an answer ("What ${ASSISTANT_NAME} did")`}><Dropdown aria-label="Steps under an answer" onValueChange={(value) => setDraft({ ...draft, steps_open: value === NONE ? null : value === "open" })} options={STEPS} value={draft.steps_open == null ? NONE : draft.steps_open ? "open" : "closed"} /></Field>
+      <Field hint={`Quick answers sooner and costs less; Careful thinks longer. Only models that reason follow it.${organizationValue(saved, "care") ? ` Your organization's default: ${organizationValue(saved, "care")}.` : ""}`} label="Quick or careful"><Dropdown aria-label="Quick or careful" onValueChange={(value) => setDraft({ ...draft, care: value === NONE ? null : (value as CairnPreferences["care"]) })} options={CARES} value={draft.care ?? NONE} /></Field>
       <Field hint={`Where a workspace's model can run in both. Jobs answers by CAIRN's rules, and abilities need Agent.${organizationValue(saved, "mode") ? ` Your organization's default: ${organizationValue(saved, "mode")}.` : ""}`} label="Agent or Jobs"><Dropdown aria-label="Agent or Jobs" onValueChange={(value) => setDraft({ ...draft, mode: value === NONE ? null : (value as CairnPreferences["mode"]) })} options={MODES} value={draft.mode ?? NONE} /></Field>
       <div>
         <p className="shared-eyebrow">Preferred model by workspace</p>

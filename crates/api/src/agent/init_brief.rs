@@ -352,6 +352,7 @@ mod tests {
             knowledge_workspace: None,
             style: None,
             fallback: None,
+            effort: None,
             can_write: true,
             user_id: String::new(),
             background_max_files: 8,

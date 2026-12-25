@@ -45,7 +45,7 @@ const TOOL_LABELS: Record<string, string> = { none: "No tools", json: "Tools as 
 
 /** The defaults as they are kept: empty text is no default. */
 function normalizedDefaults(value: PreferenceDefaultsValue): PreferenceDefaultsValue {
-  return { language: value.language?.trim() ? value.language.trim() : null, length: value.length ?? null, steps_open: value.steps_open ?? null, mode: value.mode ?? null };
+  return { language: value.language?.trim() ? value.language.trim() : null, length: value.length ?? null, steps_open: value.steps_open ?? null, mode: value.mode ?? null, care: value.care ?? null };
 }
 
 /** Which catalog models an organization uses, its default and its Agent-mode default (V0.9.83). Shown on the CAIRN administration page and in the organization's own administration. */

@@ -477,6 +477,7 @@ pub(crate) async fn run_message(
                     .collect(),
                 ability: None,
                 style: preferences.style_note(),
+                effort: preferences.effort(),
                 organization_instructions: organization_instructions.clone(),
                 knowledge_workspace,
                 fallback,

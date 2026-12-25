@@ -33,6 +33,9 @@ pub struct CairnPreferences {
     /// `agent` or `jobs`, where both are possible.
     #[serde(default)]
     pub mode: Option<String>,
+    /// How much a model thinks: `quick` or `careful`; none is the model's own way (V0.13.58).
+    #[serde(default)]
+    pub care: Option<String>,
 }
 
 impl CairnPreferences {
@@ -45,6 +48,7 @@ impl CairnPreferences {
             length: self.length.clone().or_else(|| defaults.length.clone()),
             steps_open: self.steps_open.or(defaults.steps_open),
             mode: self.mode.clone().or_else(|| defaults.mode.clone()),
+            care: self.care.clone().or_else(|| defaults.care.clone()),
         }
     }
 
@@ -69,7 +73,23 @@ impl CairnPreferences {
         {
             repomemo_domain::bail_invalid!("The mode is Agent or Jobs.");
         }
+        if self
+            .care
+            .as_deref()
+            .is_some_and(|care| !matches!(care, "quick" | "careful"))
+        {
+            repomemo_domain::bail_invalid!("An answer is quick or careful, or neither.");
+        }
         Ok(())
+    }
+
+    /// The effort a model is asked for, in the words the providers share.
+    pub fn effort(&self) -> Option<&'static str> {
+        match self.care.as_deref() {
+            Some("quick") => Some("low"),
+            Some("careful") => Some("high"),
+            _ => None,
+        }
     }
 
     /// The note a run is given about how to answer, when the person set a language or a length; none otherwise.
@@ -150,5 +170,19 @@ mod tests {
             ..CairnPreferences::default()
         };
         assert_eq!(standard.style_note(), None);
+    }
+
+    #[test]
+    fn a_preference_for_care_is_an_effort_and_nothing_else_is_kept() {
+        let of = |care: &str| CairnPreferences {
+            care: Some(care.to_owned()),
+            ..CairnPreferences::default()
+        };
+        assert_eq!(of("quick").effort(), Some("low"));
+        assert_eq!(of("careful").effort(), Some("high"));
+        assert_eq!(CairnPreferences::default().effort(), None);
+        assert!(of("careful").check().is_ok());
+        assert!(of("endless").check().is_err());
+        assert_eq!(of("quick").over(&of("careful")).effort(), Some("low"));
     }
 }

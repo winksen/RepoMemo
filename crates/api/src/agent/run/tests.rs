@@ -60,6 +60,7 @@ fn setup(max_steps: usize, can_write: bool) -> AgentLoopSetup {
         knowledge_workspace: None,
         style: None,
         fallback: None,
+        effort: None,
         can_write,
         user_id: String::new(),
         background_max_files: 8,

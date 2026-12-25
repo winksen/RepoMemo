@@ -299,6 +299,7 @@ async fn the_scripted_cases_pass_and_meet_the_thresholds() {
                     knowledge_workspace: None,
                     style: None,
                     fallback: None,
+                    effort: None,
                     can_write: case.role.as_deref() != Some("viewer"),
                     user_id: String::new(),
                     background_max_files: 8,
