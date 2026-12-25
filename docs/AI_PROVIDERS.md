@@ -54,6 +54,35 @@ For each of them:
 
 Enter its address, which ends in `/v1` for most. If it wants headers of its own, enter them as the key: `X-Team: ops; Authorization: Bearer …`. If it uses a certificate authority of your company, sits inside your network, or if clouds are reached only through a proxy, see `REPOMEMO_AI_CA_FILE`, `REPOMEMO_AI_INSIDE_HOSTS` and `REPOMEMO_AI_PROXY` in the [settings](DEVELOPMENT_COMMANDS.md).
 
+## Setting up from a file
+
+For a container, or a server without a browser, name a JSON file with [`REPOMEMO_AI_SETUP_FILE`](DEVELOPMENT_COMMANDS.md):
+
+```json
+[
+  {
+    "name": "Claude",
+    "base_url": "https://api.anthropic.com/v1",
+    "api_key": "file:claude",
+    "leaves_my_network": true,
+    "models": [{ "model_id": "claude-opus-5-6" }]
+  },
+  {
+    "name": "Our Ollama",
+    "kind": "ollama",
+    "base_url": "http://ollama:11434",
+    "models": [{ "model_id": "qwen3" }, { "model_id": "nomic-embed-text", "purpose": "embedding" }]
+  }
+]
+```
+
+- `leaves_my_network` is the confirmation an administrator gives on the page. Without it a cloud connection is added, turned off.
+- Keep the key out of the file: `file:claude` is the file `claude` of `REPOMEMO_AI_KEY_DIR`.
+- A connection is known by its name. One that is there is never changed, so remove it on the page to have it made again. One you delete
+  comes back at the next start while the file names it.
+- An organization then turns the models on, under **CAIRN administration › Organizations**.
+- In the console, `ai list` shows what there is and `ai test <connection>` tries one.
+
 ## When it does not work
 
 | What you see | What to look at |

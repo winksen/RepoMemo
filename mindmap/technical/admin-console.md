@@ -128,6 +128,8 @@ flowchart LR
 | `data migrations` | no | the steps of the schema with when the database took each |
 | `data rebuild` | **yes** | builds the search tables again (`rebuild_search_tables`) and marks every file as never indexed (`forget_index`), so the index queue makes its passages, symbols and links again (V0.12.128) |
 | `embeddings rebuild <workspace>` | **yes** | removes the workspace's vectors (`StorageEngine::clear_workspace_embeddings`) and queues the embedding pass; the dry run reports the passages, the model and the provider calls against the daily allowance, and a pass already running is a `409` (system administrators) |
+| `ai list` | no | V0.13.84: the connections and models of the catalog, without keys; `ai` alone runs it |
+| `ai test <connection>` | no | V0.13.84: `POST /v1/cairn/connections/{id}/test`, by the connection's id or name (system administrators) |
 
 A *workspace* or *repository* is given by its id or by its name when only one has it; two with the same name are refused with their ids.
 

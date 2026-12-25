@@ -187,6 +187,8 @@ pub struct ServerConfig {
     /// How AI providers are reached from this network (`REPOMEMO_AI_KEY_DIR`,
     /// `REPOMEMO_AI_INSIDE_HOSTS`, `REPOMEMO_AI_CA_FILE`, `REPOMEMO_AI_PROXY`).
     pub ai_network: repomemo_ai::Network,
+    /// AI connections and models to add at each start where they are missing (`REPOMEMO_AI_SETUP_FILE`, V0.13.84).
+    pub ai_setup_file: Option<PathBuf>,
     /// Models with a passing live CAIRN evaluation report on record; a workspace using one starts in Agent mode (V0.9.47).
     pub cairn_eval_passed_models: Vec<String>,
     /// Hosts the mail server may be at although they resolve to private
@@ -386,6 +388,11 @@ impl ServerConfig {
         if let Some(folder) = key_dir.as_ref().filter(|folder| !folder.is_dir()) {
             bail!("REPOMEMO_AI_KEY_DIR ({}) is not a folder", folder.display());
         }
+        let ai_setup_file = env_text("REPOMEMO_AI_SETUP_FILE").map(PathBuf::from);
+        if let Some(file) = &ai_setup_file {
+            crate::ai_setup::read_declared(file)
+                .with_context(|| format!("REPOMEMO_AI_SETUP_FILE ({}) cannot be used", file.display()))?;
+        }
         let inside_hosts = env_text("REPOMEMO_AI_INSIDE_HOSTS").unwrap_or_default();
         let inside_hosts = inside_hosts
             .split(',')
@@ -584,6 +591,7 @@ impl ServerConfig {
             backup_keep: env_parse::<u32>("REPOMEMO_BACKUP_KEEP", 7)?.max(1),
             ai_allowed_hosts,
             ai_network,
+            ai_setup_file,
             cairn_eval_passed_models: env_text("REPOMEMO_CAIRN_EVAL_PASSED_MODELS")
                 .map(|list| {
                     list.split(',')
@@ -744,6 +752,7 @@ impl ServerConfig {
             backup_keep: 7,
             ai_allowed_hosts: None,
             ai_network: Default::default(),
+            ai_setup_file: None,
             cairn_eval_passed_models: Vec::new(),
             smtp_allowed_hosts: Vec::new(),
             smtp_extra_roots: Vec::new(),

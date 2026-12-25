@@ -12,6 +12,7 @@ mod agent_upkeep;
 mod ai;
 mod ai_access;
 mod ai_admin;
+mod ai_setup;
 mod approvals;
 mod artifacts;
 mod attention;
@@ -434,6 +435,9 @@ async fn build_state(
         }
     }
 
+    if let Some(file) = &config.ai_setup_file {
+        ai_setup::apply_declared(&storage, file).await?;
+    }
     cairn_models::refresh_agent_defaults(&storage).await;
 
     // Jobs a previous process left running will never finish; close them

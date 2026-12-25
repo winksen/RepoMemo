@@ -96,6 +96,8 @@ const COMMANDS: &[CommandSpec] = &[
     CommandSpec { name: "data migrations", usage: "data migrations", summary: "The steps of the database's schema with when each was taken, newest first.", changes: false, arguments: 0, flags: &[] },
     CommandSpec { name: "data rebuild", usage: "data rebuild --yes", summary: "Builds the search tables again now, then the passages, symbols and links of every file from its content, in the background (system administrators).", changes: true, arguments: 0, flags: &[] },
     CommandSpec { name: "embeddings rebuild", usage: "embeddings rebuild <workspace> --yes", summary: "Removes a workspace's stored vectors and embeds every passage again with its embedding provider, in the background (system administrators).", changes: true, arguments: 1, flags: &[] },
+    CommandSpec { name: "ai list", usage: "ai list", summary: "The AI connections and their models, without keys.", changes: false, arguments: 0, flags: &[] },
+    CommandSpec { name: "ai test", usage: "ai test <connection>", summary: "Reaches the server of a connection and tries its key; no text of a workspace is sent (system administrators).", changes: false, arguments: 1, flags: &[] },
 ];
 
 /// The kinds of work that can be paused, with their setting.
@@ -120,6 +122,7 @@ const GROUP_DEFAULTS: &[(&str, &str)] = &[
     ("workspace", "workspace list"),
     ("repo", "repo list"),
     ("templates", "templates list"),
+    ("ai", "ai list"),
 ];
 
 // ---------------------------------------------------------------------------
@@ -1866,6 +1869,53 @@ async fn execute(
                 ),
                 View::Text,
                 to_json(job)?,
+            ))
+        }
+
+        "ai list" => {
+            let connections = state.storage.list_cairn_connections().await.map_err(map_storage_error)?;
+            let models = state.storage.list_cairn_models(None).await.map_err(map_storage_error)?;
+            let rows = connections
+                .iter()
+                .map(|connection| {
+                    let models = models.iter().filter(|model| model.connection_id == connection.id);
+                    let models = models.map(|model| format!("{} ({})", model.model_id, model.purpose));
+                    json!({
+                        "name": connection.name,
+                        "address": connection.base_url,
+                        "where": connection.locality,
+                        "state": if connection.enabled { "on" } else { "off" },
+                        "key": if connection.has_key { "set" } else { "none" },
+                        "models": models.collect::<Vec<_>>().join(", "),
+                    })
+                })
+                .collect::<Vec<_>>();
+            Ok(answer(
+                spec,
+                format!("{} connection(s).", rows.len()),
+                View::Table {
+                    columns: &["name", "address", "where", "state", "key", "models"],
+                },
+                Value::Array(rows),
+            ))
+        }
+
+        "ai test" => {
+            super::require_full_system_admin(subject)?;
+            let connections = state.storage.list_cairn_connections().await.map_err(map_storage_error)?;
+            let connection = connections
+                .into_iter()
+                .find(|connection| connection.id == arguments[0] || connection.name.eq_ignore_ascii_case(&arguments[0]))
+                .ok_or_else(|| ApiError::not_found("No connection has that name; ai list shows them."))?;
+            let Json(tested) =
+                crate::cairn_connections::test_connection(subject.clone(), State(state.clone()), Path(connection.id))
+                    .await?;
+            let tested = to_json(tested)?;
+            Ok(answer(
+                spec,
+                format!("{}: {}", connection.name, shown(&tested["message"])),
+                View::Text,
+                tested,
             ))
         }
 

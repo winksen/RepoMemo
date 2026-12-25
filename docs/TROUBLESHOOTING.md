@@ -33,6 +33,7 @@ Printed as the first line of the log and on standard error; `--check-config` pri
 | `REPOMEMO_AI_KEY_DIR (` … `) is not a folder` | The folder that holds keys of AI providers does not exist. | Mount or create it, or unset the setting. |
 | `REPOMEMO_AI_CA_FILE (` | The certificate file for AI providers cannot be read, or holds no certificate. | Fix the path or its permissions, and give a PEM bundle. |
 | `REPOMEMO_AI_PROXY` | The proxy for AI providers is not written as an address. | Write `http://host:port`. |
+| `REPOMEMO_AI_SETUP_FILE (` … `) cannot be used` | The file with the AI connections is missing, unreadable or not written as expected; the line and column follow. | Compare it with [the example](AI_PROVIDERS.md#setting-up-from-a-file). |
 | `) has no index.html; build the web app (npm run build) and give the dist folder` | `REPOMEMO_WEB_DIR` names a folder that is not the built web app. | Point it at the `web` folder of the unpacked archive (or `apps/desktop/dist`). |
 | `) is reachable from other machines over plain HTTP. Put a TLS reverse proxy in front and set REPOMEMO_PUBLIC_URL=https://… (or REPOMEMO_TRUST_PROXY=true), or set REPOMEMO_ALLOW_INSECURE_HTTP=true for a trusted network only.` | The server listens on all interfaces without TLS. | Put a front door in front ([FRONT_DOORS.md](FRONT_DOORS.md)); or, on a network you trust, allow plain HTTP. |
 | `REPOMEMO_PUBLIC_URL must start with https:// (or http://)` | The public address is not a web address. | Give `https://memo.example.com`. |
