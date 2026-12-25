@@ -108,15 +108,19 @@ pub struct ChatRequest {
 /// Tokens a provider reports for one call, when it reports them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct Usage {
+    /// All that was read, what the provider still had from before included.
     pub input_tokens: u32,
     pub output_tokens: u32,
+    /// The part of `input_tokens` the provider still had, which costs less.
+    pub cached_tokens: u32,
 }
 
 impl Usage {
-    fn add(self, other: Usage) -> Usage {
+    pub fn plus(self, other: Usage) -> Usage {
         Usage {
             input_tokens: self.input_tokens.saturating_add(other.input_tokens),
             output_tokens: self.output_tokens.saturating_add(other.output_tokens),
+            cached_tokens: self.cached_tokens.saturating_add(other.cached_tokens),
         }
     }
 }
@@ -175,6 +179,7 @@ fn usage_from(input: Option<u32>, output: Option<u32>) -> Option<Usage> {
     (input.is_some() || output.is_some()).then(|| Usage {
         input_tokens: input.unwrap_or_default(),
         output_tokens: output.unwrap_or_default(),
+        cached_tokens: 0,
     })
 }
 
@@ -584,7 +589,7 @@ pub async fn json_tool_turn<P: AiProvider + ?Sized>(provider: &P, request: ChatR
             })
             .await?;
         usage = match (usage, response.usage) {
-            (Some(total), Some(more)) => Some(total.add(more)),
+            (Some(total), Some(more)) => Some(total.plus(more)),
             (total, more) => total.or(more),
         };
         match parse_json_turn(&response.content, &request.tools) {

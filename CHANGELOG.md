@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.13.19 (2026-12-25)
+
+Claude: reused prompt parts
+
+### Changed
+- In a chat, Claude is asked to keep the start of the prompt, so the next step or question reads it again at a lower price. The steps of a run say how many tokens were reused.
+
+### Checks
+- Clippy passes on the crates that changed, with their tests compiled, and the client type-checks.
+- **Not run**: the tests of the server crate, the AI crate and the web client, and any request to a real provider. CI runs the tests.
+
 ## V0.13.18 (2026-12-25)
 
 Claude: no sampling settings

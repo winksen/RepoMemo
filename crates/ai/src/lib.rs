@@ -1470,7 +1470,8 @@ ok",
             ollama.usage,
             Some(Usage {
                 input_tokens: 12,
-                output_tokens: 3
+                output_tokens: 3,
+                cached_tokens: 0,
             })
         );
         let open = openrouter_chat_response(&json!({
@@ -1482,7 +1483,8 @@ ok",
             open.usage,
             Some(Usage {
                 input_tokens: 20,
-                output_tokens: 5
+                output_tokens: 5,
+                cached_tokens: 0,
             })
         );
     }

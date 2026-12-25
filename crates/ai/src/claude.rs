@@ -140,10 +140,16 @@ fn body_of(model: &str, request: &ChatRequest) -> Value {
     }
     let mut body = json!({ "model": model, "max_tokens": MAX_TOKENS, "messages": messages });
     if !system.is_empty() {
-        body["system"] = json!(system);
+        body["system"] = json!([{ "type": "text", "text": system }]);
     }
     if !request.tools.is_empty() {
         body["tools"] = tools;
+        // A request with tools is followed by others that begin the same way: up to the end of the system text for the next question,
+        // up to the last message for the next step. Any other request is made once, and keeping it would only cost more.
+        body["cache_control"] = json!({ "type": "ephemeral" });
+        if !system.is_empty() {
+            body["system"][0]["cache_control"] = json!({ "type": "ephemeral" });
+        }
     }
     body
 }
@@ -166,10 +172,10 @@ fn written(body: &Value, answer: &Value) -> Option<Written> {
     if answer["stop_reason"] != "tool_use" || !blocks.iter().any(reasons) {
         return None;
     }
-    let text = |name: &str| body[name].as_str().unwrap_or_default();
+    let system = body["system"][0]["text"].as_str().unwrap_or_default();
     let none = json!([]);
     let tools = body.get("tools").unwrap_or(&none);
-    let after = digest(text("model"), text("system"), tools, body["messages"].as_array()?);
+    let after = digest(body["model"].as_str()?, system, tools, body["messages"].as_array()?);
     Some(Written {
         blocks: blocks.clone(),
         after,
@@ -241,6 +247,7 @@ fn usage_of(usage: &Value) -> Option<Usage> {
     usage.is_object().then(|| Usage {
         input_tokens: input.into_iter().map(count).fold(0, u32::saturating_add),
         output_tokens: count("output_tokens"),
+        cached_tokens: count("cache_read_input_tokens"),
     })
 }
 
@@ -377,7 +384,8 @@ mod tests {
                 ChatMessage::tool_result("b", "two"),
             ]),
         );
-        assert_eq!(body["system"], "Be brief.");
+        assert_eq!(body["system"][0]["text"], "Be brief.");
+        assert_eq!(body["system"][0]["cache_control"]["type"], "ephemeral");
         assert_eq!(body["tools"][0]["input_schema"]["type"], "object");
         assert!(body.get("temperature").is_none(), "the API refuses one");
         let messages = body["messages"].as_array().unwrap();
@@ -406,7 +414,8 @@ mod tests {
             response.usage,
             Some(Usage {
                 input_tokens: 100,
-                output_tokens: 5
+                output_tokens: 5,
+                cached_tokens: 90
             })
         );
     }
@@ -472,7 +481,7 @@ mod tests {
         let sent: Vec<&String> = body.as_object().unwrap().keys().collect();
         assert!(
             sent.iter()
-                .all(|key| ["model", "max_tokens", "messages", "tools"].contains(&key.as_str())),
+                .all(|key| ["model", "max_tokens", "messages", "tools", "cache_control"].contains(&key.as_str())),
             "{sent:?}"
         );
     }

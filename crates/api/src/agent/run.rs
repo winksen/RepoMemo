@@ -227,10 +227,19 @@ fn evidence_of(ledger: &EvidenceLedger, handles: &[String]) -> Vec<AgentStepEvid
 fn finish(
     request: &AgentRequest,
     markdown: String,
-    gathered: Gathered,
+    mut gathered: Gathered,
     state: &str,
     history_turns: usize,
 ) -> AgentOutcome {
+    let Usage {
+        cached_tokens,
+        input_tokens,
+        ..
+    } = gathered.usage;
+    if cached_tokens > 0 {
+        let summary = format!("{cached_tokens} of the {input_tokens} tokens read were reused from an earlier request");
+        gathered.step("note", None, summary, Vec::new(), Duration::ZERO, None);
+    }
     let mut files = gathered.files;
     files.truncate(FILE_RESULT_LIMIT);
     // Each proposal says what outside content the run read before it (V0.9.42), and the ids are unique within the reply.
@@ -1014,10 +1023,7 @@ The person chose the job “{label}” from the menu. Call the tool {name} first
                 }
             };
             if let Some(usage) = turn.usage {
-                gathered.usage = Usage {
-                    input_tokens: gathered.usage.input_tokens.saturating_add(usage.input_tokens),
-                    output_tokens: gathered.usage.output_tokens.saturating_add(usage.output_tokens),
-                };
+                gathered.usage = gathered.usage.plus(usage);
             }
             if turn.tool_calls.is_empty() {
                 let answer = turn.content.trim().to_owned();
