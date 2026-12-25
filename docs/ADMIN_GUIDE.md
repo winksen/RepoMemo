@@ -93,6 +93,7 @@ What a provider offers also depends on the model: **Test** says what the one you
   are sealed like any key. An address with `/anthropic` in its path is spoken to as Claude, as on Azure and Amazon Bedrock.
 - **Keys kept in files** (V0.13.50). Where the operator set [`REPOMEMO_AI_KEY_DIR`](DEVELOPMENT_COMMANDS.md), enter `file:<name>` as the
   key: the file is read at each request, and nothing of it is stored. Something that renews a cloud token can write it there.
+- **Azure, Amazon Bedrock, Google Cloud and gateways**, step by step: [Connecting AI providers](AI_PROVIDERS.md).
 - **Another provider** with an OpenAI-compatible API: pick **Other (OpenAI-compatible)**, enter its address, and have the server's operator
   add the host to [`REPOMEMO_AI_ALLOWED_HOSTS`](DEVELOPMENT_COMMANDS.md).
 
