@@ -119,6 +119,7 @@ impl ClaudeProvider {
         if most + u64::from(MAX_TOKENS) < window {
             return Ok(());
         }
+        let asked = body["max_tokens"].as_u64().unwrap_or_default();
         let mut counted = body.clone();
         if let Some(fields) = counted.as_object_mut() {
             fields.retain(|name, _| ["model", "messages", "system", "tools"].contains(&name.as_str()));
@@ -129,7 +130,7 @@ impl ClaudeProvider {
         let response = request.send().await.context("could not reach Claude")?;
         let response = checked(response, "Claude could not count the request").await?;
         let count: Value = read_json(response, "Claude returned an invalid count").await?;
-        body["max_tokens"] = json!(room(count["input_tokens"].as_u64().unwrap_or_default(), window)?);
+        body["max_tokens"] = json!(room(count["input_tokens"].as_u64().unwrap_or_default(), window)?.min(asked));
         Ok(())
     }
 
@@ -392,6 +393,16 @@ fn written(body: &Value, answer: &Value) -> Option<Written> {
     })
 }
 
+/// A model may give shorter replies than the usual limit; more than it has is refused.
+fn longest(body: &mut Value, model: &Value) {
+    if let Some(most) = model["max_tokens"]
+        .as_u64()
+        .filter(|most| *most < u64::from(MAX_TOKENS))
+    {
+        body["max_tokens"] = json!(most);
+    }
+}
+
 /// Adds what a call asks for beside its text, where the model has it: a small step of CAIRN's own asks for little effort. An answer
 /// to a person asks for none, so the model's own default holds. One that has to be JSON asks for its shape (V0.13.20).
 fn fit(body: &mut Value, options: &Value, model: &Value) {
@@ -473,6 +484,7 @@ impl AiProvider for ClaudeProvider {
         {
             fit(&mut body, &request.options, &self.described().await);
         }
+        longest(&mut body, &self.described().await);
         self.make_room(&mut body).await?;
         let answer = self.message(&body, "Claude rejected the request").await?;
         if answer["stop_reason"] == "schema_enforcement_failed" {
@@ -507,11 +519,8 @@ impl AiProvider for ClaudeProvider {
     }
 
     async fn context_tokens(&self) -> Result<Option<u32>> {
-        let request = self.request(reqwest::Method::GET, openai::models_path(&self.base_url));
-        let response = request.send().await.context("could not reach Claude")?;
-        let response = checked(response, "Claude could not list its models").await?;
-        let models: Value = read_json(response, "Claude returned an invalid model list").await?;
-        Ok(openai::context_length(&models, &self.model))
+        let window = self.described().await["max_input_tokens"].as_u64();
+        Ok(window.and_then(|tokens| u32::try_from(tokens).ok()))
     }
 
     async fn embed(&self, _texts: Vec<String>, _options: Value) -> Result<Vec<Vec<f32>>> {
@@ -809,6 +818,15 @@ mod tests {
             .unwrap_err()
             .to_string()
             .contains("199500 tokens"));
+    }
+
+    #[test]
+    fn a_model_with_short_replies_is_asked_for_one() {
+        let mut body = json!({ "max_tokens": MAX_TOKENS });
+        longest(&mut body, &json!({ "max_tokens": 128_000 }));
+        assert_eq!(body["max_tokens"], MAX_TOKENS);
+        longest(&mut body, &json!({ "max_tokens": 8_192 }));
+        assert_eq!(body["max_tokens"], 8_192);
     }
 
     #[test]
