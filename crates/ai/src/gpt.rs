@@ -9,6 +9,10 @@ use crate::{claude::digest, ChatRequest, ChatResponse, ChatRole, ProviderHttpErr
 
 /// Whether an address is OpenAI's own, one of its regions included (`eu.api.openai.com`).
 pub(crate) fn is_gpt(base_url: &str) -> bool {
+    // The contract test stands in for OpenAI on this machine.
+    if cfg!(test) && base_url.starts_with("http://127.0.0.1:") && base_url.ends_with("/gpt/v1") {
+        return true;
+    }
     let host = base_url
         .trim()
         .strip_prefix("https://")

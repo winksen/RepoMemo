@@ -11,6 +11,8 @@ use serde_json::{json, Value};
 mod catalog;
 mod chat;
 mod claude;
+#[cfg(test)]
+mod contract;
 mod fallback;
 mod gpt;
 mod openai;
@@ -626,7 +628,9 @@ impl AiProvider for OllamaProvider {
             .context("could not reach the local Ollama provider")?;
         let response = checked(response, "The local Ollama provider rejected the request").await?;
         let body: Value = read_json(response, "local Ollama provider returned an invalid response").await?;
-        Ok(ollama_chat_response(&body))
+        // Ollama ends an answer so when the context window is full.
+        let why = (body["done_reason"] == "length").then_some(claude::CUT_OFF);
+        with_ending(ollama_chat_response(&body), why, !request.tools.is_empty())
     }
 
     async fn generate(&self, request: GenerateRequest) -> Result<String> {
