@@ -27,7 +27,7 @@ import { keyOfAnother, PROVIDERS, providerAt } from "../../lib/providers";
 const LISTED = PROVIDERS.filter((provider) => provider.kind === "openai_compatible");
 const CHOICES = [...PROVIDERS.map((provider) => ({ description: `${provider.place === "cloud" ? "Cloud" : "Local"} · run by ${provider.runs}`, label: provider.name, value: provider.id })), { description: "Another provider or a server of yours, by its address", label: "Other (OpenAI-compatible)", value: "openai_compatible" }];
 
-interface Draft {
+export interface Draft {
   id: string | null;
   version: number | null;
   kind: string;
@@ -41,7 +41,7 @@ interface Draft {
   hadKey: boolean;
 }
 
-const BLANK: Draft = { id: null, version: null, kind: "ollama", name: "", baseUrl: "", apiKey: "", keyWorkspace: "", keyEndsOn: "", enabled: true, acknowledged: false, hadKey: false };
+export const BLANK: Draft = { id: null, version: null, kind: "ollama", name: "", baseUrl: "", apiKey: "", keyWorkspace: "", keyEndsOn: "", enabled: true, acknowledged: false, hadKey: false };
 
 /** The provider the dialog shows for a draft: a listed one by its address, any other by its kind. */
 function providerOf(draft: Draft): string {
@@ -49,14 +49,14 @@ function providerOf(draft: Draft): string {
 }
 
 /** Another provider is another address: the key and the confirmation given for the one before do not carry over. */
-function withProvider(draft: Draft, id: string): Draft {
+export function withProvider(draft: Draft, id: string): Draft {
   const listed = LISTED.find((provider) => provider.id === id);
   const named = draft.name.trim() !== "" && !LISTED.some((provider) => provider.name === draft.name);
   return { ...draft, kind: listed?.kind ?? id, name: named ? draft.name : listed?.name ?? "", baseUrl: listed?.base_url ?? "", apiKey: "", keyWorkspace: "", acknowledged: false };
 }
 
 /** What the key is for and where it is made (V0.13.5). */
-function KeyHint({ draft }: { draft: Draft }) {
+export function KeyHint({ draft }: { draft: Draft }) {
   const provider = providerAt(draft.kind, draft.baseUrl);
   const other = keyOfAnother(draft.apiKey, provider);
   if (other) return <>This looks like a key of {other.name}, not of {provider?.name}. Choose {other.name} as the provider, or enter another key.</>;
@@ -64,7 +64,7 @@ function KeyHint({ draft }: { draft: Draft }) {
 }
 
 /** What the provider says it does with what it gets (V0.13.73), beside the confirmation. */
-function Terms({ draft }: { draft: Draft }) {
+export function Terms({ draft }: { draft: Draft }) {
   const terms = providerAt(draft.kind, draft.baseUrl)?.terms;
   if (!terms) return <p className="shared-muted-copy">RepoMemo has not read this provider's terms. Read what it keeps, and whether it trains on it, before you confirm.</p>;
   return <p className="shared-muted-copy">{terms.says} <a href={terms.url} rel="noreferrer" target="_blank">Its terms</a>, read on {formatDateValue(`${terms.read}T12:00:00`)}. They may have changed.</p>;

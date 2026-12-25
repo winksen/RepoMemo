@@ -157,17 +157,18 @@ function OverviewSection({ accessToken, onChanged, view }: { accessToken: string
 }
 
 /** The CAIRN administration page. */
-export function CairnAdminPanel({ accessToken, section, view, isLoading, onReload }: {
+export function CairnAdminPanel({ accessToken, section, view, isLoading, onNavigate, onReload }: {
   accessToken: string;
   section: CairnAdminSection;
   view: CairnAdminView;
   isLoading: boolean;
+  onNavigate: (section: CairnAdminSection) => void;
   onReload: () => void;
 }) {
   const { label, intro, empty } = SECTION_LABELS[section];
   return <section className="shared-page-content rm-system-page">
     <PageHeader actions={<RefreshButton isLoading={isLoading} onClick={onReload} />} controls={<SettingsScopes current="cairn" />} description={view.can_change ? intro : `${intro} You can read this page; only CAIRN and system administrators change it.`} title={`CAIRN administration · ${label}`} />
-    {section === "memory" ? <MemoryPanel accessToken={accessToken} /> : section === "routines" ? <RoutinesPanel accessToken={accessToken} canChange={view.can_change} /> : section === "activity" ? <>{view.sections.includes("usage") ? <UsagePanel accessToken={accessToken} /> : null}{view.sections.includes("history") ? <HistoryPanel accessToken={accessToken} /> : null}</> : section === "abilities" ? <AbilitiesSection accessToken={accessToken} view={view} /> : section === "setup" ? <SetupPanel accessToken={accessToken} canChange={view.can_change} /> : section === "history" ? <HistoryPanel accessToken={accessToken} /> : section === "usage" ? <UsagePanel accessToken={accessToken} /> : section === "organizations" ? <OrganizationsSection accessToken={accessToken} view={view} /> : section === "models" ? <><ConnectionsPanel accessToken={accessToken} canChange={view.can_change} /><ModelsPanel accessToken={accessToken} canChange={view.can_change} /><p className="shared-muted-copy">{empty}</p></> : section === "overview" ? <OverviewSection accessToken={accessToken} onChanged={onReload} view={view} /> : <EmptyState description={empty} icon={SECTION_LABELS[section].icon} title="Nothing here yet" />}
+    {section === "memory" ? <MemoryPanel accessToken={accessToken} /> : section === "routines" ? <RoutinesPanel accessToken={accessToken} canChange={view.can_change} /> : section === "activity" ? <>{view.sections.includes("usage") ? <UsagePanel accessToken={accessToken} /> : null}{view.sections.includes("history") ? <HistoryPanel accessToken={accessToken} /> : null}</> : section === "abilities" ? <AbilitiesSection accessToken={accessToken} view={view} /> : section === "setup" ? <SetupPanel accessToken={accessToken} canChange={view.can_change} onOpenModels={() => onNavigate("models")} /> : section === "history" ? <HistoryPanel accessToken={accessToken} /> : section === "usage" ? <UsagePanel accessToken={accessToken} /> : section === "organizations" ? <OrganizationsSection accessToken={accessToken} view={view} /> : section === "models" ? <><ConnectionsPanel accessToken={accessToken} canChange={view.can_change} /><ModelsPanel accessToken={accessToken} canChange={view.can_change} /><p className="shared-muted-copy">{empty}</p></> : section === "overview" ? <OverviewSection accessToken={accessToken} onChanged={onReload} view={view} /> : <EmptyState description={empty} icon={SECTION_LABELS[section].icon} title="Nothing here yet" />}
   </section>;
 }
 

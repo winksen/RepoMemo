@@ -12,6 +12,7 @@ import { getCairnSetup, prepareSharedCairnBrief } from "../../lib/sharedApi";
 import { showToast } from "../../components/ui/toast";
 import { apiMessage, formatTime } from "../format";
 import { RefreshButton, useSystemData } from "../system/shared";
+import { ChooseAi } from "./ChooseAi";
 import { LocalModelsOffer } from "./LocalModelsOffer";
 import { formatNumber } from "../../lib/locale";
 
@@ -35,7 +36,7 @@ const STATE_LABELS: Record<string, string> = {
  * Where CAIRN's brief is in each workspace (V0.9.160): not started, being written, waiting for review, approved, rejected or failed.
  * A brief that waits for review opens in the review dialog; what it says is never in the table.
  */
-export function SetupPanel({ accessToken, canChange }: { accessToken: string; canChange: boolean }) {
+export function SetupPanel({ accessToken, canChange, onOpenModels }: { accessToken: string; canChange: boolean; onOpenModels?: () => void }) {
   const [rows, isLoading, reload] = useSystemData(cairnAdminKeys.setup(), () => getCairnSetup(accessToken), { failure: "The setup overview could not be loaded.", refreshMs: (data) => (data?.some((row) => row.state === "preparing") ? 3000 : false) });
   const [reviewing, setReviewing] = useState<{ id: string; name: string } | null>(null);
   const waiting = (rows ?? []).filter((row) => row.state === "ready" || row.draft_state === "ready").length;
@@ -48,7 +49,7 @@ export function SetupPanel({ accessToken, canChange }: { accessToken: string; ca
       showToast("error", apiMessage(error, "A new brief could not be started."));
     }
   }
-  return <>{canChange ? <LocalModelsOffer accessToken={accessToken} /> : null}<section className="shared-settings-group">
+  return <>{canChange ? <><LocalModelsOffer accessToken={accessToken} /><ChooseAi accessToken={accessToken} onOpenModels={onOpenModels} /></> : null}<section className="shared-settings-group">
     <PanelHeading actions={<RefreshButton isLoading={isLoading} onClick={() => void reload()} />} description={rows ? `${waiting} ${waiting === 1 ? "brief waits" : "briefs wait"} for review` : "Loading"} icon={ListChecks} title="CAIRN's brief of each workspace" />
     {rows ? rows.length ? <Table className="rm-dense-table">
       <thead><tr><th scope="col">Organization</th><th scope="col">Workspace</th><th scope="col">Brief</th><th scope="col">Updated</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
