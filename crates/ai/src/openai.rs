@@ -132,7 +132,8 @@ impl OpenAiCompatibleProvider {
                 leave_out(&mut body, setting);
             }
         }
-        // Each turn leaves one setting out, so it ends.
+        // Each turn leaves one setting out or waits, and the waits have an end.
+        let mut waited = 0;
         loop {
             let response = self
                 .request(reqwest::Method::POST, path)
@@ -143,6 +144,15 @@ impl OpenAiCompatibleProvider {
             match checked(response, action).await {
                 Ok(response) => return Ok(response),
                 Err(error) => {
+                    let busy = error
+                        .downcast_ref::<ProviderHttpError>()
+                        .filter(|_| gpt::is_gpt(&self.base_url));
+                    if let Some(wait) = busy.and_then(|busy| crate::claude::pause(busy, waited)) {
+                        tracing::info!(seconds = wait, "OpenAI is busy; asking again after a pause");
+                        tokio::time::sleep(Duration::from_secs(wait)).await;
+                        waited += wait;
+                        continue;
+                    }
                     let Some(setting) = refused_setting(&body, &error) else {
                         return Err(error);
                     };

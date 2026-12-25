@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.13 (any AI provider)
 
-> **Current:** `V0.13.37` (2026-12-25) · **Next:** the first 🔜 row below
+> **Current:** `V0.13.38` (2026-12-25) · **Next:** the first 🔜 row below
 
 > **Theme:** A person, a team or a company connects the AI they already pay for, sees what leaves and what it costs, and gets the same CAIRN from every one of them · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -63,7 +63,7 @@
 | **V0.13.35** | 🧪 2026-12-25 | DL. GPT | 🔧 | GPT: reused prompt parts | Keep the stable start first and record cached tokens | Usage shows them |
 | **V0.13.36** | 🧪 2026-12-25 | DL. GPT | 🔧 | GPT: streaming | Read its events. Narrowed: the chat shows an answer when it is whole, for every provider | A long reply is not lost to a silent connection and a cut stream ends cleanly |
 | **V0.13.37** | 🧪 2026-12-25 | DL. GPT | 🔧 | GPT: refusals and filters | Show a refusal or a filtered answer as what it is | Neither is an empty bubble |
-| **V0.13.38** | 🔜 | DL. GPT | 🔧 | GPT: limits | Read its limit headers and pace a run to them | Indexing never uses up what chat needs |
+| **V0.13.38** | 🧪 2026-12-25 | DL. GPT | 🔧 | GPT: limits | Wait for the time it names when it is busy. Narrowed: chat and indexing are not yet given shares of a limit | A run goes on after a short wait |
 | **V0.13.39** | 🔜 | DL. GPT | 🔧 | GPT: organization and project | Send them when a key needs them | Such a key works with one more field |
 | **V0.13.40** | 🔜 | DL. GPT | 🔧 | GPT: older style kept | Keep Chat Completions for every compatible server | No existing connection changes |
 | **V0.13.41** | 🔜 | DK. Claude | 🔧 | Claude: PDF pages | Send the pages themselves when a question is about a scan or a drawing | A question on a scanned page is answered with its page |

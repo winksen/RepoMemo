@@ -203,7 +203,7 @@ fn room(count: u64, window: u64) -> Result<u64> {
 const LONGEST_WAIT: u64 = 60;
 
 /// How long to wait before asking again, or `None` when that would not help: a spent budget is also a 429, and names no time.
-fn pause(error: &ProviderHttpError, waited: u64) -> Option<u64> {
+pub(crate) fn pause(error: &ProviderHttpError, waited: u64) -> Option<u64> {
     let wait = match (error.status, error.wait) {
         (429 | 503 | 529, Some(seconds)) => seconds.max(1),
         (503 | 529, None) => (waited * 2).max(2),
