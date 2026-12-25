@@ -1416,10 +1416,8 @@ impl RepoMemoCore {
         let provider = provider_from_settings(settings)?;
         let search_query = agent::follow_up_query(&request.question, history);
         let mut warnings = Vec::new();
-        let semantic_configured = self
-            .embedding_provider_for_workspace(&request.workspace_id)
-            .await?
-            .is_some();
+        let embedding_settings = self.embedding_provider_for_workspace(&request.workspace_id).await?;
+        let semantic_configured = embedding_settings.is_some();
         let query_embedding = match self
             .query_embedding(&request.workspace_id, Some(provider_id), &search_query)
             .await
@@ -1489,7 +1487,39 @@ impl RepoMemoCore {
                 .iter()
                 .map(|result| format!("{} ({})\n{}", result.title, result.path, passage(result)))
                 .collect::<Vec<_>>();
-            match provider.rerank(search_query.clone(), listing).await {
+            // The provider of the vectors has these passages already, so a model it has for ranking them comes first (V0.13.65).
+            let mut order = None;
+            if let Some(settings) = embedding_settings.filter(repomemo_ai::has_reranker) {
+                if self
+                    .organization_budget_allows(&request.workspace_id, &settings)
+                    .await?
+                {
+                    let characters = listing.iter().map(|text| text.chars().count()).sum();
+                    match provider_from_settings(settings)?
+                        .rerank(search_query.clone(), listing.clone())
+                        .await
+                    {
+                        Ok(ranking) => {
+                            self.storage
+                                .record_ai_tokens(
+                                    &request.workspace_id,
+                                    "embedding",
+                                    embeddings::estimated_tokens(characters),
+                                )
+                                .await?;
+                            order = Some(ranking);
+                        }
+                        Err(error) => {
+                            tracing::warn!(error = %error, "The reranker failed; the text model ranks instead")
+                        }
+                    }
+                }
+            }
+            let order = match order {
+                Some(order) => Ok(order),
+                None => provider.rerank(search_query.clone(), listing).await,
+            };
+            match order {
                 Ok(order) => {
                     let mut slots = ranked.into_iter().map(Some).collect::<Vec<_>>();
                     ranked = order

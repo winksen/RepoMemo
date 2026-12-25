@@ -1464,6 +1464,12 @@ impl AiProvider for ConfiguredProvider {
     }
 }
 
+/// Whether this provider has a model made for ranking passages (V0.13.65).
+pub fn has_reranker(settings: &ProviderSettings) -> bool {
+    settings.provider_type == "openai_compatible"
+        && openai::reranker(settings.base_url.as_deref().unwrap_or_default()).is_some()
+}
+
 /// The model and the length of its vectors, for one written `text-embedding-3-large@1024` (V0.13.64). The length is part of the name, so
 /// vectors of another length are another model's to everything that stores or compares them, and are made again.
 pub(crate) fn vector_length(model: &str) -> (&str, Option<u32>) {

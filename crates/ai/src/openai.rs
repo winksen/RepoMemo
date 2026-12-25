@@ -198,6 +198,38 @@ impl OpenAiCompatibleProvider {
     }
 }
 
+/// The endpoint and the model that rank passages at a provider that has them (V0.13.65).
+/// shortcut: one model per provider, a setting when someone wants another.
+pub(crate) fn reranker(base_url: &str) -> Option<(&'static str, &'static str)> {
+    let known = [
+        (
+            "https://api.cohere.",
+            "https://api.cohere.com/v2/rerank",
+            "rerank-v5.0-pro",
+        ),
+        ("https://api.voyageai.com/", "/rerank", "rerank-3"),
+        ("https://api.jina.ai/", "/rerank", "jina-reranker-v3.5"),
+    ];
+    let found = known.into_iter().find(|(host, ..)| base_url.starts_with(host))?;
+    Some((found.1, found.2))
+}
+
+/// The passages of a ranking, best first. Voyage calls the list `data`, the others `results`.
+fn ranking(body: &Value, count: usize) -> Result<Vec<usize>> {
+    let rows = body["results"].as_array().or_else(|| body["data"].as_array());
+    let mut rows = rows
+        .context("the provider returned no ranking")?
+        .iter()
+        .filter_map(|row| Some((row["index"].as_u64()? as usize, row["relevance_score"].as_f64()?)))
+        .filter(|(index, _)| *index < count)
+        .collect::<Vec<_>>();
+    if rows.is_empty() {
+        bail!("the provider returned an empty ranking")
+    }
+    rows.sort_by(|one, other| other.1.total_cmp(&one.1));
+    Ok(rows.into_iter().map(|(index, _)| index).collect())
+}
+
 /// Where vectors are asked for and with what, with the length the model's name asks for.
 fn embedding_request(base_url: &str, model: &str, texts: Vec<String>, is_query: bool) -> (&'static str, Value) {
     let (model, length) = crate::vector_length(model);
@@ -373,7 +405,15 @@ impl AiProvider for OpenAiCompatibleProvider {
     }
 
     async fn rerank(&self, query: String, candidates: Vec<String>) -> Result<Vec<usize>> {
-        llm_rerank(self, &query, &candidates).await
+        let Some((path, model)) = reranker(&self.base_url) else {
+            return llm_rerank(self, &query, &candidates).await;
+        };
+        let body = json!({ "model": model, "query": query, "documents": candidates });
+        let response = self
+            .post(path, body, "The provider could not rank the passages")
+            .await?;
+        let body: Value = read_json(response, "the provider returned an invalid ranking").await?;
+        ranking(&body, candidates.len())
     }
 
     async fn analyze_image(&self, request: ImageAnalysisRequest) -> Result<String> {
@@ -651,6 +691,16 @@ mod tests {
         assert_eq!(ask(voyage, "voyage-4@256", true).1["output_dimension"], 256);
         let cohere = json!({ "embeddings": { "float": [[0.5, 1.0]] } });
         assert_eq!(parse_embeddings(&cohere).unwrap(), vec![vec![0.5, 1.0]]);
+    }
+
+    #[test]
+    fn a_ranking_is_read_from_every_provider_that_has_one() {
+        let rows = json!([{ "index": 0, "relevance_score": 0.2 }, { "index": 2, "relevance_score": 0.9 }, { "index": 9, "relevance_score": 1.0 }]);
+        assert_eq!(super::ranking(&json!({ "results": rows }), 3).unwrap(), [2, 0]);
+        assert_eq!(super::ranking(&json!({ "data": rows }), 3).unwrap(), [2, 0]);
+        assert!(super::ranking(&json!({}), 3).is_err());
+        assert!(super::reranker("https://api.voyageai.com/v1").is_some());
+        assert!(super::reranker("https://api.openai.com/v1").is_none());
     }
 
     #[test]

@@ -43,7 +43,7 @@ The dashboard search covers every workspace you can read. Each workspace is sear
 
 1. **Retrieve.** RepoMemo finds the best matching passages with the search above. This step uses no generation.
 2. **Stop if there is nothing.** If no passage matches, the answer is *"Indexed context is insufficient"* and **the AI is not called**. Nothing is invented.
-3. **Generate.** Otherwise the question and *only those passages* go to the workspace's text provider, which is told to answer from them alone. The best passages may be re-ranked by AI first.
+3. **Generate.** Otherwise the question and *only those passages* go to the workspace's text provider, which is told to answer from them alone. The best passages may be re-ranked by AI first: by the reranking model of Cohere, Voyage or Jina when the workspace's embedding model is theirs (V0.13.65), otherwise by the text model.
 4. **Return** the answer, labelled as AI-generated, with numbered **citations** that match the `[1]`, `[2]` markers in the text, and any **warnings**, for example that only keyword retrieval could be used.
 
 **Example.** *"Why did we choose SQLite?"* retrieves the decision record and two design notes. The answer says SQLite was chosen for single-node simplicity `[1]` and that Postgres is a later option `[2]`. `[1]` opens `docs/decisions/0004…` at the cited lines. If the records had never been uploaded, the answer would be *"Indexed context is insufficient"*.
