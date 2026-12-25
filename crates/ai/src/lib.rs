@@ -1077,6 +1077,12 @@ async fn checked(response: reqwest::Response, action: &str) -> Result<reqwest::R
         .headers()
         .get("retry-after")
         .and_then(|seconds| seconds.to_str().ok()?.parse::<u64>().ok());
+    // The number the provider's support asks for.
+    let asked_as = ["request-id", "x-request-id", "apim-request-id", "x-generation-id"]
+        .iter()
+        .find_map(|name| response.headers().get(*name)?.to_str().ok())
+        .map(|number| number.chars().take(100).collect::<String>())
+        .unwrap_or_default();
     // The provider's own words stay in the server log: they come from
     // whatever the configured address answers with, and nobody asked for
     // them to be shown to whoever triggered the call (review H2).
@@ -1089,22 +1095,52 @@ async fn checked(response: reqwest::Response, action: &str) -> Result<reqwest::R
         .and_then(|value| error_message(&value))
         .unwrap_or_else(|| body.trim().chars().take(300).collect::<String>());
     let wait = wait.or_else(|| named_wait(&detail));
-    tracing::warn!(status = status.as_u16(), detail = %detail, "{action}");
-    let hint = match status.as_u16() {
+    tracing::warn!(status = status.as_u16(), detail = %detail, request = %asked_as, "{action}");
+    let meant = meant_status(status.as_u16(), &body);
+    let hint = match meant {
         429 | 529 if wait.is_some() => &format!(" The provider is busy and asked to wait {} seconds.", wait.unwrap_or_default()),
         401 => " Check the API key of the connection.",
         403 => " The key was taken, but it may not use this model.",
-        402 => " The provider account has run out of credits.",
+        402 => " The account at the provider has no credit left. Add some there, or choose another model.",
+        413 => " The question and what goes with it are too long for this model. Start a new chat, or choose a model with a larger context.",
         404 => " Check the model id; on OpenRouter also check the privacy settings, which can rule out every provider for a model.",
         429 => " The provider is rate limiting requests; try again shortly.",
+        500..=599 => " The provider has a problem of its own. Try again in a few minutes, or choose another model.",
         300..=399 => " The provider answered with a redirect, which is not followed; enter the final address as the base URL.",
         _ => "",
     };
     Err(anyhow::Error::new(ProviderHttpError {
         detail,
         wait,
-        ..ProviderHttpError::new(status.as_u16(), format!("{action} (HTTP {}).{hint}", status.as_u16()))
+        ..ProviderHttpError::new(meant, format!("{action} (HTTP {}).{hint}", status.as_u16()))
     }))
+}
+
+/// The status a refusal would have if all providers used them alike (V0.13.56): OpenAI answers 429 for an account without credit and Claude
+/// 400, and a request that is too long is a 400 like any other.
+fn meant_status(status: u16, body: &str) -> u16 {
+    if !(400..500).contains(&status) {
+        return status;
+    }
+    let body = body.to_lowercase();
+    let says = |marks: &[&str]| marks.iter().any(|mark| body.contains(mark));
+    if says(&[
+        "insufficient_quota",
+        "credit balance is too low",
+        "insufficient balance",
+    ]) {
+        return 402;
+    }
+    let too_long = [
+        "context_length_exceeded",
+        "maximum context length",
+        "prompt is too long",
+        "exceeds the maximum number of tokens",
+    ];
+    if status == 400 && says(&too_long) {
+        return 413;
+    }
+    status
 }
 
 /// The seconds a provider asks for in its words, as Gemini does, which sends no header: `Please retry in 12.5s`.
@@ -1940,6 +1976,26 @@ ok",
         assert_eq!(named_wait("You have no credit left."), None);
         let gemini = json!([{ "error": { "code": 400, "message": "Bad request." } }]);
         assert_eq!(error_message(&gemini).as_deref(), Some("Bad request"));
+    }
+
+    #[test]
+    fn a_refusal_means_the_same_from_every_provider() {
+        let meant = super::meant_status;
+        assert_eq!(meant(429, r#"{"error":{"code":"insufficient_quota"}}"#), 402);
+        assert_eq!(
+            meant(400, r#"{"error":{"message":"Your credit balance is too low"}}"#),
+            402
+        );
+        assert_eq!(
+            meant(429, r#"{"error":{"message":"You exceeded your current quota"}}"#),
+            429
+        );
+        assert_eq!(meant(400, r#"{"error":{"code":"context_length_exceeded"}}"#), 413);
+        assert_eq!(
+            meant(400, r#"{"error":{"message":"temperature is not supported"}}"#),
+            400
+        );
+        assert_eq!(meant(503, "maximum context length"), 503);
     }
 
     #[test]

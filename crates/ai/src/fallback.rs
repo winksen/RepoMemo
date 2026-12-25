@@ -12,10 +12,11 @@ use serde_json::Value;
 
 use crate::{AiProvider, ChatRequest, ChatResponse, GenerateRequest, ImageAnalysisRequest, ProviderHttpError};
 
-/// Whether an error is the kind a second model can answer: the request timed out, or the server answered `5xx` or `429`.
+/// Whether an error is the kind a second model can answer: the request timed out, or the server answered `5xx` or `429`, or the account
+/// there has no credit left.
 pub fn is_fallback_error(error: &anyhow::Error) -> bool {
     if let Some(http) = error.downcast_ref::<ProviderHttpError>() {
-        return http.status == 429 || (500..=599).contains(&http.status);
+        return matches!(http.status, 402 | 429) || (500..=599).contains(&http.status);
     }
     error
         .chain()
@@ -27,6 +28,7 @@ pub fn is_fallback_error(error: &anyhow::Error) -> bool {
 fn reason_of(error: &anyhow::Error) -> String {
     match error.downcast_ref::<ProviderHttpError>() {
         Some(http) if http.status == 429 => "was rate limited".to_owned(),
+        Some(http) if http.status == 402 => "has no credit left at its provider".to_owned(),
         Some(http) => format!("answered with a server error (HTTP {})", http.status),
         None => "did not answer in time".to_owned(),
     }
@@ -139,10 +141,10 @@ mod tests {
 
     #[test]
     fn only_a_timeout_a_server_error_or_a_rate_limit_is_answered_by_a_fallback() {
-        for status in [429, 500, 502, 503, 599] {
+        for status in [402, 429, 500, 502, 503, 599] {
             assert!(is_fallback_error(&http(status)), "{status}");
         }
-        for status in [400, 401, 402, 403, 404, 422] {
+        for status in [400, 401, 403, 404, 413, 422] {
             assert!(!is_fallback_error(&http(status)), "{status}");
         }
         assert!(!is_fallback_error(&anyhow::anyhow!("an invalid reply")));
