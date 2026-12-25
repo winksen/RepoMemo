@@ -9,7 +9,7 @@ import { Button } from "../../components/ui/button";
 import { Checkbox } from "../../components/ui/checkbox";
 import { ConfirmDialog } from "../../components/ui/confirm-dialog";
 import { Dialog, DialogCancel } from "../../components/ui/dialog";
-import { Dropdown } from "../../components/ui/dropdown";
+import { Combobox } from "../../components/ui/combobox";
 import { EmptyState } from "../../components/ui/empty-state";
 import { Field } from "../../components/ui/field";
 import { ICON_SIZE } from "../../components/ui/icon";
@@ -24,7 +24,7 @@ import { PROVIDERS, providerAt } from "../../lib/providers";
 
 /** The providers of the shared list, then any other address. An OpenAI-compatible one is a connection at the provider's own address. */
 const LISTED = PROVIDERS.filter((provider) => provider.kind === "openai_compatible");
-const CHOICES = [...PROVIDERS.map((provider) => ({ label: provider.name, value: provider.id })), { label: "Other (OpenAI-compatible)", value: "openai_compatible" }];
+const CHOICES = [...PROVIDERS.map((provider) => ({ description: `${provider.place === "cloud" ? "Cloud" : "Local"} · run by ${provider.runs}`, label: provider.name, value: provider.id })), { description: "Another provider or a server of yours, by its address", label: "Other (OpenAI-compatible)", value: "openai_compatible" }];
 
 interface Draft {
   id: string | null;
@@ -122,7 +122,7 @@ export function ConnectionsPanel({ accessToken, canChange }: { accessToken: stri
     </Table> : <EmptyState description={canChange ? "Add the server CAIRN's models run on: Ollama on a machine of yours, or Claude, GPT, Gemini, Kimi and others with a key." : "A CAIRN administrator adds them."} icon={<Plugs size={25} />} title="No connection yet" /> : isLoading ? <SkeletonTable label="Loading the connections" /> : null}
     <Dialog description="The address must be on a host the server allows. The key is never shown again." footer={<><DialogCancel onClick={() => setDraft(null)} /><Button busy={isBusy} disabled={!draft?.name.trim()} type="submit" variant="main">{draft?.id ? "Save connection" : "Add connection"}</Button></>} onClose={() => setDraft(null)} onSubmit={() => void save()} open={Boolean(draft)} title={draft?.id ? "Edit connection" : "Add connection"}>
       {draft ? <>
-        <Field label="Provider"><Dropdown aria-label="Provider" disabled={Boolean(draft.id)} onValueChange={(value) => setDraft(withProvider(draft, value))} options={CHOICES} value={providerOf(draft)} /></Field>
+        <Field label="Provider"><Combobox aria-label="Provider" disabled={Boolean(draft.id)} emptyLabel="No provider has that name. Choose Other for its address." onValueChange={(value) => setDraft(withProvider(draft, value))} options={CHOICES} value={providerOf(draft)} /></Field>
         <Field label="Name"><Input autoComplete="off" onChange={(event) => setDraft({ ...draft, name: event.target.value })} value={draft.name} /></Field>
         <Field hint={draft.kind === "ollama" ? "Leave empty for the Ollama on this machine." : draft.kind === "openrouter" ? "Leave empty for openrouter.ai." : "For example https://api.example.com/v1."} label="Address"><Input autoComplete="off" onChange={(event) => setDraft({ ...draft, baseUrl: event.target.value })} value={draft.baseUrl} /></Field>
         <Field hint={draft.hadKey ? "A key is saved. Leave empty to keep it, or enter a new one. It is only sent to the address it was saved for." : "Sent only to this address."} label="API key"><Input autoComplete="off" onChange={(event) => setDraft({ ...draft, apiKey: event.target.value })} type="password" value={draft.apiKey} /></Field>
