@@ -63,6 +63,8 @@ You need a key from the provider; most ask for billing to be set up first. The p
   RepoMemo does not send.
 - **Claude is reached through its OpenAI-compatible address,** which Anthropic offers mainly for testing and which has no prompt caching.
   A connection to Claude's own API is planned for 0.13.
+- **Names.** RepoMemo names a provider only to say where a connection goes. It shows no logos, changes no name and is not made, checked
+  or endorsed by any of them; each name belongs to its owner.
 - **Another provider** with an OpenAI-compatible API: pick **Other (OpenAI-compatible)**, enter its address, and have the server's operator
   add the host to [`REPOMEMO_AI_ALLOWED_HOSTS`](DEVELOPMENT_COMMANDS.md).
 
