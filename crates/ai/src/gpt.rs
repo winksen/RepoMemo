@@ -133,12 +133,19 @@ pub(crate) fn refused_picture(mime_type: &str) -> Option<String> {
         .then(|| format!("GPT reads JPEG, PNG, GIF and WebP pictures, and this one is {mime_type}."))
 }
 
+/// OpenAI keeps the start of a prompt by itself for a while; what it still had is a part of `input_tokens`.
 fn usage_of(usage: &Value) -> Option<Usage> {
-    let count = |name: &str| usage[name].as_u64().unwrap_or_default().min(u64::from(u32::MAX)) as u32;
+    let count = |path: &str| {
+        usage
+            .pointer(path)
+            .and_then(Value::as_u64)
+            .unwrap_or_default()
+            .min(u64::from(u32::MAX)) as u32
+    };
     usage.is_object().then(|| Usage {
-        input_tokens: count("input_tokens"),
-        output_tokens: count("output_tokens"),
-        cached_tokens: 0,
+        input_tokens: count("/input_tokens"),
+        output_tokens: count("/output_tokens"),
+        cached_tokens: count("/input_tokens_details/cached_tokens"),
     })
 }
 
@@ -266,11 +273,12 @@ mod tests {
             { "type": "reasoning", "summary": [] },
             { "type": "message", "content": [{ "type": "output_text", "text": "Let me look." }] },
             { "type": "function_call", "call_id": "c1", "name": "read", "arguments": "{\"path\":\"a\"}" },
-        ], "usage": { "input_tokens": 9, "output_tokens": 4 } });
+        ], "usage": { "input_tokens": 9, "output_tokens": 4, "input_tokens_details": { "cached_tokens": 6 } } });
         let response = response_of(&answer);
         assert_eq!(response.content, "Let me look.");
         assert_eq!(response.tool_calls[0].arguments, json!({ "path": "a" }));
-        assert_eq!(response.usage.unwrap().input_tokens, 9);
+        let usage = response.usage.unwrap();
+        assert_eq!((usage.input_tokens, usage.cached_tokens), (9, 6));
         answer["status"] = json!("incomplete");
         assert!(response_of(&answer).tool_calls.is_empty());
     }
