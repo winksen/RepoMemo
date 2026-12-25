@@ -1035,6 +1035,11 @@ export interface CairnModel {
 /** A model a connection's server offers, and the purposes it is already in the catalog for. */
 export interface AvailableCairnModel {
   model_id: string;
+  /** What the server says of it; null where it does not say. */
+  context_tokens: number | null;
+  tools: boolean | null;
+  pictures: boolean | null;
+  reasoning: boolean | null;
   added_for: string[];
 }
 

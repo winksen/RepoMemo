@@ -332,7 +332,7 @@ export function findCairnModels(accessToken: string, connectionId: string): Prom
   return request<AvailableCairnModel[]>(`/v1/cairn/connections/${encodeURIComponent(connectionId)}/available-models`, {}, accessToken);
 }
 
-export function addCairnModel(accessToken: string, input: { connection_id: string; model_id: string; purpose: string; display_name?: string }): Promise<CairnModel> {
+export function addCairnModel(accessToken: string, input: { connection_id: string; model_id: string; purpose: string; display_name?: string; tool_mode?: string; context_tokens?: number; vision?: boolean }): Promise<CairnModel> {
   return request<CairnModel>("/v1/cairn/models", { method: "POST", body: JSON.stringify(input) }, accessToken);
 }
 

@@ -56,17 +56,55 @@ pub fn is_cloud_connection(kind: &str, base_url: Option<&str>) -> bool {
     is_cloud_endpoint(kind, base_url)
 }
 
-/// The identifiers of the models a server lists, or `None` for one that does not list them.
+/// A model as a server lists it, with what the server says it can do; `None` where it does not say (V0.13.8).
+#[derive(Debug, Clone, Default, PartialEq, Serialize)]
+pub struct ListedModel {
+    pub id: String,
+    pub context_tokens: Option<u32>,
+    pub tools: Option<bool>,
+    pub pictures: Option<bool>,
+    pub reasoning: Option<bool>,
+}
+
+/// Reads an entry under the names providers use: Claude and Mistral a `capabilities` object, OpenRouter the parameters and kinds of
+/// input it takes, Kimi flags of their own.
+fn listed_model(entry: &Value) -> Option<ListedModel> {
+    let has = |list: &Value, name: &str| {
+        let list = list.as_array()?;
+        Some(list.iter().any(|item| item.as_str() == Some(name)))
+    };
+    let flag = |paths: &[&str]| paths.iter().find_map(|path| entry.pointer(path)?.as_bool());
+    let parameters = &entry["supported_parameters"];
+    Some(ListedModel {
+        id: entry["id"].as_str().or_else(|| entry["name"].as_str())?.to_owned(),
+        context_tokens: crate::openai::entry_context(entry),
+        tools: flag(&["/capabilities/function_calling"]).or_else(|| has(parameters, "tools")),
+        pictures: flag(&[
+            "/capabilities/image_input/supported",
+            "/capabilities/vision",
+            "/supports_image_in",
+        ])
+        .or_else(|| has(&entry["architecture"]["input_modalities"], "image")),
+        reasoning: flag(&[
+            "/capabilities/thinking/supported",
+            "/capabilities/reasoning",
+            "/supports_reasoning",
+        ])
+        .or_else(|| has(parameters, "reasoning")),
+    })
+}
+
+/// The models a server lists, or `None` for one that does not list them.
 async fn listed_models(
     client: &reqwest::Client,
     kind: &str,
     base_url: &str,
     key: Option<&str>,
-) -> Result<(u16, Option<Vec<String>>)> {
-    let path = if kind == "ollama" {
-        "/api/tags"
+) -> Result<(u16, Option<Vec<ListedModel>>)> {
+    let (path, list) = if kind == "ollama" {
+        ("/api/tags", "models")
     } else {
-        crate::openai::models_path(base_url)
+        (crate::openai::models_path(base_url), "data")
     };
     let mut request = client.get(format!("{base_url}{path}"));
     if let Some(key) = key {
@@ -78,22 +116,11 @@ async fn listed_models(
         return Ok((status, None));
     }
     let body: Value = read_json(response, "invalid model list").await?;
-    let ids = if kind == "ollama" {
-        body["models"].as_array().map(|entries| {
-            entries
-                .iter()
-                .filter_map(|entry| entry["name"].as_str().map(str::to_owned))
-                .collect::<Vec<_>>()
-        })
-    } else {
-        body["data"].as_array().map(|entries| {
-            entries
-                .iter()
-                .filter_map(|entry| entry["id"].as_str().map(str::to_owned))
-                .collect::<Vec<_>>()
-        })
-    };
-    Ok((status, ids))
+    let models = body[list].as_array();
+    Ok((
+        status,
+        models.map(|entries| entries.iter().filter_map(listed_model).collect()),
+    ))
 }
 
 /// Reaches a server and, with a key, tries it. A server that cannot be reached is a report, not an error.
@@ -153,6 +180,40 @@ mod tests {
     use super::*;
 
     #[test]
+    fn abilities_are_read_as_each_provider_writes_them() {
+        let read = |entry: Value| listed_model(&entry).unwrap();
+        let claude = read(
+            serde_json::json!({ "id": "c", "max_input_tokens": 1_000_000, "capabilities": {
+            "image_input": { "supported": true }, "thinking": { "supported": true } } }),
+        );
+        assert_eq!((claude.context_tokens, claude.pictures), (Some(1_000_000), Some(true)));
+        assert_eq!(
+            (claude.reasoning, claude.tools),
+            (Some(true), None),
+            "it does not say tools"
+        );
+        let router = read(
+            serde_json::json!({ "id": "o", "context_length": 32000, "supported_parameters": ["tools"],
+            "architecture": { "input_modalities": ["text"] } }),
+        );
+        assert_eq!(
+            (router.tools, router.pictures, router.reasoning),
+            (Some(true), Some(false), Some(false))
+        );
+        let mistral = read(serde_json::json!({ "id": "m", "max_context_length": 128000,
+            "capabilities": { "function_calling": true, "vision": false } }));
+        assert_eq!((mistral.tools, mistral.pictures), (Some(true), Some(false)));
+        let plain = read(serde_json::json!({ "name": "qwen3:8b" }));
+        assert_eq!(
+            plain,
+            ListedModel {
+                id: "qwen3:8b".to_owned(),
+                ..Default::default()
+            }
+        );
+    }
+
+    #[test]
     fn a_connection_takes_the_default_address_of_its_kind_and_refuses_what_a_provider_refuses() {
         assert_eq!(connection_base_url("ollama", None).unwrap(), "http://127.0.0.1:11434");
         assert_eq!(
@@ -199,7 +260,11 @@ mod tests {
 
 /// The models a server offers, by the name it knows them by (V0.9.77). A server that does not list its models, or cannot be reached,
 /// is an error with a message that says so.
-pub async fn list_connection_models(kind: &str, base_url: Option<&str>, api_key: Option<&str>) -> Result<Vec<String>> {
+pub async fn list_connection_models(
+    kind: &str,
+    base_url: Option<&str>,
+    api_key: Option<&str>,
+) -> Result<Vec<ListedModel>> {
     let base_url = connection_base_url(kind, base_url)?;
     let key = api_key.map(str::trim).filter(|key| !key.is_empty());
     let client = provider_client(Duration::from_secs(20))?;
@@ -215,8 +280,8 @@ pub async fn list_connection_models(kind: &str, base_url: Option<&str>, api_key:
     }
     let mut ids =
         ids.ok_or_else(|| anyhow::anyhow!("The server does not list its models; add one by the name it knows it by."))?;
-    ids.sort();
-    ids.dedup();
+    ids.sort_by(|left, right| left.id.cmp(&right.id));
+    ids.dedup_by(|left, right| left.id == right.id);
     Ok(ids)
 }
 

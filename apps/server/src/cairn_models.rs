@@ -67,6 +67,11 @@ pub(crate) struct ChangeModelRequest {
 #[derive(Debug, Serialize)]
 pub(crate) struct AvailableModel {
     model_id: String,
+    context_tokens: Option<u32>,
+    /// Whether it takes tools and pictures and reasons, where the server says.
+    tools: Option<bool>,
+    pictures: Option<bool>,
+    reasoning: Option<bool>,
     /// The purposes the model is already in the catalog for, on this connection.
     added_for: Vec<String>,
 }
@@ -244,13 +249,17 @@ pub(crate) async fn available_models(
         .map_err(map_storage_error)?;
     Ok(Json(
         ids.into_iter()
-            .map(|model_id| AvailableModel {
+            .map(|listed| AvailableModel {
                 added_for: added
                     .iter()
-                    .filter(|model| model.model_id == model_id)
+                    .filter(|model| model.model_id == listed.id)
                     .map(|model| model.purpose.clone())
                     .collect(),
-                model_id,
+                model_id: listed.id,
+                context_tokens: listed.context_tokens,
+                tools: listed.tools,
+                pictures: listed.pictures,
+                reasoning: listed.reasoning,
             })
             .collect(),
     ))

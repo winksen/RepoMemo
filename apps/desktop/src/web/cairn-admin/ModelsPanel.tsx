@@ -39,6 +39,9 @@ const TOOL_LABELS: Record<string, string> = Object.fromEntries(TOOL_MODES.map((m
 /** `Answer: yes. Tools: yes. Pictures: no.` */
 const testedLine = (checks: CairnModelTest["checks"]) => checks.map((check) => `${check.name[0].toUpperCase()}${check.name.slice(1)}: ${check.works ? "yes" : "no"}.`).join(" ");
 
+/** What the server says a model can do: `1,000,000 tokens · tools · pictures`. */
+const abilities = (model: AvailableCairnModel) => [model.context_tokens ? `${formatNumber(model.context_tokens)} tokens` : "", model.tools ? "tools" : "", model.pictures ? "pictures" : "", model.reasoning ? "reasoning" : ""].filter(Boolean).join(" · ");
+
 interface Draft { model: CairnModel; displayName: string; toolMode: string; contextTokens: string; vision: boolean; enabled: boolean; fallbackId: string }
 
 const NO_FALLBACK = "none";
@@ -141,8 +144,9 @@ function FindModels({ accessToken, connection, onAdded, onClose }: { accessToken
 
   async function add(modelId: string) {
     setBusy(modelId);
+    const listed = available?.find((model) => model.model_id === modelId);
     try {
-      await addCairnModel(accessToken, { connection_id: connection.id, model_id: modelId, purpose });
+      await addCairnModel(accessToken, { connection_id: connection.id, model_id: modelId, purpose, context_tokens: listed?.context_tokens ?? undefined, vision: listed?.pictures ?? undefined, tool_mode: listed?.tools && purpose === "text" ? "native" : undefined });
       setAdded((current) => new Set(current).add(`${modelId}:${purpose}`));
       showToast("success", `${modelId} was added as a ${purpose} model. Test it to fill its tools and context size.`);
       onAdded();
@@ -154,11 +158,12 @@ function FindModels({ accessToken, connection, onAdded, onClose }: { accessToken
     <Field label="Add as"><Dropdown aria-label="What the added model is for" onValueChange={setPurpose} options={PURPOSES} value={purpose} /></Field>
     <Field label="Filter"><Input autoComplete="off" onChange={(event) => setFilter(event.target.value)} placeholder="Part of a model's name" value={filter} /></Field>
     {available ? shown.length ? <Table className="rm-dense-table">
-      <thead><tr><th scope="col">Model</th><th scope="col">In the catalog for</th><th scope="col"><span className="sr-only">Add</span></th></tr></thead>
+      <thead><tr><th scope="col">Model</th><th scope="col">It can</th><th scope="col">In the catalog for</th><th scope="col"><span className="sr-only">Add</span></th></tr></thead>
       <tbody>{shown.map((model) => {
         const already = model.added_for.includes(purpose) || added.has(`${model.model_id}:${purpose}`);
         return <tr key={model.model_id}>
           <th scope="row"><code>{model.model_id}</code></th>
+          <td>{abilities(model) || <span className="shared-muted-copy">Not said</span>}</td>
           <td>{model.added_for.length ? model.added_for.join(", ") : <span className="shared-muted-copy">Nothing yet</span>}</td>
           <td><Button busy={busy === model.model_id} disabled={already} onClick={() => void add(model.model_id)} type="button" variant="secondary">{already ? "Added" : "Add"}</Button></td>
         </tr>;

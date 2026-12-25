@@ -167,13 +167,19 @@ pub(crate) fn parse_embeddings(body: &Value) -> Result<Vec<Vec<f32>>> {
     Ok(rows.into_iter().map(|(_, vector)| vector).collect())
 }
 
-/// The model's window when the server lists one: OpenAI-style lists rarely do, vLLM calls it
-/// `max_model_len`, Claude `max_input_tokens`, others `context_length` or `context_window`.
+/// The model's window when the server lists one.
 pub(crate) fn context_length(models: &Value, model: &str) -> Option<u32> {
-    let entry = models["data"]
-        .as_array()?
-        .iter()
-        .find(|entry| entry["id"].as_str().is_some_and(|id| is_model(id, model)))?;
+    let entries = models["data"].as_array()?;
+    entry_context(
+        entries
+            .iter()
+            .find(|entry| entry["id"].as_str().is_some_and(|id| is_model(id, model)))?,
+    )
+}
+
+/// The window of an entry of a model list: OpenAI-style lists rarely have it, vLLM calls it `max_model_len`, Claude
+/// `max_input_tokens`, others `context_length` or `context_window`.
+pub(crate) fn entry_context(entry: &Value) -> Option<u32> {
     [
         "context_length",
         "max_model_len",

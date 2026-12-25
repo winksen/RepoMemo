@@ -17,7 +17,7 @@ mod secrets;
 
 pub use catalog::{
     connection_base_url, is_cloud_connection, list_connection_models, probe_connection, test_catalog_model,
-    ConnectionReport, ModelCheck, ModelReport,
+    ConnectionReport, ListedModel, ModelCheck, ModelReport,
 };
 pub use chat::*;
 use chat::{ollama_chat_body, ollama_chat_response, openrouter_chat_body, openrouter_chat_response};
