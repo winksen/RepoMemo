@@ -19,13 +19,13 @@ async function choose(name: RegExp) {
   fireEvent.click(await screen.findByRole("option", { name }));
 }
 
-it("fills in a cloud provider's name and address, and forgets the key and confirmation when another is chosen", async () => {
+it("fills in a cloud provider's name and address, asks only for the key, and forgets the key and confirmation when another is chosen", async () => {
   render(<QueryClientProvider client={queryClient}><ConnectionsPanel accessToken="t" canChange /></QueryClientProvider>);
   fireEvent.click(screen.getAllByRole("button", { name: "Add connection" })[0]);
   const confirmation = () => screen.getByRole("checkbox", { name: /leaves my network/ });
 
   await choose(/Claude/);
-  expect((screen.getByLabelText("Address") as HTMLInputElement).value).toBe("https://api.anthropic.com/v1");
+  expect(screen.queryByLabelText("Address"), "the list gives it").toBeNull();
   fireEvent.change(screen.getByLabelText("API key"), { target: { value: "sk-ant" } });
   fireEvent.click(confirmation());
 

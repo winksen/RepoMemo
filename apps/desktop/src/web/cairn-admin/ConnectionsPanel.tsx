@@ -52,6 +52,11 @@ function withProvider(draft: Draft, id: string): Draft {
   return { ...draft, kind: listed?.kind ?? id, name: named ? draft.name : listed?.name ?? "", baseUrl: listed?.base_url ?? "", apiKey: "", acknowledged: false };
 }
 
+/** A listed cloud provider has one address, which the list gives; the others are asked for theirs. */
+function asksAddress(draft: Draft): boolean {
+  return providerAt(draft.kind, draft.baseUrl)?.place !== "cloud";
+}
+
 /** The connections to model servers: the first half of the model catalog (V0.9.76). The key is write-only. */
 export function ConnectionsPanel({ accessToken, canChange }: { accessToken: string; canChange: boolean }) {
   const [connections, isLoading, reload] = useSystemData<CairnConnection[]>(cairnAdminKeys.connections(), () => listCairnConnections(accessToken), { failure: "The connections could not be loaded." });
@@ -124,7 +129,7 @@ export function ConnectionsPanel({ accessToken, canChange }: { accessToken: stri
       {draft ? <>
         <Field label="Provider"><Combobox aria-label="Provider" disabled={Boolean(draft.id)} emptyLabel="No provider has that name. Choose Other for its address." onValueChange={(value) => setDraft(withProvider(draft, value))} options={CHOICES} value={providerOf(draft)} /></Field>
         <Field label="Name"><Input autoComplete="off" onChange={(event) => setDraft({ ...draft, name: event.target.value })} value={draft.name} /></Field>
-        <Field hint={draft.kind === "ollama" ? "Leave empty for the Ollama on this machine." : draft.kind === "openrouter" ? "Leave empty for openrouter.ai." : "For example https://api.example.com/v1."} label="Address"><Input autoComplete="off" onChange={(event) => setDraft({ ...draft, baseUrl: event.target.value })} value={draft.baseUrl} /></Field>
+        {asksAddress(draft) ? <Field hint={draft.kind === "ollama" ? "Leave empty for the Ollama on this machine." : "For example https://api.example.com/v1."} label="Address"><Input autoComplete="off" onChange={(event) => setDraft({ ...draft, baseUrl: event.target.value })} value={draft.baseUrl} /></Field> : null}
         <Field hint={draft.hadKey ? "A key is saved. Leave empty to keep it, or enter a new one. It is only sent to the address it was saved for." : "Sent only to this address."} label="API key"><Input autoComplete="off" onChange={(event) => setDraft({ ...draft, apiKey: event.target.value })} type="password" value={draft.apiKey} /></Field>
         <Checkbox checked={draft.enabled} label="On" onCheckedChange={(enabled) => setDraft({ ...draft, enabled })} />
         {cloud ? <Checkbox checked={draft.acknowledged} description="Needed before a connection at this address can be on." label="What CAIRN sends to this address leaves my network" onCheckedChange={(acknowledged) => setDraft({ ...draft, acknowledged })} /> : null}
