@@ -943,6 +943,10 @@ async fn checked(response: reqwest::Response, action: &str) -> Result<reqwest::R
     if status.is_success() {
         return Ok(response);
     }
+    let wait = response
+        .headers()
+        .get("retry-after")
+        .and_then(|seconds| seconds.to_str().ok()?.parse::<u64>().ok());
     // The provider's own words stay in the server log: they come from
     // whatever the configured address answers with, and nobody asked for
     // them to be shown to whoever triggered the call (review H2).
@@ -956,6 +960,7 @@ async fn checked(response: reqwest::Response, action: &str) -> Result<reqwest::R
         .unwrap_or_else(|| body.trim().chars().take(300).collect::<String>());
     tracing::warn!(status = status.as_u16(), detail = %detail, "{action}");
     let hint = match status.as_u16() {
+        429 | 529 if wait.is_some() => &format!(" The provider is busy and asked to wait {} seconds.", wait.unwrap_or_default()),
         401 => " Check the API key of the connection.",
         403 => " The key was taken, but it may not use this model.",
         402 => " The provider account has run out of credits.",
@@ -966,6 +971,7 @@ async fn checked(response: reqwest::Response, action: &str) -> Result<reqwest::R
     };
     Err(anyhow::Error::new(ProviderHttpError {
         detail,
+        wait,
         ..ProviderHttpError::new(status.as_u16(), format!("{action} (HTTP {}).{hint}", status.as_u16()))
     }))
 }
@@ -976,6 +982,8 @@ async fn checked(response: reqwest::Response, action: &str) -> Result<reqwest::R
 pub struct ProviderHttpError {
     pub status: u16,
     message: String,
+    /// How many seconds the provider asked to be left alone, when it said.
+    pub(crate) wait: Option<u64>,
     /// The provider's own words, read only to tell which setting it refuses. Never shown: `Display` leaves them out.
     pub(crate) detail: String,
 }
@@ -985,6 +993,7 @@ impl ProviderHttpError {
         Self {
             status,
             message,
+            wait: None,
             detail: String::new(),
         }
     }

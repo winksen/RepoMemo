@@ -106,10 +106,30 @@ impl ClaudeProvider {
         model
     }
 
+    /// Asks, and asks again when Claude is busy, after the time it names.
     async fn message(&self, body: &Value, action: &str) -> Result<Value> {
         let mut body = body.clone();
         body["stream"] = json!(true);
-        let request = self.request(reqwest::Method::POST, "/messages").json(&body);
+        let mut waited = 0;
+        loop {
+            let error = match self.streamed(&body, action).await {
+                Err(error) => error,
+                whole => return whole,
+            };
+            let Some(wait) = error
+                .downcast_ref::<ProviderHttpError>()
+                .and_then(|error| pause(error, waited))
+            else {
+                return Err(error);
+            };
+            tracing::info!(seconds = wait, "Claude is busy; asking again after a pause");
+            tokio::time::sleep(Duration::from_secs(wait)).await;
+            waited += wait;
+        }
+    }
+
+    async fn streamed(&self, body: &Value, action: &str) -> Result<Value> {
+        let request = self.request(reqwest::Method::POST, "/messages").json(body);
         let response = request.send().await.context("could not reach Claude")?;
         let mut response = checked(response, action).await?;
         let mut reply = Reply::default();
@@ -123,6 +143,20 @@ impl ClaudeProvider {
         }
         reply.whole()
     }
+}
+
+/// The longest a request waits for a busy provider, all its pauses together; after that the fallback model answers, or the person
+/// is told how long to wait.
+const LONGEST_WAIT: u64 = 60;
+
+/// How long to wait before asking again, or `None` when that would not help: a spent budget is also a 429, and names no time.
+fn pause(error: &ProviderHttpError, waited: u64) -> Option<u64> {
+    let wait = match (error.status, error.wait) {
+        (429 | 503 | 529, Some(seconds)) => seconds.max(1),
+        (503 | 529, None) => (waited * 2).max(2),
+        _ => return None,
+    };
+    (waited + wait <= LONGEST_WAIT).then_some(wait)
 }
 
 /// A reply put together from the parts it arrives in (V0.13.22). A long one would otherwise leave the connection silent for minutes,
@@ -707,6 +741,22 @@ mod tests {
         assert!(matches!(ended("refusal"), Some(Ending::Refused)));
         assert!(matches!(ended("max_tokens"), Some(Ending::CutOff)));
         assert!(ended("end_turn").is_none() && ended("tool_use").is_none());
+    }
+
+    #[test]
+    fn a_busy_hour_is_waited_for_and_a_spent_budget_is_not() {
+        let busy = |status: u16, wait: Option<u64>| ProviderHttpError {
+            wait,
+            ..ProviderHttpError::new(status, String::new())
+        };
+        assert_eq!(pause(&busy(429, Some(12)), 0), Some(12));
+        assert_eq!(pause(&busy(429, Some(12)), 50), None, "it has waited long enough");
+        assert_eq!(pause(&busy(429, None), 0), None);
+        assert_eq!(
+            (pause(&busy(529, None), 0), pause(&busy(529, None), 2)),
+            (Some(2), Some(4))
+        );
+        assert_eq!(pause(&busy(400, Some(1)), 0), None);
     }
 
     #[test]
