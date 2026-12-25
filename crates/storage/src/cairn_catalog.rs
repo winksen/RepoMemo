@@ -355,7 +355,8 @@ impl StorageEngine {
             None => None,
         };
         let saved = self.db.write(
-            "UPDATE cairn_connections SET name = ?1, base_url = ?2, api_key_sealed = ?3, locality = ?4, enabled = ?5,
+            "UPDATE cairn_connections SET cloud_acknowledged_at = CASE WHEN base_url = ?2 THEN cloud_acknowledged_at END,
+               cloud_acknowledged_by = CASE WHEN base_url = ?2 THEN cloud_acknowledged_by END, name = ?1, base_url = ?2, api_key_sealed = ?3, locality = ?4, enabled = ?5,
                version = version + 1, updated_at = ?6, updated_by = ?7, key_workspace = ?10
              WHERE id = ?8 AND version = ?9",
         )
@@ -1111,6 +1112,24 @@ mod acknowledgement_tests {
             .unwrap();
         assert!(confirmed.is_usable());
         assert_eq!(confirmed.cloud_acknowledged_by.as_deref(), Some(actor.as_str()));
+        // An old confirmation never covers a new destination, on or off (V0.13.74).
+        let change = |base_url: &str| CairnConnectionChange {
+            name: "cloud".to_owned(),
+            base_url: base_url.to_owned(),
+            api_key: None,
+            key_workspace: None,
+            locality: "cloud".to_owned(),
+            enabled: false,
+        };
+        let mut version = confirmed.version;
+        for (address, kept) in [("https://cloud.example", true), ("https://other.example", false)] {
+            let saved = storage.update_cairn_connection(&cloud.id, version, change(address), &actor);
+            let CairnSaved::Saved(saved) = saved.await.unwrap() else {
+                panic!("the version is current");
+            };
+            assert_eq!(saved.cloud_acknowledged_at.is_some(), kept, "{address}");
+            version = saved.version;
+        }
         let withdrawn = storage
             .set_cairn_connection_acknowledgement(&cloud.id, false, &actor)
             .await

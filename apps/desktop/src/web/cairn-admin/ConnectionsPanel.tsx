@@ -161,7 +161,7 @@ export function ConnectionsPanel({ accessToken, canChange }: { accessToken: stri
       {draft ? <>
         <Field label="Provider"><Combobox aria-label="Provider" disabled={Boolean(draft.id)} emptyLabel="No provider has that name. Choose Other for its address." onValueChange={(value) => setDraft(withProvider(draft, value))} options={CHOICES} value={providerOf(draft)} /></Field>
         <Field label="Name"><Input autoComplete="off" onChange={(event) => setDraft({ ...draft, name: event.target.value })} value={draft.name} /></Field>
-        {asksAddress(draft) ? <Field hint={addressHint(draft)} label="Address"><Input autoComplete="off" onChange={(event) => setDraft({ ...draft, baseUrl: event.target.value })} value={draft.baseUrl} /></Field> : null}
+        {asksAddress(draft) ? <Field hint={addressHint(draft)} label="Address"><Input autoComplete="off" onChange={(event) => setDraft({ ...draft, baseUrl: event.target.value, acknowledged: false })} value={draft.baseUrl} /></Field> : null}
         <Field hint={<KeyHint draft={draft} />} label="API key"><Input autoComplete="off" onChange={(event) => setDraft({ ...draft, apiKey: event.target.value })} type="password" value={draft.apiKey} /></Field>
         {account ? <Field hint={account.hint} label={account.label}><Input autoComplete="off" onChange={(event) => setDraft({ ...draft, keyWorkspace: event.target.value })} value={draft.keyWorkspace} /></Field> : null}
         {draft.apiKey || draft.hadKey ? <Field hint="Optional. System administration reminds you a week before." label="The key ends on"><Input onChange={(event) => setDraft({ ...draft, keyEndsOn: event.target.value })} type="date" value={draft.keyEndsOn} /></Field> : null}
