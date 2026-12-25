@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.13 (any AI provider)
 
-> **Current:** `V0.13.42` (2026-12-25) · **Next:** the first 🔜 row below
+> **Current:** `V0.13.43` (2026-12-25) · **Next:** the first 🔜 row below
 
 > **Theme:** A person, a team or a company connects the AI they already pay for, sees what leaves and what it costs, and gets the same CAIRN from every one of them · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -70,7 +70,7 @@
 | **V0.13.40** | 🧪 2026-12-25 | DL. GPT | 🔧 | GPT: older style kept | Keep Chat Completions for every compatible server | No existing connection changes |
 | **V0.13.41** | 🧪 2026-12-25 | DR. The same from every provider | 🐞 | Reasoning kept in a run, for every provider | Send reasoning back with the calls it led to, as DeepSeek, Gemini and Kimi ask; it was so for Claude and GPT only | A run of several steps goes on with each of them, and another model never gets it |
 | **V0.13.42** | 🧪 2026-12-25 | DM. Gemini | 🔧 | Gemini: effort and answers in a shape | Ask for little effort in CAIRN's own small steps and hold them to their JSON shape | Both are in the request, and a model that refuses one is asked once more without it |
-| **V0.13.43** | 🔜 | DR. The same from every provider | 🔧 | Reused prompt parts, for every provider | Read how much of the prompt the provider still had, under the three names in use | The steps of a run say it for Gemini, Kimi, DeepSeek, Groq and OpenRouter too |
+| **V0.13.43** | 🧪 2026-12-25 | DR. The same from every provider | 🔧 | Reused prompt parts, for every provider | Read how much of the prompt the provider still had, under the three names in use | The steps of a run say it for Gemini, Kimi, DeepSeek, Groq and OpenRouter too |
 | **V0.13.44** | 🔜 | DR. The same from every provider | 🔧 | Why an answer stopped, for every provider | Say that a filter stopped an answer or that it was cut off | No empty or half answer without its reason |
 | **V0.13.45** | 🔜 | DR. The same from every provider | 🔧 | Waiting that behaves, for every cloud provider | Wait for the time a busy provider names, a minute at most, before the fallback | A new account's low limit slows a run instead of failing it |
 | **V0.13.46** | 🔜 | DM. Gemini | 🔒 | Gemini: free and paid keys | Say that a free key lets Google use what is sent | The warning stands beside the confirmation before the key is on |

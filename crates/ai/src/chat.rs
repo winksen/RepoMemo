@@ -380,7 +380,18 @@ pub(crate) fn openrouter_chat_response(model: &str, body: &Value) -> ChatRespons
             .trim()
             .to_owned(),
         tool_calls: parse_tool_calls(body.pointer("/choices/0/message/tool_calls")),
-        usage: usage_from(count("prompt_tokens"), count("completion_tokens")),
+        usage: usage_from(count("prompt_tokens"), count("completion_tokens")).map(|usage| Usage {
+            // As most providers name it, then Kimi and DeepSeek.
+            cached_tokens: [
+                "prompt_tokens_details/cached_tokens",
+                "cached_tokens",
+                "prompt_cache_hit_tokens",
+            ]
+            .into_iter()
+            .find_map(count)
+            .unwrap_or_default(),
+            ..usage
+        }),
         written: openai_written(model, &body["choices"][0]["message"]),
     }
 }
@@ -912,6 +923,25 @@ mod tests {
         assert_eq!(body["reasoning_effort"], "low");
         assert_eq!(body["response_format"]["json_schema"]["schema"], shape);
         assert_eq!(body["response_format"]["json_schema"]["strict"], true);
+    }
+
+    #[test]
+    fn reused_tokens_are_read_under_each_name() {
+        let cached = |extra: Value| {
+            let mut usage = json!({ "prompt_tokens": 9, "completion_tokens": 1 });
+            usage
+                .as_object_mut()
+                .unwrap()
+                .extend(extra.as_object().unwrap().clone());
+            openrouter_chat_response("m", &json!({ "usage": usage }))
+                .usage
+                .unwrap()
+                .cached_tokens
+        };
+        assert_eq!(cached(json!({ "prompt_tokens_details": { "cached_tokens": 6 } })), 6);
+        assert_eq!(cached(json!({ "cached_tokens": 5 })), 5);
+        assert_eq!(cached(json!({ "prompt_cache_hit_tokens": 4 })), 4);
+        assert_eq!(cached(json!({ "prompt_tokens_details": null })), 0);
     }
 
     #[test]
