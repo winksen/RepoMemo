@@ -62,12 +62,18 @@ mod tests {
     #[test]
     fn the_list_reads_and_every_cloud_provider_has_an_https_host() {
         let read: Vec<ListedProvider> = serde_json::from_str(include_str!("../providers.json")).unwrap();
-        assert!(read.len() >= 9);
+        assert!(read.len() >= 23);
         for provider in read.iter().filter(|provider| provider.kind != "ollama") {
             assert!(host_and_path(&provider.base_url).is_some(), "{}", provider.id);
         }
         assert_eq!(listed_path("api.groq.com"), Some("/openai/v1"));
         assert_eq!(listed_path("api.deepseek.com"), Some(""));
+        assert_eq!(listed_path("api.z.ai"), Some("/api/paas/v4"));
+        // Two regions of one provider are two entries, since a key works in one of them.
+        assert_eq!(
+            listed_path("dashscope.aliyuncs.com"),
+            listed_path("dashscope-intl.aliyuncs.com")
+        );
         assert_eq!(listed_path("openrouter.ai"), None, "it has its own kind");
         assert!(default_allowed_hosts().iter().any(|host| host == "openrouter.ai:443"));
         assert!(!default_allowed_hosts().iter().any(|host| host == "127.0.0.1:443"));

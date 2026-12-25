@@ -21,8 +21,8 @@
   },
   {
     "id": "kimi", "name": "Kimi (Moonshot AI)", "runs": "Moonshot AI", "kind": "openai_compatible", "base_url": "https://api.moonshot.ai/v1", "place": "cloud",
-    "key_page": "https://platform.moonshot.ai/console/api-keys", "key_help": "Choose Create API key.",
-    "docs": "https://platform.moonshot.ai/docs", "tools": true, "pictures": true, "embeddings": false
+    "key_page": "https://platform.kimi.ai/console/api-keys", "key_help": "Choose Create API key.",
+    "docs": "https://platform.kimi.ai/docs", "tools": true, "pictures": true, "embeddings": false
   },
   {
     "id": "mistral", "name": "Mistral", "runs": "Mistral AI", "kind": "openai_compatible", "base_url": "https://api.mistral.ai/v1", "place": "cloud",
@@ -38,6 +38,78 @@
     "id": "groq", "name": "Groq", "runs": "Groq", "kind": "openai_compatible", "base_url": "https://api.groq.com/openai/v1", "place": "cloud",
     "key_page": "https://console.groq.com/keys", "key_help": "Choose Create API Key.", "key_starts": ["gsk_"],
     "docs": "https://console.groq.com/docs", "tools": true, "pictures": true, "embeddings": false
+  },
+  {
+    "id": "kimi-china", "name": "Kimi, China (Moonshot AI)", "runs": "Moonshot AI, in China", "kind": "openai_compatible", "base_url": "https://api.moonshot.cn/v1", "place": "cloud",
+    "key_page": "https://platform.moonshot.cn/console/api-keys", "key_help": "A key of the international platform does not work here.",
+    "caution": "What is sent goes to servers in China. Needed before a connection at this address can be on.",
+    "docs": "https://platform.moonshot.cn/docs", "tools": true, "pictures": true, "embeddings": false
+  },
+  {
+    "id": "grok", "name": "Grok (xAI)", "runs": "xAI", "kind": "openai_compatible", "base_url": "https://api.x.ai/v1", "place": "cloud",
+    "key_page": "https://console.x.ai", "key_help": "Choose API Keys, then Create API key.", "key_starts": ["xai-"],
+    "docs": "https://docs.x.ai", "tools": true, "pictures": true, "embeddings": false
+  },
+  {
+    "id": "qwen", "name": "Qwen (Alibaba Cloud)", "runs": "Alibaba Cloud, in Singapore", "kind": "openai_compatible", "base_url": "https://dashscope-intl.aliyuncs.com/compatible-mode/v1", "place": "cloud",
+    "key_page": "https://modelstudio.console.alibabacloud.com/ap-southeast-1/settings/api-key", "key_help": "A key works in its own region only: take one of Singapore.",
+    "docs": "https://www.alibabacloud.com/help/en/model-studio", "tools": true, "pictures": true, "embeddings": true
+  },
+  {
+    "id": "qwen-us", "name": "Qwen, United States (Alibaba Cloud)", "runs": "Alibaba Cloud, in the United States", "kind": "openai_compatible", "base_url": "https://dashscope-us.aliyuncs.com/compatible-mode/v1", "place": "cloud",
+    "key_page": "https://modelstudio.console.alibabacloud.com", "key_help": "A key works in its own region only: take one of Virginia.",
+    "docs": "https://www.alibabacloud.com/help/en/model-studio", "tools": true, "pictures": true, "embeddings": false
+  },
+  {
+    "id": "qwen-china", "name": "Qwen, China (Alibaba Cloud)", "runs": "Alibaba Cloud, in China", "kind": "openai_compatible", "base_url": "https://dashscope.aliyuncs.com/compatible-mode/v1", "place": "cloud",
+    "key_page": "https://bailian.console.aliyun.com", "key_help": "A key works in its own region only: take one of Beijing.",
+    "caution": "What is sent goes to servers in China. Needed before a connection at this address can be on.",
+    "docs": "https://help.aliyun.com/zh/model-studio", "tools": true, "pictures": true, "embeddings": true
+  },
+  {
+    "id": "glm", "name": "GLM (Z.ai)", "runs": "Z.ai", "kind": "openai_compatible", "base_url": "https://api.z.ai/api/paas/v4", "place": "cloud",
+    "key_page": "https://z.ai/manage-apikey/apikey-list", "key_help": "Choose Create a new API key.",
+    "docs": "https://docs.z.ai", "tools": true, "pictures": true, "embeddings": false
+  },
+  {
+    "id": "minimax", "name": "MiniMax", "runs": "MiniMax", "kind": "openai_compatible", "base_url": "https://api.minimax.io/v1", "place": "cloud",
+    "key_page": "https://platform.minimax.io/user-center/basic-information/interface-key", "key_help": "Choose Create new secret key.",
+    "docs": "https://platform.minimax.io/docs", "tools": true, "pictures": true, "embeddings": false
+  },
+  {
+    "id": "cohere", "name": "Cohere", "runs": "Cohere", "kind": "openai_compatible", "base_url": "https://api.cohere.ai/compatibility/v1", "place": "cloud",
+    "key_page": "https://dashboard.cohere.com/api-keys", "key_help": "A trial key is limited; take a production key for a team.",
+    "docs": "https://docs.cohere.com", "tools": true, "pictures": false, "embeddings": true
+  },
+  {
+    "id": "together", "name": "Together AI", "runs": "Together AI", "kind": "openai_compatible", "base_url": "https://api.together.xyz/v1", "place": "cloud",
+    "key_page": "https://api.together.ai/settings/api-keys", "key_help": "Choose Create key.",
+    "docs": "https://docs.together.ai", "tools": true, "pictures": true, "embeddings": true
+  },
+  {
+    "id": "fireworks", "name": "Fireworks AI", "runs": "Fireworks AI", "kind": "openai_compatible", "base_url": "https://api.fireworks.ai/inference/v1", "place": "cloud",
+    "key_page": "https://fireworks.ai/account/api-keys", "key_help": "Choose Create API key.", "key_starts": ["fw_"],
+    "docs": "https://docs.fireworks.ai", "tools": true, "pictures": true, "embeddings": true
+  },
+  {
+    "id": "cerebras", "name": "Cerebras", "runs": "Cerebras", "kind": "openai_compatible", "base_url": "https://api.cerebras.ai/v1", "place": "cloud",
+    "key_page": "https://cloud.cerebras.ai", "key_help": "Choose API Keys in the menu.", "key_starts": ["csk-"],
+    "docs": "https://inference-docs.cerebras.ai", "tools": true, "pictures": true, "embeddings": false
+  },
+  {
+    "id": "perplexity", "name": "Perplexity", "runs": "Perplexity", "kind": "openai_compatible", "base_url": "https://api.perplexity.ai/orchestrator/v1", "place": "cloud",
+    "key_page": "https://console.perplexity.ai/project/keys", "key_help": "Choose Create key.", "key_starts": ["pplx-"],
+    "docs": "https://docs.perplexity.ai", "tools": true, "pictures": false, "embeddings": false
+  },
+  {
+    "id": "nvidia", "name": "NVIDIA", "runs": "NVIDIA", "kind": "openai_compatible", "base_url": "https://integrate.api.nvidia.com/v1", "place": "cloud",
+    "key_page": "https://build.nvidia.com/settings/api-keys", "key_help": "Choose Generate API Key.", "key_starts": ["nvapi-"],
+    "docs": "https://docs.api.nvidia.com", "tools": true, "pictures": true, "embeddings": false
+  },
+  {
+    "id": "huggingface", "name": "Hugging Face", "runs": "Hugging Face, which passes requests on to many providers", "kind": "openai_compatible", "base_url": "https://router.huggingface.co/v1", "place": "cloud",
+    "key_page": "https://huggingface.co/settings/tokens", "key_help": "Allow the token to make calls to Inference Providers.", "key_starts": ["hf_"],
+    "docs": "https://huggingface.co/docs/inference-providers", "tools": true, "pictures": true, "embeddings": true
   },
   {
     "id": "openrouter", "name": "OpenRouter", "runs": "OpenRouter, which passes requests on to many providers", "kind": "openrouter", "base_url": "https://openrouter.ai/api/v1", "place": "cloud",

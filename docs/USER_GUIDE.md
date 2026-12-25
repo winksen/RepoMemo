@@ -627,7 +627,7 @@ Nothing goes to an AI service until a CAIRN administrator has added a connection
 |---|---|
 | **Ollama** (local) | A server you run yourself |
 | **OpenRouter** (cloud) | The OpenRouter cloud, after you explicitly confirm that excerpts leave your server |
-| **Claude, GPT, Gemini, Kimi, Mistral, DeepSeek, Groq** (cloud) | That provider, with your own key and the same explicit confirmation. [How to add one](ADMIN_GUIDE.md#use-claude-gpt-gemini-kimi-or-another-cloud-provider) |
+| **Claude, GPT, Gemini, Kimi, Mistral, DeepSeek, Groq, Grok, Qwen, GLM and ten others** (cloud) | That provider, with your own key and the same explicit confirmation. [How to add one](ADMIN_GUIDE.md#use-claude-gpt-gemini-kimi-or-another-cloud-provider) |
 | **Other, OpenAI-compatible** (any endpoint) | The address you give: another cloud provider, or a server of your own such as vLLM, LM Studio or the llama.cpp server. An address on this machine or your private network counts as local; any other needs the same explicit confirmation. The server's operator must allow the host first |
 
 Each workspace can set up three kinds of provider:

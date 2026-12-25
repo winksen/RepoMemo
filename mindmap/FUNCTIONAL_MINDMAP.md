@@ -2,7 +2,7 @@
 
 > **Audience:** product owners, new teammates, and anyone who needs to know *what RepoMemo does* without reading code.
 > **Companion:** [TECHNICAL_MINDMAP.md](TECHNICAL_MINDMAP.md) covers *how* it works, for engineers. [ROADMAP.md](ROADMAP.md) covers what has shipped and what comes next.
-> **Scope:** reflects the code at `V0.13.46` (2026-12-25). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+> **Scope:** reflects the code at `V0.13.47` (2026-12-25). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
 
 ## V0.12 — What the data foundations line added
 
@@ -1101,7 +1101,7 @@ Checks: formatted, linted and type-checked; docs:check; tests added, not run aga
 
 ## V0.9.76 — CAIRN administrators add and test connections to model servers.
 
-- **Connections.** CAIRN administrators add, change, turn off, test and delete connections to Ollama, OpenRouter and OpenAI-compatible servers on the Models section. Claude, GPT, Gemini, Kimi, Mistral, DeepSeek and Groq are chosen by name, with the address filled in (V0.12.11). The key is write-only, the address follows the same allowed hosts as a provider, and a connection that leaves the network needs a confirmation before it is on.
+- **Connections.** CAIRN administrators add, change, turn off, test and delete connections to Ollama, OpenRouter and OpenAI-compatible servers on the Models section. Claude, GPT, Gemini, Kimi, Mistral, DeepSeek, Groq, Grok, Qwen, GLM, MiniMax, Cohere, Together AI, Fireworks AI, Cerebras, Perplexity, NVIDIA and Hugging Face are chosen by name, with the address filled in (V0.12.11). The key is write-only, the address follows the same allowed hosts as a provider, and a connection that leaves the network needs a confirmation before it is on.
 
 Checks: formatted, linted and type-checked; docs:check; tests added, not run.
 

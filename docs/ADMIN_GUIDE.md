@@ -52,10 +52,24 @@ You need a key from the provider; most ask for billing to be set up first. The p
 | [Claude (Anthropic)](https://platform.claude.com/docs) | In its cloud | [Make one](https://platform.claude.com/settings/keys) | Yes | Yes | No |
 | [GPT (OpenAI)](https://platform.openai.com/docs) | In its cloud | [Make one](https://platform.openai.com/api-keys) | Yes | Yes | Yes |
 | [Gemini (Google)](https://ai.google.dev/gemini-api/docs) | In its cloud | [Make one](https://aistudio.google.com/apikey) | Yes | Yes | Yes |
-| [Kimi (Moonshot AI)](https://platform.moonshot.ai/docs) | In its cloud | [Make one](https://platform.moonshot.ai/console/api-keys) | Yes | Yes | No |
+| [Kimi (Moonshot AI)](https://platform.kimi.ai/docs) | In its cloud | [Make one](https://platform.kimi.ai/console/api-keys) | Yes | Yes | No |
 | [Mistral](https://docs.mistral.ai) | In its cloud | [Make one](https://console.mistral.ai/api-keys) | Yes | Yes | Yes |
 | [DeepSeek](https://api-docs.deepseek.com) | In its cloud | [Make one](https://platform.deepseek.com/api_keys) | Yes | No | No |
 | [Groq](https://console.groq.com/docs) | In its cloud | [Make one](https://console.groq.com/keys) | Yes | Yes | No |
+| [Kimi, China (Moonshot AI)](https://platform.moonshot.cn/docs) | In its cloud | [Make one](https://platform.moonshot.cn/console/api-keys) | Yes | Yes | No |
+| [Grok (xAI)](https://docs.x.ai) | In its cloud | [Make one](https://console.x.ai) | Yes | Yes | No |
+| [Qwen (Alibaba Cloud)](https://www.alibabacloud.com/help/en/model-studio) | In its cloud | [Make one](https://modelstudio.console.alibabacloud.com/ap-southeast-1/settings/api-key) | Yes | Yes | Yes |
+| [Qwen, United States (Alibaba Cloud)](https://www.alibabacloud.com/help/en/model-studio) | In its cloud | [Make one](https://modelstudio.console.alibabacloud.com) | Yes | Yes | No |
+| [Qwen, China (Alibaba Cloud)](https://help.aliyun.com/zh/model-studio) | In its cloud | [Make one](https://bailian.console.aliyun.com) | Yes | Yes | Yes |
+| [GLM (Z.ai)](https://docs.z.ai) | In its cloud | [Make one](https://z.ai/manage-apikey/apikey-list) | Yes | Yes | No |
+| [MiniMax](https://platform.minimax.io/docs) | In its cloud | [Make one](https://platform.minimax.io/user-center/basic-information/interface-key) | Yes | Yes | No |
+| [Cohere](https://docs.cohere.com) | In its cloud | [Make one](https://dashboard.cohere.com/api-keys) | Yes | No | Yes |
+| [Together AI](https://docs.together.ai) | In its cloud | [Make one](https://api.together.ai/settings/api-keys) | Yes | Yes | Yes |
+| [Fireworks AI](https://docs.fireworks.ai) | In its cloud | [Make one](https://fireworks.ai/account/api-keys) | Yes | Yes | Yes |
+| [Cerebras](https://inference-docs.cerebras.ai) | In its cloud | [Make one](https://cloud.cerebras.ai) | Yes | Yes | No |
+| [Perplexity](https://docs.perplexity.ai) | In its cloud | [Make one](https://console.perplexity.ai/project/keys) | Yes | No | No |
+| [NVIDIA](https://docs.api.nvidia.com) | In its cloud | [Make one](https://build.nvidia.com/settings/api-keys) | Yes | Yes | No |
+| [Hugging Face](https://huggingface.co/docs/inference-providers) | In its cloud | [Make one](https://huggingface.co/settings/tokens) | Yes | Yes | Yes |
 | [OpenRouter](https://openrouter.ai/docs) | In its cloud | [Make one](https://openrouter.ai/settings/keys) | Yes | Yes | Yes |
 <!-- /providers -->
 
