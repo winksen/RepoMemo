@@ -43,6 +43,7 @@ New here? Start with the [README](../README.md) to choose how to run RepoMemo.
 | Day-to-day procedures: health, logs, jobs, backup, restore, upgrade, rollback | [Operator runbook](RUNBOOK.md) |
 | Run on PostgreSQL: set it up, move to it, recover to a chosen minute | [RepoMemo on PostgreSQL](POSTGRESQL.md) |
 | The command console | [Admin console](../mindmap/technical/admin-console.md) |
+| Describe the use of cloud AI for a data protection review | [Cloud AI and data protection](DATA_PROTECTION.md) |
 | Rotate secrets, manage tokens and sessions, TLS, proxies, audit | [Security administration](SECURITY_ADMIN.md) |
 | Team access, identity rollout and pending validation | [Team access](TEAM_ACCESS.md) |
 | Run team access day to day: setup order, joiners and leavers, recovery drills, limits | [Team access operating guide](TEAM_ACCESS_OPERATIONS.md) |
