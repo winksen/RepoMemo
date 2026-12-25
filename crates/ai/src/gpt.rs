@@ -1,0 +1,158 @@
+//! GPT through OpenAI's own API, the Responses API (V0.13.28): its reasoning models do not take tools and reasoning together in the older
+//! Chat Completions. Only connections to OpenAI itself speak it; every other server keeps the older style of `openai.rs`, whose
+//! client, address checks and error messages are used here too.
+
+use serde_json::{json, Value};
+
+use crate::{ChatRequest, ChatResponse, ChatRole, ToolCall, Usage};
+
+/// Whether an address is OpenAI's own, one of its regions included (`eu.api.openai.com`).
+pub(crate) fn is_gpt(base_url: &str) -> bool {
+    let host = base_url
+        .trim()
+        .strip_prefix("https://")
+        .and_then(|rest| rest.split('/').next());
+    host.is_some_and(|host| host == "api.openai.com" || host.ends_with(".api.openai.com"))
+}
+
+/// A request: the conversation goes with each, and OpenAI is asked to keep none of it.
+pub(crate) fn asking(model: &str, input: Value) -> Value {
+    json!({ "model": model, "input": input, "store": false })
+}
+
+/// The conversation in the API's shape: the system text apart, and a call and its result as items of their own.
+pub(crate) fn body_of(model: &str, request: &ChatRequest) -> Value {
+    let mut system: Vec<&str> = Vec::new();
+    let mut input: Vec<Value> = Vec::new();
+    for message in &request.messages {
+        match message.role {
+            ChatRole::System => system.push(&message.content),
+            ChatRole::User => input.push(json!({ "role": "user", "content": message.content })),
+            ChatRole::Tool => input.push(json!({
+                "type": "function_call_output", "call_id": message.tool_call_id, "output": message.content,
+            })),
+            ChatRole::Assistant => {
+                if !message.content.trim().is_empty() {
+                    input.push(json!({ "role": "assistant", "content": message.content }));
+                }
+                input.extend(message.tool_calls.iter().map(|call| {
+                    let arguments = call.arguments.to_string();
+                    json!({ "type": "function_call", "call_id": call.id, "name": call.name, "arguments": arguments })
+                }));
+            }
+        }
+    }
+    let mut body = asking(model, Value::Array(input));
+    if !system.is_empty() {
+        body["instructions"] = json!(system.join("\n\n"));
+    }
+    if !request.tools.is_empty() {
+        let tools = request.tools.iter().map(|tool| {
+            // Left out, OpenAI would make every argument required.
+            json!({ "type": "function", "name": tool.name, "description": tool.description,
+                "parameters": tool.parameters, "strict": false })
+        });
+        body["tools"] = tools.collect();
+    }
+    body
+}
+
+/// A reply that was cut off can end inside a call, so none of its calls is run.
+pub(crate) fn response_of(answer: &Value) -> ChatResponse {
+    let whole = answer["status"] == "completed";
+    let mut response = ChatResponse::text("");
+    for item in answer["output"].as_array().into_iter().flatten() {
+        match item["type"].as_str() {
+            Some("message") => {
+                for part in item["content"].as_array().into_iter().flatten() {
+                    response.content.push_str(part["text"].as_str().unwrap_or_default());
+                }
+            }
+            Some("function_call") if whole => response.tool_calls.push(ToolCall {
+                id: item["call_id"].as_str().unwrap_or_default().to_owned(),
+                name: item["name"].as_str().unwrap_or_default().to_owned(),
+                arguments: serde_json::from_str(item["arguments"].as_str().unwrap_or_default()).unwrap_or(json!({})),
+            }),
+            _ => {}
+        }
+    }
+    response.content = response.content.trim().to_owned();
+    response.usage = usage_of(&answer["usage"]);
+    response
+}
+
+fn usage_of(usage: &Value) -> Option<Usage> {
+    let count = |name: &str| usage[name].as_u64().unwrap_or_default().min(u64::from(u32::MAX)) as u32;
+    usage.is_object().then(|| Usage {
+        input_tokens: count("input_tokens"),
+        output_tokens: count("output_tokens"),
+        cached_tokens: 0,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{ChatMessage, ToolSpec};
+
+    fn asked(messages: Vec<ChatMessage>) -> ChatRequest {
+        let read = ToolSpec {
+            name: "read".to_owned(),
+            description: "Reads a file.".to_owned(),
+            parameters: json!({ "type": "object", "properties": { "path": { "type": "string" } } }),
+        };
+        ChatRequest {
+            messages,
+            tools: vec![read],
+            options: json!({ "temperature": 0.2 }),
+        }
+    }
+
+    fn turn() -> Vec<ChatMessage> {
+        let call = ToolCall {
+            id: "c1".to_owned(),
+            name: "read".to_owned(),
+            arguments: json!({ "path": "a" }),
+        };
+        vec![
+            ChatMessage::new(ChatRole::System, "Be brief."),
+            ChatMessage::new(ChatRole::User, "What does a say?"),
+            ChatMessage::assistant_calls("", vec![call]),
+            ChatMessage::tool_result("c1", "one"),
+        ]
+    }
+
+    #[test]
+    fn a_chat_with_tools_is_sent_in_the_shape_of_the_responses_api() {
+        let body = body_of("gpt-x", &asked(turn()));
+        assert_eq!(body["instructions"], "Be brief.");
+        assert_eq!(
+            body["input"],
+            json!([
+                { "role": "user", "content": "What does a say?" },
+                { "type": "function_call", "call_id": "c1", "name": "read", "arguments": "{\"path\":\"a\"}" },
+                { "type": "function_call_output", "call_id": "c1", "output": "one" },
+            ])
+        );
+        assert_eq!(
+            body["tools"][0]["name"], "read",
+            "the tool is flat, not under `function`"
+        );
+        assert!(body.get("temperature").is_none(), "its reasoning models refuse one");
+    }
+
+    #[test]
+    fn a_reply_gives_its_text_and_calls_and_a_cut_one_no_calls() {
+        let mut answer = json!({ "status": "completed", "output": [
+            { "type": "reasoning", "summary": [] },
+            { "type": "message", "content": [{ "type": "output_text", "text": "Let me look." }] },
+            { "type": "function_call", "call_id": "c1", "name": "read", "arguments": "{\"path\":\"a\"}" },
+        ], "usage": { "input_tokens": 9, "output_tokens": 4 } });
+        let response = response_of(&answer);
+        assert_eq!(response.content, "Let me look.");
+        assert_eq!(response.tool_calls[0].arguments, json!({ "path": "a" }));
+        assert_eq!(response.usage.unwrap().input_tokens, 9);
+        answer["status"] = json!("incomplete");
+        assert!(response_of(&answer).tool_calls.is_empty());
+    }
+}

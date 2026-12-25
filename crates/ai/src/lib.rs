@@ -12,6 +12,7 @@ mod catalog;
 mod chat;
 mod claude;
 mod fallback;
+mod gpt;
 mod openai;
 mod providers;
 mod secrets;

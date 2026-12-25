@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.13 (any AI provider)
 
-> **Current:** `V0.13.27` (2026-12-25) · **Next:** the first 🔜 row below
+> **Current:** `V0.13.28` (2026-12-25) · **Next:** the first 🔜 row below
 
 > **Theme:** A person, a team or a company connects the AI they already pay for, sees what leaves and what it costs, and gets the same CAIRN from every one of them · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -8,7 +8,7 @@
 
 **Status:** proposed on 2026-12-23. One commit per row, named `v0.13.N Title`. Read the code before building a row: if its *done when* already holds, mark it dropped and say so. Split a row that is too large and renumber only unshipped rows. Each built row sets the product version to its own number and updates the changelog, this index, the roadmap and the guides in the same commit.
 
-**Tracks:** DJ. One list of providers (V0.13.1 to V0.13.12) · DK. Claude (V0.13.13 to V0.13.30) · DL. GPT (V0.13.31 to V0.13.44) · DM. Gemini (V0.13.45 to V0.13.56) · DN. Kimi (V0.13.57 to V0.13.63) · DO. More providers (V0.13.64 to V0.13.80) · DP. Company clouds (V0.13.81 to V0.13.93) · DQ. Servers you run (V0.13.94 to V0.13.103) · DR. The same from every provider (V0.13.104 to V0.13.123) · DS. Embeddings, reranking and speech (V0.13.124 to V0.13.137) · DT. Keys (V0.13.138 to V0.13.149) · DU. What leaves, and who decides (V0.13.150 to V0.13.165) · DV. What it costs (V0.13.166 to V0.13.178) · DW. Choosing a model (V0.13.179 to V0.13.189) · DX. Set up in minutes (V0.13.190 to V0.13.199) · DY. Proven (V0.13.200 to V0.13.208) · DZ. Closing (V0.13.209 to V0.13.211).
+**Tracks:** DJ. One list of providers (V0.13.1 to V0.13.12) · DK. Claude (V0.13.13 to V0.13.27, V0.13.41 to V0.13.43) · DL. GPT (V0.13.28 to V0.13.40, V0.13.44) · DM. Gemini (V0.13.45 to V0.13.56) · DN. Kimi (V0.13.57 to V0.13.63) · DO. More providers (V0.13.64 to V0.13.80) · DP. Company clouds (V0.13.81 to V0.13.93) · DQ. Servers you run (V0.13.94 to V0.13.103) · DR. The same from every provider (V0.13.104 to V0.13.123) · DS. Embeddings, reranking and speech (V0.13.124 to V0.13.137) · DT. Keys (V0.13.138 to V0.13.149) · DU. What leaves, and who decides (V0.13.150 to V0.13.165) · DV. What it costs (V0.13.166 to V0.13.178) · DW. Choosing a model (V0.13.179 to V0.13.189) · DX. Set up in minutes (V0.13.190 to V0.13.199) · DY. Proven (V0.13.200 to V0.13.208) · DZ. Closing (V0.13.209 to V0.13.211).
 
 **What 0.12 left:** its rows are built and wait for [the walkthrough](technical/walkthrough-0.12.md); nothing of it holds up this line.
 
@@ -53,23 +53,23 @@
 | **V0.13.25** | 🧪 2026-12-25 | DK. Claude | 🔧 | Claude: count before sending | Ask for the exact token count when a prompt is near the limit | No request is refused for size |
 | **V0.13.26** | 🧪 2026-12-25 | DK. Claude | 🔧 | Claude: model list | Read limits and abilities from its models endpoint | A new model appears with the right context size |
 | **V0.13.27** | 🧪 2026-12-25 | DK. Claude | 🔧 | Claude: workspace keys | Send the workspace a key needs when it is scoped to an organization | Such a key works with one more field |
-| **V0.13.28** | 🔜 | DK. Claude | 🔧 | Claude: PDF pages | Send the pages themselves when a question is about a scan or a drawing | A question on a scanned page is answered with its page |
-| **V0.13.29** | 🔜 | DK. Claude | 🔧 | Claude: citations | Map its citations to passages when evidence is sent as documents | Each points to the same line CAIRN's own would |
-| **V0.13.30** | 🔜 | DK. Claude | 🔧 | Claude: work without hurry | Use batches for file briefs and digests when nobody waits | A night of briefs costs half and arrives by morning |
-| **V0.13.31** | 🔜 | DL. GPT | ✨ | GPT: the Responses API | Speak the Responses API for OpenAI's own models | Reasoning and tools work together, which Chat Completions no longer allows on new models |
-| **V0.13.32** | 🔜 | DL. GPT | 🔧 | GPT: state kept here | Send the conversation each time and ask the provider not to store it | No run depends on a conversation kept elsewhere |
-| **V0.13.33** | 🔜 | DL. GPT | 🔧 | GPT: reasoning kept in a run | Return the encrypted reasoning items while a tool loop goes on | Quality of long runs holds without provider storage |
-| **V0.13.34** | 🔜 | DL. GPT | 🔧 | GPT: tools with strict arguments | Mark tool schemas strict where they qualify | Arguments always match the schema |
-| **V0.13.35** | 🔜 | DL. GPT | 🔧 | GPT: effort and length | Map quick, normal and careful to its reasoning and length settings | The run records which was used |
-| **V0.13.36** | 🔜 | DL. GPT | 🔧 | GPT: answers in a shape | Use its structured output for proposals and briefs | No repair step is needed |
-| **V0.13.37** | 🔜 | DL. GPT | 🔧 | GPT: pictures and pages | Send pictures and PDF pages within its limits | A scan is answered with its page |
-| **V0.13.38** | 🔜 | DL. GPT | 🔧 | GPT: reused prompt parts | Keep the stable start first and record cached tokens | Usage shows them |
-| **V0.13.39** | 🔜 | DL. GPT | 🔧 | GPT: streaming | Read its events for text and tool calls | Words appear at once and a cut stream ends cleanly |
-| **V0.13.40** | 🔜 | DL. GPT | 🔧 | GPT: refusals and filters | Show a refusal or a filtered answer as what it is | Neither is an empty bubble |
-| **V0.13.41** | 🔜 | DL. GPT | 🔧 | GPT: limits | Read its limit headers and pace a run to them | Indexing never uses up what chat needs |
-| **V0.13.42** | 🔜 | DL. GPT | 🔧 | GPT: organization and project | Send them when a key needs them | Such a key works with one more field |
-| **V0.13.43** | 🔜 | DL. GPT | 🔧 | GPT: work without hurry | Use its batch or flexible tier for background work | The cost of a night of briefs falls and is recorded |
-| **V0.13.44** | 🔜 | DL. GPT | 🔧 | GPT: older style kept | Keep Chat Completions for every compatible server | No existing connection changes |
+| **V0.13.28** | 🧪 2026-12-25 | DL. GPT | ✨ | GPT: the Responses API | Speak the Responses API for OpenAI's own models | Reasoning and tools work together, which Chat Completions no longer allows on new models |
+| **V0.13.29** | 🔜 | DL. GPT | 🔧 | GPT: state kept here | Send the conversation each time and ask the provider not to store it | No run depends on a conversation kept elsewhere |
+| **V0.13.30** | 🔜 | DL. GPT | 🔧 | GPT: reasoning kept in a run | Return the encrypted reasoning items while a tool loop goes on | Quality of long runs holds without provider storage |
+| **V0.13.31** | 🔜 | DL. GPT | 🔧 | GPT: tools with strict arguments | Mark tool schemas strict where they qualify | Arguments always match the schema |
+| **V0.13.32** | 🔜 | DL. GPT | 🔧 | GPT: effort and length | Map quick, normal and careful to its reasoning and length settings | The run records which was used |
+| **V0.13.33** | 🔜 | DL. GPT | 🔧 | GPT: answers in a shape | Use its structured output for proposals and briefs | No repair step is needed |
+| **V0.13.34** | 🔜 | DL. GPT | 🔧 | GPT: pictures and pages | Send pictures and PDF pages within its limits | A scan is answered with its page |
+| **V0.13.35** | 🔜 | DL. GPT | 🔧 | GPT: reused prompt parts | Keep the stable start first and record cached tokens | Usage shows them |
+| **V0.13.36** | 🔜 | DL. GPT | 🔧 | GPT: streaming | Read its events for text and tool calls | Words appear at once and a cut stream ends cleanly |
+| **V0.13.37** | 🔜 | DL. GPT | 🔧 | GPT: refusals and filters | Show a refusal or a filtered answer as what it is | Neither is an empty bubble |
+| **V0.13.38** | 🔜 | DL. GPT | 🔧 | GPT: limits | Read its limit headers and pace a run to them | Indexing never uses up what chat needs |
+| **V0.13.39** | 🔜 | DL. GPT | 🔧 | GPT: organization and project | Send them when a key needs them | Such a key works with one more field |
+| **V0.13.40** | 🔜 | DL. GPT | 🔧 | GPT: older style kept | Keep Chat Completions for every compatible server | No existing connection changes |
+| **V0.13.41** | 🔜 | DK. Claude | 🔧 | Claude: PDF pages | Send the pages themselves when a question is about a scan or a drawing | A question on a scanned page is answered with its page |
+| **V0.13.42** | 🔜 | DK. Claude | 🔧 | Claude: citations | Map its citations to passages when evidence is sent as documents | Each points to the same line CAIRN's own would |
+| **V0.13.43** | 🔜 | DK. Claude | 🔧 | Claude: work without hurry | Use batches for file briefs and digests when nobody waits | A night of briefs costs half and arrives by morning |
+| **V0.13.44** | 🔜 | DL. GPT | 🔧 | GPT: work without hurry | Use its batch or flexible tier for background work | The cost of a night of briefs falls and is recorded |
 | **V0.13.45** | 🔜 | DM. Gemini | 🔧 | Gemini: preset | Connect with a key through its compatible address | Chat, tools and embeddings pass the contract test |
 | **V0.13.46** | 🔜 | DM. Gemini | 📘 | Gemini: compatible or its own | Run CAIRN's evaluation on the compatible address and record tool use over many turns | The choice is written with its figures |
 | **V0.13.47** | 🔜 | DM. Gemini | ✨ | Gemini: its own adapter | Speak its native API if the evaluation shows the compatible one is worse | The evaluation gains what the decision says, or the row is dropped |

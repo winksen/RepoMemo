@@ -68,6 +68,7 @@ What a provider offers also depends on the model: **Test** says what the one you
 - **Claude keys** belong to one workspace of the Claude Console, or to the whole organization. For the second kind, enter the ID of the
   workspace to use, which starts with `wrkspc_`, in the connection's *Workspace ID* (V0.13.27).
 - **Claude is reached through its own API** (the Messages API) since V0.13.13. A connection made before needs no change.
+- **GPT is reached through the Responses API** at OpenAI's own address since V0.13.28. Other servers that speak the OpenAI style keep the older one.
 - **Names.** RepoMemo names a provider only to say where a connection goes. It shows no logos, changes no name and is not made, checked
   or endorsed by any of them; each name belongs to its owner.
 - **Another provider** with an OpenAI-compatible API: pick **Other (OpenAI-compatible)**, enter its address, and have the server's operator

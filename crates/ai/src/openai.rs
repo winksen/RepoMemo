@@ -16,7 +16,7 @@ use crate::{
     unreachable_result, validate_settings, AiProvider, ChatRequest, ChatResponse, GenerateRequest,
     ImageAnalysisRequest, ProviderHttpError,
 };
-use crate::{openrouter_chat_body, openrouter_chat_response};
+use crate::{gpt, openrouter_chat_body, openrouter_chat_response};
 
 /// The path OpenAI-compatible servers put their API under.
 pub(crate) const OPENAI_COMPATIBLE_PATH: &str = "/v1";
@@ -71,6 +71,9 @@ pub struct OpenAiCompatibleProvider {
 impl OpenAiCompatibleProvider {
     pub fn from_settings(settings: ProviderSettings) -> Result<Self> {
         validate_settings(&settings)?;
+        // A model that reasons first takes longer than one that does not.
+        let own = settings.base_url.as_deref().is_some_and(gpt::is_gpt);
+        let patience = Duration::from_secs(if own { 300 } else { 90 });
         let api_key = settings
             .api_key
             .as_deref()
@@ -87,7 +90,7 @@ impl OpenAiCompatibleProvider {
                 .to_owned(),
             model: settings.model.as_deref().unwrap_or_default().trim().to_owned(),
             api_key,
-            client: provider_client(Duration::from_secs(90)).context("failed to configure the AI client")?,
+            client: provider_client(patience).context("failed to configure the AI client")?,
             settings,
         })
     }
@@ -105,7 +108,18 @@ impl OpenAiCompatibleProvider {
         "the OpenAI-compatible provider"
     }
 
-    async fn completion(&self, mut body: Value, action: &str) -> Result<Value> {
+    async fn completion(&self, body: Value, action: &str) -> Result<Value> {
+        let response = self.post("/chat/completions", body, action).await?;
+        self.answer_of(response).await
+    }
+
+    /// The same through OpenAI's own API (V0.13.28).
+    async fn respond(&self, body: Value, action: &str) -> Result<Value> {
+        let response = self.post("/responses", body, action).await?;
+        self.answer_of(response).await
+    }
+
+    async fn post(&self, path: &str, mut body: Value, action: &str) -> Result<reqwest::Response> {
         let key = format!("{} {}", self.base_url, self.model);
         for setting in REFUSABLE {
             let known = REFUSED.lock().unwrap_or_else(PoisonError::into_inner);
@@ -114,15 +128,15 @@ impl OpenAiCompatibleProvider {
             }
         }
         // Each turn leaves one setting out, so it ends.
-        let response = loop {
+        loop {
             let response = self
-                .request(reqwest::Method::POST, "/chat/completions")
+                .request(reqwest::Method::POST, path)
                 .json(&body)
                 .send()
                 .await
                 .with_context(|| format!("could not reach {}", self.label()))?;
             match checked(response, action).await {
-                Ok(response) => break response,
+                Ok(response) => return Ok(response),
                 Err(error) => {
                     let Some(setting) = refused_setting(&body, &error) else {
                         return Err(error);
@@ -132,7 +146,10 @@ impl OpenAiCompatibleProvider {
                     known.insert((key.clone(), setting));
                 }
             }
-        };
+        }
+    }
+
+    async fn answer_of(&self, response: reqwest::Response) -> Result<Value> {
         let body: Value = read_json(response, "the OpenAI-compatible provider returned an invalid response").await?;
         if let Some(message) = error_message(&body) {
             tracing::warn!(detail = %message, "the OpenAI-compatible provider could not complete the request");
@@ -194,6 +211,11 @@ pub(crate) fn entry_context(entry: &Value) -> Option<u32> {
 
 impl AiProvider for OpenAiCompatibleProvider {
     async fn chat(&self, request: ChatRequest) -> Result<ChatResponse> {
+        if gpt::is_gpt(&self.base_url) {
+            let body = gpt::body_of(&self.model, &request);
+            let answer = self.respond(body, "OpenAI rejected the request").await?;
+            return Ok(gpt::response_of(&answer));
+        }
         let body = self
             .completion(
                 openrouter_chat_body(&self.model, &request),
@@ -268,6 +290,25 @@ impl AiProvider for OpenAiCompatibleProvider {
             request.mime_type,
             STANDARD.encode(request.image_bytes)
         );
+        if gpt::is_gpt(&self.base_url) {
+            let content = json!([
+                { "type": "input_text", "text": request.prompt },
+                { "type": "input_image", "image_url": image_url },
+            ]);
+            let mut body = gpt::asking(&self.model, json!([{ "role": "user", "content": content }]));
+            body["instructions"] = json!("Describe repository images faithfully. Do not invent details.");
+            let answer = self
+                .respond(
+                    body,
+                    "OpenAI could not analyze this image; choose a model that reads pictures",
+                )
+                .await?;
+            let answer = gpt::response_of(&answer).content;
+            if answer.is_empty() {
+                bail!("OpenAI returned an empty image description")
+            }
+            return Ok(answer);
+        }
         let body = self
             .completion(
                 json!({
@@ -335,8 +376,11 @@ impl AiProvider for OpenAiCompatibleProvider {
                 }),
             false => None,
         };
-        let probe = self
-            .completion(
+        let probe = if gpt::is_gpt(&self.base_url) {
+            let body = gpt::asking(&self.model, json!("Reply with OK."));
+            self.respond(body, "OpenAI rejected a test request").await
+        } else {
+            self.completion(
                 json!({
                     "model": self.model,
                     "messages": [{ "role": "user", "content": "Reply with OK." }],
@@ -344,7 +388,8 @@ impl AiProvider for OpenAiCompatibleProvider {
                 }),
                 "The provider rejected a test request",
             )
-            .await;
+            .await
+        };
         if let Err(error) = probe {
             let unlisted = unlisted.unwrap_or_default();
             return Ok(result(false, format!("{error} {unlisted}").trim_end().to_owned()));
