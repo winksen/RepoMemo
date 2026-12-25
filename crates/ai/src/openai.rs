@@ -213,8 +213,11 @@ impl AiProvider for OpenAiCompatibleProvider {
     async fn chat(&self, request: ChatRequest) -> Result<ChatResponse> {
         if gpt::is_gpt(&self.base_url) {
             let body = gpt::body_of(&self.model, &request);
-            let answer = self.respond(body, "OpenAI rejected the request").await?;
-            return Ok(gpt::response_of(&answer));
+            let answer = self.respond(body.clone(), "OpenAI rejected the request").await?;
+            return Ok(ChatResponse {
+                written: gpt::written(&body, &answer),
+                ..gpt::response_of(&answer)
+            });
         }
         let body = self
             .completion(

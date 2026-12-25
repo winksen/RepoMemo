@@ -377,7 +377,7 @@ fn ending(answer: &Value) -> Option<Ending> {
 }
 
 /// What a turn answers: the model, the system text, the tools and every message before it.
-fn digest(model: &str, system: &str, tools: &Value, messages: &[Value]) -> u64 {
+pub(crate) fn digest(model: &str, system: &str, tools: &Value, messages: &[Value]) -> u64 {
     use std::hash::{DefaultHasher, Hash, Hasher};
     let mut hasher = DefaultHasher::new();
     (model, system, tools.to_string()).hash(&mut hasher);

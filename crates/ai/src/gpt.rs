@@ -4,7 +4,7 @@
 
 use serde_json::{json, Value};
 
-use crate::{ChatRequest, ChatResponse, ChatRole, ToolCall, Usage};
+use crate::{claude::digest, ChatRequest, ChatResponse, ChatRole, ToolCall, Usage, Written};
 
 /// Whether an address is OpenAI's own, one of its regions included (`eu.api.openai.com`).
 pub(crate) fn is_gpt(base_url: &str) -> bool {
@@ -21,6 +21,9 @@ pub(crate) fn asking(model: &str, input: Value) -> Value {
 }
 
 /// The conversation in the API's shape: the system text apart, and a call and its result as items of their own.
+///
+/// The reasoning that led to a call comes sealed and is sent back with it, so a long run keeps its thread. It counts only after the very
+/// text it answered, so a turn goes back as it was written while all before it is the same.
 pub(crate) fn body_of(model: &str, request: &ChatRequest) -> Value {
     let mut system: Vec<&str> = Vec::new();
     let mut input: Vec<Value> = Vec::new();
@@ -32,6 +35,11 @@ pub(crate) fn body_of(model: &str, request: &ChatRequest) -> Value {
                 "type": "function_call_output", "call_id": message.tool_call_id, "output": message.content,
             })),
             ChatRole::Assistant => {
+                let before = digest(model, "", &Value::Null, &input);
+                if let Some(written) = message.written.as_ref().filter(|written| written.after == before) {
+                    input.extend(written.blocks.iter().cloned());
+                    continue;
+                }
                 if !message.content.trim().is_empty() {
                     input.push(json!({ "role": "assistant", "content": message.content }));
                 }
@@ -55,6 +63,20 @@ pub(crate) fn body_of(model: &str, request: &ChatRequest) -> Value {
         body["tools"] = tools.collect();
     }
     body
+}
+
+/// The turn to send back with the next request, when it holds reasoning that led to a call; `body` is the request it answered.
+pub(crate) fn written(body: &Value, answer: &Value) -> Option<Written> {
+    let items = answer["output"].as_array()?;
+    let has = |kind: &str| items.iter().any(|item| item["type"] == kind);
+    if answer["status"] != "completed" || !has("reasoning") || !has("function_call") {
+        return None;
+    }
+    let after = digest(body["model"].as_str()?, "", &Value::Null, body["input"].as_array()?);
+    Some(Written {
+        blocks: items.clone(),
+        after,
+    })
 }
 
 /// A reply that was cut off can end inside a call, so none of its calls is run.
@@ -148,6 +170,22 @@ mod tests {
         for kept in ["previous_response_id", "conversation", "background"] {
             assert!(body.get(kept).is_none(), "{kept} needs a conversation kept at OpenAI");
         }
+    }
+
+    #[test]
+    fn reasoning_goes_back_with_its_call_until_the_text_before_it_changes() {
+        let mut messages = turn();
+        let body = body_of("gpt-x", &asked(messages[..2].to_vec()));
+        let output = json!([
+            { "type": "reasoning", "id": "rs_1", "summary": [], "encrypted_content": "sealed" },
+            { "type": "function_call", "call_id": "c1", "name": "read", "arguments": "{}" },
+        ]);
+        messages[2].written = written(&body, &json!({ "status": "completed", "output": output }));
+        let next = body_of("gpt-x", &asked(messages.clone()));
+        assert_eq!(next["input"][1], output[0], "unchanged, before its call");
+        assert_eq!(next["input"][3]["type"], "function_call_output");
+        messages[1].content = "Another question".to_owned();
+        assert_eq!(body_of("gpt-x", &asked(messages))["input"][1]["type"], "function_call");
     }
 
     #[test]
