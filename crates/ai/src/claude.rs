@@ -15,7 +15,8 @@ use serde_json::{json, Value};
 
 use crate::{
     checked, llm_rerank, openai, provider_client, read_json, unreachable_result, validate_settings, AiProvider,
-    ChatMessage, ChatRequest, ChatResponse, ChatRole, GenerateRequest, ImageAnalysisRequest, ToolCall, Usage, Written,
+    ChatMessage, ChatRequest, ChatResponse, ChatRole, GenerateRequest, ImageAnalysisRequest, ProviderHttpError,
+    ToolCall, Usage, Written,
 };
 
 /// The host whose connections speak the Messages API.
@@ -106,9 +107,112 @@ impl ClaudeProvider {
     }
 
     async fn message(&self, body: &Value, action: &str) -> Result<Value> {
-        let request = self.request(reqwest::Method::POST, "/messages").json(body);
+        let mut body = body.clone();
+        body["stream"] = json!(true);
+        let request = self.request(reqwest::Method::POST, "/messages").json(&body);
         let response = request.send().await.context("could not reach Claude")?;
-        read_json(checked(response, action).await?, "Claude returned an invalid response").await
+        let mut response = checked(response, action).await?;
+        let mut reply = Reply::default();
+        let mut taken = 0;
+        while let Some(chunk) = response.chunk().await.context("the connection to Claude broke off")? {
+            taken += chunk.len();
+            if taken > crate::MAX_RESPONSE_BYTES {
+                bail!("Claude's reply is too large")
+            }
+            reply.read(&chunk)?;
+        }
+        reply.whole()
+    }
+}
+
+/// A reply put together from the parts it arrives in (V0.13.22). A long one would otherwise leave the connection silent for minutes,
+/// and some networks cut that.
+/// shortcut: the words are shown when the reply is whole; pass each part on when the chat itself streams.
+#[derive(Default)]
+struct Reply {
+    /// What has arrived of a line that is not whole.
+    line: Vec<u8>,
+    message: Value,
+    /// The arguments of the call that is arriving, which come as pieces of JSON.
+    arguments: String,
+    ended: bool,
+}
+
+impl Reply {
+    fn read(&mut self, chunk: &[u8]) -> Result<()> {
+        for byte in chunk {
+            if *byte != b'\n' {
+                self.line.push(*byte);
+                continue;
+            }
+            let line = std::mem::take(&mut self.line);
+            if let Some(data) = line.strip_prefix(b"data:") {
+                self.event(&serde_json::from_slice(data).context("Claude returned an invalid response")?)?;
+            }
+        }
+        Ok(())
+    }
+
+    fn event(&mut self, event: &Value) -> Result<()> {
+        let index = event["index"].as_u64().unwrap_or_default() as usize;
+        match event["type"].as_str().unwrap_or_default() {
+            "message_start" => self.message = event["message"].clone(),
+            "content_block_start" => {
+                self.arguments.clear();
+                if let Some(content) = self.message["content"].as_array_mut() {
+                    content.push(event["content_block"].clone());
+                }
+            }
+            "content_block_delta" => {
+                let delta = &event["delta"];
+                if let Some(part) = delta["partial_json"].as_str() {
+                    self.arguments.push_str(part);
+                }
+                for name in ["text", "thinking", "signature"] {
+                    let (Some(part), Some(block)) = (delta[name].as_str(), self.message["content"].get_mut(index))
+                    else {
+                        continue;
+                    };
+                    let so_far = block[name].as_str().unwrap_or_default();
+                    block[name] = json!(format!("{so_far}{part}"));
+                }
+            }
+            "content_block_stop" if !self.arguments.is_empty() => {
+                // A call that was cut off is not JSON; its reply does not end with `tool_use`, so it is never run.
+                let input = serde_json::from_str(&self.arguments).unwrap_or_else(|_| json!({}));
+                if let Some(block) = self.message["content"].get_mut(index) {
+                    block["input"] = input;
+                }
+                self.arguments.clear();
+            }
+            "message_delta" => {
+                self.message["stop_reason"] = event["delta"]["stop_reason"].clone();
+                // The counts are totals so far, so the last one holds.
+                for (name, count) in event["usage"].as_object().into_iter().flatten() {
+                    self.message["usage"][name] = count.clone();
+                }
+            }
+            "message_stop" => self.ended = true,
+            "error" => {
+                tracing::warn!(detail = %event["error"]["message"], "Claude broke off a reply");
+                let status = if event["error"]["type"] == "overloaded_error" {
+                    529
+                } else {
+                    500
+                };
+                let message = "Claude broke off its reply. Try again shortly.".to_owned();
+                return Err(ProviderHttpError::new(status, message).into());
+            }
+            _ => {}
+        }
+        Ok(())
+    }
+
+    fn whole(self) -> Result<Value> {
+        if !self.ended {
+            bail!("the connection to Claude broke off before its reply was whole")
+        }
+        Ok(self.message)
     }
 }
 
@@ -526,6 +630,44 @@ mod tests {
         assert_eq!(refused_picture("image/png", 5_000_000), None);
         assert!(refused_picture("image/png", 8_000_000).is_some_and(|why| why.contains("7 MB")));
         assert!(refused_picture("image/svg+xml", 10).is_some_and(|why| why.contains("svg")));
+    }
+
+    #[test]
+    fn a_reply_is_put_together_from_its_parts() {
+        let stream = [
+            r#"{"type":"message_start","message":{"content":[],"usage":{"input_tokens":7,"output_tokens":1}}}"#,
+            r#"{"type":"content_block_start","index":0,"content_block":{"type":"thinking","thinking":"","signature":""}}"#,
+            r#"{"type":"content_block_delta","index":0,"delta":{"type":"signature_delta","signature":"s1"}}"#,
+            r#"{"type":"content_block_stop","index":0}"#,
+            r#"{"type":"content_block_start","index":1,"content_block":{"type":"text","text":""}}"#,
+            r#"{"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"Déjà "}}"#,
+            r#"{"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"vu"}}"#,
+            r#"{"type":"ping"}"#,
+            r#"{"type":"content_block_start","index":2,"content_block":{"type":"tool_use","id":"t","name":"read","input":{}}}"#,
+            r#"{"type":"content_block_delta","index":2,"delta":{"type":"input_json_delta","partial_json":"{\"path\":"}}"#,
+            r#"{"type":"content_block_delta","index":2,"delta":{"type":"input_json_delta","partial_json":"\"a\"}"}}"#,
+            r#"{"type":"content_block_stop","index":2}"#,
+            r#"{"type":"message_delta","delta":{"stop_reason":"tool_use"},"usage":{"output_tokens":9}}"#,
+        ]
+        .map(|data| format!("event: x\ndata: {data}\n\n"))
+        .concat();
+        let mut reply = Reply::default();
+        // Three bytes at a time, so that lines and letters are cut in the middle.
+        stream.as_bytes().chunks(3).for_each(|chunk| reply.read(chunk).unwrap());
+        assert!(!reply.ended);
+        reply.read(b"data: {\"type\":\"message_stop\"}\n").unwrap();
+        let message = reply.whole().unwrap();
+        assert_eq!(message["content"][0]["signature"], "s1");
+        let response = response_of(&message);
+        assert_eq!(
+            (response.content.as_str(), &response.tool_calls[0].arguments["path"]),
+            ("Déjà vu", &json!("a"))
+        );
+        assert_eq!(
+            response.usage.map(|usage| (usage.input_tokens, usage.output_tokens)),
+            Some((7, 9))
+        );
+        assert!(Reply::default().whole().is_err(), "one that broke off is no reply");
     }
 
     #[test]
