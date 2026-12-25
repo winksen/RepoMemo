@@ -142,6 +142,15 @@ mod tests {
     }
 
     #[test]
+    fn no_request_depends_on_what_openai_keeps() {
+        let body = body_of("gpt-x", &asked(turn()));
+        assert_eq!(body["store"], false);
+        for kept in ["previous_response_id", "conversation", "background"] {
+            assert!(body.get(kept).is_none(), "{kept} needs a conversation kept at OpenAI");
+        }
+    }
+
+    #[test]
     fn a_reply_gives_its_text_and_calls_and_a_cut_one_no_calls() {
         let mut answer = json!({ "status": "completed", "output": [
             { "type": "reasoning", "summary": [] },
