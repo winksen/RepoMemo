@@ -91,6 +91,46 @@ pub struct EndpointPolicy {
 pub struct Network {
     /// The folder a key written `file:<name>` is read from (V0.13.50).
     pub key_dir: Option<std::path::PathBuf>,
+    /// Hosts whose servers are inside the network although their names could point anywhere, written as in `allowed_hosts` (V0.13.51).
+    pub inside_hosts: Vec<String>,
+    /// Certificate authorities trusted besides the public ones, such as a company's own.
+    pub extra_roots: Vec<reqwest::Certificate>,
+    /// The proxy that cloud providers are reached through. What is inside is always reached directly.
+    pub proxy: Option<reqwest::Proxy>,
+}
+
+/// The certificates of a PEM bundle.
+pub fn read_certificates(pem: &[u8]) -> Result<Vec<reqwest::Certificate>> {
+    let certificates = reqwest::Certificate::from_pem_bundle(pem).context("it is not a PEM bundle of certificates")?;
+    if certificates.is_empty() {
+        bail!("it holds no certificate")
+    }
+    Ok(certificates)
+}
+
+/// A proxy written as `http://host:port`, with a name and a password in the address when it needs them.
+pub fn read_proxy(address: &str) -> Result<reqwest::Proxy> {
+    let url = reqwest::Url::parse(address).ok();
+    let is_proxy = url.is_some_and(|url| matches!(url.scheme(), "http" | "https") && url.host_str().is_some());
+    if !is_proxy {
+        bail!("write it as http://host:port")
+    }
+    reqwest::Proxy::all(address).context("it is not an address of a proxy")
+}
+
+/// Whether a list of hosts names this one, at this port.
+fn is_listed(entries: &[String], host: &str, port: Option<u16>) -> bool {
+    entries
+        .iter()
+        .filter_map(|entry| parse_allowed_host(entry))
+        .any(|entry| {
+            let host_matches = if entry.suffix {
+                host == entry.host || host.ends_with(&format!(".{}", entry.host))
+            } else {
+                host == entry.host
+            };
+            host_matches && entry.port.is_none_or(|wanted| Some(wanted) == port)
+        })
 }
 
 impl EndpointPolicy {
@@ -200,18 +240,7 @@ fn check_provider_url_for(base_url: &str, provider_path: &str, policy: &Endpoint
     }
     let port = url.port_or_known_default();
     if let Some(allowed) = &policy.allowed_hosts {
-        let permitted = allowed
-            .iter()
-            .filter_map(|entry| parse_allowed_host(entry))
-            .any(|entry| {
-                let host_matches = if entry.suffix {
-                    host == entry.host || host.ends_with(&format!(".{}", entry.host))
-                } else {
-                    host == entry.host
-                };
-                host_matches && entry.port.is_none_or(|wanted| Some(wanted) == port)
-            });
-        if !permitted {
+        if !is_listed(allowed, &host, port) {
             let at = port.map_or(host.clone(), |port| format!("{host}:{port}"));
             bail!(
                 "The server only allows AI providers at: {}. Ask the server operator to add {at}.",
@@ -368,18 +397,27 @@ impl reqwest::dns::Resolve for CheckedResolver {
 /// answering with one could otherwise bounce requests (and API keys) to an
 /// address the URL checks never saw. Names are resolved through
 /// [`CheckedResolver`].
-fn provider_client(timeout: Duration) -> reqwest::Result<reqwest::Client> {
-    reqwest::Client::builder()
+///
+/// A cloud provider may be reached through the operator's own proxy, which then resolves the provider's name in place of this server; the
+/// allowed hosts are checked before, as always.
+fn provider_client(timeout: Duration, cloud: bool) -> reqwest::Result<reqwest::Client> {
+    let network = &endpoint_policy().network;
+    let proxy = network.proxy.clone().filter(|_| cloud);
+    let public_only = endpoint_policy().public_hostnames_only && proxy.is_none();
+    let builder = reqwest::Client::builder()
         // An environment proxy would receive the request, and the address checks above would apply to the proxy, not the provider
         // (V0.11.238, audit SA-15).
         .no_proxy()
         .timeout(timeout)
         .connect_timeout(CONNECT_TIMEOUT)
         .redirect(reqwest::redirect::Policy::none())
-        .dns_resolver(Arc::new(CheckedResolver {
-            public_only: endpoint_policy().public_hostnames_only,
-        }))
-        .build()
+        .dns_resolver(Arc::new(CheckedResolver { public_only }));
+    let roots = network.extra_roots.iter().cloned();
+    let builder = roots.fold(builder, |builder, root| builder.add_root_certificate(root));
+    match proxy {
+        Some(proxy) => builder.proxy(proxy).build(),
+        None => builder.build(),
+    }
 }
 
 /// The key to send now: the one entered, or for `file:<name>` what that file of the operator's key folder holds at this moment, so a key or
@@ -557,7 +595,7 @@ impl OllamaProvider {
         let model = settings.model.as_deref().unwrap_or_default().trim().to_owned();
         Ok(Self {
             settings,
-            client: provider_client(Duration::from_secs(45)).context("failed to configure local AI client")?,
+            client: provider_client(Duration::from_secs(45), false).context("failed to configure local AI client")?,
             base_url,
             model,
         })
@@ -703,7 +741,7 @@ impl OpenRouterProvider {
                 .to_owned(),
             model: settings.model.as_deref().unwrap_or_default().trim().to_owned(),
             api_key,
-            client: provider_client(Duration::from_secs(300)).context("failed to configure cloud AI client")?,
+            client: provider_client(Duration::from_secs(300), true).context("failed to configure cloud AI client")?,
             settings,
         })
     }
@@ -1438,13 +1476,14 @@ pub fn validate_settings(settings: &ProviderSettings) -> Result<()> {
 /// for OpenRouter, never for Ollama (which the operator's allowed hosts already limit), and for an
 /// OpenAI-compatible endpoint when its host is neither `localhost` nor a loopback, private or
 /// link-local address. A name that is not `localhost` counts as cloud, because it can point
-/// anywhere.
+/// anywhere, unless the operator said it is inside (`REPOMEMO_AI_INSIDE_HOSTS`).
 pub fn is_cloud_endpoint(provider_type: &str, base_url: Option<&str>) -> bool {
     match provider_type {
         "openrouter" => true,
         "openai_compatible" => {
-            let host = base_url
-                .and_then(|url| reqwest::Url::parse(url.trim()).ok())
+            let url = base_url.and_then(|url| reqwest::Url::parse(url.trim()).ok());
+            let port = url.as_ref().and_then(reqwest::Url::port_or_known_default);
+            let host = url
                 .and_then(|url| url.host_str().map(str::to_owned))
                 .map(|host| {
                     host.trim_start_matches('[')
@@ -1453,7 +1492,8 @@ pub fn is_cloud_endpoint(provider_type: &str, base_url: Option<&str>) -> bool {
                         .to_ascii_lowercase()
                 })
                 .unwrap_or_default();
-            if host == "localhost" || host.ends_with(".localhost") {
+            let inside = &endpoint_policy().network.inside_hosts;
+            if host == "localhost" || host.ends_with(".localhost") || is_listed(inside, &host, port) {
                 return false;
             }
             match host.parse::<IpAddr>() {
@@ -1522,7 +1562,7 @@ ok",
         // Port 9 (discard) refuses connections here: a client that obeys the proxy variable cannot reach the listener.
         std::env::set_var("HTTP_PROXY", "http://127.0.0.1:9");
         std::env::set_var("http_proxy", "http://127.0.0.1:9");
-        let provider = provider_client(std::time::Duration::from_secs(5)).unwrap();
+        let provider = provider_client(std::time::Duration::from_secs(5), false).unwrap();
         let control = reqwest::Client::builder()
             .timeout(std::time::Duration::from_secs(5))
             .build()
@@ -1886,6 +1926,20 @@ ok",
         assert_eq!(named_wait("You have no credit left."), None);
         let gemini = json!([{ "error": { "code": 400, "message": "Bad request." } }]);
         assert_eq!(error_message(&gemini).as_deref(), Some("Bad request"));
+    }
+
+    #[test]
+    fn hosts_and_proxies_of_a_company_are_read() {
+        let inside = ["ai.acme.example:8443".to_owned(), ".lan.example".to_owned()];
+        assert!(super::is_listed(&inside, "ai.acme.example", Some(8443)));
+        assert!(!super::is_listed(&inside, "ai.acme.example", Some(443)));
+        assert!(super::is_listed(&inside, "gpu.lan.example", Some(443)));
+        assert!(!super::is_listed(&inside, "lan.example.net", Some(443)));
+        assert!(super::read_proxy("http://proxy.acme.example:3128").is_ok());
+        for wrong in ["proxy.acme.example:3128", "socks5://proxy:1080", ""] {
+            assert!(super::read_proxy(wrong).is_err(), "{wrong}");
+        }
+        assert!(super::read_certificates(b"not a certificate").is_err());
     }
 
     #[test]

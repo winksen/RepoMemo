@@ -184,7 +184,8 @@ pub struct ServerConfig {
     /// Hosts AI providers may be configured at; `None` allows any host except
     /// link-local and cloud-metadata addresses.
     pub ai_allowed_hosts: Option<Vec<String>>,
-    /// How AI providers are reached from this network (`REPOMEMO_AI_KEY_DIR`).
+    /// How AI providers are reached from this network (`REPOMEMO_AI_KEY_DIR`,
+    /// `REPOMEMO_AI_INSIDE_HOSTS`, `REPOMEMO_AI_CA_FILE`, `REPOMEMO_AI_PROXY`).
     pub ai_network: repomemo_ai::Network,
     /// Models with a passing live CAIRN evaluation report on record; a workspace using one starts in Agent mode (V0.9.47).
     pub cairn_eval_passed_models: Vec<String>,
@@ -381,7 +382,35 @@ impl ServerConfig {
         if let Some(folder) = key_dir.as_ref().filter(|folder| !folder.is_dir()) {
             bail!("REPOMEMO_AI_KEY_DIR ({}) is not a folder", folder.display());
         }
-        let ai_network = repomemo_ai::Network { key_dir };
+        let inside_hosts = env_text("REPOMEMO_AI_INSIDE_HOSTS").unwrap_or_default();
+        let inside_hosts = inside_hosts
+            .split(',')
+            .map(|host| host.trim().to_ascii_lowercase())
+            .filter(|host| !host.is_empty())
+            .collect::<Vec<_>>();
+        for host in &inside_hosts {
+            repomemo_ai::validate_allowed_host(host).context("REPOMEMO_AI_INSIDE_HOSTS")?;
+        }
+        let extra_roots = match env_text("REPOMEMO_AI_CA_FILE") {
+            Some(path) => {
+                let pem =
+                    std::fs::read(&path).with_context(|| format!("REPOMEMO_AI_CA_FILE ({path}) could not be read"))?;
+                repomemo_ai::read_certificates(&pem)
+                    .map_err(|error| anyhow::anyhow!("REPOMEMO_AI_CA_FILE ({path}): {error}"))?
+            }
+            None => Vec::new(),
+        };
+        // The address may hold a password, so the error does not repeat it.
+        let proxy = env_text("REPOMEMO_AI_PROXY")
+            .map(|address| repomemo_ai::read_proxy(address.trim()))
+            .transpose()
+            .context("REPOMEMO_AI_PROXY")?;
+        let ai_network = repomemo_ai::Network {
+            key_dir,
+            inside_hosts,
+            extra_roots,
+            proxy,
+        };
         let smtp_allowed_hosts = env_text("REPOMEMO_SMTP_ALLOWED_HOSTS")
             .map(|list| {
                 list.split(',')

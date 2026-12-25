@@ -139,7 +139,7 @@ pub async fn probe_connection(
     let base_url = connection_base_url(kind, base_url)?;
     let key = api_key.map(str::trim).filter(|key| !key.is_empty());
     crate::current_key(key.unwrap_or_default())?;
-    let client = provider_client(Duration::from_secs(20))?;
+    let client = provider_client(Duration::from_secs(20), is_cloud_endpoint(kind, Some(&base_url)))?;
     let unreachable = |error: &anyhow::Error| {
         tracing::warn!(error = %error, "A catalog connection test got no answer");
         ConnectionReport {
@@ -299,7 +299,7 @@ pub async fn list_connection_models(
     let base_url = connection_base_url(kind, base_url)?;
     let key = api_key.map(str::trim).filter(|key| !key.is_empty());
     crate::current_key(key.unwrap_or_default())?;
-    let client = provider_client(Duration::from_secs(20))?;
+    let client = provider_client(Duration::from_secs(20), is_cloud_endpoint(kind, Some(&base_url)))?;
     let (status, ids) = match listed_models(&client, kind, &base_url, key, workspace).await {
         Ok(listed) => listed,
         Err(error) => {

@@ -94,6 +94,7 @@ pub struct ClaudeProvider {
 impl ClaudeProvider {
     pub fn from_settings(settings: ProviderSettings) -> Result<Self> {
         validate_settings(&settings)?;
+        let cloud = crate::is_cloud_endpoint(&settings.provider_type, settings.base_url.as_deref());
         crate::current_key(settings.api_key.as_deref().unwrap_or_default().trim())?;
         let text = |value: &Option<String>| value.as_deref().unwrap_or_default().trim().to_owned();
         Ok(Self {
@@ -101,7 +102,7 @@ impl ClaudeProvider {
             model: text(&settings.model),
             api_key: Some(text(&settings.api_key)).filter(|key| !key.is_empty()),
             // A model that reasons first takes longer than one that does not.
-            client: provider_client(Duration::from_secs(300)).context("failed to configure the AI client")?,
+            client: provider_client(Duration::from_secs(300), cloud).context("failed to configure the AI client")?,
             settings,
         })
     }

@@ -109,7 +109,7 @@ impl OpenAiCompatibleProvider {
                 .to_owned(),
             model: settings.model.as_deref().unwrap_or_default().trim().to_owned(),
             api_key,
-            client: provider_client(patience).context("failed to configure the AI client")?,
+            client: provider_client(patience, cloud).context("failed to configure the AI client")?,
             settings,
         })
     }
