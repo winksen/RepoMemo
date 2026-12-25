@@ -107,7 +107,9 @@ async fn listed_models(
         (crate::openai::models_path(base_url), "data")
     };
     let mut request = client.get(format!("{base_url}{path}"));
-    if let Some(key) = key {
+    if crate::claude::is_claude(base_url) {
+        request = crate::claude::with_key(request, key);
+    } else if let Some(key) = key {
         request = request.bearer_auth(key);
     }
     let response = request.send().await?;

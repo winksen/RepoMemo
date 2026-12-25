@@ -1,0 +1,333 @@
+//! Claude through its own API, the Messages API (V0.13.13), in place of the OpenAI-compatible address Anthropic offers for testing. A
+//! connection to `api.anthropic.com` uses it without a change; its client, its address checks and its error messages are the ones
+//! every provider has.
+
+use std::time::Duration;
+
+use anyhow::{bail, Context, Result};
+use base64::{engine::general_purpose::STANDARD, Engine};
+use repomemo_domain::{ProviderSettings, ProviderTestResult};
+use serde_json::{json, Value};
+
+use crate::{
+    checked, llm_rerank, openai, provider_client, read_json, unreachable_result, validate_settings, AiProvider,
+    ChatMessage, ChatRequest, ChatResponse, ChatRole, GenerateRequest, ImageAnalysisRequest, ToolCall, Usage,
+};
+
+/// The host whose connections speak the Messages API.
+const HOST: &str = "https://api.anthropic.com/";
+/// The version of the API the bodies here are written for. It refuses a temperature for every model, so none is sent.
+const VERSION: &str = "2026-10-21";
+/// The most a reply may take, reasoning included. The API needs a number; a reply over it is cut off.
+const MAX_TOKENS: u32 = 16_000;
+
+/// Whether a connection at this address is to Claude's own API.
+pub(crate) fn is_claude(base_url: &str) -> bool {
+    base_url.trim().starts_with(HOST)
+}
+
+/// The key as Claude's API takes it, which is not as a bearer token.
+pub(crate) fn with_key(request: reqwest::RequestBuilder, key: Option<&str>) -> reqwest::RequestBuilder {
+    let request = request.header("anthropic-version", VERSION);
+    match key {
+        Some(key) => request.header("x-api-key", key),
+        None => request,
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct ClaudeProvider {
+    settings: ProviderSettings,
+    client: reqwest::Client,
+    base_url: String,
+    model: String,
+    api_key: Option<String>,
+}
+
+impl ClaudeProvider {
+    pub fn from_settings(settings: ProviderSettings) -> Result<Self> {
+        validate_settings(&settings)?;
+        let text = |value: &Option<String>| value.as_deref().unwrap_or_default().trim().to_owned();
+        Ok(Self {
+            base_url: text(&settings.base_url).trim_end_matches('/').to_owned(),
+            model: text(&settings.model),
+            api_key: Some(text(&settings.api_key)).filter(|key| !key.is_empty()),
+            // A model that reasons first takes longer than one that does not.
+            client: provider_client(Duration::from_secs(300)).context("failed to configure the AI client")?,
+            settings,
+        })
+    }
+
+    fn request(&self, method: reqwest::Method, path: &str) -> reqwest::RequestBuilder {
+        let request = self.client.request(method, format!("{}{path}", self.base_url));
+        with_key(request, self.api_key.as_deref())
+    }
+
+    async fn message(&self, body: &Value, action: &str) -> Result<Value> {
+        let request = self.request(reqwest::Method::POST, "/messages").json(body);
+        let response = request.send().await.context("could not reach Claude")?;
+        read_json(checked(response, action).await?, "Claude returned an invalid response").await
+    }
+}
+
+/// The conversation in the API's shape: the system text apart, a call and its result as blocks, and all the results of a turn in one
+/// message, since the model stops asking for several at once when they come apart.
+fn body_of(model: &str, request: &ChatRequest) -> Value {
+    let mut system = String::new();
+    let mut messages: Vec<Value> = Vec::new();
+    for message in &request.messages {
+        let (role, blocks) = match message.role {
+            ChatRole::System => {
+                if !system.is_empty() {
+                    system.push_str("\n\n");
+                }
+                system.push_str(&message.content);
+                continue;
+            }
+            ChatRole::Assistant => ("assistant", assistant_blocks(message)),
+            ChatRole::Tool => ("user", vec![result_block(message)]),
+            ChatRole::User => ("user", text_block(&message.content)),
+        };
+        if blocks.is_empty() {
+            continue;
+        }
+        let last = messages.last_mut().filter(|last| last["role"] == role);
+        match last.and_then(|last| last["content"].as_array_mut()) {
+            Some(content) => content.extend(blocks),
+            None => messages.push(json!({ "role": role, "content": blocks })),
+        }
+    }
+    let mut body = json!({ "model": model, "max_tokens": MAX_TOKENS, "messages": messages });
+    if !system.is_empty() {
+        body["system"] = json!(system);
+    }
+    if !request.tools.is_empty() {
+        let tools = request
+            .tools
+            .iter()
+            .map(|tool| json!({ "name": tool.name, "description": tool.description, "input_schema": tool.parameters }));
+        body["tools"] = tools.collect();
+    }
+    body
+}
+
+/// The API refuses an empty text.
+fn text_block(text: &str) -> Vec<Value> {
+    if text.trim().is_empty() {
+        return Vec::new();
+    }
+    vec![json!({ "type": "text", "text": text })]
+}
+
+fn assistant_blocks(message: &ChatMessage) -> Vec<Value> {
+    let mut blocks = text_block(&message.content);
+    blocks.extend(message.tool_calls.iter().map(|call| {
+        // A call whose arguments could not be read is kept as text; the API takes only an object.
+        let input = if call.arguments.is_object() {
+            call.arguments.clone()
+        } else {
+            json!({})
+        };
+        json!({ "type": "tool_use", "id": call.id, "name": call.name, "input": input })
+    }));
+    blocks
+}
+
+fn result_block(message: &ChatMessage) -> Value {
+    json!({ "type": "tool_result", "tool_use_id": message.tool_call_id, "content": message.content })
+}
+
+fn response_of(body: &Value) -> ChatResponse {
+    let mut response = ChatResponse::text("");
+    for block in body["content"].as_array().into_iter().flatten() {
+        match block["type"].as_str() {
+            Some("text") => response.content.push_str(block["text"].as_str().unwrap_or_default()),
+            Some("tool_use") => response.tool_calls.push(ToolCall {
+                id: block["id"].as_str().unwrap_or_default().to_owned(),
+                name: block["name"].as_str().unwrap_or_default().to_owned(),
+                arguments: block["input"].clone(),
+            }),
+            _ => {}
+        }
+    }
+    response.content = response.content.trim().to_owned();
+    response.usage = usage_of(&body["usage"]);
+    response
+}
+
+/// What was read: the part that was reused and the part that was kept for later are apart from `input_tokens`, and all of it counts.
+fn usage_of(usage: &Value) -> Option<Usage> {
+    let count = |name: &str| usage[name].as_u64().unwrap_or_default().min(u64::from(u32::MAX)) as u32;
+    let input = ["input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens"];
+    usage.is_object().then(|| Usage {
+        input_tokens: input.into_iter().map(count).fold(0, u32::saturating_add),
+        output_tokens: count("output_tokens"),
+    })
+}
+
+impl AiProvider for ClaudeProvider {
+    async fn chat(&self, request: ChatRequest) -> Result<ChatResponse> {
+        let body = body_of(&self.model, &request);
+        Ok(response_of(&self.message(&body, "Claude rejected the request").await?))
+    }
+
+    async fn generate(&self, request: GenerateRequest) -> Result<String> {
+        let answer = self.chat(request.to_chat()).await?.content;
+        if answer.is_empty() {
+            bail!("Claude returned an empty answer")
+        }
+        Ok(answer)
+    }
+
+    async fn context_tokens(&self) -> Result<Option<u32>> {
+        let request = self.request(reqwest::Method::GET, openai::models_path(&self.base_url));
+        let response = request.send().await.context("could not reach Claude")?;
+        let response = checked(response, "Claude could not list its models").await?;
+        let models: Value = read_json(response, "Claude returned an invalid model list").await?;
+        Ok(openai::context_length(&models, &self.model))
+    }
+
+    async fn embed(&self, _texts: Vec<String>, _options: Value) -> Result<Vec<Vec<f32>>> {
+        bail!("Claude has no embedding models. Add another connection for them.")
+    }
+
+    async fn summarize(&self, target: String, options: Value) -> Result<String> {
+        self.generate(GenerateRequest {
+            system: None,
+            prompt: "Write a concise factual summary using only the supplied content.".to_owned(),
+            context: target,
+            options,
+        })
+        .await
+    }
+
+    async fn rerank(&self, query: String, candidates: Vec<String>) -> Result<Vec<usize>> {
+        llm_rerank(self, &query, &candidates).await
+    }
+
+    async fn analyze_image(&self, request: ImageAnalysisRequest) -> Result<String> {
+        let picture =
+            json!({ "type": "base64", "media_type": request.mime_type, "data": STANDARD.encode(request.image_bytes) });
+        let body = json!({
+            "model": self.model,
+            "max_tokens": MAX_TOKENS,
+            "system": "Describe repository images faithfully. Do not invent details.",
+            "messages": [{ "role": "user", "content": [
+                { "type": "image", "source": picture },
+                { "type": "text", "text": request.prompt },
+            ] }],
+        });
+        let answer = response_of(&self.message(&body, "Claude could not analyze this image").await?).content;
+        if answer.is_empty() {
+            bail!("Claude returned an empty image description")
+        }
+        Ok(answer)
+    }
+
+    async fn test_connection(&self) -> Result<ProviderTestResult> {
+        let result = |success: bool, message: String| ProviderTestResult {
+            provider_id: self.settings.id.clone(),
+            success,
+            message,
+        };
+        // The list tells a wrong key from a wrong model.
+        let request = self.request(reqwest::Method::GET, openai::models_path(&self.base_url));
+        let listed = match request.send().await {
+            Ok(response) => response,
+            Err(error) => return Ok(unreachable_result(&self.settings.id, &error)),
+        };
+        if listed.status().as_u16() == 401 {
+            let message = "Claude rejected the API key. Enter a valid key and save the connection again.";
+            return Ok(result(false, message.to_owned()));
+        }
+        let ask = ChatRequest {
+            messages: vec![ChatMessage::new(ChatRole::User, "Reply with OK.")],
+            tools: Vec::new(),
+            options: json!({}),
+        };
+        let leaves = "Workspace content will leave this device only when you request an AI action.";
+        Ok(match self.chat(ask).await {
+            Ok(_) => result(true, format!("The provider is ready with {}. {leaves}", self.model)),
+            Err(error) => result(false, error.to_string()),
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::ToolSpec;
+
+    fn call(id: &str) -> ToolCall {
+        ToolCall {
+            id: id.to_owned(),
+            name: "read".to_owned(),
+            arguments: json!({ "path": id }),
+        }
+    }
+
+    fn asked(messages: Vec<ChatMessage>) -> ChatRequest {
+        let read = ToolSpec {
+            name: "read".to_owned(),
+            description: "Reads a file.".to_owned(),
+            parameters: json!({ "type": "object" }),
+        };
+        ChatRequest {
+            messages,
+            tools: vec![read],
+            options: json!({ "temperature": 0.2 }),
+        }
+    }
+
+    #[test]
+    fn a_chat_with_tools_is_sent_in_the_shape_of_the_messages_api() {
+        let body = body_of(
+            "claude-x",
+            &asked(vec![
+                ChatMessage::new(ChatRole::System, "Be brief."),
+                ChatMessage::new(ChatRole::User, "What do a and b say?"),
+                ChatMessage::assistant_calls("", vec![call("a"), call("b")]),
+                ChatMessage::tool_result("a", "one"),
+                ChatMessage::tool_result("b", "two"),
+            ]),
+        );
+        assert_eq!(body["system"], "Be brief.");
+        assert_eq!(body["tools"][0]["input_schema"]["type"], "object");
+        assert!(body.get("temperature").is_none(), "the API refuses one");
+        let messages = body["messages"].as_array().unwrap();
+        assert_eq!(messages.len(), 3, "both results are in one message");
+        assert_eq!(messages[1]["content"][1]["input"]["path"], "b");
+        assert_eq!(
+            messages[2]["content"][1],
+            json!({ "type": "tool_result", "tool_use_id": "b", "content": "two" })
+        );
+    }
+
+    #[test]
+    fn an_answer_is_read_with_its_calls_and_all_it_read() {
+        let response = response_of(&json!({
+            "content": [
+                { "type": "thinking", "thinking": "", "signature": "x" },
+                { "type": "text", "text": "Let me look." },
+                { "type": "tool_use", "id": "t1", "name": "read", "input": { "path": "a" } },
+            ],
+            "usage": { "input_tokens": 10, "cache_read_input_tokens": 90, "output_tokens": 5 },
+        }));
+        assert_eq!(response.content, "Let me look.");
+        assert_eq!(response.tool_calls[0].arguments["path"], "a");
+        assert_eq!(
+            response.usage,
+            Some(Usage {
+                input_tokens: 100,
+                output_tokens: 5
+            })
+        );
+    }
+
+    #[test]
+    fn only_the_host_of_claude_speaks_its_api() {
+        assert!(is_claude("https://api.anthropic.com/v1"));
+        assert!(!is_claude("https://api.anthropic.com.example.net/v1"));
+        assert!(!is_claude("https://api.openai.com/v1"));
+    }
+}

@@ -10,6 +10,7 @@ use serde_json::{json, Value};
 
 mod catalog;
 mod chat;
+mod claude;
 mod fallback;
 mod openai;
 mod providers;
@@ -21,6 +22,7 @@ pub use catalog::{
 };
 pub use chat::*;
 use chat::{ollama_chat_body, ollama_chat_response, openrouter_chat_body, openrouter_chat_response};
+pub use claude::ClaudeProvider;
 pub use fallback::{is_fallback_error, FallbackProvider};
 pub use openai::OpenAiCompatibleProvider;
 pub use providers::{default_allowed_hosts, ListedProvider};
@@ -1035,6 +1037,7 @@ enum Backend {
     Ollama(OllamaProvider),
     OpenRouter(OpenRouterProvider),
     OpenAiCompatible(OpenAiCompatibleProvider),
+    Claude(ClaudeProvider),
 }
 
 pub fn provider_from_settings(settings: ProviderSettings) -> Result<ConfiguredProvider> {
@@ -1043,6 +1046,9 @@ pub fn provider_from_settings(settings: ProviderSettings) -> Result<ConfiguredPr
     let backend = match settings.provider_type.as_str() {
         "ollama" => Backend::Ollama(OllamaProvider::from_settings(settings)?),
         "openrouter" => Backend::OpenRouter(OpenRouterProvider::from_settings(settings)?),
+        "openai_compatible" if claude::is_claude(settings.base_url.as_deref().unwrap_or_default()) => {
+            Backend::Claude(ClaudeProvider::from_settings(settings)?)
+        }
         "openai_compatible" => Backend::OpenAiCompatible(OpenAiCompatibleProvider::from_settings(settings)?),
         _ => bail!("Unsupported AI provider."),
     };
@@ -1144,6 +1150,7 @@ impl AiProvider for ConfiguredProvider {
             Backend::Ollama(provider) => self.timed(provider.chat(request)).await,
             Backend::OpenRouter(provider) => self.timed(provider.chat(request)).await,
             Backend::OpenAiCompatible(provider) => self.timed(provider.chat(request)).await,
+            Backend::Claude(provider) => self.timed(provider.chat(request)).await,
         }
     }
     async fn generate(&self, mut request: GenerateRequest) -> Result<String> {
@@ -1158,6 +1165,7 @@ impl AiProvider for ConfiguredProvider {
             Backend::Ollama(provider) => self.timed(provider.generate(request)).await,
             Backend::OpenRouter(provider) => self.timed(provider.generate(request)).await,
             Backend::OpenAiCompatible(provider) => self.timed(provider.generate(request)).await,
+            Backend::Claude(provider) => self.timed(provider.generate(request)).await,
         }
     }
     async fn context_tokens(&self) -> Result<Option<u32>> {
@@ -1165,6 +1173,7 @@ impl AiProvider for ConfiguredProvider {
             Backend::Ollama(provider) => provider.context_tokens().await,
             Backend::OpenRouter(provider) => provider.context_tokens().await,
             Backend::OpenAiCompatible(provider) => provider.context_tokens().await,
+            Backend::Claude(provider) => provider.context_tokens().await,
         }
     }
     async fn embed(&self, texts: Vec<String>, options: Value) -> Result<Vec<Vec<f32>>> {
@@ -1177,6 +1186,7 @@ impl AiProvider for ConfiguredProvider {
             Backend::Ollama(provider) => self.timed(provider.embed(texts, options)).await,
             Backend::OpenRouter(provider) => self.timed(provider.embed(texts, options)).await,
             Backend::OpenAiCompatible(provider) => self.timed(provider.embed(texts, options)).await,
+            Backend::Claude(provider) => self.timed(provider.embed(texts, options)).await,
         }
     }
     async fn summarize(&self, target: String, options: Value) -> Result<String> {
@@ -1185,6 +1195,7 @@ impl AiProvider for ConfiguredProvider {
             Backend::Ollama(provider) => self.timed(provider.summarize(target, options)).await,
             Backend::OpenRouter(provider) => self.timed(provider.summarize(target, options)).await,
             Backend::OpenAiCompatible(provider) => self.timed(provider.summarize(target, options)).await,
+            Backend::Claude(provider) => self.timed(provider.summarize(target, options)).await,
         }
     }
     async fn rerank(&self, query: String, candidates: Vec<String>) -> Result<Vec<usize>> {
@@ -1197,6 +1208,7 @@ impl AiProvider for ConfiguredProvider {
             Backend::Ollama(provider) => self.timed(provider.rerank(query, candidates)).await,
             Backend::OpenRouter(provider) => self.timed(provider.rerank(query, candidates)).await,
             Backend::OpenAiCompatible(provider) => self.timed(provider.rerank(query, candidates)).await,
+            Backend::Claude(provider) => self.timed(provider.rerank(query, candidates)).await,
         }
     }
     async fn analyze_image(&self, request: ImageAnalysisRequest) -> Result<String> {
@@ -1204,6 +1216,7 @@ impl AiProvider for ConfiguredProvider {
             Backend::Ollama(provider) => self.timed(provider.analyze_image(request)).await,
             Backend::OpenRouter(provider) => self.timed(provider.analyze_image(request)).await,
             Backend::OpenAiCompatible(provider) => self.timed(provider.analyze_image(request)).await,
+            Backend::Claude(provider) => self.timed(provider.analyze_image(request)).await,
         }
     }
     async fn test_connection(&self) -> Result<ProviderTestResult> {
@@ -1211,6 +1224,7 @@ impl AiProvider for ConfiguredProvider {
             Backend::Ollama(provider) => provider.test_connection().await,
             Backend::OpenRouter(provider) => provider.test_connection().await,
             Backend::OpenAiCompatible(provider) => provider.test_connection().await,
+            Backend::Claude(provider) => provider.test_connection().await,
         }
     }
 }

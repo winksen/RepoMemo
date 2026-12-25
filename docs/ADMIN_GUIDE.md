@@ -67,8 +67,7 @@ What a provider offers also depends on the model: **Test** says what the one you
   image is sent as it is. The provider's own terms say what it keeps.
 - **Claude keys** must belong to one workspace of the Claude Console. A key for the whole organization needs an extra header that
   RepoMemo does not send.
-- **Claude is reached through its OpenAI-compatible address,** which Anthropic offers mainly for testing and which has no prompt caching.
-  A connection to Claude's own API is planned for 0.13.
+- **Claude is reached through its own API** (the Messages API) since V0.13.13. A connection made before needs no change.
 - **Names.** RepoMemo names a provider only to say where a connection goes. It shows no logos, changes no name and is not made, checked
   or endorsed by any of them; each name belongs to its owner.
 - **Another provider** with an OpenAI-compatible API: pick **Other (OpenAI-compatible)**, enter its address, and have the server's operator

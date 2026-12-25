@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.13 (any AI provider)
 
-> **Current:** `V0.13.12` (2026-12-25) · **Next:** the first 🔜 row below
+> **Current:** `V0.13.13` (2026-12-25) · **Next:** the first 🔜 row below
 
 > **Theme:** A person, a team or a company connects the AI they already pay for, sees what leaves and what it costs, and gets the same CAIRN from every one of them · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -38,7 +38,7 @@
 | **V0.13.10** | 🧪 2026-12-25 | DJ. One list of providers | 🔧 | Unknown models allowed | Accept a model the list does not name, with defaults and a note | A model released today can be used today |
 | **V0.13.11** | 🧪 2026-12-25 | DJ. One list of providers | 🔧 | Marks and names used rightly | Use each provider's name only to say where a connection goes, with no logo. Narrowed with V0.13.3 | The guide says so |
 | **V0.13.12** | 🧪 2026-12-25 | DJ. One list of providers | 📘 | What each provider supports | Generate the table of providers and abilities from the file | The documentation cannot disagree with the product |
-| **V0.13.13** | 🔜 | DK. Claude | ✨ | Claude: its own adapter | Speak the Messages API with its key header, version and system field | A chat with tools runs from question to answer |
+| **V0.13.13** | 🧪 2026-12-25 | DK. Claude | ✨ | Claude: its own adapter | Speak the Messages API with its key header, version and system field | A chat with tools runs from question to answer |
 | **V0.13.14** | 🔜 | DK. Claude | 🔧 | Claude: tools | Send tool definitions and results in its shape, several calls in one turn included | The tool loop passes with two calls at once |
 | **V0.13.15** | 🔜 | DK. Claude | 🔧 | Claude: reasoning kept in a run | Send reasoning blocks back unchanged while a tool loop goes on | A ten-step run is never refused for a changed block |
 | **V0.13.16** | 🔜 | DK. Claude | 🐞 | Claude: trimmed history | Drop reasoning from turns whose earlier text CAIRN shortened, since a changed prefix is refused | A long chat that is compacted keeps answering |
