@@ -25,6 +25,8 @@ pub struct RunTrace {
     /// Tokens the model reported for the run; 0 for a run with no model call or a provider that does not say.
     pub input_tokens: i64,
     pub output_tokens: i64,
+    /// The part of `input_tokens` the provider still had from before.
+    pub cached_tokens: i64,
 }
 
 fn named_files(files: &[ArtifactSummary], citations: &[Citation]) -> Vec<AgentStepEvidence> {
@@ -144,6 +146,7 @@ pub fn agent_run_trace(_message: &AgentMessage, reply: &AgentReply, duration_ms:
         steps,
         input_tokens: 0,
         output_tokens: 0,
+        cached_tokens: 0,
     }
 }
 

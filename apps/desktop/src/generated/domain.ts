@@ -2874,6 +2874,8 @@ export interface AgentRun {
   step_count: number;
   input_tokens: number;
   output_tokens: number;
+  /** What the run cost in millionths of a US dollar: 0 for a model of one's own, none when it is not known (V0.13.78). */
+  cost_micros: number | null;
   started_at: string;
   ended_at: string | null;
   duration_ms: number;

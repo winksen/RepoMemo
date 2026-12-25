@@ -115,6 +115,8 @@ What a provider offers also depends on the model: **Test** says what the one you
   choice holds in all its workspaces. To give a workspace no AI at all, offer it no model.
 - **Prices** (V0.13.77). A model keeps its price for a million tokens read, written and reused, in US dollars. OpenRouter gives it when
   a model is added; for the others, copy it from the provider's page under *Edit*. A model without prices says *price unknown*.
+  Each answer then keeps what it cost at that day's price (V0.13.78): the person who asked sees it under *What CAIRN did*, and *Usage* adds
+  it up by workspace and model for 7 or 30 days, with a CSV file. A model on your network is free. Search vectors and pictures are not in it.
 - **Another provider** with an OpenAI-compatible API: pick **Other (OpenAI-compatible)**, enter its address, and have the server's operator
   add the host to [`REPOMEMO_AI_ALLOWED_HOSTS`](DEVELOPMENT_COMMANDS.md).
 

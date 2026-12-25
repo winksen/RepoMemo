@@ -3329,6 +3329,9 @@ pub struct AgentRun {
     pub step_count: i64,
     pub input_tokens: i64,
     pub output_tokens: i64,
+    /// What the run cost in millionths of a US dollar: 0 for a model of one's own, none when it is not known (V0.13.78).
+    #[serde(default)]
+    pub cost_micros: Option<i64>,
     pub started_at: String,
     pub ended_at: Option<String>,
     pub duration_ms: i64,

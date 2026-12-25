@@ -19,6 +19,8 @@ pub struct NewAgentRun {
     pub state: String,
     pub input_tokens: i64,
     pub output_tokens: i64,
+    /// What it cost in millionths of a US dollar; none when it is not known (V0.13.78).
+    pub cost_micros: Option<i64>,
     pub started_at: String,
     pub ended_at: Option<String>,
     pub steps: Vec<AgentStep>,
@@ -38,7 +40,7 @@ impl StorageEngine {
         let id = Uuid::new_v4().to_string();
         let mut transaction = self.db.begin().await?;
         transaction.query(
-            "INSERT INTO agent_runs (id, turn_id, conversation_id, user_id, workspace_id, origin, provider_id, model, tool_mode, state, steps, input_tokens, output_tokens, started_at, ended_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)",
+            "INSERT INTO agent_runs (id, turn_id, conversation_id, user_id, workspace_id, origin, provider_id, model, tool_mode, state, steps, input_tokens, output_tokens, started_at, ended_at, cost_micros) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)",
         )
         .bind(&id)
         .bind(&run.turn_id)
@@ -55,6 +57,7 @@ impl StorageEngine {
         .bind(run.output_tokens)
         .bind(&run.started_at)
         .bind(&run.ended_at)
+        .bind(run.cost_micros)
         .execute()
         .await?;
         for step in &run.steps {
@@ -113,7 +116,7 @@ impl StorageEngine {
     /// The run that answered a turn, with its steps; none for a turn from before runs were recorded, or one whose trace expired.
     pub async fn get_agent_run_for_turn(&self, turn_id: &str) -> Result<Option<AgentRun>> {
         let row = self.db.read(
-            "SELECT id, turn_id, conversation_id, workspace_id, origin, model, tool_mode, state, steps, input_tokens, output_tokens, started_at, ended_at FROM agent_runs WHERE turn_id = ?1 ORDER BY started_at DESC LIMIT 1",
+            "SELECT id, turn_id, conversation_id, workspace_id, origin, model, tool_mode, state, steps, input_tokens, output_tokens, started_at, ended_at, cost_micros FROM agent_runs WHERE turn_id = ?1 ORDER BY started_at DESC LIMIT 1",
         )
         .bind(turn_id)
         .fetch_optional()
@@ -155,6 +158,7 @@ impl StorageEngine {
             step_count: row.get("steps")?,
             input_tokens: row.get("input_tokens")?,
             output_tokens: row.get("output_tokens")?,
+            cost_micros: row.get("cost_micros")?,
             duration_ms: milliseconds_between(&started_at, ended_at.as_deref()),
             started_at,
             ended_at,

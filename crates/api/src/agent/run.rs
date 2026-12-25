@@ -284,6 +284,7 @@ fn finish(
         reply,
         correction: gathered.correction,
         trace: Some(RunTrace {
+            cached_tokens: i64::from(cached_tokens),
             sent: Vec::new(),
             state: state.to_owned(),
             steps: gathered.steps,

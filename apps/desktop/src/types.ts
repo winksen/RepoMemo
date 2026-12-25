@@ -1105,6 +1105,9 @@ export interface CairnUsageRow {
   withheld: boolean;
   runs: number | null;
   tokens: number | null;
+  /** Millionths of a US dollar for the runs whose price is known, and how many have none (V0.13.78). */
+  cost_micros: number | null;
+  unpriced: number | null;
   failures: number | null;
   fallbacks: number | null;
   average_steps: number | null;

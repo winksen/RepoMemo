@@ -362,6 +362,23 @@ pub(crate) async fn add_model(
     Ok((StatusCode::CREATED, Json(view(&state, created).await?)))
 }
 
+/// What a run cost (V0.13.78): nothing without a model or with one on the network, and unknown without prices or where a fallback, with
+/// prices of its own, answered a part.
+pub(crate) async fn cost_of(state: &AppState, model_id: Option<&str>, trace: &repomemo_api::RunTrace) -> Option<i64> {
+    if trace.input_tokens + trace.output_tokens == 0 {
+        return Some(0);
+    }
+    if trace.steps.iter().any(|step| step.summary.starts_with("Fallback:")) {
+        return None;
+    }
+    let model = state.storage.get_cairn_model(model_id?).await.ok()?;
+    let connection = state.storage.get_cairn_connection(&model.connection_id).await.ok()?;
+    let known = model
+        .prices
+        .cost(trace.input_tokens, trace.cached_tokens, trace.output_tokens);
+    known.or((connection.locality == "local").then_some(0))
+}
+
 async fn with_prices(
     state: &AppState,
     model: CairnModel,

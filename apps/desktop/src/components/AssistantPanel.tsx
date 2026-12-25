@@ -52,7 +52,7 @@ import { jumpLabel, useFollowThread } from "./useFollowThread";
 import { AnswerActions } from "./AnswerActions";
 import { sendsMessage } from "../lib/shortcuts";
 import { announce, spokenText } from "../lib/announce";
-import { formatNumber } from "../lib/locale";
+import { formatDollars, formatNumber } from "../lib/locale";
 import { NAME_CHARS } from "../lib/limits";
 
 /** A new line, for the fields an ability asks. */
@@ -873,7 +873,7 @@ function RunTrace({ accessToken, onSavePlaybook, turnId }: { accessToken: string
         <small>{[step.tool, step.duration_ms > 0 ? traceDuration(step.duration_ms) : null, step.evidence.length ? `${step.evidence.length} ${step.evidence.length === 1 ? "file" : "files"}: ${step.evidence.slice(0, 3).map((file) => file.title).join(", ")}${step.evidence.length > 3 ? ", …" : ""}` : null, step.error].filter(Boolean).join(" · ")}</small>
       </li>)}</ol>
       {run.steps.length > FOLDED_STEPS ? <Button aria-expanded={allSteps} onClick={() => setAllSteps((current) => !current)} type="button" variant="secondary">{allSteps ? "Show fewer steps" : `Show ${run.steps.length - FOLDED_STEPS} more ${run.steps.length - FOLDED_STEPS === 1 ? "step" : "steps"}`}</Button> : null}
-      <small className="shared-muted-copy">{run.step_count} {run.step_count === 1 ? "step" : "steps"} · {traceDuration(run.duration_ms)}{run.input_tokens + run.output_tokens > 0 ? ` · ${run.input_tokens + run.output_tokens} tokens` : ""}{run.model ? ` · ${run.model}` : ""}</small>
+      <small className="shared-muted-copy">{run.step_count} {run.step_count === 1 ? "step" : "steps"} · {traceDuration(run.duration_ms)}{run.input_tokens + run.output_tokens > 0 ? ` · ${run.input_tokens + run.output_tokens} tokens${typeof run.cost_micros !== "number" ? "" : run.cost_micros ? ` · ${formatDollars(run.cost_micros)}` : " · free"}` : ""}{run.model ? ` · ${run.model}` : ""}</small>
       {run.model ? <SentMessages accessToken={accessToken} turnId={turnId} /> : null}
     </> : null}
   </details>;

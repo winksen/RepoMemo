@@ -14,6 +14,9 @@ pub struct UsageGroup {
     pub model: String,
     pub runs: i64,
     pub tokens: i64,
+    /// What the runs with a known price cost, in millionths of a US dollar (V0.13.78), and how many have none.
+    pub cost_micros: i64,
+    pub unpriced: i64,
     /// Runs that failed or ended partial.
     pub failures: i64,
     /// Runs a fallback model answered (V0.9.80).
@@ -37,6 +40,8 @@ impl StorageEngine {
                    r.workspace_id AS workspace_id, w.name AS workspace_name, COALESCE(r.model, '') AS model,
                    COUNT(*) AS runs,
                    CAST(COALESCE(SUM(r.input_tokens + r.output_tokens), 0) AS BIGINT) AS tokens,
+                   CAST(COALESCE(SUM(r.cost_micros), 0) AS BIGINT) AS cost_micros,
+                   CAST(COALESCE(SUM(CASE WHEN r.cost_micros IS NULL THEN 1 ELSE 0 END), 0) AS BIGINT) AS unpriced,
                    CAST(COALESCE(SUM(CASE WHEN r.state IN ('failed', 'partial') THEN 1 ELSE 0 END), 0) AS BIGINT) AS failures,
                    CAST(COALESCE(SUM(CASE WHEN EXISTS (SELECT 1 FROM agent_steps s WHERE s.run_id = r.id AND s.summary LIKE 'Fallback:%') THEN 1 ELSE 0 END), 0) AS BIGINT) AS fallbacks,
                    CAST(COALESCE(AVG(r.steps), 0) AS DOUBLE PRECISION) AS average_steps,
@@ -67,6 +72,8 @@ impl StorageEngine {
                     model: row.get("model")?,
                     runs: row.get("runs")?,
                     tokens: row.get("tokens")?,
+                    cost_micros: row.get("cost_micros")?,
+                    unpriced: row.get("unpriced")?,
                     failures: row.get("failures")?,
                     fallbacks: row.get("fallbacks")?,
                     average_steps: row.get("average_steps")?,

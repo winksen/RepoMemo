@@ -402,6 +402,9 @@ pub(crate) async fn run_message(
     let context_tokens = provider
         .as_ref()
         .map(|provider| repomemo_ai::ModelTraits::from_metadata(&provider.metadata).context_tokens);
+    let catalog_model = provider
+        .as_ref()
+        .and_then(|provider| provider.metadata.get("cairn_model_id")?.as_str().map(str::to_owned));
     let provider_model = provider.as_ref().map(|provider| {
         (
             provider.model.clone().filter(|model| !model.trim().is_empty()),
@@ -922,6 +925,7 @@ _Ability: {name}, version {version}_",
         _ => (None, None),
     };
     let sent = std::mem::take(&mut trace.sent);
+    let cost_micros = crate::cairn_models::cost_of(state, catalog_model.as_deref(), &trace).await;
     let recorded = state
         .storage
         .record_agent_run(repomemo_storage::NewAgentRun {
@@ -936,6 +940,7 @@ _Ability: {name}, version {version}_",
             state: trace.state,
             input_tokens: trace.input_tokens,
             output_tokens: trace.output_tokens,
+            cost_micros,
             started_at: started_at.to_rfc3339(),
             ended_at: Some(ended_at.to_rfc3339()),
             steps: trace.steps,

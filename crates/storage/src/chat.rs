@@ -275,7 +275,7 @@ mod tests {
             let run = crate::NewAgentRun {
                 turn_id: None, conversation_id: chat.id.clone(), user_id: user.clone(), workspace_id: workspace.clone(),
                 origin: "chat".into(), provider_id: None, model: Some("m".into()), tool_mode: None, state: "partial".into(),
-                input_tokens: 30, output_tokens: 12, started_at: now.to_rfc3339(),
+                input_tokens: 30, output_tokens: 12, cost_micros: Some(250), started_at: now.to_rfc3339(),
                 ended_at: Some((now + chrono::Duration::seconds(2)).to_rfc3339()), steps: Vec::new(),
             };
             storage.record_agent_run(run).await.unwrap();

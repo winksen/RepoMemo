@@ -3584,6 +3584,7 @@ async fn a_run_trace_is_kept_with_its_steps_and_goes_with_its_chat_and_its_age()
         state: "answered".to_owned(),
         input_tokens: 10,
         output_tokens: 4,
+        cost_micros: Some(250),
         started_at: started.to_owned(),
         ended_at: Some("2026-11-23T10:00:02.000+00:00".to_owned()),
         steps: vec![

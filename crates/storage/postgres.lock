@@ -28,3 +28,4 @@
 0.13.66  0140_connection_key_end.sql  d89a17d9cecb203faaa9c37c8cd424dd47e302bcefba6c4ed62d60ce5d3d873d
 0.13.68  0141_agent_run_sent.sql  098aa53dcc5322745146489feb9d0749c82dd09cc80f5d7d7a7d7f0d1274cd1b
 0.13.76  0142_model_prices.sql  9ad0ddef2246a4c470bd7c51674c5f85a3718bcf0c4572ba5b2f7c34fafb4e43
+0.13.77  0143_run_cost.sql  ca9cb5aa8edd330f1e5a6d898c95c8007a2c94f0fc2f653baa304fa9f6d8ace8

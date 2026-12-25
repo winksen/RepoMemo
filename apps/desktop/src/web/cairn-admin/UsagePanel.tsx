@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ArrowsClockwise, ChatCircle, Cpu, DownloadSimple, Lightning, WarningCircle } from "@phosphor-icons/react";
+import { ArrowsClockwise, ChatCircle, Cpu, CurrencyDollar, DownloadSimple, Lightning, WarningCircle } from "@phosphor-icons/react";
 import { getCairnUsage } from "../../lib/sharedApi";
 import { cairnAdminKeys } from "../../lib/queryClient";
 import type { CairnUsageRow } from "../../types";
@@ -9,17 +9,17 @@ import { EmptyState } from "../../components/ui/empty-state";
 import { PanelHeading } from "../../components/ui/panel-heading";
 import { SkeletonTable, SkeletonTiles } from "../../components/ui/skeleton";
 import { DonutCard, FigureTiles, type DonutRow } from "../../components/blocks";
-import { formatNumber } from "../../lib/locale";
+import { formatDollars, formatNumber } from "../../lib/locale";
 import { Table } from "../../components/ui/table";
 import { useSystemData } from "../system/shared";
 
-const HEADERS = ["Organization", "Workspace", "Model", "People", "Runs", "Tokens", "Failures", "Fallbacks", "Steps per run", "Seconds per run"];
+const HEADERS = ["Organization", "Workspace", "Model", "People", "Runs", "Tokens", "Cost (US$)", "Runs without a price", "Failures", "Fallbacks", "Steps per run", "Seconds per run"];
 
 const WORK: Record<string, string> = { embedding: "Search vectors", vision: "Image descriptions", cairn_init: "Workspace briefs" };
 
 function cells(row: CairnUsageRow): (string | number)[] {
   const figure = (value: number | null, digits = 0) => (value === null ? "" : digits ? value.toFixed(digits) : value);
-  return [row.organization, row.workspace, row.model || "no model", row.people, figure(row.runs), figure(row.tokens), figure(row.failures), figure(row.fallbacks), figure(row.average_steps, 1), figure(row.average_seconds, 1)];
+  return [row.organization, row.workspace, row.model || "no model", row.people, figure(row.runs), figure(row.tokens), row.cost_micros === null ? "" : (row.cost_micros / 1_000_000).toFixed(4), figure(row.unpriced), figure(row.failures), figure(row.fallbacks), figure(row.average_steps, 1), figure(row.average_seconds, 1)];
 }
 
 /** Where the tokens went: CAIRN's runs, and each kind of work the server does on its own. A group too small to show its figures counts as nothing. */
@@ -57,6 +57,7 @@ export function UsagePanel({ accessToken }: { accessToken: string }) {
     {usage ? <FigureTiles tiles={[
       ...(usage.total.runs !== null ? [{ icon: ChatCircle, label: "Runs", value: usage.total.runs }] : []),
       ...(usage.total.tokens !== null ? [{ icon: Lightning, label: "Tokens", value: usage.total.tokens }] : []),
+      ...(usage.total.cost_micros ? [{ icon: CurrencyDollar, label: usage.total.unpriced ? "Known cost" : "Cost", value: formatDollars(usage.total.cost_micros) }] : []),
       ...(usage.total.failures !== null ? [{ icon: WarningCircle, label: "Failures", value: usage.total.failures }] : []),
       ...(usage.total.fallbacks !== null ? [{ icon: ArrowsClockwise, label: "Fallbacks", value: usage.total.fallbacks }] : []),
     ]} /> : isLoading ? <SkeletonTiles count={4} label="Loading usage figures" /> : null}
