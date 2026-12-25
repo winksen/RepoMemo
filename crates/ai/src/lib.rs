@@ -373,6 +373,47 @@ fn provider_client(timeout: Duration) -> reqwest::Result<reqwest::Client> {
         .build()
 }
 
+/// The headers of a key written as `Name: value; Name: value`, which is what a company's gateway asks for in place of a key (V0.13.49). They
+/// are kept sealed like any key. `None` for a plain key, which has no `: `.
+pub(crate) fn key_headers(key: &str) -> Option<Vec<(&str, &str)>> {
+    key.split(';')
+        .map(str::trim)
+        .filter(|part| !part.is_empty())
+        .map(|part| part.split_once(": "))
+        .collect::<Option<Vec<_>>>()
+        .filter(|headers| !headers.is_empty())
+}
+
+/// Adds them, but for those that would change where a request goes or how it is framed.
+pub(crate) fn with_headers(request: reqwest::RequestBuilder, headers: Vec<(&str, &str)>) -> reqwest::RequestBuilder {
+    headers
+        .into_iter()
+        .filter(|(name, _)| {
+            !["host", "content-length", "transfer-encoding"].contains(&name.to_ascii_lowercase().as_str())
+        })
+        .fold(request, |request, (name, value)| request.header(name, value.trim()))
+}
+
+/// Whether a key is a sign-in token of Microsoft or Google, which is always sent as a bearer token.
+pub(crate) fn is_token(key: &str) -> bool {
+    key.starts_with("eyJ") || key.starts_with("ya29.")
+}
+
+/// The key as an OpenAI-style server takes it: its own headers, Azure's `api-key`, or a bearer token.
+pub(crate) fn authorized(request: reqwest::RequestBuilder, base_url: &str, key: &str) -> reqwest::RequestBuilder {
+    if let Some(headers) = key_headers(key) {
+        return with_headers(request, headers);
+    }
+    let host = reqwest::Url::parse(base_url)
+        .ok()
+        .and_then(|url| url.host_str().map(str::to_owned));
+    let is_azure = host.is_some_and(|host| host.ends_with(".azure.com") || host.ends_with(".azure.us"));
+    if is_azure && !is_token(key) {
+        return request.header("api-key", key);
+    }
+    request.bearer_auth(key)
+}
+
 /// A name resolver for clients that call hosts an operator named, such as trackers (V0.11.238): a name that resolves only to
 /// forbidden addresses (link-local, unspecified, multicast, cloud metadata) is not reachable, now or after it was saved. Private
 /// addresses stay allowed, since a self-hosted tracker is usually on the operator's own network.
@@ -1807,6 +1848,34 @@ ok",
         assert_eq!(named_wait("You have no credit left."), None);
         let gemini = json!([{ "error": { "code": 400, "message": "Bad request." } }]);
         assert_eq!(error_message(&gemini).as_deref(), Some("Bad request"));
+    }
+
+    #[test]
+    fn a_key_is_sent_as_its_server_takes_it() {
+        let sent = |address: &str, key: &str, header: &str| {
+            let request = super::authorized(reqwest::Client::new().get(address), address, key);
+            let request = request.build().unwrap();
+            request
+                .headers()
+                .get(header)
+                .map(|value| value.to_str().unwrap().to_owned())
+        };
+        let azure = "https://acme.openai.azure.com/openai/v1";
+        assert_eq!(sent(azure, "k1", "api-key").as_deref(), Some("k1"));
+        assert_eq!(sent(azure, "k1", "authorization"), None);
+        assert_eq!(
+            sent(azure, "eyJ.a.b", "authorization").as_deref(),
+            Some("Bearer eyJ.a.b")
+        );
+        assert_eq!(
+            sent("https://ai.example.com/v1", "k1", "authorization").as_deref(),
+            Some("Bearer k1")
+        );
+        let headers = "X-Team: ops; Authorization: Bearer k2; Host: elsewhere";
+        let gateway = |header| sent("https://ai.example.com/v1", headers, header);
+        assert_eq!(gateway("x-team").as_deref(), Some("ops"));
+        assert_eq!(gateway("authorization").as_deref(), Some("Bearer k2"));
+        assert_eq!(gateway("host"), None);
     }
 
     #[test]

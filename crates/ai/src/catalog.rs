@@ -111,7 +111,7 @@ async fn listed_models(
     if crate::claude::is_claude(base_url) {
         request = crate::claude::with_key(request, key, workspace);
     } else if let Some(key) = key {
-        request = request.bearer_auth(key);
+        request = crate::authorized(request, base_url, key);
         if crate::gpt::is_gpt(base_url) {
             request = crate::gpt::with_account(request, workspace);
         }
@@ -167,6 +167,15 @@ pub async fn probe_connection(
             model_count: None,
             message: "Claude did not take the request. If the key is for a whole organization, enter its workspace ID."
                 .to_owned(),
+        });
+    }
+    // Azure and Amazon Bedrock have no list, and a wrong path answers the same.
+    if status == 404 {
+        return Ok(ConnectionReport {
+            reachable: true,
+            key_accepted: None,
+            model_count: None,
+            message: "The server answered, but has no list of models at this address. Add a model by its name and test it; if that fails too, check the address.".to_owned(),
         });
     }
     if !(200..300).contains(&status) {

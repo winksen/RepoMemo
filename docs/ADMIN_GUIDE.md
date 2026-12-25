@@ -88,6 +88,9 @@ What a provider offers also depends on the model: **Test** says what the one you
   Each request carries its conversation and asks OpenAI not to store it; its own terms still say what it keeps against abuse.
 - **Names.** RepoMemo names a provider only to say where a connection goes. It shows no logos, changes no name and is not made, checked
   or endorsed by any of them; each name belongs to its owner.
+- **Azure and company gateways** (V0.13.49). Pick **Other (OpenAI-compatible)**. An Azure key goes in the header Azure wants, and the
+  deployment's name is the model. For a gateway that wants headers of its own, enter them as the key: `Name: value; Name: value`; they
+  are sealed like any key. An address with `/anthropic` in its path is spoken to as Claude, as on Azure and Amazon Bedrock.
 - **Another provider** with an OpenAI-compatible API: pick **Other (OpenAI-compatible)**, enter its address, and have the server's operator
   add the host to [`REPOMEMO_AI_ALLOWED_HOSTS`](DEVELOPMENT_COMMANDS.md).
 

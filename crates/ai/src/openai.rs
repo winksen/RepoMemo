@@ -119,7 +119,7 @@ impl OpenAiCompatibleProvider {
             request = gpt::with_account(request, self.settings.metadata["key_workspace"].as_str());
         }
         match &self.api_key {
-            Some(key) => request.bearer_auth(key),
+            Some(key) => crate::authorized(request, &self.base_url, key),
             None => request,
         }
     }

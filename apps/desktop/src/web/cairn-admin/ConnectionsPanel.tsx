@@ -58,7 +58,7 @@ function KeyHint({ draft }: { draft: Draft }) {
   const provider = providerAt(draft.kind, draft.baseUrl);
   const other = keyOfAnother(draft.apiKey, provider);
   if (other) return <>This looks like a key of {other.name}, not of {provider?.name}. Choose {other.name} as the provider, or enter another key.</>;
-  return <>{draft.hadKey ? "A key is saved. Leave empty to keep it; it is only sent to the address it was saved for." : "Sent only to this address."}{provider?.key_page ? <> <a href={provider.key_page} rel="noreferrer" target="_blank">Make a key at {provider.runs.split(",")[0]}</a>. {provider.key_help}</> : null}</>;
+  return <>{draft.hadKey ? "A key is saved. Leave empty to keep it; it is only sent to the address it was saved for." : "Sent only to this address."}{provider?.key_page ? <> <a href={provider.key_page} rel="noreferrer" target="_blank">Make a key at {provider.runs.split(",")[0]}</a>. {provider.key_help}</> : null}{provider ? null : " For a gateway, enter its headers as Name: value; Name: value."}</>;
 }
 
 /** What a key may need beside itself, for the providers whose keys can serve more than one workspace or project. */

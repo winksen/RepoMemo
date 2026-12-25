@@ -29,9 +29,17 @@ const MAX_TOKENS: u32 = 16_000;
 /// What each model can do, as the API describes it, asked once while the server runs.
 static MODELS: Mutex<Option<HashMap<String, Value>>> = Mutex::new(None);
 
-/// Whether a connection at this address is to Claude's own API.
+/// Claude run for Google Cloud, which speaks the same API at addresses of its own.
+const GOOGLE_HOST: &str = "https://claude.googleapis.com/";
+
+/// Whether a connection at this address speaks the Messages API: Claude's own address, Google Cloud's, or a path `/anthropic`, which is where
+/// Azure, Amazon Bedrock and gateways offer it (V0.13.49).
 pub(crate) fn is_claude(base_url: &str) -> bool {
-    base_url.trim().starts_with(HOST)
+    let address = base_url.trim();
+    let path = address.split_once("://").and_then(|(_, rest)| rest.split_once('/'));
+    address.starts_with(HOST)
+        || address.starts_with(GOOGLE_HOST)
+        || path.is_some_and(|(_, path)| path.split('/').any(|part| part == "anthropic"))
 }
 
 /// The key as Claude's API takes it, which is not as a bearer token. One made for a whole organization needs its workspace named.
@@ -45,7 +53,11 @@ pub(crate) fn with_key(
         request = request.header("anthropic-workspace-id", workspace);
     }
     match key {
-        Some(key) => request.header("x-api-key", key),
+        Some(key) => match crate::key_headers(key) {
+            Some(headers) => crate::with_headers(request, headers),
+            None if crate::is_token(key) => request.bearer_auth(key),
+            None => request.header("x-api-key", key),
+        },
         None => request,
     }
 }
@@ -884,6 +896,12 @@ mod tests {
     fn only_the_host_of_claude_speaks_its_api() {
         assert!(is_claude("https://api.anthropic.com/v1"));
         assert!(!is_claude("https://api.anthropic.com.example.net/v1"));
+        assert!(is_claude("https://acme.services.ai.azure.com/anthropic/v1"));
+        assert!(is_claude("https://bedrock-mantle.eu-west-1.api.aws/anthropic/v1"));
+        assert!(is_claude(
+            "https://claude.googleapis.com/v1/projects/p/locations/global/workspaces/w/invoke/v1"
+        ));
+        assert!(!is_claude("https://anthropic.example.com/v1"));
         assert!(!is_claude("https://api.openai.com/v1"));
     }
 }
