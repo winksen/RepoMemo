@@ -228,6 +228,33 @@ pub struct ModelReport {
     /// `none`, `json` or `native`, for a text model that answered.
     pub tool_mode: Option<String>,
     pub context_tokens: Option<u32>,
+    /// What was tried, in order, each with its result (V0.13.7).
+    pub checks: Vec<ModelCheck>,
+}
+
+/// One thing a test tried.
+#[derive(Debug, Clone, Serialize)]
+pub struct ModelCheck {
+    /// `answer`, `tools`, `pictures` or `embeddings`.
+    pub name: &'static str,
+    pub works: bool,
+}
+
+/// A white square of 32 by 32 pixels: enough to learn whether a model takes a picture at all.
+const TEST_PICTURE: &str = "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAAJklEQVR42u3NMQ0AAAwDoPo33arYsQQMkB6LQCAQCAQCgUAg+BIMi1X0ptsIcT0AAAAASUVORK5CYII=";
+
+/// Whether the model takes a picture. Only what it answers matters, not what it says.
+async fn takes_pictures(provider: &crate::ConfiguredProvider) -> bool {
+    use base64::Engine;
+    let Ok(image_bytes) = base64::engine::general_purpose::STANDARD.decode(TEST_PICTURE) else {
+        return false;
+    };
+    let request = crate::ImageAnalysisRequest {
+        image_bytes,
+        mime_type: "image/png".to_owned(),
+        prompt: "Which color is this picture? Answer with one word.".to_owned(),
+    };
+    provider.analyze_image(request).await.is_ok()
 }
 
 /// Tries one model of a connection as a workspace's test of a provider does: a small request, and for a text model the tool mode and
@@ -268,6 +295,10 @@ pub async fn test_catalog_model(
                     ),
                     tool_mode: None,
                     context_tokens: None,
+                    checks: vec![ModelCheck {
+                        name: "embeddings",
+                        works: true,
+                    }],
                 },
                 Err(error) => {
                     tracing::warn!(error = %error, "A catalog embedding model test failed");
@@ -278,21 +309,57 @@ pub async fn test_catalog_model(
                                 .to_owned(),
                         tool_mode: None,
                         context_tokens: None,
+                        checks: vec![ModelCheck {
+                            name: "embeddings",
+                            works: false,
+                        }],
                     }
                 }
             },
         );
     }
     let result = provider.test_connection().await?;
-    if !result.success || purpose != "text" {
+    let mut checks = vec![ModelCheck {
+        name: "answer",
+        works: result.success,
+    }];
+    if !result.success {
         return Ok(ModelReport {
-            success: result.success,
+            success: false,
             message: result.message,
             tool_mode: None,
             context_tokens: None,
+            checks,
+        });
+    }
+    let pictures = takes_pictures(&provider).await;
+    if purpose != "text" {
+        checks.push(ModelCheck {
+            name: "pictures",
+            works: pictures,
+        });
+        return Ok(ModelReport {
+            success: pictures,
+            message: if pictures {
+                result.message
+            } else {
+                "The model answers, but it does not take pictures. Choose one that does for image descriptions."
+                    .to_owned()
+            },
+            tool_mode: None,
+            context_tokens: None,
+            checks,
         });
     }
     let traits = detect_model_traits(&provider).await;
+    checks.push(ModelCheck {
+        name: "tools",
+        works: traits.tool_mode != crate::ToolMode::None,
+    });
+    checks.push(ModelCheck {
+        name: "pictures",
+        works: pictures,
+    });
     Ok(ModelReport {
         success: true,
         message: format!(
@@ -303,5 +370,6 @@ pub async fn test_catalog_model(
         ),
         tool_mode: Some(traits.tool_mode.as_str().to_owned()),
         context_tokens: Some(traits.context_tokens),
+        checks,
     })
 }

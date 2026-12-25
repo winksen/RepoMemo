@@ -530,7 +530,11 @@ pub(crate) async fn test_model(
                     display_name: model.display_name.clone(),
                     tool_mode: report.tool_mode.clone().unwrap_or_else(|| model.tool_mode.clone()),
                     context_tokens: report.context_tokens.map_or(model.context_tokens, i64::from),
-                    vision: model.vision,
+                    vision: model.vision
+                        || report
+                            .checks
+                            .iter()
+                            .any(|check| check.name == "pictures" && check.works),
                     evaluation: model.evaluation.clone(),
                     fallback_model_id: model.fallback_model_id.clone(),
                     roles: model.roles.clone(),

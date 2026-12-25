@@ -17,7 +17,7 @@ mod secrets;
 
 pub use catalog::{
     connection_base_url, is_cloud_connection, list_connection_models, probe_connection, test_catalog_model,
-    ConnectionReport, ModelReport,
+    ConnectionReport, ModelCheck, ModelReport,
 };
 pub use chat::*;
 use chat::{ollama_chat_body, ollama_chat_response, openrouter_chat_body, openrouter_chat_response};
@@ -949,7 +949,8 @@ async fn checked(response: reqwest::Response, action: &str) -> Result<reqwest::R
         .unwrap_or_else(|| body.trim().chars().take(300).collect::<String>());
     tracing::warn!(status = status.as_u16(), detail = %detail, "{action}");
     let hint = match status.as_u16() {
-        401 | 403 => " Check the API key in the workspace AI settings.",
+        401 => " Check the API key of the connection.",
+        403 => " The key was taken, but it may not use this model.",
         402 => " The provider account has run out of credits.",
         404 => " Check the model id; on OpenRouter also check the privacy settings, which can rule out every provider for a model.",
         429 => " The provider is rate limiting requests; try again shortly.",

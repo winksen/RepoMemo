@@ -1042,6 +1042,8 @@ export interface AvailableCairnModel {
 export interface CairnModelTest {
   success: boolean;
   message: string;
+  /** What was tried, in order (V0.13.7). */
+  checks: { name: "answer" | "tools" | "pictures" | "embeddings"; works: boolean }[];
   tool_mode: string | null;
   context_tokens: number | null;
   model: CairnModel;

@@ -3,7 +3,7 @@ import { DataTable } from "../../components/blocks";
 import { Cloud, Cpu, HardDrives, MagnifyingGlass, PencilSimple, Play, Trash } from "@phosphor-icons/react";
 import { addCairnModel, changeCairnModel, deleteCairnModel, findCairnModels, listCairnConnections, listCairnModels, testCairnModel } from "../../lib/sharedApi";
 import { cairnAdminKeys } from "../../lib/queryClient";
-import type { AvailableCairnModel, CairnConnection, CairnModel } from "../../types";
+import type { AvailableCairnModel, CairnConnection, CairnModel, CairnModelTest } from "../../types";
 import { toolChoiceNote } from "../../components/ModelPicker";
 import { Badge } from "../../components/ui/badge";
 import { Button } from "../../components/ui/button";
@@ -36,6 +36,9 @@ const TOOL_MODES = [
 ];
 const TOOL_LABELS: Record<string, string> = Object.fromEntries(TOOL_MODES.map((mode) => [mode.value, mode.label]));
 
+/** `Answer: yes. Tools: yes. Pictures: no.` */
+const testedLine = (checks: CairnModelTest["checks"]) => checks.map((check) => `${check.name[0].toUpperCase()}${check.name.slice(1)}: ${check.works ? "yes" : "no"}.`).join(" ");
+
 interface Draft { model: CairnModel; displayName: string; toolMode: string; contextTokens: string; vision: boolean; enabled: boolean; fallbackId: string }
 
 const NO_FALLBACK = "none";
@@ -65,7 +68,7 @@ export function ModelsPanel({ accessToken, canChange }: { accessToken: string; c
   async function test(model: CairnModel) {
     try {
       const result = await testCairnModel(accessToken, model.id);
-      showToast(result.success ? "success" : "error", `${model.display_name}: ${result.message}`);
+      showToast(result.success ? "success" : "error", `${model.display_name}: ${result.message} ${testedLine(result.checks)}`);
       await reload();
     } catch (error) { showToast("error", apiMessage(error, "The model could not be tested.")); }
   }
