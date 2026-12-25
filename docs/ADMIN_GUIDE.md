@@ -65,6 +65,8 @@ What a provider offers also depends on the model: **Test** says what the one you
 - **What leaves the server:** the question, the passages CAIRN read to answer it, and the chat so far; for an embedding model, the text of
   every indexed file; for a vision model, the images. What looks like a secret in text is masked first, or the request is refused if the organization chose that; an
   image is sent as it is. The provider's own terms say what it keeps.
+- **Free Gemini keys.** Google's terms (read on 2026-12-24) let it use what is sent with a key of a project without billing to improve its products,
+  and people may read it. With billing it does not. Use a project with billing for anything private; the dialog says so too (V0.13.46).
 - **Claude keys** belong to one workspace of the Claude Console, or to the whole organization. For the second kind, enter the ID of the
   workspace to use, which starts with `wrkspc_`, in the connection's *Workspace ID* (V0.13.27).
 - **Claude is reached through its own API** (the Messages API) since V0.13.13. A connection made before needs no change.

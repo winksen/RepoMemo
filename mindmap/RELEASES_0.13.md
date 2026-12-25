@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.13 (any AI provider)
 
-> **Current:** `V0.13.45` (2026-12-25) · **Next:** the first 🔜 row below
+> **Current:** `V0.13.46` (2026-12-25) · **Next:** the first 🔜 row below
 
 > **Theme:** A person, a team or a company connects the AI they already pay for, sees what leaves and what it costs, and gets the same CAIRN from every one of them · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -73,7 +73,7 @@
 | **V0.13.43** | 🧪 2026-12-25 | DR. The same from every provider | 🔧 | Reused prompt parts, for every provider | Read how much of the prompt the provider still had, under the three names in use | The steps of a run say it for Gemini, Kimi, DeepSeek, Groq and OpenRouter too |
 | **V0.13.44** | 🧪 2026-12-25 | DR. The same from every provider | 🔧 | Why an answer stopped, for every provider | Say that a filter stopped an answer or that it was cut off | No empty or half answer without its reason |
 | **V0.13.45** | 🧪 2026-12-25 | DR. The same from every provider | 🔧 | Waiting that behaves, for every cloud provider | Wait for the time a busy provider names, a minute at most, before the fallback | A new account's low limit slows a run instead of failing it |
-| **V0.13.46** | 🔜 | DM. Gemini | 🔒 | Gemini: free and paid keys | Say that a free key lets Google use what is sent | The warning stands beside the confirmation before the key is on |
+| **V0.13.46** | 🧪 2026-12-25 | DM. Gemini | 🔒 | Gemini: free and paid keys | Say that a free key lets Google use what is sent | The warning stands beside the confirmation before the key is on |
 | **V0.13.47** | 🔜 | DO. More providers | ✨ | More providers and regions | Add xAI, Qwen, GLM, MiniMax, Cohere, Together, Fireworks, Cerebras, Perplexity, NVIDIA and Hugging Face, and the addresses in China for Kimi and Qwen | Each is one entry of the list, and its address was tried without a key |
 | **V0.13.48** | 🔜 | DK. Claude | 🔧 | Claude: PDF pages | Send the pages themselves when a question is about a scan or a drawing | A question on a scanned page is answered with its page |
 | **V0.13.49** | 🔜 | DK. Claude | 🔧 | Claude: citations | Map its citations to passages when evidence is sent as documents | Each points to the same line CAIRN's own would |

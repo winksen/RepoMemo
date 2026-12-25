@@ -29,7 +29,9 @@ it("fills in a cloud provider's name and address, asks only for the key, and for
   fireEvent.change(screen.getByLabelText("API key"), { target: { value: "sk-ant" } });
   fireEvent.click(confirmation());
 
+  expect(screen.queryByText(/free key/)).toBeNull();
   await choose(/Gemini/);
+  expect(screen.getByText(/With a free key Google may use/)).toBeTruthy();
   expect((screen.getByLabelText("API key") as HTMLInputElement).value).toBe("");
   expect(confirmation().getAttribute("aria-checked")).toBe("false");
   fireEvent.change(screen.getByLabelText("API key"), { target: { value: "gem" } });

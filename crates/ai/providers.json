@@ -16,6 +16,7 @@
   {
     "id": "gemini", "name": "Gemini (Google)", "runs": "Google", "kind": "openai_compatible", "base_url": "https://generativelanguage.googleapis.com/v1beta/openai", "place": "cloud",
     "key_page": "https://aistudio.google.com/apikey", "key_help": "Choose Create API key, in a project with billing for private content.", "key_starts": ["AIza"],
+    "caution": "With a free key Google may use and read what is sent. Take a project with billing for anything private.",
     "docs": "https://ai.google.dev/gemini-api/docs", "tools": true, "pictures": true, "embeddings": true
   },
   {

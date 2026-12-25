@@ -149,7 +149,7 @@ export function ConnectionsPanel({ accessToken, canChange }: { accessToken: stri
         <Field hint={<KeyHint draft={draft} />} label="API key"><Input autoComplete="off" onChange={(event) => setDraft({ ...draft, apiKey: event.target.value })} type="password" value={draft.apiKey} /></Field>
         {account ? <Field hint={account.hint} label={account.label}><Input autoComplete="off" onChange={(event) => setDraft({ ...draft, keyWorkspace: event.target.value })} value={draft.keyWorkspace} /></Field> : null}
         <Checkbox checked={draft.enabled} label="On" onCheckedChange={(enabled) => setDraft({ ...draft, enabled })} />
-        {cloud ? <Checkbox checked={draft.acknowledged} description="Needed before a connection at this address can be on." label="What CAIRN sends to this address leaves my network" onCheckedChange={(acknowledged) => setDraft({ ...draft, acknowledged })} /> : null}
+        {cloud ? <Checkbox checked={draft.acknowledged} description={providerAt(draft.kind, draft.baseUrl)?.caution ?? "Needed before a connection at this address can be on."} label="What CAIRN sends to this address leaves my network" onCheckedChange={(acknowledged) => setDraft({ ...draft, acknowledged })} /> : null}
       </> : null}
     </Dialog>
     <ConfirmDialog action="Delete connection" danger description="Its models that nothing uses are removed with it. A connection with a model in use cannot be deleted." onCancel={() => setRemoving(null)} onConfirm={() => void remove()} open={Boolean(removing)} title={`Delete ${removing?.name ?? "the connection"}?`} />

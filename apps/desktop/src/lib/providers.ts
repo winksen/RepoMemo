@@ -14,6 +14,8 @@ export interface Provider {
   key_help?: string;
   /** How its keys begin, where no other provider's do. */
   key_starts?: string[];
+  /** What to know before the confirmation, where the kind of key changes what the provider may do with what it gets. */
+  caution?: string;
   docs: string;
   tools: boolean;
   pictures: boolean;
