@@ -69,6 +69,7 @@ mod memory_history;
 mod mfa;
 mod migrate_db;
 mod milestones;
+mod model_watch;
 mod my_work;
 mod newer_version;
 mod onboarding;
@@ -734,6 +735,7 @@ async fn build_state(
     workspace_import::resume(&state).await;
     let maintenance_task = maintenance::start(state.clone());
     let newer_version_task = newer_version::start(state.clone());
+    let model_watch_task = model_watch::start(state.clone());
     let templates_task = templates::watch(state.clone(), config.templates_dir.clone());
     Ok((
         state,
@@ -744,6 +746,7 @@ async fn build_state(
             file_move_task,
             maintenance_task,
             newer_version_task,
+            model_watch_task,
             templates_task,
             mail_task,
         ],
