@@ -645,6 +645,7 @@ pub fn lookup_reply(markdown: impl Into<String>) -> AgentReply {
 
 fn reply(markdown: impl Into<String>) -> AgentReply {
     AgentReply {
+        model: None,
         capability: None,
         routing: AgentRouting::Unmatched,
         subject: String::new(),

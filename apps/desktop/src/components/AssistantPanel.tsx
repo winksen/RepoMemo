@@ -976,6 +976,7 @@ function Reply({ accessToken, animate = false, canManage, canSummarize, capabili
     </li>)}</ul> : null}
     {reply.changeset ? (hiding.includes(`${turnId}/changeset`) ? null : <Changeset deciding={deciding} onChangeset={(action, ids, counts) => onChangeset(turnId, action, ids, counts)} reply={reply} turnId={turnId} />) : (reply.proposals ?? []).filter((proposal) => !hiding.includes(`${turnId}/${proposal.id}`)).map((proposal) => <Proposal deciding={deciding} key={proposal.id} onDecide={onDecide} proposal={proposal} turnId={turnId} />)}
     {reply.citations.length ? <Evidence accessToken={accessToken} isQuestion={reply.capability === "ask_question" || reply.routing === "agent"} citations={reply.citations} onOpenArtifact={onOpenArtifact} trust={reply.trust} /> : null}
+    {reply.generated && reply.model ? <small className="shared-muted-copy">Written by {reply.model}</small> : null}
     {turnId ? <RunTrace accessToken={accessToken} key={turnId} onSavePlaybook={canManage && !(reply.proposals ?? []).length ? onPlaybook : undefined} turnId={turnId} /> : null}
   </div>;
 }

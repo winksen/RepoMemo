@@ -13,13 +13,13 @@ import { formatDollars, formatNumber } from "../../lib/locale";
 import { Table } from "../../components/ui/table";
 import { useSystemData } from "../system/shared";
 
-const HEADERS = ["Organization", "Workspace", "Model", "People", "Runs", "Tokens", "Cost (US$)", "Runs without a price", "Failures", "Fallbacks", "Steps per run", "Seconds per run"];
+const HEADERS = ["Organization", "Workspace", "Model", "People", "Runs", "Tokens", "Cost (US$)", "Runs without a price", "Failures", "Fallbacks", "Said to be wrong", "Steps per run", "Seconds per run"];
 
 const WORK: Record<string, string> = { embedding: "Search vectors", vision: "Image descriptions", cairn_init: "Workspace briefs" };
 
 function cells(row: CairnUsageRow): (string | number)[] {
   const figure = (value: number | null, digits = 0) => (value === null ? "" : digits ? value.toFixed(digits) : value);
-  return [row.organization, row.workspace, row.model || "no model", row.people, figure(row.runs), figure(row.tokens), row.cost_micros === null ? "" : (row.cost_micros / 1_000_000).toFixed(4), figure(row.unpriced), figure(row.failures), figure(row.fallbacks), figure(row.average_steps, 1), figure(row.average_seconds, 1)];
+  return [row.organization, row.workspace, row.model || "no model", row.people, figure(row.runs), figure(row.tokens), row.cost_micros === null ? "" : (row.cost_micros / 1_000_000).toFixed(4), figure(row.unpriced), figure(row.failures), figure(row.fallbacks), figure(row.corrected), figure(row.average_steps, 1), figure(row.average_seconds, 1)];
 }
 
 /** Where the tokens went: CAIRN's runs, and each kind of work the server does on its own. A group too small to show its figures counts as nothing. */

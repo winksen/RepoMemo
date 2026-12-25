@@ -240,6 +240,7 @@ mod tests {
     #[test]
     fn a_copied_reply_has_nothing_waiting_to_be_confirmed() {
         let mut reply = AgentReply {
+            model: None,
             capability: None,
             routing: AgentRouting::Agent,
             subject: String::new(),

@@ -158,6 +158,7 @@ mod tests {
 
     fn reply(capability: Option<AgentCapability>, routing: AgentRouting, subject: &str, text: &str) -> AgentReply {
         AgentReply {
+            model: None,
             capability,
             routing,
             subject: subject.to_owned(),

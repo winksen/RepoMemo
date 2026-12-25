@@ -3502,6 +3502,9 @@ pub struct AgentHistoryFile {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AgentReply {
+    /// The model that wrote the answer, kept with it (V0.13.81); none for one made without AI.
+    #[serde(default)]
+    pub model: Option<String>,
     pub capability: Option<AgentCapability>,
     pub routing: AgentRouting,
     /// What the capability ran on after routing stripped the instruction.

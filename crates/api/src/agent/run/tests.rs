@@ -335,6 +335,7 @@ async fn a_person_finds_what_was_said_in_their_own_earlier_chats_and_never_someo
         .await
         .unwrap();
     let reply = |text: &str| AgentReply {
+        model: None,
         capability: None,
         routing: repomemo_domain::AgentRouting::Unmatched,
         subject: String::new(),

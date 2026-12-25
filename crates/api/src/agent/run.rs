@@ -255,6 +255,7 @@ fn finish(
         outcome: None,
     });
     let reply = AgentReply {
+        model: None,
         capability: None,
         routing: AgentRouting::Agent,
         subject: shorten(request.message.trim(), 120),
@@ -736,6 +737,10 @@ impl RepoMemoCore {
                 });
             }
         }
+        outcome.reply.model = Some(match provider.used_fallback() {
+            Some(used) => fallback_models[used].clone(),
+            None => primary_model.clone(),
+        });
         if let Some((used, reason)) = provider.used_fallback().zip(provider.fallback_reason()) {
             let fallback_model = &fallback_models[used];
             let said = format!("{primary_model} {reason}, so {fallback_model} answered.");

@@ -808,6 +808,7 @@ mod tests {
             label: "Tidy up".to_owned(),
             request: Default::default(),
             reply: AgentReply {
+                model: None,
                 capability: None,
                 routing: AgentRouting::Agent,
                 subject: String::new(),

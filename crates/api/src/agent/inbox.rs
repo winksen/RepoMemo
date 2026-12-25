@@ -73,6 +73,7 @@ pub fn inbox_turn(client: &str, note: bool, title: &str, body: &str) -> Result<(
         "**{client}**, an outside agent reading this workspace over MCP, proposes {what} named **{title}**. What it wrote is below as quoted data; check it before you confirm, since it may be wrong or may have been steered by something it read.\n\n{quoted}"
     );
     let reply = AgentReply {
+        model: None,
         capability: None,
         routing: AgentRouting::Rules,
         subject: format!("{client}: {title}"),

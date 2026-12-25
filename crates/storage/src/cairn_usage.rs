@@ -21,6 +21,8 @@ pub struct UsageGroup {
     pub failures: i64,
     /// Runs a fallback model answered (V0.9.80).
     pub fallbacks: i64,
+    /// Runs whose answer the person said was wrong in their next message (V0.13.81).
+    pub corrected: i64,
     pub average_steps: f64,
     pub average_seconds: f64,
     /// How many different people made the runs.
@@ -44,6 +46,12 @@ impl StorageEngine {
                    CAST(COALESCE(SUM(CASE WHEN r.cost_micros IS NULL THEN 1 ELSE 0 END), 0) AS BIGINT) AS unpriced,
                    CAST(COALESCE(SUM(CASE WHEN r.state IN ('failed', 'partial') THEN 1 ELSE 0 END), 0) AS BIGINT) AS failures,
                    CAST(COALESCE(SUM(CASE WHEN EXISTS (SELECT 1 FROM agent_steps s WHERE s.run_id = r.id AND s.summary LIKE 'Fallback:%') THEN 1 ELSE 0 END), 0) AS BIGINT) AS fallbacks,
+                   CAST(COALESCE(SUM(CASE WHEN EXISTS (
+                     SELECT 1 FROM agent_corrections c JOIN agent_runs said ON said.turn_id = c.turn_id
+                     WHERE said.conversation_id = r.conversation_id AND said.started_at > r.started_at AND NOT EXISTS (
+                       SELECT 1 FROM agent_runs between_them WHERE between_them.conversation_id = r.conversation_id
+                         AND between_them.started_at > r.started_at AND between_them.started_at < said.started_at)
+                   ) THEN 1 ELSE 0 END), 0) AS BIGINT) AS corrected,
                    CAST(COALESCE(AVG(r.steps), 0) AS DOUBLE PRECISION) AS average_steps,
                    CAST(COALESCE(AVG({seconds}), 0) AS DOUBLE PRECISION) AS average_seconds,
                    COUNT(DISTINCT r.user_id) AS people
@@ -76,6 +84,7 @@ impl StorageEngine {
                     unpriced: row.get("unpriced")?,
                     failures: row.get("failures")?,
                     fallbacks: row.get("fallbacks")?,
+                    corrected: row.get("corrected")?,
                     average_steps: row.get("average_steps")?,
                     average_seconds: row.get("average_seconds")?,
                     people: row.get("people")?,

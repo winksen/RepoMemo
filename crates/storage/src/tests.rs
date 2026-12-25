@@ -3551,6 +3551,7 @@ async fn a_run_trace_is_kept_with_its_steps_and_goes_with_its_chat_and_its_age()
         .await
         .unwrap();
     let reply = AgentReply {
+        model: None,
         capability: None,
         routing: AgentRouting::Unmatched,
         subject: String::new(),
@@ -3705,6 +3706,7 @@ async fn a_person_finds_their_own_earlier_chats_and_nothing_deleted_or_anyone_el
     let ben = storage.create_user("ben@example.com", "Ben", "hash").await.unwrap();
     let workspace = storage.create_workspace("Chats").await.unwrap();
     let reply = |text: &str| AgentReply {
+        model: None,
         capability: None,
         routing: AgentRouting::Unmatched,
         subject: String::new(),
@@ -3808,6 +3810,7 @@ async fn a_shared_chat_is_read_searched_and_copied_by_others_until_it_is_unshare
     let ben = storage.create_user("ben@example.com", "Ben", "hash").await.unwrap();
     let workspace = storage.create_workspace("Shared").await.unwrap();
     let reply = AgentReply {
+        model: None,
         capability: None,
         routing: AgentRouting::Unmatched,
         subject: String::new(),

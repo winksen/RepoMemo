@@ -834,6 +834,10 @@ _Ability: {name}, version {version}_",
         }
     }
 
+    if reply.generated && reply.model.is_none() {
+        reply.model = provider_model.as_ref().and_then(|(model, _)| model.clone());
+    }
+
     // The conversation is only created once there is a reply to keep, so a
     // rejected first message leaves no empty chat behind.
     let label = agent_turn_label(&message);

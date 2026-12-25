@@ -583,6 +583,8 @@ export interface AgentTurnResponse {
 }
 
 export type AgentReply = Refine<Generated.AgentReply, {
+  /** The model that wrote it (V0.13.81); none for one made without AI, or from before. */
+  model?: string | null;
   routing: "explicit" | "rules" | "model" | "agent" | "unmatched";
   files: ArtifactSummary[];
   /** Earlier turns of the chat that went with the question. */
@@ -1112,6 +1114,8 @@ export interface CairnUsageRow {
   unpriced: number | null;
   failures: number | null;
   fallbacks: number | null;
+  /** Answers the person said were wrong in their next message (V0.13.81). */
+  corrected: number | null;
   average_steps: number | null;
   average_seconds: number | null;
 }

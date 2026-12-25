@@ -105,6 +105,8 @@ pub(crate) struct UsageRow {
     unpriced: Option<i64>,
     failures: Option<i64>,
     fallbacks: Option<i64>,
+    /// Answers the person said were wrong (V0.13.81).
+    corrected: Option<i64>,
     average_steps: Option<f64>,
     average_seconds: Option<f64>,
 }
@@ -133,6 +135,7 @@ fn row_of(group: repomemo_storage::UsageGroup) -> UsageRow {
         unpriced: (!withheld).then_some(group.unpriced),
         failures: (!withheld).then_some(group.failures),
         fallbacks: (!withheld).then_some(group.fallbacks),
+        corrected: (!withheld).then_some(group.corrected),
         average_steps: (!withheld).then_some(group.average_steps),
         average_seconds: (!withheld).then_some(group.average_seconds),
     }
@@ -189,6 +192,7 @@ pub(crate) async fn usage(
             unpriced: groups.iter().map(|group| group.unpriced).sum(),
             failures: groups.iter().map(|group| group.failures).sum(),
             fallbacks: groups.iter().map(|group| group.fallbacks).sum(),
+            corrected: groups.iter().map(|group| group.corrected).sum(),
             average_steps: 0.0,
             average_seconds: 0.0,
             people: groups.iter().map(|group| group.people).max().unwrap_or(0),
