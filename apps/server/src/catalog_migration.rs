@@ -141,6 +141,7 @@ pub(crate) async fn run(storage: &StorageEngine) -> Result<CatalogMigration> {
                 let made = storage
                     .import_cairn_connection(
                         NewCairnConnection {
+                            key_workspace: None,
                             kind: server.kind.clone(),
                             name: format!("{} · {}", label(&server.kind), host_of(&address)),
                             base_url: address,
@@ -394,6 +395,7 @@ mod tests {
         storage
             .import_cairn_connection(
                 NewCairnConnection {
+                    key_workspace: None,
                     kind: "ollama".to_owned(),
                     name: "Made by hand".to_owned(),
                     base_url: "http://127.0.0.1:11434".to_owned(),

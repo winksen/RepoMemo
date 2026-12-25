@@ -196,6 +196,7 @@ impl StorageEngine {
                 "context_tokens": model.context_tokens.max(0),
                 "traits_manual": true,
                 "cairn_model_id": model.id,
+                "key_workspace": connection.key_workspace,
             }),
             api_key: self.cairn_connection_key(&connection.id).await?,
         })
@@ -1176,6 +1177,7 @@ mod tests {
         let connection = storage
             .create_cairn_connection(
                 NewCairnConnection {
+                    key_workspace: None,
                     kind: "ollama".to_owned(),
                     name: "Ollama".to_owned(),
                     base_url: "http://127.0.0.1:11434".to_owned(),

@@ -65,8 +65,8 @@ What a provider offers also depends on the model: **Test** says what the one you
 - **What leaves the server:** the question, the passages CAIRN read to answer it, and the chat so far; for an embedding model, the text of
   every indexed file; for a vision model, the images. What looks like a secret in text is masked first, or the request is refused if the organization chose that; an
   image is sent as it is. The provider's own terms say what it keeps.
-- **Claude keys** must belong to one workspace of the Claude Console. A key for the whole organization needs an extra header that
-  RepoMemo does not send.
+- **Claude keys** belong to one workspace of the Claude Console, or to the whole organization. For the second kind, enter the ID of the
+  workspace to use, which starts with `wrkspc_`, in the connection's *Workspace ID* (V0.13.27).
 - **Claude is reached through its own API** (the Messages API) since V0.13.13. A connection made before needs no change.
 - **Names.** RepoMemo names a provider only to say where a connection goes. It shows no logos, changes no name and is not made, checked
   or endorsed by any of them; each name belongs to its owner.

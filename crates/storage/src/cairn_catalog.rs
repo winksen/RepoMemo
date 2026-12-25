@@ -24,6 +24,8 @@ pub struct CairnConnection {
     pub name: String,
     pub base_url: String,
     pub has_key: bool,
+    /// The workspace of a key made for a whole organization (V0.13.27); not a secret.
+    pub key_workspace: Option<String>,
     /// `local` or `cloud`: where the model server runs, so what may be sent to it.
     pub locality: String,
     pub enabled: bool,
@@ -37,6 +39,7 @@ pub struct CairnConnection {
 
 /// A connection to make.
 pub struct NewCairnConnection {
+    pub key_workspace: Option<String>,
     pub kind: String,
     pub name: String,
     pub base_url: String,
@@ -48,6 +51,8 @@ pub struct NewCairnConnection {
 /// What an edit of a connection sets. `api_key` is `None` to keep the stored key, which is kept only while the connection keeps
 /// pointing at the same kind and address; an empty text removes it.
 pub struct CairnConnectionChange {
+    /// `None` keeps what is stored, an empty text removes it.
+    pub key_workspace: Option<String>,
     pub name: String,
     pub base_url: String,
     pub api_key: Option<String>,
@@ -131,6 +136,7 @@ fn connection_from(row: &db::DbRow) -> Result<CairnConnection, sqlx::Error> {
         name: row.get("name")?,
         base_url: row.get("base_url")?,
         has_key: row.get::<Option<String>>("api_key_sealed")?.is_some(),
+        key_workspace: row.get("key_workspace")?,
         locality: row.get("locality")?,
         enabled: row.get::<i64>("enabled")? != 0,
         cloud_acknowledged_at: row.get("cloud_acknowledged_at")?,
@@ -184,6 +190,21 @@ fn checked_choice(value: &str, allowed: &[&str], what: &str) -> Result<()> {
     } else {
         repomemo_domain::bail_invalid!("{value} is not a {what}; use {}.", allowed.join(", "))
     }
+}
+
+/// It is sent as a header, so it holds nothing a header cannot.
+fn checked_key_workspace(workspace: Option<&str>) -> Result<Option<String>> {
+    let Some(workspace) = workspace.map(str::trim).filter(|workspace| !workspace.is_empty()) else {
+        return Ok(None);
+    };
+    if workspace.len() > 100
+        || !workspace
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '-'))
+    {
+        repomemo_domain::bail_invalid!("A workspace ID has only letters, digits, - and _, such as wrkspc_01AbCd.");
+    }
+    Ok(Some(workspace.to_owned()))
 }
 
 fn checked_base_url(base_url: &str) -> Result<String> {
@@ -269,6 +290,7 @@ impl StorageEngine {
         checked_choice(&new.locality, &["local", "cloud"], "locality")?;
         let name = checked_name(&new.name, "connection")?;
         let base_url = checked_base_url(&new.base_url)?;
+        let key_workspace = checked_key_workspace(new.key_workspace.as_deref())?;
         let id = Uuid::new_v4().to_string();
         let sealed = match new.api_key.as_deref().map(str::trim).filter(|key| !key.is_empty()) {
             Some(key) => Some(self.secrets.seal(key, &connection_secret_context(&id))?),
@@ -277,8 +299,8 @@ impl StorageEngine {
         let now = Utc::now().to_rfc3339();
         self.db.write(
             "INSERT INTO cairn_connections (id, kind, name, base_url, api_key_sealed, locality, enabled, created_at, updated_at, updated_by,
-               cloud_acknowledged_at)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?8, ?9, ?10)",
+               cloud_acknowledged_at, key_workspace)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?8, ?9, ?10, ?11)",
         )
         .bind(&id)
         .bind(&new.kind)
@@ -290,6 +312,7 @@ impl StorageEngine {
         .bind(&now)
         .bind(actor)
         .bind(acknowledged.then(|| now.clone()))
+        .bind(key_workspace)
         .execute()
         .await?;
         self.get_cairn_connection(&id).await
@@ -311,6 +334,10 @@ impl StorageEngine {
         if existing.version != expected_version {
             return Ok(CairnSaved::Stale(existing));
         }
+        let key_workspace = match change.key_workspace.as_deref() {
+            Some(workspace) => checked_key_workspace(Some(workspace))?,
+            None => existing.key_workspace.clone(),
+        };
         let sealed = match change.api_key.as_deref().map(str::trim) {
             Some("") => None,
             Some(key) => Some(self.secrets.seal(key, &connection_secret_context(id))?),
@@ -325,7 +352,7 @@ impl StorageEngine {
         };
         let saved = self.db.write(
             "UPDATE cairn_connections SET name = ?1, base_url = ?2, api_key_sealed = ?3, locality = ?4, enabled = ?5,
-               version = version + 1, updated_at = ?6, updated_by = ?7
+               version = version + 1, updated_at = ?6, updated_by = ?7, key_workspace = ?10
              WHERE id = ?8 AND version = ?9",
         )
         .bind(name)
@@ -337,6 +364,7 @@ impl StorageEngine {
         .bind(actor)
         .bind(id)
         .bind(expected_version)
+        .bind(key_workspace)
         .execute()
         .await?;
         let current = self.get_cairn_connection(id).await?;
@@ -661,6 +689,7 @@ mod tests {
 
     fn connection(key: Option<&str>) -> NewCairnConnection {
         NewCairnConnection {
+            key_workspace: Some("wrkspc_1".to_owned()),
             kind: "openrouter".to_owned(),
             name: "OpenRouter".to_owned(),
             base_url: "https://openrouter.ai/".to_owned(),
@@ -731,6 +760,7 @@ mod tests {
             .await
             .unwrap();
         let rename = |name: &str, base_url: &str| CairnConnectionChange {
+            key_workspace: None,
             name: name.to_owned(),
             base_url: base_url.to_owned(),
             api_key: None,
@@ -745,6 +775,14 @@ mod tests {
             panic!("saved")
         };
         assert_eq!((renamed.version, renamed.has_key), (2, true));
+        assert_eq!(
+            renamed.key_workspace.as_deref(),
+            Some("wrkspc_1"),
+            "kept when it is not named"
+        );
+        let mut unsafe_header = connection(None);
+        unsafe_header.key_workspace = Some("wrkspc_1\r\nx: y".to_owned());
+        assert!(storage.create_cairn_connection(unsafe_header, &actor.id).await.is_err());
         let CairnSaved::Saved(moved) = storage
             .update_cairn_connection(&made.id, 2, rename("Moved", "https://elsewhere.example"), &actor.id)
             .await
@@ -870,6 +908,7 @@ mod fallback_tests {
         storage
             .create_cairn_connection(
                 NewCairnConnection {
+                    key_workspace: None,
                     kind: if locality == "cloud" { "openrouter" } else { "ollama" }.to_owned(),
                     name: format!("{locality} server"),
                     base_url: format!("https://{locality}.example"),
@@ -1016,6 +1055,7 @@ mod acknowledgement_tests {
             .unwrap()
             .id;
         let new = |kind: &str, locality: &str| NewCairnConnection {
+            key_workspace: None,
             kind: kind.to_owned(),
             name: locality.to_owned(),
             base_url: format!("https://{locality}.example"),

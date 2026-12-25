@@ -34,9 +34,16 @@ pub(crate) fn is_claude(base_url: &str) -> bool {
     base_url.trim().starts_with(HOST)
 }
 
-/// The key as Claude's API takes it, which is not as a bearer token.
-pub(crate) fn with_key(request: reqwest::RequestBuilder, key: Option<&str>) -> reqwest::RequestBuilder {
-    let request = request.header("anthropic-version", VERSION);
+/// The key as Claude's API takes it, which is not as a bearer token. One made for a whole organization needs its workspace named.
+pub(crate) fn with_key(
+    request: reqwest::RequestBuilder,
+    key: Option<&str>,
+    workspace: Option<&str>,
+) -> reqwest::RequestBuilder {
+    let mut request = request.header("anthropic-version", VERSION);
+    if let Some(workspace) = workspace {
+        request = request.header("anthropic-workspace-id", workspace);
+    }
     match key {
         Some(key) => request.header("x-api-key", key),
         None => request,
@@ -82,7 +89,11 @@ impl ClaudeProvider {
 
     fn request(&self, method: reqwest::Method, path: &str) -> reqwest::RequestBuilder {
         let request = self.client.request(method, format!("{}{path}", self.base_url));
-        with_key(request, self.api_key.as_deref())
+        with_key(
+            request,
+            self.api_key.as_deref(),
+            self.settings.metadata["key_workspace"].as_str(),
+        )
     }
 
     /// The model as the API describes it; null when it could not be asked, and then nothing optional is sent.
@@ -616,6 +627,25 @@ mod tests {
             tools: vec![read],
             options: json!({ "temperature": 0.2 }),
         }
+    }
+
+    #[test]
+    fn the_workspace_is_named_only_for_a_key_that_needs_it() {
+        let sent = |workspace: Option<&str>| {
+            let request = with_key(
+                reqwest::Client::new().get("https://api.anthropic.com/v1/models"),
+                Some("k"),
+                workspace,
+            );
+            request
+                .build()
+                .unwrap()
+                .headers()
+                .get("anthropic-workspace-id")
+                .cloned()
+        };
+        assert_eq!(sent(Some("wrkspc_1")).unwrap(), "wrkspc_1");
+        assert!(sent(None).is_none());
     }
 
     #[test]

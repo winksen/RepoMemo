@@ -833,6 +833,8 @@ export interface CairnConnection {
   name: string;
   base_url: string;
   has_key: boolean;
+  /** The workspace of a key made for a whole organization (V0.13.27). */
+  key_workspace: string | null;
   locality: "local" | "cloud";
   enabled: boolean;
   cloud_acknowledged_at: string | null;
@@ -1069,6 +1071,7 @@ export interface CairnConnectionInput {
   name: string;
   base_url?: string;
   api_key?: string;
+  key_workspace?: string;
   enabled: boolean;
   cloud_content_acknowledged: boolean;
   expected_version?: number;

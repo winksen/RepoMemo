@@ -399,6 +399,7 @@ pub(crate) async fn choose_model(
             "purpose": purpose,
             "cloud_content_acknowledged": connection.cloud_acknowledged_at.is_some(),
             "cairn_model_id": catalog.id,
+            "key_workspace": connection.key_workspace,
         }),
         api_key: key,
     };

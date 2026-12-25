@@ -150,6 +150,7 @@ pub(crate) async fn fallback_settings(
             "cloud_content_acknowledged": theirs.cloud_acknowledged_at.is_some(),
             "tool_mode": fallback.tool_mode,
             "context_tokens": fallback.context_tokens,
+            "key_workspace": theirs.key_workspace,
         }),
         api_key: key,
     })
@@ -239,9 +240,14 @@ pub(crate) async fn available_models(
         .cairn_connection_key(&connection_id)
         .await
         .map_err(map_storage_error)?;
-    let ids = repomemo_ai::list_connection_models(&connection.kind, Some(&connection.base_url), key.as_deref())
-        .await
-        .map_err(|error| ApiError::bad_request(error.to_string()))?;
+    let ids = repomemo_ai::list_connection_models(
+        &connection.kind,
+        Some(&connection.base_url),
+        key.as_deref(),
+        connection.key_workspace.as_deref(),
+    )
+    .await
+    .map_err(|error| ApiError::bad_request(error.to_string()))?;
     let added = state
         .storage
         .list_cairn_models(Some(&connection_id))
@@ -524,6 +530,7 @@ pub(crate) async fn test_model(
         &connection.kind,
         Some(&connection.base_url),
         key.as_deref(),
+        connection.key_workspace.as_deref(),
         &model.model_id,
         &model.purpose,
     )

@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.13 (any AI provider)
 
-> **Current:** `V0.13.26` (2026-12-25) · **Next:** the first 🔜 row below
+> **Current:** `V0.13.27` (2026-12-25) · **Next:** the first 🔜 row below
 
 > **Theme:** A person, a team or a company connects the AI they already pay for, sees what leaves and what it costs, and gets the same CAIRN from every one of them · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -52,7 +52,7 @@
 | **V0.13.24** | 🧪 2026-12-25 | DK. Claude | 🔧 | Claude: limits and overload | Honour its wait times and show them | A busy hour slows a run instead of failing it |
 | **V0.13.25** | 🧪 2026-12-25 | DK. Claude | 🔧 | Claude: count before sending | Ask for the exact token count when a prompt is near the limit | No request is refused for size |
 | **V0.13.26** | 🧪 2026-12-25 | DK. Claude | 🔧 | Claude: model list | Read limits and abilities from its models endpoint | A new model appears with the right context size |
-| **V0.13.27** | 🔜 | DK. Claude | 🔧 | Claude: workspace keys | Send the workspace a key needs when it is scoped to an organization | Such a key works with one more field |
+| **V0.13.27** | 🧪 2026-12-25 | DK. Claude | 🔧 | Claude: workspace keys | Send the workspace a key needs when it is scoped to an organization | Such a key works with one more field |
 | **V0.13.28** | 🔜 | DK. Claude | 🔧 | Claude: PDF pages | Send the pages themselves when a question is about a scan or a drawing | A question on a scanned page is answered with its page |
 | **V0.13.29** | 🔜 | DK. Claude | 🔧 | Claude: citations | Map its citations to passages when evidence is sent as documents | Each points to the same line CAIRN's own would |
 | **V0.13.30** | 🔜 | DK. Claude | 🔧 | Claude: work without hurry | Use batches for file briefs and digests when nobody waits | A night of briefs costs half and arrives by morning |

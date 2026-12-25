@@ -100,6 +100,7 @@ async fn listed_models(
     kind: &str,
     base_url: &str,
     key: Option<&str>,
+    workspace: Option<&str>,
 ) -> Result<(u16, Option<Vec<ListedModel>>)> {
     let (path, list) = if kind == "ollama" {
         ("/api/tags", "models")
@@ -108,7 +109,7 @@ async fn listed_models(
     };
     let mut request = client.get(format!("{base_url}{path}"));
     if crate::claude::is_claude(base_url) {
-        request = crate::claude::with_key(request, key);
+        request = crate::claude::with_key(request, key, workspace);
     } else if let Some(key) = key {
         request = request.bearer_auth(key);
     }
@@ -126,7 +127,12 @@ async fn listed_models(
 }
 
 /// Reaches a server and, with a key, tries it. A server that cannot be reached is a report, not an error.
-pub async fn probe_connection(kind: &str, base_url: Option<&str>, api_key: Option<&str>) -> Result<ConnectionReport> {
+pub async fn probe_connection(
+    kind: &str,
+    base_url: Option<&str>,
+    api_key: Option<&str>,
+    workspace: Option<&str>,
+) -> Result<ConnectionReport> {
     let base_url = connection_base_url(kind, base_url)?;
     let key = api_key.map(str::trim).filter(|key| !key.is_empty());
     let client = provider_client(Duration::from_secs(20))?;
@@ -139,7 +145,7 @@ pub async fn probe_connection(kind: &str, base_url: Option<&str>, api_key: Optio
             message: UNREACHABLE.to_owned(),
         }
     };
-    let (status, ids) = match listed_models(&client, kind, &base_url, key).await {
+    let (status, ids) = match listed_models(&client, kind, &base_url, key, workspace).await {
         Ok(listed) => listed,
         Err(error) => return Ok(unreachable(&error)),
     };
@@ -149,6 +155,15 @@ pub async fn probe_connection(kind: &str, base_url: Option<&str>, api_key: Optio
             key_accepted: Some(false),
             model_count: None,
             message: "The server rejected the key. Enter a valid key and save the connection again.".to_owned(),
+        });
+    }
+    if status == 400 && workspace.is_none() && crate::claude::is_claude(&base_url) {
+        return Ok(ConnectionReport {
+            reachable: true,
+            key_accepted: None,
+            model_count: None,
+            message: "Claude did not take the request. If the key is for a whole organization, enter its workspace ID."
+                .to_owned(),
         });
     }
     if !(200..300).contains(&status) {
@@ -266,11 +281,12 @@ pub async fn list_connection_models(
     kind: &str,
     base_url: Option<&str>,
     api_key: Option<&str>,
+    workspace: Option<&str>,
 ) -> Result<Vec<ListedModel>> {
     let base_url = connection_base_url(kind, base_url)?;
     let key = api_key.map(str::trim).filter(|key| !key.is_empty());
     let client = provider_client(Duration::from_secs(20))?;
-    let (status, ids) = match listed_models(&client, kind, &base_url, key).await {
+    let (status, ids) = match listed_models(&client, kind, &base_url, key, workspace).await {
         Ok(listed) => listed,
         Err(error) => {
             tracing::warn!(error = %error, "A catalog connection could not list its models");
@@ -330,6 +346,7 @@ pub async fn test_catalog_model(
     kind: &str,
     base_url: Option<&str>,
     api_key: Option<&str>,
+    workspace: Option<&str>,
     model: &str,
     purpose: &str,
 ) -> Result<ModelReport> {
@@ -344,7 +361,7 @@ pub async fn test_catalog_model(
         embedding_model: (purpose == "embedding").then(|| model.trim().to_owned()),
         // Off, so the checks that only matter to a provider a workspace turns on (the acknowledgement) do not apply to a test.
         enabled: false,
-        metadata: serde_json::json!({ "purpose": purpose }),
+        metadata: serde_json::json!({ "purpose": purpose, "key_workspace": workspace }),
         api_key: api_key.map(str::trim).filter(|key| !key.is_empty()).map(str::to_owned),
     };
     let provider = provider_from_settings(settings)?;

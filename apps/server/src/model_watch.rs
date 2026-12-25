@@ -46,7 +46,10 @@ async fn missing(state: &AppState) -> anyhow::Result<Vec<String>> {
         let key = state.storage.cairn_connection_key(&connection.id).await?;
         // One that cannot be reached, or that lists nothing, says nothing about its models.
         let address = Some(connection.base_url.as_str());
-        let Ok(listed) = repomemo_ai::list_connection_models(&connection.kind, address, key.as_deref()).await else {
+        let workspace = connection.key_workspace.as_deref();
+        let Ok(listed) =
+            repomemo_ai::list_connection_models(&connection.kind, address, key.as_deref(), workspace).await
+        else {
             continue;
         };
         let offered: Vec<&str> = listed.iter().map(|model| model.id.as_str()).collect();

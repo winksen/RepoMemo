@@ -249,6 +249,7 @@ mod tests {
             let connection = storage
                 .create_cairn_connection(
                     crate::NewCairnConnection {
+                        key_workspace: None,
                         kind: "ollama".into(), name: "Here".into(), base_url: "http://127.0.0.1:11434".into(),
                         api_key: Some("secret".into()), locality: "local".into(), enabled: true,
                     },

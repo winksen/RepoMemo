@@ -28,6 +28,9 @@ pub(crate) struct ConnectionRequest {
     /// Sent to the server at `base_url` and nowhere else; empty text removes the stored key, none keeps it.
     #[serde(default)]
     api_key: Option<String>,
+    /// The workspace a key for a whole organization is used in (V0.13.27): empty text removes it, none keeps it.
+    #[serde(default)]
+    key_workspace: Option<String>,
     #[serde(default = "enabled_by_default")]
     enabled: bool,
     /// The administrator confirms that what CAIRN sends to this address leaves the device and the private network.
@@ -85,6 +88,7 @@ pub(crate) async fn create_connection(
         .storage
         .create_cairn_connection(
             NewCairnConnection {
+                key_workspace: request.key_workspace.clone(),
                 kind: request.kind.clone(),
                 name: request.name.clone(),
                 base_url: base_url.clone(),
@@ -165,6 +169,7 @@ pub(crate) async fn update_connection(
             &id,
             expected_version,
             CairnConnectionChange {
+                key_workspace: request.key_workspace.clone(),
                 name: request.name.clone(),
                 base_url: base_url.clone(),
                 api_key: request.api_key.clone(),
@@ -205,6 +210,9 @@ pub(crate) async fn update_connection(
     }
     if existing.locality != saved.locality {
         changes.push(format!("locality from {} to {}", existing.locality, saved.locality));
+    }
+    if existing.key_workspace != saved.key_workspace {
+        changes.push("workspace of the key".to_owned());
     }
     if supplied_key.is_some() {
         changes.push(
@@ -316,9 +324,14 @@ pub(crate) async fn test_connection(
         .cairn_connection_key(&id)
         .await
         .map_err(map_storage_error)?;
-    let report = repomemo_ai::probe_connection(&connection.kind, Some(&connection.base_url), key.as_deref())
-        .await
-        .map_err(|error| ApiError::bad_request(error.to_string()))?;
+    let report = repomemo_ai::probe_connection(
+        &connection.kind,
+        Some(&connection.base_url),
+        key.as_deref(),
+        connection.key_workspace.as_deref(),
+    )
+    .await
+    .map_err(|error| ApiError::bad_request(error.to_string()))?;
     audit(
         &state,
         &subject,
