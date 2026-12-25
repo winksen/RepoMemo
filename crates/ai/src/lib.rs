@@ -647,10 +647,15 @@ impl AiProvider for OllamaProvider {
 
     async fn embed(&self, texts: Vec<String>, _options: Value) -> Result<Vec<Vec<f32>>> {
         let model = self.settings.embedding_model.as_deref().unwrap_or(&self.model);
+        let (model, length) = vector_length(model);
         let count = texts.len();
+        let mut body = json!({ "model": model, "input": texts });
+        if let Some(length) = length {
+            body["dimensions"] = json!(length);
+        }
         let response = self
             .request(reqwest::Method::POST, "/api/embed")
-            .json(&json!({ "model": model, "input": texts }))
+            .json(&body)
             .send()
             .await
             .context("could not reach the local Ollama provider")?;
@@ -807,10 +812,15 @@ impl AiProvider for OpenRouterProvider {
     /// OpenRouter's OpenAI-compatible embeddings endpoint.
     async fn embed(&self, texts: Vec<String>, _options: Value) -> Result<Vec<Vec<f32>>> {
         let model = self.settings.embedding_model.as_deref().unwrap_or(&self.model);
+        let (model, length) = vector_length(model);
         let count = texts.len();
+        let mut body = json!({ "model": model, "input": texts });
+        if let Some(length) = length {
+            body["dimensions"] = json!(length);
+        }
         let response = self
             .request(reqwest::Method::POST, "/embeddings")
-            .json(&json!({ "model": model, "input": texts }))
+            .json(&body)
             .send()
             .await
             .context("could not reach OpenRouter")?;
@@ -1454,6 +1464,16 @@ impl AiProvider for ConfiguredProvider {
     }
 }
 
+/// The model and the length of its vectors, for one written `text-embedding-3-large@1024` (V0.13.64). The length is part of the name, so
+/// vectors of another length are another model's to everything that stores or compares them, and are made again.
+pub(crate) fn vector_length(model: &str) -> (&str, Option<u32>) {
+    model
+        .rsplit_once('@')
+        .and_then(|(name, length)| Some((name, length.parse().ok()?)))
+        .filter(|(_, length)| (32..=8192).contains(length))
+        .map_or((model, None), |(name, length)| (name, Some(length)))
+}
+
 async fn ollama_image_answer(response: reqwest::Response) -> Result<String> {
     let body: OllamaGenerateResponse = read_json(response, "the vision provider returned an invalid response").await?;
     let answer = body.response.trim().to_owned();
@@ -1762,6 +1782,23 @@ ok",
     fn rankings_cover_every_candidate_once() {
         assert_eq!(parse_ranking("Here you go: [2, 0, 2, 9, \"1\"]", 4), vec![2, 0, 1, 3]);
         assert_eq!(parse_ranking("no idea", 3), vec![0, 1, 2]);
+    }
+
+    #[test]
+    fn the_length_of_vectors_is_read_from_the_name() {
+        use super::vector_length;
+        assert_eq!(
+            vector_length("text-embedding-3-large@1024"),
+            ("text-embedding-3-large", Some(1024))
+        );
+        for whole in [
+            "bge-m3:latest",
+            "text-embedding@latest",
+            "embed@20260101",
+            "@cf/baai/bge-m3",
+        ] {
+            assert_eq!(vector_length(whole), (whole, None));
+        }
     }
 
     #[test]

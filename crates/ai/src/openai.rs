@@ -198,8 +198,23 @@ impl OpenAiCompatibleProvider {
     }
 }
 
-/// Where vectors are asked for and with what: a question and a passage each in the form the provider has for it (V0.13.63).
+/// Where vectors are asked for and with what, with the length the model's name asks for.
 fn embedding_request(base_url: &str, model: &str, texts: Vec<String>, is_query: bool) -> (&'static str, Value) {
+    let (model, length) = crate::vector_length(model);
+    let (path, mut body) = embedding_form(base_url, model, texts, is_query);
+    if let Some(length) = length {
+        let own = ["https://api.voyageai.com/", "https://api.cohere."];
+        let field = match own.iter().any(|host| base_url.starts_with(host)) {
+            true => "output_dimension",
+            false => "dimensions",
+        };
+        body[field] = json!(length);
+    }
+    (path, body)
+}
+
+/// A question and a passage each in the form the provider has for it (V0.13.63).
+fn embedding_form(base_url: &str, model: &str, texts: Vec<String>, is_query: bool) -> (&'static str, Value) {
     let form = |query: &'static str, passage: &'static str| if is_query { query } else { passage };
     if base_url.starts_with("https://api.voyageai.com/") {
         let form = form("query", "document");
@@ -628,6 +643,12 @@ mod tests {
         assert_eq!(ask(gemini, "gemini-embedding-001", true).1["input"][0], "x");
         let plain = ask("https://api.openai.com/v1", "text-embedding-3-small", true);
         assert_eq!(plain.1, json!({ "model": "text-embedding-3-small", "input": ["x"] }));
+        let short = ask("https://api.openai.com/v1", "text-embedding-3-small@512", true).1;
+        assert_eq!(
+            (&short["model"], &short["dimensions"]),
+            (&json!("text-embedding-3-small"), &json!(512))
+        );
+        assert_eq!(ask(voyage, "voyage-4@256", true).1["output_dimension"], 256);
         let cohere = json!({ "embeddings": { "float": [[0.5, 1.0]] } });
         assert_eq!(parse_embeddings(&cohere).unwrap(), vec![vec![0.5, 1.0]]);
     }
