@@ -2,6 +2,20 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.13.55 (2026-12-25)
+
+Ollama: keys and shapes
+
+### Added
+- An Ollama behind a proxy that wants a key can be used.
+
+### Changed
+- Ollama holds an answer to its JSON shape and leaves out reasoning where a step asks for that.
+
+### Checks
+- Clippy passes on the crates that changed.
+- **Not run**: the tests of the AI, server and API crates and of the web client; CI runs them. **No provider was called.**
+
 ## V0.13.54 (2026-12-25)
 
 Ollama: cloud models named

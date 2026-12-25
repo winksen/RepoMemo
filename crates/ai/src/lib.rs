@@ -601,16 +601,20 @@ impl OllamaProvider {
         })
     }
 
-    fn endpoint(&self, path: &str) -> String {
-        format!("{}{}", self.base_url, path)
+    /// Ollama itself takes no key; a proxy in front of it may (V0.13.55).
+    fn request(&self, method: reqwest::Method, path: &str) -> reqwest::RequestBuilder {
+        let request = self.client.request(method, format!("{}{}", self.base_url, path));
+        match self.settings.api_key.as_deref().map(str::trim) {
+            Some(key) if !key.is_empty() => authorized(request, &self.base_url, key),
+            _ => request,
+        }
     }
 }
 
 impl AiProvider for OllamaProvider {
     async fn chat(&self, request: ChatRequest) -> Result<ChatResponse> {
         let response = self
-            .client
-            .post(self.endpoint("/api/chat"))
+            .request(reqwest::Method::POST, "/api/chat")
             .json(&ollama_chat_body(&self.model, &request))
             .send()
             .await
@@ -631,8 +635,7 @@ impl AiProvider for OllamaProvider {
     /// Ollama's `/api/show` lists the model's context length under a key named for its family.
     async fn context_tokens(&self) -> Result<Option<u32>> {
         let response = self
-            .client
-            .post(self.endpoint("/api/show"))
+            .request(reqwest::Method::POST, "/api/show")
             .json(&json!({ "model": self.model }))
             .send()
             .await
@@ -646,8 +649,7 @@ impl AiProvider for OllamaProvider {
         let model = self.settings.embedding_model.as_deref().unwrap_or(&self.model);
         let count = texts.len();
         let response = self
-            .client
-            .post(self.endpoint("/api/embed"))
+            .request(reqwest::Method::POST, "/api/embed")
             .json(&json!({ "model": model, "input": texts }))
             .send()
             .await
@@ -675,8 +677,7 @@ impl AiProvider for OllamaProvider {
 
     async fn analyze_image(&self, request: ImageAnalysisRequest) -> Result<String> {
         let response = self
-            .client
-            .post(self.endpoint("/api/generate"))
+            .request(reqwest::Method::POST, "/api/generate")
             .json(&json!({
                 "model": self.model,
                 "prompt": request.prompt,
@@ -695,7 +696,7 @@ impl AiProvider for OllamaProvider {
     }
 
     async fn test_connection(&self) -> Result<ProviderTestResult> {
-        let response = match self.client.get(self.endpoint("/api/tags")).send().await {
+        let response = match self.request(reqwest::Method::GET, "/api/tags").send().await {
             Ok(response) => response,
             Err(error) => return Ok(unreachable_result(&self.settings.id, &error)),
         };

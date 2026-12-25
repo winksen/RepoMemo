@@ -326,10 +326,12 @@ pub(crate) fn with_ending(mut response: ChatResponse, why: Option<&str>, has_too
 /// Ollama's default cuts retrieved context off silently.
 pub(crate) fn ollama_chat_body(model: &str, request: &ChatRequest) -> Value {
     let mut options = request.options.clone();
+    let mut small = false;
+    let mut shape = None;
     if let Some(options) = options.as_object_mut() {
-        // Meant for a cloud model; Ollama warns about an option it does not know.
-        options.remove("effort");
-        options.remove("shape");
+        // Ollama takes these two beside the options, in words of its own (V0.13.55).
+        small = options.remove("effort").is_some_and(|effort| effort == "low");
+        shape = options.remove("shape").filter(Value::is_object);
         options.entry("num_ctx").or_insert(json!(OLLAMA_NUM_CTX));
     }
     let mut body = json!({
@@ -340,6 +342,13 @@ pub(crate) fn ollama_chat_body(model: &str, request: &ChatRequest) -> Value {
     });
     if !request.tools.is_empty() {
         body["tools"] = Value::Array(tools_json(&request.tools));
+    }
+    // A model that cannot reason takes this too.
+    if small {
+        body["think"] = json!(false);
+    }
+    if let Some(shape) = shape {
+        body["format"] = shape;
     }
     body
 }
