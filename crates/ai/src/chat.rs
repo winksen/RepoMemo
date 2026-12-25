@@ -9,6 +9,7 @@ use anyhow::{bail, Result};
 use repomemo_domain::ProviderTestResult;
 use serde_json::{json, Value};
 
+use crate::claude::digest;
 use crate::{AiProvider, GenerateRequest, ImageAnalysisRequest, OLLAMA_NUM_CTX};
 
 /// Context window assumed when neither the provider nor an administrator says.
@@ -234,6 +235,32 @@ fn ollama_message(message: &ChatMessage) -> Value {
     value
 }
 
+/// Where servers of the OpenAI style put reasoning they want back with the calls it led to: Kimi, DeepSeek and MiniMax beside the
+/// text, OpenRouter as a list, and Gemini in an extra that each call can carry too.
+/// shortcut: a field named otherwise is left out; add its name when a provider asks for it.
+const REASONING: [&str; 3] = ["reasoning_content", "reasoning_details", "extra_content"];
+
+fn copy_reasoning(from: &Value, to: &mut Value) {
+    for field in REASONING.into_iter().filter(|field| !from[*field].is_null()) {
+        to[field] = from[field].clone();
+    }
+}
+
+/// What to send back with the next request: only the reasoning, since the rest of the turn is kept in RepoMemo's own form.
+fn openai_written(model: &str, message: &Value) -> Option<Written> {
+    let calls = message["tool_calls"].as_array().filter(|calls| !calls.is_empty())?;
+    let kept = |from: &Value| {
+        let mut to = json!({});
+        copy_reasoning(from, &mut to);
+        to
+    };
+    let blocks: Vec<Value> = std::iter::once(message).chain(calls).map(kept).collect();
+    blocks.iter().any(|block| block != &json!({})).then(|| Written {
+        blocks,
+        after: digest(model, "", &Value::Null, &[]),
+    })
+}
+
 /// A tool call's arguments arrive as an object (Ollama) or as a JSON string (OpenAI style).
 fn parse_arguments(value: Option<&Value>) -> Value {
     match value {
@@ -307,9 +334,24 @@ pub(crate) fn ollama_chat_response(body: &Value) -> ChatResponse {
 
 /// The body an OpenAI-style `/chat/completions` receives.
 pub(crate) fn openrouter_chat_body(model: &str, request: &ChatRequest) -> Value {
+    // Reasoning goes back to the model that wrote it and to no other.
+    let own = digest(model, "", &Value::Null, &[]);
+    let message = |message: &ChatMessage| {
+        let mut value = openai_message(message);
+        if let Some(written) = message.written.as_ref().filter(|written| written.after == own) {
+            let mut blocks = written.blocks.iter();
+            if let Some(turn) = blocks.next() {
+                copy_reasoning(turn, &mut value);
+            }
+            for (block, call) in blocks.zip(value["tool_calls"].as_array_mut().into_iter().flatten()) {
+                copy_reasoning(block, call);
+            }
+        }
+        value
+    };
     let mut body = json!({
         "model": model,
-        "messages": request.messages.iter().map(openai_message).collect::<Vec<_>>(),
+        "messages": request.messages.iter().map(message).collect::<Vec<_>>(),
         "temperature": request.options.get("temperature").and_then(Value::as_f64).unwrap_or(0.2),
     });
     if !request.tools.is_empty() {
@@ -318,7 +360,7 @@ pub(crate) fn openrouter_chat_body(model: &str, request: &ChatRequest) -> Value 
     body
 }
 
-pub(crate) fn openrouter_chat_response(body: &Value) -> ChatResponse {
+pub(crate) fn openrouter_chat_response(model: &str, body: &Value) -> ChatResponse {
     let count = |key: &str| token_count(body.pointer(&format!("/usage/{key}")).and_then(Value::as_u64));
     ChatResponse {
         content: body
@@ -329,7 +371,7 @@ pub(crate) fn openrouter_chat_response(body: &Value) -> ChatResponse {
             .to_owned(),
         tool_calls: parse_tool_calls(body.pointer("/choices/0/message/tool_calls")),
         usage: usage_from(count("prompt_tokens"), count("completion_tokens")),
-        written: None,
+        written: openai_written(model, &body["choices"][0]["message"]),
     }
 }
 
@@ -813,6 +855,41 @@ mod tests {
     }
 
     #[test]
+    fn reasoning_goes_back_to_the_model_that_wrote_it_only() {
+        let call = |extra: Value| {
+            let mut call = json!({ "id": "c1", "type": "function", "function": { "name": "echo", "arguments": "{}" } });
+            copy_reasoning(&extra, &mut call);
+            call
+        };
+        // As Kimi and DeepSeek write it, and as Gemini signs a call.
+        let signed = json!({ "extra_content": { "google": { "thought_signature": "s" } } });
+        let answer = json!({ "choices": [{ "message": {
+            "role": "assistant", "content": "", "reasoning_content": "first look", "refusal": null,
+            "tool_calls": [call(signed.clone())],
+        } }] });
+        let turn = openrouter_chat_response("m", &answer);
+        let mut request = request_with_tools();
+        request.messages.push(ChatMessage {
+            written: turn.written,
+            ..ChatMessage::assistant_calls(turn.content, turn.tool_calls)
+        });
+        request.messages.push(ChatMessage::tool_result("c1", "ok"));
+        let sent = openrouter_chat_body("m", &request);
+        assert_eq!(sent["messages"][2]["reasoning_content"], "first look");
+        assert_eq!(sent["messages"][2]["tool_calls"], json!([call(signed)]));
+        assert!(sent["messages"][2].get("refusal").is_none());
+        let other = openrouter_chat_body("another", &request);
+        assert!(other["messages"][2].get("reasoning_content").is_none());
+        assert_eq!(other["messages"][2]["tool_calls"], json!([call(json!({}))]));
+
+        let plain = json!({ "choices": [{ "message": { "content": "Hi", "reasoning_content": "short" } }] });
+        assert!(
+            openrouter_chat_response("m", &plain).written.is_none(),
+            "nothing follows it"
+        );
+    }
+
+    #[test]
     fn tools_are_sent_in_each_providers_shape() {
         let request = request_with_tools();
         let open = openrouter_chat_body("m", &request);
@@ -864,11 +941,14 @@ mod tests {
 
     #[test]
     fn tool_calls_are_read_with_string_or_object_arguments() {
-        let open = openrouter_chat_response(&json!({
-            "choices": [{ "message": { "content": null, "tool_calls": [
-                { "id": "abc", "type": "function", "function": { "name": "echo", "arguments": "{\"text\":\"hi\"}" } }
-            ] } }]
-        }));
+        let open = openrouter_chat_response(
+            "m",
+            &json!({
+                "choices": [{ "message": { "content": null, "tool_calls": [
+                    { "id": "abc", "type": "function", "function": { "name": "echo", "arguments": "{\"text\":\"hi\"}" } }
+                ] } }]
+            }),
+        );
         assert_eq!(open.tool_calls.len(), 1);
         assert_eq!(open.tool_calls[0].id, "abc");
         assert_eq!(open.tool_calls[0].arguments, json!({ "text": "hi" }));
@@ -881,11 +961,14 @@ mod tests {
         assert_eq!(ollama.tool_calls.len(), 1);
         assert_eq!(ollama.tool_calls[0].id, "call_0");
         assert_eq!(ollama.tool_calls[0].arguments, json!({ "text": "yo" }));
-        let broken = openrouter_chat_response(&json!({
-            "choices": [{ "message": { "tool_calls": [
-                { "id": "x", "function": { "name": "echo", "arguments": "not json" } }
-            ] } }]
-        }));
+        let broken = openrouter_chat_response(
+            "m",
+            &json!({
+                "choices": [{ "message": { "tool_calls": [
+                    { "id": "x", "function": { "name": "echo", "arguments": "not json" } }
+                ] } }]
+            }),
+        );
         assert_eq!(broken.tool_calls[0].arguments, json!("not json"));
     }
 

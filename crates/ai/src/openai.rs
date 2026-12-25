@@ -253,7 +253,7 @@ impl AiProvider for OpenAiCompatibleProvider {
                 "The OpenAI-compatible provider rejected the request",
             )
             .await?;
-        Ok(openrouter_chat_response(&body))
+        Ok(openrouter_chat_response(&self.model, &body))
     }
 
     async fn generate(&self, request: GenerateRequest) -> Result<String> {
@@ -359,7 +359,7 @@ impl AiProvider for OpenAiCompatibleProvider {
                 "The configured model could not analyze this image; choose a vision-capable model",
             )
             .await?;
-        let answer = openrouter_chat_response(&body).content;
+        let answer = openrouter_chat_response(&self.model, &body).content;
         if answer.is_empty() {
             bail!("The OpenAI-compatible provider returned an empty image description")
         }

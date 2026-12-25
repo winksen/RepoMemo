@@ -649,7 +649,7 @@ impl AiProvider for OpenRouterProvider {
             tracing::warn!(detail = %message, "OpenRouter could not complete the request");
             bail!("OpenRouter could not complete the request. The server log has the provider's message.")
         }
-        Ok(openrouter_chat_response(&body))
+        Ok(openrouter_chat_response(&self.model, &body))
     }
 
     async fn generate(&self, request: GenerateRequest) -> Result<String> {
@@ -1489,10 +1489,13 @@ ok",
                 cached_tokens: 0,
             })
         );
-        let open = openrouter_chat_response(&json!({
-            "choices": [{ "message": { "content": "Hello" } }],
-            "usage": { "prompt_tokens": 20, "completion_tokens": 5, "total_tokens": 25 }
-        }));
+        let open = openrouter_chat_response(
+            "m",
+            &json!({
+                "choices": [{ "message": { "content": "Hello" } }],
+                "usage": { "prompt_tokens": 20, "completion_tokens": 5, "total_tokens": 25 }
+            }),
+        );
         assert_eq!(open.content, "Hello");
         assert_eq!(
             open.usage,
@@ -1525,7 +1528,7 @@ ok",
             ollama_chat_response(&json!({ "message": { "content": "x" } })).usage,
             None
         );
-        let empty = openrouter_chat_response(&json!({ "choices": [] }));
+        let empty = openrouter_chat_response("m", &json!({ "choices": [] }));
         assert_eq!(empty.usage, None);
         assert_eq!(empty.content, "");
     }
