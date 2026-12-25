@@ -56,13 +56,26 @@ pub(crate) fn body_of(model: &str, request: &ChatRequest) -> Value {
     }
     if !request.tools.is_empty() {
         let tools = request.tools.iter().map(|tool| {
-            // Left out, OpenAI would make every argument required.
+            // Said for each, since OpenAI would otherwise make every argument required.
             json!({ "type": "function", "name": tool.name, "description": tool.description,
-                "parameters": tool.parameters, "strict": false })
+                "parameters": tool.parameters, "strict": is_strict(&tool.parameters) })
         });
         body["tools"] = tools.collect();
     }
     body
+}
+
+/// Whether OpenAI can hold a call to this schema: every object is closed and every field of it required.
+fn is_strict(schema: &Value) -> bool {
+    let closed = match schema["properties"].as_object() {
+        Some(fields) => {
+            let required = schema["required"].as_array();
+            let needs = |name: &String| required.is_some_and(|names| names.iter().any(|needed| needed == name));
+            schema["additionalProperties"] == false && fields.keys().all(needs) && fields.values().all(is_strict)
+        }
+        None => schema["type"] != "object",
+    };
+    closed && (schema["items"].is_null() || is_strict(&schema["items"]))
 }
 
 /// The turn to send back with the next request, when it holds reasoning that led to a call; `body` is the request it answered.
@@ -186,6 +199,21 @@ mod tests {
         assert_eq!(next["input"][3]["type"], "function_call_output");
         messages[1].content = "Another question".to_owned();
         assert_eq!(body_of("gpt-x", &asked(messages))["input"][1]["type"], "function_call");
+    }
+
+    #[test]
+    fn a_tool_is_strict_only_when_its_schema_qualifies() {
+        let schema = |required: Value, closed: bool| {
+            json!({ "type": "object", "properties": { "path": { "type": "string" }, "lines": { "type": "integer" } },
+                "required": required, "additionalProperties": !closed })
+        };
+        assert!(is_strict(&schema(json!(["path", "lines"]), true)));
+        assert!(
+            !is_strict(&schema(json!(["path"]), true)),
+            "an argument that may be left out"
+        );
+        assert!(!is_strict(&schema(json!(["path", "lines"]), false)));
+        assert!(!is_strict(&json!({ "type": "array", "items": { "type": "object" } })));
     }
 
     #[test]
