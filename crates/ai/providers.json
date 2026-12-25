@@ -26,17 +26,20 @@
   {
     "id": "claude", "name": "Claude (Anthropic)", "runs": "Anthropic", "kind": "openai_compatible", "base_url": "https://api.anthropic.com/v1", "place": "cloud",
     "key_page": "https://platform.claude.com/settings/keys", "key_help": "Choose Create key, and give it to one workspace.", "key_starts": ["sk-ant-"],
+    "terms": { "says": "Not used for training without your permission. Some models keep what is sent for 30 days.", "url": "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention", "read": "2026-12-24" },
     "docs": "https://platform.claude.com/docs", "tools": true, "pictures": true, "embeddings": false
   },
   {
     "id": "gpt", "name": "GPT (OpenAI)", "runs": "OpenAI", "kind": "openai_compatible", "base_url": "https://api.openai.com/v1", "place": "cloud",
     "key_page": "https://platform.openai.com/api-keys", "key_help": "Choose Create new secret key, in the project that pays for it.", "key_starts": ["sk-proj-", "sk-svcacct-"],
+    "terms": { "says": "Not used for training unless you opt in. Kept for up to 30 days against abuse.", "url": "https://developers.openai.com/api/docs/guides/your-data", "read": "2026-12-24" },
     "docs": "https://platform.openai.com/docs", "tools": true, "pictures": true, "embeddings": true
   },
   {
     "id": "gemini", "name": "Gemini (Google)", "runs": "Google", "kind": "openai_compatible", "base_url": "https://generativelanguage.googleapis.com/v1beta/openai", "place": "cloud",
     "key_page": "https://aistudio.google.com/apikey", "key_help": "Choose Create API key, in a project with billing for private content.", "key_starts": ["AIza"],
     "caution": "With a free key Google may use and read what is sent. Take a project with billing for anything private.",
+    "terms": { "says": "With billing: not used for training, kept for a limited time, in any country where Google works.", "url": "https://aistudio.google.com/docs/terms", "read": "2026-12-24" },
     "docs": "https://ai.google.dev/gemini-api/docs", "tools": true, "pictures": true, "embeddings": true
   },
   {
@@ -57,11 +60,13 @@
   {
     "id": "deepseek", "name": "DeepSeek", "runs": "DeepSeek", "kind": "openai_compatible", "base_url": "https://api.deepseek.com", "place": "cloud",
     "key_page": "https://platform.deepseek.com/api_keys", "key_help": "Choose Create new API key.",
+    "terms": { "says": "Stored in China. Its policy, written for its apps, names training as a purpose, with a way to opt out.", "url": "https://cdn.deepseek.com/policies/en-US/deepseek-privacy-policy.html", "read": "2026-12-24" },
     "docs": "https://api-docs.deepseek.com", "tools": true, "pictures": false, "embeddings": false
   },
   {
     "id": "groq", "name": "Groq", "runs": "Groq", "kind": "openai_compatible", "base_url": "https://api.groq.com/openai/v1", "place": "cloud",
     "key_page": "https://console.groq.com/keys", "key_help": "Choose Create API Key.", "key_starts": ["gsk_"],
+    "terms": { "says": "Not kept, except up to 30 days in the United States to look into errors or abuse.", "url": "https://console.groq.com/docs/your-data", "read": "2026-12-24" },
     "docs": "https://console.groq.com/docs", "tools": true, "pictures": true, "embeddings": false
   },
   {
@@ -104,21 +109,25 @@
   {
     "id": "cohere", "name": "Cohere", "runs": "Cohere", "kind": "openai_compatible", "base_url": "https://api.cohere.ai/compatibility/v1", "place": "cloud",
     "key_page": "https://dashboard.cohere.com/api-keys", "key_help": "A trial key is limited; take a production key for a team.",
+    "terms": { "says": "May be used for training unless you opt out. Deleted after 30 days.", "url": "https://cohere.com/enterprise-data-commitments", "read": "2026-12-24" },
     "docs": "https://docs.cohere.com", "tools": true, "pictures": false, "embeddings": true
   },
   {
     "id": "together", "name": "Together AI", "runs": "Together AI", "kind": "openai_compatible", "base_url": "https://api.together.xyz/v1", "place": "cloud",
     "key_page": "https://api.together.ai/settings/api-keys", "key_help": "Choose Create key.",
+    "terms": { "says": "Not used for training without your consent. What is kept depends on the account's settings.", "url": "https://together.ai/privacy", "read": "2026-12-24" },
     "docs": "https://docs.together.ai", "tools": true, "pictures": true, "embeddings": true
   },
   {
     "id": "fireworks", "name": "Fireworks AI", "runs": "Fireworks AI", "kind": "openai_compatible", "base_url": "https://api.fireworks.ai/inference/v1", "place": "cloud",
     "key_page": "https://fireworks.ai/account/api-keys", "key_help": "Choose Create API key.", "key_starts": ["fw_"],
+    "terms": { "says": "Open models: nothing is kept without your consent.", "url": "https://docs.fireworks.ai/guides/security_compliance/data_handling", "read": "2026-12-24" },
     "docs": "https://docs.fireworks.ai", "tools": true, "pictures": true, "embeddings": true
   },
   {
     "id": "cerebras", "name": "Cerebras", "runs": "Cerebras", "kind": "openai_compatible", "base_url": "https://api.cerebras.ai/v1", "place": "cloud",
     "key_page": "https://cloud.cerebras.ai", "key_help": "Choose API Keys in the menu.", "key_starts": ["csk-"],
+    "terms": { "says": "Says that it keeps neither questions nor answers. Works in the United States and other countries.", "url": "https://www.cerebras.ai/privacy-policy", "read": "2026-12-24" },
     "docs": "https://inference-docs.cerebras.ai", "tools": true, "pictures": true, "embeddings": false
   },
   {
@@ -129,11 +138,13 @@
   {
     "id": "voyage", "name": "Voyage AI", "runs": "Voyage AI", "kind": "openai_compatible", "base_url": "https://api.voyageai.com/v1", "place": "cloud",
     "key_page": "https://dashboard.voyageai.com", "key_help": "Choose API keys. It has models for search only: type the name of one, such as voyage-4.", "key_starts": ["pa-"],
+    "terms": { "says": "May be used for training unless you opt out. After that nothing is kept.", "url": "https://docs.voyageai.com/docs/faq", "read": "2026-12-24" },
     "docs": "https://docs.voyageai.com", "tools": false, "pictures": false, "embeddings": true
   },
   {
     "id": "jina", "name": "Jina AI", "runs": "Jina AI", "kind": "openai_compatible", "base_url": "https://api.jina.ai/v1", "place": "cloud",
     "key_page": "https://jina.ai/api-dashboard", "key_help": "Choose API key. It has models for search only: type the name of one, such as jina-embeddings-v5-text-small.", "key_starts": ["jina_"],
+    "terms": { "says": "Not used for training. Its terms say that they may be out of date since Elastic bought it.", "url": "https://jina.ai/legal/", "read": "2026-12-24" },
     "docs": "https://docs.jina.ai", "tools": false, "pictures": false, "embeddings": true
   },
   {
@@ -144,11 +155,13 @@
   {
     "id": "huggingface", "name": "Hugging Face", "runs": "Hugging Face, which passes requests on to many providers", "kind": "openai_compatible", "base_url": "https://router.huggingface.co/v1", "place": "cloud",
     "key_page": "https://huggingface.co/settings/tokens", "key_help": "Allow the token to make calls to Inference Providers.", "key_starts": ["hf_"],
+    "terms": { "says": "Keeps nothing of what it passes on. The company behind the model has terms of its own.", "url": "https://huggingface.co/docs/inference-providers/security", "read": "2026-12-24" },
     "docs": "https://huggingface.co/docs/inference-providers", "tools": true, "pictures": true, "embeddings": true
   },
   {
     "id": "openrouter", "name": "OpenRouter", "runs": "OpenRouter, which passes requests on to many providers", "kind": "openrouter", "base_url": "https://openrouter.ai/api/v1", "place": "cloud",
     "key_page": "https://openrouter.ai/settings/keys", "key_help": "Choose Create key.", "key_starts": ["sk-or-"],
+    "terms": { "says": "Depends on the company behind the model. A setting of the account leaves out those that train.", "url": "https://openrouter.ai/docs/features/privacy-and-logging", "read": "2026-12-24" },
     "docs": "https://openrouter.ai/docs", "tools": true, "pictures": true, "embeddings": true
   }
 ]

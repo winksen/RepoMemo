@@ -62,6 +62,17 @@ mod tests {
     use super::*;
 
     #[test]
+    fn what_is_said_of_terms_has_a_link_and_a_day() {
+        let read: Vec<serde_json::Value> = serde_json::from_str(include_str!("../providers.json")).unwrap();
+        let told = read.iter().filter_map(|provider| provider.get("terms"));
+        for terms in told {
+            assert!(terms["url"].as_str().unwrap().starts_with("https://"), "{terms}");
+            assert_eq!(terms["read"].as_str().unwrap().len(), 10, "{terms}");
+            assert!(terms["says"].as_str().unwrap().len() <= 120, "{terms}");
+        }
+    }
+
+    #[test]
     fn the_list_reads_and_every_cloud_provider_has_an_https_host() {
         let read: Vec<ListedProvider> = serde_json::from_str(include_str!("../providers.json")).unwrap();
         assert!(read.len() >= 23);

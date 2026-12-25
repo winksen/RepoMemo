@@ -16,9 +16,9 @@ const END = "<!-- /providers -->";
 const providers = JSON.parse(readFileSync(join(root, "crates/ai/providers.json"), "utf8"));
 const yes = (value) => (value ? "Yes" : "No");
 const table = [
-  "| Provider | Runs | Key | Tools | Pictures | Embedding models |",
-  "|---|---|---|---|---|---|",
-  ...providers.map((provider) => `| [${provider.name}](${provider.docs}) | ${provider.place === "local" ? "On your side" : "In its cloud"} | ${provider.key_page ? `[Make one](${provider.key_page})` : "None"} | ${yes(provider.tools)} | ${yes(provider.pictures)} | ${yes(provider.embeddings)} |`),
+  "| Provider | Runs | Key | Tools | Pictures | Embedding models | Its terms |",
+  "|---|---|---|---|---|---|---|",
+  ...providers.map((provider) => `| [${provider.name}](${provider.docs}) | ${provider.place === "local" ? "On your side" : "In its cloud"} | ${provider.key_page ? `[Make one](${provider.key_page})` : "None"} | ${yes(provider.tools)} | ${yes(provider.pictures)} | ${yes(provider.embeddings)} | ${provider.terms ? `[Read ${provider.terms.read}](${provider.terms.url})` : provider.place === "local" ? "Yours" : "Not read"} |`),
 ].join("\n");
 
 const text = readFileSync(guide, "utf8");

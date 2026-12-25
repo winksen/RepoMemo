@@ -20,6 +20,7 @@ import { showToast } from "../../components/ui/toast";
 import { Table } from "../../components/ui/table";
 import { apiMessage, formatTime } from "../format";
 import { useSystemData } from "../system/shared";
+import { formatDateValue } from "../../lib/locale";
 import { keyOfAnother, PROVIDERS, providerAt } from "../../lib/providers";
 
 /** The providers of the shared list, then any other address. An OpenAI-compatible one is a connection at the provider's own address. */
@@ -60,6 +61,13 @@ function KeyHint({ draft }: { draft: Draft }) {
   const other = keyOfAnother(draft.apiKey, provider);
   if (other) return <>This looks like a key of {other.name}, not of {provider?.name}. Choose {other.name} as the provider, or enter another key.</>;
   return <>{draft.hadKey ? "A key is saved. Leave empty to keep it; it is only sent to the address it was saved for." : "Sent only to this address."}{provider?.key_page ? <> <a href={provider.key_page} rel="noreferrer" target="_blank">Make a key at {provider.runs.split(",")[0]}</a>. {provider.key_help}</> : null}{provider ? null : " For a gateway, enter its headers as Name: value; Name: value."}</>;
+}
+
+/** What the provider says it does with what it gets (V0.13.73), beside the confirmation. */
+function Terms({ draft }: { draft: Draft }) {
+  const terms = providerAt(draft.kind, draft.baseUrl)?.terms;
+  if (!terms) return <p className="shared-muted-copy">RepoMemo has not read this provider's terms. Read what it keeps, and whether it trains on it, before you confirm.</p>;
+  return <p className="shared-muted-copy">{terms.says} <a href={terms.url} rel="noreferrer" target="_blank">Its terms</a>, read on {formatDateValue(`${terms.read}T12:00:00`)}. They may have changed.</p>;
 }
 
 /** What a key may need beside itself, for the providers whose keys can serve more than one workspace or project. */
@@ -159,6 +167,7 @@ export function ConnectionsPanel({ accessToken, canChange }: { accessToken: stri
         {draft.apiKey || draft.hadKey ? <Field hint="Optional. System administration reminds you a week before." label="The key ends on"><Input onChange={(event) => setDraft({ ...draft, keyEndsOn: event.target.value })} type="date" value={draft.keyEndsOn} /></Field> : null}
         <Checkbox checked={draft.enabled} label="On" onCheckedChange={(enabled) => setDraft({ ...draft, enabled })} />
         {cloud ? <Checkbox checked={draft.acknowledged} description={providerAt(draft.kind, draft.baseUrl)?.caution ?? "Needed before a connection at this address can be on."} label="What CAIRN sends to this address leaves my network" onCheckedChange={(acknowledged) => setDraft({ ...draft, acknowledged })} /> : null}
+        {cloud ? <Terms draft={draft} /> : null}
       </> : null}
     </Dialog>
     <ConfirmDialog action="Delete connection" danger description="Its models that nothing uses are removed with it. A connection with a model in use cannot be deleted." onCancel={() => setRemoving(null)} onConfirm={() => void remove()} open={Boolean(removing)} title={`Delete ${removing?.name ?? "the connection"}?`} />

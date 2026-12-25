@@ -48,39 +48,39 @@ You need a key from the provider; most ask for billing to be set up first. The p
 5. On **Organizations**, tick the model for the organization and make it the default. A workspace can then use it.
 
 <!-- providers: written by scripts/build-provider-table.mjs from crates/ai/providers.json -->
-| Provider | Runs | Key | Tools | Pictures | Embedding models |
-|---|---|---|---|---|---|
-| [Ollama](https://docs.ollama.com) | On your side | None | Yes | Yes | Yes |
-| [LM Studio](https://lmstudio.ai/docs) | On your side | None | Yes | Yes | Yes |
-| [vLLM](https://docs.vllm.ai) | On your side | None | Yes | Yes | Yes |
-| [llama.cpp or LocalAI](https://github.com/ggml-org/llama.cpp/tree/master/tools/server) | On your side | None | Yes | Yes | Yes |
-| [SGLang](https://docs.sglang.ai) | On your side | None | Yes | Yes | Yes |
-| [Jan](https://jan.ai/docs) | On your side | None | Yes | Yes | Yes |
-| [Claude (Anthropic)](https://platform.claude.com/docs) | In its cloud | [Make one](https://platform.claude.com/settings/keys) | Yes | Yes | No |
-| [GPT (OpenAI)](https://platform.openai.com/docs) | In its cloud | [Make one](https://platform.openai.com/api-keys) | Yes | Yes | Yes |
-| [Gemini (Google)](https://ai.google.dev/gemini-api/docs) | In its cloud | [Make one](https://aistudio.google.com/apikey) | Yes | Yes | Yes |
-| [Kimi (Moonshot AI)](https://platform.kimi.ai/docs) | In its cloud | [Make one](https://platform.kimi.ai/console/api-keys) | Yes | Yes | No |
-| [Ollama Cloud](https://docs.ollama.com/cloud) | In its cloud | [Make one](https://ollama.com/settings/keys) | Yes | Yes | No |
-| [Mistral](https://docs.mistral.ai) | In its cloud | [Make one](https://console.mistral.ai/api-keys) | Yes | Yes | Yes |
-| [DeepSeek](https://api-docs.deepseek.com) | In its cloud | [Make one](https://platform.deepseek.com/api_keys) | Yes | No | No |
-| [Groq](https://console.groq.com/docs) | In its cloud | [Make one](https://console.groq.com/keys) | Yes | Yes | No |
-| [Kimi, China (Moonshot AI)](https://platform.moonshot.cn/docs) | In its cloud | [Make one](https://platform.moonshot.cn/console/api-keys) | Yes | Yes | No |
-| [Grok (xAI)](https://docs.x.ai) | In its cloud | [Make one](https://console.x.ai) | Yes | Yes | No |
-| [Qwen (Alibaba Cloud)](https://www.alibabacloud.com/help/en/model-studio) | In its cloud | [Make one](https://modelstudio.console.alibabacloud.com/ap-southeast-1/settings/api-key) | Yes | Yes | Yes |
-| [Qwen, United States (Alibaba Cloud)](https://www.alibabacloud.com/help/en/model-studio) | In its cloud | [Make one](https://modelstudio.console.alibabacloud.com) | Yes | Yes | No |
-| [Qwen, China (Alibaba Cloud)](https://help.aliyun.com/zh/model-studio) | In its cloud | [Make one](https://bailian.console.aliyun.com) | Yes | Yes | Yes |
-| [GLM (Z.ai)](https://docs.z.ai) | In its cloud | [Make one](https://z.ai/manage-apikey/apikey-list) | Yes | Yes | No |
-| [MiniMax](https://platform.minimax.io/docs) | In its cloud | [Make one](https://platform.minimax.io/user-center/basic-information/interface-key) | Yes | Yes | No |
-| [Cohere](https://docs.cohere.com) | In its cloud | [Make one](https://dashboard.cohere.com/api-keys) | Yes | No | Yes |
-| [Together AI](https://docs.together.ai) | In its cloud | [Make one](https://api.together.ai/settings/api-keys) | Yes | Yes | Yes |
-| [Fireworks AI](https://docs.fireworks.ai) | In its cloud | [Make one](https://fireworks.ai/account/api-keys) | Yes | Yes | Yes |
-| [Cerebras](https://inference-docs.cerebras.ai) | In its cloud | [Make one](https://cloud.cerebras.ai) | Yes | Yes | No |
-| [Perplexity](https://docs.perplexity.ai) | In its cloud | [Make one](https://console.perplexity.ai/project/keys) | Yes | No | No |
-| [Voyage AI](https://docs.voyageai.com) | In its cloud | [Make one](https://dashboard.voyageai.com) | No | No | Yes |
-| [Jina AI](https://docs.jina.ai) | In its cloud | [Make one](https://jina.ai/api-dashboard) | No | No | Yes |
-| [NVIDIA](https://docs.api.nvidia.com) | In its cloud | [Make one](https://build.nvidia.com/settings/api-keys) | Yes | Yes | No |
-| [Hugging Face](https://huggingface.co/docs/inference-providers) | In its cloud | [Make one](https://huggingface.co/settings/tokens) | Yes | Yes | Yes |
-| [OpenRouter](https://openrouter.ai/docs) | In its cloud | [Make one](https://openrouter.ai/settings/keys) | Yes | Yes | Yes |
+| Provider | Runs | Key | Tools | Pictures | Embedding models | Its terms |
+|---|---|---|---|---|---|---|
+| [Ollama](https://docs.ollama.com) | On your side | None | Yes | Yes | Yes | Yours |
+| [LM Studio](https://lmstudio.ai/docs) | On your side | None | Yes | Yes | Yes | Yours |
+| [vLLM](https://docs.vllm.ai) | On your side | None | Yes | Yes | Yes | Yours |
+| [llama.cpp or LocalAI](https://github.com/ggml-org/llama.cpp/tree/master/tools/server) | On your side | None | Yes | Yes | Yes | Yours |
+| [SGLang](https://docs.sglang.ai) | On your side | None | Yes | Yes | Yes | Yours |
+| [Jan](https://jan.ai/docs) | On your side | None | Yes | Yes | Yes | Yours |
+| [Claude (Anthropic)](https://platform.claude.com/docs) | In its cloud | [Make one](https://platform.claude.com/settings/keys) | Yes | Yes | No | [Read 2026-12-24](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention) |
+| [GPT (OpenAI)](https://platform.openai.com/docs) | In its cloud | [Make one](https://platform.openai.com/api-keys) | Yes | Yes | Yes | [Read 2026-12-24](https://developers.openai.com/api/docs/guides/your-data) |
+| [Gemini (Google)](https://ai.google.dev/gemini-api/docs) | In its cloud | [Make one](https://aistudio.google.com/apikey) | Yes | Yes | Yes | [Read 2026-12-24](https://aistudio.google.com/docs/terms) |
+| [Kimi (Moonshot AI)](https://platform.kimi.ai/docs) | In its cloud | [Make one](https://platform.kimi.ai/console/api-keys) | Yes | Yes | No | Not read |
+| [Ollama Cloud](https://docs.ollama.com/cloud) | In its cloud | [Make one](https://ollama.com/settings/keys) | Yes | Yes | No | Not read |
+| [Mistral](https://docs.mistral.ai) | In its cloud | [Make one](https://console.mistral.ai/api-keys) | Yes | Yes | Yes | Not read |
+| [DeepSeek](https://api-docs.deepseek.com) | In its cloud | [Make one](https://platform.deepseek.com/api_keys) | Yes | No | No | [Read 2026-12-24](https://cdn.deepseek.com/policies/en-US/deepseek-privacy-policy.html) |
+| [Groq](https://console.groq.com/docs) | In its cloud | [Make one](https://console.groq.com/keys) | Yes | Yes | No | [Read 2026-12-24](https://console.groq.com/docs/your-data) |
+| [Kimi, China (Moonshot AI)](https://platform.moonshot.cn/docs) | In its cloud | [Make one](https://platform.moonshot.cn/console/api-keys) | Yes | Yes | No | Not read |
+| [Grok (xAI)](https://docs.x.ai) | In its cloud | [Make one](https://console.x.ai) | Yes | Yes | No | Not read |
+| [Qwen (Alibaba Cloud)](https://www.alibabacloud.com/help/en/model-studio) | In its cloud | [Make one](https://modelstudio.console.alibabacloud.com/ap-southeast-1/settings/api-key) | Yes | Yes | Yes | Not read |
+| [Qwen, United States (Alibaba Cloud)](https://www.alibabacloud.com/help/en/model-studio) | In its cloud | [Make one](https://modelstudio.console.alibabacloud.com) | Yes | Yes | No | Not read |
+| [Qwen, China (Alibaba Cloud)](https://help.aliyun.com/zh/model-studio) | In its cloud | [Make one](https://bailian.console.aliyun.com) | Yes | Yes | Yes | Not read |
+| [GLM (Z.ai)](https://docs.z.ai) | In its cloud | [Make one](https://z.ai/manage-apikey/apikey-list) | Yes | Yes | No | Not read |
+| [MiniMax](https://platform.minimax.io/docs) | In its cloud | [Make one](https://platform.minimax.io/user-center/basic-information/interface-key) | Yes | Yes | No | Not read |
+| [Cohere](https://docs.cohere.com) | In its cloud | [Make one](https://dashboard.cohere.com/api-keys) | Yes | No | Yes | [Read 2026-12-24](https://cohere.com/enterprise-data-commitments) |
+| [Together AI](https://docs.together.ai) | In its cloud | [Make one](https://api.together.ai/settings/api-keys) | Yes | Yes | Yes | [Read 2026-12-24](https://together.ai/privacy) |
+| [Fireworks AI](https://docs.fireworks.ai) | In its cloud | [Make one](https://fireworks.ai/account/api-keys) | Yes | Yes | Yes | [Read 2026-12-24](https://docs.fireworks.ai/guides/security_compliance/data_handling) |
+| [Cerebras](https://inference-docs.cerebras.ai) | In its cloud | [Make one](https://cloud.cerebras.ai) | Yes | Yes | No | [Read 2026-12-24](https://www.cerebras.ai/privacy-policy) |
+| [Perplexity](https://docs.perplexity.ai) | In its cloud | [Make one](https://console.perplexity.ai/project/keys) | Yes | No | No | Not read |
+| [Voyage AI](https://docs.voyageai.com) | In its cloud | [Make one](https://dashboard.voyageai.com) | No | No | Yes | [Read 2026-12-24](https://docs.voyageai.com/docs/faq) |
+| [Jina AI](https://docs.jina.ai) | In its cloud | [Make one](https://jina.ai/api-dashboard) | No | No | Yes | [Read 2026-12-24](https://jina.ai/legal/) |
+| [NVIDIA](https://docs.api.nvidia.com) | In its cloud | [Make one](https://build.nvidia.com/settings/api-keys) | Yes | Yes | No | Not read |
+| [Hugging Face](https://huggingface.co/docs/inference-providers) | In its cloud | [Make one](https://huggingface.co/settings/tokens) | Yes | Yes | Yes | [Read 2026-12-24](https://huggingface.co/docs/inference-providers/security) |
+| [OpenRouter](https://openrouter.ai/docs) | In its cloud | [Make one](https://openrouter.ai/settings/keys) | Yes | Yes | Yes | [Read 2026-12-24](https://openrouter.ai/docs/features/privacy-and-logging) |
 <!-- /providers -->
 
 What a provider offers also depends on the model: **Test** says what the one you chose does.
@@ -88,7 +88,7 @@ What a provider offers also depends on the model: **Test** says what the one you
 - **For embeddings** next to Claude or Kimi, a local Ollama with `bge-m3` keeps that part on your machine.
 - **What leaves the server:** the question, the passages CAIRN read to answer it, and the chat so far; for an embedding model, the text of
   every indexed file; for a vision model, the images. What looks like a secret in text is masked first, or the request is refused if the organization chose that; an
-  image is sent as it is. The provider's own terms say what it keeps.
+  image is sent as it is. What the provider's terms say about it stands beside the confirmation, with the day they were read (V0.13.73).
 - **Free Gemini keys.** Google's terms (read on 2026-12-24) let it use what is sent with a key of a project without billing to improve its products,
   and people may read it. With billing it does not. Use a project with billing for anything private; the dialog says so too (V0.13.46).
 - **Claude keys** belong to one workspace of the Claude Console, or to the whole organization. For the second kind, enter the ID of the

@@ -16,6 +16,8 @@ export interface Provider {
   key_starts?: string[];
   /** What to know before the confirmation, where the kind of key changes what the provider may do with what it gets. */
   caution?: string;
+  /** What its public terms said about what it is sent, on the day they were read (V0.13.73). None where nobody has read them. */
+  terms?: { says: string; url: string; read: string };
   docs: string;
   tools: boolean;
   pictures: boolean;
