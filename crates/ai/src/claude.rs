@@ -401,6 +401,9 @@ mod tests {
         };
         assert_eq!(kept("claude-x", &messages), 3);
         assert_eq!(kept("claude-y", &messages), 0, "another model does not read it");
+        // CAIRN shortens the oldest result to make room: what was written after it would be refused, and is left out.
+        messages[2].content = "[left out]".to_owned();
+        assert_eq!(kept("claude-x", &messages), 1);
     }
 
     #[test]
