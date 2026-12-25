@@ -112,7 +112,7 @@ export function ConnectionsPanel({ accessToken, canChange }: { accessToken: stri
   async function test(connection: CairnConnection) {
     try {
       const report = await testCairnConnection(accessToken, connection.id);
-      showToast(report.reachable && report.key_accepted !== false ? "success" : "error", `${connection.name}: ${report.message}`);
+      showToast(report.reachable && report.key_accepted !== false ? "success" : "error", `${connection.name}: ${report.message}${report.reachable && report.key_accepted !== false ? "" : " See \u201cWhen it does not work\u201d in docs/AI_PROVIDERS.md."}`);
     } catch (error) { showToast("error", apiMessage(error, "The connection could not be tested.")); }
   }
 
