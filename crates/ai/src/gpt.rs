@@ -164,6 +164,22 @@ pub(crate) fn refused_picture(mime_type: &str) -> Option<String> {
         .then(|| format!("GPT reads JPEG, PNG, GIF and WebP pictures, and this one is {mime_type}."))
 }
 
+/// How a reply ended, in words for a person, when it ended early (V0.13.37).
+pub(crate) fn ending(answer: &Value) -> Option<&'static str> {
+    let items = answer["output"].as_array().into_iter().flatten();
+    let mut parts = items.filter_map(|item| item["content"].as_array()).flatten();
+    if parts.any(|part| part["type"] == "refusal") {
+        return Some("GPT declined to answer this. Ask it in another way, or choose another model.");
+    }
+    match answer["incomplete_details"]["reason"].as_str()? {
+        "content_filter" => {
+            Some("OpenAI's filter stopped this answer. Ask it in another way, or choose another model.")
+        }
+        "max_output_tokens" => Some(crate::claude::CUT_OFF),
+        _ => None,
+    }
+}
+
 /// OpenAI keeps the start of a prompt by itself for a while; what it still had is a part of `input_tokens`.
 fn usage_of(usage: &Value) -> Option<Usage> {
     let count = |path: &str| {
@@ -308,6 +324,17 @@ mod tests {
         );
         assert!(whole(start.as_bytes()).unwrap_err().to_string().contains("broke off"));
         assert!(whole(b"data: {\"type\":\"error\",\"code\":\"server_error\",\"message\":\"x\"}\n").is_err());
+    }
+
+    #[test]
+    fn a_reply_that_ended_early_says_why() {
+        let refused = json!({ "status": "completed", "output": [{ "type": "message", "content": [{ "type": "refusal", "refusal": "No." }] }] });
+        assert!(ending(&refused).unwrap().contains("declined"));
+        let cut =
+            |reason: &str| json!({ "status": "incomplete", "incomplete_details": { "reason": reason }, "output": [] });
+        assert!(ending(&cut("content_filter")).unwrap().contains("filter"));
+        assert!(ending(&cut("max_output_tokens")).unwrap().contains("cut off"));
+        assert!(ending(&json!({ "status": "completed", "incomplete_details": null, "output": [] })).is_none());
     }
 
     #[test]

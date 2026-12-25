@@ -360,7 +360,8 @@ fn body_of(model: &str, request: &ChatRequest) -> Value {
 }
 
 const REFUSED: &str = "Claude declined to answer this. Ask it in another way, or choose another model.";
-const CUT_OFF: &str = "The answer was cut off: it reached the longest reply the model may give. Ask for a part of it.";
+pub(crate) const CUT_OFF: &str =
+    "The answer was cut off: it reached the longest reply the model may give. Ask for a part of it.";
 
 enum Ending {
     Refused,

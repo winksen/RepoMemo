@@ -219,10 +219,20 @@ impl AiProvider for OpenAiCompatibleProvider {
         if gpt::is_gpt(&self.base_url) {
             let body = gpt::body_of(&self.model, &request);
             let answer = self.respond(body.clone(), "OpenAI rejected the request").await?;
-            return Ok(ChatResponse {
+            let mut response = ChatResponse {
                 written: gpt::written(&body, &answer),
                 ..gpt::response_of(&answer)
-            });
+            };
+            if let Some(why) = gpt::ending(&answer) {
+                // A step of CAIRN's own gets no words in place of what it asked for.
+                if request.tools.is_empty() && response.content.is_empty() {
+                    bail!("{why}")
+                }
+                if !request.tools.is_empty() {
+                    response.content = format!("{}\n\n*{why}*", response.content).trim().to_owned();
+                }
+            }
+            return Ok(response);
         }
         let body = self
             .completion(
