@@ -892,6 +892,10 @@ class RepoMemo:
         """The latest messages of the outbox, newest first (administrators). GET /v1/system/mail/outbox"""
         return self._call("GET", f"/v1/system/mail/outbox", {"limit": limit}, None, headers)[0]
 
+    def list_own_ai_keys(self, *, headers=None):
+        """`GET /v1/profile/ai-keys`: the cloud providers a key can be given for, and whether the caller gave one. GET /v1/profile/ai-keys"""
+        return self._call("GET", f"/v1/profile/ai-keys", {}, None, headers)[0]
+
     def list_profile_tasks(self, *, headers=None):
         """List profile tasks. GET /v1/profile/tasks"""
         return self._call("GET", f"/v1/profile/tasks", {}, None, headers)[0]
@@ -1237,6 +1241,10 @@ class RepoMemo:
         """Remove organization member. DELETE /v1/organizations/{organization_id}/members/{user_id}"""
         return self._call("DELETE", f"/v1/organizations/{_part(organization_id)}/members/{_part(user_id)}", {}, None, headers)[0]
 
+    def remove_own_ai_key(self, connection_id, *, headers=None):
+        """`DELETE /v1/profile/ai-keys/{connection_id}`: works while keys are not allowed too, so that one can always be taken back. DELETE /v1/profile/ai-keys/{connection_id}"""
+        return self._call("DELETE", f"/v1/profile/ai-keys/{_part(connection_id)}", {}, None, headers)[0]
+
     def remove_project_reference(self, project_id, reference_id, *, headers=None):
         """Remove project reference. DELETE /v1/projects/{project_id}/references/{reference_id}"""
         return self._call("DELETE", f"/v1/projects/{_part(project_id)}/references/{_part(reference_id)}", {}, None, headers)[0]
@@ -1360,6 +1368,12 @@ class RepoMemo:
         body: definition, note?
         """
         return self._call("PUT", f"/v1/organizations/{_part(organization_id)}/templates", {}, body, headers)[0]
+
+    def save_own_ai_key(self, connection_id, body, *, headers=None):
+        """`PUT /v1/profile/ai-keys/{connection_id}`: tries the key at the provider and keeps it unless it is refused. PUT /v1/profile/ai-keys/{connection_id}
+        body: api_key
+        """
+        return self._call("PUT", f"/v1/profile/ai-keys/{_part(connection_id)}", {}, body, headers)[0]
 
     def search_all_workspaces(self, body, *, headers=None):
         """Searches every workspace the caller can read and merges what they find. POST /v1/search

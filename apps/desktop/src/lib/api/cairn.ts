@@ -232,6 +232,20 @@ export function previewCairnRetention(accessToken: string, organizationId: strin
   return request(`/v1/organizations/${encodeURIComponent(organizationId)}/cairn/retention-preview`, { method: "POST", body: JSON.stringify(guardrails) }, accessToken);
 }
 
+export interface OwnAiKeys { allowed: boolean; connections: { id: string; name: string; has_own_key: boolean }[] }
+
+export function getOwnAiKeys(accessToken: string): Promise<OwnAiKeys> {
+  return request<OwnAiKeys>("/v1/profile/ai-keys", {}, accessToken);
+}
+
+export function saveOwnAiKey(accessToken: string, connectionId: string, apiKey: string): Promise<void> {
+  return request<void>(`/v1/profile/ai-keys/${encodeURIComponent(connectionId)}`, { method: "PUT", body: JSON.stringify({ api_key: apiKey }) }, accessToken);
+}
+
+export function deleteOwnAiKey(accessToken: string, connectionId: string): Promise<void> {
+  return request<void>(`/v1/profile/ai-keys/${encodeURIComponent(connectionId)}`, { method: "DELETE" }, accessToken);
+}
+
 export function getCairnUsage(accessToken: string, days: number): Promise<{ days: number; rows: CairnUsageRow[]; total: CairnUsageRow; background?: CairnBackgroundUsage[] }> {
   return request(`/v1/cairn/admin/usage?days=${days}`, {}, accessToken);
 }

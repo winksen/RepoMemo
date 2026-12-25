@@ -187,6 +187,9 @@
 | GET | `/v1/cairn/admin/history` | auth | require_cairn_reader, or an owner or admin of an organization | — | Vec<HistoryEntry> |
 | GET | `/v1/profile/cairn` | auth | — | — | PreferencesView |
 | PUT | `/v1/profile/cairn` | managing | — | CairnPreferences | PreferencesView |
+| GET | `/v1/profile/ai-keys` | auth | — | — | OwnKeys (allowed, connections; no key) |
+| PUT | `/v1/profile/ai-keys/{connection_id}` | managing | — | `{api_key}` | status |
+| DELETE | `/v1/profile/ai-keys/{connection_id}` | managing | — | — | status |
 | GET | `/v1/cairn/tools` | auth | any signed-in person | — | Vec<SwitchableTool> |
 | GET | `/v1/cairn/inbox` | auth | the person's own chats | — | InboxSummary (`pending`, `chats`: workspace, chat, count) |
 | GET | `/v1/cairn/chats` | auth | the person's own chats in workspaces they may read | `limit` (≤200), `offset` | ChatPage (`chats`, `next_offset`) |

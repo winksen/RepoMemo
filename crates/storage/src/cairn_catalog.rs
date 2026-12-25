@@ -338,6 +338,7 @@ impl StorageEngine {
             Some(workspace) => checked_key_workspace(Some(workspace))?,
             None => existing.key_workspace.clone(),
         };
+        let moved = existing.base_url != base_url;
         let sealed = match change.api_key.as_deref().map(str::trim) {
             Some("") => None,
             Some(key) => Some(self.secrets.seal(key, &connection_secret_context(id))?),
@@ -367,6 +368,14 @@ impl StorageEngine {
         .bind(key_workspace)
         .execute()
         .await?;
+        // A person's own key was entered for the address before (V0.13.66).
+        if saved > 0 && moved {
+            self.db
+                .write("DELETE FROM own_ai_keys WHERE connection_id = ?1")
+                .bind(id)
+                .execute()
+                .await?;
+        }
         let current = self.get_cairn_connection(id).await?;
         Ok(if saved == 0 {
             CairnSaved::Stale(current)

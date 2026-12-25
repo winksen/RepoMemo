@@ -4753,6 +4753,136 @@
           ]
         },
         {
+          "name": "Profile",
+          "item": [
+            {
+              "name": "GET /profile/cairn",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/profile/cairn",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "profile",
+                    "cairn"
+                  ]
+                },
+                "description": "Authentication: auth.\n\nResponse: PreferencesView."
+              }
+            },
+            {
+              "name": "PUT /profile/cairn",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/profile/cairn",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "profile",
+                    "cairn"
+                  ]
+                },
+                "description": "Authentication: managing.\n\nBody: CairnPreferences. Required fields are filled with placeholders; optional ones are left out.\n\nResponse: PreferencesView.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /profile/ai-keys",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/profile/ai-keys",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "profile",
+                    "ai-keys"
+                  ]
+                },
+                "description": "Authentication: auth.\n\nResponse: OwnKeys (allowed, connections; no key)."
+              }
+            },
+            {
+              "name": "PUT /profile/ai-keys/{connection_id}",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/profile/ai-keys/{{connectionId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "profile",
+                    "ai-keys",
+                    "{{connectionId}}"
+                  ]
+                },
+                "description": "Authentication: managing.\n\nBody: `{api_key}`. Required fields are filled with placeholders; optional ones are left out.\n\nResponse: status.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "DELETE /profile/ai-keys/{connection_id}",
+              "request": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/profile/ai-keys/{{connectionId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "profile",
+                    "ai-keys",
+                    "{{connectionId}}"
+                  ]
+                },
+                "description": "Authentication: managing.\n\nResponse: status."
+              }
+            }
+          ]
+        },
+        {
           "name": "Members",
           "item": [
             {
@@ -4835,58 +4965,6 @@
         {
           "name": "Other",
           "item": [
-            {
-              "name": "GET /profile/cairn",
-              "request": {
-                "method": "GET",
-                "header": [],
-                "url": {
-                  "raw": "{{baseUrl}}/v1/profile/cairn",
-                  "host": [
-                    "{{baseUrl}}"
-                  ],
-                  "path": [
-                    "v1",
-                    "profile",
-                    "cairn"
-                  ]
-                },
-                "description": "Authentication: auth.\n\nResponse: PreferencesView."
-              }
-            },
-            {
-              "name": "PUT /profile/cairn",
-              "request": {
-                "method": "PUT",
-                "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "url": {
-                  "raw": "{{baseUrl}}/v1/profile/cairn",
-                  "host": [
-                    "{{baseUrl}}"
-                  ],
-                  "path": [
-                    "v1",
-                    "profile",
-                    "cairn"
-                  ]
-                },
-                "description": "Authentication: managing.\n\nBody: CairnPreferences. Required fields are filled with placeholders; optional ones are left out.\n\nResponse: PreferencesView.",
-                "body": {
-                  "mode": "raw",
-                  "raw": "{}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                }
-              }
-            },
             {
               "name": "GET /organizations/{organization_id}/overview",
               "request": {

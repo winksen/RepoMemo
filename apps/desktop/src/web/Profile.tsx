@@ -25,6 +25,7 @@ import { ApiTokensPanel } from "../components/ApiTokensPanel";
 import { MyDataPanel } from "../components/MyDataPanel";
 import { PersonalMemoryPanel } from "../components/PersonalMemoryPanel";
 import { CairnPreferencesPanel } from "../components/CairnPreferencesPanel";
+import { OwnAiKeysPanel } from "../components/OwnAiKeysPanel";
 import { accountKeys } from "../lib/queryClient";
 import { useAsyncAction } from "../lib/useAsyncAction";
 import { useFormState } from "../lib/useFormState";
@@ -228,7 +229,7 @@ export function SharedProfile({
           <SessionsPanel accessToken={accessToken} />
         </div>
       </> },
-      { key: "cairn.preferences", group: "CAIRN", label: "Preferences", content: <div className="shared-profile-layout"><CairnPreferencesPanel accessToken={accessToken} workspaces={workspaces} /></div> },
+      { key: "cairn.preferences", group: "CAIRN", label: "Preferences", content: <div className="shared-profile-layout"><CairnPreferencesPanel accessToken={accessToken} workspaces={workspaces} /><OwnAiKeysPanel accessToken={accessToken} /></div> },
       { key: "cairn.memory", group: "CAIRN", label: "Personal memory", content: <div className="shared-profile-layout"><PersonalMemoryPanel accessToken={accessToken} /></div> },
       { key: "data", label: "Your data", content: <div className="shared-profile-layout"><MyDataPanel accessToken={accessToken} /></div> },
       { key: "tokens", label: "API tokens", content: <>

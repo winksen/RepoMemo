@@ -632,7 +632,16 @@ pub(crate) async fn run_message(
                 if may_call_ai {
                     ai_access::consume_ai_quota(state, subject)?;
                 }
-                (Some(provider.id), None)
+                // Asked with the person's own key where the operator allows one and they have one (V0.13.66).
+                let own = match state.settings().personal_ai_keys {
+                    true => state
+                        .storage
+                        .provider_id_with_own_key(&provider, &subject.user_id)
+                        .await
+                        .map_err(map_storage_error)?,
+                    false => None,
+                };
+                (Some(own.unwrap_or(provider.id)), None)
             } else {
                 (None, Some(ai_access::ai_not_allowed_message(min_role)))
             }

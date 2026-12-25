@@ -230,6 +230,8 @@ pub struct ServerConfig {
     pub cairn_max_run_tokens: i64,
     /// The most files one analysis reads in a CAIRN run, in batches of eight (V0.9.62).
     pub cairn_background_max_files: i64,
+    /// People may use keys of their own for the providers of the catalog (`REPOMEMO_PERSONAL_AI_KEYS`).
+    pub personal_ai_keys: bool,
     /// The model, by its name in the catalog, that writes the summaries of long chats (`REPOMEMO_CAIRN_SUMMARY_MODEL`).
     pub cairn_summary_model: Option<String>,
     /// Keeps the old workspace provider route writable (V0.9.90). Off on a real server, where a write answers `410` and says where
@@ -627,6 +629,7 @@ impl ServerConfig {
             cairn_max_run_seconds: env_parse("REPOMEMO_CAIRN_MAX_RUN_SECONDS", 90)?,
             cairn_max_run_tokens: env_parse("REPOMEMO_CAIRN_MAX_RUN_TOKENS", 0)?,
             cairn_background_max_files: env_parse("REPOMEMO_CAIRN_BACKGROUND_MAX_FILES", 200)?,
+            personal_ai_keys: env_parse("REPOMEMO_PERSONAL_AI_KEYS", false)?,
             cairn_summary_model: env_text("REPOMEMO_CAIRN_SUMMARY_MODEL").map(|model| model.trim().to_owned()),
             legacy_provider_forms: false,
             logging: LogSettings::from_env()?,
@@ -763,6 +766,7 @@ impl ServerConfig {
             cairn_max_run_seconds: 90,
             cairn_max_run_tokens: 0,
             cairn_background_max_files: 200,
+            personal_ai_keys: false,
             cairn_summary_model: None,
             legacy_provider_forms: true,
             logging: LogSettings {
@@ -1102,6 +1106,8 @@ pub(crate) struct RuntimeSettings {
     pub(crate) cairn_max_run_seconds: i64,
     pub(crate) cairn_max_run_tokens: i64,
     pub(crate) cairn_background_max_files: i64,
+    /// Set by the operator alone (V0.13.66).
+    pub(crate) personal_ai_keys: bool,
     /// Set by the operator alone (V0.13.61).
     pub(crate) cairn_summary_model: Option<String>,
     pub(crate) legacy_provider_forms: bool,
@@ -1165,6 +1171,7 @@ impl RuntimeSettings {
             cairn_max_run_seconds: config.cairn_max_run_seconds,
             cairn_max_run_tokens: config.cairn_max_run_tokens,
             cairn_background_max_files: config.cairn_background_max_files,
+            personal_ai_keys: config.personal_ai_keys,
             cairn_summary_model: config.cairn_summary_model.clone(),
             legacy_provider_forms: config.legacy_provider_forms,
             system_admin_emails: config.system_admin_emails.clone(),

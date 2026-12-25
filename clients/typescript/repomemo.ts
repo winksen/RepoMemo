@@ -196,6 +196,9 @@ export type OrganizationTemplateVersion = { version: number; saved_by: SharedUse
 export type OrganizationTemplateView = { id: string; name: string; summary: string; version: number; saved_by: SharedUser | null; saved_at: string; note: string; versions: number };
 export type OutboundDelivery = { id: string; event_id: string; event_type: string; status: string; attempts: number; next_attempt_at: string | null; last_status_code: number | null; last_error: string | null; created_at: string; delivered_at: string | null };
 export type OutboundEndpoint = { id: string; workspace_id: string; name: string; url: string; events: Array<string>; enabled: boolean; created_at: string; updated_at: string; last_delivered_at: string | null };
+export type OwnKeyConnection = { id: string; name: string; has_own_key: boolean };
+export type OwnKeyRequest = { api_key: string };
+export type OwnKeys = { allowed: boolean; connections: Array<OwnKeyConnection> };
 export type PersonalAccessToken = { id: string; name: string; prefix: string; scope: string; created_at: string; expires_at: string; last_used_at: string | null; workspaces: Array<string> | null };
 export type Policy = { independent_review: boolean };
 export type Project = { id: string; workspace_id: string; name: string; goal: string; status: string; owner: SharedUser | null; created_by: SharedUser | null; target_date: string | null; task_count: number; open_task_count: number; health: string | null; health_updated_at: string | null; archived_at: string | null; created_at: string; updated_at: string };
@@ -730,6 +733,8 @@ export interface Operations {
   list_organizations: { input: { headers?: Record<string, string> }; answer: Array<Organization> };
   /** The latest messages of the outbox, newest first (administrators). `GET /v1/system/mail/outbox` */
   list_outbox: { input: { limit?: number | null; headers?: Record<string, string> }; answer: Array<MailOutboxEntry> };
+  /** `GET /v1/profile/ai-keys`: the cloud providers a key can be given for, and whether the caller gave one. `GET /v1/profile/ai-keys` */
+  list_own_ai_keys: { input: { headers?: Record<string, string> }; answer: OwnKeys };
   /** List profile tasks. `GET /v1/profile/tasks` */
   list_profile_tasks: { input: { headers?: Record<string, string> }; answer: Array<CollaborationTask> };
   /** List project updates. `GET /v1/projects/{project_id}/updates` */
@@ -864,6 +869,8 @@ export interface Operations {
   release_connector: { input: { source_id: string; headers?: Record<string, string> }; answer: ConnectorSource };
   /** Remove organization member. `DELETE /v1/organizations/{organization_id}/members/{user_id}` */
   remove_organization_member: { input: { organization_id: string; user_id: string; headers?: Record<string, string> }; answer: void };
+  /** `DELETE /v1/profile/ai-keys/{connection_id}`: works while keys are not allowed too, so that one can always be taken back. `DELETE /v1/profile/ai-keys/{connection_id}` */
+  remove_own_ai_key: { input: { connection_id: string; headers?: Record<string, string> }; answer: void };
   /** Remove project reference. `DELETE /v1/projects/{project_id}/references/{reference_id}` */
   remove_project_reference: { input: { project_id: string; reference_id: string; headers?: Record<string, string> }; answer: void };
   /** Remove task dependency. `DELETE /v1/task-dependencies/{dependency_id}` */
@@ -920,6 +927,8 @@ export interface Operations {
   run_maintenance: { input: { headers?: Record<string, string> }; answer: MaintenanceStatus };
   /** Saves a template file as the next version of its id. `PUT /v1/organizations/{organization_id}/templates` */
   save_organization_template: { input: { organization_id: string; body: SaveOrganizationTemplate; headers?: Record<string, string> }; answer: OrganizationTemplateView };
+  /** `PUT /v1/profile/ai-keys/{connection_id}`: tries the key at the provider and keeps it unless it is refused. `PUT /v1/profile/ai-keys/{connection_id}` */
+  save_own_ai_key: { input: { connection_id: string; body: OwnKeyRequest; headers?: Record<string, string> }; answer: void };
   /** Searches every workspace the caller can read and merges what they find. `POST /v1/search` */
   search_all_workspaces: { input: { body: SearchAllRequest; headers?: Record<string, string> }; answer: CrossSearchResponse };
   /** Search memory cards. `POST /v1/workspaces/{workspace_id}/memory-cards/search` */
@@ -1271,6 +1280,7 @@ const ROUTES: { [Name in keyof Operations]: [method: string, path: string, query
   list_organization_templates: ["GET", "/v1/organizations/{organization_id}/templates", []],
   list_organizations: ["GET", "/v1/organizations", []],
   list_outbox: ["GET", "/v1/system/mail/outbox", ["limit"]],
+  list_own_ai_keys: ["GET", "/v1/profile/ai-keys", []],
   list_profile_tasks: ["GET", "/v1/profile/tasks", []],
   list_project_updates: ["GET", "/v1/projects/{project_id}/updates", ["include"]],
   list_projects: ["GET", "/v1/workspaces/{workspace_id}/projects", ["status","limit","cursor"]],
@@ -1338,6 +1348,7 @@ const ROUTES: { [Name in keyof Operations]: [method: string, path: string, query
   refresh_session: ["POST", "/v1/auth/refresh", []],
   release_connector: ["POST", "/v1/connectors/{source_id}/release", []],
   remove_organization_member: ["DELETE", "/v1/organizations/{organization_id}/members/{user_id}", []],
+  remove_own_ai_key: ["DELETE", "/v1/profile/ai-keys/{connection_id}", []],
   remove_project_reference: ["DELETE", "/v1/projects/{project_id}/references/{reference_id}", []],
   remove_task_dependency: ["DELETE", "/v1/task-dependencies/{dependency_id}", []],
   remove_task_reference: ["DELETE", "/v1/tasks/{task_id}/references/{reference_id}", []],
@@ -1366,6 +1377,7 @@ const ROUTES: { [Name in keyof Operations]: [method: string, path: string, query
   rotate_secret: ["POST", "/v1/outbound-endpoints/{endpoint_id}/secret", []],
   run_maintenance: ["POST", "/v1/system/maintenance/run", []],
   save_organization_template: ["PUT", "/v1/organizations/{organization_id}/templates", []],
+  save_own_ai_key: ["PUT", "/v1/profile/ai-keys/{connection_id}", []],
   search_all_workspaces: ["POST", "/v1/search", []],
   search_memory_cards: ["POST", "/v1/workspaces/{workspace_id}/memory-cards/search", []],
   search_symbols: ["GET", "/v1/workspaces/{workspace_id}/symbols", ["q"]],

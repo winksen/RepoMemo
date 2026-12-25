@@ -172,6 +172,11 @@ fn catalog_provider_id(workspace_id: &str, model_id: &str) -> String {
     format!("{CATALOG_PROVIDER_PREFIX}{workspace_id}:{model_id}")
 }
 
+/// The same model, asked with the person's own key (V0.13.66).
+pub(crate) fn own_key_provider_id(workspace_id: &str, model_id: &str, user_id: &str) -> String {
+    format!("{}:{user_id}", catalog_provider_id(workspace_id, model_id))
+}
+
 impl StorageEngine {
     /// A provider made from a catalog model for a workspace, with the connection's key and the model's traits.
     async fn catalog_provider(
@@ -211,6 +216,10 @@ impl StorageEngine {
         let (workspace_id, model_id) = rest
             .split_once(':')
             .ok_or_else(|| repomemo_domain::not_found!("provider settings were not found"))?;
+        let (model_id, person) = match model_id.split_once(':') {
+            Some((model_id, person)) => (model_id, Some(person)),
+            None => (model_id, None),
+        };
         let model = self.get_cairn_model(model_id).await?;
         let connection = self.get_cairn_connection(&model.connection_id).await?;
         let mode = match self.workspace_organization(workspace_id).await? {
@@ -222,10 +231,16 @@ impl StorageEngine {
             }
             None => "auto".to_owned(),
         };
-        Ok(with_agent_mode(
-            self.catalog_provider(workspace_id, &model, &connection).await?,
-            &mode,
-        ))
+        let mut provider = self.catalog_provider(workspace_id, &model, &connection).await?;
+        if let Some(person) = person {
+            let key = self.own_ai_key(person, &connection.id).await?;
+            provider.api_key =
+                Some(key.ok_or_else(|| repomemo_domain::not_found!("Your own key for this model was removed."))?);
+            // The workspace beside a key belongs to the key of the connection.
+            provider.metadata["key_workspace"] = Value::Null;
+            provider.id = id.to_owned();
+        }
+        Ok(with_agent_mode(provider, &mode))
     }
 
     /// The CAIRN tools and jobs turned off in a workspace, by name, with who turned each off (V0.9.91): the organization, whose
@@ -1358,6 +1373,50 @@ mod tests {
                 assert_eq!(provider.metadata["personal_mode"] == "mask", strict);
             }
         }
+
+        // A person's own key is used in what they ask alone, and is gone when the connection moves (V0.13.66).
+        let storage = &setup.storage;
+        let provider = &resolved.provider;
+        let connection = setup.other.connection_id.clone();
+        assert!(storage
+            .provider_id_with_own_key(provider, &setup.actor)
+            .await
+            .unwrap()
+            .is_none());
+        storage
+            .save_own_ai_key(&setup.actor, &connection, "sk-mine")
+            .await
+            .unwrap();
+        let own = storage
+            .provider_id_with_own_key(provider, &setup.actor)
+            .await
+            .unwrap()
+            .unwrap();
+        let asked = storage.get_provider_settings(&own).await.unwrap();
+        assert_eq!(
+            (asked.api_key.as_deref(), asked.model.as_deref()),
+            (Some("sk-mine"), Some("qwen2.5:7b"))
+        );
+        let shared = storage.get_provider_settings(&provider.id).await.unwrap();
+        assert_eq!(shared.api_key, None);
+        let current = storage.get_cairn_connection(&connection).await.unwrap();
+        storage
+            .update_cairn_connection(
+                &connection,
+                current.version,
+                crate::cairn_catalog::CairnConnectionChange {
+                    key_workspace: None,
+                    name: current.name,
+                    base_url: "http://127.0.0.1:11435".to_owned(),
+                    api_key: None,
+                    locality: "local".to_owned(),
+                    enabled: true,
+                },
+                &setup.actor,
+            )
+            .await
+            .unwrap();
+        assert!(storage.get_provider_settings(&own).await.is_err());
 
         // With no default there is no model, and the answer says why.
         save(&setup, &[&setup.other], None, "auto").await;

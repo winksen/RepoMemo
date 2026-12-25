@@ -103,6 +103,11 @@ pub(super) fn routes() -> Router<AppState> {
             "/v1/profile/cairn",
             get(cairn_preferences::get_preferences).put(cairn_preferences::save_preferences),
         )
+        .route("/v1/profile/ai-keys", get(own_ai_keys::list_own_ai_keys))
+        .route(
+            "/v1/profile/ai-keys/{connection_id}",
+            put(own_ai_keys::save_own_ai_key).delete(own_ai_keys::remove_own_ai_key),
+        )
         .route("/v1/session", get(session))
         .route("/v1/profile", get(get_profile).put(update_profile))
         .route("/v1/profile/password", post(change_profile_password))

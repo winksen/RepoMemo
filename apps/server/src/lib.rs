@@ -77,6 +77,7 @@ mod organization_cairn;
 mod organization_templates;
 mod organizations;
 mod outbound;
+mod own_ai_keys;
 mod paging;
 mod personal;
 mod personal_export;
