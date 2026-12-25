@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.13 (any AI provider)
 
-> **Current:** `V0.13.31` (2026-12-25) · **Next:** the first 🔜 row below
+> **Current:** `V0.13.32` (2026-12-25) · **Next:** the first 🔜 row below
 
 > **Theme:** A person, a team or a company connects the AI they already pay for, sees what leaves and what it costs, and gets the same CAIRN from every one of them · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -57,7 +57,7 @@
 | **V0.13.29** | 🧪 2026-12-25 | DL. GPT | 🔧 | GPT: state kept here | Send the conversation each time and ask the provider not to store it | No run depends on a conversation kept elsewhere |
 | **V0.13.30** | 🧪 2026-12-25 | DL. GPT | 🔧 | GPT: reasoning kept in a run | Return the encrypted reasoning items while a tool loop goes on | Quality of long runs holds without provider storage |
 | **V0.13.31** | 🧪 2026-12-25 | DL. GPT | 🔧 | GPT: tools with strict arguments | Mark tool schemas strict where they qualify | Arguments match the schema of a tool that qualifies; the server checks them all |
-| **V0.13.32** | 🔜 | DL. GPT | 🔧 | GPT: effort and length | Map quick, normal and careful to its reasoning and length settings | The run records which was used |
+| **V0.13.32** | 🧪 2026-12-25 | DL. GPT | 🔧 | GPT: effort and length | Ask for little effort in CAIRN's own small steps and leave the default alone. Narrowed: a run has no quick or careful mode to map | Choosing a tool and ranking passages ask for it, an answer does not |
 | **V0.13.33** | 🔜 | DL. GPT | 🔧 | GPT: answers in a shape | Use its structured output for proposals and briefs | No repair step is needed |
 | **V0.13.34** | 🔜 | DL. GPT | 🔧 | GPT: pictures and pages | Send pictures and PDF pages within its limits | A scan is answered with its page |
 | **V0.13.35** | 🔜 | DL. GPT | 🔧 | GPT: reused prompt parts | Keep the stable start first and record cached tokens | Usage shows them |

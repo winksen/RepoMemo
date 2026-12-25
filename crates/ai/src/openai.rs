@@ -21,8 +21,9 @@ use crate::{gpt, openrouter_chat_body, openrouter_chat_response};
 /// The path OpenAI-compatible servers put their API under.
 pub(crate) const OPENAI_COMPATIBLE_PATH: &str = "/v1";
 
-/// Settings some models refuse: Claude, Kimi and GPT's reasoning models a temperature, the last also `max_tokens`.
-const REFUSABLE: [&str; 2] = ["temperature", "max_tokens"];
+/// Settings some models refuse: Claude, Kimi and GPT's reasoning models a temperature, the last also `max_tokens`, and GPT models that
+/// do not reason a `reasoning`.
+const REFUSABLE: [&str; 3] = ["temperature", "max_tokens", "reasoning"];
 
 /// What each model refused, by address and model, so that only the first request is made twice.
 static REFUSED: Mutex<BTreeSet<(String, &'static str)>> = Mutex::new(BTreeSet::new());
@@ -448,6 +449,12 @@ mod tests {
             Some("temperature")
         );
         assert_eq!(refused_setting(&body, &refusal(400, "the prompt is too long")), None);
+        let effort = json!({ "reasoning": { "effort": "low" } });
+        let refused = refusal(
+            400,
+            "Unsupported parameter: 'reasoning.effort' is not supported with this model.",
+        );
+        assert_eq!(refused_setting(&effort, &refused), Some("reasoning"));
         assert_eq!(refused_setting(&body, &refusal(500, "temperature sensor failed")), None);
         assert!(
             !limit.to_string().contains("Unsupported"),

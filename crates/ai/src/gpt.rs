@@ -62,6 +62,11 @@ pub(crate) fn body_of(model: &str, request: &ChatRequest) -> Value {
         });
         body["tools"] = tools.collect();
     }
+    // A small step of CAIRN's own asks for little effort; an answer keeps the model's default. A model that takes none is asked again
+    // without it.
+    if let Some(effort) = request.options["effort"].as_str() {
+        body["reasoning"] = json!({ "effort": effort });
+    }
     body
 }
 
@@ -214,6 +219,14 @@ mod tests {
         );
         assert!(!is_strict(&schema(json!(["path", "lines"]), false)));
         assert!(!is_strict(&json!({ "type": "array", "items": { "type": "object" } })));
+    }
+
+    #[test]
+    fn only_a_step_that_asks_for_it_names_its_effort() {
+        let mut request = asked(turn());
+        assert!(body_of("gpt-x", &request).get("reasoning").is_none());
+        request.options = json!({ "effort": "low" });
+        assert_eq!(body_of("gpt-x", &request)["reasoning"]["effort"], "low");
     }
 
     #[test]
