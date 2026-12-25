@@ -4,6 +4,26 @@
     "docs": "https://docs.ollama.com", "tools": true, "pictures": true, "embeddings": true
   },
   {
+    "id": "lm-studio", "name": "LM Studio", "runs": "You, on a machine of yours", "kind": "openai_compatible", "base_url": "http://127.0.0.1:1234/v1", "place": "local",
+    "docs": "https://lmstudio.ai/docs", "tools": true, "pictures": true, "embeddings": true
+  },
+  {
+    "id": "vllm", "name": "vLLM", "runs": "You, on a machine of yours", "kind": "openai_compatible", "base_url": "http://127.0.0.1:8000/v1", "place": "local",
+    "docs": "https://docs.vllm.ai", "tools": true, "pictures": true, "embeddings": true
+  },
+  {
+    "id": "llama-cpp", "name": "llama.cpp or LocalAI", "runs": "You, on a machine of yours", "kind": "openai_compatible", "base_url": "http://127.0.0.1:8080/v1", "place": "local",
+    "docs": "https://github.com/ggml-org/llama.cpp/tree/master/tools/server", "tools": true, "pictures": true, "embeddings": true
+  },
+  {
+    "id": "sglang", "name": "SGLang", "runs": "You, on a machine of yours", "kind": "openai_compatible", "base_url": "http://127.0.0.1:30000/v1", "place": "local",
+    "docs": "https://docs.sglang.ai", "tools": true, "pictures": true, "embeddings": true
+  },
+  {
+    "id": "jan", "name": "Jan", "runs": "You, on a machine of yours", "kind": "openai_compatible", "base_url": "http://127.0.0.1:1337/v1", "place": "local",
+    "docs": "https://jan.ai/docs", "tools": true, "pictures": true, "embeddings": true
+  },
+  {
     "id": "claude", "name": "Claude (Anthropic)", "runs": "Anthropic", "kind": "openai_compatible", "base_url": "https://api.anthropic.com/v1", "place": "cloud",
     "key_page": "https://platform.claude.com/settings/keys", "key_help": "Choose Create key, and give it to one workspace.", "key_starts": ["sk-ant-"],
     "docs": "https://platform.claude.com/docs", "tools": true, "pictures": true, "embeddings": false

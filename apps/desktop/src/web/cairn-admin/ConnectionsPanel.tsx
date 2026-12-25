@@ -67,6 +67,13 @@ const ACCOUNTS: Record<string, { label: string; hint: string } | undefined> = {
   gpt: { label: "Project or organization ID", hint: "Only for an older key that has several. It starts with proj_ or org-." },
 };
 
+/** A server of one's own is on no list the product comes with, so its host has to be allowed first (V0.13.53). */
+function addressHint(draft: Draft): string {
+  if (draft.kind === "ollama") return "Leave empty for the Ollama on this machine.";
+  if (providerAt(draft.kind, draft.baseUrl)?.place === "local") return "Its usual address. The server's operator adds the host to REPOMEMO_AI_ALLOWED_HOSTS first.";
+  return "For example https://api.example.com/v1.";
+}
+
 /** A listed cloud provider has one address, which the list gives; the others are asked for theirs. */
 function asksAddress(draft: Draft): boolean {
   return providerAt(draft.kind, draft.baseUrl)?.place !== "cloud";
@@ -145,7 +152,7 @@ export function ConnectionsPanel({ accessToken, canChange }: { accessToken: stri
       {draft ? <>
         <Field label="Provider"><Combobox aria-label="Provider" disabled={Boolean(draft.id)} emptyLabel="No provider has that name. Choose Other for its address." onValueChange={(value) => setDraft(withProvider(draft, value))} options={CHOICES} value={providerOf(draft)} /></Field>
         <Field label="Name"><Input autoComplete="off" onChange={(event) => setDraft({ ...draft, name: event.target.value })} value={draft.name} /></Field>
-        {asksAddress(draft) ? <Field hint={draft.kind === "ollama" ? "Leave empty for the Ollama on this machine." : "For example https://api.example.com/v1."} label="Address"><Input autoComplete="off" onChange={(event) => setDraft({ ...draft, baseUrl: event.target.value })} value={draft.baseUrl} /></Field> : null}
+        {asksAddress(draft) ? <Field hint={addressHint(draft)} label="Address"><Input autoComplete="off" onChange={(event) => setDraft({ ...draft, baseUrl: event.target.value })} value={draft.baseUrl} /></Field> : null}
         <Field hint={<KeyHint draft={draft} />} label="API key"><Input autoComplete="off" onChange={(event) => setDraft({ ...draft, apiKey: event.target.value })} type="password" value={draft.apiKey} /></Field>
         {account ? <Field hint={account.hint} label={account.label}><Input autoComplete="off" onChange={(event) => setDraft({ ...draft, keyWorkspace: event.target.value })} value={draft.keyWorkspace} /></Field> : null}
         <Checkbox checked={draft.enabled} label="On" onCheckedChange={(enabled) => setDraft({ ...draft, enabled })} />

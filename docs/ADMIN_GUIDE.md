@@ -49,6 +49,11 @@ You need a key from the provider; most ask for billing to be set up first. The p
 | Provider | Runs | Key | Tools | Pictures | Embedding models |
 |---|---|---|---|---|---|
 | [Ollama](https://docs.ollama.com) | On your side | None | Yes | Yes | Yes |
+| [LM Studio](https://lmstudio.ai/docs) | On your side | None | Yes | Yes | Yes |
+| [vLLM](https://docs.vllm.ai) | On your side | None | Yes | Yes | Yes |
+| [llama.cpp or LocalAI](https://github.com/ggml-org/llama.cpp/tree/master/tools/server) | On your side | None | Yes | Yes | Yes |
+| [SGLang](https://docs.sglang.ai) | On your side | None | Yes | Yes | Yes |
+| [Jan](https://jan.ai/docs) | On your side | None | Yes | Yes | Yes |
 | [Claude (Anthropic)](https://platform.claude.com/docs) | In its cloud | [Make one](https://platform.claude.com/settings/keys) | Yes | Yes | No |
 | [GPT (OpenAI)](https://platform.openai.com/docs) | In its cloud | [Make one](https://platform.openai.com/api-keys) | Yes | Yes | Yes |
 | [Gemini (Google)](https://ai.google.dev/gemini-api/docs) | In its cloud | [Make one](https://aistudio.google.com/apikey) | Yes | Yes | Yes |
@@ -94,6 +99,9 @@ What a provider offers also depends on the model: **Test** says what the one you
 - **Keys kept in files** (V0.13.50). Where the operator set [`REPOMEMO_AI_KEY_DIR`](DEVELOPMENT_COMMANDS.md), enter `file:<name>` as the
   key: the file is read at each request, and nothing of it is stored. Something that renews a cloud token can write it there.
 - **Azure, Amazon Bedrock, Google Cloud and gateways**, step by step: [Connecting AI providers](AI_PROVIDERS.md).
+- **Servers you run** (V0.13.53). LM Studio, vLLM, llama.cpp, LocalAI, SGLang and Jan are offered with their usual address. Unlike
+  Ollama's, theirs is not allowed until the operator adds it, port included. For a server in a container, `127.0.0.1` is the container
+  itself: use the machine's address, and have the model server listen on it.
 - **Another provider** with an OpenAI-compatible API: pick **Other (OpenAI-compatible)**, enter its address, and have the server's operator
   add the host to [`REPOMEMO_AI_ALLOWED_HOSTS`](DEVELOPMENT_COMMANDS.md).
 
