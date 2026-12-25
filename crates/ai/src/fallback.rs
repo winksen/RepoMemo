@@ -133,8 +133,9 @@ impl<P: AiProvider, F: AiProvider> AiProvider for FallbackProvider<P, F> {
         }
     }
 
-    fn secrets_masked(&self) -> usize {
-        self.primary.secrets_masked() + self.fallbacks.iter().map(AiProvider::secrets_masked).sum::<usize>()
+    fn secrets_masked(&self) -> crate::Masked {
+        let fallbacks = self.fallbacks.iter().map(AiProvider::secrets_masked);
+        fallbacks.fold(self.primary.secrets_masked(), crate::Masked::plus)
     }
 }
 

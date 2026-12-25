@@ -720,16 +720,8 @@ impl RepoMemoCore {
             trace.sent = provider.sent();
         }
         // Secrets replaced on the way to a model outside the network are counted, never shown (V0.9.94).
-        let masked = provider.secrets_masked();
-        if masked > 0 {
-            let said = format!(
-                "{masked} {} replaced by a marker before text went to the model.",
-                if masked == 1 {
-                    "sensitive item was"
-                } else {
-                    "sensitive items were"
-                }
-            );
+        if let Some(masked) = provider.secrets_masked().said() {
+            let said = format!("Kept from the model: {masked}.");
             outcome.reply.warnings.push(said.clone());
             if let Some(trace) = outcome.trace.as_mut() {
                 trace.steps.push(AgentStep {

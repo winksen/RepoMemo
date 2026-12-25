@@ -574,9 +574,9 @@ pub trait AiProvider {
         Vec::new()
     }
 
-    /// How many secrets were replaced by a marker before text went to a model outside the network (V0.9.94).
-    fn secrets_masked(&self) -> usize {
-        0
+    /// What was replaced before text went to a model outside the network (V0.9.94).
+    fn secrets_masked(&self) -> Masked {
+        Masked::default()
     }
 }
 
@@ -1314,6 +1314,40 @@ struct SecretGuard {
     /// Also replace email addresses and phone numbers (V0.9.95).
     personal: bool,
     masked: std::sync::atomic::AtomicUsize,
+    /// The personal details met, to put them back in what the model answers (V0.13.72).
+    met: Mutex<secrets::Placeholders>,
+}
+
+/// What was kept from a model outside the network.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Masked {
+    pub secrets: usize,
+    pub emails: usize,
+    pub phones: usize,
+}
+
+impl Masked {
+    pub fn plus(self, other: Self) -> Self {
+        Self {
+            secrets: self.secrets + other.secrets,
+            emails: self.emails + other.emails,
+            phones: self.phones + other.phones,
+        }
+    }
+
+    /// "2 secrets, 1 email address"; none when nothing was.
+    pub fn said(self) -> Option<String> {
+        let of = |count: usize, one: &str, many: &str| {
+            (count > 0).then(|| format!("{count} {}", if count == 1 { one } else { many }))
+        };
+        let parts = [
+            of(self.secrets, "secret", "secrets"),
+            of(self.emails, "email address", "email addresses"),
+            of(self.phones, "phone number", "phone numbers"),
+        ];
+        let parts = parts.into_iter().flatten().collect::<Vec<_>>();
+        (!parts.is_empty()).then(|| parts.join(", "))
+    }
 }
 
 impl SecretGuard {
@@ -1325,6 +1359,7 @@ impl SecretGuard {
             refuse: settings.metadata.get("secrets_mode").and_then(Value::as_str) == Some("refuse"),
             personal: settings.metadata.get("personal_mode").and_then(Value::as_str) == Some("mask"),
             masked: std::sync::atomic::AtomicUsize::new(0),
+            met: Mutex::default(),
         })
     }
 
@@ -1338,12 +1373,22 @@ impl SecretGuard {
 
     /// The text as it may be sent: with its secrets replaced, or an error when the organization does not send them.
     fn text(&self, text: &str) -> Result<String> {
-        let (clean, found) = self.cleaned(text);
+        let (clean, found) = secrets::mask_secrets(text);
         if found > 0 && self.refuse {
             bail!("{SECRETS_REFUSED}")
         }
         self.masked.fetch_add(found, std::sync::atomic::Ordering::SeqCst);
-        Ok(clean)
+        if !self.personal {
+            return Ok(clean);
+        }
+        let mut met = self.met.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        Ok(met.replace(&clean))
+    }
+
+    /// What the model wrote, with the personal details back in it.
+    fn restore(&self, text: &str) -> String {
+        let met = self.met.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        met.restore(text)
     }
 
     /// The text without what may not leave, and how much was found.
@@ -1412,10 +1457,24 @@ impl ConfiguredProvider {
     }
 
     /// What was replaced by a marker so far.
-    pub fn masked(&self) -> usize {
-        self.guard
-            .as_ref()
-            .map_or(0, |guard| guard.masked.load(std::sync::atomic::Ordering::SeqCst))
+    pub fn masked(&self) -> Masked {
+        let Some(guard) = &self.guard else {
+            return Masked::default();
+        };
+        let met = guard.met.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let (emails, phones) = met.counts();
+        Masked {
+            secrets: guard.masked.load(std::sync::atomic::Ordering::SeqCst),
+            emails,
+            phones,
+        }
+    }
+
+    fn restored(&self, text: String) -> String {
+        match &self.guard {
+            Some(guard) => guard.restore(&text),
+            None => text,
+        }
     }
 
     fn clean(&self, text: &str) -> Result<String> {
@@ -1429,10 +1488,29 @@ impl ConfiguredProvider {
         if self.guard.is_some() {
             for message in &mut request.messages {
                 message.content = self.clean(&message.content)?;
+                // The model wrote these with placeholders, and they were put back to run the tool.
+                for call in &mut message.tool_calls {
+                    call.arguments = each_text(&call.arguments, &|text| self.clean(text))?;
+                }
             }
         }
         Ok(request)
     }
+}
+
+/// A JSON value with each of its texts replaced.
+fn each_text(value: &Value, by: &impl Fn(&str) -> Result<String>) -> Result<Value> {
+    Ok(match value {
+        Value::String(text) => Value::String(by(text)?),
+        Value::Array(items) => items.iter().map(|item| each_text(item, by)).collect::<Result<_>>()?,
+        Value::Object(fields) => {
+            let fields = fields
+                .iter()
+                .map(|(name, field)| Ok((name.clone(), each_text(field, by)?)));
+            Value::Object(fields.collect::<Result<_>>()?)
+        }
+        other => other.clone(),
+    })
 }
 
 impl AiProvider for ConfiguredProvider {
@@ -1440,7 +1518,7 @@ impl AiProvider for ConfiguredProvider {
         self.sent.lock().map(|sent| sent.clone()).unwrap_or_default()
     }
 
-    fn secrets_masked(&self) -> usize {
+    fn secrets_masked(&self) -> Masked {
         self.masked()
     }
 
@@ -1449,12 +1527,19 @@ impl AiProvider for ConfiguredProvider {
         if let Ok(mut sent) = self.sent.lock() {
             *sent = sent_messages(&request);
         }
-        match &self.backend {
+        let mut answer = match &self.backend {
             Backend::Ollama(provider) => self.timed(provider.chat(request)).await,
             Backend::OpenRouter(provider) => self.timed(provider.chat(request)).await,
             Backend::OpenAiCompatible(provider) => self.timed(provider.chat(request)).await,
             Backend::Claude(provider) => self.timed(provider.chat(request)).await,
+        }?;
+        answer.content = self.restored(answer.content);
+        if let Some(guard) = &self.guard {
+            for call in &mut answer.tool_calls {
+                call.arguments = each_text(&call.arguments, &|text| Ok(guard.restore(text)))?;
+            }
         }
+        Ok(answer)
     }
     async fn generate(&self, mut request: GenerateRequest) -> Result<String> {
         if self.guard.is_some() {
@@ -1470,6 +1555,7 @@ impl AiProvider for ConfiguredProvider {
             Backend::OpenAiCompatible(provider) => self.timed(provider.generate(request)).await,
             Backend::Claude(provider) => self.timed(provider.generate(request)).await,
         }
+        .map(|answer| self.restored(answer))
     }
     async fn context_tokens(&self) -> Result<Option<u32>> {
         match &self.backend {
@@ -1499,6 +1585,7 @@ impl AiProvider for ConfiguredProvider {
             Backend::OpenAiCompatible(provider) => self.timed(provider.summarize(target, options)).await,
             Backend::Claude(provider) => self.timed(provider.summarize(target, options)).await,
         }
+        .map(|answer| self.restored(answer))
     }
     async fn rerank(&self, query: String, candidates: Vec<String>) -> Result<Vec<usize>> {
         let query = self.clean(&query)?;

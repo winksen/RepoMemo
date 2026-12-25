@@ -19,7 +19,7 @@ export function SecretsSetting({ disabled, guardrails, onChange, organizationLoc
     <Field hint={organizationRefuses ? "Your organization sends nothing that holds a secret to a cloud model." : "Applies to models outside your network. CAIRN counts what it removed in the run's history, never the secrets themselves."} label="A secret on its way to a cloud model">
     <Dropdown aria-label="A secret on its way to a cloud model" disabled={disabled || organizationRefuses} onValueChange={(mode) => onChange({ ...guardrails, secrets_for_cloud: mode as "mask" | "refuse" })} options={OPTIONS} value={value} />
   </Field>
-    <Checkbox checked={Boolean(organizationMasksPersonal || guardrails.mask_personal_data)} description="Replaces them with a marker for models outside your network, and counts them in the run's history. Off by default." disabled={disabled || organizationMasksPersonal} label="Also mask email addresses and phone numbers" onCheckedChange={(on) => onChange({ ...guardrails, mask_personal_data: on })} />
+    <Checkbox checked={Boolean(organizationMasksPersonal || guardrails.mask_personal_data)} description="A cloud model gets [email 1] or [phone 1] instead, and the answer you read has the details back." disabled={disabled || organizationMasksPersonal} label="Also mask email addresses and phone numbers" onCheckedChange={(on) => onChange({ ...guardrails, mask_personal_data: on })} />
     <Checkbox checked={Boolean(organizationStrict || guardrails.strict_citations)} description="An answer that cites nothing CAIRN read is not shown; CAIRN lists what it read." disabled={disabled || organizationStrict} label="Strict citations" onCheckedChange={(on) => onChange({ ...guardrails, strict_citations: on })} />
   </>;
 }

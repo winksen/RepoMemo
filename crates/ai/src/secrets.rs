@@ -4,7 +4,7 @@
 //! token, a password in a configuration line and the password of a connection string. A value that is plainly a placeholder
 //! (`${PASSWORD}`, `<password>`, `changeme`) is left alone. Nothing here reads or keeps the secrets it finds, only how many.
 
-use std::sync::OnceLock;
+use std::sync::{LazyLock, OnceLock};
 
 use regex::{Captures, Regex};
 
@@ -105,6 +105,59 @@ fn is_placeholder(value: &str) -> bool {
 pub const EMAIL_MARKER: &str = "[email removed]";
 pub const PHONE_MARKER: &str = "[phone removed]";
 
+/// The personal details one run has met, each with its placeholder (V0.13.72): `[email 1]`, `[phone 2]`. The same detail has the same
+/// placeholder in every request of the run, so the model can speak of it, and the reader sees the detail again.
+#[derive(Debug, Default)]
+pub struct Placeholders {
+    emails: Vec<String>,
+    phones: Vec<String>,
+}
+
+impl Placeholders {
+    fn of(known: &mut Vec<String>, kind: &str, detail: &str) -> String {
+        let at = known.iter().position(|one| one == detail).unwrap_or_else(|| {
+            known.push(detail.to_owned());
+            known.len() - 1
+        });
+        format!("[{kind} {}]", at + 1)
+    }
+
+    /// The text with its email addresses and phone numbers replaced by placeholders.
+    pub fn replace(&mut self, text: &str) -> String {
+        replace_personal_data(text, |email, detail| {
+            if email {
+                Self::of(&mut self.emails, "email", detail)
+            } else {
+                Self::of(&mut self.phones, "phone", detail)
+            }
+        })
+    }
+
+    /// The text with the details back where their placeholders are.
+    pub fn restore(&self, text: &str) -> String {
+        static PLACEHOLDER: LazyLock<Regex> =
+            LazyLock::new(|| Regex::new(r"\[(email|phone) (\d{1,6})\]").expect("a valid expression"));
+        PLACEHOLDER
+            .replace_all(text, |found: &Captures| {
+                let known = if &found[1] == "email" {
+                    &self.emails
+                } else {
+                    &self.phones
+                };
+                let at = found[2].parse::<usize>().ok().and_then(|number| number.checked_sub(1));
+                at.and_then(|at| known.get(at))
+                    .cloned()
+                    .unwrap_or_else(|| found[0].to_owned())
+            })
+            .into_owned()
+    }
+
+    /// How many different addresses and numbers were met.
+    pub fn counts(&self) -> (usize, usize) {
+        (self.emails.len(), self.phones.len())
+    }
+}
+
 fn email_pattern() -> &'static Regex {
     static PATTERN: OnceLock<Regex> = OnceLock::new();
     PATTERN.get_or_init(|| {
@@ -137,20 +190,25 @@ fn is_phone(candidate: &str) -> bool {
 /// The text with email addresses and phone numbers replaced by markers, and how many were (V0.9.95). For an organization that asked.
 pub fn mask_personal_data(text: &str) -> (String, usize) {
     let mut count = 0;
-    let emails = email_pattern().replace_all(text, |_: &Captures| {
+    let masked = replace_personal_data(text, |email, _| {
         count += 1;
-        EMAIL_MARKER
+        if email { EMAIL_MARKER } else { PHONE_MARKER }.to_owned()
     });
+    (masked, count)
+}
+
+/// The text with each email address (`true`) and phone number replaced by what `by` gives for it.
+fn replace_personal_data(text: &str, mut by: impl FnMut(bool, &str) -> String) -> String {
+    let emails = email_pattern().replace_all(text, |found: &Captures| by(true, &found[0]));
     let phones = phone_pattern().replace_all(&emails, |found: &Captures| {
         let candidate = found.get(0).map_or("", |m| m.as_str());
         if is_phone(candidate) {
-            count += 1;
-            PHONE_MARKER.to_owned()
+            by(false, candidate)
         } else {
             candidate.to_owned()
         }
     });
-    (phones.into_owned(), count)
+    phones.into_owned()
 }
 
 /// The text with every secret replaced by [`MARKER`], and how many were replaced. Never returns the secrets.
@@ -280,6 +338,19 @@ mod tests {
         ] {
             assert_eq!(mask_personal_data(text), (text.to_owned(), 0), "{text}");
         }
+    }
+
+    #[test]
+    fn personal_details_come_back_and_keep_their_placeholder() {
+        let mut met = Placeholders::default();
+        let first = met.replace("ada@example.com, 555-123-4567 and bob@example.com");
+        assert_eq!(first, "[email 1], [phone 1] and [email 2]");
+        assert_eq!(met.replace("Write to bob@example.com"), "Write to [email 2]");
+        assert_eq!(met.counts(), (2, 1));
+        assert_eq!(
+            met.restore("Ask [email 2], not [email 9], or call [phone 1]."),
+            "Ask bob@example.com, not [email 9], or call 555-123-4567."
+        );
     }
 
     #[test]
