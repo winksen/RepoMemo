@@ -625,7 +625,7 @@ Reply with JSON only, no prose: {{\"capability\": \"<id>\", \"subject\": \"<the 
                 classifier_catalog()
             ),
             context: message.to_owned(),
-            options: json!({ "temperature": 0.0 }),
+            options: json!({ "temperature": 0.0, "effort": "low" }),
         })
         .await?;
     Ok(parse_model_route(&raw, message))

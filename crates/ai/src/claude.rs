@@ -2,7 +2,11 @@
 //! connection to `api.anthropic.com` uses it without a change; its client, its address checks and its error messages are the ones
 //! every provider has.
 
-use std::time::Duration;
+use std::{
+    collections::HashMap,
+    sync::{Mutex, PoisonError},
+    time::Duration,
+};
 
 use anyhow::{bail, Context, Result};
 use base64::{engine::general_purpose::STANDARD, Engine};
@@ -20,6 +24,9 @@ const HOST: &str = "https://api.anthropic.com/";
 const VERSION: &str = "2026-10-21";
 /// The most a reply may take, reasoning included. The API needs a number; a reply over it is cut off.
 const MAX_TOKENS: u32 = 16_000;
+
+/// What each model can do, as the API describes it, asked once while the server runs.
+static MODELS: Mutex<Option<HashMap<String, Value>>> = Mutex::new(None);
 
 /// Whether a connection at this address is to Claude's own API.
 pub(crate) fn is_claude(base_url: &str) -> bool {
@@ -61,6 +68,27 @@ impl ClaudeProvider {
     fn request(&self, method: reqwest::Method, path: &str) -> reqwest::RequestBuilder {
         let request = self.client.request(method, format!("{}{path}", self.base_url));
         with_key(request, self.api_key.as_deref())
+    }
+
+    /// The model as the API describes it; null when it could not be asked, and then nothing optional is sent.
+    async fn described(&self) -> Value {
+        let known = |models: &Option<HashMap<String, Value>>| models.as_ref()?.get(&self.model).cloned();
+        if let Some(model) = known(&MODELS.lock().unwrap_or_else(PoisonError::into_inner)) {
+            return model;
+        }
+        let answer = self
+            .request(reqwest::Method::GET, &format!("/models/{}", self.model))
+            .send()
+            .await;
+        let Ok(response) = answer.and_then(reqwest::Response::error_for_status) else {
+            return Value::Null;
+        };
+        let Ok(model) = read_json::<Value>(response, "Claude described the model in an unknown way").await else {
+            return Value::Null;
+        };
+        let mut known = MODELS.lock().unwrap_or_else(PoisonError::into_inner);
+        known.get_or_insert_default().insert(self.model.clone(), model.clone());
+        model
     }
 
     async fn message(&self, body: &Value, action: &str) -> Result<Value> {
@@ -148,6 +176,18 @@ fn written(body: &Value, answer: &Value) -> Option<Written> {
     })
 }
 
+/// Adds what a call asks for beside its text, where the model has it: a small step of CAIRN's own asks for little effort. An answer
+/// to a person asks for none, so the model's own default holds.
+fn fit(body: &mut Value, options: &Value, model: &Value) {
+    let can = |what: &str| model.pointer(&format!("/capabilities/{what}/supported")) == Some(&Value::Bool(true));
+    if let Some(effort) = options["effort"]
+        .as_str()
+        .filter(|effort| can(&format!("effort/{effort}")))
+    {
+        body["output_config"]["effort"] = json!(effort);
+    }
+}
+
 /// The API refuses an empty text.
 fn text_block(text: &str) -> Vec<Value> {
     if text.trim().is_empty() {
@@ -206,7 +246,10 @@ fn usage_of(usage: &Value) -> Option<Usage> {
 
 impl AiProvider for ClaudeProvider {
     async fn chat(&self, request: ChatRequest) -> Result<ChatResponse> {
-        let body = body_of(&self.model, &request);
+        let mut body = body_of(&self.model, &request);
+        if request.options.get("effort").is_some() {
+            fit(&mut body, &request.options, &self.described().await);
+        }
         let answer = self.message(&body, "Claude rejected the request").await?;
         Ok(ChatResponse {
             written: written(&body, &answer),
@@ -404,6 +447,18 @@ mod tests {
         // CAIRN shortens the oldest result to make room: what was written after it would be refused, and is left out.
         messages[2].content = "[left out]".to_owned();
         assert_eq!(kept("claude-x", &messages), 1);
+    }
+
+    #[test]
+    fn effort_is_asked_for_only_where_the_model_has_it() {
+        let options = json!({ "effort": "low" });
+        let model = json!({ "capabilities": { "effort": { "low": { "supported": true } } } });
+        let mut body = json!({});
+        fit(&mut body, &options, &model);
+        assert_eq!(body, json!({ "output_config": { "effort": "low" } }));
+        let mut body = json!({});
+        fit(&mut body, &options, &Value::Null);
+        assert_eq!(body, json!({}));
     }
 
     #[test]

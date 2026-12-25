@@ -898,7 +898,7 @@ pub async fn llm_rerank<P: AiProvider + ?Sized>(
                 "Query: {query}\n\nRank the passages in the context by how well they help answer the query, most useful first. Leave out passages that are irrelevant. Reply with only a JSON array of passage numbers, for example [3, 0, 5]."
             ),
             context: listing,
-            options: json!({ "temperature": 0.0 }),
+            options: json!({ "temperature": 0.0, "effort": "low" }),
         })
         .await?;
     Ok(parse_ranking(&raw, candidates.len()))

@@ -268,6 +268,8 @@ fn parse_tool_calls(calls: Option<&Value>) -> Vec<ToolCall> {
 pub(crate) fn ollama_chat_body(model: &str, request: &ChatRequest) -> Value {
     let mut options = request.options.clone();
     if let Some(options) = options.as_object_mut() {
+        // Meant for a cloud model; Ollama warns about an option it does not know.
+        options.remove("effort");
         options.entry("num_ctx").or_insert(json!(OLLAMA_NUM_CTX));
     }
     let mut body = json!({
