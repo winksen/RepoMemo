@@ -462,6 +462,22 @@ mod tests {
     }
 
     #[test]
+    fn nothing_the_api_would_refuse_is_sent() {
+        let options = json!({ "temperature": 0.2, "top_p": 0.9, "num_ctx": 8192, "effort": "low" });
+        let request = ChatRequest {
+            options,
+            ..asked(vec![ChatMessage::new(ChatRole::User, "Hello")])
+        };
+        let body = body_of("claude-x", &request);
+        let sent: Vec<&String> = body.as_object().unwrap().keys().collect();
+        assert!(
+            sent.iter()
+                .all(|key| ["model", "max_tokens", "messages", "tools"].contains(&key.as_str())),
+            "{sent:?}"
+        );
+    }
+
+    #[test]
     fn only_the_host_of_claude_speaks_its_api() {
         assert!(is_claude("https://api.anthropic.com/v1"));
         assert!(!is_claude("https://api.anthropic.com.example.net/v1"));
