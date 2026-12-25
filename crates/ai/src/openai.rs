@@ -22,8 +22,24 @@ use crate::{gpt, openrouter_chat_body, openrouter_chat_response};
 pub(crate) const OPENAI_COMPATIBLE_PATH: &str = "/v1";
 
 /// Settings some models refuse: Claude, Kimi and GPT's reasoning models a temperature, the last also `max_tokens`, and GPT models that
-/// do not reason a `reasoning`.
-const REFUSABLE: [&str; 3] = ["temperature", "max_tokens", "reasoning"];
+/// do not reason a `reasoning`. Many compatible servers know no effort or no shape.
+const REFUSABLE: [&str; 5] = [
+    "temperature",
+    "max_tokens",
+    "reasoning",
+    "reasoning_effort",
+    "response_format",
+];
+
+/// Whether a refusal in the provider's words is about this setting: some name what it does and not its field.
+fn names_setting(detail: &str, setting: &str) -> bool {
+    detail.contains(setting)
+        || match setting {
+            "reasoning_effort" => detail.to_lowercase().contains("thinking level"),
+            "response_format" => detail.contains("json_schema"),
+            _ => false,
+        }
+}
 
 /// What each model refused, by address and model, so that only the first request is made twice.
 static REFUSED: Mutex<BTreeSet<(String, &'static str)>> = Mutex::new(BTreeSet::new());
@@ -35,7 +51,7 @@ fn refused_setting(body: &Value, error: &anyhow::Error) -> Option<&'static str> 
         .filter(|refusal| matches!(refusal.status, 400 | 422))?;
     REFUSABLE
         .into_iter()
-        .find(|setting| body.get(setting).is_some() && refusal.detail.contains(setting))
+        .find(|setting| body.get(setting).is_some() && names_setting(&refusal.detail, setting))
 }
 
 fn leave_out(body: &mut Value, setting: &str) {
@@ -485,6 +501,13 @@ mod tests {
             "Unsupported parameter: 'reasoning.effort' is not supported with this model.",
         );
         assert_eq!(refused_setting(&effort, &refused), Some("reasoning"));
+        let step = json!({ "reasoning_effort": "low", "response_format": {} });
+        let named = |words: &str| refused_setting(&step, &refusal(400, words));
+        assert_eq!(
+            named("Thinking level is not supported for this model."),
+            Some("reasoning_effort")
+        );
+        assert_eq!(named("json_schema is not supported"), Some("response_format"));
         assert_eq!(refused_setting(&body, &refusal(500, "temperature sensor failed")), None);
         assert!(
             !limit.to_string().contains("Unsupported"),

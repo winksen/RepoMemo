@@ -87,7 +87,7 @@ pub(crate) fn body_of(model: &str, request: &ChatRequest) -> Value {
 }
 
 /// Whether OpenAI can hold a call to this schema: every object is closed and every field of it required.
-fn is_strict(schema: &Value) -> bool {
+pub(crate) fn is_strict(schema: &Value) -> bool {
     let closed = match schema["properties"].as_object() {
         Some(fields) => {
             let required = schema["required"].as_array();

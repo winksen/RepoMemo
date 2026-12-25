@@ -357,6 +357,16 @@ pub(crate) fn openrouter_chat_body(model: &str, request: &ChatRequest) -> Value 
     if !request.tools.is_empty() {
         body["tools"] = Value::Array(tools_json(&request.tools));
     }
+    // For CAIRN's own small steps. A model that refuses either is asked again without it.
+    if let Some(effort) = request.options["effort"].as_str() {
+        body["reasoning_effort"] = json!(effort);
+    }
+    let shape = &request.options["shape"];
+    if shape.is_object() {
+        body["response_format"] = json!({ "type": "json_schema", "json_schema": {
+            "name": "answer", "strict": crate::gpt::is_strict(shape), "schema": shape,
+        } });
+    }
     body
 }
 
@@ -887,6 +897,21 @@ mod tests {
             openrouter_chat_response("m", &plain).written.is_none(),
             "nothing follows it"
         );
+    }
+
+    #[test]
+    fn a_small_step_asks_for_little_effort_and_its_shape() {
+        let plain = openrouter_chat_body("m", &request_with_tools());
+        assert!(plain.get("reasoning_effort").is_none() && plain.get("response_format").is_none());
+        let shape = json!({ "type": "object", "properties": {}, "additionalProperties": false, "required": [] });
+        let step = ChatRequest {
+            options: json!({ "effort": "low", "shape": shape }),
+            ..request_with_tools()
+        };
+        let body = openrouter_chat_body("m", &step);
+        assert_eq!(body["reasoning_effort"], "low");
+        assert_eq!(body["response_format"]["json_schema"]["schema"], shape);
+        assert_eq!(body["response_format"]["json_schema"]["strict"], true);
     }
 
     #[test]

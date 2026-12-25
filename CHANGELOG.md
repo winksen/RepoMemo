@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.13.42 (2026-12-25)
+
+Gemini: effort and answers in a shape
+
+### Changed
+- The small steps CAIRN takes for itself, such as choosing a tool, ask Gemini and every other provider of the OpenAI style for little effort and hold them to their JSON shape. A model that takes neither is asked again without it, once.
+
+### Checks
+- Clippy passes on the crates that changed.
+- **Not run**: the tests of the AI, server and API crates and of the web client; CI runs them. **No provider was called.**
+
 ## V0.13.41 (2026-12-25)
 
 Reasoning kept in a run, for every provider
