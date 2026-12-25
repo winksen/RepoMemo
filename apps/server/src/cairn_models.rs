@@ -134,10 +134,13 @@ pub(crate) async fn fallback_settings(
             break;
         };
         // What the organization decided about secrets and personal details holds for a fallback too (V0.13.62).
-        for key in ["secrets_mode", "personal_mode"] {
+        for key in ["secrets_mode", "personal_mode", "cloud_mode"] {
             if let Some(mode) = provider.metadata.get(key) {
                 settings.metadata[key] = mode.clone();
             }
+        }
+        if repomemo_ai::may_be_called(&settings).is_err() {
+            break;
         }
         found.push(settings);
         seen.push(id);

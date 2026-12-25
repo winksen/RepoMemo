@@ -62,7 +62,8 @@ impl RepoMemoCore {
             .list_provider_settings(workspace_id)
             .await?
             .into_iter()
-            .find(|settings| settings.enabled && settings.purpose() == "embedding"))
+            .find(|settings| settings.enabled && settings.purpose() == "embedding")
+            .filter(|settings| repomemo_ai::may_be_called(settings).is_ok()))
     }
 
     /// `(embedded, total)` chunk counts for the current embedding model, or

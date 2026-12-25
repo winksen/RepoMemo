@@ -138,7 +138,7 @@ function Editor({ accessToken, onSaved, view, workspaceId }: { accessToken: stri
     </div>
     <div className="rm-ai-block">
       <h4>Safety</h4>
-      <SecretsSetting guardrails={guardrails} onChange={setGuardrails} organizationMasksPersonal={Boolean(view.organization_limits.mask_personal_data)} organizationStrict={Boolean(view.organization_limits.strict_citations)} organizationRefuses={view.organization_limits.secrets_for_cloud === "refuse"} />
+      <SecretsSetting guardrails={guardrails} onChange={setGuardrails} organizationLocalOnly={Boolean(view.organization_limits.local_only)} organizationMasksPersonal={Boolean(view.organization_limits.mask_personal_data)} organizationStrict={Boolean(view.organization_limits.strict_citations)} organizationRefuses={view.organization_limits.secrets_for_cloud === "refuse"} />
     </div>
     <div className="rm-ai-block">
       <h4>Budgets and memory</h4>

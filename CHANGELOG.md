@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.13.70 (2026-12-25)
+
+Where a workspace may send
+
+### Added
+- An organization or a workspace can use only models on its own network. The server then refuses every cloud model for answers, search, pictures and fallbacks, whatever a client asks. The strictest rule counts.
+
+### Checks
+- Clippy passes on the crates that changed.
+- **Not run**: the tests of the AI, server and API crates and of the web client; CI runs them. **No provider was called.**
+
 ## V0.13.69 (2026-12-25)
 
 See what was sent

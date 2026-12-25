@@ -38,6 +38,9 @@ pub struct Guardrails {
     /// can turn it on, never off when its organization has it on.
     #[serde(default)]
     pub mask_personal_data: bool,
+    /// Only models on the network are used (V0.13.70). A workspace can turn it on, never off when its organization has it on.
+    #[serde(default)]
+    pub local_only: bool,
     /// The most CAIRN runs a person may make in a day, in the organization's workspaces (V0.9.96); counted from the stored runs, from
     /// midnight UTC. A workspace's is never higher than its organization's.
     #[serde(default)]

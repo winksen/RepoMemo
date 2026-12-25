@@ -889,6 +889,8 @@ export interface Guardrails {
   secrets_for_cloud?: "mask" | "refuse" | null;
   /** Also replace email addresses and phone numbers for cloud models (V0.9.95); off by default. */
   mask_personal_data?: boolean;
+  /** Only models on the network are used (V0.13.70). */
+  local_only?: boolean;
   /** The most runs and tokens a person may use in a day (V0.9.96). */
   daily_runs_per_person?: number | null;
   daily_tokens_per_person?: number | null;
@@ -984,7 +986,7 @@ export interface WorkspaceCairnView {
   /** What the organization turned off, which the workspace cannot turn on (V0.9.91). */
   organization_tools_off: string[];
   /** What the organization set for one confirmation, which the workspace can only tighten (V0.9.92). */
-  organization_limits: { max_changes: number | null; type_to_confirm_from: number | null; secrets_for_cloud?: "mask" | "refuse" | null; mask_personal_data?: boolean; strict_citations?: boolean };
+  organization_limits: { max_changes: number | null; type_to_confirm_from: number | null; secrets_for_cloud?: "mask" | "refuse" | null; mask_personal_data?: boolean; local_only?: boolean; strict_citations?: boolean };
   /** The workspace's folders, each marked when it is closed to CAIRN (V0.9.93). */
   folders: Folder[];
   organization_default_model_id: string | null;

@@ -83,6 +83,7 @@ pub(crate) struct OrganizationLimits {
     type_to_confirm_from: Option<i64>,
     secrets_for_cloud: Option<String>,
     mask_personal_data: bool,
+    local_only: bool,
     strict_citations: bool,
 }
 
@@ -241,6 +242,7 @@ pub(crate) async fn get_settings(
                 type_to_confirm_from: guardrails.type_to_confirm_from,
                 secrets_for_cloud: guardrails.secrets_for_cloud,
                 mask_personal_data: guardrails.mask_personal_data,
+                local_only: guardrails.local_only,
                 strict_citations: guardrails.strict_citations,
             }
         }
@@ -249,6 +251,7 @@ pub(crate) async fn get_settings(
             type_to_confirm_from: None,
             secrets_for_cloud: None,
             mask_personal_data: false,
+            local_only: false,
             strict_citations: false,
         },
     };
@@ -571,6 +574,11 @@ pub(crate) async fn update_settings(
         {
             return Err(ApiError::bad_request(
                 "A workspace's budget is never higher than its organization's.",
+            ));
+        }
+        if organization.local_only && !guardrails.local_only {
+            return Err(ApiError::bad_request(
+                "Your organization uses only models on its network; a workspace cannot turn that off.",
             ));
         }
         if organization.mask_personal_data && !guardrails.mask_personal_data {

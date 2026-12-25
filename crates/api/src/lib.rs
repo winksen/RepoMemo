@@ -1830,6 +1830,7 @@ impl RepoMemoCore {
                     .iter()
                     .find(|settings| settings.enabled && !settings.has_explicit_purpose())
             })
+            .filter(|settings| repomemo_ai::may_be_called(settings).is_ok())
             .cloned())
     }
 }

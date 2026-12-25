@@ -358,26 +358,24 @@ impl StorageEngine {
         workspace_id: &str,
         providers: impl IntoIterator<Item = &mut ProviderSettings>,
     ) -> Result<()> {
-        let mut personal = self
-            .get_workspace_cairn_settings(workspace_id)
-            .await?
-            .policy
-            .guardrails
-            .mask_personal_data;
+        let own = self.get_workspace_cairn_settings(workspace_id).await?.policy.guardrails;
+        let mut personal = own.mask_personal_data;
+        let mut local_only = own.local_only;
         if let Some(organization_id) = self.workspace_organization(workspace_id).await? {
-            personal |= self
-                .get_organization_cairn_settings(&organization_id)
-                .await?
-                .policy
-                .guardrails
-                .mask_personal_data;
+            let theirs = self.get_organization_cairn_settings(&organization_id).await?;
+            personal |= theirs.policy.guardrails.mask_personal_data;
+            local_only |= theirs.policy.guardrails.local_only;
         }
         let refuse = self.secrets_mode_for_workspace(workspace_id).await? == "refuse";
         for provider in providers {
             let Some(object) = provider.metadata.as_object_mut() else {
                 continue;
             };
-            for (key, on, value) in [("personal_mode", personal, "mask"), ("secrets_mode", refuse, "refuse")] {
+            for (key, on, value) in [
+                ("personal_mode", personal, "mask"),
+                ("secrets_mode", refuse, "refuse"),
+                ("cloud_mode", local_only, "refuse"),
+            ] {
                 object.remove(key);
                 if on {
                     object.insert(key.to_owned(), json!(value));
@@ -1058,13 +1056,18 @@ impl StorageEngine {
                 }
             }
         }
+        let local_only = workspace.policy.guardrails.local_only
+            || organization
+                .as_ref()
+                .is_some_and(|settings| settings.policy.guardrails.local_only);
         let denied = self.denied_for_role(&organization, &workspace, role).await?;
         ids.retain(|id| !denied.contains(id));
         let mut usable = Vec::new();
         for id in ids {
             if let Ok(model) = self.get_cairn_model(&id).await {
                 if let Ok(connection) = self.get_cairn_connection(&model.connection_id).await {
-                    if model.enabled && model.purpose == "text" && connection.is_usable() {
+                    let allowed = !local_only || connection.locality == "local";
+                    if allowed && model.enabled && model.purpose == "text" && connection.is_usable() {
                         usable.push(id);
                     }
                 }
@@ -1356,6 +1359,7 @@ mod tests {
             let mut policy = current.policy;
             policy.guardrails.secrets_for_cloud = strict.then(|| "refuse".to_owned());
             policy.guardrails.mask_personal_data = strict;
+            policy.guardrails.local_only = strict;
             setup
                 .storage
                 .save_organization_cairn_settings(&setup.organization_id, current.version, &policy, &setup.actor)
@@ -1371,6 +1375,7 @@ mod tests {
             for provider in [&listed[0], &own, &from_catalog] {
                 assert_eq!(provider.metadata["secrets_mode"] == "refuse", strict);
                 assert_eq!(provider.metadata["personal_mode"] == "mask", strict);
+                assert_eq!(provider.metadata["cloud_mode"] == "refuse", strict);
             }
         }
 

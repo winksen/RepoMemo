@@ -142,6 +142,7 @@ pub(crate) fn checked_guardrails(
     Ok(repomemo_storage::Guardrails {
         secrets_for_cloud: given.secrets_for_cloud,
         mask_personal_data: given.mask_personal_data,
+        local_only: given.local_only,
         daily_runs_per_person: ranged(
             given.daily_runs_per_person,
             repomemo_storage::MAX_DAILY_RUNS,

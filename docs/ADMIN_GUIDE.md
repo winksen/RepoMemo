@@ -110,6 +110,9 @@ What a provider offers also depends on the model: **Test** says what the one you
 - **Ollama's cloud** (V0.13.54). A model whose name ends in `cloud`, such as `gpt-oss:120b-cloud`, runs at Ollama and not on your machine,
   even when your own Ollama lists it. RepoMemo refuses it on an Ollama connection; choose **Ollama Cloud**, with a key and the confirmation.
 - **An Ollama behind a proxy that wants a key** (V0.13.55): enter the key on the connection, or the proxy's headers as for a gateway.
+- **Only models on your network** (V0.13.70), under *Safety* in an organization's CAIRN page or in a workspace's Settings › AI: cloud models
+  are not offered there, and the server refuses to call one for chat, Ask, search vectors, pictures or as a fallback. An organization's
+  choice holds in all its workspaces. To give a workspace no AI at all, offer it no model.
 - **Another provider** with an OpenAI-compatible API: pick **Other (OpenAI-compatible)**, enter its address, and have the server's operator
   add the host to [`REPOMEMO_AI_ALLOWED_HOSTS`](DEVELOPMENT_COMMANDS.md).
 

@@ -1270,7 +1270,19 @@ enum Backend {
     Claude(ClaudeProvider),
 }
 
+/// Whether the rules of a workspace let this model be called (V0.13.70): where only models on the network are allowed, a cloud one is not.
+pub fn may_be_called(settings: &ProviderSettings) -> Result<()> {
+    let cloud = SecretGuard::for_settings(settings).is_some();
+    if cloud && settings.metadata.get("cloud_mode").and_then(Value::as_str) == Some("refuse") {
+        repomemo_domain::bail_invalid!(
+            "This workspace uses only models on your network, and this one is outside it. Nothing was sent."
+        );
+    }
+    Ok(())
+}
+
 pub fn provider_from_settings(settings: ProviderSettings) -> Result<ConfiguredProvider> {
+    may_be_called(&settings)?;
     let guard = SecretGuard::for_settings(&settings);
     let kind = settings.provider_type.clone();
     let backend = match settings.provider_type.as_str() {
@@ -1878,6 +1890,20 @@ ok",
             (sent[1].role.as_str(), sent[1].text.as_str()),
             ("assistant", "search {\"query\":\"x\"}")
         );
+    }
+
+    #[test]
+    fn a_workspace_that_stays_on_its_network_has_no_cloud_model() {
+        let mut settings = settings();
+        settings.metadata["cloud_mode"] = json!("refuse");
+        assert!(super::provider_from_settings(settings.clone()).is_ok(), "a local one");
+        settings.provider_type = "openrouter".to_owned();
+        settings.base_url = None;
+        settings.api_key = Some("key".to_owned());
+        let refused = super::may_be_called(&settings).unwrap_err().to_string();
+        assert!(refused.contains("Nothing was sent"), "{refused}");
+        settings.metadata["cloud_mode"] = json!(null);
+        assert!(super::may_be_called(&settings).is_ok());
     }
 
     #[test]
