@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.13 (any AI provider)
 
-> **Current:** no 0.13 row is built yet · **Next:** V0.13.0, when the 0.12 line closes
+> **Current:** `V0.13.0` (2026-12-25) · **Next:** the first 🔜 row below
 
 > **Theme:** A person, a team or a company connects the AI they already pay for, sees what leaves and what it costs, and gets the same CAIRN from every one of them · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -9,6 +9,8 @@
 **Status:** proposed on 2026-12-23. One commit per row, named `v0.13.N Title`. Read the code before building a row: if its *done when* already holds, mark it dropped and say so. Split a row that is too large and renumber only unshipped rows. Each built row sets the product version to its own number and updates the changelog, this index, the roadmap and the guides in the same commit.
 
 **Tracks:** DJ. One list of providers (V0.13.1 to V0.13.12) · DK. Claude (V0.13.13 to V0.13.30) · DL. GPT (V0.13.31 to V0.13.44) · DM. Gemini (V0.13.45 to V0.13.56) · DN. Kimi (V0.13.57 to V0.13.63) · DO. More providers (V0.13.64 to V0.13.80) · DP. Company clouds (V0.13.81 to V0.13.93) · DQ. Servers you run (V0.13.94 to V0.13.103) · DR. The same from every provider (V0.13.104 to V0.13.123) · DS. Embeddings, reranking and speech (V0.13.124 to V0.13.137) · DT. Keys (V0.13.138 to V0.13.149) · DU. What leaves, and who decides (V0.13.150 to V0.13.165) · DV. What it costs (V0.13.166 to V0.13.178) · DW. Choosing a model (V0.13.179 to V0.13.189) · DX. Set up in minutes (V0.13.190 to V0.13.199) · DY. Proven (V0.13.200 to V0.13.208) · DZ. Closing (V0.13.209 to V0.13.211).
+
+**What 0.12 left:** its rows are built and wait for [the walkthrough](technical/walkthrough-0.12.md); nothing of it holds up this line.
 
 **Entry:** V0.12.8 to V0.12.12 have shipped, so the common providers already answer through the generic connection.
 
@@ -23,7 +25,7 @@
 
 | Release | Status | Track | Type | Area | What changes | Done when |
 |---|---|---|---|---|---|---|
-| **V0.13.0** | 🔜 | DJ. One list of providers | 📘 | The line opens | Read this index against the code, drop rows that already hold, take the decisions below and record what the 0.12 line left | Every row still describes a gap in the code, and each decision has its date |
+| **V0.13.0** | 🧪 2026-12-25 | DJ. One list of providers | 📘 | The line opens | Read this index against the code, drop rows that already hold, take the decisions below and record what the 0.12 line left | Every row still describes a gap in the code, and each decision has its date |
 | **V0.13.1** | 🔜 | DJ. One list of providers | 🔧 | Provider list in one file | Hold name, address, wire format, key page, documentation, models and abilities of each provider as data the server and client share | Adding a compatible provider changes one file |
 | **V0.13.2** | 🔜 | DJ. One list of providers | 🔧 | Connection remembers its provider | Store which provider a connection was made from, with its migration in both dialects | A Kimi connection says Kimi, not *OpenAI-compatible* |
 | **V0.13.3** | 🔜 | DJ. One list of providers | ✨ | Provider picker | Show providers with their mark, who runs them and local or cloud, with search | A person finds theirs in one look and by keyboard |
@@ -237,6 +239,8 @@
 | **V0.13.211** | 🔜 | DZ. Closing | 📘 | Walkthrough of 0.13 | Connect Claude, GPT, Gemini, Kimi, OpenRouter and Ollama as one person, as a team and as a company | Each step has a pass or a note |
 
 ## Decisions to agree before V0.13.1
+
+Taken as proposed on 2026-12-24, so that the line could start. The maintainer can still change one; D4 changes nothing before its own rows.
 
 | # | Decision | Options | Proposed |
 |---|---|---|---|
