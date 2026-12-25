@@ -2,6 +2,20 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.13.62 (2026-12-25)
+
+The rules for clouds hold on every call
+
+### Security
+- Two choices of an organization or a workspace, to refuse a request that holds a secret and to mask email addresses and phone numbers, were shown but not applied: CAIRN's runs, summaries, picture descriptions, embeddings and fallbacks read the model again without them. Secrets were still replaced by a marker, which needs no setting. Both choices now hold on every call to a cloud model.
+
+### Changed
+- Where secrets are refused, the passages of files still go to a cloud embedding model with a marker in place of the secret, so one key in one file does not leave a workspace out of the search by meaning.
+
+### Checks
+- Clippy passes on the crates that changed.
+- **Not run**: the tests of the AI, server and API crates and of the web client; CI runs them. **No provider was called.**
+
 ## V0.13.61 (2026-12-25)
 
 Model for small jobs

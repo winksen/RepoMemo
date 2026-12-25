@@ -1291,22 +1291,33 @@ impl SecretGuard {
         })
     }
 
+    /// The text with its secrets replaced. For the passages of files, where refusing would leave a whole workspace out of the search by
+    /// meaning for one key in one file.
+    fn masked_text(&self, text: &str) -> String {
+        let (clean, found) = self.cleaned(text);
+        self.masked.fetch_add(found, std::sync::atomic::Ordering::SeqCst);
+        clean
+    }
+
     /// The text as it may be sent: with its secrets replaced, or an error when the organization does not send them.
     fn text(&self, text: &str) -> Result<String> {
+        let (clean, found) = self.cleaned(text);
+        if found > 0 && self.refuse {
+            bail!("{SECRETS_REFUSED}")
+        }
+        self.masked.fetch_add(found, std::sync::atomic::Ordering::SeqCst);
+        Ok(clean)
+    }
+
+    /// The text without what may not leave, and how much was found.
+    fn cleaned(&self, text: &str) -> (String, usize) {
         let (mut clean, mut found) = secrets::mask_secrets(text);
         if self.personal {
             let (personal, count) = secrets::mask_personal_data(&clean);
             clean = personal;
             found += count;
         }
-        if found == 0 {
-            return Ok(text.to_owned());
-        }
-        if self.refuse {
-            bail!("{SECRETS_REFUSED}")
-        }
-        self.masked.fetch_add(found, std::sync::atomic::Ordering::SeqCst);
-        Ok(clean)
+        (clean, found)
     }
 }
 
@@ -1392,10 +1403,9 @@ impl AiProvider for ConfiguredProvider {
         }
     }
     async fn embed(&self, texts: Vec<String>, options: Value) -> Result<Vec<Vec<f32>>> {
-        let texts = if self.guard.is_some() {
-            texts.iter().map(|text| self.clean(text)).collect::<Result<Vec<_>>>()?
-        } else {
-            texts
+        let texts = match &self.guard {
+            Some(guard) => texts.iter().map(|text| guard.masked_text(text)).collect(),
+            None => texts,
         };
         match &self.backend {
             Backend::Ollama(provider) => self.timed(provider.embed(texts, options)).await,

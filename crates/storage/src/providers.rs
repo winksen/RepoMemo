@@ -16,10 +16,14 @@ impl StorageEngine {
             .bind(workspace_id)
             .fetch_all_as::<ProviderSettingsRow>()
             .await?;
-        Ok(rows
+        let mut settings = rows
             .into_iter()
             .map(|row| self.provider_settings_from_row(row))
-            .collect())
+            .collect::<Vec<_>>();
+        if !settings.is_empty() {
+            self.guard_providers(workspace_id, &mut settings).await?;
+        }
+        Ok(settings)
     }
 
     /// Every provider of every workspace, with its key decrypted, for the server to move into the catalog (V0.9.78).
@@ -43,6 +47,14 @@ impl StorageEngine {
     }
 
     pub async fn get_provider_settings(&self, provider_id: &str) -> Result<ProviderSettings> {
+        let mut settings = self.read_provider_settings(provider_id).await?;
+        if let Some(workspace_id) = settings.workspace_id.clone() {
+            self.guard_providers(&workspace_id, [&mut settings]).await?;
+        }
+        Ok(settings)
+    }
+
+    async fn read_provider_settings(&self, provider_id: &str) -> Result<ProviderSettings> {
         // A provider made from the catalog for a workspace's organization (V0.9.84) has no row of its own.
         if provider_id.starts_with(crate::CATALOG_PROVIDER_PREFIX) {
             return self.catalog_provider_by_id(provider_id).await;

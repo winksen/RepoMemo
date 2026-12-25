@@ -130,9 +130,15 @@ pub(crate) async fn fallback_settings(
     let mut seen = vec![model.id.clone()];
     let mut next = model.fallback_model_id.clone();
     while let Some(id) = next.filter(|id| found.len() < MAX_FALLBACKS && !seen.contains(id)) {
-        let Some((settings, after)) = fallback_of(state, &model, &id).await else {
+        let Some((mut settings, after)) = fallback_of(state, &model, &id).await else {
             break;
         };
+        // What the organization decided about secrets and personal details holds for a fallback too (V0.13.62).
+        for key in ["secrets_mode", "personal_mode"] {
+            if let Some(mode) = provider.metadata.get(key) {
+                settings.metadata[key] = mode.clone();
+            }
+        }
         found.push(settings);
         seen.push(id);
         next = after;

@@ -330,6 +330,19 @@ impl StorageEngine {
 
     /// A resolution whose provider carries the organization's choice about secrets (V0.9.94).
     async fn guard_secrets(&self, workspace_id: &str, mut resolution: TextResolution) -> Result<TextResolution> {
+        if let Some(resolved) = resolution.resolved.as_mut() {
+            self.guard_providers(workspace_id, [&mut resolved.provider]).await?;
+        }
+        Ok(resolution)
+    }
+
+    /// Writes into providers of a workspace what its organization and it decided about secrets and personal details (V0.13.62). Every read
+    /// of a provider does this, by id or by workspace, so no call to a model can miss it. What the metadata said before is replaced.
+    pub(crate) async fn guard_providers(
+        &self,
+        workspace_id: &str,
+        providers: impl IntoIterator<Item = &mut ProviderSettings>,
+    ) -> Result<()> {
         let mut personal = self
             .get_workspace_cairn_settings(workspace_id)
             .await?
@@ -344,19 +357,19 @@ impl StorageEngine {
                 .guardrails
                 .mask_personal_data;
         }
-        if let (true, Some(resolved)) = (personal, resolution.resolved.as_mut()) {
-            if let Some(object) = resolved.provider.metadata.as_object_mut() {
-                object.insert("personal_mode".to_owned(), json!("mask"));
-            }
-        }
-        if let Some(resolved) = resolution.resolved.as_mut() {
-            if self.secrets_mode_for_workspace(workspace_id).await? == "refuse" {
-                if let Some(object) = resolved.provider.metadata.as_object_mut() {
-                    object.insert("secrets_mode".to_owned(), json!("refuse"));
+        let refuse = self.secrets_mode_for_workspace(workspace_id).await? == "refuse";
+        for provider in providers {
+            let Some(object) = provider.metadata.as_object_mut() else {
+                continue;
+            };
+            for (key, on, value) in [("personal_mode", personal, "mask"), ("secrets_mode", refuse, "refuse")] {
+                object.remove(key);
+                if on {
+                    object.insert(key.to_owned(), json!(value));
                 }
             }
         }
-        Ok(resolution)
+        Ok(())
     }
 
     /// A person's daily CAIRN budgets and what they used today (V0.9.96): the stricter of the organization's and the workspace's,
@@ -1317,6 +1330,34 @@ mod tests {
             (by_id.model, by_id.workspace_id),
             (Some("qwen2.5:7b".to_owned()), Some(setup.workspace_id.clone()))
         );
+
+        // What the organization decided about secrets and personal details is on every read, and gone when it changes its mind (V0.13.62).
+        for strict in [true, false] {
+            let current = setup
+                .storage
+                .get_organization_cairn_settings(&setup.organization_id)
+                .await
+                .unwrap();
+            let mut policy = current.policy;
+            policy.guardrails.secrets_for_cloud = strict.then(|| "refuse".to_owned());
+            policy.guardrails.mask_personal_data = strict;
+            setup
+                .storage
+                .save_organization_cairn_settings(&setup.organization_id, current.version, &policy, &setup.actor)
+                .await
+                .unwrap();
+            let listed = setup.storage.list_provider_settings(&setup.workspace_id).await.unwrap();
+            let own = setup.storage.save_provider_settings(listed[0].clone()).await.unwrap();
+            let from_catalog = setup
+                .storage
+                .get_provider_settings(&resolved.provider.id)
+                .await
+                .unwrap();
+            for provider in [&listed[0], &own, &from_catalog] {
+                assert_eq!(provider.metadata["secrets_mode"] == "refuse", strict);
+                assert_eq!(provider.metadata["personal_mode"] == "mask", strict);
+            }
+        }
 
         // With no default there is no model, and the answer says why.
         save(&setup, &[&setup.other], None, "auto").await;
