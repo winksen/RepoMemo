@@ -127,6 +127,16 @@
     "docs": "https://docs.perplexity.ai", "tools": true, "pictures": false, "embeddings": false
   },
   {
+    "id": "voyage", "name": "Voyage AI", "runs": "Voyage AI", "kind": "openai_compatible", "base_url": "https://api.voyageai.com/v1", "place": "cloud",
+    "key_page": "https://dashboard.voyageai.com", "key_help": "Choose API keys. It has models for search only: type the name of one, such as voyage-4.", "key_starts": ["pa-"],
+    "docs": "https://docs.voyageai.com", "tools": false, "pictures": false, "embeddings": true
+  },
+  {
+    "id": "jina", "name": "Jina AI", "runs": "Jina AI", "kind": "openai_compatible", "base_url": "https://api.jina.ai/v1", "place": "cloud",
+    "key_page": "https://jina.ai/api-dashboard", "key_help": "Choose API key. It has models for search only: type the name of one, such as jina-embeddings-v5-text-small.", "key_starts": ["jina_"],
+    "docs": "https://docs.jina.ai", "tools": false, "pictures": false, "embeddings": true
+  },
+  {
     "id": "nvidia", "name": "NVIDIA", "runs": "NVIDIA", "kind": "openai_compatible", "base_url": "https://integrate.api.nvidia.com/v1", "place": "cloud",
     "key_page": "https://build.nvidia.com/settings/api-keys", "key_help": "Choose Generate API Key.", "key_starts": ["nvapi-"],
     "docs": "https://docs.api.nvidia.com", "tools": true, "pictures": true, "embeddings": false

@@ -308,7 +308,7 @@ impl RepoMemoCore {
             .record_ai_tokens(workspace_id, "embedding", estimated_tokens(query.chars().count()))
             .await?;
         let vector = provider
-            .embed(vec![query.to_owned()], json!({}))
+            .embed(vec![query.to_owned()], json!({ "query": true }))
             .await?
             .into_iter()
             .next()

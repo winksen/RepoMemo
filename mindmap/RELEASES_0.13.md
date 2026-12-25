@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.13 (any AI provider)
 
-> **Current:** `V0.13.62` (2026-12-25) · **Next:** the first 🔜 row below
+> **Current:** `V0.13.63` (2026-12-25) · **Next:** the first 🔜 row below
 
 > **Theme:** A person, a team or a company connects the AI they already pay for, sees what leaves and what it costs, and gets the same CAIRN from every one of them · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -90,7 +90,7 @@
 | **V0.13.60** | 🧪 2026-12-25 | DR. The same from every provider | 🔧 | Fallback order | Follow a fallback to its own fallback, three at most | Two outages in a row still answer, and the run says who did |
 | **V0.13.61** | 🧪 2026-12-25 | DR. The same from every provider | 🔧 | Model for small jobs | Let a server choose one model for the short summaries of chats | A summary goes to it, and the answer still comes from the model of the chat |
 | **V0.13.62** | 🧪 2026-12-25 | DU. What leaves, and who decides | 🔒 | The rules for clouds hold on every call | Apply an organization's choice to refuse secrets and to mask personal details to every call. Found while building the rows before: a run read its model again without them | No path that reads a provider can miss them |
-| **V0.13.63** | 🔜 | DS. Embeddings, reranking and speech | 🔧 | Vectors made for searching | Ask for the query and the document form where a provider has them, add Voyage and Jina, and wait when a provider is busy | A question and a passage are embedded each in its form, and a first embedding outlasts a low limit |
+| **V0.13.63** | 🧪 2026-12-25 | DS. Embeddings, reranking and speech | 🔧 | Vectors made for searching | Ask for the query and the document form where a provider has them, add Voyage and Jina, and wait when a provider is busy | A question and a passage are embedded each in its form, and a first embedding outlasts a low limit |
 | **V0.13.64** | 🔜 | DS. Embeddings, reranking and speech | 🔧 | Shorter vectors | Offer fewer dimensions where a model supports them | Memory falls, and changing it makes the vectors again |
 | **V0.13.65** | 🔜 | DS. Embeddings, reranking and speech | ✨ | Rerankers from providers | Use the reranking endpoint of Cohere, Voyage or Jina when a workspace chose such a model | The order comes from it, and the text model is asked when it fails |
 | **V0.13.66** | 🔜 | DT. Keys | ✨ | Your own key | Let a person add their own key when the server allows it | Their questions use it, nobody else's do, no administrator can read it, and it goes with the account |

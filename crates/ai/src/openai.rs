@@ -115,7 +115,11 @@ impl OpenAiCompatibleProvider {
     }
 
     fn request(&self, method: reqwest::Method, path: &str) -> reqwest::RequestBuilder {
-        let mut request = self.client.request(method, format!("{}{}", self.base_url, path));
+        let url = match path.starts_with("https://") {
+            true => path.to_owned(),
+            false => format!("{}{}", self.base_url, path),
+        };
+        let mut request = self.client.request(method, url);
         if gpt::is_gpt(&self.base_url) {
             request = gpt::with_account(request, self.settings.metadata["key_workspace"].as_str());
         }
@@ -194,8 +198,47 @@ impl OpenAiCompatibleProvider {
     }
 }
 
-/// One vector per input row, in the order of the rows' `index`.
+/// Where vectors are asked for and with what: a question and a passage each in the form the provider has for it (V0.13.63).
+fn embedding_request(base_url: &str, model: &str, texts: Vec<String>, is_query: bool) -> (&'static str, Value) {
+    let form = |query: &'static str, passage: &'static str| if is_query { query } else { passage };
+    if base_url.starts_with("https://api.voyageai.com/") {
+        let form = form("query", "document");
+        return (
+            "/embeddings",
+            json!({ "model": model, "input": texts, "input_type": form }),
+        );
+    }
+    if base_url.starts_with("https://api.jina.ai/") {
+        let form = form("retrieval.query", "retrieval.passage");
+        return (
+            "/embeddings",
+            json!({ "model": model, "input": texts, "task": form, "truncate": true }),
+        );
+    }
+    // Cohere's OpenAI-compatible address knows no form; its own does.
+    if base_url.starts_with("https://api.cohere.") {
+        let form = form("search_query", "search_document");
+        return (
+            "https://api.cohere.com/v2/embed",
+            json!({ "model": model, "texts": texts, "input_type": form, "embedding_types": ["float"] }),
+        );
+    }
+    let is_gemini = base_url.starts_with("https://generativelanguage.googleapis.com/");
+    let texts = match is_gemini && model.contains("gemini-embedding-2") {
+        true => {
+            let form = form("task: search result | query: ", "title: none | text: ");
+            texts.iter().map(|text| format!("{form}{text}")).collect()
+        }
+        false => texts,
+    };
+    ("/embeddings", json!({ "model": model, "input": texts }))
+}
+
+/// One vector per input row, in the order of the rows' `index`. Cohere's own answer is a plain list, already in order.
 pub(crate) fn parse_embeddings(body: &Value) -> Result<Vec<Vec<f32>>> {
+    if let Some(rows) = body["embeddings"].get("float") {
+        return serde_json::from_value(rows.clone()).context("the provider returned invalid embeddings");
+    }
     let mut rows = body["data"]
         .as_array()
         .context("the provider returned no embeddings")?
@@ -287,20 +330,14 @@ impl AiProvider for OpenAiCompatibleProvider {
         Ok(context_length(&models, &self.model))
     }
 
-    async fn embed(&self, texts: Vec<String>, _options: Value) -> Result<Vec<Vec<f32>>> {
+    async fn embed(&self, texts: Vec<String>, options: Value) -> Result<Vec<Vec<f32>>> {
         let model = self.settings.embedding_model.as_deref().unwrap_or(&self.model);
         let count = texts.len();
+        let (path, body) = embedding_request(&self.base_url, model, texts, options["query"] == true);
         let response = self
-            .request(reqwest::Method::POST, "/embeddings")
-            .json(&json!({ "model": model, "input": texts }))
-            .send()
-            .await
-            .context("could not reach the OpenAI-compatible provider")?;
-        let body: Value = read_json(
-            checked(response, "The OpenAI-compatible provider could not build embeddings").await?,
-            "The OpenAI-compatible provider returned invalid embeddings",
-        )
-        .await?;
+            .post(path, body, "The OpenAI-compatible provider could not build embeddings")
+            .await?;
+        let body: Value = read_json(response, "The OpenAI-compatible provider returned invalid embeddings").await?;
         if let Some(message) = error_message(&body) {
             tracing::warn!(detail = %message, "the OpenAI-compatible provider could not build embeddings");
             bail!(
@@ -565,6 +602,34 @@ mod tests {
         assert_eq!(provider.chat(ask()).await.unwrap().content, "Yes.");
         assert_eq!(provider.chat(ask()).await.unwrap().content, "Yes.");
         assert_eq!(server.await.unwrap(), ["400", "200", "200"]);
+    }
+
+    #[test]
+    fn a_question_and_a_passage_are_embedded_each_in_its_form() {
+        let ask =
+            |base: &str, model: &str, query: bool| super::embedding_request(base, model, vec!["x".to_owned()], query);
+        let voyage = "https://api.voyageai.com/v1";
+        assert_eq!(ask(voyage, "voyage-4", true).1["input_type"], "query");
+        assert_eq!(ask(voyage, "voyage-4", false).1["input_type"], "document");
+        assert_eq!(
+            ask("https://api.jina.ai/v1", "jina-embeddings-v3", true).1["task"],
+            "retrieval.query"
+        );
+        let (path, body) = ask("https://api.cohere.ai/compatibility/v1", "embed-v5.0-fast", false);
+        assert_eq!(
+            (path, &body["input_type"]),
+            ("https://api.cohere.com/v2/embed", &json!("search_document"))
+        );
+        let gemini = "https://generativelanguage.googleapis.com/v1beta/openai";
+        assert_eq!(
+            ask(gemini, "gemini-embedding-2", true).1["input"][0],
+            "task: search result | query: x"
+        );
+        assert_eq!(ask(gemini, "gemini-embedding-001", true).1["input"][0], "x");
+        let plain = ask("https://api.openai.com/v1", "text-embedding-3-small", true);
+        assert_eq!(plain.1, json!({ "model": "text-embedding-3-small", "input": ["x"] }));
+        let cohere = json!({ "embeddings": { "float": [[0.5, 1.0]] } });
+        assert_eq!(parse_embeddings(&cohere).unwrap(), vec![vec![0.5, 1.0]]);
     }
 
     #[test]

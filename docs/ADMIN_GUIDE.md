@@ -74,6 +74,8 @@ You need a key from the provider; most ask for billing to be set up first. The p
 | [Fireworks AI](https://docs.fireworks.ai) | In its cloud | [Make one](https://fireworks.ai/account/api-keys) | Yes | Yes | Yes |
 | [Cerebras](https://inference-docs.cerebras.ai) | In its cloud | [Make one](https://cloud.cerebras.ai) | Yes | Yes | No |
 | [Perplexity](https://docs.perplexity.ai) | In its cloud | [Make one](https://console.perplexity.ai/project/keys) | Yes | No | No |
+| [Voyage AI](https://docs.voyageai.com) | In its cloud | [Make one](https://dashboard.voyageai.com) | No | No | Yes |
+| [Jina AI](https://docs.jina.ai) | In its cloud | [Make one](https://jina.ai/api-dashboard) | No | No | Yes |
 | [NVIDIA](https://docs.api.nvidia.com) | In its cloud | [Make one](https://build.nvidia.com/settings/api-keys) | Yes | Yes | No |
 | [Hugging Face](https://huggingface.co/docs/inference-providers) | In its cloud | [Make one](https://huggingface.co/settings/tokens) | Yes | Yes | Yes |
 | [OpenRouter](https://openrouter.ai/docs) | In its cloud | [Make one](https://openrouter.ai/settings/keys) | Yes | Yes | Yes |
