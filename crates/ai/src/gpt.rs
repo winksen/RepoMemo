@@ -2,9 +2,10 @@
 //! Chat Completions. Only connections to OpenAI itself speak it; every other server keeps the older style of `openai.rs`, whose
 //! client, address checks and error messages are used here too.
 
+use anyhow::{bail, Result};
 use serde_json::{json, Value};
 
-use crate::{claude::digest, ChatRequest, ChatResponse, ChatRole, ToolCall, Usage, Written};
+use crate::{claude::digest, ChatRequest, ChatResponse, ChatRole, ProviderHttpError, ToolCall, Usage, Written};
 
 /// Whether an address is OpenAI's own, one of its regions included (`eu.api.openai.com`).
 pub(crate) fn is_gpt(base_url: &str) -> bool {
@@ -17,7 +18,7 @@ pub(crate) fn is_gpt(base_url: &str) -> bool {
 
 /// A request: the conversation goes with each, and OpenAI is asked to keep none of it.
 pub(crate) fn asking(model: &str, input: Value) -> Value {
-    json!({ "model": model, "input": input, "store": false })
+    json!({ "model": model, "input": input, "store": false, "stream": true })
 }
 
 /// The conversation in the API's shape: the system text apart, and a call and its result as items of their own.
@@ -101,6 +102,36 @@ pub(crate) fn written(body: &Value, answer: &Value) -> Option<Written> {
         blocks: items.clone(),
         after,
     })
+}
+
+/// The reply from its events: the last one holds it whole. It is asked for as events because a long one would otherwise leave the
+/// connection silent for minutes, and some networks cut that.
+/// shortcut: the words are shown when the reply is whole; pass each part on when the chat itself streams.
+pub(crate) fn whole(events: &[u8]) -> Result<Value> {
+    for line in events.split(|byte| *byte == b'\n') {
+        let Some(data) = line.strip_prefix(b"data:") else {
+            continue;
+        };
+        let Ok(mut event) = serde_json::from_slice::<Value>(data) else {
+            continue;
+        };
+        match event["type"].as_str().unwrap_or_default() {
+            "response.completed" | "response.incomplete" => return Ok(event["response"].take()),
+            "response.failed" | "error" => {
+                let error = if event["response"].is_object() {
+                    &event["response"]["error"]
+                } else {
+                    &event
+                };
+                tracing::warn!(code = %error["code"], detail = %error["message"], "OpenAI broke off a reply");
+                return Err(
+                    ProviderHttpError::new(500, "OpenAI broke off its reply. Try again shortly.".to_owned()).into(),
+                );
+            }
+            _ => {}
+        }
+    }
+    bail!("the connection to OpenAI broke off before its reply was whole")
 }
 
 /// A reply that was cut off can end inside a call, so none of its calls is run.
@@ -265,6 +296,18 @@ mod tests {
     fn a_picture_of_another_kind_is_not_sent() {
         assert!(refused_picture("image/png").is_none());
         assert!(refused_picture("image/svg+xml").unwrap().contains("image/svg+xml"));
+    }
+
+    #[test]
+    fn a_reply_is_read_from_its_last_event_and_a_cut_stream_is_an_error() {
+        let start = "event: response.created\ndata: {\"type\":\"response.created\",\"response\":{\"status\":\"in_progress\"}}\n\n";
+        let end = "event: response.completed\ndata: {\"type\":\"response.completed\",\"response\":{\"status\":\"completed\"}}\n\n";
+        assert_eq!(
+            whole(format!("{start}{end}").as_bytes()).unwrap()["status"],
+            "completed"
+        );
+        assert!(whole(start.as_bytes()).unwrap_err().to_string().contains("broke off"));
+        assert!(whole(b"data: {\"type\":\"error\",\"code\":\"server_error\",\"message\":\"x\"}\n").is_err());
     }
 
     #[test]

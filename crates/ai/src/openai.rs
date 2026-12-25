@@ -12,9 +12,9 @@ use repomemo_domain::{ProviderSettings, ProviderTestResult};
 use serde_json::{json, Value};
 
 use crate::{
-    checked, ensure_embeddings, error_message, is_cloud_endpoint, llm_rerank, provider_client, read_json,
-    unreachable_result, validate_settings, AiProvider, ChatRequest, ChatResponse, GenerateRequest,
-    ImageAnalysisRequest, ProviderHttpError,
+    checked, ensure_embeddings, error_message, is_cloud_endpoint, llm_rerank, provider_client, read_body_limited,
+    read_json, unreachable_result, validate_settings, AiProvider, ChatRequest, ChatResponse, GenerateRequest,
+    ImageAnalysisRequest, ProviderHttpError, MAX_RESPONSE_BYTES,
 };
 use crate::{gpt, openrouter_chat_body, openrouter_chat_response};
 
@@ -117,7 +117,11 @@ impl OpenAiCompatibleProvider {
     /// The same through OpenAI's own API (V0.13.28).
     async fn respond(&self, body: Value, action: &str) -> Result<Value> {
         let response = self.post("/responses", body, action).await?;
-        self.answer_of(response).await
+        gpt::whole(
+            &read_body_limited(response, MAX_RESPONSE_BYTES)
+                .await
+                .context("the connection to OpenAI broke off")?,
+        )
     }
 
     async fn post(&self, path: &str, mut body: Value, action: &str) -> Result<reqwest::Response> {

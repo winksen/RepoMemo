@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.13 (any AI provider)
 
-> **Current:** `V0.13.35` (2026-12-25) · **Next:** the first 🔜 row below
+> **Current:** `V0.13.36` (2026-12-25) · **Next:** the first 🔜 row below
 
 > **Theme:** A person, a team or a company connects the AI they already pay for, sees what leaves and what it costs, and gets the same CAIRN from every one of them · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -61,7 +61,7 @@
 | **V0.13.33** | 🧪 2026-12-25 | DL. GPT | 🔧 | GPT: answers in a shape | Use its structured output where CAIRN needs JSON: choosing a tool and ranking passages. Narrowed: proposals are tool calls | Both parse without a repair step |
 | **V0.13.34** | 🧪 2026-12-25 | DL. GPT | 🔧 | GPT: pictures | Send pictures of the kinds it reads. Narrowed: PDF pages wait for V0.13.41 | A diagram is described and another kind is refused with its name |
 | **V0.13.35** | 🧪 2026-12-25 | DL. GPT | 🔧 | GPT: reused prompt parts | Keep the stable start first and record cached tokens | Usage shows them |
-| **V0.13.36** | 🔜 | DL. GPT | 🔧 | GPT: streaming | Read its events for text and tool calls | Words appear at once and a cut stream ends cleanly |
+| **V0.13.36** | 🧪 2026-12-25 | DL. GPT | 🔧 | GPT: streaming | Read its events. Narrowed: the chat shows an answer when it is whole, for every provider | A long reply is not lost to a silent connection and a cut stream ends cleanly |
 | **V0.13.37** | 🔜 | DL. GPT | 🔧 | GPT: refusals and filters | Show a refusal or a filtered answer as what it is | Neither is an empty bubble |
 | **V0.13.38** | 🔜 | DL. GPT | 🔧 | GPT: limits | Read its limit headers and pace a run to them | Indexing never uses up what chat needs |
 | **V0.13.39** | 🔜 | DL. GPT | 🔧 | GPT: organization and project | Send them when a key needs them | Such a key works with one more field |
