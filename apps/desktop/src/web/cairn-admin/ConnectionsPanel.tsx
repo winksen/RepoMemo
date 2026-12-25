@@ -34,12 +34,13 @@ interface Draft {
   baseUrl: string;
   apiKey: string;
   keyWorkspace: string;
+  keyEndsOn: string;
   enabled: boolean;
   acknowledged: boolean;
   hadKey: boolean;
 }
 
-const BLANK: Draft = { id: null, version: null, kind: "ollama", name: "", baseUrl: "", apiKey: "", keyWorkspace: "", enabled: true, acknowledged: false, hadKey: false };
+const BLANK: Draft = { id: null, version: null, kind: "ollama", name: "", baseUrl: "", apiKey: "", keyWorkspace: "", keyEndsOn: "", enabled: true, acknowledged: false, hadKey: false };
 
 /** The provider the dialog shows for a draft: a listed one by its address, any other by its kind. */
 function providerOf(draft: Draft): string {
@@ -90,7 +91,7 @@ export function ConnectionsPanel({ accessToken, canChange }: { accessToken: stri
     if (!draft) return;
     setIsBusy(true);
     try {
-      const body = { kind: draft.kind, name: draft.name, base_url: draft.baseUrl || undefined, api_key: draft.apiKey ? draft.apiKey : undefined, key_workspace: draft.keyWorkspace, enabled: draft.enabled, cloud_content_acknowledged: draft.acknowledged };
+      const body = { kind: draft.kind, name: draft.name, base_url: draft.baseUrl || undefined, api_key: draft.apiKey ? draft.apiKey : undefined, key_workspace: draft.keyWorkspace, key_ends_on: draft.keyEndsOn, enabled: draft.enabled, cloud_content_acknowledged: draft.acknowledged };
       if (draft.id) await updateCairnConnection(accessToken, draft.id, { ...body, expected_version: draft.version ?? 0 });
       else await createCairnConnection(accessToken, body);
       showToast("success", draft.id ? `${draft.name} was saved.` : `${draft.name} was added.`);
@@ -136,11 +137,11 @@ export function ConnectionsPanel({ accessToken, canChange }: { accessToken: stri
         <td>{providerAt(connection.kind, connection.base_url)?.name ?? "Other (OpenAI-compatible)"}</td>
         <td><code>{connection.base_url}</code></td>
         <td><Badge icon={connection.locality === "cloud" ? <Cloud size={ICON_SIZE.sm} /> : <HardDrives size={ICON_SIZE.sm} />}>{connection.locality === "cloud" ? "Cloud" : "Local"}</Badge></td>
-        <td>{connection.has_key ? "Set" : <span className="shared-muted-copy">None</span>}</td>
+        <td>{connection.has_key ? <>Set{connection.key_ends_on ? <small className="shared-muted-copy"> · ends {connection.key_ends_on}</small> : null}</> : <span className="shared-muted-copy">None</span>}</td>
         <td>{connection.enabled ? "On" : <span className="shared-muted-copy">Off</span>}{connection.locality === "cloud" && !connection.cloud_acknowledged_at ? <small className="shared-muted-copy"> · not confirmed</small> : null}</td>
         <td>{canChange ? <ActionMenu items={[
           { label: "Test connection", icon: <Plugs size={ICON_SIZE.sm} />, onSelect: () => void test(connection) },
-          { label: "Edit", icon: <PencilSimple size={ICON_SIZE.sm} />, onSelect: () => setDraft({ id: connection.id, version: connection.version, kind: connection.kind, name: connection.name, baseUrl: connection.base_url, apiKey: "", keyWorkspace: connection.key_workspace ?? "", enabled: connection.enabled, acknowledged: Boolean(connection.cloud_acknowledged_at), hadKey: connection.has_key }) },
+          { label: "Edit", icon: <PencilSimple size={ICON_SIZE.sm} />, onSelect: () => setDraft({ id: connection.id, version: connection.version, kind: connection.kind, name: connection.name, baseUrl: connection.base_url, apiKey: "", keyWorkspace: connection.key_workspace ?? "", keyEndsOn: connection.key_ends_on ?? "", enabled: connection.enabled, acknowledged: Boolean(connection.cloud_acknowledged_at), hadKey: connection.has_key }) },
           ...(connection.locality === "cloud" ? [connection.cloud_acknowledged_at
             ? { label: "Withdraw cloud confirmation", icon: <Cloud size={ICON_SIZE.sm} />, onSelect: () => void acknowledge(connection, false), destructive: true }
             : { label: "Confirm cloud use", icon: <Cloud size={ICON_SIZE.sm} />, onSelect: () => void acknowledge(connection, true) }] : []),
@@ -155,6 +156,7 @@ export function ConnectionsPanel({ accessToken, canChange }: { accessToken: stri
         {asksAddress(draft) ? <Field hint={addressHint(draft)} label="Address"><Input autoComplete="off" onChange={(event) => setDraft({ ...draft, baseUrl: event.target.value })} value={draft.baseUrl} /></Field> : null}
         <Field hint={<KeyHint draft={draft} />} label="API key"><Input autoComplete="off" onChange={(event) => setDraft({ ...draft, apiKey: event.target.value })} type="password" value={draft.apiKey} /></Field>
         {account ? <Field hint={account.hint} label={account.label}><Input autoComplete="off" onChange={(event) => setDraft({ ...draft, keyWorkspace: event.target.value })} value={draft.keyWorkspace} /></Field> : null}
+        {draft.apiKey || draft.hadKey ? <Field hint="Optional. System administration reminds you a week before." label="The key ends on"><Input onChange={(event) => setDraft({ ...draft, keyEndsOn: event.target.value })} type="date" value={draft.keyEndsOn} /></Field> : null}
         <Checkbox checked={draft.enabled} label="On" onCheckedChange={(enabled) => setDraft({ ...draft, enabled })} />
         {cloud ? <Checkbox checked={draft.acknowledged} description={providerAt(draft.kind, draft.baseUrl)?.caution ?? "Needed before a connection at this address can be on."} label="What CAIRN sends to this address leaves my network" onCheckedChange={(acknowledged) => setDraft({ ...draft, acknowledged })} /> : null}
       </> : null}

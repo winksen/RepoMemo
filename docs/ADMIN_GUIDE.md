@@ -32,6 +32,8 @@ Who decides what about CAIRN, in four tiers. A lower tier can only be **stricter
 | **The workspace** | Its administrators | Which of the organization's models it offers and its default, stricter guardrails, the folders closed to CAIRN, its embedding and vision model, its own abilities and which of the organization's it keeps on, its greeting and starter questions |
 | **The person** | Anyone who may use AI | The model of a chat (from the list offered), their preferences, their personal memory |
 
+**Keys of connections.** A connection can hold the day its key ends (V0.13.67). System administration then says so under *Needs attention* from a week before, and also when a provider refuses a key; both are looked at once a day.
+
 **The administration page** (`/cairn/admin/{section}`; the rail's *Administration* tab): *Overview*, *Models* (connections and models), *Organizations* (an organization's settings), *Abilities*, *Memory* (cards, playbooks and routines of the workspaces, in figures), *Usage* (runs, tokens, failures and fallbacks over 7 or 30 days, in figures, never a message or a person; a group of fewer than five people shows only its size) and *History* (every change, with who and the values before and after; the same events are in System › Audit). Owners and admins of an organization see only their own organizations, and the History matches events by the organization's and its workspaces' ids.
 
 ### Use Claude, GPT, Gemini, Kimi or another cloud provider

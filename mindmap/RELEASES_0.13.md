@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.13 (any AI provider)
 
-> **Current:** `V0.13.66` (2026-12-25) · **Next:** the first 🔜 row below
+> **Current:** `V0.13.67` (2026-12-25) · **Next:** the first 🔜 row below
 
 > **Theme:** A person, a team or a company connects the AI they already pay for, sees what leaves and what it costs, and gets the same CAIRN from every one of them · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -94,7 +94,7 @@
 | **V0.13.64** | 🧪 2026-12-25 | DS. Embeddings, reranking and speech | 🔧 | Shorter vectors | Offer fewer dimensions where a model supports them | Memory falls, and changing it makes the vectors again |
 | **V0.13.65** | 🧪 2026-12-25 | DS. Embeddings, reranking and speech | ✨ | Rerankers from providers | Use the reranking endpoint of Cohere, Voyage or Jina when a workspace chose such a model | The order comes from it, and the text model is asked when it fails |
 | **V0.13.66** | 🧪 2026-12-25 | DT. Keys | ✨ | Your own key | Let a person add their own key when the server allows it | Their questions use it, nobody else's do, no administrator can read it, and it goes with the account |
-| **V0.13.67** | 🔜 | DT. Keys | 🔧 | Keys that end | Remind before the end date of a key, and tell an administrator once when a provider refuses one | The reminder comes a week early, and a refused key is one notice and not one per run |
+| **V0.13.67** | 🧪 2026-12-25 | DT. Keys | 🔧 | Keys that end | Remind before the end date of a key, and tell an administrator once when a provider refuses one | The reminder comes a week early, and a refused key is one notice and not one per run |
 | **V0.13.68** | 🔜 | DU. What leaves, and who decides | 🔧 | Where this goes, before asking | Show the provider and whether it is local or cloud beside the question box | A person never has to open settings to know |
 | **V0.13.69** | 🔜 | DU. What leaves, and who decides | ✨ | See what was sent | Show what a run sent to the model, step by step, to the person who asked | The view is the text after masking |
 | **V0.13.70** | 🔜 | DU. What leaves, and who decides | ✨ | Where a workspace may send | Choose any provider, local only or none for a workspace, and whether guests may use a cloud model | The server refuses the rest, whatever a client asks, and the strictest rule counts |

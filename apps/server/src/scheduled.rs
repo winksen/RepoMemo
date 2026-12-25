@@ -17,7 +17,7 @@ static RUNS: Mutex<BTreeMap<&'static str, (DateTime<Utc>, String)>> = Mutex::new
 pub(crate) const REPOSITORIES: &str = "Look for new commits";
 pub(crate) const CONNECTORS: &str = "Sync trackers";
 pub(crate) const NEWER_VERSION: &str = "Look for a newer version";
-pub(crate) const MODELS: &str = "Compare the models in use with what is offered";
+pub(crate) const MODELS: &str = "Check the models in use and their keys";
 
 /// Notes that a piece of scheduled work ended, and how.
 pub(crate) fn ended(name: &'static str, result: impl Into<String>) {
@@ -104,7 +104,7 @@ pub(crate) fn list(state: &AppState) -> Vec<ScheduledWork> {
         (REPOSITORIES, polling),
         (CONNECTORS, polling),
         (NEWER_VERSION, day),
-        (MODELS, on(crate::model_watch::WEEK.as_secs())),
+        (MODELS, on(crate::model_watch::EVERY.as_secs())),
     ] {
         let run = runs.get(name);
         let result = run.map_or_else(

@@ -31,6 +31,9 @@ pub(crate) struct ConnectionRequest {
     /// The workspace a key for a whole organization is used in (V0.13.27): empty text removes it, none keeps it.
     #[serde(default)]
     key_workspace: Option<String>,
+    /// The day the key ends, as `YYYY-MM-DD` (V0.13.67): empty text removes it, none keeps it.
+    #[serde(default)]
+    key_ends_on: Option<String>,
     #[serde(default = "enabled_by_default")]
     enabled: bool,
     /// The administrator confirms that what CAIRN sends to this address leaves the device and the private network.
@@ -109,6 +112,7 @@ pub(crate) async fn create_connection(
     } else {
         created
     };
+    let created = with_key_end(&state, created, request.key_ends_on.as_deref()).await?;
     audit(
         &state,
         &subject,
@@ -198,6 +202,7 @@ pub(crate) async fn update_connection(
     } else {
         saved
     };
+    let saved = with_key_end(&state, saved, request.key_ends_on.as_deref()).await?;
     let mut changes = Vec::new();
     if existing.name != saved.name {
         changes.push(format!("name from {} to {}", existing.name, saved.name));
@@ -351,6 +356,21 @@ pub(crate) async fn test_connection(
         connection_id: id,
         report,
     }))
+}
+
+async fn with_key_end(
+    state: &AppState,
+    connection: CairnConnection,
+    day: Option<&str>,
+) -> Result<CairnConnection, ApiError> {
+    match day {
+        Some(day) if day.trim() != connection.key_ends_on.as_deref().unwrap_or_default() => state
+            .storage
+            .set_cairn_connection_key_end(&connection.id, day)
+            .await
+            .map_err(map_storage_error),
+        _ => Ok(connection),
+    }
 }
 
 fn locality(cloud: bool) -> &'static str {

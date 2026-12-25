@@ -1,4 +1,4 @@
-//! Whether the models in use are still offered (V0.13.9). Once a week each connection that is on is asked for its model list, with its
+//! Whether the models in use are still offered (V0.13.9), and the keys still taken (V0.13.67). Once a day each connection that is on is asked for its model list, with its
 //! key and nothing else; a catalog model the list no longer has is named under *Needs attention*, before a question finds out.
 //! shortcut: what is new is not compared, since the last list is not kept; keep it when somebody asks what was added.
 
@@ -9,7 +9,9 @@ use std::{
 
 use crate::{scheduled, AppState};
 
-pub(crate) const WEEK: Duration = Duration::from_secs(7 * 24 * 3600);
+pub(crate) const EVERY: Duration = Duration::from_secs(24 * 3600);
+/// How long before a key ends somebody is reminded.
+const REMINDER_DAYS: i64 = 7;
 /// A server that has just started has other work.
 const FIRST: Duration = Duration::from_secs(10 * 60);
 
@@ -26,12 +28,12 @@ pub(crate) fn start(state: AppState) -> tokio::task::JoinHandle<()> {
         loop {
             match missing(&state).await {
                 Ok(found) => {
-                    scheduled::ended(scheduled::MODELS, format!("{} no longer offered", found.len()));
+                    scheduled::ended(scheduled::MODELS, format!("{} to look at", found.len()));
                     *MISSING.lock().unwrap_or_else(PoisonError::into_inner) = found;
                 }
                 Err(error) => tracing::warn!(%error, "The model lists could not be compared"),
             }
-            tokio::time::sleep(WEEK).await;
+            tokio::time::sleep(EVERY).await;
         }
     })
 }
@@ -44,12 +46,21 @@ async fn missing(state: &AppState) -> anyhow::Result<Vec<String>> {
         }
         let models = state.storage.list_cairn_models(Some(&connection.id)).await?;
         let key = state.storage.cairn_connection_key(&connection.id).await?;
+        let today = chrono::Utc::now().date_naive();
+        found.extend(key_end(&connection.name, connection.key_ends_on.as_deref(), today));
         // One that cannot be reached, or that lists nothing, says nothing about its models.
         let address = Some(connection.base_url.as_str());
         let workspace = connection.key_workspace.as_deref();
         let Ok(listed) =
             repomemo_ai::list_connection_models(&connection.kind, address, key.as_deref(), workspace).await
         else {
+            let report = repomemo_ai::probe_connection(&connection.kind, address, key.as_deref(), workspace).await;
+            if report.is_ok_and(|report| report.key_accepted == Some(false)) {
+                found.push(format!(
+                    "{} refuses its key. Its models do not answer until another is entered.",
+                    connection.name
+                ));
+            }
             continue;
         };
         let offered: Vec<&str> = listed.iter().map(|model| model.id.as_str()).collect();
@@ -67,6 +78,18 @@ async fn missing(state: &AppState) -> anyhow::Result<Vec<String>> {
     Ok(found)
 }
 
+/// What to say about the day a key ends: nothing until a week before.
+fn key_end(name: &str, day: Option<&str>, today: chrono::NaiveDate) -> Option<String> {
+    let day = chrono::NaiveDate::parse_from_str(day?, "%Y-%m-%d").ok()?;
+    match (day - today).num_days() {
+        left if left > REMINDER_DAYS => None,
+        left if left < 0 => Some(format!(
+            "The key of {name} ended on {day}. Enter another and its new day."
+        )),
+        _ => Some(format!("The key of {name} ends on {day}. Enter another before then.")),
+    }
+}
+
 /// Gemini lists `models/<id>` and Ollama `<id>:latest` for what is asked for as `<id>`.
 fn is_offered(listed: &[&str], model: &str) -> bool {
     listed.is_empty()
@@ -77,7 +100,20 @@ fn is_offered(listed: &[&str], model: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::is_offered;
+    use super::{is_offered, key_end};
+
+    #[test]
+    fn a_key_is_spoken_of_from_a_week_before_its_end() {
+        let today = chrono::NaiveDate::from_ymd_opt(2027, 1, 10).unwrap();
+        assert_eq!(key_end("Claude", None, today), None);
+        assert_eq!(key_end("Claude", Some("2027-01-18"), today), None);
+        assert!(key_end("Claude", Some("2027-01-17"), today)
+            .unwrap()
+            .contains("ends on"));
+        assert!(key_end("Claude", Some("2027-01-09"), today)
+            .unwrap()
+            .contains("ended on"));
+    }
 
     #[test]
     fn a_model_is_offered_under_the_names_servers_give_it() {

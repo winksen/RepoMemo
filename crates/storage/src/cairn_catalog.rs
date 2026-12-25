@@ -26,6 +26,8 @@ pub struct CairnConnection {
     pub has_key: bool,
     /// The workspace of a key made for a whole organization (V0.13.27); not a secret.
     pub key_workspace: Option<String>,
+    /// The day its key ends, as `YYYY-MM-DD` (V0.13.67).
+    pub key_ends_on: Option<String>,
     /// `local` or `cloud`: where the model server runs, so what may be sent to it.
     pub locality: String,
     pub enabled: bool,
@@ -137,6 +139,7 @@ fn connection_from(row: &db::DbRow) -> Result<CairnConnection, sqlx::Error> {
         base_url: row.get("base_url")?,
         has_key: row.get::<Option<String>>("api_key_sealed")?.is_some(),
         key_workspace: row.get("key_workspace")?,
+        key_ends_on: row.get("key_ends_on")?,
         locality: row.get("locality")?,
         enabled: row.get::<i64>("enabled")? != 0,
         cloud_acknowledged_at: row.get("cloud_acknowledged_at")?,
@@ -382,6 +385,21 @@ impl StorageEngine {
         } else {
             CairnSaved::Saved(current)
         })
+    }
+
+    /// The day the connection's key ends; an empty text removes it.
+    pub async fn set_cairn_connection_key_end(&self, id: &str, day: &str) -> Result<CairnConnection> {
+        let day = Some(day.trim()).filter(|day| !day.is_empty());
+        if day.is_some_and(|day| chrono::NaiveDate::parse_from_str(day, "%Y-%m-%d").is_err()) {
+            repomemo_domain::bail_invalid!("Write the day the key ends as YYYY-MM-DD.");
+        }
+        self.db
+            .write("UPDATE cairn_connections SET key_ends_on = ?1 WHERE id = ?2")
+            .bind(day)
+            .bind(id)
+            .execute()
+            .await?;
+        self.get_cairn_connection(id).await
     }
 
     /// Records that an administrator accepted that a cloud connection's models receive what CAIRN sends them.
