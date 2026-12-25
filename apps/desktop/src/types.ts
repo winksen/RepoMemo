@@ -540,6 +540,8 @@ export interface OfferedModel {
   id: string;
   name: string;
   locality: "local" | "cloud";
+  /** The connection it is on, as the administrators named it (V0.13.68). */
+  provider?: string;
   /** It takes tools, so CAIRN can work in a loop with it. */
   agent: boolean;
   default: boolean;

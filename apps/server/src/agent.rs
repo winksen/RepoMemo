@@ -61,6 +61,8 @@ pub(crate) struct OfferedModel {
     name: String,
     /// `local` or `cloud`.
     locality: String,
+    /// The connection it is on, as the administrators named it (V0.13.68).
+    provider: String,
     /// It takes tools, so CAIRN can work in a loop with it.
     agent: bool,
     default: bool,
@@ -250,6 +252,7 @@ async fn offered_models(
             agent: model.tool_mode != "none",
             evaluation: offered_evaluation(model.evaluation.as_ref()),
             locality: connection.locality,
+            provider: connection.name,
             name: model.display_name,
             id,
         });

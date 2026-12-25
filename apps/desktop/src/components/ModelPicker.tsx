@@ -11,9 +11,14 @@ export function toolChoiceNote(evaluation: OfferedEvaluation | CairnEvaluation |
   return evaluation.passed ? score : `${score} · did not pass`;
 }
 
+/** Where a question goes (V0.13.68): out of the network and to whom, or nowhere. */
+export function whereItGoes(model: OfferedModel): string {
+  return model.locality === "cloud" ? `Cloud${model.provider ? `: ${model.provider}` : ""}` : "Local";
+}
+
 /** What a model is called in the picker: its name, where it runs, that CAIRN can work with it as an agent when it takes tools, and its score. */
 export function modelLabel(model: OfferedModel): string {
-  return `${model.name} · ${model.locality === "cloud" ? "Cloud" : "Local"}${model.agent ? " · Agent" : ""} · ${toolChoiceNote(model.evaluation)}`;
+  return `${model.name} · ${whereItGoes(model)}${model.agent ? " · Agent" : ""} · ${toolChoiceNote(model.evaluation)}`;
 }
 
 /**

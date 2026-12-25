@@ -23,7 +23,7 @@ import { useTemplate } from "../web/workspace/data";
 import { orderCapabilities } from "../web/templateAssistant";
 import { CairnIcon } from "./CairnIcon";
 import { GeneratedLabel } from "./GeneratedLabel";
-import { ModelPicker } from "./ModelPicker";
+import { ModelPicker, whereItGoes } from "./ModelPicker";
 import { ChatOptions } from "./ChatOptions";
 import { ActionMenu } from "./ui/action-menu";
 import { Button } from "./ui/button";
@@ -762,7 +762,7 @@ export function AssistantPanel({ accessToken, composerHeader, hideChatList = fal
         </div>
         <div className="shared-assistant-footer">
           <p className="shared-ai-generated-note">{AI_CAN_BE_WRONG}</p>
-          <div className="shared-assistant-model">{usage}{budgetNote(capabilities?.budget)}{capabilities?.models && capabilities.models.length > 1 ? <ModelPicker models={capabilities.models} onChange={setChatModelId} selected={chatModelId} /> : <p>{capabilities ? (capabilities.provider_name ? `Model: ${capabilities.model ?? "provider default"} · ${capabilities.provider_name}` : "No AI provider: file lookup and search only") : ""}</p>}</div>
+          <div className="shared-assistant-model">{usage}{budgetNote(capabilities?.budget)}{capabilities?.models && capabilities.models.length > 1 ? <ModelPicker models={capabilities.models} onChange={setChatModelId} selected={chatModelId} /> : <p>{capabilities ? (capabilities.provider_name ? `Model: ${capabilities.model ?? "provider default"} · ${capabilities.models?.length === 1 ? whereItGoes(capabilities.models[0]) : capabilities.provider_name}` : "No AI provider: file lookup and search only") : ""}</p>}</div>
         </div>
       </form> : <form className="shared-assistant-composer" onSubmit={submit} {...composerDrop.props}>
         {composerDrop.dragging ? <DropHint>Drop to attach files</DropHint> : null}
