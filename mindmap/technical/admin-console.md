@@ -130,6 +130,7 @@ flowchart LR
 | `embeddings rebuild <workspace>` | **yes** | removes the workspace's vectors (`StorageEngine::clear_workspace_embeddings`) and queues the embedding pass; the dry run reports the passages, the model and the provider calls against the daily allowance, and a pass already running is a `409` (system administrators) |
 | `ai list` | no | V0.13.84: the connections and models of the catalog, without keys; `ai` alone runs it |
 | `ai test <connection>` | no | V0.13.84: `POST /v1/cairn/connections/{id}/test`, by the connection's id or name (system administrators) |
+| `ai check` | **yes** | V0.13.87: tests every connection and model that is on, one after the other, and gives a table of what works; it fills in what a test of a model fills in (system administrators) |
 
 A *workspace* or *repository* is given by its id or by its name when only one has it; two with the same name are refused with their ids.
 

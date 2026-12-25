@@ -1,6 +1,6 @@
 {
   "name": "repomemo",
-  "version": "0.13.86",
+  "version": "0.13.87",
   "private": true,
   "description": "Local-first technical memory workspace for teams.",
   "workspaces": [
@@ -31,6 +31,7 @@
     "a11y:check": "node scripts/check-accessibility.mjs",
     "migrations:check": "node scripts/check-migrations.mjs",
     "migrations:test": "node --test scripts/check-migrations.test.mjs",
+    "providers:reads": "node scripts/check-provider-reads.mjs",
     "docs:check": "node scripts/check-docs.mjs",
     "security:scan": "node scripts/security-scan.mjs",
     "routes:check": "node scripts/check-routes.mjs",

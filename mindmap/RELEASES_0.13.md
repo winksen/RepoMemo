@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.13 (any AI provider)
 
-> **Current:** `V0.13.86` (2026-12-25) · **Next:** the first 🔜 row below
+> **Current:** `V0.13.87` (2026-12-25) · **Next:** the first 🔜 row below
 
 > **Theme:** A person, a team or a company connects the AI they already pay for, sees what leaves and what it costs, and gets the same CAIRN from every one of them · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -114,7 +114,7 @@
 | **V0.13.84** | 🧪 2026-12-25 | DX. Set up in minutes | 🔧 | Setup from files and the console | Declare connections and models in a file, and list and test them from the console | A container starts ready, and a server without a browser is set up |
 | **V0.13.85** | 🧪 2026-12-25 | DX. Set up in minutes | 📘 | A page for each provider | Write how to get a key, connect, choose a model, what leaves and the two usual causes of each error | Each provider of the list has its part, and an error says where to read |
 | **V0.13.86** | 🧪 2026-12-25 | DY. Proven | 🔧 | Contract test for adapters | Run one set of conversations against every adapter: text, tools, refused, cut, limited, slow, broken and endless | A new adapter is done when it passes, with no key and no network |
-| **V0.13.87** | 🔜 | DY. Proven | 🔧 | Check by hand before a release | Give one command that tries every configured connection and writes the result, and a check for documentation pages read more than three months ago | The release evidence includes it |
+| **V0.13.87** | 🧪 2026-12-25 | DY. Proven | 🔧 | Check by hand before a release | Give one command that tries every configured connection and writes the result, and a check for documentation pages read more than three months ago | The release evidence includes it |
 | **V0.13.88** | 🔜 | DZ. Closing | 📘 | Guides show every provider | Update the user, admin and CAIRN guides, the mindmaps and the roadmap | A search for *Ollama* in the guides finds the others beside it |
 | **V0.13.89** | 🔜 | DZ. Closing | 📘 | Security review of 0.13 | Review keys, addresses, masking, rules and prompts from files | Every finding is fixed or has a row |
 | **V0.13.90** | 🔜 | DZ. Closing | 📘 | Walkthrough of 0.13 | With real keys: connect Claude, GPT, Gemini, Kimi, OpenRouter and Ollama as one person, as a team and as a company, and run CAIRN's evaluation on each | Each step has a pass or a note |

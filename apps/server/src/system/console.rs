@@ -98,6 +98,7 @@ const COMMANDS: &[CommandSpec] = &[
     CommandSpec { name: "embeddings rebuild", usage: "embeddings rebuild <workspace> --yes", summary: "Removes a workspace's stored vectors and embeds every passage again with its embedding provider, in the background (system administrators).", changes: true, arguments: 1, flags: &[] },
     CommandSpec { name: "ai list", usage: "ai list", summary: "The AI connections and their models, without keys.", changes: false, arguments: 0, flags: &[] },
     CommandSpec { name: "ai test", usage: "ai test <connection>", summary: "Reaches the server of a connection and tries its key; no text of a workspace is sent (system administrators).", changes: false, arguments: 1, flags: &[] },
+    CommandSpec { name: "ai check", usage: "ai check --yes", summary: "Tries every connection and model that is on, with questions of its own, and says which work; a cloud bills them (system administrators).", changes: true, arguments: 0, flags: &[] },
 ];
 
 /// The kinds of work that can be paused, with their setting.
@@ -1916,6 +1917,69 @@ async fn execute(
                 format!("{}: {}", connection.name, shown(&tested["message"])),
                 View::Text,
                 tested,
+            ))
+        }
+
+        "ai check" => {
+            super::require_full_system_admin(subject)?;
+            let connections = state.storage.list_cairn_connections().await.map_err(map_storage_error)?;
+            let models = state.storage.list_cairn_models(None).await.map_err(map_storage_error)?;
+            let on = |id: &str| connections.iter().any(|known| known.enabled && known.id == id);
+            let models = models
+                .into_iter()
+                .filter(|model| model.enabled && on(&model.connection_id))
+                .collect::<Vec<_>>();
+            let connections = connections
+                .iter()
+                .filter(|connection| connection.enabled)
+                .collect::<Vec<_>>();
+            if !line.yes {
+                return Ok(dry_run(
+                    spec,
+                    format!(
+                        "Would try {} connection(s) and {} model(s) with short questions of its own.",
+                        connections.len(),
+                        models.len()
+                    ),
+                ));
+            }
+            let mut rows = Vec::new();
+            for connection in connections {
+                let id = Path(connection.id.clone());
+                let tested =
+                    crate::cairn_connections::test_connection(subject.clone(), State(state.clone()), id).await;
+                let (works, message) = match tested {
+                    Ok(Json(tested)) => {
+                        let tested = to_json(tested)?;
+                        let works = tested["reachable"] == true && tested["key_accepted"] != false;
+                        (works, shown(&tested["message"]))
+                    }
+                    Err(error) => (false, error.message),
+                };
+                rows.push(json!({ "connection": connection.name, "model": "", "works": works, "message": message }));
+                for model in models.iter().filter(|model| model.connection_id == connection.id) {
+                    let id = Path(model.id.clone());
+                    let tested = crate::cairn_models::test_model(subject.clone(), State(state.clone()), id).await;
+                    let (works, message) = match tested {
+                        Ok(Json(tested)) => {
+                            let tested = to_json(tested)?;
+                            (tested["success"] == true, shown(&tested["message"]))
+                        }
+                        Err(error) => (false, error.message),
+                    };
+                    rows.push(json!({
+                        "connection": connection.name, "model": model.model_id, "works": works, "message": message,
+                    }));
+                }
+            }
+            let failed = rows.iter().filter(|row| row["works"] == false).count();
+            Ok(applied(
+                spec,
+                format!("Tried {}: {failed} did not work.", rows.len()),
+                View::Table {
+                    columns: &["connection", "model", "works", "message"],
+                },
+                Value::Array(rows),
             ))
         }
 

@@ -309,6 +309,12 @@ For a container, or a server without a browser, name a JSON file with [`REPOMEMO
 - An organization then turns the models on, under **CAIRN administration › Organizations**.
 - In the console, `ai list` shows what there is and `ai test <connection>` tries one.
 
+## Checking all of them before a release
+
+`npm run console -- ai check --yes --json > ai-check.json` tries every connection and model that is on, with short questions of its own,
+and keeps the answer. No text of a workspace is sent, and a cloud bills a few hundred tokens for each model. `npm run providers:reads`
+lists the providers whose terms were read more than three months ago: read them again and change `crates/ai/providers.json`.
+
 ## When it does not work
 
 | What you see | What to look at |
