@@ -298,7 +298,7 @@ async fn the_scripted_cases_pass_and_meet_the_thresholds() {
                     organization_instructions: None,
                     knowledge_workspace: None,
                     style: None,
-                    fallback: None,
+                    fallbacks: Vec::new(),
                     effort: None,
                     can_write: case.role.as_deref() != Some("viewer"),
                     user_id: String::new(),

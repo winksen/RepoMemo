@@ -887,7 +887,7 @@ Test fills the tools and the context size from the server. Correct them here whe
 
 ### Fallback model
 
-Answers when this model times out, answers with a server error or is rate limited, once for the run. A local model never falls back to a cloud one.
+Answers when this model times out, answers with a server error, is rate limited or has no credit left, for the rest of the run. If it fails too, its own fallback answers, three at most (V0.13.60). The answer says which model wrote it. A local model never falls back to a cloud one.
 
 ### Organization instructions for CAIRN
 

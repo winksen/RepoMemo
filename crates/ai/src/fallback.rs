@@ -1,9 +1,9 @@
 //! A model with a fallback (V0.9.80): when the model times out, answers with a server error or is rate limited, the fallback answers
-//! instead, once for the run and from then on. A refusal that would repeat (a rejected key, a wrong model name) is not retried:
+//! instead, from then on for the run, and that one's own fallback after it. A refusal that would repeat (a rejected key, a wrong model name) is not retried:
 //! another model would not fix it, and hiding it would leave the administrator without the message. Only chat is covered, which is
 //! what CAIRN's loop uses; every other call goes to the model itself.
 
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
 
 use anyhow::Result;
@@ -34,55 +34,67 @@ fn reason_of(error: &anyhow::Error) -> String {
     }
 }
 
-/// A provider that falls back to a second one. `P` is the model, `F` the fallback.
+/// A provider that falls back to others, in their order (V0.13.60). `P` is the model, `F` the fallbacks.
 pub struct FallbackProvider<P, F> {
     primary: P,
-    fallback: Option<F>,
-    /// Set once the fallback answered: the rest of the run goes to it, so a model that is down is not waited for at every step.
-    switched: AtomicBool,
+    fallbacks: Vec<F>,
+    /// Which answers now: 0 is the model, 1 its first fallback. It only moves on, so a model that is down is not waited for at every step.
+    at: AtomicUsize,
     reason: Mutex<Option<String>>,
 }
 
 impl<P: AiProvider, F: AiProvider> FallbackProvider<P, F> {
-    pub fn new(primary: P, fallback: Option<F>) -> Self {
+    pub fn new(primary: P, fallbacks: Vec<F>) -> Self {
         Self {
             primary,
-            fallback,
-            switched: AtomicBool::new(false),
+            fallbacks,
+            at: AtomicUsize::new(0),
             reason: Mutex::new(None),
         }
     }
 
-    /// Whether the fallback answered.
-    pub fn used_fallback(&self) -> bool {
-        self.switched.load(Ordering::SeqCst)
+    /// Which fallback answered, counted from 0; none while the model itself does.
+    pub fn used_fallback(&self) -> Option<usize> {
+        self.at.load(Ordering::SeqCst).checked_sub(1)
     }
 
-    /// Why the model did not answer, when the fallback did: `timed out`, `was rate limited` or `answered with a server error`.
+    /// Why the model did not answer, when a fallback did: `timed out`, `was rate limited` or `answered with a server error`.
     pub fn fallback_reason(&self) -> Option<String> {
         self.reason.lock().ok().and_then(|reason| reason.clone())
+    }
+
+    async fn ask(&self, at: usize, request: ChatRequest) -> Result<ChatResponse> {
+        match at.checked_sub(1) {
+            Some(index) => self.fallbacks[index].chat(request).await,
+            None => self.primary.chat(request).await,
+        }
     }
 }
 
 impl<P: AiProvider, F: AiProvider> AiProvider for FallbackProvider<P, F> {
     async fn chat(&self, request: ChatRequest) -> Result<ChatResponse> {
-        let Some(fallback) = &self.fallback else {
-            return self.primary.chat(request).await;
-        };
-        if self.switched.load(Ordering::SeqCst) {
-            return fallback.chat(request).await;
-        }
-        match self.primary.chat(request.clone()).await {
-            Err(error) if is_fallback_error(&error) => {
-                tracing::warn!(error = %error, "A model did not answer; its fallback answers instead");
-                let answered = fallback.chat(request).await?;
-                self.switched.store(true, Ordering::SeqCst);
-                if let Ok(mut reason) = self.reason.lock() {
-                    *reason = Some(reason_of(&error));
+        let first = self.at.load(Ordering::SeqCst);
+        let mut at = first;
+        let mut why = None;
+        loop {
+            match self.ask(at, request.clone()).await {
+                Err(error) if at < self.fallbacks.len() && is_fallback_error(&error) => {
+                    tracing::warn!(error = %error, "A model did not answer; its fallback is asked instead");
+                    why.get_or_insert_with(|| reason_of(&error));
+                    at += 1;
                 }
-                Ok(answered)
+                Err(error) => return Err(error),
+                Ok(answered) => {
+                    // The reason told is why the model itself did not answer.
+                    if first == 0 && at > 0 {
+                        if let Ok(mut reason) = self.reason.lock() {
+                            *reason = why;
+                        }
+                    }
+                    self.at.store(at, Ordering::SeqCst);
+                    return Ok(answered);
+                }
             }
-            other => other,
         }
     }
 
@@ -115,7 +127,7 @@ impl<P: AiProvider, F: AiProvider> AiProvider for FallbackProvider<P, F> {
     }
 
     fn secrets_masked(&self) -> usize {
-        self.primary.secrets_masked() + self.fallback.as_ref().map_or(0, AiProvider::secrets_masked)
+        self.primary.secrets_masked() + self.fallbacks.iter().map(AiProvider::secrets_masked).sum::<usize>()
     }
 }
 
@@ -157,10 +169,10 @@ mod tests {
             ChatResponse::text("From the fallback."),
             ChatResponse::text("Again."),
         ]);
-        let provider = FallbackProvider::new(primary, Some(fallback));
-        assert!(!provider.used_fallback());
+        let provider = FallbackProvider::new(primary, vec![fallback]);
+        assert_eq!(provider.used_fallback(), None);
         assert_eq!(provider.chat(ask()).await.unwrap().content, "From the fallback.");
-        assert!(provider.used_fallback());
+        assert_eq!(provider.used_fallback(), Some(0));
         assert_eq!(
             provider.fallback_reason().as_deref(),
             Some("answered with a server error (HTTP 503)")
@@ -168,35 +180,51 @@ mod tests {
         // The model that is down is not tried again for the same run.
         assert_eq!(provider.chat(ask()).await.unwrap().content, "Again.");
         assert_eq!(provider.primary.requests().len(), 1);
-        assert_eq!(provider.fallback.as_ref().unwrap().requests().len(), 2);
+        assert_eq!(provider.fallbacks[0].requests().len(), 2);
+    }
+
+    #[tokio::test]
+    async fn two_outages_in_a_row_still_answer_and_the_first_reason_is_told() {
+        let provider = FallbackProvider::new(
+            ScriptedProvider::with_results(vec![Err(http(429))]),
+            vec![
+                ScriptedProvider::with_results(vec![Err(http(503))]),
+                ScriptedProvider::new(vec![ChatResponse::text("From the third.")]),
+            ],
+        );
+        assert_eq!(provider.chat(ask()).await.unwrap().content, "From the third.");
+        assert_eq!(provider.used_fallback(), Some(1));
+        assert_eq!(provider.fallback_reason().as_deref(), Some("was rate limited"));
     }
 
     #[tokio::test]
     async fn a_refusal_that_would_repeat_is_not_hidden_and_a_working_model_never_needs_the_fallback() {
         let rejected = FallbackProvider::new(
             ScriptedProvider::with_results(vec![Err(http(401))]),
-            Some(ScriptedProvider::new(vec![ChatResponse::text("never asked")])),
+            vec![ScriptedProvider::new(vec![ChatResponse::text("never asked")])],
         );
         assert!(rejected.chat(ask()).await.is_err());
-        assert!(!rejected.used_fallback());
-        assert!(rejected.fallback.as_ref().unwrap().requests().is_empty());
+        assert_eq!(rejected.used_fallback(), None);
+        assert!(rejected.fallbacks[0].requests().is_empty());
 
         let working = FallbackProvider::new(
             ScriptedProvider::new(vec![ChatResponse::text("Fine.")]),
-            Some(ScriptedProvider::new(Vec::new())),
+            vec![ScriptedProvider::new(Vec::new())],
         );
         assert_eq!(working.chat(ask()).await.unwrap().content, "Fine.");
-        assert!(!working.used_fallback());
+        assert_eq!(working.used_fallback(), None);
 
         // Without a fallback the error is the model's own; a failing fallback is the error of the request.
-        let alone =
-            FallbackProvider::<_, ScriptedProvider>::new(ScriptedProvider::with_results(vec![Err(http(503))]), None);
+        let alone = FallbackProvider::<_, ScriptedProvider>::new(
+            ScriptedProvider::with_results(vec![Err(http(503))]),
+            Vec::new(),
+        );
         assert!(alone.chat(ask()).await.is_err());
         let both = FallbackProvider::new(
             ScriptedProvider::with_results(vec![Err(http(429))]),
-            Some(ScriptedProvider::with_results(vec![Err(http(500))])),
+            vec![ScriptedProvider::with_results(vec![Err(http(500))])],
         );
         assert!(both.chat(ask()).await.is_err());
-        assert!(!both.used_fallback());
+        assert_eq!(both.used_fallback(), None);
     }
 }

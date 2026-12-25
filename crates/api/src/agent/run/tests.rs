@@ -59,7 +59,7 @@ fn setup(max_steps: usize, can_write: bool) -> AgentLoopSetup {
         organization_instructions: None,
         knowledge_workspace: None,
         style: None,
-        fallback: None,
+        fallbacks: Vec::new(),
         effort: None,
         can_write,
         user_id: String::new(),

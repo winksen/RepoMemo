@@ -351,7 +351,7 @@ mod tests {
             organization_instructions: None,
             knowledge_workspace: None,
             style: None,
-            fallback: None,
+            fallbacks: Vec::new(),
             effort: None,
             can_write: true,
             user_id: String::new(),

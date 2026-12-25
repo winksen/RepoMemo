@@ -102,8 +102,8 @@ pub struct AgentLoopSetup {
     pub max_run_tokens: u64,
     /// Tools turned off for this run by name (V0.9.91): they are not offered to the model and the prompt does not describe them.
     pub disabled_tools: Vec<String>,
-    /// A second model for the run (V0.9.80): it answers when the first times out, answers with a server error or is rate limited.
-    pub fallback: Option<repomemo_domain::ProviderSettings>,
+    /// The models that answer, in their order, when the one before times out, answers with a server error or is rate limited (V0.9.80).
+    pub fallbacks: Vec<repomemo_domain::ProviderSettings>,
     /// Whether the person may change the workspace: a viewer's tool list holds no proposing tool.
     pub can_write: bool,
     /// The person the run is for: what is found in chats is theirs alone (V0.9.52).
@@ -707,16 +707,13 @@ impl RepoMemoCore {
         }
         let primary_model = settings.model.clone().unwrap_or_default();
         let provider = provider_from_settings(settings)?;
-        let fallback_model = setup
-            .fallback
-            .as_ref()
-            .and_then(|fallback| fallback.model.clone())
-            .unwrap_or_default();
-        let fallback = match setup.fallback.clone() {
-            Some(settings) => Some(provider_from_settings(settings)?),
-            None => None,
-        };
-        let provider = repomemo_ai::FallbackProvider::new(provider, fallback);
+        let fallback_models = setup
+            .fallbacks
+            .iter()
+            .map(|fallback| fallback.model.clone().unwrap_or_default())
+            .collect::<Vec<_>>();
+        let fallbacks = setup.fallbacks.iter().cloned().map(provider_from_settings);
+        let provider = repomemo_ai::FallbackProvider::new(provider, fallbacks.collect::<Result<Vec<_>>>()?);
         let mut outcome = self.loop_with(&provider, request, setup).await?;
         // Secrets replaced on the way to a model outside the network are counted, never shown (V0.9.94).
         let masked = provider.secrets_masked();
@@ -742,7 +739,8 @@ impl RepoMemoCore {
                 });
             }
         }
-        if let Some(reason) = provider.used_fallback().then(|| provider.fallback_reason()).flatten() {
+        if let Some((used, reason)) = provider.used_fallback().zip(provider.fallback_reason()) {
+            let fallback_model = &fallback_models[used];
             let said = format!("{primary_model} {reason}, so {fallback_model} answered.");
             outcome.reply.warnings.push(said.clone());
             if let Some(trace) = outcome.trace.as_mut() {

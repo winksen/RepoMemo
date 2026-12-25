@@ -109,26 +109,49 @@ pub(crate) async fn refresh_agent_defaults(storage: &repomemo_storage::StorageEn
     }
 }
 
-/// The fallback of the catalog model a provider is linked to, as provider settings for the run (V0.9.80), or none: the model has no
-/// fallback, the fallback is off or on a connection that is off, it takes tools differently from the model (the loop speaks one
-/// protocol), or it would send what a local model keeps on the network to a cloud server. The rules are checked again here because
-/// a connection's address can change after the fallback was saved.
+/// The most fallbacks one run follows.
+const MAX_FALLBACKS: usize = 3;
+
+/// The fallbacks of the catalog model a provider is linked to, as provider settings for the run (V0.9.80): its own, then that one's, and so
+/// on. The list ends before a fallback that is off or on a connection that cannot be used, that takes tools differently from the model (the
+/// loop speaks one protocol), or that would send what a local model keeps on the network to a cloud server. The rules are checked again
+/// here because a connection's address can change after the fallback was saved.
 pub(crate) async fn fallback_settings(
     state: &AppState,
     provider: &repomemo_domain::ProviderSettings,
-) -> Option<repomemo_domain::ProviderSettings> {
-    let model_id = provider.metadata.get("cairn_model_id")?.as_str()?;
-    let model = state.storage.get_cairn_model(model_id).await.ok()?;
-    let fallback = state
-        .storage
-        .get_cairn_model(model.fallback_model_id.as_deref()?)
-        .await
-        .ok()?;
+) -> Vec<repomemo_domain::ProviderSettings> {
+    let mut found = Vec::new();
+    let Some(id) = provider.metadata.get("cairn_model_id").and_then(|id| id.as_str()) else {
+        return found;
+    };
+    let Ok(model) = state.storage.get_cairn_model(id).await else {
+        return found;
+    };
+    let mut seen = vec![model.id.clone()];
+    let mut next = model.fallback_model_id.clone();
+    while let Some(id) = next.filter(|id| found.len() < MAX_FALLBACKS && !seen.contains(id)) {
+        let Some((settings, after)) = fallback_of(state, &model, &id).await else {
+            break;
+        };
+        found.push(settings);
+        seen.push(id);
+        next = after;
+    }
+    found
+}
+
+/// One fallback of a model as provider settings, and the id of the one after it.
+async fn fallback_of(
+    state: &AppState,
+    model: &CairnModel,
+    id: &str,
+) -> Option<(repomemo_domain::ProviderSettings, Option<String>)> {
+    let fallback = state.storage.get_cairn_model(id).await.ok()?;
     let own = state.storage.get_cairn_connection(&model.connection_id).await.ok()?;
     let theirs = state.storage.get_cairn_connection(&fallback.connection_id).await.ok()?;
     let usable = fallback.enabled
         && fallback.purpose == "text"
-        && theirs.enabled
+        && theirs.is_usable()
         && fallback.tool_mode == model.tool_mode
         && !(own.locality == "local" && theirs.locality != "local");
     if !usable {
@@ -136,7 +159,7 @@ pub(crate) async fn fallback_settings(
         return None;
     }
     let key = state.storage.cairn_connection_key(&theirs.id).await.ok()?;
-    Some(repomemo_domain::ProviderSettings {
+    let settings = repomemo_domain::ProviderSettings {
         id: String::new(),
         workspace_id: None,
         provider_type: theirs.kind.clone(),
@@ -153,7 +176,8 @@ pub(crate) async fn fallback_settings(
             "key_workspace": theirs.key_workspace,
         }),
         api_key: key,
-    })
+    };
+    Some((settings, fallback.fallback_model_id))
 }
 
 /// A live evaluation report, as `npm run cairn:eval` measures it (V0.9.79).

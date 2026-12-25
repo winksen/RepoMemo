@@ -443,11 +443,11 @@ pub(crate) async fn run_message(
     };
     let instructions_version = organization_instructions.as_ref().map(|(_, version)| *version);
     // The model's fallback, when it has one and may be used (V0.9.80).
-    let fallback = match provider.as_ref() {
+    let fallbacks = match provider.as_ref() {
         Some(provider) if crate::ai::cairn_mode_of(provider) == "agent" => {
             crate::cairn_models::fallback_settings(state, provider).await
         }
-        _ => None,
+        _ => Vec::new(),
     };
     // Worked out here, while the model is at hand; said only under an answer that needed more (V0.11.315).
     let tools_tip = provider
@@ -480,7 +480,7 @@ pub(crate) async fn run_message(
                 effort: preferences.effort(),
                 organization_instructions: organization_instructions.clone(),
                 knowledge_workspace,
-                fallback,
+                fallbacks,
                 can_write: !matches!(role, WorkspaceRole::Viewer) && !live.read_only,
                 user_id: subject.user_id.clone(),
                 background_max_files: runtime.cairn_background_max_files.clamp(8, 1000) as usize,

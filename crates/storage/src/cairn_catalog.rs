@@ -583,8 +583,8 @@ impl StorageEngine {
         })
     }
 
-    /// The rules of a fallback (V0.9.80): another model of the catalog with the same purpose that has no fallback of its own, since a
-    /// model falls back once; and one that is as local as the model, so what was kept on the network never goes to a cloud server.
+    /// The rules of a fallback (V0.9.80): another model of the catalog with the same purpose, whose own fallbacks do not lead back to this
+    /// one; and one that is as local as the model, so what was kept on the network never goes to a cloud server.
     async fn check_fallback(
         &self,
         model_id: Option<&str>,
@@ -603,24 +603,16 @@ impl StorageEngine {
         if target.purpose != purpose {
             repomemo_domain::bail_invalid!("A fallback does the same work as the model: choose a {purpose} model.");
         }
-        if target.fallback_model_id.is_some() {
-            repomemo_domain::bail_invalid!(
-                "{} has a fallback of its own; a model falls back once, so choose one without.",
-                target.display_name
-            );
-        }
-        if let Some(model_id) = model_id {
-            let named_by = self
-                .db
-                .read("SELECT COUNT(*) FROM cairn_models WHERE fallback_model_id = ?1")
-                .bind(model_id)
-                .scalar::<i64>()
-                .await?;
-            if named_by > 0 {
+        // No circle can be saved, so following the fallbacks always comes to an end.
+        let mut next = target.fallback_model_id.clone();
+        while let Some(id) = next {
+            if model_id == Some(id.as_str()) {
                 repomemo_domain::bail_invalid!(
-                    "This model is the fallback of another, so it cannot have a fallback itself: a model falls back once."
+                    "{} falls back to this model, so the two would only ask each other. Choose another.",
+                    target.display_name
                 );
             }
+            next = self.get_cairn_model(&id).await?.fallback_model_id;
         }
         let own = self.get_cairn_connection(connection_id).await?;
         let theirs = self.get_cairn_connection(&target.connection_id).await?;
@@ -964,7 +956,7 @@ mod fallback_tests {
     }
 
     #[tokio::test]
-    async fn a_fallback_is_as_local_as_the_model_does_the_same_work_and_is_the_only_one() {
+    async fn a_fallback_is_as_local_as_the_model_does_the_same_work_and_never_leads_back() {
         let (storage, dir) = storage().await;
         let actor = storage
             .create_user("admin@example.com", "Admin", "hash")
@@ -1009,7 +1001,7 @@ mod fallback_tests {
         };
         assert_eq!(primary.fallback_model_id.as_deref(), Some(local_spare.id.as_str()));
 
-        // A cloud model may fall back to a local one. A fallback falls back to nothing, and a model that is one has none.
+        // A cloud model may fall back to a local one. A fallback may have its own (V0.13.60), but none leads back to the model.
         let CairnSaved::Saved(_) = storage
             .update_cairn_model(
                 &cloud_spare.id,
@@ -1027,14 +1019,22 @@ mod fallback_tests {
                 .update_cairn_model(&local_spare.id, 1, change_of(&local_spare, Some(&primary.id)), &actor)
                 .await
         )
-        .contains("falls back once"));
+        .contains("only ask each other"));
         let third = model(&storage, &actor, &local, "local-third", "text").await;
+        let CairnSaved::Saved(third) = storage
+            .update_cairn_model(&third.id, 1, change_of(&third, Some(&primary.id)), &actor)
+            .await
+            .unwrap()
+        else {
+            panic!("saved")
+        };
+        assert_eq!(third.fallback_model_id.as_deref(), Some(primary.id.as_str()));
         assert!(refused(
             storage
-                .update_cairn_model(&third.id, 1, change_of(&third, Some(&primary.id)), &actor)
+                .update_cairn_model(&local_spare.id, 1, change_of(&local_spare, Some(&third.id)), &actor)
                 .await
         )
-        .contains("falls back once"));
+        .contains("only ask each other"));
         let _ = std::fs::remove_dir_all(dir);
     }
 }
