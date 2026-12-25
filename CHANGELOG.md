@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.13.57 (2026-12-25)
+
+Stopping really stops
+
+### Fixed
+- Stop ends the request to the model at once. It used to go on, and be billed, until the model had finished. A model that is still writing at the time limit has as long again, and no longer up to five minutes.
+
+### Checks
+- Clippy passes on the crates that changed.
+- **Not run**: the tests of the AI, server and API crates and of the web client; CI runs them. **No provider was called.**
+
 ## V0.13.56 (2026-12-25)
 
 One set of errors

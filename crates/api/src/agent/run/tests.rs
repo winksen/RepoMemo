@@ -70,6 +70,23 @@ fn setup(max_steps: usize, can_write: bool) -> AgentLoopSetup {
 }
 
 #[tokio::test]
+async fn a_wait_for_the_model_ends_when_the_person_stops_or_the_time_is_over() {
+    let far = Instant::now() + Duration::from_secs(60);
+    let flag = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let waiting = tokio::spawn(interrupted(Some(flag.clone()), far));
+    tokio::time::sleep(Duration::from_millis(50)).await;
+    assert!(!waiting.is_finished());
+    flag.store(true, Ordering::Relaxed);
+    tokio::time::timeout(Duration::from_secs(2), waiting)
+        .await
+        .unwrap()
+        .unwrap();
+    tokio::time::timeout(Duration::from_secs(2), interrupted(None, Instant::now()))
+        .await
+        .unwrap();
+}
+
+#[tokio::test]
 async fn a_two_step_request_runs_both_tools_and_answers_with_their_results() {
     let (core, data_dir) = core("chain").await;
     let workspace_id = workspace_with_a_note(&core).await;

@@ -108,7 +108,7 @@ pub struct AgentLoopSetup {
     pub user_id: String,
     /// Told of each step as it is taken, so a chat can show the run as it happens (V0.9.43).
     pub progress: Option<ProgressHook>,
-    /// Set by the person's Stop; the run ends `cancelled` at the next step.
+    /// Set by the person's Stop; the run ends `cancelled` at once, and a model that is writing is let go.
     pub cancel: Option<Arc<std::sync::atomic::AtomicBool>>,
     /// The most files one analysis reads in the loop, in batches of eight (V0.9.62).
     pub background_max_files: usize,
@@ -291,6 +291,46 @@ fn finish(
 }
 
 /// What CAIRN says when a budget ends a run: what it did, and what is missing.
+/// Returns when the person stops the run or its last moment has come.
+async fn interrupted(cancel: Option<Arc<std::sync::atomic::AtomicBool>>, end: Instant) {
+    let stop = || {
+        cancel
+            .as_ref()
+            .is_some_and(|flag| flag.load(std::sync::atomic::Ordering::Relaxed))
+    };
+    while !stop() && Instant::now() < end {
+        tokio::time::sleep(Duration::from_millis(200)).await;
+    }
+}
+
+/// The end of a run the person stopped, or whose time is over: what it has so far.
+fn stopped(
+    request: &AgentRequest,
+    mut gathered: Gathered,
+    ran: &[String],
+    draft: &str,
+    by_the_person: bool,
+    max_seconds: u64,
+    history_turns: usize,
+) -> AgentOutcome {
+    let (why, step, state) = if by_the_person {
+        (
+            "you asked me to stop".to_owned(),
+            "Stopped because you asked",
+            "cancelled",
+        )
+    } else {
+        (
+            format!("I used the {max_seconds} seconds I am given for one request"),
+            "Stopped at the time limit",
+            "partial",
+        )
+    };
+    let text = partial_markdown(&why, ran, draft);
+    gathered.step("answer", None, step.to_owned(), Vec::new(), Duration::ZERO, None);
+    finish(request, text, gathered, state, history_turns)
+}
+
 fn partial_markdown(why: &str, ran: &[String], draft: &str) -> String {
     let did = if ran.is_empty() {
         "I did not get to run a tool.".to_owned()
@@ -869,30 +909,16 @@ The person chose the job “{label}” from the menu. Call the tool {name} first
         let mut draft = String::new();
 
         for step in 1..=setup.max_steps.max(1) {
-            if cancelled() {
-                let text = partial_markdown("you asked me to stop", &ran, &draft);
-                gathered.step(
-                    "answer",
-                    None,
-                    "Stopped because you asked".to_owned(),
-                    Vec::new(),
-                    Duration::ZERO,
-                    None,
-                );
-                return Ok(finish(&request, text, gathered, "cancelled", history.len()));
-            }
-            if started.elapsed() >= limit {
-                let why = format!("I used the {} seconds I am given for one request", setup.max_seconds);
-                let text = partial_markdown(&why, &ran, &draft);
-                gathered.step(
-                    "answer",
-                    None,
-                    "Stopped at the time limit".to_owned(),
-                    Vec::new(),
-                    Duration::ZERO,
-                    None,
-                );
-                return Ok(finish(&request, text, gathered, "partial", history.len()));
+            if cancelled() || started.elapsed() >= limit {
+                return Ok(stopped(
+                    &request,
+                    gathered,
+                    &ran,
+                    &draft,
+                    cancelled(),
+                    setup.max_seconds,
+                    history.len(),
+                ));
             }
             let used_tokens =
                 u64::from(gathered.usage.input_tokens).saturating_add(u64::from(gathered.usage.output_tokens));
@@ -923,7 +949,7 @@ The person chose the job “{label}” from the menu. Call the tool {name} first
             }
             fit_to_budget(&mut messages, setup.context_tokens);
             let asked = Instant::now();
-            let turn = tool_turn(
+            let asking = tool_turn(
                 provider,
                 setup.tool_mode,
                 ChatRequest {
@@ -931,8 +957,15 @@ The person chose the job “{label}” from the menu. Call the tool {name} first
                     tools: specs.clone(),
                     options: json!({ "temperature": 0.2 }),
                 },
-            )
-            .await;
+            );
+            // A request that is let go closes its connection, and the provider stops writing (V0.13.57). An answer on its way at the time
+            // limit has as long again to arrive: it is most of what was paid for.
+            let turn = tokio::select! {
+                turn = asking => turn,
+                () = interrupted(setup.cancel.clone(), started + limit * 2) => {
+                    return Ok(stopped(&request, gathered, &ran, &draft, cancelled(), setup.max_seconds, history.len()));
+                }
+            };
             let turn = match turn {
                 Ok(turn) => turn,
                 Err(error) if error.downcast_ref::<InvalidToolReply>().is_some() => {
