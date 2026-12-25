@@ -45,15 +45,21 @@ You need a key from the provider; most ask for billing to be set up first. The p
 4. **Test** the model from its menu. This fills in whether it takes tools and how much text it can read at once.
 5. On **Organizations**, tick the model for the organization and make it the default. A workspace can then use it.
 
-| Provider | Where the key comes from | Embedding models (search by meaning) |
-|---|---|---|
-| Claude (Anthropic) | Claude Console | No: add another connection for them |
-| GPT (OpenAI) | OpenAI platform | Yes |
-| Gemini (Google) | Google AI Studio | Yes |
-| Kimi (Moonshot AI) | Kimi platform | No: add another connection for them |
-| Mistral | Mistral console | Yes |
-| DeepSeek | DeepSeek platform | None found: add another connection for them |
-| Groq | Groq console | Not confirmed: test one, or add another connection |
+<!-- providers: written by scripts/build-provider-table.mjs from crates/ai/providers.json -->
+| Provider | Runs | Key | Tools | Pictures | Embedding models |
+|---|---|---|---|---|---|
+| [Ollama](https://docs.ollama.com) | On your side | None | Yes | Yes | Yes |
+| [Claude (Anthropic)](https://platform.claude.com/docs) | In its cloud | [Make one](https://platform.claude.com/settings/keys) | Yes | Yes | No |
+| [GPT (OpenAI)](https://platform.openai.com/docs) | In its cloud | [Make one](https://platform.openai.com/api-keys) | Yes | Yes | Yes |
+| [Gemini (Google)](https://ai.google.dev/gemini-api/docs) | In its cloud | [Make one](https://aistudio.google.com/apikey) | Yes | Yes | Yes |
+| [Kimi (Moonshot AI)](https://platform.moonshot.ai/docs) | In its cloud | [Make one](https://platform.moonshot.ai/console/api-keys) | Yes | Yes | No |
+| [Mistral](https://docs.mistral.ai) | In its cloud | [Make one](https://console.mistral.ai/api-keys) | Yes | Yes | Yes |
+| [DeepSeek](https://api-docs.deepseek.com) | In its cloud | [Make one](https://platform.deepseek.com/api_keys) | Yes | No | No |
+| [Groq](https://console.groq.com/docs) | In its cloud | [Make one](https://console.groq.com/keys) | Yes | Yes | No |
+| [OpenRouter](https://openrouter.ai/docs) | In its cloud | [Make one](https://openrouter.ai/settings/keys) | Yes | Yes | Yes |
+<!-- /providers -->
+
+What a provider offers also depends on the model: **Test** says what the one you chose does.
 
 - **For embeddings** next to Claude or Kimi, a local Ollama with `bge-m3` keeps that part on your machine.
 - **What leaves the server:** the question, the passages CAIRN read to answer it, and the chat so far; for an embedding model, the text of
