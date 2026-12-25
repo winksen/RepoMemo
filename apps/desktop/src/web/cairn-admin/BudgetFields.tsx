@@ -28,6 +28,9 @@ export function BudgetFields({ canExempt, disabled, guardrails, onChange }: { ca
       <Field hint={limitRule(guardrails.monthly_token_budget, (n) => `At most ${n} tokens a calendar month for the organization.`, "No monthly budget.", "Owners and admins are told at 80% and 100%.")} label="Tokens per month for the organization">
         <Input disabled={disabled} inputMode="numeric" min={1} onChange={(event) => onChange({ ...guardrails, monthly_token_budget: parse(event.target.value) })} suffix="tokens" type="number" value={guardrails.monthly_token_budget ?? ""} />
       </Field>
+      <Field hint={limitRule(guardrails.monthly_cost_budget, (n) => `At most ${n} dollars a calendar month for the organization.`, "No monthly amount.", "Counts answers whose model has a price.")} label="Dollars per month for the organization">
+        <Input disabled={disabled} inputMode="numeric" min={1} onChange={(event) => onChange({ ...guardrails, monthly_cost_budget: parse(event.target.value) })} suffix="$" type="number" value={guardrails.monthly_cost_budget ?? ""} />
+      </Field>
       <Field label="At the monthly budget">
         <Dropdown aria-label="At the monthly budget" disabled={disabled} onValueChange={(mode) => onChange({ ...guardrails, at_budget: mode as "stop" | "local_only" })} options={[{ label: "CAIRN stops", value: "stop" }, { label: "Only models on our network answer", value: "local_only" }]} value={guardrails.at_budget ?? "stop"} />
       </Field>

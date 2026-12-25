@@ -898,6 +898,8 @@ export interface Guardrails {
   budget_exempt_admins?: boolean;
   /** The organization's tokens a month (V0.9.97), and what happens at the cap. */
   monthly_token_budget?: number | null;
+  /** In US dollars, for the runs whose price is known (V0.13.79). */
+  monthly_cost_budget?: number | null;
   at_budget?: "stop" | "local_only" | null;
   /** An answer about the workspace's content that cites nothing it read is not shown (V0.9.98). */
   strict_citations?: boolean;

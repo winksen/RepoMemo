@@ -179,7 +179,7 @@ pub use milestones::NewMilestone;
 pub use move_to_postgres::{move_to_postgres, plan_move, MovePlan, Moved};
 pub use organization_cairn::{
     Guardrails, OrganizationCairnPolicy, OrganizationCairnSettings, AGENT_MODES, DEFAULT_MAX_CHANGES, MAX_DAILY_RUNS,
-    MAX_DAILY_TOKENS, MAX_MONTHLY_TOKENS, MAX_RETENTION_DAYS, ORGANIZATION_MODELS_MAX,
+    MAX_DAILY_TOKENS, MAX_MONTHLY_DOLLARS, MAX_MONTHLY_TOKENS, MAX_RETENTION_DAYS, ORGANIZATION_MODELS_MAX,
 };
 pub use organization_cairn::{Welcome, ORGANIZATION_INSTRUCTIONS_CHARS, QUESTIONS_MAX};
 pub use organization_templates::StoredOrganizationTemplate;

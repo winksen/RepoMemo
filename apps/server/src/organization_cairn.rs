@@ -216,6 +216,11 @@ pub(crate) fn checked_guardrails(
             repomemo_storage::MAX_MONTHLY_TOKENS,
             "The organization's monthly tokens",
         )?,
+        monthly_cost_budget: ranged(
+            given.monthly_cost_budget,
+            repomemo_storage::MAX_MONTHLY_DOLLARS,
+            "The organization's monthly amount in dollars",
+        )?,
         at_budget: match given.at_budget.as_deref() {
             None | Some("stop") | Some("local_only") => given.at_budget,
             Some(_) => {

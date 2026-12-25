@@ -57,6 +57,9 @@ pub struct Guardrails {
     /// The most tokens the organization's CAIRN runs use in a month (V0.9.97); an organization's own setting.
     #[serde(default)]
     pub monthly_token_budget: Option<i64>,
+    /// The most its runs may cost in a month, in US dollars (V0.13.79); counted for the runs whose price is known.
+    #[serde(default)]
+    pub monthly_cost_budget: Option<i64>,
     /// What happens at the cap: `stop`, the default, or `local_only`, which keeps models on the network answering.
     #[serde(default)]
     pub at_budget: Option<String>,
@@ -101,6 +104,9 @@ pub struct Guardrails {
 
 /// The longest an organization can ask to keep anything, in days.
 pub const MAX_RETENTION_DAYS: i64 = 3_650;
+
+/// The largest monthly amount that can be set, in US dollars.
+pub const MAX_MONTHLY_DOLLARS: i64 = 10_000_000;
 
 /// The largest monthly budget that can be set.
 pub const MAX_MONTHLY_TOKENS: i64 = 10_000_000_000;

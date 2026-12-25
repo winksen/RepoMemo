@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.13 (any AI provider)
 
-> **Current:** `V0.13.78` (2026-12-25) · **Next:** the first 🔜 row below
+> **Current:** `V0.13.79` (2026-12-25) · **Next:** the first 🔜 row below
 
 > **Theme:** A person, a team or a company connects the AI they already pay for, sees what leaves and what it costs, and gets the same CAIRN from every one of them · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -106,7 +106,7 @@
 | **V0.13.76** | 🧪 2026-12-25 | DU. What leaves, and who decides | 📘 | Data protection notes | Write what an administrator needs for a data protection review of cloud AI | The page covers purpose, data, recipients, retention and rights |
 | **V0.13.77** | 🧪 2026-12-25 | DV. What it costs | 🔧 | Prices of models | Keep a price for input, output and reused tokens on a model, read from the provider where it gives one | Every model has a price or says unknown |
 | **V0.13.78** | 🧪 2026-12-25 | DV. What it costs | 🔧 | Cost of an answer | Show it on the run and in the usage page by provider and model, with a month to export | The figures are the tokens times the price, and a local run says free |
-| **V0.13.79** | 🔜 | DV. What it costs | 🔧 | Budgets in money | Add a monthly amount to the organization's budget of tokens | The run that would pass it is refused or kept local, as the organization chose |
+| **V0.13.79** | 🧪 2026-12-25 | DV. What it costs | 🔧 | Budgets in money | Add a monthly amount to the organization's budget of tokens | The run that would pass it is refused or kept local, as the organization chose |
 | **V0.13.80** | 🔜 | DV. What it costs | 🔧 | Cost before embedding | Say the passages, the tokens and the price before a workspace is embedded in a cloud | The figure is shown before the yes |
 | **V0.13.81** | 🔜 | DW. Choosing a model | 🔧 | Model stamped on an answer | Show the model that wrote an answer and count bad votes by model | An answer from last year says its model, and an administrator sees a drop after a switch |
 | **V0.13.82** | 🔜 | DW. Choosing a model | ✨ | Ask another model | Ask the same question again of another model offered here | Both answers stand in the chat with their model, time and cost |

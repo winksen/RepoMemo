@@ -285,7 +285,7 @@ async fn budget_refusal(state: &AppState, routine: &AgentRoutine) -> Option<Stri
         _ => true,
     };
     (budget.at_budget != "local_only" || cloud)
-        .then(|| "Your organization used its monthly CAIRN token budget: CAIRN answers again next month.".to_owned())
+        .then(|| "Your organization used its monthly CAIRN budget: CAIRN answers again next month.".to_owned())
 }
 
 /// Runs one routine as its owner, with read tools only, into its own chat, and tells the owner. Returns the routine as it is after.

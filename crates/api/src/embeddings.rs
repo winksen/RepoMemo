@@ -186,7 +186,7 @@ impl RepoMemoCore {
                         "failed",
                         "organization_budget_used",
                         completed as i64,
-                        Some("Your organization used its monthly CAIRN token budget. Embedding continues next month, and keyword search keeps working."),
+                        Some("Your organization used its monthly CAIRN budget. Embedding continues next month, and keyword search keeps working."),
                     )
                     .await?;
                 return Ok(EmbeddingRun::BudgetSpent(completed));

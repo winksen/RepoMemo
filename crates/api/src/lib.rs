@@ -1810,7 +1810,7 @@ impl RepoMemoCore {
         picture: ImageAnalysisRequest,
     ) -> Result<String> {
         if !self.organization_budget_allows(workspace_id, &settings).await? {
-            bail!("Your organization used its monthly CAIRN token budget. Images are described again next month.");
+            bail!("Your organization used its monthly CAIRN budget. Images are described again next month.");
         }
         let spend = self.spend_ai_call(workspace_id, "vision").await?;
         if !spend.allowed {

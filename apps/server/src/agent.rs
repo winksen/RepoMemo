@@ -626,9 +626,9 @@ pub(crate) async fn run_message(
                                     axum::http::StatusCode::TOO_MANY_REQUESTS,
                                     "organization_budget_used",
                                     if budget.at_budget == "local_only" {
-                                        "Your organization used its monthly CAIRN token budget: only models on its own network answer until next month."
+                                        "Your organization used its monthly CAIRN budget: only models on its own network answer until next month."
                                     } else {
-                                        "Your organization used its monthly CAIRN token budget: CAIRN answers again next month."
+                                        "Your organization used its monthly CAIRN budget: CAIRN answers again next month."
                                     },
                                 ));
                             }
@@ -1711,7 +1711,7 @@ pub(crate) async fn text_resolution(
         .map_err(map_storage_error)
 }
 
-/// Tells an organization's owners and admins that its monthly CAIRN token budget reached a threshold (V0.9.97).
+/// Tells an organization's owners and admins that its monthly CAIRN budget reached a threshold (V0.9.97).
 async fn notify_budget(state: &AppState, budget: &repomemo_storage::OrganizationBudget, threshold: i64) {
     let Ok(members) = state.storage.list_organization_members(&budget.organization_id).await else {
         return;
@@ -1728,11 +1728,10 @@ async fn notify_budget(state: &AppState, budget: &repomemo_storage::Organization
                 user_id: member.user.id,
                 workspace_id: None,
                 notification_type: "cairn_budget".to_owned(),
-                title: format!("CAIRN has used {threshold}% of this month's token budget"),
+                title: format!("CAIRN has used {threshold}% of this month's budget"),
                 body: format!(
-                    "{} of {} tokens used. At the cap CAIRN {}.",
-                    budget.used,
-                    budget.limit,
+                    "{} used. At the cap CAIRN {}.",
+                    budget.said(),
                     if budget.at_budget == "local_only" {
                         "keeps to models on your network"
                     } else {

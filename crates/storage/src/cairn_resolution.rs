@@ -75,12 +75,14 @@ impl PersonBudget {
     }
 }
 
-/// An organization's monthly token budget and what its runs used this month (V0.9.97).
+/// An organization's monthly budget and what its runs used this month (V0.9.97): in tokens, or in money (V0.13.79) when that is nearer its
+/// end. `limit` and `used` are tokens, or millionths of a US dollar when `money` is set.
 #[derive(Debug, Clone)]
 pub struct OrganizationBudget {
     pub organization_id: String,
     pub limit: i64,
     pub used: i64,
+    pub money: bool,
     /// `stop` or `local_only`.
     pub at_budget: String,
     /// The month, as `YYYY-MM`.
@@ -88,6 +90,17 @@ pub struct OrganizationBudget {
 }
 
 impl OrganizationBudget {
+    /// "81.20 of 100 dollars" or "900 of 1000 tokens".
+    pub fn said(&self) -> String {
+        if self.money {
+            let cents = self.used / 10_000;
+            let dollars = self.limit / 1_000_000;
+            format!("{}.{:02} of {dollars} dollars", cents / 100, cents % 100)
+        } else {
+            format!("{} of {} tokens", self.used, self.limit)
+        }
+    }
+
     /// The share of the budget used, in percent, from 0.
     pub fn percent(&self) -> i64 {
         if self.limit <= 0 {
@@ -493,9 +506,9 @@ impl StorageEngine {
             .await?
             .policy
             .guardrails;
-        let Some(limit) = guardrails.monthly_token_budget else {
+        if guardrails.monthly_token_budget.is_none() && guardrails.monthly_cost_budget.is_none() {
             return Ok(None);
-        };
+        }
         let now = Utc::now();
         let month_start = now
             .date_naive()
@@ -530,13 +543,32 @@ impl StorageEngine {
             .bind(&organization_id)
             .scalar()
             .await?;
-        Ok(Some(OrganizationBudget {
-            organization_id,
+        // A run on a person's own key is theirs to pay: its provider id ends in their id.
+        let cost: i64 = self
+            .db
+            .read(
+                "SELECT CAST(COALESCE(SUM(r.cost_micros), 0) AS BIGINT) FROM agent_runs r
+             WHERE r.started_at >= ?1 AND COALESCE(r.provider_id, '') NOT LIKE 'catalog:%:%:%'
+               AND r.workspace_id IN (SELECT workspace_id FROM workspace_organizations WHERE organization_id = ?2)",
+            )
+            .bind(month_start.to_rfc3339())
+            .bind(&organization_id)
+            .scalar()
+            .await?;
+        let budget = |limit: i64, used: i64, money: bool| OrganizationBudget {
+            organization_id: organization_id.clone(),
             limit,
-            used: used + background + waiting,
-            at_budget: guardrails.at_budget.unwrap_or_else(|| "stop".to_owned()),
+            used,
+            money,
+            at_budget: guardrails.at_budget.clone().unwrap_or_else(|| "stop".to_owned()),
             month: month_start.format("%Y-%m").to_string(),
-        }))
+        };
+        let tokens = guardrails.monthly_token_budget;
+        let tokens = tokens.map(|limit| budget(limit, used + background + waiting, false));
+        let money = guardrails.monthly_cost_budget;
+        let money = money.map(|dollars| budget(dollars.saturating_mul(1_000_000), cost, true));
+        // The one nearer its end is the one that counts.
+        Ok(tokens.into_iter().chain(money).max_by_key(OrganizationBudget::percent))
     }
 
     /// Records that the organization's administrators are told of a threshold this month; true only the first time (V0.9.97).

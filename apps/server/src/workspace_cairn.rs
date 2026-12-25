@@ -561,9 +561,12 @@ pub(crate) async fn update_settings(
                 "The most entries CAIRN keeps about a person is set by the organization.",
             ));
         }
-        if guardrails.monthly_token_budget.is_some() || guardrails.at_budget.is_some() {
+        if guardrails.monthly_token_budget.is_some()
+            || guardrails.monthly_cost_budget.is_some()
+            || guardrails.at_budget.is_some()
+        {
             return Err(ApiError::bad_request(
-                "The monthly token budget is the organization's, not a workspace's.",
+                "The monthly budget is the organization's, not a workspace's.",
             ));
         }
         let loosens =

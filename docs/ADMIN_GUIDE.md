@@ -124,7 +124,7 @@ What a provider offers also depends on the model: **Test** says what the one you
 
 1. *Who may use AI* in the workspace (Settings › AI) decides whether CAIRN uses a model for that role.
 2. *Which model.* The organization's models, narrowed by the workspace, narrowed by the role limits; the person's choice or preference is used only if it is still offered. A workspace with no model chosen by its organization keeps its own provider until it moves to the catalog.
-3. *Per-person daily budgets* (runs and tokens), then the organization's *monthly token budget* (administrators are told at 80 and 100 percent; at the cap CAIRN stops, or keeps to models on your network).
+3. *Per-person daily budgets* (runs and tokens), then the organization's *monthly budget*, in tokens, in US dollars (V0.13.79) or both, whichever ends first (administrators are told at 80 and 100 percent; at the cap CAIRN stops, or keeps to models on your network).
 4. *Tools and jobs turned off* by the organization or the workspace: the two lists add up, and a workspace cannot turn one on.
 5. *Closed folders*: a workspace closes folders (and their subfolders) to CAIRN.
 6. *Before a cloud model sees anything*: secrets are masked or the request is refused, and, if set, email addresses and phone numbers are masked.
