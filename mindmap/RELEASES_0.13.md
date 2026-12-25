@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.13 (any AI provider)
 
-> **Current:** `V0.13.1` (2026-12-25) · **Next:** the first 🔜 row below
+> **Current:** `V0.13.2` (2026-12-25) · **Next:** the first 🔜 row below
 
 > **Theme:** A person, a team or a company connects the AI they already pay for, sees what leaves and what it costs, and gets the same CAIRN from every one of them · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -27,7 +27,7 @@
 |---|---|---|---|---|---|---|
 | **V0.13.0** | 🧪 2026-12-25 | DJ. One list of providers | 📘 | The line opens | Read this index against the code, drop rows that already hold, take the decisions below and record what the 0.12 line left | Every row still describes a gap in the code, and each decision has its date |
 | **V0.13.1** | 🧪 2026-12-25 | DJ. One list of providers | 🔧 | Provider list in one file | Hold name, address, wire format, key page, documentation, models and abilities of each provider as data the server and client share | Adding a compatible provider changes one file |
-| **V0.13.2** | 🔜 | DJ. One list of providers | 🔧 | Connection remembers its provider | Store which provider a connection was made from, with its migration in both dialects | A Kimi connection says Kimi, not *OpenAI-compatible* |
+| **V0.13.2** | 🧪 2026-12-25 | DJ. One list of providers | 🔧 | Connection remembers its provider | Say which provider a connection goes to. Narrowed: the address says it, so nothing is stored and earlier connections say it too | A Kimi connection says Kimi, not *OpenAI-compatible* |
 | **V0.13.3** | 🔜 | DJ. One list of providers | ✨ | Provider picker | Show providers with their mark, who runs them and local or cloud, with search | A person finds theirs in one look and by keyboard |
 | **V0.13.4** | 🔜 | DJ. One list of providers | 🔧 | Only what the provider needs | Ask for a key, and for an address, region or project only where one is needed | Claude, GPT, Gemini and Kimi need one field |
 | **V0.13.5** | 🔜 | DJ. One list of providers | 🔧 | Link to where keys are made | Open the provider's key page beside the field with what to choose there | A first key takes no search |

@@ -20,14 +20,7 @@ import { showToast } from "../../components/ui/toast";
 import { Table } from "../../components/ui/table";
 import { apiMessage, formatTime } from "../format";
 import { useSystemData } from "../system/shared";
-import { PROVIDERS } from "../../lib/providers";
-
-const KINDS = [
-  { label: "Ollama", value: "ollama" },
-  { label: "OpenRouter", value: "openrouter" },
-  { label: "OpenAI-compatible", value: "openai_compatible" },
-];
-const KIND_LABELS: Record<string, string> = Object.fromEntries(KINDS.map((kind) => [kind.value, kind.label]));
+import { PROVIDERS, providerAt } from "../../lib/providers";
 
 /** The providers of the shared list, then any other address. An OpenAI-compatible one is a connection at the provider's own address. */
 const LISTED = PROVIDERS.filter((provider) => provider.kind === "openai_compatible");
@@ -109,10 +102,10 @@ export function ConnectionsPanel({ accessToken, canChange }: { accessToken: stri
   return <section className="shared-settings-group">
     <PanelHeading actions={canChange ? <Button onClick={() => setDraft({ ...BLANK })} type="button" variant="main"><Plus size={ICON_SIZE.md} /> Add connection</Button> : undefined} description={connections ? `${connections.length} connection${connections.length === 1 ? "" : "s"}` : undefined} icon={Plugs} title="Connections" />
     {connections ? connections.length ? <Table className="rm-dense-table">
-      <thead><tr><th scope="col">Name</th><th scope="col">Kind</th><th scope="col">Address</th><th scope="col">Where</th><th scope="col">Key</th><th scope="col">State</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
+      <thead><tr><th scope="col">Name</th><th scope="col">Provider</th><th scope="col">Address</th><th scope="col">Where</th><th scope="col">Key</th><th scope="col">State</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
       <tbody>{connections.map((connection) => <tr key={connection.id}>
         <th scope="row">{connection.name}<small className="shared-muted-copy"> · changed {formatTime(connection.updated_at)}</small></th>
-        <td>{KIND_LABELS[connection.kind] ?? connection.kind}</td>
+        <td>{providerAt(connection.kind, connection.base_url)?.name ?? "Other (OpenAI-compatible)"}</td>
         <td><code>{connection.base_url}</code></td>
         <td><Badge icon={connection.locality === "cloud" ? <Cloud size={ICON_SIZE.sm} /> : <HardDrives size={ICON_SIZE.sm} />}>{connection.locality === "cloud" ? "Cloud" : "Local"}</Badge></td>
         <td>{connection.has_key ? "Set" : <span className="shared-muted-copy">None</span>}</td>

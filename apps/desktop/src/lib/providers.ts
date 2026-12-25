@@ -21,3 +21,12 @@ export interface Provider {
 }
 
 export const PROVIDERS = listed as Provider[];
+
+const hostOf = (address: string) => { try { return new URL(address).host; } catch { return ""; } };
+
+/** The provider of a connection (V0.13.2): the address says it, so a connection made before the list says it too. */
+export function providerAt(kind: string, baseUrl: string): Provider | undefined {
+  if (kind !== "openai_compatible") return PROVIDERS.find((provider) => provider.kind === kind);
+  const host = hostOf(baseUrl);
+  return PROVIDERS.find((provider) => provider.kind === kind && hostOf(provider.base_url) === host);
+}
