@@ -24,6 +24,12 @@ export const PROVIDERS = listed as Provider[];
 
 const hostOf = (address: string) => { try { return new URL(address).host; } catch { return ""; } };
 
+/** Another provider whose keys begin like this one (V0.13.6). A beginning several share, such as `sk-`, says nothing. */
+export function keyOfAnother(key: string, provider: Provider | undefined): Provider | undefined {
+  const owner = PROVIDERS.find((listed) => listed.key_starts?.some((start) => key.trim().startsWith(start)));
+  return owner && provider && owner.id !== provider.id ? owner : undefined;
+}
+
 /** The provider of a connection (V0.13.2): the address says it, so a connection made before the list says it too. */
 export function providerAt(kind: string, baseUrl: string): Provider | undefined {
   if (kind !== "openai_compatible") return PROVIDERS.find((provider) => provider.kind === kind);

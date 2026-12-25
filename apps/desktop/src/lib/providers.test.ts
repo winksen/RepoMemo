@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { providerAt } from "./providers";
+import { keyOfAnother, providerAt } from "./providers";
+
+describe("a key of another provider", () => {
+  const claude = providerAt("openai_compatible", "https://api.anthropic.com/v1");
+  it("is named, and a key that could be anyone's is not", () => {
+    expect(keyOfAnother("sk-proj-abc", claude)?.id).toBe("gpt");
+    expect(keyOfAnother("sk-ant-abc", claude)).toBeUndefined();
+    expect(keyOfAnother("sk-abc", claude)).toBeUndefined();
+    expect(keyOfAnother("gsk_abc", undefined), "an address of one's own").toBeUndefined();
+  });
+});
 
 describe("the provider of a connection", () => {
   it("is read from its address", () => {

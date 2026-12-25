@@ -20,7 +20,7 @@ import { showToast } from "../../components/ui/toast";
 import { Table } from "../../components/ui/table";
 import { apiMessage, formatTime } from "../format";
 import { useSystemData } from "../system/shared";
-import { PROVIDERS, providerAt } from "../../lib/providers";
+import { keyOfAnother, PROVIDERS, providerAt } from "../../lib/providers";
 
 /** The providers of the shared list, then any other address. An OpenAI-compatible one is a connection at the provider's own address. */
 const LISTED = PROVIDERS.filter((provider) => provider.kind === "openai_compatible");
@@ -55,6 +55,8 @@ function withProvider(draft: Draft, id: string): Draft {
 /** What the key is for and where it is made (V0.13.5). */
 function KeyHint({ draft }: { draft: Draft }) {
   const provider = providerAt(draft.kind, draft.baseUrl);
+  const other = keyOfAnother(draft.apiKey, provider);
+  if (other) return <>This looks like a key of {other.name}, not of {provider?.name}. Choose {other.name} as the provider, or enter another key.</>;
   return <>{draft.hadKey ? "A key is saved. Leave empty to keep it; it is only sent to the address it was saved for." : "Sent only to this address."}{provider?.key_page ? <> <a href={provider.key_page} rel="noreferrer" target="_blank">Make a key at {provider.runs.split(",")[0]}</a>. {provider.key_help}</> : null}</>;
 }
 
