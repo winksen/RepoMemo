@@ -137,12 +137,14 @@ fn result_block(message: &ChatMessage) -> Value {
     json!({ "type": "tool_result", "tool_use_id": message.tool_call_id, "content": message.content })
 }
 
+/// A reply that was cut off can end inside a call, whose input is then only a part. None of its calls is run (V0.13.14).
 fn response_of(body: &Value) -> ChatResponse {
+    let whole = body["stop_reason"] == "tool_use";
     let mut response = ChatResponse::text("");
     for block in body["content"].as_array().into_iter().flatten() {
         match block["type"].as_str() {
             Some("text") => response.content.push_str(block["text"].as_str().unwrap_or_default()),
-            Some("tool_use") => response.tool_calls.push(ToolCall {
+            Some("tool_use") if whole => response.tool_calls.push(ToolCall {
                 id: block["id"].as_str().unwrap_or_default().to_owned(),
                 name: block["name"].as_str().unwrap_or_default().to_owned(),
                 arguments: block["input"].clone(),
@@ -311,6 +313,7 @@ mod tests {
                 { "type": "text", "text": "Let me look." },
                 { "type": "tool_use", "id": "t1", "name": "read", "input": { "path": "a" } },
             ],
+            "stop_reason": "tool_use",
             "usage": { "input_tokens": 10, "cache_read_input_tokens": 90, "output_tokens": 5 },
         }));
         assert_eq!(response.content, "Let me look.");
@@ -322,6 +325,15 @@ mod tests {
                 output_tokens: 5
             })
         );
+    }
+
+    #[test]
+    fn a_call_that_was_cut_off_is_not_run() {
+        let response = response_of(&json!({
+            "content": [{ "type": "tool_use", "id": "t1", "name": "read", "input": {} }],
+            "stop_reason": "max_tokens",
+        }));
+        assert!(response.tool_calls.is_empty());
     }
 
     #[test]
