@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.13 (any AI provider)
 
-> **Current:** `V0.13.74` (2026-12-25) · **Next:** the first 🔜 row below
+> **Current:** `V0.13.75` (2026-12-25) · **Next:** the first 🔜 row below
 
 > **Theme:** A person, a team or a company connects the AI they already pay for, sees what leaves and what it costs, and gets the same CAIRN from every one of them · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -102,7 +102,7 @@
 | **V0.13.72** | 🧪 2026-12-25 | DU. What leaves, and who decides | 🔧 | Personal details put back | Restore the addresses and numbers that were masked when the answer comes back, and say how many of each kind | The provider sees placeholders and the reader sees the details |
 | **V0.13.73** | 🧪 2026-12-25 | DU. What leaves, and who decides | 🔧 | Provider terms at hand | Show whether a provider trains on or keeps what is sent and where it works, with the date it was read | Each cloud provider has an entry with its link |
 | **V0.13.74** | 🧪 2026-12-25 | DU. What leaves, and who decides | 🔒 | Confirmation renewed | Drop the confirmation when a connection moves to another address | An old confirmation never covers a new destination |
-| **V0.13.75** | 🔜 | DU. What leaves, and who decides | 🔒 | Cut off in one action | Stop all cloud AI on the server at once | Nothing new leaves, and what is local goes on |
+| **V0.13.75** | 🧪 2026-12-25 | DU. What leaves, and who decides | 🔒 | Cut off in one action | Stop all cloud AI on the server at once | Nothing new leaves, and what is local goes on |
 | **V0.13.76** | 🔜 | DU. What leaves, and who decides | 📘 | Data protection notes | Write what an administrator needs for a data protection review of cloud AI | The page covers purpose, data, recipients, retention and rights |
 | **V0.13.77** | 🔜 | DV. What it costs | 🔧 | Prices of models | Keep a price for input, output and reused tokens on a model, read from the provider where it gives one | Every model has a price or says unknown |
 | **V0.13.78** | 🔜 | DV. What it costs | 🔧 | Cost of an answer | Show it on the run and in the usage page by provider and model, with a month to export | The figures are the tokens times the price, and a local run says free |

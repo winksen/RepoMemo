@@ -124,6 +124,12 @@ A migration that already ran is not undone, so the way back is the backup.
 
 More symptoms and remedies: [Troubleshooting](TROUBLESHOOTING.md) and the production guide's *When something is wrong*.
 
+## 11. Stop all cloud AI at once
+
+System › Settings › AI › **Cut off all cloud AI** (V0.13.75). From the next request on, nothing goes to a model outside your network, in any
+workspace; a run that is under way stops at its next step. Models on your network go on. Use it when a provider has an incident or a key has
+leaked, then replace the key at the provider and in its connection, and turn the switch off.
+
 ## What was verified
 
 The commands above were checked against the product's own command catalog (`mindmap/technical/admin-console.md`), the argument lists of `deploy/upgrade.sh`, `deploy/backup-volumes.sh` and `deploy/restore-volumes.sh`, and the production guide. The container backup, volume restore and health paths were run in the V0.4.71 validation ([record](../mindmap/technical/release-validation-0.4.71.md)); `upgrade.sh` against released images was **not** run (no tag exists), so treat § 8 and § 9 as written-to-work, not shown-to-work.

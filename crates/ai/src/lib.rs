@@ -1270,6 +1270,21 @@ enum Backend {
     Claude(ClaudeProvider),
 }
 
+/// Cloud AI is cut off on this server (V0.13.75).
+static CLOUD_OFF: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Cuts off every model outside the network at once, or allows them again.
+pub fn set_cloud_off(off: bool) {
+    CLOUD_OFF.store(off, std::sync::atomic::Ordering::SeqCst);
+}
+
+fn refuse_when_cut_off(off: bool) -> Result<()> {
+    if off {
+        repomemo_domain::bail_invalid!("Cloud AI is cut off on this server by its administrators. Nothing was sent.");
+    }
+    Ok(())
+}
+
 /// Whether what this model is sent leaves the network.
 pub fn leaves_the_network(settings: &ProviderSettings) -> bool {
     SecretGuard::for_settings(settings).is_some()
@@ -1278,6 +1293,9 @@ pub fn leaves_the_network(settings: &ProviderSettings) -> bool {
 /// Whether the rules of a workspace let this model be called (V0.13.70): where only models on the network are allowed, a cloud one is not.
 pub fn may_be_called(settings: &ProviderSettings) -> Result<()> {
     let cloud = leaves_the_network(settings);
+    if cloud {
+        refuse_when_cut_off(CLOUD_OFF.load(std::sync::atomic::Ordering::SeqCst))?;
+    }
     if cloud && settings.metadata.get("cloud_mode").and_then(Value::as_str) == Some("refuse") {
         repomemo_domain::bail_invalid!(
             "This workspace uses only models on your network, and this one is outside it. Nothing was sent."
@@ -1450,6 +1468,10 @@ fn sent_messages(request: &ChatRequest) -> Vec<SentMessage> {
 impl ConfiguredProvider {
     /// Waits for an answer of the provider and notes how long it took.
     async fn timed<T>(&self, answer: impl std::future::Future<Output = Result<T>>) -> Result<T> {
+        // A run that began before the cut-off stops at its next request.
+        if self.guard.is_some() {
+            refuse_when_cut_off(CLOUD_OFF.load(std::sync::atomic::Ordering::SeqCst))?;
+        }
         let started = std::time::Instant::now();
         let answer = answer.await;
         repomemo_domain::timings::observe("provider", &self.kind, started.elapsed());
@@ -1996,6 +2018,15 @@ ok",
         assert!(refused.contains("Nothing was sent"), "{refused}");
         settings.metadata["cloud_mode"] = json!(null);
         assert!(super::may_be_called(&settings).is_ok());
+    }
+
+    #[test]
+    fn a_cut_off_refuses_and_says_why() {
+        assert!(super::refuse_when_cut_off(false).is_ok());
+        assert!(super::refuse_when_cut_off(true)
+            .unwrap_err()
+            .to_string()
+            .contains("cut off"));
     }
 
     #[test]
