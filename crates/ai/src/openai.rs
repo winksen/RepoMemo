@@ -11,6 +11,7 @@ use base64::{engine::general_purpose::STANDARD, Engine};
 use repomemo_domain::{ProviderSettings, ProviderTestResult};
 use serde_json::{json, Value};
 
+use crate::chat::{openai_ending, with_ending};
 use crate::{
     checked, ensure_embeddings, error_message, is_cloud_endpoint, llm_rerank, provider_client, read_body_limited,
     read_json, unreachable_result, validate_settings, AiProvider, ChatRequest, ChatResponse, GenerateRequest,
@@ -248,20 +249,11 @@ impl AiProvider for OpenAiCompatibleProvider {
         if gpt::is_gpt(&self.base_url) {
             let body = gpt::body_of(&self.model, &request);
             let answer = self.respond(body.clone(), "OpenAI rejected the request").await?;
-            let mut response = ChatResponse {
+            let response = ChatResponse {
                 written: gpt::written(&body, &answer),
                 ..gpt::response_of(&answer)
             };
-            if let Some(why) = gpt::ending(&answer) {
-                // A step of CAIRN's own gets no words in place of what it asked for.
-                if request.tools.is_empty() && response.content.is_empty() {
-                    bail!("{why}")
-                }
-                if !request.tools.is_empty() {
-                    response.content = format!("{}\n\n*{why}*", response.content).trim().to_owned();
-                }
-            }
-            return Ok(response);
+            return with_ending(response, gpt::ending(&answer), !request.tools.is_empty());
         }
         let body = self
             .completion(
@@ -269,7 +261,8 @@ impl AiProvider for OpenAiCompatibleProvider {
                 "The OpenAI-compatible provider rejected the request",
             )
             .await?;
-        Ok(openrouter_chat_response(&self.model, &body))
+        let response = openrouter_chat_response(&self.model, &body);
+        with_ending(response, openai_ending(&body), !request.tools.is_empty())
     }
 
     async fn generate(&self, request: GenerateRequest) -> Result<String> {

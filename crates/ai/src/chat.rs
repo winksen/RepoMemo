@@ -295,6 +295,33 @@ fn parse_tool_calls(calls: Option<&Value>) -> Vec<ToolCall> {
         .unwrap_or_default()
 }
 
+/// How a reply of the OpenAI style ended, in words for a person, when it ended early.
+pub(crate) fn openai_ending(body: &Value) -> Option<&'static str> {
+    let choice = &body["choices"][0];
+    if choice["message"]["refusal"].is_string() {
+        return Some("The model declined to answer this. Ask it in another way, or choose another model.");
+    }
+    match choice["finish_reason"].as_str()? {
+        "content_filter" => {
+            Some("The provider's filter stopped this answer. Ask it in another way, or choose another model.")
+        }
+        "length" => Some(crate::claude::CUT_OFF),
+        _ => None,
+    }
+}
+
+/// The reply with the reason it ended early. A step of CAIRN's own, which has no tools, gets no words in place of what it asked for.
+pub(crate) fn with_ending(mut response: ChatResponse, why: Option<&str>, has_tools: bool) -> Result<ChatResponse> {
+    if let Some(why) = why {
+        if has_tools {
+            response.content = format!("{}\n\n*{why}*", response.content).trim().to_owned();
+        } else if response.content.is_empty() {
+            bail!("{why}")
+        }
+    }
+    Ok(response)
+}
+
 /// The body Ollama's `/api/chat` receives. The context window is asked for explicitly because
 /// Ollama's default cuts retrieved context off silently.
 pub(crate) fn ollama_chat_body(model: &str, request: &ChatRequest) -> Value {
@@ -942,6 +969,26 @@ mod tests {
         assert_eq!(cached(json!({ "cached_tokens": 5 })), 5);
         assert_eq!(cached(json!({ "prompt_cache_hit_tokens": 4 })), 4);
         assert_eq!(cached(json!({ "prompt_tokens_details": null })), 0);
+    }
+
+    #[test]
+    fn a_reply_that_ended_early_says_why() {
+        let ended = |reason: &str| openai_ending(&json!({ "choices": [{ "finish_reason": reason }] }));
+        assert!(ended("content_filter").unwrap().contains("filter"));
+        assert_eq!(ended("length"), Some(crate::claude::CUT_OFF));
+        assert!(ended("stop").is_none() && ended("tool_calls").is_none());
+        let declined = json!({ "choices": [{ "finish_reason": "stop", "message": { "refusal": "No." } }] });
+        assert!(openai_ending(&declined).unwrap().contains("declined"));
+
+        let reply =
+            |text: &str| openrouter_chat_response("m", &json!({ "choices": [{ "message": { "content": text } }] }));
+        let shown = |text: &str| with_ending(reply(text), Some("Cut."), true).unwrap().content;
+        assert_eq!(
+            (shown("Half"), shown("")),
+            ("Half\n\n*Cut.*".to_owned(), "*Cut.*".to_owned())
+        );
+        assert!(with_ending(reply(""), Some("Cut."), false).is_err());
+        assert_eq!(with_ending(reply("[1"), Some("Cut."), false).unwrap().content, "[1");
     }
 
     #[test]

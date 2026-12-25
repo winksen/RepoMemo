@@ -22,7 +22,9 @@ pub use catalog::{
     ConnectionReport, ListedModel, ModelCheck, ModelReport,
 };
 pub use chat::*;
-use chat::{ollama_chat_body, ollama_chat_response, openrouter_chat_body, openrouter_chat_response};
+use chat::{
+    ollama_chat_body, ollama_chat_response, openai_ending, openrouter_chat_body, openrouter_chat_response, with_ending,
+};
 pub use claude::ClaudeProvider;
 pub use fallback::{is_fallback_error, FallbackProvider};
 pub use openai::OpenAiCompatibleProvider;
@@ -649,7 +651,8 @@ impl AiProvider for OpenRouterProvider {
             tracing::warn!(detail = %message, "OpenRouter could not complete the request");
             bail!("OpenRouter could not complete the request. The server log has the provider's message.")
         }
-        Ok(openrouter_chat_response(&self.model, &body))
+        let response = openrouter_chat_response(&self.model, &body);
+        with_ending(response, openai_ending(&body), !request.tools.is_empty())
     }
 
     async fn generate(&self, request: GenerateRequest) -> Result<String> {
