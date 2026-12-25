@@ -113,6 +113,8 @@ What a provider offers also depends on the model: **Test** says what the one you
 - **Only models on your network** (V0.13.70), under *Safety* in an organization's CAIRN page or in a workspace's Settings › AI: cloud models
   are not offered there, and the server refuses to call one for chat, Ask, search vectors, pictures or as a fallback. An organization's
   choice holds in all its workspaces. To give a workspace no AI at all, offer it no model.
+- **Prices** (V0.13.77). A model keeps its price for a million tokens read, written and reused, in US dollars. OpenRouter gives it when
+  a model is added; for the others, copy it from the provider's page under *Edit*. A model without prices says *price unknown*.
 - **Another provider** with an OpenAI-compatible API: pick **Other (OpenAI-compatible)**, enter its address, and have the server's operator
   add the host to [`REPOMEMO_AI_ALLOWED_HOSTS`](DEVELOPMENT_COMMANDS.md).
 

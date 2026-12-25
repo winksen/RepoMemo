@@ -42,3 +42,9 @@ export function formatDayMonth(value: string | number | Date): string {
 export function formatNumber(value: number, options?: Intl.NumberFormatOptions): string {
   return new Intl.NumberFormat(currentLocale(), options).format(value);
 }
+
+/** An amount in millionths of a US dollar, with as many places as a small one needs ("$0.0042"). */
+export function formatDollars(millionths: number): string {
+  const dollars = millionths / 1_000_000;
+  return new Intl.NumberFormat(currentLocale(), { style: "currency", currency: "USD", maximumFractionDigits: dollars > 0 && dollars < 0.1 ? 4 : 2 }).format(dollars);
+}

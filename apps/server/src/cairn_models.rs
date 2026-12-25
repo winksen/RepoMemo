@@ -49,6 +49,8 @@ pub(crate) struct AddModelRequest {
     context_tokens: Option<i64>,
     #[serde(default)]
     vision: Option<bool>,
+    #[serde(default)]
+    prices: Option<repomemo_storage::ModelPrices>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -61,6 +63,9 @@ pub(crate) struct ChangeModelRequest {
     /// Another model of the catalog that answers when this one times out, answers with a server error or is rate limited.
     #[serde(default)]
     fallback_model_id: Option<String>,
+    /// None keeps the prices there are (V0.13.77).
+    #[serde(default)]
+    prices: Option<repomemo_storage::ModelPrices>,
     expected_version: i64,
 }
 
@@ -72,6 +77,7 @@ pub(crate) struct AvailableModel {
     tools: Option<bool>,
     pictures: Option<bool>,
     reasoning: Option<bool>,
+    prices: repomemo_storage::ModelPrices,
     /// The purposes the model is already in the catalog for, on this connection.
     added_for: Vec<String>,
 }
@@ -299,6 +305,11 @@ pub(crate) async fn available_models(
                 tools: listed.tools,
                 pictures: listed.pictures,
                 reasoning: listed.reasoning,
+                prices: repomemo_storage::ModelPrices {
+                    input: listed.price_input,
+                    output: listed.price_output,
+                    cached: listed.price_cached,
+                },
             })
             .collect(),
     ))
@@ -337,6 +348,7 @@ pub(crate) async fn add_model(
         )
         .await
         .map_err(map_storage_error)?;
+    let created = with_prices(&state, created, request.prices).await?;
     audit(
         &state,
         &subject,
@@ -348,6 +360,21 @@ pub(crate) async fn add_model(
     )
     .await;
     Ok((StatusCode::CREATED, Json(view(&state, created).await?)))
+}
+
+async fn with_prices(
+    state: &AppState,
+    model: CairnModel,
+    prices: Option<repomemo_storage::ModelPrices>,
+) -> Result<CairnModel, ApiError> {
+    match prices {
+        Some(prices) if prices != model.prices => state
+            .storage
+            .set_cairn_model_prices(&model.id, prices)
+            .await
+            .map_err(map_storage_error),
+        _ => Ok(model),
+    }
 }
 
 pub(crate) async fn change_model(
@@ -386,7 +413,11 @@ pub(crate) async fn change_model(
             )))
         }
     };
+    let saved = with_prices(&state, saved, request.prices).await?;
     let mut changes = Vec::new();
+    if existing.prices != saved.prices {
+        changes.push("prices".to_owned());
+    }
     if existing.display_name != saved.display_name {
         changes.push(format!("name from {} to {}", existing.display_name, saved.display_name));
     }

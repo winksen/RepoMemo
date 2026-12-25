@@ -64,6 +64,10 @@ pub struct ListedModel {
     pub tools: Option<bool>,
     pub pictures: Option<bool>,
     pub reasoning: Option<bool>,
+    /// What it costs for a million tokens, in millionths of a dollar, where the server says (V0.13.77).
+    pub price_input: Option<i64>,
+    pub price_output: Option<i64>,
+    pub price_cached: Option<i64>,
 }
 
 /// Reads an entry under the names providers use: Claude and Mistral a `capabilities` object, OpenRouter the parameters and kinds of
@@ -75,6 +79,11 @@ fn listed_model(entry: &Value) -> Option<ListedModel> {
     };
     let flag = |paths: &[&str]| paths.iter().find_map(|path| entry.pointer(path)?.as_bool());
     let parameters = &entry["supported_parameters"];
+    // OpenRouter gives dollars for one token, as text; below nothing means that it varies.
+    let price = |name: &str| {
+        let dollars = entry["pricing"][name].as_str()?.parse::<f64>().ok()?;
+        (0.0..=0.01).contains(&dollars).then(|| (dollars * 1e12).round() as i64)
+    };
     Some(ListedModel {
         id: entry["id"].as_str().or_else(|| entry["name"].as_str())?.to_owned(),
         context_tokens: crate::openai::entry_context(entry),
@@ -91,6 +100,9 @@ fn listed_model(entry: &Value) -> Option<ListedModel> {
             "/supports_reasoning",
         ])
         .or_else(|| has(parameters, "reasoning")),
+        price_input: price("prompt"),
+        price_output: price("completion"),
+        price_cached: price("input_cache_read"),
     })
 }
 
@@ -240,6 +252,16 @@ mod tests {
                 id: "qwen3:8b".to_owned(),
                 ..Default::default()
             }
+        );
+    }
+
+    #[test]
+    fn the_prices_of_openrouter_are_read_for_a_million_tokens() {
+        let entry = serde_json::json!({ "id": "a/b", "pricing": { "prompt": "0.000004", "completion": "0.00002", "input_cache_read": "-1" } });
+        let listed = listed_model(&entry).unwrap();
+        assert_eq!(
+            (listed.price_input, listed.price_output, listed.price_cached),
+            (Some(4_000_000), Some(20_000_000), None)
         );
     }
 

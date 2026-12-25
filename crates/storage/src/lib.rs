@@ -138,7 +138,7 @@ pub use cairn_brief::{
     BriefSection, BriefState, CairnBrief, NewBriefSection, BRIEF_SECTIONS, BRIEF_SECTION_CHARS, BRIEF_SOURCES_MAX,
 };
 pub use cairn_catalog::{
-    CairnConnection, CairnConnectionChange, CairnModel, CairnModelChange, CairnSaved, NewCairnConnection,
+    CairnConnection, CairnConnectionChange, CairnModel, CairnModelChange, CairnSaved, ModelPrices, NewCairnConnection,
     NewCairnModel, CATALOG_NAME_CHARS, CONNECTION_KINDS, MODEL_PURPOSES, TOOL_MODES,
 };
 pub use cairn_memory::{MemoryFigures, RoutineFigures};

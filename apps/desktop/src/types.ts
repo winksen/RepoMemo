@@ -1016,7 +1016,16 @@ export interface CairnEvaluation {
 }
 
 /** A model of a connection in the catalog (V0.9.77). */
+/** What a model costs for a million tokens, in millionths of a US dollar; null where it is not known (V0.13.77). */
+export interface ModelPrices {
+  input: number | null;
+  output: number | null;
+  /** A token the provider still had from an earlier request. */
+  cached: number | null;
+}
+
 export interface CairnModel {
+  prices: ModelPrices;
   id: string;
   connection_id: string;
   /** The name the model server knows it by. */
@@ -1050,6 +1059,7 @@ export interface AvailableCairnModel {
   tools: boolean | null;
   pictures: boolean | null;
   reasoning: boolean | null;
+  prices: ModelPrices;
   added_for: string[];
 }
 

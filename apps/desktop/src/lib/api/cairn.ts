@@ -8,7 +8,7 @@ import type {
   CairnBudget,
   AvailableCairnModel,
   CairnConnection,
-  CairnModel,
+  ModelPrices, CairnModel,
   CairnModelTest,
   CairnAbility,
   CairnAbilityInput,
@@ -351,11 +351,11 @@ export function findCairnModels(accessToken: string, connectionId: string): Prom
   return request<AvailableCairnModel[]>(`/v1/cairn/connections/${encodeURIComponent(connectionId)}/available-models`, {}, accessToken);
 }
 
-export function addCairnModel(accessToken: string, input: { connection_id: string; model_id: string; purpose: string; display_name?: string; tool_mode?: string; context_tokens?: number; vision?: boolean }): Promise<CairnModel> {
+export function addCairnModel(accessToken: string, input: { connection_id: string; model_id: string; purpose: string; display_name?: string; tool_mode?: string; context_tokens?: number; vision?: boolean; prices?: ModelPrices }): Promise<CairnModel> {
   return request<CairnModel>("/v1/cairn/models", { method: "POST", body: JSON.stringify(input) }, accessToken);
 }
 
-export function changeCairnModel(accessToken: string, id: string, input: { display_name: string; tool_mode: string; context_tokens: number; vision: boolean; enabled: boolean; fallback_model_id: string | null; expected_version: number }): Promise<CairnModel> {
+export function changeCairnModel(accessToken: string, id: string, input: { display_name: string; tool_mode: string; context_tokens: number; vision: boolean; enabled: boolean; fallback_model_id: string | null; prices: ModelPrices; expected_version: number }): Promise<CairnModel> {
   return request<CairnModel>(`/v1/cairn/models/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify(input) }, accessToken);
 }
 

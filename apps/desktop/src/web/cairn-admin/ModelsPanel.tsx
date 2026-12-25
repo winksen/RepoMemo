@@ -3,7 +3,7 @@ import { DataTable } from "../../components/blocks";
 import { Cloud, Cpu, HardDrives, MagnifyingGlass, PencilSimple, Play, Trash } from "@phosphor-icons/react";
 import { addCairnModel, changeCairnModel, deleteCairnModel, findCairnModels, listCairnConnections, listCairnModels, testCairnModel } from "../../lib/sharedApi";
 import { cairnAdminKeys } from "../../lib/queryClient";
-import type { AvailableCairnModel, CairnConnection, CairnModel, CairnModelTest } from "../../types";
+import type { AvailableCairnModel, CairnConnection, CairnModel, CairnModelTest, ModelPrices } from "../../types";
 import { toolChoiceNote } from "../../components/ModelPicker";
 import { Badge } from "../../components/ui/badge";
 import { Button } from "../../components/ui/button";
@@ -12,7 +12,7 @@ import { ConfirmDialog } from "../../components/ui/confirm-dialog";
 import { Dialog, DialogCancel } from "../../components/ui/dialog";
 import { Dropdown } from "../../components/ui/dropdown";
 import { EmptyState } from "../../components/ui/empty-state";
-import { Field } from "../../components/ui/field";
+import { Field, FieldRow } from "../../components/ui/field";
 import { ICON_SIZE } from "../../components/ui/icon";
 import { Input } from "../../components/ui/input";
 import { PanelHeading } from "../../components/ui/panel-heading";
@@ -22,7 +22,7 @@ import { Tooltip } from "../../components/ui/tooltip";
 import { showToast } from "../../components/ui/toast";
 import { apiMessage } from "../format";
 import { useSystemData } from "../system/shared";
-import { formatNumber } from "../../lib/locale";
+import { formatDollars, formatNumber } from "../../lib/locale";
 
 const PURPOSES = [
   { label: "Text (answers, CAIRN)", value: "text" },
@@ -40,11 +40,21 @@ const TOOL_LABELS: Record<string, string> = Object.fromEntries(TOOL_MODES.map((m
 const testedLine = (checks: CairnModelTest["checks"]) => checks.map((check) => `${check.name[0].toUpperCase()}${check.name.slice(1)}: ${check.works ? "yes" : "no"}.`).join(" ");
 
 /** What the server says a model can do: `1,000,000 tokens · tools · pictures`. */
-const abilities = (model: AvailableCairnModel) => [model.context_tokens ? `${formatNumber(model.context_tokens)} tokens` : "", model.tools ? "tools" : "", model.pictures ? "pictures" : "", model.reasoning ? "reasoning" : ""].filter(Boolean).join(" · ");
+const abilities = (model: AvailableCairnModel) => [model.context_tokens ? `${formatNumber(model.context_tokens)} tokens` : "", model.tools ? "tools" : "", model.pictures ? "pictures" : "", model.reasoning ? "reasoning" : "", model.prices.input !== null ? priceLine(model.prices, "cloud") : ""].filter(Boolean).join(" · ");
 
-interface Draft { model: CairnModel; displayName: string; toolMode: string; contextTokens: string; vision: boolean; enabled: boolean; fallbackId: string }
+interface Draft { model: CairnModel; displayName: string; toolMode: string; contextTokens: string; vision: boolean; enabled: boolean; fallbackId: string; input: string; output: string; cached: string }
 
 const NO_FALLBACK = "none";
+
+/** A price as the dialog shows it, in dollars, and back. An empty field is a price nobody knows. */
+const asDollars = (price: number | null) => (price === null ? "" : String(price / 1_000_000));
+const asPrice = (text: string) => (text.trim() === "" || !(Number(text) >= 0) ? null : Math.round(Number(text) * 1_000_000));
+
+/** `$4 / $20 for a million tokens`; a model of your own costs nothing here, and one without prices says so. */
+function priceLine(prices: ModelPrices, locality: string): string {
+  if (prices.input === null || prices.output === null) return locality === "cloud" ? "price unknown" : "";
+  return `${formatDollars(prices.input)} / ${formatDollars(prices.output)} per million tokens`;
+}
 
 /** The models of the connections, added from what a server offers and tested for the tools they take (V0.9.77). */
 export function ModelsPanel({ accessToken, canChange }: { accessToken: string; canChange: boolean }) {
@@ -60,7 +70,7 @@ export function ModelsPanel({ accessToken, canChange }: { accessToken: string; c
     if (!draft) return;
     setIsBusy(true);
     try {
-      await changeCairnModel(accessToken, draft.model.id, { display_name: draft.displayName, tool_mode: draft.toolMode, context_tokens: Number(draft.contextTokens) || 0, vision: draft.vision, enabled: draft.enabled, fallback_model_id: draft.fallbackId === NO_FALLBACK ? null : draft.fallbackId, expected_version: draft.model.version });
+      await changeCairnModel(accessToken, draft.model.id, { display_name: draft.displayName, tool_mode: draft.toolMode, context_tokens: Number(draft.contextTokens) || 0, vision: draft.vision, enabled: draft.enabled, fallback_model_id: draft.fallbackId === NO_FALLBACK ? null : draft.fallbackId, prices: { input: asPrice(draft.input), output: asPrice(draft.output), cached: asPrice(draft.cached) }, expected_version: draft.model.version });
       showToast("success", `Saved ${draft.displayName}.`);
       setDraft(null);
       await reload();
@@ -93,7 +103,7 @@ export function ModelsPanel({ accessToken, canChange }: { accessToken: string; c
     {models ? <DataTable
       actions={(model) => canChange ? [
         { label: "Test", icon: <Play size={ICON_SIZE.sm} />, onSelect: () => void test(model) },
-        { label: "Edit", icon: <PencilSimple size={ICON_SIZE.sm} />, onSelect: () => setDraft({ model, displayName: model.display_name, toolMode: model.tool_mode, contextTokens: String(model.context_tokens), vision: model.vision, enabled: model.enabled, fallbackId: model.fallback_model_id ?? NO_FALLBACK }) },
+        { label: "Edit", icon: <PencilSimple size={ICON_SIZE.sm} />, onSelect: () => setDraft({ model, displayName: model.display_name, toolMode: model.tool_mode, contextTokens: String(model.context_tokens), vision: model.vision, enabled: model.enabled, fallbackId: model.fallback_model_id ?? NO_FALLBACK, input: asDollars(model.prices.input), output: asDollars(model.prices.output), cached: asDollars(model.prices.cached) }) },
         { label: "Delete", icon: <Trash size={ICON_SIZE.sm} />, onSelect: () => setRemoving(model), destructive: true },
       ] : null}
       actionsLabel={(model) => `Actions for ${model.display_name}`}
@@ -104,7 +114,7 @@ export function ModelsPanel({ accessToken, canChange }: { accessToken: string; c
         { header: "Where", key: "where", render: (model) => <Tooltip content={model.locality === "cloud" ? "Runs on a server outside your network" : "Runs on your own network"}><span><Badge icon={model.locality === "cloud" ? <Cloud size={ICON_SIZE.sm} /> : <HardDrives size={ICON_SIZE.sm} />}>{model.locality === "cloud" ? "Cloud" : "Local"}</Badge></span></Tooltip> },
         { header: "Purpose", key: "purpose", render: (model) => <><Badge>{model.purpose}{model.vision && model.purpose !== "vision" ? " · sees images" : ""}</Badge>{model.purpose === "text" ? <small className="shared-muted-copy"> · {TOOL_LABELS[model.tool_mode] ?? model.tool_mode}</small> : null}</> },
         { compare: (left, right) => left.context_tokens - right.context_tokens, header: "Context", key: "context", numeric: true, render: (model) => model.context_tokens ? formatNumber(model.context_tokens) : <span className="shared-muted-copy">Not tested</span> },
-        { header: "State", key: "state", render: (model) => <>{model.enabled ? "On" : <span className="shared-muted-copy">Off</span>}{model.enabled && !model.selectable ? <small className="shared-muted-copy"> · connection off or not confirmed</small> : null}{model.uses ? ` · used ${model.uses}×` : ""}{model.fallback_model_id ? <small className="shared-muted-copy"> · falls back to {models.find((other) => other.id === model.fallback_model_id)?.display_name ?? "another model"}</small> : null}{model.purpose === "text" ? <div><Evaluation model={model} /></div> : null}</> },
+        { header: "State", key: "state", render: (model) => <>{model.enabled ? "On" : <span className="shared-muted-copy">Off</span>}{model.enabled && !model.selectable ? <small className="shared-muted-copy"> · connection off or not confirmed</small> : null}{model.uses ? ` · used ${model.uses}×` : ""}{priceLine(model.prices, model.locality) ? <small className="shared-muted-copy"> · {priceLine(model.prices, model.locality)}</small> : null}{model.fallback_model_id ? <small className="shared-muted-copy"> · falls back to {models.find((other) => other.id === model.fallback_model_id)?.display_name ?? "another model"}</small> : null}{model.purpose === "text" ? <div><Evaluation model={model} /></div> : null}</> },
       ]}
       empty={{ description: canChange ? "Add a connection above, then find the models its server offers." : "A CAIRN administrator adds them.", icon: <Cpu size={25} />, title: "No model yet" }}
       rowKey={(model) => model.id}
@@ -117,6 +127,11 @@ export function ModelsPanel({ accessToken, canChange }: { accessToken: string; c
         {draft.model.purpose === "text" ? <Field label="Tools"><Dropdown aria-label="How the model takes tools" onValueChange={(toolMode) => setDraft({ ...draft, toolMode })} options={TOOL_MODES} value={draft.toolMode} /></Field> : null}
         <Field label="Context size"><Input inputMode="numeric" min={0} onChange={(event) => setDraft({ ...draft, contextTokens: event.target.value })} suffix="tokens" type="number" value={draft.contextTokens} /></Field>
         <Field hint="Answers when this model fails or has no credit left, then its own fallback. A local model never uses a cloud one." label="Fallback model"><Dropdown aria-label="Fallback model" onValueChange={(fallbackId) => setDraft({ ...draft, fallbackId })} options={[{ label: "No fallback", value: NO_FALLBACK }, ...(models ?? []).filter((other) => other.id !== draft.model.id && other.purpose === draft.model.purpose).map((other) => ({ label: `${other.display_name} · ${nameOf(other.connection_id)}`, value: other.id }))]} value={draft.fallbackId} /></Field>
+        <FieldRow>
+          <Field hint="US dollars for a million tokens. Empty is unknown." label="Price read"><Input inputMode="decimal" min={0} onChange={(event) => setDraft({ ...draft, input: event.target.value })} step="any" suffix="$" type="number" value={draft.input} /></Field>
+          <Field label="Price written"><Input inputMode="decimal" min={0} onChange={(event) => setDraft({ ...draft, output: event.target.value })} step="any" suffix="$" type="number" value={draft.output} /></Field>
+          <Field label="Price reused"><Input inputMode="decimal" min={0} onChange={(event) => setDraft({ ...draft, cached: event.target.value })} step="any" suffix="$" type="number" value={draft.cached} /></Field>
+        </FieldRow>
         <Checkbox checked={draft.vision} label="Understands images" onCheckedChange={(vision) => setDraft({ ...draft, vision })} />
         <Checkbox checked={draft.enabled} label="On" onCheckedChange={(enabled) => setDraft({ ...draft, enabled })} />
       </> : null}
@@ -146,7 +161,7 @@ function FindModels({ accessToken, connection, onAdded, onClose }: { accessToken
     setBusy(modelId);
     const listed = available?.find((model) => model.model_id === modelId);
     try {
-      await addCairnModel(accessToken, { connection_id: connection.id, model_id: modelId, purpose, context_tokens: listed?.context_tokens ?? undefined, vision: listed?.pictures ?? undefined, tool_mode: listed?.tools && purpose === "text" ? "native" : undefined });
+      await addCairnModel(accessToken, { connection_id: connection.id, model_id: modelId, purpose, context_tokens: listed?.context_tokens ?? undefined, vision: listed?.pictures ?? undefined, tool_mode: listed?.tools && purpose === "text" ? "native" : undefined, prices: listed?.prices });
       setAdded((current) => new Set(current).add(`${modelId}:${purpose}`));
       showToast("success", `${modelId} was added as a ${purpose} model. Test it to fill its tools and context size.`);
       onAdded();

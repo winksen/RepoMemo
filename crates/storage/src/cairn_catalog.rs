@@ -13,6 +13,8 @@ pub const CONNECTION_KINDS: &[&str] = &["ollama", "openrouter", "openai_compatib
 pub const MODEL_PURPOSES: &[&str] = &["text", "vision", "embedding"];
 /// How a model takes tools, as the model traits name them.
 pub const TOOL_MODES: &[&str] = &["none", "json", "native"];
+/// The highest price that can be set, in millionths of a dollar for a million tokens.
+const MAX_PRICE: i64 = 10_000_000_000;
 /// The longest name of a connection or a model.
 pub const CATALOG_NAME_CHARS: usize = 80;
 
@@ -62,9 +64,30 @@ pub struct CairnConnectionChange {
     pub enabled: bool,
 }
 
+/// What a model costs (V0.13.77), in millionths of a US dollar for a million tokens; none where it is not known.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, serde::Deserialize)]
+pub struct ModelPrices {
+    pub input: Option<i64>,
+    pub output: Option<i64>,
+    /// A token the provider still had from before; none is the price of any other.
+    pub cached: Option<i64>,
+}
+
+impl ModelPrices {
+    /// The price of a call in millionths of a dollar: `cached` is the part of `input` that was reused. Unknown without both prices.
+    pub fn cost(self, input: i64, cached: i64, output: i64) -> Option<i64> {
+        let (read, written) = (self.input?, self.output?);
+        let cached = cached.clamp(0, input.max(0));
+        let of = |tokens: i64, price: i64| i128::from(tokens) * i128::from(price);
+        let total = of(input - cached, read) + of(cached, self.cached.unwrap_or(read)) + of(output, written);
+        i64::try_from(total / 1_000_000).ok()
+    }
+}
+
 /// A model of a connection.
 #[derive(Debug, Clone, Serialize)]
 pub struct CairnModel {
+    pub prices: ModelPrices,
     pub id: String,
     pub connection_id: String,
     /// The name the model server knows it by.
@@ -153,6 +176,11 @@ fn connection_from(row: &db::DbRow) -> Result<CairnConnection, sqlx::Error> {
 
 fn model_from(row: &db::DbRow) -> Result<CairnModel, sqlx::Error> {
     Ok(CairnModel {
+        prices: ModelPrices {
+            input: row.get("price_input")?,
+            output: row.get("price_output")?,
+            cached: row.get("price_cached")?,
+        },
         id: row.get("id")?,
         connection_id: row.get("connection_id")?,
         model_id: row.get("model_id")?,
@@ -557,6 +585,23 @@ impl StorageEngine {
             }
             Err(error) => Err(error.into()),
         }
+    }
+
+    /// What the model costs, as an administrator or its provider says.
+    pub async fn set_cairn_model_prices(&self, id: &str, prices: ModelPrices) -> Result<CairnModel> {
+        let all = [prices.input, prices.output, prices.cached];
+        if all.into_iter().flatten().any(|price| !(0..=MAX_PRICE).contains(&price)) {
+            repomemo_domain::bail_invalid!("A price is from 0 to 10,000 dollars for a million tokens.");
+        }
+        self.db
+            .write("UPDATE cairn_models SET price_input = ?1, price_output = ?2, price_cached = ?3 WHERE id = ?4")
+            .bind(prices.input)
+            .bind(prices.output)
+            .bind(prices.cached)
+            .bind(id)
+            .execute()
+            .await?;
+        self.get_cairn_model(id).await
     }
 
     /// Edits a model that was read at `expected_version`.
@@ -1064,6 +1109,27 @@ mod fallback_tests {
         )
         .contains("only ask each other"));
         let _ = std::fs::remove_dir_all(dir);
+    }
+}
+
+#[cfg(test)]
+mod price_tests {
+    use super::ModelPrices;
+
+    #[test]
+    fn a_call_costs_its_tokens_times_their_prices_and_is_unknown_without_them() {
+        let prices = ModelPrices {
+            input: Some(4_000_000),
+            output: Some(20_000_000),
+            cached: Some(200_000),
+        };
+        // 10,000 read of which 8,000 were reused, and 500 written: $0.008 + $0.0016 + $0.01.
+        assert_eq!(prices.cost(10_000, 8_000, 500), Some(19_600));
+        assert_eq!(
+            ModelPrices { cached: None, ..prices }.cost(10_000, 8_000, 500),
+            Some(50_000)
+        );
+        assert_eq!(ModelPrices { output: None, ..prices }.cost(1, 0, 1), None);
     }
 }
 
