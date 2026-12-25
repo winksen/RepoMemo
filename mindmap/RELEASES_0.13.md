@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.13 (any AI provider)
 
-> **Current:** `V0.13.58` (2026-12-25) · **Next:** the first 🔜 row below
+> **Current:** `V0.13.59` (2026-12-25) · **Next:** the first 🔜 row below
 
 > **Theme:** A person, a team or a company connects the AI they already pay for, sees what leaves and what it costs, and gets the same CAIRN from every one of them · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -86,7 +86,7 @@
 | **V0.13.56** | 🧪 2026-12-25 | DR. The same from every provider | 🔧 | One set of errors | Say what to do for a wrong key, no credit, a limit, a request that is too long and an overloaded or unreachable provider, and log the provider's request number | Each has one sentence whatever the provider, and support there can find the request |
 | **V0.13.57** | 🧪 2026-12-25 | DR. The same from every provider | 🔧 | Stopping really stops | Close the provider's request when a person stops a run or its time is over | Nothing is asked or billed after it |
 | **V0.13.58** | 🧪 2026-12-25 | DR. The same from every provider | ✨ | Quick, normal or careful | Let a person choose how much a model thinks about a question | Each choice reaches the providers that take it, and the others answer as before |
-| **V0.13.59** | 🔜 | DR. The same from every provider | 🔧 | Accepted by every provider | Test the names and schemas of CAIRN's tools, the order of results and that a cloud model gets no tool a local one would not | Every tool fits the strictest rules, and no history starts with a result |
+| **V0.13.59** | 🧪 2026-12-25 | DR. The same from every provider | 🔧 | Accepted by every provider | Test the names and schemas of CAIRN's tools, the order of results and that a cloud model gets no tool a local one would not | Every tool fits the strictest rules, and no history starts with a result |
 | **V0.13.60** | 🔜 | DR. The same from every provider | 🔧 | Fallback order | Follow a fallback to its own fallback, three at most | Two outages in a row still answer, and the run says who did |
 | **V0.13.61** | 🔜 | DR. The same from every provider | 🔧 | Model for small jobs | Let a server choose one model for the short summaries of chats | A summary goes to it, and the answer still comes from the model of the chat |
 | **V0.13.62** | 🔜 | DS. Embeddings, reranking and speech | 🔧 | Vectors made for searching | Ask for the query and the document form where a provider has them, add Voyage and Jina, and wait when a provider is busy | A question and a passage are embedded each in its form, and a first embedding outlasts a low limit |

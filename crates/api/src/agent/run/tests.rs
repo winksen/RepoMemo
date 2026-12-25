@@ -70,6 +70,50 @@ fn setup(max_steps: usize, can_write: bool) -> AgentLoopSetup {
     }
 }
 
+/// The strictest rule of any provider for each part of a tool (V0.13.59): a tool that breaks one is refused with the whole request.
+#[test]
+fn every_tool_fits_the_rules_of_every_provider() {
+    let mut tools = loop_tools(true, true, true);
+    for capability in super::super::tools::TOOLS.iter().map(|tool| tool.capability) {
+        tools.push(job(capability));
+    }
+    assert!(tools.len() <= 128);
+    for spec in tools.iter().map(LoopTool::spec) {
+        let name = &spec.name;
+        let is_plain = |text: &str| {
+            (1..=64).contains(&text.len()) && text.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
+        };
+        assert!(
+            is_plain(name) && !name.starts_with(|c: char| c.is_ascii_digit()),
+            "{name}"
+        );
+        assert!(
+            (1..=1024).contains(&spec.description.chars().count()),
+            "{name}: the description"
+        );
+        assert_eq!(spec.parameters["type"], "object", "{name}");
+        let properties = spec.parameters["properties"].as_object().unwrap();
+        for (property, schema) in properties {
+            assert!(is_plain(property), "{name}.{property}");
+            let kind = schema["type"].as_str().unwrap_or_default();
+            assert!(
+                ["string", "integer", "number", "boolean", "array"].contains(&kind),
+                "{name}.{property} has one plain type"
+            );
+            assert!(
+                kind != "array" || schema["items"]["type"].is_string(),
+                "{name}.{property} says what it lists"
+            );
+        }
+        for required in spec.parameters["required"].as_array().into_iter().flatten() {
+            assert!(
+                properties.contains_key(required.as_str().unwrap()),
+                "{name} asks for {required}"
+            );
+        }
+    }
+}
+
 #[tokio::test]
 async fn a_wait_for_the_model_ends_when_the_person_stops_or_the_time_is_over() {
     let far = Instant::now() + Duration::from_secs(60);
