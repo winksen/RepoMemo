@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.13 (any AI provider)
 
-> **Current:** `V0.13.49` (2026-12-25) · **Next:** the first 🔜 row below
+> **Current:** `V0.13.50` (2026-12-25) · **Next:** the first 🔜 row below
 
 > **Theme:** A person, a team or a company connects the AI they already pay for, sees what leaves and what it costs, and gets the same CAIRN from every one of them · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -77,7 +77,7 @@
 | **V0.13.47** | 🧪 2026-12-25 | DO. More providers | ✨ | More providers and regions | Add xAI, Qwen, GLM, MiniMax, Cohere, Together, Fireworks, Cerebras, Perplexity, NVIDIA and Hugging Face, and the addresses in China for Kimi and Qwen | Each is one entry of the list, and its address was tried without a key |
 | **V0.13.48** | 🧪 2026-12-25 | DS. Embeddings, reranking and speech | ✨ | Scans read by the vision model | Send a PDF that has no text to a vision model of Claude or GPT and index what it reads, under the limits pictures have | A scanned contract is found by its words, page by page |
 | **V0.13.49** | 🧪 2026-12-25 | DP. Company clouds | ✨ | Azure and gateways | Send a key in the header Azure wants, and let a key carry the headers a company gateway wants. Claude in Foundry and on Bedrock is reached with the Claude adapter | A deployment name works as the model, and header values are kept as secret as a key |
-| **V0.13.50** | 🔜 | DP. Company clouds | 🔒 | Keys kept in files | Read the key of a connection from a file of a folder the operator names, at each request | No key is in the database, and a token that is renewed in the file is used at once |
+| **V0.13.50** | 🧪 2026-12-25 | DP. Company clouds | 🔒 | Keys kept in files | Read the key of a connection from a file of a folder the operator names, at each request | No key is in the database, and a token that is renewed in the file is used at once |
 | **V0.13.51** | 🔜 | DP. Company clouds | 🔧 | Company networks | Settings for a certificate authority of one's own, for hosts that are inside the network and for a proxy that cloud providers are reached through | A private address answers, an inside host needs no confirmation, and local servers stay direct |
 | **V0.13.52** | 🔜 | DP. Company clouds | 📘 | Company clouds, step by step | Write how Azure, Bedrock and Google Cloud are connected, with their address, their key or token and how the region is kept | Each has its address, its key and its limits on one page |
 | **V0.13.53** | 🔜 | DQ. Servers you run | 🔧 | Servers you run, by name | Offer LM Studio, vLLM, llama.cpp, LocalAI, SGLang and Jan with their usual address | Choosing one fills in its address, and the message says which host to allow |

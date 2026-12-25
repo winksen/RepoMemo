@@ -138,6 +138,7 @@ pub async fn probe_connection(
 ) -> Result<ConnectionReport> {
     let base_url = connection_base_url(kind, base_url)?;
     let key = api_key.map(str::trim).filter(|key| !key.is_empty());
+    crate::current_key(key.unwrap_or_default())?;
     let client = provider_client(Duration::from_secs(20))?;
     let unreachable = |error: &anyhow::Error| {
         tracing::warn!(error = %error, "A catalog connection test got no answer");
@@ -297,6 +298,7 @@ pub async fn list_connection_models(
 ) -> Result<Vec<ListedModel>> {
     let base_url = connection_base_url(kind, base_url)?;
     let key = api_key.map(str::trim).filter(|key| !key.is_empty());
+    crate::current_key(key.unwrap_or_default())?;
     let client = provider_client(Duration::from_secs(20))?;
     let (status, ids) = match listed_models(&client, kind, &base_url, key, workspace).await {
         Ok(listed) => listed,

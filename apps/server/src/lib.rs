@@ -504,6 +504,7 @@ async fn build_state(
         // internal services, other ports and gateways with paths of their own.
         public_hostnames_only: built_in_hosts,
         provider_paths_only: built_in_hosts,
+        network: config.ai_network.clone(),
     }) {
         tracing::debug!("The AI endpoint policy was already set in this process");
     }

@@ -137,6 +137,12 @@ pub(crate) async fn save_workspace_ai_provider(
         Some(settings)
     };
     let supplied_key = request.api_key.filter(|value| !value.trim().is_empty());
+    // The key folder is the operator's, so only a connection of the whole server may name a file of it (V0.13.50).
+    if supplied_key.as_ref().is_some_and(|key| key.trim().starts_with("file:")) {
+        return Err(ApiError::bad_request(
+            "A key file can only be named by a CAIRN administrator, for a connection of the whole server.",
+        ));
+    }
     // A stored key is only ever sent to the service it was entered for. When
     // the provider type or address changes, the key must be entered again, so
     // an administrator cannot point a colleague's key at another server.

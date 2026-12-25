@@ -98,6 +98,7 @@ impl OpenAiCompatibleProvider {
             .map(str::trim)
             .filter(|key| !key.is_empty())
             .map(str::to_owned);
+        crate::current_key(api_key.as_deref().unwrap_or_default())?;
         Ok(Self {
             base_url: settings
                 .base_url

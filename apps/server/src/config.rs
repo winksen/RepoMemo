@@ -184,6 +184,8 @@ pub struct ServerConfig {
     /// Hosts AI providers may be configured at; `None` allows any host except
     /// link-local and cloud-metadata addresses.
     pub ai_allowed_hosts: Option<Vec<String>>,
+    /// How AI providers are reached from this network (`REPOMEMO_AI_KEY_DIR`).
+    pub ai_network: repomemo_ai::Network,
     /// Models with a passing live CAIRN evaluation report on record; a workspace using one starts in Agent mode (V0.9.47).
     pub cairn_eval_passed_models: Vec<String>,
     /// Hosts the mail server may be at although they resolve to private
@@ -375,6 +377,11 @@ impl ServerConfig {
                 Some(hosts)
             }
         };
+        let key_dir = env_text("REPOMEMO_AI_KEY_DIR").map(PathBuf::from);
+        if let Some(folder) = key_dir.as_ref().filter(|folder| !folder.is_dir()) {
+            bail!("REPOMEMO_AI_KEY_DIR ({}) is not a folder", folder.display());
+        }
+        let ai_network = repomemo_ai::Network { key_dir };
         let smtp_allowed_hosts = env_text("REPOMEMO_SMTP_ALLOWED_HOSTS")
             .map(|list| {
                 list.split(',')
@@ -543,6 +550,7 @@ impl ServerConfig {
             backup_interval_hours: env_parse("REPOMEMO_BACKUP_INTERVAL_HOURS", 0)?,
             backup_keep: env_parse::<u32>("REPOMEMO_BACKUP_KEEP", 7)?.max(1),
             ai_allowed_hosts,
+            ai_network,
             cairn_eval_passed_models: env_text("REPOMEMO_CAIRN_EVAL_PASSED_MODELS")
                 .map(|list| {
                     list.split(',')
@@ -700,6 +708,7 @@ impl ServerConfig {
             backup_interval_hours: 0,
             backup_keep: 7,
             ai_allowed_hosts: None,
+            ai_network: Default::default(),
             cairn_eval_passed_models: Vec::new(),
             smtp_allowed_hosts: Vec::new(),
             smtp_extra_roots: Vec::new(),

@@ -53,11 +53,14 @@ pub(crate) fn with_key(
         request = request.header("anthropic-workspace-id", workspace);
     }
     match key {
-        Some(key) => match crate::key_headers(key) {
-            Some(headers) => crate::with_headers(request, headers),
-            None if crate::is_token(key) => request.bearer_auth(key),
-            None => request.header("x-api-key", key),
-        },
+        Some(key) => {
+            let key = &crate::current_key(key).unwrap_or_default();
+            match crate::key_headers(key) {
+                Some(headers) => crate::with_headers(request, headers),
+                None if crate::is_token(key) => request.bearer_auth(key),
+                None => request.header("x-api-key", key),
+            }
+        }
         None => request,
     }
 }
@@ -91,6 +94,7 @@ pub struct ClaudeProvider {
 impl ClaudeProvider {
     pub fn from_settings(settings: ProviderSettings) -> Result<Self> {
         validate_settings(&settings)?;
+        crate::current_key(settings.api_key.as_deref().unwrap_or_default().trim())?;
         let text = |value: &Option<String>| value.as_deref().unwrap_or_default().trim().to_owned();
         Ok(Self {
             base_url: text(&settings.base_url).trim_end_matches('/').to_owned(),

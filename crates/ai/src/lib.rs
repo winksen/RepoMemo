@@ -83,6 +83,14 @@ pub struct EndpointPolicy {
     /// server cannot be pointed at `/api/pull` and the like. On for the built-in list; an
     /// operator's own list may name gateways with paths of their own.
     pub provider_paths_only: bool,
+    pub network: Network,
+}
+
+/// How providers are reached from the operator's network. All of it is empty by default.
+#[derive(Debug, Clone, Default)]
+pub struct Network {
+    /// The folder a key written `file:<name>` is read from (V0.13.50).
+    pub key_dir: Option<std::path::PathBuf>,
 }
 
 impl EndpointPolicy {
@@ -92,6 +100,7 @@ impl EndpointPolicy {
             allowed_hosts: Some(default_allowed_hosts().to_vec()),
             public_hostnames_only: true,
             provider_paths_only: true,
+            network: Network::default(),
         }
     }
 }
@@ -373,6 +382,33 @@ fn provider_client(timeout: Duration) -> reqwest::Result<reqwest::Client> {
         .build()
 }
 
+/// The key to send now: the one entered, or for `file:<name>` what that file of the operator's key folder holds at this moment, so a key or
+/// a token renewed there is used at once and none is in the database (V0.13.50).
+pub(crate) fn current_key(key: &str) -> Result<String> {
+    read_key(key, endpoint_policy().network.key_dir.as_deref())
+}
+
+fn read_key(key: &str, folder: Option<&std::path::Path>) -> Result<String> {
+    let Some(name) = key.strip_prefix("file:").map(str::trim) else {
+        return Ok(key.to_owned());
+    };
+    let folder = folder.context(
+        "This server has no folder for keys, so a key cannot be a file. Its operator sets REPOMEMO_AI_KEY_DIR.",
+    )?;
+    let is_name = |letter: char| letter.is_ascii_alphanumeric() || "._-".contains(letter);
+    if name.is_empty() || name.starts_with('.') || !name.chars().all(is_name) {
+        bail!("Name the key's file alone, without a folder, for example file:claude.")
+    }
+    let text = std::fs::read_to_string(folder.join(name)).map_err(|error| {
+        tracing::warn!(%error, name, "A key file could not be read");
+        anyhow::anyhow!("The key file {name} could not be read. The server log says why.")
+    })?;
+    match text.trim() {
+        "" => bail!("The key file {name} is empty."),
+        key => Ok(key.to_owned()),
+    }
+}
+
 /// The headers of a key written as `Name: value; Name: value`, which is what a company's gateway asks for in place of a key (V0.13.49). They
 /// are kept sealed like any key. `None` for a plain key, which has no `: `.
 pub(crate) fn key_headers(key: &str) -> Option<Vec<(&str, &str)>> {
@@ -401,6 +437,8 @@ pub(crate) fn is_token(key: &str) -> bool {
 
 /// The key as an OpenAI-style server takes it: its own headers, Azure's `api-key`, or a bearer token.
 pub(crate) fn authorized(request: reqwest::RequestBuilder, base_url: &str, key: &str) -> reqwest::RequestBuilder {
+    // It was read once when the provider was made, which says what is wrong; if it is gone since, the provider refuses the request.
+    let key = &current_key(key).unwrap_or_default();
     if let Some(headers) = key_headers(key) {
         return with_headers(request, headers);
     }
@@ -652,6 +690,7 @@ impl OpenRouterProvider {
     pub fn from_settings(settings: ProviderSettings) -> Result<Self> {
         validate_settings(&settings)?;
         let api_key = settings.api_key.clone().unwrap_or_default().trim().to_owned();
+        current_key(&api_key)?;
         if api_key.is_empty() {
             bail!("An OpenRouter API key is required.");
         }
@@ -670,9 +709,8 @@ impl OpenRouterProvider {
     }
 
     fn request(&self, method: reqwest::Method, path: &str) -> reqwest::RequestBuilder {
-        self.client
-            .request(method, format!("{}{}", self.base_url, path))
-            .bearer_auth(&self.api_key)
+        let request = self.client.request(method, format!("{}{}", self.base_url, path));
+        authorized(request, &self.base_url, &self.api_key)
             .header("HTTP-Referer", "https://repomemo.local")
             .header("X-OpenRouter-Title", "RepoMemo")
     }
@@ -1851,6 +1889,30 @@ ok",
     }
 
     #[test]
+    fn a_key_can_be_a_file_of_the_key_folder_and_no_other() {
+        let folder = std::env::temp_dir().join(format!("repomemo-keys-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        std::fs::write(folder.join("claude"), "k1\n").unwrap();
+        let read = |key: &str| super::read_key(key, Some(&folder));
+        assert_eq!(read("file:claude").unwrap(), "k1");
+        std::fs::write(folder.join("claude"), "k2").unwrap();
+        assert_eq!(read("file:claude").unwrap(), "k2", "it is read each time");
+        assert_eq!(read("sk-plain").unwrap(), "sk-plain");
+        for wrong in [
+            "file:",
+            "file:../claude",
+            "file:a/b",
+            "file:C:\\k",
+            "file:.hidden",
+            "file:none",
+        ] {
+            assert!(read(wrong).is_err(), "{wrong}");
+        }
+        assert!(super::read_key("file:claude", None).is_err(), "no folder is named");
+        let _ = std::fs::remove_dir_all(folder);
+    }
+
+    #[test]
     fn a_key_is_sent_as_its_server_takes_it() {
         let sent = |address: &str, key: &str, header: &str| {
             let request = super::authorized(reqwest::Client::new().get(address), address, key);
@@ -1934,6 +1996,7 @@ ok",
             allowed_hosts: None,
             public_hostnames_only: true,
             provider_paths_only: true,
+            network: super::Network::default(),
         };
         for (host, path) in super::providers::listed_hosts() {
             let address = format!("https://{host}{path}");
