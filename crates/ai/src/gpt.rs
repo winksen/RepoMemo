@@ -67,6 +67,12 @@ pub(crate) fn body_of(model: &str, request: &ChatRequest) -> Value {
     if let Some(effort) = request.options["effort"].as_str() {
         body["reasoning"] = json!({ "effort": effort });
     }
+    let shape = &request.options["shape"];
+    if shape.is_object() {
+        body["text"] = json!({ "format": {
+            "type": "json_schema", "name": "answer", "strict": is_strict(shape), "schema": shape,
+        } });
+    }
     body
 }
 
@@ -227,6 +233,19 @@ mod tests {
         assert!(body_of("gpt-x", &request).get("reasoning").is_none());
         request.options = json!({ "effort": "low" });
         assert_eq!(body_of("gpt-x", &request)["reasoning"]["effort"], "low");
+    }
+
+    #[test]
+    fn an_answer_that_has_to_be_json_is_held_to_its_shape() {
+        let mut request = asked(turn());
+        assert!(body_of("gpt-x", &request).get("text").is_none());
+        request.options = json!({ "shape": { "type": "object", "properties": {}, "additionalProperties": false } });
+        let format = body_of("gpt-x", &request)["text"]["format"].clone();
+        assert_eq!(
+            (&format["type"], &format["strict"]),
+            (&json!("json_schema"), &json!(true))
+        );
+        assert_eq!(format["schema"], request.options["shape"]);
     }
 
     #[test]
