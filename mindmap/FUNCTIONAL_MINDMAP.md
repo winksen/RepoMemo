@@ -2,7 +2,7 @@
 
 > **Audience:** product owners, new teammates, and anyone who needs to know *what RepoMemo does* without reading code.
 > **Companion:** [TECHNICAL_MINDMAP.md](TECHNICAL_MINDMAP.md) covers *how* it works, for engineers. [ROADMAP.md](ROADMAP.md) covers what has shipped and what comes next.
-> **Scope:** reflects the code at `V0.13.87` (2026-12-25). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+> **Scope:** reflects the code at `V0.13.88` (2026-12-25). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
 
 ## V0.12 — What the data foundations line added
 
@@ -2660,8 +2660,8 @@ mindmap
       Knowledge map
       Health checks
     AI
-      Local Ollama
-      Cloud OpenRouter
+      Your own server, Ollama and others
+      Claude, GPT, Gemini, Kimi and other clouds
       Text, vision and embedding providers
       Who may use AI
       Workspace overview
@@ -3027,9 +3027,12 @@ AI is **optional and explicit**. Nothing is sent to any AI service until an owne
 
 | Provider | Where content goes | Requirements |
 |---|---|---|
-| **Ollama (local)** | A local or self-hosted Ollama server | A base URL (default `http://127.0.0.1:11434`) and a chat model |
-| **OpenRouter (cloud)** | The OpenRouter cloud API | An API key, a chat model, and an **explicit acknowledgement** that workspace excerpts leave the device |
+| **On your network** (Ollama, LM Studio, vLLM, llama.cpp, SGLang, Jan) | Nowhere: the server is yours | Its address and a model |
+| **In a cloud** (Claude, GPT, Gemini, Kimi, Mistral, DeepSeek, Groq, OpenRouter and the others of the [list](../docs/ADMIN_GUIDE.md); Azure, Bedrock and Google Cloud) | To that provider | A key, a model, and an **explicit confirmation** that content leaves the network |
 
+- **What a person sees** (0.13): which provider answers and whether it is a cloud, before asking; which model wrote an answer and what it cost; what was sent, after masking; and *Ask another model*. They choose quick, normal or careful answers, and can use their own key where the operator allows it.
+- **What an organization decides** (0.13): whether secrets stop a request, whether email addresses and phone numbers are kept from the model, whether only models on the network are used, and a monthly budget in tokens or dollars. Closed folders go to no cloud model.
+- **What an administrator has** (0.13): each provider's terms beside its confirmation, prices, up to three fallbacks in turn, the day a key ends, and one switch that stops all cloud AI. A new server offers *Choose your AI* in its setup, or reads its connections from a file.
 - **Test connection** checks the provider before relying on it.
 - The API key is kept on the server, **encrypted**, and **is never sent back to the browser**. It is only ever sent to the address it was entered for: changing the provider's type or address requires entering the key again.
 - Provider addresses that point at cloud metadata services or link-local addresses are refused, and the server operator can limit providers to a list of hosts.
@@ -3196,7 +3199,7 @@ This gateway is the root of the functional mindmap. These pages **do not exist y
 | **Citation** | A pointer from an AI answer or memory card to the exact artifact and lines that support it. |
 | **Memory card** | A durable, human-curated statement linked to evidence. |
 | **Lifecycle** | The review status of an artifact: active, needs review, verified, outdated or superseded. |
-| **Provider** | The AI backend, Ollama or OpenRouter, configured for a workspace for one purpose: text, vision (images) or embedding (search by meaning). |
+| **Provider** | The AI backend, on your network or in a cloud, that a workspace uses for one purpose: text, vision (images) or embedding (search by meaning). |
 | **Folder** | A named group of evidence inside a workspace, nested up to 5 levels. |
 | **Note** | Evidence written in the app with the rich-text editor, stored as Markdown. |
 | **Knowledge map** | The page that shows indexing coverage and how files and memory cards connect. |

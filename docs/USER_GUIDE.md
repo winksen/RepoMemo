@@ -625,7 +625,7 @@ Nothing goes to an AI service until a CAIRN administrator has added a connection
 
 | Provider | Where your text goes |
 |---|---|
-| **Ollama** (local) | A server you run yourself |
+| **Ollama, LM Studio, vLLM, llama.cpp, SGLang or Jan** (local) | A server you run yourself |
 | **OpenRouter** (cloud) | The OpenRouter cloud, after you explicitly confirm that excerpts leave your server |
 | **Claude, GPT, Gemini, Kimi, Mistral, DeepSeek, Groq, Grok, Qwen, GLM and ten others** (cloud) | That provider, with your own key and the same explicit confirmation. [How to add one](ADMIN_GUIDE.md#use-claude-gpt-gemini-kimi-or-another-cloud-provider) |
 | **Other, OpenAI-compatible** (any endpoint) | The address you give: another cloud provider, or a server of your own such as vLLM, LM Studio or the llama.cpp server. An address on this machine or your private network counts as local; any other needs the same explicit confirmation. The server's operator must allow the host first |
@@ -636,7 +636,7 @@ Each workspace can set up three kinds of provider:
 - **Image (vision)**: describes screenshots and diagrams so they become searchable
 - **Embedding**: search by meaning. A model that offers shorter vectors takes the length after its name, such as `text-embedding-3-large@1024` (V0.13.64): less memory, a little less precise, and changing it makes the vectors again
 
-Safety built in: keys are stored encrypted and never sent back to the browser. A **Test connection** button checks a provider and, for a text provider, finds out whether its model can call tools (natively, through a JSON format, or not at all) and how large its context is; an admin can correct both under **Tool calling** and **Context size**. Nothing uses them yet; CAIRN's tool loop will. Admins choose **who may use AI** (everyone, members and above, or admins only). Each person has an hourly AI allowance, so nobody runs up a bill by accident. If AI fails or is off, keyword search keeps working.
+Safety built in: keys are stored encrypted and never sent back to the browser. A **Test connection** button checks a provider and, for a text provider, finds out whether its model can call tools (natively, through a JSON format, or not at all) and how large its context is; an admin can correct both under **Tool calling** and **Context size**. Admins choose **who may use AI** (everyone, members and above, or admins only). Each person has an hourly AI allowance, so nobody runs up a bill by accident. If AI fails or is off, keyword search keeps working.
 
 ---
 
