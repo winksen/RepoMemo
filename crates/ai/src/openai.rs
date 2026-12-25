@@ -295,6 +295,9 @@ impl AiProvider for OpenAiCompatibleProvider {
             STANDARD.encode(request.image_bytes)
         );
         if gpt::is_gpt(&self.base_url) {
+            if let Some(why) = gpt::refused_picture(&request.mime_type) {
+                bail!("{why}")
+            }
             let content = json!([
                 { "type": "input_text", "text": request.prompt },
                 { "type": "input_image", "image_url": image_url },

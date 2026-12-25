@@ -127,6 +127,12 @@ pub(crate) fn response_of(answer: &Value) -> ChatResponse {
     response
 }
 
+/// Why a picture cannot be sent, said before it is.
+pub(crate) fn refused_picture(mime_type: &str) -> Option<String> {
+    (!["image/jpeg", "image/png", "image/gif", "image/webp"].contains(&mime_type))
+        .then(|| format!("GPT reads JPEG, PNG, GIF and WebP pictures, and this one is {mime_type}."))
+}
+
 fn usage_of(usage: &Value) -> Option<Usage> {
     let count = |name: &str| usage[name].as_u64().unwrap_or_default().min(u64::from(u32::MAX)) as u32;
     usage.is_object().then(|| Usage {
@@ -246,6 +252,12 @@ mod tests {
             (&json!("json_schema"), &json!(true))
         );
         assert_eq!(format["schema"], request.options["shape"]);
+    }
+
+    #[test]
+    fn a_picture_of_another_kind_is_not_sent() {
+        assert!(refused_picture("image/png").is_none());
+        assert!(refused_picture("image/svg+xml").unwrap().contains("image/svg+xml"));
     }
 
     #[test]
