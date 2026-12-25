@@ -45,6 +45,11 @@
     "docs": "https://platform.kimi.ai/docs", "tools": true, "pictures": true, "embeddings": false
   },
   {
+    "id": "ollama-cloud", "name": "Ollama Cloud", "runs": "Ollama", "kind": "openai_compatible", "base_url": "https://ollama.com/v1", "place": "cloud",
+    "key_page": "https://ollama.com/settings/keys", "key_help": "Choose Add API key.",
+    "docs": "https://docs.ollama.com/cloud", "tools": true, "pictures": true, "embeddings": false
+  },
+  {
     "id": "mistral", "name": "Mistral", "runs": "Mistral AI", "kind": "openai_compatible", "base_url": "https://api.mistral.ai/v1", "place": "cloud",
     "key_page": "https://console.mistral.ai/api-keys", "key_help": "Choose Create new key.",
     "docs": "https://docs.mistral.ai", "tools": true, "pictures": true, "embeddings": true

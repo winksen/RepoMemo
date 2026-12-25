@@ -1442,6 +1442,12 @@ pub fn validate_settings(settings: &ProviderSettings) -> Result<()> {
     if settings.model.as_deref().unwrap_or_default().trim().is_empty() {
         bail!("A chat model is required.")
     }
+    if settings.provider_type == "ollama" {
+        let models = [settings.model.as_deref(), settings.embedding_model.as_deref()];
+        if let Some(model) = models.into_iter().flatten().find(|model| is_ollama_cloud(model)) {
+            bail!("{model} runs in Ollama's cloud, not on your machine. To use it, add a connection to Ollama Cloud, which asks for a key and for the confirmation that content leaves your network.")
+        }
+    }
     if settings.provider_type == "openrouter"
         && settings.enabled
         && settings.api_key.as_deref().unwrap_or_default().trim().is_empty()
@@ -1470,6 +1476,13 @@ pub fn validate_settings(settings: &ProviderSettings) -> Result<()> {
         bail!("Confirm that workspace excerpts leave your network before enabling a provider at this address.")
     }
     Ok(())
+}
+
+/// Whether an Ollama model is one that a local Ollama passes on to Ollama's cloud (V0.13.54). Its name says so, and nothing else does: the
+/// address is that of the local server.
+fn is_ollama_cloud(model: &str) -> bool {
+    let tag = model.trim().rsplit(':').next().unwrap_or_default();
+    model.contains(':') && (tag == "cloud" || tag.ends_with("-cloud"))
 }
 
 /// Whether workspace content sent to this provider leaves the device and the private network: always
@@ -1926,6 +1939,20 @@ ok",
         assert_eq!(named_wait("You have no credit left."), None);
         let gemini = json!([{ "error": { "code": 400, "message": "Bad request." } }]);
         assert_eq!(error_message(&gemini).as_deref(), Some("Bad request"));
+    }
+
+    #[test]
+    fn a_cloud_model_does_not_pass_as_a_local_one() {
+        for (model, cloud) in [
+            ("gpt-oss:120b-cloud", true),
+            ("glm-5:cloud", true),
+            ("llama3.1:8b", false),
+            ("cloud", false),
+        ] {
+            let mut settings = settings();
+            settings.model = Some(model.to_owned());
+            assert_eq!(super::validate_settings(&settings).is_err(), cloud, "{model}");
+        }
     }
 
     #[test]

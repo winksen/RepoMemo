@@ -58,6 +58,7 @@ You need a key from the provider; most ask for billing to be set up first. The p
 | [GPT (OpenAI)](https://platform.openai.com/docs) | In its cloud | [Make one](https://platform.openai.com/api-keys) | Yes | Yes | Yes |
 | [Gemini (Google)](https://ai.google.dev/gemini-api/docs) | In its cloud | [Make one](https://aistudio.google.com/apikey) | Yes | Yes | Yes |
 | [Kimi (Moonshot AI)](https://platform.kimi.ai/docs) | In its cloud | [Make one](https://platform.kimi.ai/console/api-keys) | Yes | Yes | No |
+| [Ollama Cloud](https://docs.ollama.com/cloud) | In its cloud | [Make one](https://ollama.com/settings/keys) | Yes | Yes | No |
 | [Mistral](https://docs.mistral.ai) | In its cloud | [Make one](https://console.mistral.ai/api-keys) | Yes | Yes | Yes |
 | [DeepSeek](https://api-docs.deepseek.com) | In its cloud | [Make one](https://platform.deepseek.com/api_keys) | Yes | No | No |
 | [Groq](https://console.groq.com/docs) | In its cloud | [Make one](https://console.groq.com/keys) | Yes | Yes | No |
@@ -102,6 +103,8 @@ What a provider offers also depends on the model: **Test** says what the one you
 - **Servers you run** (V0.13.53). LM Studio, vLLM, llama.cpp, LocalAI, SGLang and Jan are offered with their usual address. Unlike
   Ollama's, theirs is not allowed until the operator adds it, port included. For a server in a container, `127.0.0.1` is the container
   itself: use the machine's address, and have the model server listen on it.
+- **Ollama's cloud** (V0.13.54). A model whose name ends in `cloud`, such as `gpt-oss:120b-cloud`, runs at Ollama and not on your machine,
+  even when your own Ollama lists it. RepoMemo refuses it on an Ollama connection; choose **Ollama Cloud**, with a key and the confirmation.
 - **Another provider** with an OpenAI-compatible API: pick **Other (OpenAI-compatible)**, enter its address, and have the server's operator
   add the host to [`REPOMEMO_AI_ALLOWED_HOSTS`](DEVELOPMENT_COMMANDS.md).
 

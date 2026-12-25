@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.13 (any AI provider)
 
-> **Current:** `V0.13.53` (2026-12-25) · **Next:** the first 🔜 row below
+> **Current:** `V0.13.54` (2026-12-25) · **Next:** the first 🔜 row below
 
 > **Theme:** A person, a team or a company connects the AI they already pay for, sees what leaves and what it costs, and gets the same CAIRN from every one of them · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -81,7 +81,7 @@
 | **V0.13.51** | 🧪 2026-12-25 | DP. Company clouds | 🔧 | Company networks | Settings for a certificate authority of one's own, for hosts that are inside the network and for a proxy that cloud providers are reached through | A private address answers, an inside host needs no confirmation, and local servers stay direct |
 | **V0.13.52** | 🧪 2026-12-25 | DP. Company clouds | 📘 | Company clouds, step by step | Write how Azure, Bedrock and Google Cloud are connected, with their address, their key or token and how the region is kept | Each has its address, its key and its limits on one page |
 | **V0.13.53** | 🧪 2026-12-25 | DQ. Servers you run | 🔧 | Servers you run, by name | Offer LM Studio, vLLM, llama.cpp, LocalAI, SGLang and Jan with their usual address | Choosing one fills in its address, and the message says which host to allow |
-| **V0.13.54** | 🔜 | DQ. Servers you run | 🔒 | Ollama: cloud models named | Treat a model Ollama runs in its cloud as any cloud model | It is refused until the confirmation is given, and secrets are masked |
+| **V0.13.54** | 🧪 2026-12-25 | DQ. Servers you run | 🔒 | Ollama: cloud models named | Treat a model Ollama runs in its cloud as any cloud model | It is refused until the confirmation is given, and secrets are masked |
 | **V0.13.55** | 🔜 | DQ. Servers you run | 🔧 | Ollama: keys and shapes | Send a key to an Ollama behind a proxy, hold small steps to their JSON shape and leave out their reasoning | A protected server works, and a small step needs no repair |
 | **V0.13.56** | 🔜 | DR. The same from every provider | 🔧 | One set of errors | Say what to do for a wrong key, no credit, a limit, a request that is too long and an overloaded or unreachable provider, and log the provider's request number | Each has one sentence whatever the provider, and support there can find the request |
 | **V0.13.57** | 🔜 | DR. The same from every provider | 🔧 | Stopping really stops | Close the provider's request when a person stops a run or its time is over | Nothing is asked or billed after it |
