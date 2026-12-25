@@ -27,7 +27,7 @@ pub enum ChatRole {
 }
 
 impl ChatRole {
-    fn as_str(self) -> &'static str {
+    pub(crate) fn as_str(self) -> &'static str {
         match self {
             Self::System => "system",
             Self::User => "user",

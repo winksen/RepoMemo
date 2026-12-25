@@ -921,7 +921,8 @@ _Ability: {name}, version {version}_",
         (Some(_), Some((model, tool_mode))) => (model, Some(tool_mode)),
         _ => (None, None),
     };
-    if let Err(error) = state
+    let sent = std::mem::take(&mut trace.sent);
+    let recorded = state
         .storage
         .record_agent_run(repomemo_storage::NewAgentRun {
             turn_id: Some(turn.id.clone()),
@@ -939,8 +940,15 @@ _Ability: {name}, version {version}_",
             ended_at: Some(ended_at.to_rfc3339()),
             steps: trace.steps,
         })
-        .await
-    {
+        .await;
+    let kept = match recorded {
+        Ok(run_id) if !sent.is_empty() => {
+            let messages = serde_json::to_string(&sent).unwrap_or_default();
+            state.storage.keep_run_sent(&run_id, &messages).await
+        }
+        other => other.map(|_| ()),
+    };
+    if let Err(error) = kept {
         tracing::warn!(error = %format!("{error:#}"), "A CAIRN run trace could not be stored");
     }
     // The run is stored, so its real tokens count and the reservation is released.
@@ -1287,6 +1295,30 @@ pub(crate) async fn get_agent_turn_run(
         .map_err(map_storage_error)?
         .map(Json)
         .ok_or_else(|| ApiError::not_found("CAIRN kept no record of the steps behind that answer."))
+}
+
+/// `GET /v1/agent/turns/{turn_id}/sent`: the last request behind an answer, as the model was sent it, for the person who asked. It holds
+/// all that was sent before it in the run but what no longer fitted.
+pub(crate) async fn get_agent_turn_sent(
+    subject: AuthenticatedSubject,
+    State(state): State<AppState>,
+    Path(turn_id): Path<String>,
+) -> Result<Json<Vec<repomemo_ai::SentMessage>>, ApiError> {
+    let turn = state
+        .storage
+        .get_agent_turn(&turn_id)
+        .await
+        .map_err(|_| conversation_not_found())?;
+    let conversation = owned_conversation(&state, &subject, &turn.conversation_id).await?;
+    require_workspace_read(&state, &subject, &conversation.workspace_id).await?;
+    let sent = state
+        .storage
+        .run_sent_for_turn(&turn.id)
+        .await
+        .map_err(map_storage_error)?;
+    sent.and_then(|messages| serde_json::from_str(&messages).ok())
+        .map(Json)
+        .ok_or_else(|| ApiError::not_found("CAIRN kept no record of what was sent for that answer."))
 }
 
 pub(crate) async fn list_agent_conversations(

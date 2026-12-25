@@ -284,6 +284,7 @@ fn finish(
         reply,
         correction: gathered.correction,
         trace: Some(RunTrace {
+            sent: Vec::new(),
             state: state.to_owned(),
             steps: gathered.steps,
             input_tokens: i64::from(gathered.usage.input_tokens),
@@ -715,6 +716,9 @@ impl RepoMemoCore {
         let fallbacks = setup.fallbacks.iter().cloned().map(provider_from_settings);
         let provider = repomemo_ai::FallbackProvider::new(provider, fallbacks.collect::<Result<Vec<_>>>()?);
         let mut outcome = self.loop_with(&provider, request, setup).await?;
+        if let Some(trace) = outcome.trace.as_mut() {
+            trace.sent = provider.sent();
+        }
         // Secrets replaced on the way to a model outside the network are counted, never shown (V0.9.94).
         let masked = provider.secrets_masked();
         if masked > 0 {

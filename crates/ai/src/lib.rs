@@ -1,5 +1,5 @@
 use std::net::{IpAddr, SocketAddr};
-use std::sync::{Arc, OnceLock};
+use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
 
 use anyhow::{bail, Context, Result};
@@ -569,6 +569,11 @@ pub trait AiProvider {
     async fn rerank(&self, query: String, candidates: Vec<String>) -> Result<Vec<usize>>;
     async fn analyze_image(&self, request: ImageAnalysisRequest) -> Result<String>;
     async fn test_connection(&self) -> Result<ProviderTestResult>;
+    /// The messages of the last request as they went to the model (V0.13.69); none where nothing keeps them.
+    fn sent(&self) -> Vec<SentMessage> {
+        Vec::new()
+    }
+
     /// How many secrets were replaced by a marker before text went to a model outside the network (V0.9.94).
     fn secrets_masked(&self) -> usize {
         0
@@ -1277,7 +1282,12 @@ pub fn provider_from_settings(settings: ProviderSettings) -> Result<ConfiguredPr
         "openai_compatible" => Backend::OpenAiCompatible(OpenAiCompatibleProvider::from_settings(settings)?),
         _ => bail!("Unsupported AI provider."),
     };
-    Ok(ConfiguredProvider { backend, kind, guard })
+    Ok(ConfiguredProvider {
+        backend,
+        kind,
+        guard,
+        sent: Mutex::default(),
+    })
 }
 
 /// What a provider keeps from a model that is outside the network (V0.9.94): what looks like a secret is replaced by a marker, or the
@@ -1340,6 +1350,39 @@ pub struct ConfiguredProvider {
     /// The kind of provider, for the metrics.
     kind: String,
     guard: Option<SecretGuard>,
+    /// The messages of the last request, as they were sent.
+    sent: Mutex<Vec<SentMessage>>,
+}
+
+/// One message as a model was sent it (V0.13.69).
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct SentMessage {
+    pub role: String,
+    pub text: String,
+}
+
+/// The most characters kept of one message of what was sent, and of all of them.
+const SENT_CHARS: usize = 40_000;
+const SENT_CHARS_IN_ALL: usize = 400_000;
+
+fn sent_messages(request: &ChatRequest) -> Vec<SentMessage> {
+    let mut left = SENT_CHARS_IN_ALL;
+    let of = |message: &ChatMessage| {
+        let calls = message.tool_calls.iter();
+        let calls = calls.map(|call| format!("{} {}", call.name, call.arguments));
+        let text = std::iter::once(message.content.clone()).chain(calls);
+        let text = text.filter(|text| !text.is_empty()).collect::<Vec<_>>().join("\n");
+        let kept = left.min(SENT_CHARS);
+        left = left.saturating_sub(text.chars().count());
+        SentMessage {
+            role: message.role.as_str().to_owned(),
+            text: match text.char_indices().nth(kept) {
+                Some((end, _)) => format!("{}\n[The rest is not kept here.]", &text[..end]),
+                None => text,
+            },
+        }
+    };
+    request.messages.iter().map(of).collect()
 }
 
 impl ConfiguredProvider {
@@ -1376,12 +1419,19 @@ impl ConfiguredProvider {
 }
 
 impl AiProvider for ConfiguredProvider {
+    fn sent(&self) -> Vec<SentMessage> {
+        self.sent.lock().map(|sent| sent.clone()).unwrap_or_default()
+    }
+
     fn secrets_masked(&self) -> usize {
         self.masked()
     }
 
     async fn chat(&self, request: ChatRequest) -> Result<ChatResponse> {
         let request = self.clean_chat(request)?;
+        if let Ok(mut sent) = self.sent.lock() {
+            *sent = sent_messages(&request);
+        }
         match &self.backend {
             Backend::Ollama(provider) => self.timed(provider.chat(request)).await,
             Backend::OpenRouter(provider) => self.timed(provider.chat(request)).await,
@@ -1805,6 +1855,29 @@ ok",
         ] {
             assert_eq!(vector_length(whole), (whole, None));
         }
+    }
+
+    #[test]
+    fn what_was_sent_is_kept_as_it_was_sent() {
+        let calls = vec![crate::ToolCall {
+            id: "1".to_owned(),
+            name: "search".to_owned(),
+            arguments: json!({ "query": "x" }),
+        }];
+        let request = crate::ChatRequest {
+            messages: vec![
+                ChatMessage::new(ChatRole::User, "é".repeat(super::SENT_CHARS + 1)),
+                ChatMessage::assistant_calls("", calls),
+            ],
+            tools: Vec::new(),
+            options: json!({}),
+        };
+        let sent = super::sent_messages(&request);
+        assert!(sent[0].text.ends_with("[The rest is not kept here.]"));
+        assert_eq!(
+            (sent[1].role.as_str(), sent[1].text.as_str()),
+            ("assistant", "search {\"query\":\"x\"}")
+        );
     }
 
     #[test]

@@ -217,6 +217,7 @@ pub(super) fn routes() -> Router<AppState> {
         .route("/v1/agent/runs/{run_id}/events", get(agent_live::agent_run_events))
         .route("/v1/agent/runs/{run_id}/cancel", post(agent_live::cancel_agent_run))
         .route("/v1/agent/turns/{turn_id}/run", get(agent::get_agent_turn_run))
+        .route("/v1/agent/turns/{turn_id}/sent", get(agent::get_agent_turn_sent))
         .route(
             "/v1/agent/turns/{turn_id}/playbook",
             post(agent_proposals::offer_agent_playbook),

@@ -23,6 +23,7 @@
     "/v1/cairn/abilities/{ability_id}/versions": "One line for each save of one ability by a person.",
     "/v1/workspaces/{workspace_id}/agent/conversations": "One person's own conversations in a workspace, without their messages.",
     "/v1/workspaces/{workspace_id}/agent/shared-conversations": "The 100 newest.",
+    "/v1/agent/turns/{turn_id}/sent": "The messages of one request, which fit the context of a model.",
     "/v1/workspaces/{workspace_id}/agent/routines": "Made by hand, one at a time, by the workspace's administrators.",
     "/v1/workspaces/{workspace_id}/ai-providers": "Made by hand, one at a time, by the workspace's administrators.",
     "/v1/workspaces/{workspace_id}/connections": "What one file, card, task, project or folder is linked to.",

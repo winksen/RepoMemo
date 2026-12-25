@@ -7513,6 +7513,27 @@
               }
             },
             {
+              "name": "GET /agent/turns/{turn_id}/sent",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/agent/turns/{{turnId}}/sent",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "agent",
+                    "turns",
+                    "{{turnId}}",
+                    "sent"
+                  ]
+                },
+                "description": "Authentication: auth.\n\nGuards: the caller's own conversation, require_workspace_read.\n\nResponse: Vec<SentMessage> (role, text after masking; 404 when none was kept)."
+              }
+            },
+            {
               "name": "POST /agent/turns/{turn_id}/changeset/confirm",
               "request": {
                 "method": "POST",

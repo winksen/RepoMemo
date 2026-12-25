@@ -17,6 +17,8 @@ pub(crate) const FAILED_REPLY: &str = "I couldn't complete that.";
 /// How a message was answered, ready to be stored.
 #[derive(Debug, Clone)]
 pub struct RunTrace {
+    /// The messages of the last request, as the model was sent them (V0.13.69).
+    pub sent: Vec<repomemo_ai::SentMessage>,
     /// `answered`, `awaiting_confirmation` or `failed`.
     pub state: String,
     pub steps: Vec<AgentStep>,
@@ -137,6 +139,7 @@ pub fn agent_run_trace(_message: &AgentMessage, reply: &AgentReply, duration_ms:
     };
     push("answer", None, summary, Vec::new(), 0, None);
     RunTrace {
+        sent: Vec::new(),
         state: state.to_owned(),
         steps,
         input_tokens: 0,

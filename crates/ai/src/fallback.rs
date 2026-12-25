@@ -126,6 +126,13 @@ impl<P: AiProvider, F: AiProvider> AiProvider for FallbackProvider<P, F> {
         self.primary.test_connection().await
     }
 
+    fn sent(&self) -> Vec<crate::SentMessage> {
+        match self.used_fallback() {
+            Some(index) => self.fallbacks[index].sent(),
+            None => self.primary.sent(),
+        }
+    }
+
     fn secrets_masked(&self) -> usize {
         self.primary.secrets_masked() + self.fallbacks.iter().map(AiProvider::secrets_masked).sum::<usize>()
     }

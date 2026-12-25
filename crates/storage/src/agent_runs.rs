@@ -86,6 +86,30 @@ impl StorageEngine {
         Ok(id)
     }
 
+    /// Keeps what a run sent to its model (V0.13.69), as JSON; it goes when the run does.
+    pub async fn keep_run_sent(&self, run_id: &str, messages_json: &str) -> Result<()> {
+        self.db
+            .write("INSERT INTO agent_run_sent (run_id, messages_json) VALUES (?1, ?2)")
+            .bind(run_id)
+            .bind(messages_json)
+            .execute()
+            .await?;
+        Ok(())
+    }
+
+    /// What the run that answered a turn sent; none when nothing was kept.
+    pub async fn run_sent_for_turn(&self, turn_id: &str) -> Result<Option<String>> {
+        Ok(self
+            .db
+            .read(
+                "SELECT s.messages_json FROM agent_run_sent s JOIN agent_runs r ON r.id = s.run_id
+                 WHERE r.turn_id = ?1 ORDER BY r.started_at DESC LIMIT 1",
+            )
+            .bind(turn_id)
+            .scalar_optional::<String>()
+            .await?)
+    }
+
     /// The run that answered a turn, with its steps; none for a turn from before runs were recorded, or one whose trace expired.
     pub async fn get_agent_run_for_turn(&self, turn_id: &str) -> Result<Option<AgentRun>> {
         let row = self.db.read(

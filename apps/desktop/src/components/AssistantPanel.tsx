@@ -8,7 +8,7 @@ import * as MenuPrimitive from "@radix-ui/react-dropdown-menu";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { BookmarkSimple, Brain, FolderSimple, Notebook, Paperclip, FileMagnifyingGlass as FileSearch, FileText, ClockCounterClockwise as History, SquaresFour as Dashboard, Chat as Message, Question, PencilSimple as Pencil, Plus, ArrowsClockwise as Refresh, MagnifyingGlass as Search, PaperPlaneTilt as Send, Trash, X as Clear, ArrowElbowDownLeft, CaretRight, DownloadSimple } from "@phosphor-icons/react";
-import { continueSharedConversation, listSharedWithWorkspace, shareSharedAgentConversation, offerSharedAgentPlaybook, attachSharedAgentFile, confirmSharedAgentProposal, deleteSharedAgentConversation, dismissSharedAgentProposal, getSharedAgentCapabilities, cancelSharedAgentRun, confirmSharedAgentChangeset, dismissSharedAgentChangeset, getSharedAgentConversation, getSharedAgentRun, startSharedAgentRun, streamSharedAgentRun, listSharedAgentConversations, renameSharedAgentConversation, sendSharedAgentMessage, SharedApiError, uploadSharedArtifact } from "../lib/sharedApi";
+import { continueSharedConversation, listSharedWithWorkspace, shareSharedAgentConversation, offerSharedAgentPlaybook, attachSharedAgentFile, confirmSharedAgentProposal, deleteSharedAgentConversation, dismissSharedAgentProposal, getSharedAgentCapabilities, cancelSharedAgentRun, confirmSharedAgentChangeset, dismissSharedAgentChangeset, getSharedAgentConversation, getSentMessages, getSharedAgentRun, startSharedAgentRun, streamSharedAgentRun, listSharedAgentConversations, renameSharedAgentConversation, sendSharedAgentMessage, SharedApiError, uploadSharedArtifact } from "../lib/sharedApi";
 import { useCairnBrief } from "../lib/useCairnBrief";
 import { CairnBriefNotice } from "./CairnBriefNotice";
 import { ChatFeedback } from "./ChatFeedback";
@@ -833,6 +833,17 @@ const StepsOpenContext = createContext(false);
 /** The steps of a run shown before *Show more*. */
 const FOLDED_STEPS = 6;
 
+/** What the model was sent for an answer (V0.13.69), fetched when asked for. */
+function SentMessages({ accessToken, turnId }: { accessToken: string; turnId: string }) {
+  const [messages, setMessages] = useState<{ role: string; text: string }[] | null>(null);
+  async function load() {
+    try { setMessages(await getSentMessages(accessToken, turnId)); }
+    catch (error) { showToast("error", apiMessage(error, "What was sent could not be loaded.")); }
+  }
+  if (!messages) return <Button onClick={() => void load()} type="button" variant="secondary">See what was sent to the model</Button>;
+  return <ol>{messages.map((message, index) => <li key={index}><small>{message.role}</small><pre>{message.text}</pre></li>)}</ol>;
+}
+
 /** What CAIRN did for one answer (V0.9.39): its steps, one line each, fetched when the list is opened. A trace is personal and expires, so an older answer may have none. */
 function RunTrace({ accessToken, onSavePlaybook, turnId }: { accessToken: string; onSavePlaybook?: () => void; turnId: string }) {
   const [status, setStatus] = useState<"idle" | "loading" | "ready" | "none">("idle");
@@ -863,6 +874,7 @@ function RunTrace({ accessToken, onSavePlaybook, turnId }: { accessToken: string
       </li>)}</ol>
       {run.steps.length > FOLDED_STEPS ? <Button aria-expanded={allSteps} onClick={() => setAllSteps((current) => !current)} type="button" variant="secondary">{allSteps ? "Show fewer steps" : `Show ${run.steps.length - FOLDED_STEPS} more ${run.steps.length - FOLDED_STEPS === 1 ? "step" : "steps"}`}</Button> : null}
       <small className="shared-muted-copy">{run.step_count} {run.step_count === 1 ? "step" : "steps"} · {traceDuration(run.duration_ms)}{run.input_tokens + run.output_tokens > 0 ? ` · ${run.input_tokens + run.output_tokens} tokens` : ""}{run.model ? ` · ${run.model}` : ""}</small>
+      {run.model ? <SentMessages accessToken={accessToken} turnId={turnId} /> : null}
     </> : null}
   </details>;
 }

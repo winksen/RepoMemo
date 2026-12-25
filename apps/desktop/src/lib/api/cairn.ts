@@ -246,6 +246,11 @@ export function deleteOwnAiKey(accessToken: string, connectionId: string): Promi
   return request<void>(`/v1/profile/ai-keys/${encodeURIComponent(connectionId)}`, { method: "DELETE" }, accessToken);
 }
 
+/** What the last request behind an answer sent to the model, after masking (V0.13.69). */
+export function getSentMessages(accessToken: string, turnId: string): Promise<{ role: string; text: string }[]> {
+  return request(`/v1/agent/turns/${encodeURIComponent(turnId)}/sent`, {}, accessToken);
+}
+
 export function getCairnUsage(accessToken: string, days: number): Promise<{ days: number; rows: CairnUsageRow[]; total: CairnUsageRow; background?: CairnBackgroundUsage[] }> {
   return request(`/v1/cairn/admin/usage?days=${days}`, {}, accessToken);
 }
