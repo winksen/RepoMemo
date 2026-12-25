@@ -23,7 +23,8 @@ import { useTemplate } from "../web/workspace/data";
 import { orderCapabilities } from "../web/templateAssistant";
 import { CairnIcon } from "./CairnIcon";
 import { GeneratedLabel } from "./GeneratedLabel";
-import { ModelPicker, whereItGoes } from "./ModelPicker";
+import { modelLabel, ModelPicker, whereItGoes } from "./ModelPicker";
+import { Dropdown } from "./ui/dropdown";
 import { ChatOptions } from "./ChatOptions";
 import { ActionMenu } from "./ui/action-menu";
 import { Button } from "./ui/button";
@@ -391,6 +392,12 @@ export function AssistantPanel({ accessToken, composerHeader, hideChatList = fal
     void run({ key: `pending-${pendingCounter.current}`, request: chatModelId && !request.model_id ? { ...request, model_id: chatModelId } : request, label, status: "pending" });
   }
 
+  /** Puts a question again to another model offered here (V0.13.82); both answers stay in the chat, which goes on with that model. */
+  function askAnother(turn: ThreadTurn, modelId: string) {
+    setChatModelId(modelId);
+    send({ ...turn.request, model_id: modelId }, turn.label);
+  }
+
   function submit(event?: FormEvent<HTMLFormElement>) {
     event?.preventDefault();
     const message = draft.trim();
@@ -706,7 +713,7 @@ export function AssistantPanel({ accessToken, composerHeader, hideChatList = fal
           <div className="shared-assistant-request"><p>{turn.label}</p>{turn.request.capability ? <span>{capabilityLabel(capabilities, turn.request.capability)}</span> : null}</div>
           {turn.status === "pending" ? <div className="shared-assistant-live"><p aria-live="polite" className="shared-thinking-row" role="status"><CairnLoader /><span className="shared-thinking">CAIRN is thinking…</span></p>{turn.steps?.length ? <ol>{turn.steps.map((step, index) => <li key={`${index}-${step}`}>{step}</li>)}</ol> : null}{turn.runId ? <Button onClick={() => void cancelSharedAgentRun(accessToken, turn.runId as string).catch(() => undefined)} variant="secondary">Stop</Button> : null}</div> : null}
           {turn.status === "failed" ? <div className="shared-assistant-failed"><span>No reply. The request did not complete and was not saved.</span><Button disabled={isBusy || readOnly} onClick={() => void run(turn)} variant="secondary"><Refresh size={ICON_SIZE.sm} /> Retry</Button></div> : null}
-          {turn.reply ? <Reply accessToken={accessToken} canSummarize={canSummarize} capabilities={capabilities} canManage={canUpload} deciding={deciding} hiding={hiding} isBusy={isBusy} onActOnCard={actOnCard} onChangeset={(id, action, ids, counts) => void decideChangeset(id, action, ids, counts)} onActOnSelection={(action) => actOnSelection(turn.key, action)} onSelection={(ids) => setSelection((current) => ({ ...current, [turn.key]: ids }))} selection={selection[turn.key] ?? []} onDecide={(proposal, action) => void decide(turn.key, proposal, action)} onPlaybook={() => void offerPlaybook(turn.key)} onOpenArtifact={onOpenArtifact} onSummarize={summarize} animate={Boolean(turn.fresh)} reply={turn.reply} turnId={turn.key} /> : null}
+          {turn.reply ? <Reply accessToken={accessToken} canSummarize={canSummarize} capabilities={capabilities} canManage={canUpload} deciding={deciding} hiding={hiding} isBusy={isBusy} onActOnCard={actOnCard} onChangeset={(id, action, ids, counts) => void decideChangeset(id, action, ids, counts)} onActOnSelection={(action) => actOnSelection(turn.key, action)} onSelection={(ids) => setSelection((current) => ({ ...current, [turn.key]: ids }))} selection={selection[turn.key] ?? []} onDecide={(proposal, action) => void decide(turn.key, proposal, action)} onPlaybook={() => void offerPlaybook(turn.key)} onOpenArtifact={onOpenArtifact} onSummarize={summarize} animate={Boolean(turn.fresh)} onAskAnother={turn.request.message ? (modelId) => askAnother(turn, modelId) : undefined} reply={turn.reply} turnId={turn.key} /> : null}
           {turn.reply?.reply_markdown.trim() ? <AnswerActions reply={turn.reply} /> : null}
         </article>) : readOnly ? null : variant === "page"
           ? <div className="shared-assistant-welcome">
@@ -936,7 +943,7 @@ export function repliesWithPersonalMemory(turns: Array<{ reply?: { warnings?: st
   return turns.filter((turn) => turn.reply?.warnings?.some((warning) => warning.startsWith(PERSONAL_MEMORY_MARK))).length;
 }
 
-function Reply({ accessToken, animate = false, canManage, canSummarize, capabilities, deciding, hiding, isBusy, onActOnCard, onActOnSelection, onChangeset, onDecide, onOpenArtifact, onPlaybook, onSelection, onSummarize, reply, selection, turnId }: { accessToken: string; animate?: boolean; canManage: boolean; canSummarize: boolean; capabilities: AgentCapabilities | null; deciding: string | null; hiding: string[]; isBusy: boolean; onActOnCard: (card: MemoryCardSummary, action: "update" | "delete") => void; onActOnSelection: (action: "move" | "trash" | "status") => void; onChangeset: (turnId: string, action: "confirm" | "dismiss", proposalIds: string[], confirmCounts: Record<string, number>) => void; onSelection: (ids: string[]) => void; selection: string[]; onDecide: (proposal: AgentProposal, action: "confirm" | "dismiss", confirmCount?: number) => void; onOpenArtifact: (artifactId: string) => void; onPlaybook: () => void; onSummarize: (artifactId: string, title: string) => void; reply: AgentReply; turnId: string }) {
+function Reply({ accessToken, animate = false, canManage, canSummarize, capabilities, deciding, hiding, isBusy, onActOnCard, onActOnSelection, onAskAnother, onChangeset, onDecide, onOpenArtifact, onPlaybook, onSelection, onSummarize, reply, selection, turnId }: { accessToken: string; animate?: boolean; canManage: boolean; canSummarize: boolean; capabilities: AgentCapabilities | null; deciding: string | null; hiding: string[]; isBusy: boolean; onActOnCard: (card: MemoryCardSummary, action: "update" | "delete") => void; onActOnSelection: (action: "move" | "trash" | "status") => void; onAskAnother?: (modelId: string) => void; onChangeset: (turnId: string, action: "confirm" | "dismiss", proposalIds: string[], confirmCounts: Record<string, number>) => void; onSelection: (ids: string[]) => void; selection: string[]; onDecide: (proposal: AgentProposal, action: "confirm" | "dismiss", confirmCount?: number) => void; onOpenArtifact: (artifactId: string) => void; onPlaybook: () => void; onSummarize: (artifactId: string, title: string) => void; reply: AgentReply; turnId: string }) {
   const earlier = reply.context_turns ?? 0;
   // Found files, or the choices offered when a file name was ambiguous.
   const offerSummary = canSummarize && !(reply.capability === "summarize_file" && reply.generated);
@@ -977,6 +984,7 @@ function Reply({ accessToken, animate = false, canManage, canSummarize, capabili
     {reply.changeset ? (hiding.includes(`${turnId}/changeset`) ? null : <Changeset deciding={deciding} onChangeset={(action, ids, counts) => onChangeset(turnId, action, ids, counts)} reply={reply} turnId={turnId} />) : (reply.proposals ?? []).filter((proposal) => !hiding.includes(`${turnId}/${proposal.id}`)).map((proposal) => <Proposal deciding={deciding} key={proposal.id} onDecide={onDecide} proposal={proposal} turnId={turnId} />)}
     {reply.citations.length ? <Evidence accessToken={accessToken} isQuestion={reply.capability === "ask_question" || reply.routing === "agent"} citations={reply.citations} onOpenArtifact={onOpenArtifact} trust={reply.trust} /> : null}
     {reply.generated && reply.model ? <small className="shared-muted-copy">Written by {reply.model}</small> : null}
+    {turnId && reply.generated && onAskAnother && (capabilities?.models?.length ?? 0) > 1 ? <Dropdown aria-label="Ask another model the same question" className="shared-model-picker" disabled={isBusy} onValueChange={onAskAnother} options={(capabilities?.models ?? []).map((model) => ({ label: modelLabel(model), value: model.id }))} placeholder="Ask another model…" value="" /> : null}
     {turnId ? <RunTrace accessToken={accessToken} key={turnId} onSavePlaybook={canManage && !(reply.proposals ?? []).length ? onPlaybook : undefined} turnId={turnId} /> : null}
   </div>;
 }
