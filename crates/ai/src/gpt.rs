@@ -357,6 +357,20 @@ mod tests {
     }
 
     #[test]
+    fn only_openai_itself_is_asked_through_the_responses_api() {
+        assert!(is_gpt("https://api.openai.com/v1") && is_gpt("https://eu.api.openai.com/v1"));
+        for other in [
+            "https://api.groq.com/openai/v1",
+            "https://api.moonshot.ai/v1",
+            "https://generativelanguage.googleapis.com/v1beta/openai",
+            "https://api.openai.com.example.org/v1",
+            "http://127.0.0.1:8000/v1",
+        ] {
+            assert!(!is_gpt(other), "{other} keeps Chat Completions");
+        }
+    }
+
+    #[test]
     fn a_reply_gives_its_text_and_calls_and_a_cut_one_no_calls() {
         let mut answer = json!({ "status": "completed", "output": [
             { "type": "reasoning", "summary": [] },
