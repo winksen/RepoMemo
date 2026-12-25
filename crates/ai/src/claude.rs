@@ -42,6 +42,20 @@ pub(crate) fn with_key(request: reqwest::RequestBuilder, key: Option<&str>) -> r
     }
 }
 
+/// The largest picture the API takes, as it is sent: base64, a third longer than the file.
+const PICTURE_BYTES: usize = 10_000_000;
+
+/// Why a picture cannot be sent, said before it is. A picture with too many pixels is made smaller by the API itself.
+fn refused_picture(mime_type: &str, bytes: usize) -> Option<String> {
+    if !["image/jpeg", "image/png", "image/gif", "image/webp"].contains(&mime_type) {
+        return Some(format!(
+            "Claude reads JPEG, PNG, GIF and WebP pictures, and this one is {mime_type}."
+        ));
+    }
+    (bytes.div_ceil(3) * 4 > PICTURE_BYTES)
+        .then(|| "This picture is larger than the 7 MB Claude takes. Save it smaller and upload it again.".to_owned())
+}
+
 #[derive(Debug, Clone)]
 pub struct ClaudeProvider {
     settings: ProviderSettings,
@@ -308,6 +322,9 @@ impl AiProvider for ClaudeProvider {
     }
 
     async fn analyze_image(&self, request: ImageAnalysisRequest) -> Result<String> {
+        if let Some(why) = refused_picture(&request.mime_type, request.image_bytes.len()) {
+            bail!("{why}")
+        }
         let picture =
             json!({ "type": "base64", "media_type": request.mime_type, "data": STANDARD.encode(request.image_bytes) });
         let body = json!({
@@ -502,6 +519,13 @@ mod tests {
         fit(&mut body, &json!({ "shape": { "type": "object" } }), &model);
         let format = json!({ "type": "json_schema", "schema": { "type": "object" } });
         assert_eq!(body["output_config"]["format"], format);
+    }
+
+    #[test]
+    fn a_picture_the_api_would_refuse_is_not_sent() {
+        assert_eq!(refused_picture("image/png", 5_000_000), None);
+        assert!(refused_picture("image/png", 8_000_000).is_some_and(|why| why.contains("7 MB")));
+        assert!(refused_picture("image/svg+xml", 10).is_some_and(|why| why.contains("svg")));
     }
 
     #[test]

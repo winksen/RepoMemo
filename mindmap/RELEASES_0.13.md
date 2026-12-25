@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.13 (any AI provider)
 
-> **Current:** `V0.13.20` (2026-12-25) · **Next:** the first 🔜 row below
+> **Current:** `V0.13.21` (2026-12-25) · **Next:** the first 🔜 row below
 
 > **Theme:** A person, a team or a company connects the AI they already pay for, sees what leaves and what it costs, and gets the same CAIRN from every one of them · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -46,7 +46,7 @@
 | **V0.13.18** | 🧪 2026-12-25 | DK. Claude | 🔧 | Claude: no sampling settings | Leave temperature and similar out for models that refuse them | No request fails for a setting nobody chose |
 | **V0.13.19** | 🧪 2026-12-25 | DK. Claude | 🔧 | Claude: reused prompt parts | Mark the stable start of a prompt for caching and record what was read from it | A second question in a chat costs less and usage shows it |
 | **V0.13.20** | 🧪 2026-12-25 | DK. Claude | 🔧 | Claude: answers in a shape | Use its structured output where CAIRN needs JSON: choosing a tool and ranking passages. Narrowed: proposals are tool calls | Both parse without a repair step |
-| **V0.13.21** | 🔜 | DK. Claude | 🔧 | Claude: pictures | Send pictures within its size and count limits | A diagram is described and an oversize one is reduced first |
+| **V0.13.21** | 🧪 2026-12-25 | DK. Claude | 🔧 | Claude: pictures | Send pictures within its size and kind limits. Narrowed: the server has nothing that makes a picture smaller | A diagram is described and an oversize one is refused with what to do |
 | **V0.13.22** | 🔜 | DK. Claude | 🔧 | Claude: PDF pages | Send the pages themselves when a question is about a scan or a drawing | A question on a scanned page is answered with its page |
 | **V0.13.23** | 🔜 | DK. Claude | 🔧 | Claude: citations | Map its citations to passages when evidence is sent as documents | Each points to the same line CAIRN's own would |
 | **V0.13.24** | 🔜 | DK. Claude | 🔧 | Claude: streaming | Read text, tool input and reasoning as they arrive | Words appear at once and a cut stream ends cleanly |
