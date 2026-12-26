@@ -905,12 +905,7 @@ impl RepoMemoCore {
         // Where a passage longer than the page was left.
         let mut inside = None;
         for chunk in all.iter().skip(from_chunk).take(chunks) {
-            let heading = chunk
-                .heading_path
-                .as_deref()
-                .filter(|heading| !heading.is_empty())
-                .map(|heading| format!(" {heading}:"))
-                .unwrap_or_default();
+            let heading = chunk.place().map(|heading| format!(" {heading}:")).unwrap_or_default();
             let whole = without_blank_ends(&chunk.text);
             let rest: String = whole.chars().skip(from_char).collect();
             // Only a passage that is alone on its page is cut, at the end of a line when there is one.
@@ -940,6 +935,7 @@ impl RepoMemoCore {
                 state,
             );
             ledger.set_lines(&handle, chunk.start_line, chunk.end_line);
+            ledger.set_locator(&handle, chunk.place());
             if let Some(label) = source {
                 ledger.mark_untrusted(&handle, label);
             }

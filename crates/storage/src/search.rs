@@ -382,17 +382,21 @@ impl StorageEngine {
         Ok(rows.into_iter().map(Chunk::from).collect())
     }
 
-    /// Where each of these passages is in its file, for the ones that have a place (V0.11.281).
+    /// Where each of these passages is in its file, for the ones that have a place (V0.11.281). Recognised text says so (V0.14.24).
     pub async fn chunk_locators(&self, chunk_ids: &[String]) -> Result<HashMap<String, String>> {
         if chunk_ids.is_empty() {
             return Ok(HashMap::new());
         }
         let mut builder = db::Statement::new(
-            "SELECT id, heading_path FROM chunks WHERE heading_path IS NOT NULL AND heading_path <> '' AND id IN ",
+            "SELECT id, heading_path, metadata_json FROM chunks WHERE heading_path IS NOT NULL AND heading_path <> '' AND id IN ",
         );
         builder.push_list(chunk_ids);
-        let rows = self.db.read_statement(builder).fetch_all_as().await?;
-        Ok(rows.into_iter().collect())
+        let rows: Vec<(String, String, String)> = self.db.read_statement(builder).fetch_all_as().await?;
+        let place = |(id, place, metadata): (String, String, String)| {
+            let metadata = serde_json::from_str(&metadata).unwrap_or_default();
+            (id, repomemo_domain::place_read(&place, &metadata))
+        };
+        Ok(rows.into_iter().map(place).collect())
     }
 
     /// When each of these files last changed (V0.11.277).

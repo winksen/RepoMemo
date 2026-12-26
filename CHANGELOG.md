@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.24 (2026-12-26)
+
+Recognition says how sure it is
+
+### Added
+- Recognised text says so wherever it is named: in search results, in the citations of CAIRN and of outside agents, when CAIRN reads the file, and in the passages on the file's page, as in `Page 3 (recognised text, 88% sure)`. A scan that a vision model read says that too. Nothing marks a file as verified but a person, which was already so.
+
+### Checks
+- Clippy passes on the crates that changed, and the tests of `repomemo-api` ran with the new ones: all pass.
+- **Not run**: the tests of the server and AI crates and of the web client; no model was asked.
+
 ## V0.14.23 (2026-12-26)
 
 Text in screenshots

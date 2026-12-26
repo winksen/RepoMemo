@@ -32,7 +32,8 @@ fn a_recognized_page_stands_between_the_others() {
         .map(|chunk| (chunk.chunk_index, chunk.heading_path.as_deref()))
         .collect();
     assert_eq!(places, [(0, Some("Page 1")), (1, Some("Page 2")), (2, Some("Page 3"))]);
-    assert_eq!(output.chunks[1].metadata["confidence"], 88);
+    assert_eq!(output.chunks[1].place().unwrap(), "Page 2 (recognised text, 88% sure)");
+    assert_eq!(output.chunks[0].place().unwrap(), "Page 1 (read by an AI model)");
     assert_eq!(output.chunks[1].start_line, None);
 }
 

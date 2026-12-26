@@ -50,6 +50,13 @@ import { RetryIndexButton } from "../components/RetryIndexButton";
 import { useOptimisticAction } from "../lib/useOptimisticAction";
 
 /** The tone of the lifecycle badge: evidence that needs a look, or is outdated, shows the warning dot. */
+/** How a passage's text came to be, when it is not the file's own (V0.14.24). The server says the same in a citation. */
+function readByMachine(metadata: unknown): string {
+  const { confidence, representation } = (metadata ?? {}) as { confidence?: number; representation?: string };
+  if (representation === "recognized_text") return ` · recognised text${confidence === undefined ? "" : `, ${confidence}% sure`}`;
+  return representation === "scan_read_by_model" ? " · read by an AI model" : "";
+}
+
 function lifecycleTone(status: ArtifactLifecycleStatus | undefined): BadgeTone {
   return status === "needs_review" || status === "outdated" ? "warning" : "neutral";
 }
@@ -405,7 +412,7 @@ export function IndexedPassages({
         <Toast kind="error" message={error} />
         {chunks === null && !error ? <SkeletonDocument label="Loading chunks" /> : null}
         {chunks && chunks.length === 0 ? <EmptyState description="It may still be indexing, or it has no extractable text." title="No chunks are stored for this artifact" /> : null}
-        {chunks && chunks.length ? <div className="shared-chunk-list">{chunks.map((chunk) => <article key={chunk.id}><span>{`#${chunk.chunk_index + 1}`}{chunk.start_line ? ` · Lines ${chunk.start_line}${chunk.end_line && chunk.end_line !== chunk.start_line ? `–${chunk.end_line}` : ""}` : ""}{chunk.heading_path ? ` · ${chunk.heading_path}` : ""}{chunk.token_count ? ` · ${chunk.token_count} tokens` : ""}</span><p>{chunk.text}</p></article>)}</div> : null}
+        {chunks && chunks.length ? <div className="shared-chunk-list">{chunks.map((chunk) => <article key={chunk.id}><span>{`#${chunk.chunk_index + 1}`}{chunk.start_line ? ` · Lines ${chunk.start_line}${chunk.end_line && chunk.end_line !== chunk.start_line ? `–${chunk.end_line}` : ""}` : ""}{chunk.heading_path ? ` · ${chunk.heading_path}` : ""}{readByMachine(chunk.metadata)}{chunk.token_count ? ` · ${chunk.token_count} tokens` : ""}</span><p>{chunk.text}</p></article>)}</div> : null}
       </div>
       <p className="shared-muted-copy">Only workspace owners and administrators can see stored chunks.</p>
     </section>

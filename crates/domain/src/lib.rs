@@ -1498,6 +1498,34 @@ pub struct Chunk {
     pub metadata: Value,
 }
 
+/// How a passage's text came to be, when it is not the file's own (V0.14.24): `recognised text, 88% sure`.
+pub fn read_by_machine(metadata: &Value) -> Option<String> {
+    match metadata["representation"].as_str()? {
+        "recognized_text" => Some(match metadata["confidence"].as_u64() {
+            Some(sure) => format!("recognised text, {sure}% sure"),
+            None => "recognised text".to_owned(),
+        }),
+        "scan_read_by_model" => Some("read by an AI model".to_owned()),
+        _ => None,
+    }
+}
+
+impl Chunk {
+    /// Where the passage is in its file, with how its text came to be when that is not the file's own.
+    pub fn place(&self) -> Option<String> {
+        let place = self.heading_path.as_deref().filter(|place| !place.is_empty())?;
+        Some(place_read(place, &self.metadata))
+    }
+}
+
+/// `Page 3 (recognised text, 88% sure)`.
+pub fn place_read(place: &str, metadata: &Value) -> String {
+    match read_by_machine(metadata) {
+        Some(read) => format!("{place} ({read})"),
+        None => place.to_owned(),
+    }
+}
+
 /// Job kind of a repository sync in the jobs table.
 pub const REPO_SYNC_JOB_KIND: &str = "repo_sync";
 
