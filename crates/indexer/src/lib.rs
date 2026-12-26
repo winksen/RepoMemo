@@ -929,10 +929,12 @@ fn sheet_passages(text: &str) -> Vec<(String, Vec<Line>)> {
 }
 
 /// Cuts a line longer than `max_chars` into pieces at a space where it can (else at the limit); the pieces keep the line's number.
+/// A row of a table is cut only when it is three times that long (V0.14.81).
 fn split_long_lines(lines: Vec<Line>, max_chars: usize) -> Vec<Line> {
     let mut out = Vec::with_capacity(lines.len());
     for line in lines {
-        if line.text.chars().count() <= max_chars {
+        let is_row = line.text.contains(" | ");
+        if line.text.chars().count() <= if is_row { max_chars * 3 } else { max_chars } {
             out.push(line);
             continue;
         }
@@ -1347,7 +1349,24 @@ fn parse_markdown_heading(line: &str) -> Option<(usize, String)> {
     Some((level, heading.to_owned()))
 }
 
-/// Lines in passages of about this many characters. A table that goes on in the next passage takes its first row, the header, with
+/// Where the item of a list starts that the last of these lines goes on with, when the passage before it stays long enough.
+fn start_of_item(lines: &[Line], next: &str) -> Option<usize> {
+    let goes_on = next.starts_with([' ', '\t']) && !is_item(next);
+    let start = lines.iter().rposition(|line| {
+        !line.text.trim().is_empty() && (!line.text.starts_with([' ', '\t']) || is_item(&line.text))
+    })?;
+    (goes_on && start > lines.len() / 2 && is_item(&lines[start].text)).then_some(start)
+}
+
+/// `- one`, `* one`, `+ one`, `1. one` or `1) one`.
+fn is_item(line: &str) -> bool {
+    let line = line.trim_start();
+    let number = line.trim_start_matches(|letter: char| letter.is_ascii_digit());
+    ["- ", "* ", "+ "].iter().any(|mark| line.starts_with(mark))
+        || (number.len() < line.len() && (number.starts_with(". ") || number.starts_with(") ")))
+}
+
+/// Lines in passages of about this many characters, cut before an item of a list and not inside it (V0.14.81). A table that goes on in the next passage takes its first row, the header, with
 /// it (V0.14.30), unless that is as long as a passage's text.
 fn split_section_by_chars(lines: Vec<Line>, target_chars: usize) -> Vec<Vec<Line>> {
     let mut windows = Vec::new();
@@ -1362,9 +1381,10 @@ fn split_section_by_chars(lines: Vec<Line>, target_chars: usize) -> Vec<Vec<Line
             header = None;
         }
         if !current.is_empty() && current_chars + line_chars > target_chars {
+            let rest = start_of_item(&current, &line.text).map(|start| current.split_off(start));
             windows.push(current);
-            current = Vec::new();
-            current_chars = 0;
+            current = rest.unwrap_or_default();
+            current_chars = current.iter().map(|line: &Line| line.text.chars().count() + 1).sum();
             if let Some(header) = header
                 .as_ref()
                 .filter(|header| header.chars().count() <= SHEET_HEADER_CHARS)

@@ -146,3 +146,31 @@ async fn a_name_is_found_split_and_whole() {
     assert_eq!(shelf.find("get_user_by_id").await.len(), 2);
     shelf.close().await;
 }
+
+#[tokio::test]
+async fn a_passage_starts_at_an_item_and_a_row_is_never_cut() {
+    let item = |number: usize| {
+        format!("- Step {number}: open the valve\n  and wait until the gauge of line {number} is still.\n")
+    };
+    let list: String = (1..=60).map(item).collect();
+    let row = |number: usize| format!("| {number} | {} | end{number} |\n", "long words of a cell ".repeat(100));
+    let table = format!(
+        "| Id | Text | Mark |\n| --- | --- | --- |\n{}",
+        (1..=4).map(row).collect::<String>()
+    );
+    let shelf = Shelf::new(
+        "whole",
+        None,
+        &[("list.md", &format!("# List\n\n{list}")), ("table.md", &table)],
+    )
+    .await;
+    for file in shelf.core.storage().list_artifacts(&shelf.workspace).await.unwrap() {
+        let passages = shelf.core.storage().list_chunks_for_artifact(&file.id).await.unwrap();
+        assert!(passages.len() > 1);
+        for passage in passages.iter().skip(1) {
+            let first = passage.text.lines().next().unwrap();
+            assert!(first.starts_with("- Step") || first.starts_with('|'), "{first}");
+        }
+    }
+    shelf.close().await;
+}

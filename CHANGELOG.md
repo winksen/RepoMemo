@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.81 (2026-12-26)
+
+Lists and tables stay whole
+
+### Changed
+- A passage ends before an item of a list and not inside it, and a row of a table is cut only when it is three times as long as a passage.
+
+### Checks
+- Clippy passes on the indexer. A test of `repomemo-api` cuts a long list and a wide table; the retrieval benchmark and the tests that read files pass.
+- **Not run**: the tests of the indexer.
+
 ## V0.14.80 (2026-12-26)
 
 Identifiers split and whole
