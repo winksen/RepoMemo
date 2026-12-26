@@ -108,3 +108,33 @@ async fn shell_and_powershell() {
     )
     .await;
 }
+
+#[tokio::test]
+async fn sql_css_and_terraform() {
+    let code = "-- cranes\nCREATE TABLE IF NOT EXISTS port.\"crane\" (\n  id INT\n);\ncreate or replace function lift(load int)\nreturns int as $$ select 1 $$;\n\
+                CREATE UNIQUE INDEX idx_crane ON crane (id);\nSELECT 1;\n";
+    declares(
+        "crane.sql",
+        code,
+        "Class port.crane, Function lift, Config idx_crane",
+        "port.crane, lift, idx_crane",
+    )
+    .await;
+    let code = ":root {\n  --quay: 4px;\n  color: red;\n}\n.crane > a, #port { margin: 0 }\n@media print {\n  .crane { display: none }\n}\n@keyframes lift { from { top: 0 } }\n";
+    declares(
+        "crane.css",
+        code,
+        "Class :root, Variable --quay, Class .crane > a, #port, Class .crane, Config lift",
+        ":root, .crane > a, #port, lift",
+    )
+    .await;
+    let code = "terraform {\n  required_version = \">= 1\"\n}\nvariable \"region\" {}\nresource \"aws_s3_bucket\" \"logs\" {\n  bucket = \"x\"\n  rule {\n    id = 1\n  }\n}\n\
+                data \"aws_ami\" \"base\" {}\nmodule \"net\" {\n  source = \"./net\"\n}\n";
+    declares(
+        "main.tf",
+        code,
+        "Config region, Config aws_s3_bucket.logs, Config data.aws_ami.base, Config module.net",
+        "region, aws_s3_bucket.logs, data.aws_ami.base, module.net",
+    )
+    .await;
+}

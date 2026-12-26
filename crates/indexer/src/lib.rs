@@ -26,6 +26,7 @@ const SHEET_HEADER_CHARS: usize = 600;
 /// Chunks whose text is unchanged keep their identity when re-indexed.
 mod languages;
 mod links;
+mod outline;
 pub use links::{extract_links, DocumentLink};
 
 pub const INDEXER_VERSION: i64 = 17;
@@ -109,6 +110,8 @@ pub fn index_artifact(summary: &ArtifactSummary, bytes: &[u8]) -> Result<IndexAr
         None => None,
     };
 
+    let outline = outline::declared(summary.language.as_deref().unwrap_or_default(), &text);
+
     // A decision or a runbook may be a Word or plain text file, which is cut as one.
     let is_markdown = matches!(summary.artifact_type, ArtifactType::MarkdownDoc | ArtifactType::Note)
         || (matches!(summary.artifact_type, ArtifactType::Decision | ArtifactType::Runbook)
@@ -130,15 +133,14 @@ pub fn index_artifact(summary: &ArtifactSummary, bytes: &[u8]) -> Result<IndexAr
     } else if is_markdown {
         chunk_markdown(summary, &text)
     } else {
-        tree.as_ref()
-            .and_then(|tree| chunk_code_by_structure(summary, &text, tree))
+        chunk_code_by_structure(summary, &text, tree.as_ref(), &outline)
             .unwrap_or_else(|| chunk_by_line_windows(summary, &text))
     };
 
-    let symbols = tree
-        .as_ref()
-        .map(|tree| symbols_from_tree(tree, summary, &text))
-        .unwrap_or_default();
+    let symbols = match &tree {
+        Some(tree) => symbols_from_tree(tree, summary, &text),
+        None => symbols_from_outline(&outline, summary, &text),
+    };
 
     // The words inside a passage's identifiers are searched beside its text (V0.11.285).
     let mut chunks = chunks;
@@ -347,6 +349,29 @@ fn symbols_from_tree(tree: &Tree, summary: &ArtifactSummary, text: &str) -> Vec<
     collect_symbols(tree.root_node(), summary, text, &mut symbols);
     symbols.sort_by_key(|symbol| (symbol.start_line.unwrap_or(i64::MAX), symbol.name.clone()));
     symbols
+}
+
+fn symbols_from_outline(outline: &[outline::Declared], summary: &ArtifactSummary, text: &str) -> Vec<Symbol> {
+    let lines: Vec<&str> = text.lines().collect();
+    let ends = outline.iter().skip(1).map(|next| next.row).chain([lines.len()]);
+    let symbols = outline.iter().zip(ends).map(|(declared, end)| Symbol {
+        id: String::new(),
+        artifact_id: summary.id.clone(),
+        workspace_id: summary.workspace_id.clone(),
+        kind: declared.kind.clone(),
+        name: declared.name.clone(),
+        signature: Some(
+            lines[declared.row]
+                .trim()
+                .trim_end_matches(['{', '('])
+                .trim_end()
+                .to_owned(),
+        ),
+        start_line: Some(declared.row as i64 + 1),
+        end_line: Some(end as i64),
+        metadata: json!({ "language": summary.language, "source_path": summary.path }),
+    });
+    symbols.collect()
 }
 
 fn collect_symbols(node: Node<'_>, summary: &ArtifactSummary, text: &str, output: &mut Vec<Symbol>) {
@@ -848,7 +873,12 @@ struct CodeGroup {
 /// Every chunk records the enclosing scope and declared names in its heading
 /// path, which is also searchable. Returns `None` when the tree has nothing to
 /// anchor on, so the caller can fall back to plain line windows.
-fn chunk_code_by_structure(summary: &ArtifactSummary, text: &str, tree: &Tree) -> Option<Vec<Chunk>> {
+fn chunk_code_by_structure(
+    summary: &ArtifactSummary,
+    text: &str,
+    tree: Option<&Tree>,
+    outline: &[outline::Declared],
+) -> Option<Vec<Chunk>> {
     let lines = numbered_lines(text);
     if lines.is_empty() {
         return None;
@@ -856,7 +886,16 @@ fn chunk_code_by_structure(summary: &ArtifactSummary, text: &str, tree: &Tree) -
 
     let mut units = Vec::new();
     let language = summary.language.as_deref().unwrap_or_default();
-    collect_code_units(tree.root_node(), (language, text), &[], 0, &mut units);
+    if let Some(tree) = tree {
+        collect_code_units(tree.root_node(), (language, text), &[], 0, &mut units);
+    }
+    units.extend(outline.iter().map(|declared| CodeUnit {
+        start_row: declared.row,
+        end_row: declared.row,
+        label: Some(declared.name.clone()),
+        context: Vec::new(),
+        leads_next: false,
+    }));
     if units.is_empty() {
         return None;
     }

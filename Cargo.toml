@@ -20,7 +20,7 @@ resolver = "2"
 # The product version: the server reports it (System › Overview, the console).
 # Set it everywhere at once with `npm run version:set -- <version>`; CI checks
 # that Cargo.toml, Cargo.lock, package.json and tauri.conf.json agree.
-version = "0.14.61"
+version = "0.14.62"
 edition = "2021"
 license = "MIT"
 repository = "https://github.com/repomemo/repomemo"
@@ -57,7 +57,9 @@ tree-sitter = "0.25"
 tree-sitter-bash = "0.25"
 tree-sitter-c-sharp = "0.23"
 tree-sitter-cpp = "0.23"
+tree-sitter-css = "0.25"
 tree-sitter-go = "0.23"
+tree-sitter-hcl = "1.1"
 tree-sitter-java = "0.23"
 tree-sitter-kotlin-ng = "1.1"
 tree-sitter-php = "0.23"

@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.62 (2026-12-26)
+
+Symbols: SQL, CSS and Terraform
+
+### Added
+- What a SQL file creates, the rules, animations and custom properties of CSS, and the blocks of Terraform (`aws_s3_bucket.logs`, as the rest of the code calls it) are found under **Code symbols**, with passages cut at them. `.tf` files can be uploaded. SQL is read by its `CREATE` lines, whatever its dialect, and not with a grammar.
+
+### Checks
+- A test of `repomemo-api` stores a made-up file of each and compares its symbols and the names on its passages; the tests that read other files pass. Clippy passes on the ingestion, the indexer and the API.
+- **Not run**: code of a real project, and the tests of the ingestion, the indexer and the web client.
+
 ## V0.14.61 (2026-12-26)
 
 Symbols: shell and PowerShell

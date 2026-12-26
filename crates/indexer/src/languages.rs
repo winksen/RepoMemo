@@ -15,6 +15,8 @@ pub(crate) fn grammar(language: &str) -> Option<Language> {
         "Scala" => tree_sitter_scala::LANGUAGE.into(),
         "Shell" => tree_sitter_bash::LANGUAGE.into(),
         "PowerShell" => tree_sitter_powershell::LANGUAGE.into(),
+        "CSS" => tree_sitter_css::LANGUAGE.into(),
+        "Terraform" => tree_sitter_hcl::LANGUAGE.into(),
         _ => return None,
     })
 }
@@ -122,6 +124,26 @@ pub(crate) fn declaration(node: Node<'_>, language: &str, text: &str) -> Option<
         ("PowerShell", "class_statement") => (SymbolKind::Class, child("simple_name")?),
         ("PowerShell", "enum_statement") => (SymbolKind::Enum, child("simple_name")?),
         ("PowerShell", "class_method_definition") => (SymbolKind::Method, child("simple_name")?),
+        ("CSS", "rule_set") => (SymbolKind::Class, child("selectors")?),
+        ("CSS", "keyframes_statement") => (SymbolKind::Config, child("keyframes_name")?),
+        ("CSS", "declaration") => {
+            let name = child("property_name").filter(|name| name.starts_with("--"))?;
+            (SymbolKind::Variable, name)
+        }
+        // `resource "aws_s3_bucket" "logs"` is `aws_s3_bucket.logs`, as the rest of the code calls it.
+        ("Terraform", "block") if !inside(&["block"]) => {
+            let mut cursor = node.walk();
+            let labels = node
+                .named_children(&mut cursor)
+                .filter(|child| child.kind() == "string_lit");
+            let labels: Vec<String> = labels.filter_map(read).map(|label| label.replace('"', "")).collect();
+            let name = match (child("identifier")?.as_str(), labels.join(".")) {
+                (_, labels) if labels.is_empty() => return None,
+                ("resource" | "variable" | "output", labels) => labels,
+                (kind, labels) => format!("{kind}.{labels}"),
+            };
+            (SymbolKind::Config, name)
+        }
         _ => return None,
     };
     Some(found)

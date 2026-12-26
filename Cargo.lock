@@ -4251,7 +4251,7 @@ checksum = "d902046e6a28a1e4c3cab97258a0ce11e994903f01c2d97a9447a0b3df85f4f6"
 
 [[package]]
 name = "repomemo-ai"
-version = "0.14.61"
+version = "0.14.62"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -4266,7 +4266,7 @@ dependencies = [
 
 [[package]]
 name = "repomemo-api"
-version = "0.14.61"
+version = "0.14.62"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -4292,7 +4292,7 @@ dependencies = [
 
 [[package]]
 name = "repomemo-console"
-version = "0.14.61"
+version = "0.14.62"
 dependencies = [
  "nu-ansi-term",
  "repomemo-domain",
@@ -4307,7 +4307,7 @@ dependencies = [
 
 [[package]]
 name = "repomemo-desktop"
-version = "0.14.61"
+version = "0.14.62"
 dependencies = [
  "bytes",
  "futures-util",
@@ -4338,7 +4338,7 @@ dependencies = [
 
 [[package]]
 name = "repomemo-domain"
-version = "0.14.61"
+version = "0.14.62"
 dependencies = [
  "anyhow",
  "chardetng",
@@ -4349,7 +4349,7 @@ dependencies = [
 
 [[package]]
 name = "repomemo-git"
-version = "0.14.61"
+version = "0.14.62"
 dependencies = [
  "anyhow",
  "repomemo-domain",
@@ -4358,7 +4358,7 @@ dependencies = [
 
 [[package]]
 name = "repomemo-indexer"
-version = "0.14.61"
+version = "0.14.62"
 dependencies = [
  "anyhow",
  "hex",
@@ -4370,7 +4370,9 @@ dependencies = [
  "tree-sitter-bash",
  "tree-sitter-c-sharp",
  "tree-sitter-cpp",
+ "tree-sitter-css",
  "tree-sitter-go",
+ "tree-sitter-hcl",
  "tree-sitter-java",
  "tree-sitter-kotlin-ng",
  "tree-sitter-php",
@@ -4385,7 +4387,7 @@ dependencies = [
 
 [[package]]
 name = "repomemo-ingestion"
-version = "0.14.61"
+version = "0.14.62"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -4406,7 +4408,7 @@ dependencies = [
 
 [[package]]
 name = "repomemo-mail"
-version = "0.14.61"
+version = "0.14.62"
 dependencies = [
  "base64 0.22.1",
  "chrono",
@@ -4421,7 +4423,7 @@ dependencies = [
 
 [[package]]
 name = "repomemo-retrieval"
-version = "0.14.61"
+version = "0.14.62"
 dependencies = [
  "anyhow",
  "chrono",
@@ -4431,7 +4433,7 @@ dependencies = [
 
 [[package]]
 name = "repomemo-server"
-version = "0.14.61"
+version = "0.14.62"
 dependencies = [
  "anyhow",
  "argon2",
@@ -4468,7 +4470,7 @@ dependencies = [
 
 [[package]]
 name = "repomemo-storage"
-version = "0.14.61"
+version = "0.14.62"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -4490,7 +4492,7 @@ dependencies = [
 
 [[package]]
 name = "repomemo-templates"
-version = "0.14.61"
+version = "0.14.62"
 dependencies = [
  "serde",
  "serde_json",
@@ -6560,10 +6562,30 @@ dependencies = [
 ]
 
 [[package]]
+name = "tree-sitter-css"
+version = "0.25.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a5cbc5e18f29a2c6d6435891f42569525cf95435a3e01c2f1947abcde178686f"
+dependencies = [
+ "cc",
+ "tree-sitter-language",
+]
+
+[[package]]
 name = "tree-sitter-go"
 version = "0.23.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b13d476345220dbe600147dd444165c5791bf85ef53e28acbedd46112ee18431"
+dependencies = [
+ "cc",
+ "tree-sitter-language",
+]
+
+[[package]]
+name = "tree-sitter-hcl"
+version = "1.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5a7b2cc3d7121553b84309fab9d11b3ff3d420403eef9ae50f9fd1cd9d9cf012"
 dependencies = [
  "cc",
  "tree-sitter-language",

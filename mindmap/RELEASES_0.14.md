@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.14 (search and indexing)
 
-> **Current:** `V0.14.61` (2026-12-26) · **Next:** the first 🔜 row below
+> **Current:** `V0.14.62` (2026-12-26) · **Next:** the first 🔜 row below
 
 > **Theme:** Everything people put in is read, found by the words, meaning and names they use, and judged by a benchmark · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -87,7 +87,7 @@
 | **V0.14.59** | 🧪 2026-12-26 | ED. Code understood | ✨ | Symbols: C and C++ | Accept their files and read declarations with their grammars, with passages cut at them | The fixture's functions and types are found under Code symbols |
 | **V0.14.60** | 🧪 2026-12-26 | ED. Code understood | ✨ | Symbols: Ruby, Kotlin, Swift and Scala | Accept their files and read declarations with their grammars, with passages cut at them | The fixture's functions and types are found under Code symbols |
 | **V0.14.61** | 🧪 2026-12-26 | ED. Code understood | ✨ | Symbols: shell and PowerShell | Read functions of scripts with their grammars, with passages cut at them | The fixture's functions and types are found under Code symbols |
-| **V0.14.62** | 🔜 | ED. Code understood | ✨ | Symbols: SQL, CSS and Terraform | Read declarations with their grammars, with passages cut at them, and accept `.tf` files | The fixture's functions and types are found under Code symbols |
+| **V0.14.62** | 🧪 2026-12-26 | ED. Code understood | ✨ | Symbols: SQL, CSS and Terraform | Read declarations with their grammars, with passages cut at them, and accept `.tf` files | The fixture's functions and types are found under Code symbols |
 | **V0.14.63** | 🔜 | ED. Code understood | ✨ | Symbols: Dart, Lua and Elixir | Accept their files and read declarations with their grammars, with passages cut at them | The fixture's functions and types are found under Code symbols |
 | **V0.14.64** | 🔜 | ED. Code understood | ✨ | Vue, Svelte and Astro files | Read the script and template parts with their own grammars | A component is found by a method inside it |
 | **V0.14.65** | 🔜 | ED. Code understood | ✨ | Build and pipeline files | Read `Dockerfile`, `Makefile`, workflow and Compose files by target, job and service | A job name finds its definition |
