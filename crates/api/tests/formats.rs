@@ -358,3 +358,23 @@ async fn subtitles_are_read_with_their_times() {
     let (_, preview) = read("visit.vtt", file.as_bytes(), "Goliath").await;
     assert_eq!(shown(preview), "# 00:01:00\n00:01:05 Ada: This is <Goliath>.");
 }
+
+#[tokio::test]
+async fn calendars_and_contacts_are_read() {
+    let file = "BEGIN:VCALENDAR\r\nBEGIN:VTIMEZONE\r\nTZID:Europe/Paris\r\nEND:VTIMEZONE\r\nBEGIN:VEVENT\r\n\
+                DTSTART;TZID=Europe/Paris:20260314T100000\r\nDTEND;TZID=Europe/Paris:20260314T113000\r\nSUMMARY:Crane \r\n visit\r\n\
+                LOCATION:Quay 4\\, north\r\nORGANIZER;CN=\"Ada: L\":mailto:ada@example.com\r\nATTENDEE:mailto:bo@example.com\r\n\
+                DESCRIPTION:See Goliath\\nBring boots\r\nBEGIN:VALARM\r\nDESCRIPTION:Reminder\r\nEND:VALARM\r\nEND:VEVENT\r\n\
+                BEGIN:VEVENT\r\nDTSTART;VALUE=DATE:20260401\r\nSUMMARY:Closed\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
+    let (chunks, preview) = read("port.ics", file.as_bytes(), "Goliath").await;
+    assert_eq!(chunks[0].heading_path.as_deref(), Some("Crane visit"));
+    let text = "# Crane visit\nWhen: 2026-03-14 10:00 (Europe/Paris) to 2026-03-14 11:30 (Europe/Paris)\nWhere: Quay 4, north\n\
+                Organizer: Ada: L <ada@example.com>\nSee Goliath\nBring boots\nWith: bo@example.com\n\n# Closed\nWhen: 2026-04-01";
+    assert_eq!(shown(preview), text);
+    let file = "BEGIN:VCARD\nVERSION:2.1\nN;CHARSET=UTF-8;ENCODING=QUOTED-PRINTABLE:Gr=C3=\n=BBbe;Ada\nORG:Goliath SA;Cranes\n\
+                item1.EMAIL:ada@example.com\nTEL;TYPE=CELL:+33 1\nADR:;;4 quay;Brest;;29200;France\nNOTE:Lifts\nEND:VCARD\n";
+    let (_, preview) = read("people.vcf", file.as_bytes(), "Goliath").await;
+    let text = "# Ada Grûbe\nOrganization: Goliath SA, Cranes\nEmail: ada@example.com\nPhone: +33 1\n\
+                Address: 4 quay, Brest, 29200, France\nLifts";
+    assert_eq!(shown(preview), text);
+}

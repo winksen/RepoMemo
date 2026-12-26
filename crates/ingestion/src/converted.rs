@@ -23,6 +23,7 @@ pub(crate) fn text(path: &Path, bytes: &[u8], left_out: &mut Vec<String>) -> Res
         Some("org") => Ok(markup::org(&text())),
         Some("tex") => Ok(markup::latex(&text())),
         Some("srt" | "vtt") => Ok(subtitles(&text())),
+        Some("ics" | "vcf") => Ok(cards(&text())),
         _ => bail!("This format is not read."),
     }
 }
@@ -340,4 +341,156 @@ fn subtitles(text: &str) -> String {
         read.push_str(&format!("{start} {}\n", said.join(" ")));
     }
     read.trim_end().to_owned()
+}
+
+/// A line of a calendar or a contact: its name, its settings and its value.
+struct Property {
+    name: String,
+    settings: String,
+    value: String,
+}
+
+/// The lines of a calendar or of contacts, those that were folded put back together.
+fn properties(text: &str) -> Vec<Property> {
+    let text = text.replace("\r\n", "\n").replace("\n ", "").replace("\n\t", "");
+    // The old way to write accents has its own way to fold.
+    let text = if text.contains("QUOTED-PRINTABLE") {
+        text.replace("=\n", "")
+    } else {
+        text
+    };
+    let property = |line: &str| {
+        let mut quoted = false;
+        let end = line.find(|sign| {
+            quoted ^= sign == '"';
+            sign == ':' && !quoted
+        })?;
+        let (name, settings) = line[..end].split_once(';').unwrap_or((&line[..end], ""));
+        let mut value = line[end + 1..].to_owned();
+        if settings.to_ascii_uppercase().contains("QUOTED-PRINTABLE") {
+            let decoded = mail_parser::decoders::quoted_printable::quoted_printable_decode(value.as_bytes());
+            value = decoded.map_or(value, |decoded| {
+                repomemo_domain::decode_text_lossy(&decoded).into_owned()
+            });
+        }
+        let value = value.replace("\\\\", "\u{1}").replace("\\n", "\n").replace("\\N", "\n");
+        let value = value.replace("\\,", ",").replace("\\;", ";").replace('\u{1}', "\\");
+        Some(Property {
+            // `item1.EMAIL` is an e-mail with a group.
+            name: name.rsplit('.').next().unwrap_or(name).to_ascii_uppercase(),
+            settings: settings.to_owned(),
+            value: value.trim().to_owned(),
+        })
+    };
+    text.lines().filter_map(property).collect()
+}
+
+impl Property {
+    fn setting(&self, name: &str) -> Option<&str> {
+        let mut settings = self.settings.split(';').filter_map(|setting| setting.split_once('='));
+        settings
+            .find(|(known, _)| known.eq_ignore_ascii_case(name))
+            .map(|(_, value)| value.trim_matches('"'))
+    }
+
+    /// `20260314T100000Z` as `2026-03-14 10:00 UTC`.
+    fn date(&self) -> String {
+        let value = &self.value;
+        let part = |from: usize, to: usize| value.get(from..to).unwrap_or_default();
+        if value.len() < 8 || !part(0, 8).bytes().all(|digit| digit.is_ascii_digit()) {
+            return value.clone();
+        }
+        let day = format!("{}-{}-{}", part(0, 4), part(4, 6), part(6, 8));
+        match (part(9, 11), part(11, 13), self.setting("TZID")) {
+            ("", ..) => day,
+            (hour, minute, _) if value.ends_with('Z') => format!("{day} {hour}:{minute} UTC"),
+            (hour, minute, Some(zone)) => format!("{day} {hour}:{minute} ({zone})"),
+            (hour, minute, None) => format!("{day} {hour}:{minute}"),
+        }
+    }
+
+    fn person(&self) -> String {
+        let address = self
+            .value
+            .strip_prefix("mailto:")
+            .or_else(|| self.value.strip_prefix("MAILTO:"));
+        let address = address.unwrap_or(&self.value);
+        self.setting("CN")
+            .map_or(address.to_owned(), |name| format!("{name} <{address}>"))
+    }
+}
+
+/// The events and the tasks of a calendar, or the people of an address book, each under its name.
+fn cards(text: &str) -> String {
+    let properties = properties(text);
+    let mut read = String::new();
+    let mut open: Option<(String, usize)> = None;
+    for (at, property) in properties.iter().enumerate() {
+        let kind = property.value.to_ascii_uppercase();
+        let is_card = matches!(kind.as_str(), "VEVENT" | "VTODO" | "VJOURNAL" | "VCARD");
+        match (property.name.as_str(), &open) {
+            ("BEGIN", None) if is_card => open = Some((kind, at + 1)),
+            ("END", Some((opened, start))) if *opened == kind => {
+                read.push_str(&card(&properties[*start..at]));
+                open = None;
+            }
+            _ => {}
+        }
+    }
+    read.trim_end().to_owned()
+}
+
+fn card(properties: &[Property]) -> String {
+    let (mut name, mut lines, mut people, mut inside) = (String::new(), Vec::new(), Vec::new(), 0);
+    let mut end = None;
+    for property in properties {
+        let value = property.value.as_str();
+        match property.name.as_str() {
+            // An alarm inside an event has words of its own.
+            "BEGIN" => inside += 1,
+            "END" => inside -= 1,
+            _ if inside > 0 || value.is_empty() => {}
+            "SUMMARY" | "FN" => name = value.to_owned(),
+            "N" if name.is_empty() => {
+                let mut parts = value.split(';');
+                let family = parts.next().unwrap_or_default();
+                name = format!("{} {family}", parts.next().unwrap_or_default())
+                    .trim()
+                    .to_owned();
+            }
+            "DTSTART" => lines.push(format!("When: {}", property.date())),
+            "DTEND" => end = Some(property.date()),
+            "DUE" => lines.push(format!("Due: {}", property.date())),
+            "LOCATION" => lines.push(format!("Where: {value}")),
+            "ORGANIZER" => lines.push(format!("Organizer: {}", property.person())),
+            "ATTENDEE" => people.push(property.person()),
+            "RRULE" => lines.push(format!("Repeats: {value}")),
+            "STATUS" => lines.push(format!("Status: {value}")),
+            "ORG" => lines.push(format!("Organization: {}", value.trim_matches(';').replace(';', ", "))),
+            "TITLE" => lines.push(format!("Title: {value}")),
+            "ROLE" => lines.push(format!("Role: {value}")),
+            "EMAIL" => lines.push(format!("Email: {value}")),
+            "TEL" => lines.push(format!("Phone: {}", value.trim_start_matches("tel:"))),
+            "ADR" => {
+                let parts: Vec<&str> = value
+                    .split(';')
+                    .map(str::trim)
+                    .filter(|part| !part.is_empty())
+                    .collect();
+                lines.push(format!("Address: {}", parts.join(", ")));
+            }
+            "BDAY" => lines.push(format!("Birthday: {}", property.date())),
+            "URL" => lines.push(format!("Link: {value}")),
+            "DESCRIPTION" | "NOTE" | "COMMENT" => lines.push(value.to_owned()),
+            _ => {}
+        }
+    }
+    if let (Some(end), Some(when)) = (end, lines.iter_mut().find(|line| line.starts_with("When: "))) {
+        when.push_str(&format!(" to {end}"));
+    }
+    if !people.is_empty() {
+        lines.push(format!("With: {}", people.join(", ")));
+    }
+    let name = if name.is_empty() { "Without a name" } else { &name };
+    format!("# {}\n{}\n\n", name.replace('\n', " "), lines.join("\n"))
 }
