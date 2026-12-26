@@ -1,10 +1,14 @@
 //! The retrieval benchmark (V0.14.1): a made-up workspace of about 150 files in `retrieval_eval/`, loaded and indexed as an
 //! upload is. `npm run retrieval:eval` runs it.
 
-use std::{collections::HashMap, sync::Arc};
+use std::{
+    collections::{BTreeMap, HashMap},
+    sync::Arc,
+    time::Instant,
+};
 
 use repomemo_api::RepoMemoCore;
-use repomemo_domain::{ArtifactType, SourceType};
+use repomemo_domain::{ArtifactType, SearchRequest, SourceType};
 use repomemo_storage::{NewArtifact, SaveArtifactLifecycle, StorageConfig, StorageEngine};
 use tokio::{sync::Semaphore, task::JoinSet};
 
@@ -309,6 +313,8 @@ struct Loaded {
     workspace_id: String,
     /// The passages of each file, by its name.
     passages: HashMap<String, Vec<String>>,
+    /// The name of each file, by its id.
+    names: HashMap<String, String>,
 }
 
 /// The whole workspace, stored and indexed.
@@ -341,21 +347,27 @@ async fn load() -> Loaded {
             add(&core, &workspace_id, &person_id, &tracker_id, document).await
         });
     }
+    let (mut passages, mut names) = (HashMap::new(), HashMap::new());
+    for (id, name, texts) in loading.join_all().await {
+        names.insert(id, name.clone());
+        passages.insert(name, texts);
+    }
     Loaded {
-        passages: loading.join_all().await.into_iter().collect(),
+        passages,
+        names,
         core,
         workspace_id,
     }
 }
 
-/// Stores and indexes one file, and answers its name and passages.
+/// Stores and indexes one file, and answers its id, name and passages.
 async fn add(
     core: &RepoMemoCore,
     workspace_id: &str,
     person_id: &str,
     tracker_id: &str,
     document: Document,
-) -> (String, Vec<String>) {
+) -> (String, String, Vec<String>) {
     let storage = core.storage();
     let bytes = bytes_of(&document.name, &document.text);
     let id = match document.name.rsplit_once('.').unwrap() {
@@ -418,7 +430,7 @@ async fn add(
             .unwrap();
     }
     let chunks = storage.get_artifact(&id).await.unwrap().chunks;
-    (document.name, chunks.into_iter().map(|chunk| chunk.text).collect())
+    (id, document.name, chunks.into_iter().map(|chunk| chunk.text).collect())
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -426,8 +438,104 @@ async fn search_finds_what_people_ask_for() {
     let loaded = load().await;
     every_file_has_its_words(&loaded);
     every_question_has_its_answer(&loaded);
-    let stored = loaded.core.storage().workspace_exists(&loaded.workspace_id).await;
-    assert!(stored.unwrap());
+    let run = measure(&loaded).await;
+    print(&run);
+}
+
+/// The two searches of the product: the page wants every word, CAIRN's goes on with any word when little is found.
+const SEARCHES: [&str; 2] = ["page", "CAIRN"];
+
+/// What one group of questions got from one search. Each figure is between 0 and 1, the mean of its questions.
+#[derive(Default)]
+struct Score {
+    questions: usize,
+    recall_5: f64,
+    recall_10: f64,
+    /// One divided by the place of the first passage that answers.
+    mrr: f64,
+    ndcg_10: f64,
+    nothing: f64,
+    ms: f64,
+}
+
+type Run = BTreeMap<(&'static str, String), Score>;
+
+async fn measure(loaded: &Loaded) -> Run {
+    let mut run = Run::new();
+    for question in questions() {
+        for search in SEARCHES {
+            let request: SearchRequest = serde_json::from_value(serde_json::json!({
+                "workspace_id": loaded.workspace_id, "query": question.text, "limit": 10,
+                "artifact_types": [], "languages": [], "source_ids": [],
+            }))
+            .unwrap();
+            let started = Instant::now();
+            let found = match search {
+                "page" => loaded.core.search_workspace(request).await,
+                _ => loaded.core.search_workspace_broadening(request).await,
+            }
+            .unwrap();
+            let ms = started.elapsed().as_secs_f64() * 1_000.0;
+            let ids: Vec<String> = found.iter().map(|hit| hit.chunk_id.clone()).collect();
+            let texts = loaded.core.storage().chunk_texts(&ids).await.unwrap();
+            // The place of the first passage that gives each answer.
+            let places: Vec<Option<usize>> = question
+                .answers
+                .iter()
+                .map(|(file, words)| {
+                    found.iter().position(|hit| {
+                        loaded.names[&hit.artifact_id] == *file && answers(words, &texts[&hit.chunk_id])
+                    })
+                })
+                .collect();
+            let score = run.entry((search, question.group.clone())).or_default();
+            let wanted = places.len() as f64;
+            let within = |depth: usize| places.iter().flatten().filter(|place| **place < depth).count() as f64 / wanted;
+            let gain = |place: usize| 1.0 / (place as f64 + 2.0).log2();
+            score.questions += 1;
+            score.recall_5 += within(5);
+            score.recall_10 += within(10);
+            score.mrr += places
+                .iter()
+                .flatten()
+                .min()
+                .map_or(0.0, |place| 1.0 / (*place as f64 + 1.0));
+            score.ndcg_10 += places.iter().flatten().map(|place| gain(*place)).sum::<f64>()
+                / (0..places.len()).map(gain).sum::<f64>();
+            score.nothing += f64::from(u8::from(found.is_empty()));
+            score.ms += ms;
+        }
+    }
+    for score in run.values_mut() {
+        let count = score.questions as f64;
+        for figure in [
+            &mut score.recall_5,
+            &mut score.recall_10,
+            &mut score.mrr,
+            &mut score.ndcg_10,
+            &mut score.nothing,
+            &mut score.ms,
+        ] {
+            *figure /= count;
+        }
+    }
+    run
+}
+
+fn print(run: &Run) {
+    println!("\n| Search | Questions | Recall at 5 | Recall at 10 | MRR | nDCG at 10 | Nothing found | Time |");
+    println!("|---|---|---|---|---|---|---|---|");
+    for ((search, group), score) in run {
+        println!(
+            "| {search} | {group} | {:.2} | {:.2} | {:.2} | {:.2} | {:.0}% | {:.0} ms |",
+            score.recall_5,
+            score.recall_10,
+            score.mrr,
+            score.ndcg_10,
+            score.nothing * 100.0,
+            score.ms
+        );
+    }
 }
 
 /// Each question names a passage that is there, so that a search which misses it is wrong and not the question.
