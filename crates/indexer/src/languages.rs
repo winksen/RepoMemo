@@ -3,12 +3,16 @@
 use repomemo_domain::SymbolKind;
 use tree_sitter::{Language, Node};
 
-use crate::has_ancestor_kind;
+use crate::{first_child_of_kind, has_ancestor_kind};
 
 pub(crate) fn grammar(language: &str) -> Option<Language> {
     Some(match language {
         // The grammar of C++ reads C too, and a `.h` may be either.
         "C" | "C++" => tree_sitter_cpp::LANGUAGE.into(),
+        "Ruby" => tree_sitter_ruby::LANGUAGE.into(),
+        "Kotlin" => tree_sitter_kotlin_ng::LANGUAGE.into(),
+        "Swift" => tree_sitter_swift::LANGUAGE.into(),
+        "Scala" => tree_sitter_scala::LANGUAGE.into(),
         _ => return None,
     })
 }
@@ -22,6 +26,13 @@ pub(crate) fn declaration(node: Node<'_>, language: &str, text: &str) -> Option<
     };
     let field = |name: &str| node.child_by_field_name(name).and_then(read);
     let inside = |kinds: &[&str]| kinds.iter().any(|kind| has_ancestor_kind(node, kind));
+    let member = |kinds: &[&str]| {
+        if inside(kinds) {
+            SymbolKind::Method
+        } else {
+            SymbolKind::Function
+        }
+    };
     let found = match (language, node.kind()) {
         ("C" | "C++", "function_definition" | "declaration" | "field_declaration") => {
             let (name, is_function) = declared(node)?;
@@ -56,6 +67,53 @@ pub(crate) fn declaration(node: Node<'_>, language: &str, text: &str) -> Option<
             (SymbolKind::Constant, field("name")?)
         }
         ("C" | "C++", "preproc_function_def") => (SymbolKind::Function, field("name")?),
+        ("Ruby", "class" | "module") => (SymbolKind::Class, field("name")?),
+        ("Ruby", "method") => (member(&["class", "module", "singleton_class"]), field("name")?),
+        ("Ruby", "singleton_method") => (SymbolKind::Method, field("name")?),
+        ("Ruby", "assignment") => {
+            let name = node
+                .child_by_field_name("left")
+                .filter(|name| name.kind() == "constant")?;
+            (SymbolKind::Constant, read(name)?)
+        }
+        ("Kotlin", "class_declaration") => {
+            let kind = if first_child_of_kind(node, "enum_class_body").is_some() {
+                SymbolKind::Enum
+            } else if first_child_of_kind(node, "interface").is_some() {
+                SymbolKind::Interface
+            } else {
+                SymbolKind::Class
+            };
+            (kind, field("name")?)
+        }
+        ("Kotlin", "object_declaration") => (SymbolKind::Class, field("name")?),
+        ("Kotlin", "function_declaration") => (member(&["class_body", "enum_class_body"]), field("name")?),
+        ("Kotlin", "type_alias") => (SymbolKind::TypeAlias, field("type")?),
+        ("Kotlin", "property_declaration") if !inside(&["function_body"]) => {
+            let name = first_child_of_kind(node, "variable_declaration")?;
+            (SymbolKind::Property, read(first_child_of_kind(name, "identifier")?)?)
+        }
+        ("Swift", "class_declaration") => match field("declaration_kind")?.as_str() {
+            // The type is declared elsewhere.
+            "extension" => return None,
+            "enum" => (SymbolKind::Enum, field("name")?),
+            _ => (SymbolKind::Class, field("name")?),
+        },
+        ("Swift", "protocol_declaration") => (SymbolKind::Interface, field("name")?),
+        ("Swift", "protocol_function_declaration") => (SymbolKind::Method, field("name")?),
+        ("Swift", "function_declaration") => (member(&["class_body", "enum_class_body"]), field("name")?),
+        ("Swift", "typealias_declaration") => (SymbolKind::TypeAlias, field("name")?),
+        ("Swift", "property_declaration") if !inside(&["function_body"]) => (SymbolKind::Property, field("name")?),
+        ("Scala", "class_definition" | "object_definition") => (SymbolKind::Class, field("name")?),
+        ("Scala", "trait_definition") => (SymbolKind::Interface, field("name")?),
+        ("Scala", "enum_definition") => (SymbolKind::Enum, field("name")?),
+        ("Scala", "type_definition") => (SymbolKind::TypeAlias, field("name")?),
+        ("Scala", "function_definition" | "function_declaration") => {
+            (member(&["template_body", "enum_body"]), field("name")?)
+        }
+        ("Scala", "val_definition") if !inside(&["block", "indented_block", "function_definition"]) => {
+            (SymbolKind::Property, field("pattern")?)
+        }
         _ => return None,
     };
     Some(found)

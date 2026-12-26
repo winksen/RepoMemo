@@ -53,3 +53,44 @@ async fn c_and_cpp() {
     )
     .await;
 }
+
+#[tokio::test]
+async fn ruby_kotlin_swift_and_scala() {
+    let code = "module Port\n  LOAD = 90\n  class Crane\n    def lift(load)\n      load\n    end\n    def self.all; end\n  end\nend\ndef greet; end\n";
+    declares(
+        "crane.rb",
+        code,
+        "Class Port, Constant LOAD, Class Crane, Method lift, Method all, Function greet",
+        "Port, greet",
+    )
+    .await;
+    let code = "interface Lifts { fun lift(load: Int): Int }\nenum class Quay { NORTH }\ntypealias Id = Int\nval top = 1\n\
+                data class Crane(val load: Int) : Lifts {\n  val name = \"x\"\n  override fun lift(load: Int): Int {\n    val local = 1\n    return load\n  }\n}\n\
+                object Port\nfun greet() {}\n";
+    declares(
+        "Crane.kt",
+        code,
+        "Interface Lifts, Method lift, Enum Quay, TypeAlias Id, Property top, Class Crane, Property name, Method lift, Class Port, Function greet",
+        "Lifts, Quay, Id, top, …",
+    )
+    .await;
+    let code = "protocol Lifts { func lift(_ load: Int) -> Int }\nenum Quay { case north }\ntypealias Id = Int\n\
+                struct Crane: Lifts {\n  let load = 90\n  func lift(_ load: Int) -> Int { let local = 1; return load }\n}\n\
+                extension Crane { func paint() {} }\nfunc greet() {}\n";
+    declares(
+        "Crane.swift",
+        code,
+        "Interface Lifts, Method lift, Enum Quay, TypeAlias Id, Class Crane, Property load, Method lift, Method paint, Function greet",
+        "Lifts, Quay, Id, Crane, …",
+    )
+    .await;
+    let code = "trait Lifts {\n  def lift(load: Int): Int\n}\nclass Crane(val load: Int) extends Lifts {\n  val name = \"x\"\n\
+                \x20 def lift(load: Int): Int = {\n    val local = 1\n    load\n  }\n}\nobject Port {\n  type Id = Int\n}\n";
+    declares(
+        "Crane.scala",
+        code,
+        "Interface Lifts, Method lift, Class Crane, Property name, Method lift, Class Port, TypeAlias Id",
+        "Lifts, Crane, Port",
+    )
+    .await;
+}
