@@ -721,6 +721,10 @@ class RepoMemo:
         """Get retrieval facets. GET /v1/workspaces/{workspace_id}/retrieval-facets"""
         return self._call("GET", f"/v1/workspaces/{_part(workspace_id)}/retrieval-facets", {}, None, headers)[0]
 
+    def get_search_language(self, workspace_id, *, headers=None):
+        """Get search language. GET /v1/workspaces/{workspace_id}/search-language"""
+        return self._call("GET", f"/v1/workspaces/{_part(workspace_id)}/search-language", {}, None, headers)[0]
+
     def get_task_board(self, workspace_id, *, view=None, project_id=None, milestone_id=None, assignee=None, priority=None, status=None, label=None, state=None, due_before=None, due_after=None, overdue=None, q=None, sort=None, limit=None, offset=None, column_limit=None, headers=None):
         """The board: the same filtered work as the list, one column for each workflow state, each with its count and its first tasks. GET /v1/workspaces/{workspace_id}/task-board"""
         return self._call("GET", f"/v1/workspaces/{_part(workspace_id)}/task-board", {"view": view, "project_id": project_id, "milestone_id": milestone_id, "assignee": assignee, "priority": priority, "status": status, "label": label, "state": state, "due_before": due_before, "due_after": due_after, "overdue": overdue, "q": q, "sort": sort, "limit": limit, "offset": offset, "column_limit": column_limit}, None, headers)[0]
@@ -1756,6 +1760,12 @@ class RepoMemo:
         body: name?, branch?, include?, exclude?
         """
         return self._call("PUT", f"/v1/repositories/{_part(source_id)}", {}, body, headers)[0]
+
+    def update_search_language(self, workspace_id, body, *, headers=None):
+        """Update search language. PUT /v1/workspaces/{workspace_id}/search-language
+        body: language
+        """
+        return self._call("PUT", f"/v1/workspaces/{_part(workspace_id)}/search-language", {}, body, headers)[0]
 
     def update_task_comment(self, comment_id, body, *, headers=None):
         """Update task comment. PUT /v1/task-comments/{comment_id}

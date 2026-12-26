@@ -103,6 +103,7 @@ mod runner;
 mod scheduled;
 mod search_checks;
 mod search_feedback;
+mod search_language;
 mod security;
 mod serve;
 mod setup;

@@ -261,6 +261,10 @@ pub(super) fn routes() -> Router<AppState> {
             get(text_recognition::get_text_recognition).put(text_recognition::update_text_recognition),
         )
         .route(
+            "/v1/workspaces/{workspace_id}/search-language",
+            get(search_language::get_search_language).put(search_language::update_search_language),
+        )
+        .route(
             "/v1/workspaces/{workspace_id}/ai-providers/{provider_id}/test",
             post(test_workspace_ai_provider),
         )

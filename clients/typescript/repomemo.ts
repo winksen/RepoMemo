@@ -276,6 +276,7 @@ export type SavedSearch = { id: string; workspace_id: string; name: string; quer
 export type SearchAllRequest = { query: string; workspace_ids?: Array<string>; lifecycle_statuses?: Array<string>; artifact_types?: Array<ArtifactType>; languages?: Array<string>; modified_after?: string | null; modified_before?: string | null; memory_cards?: boolean | null; limit?: number | null };
 export type SearchCheck = { id: string; query: string; artifact_id: string; artifact_title: string; place: number | null; checked_at: string | null };
 export type SearchFeedback = { id: string; kind: string; query: string; artifact_id: string | null; artifact_title: string | null; note: string; status: string; asked_by: SharedUser | null; created_at: string; resolution_kind: string | null; resolution_id: string | null; resolution_title: string | null; resolved_by: SharedUser | null; resolved_note: string; resolved_at: string | null; expires_at: string };
+export type SearchLanguageView = { available: Array<string>; language: string };
 export type SearchMemoryCardsRequest = { query: string };
 export type SearchResult = { artifact_id: string; chunk_id: string; status: string | null; title: string; path: string; artifact_type: ArtifactType; language: string | null; snippet: string; start_line: number | null; end_line: number | null; score: number; source_name: string; match_kind: string; commit: string | null; last_author: string | null; last_changed_at: string | null; locator: string | null };
 export type SearchSuggestion = { did_you_mean: string | null };
@@ -366,6 +367,7 @@ export type UpdateMemoryCardBody = { title: string; body_markdown: string; sourc
 export type UpdateOrganizationRequest = { name: string; description?: string | null; icon?: string | null };
 export type UpdateProfileRequest = { display_name?: string | null; time_zone?: string | null };
 export type UpdateRepositoryRequest = { name?: string | null; branch?: string | null; include?: Array<string>; exclude?: Array<string> };
+export type UpdateSearchLanguageRequest = { language: string };
 export type UpdateTextRecognitionRequest = { languages: Array<string> };
 export type UpdateWorkspaceColorRequest = { color?: string | null };
 export type UpdateWorkspaceIconRequest = { icon?: string | null };
@@ -671,6 +673,8 @@ export interface Operations {
   get_repository_detail: { input: { source_id: string; headers?: Record<string, string> }; answer: RepositoryDetailResponse };
   /** Get retrieval facets. `GET /v1/workspaces/{workspace_id}/retrieval-facets` */
   get_retrieval_facets: { input: { workspace_id: string; headers?: Record<string, string> }; answer: RetrievalFacetsResponse };
+  /** Get search language. `GET /v1/workspaces/{workspace_id}/search-language` */
+  get_search_language: { input: { workspace_id: string; headers?: Record<string, string> }; answer: SearchLanguageView };
   /** The board: the same filtered work as the list, one column for each workflow state, each with its count and its first tasks. `GET /v1/workspaces/{workspace_id}/task-board` */
   get_task_board: { input: { workspace_id: string; view?: string | null; project_id?: string | null; milestone_id?: string | null; assignee?: string | null; priority?: string | null; status?: string | null; label?: string | null; state?: string | null; due_before?: string | null; due_after?: string | null; overdue?: boolean | null; q?: string | null; sort?: string | null; limit?: number | null; offset?: number | null; column_limit?: number | null; headers?: Record<string, string> }; answer: TaskBoard };
   /** A task by its identifier: `T-12`, `12` or its id. `GET /v1/workspaces/{workspace_id}/tasks/{task_ref}` */
@@ -1077,6 +1081,8 @@ export interface Operations {
   update_recurring_task: { input: { recurring_id: string; body: SaveRecurringTaskRequest; headers?: Record<string, string> }; answer: RecurringTask };
   /** Update repository. `PUT /v1/repositories/{source_id}` */
   update_repository: { input: { source_id: string; body: UpdateRepositoryRequest; headers?: Record<string, string> }; answer: RepoSource };
+  /** Update search language. `PUT /v1/workspaces/{workspace_id}/search-language` */
+  update_search_language: { input: { workspace_id: string; body: UpdateSearchLanguageRequest; headers?: Record<string, string> }; answer: SearchLanguageView };
   /** Update task comment. `PUT /v1/task-comments/{comment_id}` */
   update_task_comment: { input: { comment_id: string; body: SaveTaskCommentRequest; headers?: Record<string, string> }; answer: TaskComment };
   /** Update task label. `PUT /v1/task-labels/{label_id}` */
@@ -1266,6 +1272,7 @@ const ROUTES: { [Name in keyof Operations]: [method: string, path: string, query
   get_repository: ["GET", "/v1/repositories/{source_id}", []],
   get_repository_detail: ["GET", "/v1/repositories/{source_id}/detail", []],
   get_retrieval_facets: ["GET", "/v1/workspaces/{workspace_id}/retrieval-facets", []],
+  get_search_language: ["GET", "/v1/workspaces/{workspace_id}/search-language", []],
   get_task_board: ["GET", "/v1/workspaces/{workspace_id}/task-board", ["view","project_id","milestone_id","assignee","priority","status","label","state","due_before","due_after","overdue","q","sort","limit","offset","column_limit"]],
   get_task_detail: ["GET", "/v1/workspaces/{workspace_id}/tasks/{task_ref}", []],
   get_task_watch: ["GET", "/v1/tasks/{task_id}/watch", []],
@@ -1469,6 +1476,7 @@ const ROUTES: { [Name in keyof Operations]: [method: string, path: string, query
   update_project: ["PUT", "/v1/projects/{project_id}", []],
   update_recurring_task: ["PUT", "/v1/recurring-tasks/{recurring_id}", []],
   update_repository: ["PUT", "/v1/repositories/{source_id}", []],
+  update_search_language: ["PUT", "/v1/workspaces/{workspace_id}/search-language", []],
   update_task_comment: ["PUT", "/v1/task-comments/{comment_id}", []],
   update_task_label: ["PUT", "/v1/task-labels/{label_id}", []],
   update_task_view: ["PUT", "/v1/task-views/{view_id}", []],

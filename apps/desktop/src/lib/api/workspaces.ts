@@ -338,6 +338,17 @@ export function saveTextRecognition(accessToken: string, workspaceId: string, la
   return request<TextRecognition>(`/v1/workspaces/${workspaceId}/text-recognition`, { method: "PUT", body: JSON.stringify({ languages }) }, accessToken);
 }
 
+/** The language a workspace writes in, and those whose word endings are known. */
+export interface SearchLanguage { available: string[]; language: string }
+
+export function getSearchLanguage(accessToken: string, workspaceId: string): Promise<SearchLanguage> {
+  return request<SearchLanguage>(`/v1/workspaces/${workspaceId}/search-language`, {}, accessToken);
+}
+
+export function saveSearchLanguage(accessToken: string, workspaceId: string, language: string): Promise<SearchLanguage> {
+  return request<SearchLanguage>(`/v1/workspaces/${workspaceId}/search-language`, { method: "PUT", body: JSON.stringify({ language }) }, accessToken);
+}
+
 export function testSharedWorkspaceAiProvider(accessToken: string, workspaceId: string, providerId: string): Promise<ProviderTestResult> {
   return request<ProviderTestResult>(`/v1/workspaces/${workspaceId}/ai-providers/${providerId}/test`, {
     method: "POST",

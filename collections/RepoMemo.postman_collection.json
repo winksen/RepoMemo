@@ -13457,6 +13457,60 @@
           }
         },
         {
+          "name": "GET /workspaces/{workspace_id}/search-language",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/workspaces/{{workspaceId}}/search-language",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "workspaces",
+                "{{workspaceId}}",
+                "search-language"
+              ]
+            },
+            "description": "Authentication: auth.\n\nGuards: require_workspace_read.\n\nResponse: SearchLanguageView."
+          }
+        },
+        {
+          "name": "PUT /workspaces/{workspace_id}/search-language",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/workspaces/{{workspaceId}}/search-language",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "workspaces",
+                "{{workspaceId}}",
+                "search-language"
+              ]
+            },
+            "description": "Authentication: managing.\n\nGuards: require_workspace_admin.\n\nBody: UpdateSearchLanguageRequest. Required fields are filled with placeholders; optional ones are left out.\n\nResponse: SearchLanguageView.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"language\": \"en\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
           "name": "POST /workspaces/{workspace_id}/ai-providers/{provider_id}/test",
           "request": {
             "method": "POST",
