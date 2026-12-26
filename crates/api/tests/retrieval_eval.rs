@@ -1,0 +1,438 @@
+//! The retrieval benchmark (V0.14.1): a made-up workspace of about 150 files in `retrieval_eval/`, loaded and indexed as an
+//! upload is. `npm run retrieval:eval` runs it.
+
+use std::{collections::HashMap, sync::Arc};
+
+use repomemo_api::RepoMemoCore;
+use repomemo_domain::{ArtifactType, SourceType};
+use repomemo_storage::{NewArtifact, SaveArtifactLifecycle, StorageConfig, StorageEngine};
+use tokio::{sync::Semaphore, task::JoinSet};
+
+const DIRECTORY: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests");
+
+struct Document {
+    name: String,
+    state: Option<String>,
+    text: String,
+}
+
+fn read(path: &str) -> String {
+    std::fs::read_to_string(format!("{DIRECTORY}/{path}"))
+        .unwrap_or_else(|error| panic!("{path}: {error}"))
+        .replace("\r\n", "\n")
+}
+
+/// Every file of the workspace: the written ones, those of CAIRN's own evaluation, and four for each service.
+fn documents() -> Vec<Document> {
+    let mut all = Vec::new();
+    let written = read("retrieval_eval/documents.txt");
+    for part in written.split("\n=== ").skip(1) {
+        let (title, text) = part.split_once('\n').expect("a file has a text");
+        let (name, state) = match title.split_once(" (") {
+            Some((name, state)) => (name, Some(state.trim_end_matches(')').to_owned())),
+            None => (title, None),
+        };
+        all.push(Document {
+            name: name.to_owned(),
+            state,
+            text: text.to_owned(),
+        });
+    }
+    let mut shared: Vec<_> = std::fs::read_dir(format!("{DIRECTORY}/cairn_eval/fixture"))
+        .expect("the fixture of CAIRN's evaluation")
+        .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+        .collect();
+    shared.sort();
+    for name in shared {
+        all.push(Document {
+            text: read(&format!("cairn_eval/fixture/{name}")),
+            name,
+            state: None,
+        });
+    }
+    for line in read("retrieval_eval/services.txt").lines().skip(1) {
+        let [name, role, port, store, team, alert, language, limit] = line.split(" | ").collect::<Vec<_>>()[..] else {
+            panic!("a service has eight fields: {line}");
+        };
+        let title = format!("{}{}", name[..1].to_uppercase(), &name[1..]);
+        for (file, text) in [
+            (
+                format!("svc-{name}.md"),
+                format!(
+                    "# {title}\n{title} {role}. The {team} team runs it.\n## Where it runs\nIt listens on port {port} and keeps its \
+                     data in the `{store}` database. It is written in {language}.\n## Limits\nIt was measured at {limit}.\n"
+                ),
+            ),
+            (
+                format!("runbook-{name}.md"),
+                format!(
+                    "# Runbook: {title}\n## {alert}\nLook at the dashboard `{name}-overview` first. When the `{store}` database \
+                     answers slowly, wait; otherwise restart one instance at a time with `mrd restart {name} --rolling`.\n\
+                     ## Who to call\nThe {team} team during the day, the on-call engineer at night.\n"
+                ),
+            ),
+            (
+                format!("{name}.yaml"),
+                format!("service: {name}\nport: {port}\ndatabase: {store}\nreplicas: 2\nalerts:\n  - {alert}\n"),
+            ),
+            (
+                format!("{name}_client.py"),
+                format!(
+                    "def call_{name}(request):\n    \"\"\"Calls {title}, which {role}.\"\"\"\n    \
+                     return post(\"http://{name}.internal:{port}\", request, timeout=3)\n"
+                ),
+            ),
+        ] {
+            all.push(Document {
+                name: file,
+                state: None,
+                text,
+            });
+        }
+    }
+    all
+}
+
+/// The bytes of a file of that name: Word, Excel, slides and PDF are made here, so that their real readers read them.
+fn bytes_of(name: &str, text: &str) -> Vec<u8> {
+    let parts: Vec<&str> = text.split("\n---\n").collect();
+    let escape = |value: &str| value.replace('&', "&amp;").replace('<', "&lt;");
+    let entries: Vec<(String, String)> = match name.rsplit('.').next().unwrap() {
+        "docx" => {
+            let body: String = text
+                .lines()
+                .map(|line| match line.strip_prefix("# ") {
+                    Some(heading) => format!(
+                        "<w:p><w:pPr><w:pStyle w:val=\"Heading1\"/></w:pPr><w:r><w:t>{}</w:t></w:r></w:p>",
+                        escape(heading)
+                    ),
+                    None => format!("<w:p><w:r><w:t>{}</w:t></w:r></w:p>", escape(line)),
+                })
+                .collect();
+            vec![(
+                "word/document.xml".to_owned(),
+                format!("<w:document><w:body>{body}</w:body></w:document>"),
+            )]
+        }
+        "xlsx" => {
+            let titles: Vec<&str> = parts.iter().map(|part| part.lines().next().unwrap()).collect();
+            let sheets: String = titles
+                .iter()
+                .enumerate()
+                .map(|(at, title)| format!("<sheet name=\"{title}\" sheetId=\"{0}\" r:id=\"rId{0}\"/>", at + 1))
+                .collect();
+            let links: String = (1..=parts.len())
+                .map(|at| format!("<Relationship Id=\"rId{at}\" Target=\"worksheets/sheet{at}.xml\"/>"))
+                .collect();
+            let mut entries = vec![
+                (
+                    "xl/workbook.xml".to_owned(),
+                    format!("<workbook xmlns:r=\"r\"><sheets>{sheets}</sheets></workbook>"),
+                ),
+                (
+                    "xl/_rels/workbook.xml.rels".to_owned(),
+                    format!("<Relationships>{links}</Relationships>"),
+                ),
+            ];
+            for (at, part) in parts.iter().enumerate() {
+                let rows: String = part
+                    .lines()
+                    .skip(1)
+                    .enumerate()
+                    .map(|(row, line)| {
+                        let cells: String = line
+                            .split(" | ")
+                            .zip('A'..)
+                            .map(|(cell, column)| {
+                                format!(
+                                    "<c r=\"{column}{}\" t=\"inlineStr\"><is><t>{}</t></is></c>",
+                                    row + 1,
+                                    escape(cell)
+                                )
+                            })
+                            .collect();
+                        format!("<row r=\"{}\">{cells}</row>", row + 1)
+                    })
+                    .collect();
+                entries.push((
+                    format!("xl/worksheets/sheet{}.xml", at + 1),
+                    format!("<worksheet><sheetData>{rows}</sheetData></worksheet>"),
+                ));
+            }
+            entries
+        }
+        "pptx" => parts
+            .iter()
+            .enumerate()
+            .map(|(at, part)| {
+                let shapes: String = part
+                    .lines()
+                    .enumerate()
+                    .map(|(line, words)| {
+                        format!(
+                            "<p:sp><p:nvSpPr><p:nvPr><p:ph type=\"{}\"/></p:nvPr></p:nvSpPr><p:txBody><a:p><a:r><a:t>{}</a:t></a:r></a:p></p:txBody></p:sp>",
+                            if line == 0 { "title" } else { "body" },
+                            escape(words)
+                        )
+                    })
+                    .collect();
+                (
+                    format!("ppt/slides/slide{}.xml", at + 1),
+                    format!("<p:sld><p:cSld><p:spTree>{shapes}</p:spTree></p:cSld></p:sld>"),
+                )
+            })
+            .collect(),
+        "pdf" => return pdf(&parts),
+        _ => return text.as_bytes().to_vec(),
+    };
+    stored_zip(&entries)
+}
+
+/// A ZIP archive of uncompressed entries.
+fn stored_zip(entries: &[(String, String)]) -> Vec<u8> {
+    let (mut bytes, mut central) = (Vec::new(), Vec::new());
+    for (name, data) in entries {
+        let mut facts = 20_u16.to_le_bytes().to_vec();
+        facts.extend([0; 12]);
+        facts.extend((data.len() as u32).to_le_bytes());
+        facts.extend((data.len() as u32).to_le_bytes());
+        facts.extend((name.len() as u16).to_le_bytes());
+        facts.extend([0; 2]);
+        central.extend(b"PK\x01\x02\x14\x00");
+        central.extend(&facts);
+        central.extend([0; 10]);
+        central.extend((bytes.len() as u32).to_le_bytes());
+        central.extend(name.as_bytes());
+        bytes.extend(b"PK\x03\x04");
+        bytes.extend(&facts);
+        bytes.extend(name.as_bytes());
+        bytes.extend(data.as_bytes());
+    }
+    let start = bytes.len() as u32;
+    bytes.extend(&central);
+    bytes.extend(b"PK\x05\x06\0\0\0\0");
+    bytes.extend([(entries.len() as u16).to_le_bytes(); 2].concat());
+    bytes.extend((central.len() as u32).to_le_bytes());
+    bytes.extend(start.to_le_bytes());
+    bytes.extend([0; 2]);
+    bytes
+}
+
+/// A PDF with one page for each part, its lines broken at about 90 characters.
+fn pdf(pages: &[&str]) -> Vec<u8> {
+    let kids: String = (0..pages.len()).map(|at| format!("{} 0 R ", 4 + at * 2)).collect();
+    let mut objects = vec![
+        "<< /Type /Catalog /Pages 2 0 R >>".to_owned(),
+        format!("<< /Type /Pages /Kids [{kids}] /Count {} >>", pages.len()),
+        "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>".to_owned(),
+    ];
+    for (at, page) in pages.iter().enumerate() {
+        objects.push(format!(
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents {} 0 R >>",
+            5 + at * 2
+        ));
+        let mut lines = vec![String::new()];
+        for word in page.split_whitespace() {
+            if lines.last().unwrap().len() + word.len() > 90 {
+                lines.push(String::new());
+            }
+            let line = lines.last_mut().unwrap();
+            if !line.is_empty() {
+                line.push(' ');
+            }
+            line.push_str(word);
+        }
+        let shown: String = lines
+            .iter()
+            .map(|line| {
+                let hex: String = line.chars().map(|letter| format!("{:02X}", letter as u32)).collect();
+                format!("<{hex}> Tj 0 -16 Td ")
+            })
+            .collect();
+        let content = format!("BT /F1 11 Tf 50 790 Td {shown}ET");
+        objects.push(format!("<< /Length {} >>\nstream\n{content}\nendstream", content.len()));
+    }
+    let mut file = "%PDF-1.4\n".to_owned();
+    let mut places = Vec::new();
+    for (at, object) in objects.iter().enumerate() {
+        places.push(file.len());
+        file.push_str(&format!("{} 0 obj\n{object}\nendobj\n", at + 1));
+    }
+    let start = file.len();
+    file.push_str(&format!("xref\n0 {}\n0000000000 65535 f \n", objects.len() + 1));
+    for place in places {
+        file.push_str(&format!("{place:010} 00000 n \n"));
+    }
+    file.push_str(&format!(
+        "trailer\n<< /Size {} /Root 1 0 R >>\nstartxref\n{start}\n%%EOF\n",
+        objects.len() + 1
+    ));
+    file.into_bytes()
+}
+
+struct Loaded {
+    core: RepoMemoCore,
+    workspace_id: String,
+    /// The passages of each file, by its name.
+    passages: HashMap<String, Vec<String>>,
+}
+
+/// The whole workspace, stored and indexed.
+async fn load() -> Loaded {
+    let data_dir = std::env::temp_dir().join(format!("repomemo-retrieval-eval-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&data_dir);
+    let core = RepoMemoCore::from_storage(StorageEngine::open(StorageConfig::new(data_dir)).await.unwrap());
+    let storage = core.storage();
+    let workspace_id = core.create_workspace("Meridian".to_owned()).await.unwrap().id;
+    let person = storage
+        .create_user("eval@example.com", "Evaluator", "hash")
+        .await
+        .unwrap();
+    let tracker = storage
+        .create_or_get_source(&workspace_id, SourceType::Connector, "tracker", Some("tracker"))
+        .await
+        .unwrap();
+    // A few files at a time: reading and cutting them is most of the work.
+    let (room, mut loading) = (Arc::new(Semaphore::new(8)), JoinSet::new());
+    for document in documents() {
+        let (core, workspace_id, person_id, tracker_id, room) = (
+            core.clone(),
+            workspace_id.clone(),
+            person.id.clone(),
+            tracker.id.clone(),
+            room.clone(),
+        );
+        loading.spawn(async move {
+            let _place = room.acquire_owned().await.unwrap();
+            add(&core, &workspace_id, &person_id, &tracker_id, document).await
+        });
+    }
+    Loaded {
+        passages: loading.join_all().await.into_iter().collect(),
+        core,
+        workspace_id,
+    }
+}
+
+/// Stores and indexes one file, and answers its name and passages.
+async fn add(
+    core: &RepoMemoCore,
+    workspace_id: &str,
+    person_id: &str,
+    tracker_id: &str,
+    document: Document,
+) -> (String, Vec<String>) {
+    let storage = core.storage();
+    let bytes = bytes_of(&document.name, &document.text);
+    let id = match document.name.rsplit_once('.').unwrap() {
+        (title, "note") => {
+            core.import_text(
+                workspace_id.to_owned(),
+                title.to_owned(),
+                document.text.clone(),
+                Some("Note".to_owned()),
+            )
+            .await
+            .unwrap()
+            .id
+        }
+        (title, "issue") => {
+            let content_hash = StorageEngine::content_hash(&bytes);
+            storage
+                .store_blob(&content_hash, &bytes, Some("text/plain"))
+                .await
+                .unwrap();
+            storage
+                .store_artifact(NewArtifact {
+                    workspace_id: workspace_id.to_owned(),
+                    source_id: tracker_id.to_owned(),
+                    artifact_type: ArtifactType::Issue,
+                    title: format!("{title} {}", document.text.lines().next().unwrap()),
+                    path: format!("tracker/{title}"),
+                    size_bytes: bytes.len() as i64,
+                    content_hash,
+                    mime_type: Some("text/plain".to_owned()),
+                    language: None,
+                    metadata: serde_json::json!({}),
+                })
+                .await
+                .unwrap()
+                .artifact
+                .id
+        }
+        _ => {
+            core.import_upload(workspace_id.to_owned(), document.name.clone(), bytes, None)
+                .await
+                .unwrap()
+                .id
+        }
+    };
+    core.index_artifact(id.clone()).await.unwrap();
+    if let Some(status) = document.state {
+        storage
+            .save_artifact_lifecycle(
+                &id,
+                person_id,
+                SaveArtifactLifecycle {
+                    status,
+                    owner_user_id: None,
+                    review_note: String::new(),
+                    superseded_by_artifact_id: None,
+                },
+            )
+            .await
+            .unwrap();
+    }
+    let chunks = storage.get_artifact(&id).await.unwrap().chunks;
+    (document.name, chunks.into_iter().map(|chunk| chunk.text).collect())
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_made_up_workspace_loads_and_every_file_has_its_words() {
+    let written = documents();
+    let loaded = load().await;
+    assert!(
+        (140..=170).contains(&loaded.passages.len()),
+        "{} files",
+        loaded.passages.len()
+    );
+    assert_eq!(loaded.passages.len(), written.len(), "every file has a name of its own");
+    for kind in [
+        "md", "note", "pdf", "docx", "xlsx", "pptx", "issue", "eml", "rs", "py", "yaml",
+    ] {
+        assert!(
+            written
+                .iter()
+                .any(|document| document.name.ends_with(&format!(".{kind}"))),
+            "{kind}"
+        );
+    }
+    for document in &written {
+        let read = loaded.passages[&document.name]
+            .join(" ")
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ");
+        // Its last plain word: a reader that loses a page, a sheet or a slide loses it.
+        let word = document
+            .text
+            .split_whitespace()
+            .rev()
+            .find(|word| word.chars().all(char::is_alphabetic))
+            .unwrap();
+        assert!(
+            read.contains(word),
+            "{}: \"{word}\" is not in what was read: {read}",
+            document.name
+        );
+    }
+    assert!(
+        !loaded.workspace_id.is_empty()
+            && loaded
+                .core
+                .storage()
+                .workspace_exists(&loaded.workspace_id)
+                .await
+                .unwrap()
+    );
+}

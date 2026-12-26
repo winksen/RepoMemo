@@ -1,0 +1,362 @@
+The made-up workspace of the retrieval benchmark (V0.14.1). It holds nobody's data: people, companies and services are invented.
+`=== name` starts a file; the kind follows from the extension. In Word, Excel, slides and PDF a line `---` starts a sheet, a slide
+or a page; cells are separated by ` | `. `=== name (needs_review)` marks a file an administrator should have retired: search still shows it, which is the trap. `.issue` is a tracker item.
+The 37 documents of `../cairn_eval/fixture` and four files for each service of `services.txt` belong to the workspace too.
+=== employee-handbook.docx
+# Working hours
+The working week is thirty-five hours, spread over five days. Core time is from ten in the morning to four in the afternoon, when everyone can be reached. Outside core time each person arranges their day with their team.
+# Time off
+Everyone has twenty-seven days of paid leave a year. Leave of more than two weeks is asked for two months ahead. Days not taken by the end of March are lost, except after parental leave.
+# Sick leave
+Tell your manager before ten on the first day. A doctor's note is needed from the third day on. Pay continues in full for ninety days.
+# Remote work
+People may work from home up to three days a week. Working from another country is limited to twenty days a year, because of tax and social security rules.
+# Equipment
+Each newcomer chooses between two laptops and gets a screen and a chair for home. Equipment is replaced every four years and stays the property of the company.
+# Parental leave
+The second parent has four weeks at full pay, to be taken in the six months after the birth. The first parent keeps full pay for twenty weeks.
+# Leaving the company
+Notice is three months for permanent staff. On the last day the badge, the laptop and the keys are handed to the front desk, and every account is closed by the evening.
+=== kitchen-rules.note
+Whoever empties the coffee pot makes the next one. The dishwasher runs at five and is emptied by the first person in the morning.
+=== parking.note
+The car park has eighteen spaces. Four are kept for visitors, two have chargers. Bicycles go in the locked shed behind the building; the code is at the front desk.
+=== office-move.note
+The move to the Quai des Brumes building is planned for the second week of September. Desks are packed on Thursday evening. The new floor has six meeting rooms named after islands.
+=== wifi.note
+Guests use the network Visitors, with a password printed each morning at the front desk. Staff devices join the network Staff with a certificate, never with a password.
+=== badge-lost.md
+# Lost badge
+A lost badge is reported to the front desk within the hour, and it is switched off at once. A new one costs nothing the first time and fifteen euros after that.
+=== meeting-2026-01-15.note
+Present: product, support, platform. We agreed to stop selling the Bronze plan to new customers from the first of March. Existing Bronze customers keep it until their renewal. Support writes the announcement.
+=== meeting-2026-02-12.note
+Platform reported that nightly jobs now finish before four. The export page is the slowest page of the product. Product wants a prototype of the calendar view by the end of the month.
+=== meeting-2026-03-05.note
+The calendar view was tried with five customers. Four of them asked for a week starting on Monday. The prototype will not be released before the summer.
+=== adr-007-database.md
+# ADR 7: PostgreSQL for customer data
+Status: accepted
+## Context
+The document store lost writes twice in November, during a failover. Reports need joins that it cannot do.
+## Decision
+Customer data moves to PostgreSQL. The document store keeps only the activity feed.
+## Consequences
+Two engineers follow a course on query plans. The old store is read-only from April.
+=== adr-003-document-store.md (needs_review)
+# ADR 3: A document store for customer data
+Status: superseded by ADR 7
+## Decision
+Customer data is kept in a document store, because the shape of a customer changes every month.
+=== adr-011-queue.md
+# ADR 11: One message broker
+Status: accepted
+## Context
+Three teams run three brokers, and nobody can say where a lost message went.
+## Decision
+RabbitMQ is the only broker. Kafka is removed by the end of the year.
+## Consequences
+Messages older than seven days are dropped; what must be kept longer is written to the archive.
+=== adr-014-feature-flags.md
+# ADR 14: Feature flags
+Status: accepted
+## Decision
+Unfinished work is merged behind a flag that is off by default. A flag lives at most three months; the build fails for one that is older.
+=== password-policy-2024.md (needs_review)
+# Password policy 2024
+Passwords have at least eight characters and are changed every ninety days.
+=== vpn-setup.md
+# Connecting from outside
+Install the WireGuard profile that the service desk sends you. The tunnel gives access to the staging network only. Production is reached through the bastion host, with a hardware key.
+=== laptop-encryption.md
+# Disk encryption
+Every laptop has its disk encrypted before it leaves the service desk. The recovery key is kept in the vault, never on paper.
+=== phishing.md
+# A mail that looks wrong
+Do not click and do not answer. Forward it as an attachment to the security mailbox and delete it. If you typed your password somewhere, call the service desk straight away.
+=== data-breach-procedure.docx
+# First hour
+Whoever finds the leak calls the security officer by phone, not by mail. Nothing is switched off before the officer says so, because evidence is lost with it.
+# Within three days
+The data protection authority is told within seventy-two hours, with what is known by then. The people concerned are told without delay when the risk for them is high.
+# Afterwards
+A review without blame is held within two weeks, and its actions get an owner and a date.
+=== supplier-contract-northwind.pdf
+Service agreement with Northwind Hosting. The agreement starts on the first of January 2026 and runs for thirty-six months.
+Either party may end it with six months of written notice before the end of the term.
+---
+Availability. The provider guarantees 99.95 percent of availability per month. Below that, five percent of the monthly fee is given back for each tenth of a point.
+---
+Liability is limited to twelve months of fees. The courts of Lyon are competent.
+=== supplier-contract-cleanco.pdf
+Cleaning contract with Cleanco. Offices are cleaned every evening after seven. Windows are cleaned twice a year.
+The contract renews every year by itself unless it is ended two months before its anniversary.
+=== lease-quai-des-brumes.pdf
+Lease of the Quai des Brumes building. The rent is 14,200 euros a month without tax, indexed each January.
+---
+The tenant may leave after three, six or nine years. A deposit of three months of rent is returned within sixty days of leaving.
+=== insurance-certificate.pdf
+Professional liability insurance, policy number PL-884213-C. Cover up to two million euros for each claim, with an excess of five thousand euros.
+=== price-list-2026.xlsx
+Plans
+Plan | Price per month | Users included | Storage
+Silver | 49 | 10 | 100 GB
+Gold | 149 | 50 | 1 TB
+Platinum | 390 | 200 | 5 TB
+---
+Options
+Option | Price per month
+Extra user | 4
+Single sign-on | 60
+Audit export | 35
+=== price-list-2025.xlsx (needs_review)
+Plans
+Plan | Price per month | Users included | Storage
+Bronze | 19 | 3 | 20 GB
+Silver | 39 | 10 | 100 GB
+Gold | 129 | 50 | 500 GB
+=== budget-2026.xlsx
+Departments
+Department | Budget | Spent in June
+Marketing | 180000 | 96400
+Platform | 420000 | 201300
+Support | 150000 | 71050
+Training | 45000 | 9800
+=== inventory.xlsx
+Hardware
+Asset | Serial number | Assigned to | Bought
+Laptop 14 inch | SN-77F2-0091 | Design team | 2024-05-02
+Label printer | SN-1C0A-4410 | Shipping desk | 2023-11-17
+Projector | SN-93BD-2205 | Room Ouessant | 2022-02-08
+=== customer-list.xlsx
+Accounts
+Customer | Plan | Renewal | Contact language
+Bakery Lumen | Silver | 2026-09-30 | French
+Orchard Freight | Gold | 2026-11-15 | English
+Studio Perle | Platinum | 2027-02-01 | French
+Harbour Clinic | Gold | 2026-08-12 | English
+=== kickoff-calendar-view.pptx
+Calendar view: why now
+Customers copy their deadlines by hand into another tool
+Twelve of our twenty largest customers asked for it
+---
+What we build first
+A month and a week view of tasks with a due date
+Moving a task by dragging it
+---
+What waits
+Sharing a calendar outside the team
+Reminders by text message
+=== sales-training.pptx
+Handling objections
+Price: compare with the hours saved each week, not with the cheapest tool
+---
+Discounts
+Ten percent for two years paid ahead
+Anything above fifteen percent is approved by the sales director
+=== all-hands-june.pptx
+Results of the first half
+Revenue grew by eighteen percent
+Churn fell to 1.9 percent a month
+---
+Second half
+Open the Lyon support desk
+Hire three platform engineers
+=== refund-policy.md
+# Giving money back
+A customer who cancels within fourteen days gets everything back. After that, the unused months of a yearly plan are paid back, less ten percent. The money goes to the card that paid, within five working days.
+=== refund-policy-old.md (needs_review)
+# Giving money back
+A customer who cancels within thirty days gets everything back. Nothing is paid back after that.
+=== invoice-questions.md
+# Questions about invoices
+The purchase order number is added under Billing, before the invoice is issued. An issued invoice is never edited; we send a credit note and a new one. Unpaid invoices are reminded after ten and twenty days, and the account is suspended after forty-five.
+=== vat.md
+# Value added tax
+Companies in another country of the Union pay no VAT when their number is checked. The check is done again each quarter. Private customers pay the rate of their country.
+=== churn-interviews.md
+# Why customers left
+We called thirty-one customers who cancelled in spring. Eleven had changed their tool because import from spreadsheets failed. Eight found the mobile page too slow. Only three spoke of the price.
+=== support-macros.md
+# Ready answers
+## Cannot sign in
+Ask for the exact message. If it says that the account is locked, it opens again by itself after fifteen minutes.
+## Export stays at zero
+Ask the customer to close the tab: the export continues in the background and a mail brings the link.
+=== onboarding-customers.md
+# First month of a customer
+A call on day one, a check of the imported data in week one, a training of ninety minutes in week two and a review at day thirty. A customer without a champion on their side is flagged red.
+=== translation-workflow.md
+# How texts are translated
+New texts are sent to the translators on Wednesday and come back on Friday. A missing translation shows the English text, never an empty label.
+=== accessibility.md
+# Accessibility
+Every page works with the keyboard alone. Text has a contrast of at least 4.5 to 1. A picture that carries meaning has a description.
+=== browser-support.md
+# Browsers
+We test on the two newest versions of Chrome, Edge, Firefox and Safari. Internet Explorer is refused with a page that says so.
+=== mobile-performance.md
+# Mobile page speed
+The first screen must be usable within two and a half seconds on a mid-range phone. Pictures above the fold are sent in WebP and nothing else is loaded before them.
+=== incident-2026-02.md
+# Incident of February 2026
+Mail was not sent for six hours. A rotated credential for the relay had not been copied to the second region. The check that compares the secrets of both regions was added afterwards.
+=== incident-2025-11.md
+# Incident of November 2025
+Writes were lost twice while the document store failed over. About four hundred comments had to be typed again. This led to ADR 7.
+=== incident-2025-07.md
+# Incident of July 2025
+The cooling of the server room stopped during the heat wave. Machines switched themselves off at 41 degrees. Traffic was served from the second region for nine hours.
+=== postmortem-template.md
+# Review of an incident
+Write what happened, when it was seen, what it cost customers and what made it worse. Do not write who made a mistake.
+=== load-test-results.md
+# Load test of May
+With 2,000 people at once the median answer took 180 milliseconds. At 3,500 the connection pool was exhausted: requests waited for a free connection and one in fifty failed. Raising the pool from 20 to 60 moved the limit to 5,200.
+=== cache-notes.note
+The product page is kept for ten minutes at the edge. Purge it with the button in the release tool, not by changing the address. Prices are never cached.
+=== cron-jobs.md
+# Scheduled jobs
+| Job | Time | What it does |
+|---|---|---|
+| rotate-logs | 00:30 | Compresses logs older than a day |
+| send-digest | 07:15 | Mails the daily summary |
+| purge-trash | 03:45 | Deletes what was in the trash for thirty days |
+| refresh-rates | 06:00 | Reads the exchange rates |
+=== error-codes.md
+# Error codes
+| Code | Meaning | What to do |
+|---|---|---|
+| E-1042 | The import file has no header row | Add one and import again |
+| E-1077 | The spreadsheet has merged cells | Split them first |
+| E-2210 | The signature of a webhook does not match | Check the shared secret |
+| E-3005 | The storage of the plan is full | Delete files or change plan |
+=== environment-variables.md
+# Settings of the server
+`MERIDIAN_POOL_SIZE` is the number of database connections, 60 by default. `MERIDIAN_MAIL_RELAY` names the relay. `MERIDIAN_SESSION_HOURS` says how long a person stays signed in: 12.
+=== webhooks.md
+# Webhooks
+Each call carries the header `X-Meridian-Signature`, an HMAC of the body with the shared secret. A call that is not answered with a 2xx is sent again after one, five and thirty minutes.
+=== import-guide.md
+# Importing a spreadsheet
+The first row holds the names of the columns. Dates are written year, month, day. An import of more than ten thousand rows runs in the background. Nothing is written when a single row is refused, so a file can be sent again safely.
+=== search-tips.md
+# Finding things
+Type a few words, or the name of a file. Results that a person verified come a little higher.
+=== politique-conges.md
+# Congés payés
+Chaque salarié dispose de vingt-sept jours de congés par an. Une absence de plus de deux semaines se demande deux mois à l'avance. Les jours non pris fin mars sont perdus.
+=== reunion-fournisseurs.note
+Réunion du 3 avril avec les fournisseurs. Le livreur de papier change ses tarifs en juin. Les commandes de moins de quarante euros auront des frais de port. On garde le même traiteur pour les déjeuners.
+=== procedure-incendie.docx
+# En cas d'incendie
+Quittez le bâtiment par l'escalier, jamais par l'ascenseur. Le point de rassemblement est devant la boulangerie, de l'autre côté du quai. Les guides d'étage vérifient les bureaux et les sanitaires.
+# Exercice
+Un exercice d'évacuation a lieu deux fois par an, sans prévenir.
+=== note-de-frais.md
+# Remboursement des repas
+Un déjeuner en déplacement est remboursé jusqu'à vingt-deux euros. Le justificatif est photographié et envoyé avant la fin du mois. Le virement arrive avec la paie suivante.
+=== contrat-maintenance.pdf
+Contrat de maintenance des ascenseurs. Une visite est faite toutes les six semaines. En cas de panne, le technicien arrive sous quatre heures, le week-end compris.
+=== guide-accueil-client.md
+# Accueillir un client au telephone
+Décrocher avant la troisième sonnerie. Donner son prénom et le nom de l'équipe. Reformuler la demande avant de chercher une réponse.
+=== teletravail.note
+Le mardi et le jeudi, toute l'équipe est au bureau. Les autres jours, chacun choisit. Prévenir la veille si un bureau est nécessaire.
+=== MER-318.issue
+Export of a large project times out
+Exporting a project with more than 8,000 tasks ends with a gateway timeout. The file is built in memory in one go. Proposal: write it in parts and send a link by mail.
+=== MER-342.issue
+Drag and drop does not work with a touch screen
+On tablets, moving a card scrolls the page. The pointer events of the library are not enabled.
+=== MER-355.issue
+Two reminders for the same task
+People who are both owner and watcher receive the reminder twice. The list of recipients is not made unique.
+=== MER-401.issue
+Dark mode: selected row cannot be read
+The selected row of a table is grey on grey. Contrast is 1.8 to 1.
+=== mail-harbour-clinic.eml
+From: purchasing@harbour-clinic.example
+To: sales@meridian.example
+Subject: Renewal and seats
+
+We would like to renew for one year and add twenty seats. Our procurement needs a signed data processing agreement before the twelfth of August.
+=== mail-northwind-maintenance.eml
+From: noc@northwind.example
+To: platform@meridian.example
+Subject: Planned work in hall B
+
+On the night of the eighteenth of May, between one and three, the power feeds of hall B are replaced. Machines with a single power supply will lose power.
+=== connection_pool.rs
+/// Hands out database connections and makes callers wait when none is free.
+pub struct ConnectionPool {
+    idle: Vec<Connection>,
+    max_size: usize,
+}
+
+impl ConnectionPool {
+    /// Takes an idle connection, or opens one while the pool is below its size.
+    pub fn acquire(&mut self) -> Result<Connection, PoolError> {
+        if let Some(connection) = self.idle.pop() {
+            return Ok(connection);
+        }
+        Err(PoolError::Exhausted)
+    }
+
+    /// Gives a connection back so that the next caller can use it.
+    pub fn release(&mut self, connection: Connection) {
+        self.idle.push(connection);
+    }
+}
+=== retry.rs
+/// Waits twice as long before each new attempt, with a random part so that callers do not come back together.
+pub fn backoff_delay(attempt: u32) -> Duration {
+    let base = Duration::from_millis(200);
+    base * 2u32.pow(attempt.min(6)) + jitter()
+}
+=== invoice_number.py
+def next_invoice_number(year, last_number):
+    """Numbers restart at one each year and never skip."""
+    if last_number is None or last_number.year != year:
+        return f"{year}-0001"
+    return f"{year}-{last_number.sequence + 1:04d}"
+=== parse_csv_import.py
+class HeaderMissingError(ValueError):
+    """The first row holds no column names."""
+
+
+def parse_rows(lines, delimiter=","):
+    header = split_line(lines[0], delimiter)
+    if not any(name.isalpha() for name in header):
+        raise HeaderMissingError(lines[0])
+    return [dict(zip(header, split_line(line, delimiter))) for line in lines[1:]]
+=== useDebouncedValue.ts
+/** Gives the value back only once it has stopped changing for `delay` milliseconds. */
+export function useDebouncedValue<T>(value: T, delay = 250): T {
+  const [settled, setSettled] = useState(value);
+  useEffect(() => {
+    const timer = setTimeout(() => setSettled(value), delay);
+    return () => clearTimeout(timer);
+  }, [value, delay]);
+  return settled;
+}
+=== formatCurrency.ts
+export function formatCurrency(amountInCents: number, currency: string, locale: string): string {
+  return new Intl.NumberFormat(locale, { style: "currency", currency }).format(amountInCents / 100);
+}
+=== verify_signature.go
+package webhook
+
+// VerifySignature compares the header with the HMAC of the body, in constant time.
+func VerifySignature(body []byte, header string, secret []byte) bool {
+	mac := hmac.New(sha256.New, secret)
+	mac.Write(body)
+	return hmac.Equal([]byte(header), mac.Sum(nil))
+}
+=== SessionCleaner.java
+public class SessionCleaner {
+    /** Removes the sessions that nobody used for twelve hours. */
+    public int removeExpiredSessions(Instant now) {
+        return store.deleteWhereLastSeenBefore(now.minus(Duration.ofHours(12)));
+    }
+}

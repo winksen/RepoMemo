@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.14 (search and indexing)
 
-> **Current:** `V0.14.0` (2026-12-26) · **Next:** the first 🔜 row below
+> **Current:** `V0.14.1` (2026-12-26) · **Next:** the first 🔜 row below
 
 > **Theme:** Everything people put in is read, found by the words, meaning and names they use, and judged by a benchmark · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -26,7 +26,7 @@
 | Release | Status | Track | Type | Area | What changes | Done when |
 |---|---|---|---|---|---|---|
 | **V0.14.0** | 🧪 2026-12-26 | EA. The benchmark first | 📘 | The line opens | Read this index against the code, drop rows that already hold, take the decisions below and record what the 0.13 line left | Every row still describes a gap in the code, and each decision has its date |
-| **V0.14.1** | 🔜 | EA. The benchmark first | 📘 | Retrieval benchmark: the files (was V0.11.199) | Add `retrieval-eval-v1` with about 150 made-up files: notes, PDF, Word, Excel, slides, code, issues | The fixture loads in one command and holds no real person or company |
+| **V0.14.1** | 🧪 2026-12-26 | EA. The benchmark first | 📘 | Retrieval benchmark: the files (was V0.11.199) | Add `retrieval-eval-v1` with about 150 made-up files: notes, PDF, Word, Excel, slides, code, issues | The fixture loads in one command and holds no real person or company |
 | **V0.14.2** | 🔜 | EA. The benchmark first | 📘 | Retrieval benchmark: the questions | Label about 120 queries in groups: exact, paraphrase, identifier, file name, French, question, multi-hop, stale trap | Each query names the passages that answer it |
 | **V0.14.3** | 🔜 | EA. The benchmark first | 📘 | Retrieval benchmark: the run | Print recall at 5 and 10, MRR, nDCG at 10, the zero-result rate and the time per group | The run takes under a minute without a model |
 | **V0.14.4** | 🔜 | EA. The benchmark first | 📘 | Retrieval benchmark in CI | Fail when a group drops below its recorded floor, on both databases | A deliberately worse ranking is refused |

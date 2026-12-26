@@ -310,6 +310,7 @@ npm run words:check       # help text of at most 120 characters, no narrating to
 npm run words:test        # the tests of that check
 npm run a11y:check        # accessibility rules, toolbars, the dialogs' skip link, button sizes and colour contrast, reading files only (CI runs this)
 npm run migrations:check  # no released database migration was edited or removed, every one is locked (CI runs this)
+npm run retrieval:eval   # load the made-up workspace of crates/api/tests/retrieval_eval and measure search on it; no server and no model
 npm run cairn:eval -- --workspace <id> --provider <name> --model <name>   # run the 40 CAIRN evaluation cases against a real model and write mindmap/technical/cairn-eval-<version>-<model>.md (needs REPOMEMO_URL and REPOMEMO_TOKEN; the maintainer runs it)
 npm run docs:check        # routes, settings, versions, releases, links, command examples and setup prerequisites of the documents agree with the code (CI runs this)
 npm run bundle:check      # after `npm run build`: the first load's gzip size against scripts/bundle-budget.json plus 5%; --record writes a new budget (CI runs this)

@@ -1,0 +1,13 @@
+name | role | port | store | team | alert | language | limit
+loire | takes payments by card and by transfer | 7101 | orders-annecy | Billing | LoireChargeFailures | Rust | 40 charges a second
+seine | signs people in and keeps their sessions | 7102 | accounts-leman | Identity | SeineLoginErrors | Go | 300 sign-ins a second
+rhone | answers the search box of the product | 7103 | index-bourget | Discovery | RhoneSlowQueries | Rust | 900 queries a second
+garonne | sends mail and push messages | 7104 | outbox-aydat | Messaging | GaronneQueueGrowing | Python | 5,000 messages a minute
+dordogne | makes thumbnails of pictures and first pages of documents | 7105 | media-pavin | Media | DordogneRenderBacklog | Python | 60 pictures a second
+moselle | keeps the history of who changed what | 7106 | audit-gerardmer | Compliance | MoselleWriteLag | Java | 2,000 events a second
+meuse | copies tasks to and from other trackers | 7107 | sync-longemer | Integrations | MeuseSyncStuck | Go | 25 syncs at once
+adour | works out monthly usage and invoices | 7108 | ledger-hourtin | Billing | AdourInvoiceMismatch | Java | one run a month
+allier | runs scheduled and repeated jobs | 7109 | jobs-chambon | Platform | AllierMissedRun | Rust | 500 jobs an hour
+cher | turns projects into spreadsheets and archives | 7110 | exports-settons | Reporting | CherExportTimeout | Python | 12 exports at once
+vienne | checks files for viruses before anyone opens them | 7111 | scans-vassiviere | Security | VienneScannerDown | Go | 200 files a minute
+somme | translates the interface and dates | 7112 | texts-hable | Localisation | SommeMissingText | TypeScript | 40 languages
