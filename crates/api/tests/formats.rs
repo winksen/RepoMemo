@@ -378,3 +378,11 @@ async fn calendars_and_contacts_are_read() {
                 Address: 4 quay, Brest, 29200, France\nLifts";
     assert_eq!(shown(preview), text);
 }
+
+#[tokio::test]
+async fn json_lines_are_read_one_record_a_line() {
+    let file = "{\"name\":\"Titan\",\"load\":40}\n\n{\"name\":\"Goliath\",\"at\":{\"quay\":4},\"tags\":[\"big\",\"old\"],\"log\":[{\"by\":\"Ada\"}],\"x\":null}\nnot json\n";
+    let (_, preview) = read("cranes.jsonl", file.as_bytes(), "Goliath").await;
+    let text = "load: 40 · name: Titan\n\nat.quay: 4 · log.1.by: Ada · name: Goliath · tags: big, old\nnot json";
+    assert_eq!(shown(preview), text);
+}

@@ -53,8 +53,8 @@ const BINARY_SAMPLE_BYTES: usize = 8192;
 const ACCEPTED_EXTENSIONS: &[&str] = &[
     "md", "mdx", "txt", "rs", "ts", "tsx", "js", "jsx", "py", "go", "java", "cs", "php", "json", "toml", "yaml", "yml",
     "sql", "html", "css", "sh", "ps1", "doc", "docx", "xlsx", "xlsm", "xls", "pptx", "ppt", "pdf", "one", "eml", "msg",
-    "vcf", "ics", "vtt", "srt", "tex", "org", "asciidoc", "adoc", "rst", "htm", "xml", "log", "ipynb", "epub", "rtf",
-    "ods", "odp", "odt", "tsv", "csv", "png", "jpg", "jpeg", "gif", "webp", "svg", "bmp",
+    "ndjson", "jsonl", "vcf", "ics", "vtt", "srt", "tex", "org", "asciidoc", "adoc", "rst", "htm", "xml", "log",
+    "ipynb", "epub", "rtf", "ods", "odp", "odt", "tsv", "csv", "png", "jpg", "jpeg", "gif", "webp", "svg", "bmp",
 ];
 
 const IMAGE_EXTENSIONS: &[&str] = &["png", "jpg", "jpeg", "gif", "webp", "svg", "bmp"];
@@ -200,6 +200,7 @@ pub fn detect_language(path: &Path) -> Option<String> {
         "srt" | "vtt" => "Subtitles",
         "ics" => "Calendar",
         "vcf" => "Contacts",
+        "jsonl" | "ndjson" => "JSON Lines",
         "rs" => "Rust",
         "ts" | "tsx" => "TypeScript",
         "js" | "jsx" => "JavaScript",
@@ -390,6 +391,8 @@ pub fn detect_mime(path: &Path) -> Option<String> {
         "vtt" => "text/vtt",
         "ics" => "text/calendar",
         "vcf" => "text/vcard",
+        "jsonl" => "application/x-ndjson",
+        "ndjson" => "application/x-ndjson",
         "eml" => "message/rfc822",
         "json" => "application/json",
         "html" => "text/html",

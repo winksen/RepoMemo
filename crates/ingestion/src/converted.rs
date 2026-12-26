@@ -24,6 +24,7 @@ pub(crate) fn text(path: &Path, bytes: &[u8], left_out: &mut Vec<String>) -> Res
         Some("tex") => Ok(markup::latex(&text())),
         Some("srt" | "vtt") => Ok(subtitles(&text())),
         Some("ics" | "vcf") => Ok(cards(&text())),
+        Some("jsonl" | "ndjson") => Ok(records(&text(), left_out)),
         _ => bail!("This format is not read."),
     }
 }
@@ -493,4 +494,61 @@ fn card(properties: &[Property]) -> String {
     }
     let name = if name.is_empty() { "Without a name" } else { &name };
     format!("# {}\n{}\n\n", name.replace('\n', " "), lines.join("\n"))
+}
+
+/// Each record of a JSON Lines file on a line of its own, so that a line number is the number of a record.
+fn records(text: &str, left_out: &mut Vec<String>) -> String {
+    fn flat(name: &str, value: &Value, parts: &mut Vec<String>) {
+        let inside = |key: &str| {
+            if name.is_empty() {
+                key.to_owned()
+            } else {
+                format!("{name}.{key}")
+            }
+        };
+        match value {
+            Value::Null => {}
+            Value::Object(fields) => fields.iter().for_each(|(key, value)| flat(&inside(key), value, parts)),
+            Value::Array(values) if values.iter().any(|value| value.is_object() || value.is_array()) => {
+                values
+                    .iter()
+                    .enumerate()
+                    .for_each(|(at, value)| flat(&inside(&(at + 1).to_string()), value, parts));
+            }
+            Value::Array(values) => {
+                let values: Vec<String> = values.iter().map(plain).collect();
+                parts.push(format!("{name}: {}", values.join(", ")));
+            }
+            value if name.is_empty() => parts.push(plain(value)),
+            value => parts.push(format!("{name}: {}", plain(value))),
+        }
+    }
+    fn plain(value: &Value) -> String {
+        match value {
+            Value::String(text) => text.split_whitespace().collect::<Vec<_>>().join(" "),
+            value => value.to_string(),
+        }
+    }
+    let (mut read, mut unread) = (String::new(), 0);
+    for line in text.lines() {
+        match serde_json::from_str::<Value>(line) {
+            Ok(record) => {
+                let mut parts = Vec::new();
+                flat("", &record, &mut parts);
+                read.push_str(&parts.join(" · "));
+            }
+            Err(_) if line.trim().is_empty() => {}
+            Err(_) => {
+                unread += 1;
+                read.push_str(line);
+            }
+        }
+        read.push('\n');
+    }
+    if unread > 0 {
+        left_out.push(format!(
+            "{unread} lines are not valid JSON, and were kept as they are written."
+        ));
+    }
+    read.trim_end().to_owned()
 }

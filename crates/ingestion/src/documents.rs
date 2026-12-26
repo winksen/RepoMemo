@@ -109,8 +109,8 @@ pub fn document_kind(path: &Path) -> Option<DocumentKind> {
         "pdf" => Some(DocumentKind::Pdf),
         "one" => Some(DocumentKind::OneNote),
         "eml" | "msg" => Some(DocumentKind::Email),
-        "epub" | "vcf" | "ics" | "vtt" | "srt" | "ipynb" | "log" | "xml" | "htm" | "html" | "rst" | "adoc"
-        | "asciidoc" | "org" | "tex" => Some(DocumentKind::Converted),
+        "epub" | "ndjson" | "jsonl" | "vcf" | "ics" | "vtt" | "srt" | "ipynb" | "log" | "xml" | "htm" | "html"
+        | "rst" | "adoc" | "asciidoc" | "org" | "tex" => Some(DocumentKind::Converted),
         _ => None,
     }
 }
@@ -121,9 +121,9 @@ pub fn is_document(path: &Path) -> bool {
 
 pub fn document_extensions() -> &'static [&'static str] {
     &[
-        "doc", "docx", "xlsx", "xlsm", "xls", "pptx", "ppt", "pdf", "one", "eml", "msg", "vcf", "ics", "vtt", "srt",
-        "tex", "org", "asciidoc", "adoc", "rst", "html", "htm", "xml", "log", "ipynb", "epub", "rtf", "ods", "odp",
-        "odt", "tsv", "csv",
+        "doc", "docx", "xlsx", "xlsm", "xls", "pptx", "ppt", "pdf", "one", "eml", "msg", "ndjson", "jsonl", "vcf",
+        "ics", "vtt", "srt", "tex", "org", "asciidoc", "adoc", "rst", "html", "htm", "xml", "log", "ipynb", "epub",
+        "rtf", "ods", "odp", "odt", "tsv", "csv",
     ]
 }
 
