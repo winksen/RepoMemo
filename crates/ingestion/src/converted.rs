@@ -22,6 +22,7 @@ pub(crate) fn text(path: &Path, bytes: &[u8], left_out: &mut Vec<String>) -> Res
         Some("adoc" | "asciidoc") => Ok(markup::asciidoc(&text())),
         Some("org") => Ok(markup::org(&text())),
         Some("tex") => Ok(markup::latex(&text())),
+        Some("srt" | "vtt") => Ok(subtitles(&text())),
         _ => bail!("This format is not read."),
     }
 }
@@ -299,4 +300,44 @@ fn web_page(page: &str) -> String {
         text = html::markdown(whole(), &[]);
     }
     titled(page, text)
+}
+
+/// What is said in subtitles, each line after its time, under the minute it is said in.
+fn subtitles(text: &str) -> String {
+    let (mut read, mut minute, mut before) = (String::new(), String::new(), String::new());
+    let mut lines = text.lines();
+    while let Some(line) = lines.next() {
+        let Some((start, _)) = line.split_once("-->") else {
+            continue;
+        };
+        // `01:02,500` and `00:01:02.500`.
+        let start = start.trim().split([',', '.']).next().unwrap_or_default();
+        let start = if start.matches(':').count() < 2 {
+            format!("00:{start}")
+        } else {
+            start.to_owned()
+        };
+        let said = lines.by_ref().take_while(|line| !line.trim().is_empty());
+        // `<v Ada>` names who speaks.
+        let said: Vec<String> = said
+            .map(
+                |line| match line.strip_prefix("<v ").and_then(|line| line.split_once('>')) {
+                    Some((who, words)) => html::markdown(&format!("{who}: {words}"), &[]),
+                    None => html::markdown(line, &[]),
+                },
+            )
+            // A caption that scrolls says the same line again.
+            .filter(|line| !line.is_empty() && std::mem::replace(&mut before, line.clone()) != *line)
+            .collect();
+        if said.is_empty() {
+            continue;
+        }
+        let now = start.rsplit_once(':').map_or(start.as_str(), |(minute, _)| minute);
+        if now != minute {
+            read.push_str(&format!("# {now}:00\n"));
+            minute = now.to_owned();
+        }
+        read.push_str(&format!("{start} {}\n", said.join(" ")));
+    }
+    read.trim_end().to_owned()
 }

@@ -344,3 +344,17 @@ async fn other_markups_are_read_with_their_headings() {
         "{text}"
     );
 }
+
+#[tokio::test]
+async fn subtitles_are_read_with_their_times() {
+    let file = "1\r\n00:00:01,000 --> 00:00:03,000\r\nWelcome to\r\n<i>the harbour</i>.\r\n\r\n\
+                2\r\n00:01:05,500 --> 00:01:08,000\r\nThis is Goliath.\r\n";
+    let (chunks, preview) = read("visit.srt", file.as_bytes(), "Goliath").await;
+    assert_eq!(chunks.last().unwrap().heading_path.as_deref(), Some("00:01:00"));
+    let text = "# 00:00:00\n00:00:01 Welcome to the harbour.\n# 00:01:00\n00:01:05 This is Goliath.";
+    assert_eq!(shown(preview), text);
+    let file = "WEBVTT\n\nNOTE hidden\n\n01:05.500 --> 01:08.000 align:start\n<v Ada>This is &lt;Goliath&gt;.</v>\n\n\
+                01:08.000 --> 01:09.000\n<v Ada>This is &lt;Goliath&gt;.</v>\n";
+    let (_, preview) = read("visit.vtt", file.as_bytes(), "Goliath").await;
+    assert_eq!(shown(preview), "# 00:01:00\n00:01:05 Ada: This is <Goliath>.");
+}
