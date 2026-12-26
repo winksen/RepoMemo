@@ -2,6 +2,18 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.19 (2026-12-26)
+
+The same ranking on both databases
+
+### Changed
+- Keyword search on PostgreSQL scores passages by BM25, the formula SQLite uses, with the same weights, so a rare word counts more than a common one: `api billing` finds the billing file first on both. No group of the benchmark differs by more than three points between the two databases; before, reworded questions differed by nine. On PostgreSQL the reciprocal rank of the outdated-file questions goes from 0.70 to 0.63, which is what SQLite has.
+
+### Checks
+- Clippy passes on the crates that changed, and the tests of `repomemo-api` ran with the new ones: nothing fails that did not fail before 0.14.9. Ten of them did, for expectations older than 0.14.
+- The search tests of `repomemo-storage` and the benchmark ran on SQLite and PostgreSQL 15. The whole storage suite ran on PostgreSQL too: nine tests failed for reasons older than this version, see the next commit.
+- **Not run**: the tests of the server and AI crates and of the web client; no model was asked.
+
 ## V0.14.18 (2026-12-26)
 
 Tables kept as tables

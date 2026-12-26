@@ -24,10 +24,10 @@ PostgreSQL | CAIRN | exact | 1.00 | 1.00
 PostgreSQL | CAIRN | file name | 1.00 | 1.00
 PostgreSQL | CAIRN | french | 1.00 | 0.96
 PostgreSQL | CAIRN | identifier | 1.00 | 1.00
-PostgreSQL | CAIRN | multi-hop | 0.86 | 0.70
-PostgreSQL | CAIRN | paraphrase | 0.66 | 0.41
-PostgreSQL | CAIRN | question | 0.93 | 0.73
-PostgreSQL | CAIRN | stale trap | 1.00 | 0.70
+PostgreSQL | CAIRN | multi-hop | 0.86 | 0.71
+PostgreSQL | CAIRN | paraphrase | 0.66 | 0.50
+PostgreSQL | CAIRN | question | 0.93 | 0.78
+PostgreSQL | CAIRN | stale trap | 1.00 | 0.63
 PostgreSQL | page | exact | 1.00 | 1.00
 PostgreSQL | page | file name | 1.00 | 1.00
 PostgreSQL | page | french | 0.66 | 0.66
@@ -35,4 +35,4 @@ PostgreSQL | page | identifier | 1.00 | 1.00
 PostgreSQL | page | multi-hop | 0.00 | 0.00
 PostgreSQL | page | paraphrase | 0.00 | 0.00
 PostgreSQL | page | question | 0.00 | 0.00
-PostgreSQL | page | stale trap | 0.60 | 0.43
+PostgreSQL | page | stale trap | 0.60 | 0.40

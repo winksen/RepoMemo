@@ -91,6 +91,7 @@ mod project_updates;
 mod projects;
 mod providers;
 mod publications;
+mod ranking;
 mod recurring;
 mod repo;
 mod review_assignments;

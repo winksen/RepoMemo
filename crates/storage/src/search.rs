@@ -689,34 +689,49 @@ impl StorageEngine {
     pub async fn search_chunks(&self, request: &SearchRequest, fts_query: &str) -> Result<Vec<SearchResult>> {
         let folders = self.search_folder_scope(request).await?;
         let backend = self.db.backend();
-        // A match in a heading counts most, then one in the file's title or path, then one in the text. The scores of the
-        // two databases differ in size: results are fused by their rank, not by the score.
-        let (snippet, score, from) = match backend {
-            dialect::Backend::Sqlite => (
-                "snippet(chunks_fts, 0, '<mark>', '</mark>', ' ... ', 24)",
-                "-bm25(chunks_fts, 1.0, 2.0, 1.2)",
-                "chunks_fts JOIN chunks ON chunks.rowid = chunks_fts.rowid AND chunks_fts MATCH ?1",
-            ),
-            dialect::Backend::Postgres => (
-                "ts_headline('repomemo', chunks.text, to_tsquery('repomemo', ?1), \
-                 'StartSel=<mark>, StopSel=</mark>, MaxWords=24, MinWords=12, MaxFragments=1, ShortWord=0')",
-                "CAST(ts_rank('{0.5, 0.5, 0.6, 1.0}', chunks.words, to_tsquery('repomemo', ?1), 1) AS DOUBLE PRECISION)",
-                "chunks",
-            ),
+        // A match in a heading counts most, then one in the file's title or path, then one in the text; both databases score by the
+        // same formula (see `ranking.rs`).
+        let shown = |snippet: &str, score: &str| {
+            format!(
+                "SELECT artifacts.id AS artifact_id, chunks.id AS chunk_id, artifacts.title, artifacts.path, \
+                 artifacts.type AS artifact_type, artifacts.language, {snippet} AS snippet, chunks.start_line, \
+                 chunks.end_line, {score} AS score, sources.name AS source_name "
+            )
         };
-        let mut query = db::Statement::new(format!(
-            "SELECT artifacts.id AS artifact_id, chunks.id AS chunk_id, artifacts.title, artifacts.path, \
-             artifacts.type AS artifact_type, artifacts.language, {snippet} AS snippet, chunks.start_line, \
-             chunks.end_line, {score} AS score, sources.name AS source_name \
-             FROM {from} JOIN artifacts ON artifacts.id = chunks.artifact_id \
-             JOIN sources ON sources.id = artifacts.source_id WHERE chunks.workspace_id = "
-        ));
-        query.value(self.db.words(fts_query));
-        query.push_bind(&request.workspace_id);
-        if backend == dialect::Backend::Postgres {
-            query.push(" AND chunks.words @@ to_tsquery('repomemo', ?1)");
-        }
-        push_search_filters(backend, &mut query, request, &folders);
+        let joined =
+            "JOIN artifacts ON artifacts.id = chunks.artifact_id JOIN sources ON sources.id = artifacts.source_id";
+        let words = self.db.words(fts_query);
+        let mut query = match backend {
+            dialect::Backend::Sqlite => {
+                let mut query = db::Statement::new(shown(
+                    "snippet(chunks_fts, 0, '<mark>', '</mark>', ' ... ', 24)",
+                    "-bm25(chunks_fts, 1.0, 2.0, 1.2)",
+                ));
+                query.push(format!(
+                    "FROM chunks_fts JOIN chunks ON chunks.rowid = chunks_fts.rowid AND chunks_fts MATCH ?1 {joined} \
+                     WHERE chunks.workspace_id = "
+                ));
+                query.value(words);
+                query.push_bind(&request.workspace_id);
+                push_search_filters(backend, &mut query, request, &folders);
+                query
+            }
+            dialect::Backend::Postgres if words.is_empty() => return Ok(Vec::new()),
+            dialect::Backend::Postgres => {
+                let mut query = self
+                    .ranked_passages(&request.workspace_id, &words, |query| {
+                        push_search_filters(backend, query, request, &folders)
+                    })
+                    .await?;
+                query.push(shown(
+                    "ts_headline('repomemo', chunks.text, to_tsquery('repomemo', ?1), \
+                     'StartSel=<mark>, StopSel=</mark>, MaxWords=24, MinWords=12, MaxFragments=1, ShortWord=0')",
+                    "CAST(found.score AS DOUBLE PRECISION)",
+                ));
+                query.push(format!("FROM found JOIN chunks ON chunks.id = found.id {joined}"));
+                query
+            }
+        };
         query.push(" ORDER BY score DESC, artifacts.path ASC, chunks.chunk_index ASC LIMIT ");
         query.push_bind(request.limit.unwrap_or(40).clamp(1, 100));
 
@@ -826,6 +841,20 @@ mod tests {
     }
 
     on_both! {
+        async fn a_rare_word_counts_more_than_a_common_one(storage) {
+            let (_, workspace, _) = person_workspace_file(storage, "first.md").await;
+            for at in 0..12 {
+                let file = crate::tests_postgres::add_file(storage, &workspace, &format!("api-{at}.md")).await;
+                add_passage(storage, &workspace, &file, "API", "The API answers. Each API call names the API version of the API.").await;
+            }
+            let file = crate::tests_postgres::add_file(storage, &workspace, "invoices.md").await;
+            add_passage(storage, &workspace, &file, "Invoices", "Billing runs each month and is read through the API.").await;
+            let found = storage.search_chunks(&asked(&workspace), "\"api\"* OR \"billing\"*").await.unwrap();
+            assert_eq!((found.len(), &found[0].artifact_id), (13, &file));
+        }
+    }
+
+    on_both! {
         async fn a_snippet_marks_the_words_that_matched(storage) {
             let (_, workspace, file) = person_workspace_file(storage, "guide.md").await;
             add_passage(storage, &workspace, &file, "Waiting", "The service waits and tries again.").await;
@@ -899,11 +928,6 @@ mod tests {
         ),
     ];
 
-    /// How far PostgreSQL's keyword results may be from SQLite's (V0.12.102): the two rank with different formulas (`bm25` and
-    /// `ts_rank_cd`), so the same passages may come in another order. The first result is the same for this many of the queries, and
-    /// the set of passages found is always the same.
-    const SAME_FIRST_RESULT: usize = 12;
-
     /// Runs where `REPOMEMO_TEST_DATABASE_URL` names a database, as CI does.
     #[tokio::test]
     async fn postgres_finds_what_sqlite_finds() {
@@ -946,15 +970,11 @@ mod tests {
         let _ = std::fs::remove_dir_all(dir);
         pg.finish().await;
 
-        let mut same_first = 0;
         for ((query, on_sqlite), on_postgres) in queries.iter().zip(&found[0]).zip(&found[1]) {
+            // Two passages of nearly the same score may change places: PostgreSQL measures a passage by its different words.
             let set = |titles: &[String]| titles.iter().cloned().collect::<std::collections::BTreeSet<_>>();
             assert_eq!(set(on_sqlite), set(on_postgres), "{query}");
-            same_first += usize::from(on_sqlite.first() == on_postgres.first());
+            assert_eq!(on_sqlite.first(), on_postgres.first(), "{query}");
         }
-        assert!(
-            same_first >= SAME_FIRST_RESULT,
-            "only {same_first} first results agree: {found:?}"
-        );
     }
 }
