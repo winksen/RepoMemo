@@ -178,12 +178,17 @@ impl RetrievalService {
         results.sort_by(|left, right| right.score.total_cmp(&left.score));
     }
 
-    /// The results of another search that hold what the query has in quotes (V0.14.84).
+    /// The results of another search that hold what the query has in quotes (V0.14.84) and not what it leaves out (V0.14.85).
     async fn obeying(&self, asked: &query::Asked, mut results: Vec<SearchResult>) -> Result<Vec<SearchResult>> {
         let ids: Vec<&String> = results.iter().map(|result| &result.chunk_id).collect();
         if let Some(held) = asked.held.as_ref().filter(|_| !ids.is_empty()) {
             let holding = self.storage.passages_holding(&ids, held).await?;
             results.retain(|result| holding.contains(&result.chunk_id));
+        }
+        let ids: Vec<&String> = results.iter().map(|result| &result.chunk_id).collect();
+        if let Some(left_out) = asked.left_out.as_ref().filter(|_| !ids.is_empty()) {
+            let holding = self.storage.passages_holding(&ids, left_out).await?;
+            results.retain(|result| !holding.contains(&result.chunk_id));
         }
         Ok(results)
     }

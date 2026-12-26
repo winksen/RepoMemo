@@ -15,6 +15,8 @@ pub struct Asked {
     pub any: Option<String>,
     /// What is in quotes: a result of another search must hold it too.
     pub held: Option<String>,
+    /// What no result may hold.
+    pub left_out: Option<String>,
     /// The words alone, for a search by meaning or by name.
     pub said: String,
 }
@@ -23,6 +25,7 @@ pub struct Asked {
 enum Token<'a> {
     Words(Vec<&'a str>),
     Phrase(String),
+    LeftOut(String),
 }
 
 /// The parts of a query. A quote that is never closed is a sign like another.
@@ -55,6 +58,15 @@ fn tokens(query: &str) -> Vec<Token<'_>> {
 fn push_words<'a>(text: &'a str, found: &mut Vec<Token<'a>>) {
     let mut run: Vec<&str> = Vec::new();
     for word in text.split_whitespace() {
+        // `-docker` leaves the word out; `-5` and `--force` are words.
+        let left_out = word
+            .strip_prefix('-')
+            .filter(|word| word.starts_with(char::is_alphabetic));
+        if let Some(word) = left_out {
+            close_run(&mut run, found);
+            found.push(Token::LeftOut(words::plain(word)));
+            continue;
+        }
         if !word.is_empty() {
             run.push(word);
         }
@@ -78,9 +90,15 @@ pub fn read(query: &str, languages: &[String]) -> Asked {
         _ => None,
     };
     let held: Vec<String> = tokens.iter().filter_map(phrase).collect();
-    let said = tokens.iter().map(|token| match token {
-        Token::Words(words) => words.join(" "),
-        Token::Phrase(phrase) => phrase.clone(),
+    let out = tokens.iter().filter_map(|token| match token {
+        Token::LeftOut(words) if !words.is_empty() => Some(quoted(words)),
+        _ => None,
+    });
+    let left_out = joined(out.collect(), " OR ");
+    let said = tokens.iter().filter_map(|token| match token {
+        Token::Words(words) => Some(words.join(" ")),
+        Token::Phrase(phrase) => Some(phrase.clone()),
+        Token::LeftOut(_) => None,
     });
     let said = said.collect::<Vec<_>>().join(" ");
     let held = joined(held, " AND ");
@@ -88,10 +106,15 @@ pub fn read(query: &str, languages: &[String]) -> Asked {
         (Some(held), Some(any)) => Some(format!("{held} AND ({any})")),
         (_, any) => any,
     };
+    let without = |asked: Option<String>| match &left_out {
+        Some(left_out) => asked.map(|asked| format!("({asked}) NOT ({left_out})")),
+        None => asked,
+    };
     Asked {
-        all: joined(all, " AND "),
-        any,
+        all: without(joined(all, " AND ")),
+        any: without(any),
         held,
+        left_out,
         said,
     }
 }
@@ -114,6 +137,7 @@ fn parts(tokens: &mut std::slice::Iter<Token>, languages: &[String], most: usize
                 words::query_parts(run, languages, most.saturating_sub(found.len()), skipped)
             }
             Token::Phrase(phrase) => vec![quoted(phrase)],
+            Token::LeftOut(_) => continue,
         };
         for part in next {
             if !found.contains(&part) {
@@ -140,5 +164,14 @@ mod tests {
         assert_eq!(read.said, "slow connection pool");
         assert_eq!(asked("«mise en route»").all.as_deref(), Some("\"mise en route\""));
         assert_eq!(asked("a 15\" screen").held, None);
+    }
+
+    #[test]
+    fn a_word_after_a_minus_is_left_out() {
+        let read = asked("deploy -docker");
+        assert_eq!(read.all.as_deref(), Some("(\"deploy\"*) NOT (\"docker\")"));
+        assert_eq!(read.said, "deploy");
+        assert_eq!(asked("-docker").all, None);
+        assert_eq!(asked("push --force -5").left_out, None);
     }
 }

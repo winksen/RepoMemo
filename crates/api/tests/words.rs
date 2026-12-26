@@ -189,3 +189,16 @@ async fn quotes_ask_for_whole_words_in_their_order() {
     assert_eq!(shelf.find("connection pool").await.len(), 2);
     shelf.close().await;
 }
+
+#[tokio::test]
+async fn a_minus_leaves_a_word_out() {
+    let files = [
+        ("docker.md", "Deploy with docker compose."),
+        ("plain.md", "Deploy with a script."),
+        ("docker-notes.md", "Deploy it again."),
+    ];
+    let shelf = Shelf::new("minus", None, &files).await;
+    assert_eq!(shelf.find("deploy -docker").await, ["plain.md"]);
+    assert_eq!(shelf.find("deploy -\"a script\"").await.len(), 2);
+    shelf.close().await;
+}

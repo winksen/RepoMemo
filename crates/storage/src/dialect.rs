@@ -186,7 +186,11 @@ pub(crate) fn word_query(query: &str, weights: &str) -> String {
             opened.clear();
         }
         out.extend(after.matches(')'));
-        joiner = if after.contains("OR") { " | " } else { " & " };
+        joiner = match after {
+            _ if after.contains("OR") => " | ",
+            _ if after.contains("NOT") => " & !",
+            _ => " & ",
+        };
     }
     out
 }
@@ -278,6 +282,7 @@ mod tests {
             word_query("(\"a\"* OR (\"b\" AND \"c\")) AND \"d\"", ""),
             "(('a':*) | (('b') & ('c'))) & ('d')"
         );
+        assert_eq!(word_query("(\"a\"*) NOT (\"b\")", ""), "(('a':*)) & !(('b'))");
     }
 
     #[test]
