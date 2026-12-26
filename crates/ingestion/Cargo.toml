@@ -10,6 +10,7 @@ rust-version.workspace = true
 anyhow.workspace = true
 calamine.workspace = true
 cfb.workspace = true
+encoding_rs.workspace = true
 flate2.workspace = true
 mail-parser.workspace = true
 onenote_parser.workspace = true

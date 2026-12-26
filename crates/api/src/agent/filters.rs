@@ -18,7 +18,7 @@ pub(crate) const KINDS: &[FileKind] = &[
     FileKind {
         plural: "Word documents",
         words: &["word", "docx"],
-        extensions: &[".doc", ".docx", ".dotx", ".odt"],
+        extensions: &[".doc", ".docx", ".dotx", ".odt", ".rtf"],
     },
     FileKind {
         plural: "spreadsheets",

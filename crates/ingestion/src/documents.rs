@@ -100,7 +100,7 @@ impl DocumentKind {
 
 pub fn document_kind(path: &Path) -> Option<DocumentKind> {
     match extension(path)?.as_str() {
-        "doc" | "docx" | "odt" => Some(DocumentKind::Word),
+        "doc" | "docx" | "odt" | "rtf" => Some(DocumentKind::Word),
         "xlsx" | "xlsm" | "xls" | "csv" | "tsv" | "ods" => Some(DocumentKind::Excel),
         "pptx" | "ppt" | "odp" => Some(DocumentKind::PowerPoint),
         "pdf" => Some(DocumentKind::Pdf),
@@ -116,8 +116,8 @@ pub fn is_document(path: &Path) -> bool {
 
 pub fn document_extensions() -> &'static [&'static str] {
     &[
-        "doc", "docx", "xlsx", "xlsm", "xls", "pptx", "ppt", "pdf", "one", "eml", "msg", "ods", "odp", "odt", "tsv",
-        "csv",
+        "doc", "docx", "xlsx", "xlsm", "xls", "pptx", "ppt", "pdf", "one", "eml", "msg", "rtf", "ods", "odp", "odt",
+        "tsv", "csv",
     ]
 }
 

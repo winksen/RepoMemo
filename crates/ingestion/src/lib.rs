@@ -24,6 +24,7 @@ mod pdf_layout;
 mod reader;
 mod recognition;
 pub mod repo;
+mod rtf;
 pub use attachments::{mail_attachments, MailAttachment};
 pub use budget::{abandoned_readings, set_time_limit as set_document_time_limit};
 pub use decision::{decision_status, read_decision, DECISION_STATUSES};
@@ -49,7 +50,7 @@ const BINARY_SAMPLE_BYTES: usize = 8192;
 const ACCEPTED_EXTENSIONS: &[&str] = &[
     "md", "mdx", "txt", "rs", "ts", "tsx", "js", "jsx", "py", "go", "java", "cs", "php", "json", "toml", "yaml", "yml",
     "sql", "html", "css", "sh", "ps1", "doc", "docx", "xlsx", "xlsm", "xls", "pptx", "ppt", "pdf", "one", "eml", "msg",
-    "ods", "odp", "odt", "tsv", "csv", "png", "jpg", "jpeg", "gif", "webp", "svg", "bmp",
+    "rtf", "ods", "odp", "odt", "tsv", "csv", "png", "jpg", "jpeg", "gif", "webp", "svg", "bmp",
 ];
 
 const IMAGE_EXTENSIONS: &[&str] = &["png", "jpg", "jpeg", "gif", "webp", "svg", "bmp"];
@@ -178,7 +179,7 @@ pub fn detect_language(path: &Path) -> Option<String> {
     let language = match extension.as_str() {
         "md" | "mdx" => "Markdown",
         "txt" => "Text",
-        "doc" | "docx" | "odt" => "Word",
+        "doc" | "docx" | "odt" | "rtf" => "Word",
         "xlsx" | "xlsm" | "xls" | "csv" | "tsv" | "ods" => "Excel",
         "pptx" | "ppt" | "odp" => "PowerPoint",
         "pdf" => "PDF",
@@ -328,6 +329,7 @@ pub fn served_mime_type(path: &Path) -> &'static str {
         Some("odt") => "application/vnd.oasis.opendocument.text",
         Some("odp") => "application/vnd.oasis.opendocument.presentation",
         Some("ods") => "application/vnd.oasis.opendocument.spreadsheet",
+        Some("rtf") => "application/rtf",
         Some("eml") => "message/rfc822",
         Some("png") => "image/png",
         Some("jpg" | "jpeg") => "image/jpeg",
@@ -357,6 +359,7 @@ pub fn detect_mime(path: &Path) -> Option<String> {
         "odt" => "application/vnd.oasis.opendocument.text",
         "odp" => "application/vnd.oasis.opendocument.presentation",
         "ods" => "application/vnd.oasis.opendocument.spreadsheet",
+        "rtf" => "application/rtf",
         "eml" => "message/rfc822",
         "json" => "application/json",
         "html" => "text/html",
@@ -381,6 +384,7 @@ pub fn extract_word_text(path: &Path, bytes: &[u8]) -> Result<Option<String>> {
         Some("docx") => extract_docx_text(bytes, false).map(Some),
         Some("doc") => extract_legacy_doc_text(bytes).map(Some),
         Some("odt") => odf::text(bytes, false).map(Some),
+        Some("rtf") => rtf::text(bytes, false).map(Some),
         _ => Ok(None),
     }
 }
@@ -392,6 +396,7 @@ pub(crate) fn extract_word_outline(path: &Path, bytes: &[u8]) -> Result<Option<S
     match extension(path).as_deref() {
         Some("docx") => extract_docx_text(bytes, true).map(Some),
         Some("odt") => odf::text(bytes, true).map(Some),
+        Some("rtf") => rtf::text(bytes, true).map(Some),
         _ => extract_word_text(path, bytes),
     }
 }

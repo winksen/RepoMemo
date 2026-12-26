@@ -158,3 +158,26 @@ async fn an_open_document_workbook_is_read_like_excel() {
         "{preview:?}"
     );
 }
+
+#[tokio::test]
+async fn rich_text_is_read_without_its_marks() {
+    let filler = "The harbour is open every day of the year. ".repeat(40);
+    let file = format!(
+        "{{\\rtf1\\ansi\\ansicpg1252\\uc1{{\\fonttbl{{\\f0 Times New Roman;}}}}\
+         {{\\stylesheet{{\\s0 Normal;}}{{\\s1\\outlinelevel0 heading 1;}}{{\\s2\\outlinelevel1 heading 2;}}}}\
+         {{\\info{{\\title Hidden}}}}{{\\header Company name\\par}}\
+         \\pard\\s1 Port\\par\\pard {filler}\\par\\pard\\s2 Gr\\'fbbes\\par\r\n\
+         \\pard Le co\\'fbt : 90 \\u8364? \\u-10179?\\u-8704? {{\\*\\hidden no}}{{\\b et \\{{plus\\}}}}{{\\footnote Hors taxes}}.\\par\
+         {{\\listtext \\bullet\\tab}}Graisser\\par\
+         \\trowd\\pard\\intbl Grue\\cell Charge\\cell\\row\\pard\\intbl Goliath\\cell 90 t\\cell\\row\\pard Fin}}"
+    );
+    let (chunks, preview) = read("port.rtf", file.as_bytes(), "Goliath").await;
+    let cranes = chunks.iter().find(|chunk| chunk.text.contains("Goliath")).unwrap();
+    assert_eq!(cranes.heading_path.as_deref(), Some("Port > Grûbes"));
+    let DocumentPreview::Text { text, .. } = preview else {
+        panic!("{preview:?}")
+    };
+    let lines = "Le coût : 90 € 😀 et {plus} (Hors taxes).\n- Graisser\nGrue | Charge\nGoliath | 90 t\nFin";
+    assert!(text.starts_with("Port\nThe harbour"), "{text}");
+    assert!(text.ends_with(&format!("Grûbes\n{lines}")), "{text}");
+}
