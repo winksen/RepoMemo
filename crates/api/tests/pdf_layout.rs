@@ -54,6 +54,29 @@ fn two_columns_are_read_one_after_the_other() {
     assert_eq!(text, expected);
 }
 
+/// A cell that is empty keeps its place, and one that goes on below its row stays in it.
+#[test]
+fn a_table_keeps_its_cells_under_their_header() {
+    let page: Vec<Text> = vec![
+        (50.0, 760.0, 11.0, "Sales of the year, in thousands of euros."),
+        (50.0, 730.0, 11.0, "Region"),
+        (180.0, 730.0, 11.0, "Quarter"),
+        (300.0, 730.0, 11.0, "Sales"),
+        (400.0, 730.0, 11.0, "Remark"),
+        (50.0, 714.0, 11.0, "Moselle"),
+        (180.0, 714.0, 11.0, "Q3"),
+        (310.0, 714.0, 11.0, "412"),
+        (400.0, 714.0, 11.0, "The best quarter"),
+        (400.0, 700.0, 11.0, "since the start"),
+        (50.0, 684.0, 11.0, "Meuse"),
+        (310.0, 684.0, 11.0, "98"),
+        (50.0, 640.0, 11.0, "The figures were checked by the accountant."),
+    ];
+    let expected = "Sales of the year, in thousands of euros.\n\nRegion | Quarter | Sales | Remark\n\
+        Moselle | Q3 | 412 | The best quarter since the start\nMeuse |  | 98 |\n\nThe figures were checked by the accountant.";
+    assert_eq!(read(&[page]), expected);
+}
+
 #[test]
 fn lines_drawn_out_of_order_are_put_in_order() {
     let text = read(&[vec![

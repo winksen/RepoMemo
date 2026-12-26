@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.26 (2026-12-26)
+
+PDF tables as rows
+
+### Added
+- The rows of a table in a PDF are read as rows, `Moselle | Q3 | 412`, as in Word and Excel files: an empty cell keeps its place, so a figure stays under its header, and a cell that goes on below its row stays in it. Three rows with cells under each other make a table; two do not.
+
+### Checks
+- Clippy passes on the crates that changed. The tests of `repomemo-api` that read files pass with the new ones, and so does the retrieval benchmark on SQLite.
+- **Not run**: the tests of the ingestion, indexer, server and AI crates and of the web client.
+
 ## V0.14.25 (2026-12-26)
 
 PDF columns in reading order

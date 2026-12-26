@@ -172,7 +172,7 @@ fn is_column(runs: &[&Run]) -> bool {
     letters.len() >= COLUMN_LINES && letters[letters.len() / 2] >= COLUMN_LETTERS
 }
 
-/// Adds runs that stand in no columns, one line for those at the same height.
+/// Adds runs that stand in no columns, one line for those at the same height; the rows of a table have a bar between their cells.
 fn rows(runs: Vec<Run>, lines: &mut Vec<PageLine>) {
     let mut rows: Vec<Vec<Run>> = Vec::new();
     for run in runs {
@@ -182,7 +182,28 @@ fn rows(runs: Vec<Run>, lines: &mut Vec<PageLine>) {
         }
     }
     let mut above: Option<f64> = None;
-    for mut row in rows {
+    let mut place = |row: &[Run]| {
+        let size = row.iter().map(|run| run.size).fold(0.0, f64::max);
+        let far = above.is_none_or(|above| row[0].base - above > size * 1.5);
+        above = Some(row[0].base);
+        far
+    };
+    let mut at = 0;
+    while at < rows.len() {
+        let height = table_height(&rows[at..]);
+        if height > 0 {
+            let after_space = place(&rows[at]);
+            for (number, text) in table_rows(&rows[at..at + height]).into_iter().enumerate() {
+                lines.push(PageLine {
+                    text,
+                    after_space: number == 0 && after_space,
+                });
+            }
+            place(&rows[at + height - 1]);
+            at += height;
+            continue;
+        }
+        let row = &mut rows[at];
         let from_right = row.iter().any(|run| is_from_right(&run.text));
         row.sort_by(|one, other| {
             if from_right {
@@ -191,12 +212,93 @@ fn rows(runs: Vec<Run>, lines: &mut Vec<PageLine>) {
                 one.left.total_cmp(&other.left)
             }
         });
-        let size = row.iter().map(|run| run.size).fold(0.0, f64::max);
-        let after_space = above.is_none_or(|above| row[0].base - above > size * 1.5);
-        above = Some(row[0].base);
         let text = row.iter().map(|run| run.text.trim()).collect::<Vec<_>>().join(" ");
-        lines.push(PageLine { text, after_space });
+        lines.push(PageLine {
+            text,
+            after_space: place(row),
+        });
+        at += 1;
     }
+}
+
+/// How many of the first rows make a table (V0.14.26): at least three with cells that stand under each other, a cell that goes on
+/// below its row included. Nothing else on a page has two gaps in the same place three times.
+fn table_height(rows: &[Vec<Run>]) -> usize {
+    if rows[0].len() < 2 {
+        return 0;
+    }
+    let mut columns = Vec::new();
+    let (mut height, mut full) = (0, 0);
+    for row in rows {
+        let mut wider = columns.clone();
+        for run in row {
+            widen(&mut wider, run);
+        }
+        let cells = row.len();
+        // A line of its own may only go on in a cell after the first; under the first, the table has ended.
+        let goes_on = cells == 1 && full > 0 && columns.iter().skip(1).any(|column| within(*column, &row[0]));
+        if !(goes_on || (cells > 1 && wider.len() >= 2 && (height == 0 || wider.len() >= columns.len().max(2)))) {
+            break;
+        }
+        if cells > 1 && height > 0 && cells > wider.len() {
+            break;
+        }
+        columns = wider;
+        height += 1;
+        full += usize::from(cells > 1);
+    }
+    if full >= 3 {
+        height
+    } else {
+        0
+    }
+}
+
+fn within(column: (f64, f64), run: &Run) -> bool {
+    run.left >= column.0 - run.size && run.right <= column.1 + run.size * 8.0
+}
+
+/// Adds a cell to the columns, joining those it touches.
+fn widen(columns: &mut Vec<(f64, f64)>, run: &Run) {
+    let mut cell = (run.left, run.right);
+    columns.retain(|column| {
+        let apart = column.1 < cell.0 || column.0 > cell.1;
+        if !apart {
+            cell = (cell.0.min(column.0), cell.1.max(column.1));
+        }
+        apart
+    });
+    columns.push(cell);
+    columns.sort_by(|one, other| one.0.total_cmp(&other.0));
+}
+
+fn table_rows(rows: &[Vec<Run>]) -> Vec<String> {
+    let mut columns = Vec::new();
+    rows.iter().flatten().for_each(|run| widen(&mut columns, run));
+    let mut table: Vec<Vec<String>> = Vec::new();
+    for row in rows {
+        // A line in a cell after the first belongs to the row above it.
+        let goes_on = row.len() == 1 && !table.is_empty();
+        if !goes_on {
+            table.push(vec![String::new(); columns.len()]);
+        }
+        let Some(cells) = table.last_mut() else { continue };
+        for run in row {
+            if let Some(at) = columns
+                .iter()
+                .position(|column| run.left >= column.0 && run.right <= column.1)
+            {
+                if !cells[at].is_empty() {
+                    cells[at].push(' ');
+                }
+                cells[at].push_str(run.text.trim());
+            }
+        }
+    }
+    table
+        .into_iter()
+        .map(|cells| cells.join(" | ").trim_end().to_owned())
+        .collect()
 }
 
 /// Whether most letters are Hebrew or Arabic, which run from right to left.
