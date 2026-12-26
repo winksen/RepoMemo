@@ -17,6 +17,7 @@ use crate::RepoMemoCore;
 pub(in crate::agent) mod atoms;
 mod change;
 pub(in crate::agent) mod find;
+pub(in crate::agent) mod part;
 mod understand;
 pub(in crate::agent) mod work;
 

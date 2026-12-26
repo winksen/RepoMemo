@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.12 (2026-12-26)
+
+Read a named place
+
+### Added
+- CAIRN and outside agents can read one place of a file: `lines 120-180`, `page 4`, `slides 2-3`, a sheet or some of its rows, or the text around a passage found before (`part` of `read_file`). A place that is not there is answered with what the file has. Rows are counted from the header, without the empty rows, which are not indexed.
+
+### Checks
+- Clippy passes on the crates that changed, and the tests of `repomemo-api` ran with the new ones: nothing fails that did not fail before 0.14.9. Ten of them did, for expectations older than 0.14.
+- **Not run**: the tests of the server and AI crates and of the web client; no model was asked.
+
 ## V0.14.11 (2026-12-26)
 
 Long passages read whole

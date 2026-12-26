@@ -5,6 +5,7 @@
 
 use crate::agent::run::{arg_list, arg_number, arg_text};
 use crate::agent::tools::find::CLOSEST_SHOWN;
+use crate::agent::tools::part::{choose_part, parse_part, Part, PART_FORMS};
 use crate::agent::*;
 use crate::provenance::{kind_label, whole_passage, without_blank_ends, Origin};
 
@@ -723,7 +724,12 @@ impl RepoMemoCore {
         let file = &arg_text(arguments, "file");
         let from_chunk = arg_number(arguments, "from_chunk", 0);
         let mut from_char = arg_number(arguments, "from_char", 0);
-        let chunks = arg_number(arguments, "chunks", 3);
+        let named = arg_text(arguments, "part");
+        let chunks = arg_number(
+            arguments,
+            "chunks",
+            if named.is_empty() { 3 } else { READ_FILE_CHUNKS_MAX },
+        );
         let summary = match self.tool_file(ledger, file).await? {
             Ok(summary) => summary,
             Err(problem) => return Ok(ToolOutput::text(problem)),
@@ -739,6 +745,22 @@ impl RepoMemoCore {
                 "{} has no indexed text yet. It may still be indexing, or hold only an image.",
                 summary.path
             )));
+        }
+        // A named place is read as if it were the whole file.
+        if !named.is_empty() {
+            let Some(part) = parse_part(&named) else {
+                return Ok(ToolOutput::text(format!(
+                    "\"{named}\" is not a part of a file: write {PART_FORMS}."
+                )));
+            };
+            let around = match &part {
+                Part::Around(handle) => ledger.get(handle).and_then(|item| item.chunk_id.clone()),
+                _ => None,
+            };
+            all = match choose_part(&part, all, around.as_deref()) {
+                Ok(found) => found,
+                Err(problem) => return Ok(ToolOutput::text(format!("{} {problem}.", summary.path))),
+            };
         }
         let total = all.len();
         let chunks = chunks.clamp(1, READ_FILE_CHUNKS_MAX);
@@ -805,10 +827,14 @@ impl RepoMemoCore {
             from_char = 0;
         }
         let shown_to = from_chunk + lines.len() - 1;
+        let (place, same) = match named.is_empty() {
+            true => (String::new(), ""),
+            false => (format!("{named}: "), "the same part and "),
+        };
         lines.insert(
             0,
             format!(
-                "{} ({}){} — chunks {from_chunk}-{} of {total}",
+                "{} ({}){} — {place}chunks {from_chunk}-{} of {total}",
                 summary.title,
                 summary.path,
                 state_note(state),
@@ -817,11 +843,11 @@ impl RepoMemoCore {
         );
         if let Some(at) = inside {
             lines.push(format!(
-                "(More: this chunk goes on; call read_file again with from_chunk={shown_to} and from_char={at}.)"
+                "(More: this chunk goes on; call read_file again with {same}from_chunk={shown_to} and from_char={at}.)"
             ));
         } else if shown_to + 1 < total {
             lines.push(format!(
-                "(More: call read_file again with from_chunk={}.)",
+                "(More: call read_file again with {same}from_chunk={}.)",
                 shown_to + 1
             ));
         }
@@ -1956,6 +1982,34 @@ The retries here are private to another workspace.",
         handles.sort();
         handles.dedup();
         assert_eq!(handles.len(), all);
+        let _ = std::fs::remove_dir_all(data_dir);
+    }
+
+    /// V0.14.12: a named place is read as if it were the whole file, page by page.
+    #[tokio::test]
+    async fn a_named_part_of_a_file_is_read_alone() {
+        let (core, data_dir) = core("part").await;
+        let workspace = core.create_workspace("Part".to_owned()).await.unwrap();
+        let text: String = (1..=300).map(|line| format!("line number {line}\n")).collect();
+        note(&core, &workspace.id, "log.md", &text).await;
+        let mut ledger = EvidenceLedger::new(&workspace.id);
+        let lines = json!({ "file": "log.md", "part": "lines 120-180" });
+        let read = core.tool_read_file(&mut ledger, &lines).await.unwrap().for_model;
+        assert!(read.contains("number 120\n") && read.contains("number 180"), "{read}");
+        assert!(!read.contains("number 119\n") && !read.contains("number 181"), "{read}");
+        let first = json!({ "file": "log.md", "part": "lines 1-300", "chunks": 1 });
+        let read = core.tool_read_file(&mut ledger, &first).await.unwrap().for_model;
+        assert!(read.contains("with the same part and from_chunk=1"), "{read}");
+        let around = json!({ "file": "log.md", "part": "around E1" });
+        assert_eq!(
+            core.tool_read_file(&mut ledger, &around).await.unwrap().handles.len(),
+            3
+        );
+        for (part, said) in [("the end", "is not a part of a file"), ("page 2", "has no pages")] {
+            let wrong = json!({ "file": "log.md", "part": part });
+            let read = core.tool_read_file(&mut ledger, &wrong).await.unwrap().for_model;
+            assert!(read.contains(said), "{read}");
+        }
         let _ = std::fs::remove_dir_all(data_dir);
     }
 

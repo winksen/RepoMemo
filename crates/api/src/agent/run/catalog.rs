@@ -1,6 +1,7 @@
 //! The tools the loop offers a model and the prompt that says how to use them.
 
 use super::*;
+use crate::agent::tools::part::PART_FORMS;
 
 /// Where a tool of the loop comes from.
 pub(crate) enum Source {
@@ -147,11 +148,12 @@ pub(crate) fn loop_tools(can_write: bool, offer_decisions: bool, playbooks: bool
         atom(
             "read_file",
             "Read file",
-            "Read one file's text a few chunks at a time. Use it when you know which file matters, named by title, path or a handle you were given, and need its words. To find a file by what it says use search_evidence; for its review state or owner use file_facts. Returns the chunks in order, each with a handle, and where the next page starts.",
+            "Read one file's text a few chunks at a time, or one part of it: some lines, a page, a slide, rows of a sheet, or the text around a passage. Use it when you know which file matters, named by title, path or a handle you were given, and need its words. To find a file by what it says use search_evidence; for its review state or owner use file_facts. Returns the chunks in order, each with a handle, and where the next page starts.",
             json!({
                 "type": "object",
                 "properties": {
                     "file": { "type": "string" },
+                    "part": { "type": "string", "description": format!("Only this place of the file: {PART_FORMS}. Rows count from the header, which is row 1, without the empty ones") },
                     "from_chunk": { "type": "integer", "description": "Where to start, from 0" },
                     "from_char": { "type": "integer", "description": "Where to go on inside a chunk longer than a page, as the last page said" },
                     "chunks": { "type": "integer", "description": format!("At most {READ_FILE_CHUNKS_MAX}") }
