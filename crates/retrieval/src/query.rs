@@ -26,6 +26,9 @@ enum Token<'a> {
     Words(Vec<&'a str>),
     Phrase(String),
     LeftOut(String),
+    Or,
+    Open,
+    Close,
 }
 
 /// The parts of a query. A quote that is never closed is a sign like another.
@@ -45,8 +48,15 @@ fn tokens(query: &str) -> Vec<Token<'_>> {
             continue;
         };
         let phrase = words::plain(&inside[..end]);
+        // `-"one two"` leaves the phrase out.
+        let (before, is_out) = match before.strip_suffix('-') {
+            Some(words) if words.is_empty() || words.ends_with([' ', '(']) => (words, true),
+            _ => (before, false),
+        };
         push_words(before, &mut found);
-        if !phrase.is_empty() {
+        if is_out {
+            found.push(Token::LeftOut(phrase));
+        } else if !phrase.is_empty() {
             found.push(Token::Phrase(phrase));
         }
         rest = &inside[end + close.len_utf8()..];
@@ -67,8 +77,28 @@ fn push_words<'a>(text: &'a str, found: &mut Vec<Token<'a>>) {
             found.push(Token::LeftOut(words::plain(word)));
             continue;
         }
+        if word == "OR" {
+            close_run(&mut run, found);
+            found.push(Token::Or);
+            continue;
+        }
+        let inner = word.trim_start_matches('(');
+        for _ in 0..word.len() - inner.len() {
+            close_run(&mut run, found);
+            found.push(Token::Open);
+        }
+        // `list()` keeps its brackets.
+        let word = if inner.contains('(') {
+            inner
+        } else {
+            inner.trim_end_matches(')')
+        };
         if !word.is_empty() {
             run.push(word);
+        }
+        for _ in 0..inner.len() - word.len() {
+            close_run(&mut run, found);
+            found.push(Token::Close);
         }
     }
     close_run(&mut run, found);
@@ -85,11 +115,12 @@ pub fn read(query: &str, languages: &[String]) -> Asked {
     let tokens = tokens(query);
     let all = parts(&mut tokens.iter(), languages, MOST_OF_ALL, false);
     let any = parts(&mut tokens.iter(), languages, MOST_OF_ANY, true);
-    let phrase = |token: &Token| match token {
+    let phrase = |(at, token): (usize, &Token)| match token {
+        _ if in_brackets_or_either(&tokens, at) => None,
         Token::Phrase(phrase) => Some(quoted(phrase)),
         _ => None,
     };
-    let held: Vec<String> = tokens.iter().filter_map(phrase).collect();
+    let held: Vec<String> = tokens.iter().enumerate().filter_map(phrase).collect();
     let out = tokens.iter().filter_map(|token| match token {
         Token::LeftOut(words) if !words.is_empty() => Some(quoted(words)),
         _ => None,
@@ -99,6 +130,7 @@ pub fn read(query: &str, languages: &[String]) -> Asked {
         Token::Words(words) => Some(words.join(" ")),
         Token::Phrase(phrase) => Some(phrase.clone()),
         Token::LeftOut(_) => None,
+        _ => None,
     });
     let said = said.collect::<Vec<_>>().join(" ");
     let held = joined(held, " AND ");
@@ -119,6 +151,12 @@ pub fn read(query: &str, languages: &[String]) -> Asked {
     }
 }
 
+/// Whether a phrase is one of several choices, so that a result may do without it.
+fn in_brackets_or_either(tokens: &[Token], at: usize) -> bool {
+    let is_or = |at: Option<usize>| at.and_then(|at| tokens.get(at)) == Some(&Token::Or);
+    tokens.contains(&Token::Open) || is_or(at.checked_sub(1)) || is_or(Some(at + 1))
+}
+
 fn quoted(words: &str) -> String {
     format!("\"{words}\"")
 }
@@ -130,15 +168,34 @@ fn joined(parts: Vec<String>, by: &str) -> Option<String> {
 /// What the words and phrases ask for, one after the other, up to the end or a closing bracket.
 fn parts(tokens: &mut std::slice::Iter<Token>, languages: &[String], most: usize, skips: bool) -> Vec<String> {
     let mut found: Vec<String> = Vec::new();
-    for token in tokens.by_ref() {
-        let next = match token {
+    let mut either = false;
+    while let Some(token) = tokens.next() {
+        let mut next = match token {
             Token::Words(run) => {
                 let skipped = |word: &str| skips && crate::STOPWORDS.contains(&word);
                 words::query_parts(run, languages, most.saturating_sub(found.len()), skipped)
             }
             Token::Phrase(phrase) => vec![quoted(phrase)],
             Token::LeftOut(_) => continue,
+            Token::Or => {
+                either = !found.is_empty();
+                continue;
+            }
+            Token::Open => {
+                let inside = parts(tokens, languages, most.saturating_sub(found.len()), skips);
+                let by = if skips { " OR " } else { " AND " };
+                joined(inside, by)
+                    .map(|inside| format!("({inside})"))
+                    .into_iter()
+                    .collect()
+            }
+            Token::Close => break,
         };
+        if std::mem::take(&mut either) && !next.is_empty() {
+            if let Some(before) = found.pop() {
+                next[0] = format!("({before} OR {})", next[0]);
+            }
+        }
         for part in next {
             if !found.contains(&part) {
                 found.push(part);
@@ -173,5 +230,22 @@ mod tests {
         assert_eq!(read.said, "deploy");
         assert_eq!(asked("-docker").all, None);
         assert_eq!(asked("push --force -5").left_out, None);
+    }
+
+    #[test]
+    fn either_word_or_group_will_do() {
+        let read = asked("late invoice OR receipt");
+        assert_eq!(
+            read.all.as_deref(),
+            Some("\"late\"* AND (\"invoice\"* OR \"receipt\"*)")
+        );
+        let read = asked("(late invoice) OR \"paid receipt\" -\"in draft\"");
+        let all = "(((\"late\"* AND \"invoice\"*) OR \"paid receipt\")) NOT (\"in draft\")";
+        assert_eq!(read.all.as_deref(), Some(all));
+        assert_eq!(read.held, None);
+        assert_eq!(
+            asked("call list() now").all.as_deref(),
+            Some("\"call\"* AND \"list\"* AND \"now\"*")
+        );
     }
 }

@@ -202,3 +202,19 @@ async fn a_minus_leaves_a_word_out() {
     assert_eq!(shelf.find("deploy -\"a script\"").await.len(), 2);
     shelf.close().await;
 }
+
+#[tokio::test]
+async fn either_word_is_enough() {
+    let files = [
+        ("invoice.md", "The invoice is late."),
+        ("receipt.md", "The receipt is here."),
+        ("other.md", "The letter is late."),
+    ];
+    let shelf = Shelf::new("either", None, &files).await;
+    let mut found = shelf.find("invoice OR receipt").await;
+    found.sort();
+    assert_eq!(found, ["invoice.md", "receipt.md"]);
+    assert_eq!(shelf.find("(late letter) OR receipt").await.len(), 2);
+    assert_eq!(shelf.find("late (invoice OR receipt)").await, ["invoice.md"]);
+    shelf.close().await;
+}

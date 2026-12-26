@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.14 (search and indexing)
 
-> **Current:** `V0.14.85` (2026-12-26) · **Next:** the first 🔜 row below
+> **Current:** `V0.14.86` (2026-12-26) · **Next:** the first 🔜 row below
 
 > **Theme:** Everything people put in is read, found by the words, meaning and names they use, and judged by a benchmark · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -111,7 +111,7 @@
 | **V0.14.83** | 🧪 2026-12-26 | EE. Passages and languages | 🔧 | A new embedding model without a gap | Fill new vectors beside the old and switch at the end | Meaning search never stops during a change of model |
 | **V0.14.84** | 🧪 2026-12-26 | EF. A query language people can guess | ✨ | Exact phrases and whole words | Match words in quotes in order and as whole words | `"connection pool"` leaves out files with the words apart, and `"auth"` no longer finds `author` |
 | **V0.14.85** | 🧪 2026-12-26 | EF. A query language people can guess | ✨ | Words left out | Leave out words and phrases after a minus sign | `deploy -docker` holds no result with docker |
-| **V0.14.86** | 🔜 | EF. A query language people can guess | ✨ | Either word | Accept `OR` between words and groups | `invoice OR receipt` finds both |
+| **V0.14.86** | 🧪 2026-12-26 | EF. A query language people can guess | ✨ | Either word | Accept `OR` between words and groups | `invoice OR receipt` finds both |
 | **V0.14.87** | 🔜 | EF. A query language people can guess | ✨ | Filters typed in the search box | Accept `type:`, `lang:`, `in:` for a folder and `from:` for a source, with completion in the search box and the same filter shown as a chip | Typing it and choosing it in the menu give the same address and results |
 | **V0.14.88** | 🔜 | EF. A query language people can guess | ✨ | More filters typed | Accept `by:` for the last author, `label:`, `is:` for evidence state, `before:`, `after:`, `name:` and `has:` for comments, tasks or cards, with completion in the search box and the same filter shown as a chip | Typing it and choosing it in the menu give the same address and results |
 | **V0.14.89** | 🔜 | EF. A query language people can guess | 🔧 | All the words of a long question | A query uses its first 12 words and drops the rest in silence; use the rarest ones and say which | A pasted sentence of 30 words finds its file |

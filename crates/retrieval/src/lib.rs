@@ -735,7 +735,8 @@ mod tests {
 
     #[test]
     fn strips_fts_operators_and_empty_input() {
-        assert_eq!(prepare_fts_query(" OR *** ", &[]), Some("\"OR\"*".to_owned()));
+        // `OR` stands between two words: alone it asks for nothing.
+        assert_eq!(prepare_fts_query(" OR *** ", &[]), None);
         assert_eq!(prepare_fts_query(" -- ", &[]), None);
         // Inner punctuation splits the word into a phrase, as the index tokenizer splits it.
         assert_eq!(
