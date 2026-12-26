@@ -220,3 +220,30 @@ async fn a_book_is_read_chapter_by_chapter() {
     let end = "# Cranes\nGoliath lifts\n90\u{a0}t — no more.\n- Oil\n- Paint\nName | Load\nGoliath | 90";
     assert!(text.ends_with(end), "{text}");
 }
+
+#[tokio::test]
+async fn a_notebook_is_read_cell_by_cell_without_its_outputs() {
+    let filler = "The harbour is open every day of the year. ".repeat(40);
+    let file = serde_json::json!({
+        "nbformat": 4,
+        "metadata": {"kernelspec": {"language": "python"}},
+        "cells": [
+            {"cell_type": "markdown", "source": ["# Cranes\n", filler, "\n## Loads"]},
+            {"cell_type": "code", "source": ["# the strongest one\n", "best = 'Goliath'"],
+             "outputs": [{"output_type": "stream", "text": ["printedword"]}]},
+            {"cell_type": "code", "source": [], "outputs": []}
+        ]
+    });
+    let (chunks, preview) = read("cranes.ipynb", file.to_string().as_bytes(), "Goliath").await;
+    let last = chunks.last().unwrap();
+    assert_eq!(
+        last.heading_path.as_deref(),
+        Some("Cranes > Loads"),
+        "a comment of the code is no heading"
+    );
+    let text = shown(preview);
+    assert!(
+        text.ends_with("## Loads\n\n```python\n# the strongest one\nbest = 'Goliath'\n```"),
+        "{text}"
+    );
+}

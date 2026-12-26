@@ -562,7 +562,7 @@ fn chunk_by_line_windows(summary: &ArtifactSummary, text: &str) -> Vec<Chunk> {
 }
 
 /// The formats read as text with their headings marked as in Markdown.
-const OUTLINED: &[&str] = &["docx", "one", "odt", "rtf", "epub"];
+const OUTLINED: &[&str] = &["docx", "one", "odt", "rtf", "epub", "ipynb"];
 
 /// The most words one passage's identifiers add to the search index.
 const MAX_IDENTIFIER_WORDS: usize = 200;
@@ -1112,8 +1112,11 @@ fn split_markdown_sections(text: &str) -> Vec<MarkdownSection> {
         lines: Vec::new(),
     };
 
+    // A comment of the code between fences is no heading (V0.14.47).
+    let mut in_code = false;
     for line in numbered_lines(text) {
-        if let Some((level, heading)) = parse_markdown_heading(&line.text) {
+        in_code ^= line.text.trim_start().starts_with("```");
+        if let Some((level, heading)) = parse_markdown_heading(&line.text).filter(|_| !in_code) {
             if !current.lines.is_empty() {
                 sections.push(current);
             }

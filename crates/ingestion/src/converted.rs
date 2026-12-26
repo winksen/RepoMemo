@@ -4,14 +4,17 @@ use std::path::Path;
 
 use anyhow::{bail, Context, Result};
 use quick_xml::events::Event;
+use serde_json::Value;
 
 use crate::documents::{attribute, xml_reader};
 use crate::{extension, html, read_zip_member};
 
 /// The text of the file, its headings marked as in Markdown.
 pub(crate) fn text(path: &Path, bytes: &[u8], left_out: &mut Vec<String>) -> Result<String> {
+    let text = || repomemo_domain::decode_text_lossy(bytes);
     match extension(path).as_deref() {
         Some("epub") => book(bytes, left_out),
+        Some("ipynb") => notebook(&text(), left_out),
         _ => bail!("This format is not read."),
     }
 }
@@ -99,4 +102,41 @@ fn each(xml: &[u8], mut found: impl FnMut(&str, &quick_xml::events::BytesStart))
         }
         buffer.clear();
     }
+}
+
+/// The cells of a Jupyter notebook in order, the code between fences. What the code printed is left out.
+fn notebook(text: &str, left_out: &mut Vec<String>) -> Result<String> {
+    let notebook: Value = serde_json::from_str(text).context("this does not look like a Jupyter notebook")?;
+    // Before version 4 the cells were in a worksheet.
+    let cells = notebook["cells"].as_array();
+    let cells = cells.or_else(|| notebook["worksheets"][0]["cells"].as_array());
+    let cells = cells.context("the notebook holds no cells")?;
+    let language = notebook["metadata"]["kernelspec"]["language"].as_str();
+    let language = language.or_else(|| notebook["metadata"]["language_info"]["name"].as_str());
+    let written = |cell: &Value| match cell.get("source").or_else(|| cell.get("input")) {
+        Some(Value::String(source)) => source.clone(),
+        Some(Value::Array(lines)) => lines.iter().filter_map(Value::as_str).collect(),
+        _ => String::new(),
+    };
+    let (mut text, mut printed) = (String::new(), 0);
+    for cell in cells {
+        let source = written(cell);
+        printed += usize::from(cell["outputs"].as_array().is_some_and(|outputs| !outputs.is_empty()));
+        if source.trim().is_empty() {
+            continue;
+        }
+        if cell["cell_type"] == "code" {
+            text.push_str(&format!(
+                "```{}\n{}\n```\n\n",
+                language.unwrap_or("python"),
+                source.trim_end()
+            ));
+        } else {
+            text.push_str(&format!("{}\n\n", source.trim_end()));
+        }
+    }
+    if printed > 0 {
+        left_out.push(format!("What the code of {printed} cells printed was not read."));
+    }
+    Ok(text.trim_end().to_owned())
 }
