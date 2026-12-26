@@ -41,6 +41,14 @@ impl RetrievalService {
             bail!("Workspace id is required.");
         }
         let languages = self.storage.word_languages(&request.workspace_id).await?;
+        // The other names an approved term has in the glossary (V0.14.91).
+        let terms = self.storage.list_glossary(&request.workspace_id, true).await?;
+        let names = terms.into_iter().filter(|term| !term.synonyms.is_empty());
+        let names: Vec<Vec<String>> = names.map(|term| [vec![term.term], term.synonyms].concat()).collect();
+        let request = SearchRequest {
+            query: query::with_other_names(&request.query, &names),
+            ..request
+        };
         let fts_query = match mode {
             KeywordMode::AllTerms | KeywordMode::AllTermsThenAny => prepare_fts_query(&request.query, &languages),
             KeywordMode::AnyTerm => prepare_question_fts_query(&request.query, &languages),

@@ -122,6 +122,40 @@ pub fn plain_words(query: &str) -> Option<Vec<&str>> {
     Some(words)
 }
 
+/// The query with the other names of what it names: `API key` is `(API OR (application programming interface)) key`.
+pub fn with_other_names(query: &str, names: &[Vec<String>]) -> String {
+    let Some(typed) = plain_words(query).filter(|_| !names.is_empty()) else {
+        return query.to_owned();
+    };
+    let lower = |text: &str| words::plain(text).to_lowercase();
+    let known: Vec<Vec<String>> = names
+        .iter()
+        .map(|names| names.iter().map(|name| lower(name)).collect())
+        .collect();
+    let (mut at, mut said) = (0, Vec::new());
+    while at < typed.len() {
+        // The longest name that stands here.
+        let longest = (1..=typed.len() - at).rev().find_map(|size| {
+            let here = lower(&typed[at..at + size].join(" "));
+            Some((
+                size,
+                known.iter().find(|names| !here.is_empty() && names.contains(&here))?,
+            ))
+        });
+        let (size, names) = longest.unwrap_or((1, &known[0]));
+        let here = typed[at..at + size].join(" ");
+        if longest.is_some() {
+            let others = names.iter().filter(|name| **name != lower(&here) && !name.is_empty());
+            let others: String = others.map(|name| format!(" OR ({name})")).collect();
+            said.push(format!("(({}){others})", words::plain(&here)));
+        } else {
+            said.push(here);
+        }
+        at += size;
+    }
+    said.join(" ")
+}
+
 /// Reads a query in the languages whose word endings the workspace knows.
 pub fn read(query: &str, languages: &[String]) -> Asked {
     let tokens = tokens(query);
@@ -242,6 +276,20 @@ mod tests {
         assert_eq!(read.said, "deploy");
         assert_eq!(asked("-docker").all, None);
         assert_eq!(asked("push --force -5").left_out, None);
+    }
+
+    #[test]
+    fn a_term_is_asked_for_by_its_other_names() {
+        let names = [vec!["API".to_owned(), "application interface".to_owned()]];
+        assert_eq!(
+            with_other_names("old api key", &names),
+            "old ((api) OR (application interface)) key"
+        );
+        assert_eq!(
+            with_other_names("application interface", &names),
+            "((application interface) OR (api))"
+        );
+        assert_eq!(with_other_names("\"api\"", &names), "\"api\"");
     }
 
     #[test]

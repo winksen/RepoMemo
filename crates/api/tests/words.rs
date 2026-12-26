@@ -263,3 +263,20 @@ async fn a_misspelt_word_finds_the_nearest() {
     assert!(asked(true).await.unwrap().0.is_empty());
     shelf.close().await;
 }
+
+#[tokio::test]
+async fn a_word_is_found_by_the_other_names_of_the_glossary() {
+    let files = [
+        ("full.md", "The service level agreement is signed."),
+        ("short.md", "Our SLA is 99%."),
+    ];
+    let shelf = Shelf::new("glossary", None, &files).await;
+    assert_eq!(shelf.find("SLA").await, ["short.md"]);
+    let storage = shelf.core.storage();
+    let others = ["service level agreement".to_owned()];
+    let term = storage.create_glossary_term(&shelf.workspace, "SLA", &others, "", &[], true, None);
+    term.await.unwrap();
+    assert_eq!(shelf.find("SLA").await.len(), 2);
+    assert_eq!(shelf.find("service level agreement").await.len(), 2);
+    shelf.close().await;
+}
