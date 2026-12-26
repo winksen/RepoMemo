@@ -6,7 +6,7 @@ use anyhow::{bail, Context, Result};
 use quick_xml::events::Event;
 use serde_json::Value;
 
-use crate::documents::{attribute, xml_reader};
+use crate::documents::{attribute, push_reference, xml_reader, MAX_INDEX_CHARS};
 use crate::{extension, html, read_zip_member};
 
 /// The text of the file, its headings marked as in Markdown.
@@ -16,6 +16,7 @@ pub(crate) fn text(path: &Path, bytes: &[u8], left_out: &mut Vec<String>) -> Res
         Some("epub") => book(bytes, left_out),
         Some("ipynb") => notebook(&text(), left_out),
         Some("log") => Ok(log(&text(), left_out)),
+        Some("xml") => Ok(elements(&text(), left_out)),
         _ => bail!("This format is not read."),
     }
 }
@@ -210,4 +211,72 @@ fn hour_of(line: &str) -> Option<String> {
         _ => String::new(),
     };
     Some(format!("{day}{}:00", &head[at..at + 2]))
+}
+
+/// Each element of an XML file that holds text, and each attribute, after its path from the root.
+fn elements(xml: &str, left_out: &mut Vec<String>) -> String {
+    let mut reader = xml_reader(xml.as_bytes());
+    let (mut buffer, mut text) = (Vec::new(), String::new());
+    let (mut path, mut value): (Vec<String>, String) = (Vec::new(), String::new());
+    fn write(text: &mut String, path: &[String], name: &str, value: &str) {
+        let value = value.split_whitespace().collect::<Vec<_>>().join(" ");
+        if !value.is_empty() {
+            // The root is the title of the file, not repeated on each line.
+            let path = path.get(1..).unwrap_or_default().join("/");
+            let name = format!(
+                "{path}{}{name}",
+                if path.is_empty() || name.is_empty() { "" } else { "/" }
+            );
+            text.push_str(&if name.is_empty() {
+                value
+            } else {
+                format!("{name}: {value}")
+            });
+            text.push('\n');
+        }
+    }
+    loop {
+        // One path a line can be far more than the file itself.
+        if text.len() > MAX_INDEX_CHARS {
+            left_out.push("The end of this file was not read.".to_owned());
+            break;
+        }
+        let event = reader.read_event_into(&mut buffer);
+        match event {
+            Ok(Event::Start(ref tag) | Event::Empty(ref tag)) => {
+                write(&mut text, &path, "", &std::mem::take(&mut value));
+                let name = tag.local_name().as_ref().to_owned();
+                if path.is_empty() {
+                    text.push_str(&format!("# {name}\n"));
+                }
+                path.push(name);
+                for attribute in tag.attributes().flatten() {
+                    let name = attribute.key.as_ref();
+                    if let Ok(value) = attribute.normalized_value(quick_xml::XmlVersion::Implicit1_0) {
+                        if !name.starts_with("xmlns") {
+                            write(&mut text, &path, &format!("@{name}"), &value);
+                        }
+                    }
+                }
+                if matches!(event, Ok(Event::Empty(_))) {
+                    path.pop();
+                }
+            }
+            Ok(Event::End(_)) => {
+                write(&mut text, &path, "", &std::mem::take(&mut value));
+                path.pop();
+            }
+            Ok(Event::Text(words)) => value.push_str(&words.xml10_content()),
+            Ok(Event::CData(words)) => value.push_str(&words.xml10_content()),
+            Ok(Event::GeneralRef(reference)) => push_reference(&mut value, &reference),
+            Ok(Event::Eof) => break,
+            Err(_) => {
+                left_out.push("This file stops being valid XML at some point, and was read up to there.".to_owned());
+                break;
+            }
+            _ => {}
+        }
+        buffer.clear();
+    }
+    text.trim_end().to_owned()
 }

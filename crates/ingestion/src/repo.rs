@@ -60,6 +60,9 @@ pub struct RepoFileKind {
     pub needs_text_check: bool,
 }
 
+/// Read as documents when a person adds them, and source code in a repository (V0.14.49).
+const SOURCE_HERE: &[&str] = &["xml"];
+
 /// Decides from the path and size whether a tracked file is kept. Returns the
 /// reason when it is skipped.
 pub fn classify_repo_file(path: &str, size_bytes: u64, rules: &RepoFileRules) -> Result<RepoFileKind, String> {
@@ -79,7 +82,10 @@ pub fn classify_repo_file(path: &str, size_bytes: u64, rules: &RepoFileRules) ->
     }
 
     let file_path = Path::new(path);
-    match detect_artifact_type(file_path) {
+    let is_source = |extension: &String| SOURCE_HERE.contains(&extension.as_str());
+    let known =
+        detect_artifact_type(file_path).filter(|_| !crate::extension(file_path).as_ref().is_some_and(is_source));
+    match known {
         Some(ArtifactType::Image) => Err("images are not indexed from repositories".to_owned()),
         Some(artifact_type) => Ok(RepoFileKind {
             needs_text_check: false,

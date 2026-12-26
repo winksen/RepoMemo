@@ -36,7 +36,7 @@ const MAX_SHEETS: usize = 50;
 /// The most text the tables of one workbook hold together; a sheet past it is only read as text.
 const MAX_TABLE_BYTES: usize = 16 * 1024 * 1024;
 const MAX_SLIDES: usize = 500;
-const MAX_INDEX_CHARS: usize = 12 * 1024 * 1024;
+pub(crate) const MAX_INDEX_CHARS: usize = 12 * 1024 * 1024;
 const MAX_STREAM_BYTES: u64 = 64 * 1024 * 1024;
 
 const PREVIEW_ROWS: usize = 100;
@@ -109,7 +109,7 @@ pub fn document_kind(path: &Path) -> Option<DocumentKind> {
         "pdf" => Some(DocumentKind::Pdf),
         "one" => Some(DocumentKind::OneNote),
         "eml" | "msg" => Some(DocumentKind::Email),
-        "epub" | "ipynb" | "log" => Some(DocumentKind::Converted),
+        "epub" | "ipynb" | "log" | "xml" => Some(DocumentKind::Converted),
         _ => None,
     }
 }
@@ -120,8 +120,8 @@ pub fn is_document(path: &Path) -> bool {
 
 pub fn document_extensions() -> &'static [&'static str] {
     &[
-        "doc", "docx", "xlsx", "xlsm", "xls", "pptx", "ppt", "pdf", "one", "eml", "msg", "log", "ipynb", "epub", "rtf",
-        "ods", "odp", "odt", "tsv", "csv",
+        "doc", "docx", "xlsx", "xlsm", "xls", "pptx", "ppt", "pdf", "one", "eml", "msg", "xml", "log", "ipynb", "epub",
+        "rtf", "ods", "odp", "odt", "tsv", "csv",
     ]
 }
 

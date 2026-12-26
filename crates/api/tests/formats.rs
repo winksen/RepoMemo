@@ -3,7 +3,7 @@
 use std::path::Path;
 
 use repomemo_api::RepoMemoCore;
-use repomemo_domain::{Chunk, DocumentPreview, SearchRequest};
+use repomemo_domain::{ArtifactType, Chunk, DocumentPreview, SearchRequest};
 use repomemo_ingestion::document_preview;
 
 /// Uploads and indexes a file beside another one, looks for `word`, and gives the passages of the file and its preview.
@@ -272,4 +272,20 @@ async fn a_log_is_cut_by_the_hour() {
     assert_eq!(hours, ["Mar 4 12:00", "14/Mar/2026 11:00"]);
     let read: usize = chunks.iter().map(|chunk| chunk.text.len()).sum();
     assert!(read < 3 * 1024 * 1024, "{read}");
+}
+
+#[tokio::test]
+async fn xml_is_read_as_text_with_its_paths() {
+    let file =
+        "<?xml version=\"1.0\"?><!-- no --><port xmlns=\"urn:port\"><crane id=\"7\"><name>Goliath &amp; son</name>\
+                <load unit=\"t\">90</load></crane><note>Oil <b>every</b> week</note></port>";
+    let (_, preview) = read("cranes.xml", file.as_bytes(), "Goliath").await;
+    let lines = "# port\ncrane/@id: 7\ncrane/name: Goliath & son\ncrane/load/@unit: t\ncrane/load: 90\nnote: Oil\nnote/b: every\nnote: week";
+    assert_eq!(shown(preview), lines);
+    // In a repository it is source code.
+    let kind = repomemo_ingestion::repo::classify_repo_file("pom.xml", 10, &Default::default()).unwrap();
+    assert_eq!(
+        (kind.artifact_type, kind.language.as_deref()),
+        (ArtifactType::CodeFile, Some("XML"))
+    );
 }
