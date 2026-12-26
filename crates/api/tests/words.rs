@@ -80,3 +80,19 @@ async fn each_file_is_read_in_its_own_language() {
     assert_eq!(shelf.find("policies").await, ["committee.md"]);
     shelf.close().await;
 }
+
+#[tokio::test]
+async fn other_scripts_are_found_as_they_are_written() {
+    let files = [
+        ("contract.md", "本契約は東京都の法律に従います。"),
+        ("other.md", "京都の契約ではありません。"),
+        ("arabic.md", "وَقَّعَ المُدير العَقْد في أكتوبر"),
+        ("hebrew.md", "הַחוֹזֶה נחתם"),
+    ];
+    let shelf = Shelf::new("scripts", None, &files).await;
+    assert_eq!(shelf.find("東京都の法律").await, ["contract.md"]);
+    assert_eq!(shelf.find("العقد").await, ["arabic.md"]);
+    assert_eq!(shelf.find("اكتوبر").await, ["arabic.md"]);
+    assert_eq!(shelf.find("החוזה").await, ["hebrew.md"]);
+    shelf.close().await;
+}

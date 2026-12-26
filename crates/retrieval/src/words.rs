@@ -85,6 +85,15 @@ pub fn beside(text: &str, language: &str) -> String {
             keep(marked(language, &stem));
         }
     }
+    for word in lower.split(|letter: char| !(letter.is_alphanumeric() || is_mark(letter))) {
+        let plain = folded(word);
+        if plain != word {
+            keep(plain);
+        }
+        for pair in pairs(word) {
+            keep(pair);
+        }
+    }
     found.join(" ")
 }
 
@@ -105,6 +114,15 @@ fn asked(words: &[&str], languages: &[String]) -> (usize, String) {
                 ways.push(format!("\"{stem}\""));
             }
         }
+    }
+    let folded = folded(&lower);
+    if folded != lower {
+        ways.push(format!("\"{}\"*", plain(&folded)));
+    }
+    let pairs = pairs(&lower);
+    if pairs.len() > 1 {
+        let pairs: Vec<String> = pairs.iter().map(|pair| format!("\"{pair}\"")).collect();
+        ways.push(format!("({})", pairs.join(" AND ")));
     }
     // A way that two languages share would count twice.
     let mut seen = std::collections::HashSet::new();
@@ -135,4 +153,35 @@ pub fn query_parts(query: &str, languages: &[String], most: usize, skipped: impl
 fn plain(word: &str) -> String {
     let pieces = word.split(|letter: char| !(letter.is_alphanumeric() || letter == '_'));
     pieces.filter(|piece| !piece.is_empty()).collect::<Vec<_>>().join(" ")
+}
+
+/// Vowel marks and other signs that Arabic and Hebrew are mostly written without.
+fn is_mark(letter: char) -> bool {
+    matches!(letter, '\u{0591}'..='\u{05C7}' | '\u{0610}'..='\u{061A}' | '\u{0640}' | '\u{064B}'..='\u{065F}' | '\u{0670}')
+}
+
+/// An Arabic or Hebrew word without its marks, and with one form for the letters people write several ways.
+fn folded(word: &str) -> String {
+    let one_form = |letter| match letter {
+        'أ' | 'إ' | 'آ' | 'ٱ' => 'ا',
+        'ى' | 'ئ' => 'ي',
+        'ؤ' => 'و',
+        'ة' => 'ه',
+        other => other,
+    };
+    word.chars().filter(|letter| !is_mark(*letter)).map(one_form).collect()
+}
+
+/// Whether a script writes its words without spaces between them.
+fn is_unspaced(letter: char) -> bool {
+    matches!(letter, '\u{3040}'..='\u{30FF}' | '\u{3400}'..='\u{4DBF}' | '\u{4E00}'..='\u{9FFF}' | '\u{AC00}'..='\u{D7AF}' | '\u{F900}'..='\u{FAFF}')
+}
+
+/// Every two neighbouring characters of a Chinese, Japanese or Korean text.
+fn pairs(word: &str) -> Vec<String> {
+    let letters: Vec<char> = word.chars().collect();
+    let pairs = letters
+        .windows(2)
+        .filter(|pair| pair.iter().all(|letter| is_unspaced(*letter)));
+    pairs.map(|pair| pair.iter().collect()).collect()
 }
