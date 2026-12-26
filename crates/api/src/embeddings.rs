@@ -149,6 +149,7 @@ impl RepoMemoCore {
         let (embedded, total) = self.storage.embedding_coverage(workspace_id, &model).await?;
         let missing = total - embedded;
         if missing <= 0 {
+            self.storage.drop_other_vectors(workspace_id, &model).await?;
             return Ok(EmbeddingRun::UpToDate);
         }
         let left_out = self.kept_here(workspace_id, &settings).await?;
@@ -156,6 +157,7 @@ impl RepoMemoCore {
             .storage
             .chunks_missing_embeddings(workspace_id, &model, 1, &left_out);
         if waiting.await?.is_empty() {
+            self.storage.drop_other_vectors(workspace_id, &model).await?;
             return Ok(EmbeddingRun::UpToDate);
         }
         let provider = provider_from_settings(settings.clone())?;
@@ -251,6 +253,7 @@ impl RepoMemoCore {
                 return Ok(EmbeddingRun::Yielded(completed));
             }
         }
+        self.storage.drop_other_vectors(workspace_id, &model).await?;
         self.storage
             .update_indexing_job(&job.id, "completed", "embedded_chunks", completed as i64, None)
             .await?;

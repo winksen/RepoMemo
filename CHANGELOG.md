@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.82 (2026-12-26)
+
+Vectors of two models kept
+
+### Changed
+- When a workspace changes its embedding model, the new vectors are made beside the old ones, which go when the last passage has its new vector. The database holds both until then.
+
+### Checks
+- The storage tests of the vectors pass on SQLite and PostgreSQL, and Clippy passes.
+- **Not run**: any embedding model, and the migration on a large database.
+
 ## V0.14.81 (2026-12-26)
 
 Lists and tables stay whole

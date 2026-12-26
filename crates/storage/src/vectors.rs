@@ -503,6 +503,14 @@ mod tests {
             assert_eq!(scanned[0].artifact_id, east);
             assert_eq!(storage.artifact_embedding_centroids(&workspace, "m").await.unwrap().len(), 2);
             assert_eq!(storage.chunk_counts_by_artifact(&workspace, Some("m")).await.unwrap()[&east], (1, 1));
+            // Another model fills its own beside them, and then takes their place.
+            let waiting = storage.chunks_missing_embeddings(&workspace, "new", 9, &Default::default()).await.unwrap();
+            assert_eq!(waiting.len(), 2);
+            let vectors = waiting.into_iter().map(|one| (one.chunk_id, vec![1.0, 0.0, 0.0])).collect();
+            storage.upsert_embeddings(&workspace, "new", vectors).await.unwrap();
+            assert_eq!(storage.embedding_coverage(&workspace, "m").await.unwrap(), (2, 2));
+            storage.drop_other_vectors(&workspace, "new").await.unwrap();
+            assert_eq!(storage.embedding_coverage(&workspace, "m").await.unwrap(), (0, 2));
             assert_eq!(storage.clear_workspace_embeddings(&workspace).await.unwrap(), 2);
         }
     }

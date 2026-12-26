@@ -152,7 +152,7 @@ impl StorageEngine {
             tx.query(
                 r#"INSERT INTO chunk_embeddings (chunk_id, workspace_id, model, dimensions, vector_blob, created_at, updated_at)
                    VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?6)
-                   ON CONFLICT(chunk_id) DO UPDATE SET model = excluded.model, dimensions = excluded.dimensions,
+                   ON CONFLICT(chunk_id, model) DO UPDATE SET dimensions = excluded.dimensions,
                      vector_blob = excluded.vector_blob, updated_at = excluded.updated_at"#,
             )
             .bind(chunk_id).bind(workspace_id).bind(model).bind(dimensions).bind(bytes).bind(&now)
@@ -439,9 +439,10 @@ impl StorageEngine {
                 r#"SELECT chunks.id AS chunk_id, artifacts.title, artifacts.path, artifacts.type AS artifact_type,
                  chunks.heading_path, chunks.text
                FROM chunks JOIN artifacts ON artifacts.id = chunks.artifact_id
-               LEFT JOIN chunk_embeddings ON chunk_embeddings.chunk_id = chunks.id
+               LEFT JOIN chunk_embeddings
+                 ON chunk_embeddings.chunk_id = chunks.id AND chunk_embeddings.model = ?2
                WHERE chunks.workspace_id = ?1
-                 AND (chunk_embeddings.chunk_id IS NULL OR chunk_embeddings.model != ?2)
+                 AND chunk_embeddings.chunk_id IS NULL
                  AND chunks.artifact_id NOT IN (SELECT value FROM {})
                ORDER BY chunks.artifact_id, chunks.chunk_index
                LIMIT ?3"#,
@@ -598,6 +599,17 @@ impl StorageEngine {
             .fetch_one()
             .await?;
         Ok((row.get("embedded")?, row.get("total")?))
+    }
+
+    /// Every passage has a vector of `model`: those of the model before it go (V0.14.82).
+    pub async fn drop_other_vectors(&self, workspace_id: &str, model: &str) -> Result<()> {
+        self.db
+            .write("DELETE FROM chunk_embeddings WHERE workspace_id = ?1 AND model != ?2")
+            .bind(workspace_id)
+            .bind(model)
+            .execute()
+            .await?;
+        Ok(())
     }
 
     /// Forgets every stored vector of a workspace, whatever model made it, so
