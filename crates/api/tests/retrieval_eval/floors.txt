@@ -10,8 +10,8 @@ SQLite | CAIRN | french | 1.00 | 0.96
 SQLite | CAIRN | identifier | 1.00 | 1.00
 SQLite | CAIRN | multi-hop | 0.86 | 0.65
 SQLite | CAIRN | paraphrase | 0.66 | 0.50
-SQLite | CAIRN | question | 0.93 | 0.78
-SQLite | CAIRN | stale trap | 1.00 | 0.63
+SQLite | CAIRN | question | 0.93 | 0.88
+SQLite | CAIRN | stale trap | 1.00 | 0.95
 SQLite | page | exact | 1.00 | 1.00
 SQLite | page | file name | 1.00 | 1.00
 SQLite | page | french | 0.66 | 0.66

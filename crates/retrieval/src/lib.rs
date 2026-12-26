@@ -123,6 +123,9 @@ impl RetrievalService {
         self.keep_one_per_thread(&mut fused).await;
         self.lower_code_around(&request.query, &mut fused).await;
         self.weigh_standing(&request.workspace_id, &mut fused).await;
+        let ids: Vec<String> = fused.iter().map(|result| result.chunk_id.clone()).collect();
+        let texts = self.storage.chunk_texts(&ids).await.unwrap_or_default();
+        signals::raise_near(&request.query, &texts, &mut fused);
         if mode == KeywordMode::AllTermsThenAny {
             fused = cap_passages_per_file(fused, limit as usize);
         }

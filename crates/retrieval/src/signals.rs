@@ -9,6 +9,9 @@ const LINKED: f64 = 1.03;
 const LINKED_OFTEN: i64 = 3;
 /// Files in these states, when a search asks for them.
 const LOWERED: [(&str, f64); 3] = [("needs_review", 0.95), ("outdated", 0.8), ("superseded", 0.7)];
+/// Every word of the query within a sentence's reach, and side by side.
+const NEAR: f64 = 1.05;
+const BESIDE: f64 = 1.1;
 
 /// Puts results in the order of their scores, none above 1.
 fn settle(results: &mut [SearchResult]) {
@@ -17,6 +20,70 @@ fn settle(results: &mut [SearchResult]) {
         result.score /= best;
     }
     results.sort_by(|left, right| right.score.total_cmp(&left.score));
+}
+
+/// How many words apart the query's words are at their closest in a text; nothing when one is not there.
+fn shortest_span(words: &[String], text: &str) -> Option<usize> {
+    let lower = text.to_lowercase();
+    let mut last: Vec<Option<usize>> = vec![None; words.len()];
+    let mut shortest = None;
+    let said = lower
+        .split(|letter: char| !letter.is_alphanumeric())
+        .filter(|word| !word.is_empty());
+    for (at, word) in said.enumerate() {
+        for (place, asked) in last.iter_mut().zip(words) {
+            if word.starts_with(asked.as_str()) {
+                *place = Some(at);
+            }
+        }
+        if let Some(first) = last.iter().copied().min().flatten() {
+            shortest = Some(shortest.unwrap_or(usize::MAX).min(at - first + 1));
+        }
+    }
+    shortest
+}
+
+/// The words of a query that carry a meaning, each without its last letters, which its other endings change.
+fn beginnings(query: &str) -> Vec<String> {
+    let lower = said(query).to_lowercase();
+    let words = lower.split(|letter: char| !letter.is_alphanumeric());
+    let mut kept: Vec<String> = words
+        .filter(|word| !word.is_empty() && !STOPWORDS.contains(word))
+        .map(|word| {
+            let letters = word.chars().count();
+            word.chars()
+                .take(
+                    letters
+                        - match letters {
+                            0..=5 => 0,
+                            6 => 2,
+                            _ => 3,
+                        },
+                )
+                .collect()
+        })
+        .collect();
+    kept.sort();
+    kept.dedup();
+    kept
+}
+
+/// Raises the passages where the words of the query are close to each other (V0.14.94).
+pub(crate) fn raise_near(query: &str, texts: &HashMap<String, String>, results: &mut [SearchResult]) {
+    let words = beginnings(query);
+    if words.len() < 2 {
+        return;
+    }
+    for result in results.iter_mut() {
+        let span = texts.get(&result.chunk_id).and_then(|text| shortest_span(&words, text));
+        let factor = match span {
+            Some(span) if span <= words.len() + 1 => BESIDE,
+            Some(span) if span <= words.len() * 5 => NEAR,
+            _ => continue,
+        };
+        result.score *= factor;
+    }
+    settle(results);
 }
 
 /// What the standing of a file makes of its passages.
@@ -106,5 +173,17 @@ mod tests {
         weigh(&mut versions, &standings);
         assert_eq!(order(&versions), ["new", "old", "other"]);
         assert!(versions.windows(2).all(|pair| pair[0].score >= pair[1].score));
+    }
+
+    #[test]
+    fn words_in_one_sentence_beat_words_far_apart() {
+        let far = format!("The retries begin. {} A policy ends.", "Then more. ".repeat(20));
+        let texts = HashMap::from([
+            ("far-1".to_owned(), far),
+            ("near-1".to_owned(), "Our policy for each retry is short.".to_owned()),
+        ]);
+        let mut results = [hit("far", 0.5), hit("near", 0.49)];
+        raise_near("retry policies", &texts, &mut results);
+        assert_eq!(order(&results), ["near", "far"]);
     }
 }
