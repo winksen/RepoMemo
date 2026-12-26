@@ -2,6 +2,18 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.17 (2026-12-26)
+
+CAIRN knows what it cannot see
+
+### Added
+- A search by CAIRN or an outside agent names the files it does not see, because they wait to be indexed or could not be, with the reason. A result from a file read only in part says what was left out, and an answer that cites such a file carries a note with it. Files in folders closed to CAIRN are neither named nor counted.
+
+### Checks
+- Clippy passes on the crates that changed, and the tests of `repomemo-api` ran with the new ones: nothing fails that did not fail before 0.14.9. Ten of them did, for expectations older than 0.14.
+- The storage test ran on SQLite and PostgreSQL 15.
+- **Not run**: the tests of the server and AI crates and of the web client; no model was asked.
+
 ## V0.14.16 (2026-12-26)
 
 What was read of each file

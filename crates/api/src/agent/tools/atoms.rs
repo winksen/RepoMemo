@@ -102,6 +102,8 @@ pub(in crate::agent) struct EvidenceLedger {
     cards: Vec<(String, repomemo_domain::MemoryCardSummary)>,
     /// The organization's knowledge workspace whose memory cards and playbooks the run may use (V0.9.110).
     knowledge_workspace: Option<String>,
+    /// The files it was given that were read only in part, with what was left out (V0.14.17).
+    partly_read: Vec<(String, String)>,
 }
 
 impl EvidenceLedger {
@@ -111,7 +113,22 @@ impl EvidenceLedger {
             items: Vec::new(),
             cards: Vec::new(),
             knowledge_workspace: None,
+            partly_read: Vec::new(),
         }
+    }
+
+    pub fn note_partly_read(&mut self, artifact_id: &str, left_out: String) {
+        if self.partly_read(artifact_id).is_none() {
+            self.partly_read.push((artifact_id.to_owned(), left_out));
+        }
+    }
+
+    /// What was left out of a file the run was given, when it was read only in part.
+    pub fn partly_read(&self, artifact_id: &str) -> Option<&str> {
+        let mut known = self.partly_read.iter();
+        known
+            .find(|(id, _)| id == artifact_id)
+            .map(|(_, left_out)| left_out.as_str())
     }
 
     pub fn set_knowledge_workspace(&mut self, workspace_id: Option<String>) {
@@ -648,11 +665,12 @@ impl RepoMemoCore {
         found.truncate(limit);
         if found.is_empty() {
             return Ok(ToolOutput::text(format!(
-                "No indexed passage matched \"{query}\"{}. Files still being indexed are not searchable yet.",
+                "No indexed passage matched \"{query}\"{}.{}",
                 match SEARCH_FILTERS.iter().any(|name| !arg_text(arguments, name).is_empty()) {
                     true => " with these filters; try fewer",
                     false => "",
-                }
+                },
+                self.unseen_note(&workspace_id, query).await
             )));
         }
         let states = self.lifecycle_by_file(&workspace_id).await;
@@ -718,10 +736,10 @@ impl RepoMemoCore {
             lines.push(format!("[{handle}] {}: {text}", origin.line()));
             handles.push(handle);
         }
-        Ok(ToolOutput {
-            for_model: bounded(&lines, SEARCH_OUTPUT_CHARS),
-            handles,
-        })
+        let mut for_model = bounded(&lines, SEARCH_OUTPUT_CHARS);
+        for_model.push_str(&self.partly_read_note(ledger, &handles).await);
+        for_model.push_str(&self.unseen_note(&workspace_id, query).await);
+        Ok(ToolOutput { for_model, handles })
     }
 
     /// The end of the passage before a matched one and the start of the passage after it, when they sit under the same
@@ -829,8 +847,9 @@ impl RepoMemoCore {
         all.sort_by_key(|chunk| chunk.chunk_index);
         if all.is_empty() {
             return Ok(ToolOutput::text(format!(
-                "{} has no indexed text yet. It may still be indexing, or hold only an image.",
-                summary.path
+                "{} has no text to read: {}",
+                summary.path,
+                self.why_no_text(&summary).await
             )));
         }
         if named.eq_ignore_ascii_case("outline") {
@@ -957,10 +976,9 @@ impl RepoMemoCore {
                 shown_to + 1
             ));
         }
-        Ok(ToolOutput {
-            for_model: lines.join("\n"),
-            handles,
-        })
+        let mut for_model = lines.join("\n");
+        for_model.push_str(&self.partly_read_note(ledger, &handles).await);
+        Ok(ToolOutput { for_model, handles })
     }
 
     /// What the model is told when no file is named like what it asked for (V0.9.140): the closest files with handles it can read at
@@ -2088,6 +2106,98 @@ The retries here are private to another workspace.",
         handles.sort();
         handles.dedup();
         assert_eq!(handles.len(), all);
+        let _ = std::fs::remove_dir_all(data_dir);
+    }
+
+    /// V0.14.17: a search says which files it does not see, and an answer that rests on a partly read file says so.
+    #[tokio::test]
+    async fn what_a_search_cannot_see_is_said() {
+        let (core, data_dir) = core("unseen").await;
+        let workspace = core.create_workspace("Unseen".to_owned()).await.unwrap().id;
+        let read = note(&core, &workspace, "sales.md", "# Sales\n\nThe north sold most.").await;
+        let reading = repomemo_domain::DocumentReading {
+            left_out: vec!["Sheet North: rows after the first 50,000 of 70,000 were not read.".to_owned()],
+            ..Default::default()
+        };
+        let facts = repomemo_domain::DocumentFacts {
+            reading: Some(reading),
+            ..Default::default()
+        };
+        core.storage.set_document_facts(&read.id, Some(&facts)).await.unwrap();
+        for title in ["later", "broken", "private"] {
+            let file = core
+                .import_text(workspace.clone(), title.to_owned(), title.to_owned(), None)
+                .await
+                .unwrap();
+            if title == "broken" {
+                core.storage
+                    .record_index_failure(&file.id, "It is damaged.", 1)
+                    .await
+                    .unwrap();
+            }
+            if title == "private" {
+                let folder = core
+                    .storage
+                    .create_folder(&workspace, None, "Vault", None)
+                    .await
+                    .unwrap();
+                core.storage
+                    .set_artifact_folder(&file.id, Some(&folder.id))
+                    .await
+                    .unwrap();
+                let policy = json!({ "guardrails": { "closed_folder_ids": [folder.id] } });
+                let policy: repomemo_storage::WorkspaceCairnPolicy = serde_json::from_value(policy).unwrap();
+                core.storage
+                    .save_workspace_cairn_settings(&workspace, 0, &policy, None)
+                    .await
+                    .unwrap();
+            }
+        }
+        let mut ledger = EvidenceLedger::new(&workspace);
+        for query in ["north", "nothing like this"] {
+            let found = core
+                .tool_search_evidence(&mut ledger, &json!({ "query": query }))
+                .await
+                .unwrap()
+                .for_model;
+            assert!(
+                found.contains("broken.txt (could not be indexed: It is damaged.)"),
+                "{found}"
+            );
+            assert!(
+                found.contains("later.txt (waiting to be indexed)") && !found.contains("private"),
+                "{found}"
+            );
+            assert_eq!(
+                found.contains("rows after the first 50,000"),
+                query == "north",
+                "{found}"
+            );
+        }
+        let page = core
+            .tool_read_file(&mut EvidenceLedger::new(&workspace), &json!({ "file": "sales.md" }))
+            .await
+            .unwrap();
+        assert!(
+            page.for_model.contains("sales.md was read in part"),
+            "{}",
+            page.for_model
+        );
+        let empty = core
+            .tool_read_file(&mut ledger, &json!({ "file": "broken.txt" }))
+            .await
+            .unwrap();
+        assert!(
+            empty.for_model.contains("could not be indexed: It is damaged."),
+            "{}",
+            empty.for_model
+        );
+        let checked = crate::agent::ledger::check_answer(&ledger, "The north sold most [E1].", false);
+        assert!(
+            checked.warnings[0].starts_with("sales.md was read in part"),
+            "{:?}",
+            checked.warnings
+        );
         let _ = std::fs::remove_dir_all(data_dir);
     }
 

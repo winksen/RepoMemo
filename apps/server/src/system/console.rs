@@ -1614,7 +1614,7 @@ async fn execute(
         "workspace partial" => {
             super::require_full_system_admin(subject)?;
             let workspace = find_workspace(state, &arguments[0]).await?;
-            let files = state.storage.partly_read_files(&workspace.id).await.map_err(map_storage_error)?;
+            let files = state.storage.partly_read_files(&workspace.id, &[]).await.map_err(map_storage_error)?;
             let rows = files
                 .into_iter()
                 .map(|(id, path, left_out)| json!({ "id": id, "file": path, "not_read": left_out.join(" ") }))

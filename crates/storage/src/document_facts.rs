@@ -31,20 +31,48 @@ impl StorageEngine {
     }
 
     /// The files of a workspace that were read in part (V0.14.16), by path: id, path and what was left out.
-    pub async fn partly_read_files(&self, workspace_id: &str) -> Result<Vec<(String, String, Vec<String>)>> {
+    /// `among` narrows them to these ids when it is not empty.
+    pub async fn partly_read_files(
+        &self,
+        workspace_id: &str,
+        among: &[String],
+    ) -> Result<Vec<(String, String, Vec<String>)>> {
         let left_out = dialect::json_text(self.db.backend(), "metadata_json", "$.document.reading.left_out");
-        let rows = self
-            .db
-            .read(format!(
-                "SELECT id, path, {left_out} FROM artifacts \
-                 WHERE workspace_id = ?1 AND indexed_at IS NOT NULL AND COALESCE({left_out}, '[]') <> '[]' ORDER BY path, id"
-            ))
-            .bind(workspace_id)
-            .fetch_all_as::<(String, String, String)>()
-            .await?;
+        let mut query = db::Statement::new(format!(
+            "SELECT id, path, {left_out} FROM artifacts \
+             WHERE indexed_at IS NOT NULL AND COALESCE({left_out}, '[]') <> '[]' AND workspace_id = "
+        ));
+        query.push_bind(workspace_id);
+        if !among.is_empty() {
+            query.push(" AND id IN ");
+            query.push_list(among);
+        }
+        query.push(" ORDER BY path, id");
+        let rows: Vec<(String, String, String)> = self.db.read_statement(query).fetch_all_as().await?;
         rows.into_iter()
             .map(|(id, path, left_out)| Ok((id, path, serde_json::from_str(&left_out)?)))
             .collect()
+    }
+
+    /// The files of a workspace that a search does not see yet (V0.14.17), those that failed first, at most `limit`: id, path and why
+    /// indexing failed, or nothing while they wait for it.
+    pub async fn files_not_searchable(
+        &self,
+        workspace_id: &str,
+        limit: i64,
+    ) -> Result<Vec<(String, String, Option<String>)>> {
+        Ok(self
+            .db
+            .read(format!(
+                "SELECT artifacts.id, artifacts.path, failures.message FROM artifacts \
+                 LEFT JOIN artifact_index_failures failures ON failures.artifact_id = artifacts.id \
+                 WHERE artifacts.workspace_id = ?1 AND artifacts.indexed_at IS NULL AND {NOT_QUARANTINED} \
+                 ORDER BY CASE WHEN failures.message IS NULL THEN 1 ELSE 0 END, artifacts.path, artifacts.id LIMIT ?2"
+            ))
+            .bind(workspace_id)
+            .bind(limit)
+            .fetch_all_as()
+            .await?)
     }
 }
 
@@ -71,10 +99,16 @@ mod tests {
                 let facts = DocumentFacts { reading: Some(reading), ..Default::default() };
                 storage.set_document_facts(&file, Some(&facts)).await.unwrap();
                 storage.db.write("UPDATE artifacts SET indexed_at = 'now' WHERE id = ?1").bind(&file).execute().await.unwrap();
-                let partly = storage.partly_read_files(&workspace).await.unwrap();
+                let partly = storage.partly_read_files(&workspace, std::slice::from_ref(&file)).await.unwrap();
+                assert_eq!(storage.partly_read_files(&workspace, &[]).await.unwrap(), partly);
                 assert_eq!(partly.len(), listed);
                 assert!(partly.iter().all(|(id, _, said)| *id == file && *said == left_out));
             }
+            assert!(storage.files_not_searchable(&workspace, 9).await.unwrap().is_empty());
+            storage.db.write("UPDATE artifacts SET indexed_at = NULL WHERE id = ?1").bind(&file).execute().await.unwrap();
+            assert_eq!(storage.files_not_searchable(&workspace, 9).await.unwrap()[0].2, None);
+            storage.record_index_failure(&file, "It is damaged.", 1).await.unwrap();
+            assert_eq!(storage.files_not_searchable(&workspace, 9).await.unwrap()[0].2.as_deref(), Some("It is damaged."));
             storage.set_document_facts(&file, None).await.unwrap();
             storage.set_document_facts(&file, None).await.unwrap();
             assert_eq!(storage.get_artifact(&file).await.unwrap().metadata, serde_json::json!({ "kept": true }));

@@ -89,7 +89,8 @@ impl RepoMemoCore {
         }
         if found.is_empty() {
             return Ok(ToolOutput::text(format!(
-                "No file holds \"{text}\" written like that. Use search_evidence to search by words or meaning."
+                "No file holds \"{text}\" written like that. Use search_evidence to search by words or meaning.{}",
+                self.unseen_note(&workspace_id, "").await
             )));
         }
         let places: usize = found.iter().map(|(_, places, _)| places).sum();
@@ -108,10 +109,10 @@ impl RepoMemoCore {
         if named < found.len() {
             lines.push(format!("… {} more files", found.len() - named));
         }
-        Ok(ToolOutput {
-            for_model: lines.join("\n"),
-            handles,
-        })
+        let mut for_model = lines.join("\n");
+        for_model.push_str(&self.partly_read_note(ledger, &handles).await);
+        for_model.push_str(&self.unseen_note(&workspace_id, "").await);
+        Ok(ToolOutput { for_model, handles })
     }
 }
 

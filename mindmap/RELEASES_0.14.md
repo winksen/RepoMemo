@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.14 (search and indexing)
 
-> **Current:** `V0.14.16` (2026-12-26) · **Next:** the first 🔜 row below
+> **Current:** `V0.14.17` (2026-12-26) · **Next:** the first 🔜 row below
 
 > **Theme:** Everything people put in is read, found by the words, meaning and names they use, and judged by a benchmark · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -42,7 +42,7 @@
 | **V0.14.14** | 🧪 2026-12-26 | EP. CAIRN reads the source as it is | ✨ | Exact text, every place | Find a string as it is written, signs included, such as an error code or a setting, and count all its places | `REPOMEMO_AI_PROXY=` and `E-1042/b` are found, with the number of files that hold them |
 | **V0.14.15** | 🧪 2026-12-26 | EP. CAIRN reads the source as it is | 🔧 | CAIRN searches with filters | `search_evidence` filters by kind and folder only; add dates, source, language and review state | "What did the accepted decisions of March say" is one search |
 | **V0.14.16** | 🧪 2026-12-26 | EQ. The index says what it holds | 🔧 | What was read of each file | Record the pages, sheets, rows and characters read, what was left out at a limit, and why; today a text over 3 million characters, a sheet over 50,000 rows or a workbook over 50 sheets is cut and nothing says so | A file cut at a limit says so on its page and in the console |
-| **V0.14.17** | 🔜 | EQ. The index says what it holds | 🔧 | CAIRN knows what it cannot see | Tell it in its search and read results when a file is waiting, failed or partly read | An answer that rests on a partly read file says so |
+| **V0.14.17** | 🧪 2026-12-26 | EQ. The index says what it holds | 🔧 | CAIRN knows what it cannot see | Tell it in its search and read results when a file is waiting, failed or partly read | An answer that rests on a partly read file says so |
 | **V0.14.18** | 🔜 | EQ. The index says what it holds | ✨ | Tables kept as tables | Keep the columns, types and rows of sheets beside their passages, and of CSV files once they are read, for V0.14.163 | A sum over 20,000 rows is right without sending the rows to a model |
 | **V0.14.19** | 🔜 | EQ. The index says what it holds | 🔧 | The same ranking on both databases | PostgreSQL's `ts_rank` does not weigh rare words as SQLite's `bm25` does; score both by one formula | No benchmark group differs by more than three points between the two, and `api billing` finds the billing file first on both |
 | **V0.14.20** | 🔜 | EQ. The index says what it holds | 📘 | The benchmark among many files | Run the same questions with 10,000, 100,000 and 1,000,000 other passages around them, on both databases | Recall and time are recorded for each size, and decide when V0.14.102 is needed |

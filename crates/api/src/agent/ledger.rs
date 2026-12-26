@@ -146,6 +146,16 @@ pub(in crate::agent) fn check_answer(ledger: &EvidenceLedger, answer: &str, says
             invented.join(", ")
         ));
     }
+    let mut said = Vec::new();
+    for citation in &citations {
+        if let Some(left_out) = ledger
+            .partly_read(&citation.artifact_id)
+            .filter(|_| !said.contains(&&citation.artifact_id))
+        {
+            said.push(&citation.artifact_id);
+            warnings.push(left_out.to_owned());
+        }
+    }
     if cited.is_empty() && (!ledger.items().is_empty() || ledger.has_cards()) && !says_insufficient {
         markdown = format!("{}\n\n{UNTIED}", markdown.trim_end());
     }
