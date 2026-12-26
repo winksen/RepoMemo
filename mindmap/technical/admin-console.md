@@ -113,6 +113,7 @@ flowchart LR
 | `backup delete <backup>` | **yes** | `DELETE /v1/system/backups/{name}` |
 | `workspace list` | no | the workspaces of the server with their file and memory card counts (system administrators) |
 | `workspace storage [--workspace w]` | no | V0.12.200: what each workspace stores against its allowance, or the 20 largest files of one |
+| `workspace partial <workspace>` | no | V0.14.16: the files read only in part, with what was left out and why |
 | `workspace archive <workspace> on\|off` | **yes** | `PUT /v1/workspaces/{id}/archived` |
 | `workspace export <workspace>` | **yes** | writes the workspace's archive to `exports/` in the data folder |
 | `workspace import <file> --organization o [--name n]` | **yes** | makes a workspace from an archive in `exports/`; the dry run reads and checks the whole archive |

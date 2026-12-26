@@ -81,6 +81,7 @@ const COMMANDS: &[CommandSpec] = &[
     CommandSpec { name: "mail test", usage: "mail test <address> --yes", summary: "Queues a test message to an address; its result is on the outbox entry (mail status) (system administrators).", changes: true, arguments: 1, flags: &[] },
     CommandSpec { name: "workspace list", usage: "workspace list", summary: "Every workspace on the server with its id (system administrators).", changes: false, arguments: 0, flags: &[] },
     CommandSpec { name: "workspace storage", usage: "workspace storage [--workspace id-or-name]", summary: "What each workspace stores against its allowance, or one workspace's largest files (system administrators).", changes: false, arguments: 0, flags: &["workspace"] },
+    CommandSpec { name: "workspace partial", usage: "workspace partial <workspace>", summary: "The files of a workspace that were read only in part, with what was left out and why (system administrators). Files indexed before V0.14.16 say so once they are indexed again.", changes: false, arguments: 1, flags: &[] },
     CommandSpec { name: "workspace archive", usage: "workspace archive <workspace> on|off --yes", summary: "Makes a workspace read-only and keeps all of it, or opens it again (system administrators).", changes: true, arguments: 2, flags: &[] },
     CommandSpec { name: "workspace export", usage: "workspace export <workspace> --yes", summary: "Writes a workspace as an archive into the exports folder of the data folder (system administrators).", changes: true, arguments: 1, flags: &[] },
     CommandSpec { name: "workspace import", usage: "workspace import <file> --organization id-or-name [--name name] --yes", summary: "Makes a workspace from an archive in the exports folder. Without --yes the archive is read and checked (system administrators).", changes: true, arguments: 1, flags: &["organization", "name"] },
@@ -1607,6 +1608,22 @@ async fn execute(
                 summary,
                 View::Table { columns: &["id", "name", "files", "repository_copies", "used"] },
                 rows.into_iter().map(|(_, row)| row).collect(),
+            ))
+        }
+
+        "workspace partial" => {
+            super::require_full_system_admin(subject)?;
+            let workspace = find_workspace(state, &arguments[0]).await?;
+            let files = state.storage.partly_read_files(&workspace.id).await.map_err(map_storage_error)?;
+            let rows = files
+                .into_iter()
+                .map(|(id, path, left_out)| json!({ "id": id, "file": path, "not_read": left_out.join(" ") }))
+                .collect::<Vec<_>>();
+            Ok(answer(
+                spec,
+                format!("{} file(s) of {} were read in part.", rows.len(), workspace.name),
+                View::Table { columns: &["file", "not_read"] },
+                Value::Array(rows),
             ))
         }
 

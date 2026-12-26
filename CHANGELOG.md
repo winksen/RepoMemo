@@ -2,6 +2,19 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.16 (2026-12-26)
+
+What was read of each file
+
+### Added
+- Indexing a document records how many pages, slides, sheets, rows and characters were read, and what was left out and why: rows after the 50,000th, sheets after the 50th, text after its first 3,145,728 characters, pages without text, sheets that could not be opened, mail attachments. A file read in part says so on its page. Files indexed before this version say so once they are indexed again.
+- `workspace partial <workspace>` in the admin console lists the files read in part.
+
+### Checks
+- Clippy passes on the crates that changed; the tests of `repomemo-api`, its extraction tests with the new one, and the client's type check pass.
+- The storage test ran on SQLite and PostgreSQL 15.
+- **Not run**: the tests of the server, ingestion and web client; the page was not looked at in a browser.
+
 ## V0.14.15 (2026-12-26)
 
 CAIRN searches with filters

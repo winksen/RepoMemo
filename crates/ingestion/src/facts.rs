@@ -131,6 +131,7 @@ fn pdf_facts(bytes: &[u8]) -> Option<DocumentFacts> {
             author: text(b"Author").as_deref().and_then(clean),
             created: text(b"CreationDate").as_deref().and_then(pdf_day),
             modified: text(b"ModDate").as_deref().and_then(pdf_day),
+            ..Default::default()
         })
     })
     .ok()
@@ -171,6 +172,7 @@ fn mail_facts(path: &Path, bytes: &[u8]) -> Option<DocumentFacts> {
         author: mail.from.as_deref().and_then(clean),
         created: mail.date.as_deref().and_then(day),
         modified: None,
+        ..Default::default()
     })
 }
 

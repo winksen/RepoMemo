@@ -15,7 +15,7 @@ use std::sync::Mutex;
 use anyhow::{bail, Context, Result};
 use quick_xml::events::{BytesStart, Event};
 use quick_xml::Reader;
-use repomemo_domain::{DocumentPreview, EmailAttachmentInfo, SheetPreview, SlidePreview};
+use repomemo_domain::{DocumentPreview, DocumentReading, EmailAttachmentInfo, SheetPreview, SlidePreview};
 
 use super::budget::within_budget;
 use super::reader::{read_in_process, RequestKind};
@@ -114,6 +114,11 @@ pub fn document_extensions() -> &'static [&'static str] {
 /// file types. A document with no readable text (for example a scanned PDF)
 /// yields an empty string rather than an error.
 pub fn extract_document_text(path: &Path, bytes: &[u8]) -> Result<Option<String>> {
+    Ok(read_document(path, bytes)?.map(|(text, _)| text))
+}
+
+/// The text of [`extract_document_text`], with how much of the file it is (V0.14.16).
+pub fn read_document(path: &Path, bytes: &[u8]) -> Result<Option<(String, DocumentReading)>> {
     if document_kind(path).is_none() {
         return Ok(None);
     }
@@ -121,8 +126,7 @@ pub fn extract_document_text(path: &Path, bytes: &[u8]) -> Result<Option<String>
     note_reading(&name);
     if let Some(answer) = read_in_process(RequestKind::Text, "document reader", &name, bytes) {
         let answer = answer?;
-        return serde_json::from_slice::<Option<String>>(&answer)
-            .context("The document reader gave an answer that could not be read.");
+        return serde_json::from_slice(&answer).context("The document reader gave an answer that could not be read.");
     }
     let (path, bytes) = (path.to_path_buf(), bytes.to_vec());
     within_budget("document reader", move || read_document_text(&path, &bytes))
@@ -135,7 +139,7 @@ fn file_name(path: &Path) -> String {
         .unwrap_or_default()
 }
 
-/// The reader process's side of [`extract_document_text`]: the text, as JSON.
+/// The reader process's side of [`read_document`]: the text and how much of the file it is, as JSON.
 pub(crate) fn serve_text(path: &Path, bytes: &[u8]) -> Result<Vec<u8>> {
     Ok(serde_json::to_vec(&read_document_text(path, bytes)?)?)
 }
@@ -145,22 +149,70 @@ pub(crate) fn serve_preview(path: &Path, bytes: &[u8]) -> Result<Vec<u8>> {
     Ok(serde_json::to_vec(&read_document_preview(path, bytes))?)
 }
 
-fn read_document_text(path: &Path, bytes: &[u8]) -> Result<Option<String>> {
+fn read_document_text(path: &Path, bytes: &[u8]) -> Result<Option<(String, DocumentReading)>> {
     let Some(kind) = document_kind(path) else {
         return Ok(None);
     };
+    let mut reading = DocumentReading::default();
+    let left_out = &mut reading.left_out;
     let text = match kind {
-        DocumentKind::Word => return extract_word_outline(path, bytes),
-        DocumentKind::Excel => sheets_to_text(&read_sheets(path, bytes)?),
-        DocumentKind::PowerPoint => match extension(path).as_deref() {
-            Some("ppt") => legacy_ppt_text(bytes)?,
-            _ => slides_to_text(&read_slides(bytes)?),
+        DocumentKind::Word => match extract_word_outline(path, bytes)? {
+            Some(text) => text,
+            None => return Ok(None),
         },
-        DocumentKind::Pdf => pdf_text(bytes)?,
+        DocumentKind::Excel => {
+            let sheets = read_sheets(path, bytes, left_out)?;
+            reading.sheets = Some(sheets.len() as i64);
+            let filled = |sheet: &ParsedSheet| sheet.rows.iter().filter(|row| holds_something(row)).count() as i64;
+            reading.rows = Some(sheets.iter().map(filled).sum());
+            sheets_to_text(&sheets)
+        }
+        DocumentKind::PowerPoint => match extension(path).as_deref() {
+            Some("ppt") => legacy_ppt_text(bytes, left_out)?,
+            _ => {
+                let slides = read_slides(bytes, left_out)?;
+                reading.slides = Some(slides.len() as i64);
+                slides_to_text(&slides)
+            }
+        },
+        DocumentKind::Pdf => {
+            let (text, pages) = pdf_text(bytes, left_out)?;
+            reading.pages = pages;
+            text
+        }
         DocumentKind::OneNote => onenote_text(bytes),
-        DocumentKind::Email => email_to_text(&read_email(path, bytes)?),
+        DocumentKind::Email => {
+            let email = read_email(path, bytes)?;
+            if !email.attachments.is_empty() {
+                let names: Vec<&str> = email
+                    .attachments
+                    .iter()
+                    .take(5)
+                    .map(|file| file.name.as_str())
+                    .collect();
+                let more = email.attachments.len() - names.len();
+                left_out.push(format!(
+                    "The attachments are not read: {}{}.",
+                    names.join(", "),
+                    if more > 0 {
+                        format!(" and {more} more")
+                    } else {
+                        String::new()
+                    }
+                ));
+            }
+            email_to_text(&email)
+        }
     };
-    Ok(Some(cap_chars(text, MAX_INDEX_CHARS)))
+    let (text, cut) = truncate_chars(&text, MAX_INDEX_CHARS);
+    if cut {
+        reading.left_out.push(format!(
+            "The text after its first {} characters was not read.",
+            grouped(MAX_INDEX_CHARS)
+        ));
+    }
+    reading.characters = text.chars().count() as i64;
+    Ok(Some((text, reading)))
 }
 
 /// A preview for the reader. Never fails: a file that cannot be read yields
@@ -194,7 +246,7 @@ fn read_document_preview(path: &Path, bytes: &[u8]) -> DocumentPreview {
             Ok(text_preview(text, false))
         }
         DocumentKind::Excel => {
-            let sheets = read_sheets(path, bytes)?;
+            let sheets = read_sheets(path, bytes, &mut Vec::new())?;
             let total_sheets = sheets.len();
             Ok(DocumentPreview::Sheets {
                 sheets: sheets.into_iter().take(PREVIEW_SHEETS).map(sheet_preview).collect(),
@@ -203,9 +255,9 @@ fn read_document_preview(path: &Path, bytes: &[u8]) -> DocumentPreview {
         }
         DocumentKind::PowerPoint => {
             if extension(path).as_deref() == Some("ppt") {
-                return Ok(text_preview(legacy_ppt_text(bytes)?, true));
+                return Ok(text_preview(legacy_ppt_text(bytes, &mut Vec::new())?, true));
             }
-            let slides = read_slides(bytes)?;
+            let slides = read_slides(bytes, &mut Vec::new())?;
             let total_slides = slides.len();
             Ok(DocumentPreview::Slides {
                 slides: slides.into_iter().take(PREVIEW_SLIDES).collect(),
@@ -261,10 +313,6 @@ fn truncate_chars(value: &str, limit: usize) -> (String, bool) {
     (value.chars().take(limit).collect(), true)
 }
 
-fn cap_chars(value: String, limit: usize) -> String {
-    truncate_chars(&value, limit).0
-}
-
 // ---------------------------------------------------------------------------
 // XML helpers
 // ---------------------------------------------------------------------------
@@ -311,20 +359,72 @@ struct ParsedSheet {
     rows: Vec<Vec<String>>,
 }
 
-fn read_sheets(path: &Path, bytes: &[u8]) -> Result<Vec<ParsedSheet>> {
-    match extension(path).as_deref() {
-        Some("xls") => read_legacy_xls(bytes),
-        _ => read_xlsx(bytes),
+/// `50000` as `50,000`.
+fn grouped(number: usize) -> String {
+    let digits = number.to_string();
+    let mut text = String::new();
+    for (at, digit) in digits.chars().enumerate() {
+        if at > 0 && (digits.len() - at).is_multiple_of(3) {
+            text.push(',');
+        }
+        text.push(digit);
+    }
+    text
+}
+
+fn holds_something(row: &[String]) -> bool {
+    row.iter().any(|cell| !cell.trim().is_empty())
+}
+
+/// Says what of a sheet of `rows` by `columns` is past the limits, and how many cells were shortened.
+fn note_cut_sheet(left_out: &mut Vec<String>, name: &str, rows: usize, columns: usize, shortened: usize) {
+    if rows > MAX_SHEET_ROWS {
+        left_out.push(format!(
+            "Sheet {name}: rows after the first {} of {} were not read.",
+            grouped(MAX_SHEET_ROWS),
+            grouped(rows)
+        ));
+    }
+    if columns > MAX_SHEET_COLUMNS {
+        left_out.push(format!(
+            "Sheet {name}: columns after the first {MAX_SHEET_COLUMNS} of {} were not read.",
+            grouped(columns)
+        ));
+    }
+    if shortened > 0 {
+        left_out.push(format!(
+            "Sheet {name}: long cells were read up to {} characters ({} cut).",
+            grouped(MAX_CELL_CHARS),
+            grouped(shortened)
+        ));
     }
 }
 
-fn read_legacy_xls(bytes: &[u8]) -> Result<Vec<ParsedSheet>> {
+fn note_cut_workbook(left_out: &mut Vec<String>, sheets: usize) {
+    if sheets > MAX_SHEETS {
+        left_out.push(format!(
+            "Sheets after the first {MAX_SHEETS} of {sheets} were not read."
+        ));
+    }
+}
+
+fn read_sheets(path: &Path, bytes: &[u8], left_out: &mut Vec<String>) -> Result<Vec<ParsedSheet>> {
+    match extension(path).as_deref() {
+        Some("xls") => read_legacy_xls(bytes, left_out),
+        _ => read_xlsx(bytes, left_out),
+    }
+}
+
+fn read_legacy_xls(bytes: &[u8], left_out: &mut Vec<String>) -> Result<Vec<ParsedSheet>> {
     use calamine::{Data, Reader as _, Xls};
     let mut workbook: Xls<_> =
         calamine::open_workbook_from_rs(Cursor::new(bytes)).context("could not read the legacy Excel workbook")?;
     let mut sheets = Vec::new();
-    for (name, range) in workbook.worksheets().into_iter().take(MAX_SHEETS) {
+    let worksheets = workbook.worksheets();
+    note_cut_workbook(left_out, worksheets.len());
+    for (name, range) in worksheets.into_iter().take(MAX_SHEETS) {
         let mut rows = Vec::new();
+        let mut shortened = 0;
         for row in range.rows().take(MAX_SHEET_ROWS) {
             rows.push(
                 row.iter()
@@ -332,18 +432,23 @@ fn read_legacy_xls(bytes: &[u8]) -> Result<Vec<ParsedSheet>> {
                     .map(|cell| match cell {
                         Data::Empty => String::new(),
                         Data::DateTime(value) => excel_serial_text(value.as_f64()),
-                        other => clip(other.to_string(), MAX_CELL_CHARS),
+                        other => {
+                            let (text, cut) = truncate_chars(&other.to_string(), MAX_CELL_CHARS);
+                            shortened += usize::from(cut);
+                            text
+                        }
                     })
                     .collect::<Vec<_>>(),
             );
         }
+        note_cut_sheet(left_out, &name, range.height(), range.width(), shortened);
         trim_trailing_empty_rows(&mut rows);
         sheets.push(ParsedSheet { name, rows });
     }
     Ok(sheets)
 }
 
-fn read_xlsx(bytes: &[u8]) -> Result<Vec<ParsedSheet>> {
+fn read_xlsx(bytes: &[u8], left_out: &mut Vec<String>) -> Result<Vec<ParsedSheet>> {
     let workbook = read_zip_member(bytes, "xl/workbook.xml").context("this does not look like an Excel workbook")?;
     let relationships = read_zip_member(bytes, "xl/_rels/workbook.xml.rels")?;
     let declared = workbook_sheets(&workbook)?;
@@ -357,18 +462,26 @@ fn read_xlsx(bytes: &[u8]) -> Result<Vec<ParsedSheet>> {
         .unwrap_or_default();
 
     let mut sheets = Vec::new();
+    note_cut_workbook(left_out, declared.len());
     for (name, relationship) in declared.into_iter().take(MAX_SHEETS) {
         let Some(target) = targets.get(&relationship) else {
+            left_out.push(format!("Sheet {name} was not found in the file."));
             continue;
         };
         let member = match target.strip_prefix('/') {
             Some(absolute) => absolute.to_owned(),
             None => format!("xl/{target}"),
         };
-        let Ok(xml) = read_zip_member(bytes, &member) else {
-            continue;
+        let xml = match read_zip_member(bytes, &member) {
+            Ok(xml) => xml,
+            Err(error) => {
+                left_out.push(format!("Sheet {name} was not read: {error:#}."));
+                continue;
+            }
         };
-        let rows = parse_sheet_rows(&xml, &shared, &date_styles)?;
+        let parsed = parse_sheet_rows(&xml, &shared, &date_styles)?;
+        note_cut_sheet(left_out, &name, parsed.height, parsed.width, parsed.shortened);
+        let rows = parsed.rows;
         sheets.push(ParsedSheet { name, rows });
     }
     if sheets.is_empty() {
@@ -439,7 +552,8 @@ fn shared_strings(xml: &[u8]) -> Result<Vec<String>> {
             Ok(Event::End(event)) => match local(event.name().as_ref()) {
                 "si" => {
                     in_item = false;
-                    strings.push(clip(std::mem::take(&mut current), MAX_CELL_CHARS));
+                    // One more than a cell keeps, so that a cell it is in is known to be cut.
+                    strings.push(clip(std::mem::take(&mut current), MAX_CELL_CHARS + 1));
                 }
                 "rPh" => in_phonetic = false,
                 "t" => in_text = false,
@@ -528,10 +642,20 @@ fn column_index(reference: &str) -> Option<usize> {
     Some(index - 1)
 }
 
-fn parse_sheet_rows(xml: &[u8], shared: &[String], date_styles: &[bool]) -> Result<Vec<Vec<String>>> {
+/// A sheet's rows within the limits, with how far the sheet goes and how many of its cells were shortened.
+#[derive(Default)]
+struct SheetRows {
+    rows: Vec<Vec<String>>,
+    height: usize,
+    width: usize,
+    shortened: usize,
+}
+
+fn parse_sheet_rows(xml: &[u8], shared: &[String], date_styles: &[bool]) -> Result<SheetRows> {
     let mut reader = xml_reader(xml);
     let mut buffer = Vec::new();
     let mut rows: Vec<Vec<String>> = Vec::new();
+    let (mut height, mut width, mut shortened) = (0, 0, 0);
     let mut row_index = 0_usize;
     let mut next_column = 0_usize;
 
@@ -574,6 +698,10 @@ fn parse_sheet_rows(xml: &[u8], shared: &[String], date_styles: &[bool]) -> Resu
                 "c" => {
                     in_cell = false;
                     next_column = cell_column + 1;
+                    if !value.trim().is_empty() {
+                        height = height.max(row_index + 1);
+                        width = width.max(cell_column + 1);
+                    }
                     if row_index >= MAX_SHEET_ROWS || cell_column >= MAX_SHEET_COLUMNS {
                         buffer.clear();
                         continue;
@@ -595,7 +723,9 @@ fn parse_sheet_rows(xml: &[u8], shared: &[String], date_styles: &[bool]) -> Resu
                     if row.len() <= cell_column {
                         row.resize(cell_column + 1, String::new());
                     }
-                    row[cell_column] = clip(text, MAX_CELL_CHARS);
+                    let (text, cut) = truncate_chars(&text, MAX_CELL_CHARS);
+                    shortened += usize::from(cut);
+                    row[cell_column] = text;
                 }
                 _ => {}
             },
@@ -606,7 +736,12 @@ fn parse_sheet_rows(xml: &[u8], shared: &[String], date_styles: &[bool]) -> Resu
         buffer.clear();
     }
     trim_trailing_empty_rows(&mut rows);
-    Ok(rows)
+    Ok(SheetRows {
+        rows,
+        height,
+        width,
+        shortened,
+    })
 }
 
 fn render_cell(cell_type: &str, value: &str, shared: &[String], is_date: bool) -> String {
@@ -725,10 +860,7 @@ fn sheets_to_text(sheets: &[ParsedSheet]) -> String {
     for sheet in sheets {
         text.push_str(&format!("Sheet: {}\n", one_line_cell(&sheet.name)));
         let narrow = sheet.rows.iter().all(|row| row.len() <= NAMED_COLUMNS);
-        let mut filled = sheet
-            .rows
-            .iter()
-            .filter(|row| row.iter().any(|cell| !cell.trim().is_empty()));
+        let mut filled = sheet.rows.iter().filter(|row| holds_something(row));
         if let Some(header) = filled.next() {
             text.push_str(&row_to_text(header, &[]));
             text.push('\n');
@@ -736,13 +868,14 @@ fn sheets_to_text(sheets: &[ParsedSheet]) -> String {
             for row in filled {
                 text.push_str(&row_to_text(row, names));
                 text.push('\n');
-                if text.len() > MAX_INDEX_CHARS {
+                // The caller cuts the text; four bytes hold the widest character.
+                if text.len() > MAX_INDEX_CHARS * 4 {
                     break;
                 }
             }
         }
         text.push('\n');
-        if text.len() > MAX_INDEX_CHARS {
+        if text.len() > MAX_INDEX_CHARS * 4 {
             break;
         }
     }
@@ -778,7 +911,7 @@ fn one_line_cell(cell: &str) -> String {
 // PowerPoint
 // ---------------------------------------------------------------------------
 
-fn read_slides(bytes: &[u8]) -> Result<Vec<SlidePreview>> {
+fn read_slides(bytes: &[u8], left_out: &mut Vec<String>) -> Result<Vec<SlidePreview>> {
     let mut numbered = zip_entry_names(bytes)?
         .into_iter()
         .filter_map(|name| {
@@ -794,6 +927,12 @@ fn read_slides(bytes: &[u8]) -> Result<Vec<SlidePreview>> {
         bail!("This does not look like a PowerPoint presentation.");
     }
     numbered.sort();
+    if numbered.len() > MAX_SLIDES {
+        left_out.push(format!(
+            "Slides after the first {MAX_SLIDES} of {} were not read.",
+            numbered.len()
+        ));
+    }
     numbered.truncate(MAX_SLIDES);
 
     let mut slides = Vec::new();
@@ -903,7 +1042,7 @@ fn slides_to_text(slides: &[SlidePreview]) -> String {
 
 /// Legacy .ppt: text lives in TextCharsAtom (UTF-16) and TextBytesAtom
 /// (Latin-1) records of the "PowerPoint Document" stream.
-fn legacy_ppt_text(bytes: &[u8]) -> Result<String> {
+fn legacy_ppt_text(bytes: &[u8], left_out: &mut Vec<String>) -> Result<String> {
     let mut compound = cfb::CompoundFile::open(Cursor::new(bytes))
         .context("legacy .ppt files must use the Microsoft Compound File format")?;
     let stream = compound
@@ -911,6 +1050,9 @@ fn legacy_ppt_text(bytes: &[u8]) -> Result<String> {
         .context("legacy .ppt is missing its PowerPoint Document stream")?;
     let mut data = Vec::new();
     stream.take(MAX_STREAM_BYTES).read_to_end(&mut data)?;
+    if data.len() as u64 == MAX_STREAM_BYTES {
+        left_out.push("The presentation was read up to its first 8 MB.".to_owned());
+    }
 
     let mut text = String::new();
     let mut offset = 0;
@@ -980,22 +1122,48 @@ fn pages_to_text(pages: &[String]) -> String {
         .join("\n\u{c}\n")
 }
 
-fn pdf_text(bytes: &[u8]) -> Result<String> {
+/// A PDF's text and how many pages it has.
+fn pdf_text(bytes: &[u8], left_out: &mut Vec<String>) -> Result<(String, Option<i64>)> {
     let outcome = std::panic::catch_unwind(|| pdf_extract::extract_text_from_mem_by_pages(bytes));
     match outcome {
-        Ok(Ok(pages)) => Ok(pages_to_text(&pages)),
+        Ok(Ok(pages)) => {
+            note_pages_without_text(&pages, left_out);
+            Ok((pages_to_text(&pages), Some(pages.len() as i64)))
+        }
         Ok(Err(error)) => {
             // Scanned or encrypted PDFs have no extractable text: keep them
             // stored and viewable instead of failing indexing forever.
-            let _ = error;
             if bytes.starts_with(b"%PDF") {
-                Ok(String::new())
+                left_out.push(format!("The PDF's text could not be read: {error}."));
+                Ok((String::new(), None))
             } else {
                 bail!("This file is not a valid PDF.")
             }
         }
-        Err(_) => Ok(String::new()),
+        Err(_) => {
+            left_out.push("The PDF's text could not be read.".to_owned());
+            Ok((String::new(), None))
+        }
     }
+}
+
+fn note_pages_without_text(pages: &[String], left_out: &mut Vec<String>) {
+    let empty: Vec<String> = (1..)
+        .zip(pages)
+        .filter(|(_, page)| page.trim().is_empty())
+        .map(|(number, _): (usize, _)| number.to_string())
+        .collect();
+    if empty.is_empty() {
+        return;
+    }
+    let named = empty.iter().take(10).cloned().collect::<Vec<_>>().join(", ");
+    left_out.push(format!(
+        "{} of {} pages hold no text that can be read, as in a scan: {}{named}{}.",
+        empty.len(),
+        pages.len(),
+        if empty.len() == 1 { "page " } else { "pages " },
+        if empty.len() > 10 { " and others" } else { "" }
+    ));
 }
 
 fn pdf_page_count(bytes: &[u8]) -> Option<usize> {
@@ -1398,7 +1566,7 @@ mod tests {
 
     #[test]
     fn reads_xlsx_cells_dates_and_entities() {
-        let sheets = read_xlsx(&sample_xlsx()).unwrap();
+        let sheets = read_xlsx(&sample_xlsx(), &mut Vec::new()).unwrap();
         assert_eq!(sheets.len(), 1);
         assert_eq!(sheets[0].name, "Budget");
         assert_eq!(sheets[0].rows[0], vec!["Item", "Due"]);
@@ -1428,7 +1596,7 @@ mod tests {
             ("ppt/slides/slide1.xml", slide),
             ("ppt/notesSlides/notesSlide1.xml", notes),
         ]);
-        let slides = read_slides(&bytes).unwrap();
+        let slides = read_slides(&bytes, &mut Vec::new()).unwrap();
         assert_eq!(slides.len(), 1);
         assert_eq!(slides[0].title.as_deref(), Some("Quarterly plan"));
         assert_eq!(slides[0].text, vec!["Ship the pilot"]);

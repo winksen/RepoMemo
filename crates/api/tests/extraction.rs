@@ -5,7 +5,7 @@
 mod made_files;
 
 use made_files::{pdf, stored_zip};
-use repomemo_ingestion::extract_document_text;
+use repomemo_ingestion::{extract_document_text, read_document};
 use std::path::Path;
 
 /// An archive of these parts.
@@ -158,4 +158,71 @@ fn a_hard_file_of_each_format_gives_the_text_it_always_gave() {
         }
     }
     assert!(changed.is_empty(), "{}", changed.join("\n"));
+}
+
+/// V0.14.16: a file cut at a limit says where, and one read whole says how much it holds.
+#[test]
+fn a_reading_says_how_much_was_read_and_what_was_left_out() {
+    let workbook = |sheets: usize, rows: &str| {
+        let names: String = (1..=sheets)
+            .map(|n| format!("<sheet name=\"S{n}\" sheetId=\"{n}\" r:id=\"r\"/>"))
+            .collect();
+        made_files::stored_zip(&[
+            (
+                "xl/workbook.xml".to_owned(),
+                format!("<workbook><sheets>{names}</sheets></workbook>"),
+            ),
+            (
+                "xl/_rels/workbook.xml.rels".to_owned(),
+                "<Relationships><Relationship Id=\"r\" Target=\"worksheets/sheet1.xml\"/></Relationships>".to_owned(),
+            ),
+            (
+                "xl/worksheets/sheet1.xml".to_owned(),
+                format!("<worksheet><sheetData>{rows}</sheetData></worksheet>"),
+            ),
+        ])
+    };
+    let read = |name: &str, bytes: &[u8]| read_document(Path::new(name), bytes).unwrap().unwrap().1;
+    let small = "<row r=\"1\"><c r=\"A1\"><v>7</v></c></row>";
+
+    let whole = read("small.xlsx", &workbook(1, small));
+    assert_eq!((whole.sheets, whole.rows, whole.left_out.len()), (Some(1), Some(1), 0));
+    assert_eq!(
+        read("many.xlsx", &workbook(51, small)).left_out,
+        ["Sheets after the first 50 of 51 were not read."]
+    );
+
+    let long = "x".repeat(2_001);
+    let cut = format!(
+        "<row r=\"1\"><c r=\"A1\" t=\"str\"><v>{long}</v></c><c r=\"IX1\"><v>7</v></c></row><row r=\"50001\"><c r=\"A50001\"><v>9</v></c></row>"
+    );
+    assert_eq!(
+        read("cut.xlsx", &workbook(1, &cut)).left_out,
+        [
+            "Sheet S1: rows after the first 50,000 of 50,001 were not read.",
+            "Sheet S1: columns after the first 256 of 258 were not read.",
+            "Sheet S1: long cells were read up to 2,000 characters (1 cut).",
+        ]
+    );
+    let rows: String = (1..=1_700)
+        .map(|n| {
+            format!(
+                "<row r=\"{n}\"><c r=\"A{n}\" t=\"str\"><v>{0}</v></c></row>",
+                "y".repeat(1_900)
+            )
+        })
+        .collect();
+    let capped = read("long.xlsx", &workbook(1, &rows));
+    assert_eq!(capped.characters, 3_145_728);
+    assert_eq!(
+        capped.left_out,
+        ["The text after its first 3,145,728 characters was not read."]
+    );
+
+    let scan = read("scan.pdf", &made_files::pdf(&["Signed in Lyon", ""]));
+    assert_eq!(scan.pages, Some(2));
+    assert_eq!(
+        scan.left_out,
+        ["1 of 2 pages hold no text that can be read, as in a scan: page 2."]
+    );
 }

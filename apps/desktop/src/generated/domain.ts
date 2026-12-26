@@ -1197,6 +1197,20 @@ export interface DocumentFacts {
   created: string | null;
   /** `YYYY-MM-DD`. */
   modified: string | null;
+  /** What RepoMemo read of the file when it indexed it (V0.14.16). */
+  reading: DocumentReading | null;
+}
+
+/** How much of a document was read (V0.14.16). */
+export interface DocumentReading {
+  pages: number | null;
+  slides: number | null;
+  sheets: number | null;
+  /** The rows of every sheet that hold something. */
+  rows: number | null;
+  characters: number;
+  /** What was not read, one plain sentence each, with the reason; empty when all of it was. */
+  left_out: string[];
 }
 
 /** What kind of document a file is, and how it got it (V0.11.282). */

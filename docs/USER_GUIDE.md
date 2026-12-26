@@ -177,6 +177,7 @@ Open a file. Its header shows one of three states:
 | **Indexing…** | The text is being read and split into passages | Wait; progress also shows on the Overview and arrives live |
 | **Indexed** | It is searchable by keyword, and by meaning if an embedding provider is set up | Search for a word from the file |
 | **Not indexed** | Indexing failed or stalled; the reason is shown on hover | Re-upload a clean copy, or ask an admin to look at *Jobs*; health checks list the file |
+| **Read in part** | The file is searchable, but a limit or a page without text kept some of it out; its page says what | Split a very large workbook, or give a scan a text layer, and upload it again |
 
 The **Map** shows the same states for the whole workspace: how many files are stored, indexed, split into passages and searchable by meaning.
 

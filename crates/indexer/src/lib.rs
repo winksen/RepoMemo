@@ -1,6 +1,6 @@
 use anyhow::Result;
 use repomemo_domain::{ArtifactSummary, ArtifactType, Chunk, Symbol, SymbolKind};
-use repomemo_ingestion::extract_document_text;
+use repomemo_ingestion::read_document;
 use serde_json::json;
 use sha2::{Digest, Sha256};
 use tree_sitter::{Language, Node, Parser, Tree};
@@ -34,6 +34,8 @@ pub struct IndexArtifactOutput {
     pub chunks: Vec<Chunk>,
     pub symbols: Vec<Symbol>,
     pub warnings: Vec<String>,
+    /// How much of a document was read (V0.14.16); nothing for other files.
+    pub reading: Option<repomemo_domain::DocumentReading>,
 }
 
 #[derive(Debug, Clone)]
@@ -61,8 +63,10 @@ pub fn index_artifact(summary: &ArtifactSummary, bytes: &[u8]) -> Result<IndexAr
     }
 
     let mut warnings = Vec::new();
-    let text = match extract_document_text(std::path::Path::new(&summary.path), bytes)? {
-        Some(text) => {
+    let mut reading = None;
+    let text = match read_document(std::path::Path::new(&summary.path), bytes)? {
+        Some((text, read)) => {
+            reading = Some(read);
             warnings.push("Document text was extracted locally for indexing.".to_owned());
             text
         }
@@ -82,6 +86,7 @@ pub fn index_artifact(summary: &ArtifactSummary, bytes: &[u8]) -> Result<IndexAr
             chunks: Vec::new(),
             symbols: Vec::new(),
             warnings,
+            reading,
         });
     }
 
@@ -139,6 +144,7 @@ pub fn index_artifact(summary: &ArtifactSummary, bytes: &[u8]) -> Result<IndexAr
         chunks,
         symbols,
         warnings,
+        reading,
     })
 }
 
@@ -176,6 +182,7 @@ pub fn index_image_metadata(summary: &ArtifactSummary) -> IndexArtifactOutput {
         chunks: vec![chunk],
         symbols: Vec::new(),
         warnings: Vec::new(),
+        reading: None,
     }
 }
 
@@ -186,6 +193,7 @@ pub fn index_image_description(summary: &ArtifactSummary, description: &str) -> 
             chunks: Vec::new(),
             symbols: Vec::new(),
             warnings: vec!["The vision provider returned no usable image description.".to_owned()],
+            reading: None,
         };
     }
 
@@ -214,6 +222,7 @@ pub fn index_image_description(summary: &ArtifactSummary, description: &str) -> 
         chunks: vec![chunk],
         symbols: Vec::new(),
         warnings: Vec::new(),
+        reading: None,
     }
 }
 
@@ -235,6 +244,7 @@ pub fn index_scan(summary: &ArtifactSummary, text: &str) -> IndexArtifactOutput 
         chunks,
         symbols: Vec::new(),
         warnings: Vec::new(),
+        reading: None,
     }
 }
 

@@ -290,6 +290,7 @@ export type ArtifactLifecycleStatus = "active" | "needs_review" | "verified" | "
 
 export type ArtifactKind = Generated.ArtifactKind;
 export type DocumentFacts = Generated.DocumentFacts;
+export type DocumentReading = Generated.DocumentReading;
 
 export type ArtifactLifecycle = Refine<Generated.ArtifactLifecycle, {
   status: ArtifactLifecycleStatus;

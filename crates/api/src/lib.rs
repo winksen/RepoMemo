@@ -1732,7 +1732,7 @@ impl RepoMemoCore {
     async fn index_artifact_inner(&self, summary: &ArtifactSummary) -> Result<ArtifactIndexResult> {
         let bytes = self.storage.read_artifact_blob(&summary.id).await?;
         let kind = repomemo_ingestion::kind_from_rules(&summary.path, &summary.title, std::str::from_utf8(&bytes).ok());
-        let facts = facts_off_thread(&summary.path, bytes.clone()).await;
+        let mut facts = facts_off_thread(&summary.path, bytes.clone()).await;
         let text = holds_links(summary).then(|| String::from_utf8_lossy(&bytes).into_owned());
         let (output, stage) = if matches!(summary.artifact_type, ArtifactType::Image) {
             match self.vision_provider_for_file(summary).await? {
@@ -1774,6 +1774,9 @@ impl RepoMemoCore {
                 None => (output, "chunked_text".to_owned()),
             }
         };
+        if output.reading.is_some() {
+            facts.get_or_insert_default().reading = output.reading;
+        }
         self.storage
             .replace_artifact_index(&summary.id, output.chunks, output.symbols, INDEXER_VERSION)
             .await?;

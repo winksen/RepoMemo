@@ -1355,6 +1355,22 @@ pub struct DocumentFacts {
     pub created: Option<String>,
     /// `YYYY-MM-DD`.
     pub modified: Option<String>,
+    /// What RepoMemo read of the file when it indexed it (V0.14.16).
+    #[serde(default)]
+    pub reading: Option<DocumentReading>,
+}
+
+/// How much of a document was read (V0.14.16).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DocumentReading {
+    pub pages: Option<i64>,
+    pub slides: Option<i64>,
+    pub sheets: Option<i64>,
+    /// The rows of every sheet that hold something.
+    pub rows: Option<i64>,
+    pub characters: i64,
+    /// What was not read, one plain sentence each, with the reason; empty when all of it was.
+    pub left_out: Vec<String>,
 }
 
 /// What kind of document a file is, and how it got it (V0.11.282).

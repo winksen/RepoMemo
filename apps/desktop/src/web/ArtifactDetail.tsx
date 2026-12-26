@@ -8,7 +8,7 @@ import { CodeOwnersHint } from "../components/CodeOwnersHint";
 import { MentionTextarea } from "../components/MentionTextarea";
 import { ChatCircle as MessageCircle, Clock, Database, File as FileIcon, PencilSimple as Pencil, Rows, LockKey as Shield, Stack as Layers, Trash, UploadSimple as Upload } from "@phosphor-icons/react";
 import { uploadSharedArtifactVersion, createSharedArtifactComment, deleteSharedArtifact, deleteSharedArtifactComment, getSharedArtifact, getSharedArtifactLifecycle, indexSharedArtifact, listSharedArtifactChunks, waitForSharedJob, listSharedArtifactComments, listSharedArtifactLifecycleEvents, updateSharedArtifact, updateSharedArtifactComment, updateSharedArtifactLifecycle } from "../lib/sharedApi";
-import { type ArtifactComment, type ArtifactDetail, type ArtifactLifecycle, type ArtifactLifecycleEvent, type ArtifactLifecycleStatus, type ArtifactSummary, type Chunk, type DocumentFacts, type Organization, type SharedSession, type SharedWorkspace } from "../types";
+import { type ArtifactComment, type ArtifactDetail, type ArtifactLifecycle, type ArtifactLifecycleEvent, type ArtifactLifecycleStatus, type ArtifactSummary, type Chunk, type DocumentFacts, type DocumentReading, type Organization, type SharedSession, type SharedWorkspace } from "../types";
 import { Badge, type BadgeTone } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
 import { CopyButton } from "../components/ui/copy-button";
@@ -99,6 +99,7 @@ export function SharedArtifactDetail({
   });
   const [workspaceMembers, , membersQuery] = useMembers(accessToken, workspaceId, true);
   const [indexFailures] = useIndexFailures(accessToken, workspaceId);
+  const leftOut = (artifact?.metadata?.document as Partial<DocumentFacts> | undefined)?.reading?.left_out ?? [];
   const picker = useArtifactPicker(accessToken, workspaceId);
   const workspaceArtifactsQuery = picker.query;
   const pageQueries = [artifactQuery, commentsQuery, lifecycleQuery, lifecycleEventsQuery, membersQuery, workspaceArtifactsQuery];
@@ -312,6 +313,7 @@ export function SharedArtifactDetail({
       {tab === "preview" ? <>
       {isEditing ? <form className="shared-record-edit-form" onSubmit={saveArtifact}><Field label="Evidence title" required><Input onChange={(event) => setTitle(event.target.value)} value={title} /></Field><Button busy={isMutating} type="submit" variant="main">Save evidence</Button></form> : null}
       {artifact && indexFailures[artifactId] ? <section className="shared-record-panel"><h2>Indexing failed</h2><p>{indexFailures[artifactId].message}</p>{canWrite ? <RetryIndexButton accessToken={accessToken} artifactId={artifactId} onFinished={() => void load()} /> : <p className="shared-muted-copy">A workspace writer can retry this item.</p>}</section> : null}
+      {leftOut.length ? <section className="shared-record-panel"><h2>Read in part</h2><p>Search and CAIRN do not see the rest of this file.</p><ul>{leftOut.map((what) => <li key={what}>{what}</li>)}</ul></section> : null}
       {artifact?.summary.artifact_type === "pr" ? <PullReviewSummary metadata={artifact.metadata} /> : null}
       {artifact ? <ArtifactMentionsPanel accessToken={accessToken} artifactId={artifactId} onOpenArtifact={onOpenArtifact} /> : null}
       {artifact?.summary.artifact_type === "image" ? <section className="shared-record-panel"><h2>Image</h2><ImagePreview accessToken={accessToken} artifactId={artifact.summary.id} key={artifact.summary.id} title={artifact.summary.title} /><p className="shared-muted-copy">{imageSearchability(artifact.chunks).text}</p></section> : null}
@@ -329,16 +331,24 @@ export function SharedArtifactDetail({
   );
 }
 
+/** What was read of a document, such as "12 pages · 34,000 characters" (V0.14.16). */
+export function readingText(reading: DocumentReading): string {
+  const parts: [number | null, string][] = [[reading.pages, "page"], [reading.slides, "slide"], [reading.sheets, "sheet"], [reading.rows, "row"], [reading.characters, "character"]];
+  return parts.flatMap(([count, unit]) => count === null ? [] : [`${count.toLocaleString("en-US")} ${unit}${count === 1 ? "" : "s"}`]).join(" · ");
+}
+
 export function EvidenceProvenance({ artifact, lifecycle, kind }: { artifact: ArtifactDetail; lifecycle: ArtifactLifecycle | null; kind?: ReactNode }) {
   const { summary } = artifact;
   const sourceTime = artifact.source_synced_at;
   // What the file's own properties say (V0.11.283): its words, not RepoMemo's.
   const document = (artifact.metadata?.document ?? {}) as Partial<DocumentFacts>;
   const dated = document.modified ?? document.created;
+  const reading = document.reading;
   return <section aria-label="Evidence provenance" className="shared-record-panel shared-provenance-panel">
     <h2>Evidence provenance</h2>
     <dl className="shared-provenance-list">
       {kind}
+      {reading ? <div><dt>Read</dt><dd>{readingText(reading)}</dd></div> : null}
       {document.title ? <div><dt>Document title</dt><dd>{document.title}</dd></div> : null}
       {document.author ? <div><dt>Written by</dt><dd>{document.author}</dd></div> : null}
       {dated ? <div><dt>Document dated</dt><dd>{dated}</dd></div> : null}
