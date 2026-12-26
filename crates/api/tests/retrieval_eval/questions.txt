@@ -1,0 +1,130 @@
+The questions of the retrieval benchmark (V0.14.2). `== group`, then one question a line: the question | the file that answers it |
+words its passage holds. Another passage that answers as well, or that is needed too (multi-hop), follows after ` || `.
+== exact
+unpaid invoices reminded | invoice-questions.md | reminded after ten and twenty days
+recovery time objective | disaster-recovery.md | four hours
+liability limited twelve months of fees | supplier-contract-northwind.pdf | limited to twelve months of fees
+cooling of the server room | incident-2025-07.md | cooling of the server room
+trash for thirty days | cron-jobs.md | purge-trash
+sixty requests per minute | rate-limits.md | sixty requests per minute
+churn fell | all-hands-june.pptx | Churn fell
+merged cells | error-codes.md | E-1077
+Label printer | inventory.xlsx | Label printer
+sharing a calendar outside the team | kickoff-calendar-view.pptx | outside the team
+bicycles locked shed | parking.note | locked shed
+power feeds hall B | mail-northwind-maintenance.eml | power feeds of hall B
+contrast 4.5 to 1 | accessibility.md | 4.5 to 1
+gateway timeout large project export | MER-318.issue | gateway timeout
+notice is three months | employee-handbook.docx | Notice is three months
+== paraphrase
+how long do I have to report that I am ill | employee-handbook.docx | Tell your manager before ten
+can I do my job from another country | employee-handbook.docx | another country is limited to twenty days
+getting my money back after cancelling | refund-policy.md | fourteen days gets everything back
+who pays when the hosting company is down | supplier-contract-northwind.pdf | monthly fee is given back
+suspicious email what should I do | phishing.md | Forward it as an attachment
+new computer after how many years | employee-handbook.docx | replaced every four years
+reasons clients cancelled | churn-interviews.md | import from spreadsheets failed
+stop showing unfinished features | adr-014-feature-flags.md | behind a flag
+someone stole our data what now | data-breach-procedure.docx | calls the security officer
+how fast must phones load the page | mobile-performance.md | two and a half seconds
+biggest number of simultaneous users we can serve | load-test-results.md | moved the limit to 5,200
+password length | security-policy.md | fourteen characters
+reach the servers from home | vpn-setup.md | bastion host
+coffee machine etiquette | kitchen-rules.note | coffee pot
+rebate for paying two years in advance | sales-training.pptx | two years paid ahead
+== identifier
+ConnectionPool | connection_pool.rs | pub struct ConnectionPool
+backoff_delay | retry.rs | pub fn backoff_delay
+debounced value | useDebouncedValue.ts | useDebouncedValue
+useDebouncedValue | useDebouncedValue.ts | useDebouncedValue
+next invoice number | invoice_number.py | next_invoice_number
+HeaderMissingError | parse_csv_import.py | class HeaderMissingError
+removeExpiredSessions | SessionCleaner.java | removeExpiredSessions
+remove expired sessions | SessionCleaner.java | removeExpiredSessions
+VerifySignature | verify_signature.go | func VerifySignature
+MERIDIAN_POOL_SIZE | environment-variables.md | MERIDIAN_POOL_SIZE
+X-Meridian-Signature | webhooks.md | X-Meridian-Signature
+E-2210 | error-codes.md | E-2210
+SN-1C0A-4410 | inventory.xlsx | SN-1C0A-4410
+PL-884213-C | insurance-certificate.pdf | PL-884213-C
+RhoneSlowQueries | runbook-rhone.md | RhoneSlowQueries || rhone.yaml | RhoneSlowQueries
+== file name
+employee handbook | employee-handbook.docx | *
+lost badge | badge-lost.md | *
+price list 2026 | price-list-2026.xlsx | *
+customer list | customer-list.xlsx | *
+runbook moselle | runbook-moselle.md | *
+adr 11 | adr-011-queue.md | *
+insurance certificate | insurance-certificate.pdf | *
+sales training | sales-training.pptx | *
+formatCurrency | formatCurrency.ts | *
+load test results | load-test-results.md | *
+MER-355 | MER-355.issue | *
+search tips | search-tips.md | *
+translation workflow | translation-workflow.md | *
+garonne.yaml | garonne.yaml | *
+incident-2026-02 | incident-2026-02.md | *
+== french
+congés payés par an | politique-conges.md | vingt-sept jours
+conges payes | politique-conges.md | vingt-sept jours
+rassemblement incendie | procedure-incendie.docx | point de rassemblement
+exercices d'évacuation | procedure-incendie.docx | exercice d'évacuation
+remboursement déjeuner | note-de-frais.md | vingt-deux euros
+panne d'ascenseur | contrat-maintenance.pdf | sous quatre heures
+ascenseurs en panne | contrat-maintenance.pdf | sous quatre heures
+frais de port commande | reunion-fournisseurs.note | frais de port
+jours au bureau | teletravail.note | mardi et le jeudi
+décrocher le téléphone | guide-accueil-client.md | troisième sonnerie
+combien de jours de vacances | politique-conges.md | vingt-sept jours
+traiteur déjeuners | reunion-fournisseurs.note | même traiteur
+justificatifs de repas | note-de-frais.md | justificatif
+visite ascenseurs semaines | contrat-maintenance.pdf | six semaines
+absences longues deux mois avant | politique-conges.md | deux mois à l'avance
+== question
+How many days of paid leave does everyone have? | employee-handbook.docx | twenty-seven days of paid leave
+When does the nightly backup run? | backup-schedule.md | 02:00 UTC
+Which port does the Moselle service listen on? | svc-moselle.md | 7106 || moselle.yaml | 7106
+What does the Gold plan cost this year? | price-list-2026.xlsx | Gold
+Why did we choose PostgreSQL? | adr-007-database.md | document store
+Who approves a discount above fifteen percent? | sales-training.pptx | sales director
+How do I use the network Visitors as a guest? | wifi.note | Visitors
+What happens to an import when one row is refused? | import-guide.md | single row is refused
+Which team runs the Vienne service? | svc-vienne.md | Security
+What was decided about the Bronze plan? | meeting-2026-01-15.note | Bronze plan
+How much is the rent of the Quai des Brumes? | lease-quai-des-brumes.pdf | 14,200 euros
+When is the account suspended for an unpaid invoice? | invoice-questions.md | forty-five
+What should I check when webhooks do not match their signature? | error-codes.md | E-2210
+How often are fire drills held in the offices each year? | procedure-incendie.docx | deux fois par an
+Which laptop serial number does the design team have? | inventory.xlsx | SN-77F2-0091
+== multi-hop
+database replaced after the November incident | incident-2025-11.md | ADR 7 || adr-007-database.md | Decision
+pool size setting and the load it carries | load-test-results.md | pool from 20 to 60 || environment-variables.md | MERIDIAN_POOL_SIZE
+webhook signature code and header | verify_signature.go | VerifySignature || webhooks.md | X-Meridian-Signature
+invoice service database and its alert | svc-adour.md | ledger-hourtin || runbook-adour.md | AdourInvoiceMismatch
+export timeout issue and the service that exports | MER-318.issue | 8,000 tasks || svc-cher.md | exports-settons
+calendar view plan and what customers said | kickoff-calendar-view.pptx | What we build first || meeting-2026-03-05.note | week starting on Monday
+Northwind planned work and availability guarantee | mail-northwind-maintenance.eml | hall B || supplier-contract-northwind.pdf | 99.95
+Harbour Clinic renewal date and seats | mail-harbour-clinic.eml | twenty seats || customer-list.xlsx | Harbour Clinic
+Bronze plan end and old price | meeting-2026-01-15.note | Bronze plan || price-list-2025.xlsx | Bronze
+import header error and its code | parse_csv_import.py | HeaderMissingError || error-codes.md | E-1042
+expired sessions hours setting | SessionCleaner.java | ofHours(12) || environment-variables.md | MERIDIAN_SESSION_HOURS
+retry waits in code and policy | retry.rs | backoff_delay || retry-policy.md | twice as long
+message broker decision and mail queue service | adr-011-queue.md | RabbitMQ || svc-garonne.md | push messages
+restart the search service at night | runbook-rhone.md | on-call engineer || svc-rhone.md | search box
+training budget per person and in total | training-budget.md | one thousand euros || budget-2026.xlsx | Training
+== stale trap
+password minimum length policy | security-policy.md | fourteen characters
+refund days after cancelling | refund-policy.md | fourteen days
+Silver plan price per month | price-list-2026.xlsx | Silver
+Gold plan storage | price-list-2026.xlsx | Gold
+where customer data is kept decision | adr-007-database.md | PostgreSQL
+database for customer data | adr-007-database.md | PostgreSQL
+plans price users included | price-list-2026.xlsx | Platinum
+customer who cancels gets everything back | refund-policy.md | fourteen days
+passwords characters | security-policy.md | fourteen characters
+giving money back | refund-policy.md | fourteen days
+document store or PostgreSQL for customer data | adr-007-database.md | PostgreSQL
+money back after cancellation | refund-policy.md | fourteen days
+plan prices per month | price-list-2026.xlsx | Platinum
+adr customer data | adr-007-database.md | PostgreSQL
+Silver users included | price-list-2026.xlsx | Silver

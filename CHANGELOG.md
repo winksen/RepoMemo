@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.2 (2026-12-26)
+
+Retrieval benchmark: the questions
+
+### Added
+- 120 questions on the made-up company, 15 in each of eight groups: exact words, other words, identifiers, file names, French, whole questions, answers in two files, and an old version beside the current one. Each names the passages that answer it, and the benchmark checks that they are there.
+
+### Checks
+- Clippy passes on the crates that changed, and the benchmark was run.
+- **Not run**: the tests of the server and AI crates and of the web client; CI runs them.
+
 ## V0.14.1 (2026-12-26)
 
 Retrieval benchmark: the files

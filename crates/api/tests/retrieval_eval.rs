@@ -270,6 +270,40 @@ fn pdf(pages: &[&str]) -> Vec<u8> {
     file.into_bytes()
 }
 
+/// A question of `questions.txt`, and the passages that answer it: a file, and words the passage holds (`*` for any passage).
+struct Question {
+    group: String,
+    text: String,
+    answers: Vec<(String, String)>,
+}
+
+fn questions() -> Vec<Question> {
+    let mut group = String::new();
+    let mut all = Vec::new();
+    for line in read("retrieval_eval/questions.txt").lines() {
+        if let Some(name) = line.strip_prefix("== ") {
+            group = name.to_owned();
+        } else if !group.is_empty() {
+            let (text, answers) = line.split_once(" | ").expect("a question has an answer");
+            let answers = answers.split(" || ").map(|answer| {
+                let (file, words) = answer.split_once(" | ").expect("an answer names words");
+                (file.to_owned(), words.to_owned())
+            });
+            all.push(Question {
+                group: group.clone(),
+                text: text.to_owned(),
+                answers: answers.collect(),
+            });
+        }
+    }
+    all
+}
+
+fn answers(words: &str, passage: &str) -> bool {
+    let plain = |text: &str| text.split_whitespace().collect::<Vec<_>>().join(" ");
+    words == "*" || plain(passage).contains(words)
+}
+
 struct Loaded {
     core: RepoMemoCore,
     workspace_id: String,
@@ -388,9 +422,36 @@ async fn add(
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn the_made_up_workspace_loads_and_every_file_has_its_words() {
-    let written = documents();
+async fn search_finds_what_people_ask_for() {
     let loaded = load().await;
+    every_file_has_its_words(&loaded);
+    every_question_has_its_answer(&loaded);
+    let stored = loaded.core.storage().workspace_exists(&loaded.workspace_id).await;
+    assert!(stored.unwrap());
+}
+
+/// Each question names a passage that is there, so that a search which misses it is wrong and not the question.
+fn every_question_has_its_answer(loaded: &Loaded) {
+    let questions = questions();
+    let mut groups: HashMap<&str, usize> = HashMap::new();
+    for question in &questions {
+        *groups.entry(&question.group).or_default() += 1;
+        for (file, words) in &question.answers {
+            let passages = loaded.passages.get(file);
+            let passages = passages.unwrap_or_else(|| panic!("{}: no file {file}", question.text));
+            assert!(
+                passages.iter().any(|passage| answers(words, passage)),
+                "{}: no passage of {file} holds \"{words}\"",
+                question.text
+            );
+        }
+    }
+    assert_eq!(groups.len(), 8);
+    assert!(groups.values().all(|count| *count == 15), "{groups:?}");
+}
+
+fn every_file_has_its_words(loaded: &Loaded) {
+    let written = documents();
     assert!(
         (140..=170).contains(&loaded.passages.len()),
         "{} files",
@@ -426,13 +487,4 @@ async fn the_made_up_workspace_loads_and_every_file_has_its_words() {
             document.name
         );
     }
-    assert!(
-        !loaded.workspace_id.is_empty()
-            && loaded
-                .core
-                .storage()
-                .workspace_exists(&loaded.workspace_id)
-                .await
-                .unwrap()
-    );
 }
