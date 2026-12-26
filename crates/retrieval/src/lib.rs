@@ -123,8 +123,9 @@ impl RetrievalService {
         };
         let semantic = self.obeying(&asked, semantic).await?;
         let names = self.obeying(&asked, names).await?;
+        let profile = profile.in_a_search(!names.is_empty());
         let mut fused = fuse_with_names(keyword, semantic, names);
-        self.rank(&request.workspace_id, profile, &mut fused).await;
+        self.rank(&request.workspace_id, &profile, &mut fused).await;
         self.keep_one_per_thread(&mut fused).await;
         self.lower_code_around(&request.query, &mut fused).await;
         self.weigh_standing(&request.workspace_id, &mut fused).await;
@@ -418,6 +419,10 @@ pub fn recency_factor(age_days: f64, half_life_days: f64, max_factor: f64) -> f6
 /// cannot bury a clearly better match (V0.2.179).
 pub const MAX_PRODUCT: f64 = 1.5;
 
+/// How much of its factor a template's preference has in a search. A place at the top of the results is worth 1.6%: a factor of 1.15
+/// taken whole passed nine better matches, and with this it decides between results that are as good.
+const PREFERENCE: f64 = 0.1;
+
 /// The kind of document a passage comes from, by the names the evidence ledger's file-type filter uses: a document
 /// format by its extension first, then the evidence's own type, and plain text is whatever is left.
 pub fn document_kind(artifact_type: &ArtifactType, path: &str) -> &'static str {
@@ -524,6 +529,26 @@ impl RankingProfile {
     /// True when no rule can change a score, so the results need no second look.
     pub fn is_neutral(&self) -> bool {
         self.rules.iter().all(RankingRule::is_neutral)
+    }
+
+    /// The profile as it weighs what a search found (V0.14.98): what the template prefers has [`PREFERENCE`] of its factor, and none
+    /// where a file was asked for by its name.
+    fn in_a_search(&self, by_name: bool) -> Self {
+        let mut rules = self.rules.clone();
+        if by_name {
+            rules.retain(|rule| matches!(rule, RankingRule::Lifecycle { .. }));
+        }
+        for rule in &mut rules {
+            match rule {
+                RankingRule::Lifecycle { .. } => {}
+                RankingRule::ArtifactType { factor, .. }
+                | RankingRule::DocumentKind { factor, .. }
+                | RankingRule::Path { factor, .. }
+                | RankingRule::Label { factor, .. }
+                | RankingRule::Recency { max_factor: factor, .. } => *factor = factor.powf(PREFERENCE),
+            }
+        }
+        Self { rules }
     }
 
     fn reads_lifecycle(&self) -> bool {

@@ -21,6 +21,9 @@ use tokio::{
     task::JoinSet,
 };
 
+/// How much lower a template may put the first answer of a group: its preferences are meant for its own kind of files.
+const TEMPLATE_SLACK: f64 = 0.05;
+
 const DIRECTORY: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests");
 
 struct Document {
@@ -393,6 +396,7 @@ async fn search_finds_what_people_ask_for() {
     every_question_has_its_answer(&loaded);
     a_workspace_keeps_its_own_questions(&loaded).await;
     let mut run = measure(&loaded, false, "", 1).await;
+    let general = measure(&loaded, false, "", 1).await;
     let best_last = measure(&loaded, true, "", 1).await;
     match Vectors::recorded() {
         Some(vectors) => run.extend(by_meaning(&loaded, vectors).await),
@@ -405,8 +409,42 @@ async fn search_finds_what_people_ask_for() {
     }
     let worse = below_floors(&run);
     assert!(worse.is_empty(), "search got worse:\n{}", worse.join("\n"));
+    let worse = templates_worse_than_general(&loaded, &general).await;
+    assert!(
+        worse.is_empty(),
+        "a template ranks worse than General:\n{}",
+        worse.join("\n")
+    );
     // The floors hold something: the same results with the best one last are refused.
     assert!(below_floors(&best_last).len() > 4);
+}
+
+/// Where the ranking of a template finds less than General does, or lower (V0.14.98).
+async fn templates_worse_than_general(loaded: &Loaded, general: &Run) -> Vec<String> {
+    let mut worse = Vec::new();
+    for template in loaded.core.template_summaries() {
+        let chosen = Some(template.id.as_str());
+        loaded
+            .core
+            .set_workspace_template(&loaded.workspace_id, chosen, None)
+            .await
+            .unwrap();
+        for ((search, group), found) in measure(loaded, false, "", 1).await {
+            let usual = &general[&(search.clone(), group.clone())];
+            if found.recall_10 < usual.recall_10 - 0.01 || found.mrr < usual.mrr - TEMPLATE_SLACK {
+                worse.push(format!(
+                    "{} | {search} | {group} | recall {:.2} for {:.2} | MRR {:.2} for {:.2}",
+                    template.id, found.recall_10, usual.recall_10, found.mrr, usual.mrr
+                ));
+            }
+        }
+    }
+    loaded
+        .core
+        .set_workspace_template(&loaded.workspace_id, None, None)
+        .await
+        .unwrap();
+    worse
 }
 
 /// The same questions among many other passages (V0.14.20): `REPOMEMO_RETRIEVAL_OTHERS` names the sizes, 10,000 and 100,000
