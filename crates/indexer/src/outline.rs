@@ -18,9 +18,12 @@ pub(crate) fn declared(path: &str, language: &str, text: &str) -> Vec<Declared> 
         "SQL" => sql,
         "Dockerfile" => stage,
         "Makefile" => target,
+        "Protocol Buffers" => message,
+        "GraphQL" => return graphql(text),
         "YAML" if path.contains(".github/workflows/") => return keys_under(text, &["jobs"]),
         "YAML" if file.contains("compose") => return keys_under(text, &["services"]),
         "YAML" if file.contains("gitlab-ci") => return keys_under(text, &[]),
+        "YAML" | "JSON" => return operations(text),
         _ => return Vec::new(),
     };
     let lines = text.lines().enumerate();
@@ -102,4 +105,88 @@ fn yaml_key(line: &str) -> Option<(usize, &str)> {
         .or_else(|| written.trim_end().strip_suffix(':').map(str::len))?;
     let key = written[..end].trim().trim_matches(['"', '\'']);
     (!key.is_empty()).then(|| (line.len() - written.len(), key))
+}
+
+/// `message Crane {`, `service Port {`, `rpc Lift(Load) returns (Done);`
+fn message(line: &str) -> Option<(SymbolKind, String)> {
+    let mut words = line.split_whitespace();
+    let kind = match words.next()? {
+        "message" => SymbolKind::Class,
+        "service" => SymbolKind::Interface,
+        "enum" => SymbolKind::Enum,
+        "rpc" => SymbolKind::Endpoint,
+        _ => return None,
+    };
+    let name = words.next()?.split(['(', '{']).next()?;
+    let is_name = name.chars().all(|letter| letter.is_alphanumeric() || letter == '_');
+    (is_name && !name.is_empty()).then(|| (kind, name.to_owned()))
+}
+
+/// The types of a GraphQL schema, and each operation of its `Query`, `Mutation` and `Subscription`.
+fn graphql(text: &str) -> Vec<Declared> {
+    let (mut found, mut of_operations) = (Vec::new(), false);
+    for (row, line) in text.lines().enumerate() {
+        let written = line.trim_start();
+        let words: Vec<&str> = written
+            .split(|sign: char| !(sign.is_alphanumeric() || sign == '_'))
+            .collect();
+        let words = if words[0] == "extend" { &words[1..] } else { &words[..] };
+        let kind = match (words[0], written.len() == line.len()) {
+            ("type" | "input", true) => SymbolKind::Class,
+            ("interface" | "union", true) => SymbolKind::Interface,
+            ("enum", true) => SymbolKind::Enum,
+            ("scalar", true) => SymbolKind::TypeAlias,
+            ("query" | "mutation" | "subscription" | "fragment", true) => SymbolKind::Endpoint,
+            (_, true) => {
+                of_operations &= !written.starts_with('}');
+                continue;
+            }
+            (field, false) if of_operations && !field.is_empty() && written.contains(':') => {
+                let name = field.to_owned();
+                let kind = SymbolKind::Endpoint;
+                found.push(Declared { row, kind, name });
+                continue;
+            }
+            _ => continue,
+        };
+        let Some(name) = words.get(1).filter(|name| !name.is_empty()) else {
+            continue;
+        };
+        of_operations = matches!(*name, "Query" | "Mutation" | "Subscription");
+        let name = (*name).to_owned();
+        found.push(Declared { row, kind, name });
+    }
+    found
+}
+
+/// The operations of an OpenAPI file, in YAML or in JSON written one key a line: `GET /cranes`, and its `operationId`.
+fn operations(text: &str) -> Vec<Declared> {
+    let start: String = text.chars().take(4_000).collect();
+    if !(start.contains("openapi") || start.contains("swagger")) {
+        return Vec::new();
+    }
+    let (mut found, mut route) = (Vec::new(), None);
+    for (row, line) in text.lines().enumerate() {
+        let Some((key, value)) = line.trim().split_once(':') else {
+            continue;
+        };
+        let indent = line.len() - line.trim_start().len();
+        let key = key.trim_matches(['"', '\'', ' ']);
+        if key.starts_with('/') {
+            route = Some((indent, key.to_owned()));
+        }
+        let Some((outer, path)) = &route else { continue };
+        if indent < *outer {
+            route = None;
+        } else if indent > *outer && ["get", "put", "post", "delete", "patch", "head", "options"].contains(&key) {
+            let name = format!("{} {path}", key.to_ascii_uppercase());
+            let kind = SymbolKind::Endpoint;
+            found.push(Declared { row, kind, name });
+        } else if key == "operationId" {
+            let name = value.trim_matches(['"', '\'', ' ', ',']).to_owned();
+            let kind = SymbolKind::Function;
+            found.push(Declared { row, kind, name });
+        }
+    }
+    found
 }

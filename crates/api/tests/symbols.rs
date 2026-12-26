@@ -195,3 +195,31 @@ async fn builds_and_pipelines() {
     let code = "name: x\nservices:\n  # the database\n  db:\n    image: postgres\n    ports:\n      - \"1:1\"\n  web:\n    build: .\nvolumes:\n  data:\n";
     declares("docker-compose.yml", code, "Config db, Config web", "db, web").await;
 }
+
+#[tokio::test]
+async fn protocols_and_schemas() {
+    let code = "syntax = \"proto3\";\nmessage Crane {\n  int32 load = 1;\n}\nservice Port {\n  rpc Lift(Crane) returns (Crane);\n}\n";
+    declares(
+        "crane.proto",
+        code,
+        "Class Crane, Interface Port, Endpoint Lift",
+        "Crane, Port, Lift",
+    )
+    .await;
+    let code = "scalar Date\ntype Crane implements Node {\n  load: Int\n}\nextend type Query {\n  crane(id: ID!): Crane\n}\nenum Quay { NORTH }\n";
+    declares(
+        "crane.graphql",
+        code,
+        "TypeAlias Date, Class Crane, Class Query, Endpoint crane, Enum Quay",
+        "Date, Crane, Query, crane, …",
+    )
+    .await;
+    let code = "openapi: 3.0.0\npaths:\n  /cranes/{id}:\n    get:\n      operationId: getCrane\n      responses: {}\n    delete:\n      responses: {}\ncomponents: {}\n";
+    declares(
+        "port.yaml",
+        code,
+        "Endpoint GET /cranes/{id}, Function getCrane, Endpoint DELETE /cranes/{id}",
+        "GET /cranes/{id}, getCrane, DELETE /cranes/{id}",
+    )
+    .await;
+}
