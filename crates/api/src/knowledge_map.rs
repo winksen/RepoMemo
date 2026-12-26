@@ -34,10 +34,10 @@ impl RepoMemoCore {
             .into_iter()
             .map(|failure| failure.artifact_id)
             .collect::<HashSet<_>>();
-        let embedding_model = self
-            .embedding_provider_for_workspace(workspace_id)
-            .await?
-            .map(|settings| settings.embedding_model_name().to_owned());
+        let embedding_model = match self.embedding_provider_for_workspace(workspace_id).await? {
+            Some(settings) => Some(self.searching_model(workspace_id, &settings).await?),
+            None => None,
+        };
         // Passage counts and meaning per file, read only for the files
         // written since the last request (see `meaning.rs`).
         let mut meanings = self

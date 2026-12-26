@@ -2,6 +2,18 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.83 (2026-12-26)
+
+A new embedding model without a gap
+
+### Changed
+- Meaning search, the map and Workspace Health keep using the vectors of the model before until every passage has its new one. This holds when both models are of the same service at the same address; otherwise meaning search starts again with the new one, as before.
+- Files are indexed again for the words, dates and passages of V0.14.74 to V0.14.81.
+
+### Checks
+- A test of `repomemo-api` changes the model and watches which one answers. Clippy passes.
+- **Not run**: any embedding model, and a change on a running server.
+
 ## V0.14.82 (2026-12-26)
 
 Vectors of two models kept

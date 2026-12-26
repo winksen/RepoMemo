@@ -592,13 +592,10 @@ impl RepoMemoCore {
         live: &[&ArtifactSummary],
         folded_into: &HashMap<String, String>,
     ) -> Result<Option<Vec<HealthFinding>>> {
-        let Some(model) = self
-            .embedding_provider_for_workspace(workspace_id)
-            .await?
-            .map(|settings| settings.embedding_model_name().to_owned())
-        else {
+        let Some(settings) = self.embedding_provider_for_workspace(workspace_id).await? else {
             return Ok(None);
         };
+        let model = self.searching_model(workspace_id, &settings).await?;
         // Read only for the files written since the last request, and shared
         // with the knowledge map (see `meaning.rs`).
         let mut meanings = self.file_meanings(workspace_id, Some(&model), artifacts).await?;

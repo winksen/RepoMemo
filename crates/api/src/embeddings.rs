@@ -11,6 +11,8 @@ use serde_json::json;
 
 use crate::RepoMemoCore;
 
+/// The setting of a workspace that names the service and the model its searches by meaning use.
+const VECTORS_OF: &str = "vectors_of";
 /// Chunks sent to the provider per request.
 const EMBED_BATCH: i64 = 32;
 /// The most batches of memory cards embedded in one pass.
@@ -149,7 +151,7 @@ impl RepoMemoCore {
         let (embedded, total) = self.storage.embedding_coverage(workspace_id, &model).await?;
         let missing = total - embedded;
         if missing <= 0 {
-            self.storage.drop_other_vectors(workspace_id, &model).await?;
+            self.search_by(workspace_id, &settings).await?;
             return Ok(EmbeddingRun::UpToDate);
         }
         let left_out = self.kept_here(workspace_id, &settings).await?;
@@ -157,7 +159,7 @@ impl RepoMemoCore {
             .storage
             .chunks_missing_embeddings(workspace_id, &model, 1, &left_out);
         if waiting.await?.is_empty() {
-            self.storage.drop_other_vectors(workspace_id, &model).await?;
+            self.search_by(workspace_id, &settings).await?;
             return Ok(EmbeddingRun::UpToDate);
         }
         let provider = provider_from_settings(settings.clone())?;
@@ -253,7 +255,7 @@ impl RepoMemoCore {
                 return Ok(EmbeddingRun::Yielded(completed));
             }
         }
-        self.storage.drop_other_vectors(workspace_id, &model).await?;
+        self.search_by(workspace_id, &settings).await?;
         self.storage
             .update_indexing_job(&job.id, "completed", "embedded_chunks", completed as i64, None)
             .await?;
@@ -267,6 +269,10 @@ impl RepoMemoCore {
             return Ok(0);
         };
         let model = settings.embedding_model_name().to_owned();
+        // Cards change over with the passages.
+        if self.searching_model(workspace_id, &settings).await? != model {
+            return Ok(0);
+        }
         let mut embedded = 0;
         for _ in 0..CARD_BATCHES {
             let batch = self
@@ -298,6 +304,36 @@ impl RepoMemoCore {
         Ok(embedded)
     }
 
+    /// From here on, searches by meaning use the vectors of this model.
+    async fn search_by(&self, workspace_id: &str, settings: &ProviderSettings) -> Result<()> {
+        let model = settings.embedding_model_name();
+        let used = json!([settings.provider_type, settings.base_url, model]);
+        if self.storage.workspace_settings(workspace_id).await?[VECTORS_OF] != used {
+            self.storage
+                .set_workspace_setting(workspace_id, VECTORS_OF, used)
+                .await?;
+        }
+        self.storage.drop_other_vectors(workspace_id, model).await
+    }
+
+    /// The model searches by meaning use: the one before a change until every passage has its new vector (V0.14.83), when the
+    /// same service answers for both.
+    pub(crate) async fn searching_model(&self, workspace_id: &str, settings: &ProviderSettings) -> Result<String> {
+        let chosen = settings.embedding_model_name();
+        let kept = self.storage.workspace_settings(workspace_id).await?;
+        let service = json!([settings.provider_type, settings.base_url]);
+        let before = &kept[VECTORS_OF];
+        if let Some(before) = before[2]
+            .as_str()
+            .filter(|_| before[0] == service[0] && before[1] == service[1])
+        {
+            if before != chosen && self.storage.embedding_coverage(workspace_id, before).await?.0 > 0 {
+                return Ok(before.to_owned());
+            }
+        }
+        Ok(chosen.to_owned())
+    }
+
     /// The vector of a search query and the model that produced it. Uses the
     /// workspace's embedding provider, or else `fallback_provider_id` when it
     /// is a provider saved without a purpose (the single-provider desktop
@@ -309,7 +345,7 @@ impl RepoMemoCore {
         fallback_provider_id: Option<&str>,
         query: &str,
     ) -> Result<Option<(String, Vec<f32>)>> {
-        let settings = match self.embedding_provider_for_workspace(workspace_id).await? {
+        let mut settings = match self.embedding_provider_for_workspace(workspace_id).await? {
             Some(settings) => settings,
             None => match fallback_provider_id {
                 Some(provider_id) => {
@@ -326,7 +362,8 @@ impl RepoMemoCore {
         if !self.organization_budget_allows(workspace_id, &settings).await? {
             return Ok(None);
         }
-        let model = settings.embedding_model_name().to_owned();
+        let model = self.searching_model(workspace_id, &settings).await?;
+        settings.embedding_model = Some(model.clone());
         let provider = provider_from_settings(settings)?;
         self.storage
             .record_ai_tokens(workspace_id, "embedding", estimated_tokens(query.chars().count()))
@@ -363,4 +400,58 @@ fn embedding_text(candidate: &EmbeddingCandidate) -> String {
     text.push_str("\n\n");
     text.push_str(&candidate.text);
     text.chars().take(EMBED_TEXT_CHARS).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn the_model_before_answers_until_the_new_one_has_every_passage() {
+        let directory = std::env::temp_dir().join(format!("repomemo-two-models-{}", std::process::id()));
+        let core = RepoMemoCore::boot(directory.clone()).await.unwrap();
+        let workspace = core.create_workspace("Models".to_owned()).await.unwrap().id;
+        let text = "The harbour closes at noon.".to_owned();
+        let note = core
+            .import_text(workspace.clone(), "Note".to_owned(), text, None)
+            .await
+            .unwrap();
+        core.index_artifact(note.id.clone()).await.unwrap();
+        let passage = core
+            .storage()
+            .list_chunks_for_artifact(&note.id)
+            .await
+            .unwrap()
+            .remove(0)
+            .id;
+        let with = |model: &str| ProviderSettings {
+            id: String::new(),
+            workspace_id: Some(workspace.clone()),
+            provider_type: "ollama".to_owned(),
+            name: "Embeddings".to_owned(),
+            base_url: None,
+            model: None,
+            embedding_model: Some(model.to_owned()),
+            enabled: true,
+            metadata: json!({ "purpose": "embedding" }),
+            api_key: None,
+        };
+        let vector = |size: usize| vec![(passage.clone(), vec![1.0; size])];
+        core.storage()
+            .upsert_embeddings(&workspace, "old", vector(2))
+            .await
+            .unwrap();
+        core.search_by(&workspace, &with("old")).await.unwrap();
+        assert_eq!(core.searching_model(&workspace, &with("new")).await.unwrap(), "old");
+        core.storage()
+            .upsert_embeddings(&workspace, "new", vector(3))
+            .await
+            .unwrap();
+        assert_eq!(core.searching_model(&workspace, &with("new")).await.unwrap(), "old");
+        core.search_by(&workspace, &with("new")).await.unwrap();
+        assert_eq!(core.searching_model(&workspace, &with("new")).await.unwrap(), "new");
+        assert_eq!(core.storage().embedding_count(&workspace).await.unwrap(), 1);
+        core.storage().close().await;
+        let _ = std::fs::remove_dir_all(directory);
+    }
 }

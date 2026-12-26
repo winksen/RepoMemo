@@ -29,7 +29,7 @@ mod links;
 mod outline;
 pub use links::{extract_links, import_links, DocumentLink};
 
-pub const INDEXER_VERSION: i64 = 18;
+pub const INDEXER_VERSION: i64 = 19;
 
 #[derive(Debug, Clone)]
 pub struct IndexArtifactOutput {

@@ -1097,7 +1097,10 @@ impl RepoMemoCore {
         for (request, by_meaning) in &inputs {
             let mut key = None;
             if *by_meaning && !request.query.trim().is_empty() {
-                if let Ok(Some(settings)) = self.embedding_provider_for_workspace(&request.workspace_id).await {
+                if let Ok(Some(mut settings)) = self.embedding_provider_for_workspace(&request.workspace_id).await {
+                    if let Ok(model) = self.searching_model(&request.workspace_id, &settings).await {
+                        settings.embedding_model = Some(model);
+                    }
                     // A spent organization budget leaves the search to keywords (V0.11.82).
                     if !self
                         .organization_budget_allows(&request.workspace_id, &settings)
