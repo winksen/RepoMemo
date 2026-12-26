@@ -15,7 +15,11 @@ use std::sync::Mutex;
 use anyhow::{bail, Context, Result};
 use quick_xml::events::{BytesStart, Event};
 use quick_xml::Reader;
-use repomemo_domain::{DocumentPreview, DocumentReading, EmailAttachmentInfo, SheetPreview, SlidePreview};
+use repomemo_domain::{
+    DocumentPreview, DocumentReading, EmailAttachmentInfo, SheetPreview, SheetTable, SlidePreview, TableColumn,
+    TableColumnKind,
+};
+use serde::{Deserialize, Serialize};
 
 use super::budget::within_budget;
 use super::reader::{read_in_process, RequestKind};
@@ -25,6 +29,8 @@ const MAX_SHEET_ROWS: usize = 50_000;
 const MAX_SHEET_COLUMNS: usize = 256;
 const MAX_CELL_CHARS: usize = 2_000;
 const MAX_SHEETS: usize = 50;
+/// The most text the tables of one workbook hold together; a sheet past it is only read as text.
+const MAX_TABLE_BYTES: usize = 16 * 1024 * 1024;
 const MAX_SLIDES: usize = 500;
 const MAX_INDEX_CHARS: usize = 3 * 1024 * 1024;
 const MAX_STREAM_BYTES: u64 = 8 * 1024 * 1024;
@@ -114,11 +120,21 @@ pub fn document_extensions() -> &'static [&'static str] {
 /// file types. A document with no readable text (for example a scanned PDF)
 /// yields an empty string rather than an error.
 pub fn extract_document_text(path: &Path, bytes: &[u8]) -> Result<Option<String>> {
-    Ok(read_document(path, bytes)?.map(|(text, _)| text))
+    Ok(read_document(path, bytes)?.map(|read| read.text))
 }
 
-/// The text of [`extract_document_text`], with how much of the file it is (V0.14.16).
-pub fn read_document(path: &Path, bytes: &[u8]) -> Result<Option<(String, DocumentReading)>> {
+/// What a document holds.
+#[derive(Debug, Serialize, Deserialize)]
+pub struct DocumentRead {
+    pub text: String,
+    /// How much of the file the text is (V0.14.16).
+    pub reading: DocumentReading,
+    /// The sheets of a workbook that hold a header and rows (V0.14.18).
+    pub tables: Vec<SheetTable>,
+}
+
+/// The text of [`extract_document_text`], with how much of the file it is and its tables.
+pub fn read_document(path: &Path, bytes: &[u8]) -> Result<Option<DocumentRead>> {
     if document_kind(path).is_none() {
         return Ok(None);
     }
@@ -139,7 +155,7 @@ fn file_name(path: &Path) -> String {
         .unwrap_or_default()
 }
 
-/// The reader process's side of [`read_document`]: the text and how much of the file it is, as JSON.
+/// The reader process's side of [`read_document`]: what the document holds, as JSON.
 pub(crate) fn serve_text(path: &Path, bytes: &[u8]) -> Result<Vec<u8>> {
     Ok(serde_json::to_vec(&read_document_text(path, bytes)?)?)
 }
@@ -149,11 +165,12 @@ pub(crate) fn serve_preview(path: &Path, bytes: &[u8]) -> Result<Vec<u8>> {
     Ok(serde_json::to_vec(&read_document_preview(path, bytes))?)
 }
 
-fn read_document_text(path: &Path, bytes: &[u8]) -> Result<Option<(String, DocumentReading)>> {
+fn read_document_text(path: &Path, bytes: &[u8]) -> Result<Option<DocumentRead>> {
     let Some(kind) = document_kind(path) else {
         return Ok(None);
     };
     let mut reading = DocumentReading::default();
+    let mut tables = Vec::new();
     let left_out = &mut reading.left_out;
     let text = match kind {
         DocumentKind::Word => match extract_word_outline(path, bytes)? {
@@ -165,7 +182,9 @@ fn read_document_text(path: &Path, bytes: &[u8]) -> Result<Option<(String, Docum
             reading.sheets = Some(sheets.len() as i64);
             let filled = |sheet: &ParsedSheet| sheet.rows.iter().filter(|row| holds_something(row)).count() as i64;
             reading.rows = Some(sheets.iter().map(filled).sum());
-            sheets_to_text(&sheets)
+            let text = sheets_to_text(&sheets);
+            tables = sheet_tables(sheets, left_out);
+            text
         }
         DocumentKind::PowerPoint => match extension(path).as_deref() {
             Some("ppt") => legacy_ppt_text(bytes, left_out)?,
@@ -212,7 +231,7 @@ fn read_document_text(path: &Path, bytes: &[u8]) -> Result<Option<(String, Docum
         ));
     }
     reading.characters = text.chars().count() as i64;
-    Ok(Some((text, reading)))
+    Ok(Some(DocumentRead { text, reading, tables }))
 }
 
 /// A preview for the reader. Never fails: a file that cannot be read yields
@@ -357,6 +376,76 @@ pub(crate) fn xml_reader(bytes: &[u8]) -> Reader<&[u8]> {
 struct ParsedSheet {
     name: String,
     rows: Vec<Vec<String>>,
+}
+
+/// The sheets with a header and at least one row, as tables (V0.14.18).
+fn sheet_tables(sheets: Vec<ParsedSheet>, left_out: &mut Vec<String>) -> Vec<SheetTable> {
+    let mut room = MAX_TABLE_BYTES;
+    let mut tables = Vec::new();
+    for sheet in sheets {
+        let mut rows = sheet.rows.into_iter().filter(|row| holds_something(row));
+        let Some(header) = rows.next() else { continue };
+        let rows: Vec<Vec<String>> = rows.collect();
+        if rows.is_empty() {
+            continue;
+        }
+        // Three bytes for the quotes and the comma around a cell.
+        let size: usize = rows.iter().flatten().map(|cell| cell.len() + 3).sum();
+        if size > room {
+            left_out.push(format!("Sheet {}: too large to count or sum its rows.", sheet.name));
+            continue;
+        }
+        room -= size;
+        let width = rows.iter().map(Vec::len).max().unwrap_or(0).max(header.len());
+        let columns = (0..width)
+            .map(|at| TableColumn {
+                name: header.get(at).map(|name| one_line_cell(name)).unwrap_or_default(),
+                kind: column_kind(rows.iter().filter_map(|row| row.get(at))),
+            })
+            .collect();
+        tables.push(SheetTable {
+            name: sheet.name,
+            columns,
+            rows,
+        });
+    }
+    tables
+}
+
+fn column_kind<'a>(cells: impl Iterator<Item = &'a String>) -> TableColumnKind {
+    let mut kinds = cells
+        .map(|cell| cell.trim())
+        .filter(|cell| !cell.is_empty())
+        .map(cell_kind);
+    let Some(first) = kinds.next() else {
+        return TableColumnKind::Text;
+    };
+    if kinds.all(|kind| kind == first) {
+        first
+    } else {
+        TableColumnKind::Text
+    }
+}
+
+fn cell_kind(cell: &str) -> TableColumnKind {
+    let digits = cell.trim_start_matches(['-', '+']).as_bytes();
+    // `007` is a code, not the number 7.
+    let code = digits.len() > 1 && digits[0] == b'0' && digits[1].is_ascii_digit();
+    let day = cell.as_bytes().get(..10).is_some_and(|day| {
+        day.iter().enumerate().all(|(at, byte)| match at {
+            4 | 7 => *byte == b'-',
+            _ => byte.is_ascii_digit(),
+        })
+    });
+    if matches!(cell, "TRUE" | "FALSE") {
+        TableColumnKind::Boolean
+    } else if !code && cell.parse::<f64>().is_ok_and(f64::is_finite) {
+        TableColumnKind::Number
+    } else if day {
+        TableColumnKind::Date
+    } else {
+        TableColumnKind::Text
+    }
 }
 
 /// `50000` as `50,000`.

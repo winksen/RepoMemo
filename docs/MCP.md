@@ -31,7 +31,7 @@ Each tool except the first takes a `workspace` (its id).
 | `read_file` | A file's indexed text, a few passages at a time, or one `part` of it: `lines 120-180`, `page 4`, `slides 2-3`, `sheet Budget rows 10-40`, or `outline` for its headings, pages, sheets or symbols with where each starts. Handles such as `E5` are new in every call, so name lines rather than `around E5` |
 | `list_files` | Files by kind, folder or name |
 | `query_files` | Files filtered, sorted and counted by their properties: name, kind, folder, language, size and modified date, with each file's size and date and the total, or counted and totalled by kind or top folder |
-| `file_facts` | A file's type, size, state and last review |
+| `file_facts` | A file's type, size, state and last review; of a workbook, each sheet's rows and columns with the sum, least and most of its numbers |
 | `related` | What a file is connected to: memory cards that cite it, documents that link to it, files it replaces or that replace it, tasks and projects that refer to it. A closed folder's files never appear |
 | `recall_memory` | The team's memory cards that fit a question, found by words and, where the workspace has an embedding provider, by meaning; the newest cards when no words are given. Approved glossary terms the question names are added, each with its definition |
 | `find_symbol` | Where a function, class or method is defined |

@@ -405,6 +405,10 @@ impl StorageEngine {
             .bind(&artifact_id)
             .execute()
             .await?;
+        tx.query("DELETE FROM artifact_tables WHERE artifact_id = ?1")
+            .bind(&artifact_id)
+            .execute()
+            .await?;
         tx.query("DELETE FROM artifact_index_failures WHERE artifact_id = ?1")
             .bind(&artifact_id)
             .execute()

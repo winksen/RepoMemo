@@ -36,6 +36,8 @@ pub struct IndexArtifactOutput {
     pub warnings: Vec<String>,
     /// How much of a document was read (V0.14.16); nothing for other files.
     pub reading: Option<repomemo_domain::DocumentReading>,
+    /// The sheets of a workbook (V0.14.18).
+    pub tables: Vec<repomemo_domain::SheetTable>,
 }
 
 #[derive(Debug, Clone)]
@@ -63,12 +65,13 @@ pub fn index_artifact(summary: &ArtifactSummary, bytes: &[u8]) -> Result<IndexAr
     }
 
     let mut warnings = Vec::new();
-    let mut reading = None;
+    let (mut reading, mut tables) = (None, Vec::new());
     let text = match read_document(std::path::Path::new(&summary.path), bytes)? {
-        Some((text, read)) => {
-            reading = Some(read);
+        Some(read) => {
+            reading = Some(read.reading);
+            tables = read.tables;
             warnings.push("Document text was extracted locally for indexing.".to_owned());
-            text
+            read.text
         }
         None => match String::from_utf8(bytes.to_vec()) {
             Ok(text) => text,
@@ -87,6 +90,7 @@ pub fn index_artifact(summary: &ArtifactSummary, bytes: &[u8]) -> Result<IndexAr
             symbols: Vec::new(),
             warnings,
             reading,
+            tables,
         });
     }
 
@@ -145,6 +149,7 @@ pub fn index_artifact(summary: &ArtifactSummary, bytes: &[u8]) -> Result<IndexAr
         symbols,
         warnings,
         reading,
+        tables,
     })
 }
 
@@ -183,6 +188,7 @@ pub fn index_image_metadata(summary: &ArtifactSummary) -> IndexArtifactOutput {
         symbols: Vec::new(),
         warnings: Vec::new(),
         reading: None,
+        tables: Vec::new(),
     }
 }
 
@@ -194,6 +200,7 @@ pub fn index_image_description(summary: &ArtifactSummary, description: &str) -> 
             symbols: Vec::new(),
             warnings: vec!["The vision provider returned no usable image description.".to_owned()],
             reading: None,
+            tables: Vec::new(),
         };
     }
 
@@ -223,6 +230,7 @@ pub fn index_image_description(summary: &ArtifactSummary, description: &str) -> 
         symbols: Vec::new(),
         warnings: Vec::new(),
         reading: None,
+        tables: Vec::new(),
     }
 }
 
@@ -245,6 +253,7 @@ pub fn index_scan(summary: &ArtifactSummary, text: &str) -> IndexArtifactOutput 
         symbols: Vec::new(),
         warnings: Vec::new(),
         reading: None,
+        tables: Vec::new(),
     }
 }
 

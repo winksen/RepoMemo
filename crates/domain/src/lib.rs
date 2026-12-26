@@ -1373,6 +1373,32 @@ pub struct DocumentReading {
     pub left_out: Vec<String>,
 }
 
+/// A sheet of a workbook kept as a table (V0.14.18). Its first filled row names the columns; empty rows are left out.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SheetTable {
+    pub name: String,
+    pub columns: Vec<TableColumn>,
+    /// The rows after the header; one may hold fewer cells than there are columns.
+    pub rows: Vec<Vec<String>>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TableColumn {
+    /// Empty when the header has nothing there.
+    pub name: String,
+    pub kind: TableColumnKind,
+}
+
+/// What every filled cell of a column is; `Text` when they differ or there are none.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum TableColumnKind {
+    Text,
+    Number,
+    Date,
+    Boolean,
+}
+
 /// What kind of document a file is, and how it got it (V0.11.282).
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ArtifactKind {

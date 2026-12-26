@@ -1501,10 +1501,19 @@ impl RepoMemoCore {
                 ));
             }
         }
-        Ok(ToolOutput {
-            for_model: bounded(&lines, TOOL_OUTPUT_CHARS),
-            handles: vec![handle],
-        })
+        let tables = self.storage.artifact_tables(&summary.id).await.unwrap_or_default();
+        let described: Vec<String> = tables.iter().map(super::tables::table_line).collect();
+        if !described.is_empty() {
+            let text = described.join("\n");
+            lines.push(match untrusted_label(&summary.artifact_type, &summary.path) {
+                Some(label) => quote_untrusted(label, &text),
+                None => text,
+            });
+        }
+        let handles = vec![handle];
+        let mut for_model = bounded(&lines, TOOL_OUTPUT_CHARS);
+        for_model.push_str(&self.partly_read_note(ledger, &handles).await);
+        Ok(ToolOutput { for_model, handles })
     }
 
     /// What was said in the person's own earlier chats in this workspace (V0.9.52): each hit with the chat's title, date and link,
@@ -2106,6 +2115,60 @@ The retries here are private to another workspace.",
         handles.sort();
         handles.dedup();
         assert_eq!(handles.len(), all);
+        let _ = std::fs::remove_dir_all(data_dir);
+    }
+
+    /// V0.14.18: the rows are added up here, and none is sent to a model.
+    #[tokio::test]
+    async fn a_sum_over_twenty_thousand_rows_is_right() {
+        let (core, data_dir) = core("tables").await;
+        let workspace = core.create_workspace("Tables".to_owned()).await.unwrap().id;
+        let cell = |column: &str, row: usize, kind: &str, value: &str| {
+            format!("<c r=\"{column}{row}\"{kind}><v>{value}</v></c>")
+        };
+        let mut rows = format!(
+            "<row r=\"1\">{}{}{}</row>",
+            cell("A", 1, " t=\"str\"", "Code"),
+            cell("B", 1, " t=\"str\"", "Amount"),
+            cell("C", 1, " t=\"str\"", "Paid")
+        );
+        for row in 2..=20_001 {
+            rows.push_str(&format!(
+                "<row r=\"{row}\">{}{}{}</row>",
+                cell("A", row, " t=\"str\"", &format!("{row:06}")),
+                cell("B", row, "", "0.1"),
+                cell("C", row, " t=\"b\"", "1")
+            ));
+        }
+        let part = |name: &str, text: String| (name.to_owned(), text);
+        let bytes = crate::agent::tools::tables::made_files::stored_zip(&[
+            part(
+                "xl/workbook.xml",
+                "<workbook><sheets><sheet name=\"Sales\" sheetId=\"1\" r:id=\"r\"/></sheets></workbook>".to_owned(),
+            ),
+            part(
+                "xl/_rels/workbook.xml.rels",
+                "<Relationships><Relationship Id=\"r\" Target=\"worksheets/sheet1.xml\"/></Relationships>".to_owned(),
+            ),
+            part(
+                "xl/worksheets/sheet1.xml",
+                format!("<worksheet><sheetData>{rows}</sheetData></worksheet>"),
+            ),
+        ]);
+        let file = core
+            .import_upload(workspace.clone(), "sales.xlsx".to_owned(), bytes, None)
+            .await
+            .unwrap();
+        core.index_artifact(file.id.clone()).await.unwrap();
+        let facts = core
+            .tool_file_facts(&mut EvidenceLedger::new(&workspace), "sales.xlsx")
+            .await
+            .unwrap()
+            .for_model;
+        assert!(
+            facts.contains("Sheet Sales: 20000 rows after the header. Columns: Code (text); Amount (number, 20000 values, sum 2000, from 0.1 to 0.1); Paid (yes or no)"),
+            "{facts}"
+        );
         let _ = std::fs::remove_dir_all(data_dir);
     }
 

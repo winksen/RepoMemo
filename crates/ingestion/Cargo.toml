@@ -15,4 +15,5 @@ mail-parser.workspace = true
 pdf-extract.workspace = true
 quick-xml.workspace = true
 repomemo-domain.workspace = true
+serde.workspace = true
 serde_json.workspace = true

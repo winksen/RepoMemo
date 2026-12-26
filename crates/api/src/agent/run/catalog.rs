@@ -214,7 +214,7 @@ pub(crate) fn loop_tools(can_write: bool, offer_decisions: bool, playbooks: bool
         atom(
             "file_facts",
             "File facts",
-            "What is known about one file besides its text. Use it when the question is whether to trust a file, who owns or reviews it, or where it came from. To read its words use read_file; for sizes and dates across files use query_files. Returns its review state, owner, reviewer, versions, source and what names it.",
+            "What is known about one file besides its text. Use it when the question is whether to trust a file, who owns or reviews it, or where it came from. To read its words use read_file; for sizes and dates across files use query_files. Returns its review state, owner, reviewer, versions, source and what names it, and of a workbook each sheet with its number of rows and columns, and the sum, least and most of each column of numbers, worked out from every row that was read.",
             json!({ "type": "object", "properties": { "file": { "type": "string" } }, "required": ["file"] }),
         ),
         atom(

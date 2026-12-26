@@ -1776,6 +1776,9 @@ impl RepoMemoCore {
         };
         if output.reading.is_some() {
             facts.get_or_insert_default().reading = output.reading;
+            self.storage
+                .replace_artifact_tables(&summary.id, &output.tables)
+                .await?;
         }
         self.storage
             .replace_artifact_index(&summary.id, output.chunks, output.symbols, INDEXER_VERSION)

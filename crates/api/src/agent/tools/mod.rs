@@ -19,6 +19,7 @@ mod change;
 mod exact;
 pub(in crate::agent) mod find;
 pub(in crate::agent) mod part;
+mod tables;
 mod understand;
 mod unseen;
 pub(in crate::agent) mod work;

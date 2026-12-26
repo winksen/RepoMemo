@@ -182,7 +182,7 @@ fn a_reading_says_how_much_was_read_and_what_was_left_out() {
             ),
         ])
     };
-    let read = |name: &str, bytes: &[u8]| read_document(Path::new(name), bytes).unwrap().unwrap().1;
+    let read = |name: &str, bytes: &[u8]| read_document(Path::new(name), bytes).unwrap().unwrap().reading;
     let small = "<row r=\"1\"><c r=\"A1\"><v>7</v></c></row>";
 
     let whole = read("small.xlsx", &workbook(1, small));

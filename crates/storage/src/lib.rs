@@ -37,6 +37,7 @@ mod archive_work;
 mod artifact_kinds;
 mod artifact_labels;
 mod artifact_links;
+mod artifact_tables;
 mod artifacts;
 mod audit_chain;
 mod bucket;

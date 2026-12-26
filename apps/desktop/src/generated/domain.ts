@@ -1213,6 +1213,27 @@ export interface DocumentReading {
   left_out: string[];
 }
 
+/** A sheet of a workbook kept as a table (V0.14.18). Its first filled row names the columns; empty rows are left out. */
+export interface SheetTable {
+  name: string;
+  columns: TableColumn[];
+  /** The rows after the header; one may hold fewer cells than there are columns. */
+  rows: string[][];
+}
+
+export interface TableColumn {
+  /** Empty when the header has nothing there. */
+  name: string;
+  kind: TableColumnKind;
+}
+
+/** What every filled cell of a column is; `Text` when they differ or there are none. */
+export type TableColumnKind =
+  | "text"
+  | "number"
+  | "date"
+  | "boolean";
+
 /** What kind of document a file is, and how it got it (V0.11.282). */
 export interface ArtifactKind {
   artifact_type: ArtifactType;
