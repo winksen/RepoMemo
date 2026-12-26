@@ -19,6 +19,7 @@ import type {
   SearchResult,
   CollaborationTask,
   SymbolSearchResult,
+  SymbolUsage,
 } from "../../types";
 import { API_URL, SharedApiError, authFetch, request } from "./core";
 
@@ -636,12 +637,17 @@ export function searchAllWorkspaces(accessToken: string, input: {
   }, accessToken);
 }
 
-/** Where code symbols whose name contains `query` are defined. */
 /** The closest file or symbol name to a search that found nothing. */
 export function getSharedSearchSuggestion(accessToken: string, workspaceId: string, query: string): Promise<{ did_you_mean: string | null }> {
   return request<{ did_you_mean: string | null }>(`/v1/workspaces/${workspaceId}/search/suggestion?q=${encodeURIComponent(query)}`, {}, accessToken);
 }
 
+/** The files that name a symbol outside its definition. */
+export function getSharedSymbolUsages(accessToken: string, workspaceId: string, name: string): Promise<SymbolUsage[]> {
+  return request<SymbolUsage[]>(`/v1/workspaces/${workspaceId}/symbols/usages?q=${encodeURIComponent(name)}`, {}, accessToken);
+}
+
+/** Where code symbols whose name or comment holds `query` are defined. */
 export function searchSharedSymbols(accessToken: string, workspaceId: string, query: string): Promise<SymbolSearchResult[]> {
   return request<SymbolSearchResult[]>(`/v1/workspaces/${workspaceId}/symbols?q=${encodeURIComponent(query)}`, {}, accessToken);
 }

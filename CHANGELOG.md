@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.69 (2026-12-26)
+
+Where a symbol is used
+
+### Added
+- **Where it is used**, beside a code symbol, lists the files that name it, those that name it most first, with their first lines that do. It goes by the name as a whole word: two symbols of one name share their list.
+
+### Checks
+- A test of `repomemo-api` finds the files that use a function and leaves out its definition and longer words. Clippy passes and the client's types check.
+- **Not run**: the route on a running server, the page in a browser, and the tests of the server and the web client.
+
 ## V0.14.68 (2026-12-26)
 
 Signatures in results

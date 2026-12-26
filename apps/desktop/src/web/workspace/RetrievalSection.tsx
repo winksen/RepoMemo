@@ -4,8 +4,8 @@ import { FilterChips, FilterMenu } from "../../components/ui/filter-menu";
 import { SearchChecksPanel } from "../../components/SearchChecksPanel";
 import { SearchFeedbackPanel } from "../../components/SearchFeedbackPanel";
 import { Book, Brain, Code, MagnifyingGlass as Search, Trash } from "@phosphor-icons/react";
-import { createSharedSavedSearch, deleteSharedSavedSearch, searchSharedMemoryCards, searchSharedSymbols, getSharedSearchSuggestion, searchSharedWorkspace, setSharedSavedSearchSharing } from "../../lib/sharedApi";
-import { type ArtifactType, type MemoryCardSummary, type SymbolSearchResult, type SavedSearch, type SearchResult } from "../../types";
+import { createSharedSavedSearch, deleteSharedSavedSearch, searchSharedMemoryCards, searchSharedSymbols, getSharedSymbolUsages, getSharedSearchSuggestion, searchSharedWorkspace, setSharedSavedSearchSharing } from "../../lib/sharedApi";
+import { type ArtifactType, type MemoryCardSummary, type SymbolSearchResult, type SymbolUsage, type SavedSearch, type SearchResult } from "../../types";
 import { Badge } from "../../components/ui/badge";
 import { Button } from "../../components/ui/button";
 import { PanelHeading } from "../../components/ui/panel-heading";
@@ -65,6 +65,8 @@ export function RetrievalSection({ page }: { page: WorkspacePage }) {
   const [writtenBefore, setWrittenBefore] = useS("writtenBefore", urlFilters.get("written_before") ?? "");
   const [symbolQuery, setSymbolQuery] = useS("symbolQuery", "");
   const [symbolResults, setSymbolResults] = useS<SymbolSearchResult[] | null>("symbolResults", null);
+  /** The files that name the symbol someone asked about (V0.14.69). */
+  const [symbolUsages, setSymbolUsages] = useS<{ id: string; files: SymbolUsage[] } | null>("symbolUsages", null);
   const [retrievalLimit, setRetrievalLimit] = useS("retrievalLimit", ["10", "20", "50"].includes(urlFilters.get("limit") ?? "") ? urlFilters.get("limit")! : "20");
   const [savedSearchName, setSavedSearchName] = useS("savedSearchName", "");
   const [askQuestion, setAskQuestion] = useS("askQuestion", "");
@@ -188,6 +190,12 @@ export function RetrievalSection({ page }: { page: WorkspacePage }) {
     } catch (requestError) { setError(apiMessage(requestError)); } finally { setIsSubmitting(false); }
   }
 
+  async function showUsages(symbol: SymbolSearchResult["symbol"]) {
+    if (symbolUsages?.id === symbol.id) { setSymbolUsages(null); return; }
+    setIsSubmitting(true); setError(null);
+    try { setSymbolUsages({ id: symbol.id, files: await getSharedSymbolUsages(accessToken, workspaceId, symbol.name) }); } catch (requestError) { setError(apiMessage(requestError)); } finally { setIsSubmitting(false); }
+  }
+
   async function saveCurrentSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setIsSubmitting(true); setError(null);
@@ -235,7 +243,10 @@ export function RetrievalSection({ page }: { page: WorkspacePage }) {
             <DetailLayout aside={<>
               <section className="shared-symbol-search"><PanelHeading icon={Code} level={3} title="Code symbols" />
                 <form className="shared-retrieval-search" onSubmit={runSymbolSearch}><SearchField aria-label="Function, class or method name" onValueChange={setSymbolQuery} placeholder="Function, class or method name" value={symbolQuery} /><Button busy={isSubmitting} type="submit" variant="secondary">Find definition</Button></form>
-                {symbolResults ? (symbolResults.length ? <div className="shared-search-results">{symbolResults.map((hit) => <article key={hit.symbol.id}><Button className="shared-search-result" onClick={() => onOpenArtifact(hit.symbol.artifact_id)} type="button" variant="secondary"><span><strong>{hit.symbol.name}</strong> · {hit.symbol.kind} · Symbol match: “{symbolQuery.trim()}”</span>{hit.symbol.signature ? <code>{hit.symbol.signature}</code> : null}{hit.symbol.metadata.documentation ? <span>{String(hit.symbol.metadata.documentation)}</span> : null}<span>{hit.path}{hit.symbol.start_line ? `:${hit.symbol.start_line}` : ""}</span></Button></article>)}</div> : <EmptyState description="No indexed code defines a symbol named like that." title="No symbol found" />) : null}
+                {symbolResults ? (symbolResults.length ? <div className="shared-search-results">{symbolResults.map((hit) => <article key={hit.symbol.id}><Button className="shared-search-result" onClick={() => onOpenArtifact(hit.symbol.artifact_id)} type="button" variant="secondary"><span><strong>{hit.symbol.name}</strong> · {hit.symbol.kind} · Symbol match: “{symbolQuery.trim()}”</span>{hit.symbol.signature ? <code>{hit.symbol.signature}</code> : null}{hit.symbol.metadata.documentation ? <span>{String(hit.symbol.metadata.documentation)}</span> : null}<span>{hit.path}{hit.symbol.start_line ? `:${hit.symbol.start_line}` : ""}</span></Button>
+                  <Button aria-expanded={symbolUsages?.id === hit.symbol.id} disabled={isSubmitting} onClick={() => void showUsages(hit.symbol)} type="button" variant="secondary">Where it is used</Button>
+                  {symbolUsages?.id === hit.symbol.id ? (symbolUsages.files.length ? symbolUsages.files.map((file) => <Button className="shared-search-result" key={file.artifact_id} onClick={() => onOpenArtifact(file.artifact_id)} type="button" variant="secondary"><span>{file.path} · {file.places}</span>{file.lines.map((line) => <code key={line.line}>{line.line}: {line.text}</code>)}</Button>) : <p className="shared-muted-copy">No other indexed file names it.</p>) : null}
+                </article>)}</div> : <EmptyState description="No indexed code defines a symbol named like that." title="No symbol found" />) : null}
               </section>
               <section className="shared-saved-searches">
                 <PanelHeading description={savedSearches.length} icon={Book} level={3} title="Saved searches" />

@@ -204,6 +204,7 @@ pub(super) fn routes() -> Router<AppState> {
         )
         .route("/v1/artifacts/{artifact_id}/compare", get(compare_artifact_versions))
         .route("/v1/workspaces/{workspace_id}/symbols", get(search_symbols))
+        .route("/v1/workspaces/{workspace_id}/symbols/usages", get(symbol_usages))
         .route(
             "/v1/workspaces/{workspace_id}/memory-cards",
             get(list_memory_cards).post(create_memory_card),

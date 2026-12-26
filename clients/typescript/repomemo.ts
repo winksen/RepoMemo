@@ -309,6 +309,8 @@ export type SubmitFeedback = { kind: string; query: string; artifact_id?: string
 export type Symbol = { id: string; artifact_id: string; workspace_id: string; kind: SymbolKind; name: string; signature: string | null; start_line: number | null; end_line: number | null; metadata: unknown };
 export type SymbolKind = "function" | "class" | "method" | "interface" | "enum" | "route" | "endpoint" | "config" | "test" | "constant" | "variable" | "field" | "property" | "type_alias";
 export type SymbolSearchResult = { symbol: Symbol; title: string; path: string; language: string | null; source_name: string };
+export type SymbolUsage = { artifact_id: string; title: string; path: string; places: number; lines: Array<SymbolUsageLine> };
+export type SymbolUsageLine = { line: number; text: string };
 export type SystemAdminRequest = { enabled: boolean };
 export type SystemAuditEvent = { id: string; created_at: string; actor: SharedUser | null; action: string; detail: string; prev_hash: string | null; hash: string | null };
 export type SystemJob = { workspace_name: string | null; retryable: boolean; advice: string | null } & IndexingJobStatus;
@@ -1011,6 +1013,8 @@ export interface Operations {
   summarize_repository: { input: { source_id: string; headers?: Record<string, string> }; answer: RepoSummary };
   /** Support bundle. `GET /v1/system/support-bundle` */
   support_bundle: { input: { headers?: Record<string, string> }; answer: Response };
+  /** The files that name a symbol outside its definition, with their first lines that do. `GET /v1/workspaces/{workspace_id}/symbols/usages` */
+  symbol_usages: { input: { workspace_id: string; q?: string; headers?: Record<string, string> }; answer: Array<SymbolUsage> };
   /** Sync connector. `POST /v1/connectors/{source_id}/sync` */
   sync_connector: { input: { source_id: string; headers?: Record<string, string> }; answer: ConnectorSyncResponse };
   /** Sync repository. `POST /v1/repositories/{source_id}/sync` */
@@ -1433,6 +1437,7 @@ const ROUTES: { [Name in keyof Operations]: [method: string, path: string, query
   suggest_search: ["GET", "/v1/workspaces/{workspace_id}/search/suggestion", ["q"]],
   summarize_repository: ["POST", "/v1/repositories/{source_id}/summary", []],
   support_bundle: ["GET", "/v1/system/support-bundle", []],
+  symbol_usages: ["GET", "/v1/workspaces/{workspace_id}/symbols/usages", ["q"]],
   sync_connector: ["POST", "/v1/connectors/{source_id}/sync", []],
   sync_repository: ["POST", "/v1/repositories/{source_id}/sync", []],
   system_get_settings: ["GET", "/v1/system/settings", []],

@@ -476,6 +476,8 @@ export type Symbol = Refine<Generated.Symbol, {
   metadata: Record<string, unknown>;
 }>;
 
+export type SymbolUsage = Generated.SymbolUsage;
+
 export type SymbolSearchResult = Refine<Generated.SymbolSearchResult, {
   symbol: Symbol;
 }>;

@@ -2107,6 +2107,23 @@ pub struct Symbol {
     pub metadata: Value,
 }
 
+/// A file that names a symbol, outside its definition (V0.14.69).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SymbolUsage {
+    pub artifact_id: String,
+    pub title: String,
+    pub path: String,
+    pub places: i64,
+    /// The first of them.
+    pub lines: Vec<SymbolUsageLine>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SymbolUsageLine {
+    pub line: i64,
+    pub text: String,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct SymbolSearchResult {
     pub symbol: Symbol,

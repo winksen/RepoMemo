@@ -340,6 +340,19 @@ pub(crate) async fn search_symbols(
     Ok(Json(found))
 }
 
+/// The files that name a symbol outside its definition, with their first lines that do.
+pub(crate) async fn symbol_usages(
+    subject: AuthenticatedSubject,
+    State(state): State<AppState>,
+    Path(workspace_id): Path<String>,
+    Query(query): Query<SymbolSearchQuery>,
+) -> Result<Json<Vec<repomemo_domain::SymbolUsage>>, ApiError> {
+    require_workspace_read(&state, &subject, &workspace_id).await?;
+    consume_heavy_quota(&state, &subject)?;
+    let found = state.core.symbol_usages(&workspace_id, &query.q).await;
+    Ok(Json(found.map_err(map_core_error)?))
+}
+
 /// What to try when a search finds nothing: the closest file or symbol name in the workspace.
 pub(crate) async fn suggest_search(
     subject: AuthenticatedSubject,

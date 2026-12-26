@@ -9185,6 +9185,27 @@
               }
             },
             {
+              "name": "GET /workspaces/{workspace_id}/symbols/usages",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/workspaces/{{workspaceId}}/symbols/usages",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "workspaces",
+                    "{{workspaceId}}",
+                    "symbols",
+                    "usages"
+                  ]
+                },
+                "description": "Authentication: auth.\n\nGuards: require_workspace_read.\n\nResponse: Vec<repomemo_domain::SymbolUsage>."
+              }
+            },
+            {
               "name": "GET /workspaces/{workspace_id}/approval-policy",
               "request": {
                 "method": "GET",

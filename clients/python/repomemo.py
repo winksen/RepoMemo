@@ -1585,6 +1585,10 @@ class RepoMemo:
         """
         return self._call("GET", f"/v1/system/support-bundle", {}, None, headers)[0]
 
+    def symbol_usages(self, workspace_id, *, q=None, headers=None):
+        """The files that name a symbol outside its definition, with their first lines that do. GET /v1/workspaces/{workspace_id}/symbols/usages"""
+        return self._call("GET", f"/v1/workspaces/{_part(workspace_id)}/symbols/usages", {"q": q}, None, headers)[0]
+
     def sync_connector(self, source_id, *, headers=None):
         """Sync connector. POST /v1/connectors/{source_id}/sync"""
         return self._call("POST", f"/v1/connectors/{_part(source_id)}/sync", {}, None, headers)[0]

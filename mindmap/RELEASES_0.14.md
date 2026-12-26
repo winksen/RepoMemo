@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.14 (search and indexing)
 
-> **Current:** `V0.14.68` (2026-12-26) · **Next:** the first 🔜 row below
+> **Current:** `V0.14.69` (2026-12-26) · **Next:** the first 🔜 row below
 
 > **Theme:** Everything people put in is read, found by the words, meaning and names they use, and judged by a benchmark · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -94,7 +94,7 @@
 | **V0.14.66** | 🧪 2026-12-26 | ED. Code understood | ✨ | Protocol and schema files | Read `.proto`, GraphQL and OpenAPI operations as symbols | An operation's name finds its definition |
 | **V0.14.67** | 🧪 2026-12-26 | ED. Code understood | 🔧 | Symbols carry their documentation | Attach the comment above a declaration to its symbol | Searching the comment's words finds the function |
 | **V0.14.68** | 🧪 2026-12-26 | ED. Code understood | 🔧 | Signatures in results | Show parameters and return type of a symbol | Two overloads can be told apart |
-| **V0.14.69** | 🔜 | ED. Code understood | ✨ | Where a symbol is used | List mentions of a symbol across files, grouped by file | A function's page answers who calls it by name |
+| **V0.14.69** | 🧪 2026-12-26 | ED. Code understood | ✨ | Where a symbol is used | List mentions of a symbol across files, grouped by file | A function's page answers who calls it by name |
 | **V0.14.70** | 🔜 | ED. Code understood | 🔧 | Test, generated and vendored code recognised | Label tests, generated, minified and vendored files by path and content; rank tests after code and leave the others out unless asked. A repository already leaves out lock files, minified and vendored code | `login` lists the implementation first, and an uploaded generated file does not fill a results page |
 | **V0.14.71** | 🔜 | ED. Code understood | 🔧 | Notebook and script imports linked | Turn imports into links between files | A file's connections show what it uses |
 | **V0.14.72** | 🔜 | ED. Code understood | 🔧 | Commit messages searchable | Index the messages of the commits that last changed each file | A reason written only in a commit is found |

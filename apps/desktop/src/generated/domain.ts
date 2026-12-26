@@ -1864,6 +1864,21 @@ export interface Symbol {
   metadata: unknown;
 }
 
+/** A file that names a symbol, outside its definition (V0.14.69). */
+export interface SymbolUsage {
+  artifact_id: string;
+  title: string;
+  path: string;
+  places: number;
+  /** The first of them. */
+  lines: SymbolUsageLine[];
+}
+
+export interface SymbolUsageLine {
+  line: number;
+  text: string;
+}
+
 export interface SymbolSearchResult {
   symbol: Symbol;
   title: string;

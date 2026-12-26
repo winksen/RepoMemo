@@ -37,6 +37,7 @@
     "/v1/artifacts/{artifact_id}/versions": "The versions people uploaded of one file, without their content.",
     "/v1/artifacts/{artifact_id}/code-owners": "The owners one file's path has in CODEOWNERS.",
     "/v1/workspaces/{workspace_id}/symbols": "The best matches of a search, limited by the search.",
+    "/v1/workspaces/{workspace_id}/symbols/usages": "The hundred files that name a symbol most.",
     "/v1/repositories/{source_id}/webhook/deliveries": "The newest deliveries (DELIVERIES_LISTED).",
     "/v1/connectors/{source_id}/webhook/deliveries": "The newest deliveries (DELIVERIES_LISTED).",
     "/v1/workspaces/{workspace_id}/projects/citing": "The projects that cite one file or card.",

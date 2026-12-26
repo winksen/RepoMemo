@@ -260,3 +260,30 @@ async fn documentation_finds_a_symbol() {
     core.storage().close().await;
     let _ = std::fs::remove_dir_all(directory);
 }
+
+#[tokio::test]
+async fn a_symbol_names_the_files_that_use_it() {
+    let directory = std::env::temp_dir().join(format!("repomemo-usages-{}", std::process::id()));
+    let core = RepoMemoCore::boot(directory.clone()).await.unwrap();
+    let workspace = core.create_workspace("Code".to_owned()).await.unwrap().id;
+    let files = [
+        ("crane.ts", "export function lift(load: number) {\n  return load;\n}\n"),
+        (
+            "quay.ts",
+            "import { lift } from './crane';\n\nlift(1);\nlift(2);\nlifted();\n",
+        ),
+        ("guide.md", "Call `lift` first.\n"),
+        ("other.ts", "const shoplift = 1;\n"),
+    ];
+    for (name, text) in files {
+        let file = core.import_upload(workspace.clone(), name.to_owned(), text.into(), None);
+        core.index_artifact(file.await.unwrap().id).await.unwrap();
+    }
+    let found = core.symbol_usages(&workspace, "lift").await.unwrap();
+    let files: Vec<_> = found.iter().map(|file| (file.title.as_str(), file.places)).collect();
+    assert_eq!(files, [("quay.ts", 3), ("guide.md", 1)]);
+    let lines: Vec<_> = found[0].lines.iter().map(|line| line.line).collect();
+    assert_eq!(lines, [1, 3, 4]);
+    core.storage().close().await;
+    let _ = std::fs::remove_dir_all(directory);
+}

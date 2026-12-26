@@ -116,6 +116,61 @@ impl RepoMemoCore {
     }
 }
 
+impl RepoMemoCore {
+    /// The files that name a symbol as a whole word outside its definitions, those that name it most first (V0.14.69).
+    // shortcut: goes by the name alone, so two symbols of one name share their usages; upgrade when calls are resolved.
+    pub async fn symbol_usages(&self, workspace_id: &str, name: &str) -> Result<Vec<repomemo_domain::SymbolUsage>> {
+        // `Crane::load` and `GET /cranes` are written `load` and `/cranes` where they are used.
+        let name = name.trim().rsplit(' ').next().unwrap_or_default();
+        let name = name.rsplit("::").next().unwrap_or(name);
+        if name.chars().count() < 2 {
+            return Ok(Vec::new());
+        }
+        let defined = self.storage.search_symbols(workspace_id, name, 100).await?;
+        let defined: std::collections::HashSet<(&str, i64)> = defined
+            .iter()
+            .filter(|hit| hit.symbol.name.rsplit("::").next() == Some(name))
+            .filter_map(|hit| Some((hit.symbol.artifact_id.as_str(), hit.symbol.start_line?)))
+            .collect();
+        let of_word = |letter: char| letter.is_alphanumeric() || letter == '_';
+        let times = |line: &str| {
+            let whole = |at: &usize| !line[..*at].ends_with(of_word) && !line[at + name.len()..].starts_with(of_word);
+            line.match_indices(name).map(|(at, _)| at).filter(whole).count()
+        };
+        let mut found: Vec<repomemo_domain::SymbolUsage> = Vec::new();
+        for passage in self.storage.chunks_holding(workspace_id, name, PASSAGES_READ).await? {
+            let Some((_, lines)) = numbered_lines(&passage, 0) else {
+                continue;
+            };
+            for (line, text) in lines {
+                let places = times(text) as i64;
+                if places == 0 || defined.contains(&(passage.artifact_id.as_str(), line)) {
+                    continue;
+                }
+                if found.last().is_none_or(|file| file.artifact_id != passage.artifact_id) {
+                    let file = self.storage.get_artifact_summary(&passage.artifact_id).await?;
+                    found.push(repomemo_domain::SymbolUsage {
+                        artifact_id: file.id,
+                        title: file.title,
+                        path: file.path,
+                        places: 0,
+                        lines: Vec::new(),
+                    });
+                }
+                let file = found.last_mut().unwrap();
+                file.places += places;
+                if file.lines.len() < LINES_OF_A_FILE {
+                    let text = around(text, name);
+                    file.lines.push(repomemo_domain::SymbolUsageLine { line, text });
+                }
+            }
+        }
+        found.sort_by_key(|file| -file.places);
+        found.truncate(100);
+        Ok(found)
+    }
+}
+
 /// The line, or when it is long the part of it around the text.
 fn around(line: &str, text: &str) -> String {
     let line = line.trim();
