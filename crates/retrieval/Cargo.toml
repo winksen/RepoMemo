@@ -13,3 +13,6 @@ repomemo-domain.workspace = true
 repomemo-storage.workspace = true
 rust-stemmers.workspace = true
 whatlang.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true

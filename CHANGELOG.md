@@ -2,6 +2,19 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.93 (2026-12-26)
+
+Ranking signals
+
+### Changed
+- Search raises files that approved memory cards cite and files that three others or more link to, a little, and lowers those that need review, are outdated or were superseded when a search asks for them. The current version of a file comes before the one it replaced.
+- On the retrieval benchmark, the floor of the first right result goes from 0.68 to 0.65 for questions with two answers: two questions of fifteen have theirs lower than before. Questions about files with an older version have theirs higher.
+
+### Checks
+- The tests of `repomemo-retrieval`, the searches of made-up files in `repomemo-api` and the retrieval benchmark pass, and Clippy passes. The storage tests pass on SQLite and PostgreSQL.
+- **Not done**: other weights for headings, titles and paths. The benchmark is where they would be measured, and it has no question that they decide.
+- **Not run**: the page in a browser, and the tests of the server and the web client.
+
 ## V0.14.92 (2026-12-26)
 
 Nothing found, what now

@@ -6,6 +6,7 @@ use repomemo_storage::StorageEngine;
 
 mod pattern;
 mod query;
+mod signals;
 pub mod words;
 
 pub use pattern::path_matches;
@@ -121,6 +122,7 @@ impl RetrievalService {
         self.rank(&request.workspace_id, profile, &mut fused).await;
         self.keep_one_per_thread(&mut fused).await;
         self.lower_code_around(&request.query, &mut fused).await;
+        self.weigh_standing(&request.workspace_id, &mut fused).await;
         if mode == KeywordMode::AllTermsThenAny {
             fused = cap_passages_per_file(fused, limit as usize);
         }
