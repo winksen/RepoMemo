@@ -338,10 +338,21 @@ impl RepoMemoCore {
     }
 }
 
-/// The text embedded for a chunk: its file title and heading first, so a
+/// The text embedded for a chunk: its folder, file title, kind and heading first, so a
 /// passage is found by what it is about and not only by the words in it.
 fn embedding_text(candidate: &EmbeddingCandidate) -> String {
-    let mut text = candidate.title.clone();
+    let folder = candidate.path.replace('\\', "/");
+    let mut text = folder
+        .rsplit_once('/')
+        .map_or(String::new(), |(folder, _)| format!("{folder} > "));
+    text.push_str(&candidate.title);
+    // A kind that tells a file apart (V0.14.73).
+    if matches!(
+        candidate.artifact_type.as_str(),
+        "decision" | "runbook" | "incident" | "note" | "issue"
+    ) {
+        text.push_str(&format!(" ({})", candidate.artifact_type));
+    }
     if let Some(heading) = candidate.heading_path.as_deref().filter(|heading| !heading.is_empty()) {
         text.push_str(" > ");
         text.push_str(heading);

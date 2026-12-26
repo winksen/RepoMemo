@@ -6,6 +6,8 @@
 pub struct EmbeddingCandidate {
     pub chunk_id: String,
     pub title: String,
+    pub path: String,
+    pub artifact_type: String,
     pub heading_path: Option<String>,
     pub text: String,
 }

@@ -436,7 +436,8 @@ impl StorageEngine {
         let rows = self
             .db
             .read(format!(
-                r#"SELECT chunks.id AS chunk_id, artifacts.title, chunks.heading_path, chunks.text
+                r#"SELECT chunks.id AS chunk_id, artifacts.title, artifacts.path, artifacts.type AS artifact_type,
+                 chunks.heading_path, chunks.text
                FROM chunks JOIN artifacts ON artifacts.id = chunks.artifact_id
                LEFT JOIN chunk_embeddings ON chunk_embeddings.chunk_id = chunks.id
                WHERE chunks.workspace_id = ?1

@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.14 (search and indexing)
 
-> **Current:** `V0.14.72` (2026-12-26) · **Next:** the first 🔜 row below
+> **Current:** `V0.14.73` (2026-12-26) · **Next:** the first 🔜 row below
 
 > **Theme:** Everything people put in is read, found by the words, meaning and names they use, and judged by a benchmark · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -98,16 +98,16 @@
 | **V0.14.70** | 🧪 2026-12-26 | ED. Code understood | 🔧 | Test, generated and vendored code recognised | Label tests, generated, minified and vendored files by path and content; rank tests after code and leave the others out unless asked. A repository already leaves out lock files, minified and vendored code | `login` lists the implementation first, and an uploaded generated file does not fill a results page |
 | **V0.14.71** | 🧪 2026-12-26 | ED. Code understood | 🔧 | Notebook and script imports linked | Turn imports into links between files | A file's connections show what it uses |
 | **V0.14.72** | 🧪 2026-12-26 | ED. Code understood | 🔧 | Commit messages searchable | Index the messages of the commits that last changed each file | A reason written only in a commit is found |
-| **V0.14.73** | 🔜 | EE. Passages and languages | 🔧 | Representation column (was V0.11.201) | Add `chunks.representation` (text, picture description, image facts, digest, recognised text) and cite only text in one query | Image search and citations behave as before |
-| **V0.14.74** | 🔜 | EE. Passages and languages | 🔧 | Context in embedded passages (was V0.11.221) | Embed a passage with its folder, kind and locator beside the title and heading it has today | The paraphrase group gains |
-| **V0.14.75** | 🔜 | EE. Passages and languages | ✨ | Word endings by language (was V0.11.210) | Let a workspace choose its language and add stemmed words beside the exact ones | `policies` finds `policy` and `décisions` finds `décision` |
+| **V0.14.73** | 🧪 2026-12-26 | EE. Passages and languages | 🔧 | Context in embedded passages (was V0.11.221) | Embed a passage with its folder, kind and locator beside the title and heading it has today | The paraphrase group gains |
+| **V0.14.74** | 🔜 | EE. Passages and languages | ✨ | Word endings by language (was V0.11.210) | Let a workspace choose its language and add stemmed words beside the exact ones | `policies` finds `policy` and `décisions` finds `décision` |
+| **V0.14.75** | 🔜 | EE. Passages and languages | ✨ | The language of a workspace | Choose it in the settings of the workspace | A workspace in German finds a word by its other endings |
 | **V0.14.76** | 🔜 | EE. Passages and languages | 🔧 | Language of each file | Detect a file's language and use its word endings | A mixed French and English workspace searches both well |
 | **V0.14.77** | 🔜 | EE. Passages and languages | 🔧 | Words of other scripts | Index two-character pieces of Chinese, Japanese and Korean, and fold the letter forms and marks of Arabic and Hebrew | A Japanese phrase is found, and an Arabic word is found with and without its marks |
 | **V0.14.78** | 🔜 | EE. Passages and languages | 🔧 | Numbers and units | Treat `10 MB`, `10MB` and `10 megabytes` alike | Each form finds the others |
 | **V0.14.79** | 🔜 | EE. Passages and languages | 🔧 | Dates as people write them | Read dates in text into one form kept beside the passage | `March 2025` finds `2025-03-14` |
 | **V0.14.80** | 🔜 | EE. Passages and languages | 🔧 | Identifiers split and whole | The words inside a name are indexed today; read a name typed in the search the same way, with the exact form first | The identifier group of the benchmark holds |
 | **V0.14.81** | 🔜 | EE. Passages and languages | 🔧 | Lists and tables stay whole | Cut between items, never inside a row | No passage starts in the middle of a row |
-| **V0.14.82** | 🔜 | EE. Passages and languages | 🔧 | Short files joined to their folder | Give a one-line note its folder and title as context | A two-word note is found by its folder's subject |
+| **V0.14.82** | 🔜 | EE. Passages and languages | 🔧 | Vectors of two models kept | Fill the vectors of a new embedding model beside the old ones, and remove the old at the end | Both are there until the last passage has its new vector |
 | **V0.14.83** | 🔜 | EE. Passages and languages | 🔧 | A new embedding model without a gap | Fill new vectors beside the old and switch at the end | Meaning search never stops during a change of model |
 | **V0.14.84** | 🔜 | EF. A query language people can guess | ✨ | Exact phrases and whole words | Match words in quotes in order and as whole words | `"connection pool"` leaves out files with the words apart, and `"auth"` no longer finds `author` |
 | **V0.14.85** | 🔜 | EF. A query language people can guess | ✨ | Words left out | Leave out words and phrases after a minus sign | `deploy -docker` holds no result with docker |

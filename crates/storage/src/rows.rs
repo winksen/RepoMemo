@@ -33,7 +33,7 @@ read_in_order! {
     SearchResultRow { artifact_id, chunk_id, title, path, artifact_type, language, snippet, start_line, end_line, score, source_name }
     EmbeddingCandidateRow { chunk_id, artifact_id, title, path, artifact_type, language, text, start_line, end_line, source_name }
     EmbeddingSearchRow { chunk_id, artifact_id, title, path, artifact_type, language, text, start_line, end_line, source_name, vector_blob }
-    EmbeddingCandidate { chunk_id, title, heading_path, text }
+    EmbeddingCandidate { chunk_id, title, path, artifact_type, heading_path, text }
     IndexingJobRow { id, workspace_id, source_id, kind, status, stage, progress_current, progress_total, error_message, cancel_requested, created_at, updated_at, attempts, next_attempt_at, artifact_id }
     WorkspaceActivityRow { id, workspace_id, actor_id, actor_email, actor_display_name, action, subject_type, subject_id, summary, created_at }
     ProviderSettingsRow { id, workspace_id, provider_type, name, base_url, model, embedding_model, enabled, metadata_json }
