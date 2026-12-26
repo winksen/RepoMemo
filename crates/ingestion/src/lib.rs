@@ -20,6 +20,7 @@ mod front_matter;
 mod gate;
 mod html;
 mod kinds;
+mod markup;
 mod odf;
 mod onenote;
 mod pdf_layout;
@@ -52,8 +53,8 @@ const BINARY_SAMPLE_BYTES: usize = 8192;
 const ACCEPTED_EXTENSIONS: &[&str] = &[
     "md", "mdx", "txt", "rs", "ts", "tsx", "js", "jsx", "py", "go", "java", "cs", "php", "json", "toml", "yaml", "yml",
     "sql", "html", "css", "sh", "ps1", "doc", "docx", "xlsx", "xlsm", "xls", "pptx", "ppt", "pdf", "one", "eml", "msg",
-    "htm", "xml", "log", "ipynb", "epub", "rtf", "ods", "odp", "odt", "tsv", "csv", "png", "jpg", "jpeg", "gif",
-    "webp", "svg", "bmp",
+    "tex", "org", "asciidoc", "adoc", "rst", "htm", "xml", "log", "ipynb", "epub", "rtf", "ods", "odp", "odt", "tsv",
+    "csv", "png", "jpg", "jpeg", "gif", "webp", "svg", "bmp",
 ];
 
 const IMAGE_EXTENSIONS: &[&str] = &["png", "jpg", "jpeg", "gif", "webp", "svg", "bmp"];
@@ -192,6 +193,10 @@ pub fn detect_language(path: &Path) -> Option<String> {
         "ipynb" => "Jupyter Notebook",
         "log" => "Log",
         "xml" => "XML",
+        "rst" => "reStructuredText",
+        "adoc" | "asciidoc" => "AsciiDoc",
+        "org" => "Org",
+        "tex" => "LaTeX",
         "rs" => "Rust",
         "ts" | "tsx" => "TypeScript",
         "js" | "jsx" => "JavaScript",
@@ -373,6 +378,11 @@ pub fn detect_mime(path: &Path) -> Option<String> {
         "log" => "text/plain",
         "xml" => "application/xml",
         "htm" => "text/html",
+        "rst" => "text/x-rst",
+        "adoc" => "text/plain",
+        "asciidoc" => "text/plain",
+        "org" => "text/plain",
+        "tex" => "text/x-tex",
         "eml" => "message/rfc822",
         "json" => "application/json",
         "html" => "text/html",

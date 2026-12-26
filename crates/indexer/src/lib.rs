@@ -563,7 +563,7 @@ fn chunk_by_line_windows(summary: &ArtifactSummary, text: &str) -> Vec<Chunk> {
 
 /// The formats read as text with their headings marked as in Markdown.
 const OUTLINED: &[&str] = &[
-    "docx", "one", "odt", "rtf", "epub", "ipynb", "log", "xml", "htm", "html",
+    "docx", "one", "odt", "rtf", "epub", "ipynb", "log", "xml", "htm", "html", "rst", "adoc", "asciidoc", "org", "tex",
 ];
 
 /// The most words one passage's identifiers add to the search index.

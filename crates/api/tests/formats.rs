@@ -310,3 +310,37 @@ async fn a_saved_page_is_read_without_its_menus() {
     let (_, preview) = read("plain.htm", plain.as_bytes(), "Goliath").await;
     assert_eq!(shown(preview), "# Port & sea\nGoliath");
 }
+
+#[tokio::test]
+async fn other_markups_are_read_with_their_headings() {
+    let filler = "The harbour is open every day of the year. ".repeat(40);
+    let read_text = |name: &'static str, file: String| async move {
+        let (chunks, preview) = read(name, file.as_bytes(), "Goliath").await;
+        let last = chunks.last().unwrap().heading_path.clone();
+        assert_eq!(last.as_deref(), Some("Port > Cranes"), "{name}: {chunks:?}");
+        shown(preview)
+    };
+    let text = read_text("port.rst", format!(
+        "====\nPort\n====\n\n{filler}\n\n.. _label:\n\nCranes\n------\n\n.. note:: See :doc:`the guide <guide>`.\n   :class: x\n\nGoliath lifts ``90 t``.\n"
+    )).await;
+    assert!(
+        text.ends_with("## Cranes\n\nSee :doc:`the guide <guide>`.\n\nGoliath lifts `90 t`."),
+        "{text}"
+    );
+    let text = read_text("port.adoc", format!(
+        "= Port\n:toc: left\n\n{filler}\n\n// hidden\n[#cranes]\n== Cranes\n.Loads\nGoliath\n[source,sh]\n----\n# run\n----\n"
+    )).await;
+    assert!(text.ends_with("## Cranes\nLoads\nGoliath\n```\n# run\n```"), "{text}");
+    let text = read_text("port.org", format!(
+        "#+TITLE: Port\n#+OPTIONS: toc:nil\n{filler}\n** TODO Cranes   :work:\n:PROPERTIES:\n:ID: 7\n:END:\n# hidden\nGoliath\n"
+    ).replace("TODO ", "")).await;
+    assert!(text.ends_with("## Cranes\nGoliath"), "{text}");
+    let text = read_text("port.tex", format!(
+        "\\documentclass{{article}}\n\\title{{Port}}\n\\begin{{document}}\n\\maketitle\n{filler}\n\\section{{Cranes}}\\label{{s}} % hidden\n\
+         \\textbf{{Goliath}} l\\`eve 90~t \\& co\\^{{u}}te 5\\,\\%~\\cite{{x}}.\n\\begin{{itemize}}\n\\item One\n\\end{{itemize}}\n\\end{{document}}\nAfter"
+    )).await;
+    assert!(
+        text.ends_with("## Cranes\n\nGoliath lève 90 t & coûte 5 % .\n\n- One"),
+        "{text}"
+    );
+}

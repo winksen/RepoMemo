@@ -2,7 +2,7 @@
 
 > **Audience:** product owners, new teammates, and anyone who needs to know *what RepoMemo does* without reading code.
 > **Companion:** [TECHNICAL_MINDMAP.md](TECHNICAL_MINDMAP.md) covers *how* it works, for engineers. [ROADMAP.md](ROADMAP.md) covers what has shipped and what comes next.
-> **Scope:** reflects the code at `V0.14.50` (2026-12-26). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+> **Scope:** reflects the code at `V0.14.51` (2026-12-26). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
 
 ## V0.12 — What the data foundations line added
 
@@ -2857,7 +2857,7 @@ Evidence is anything the team stores. Each item is called an **artifact**.
 | **Write a shared note** | A title and a rich-text body (headings, lists, code, links), stored as Markdown. Notes are filed into the folder that is open. |
 | **Upload files or a folder** | Choose several files at once, or (in the Evidence view) a whole folder: its subfolders become evidence folders, up to the folder depth limit, and hidden, dependency and build folders (`.git`, `node_modules`, `target`, `dist`, `build`…) are skipped. Each file can be up to **10 MiB**; unsupported and oversized files are left out with a notice. A progress bar counts the uploads, and files that could not be stored are listed. Uploads are grouped under the source "Shared uploads". |
 
-**Supported file types:** Markdown (`md`, `mdx`), text (`txt`), code and config (`rs`, `ts`, `tsx`, `js`, `jsx`, `py`, `json`, `toml`, `yaml`, `yml`, `sql`, `html`, `css`, `sh`, `ps1`), business documents (Word `doc`, `docx`, `odt`, `rtf`; Excel `xlsx`, `xlsm`, `xls`, `csv`, `tsv`, `ods`; PowerPoint `pptx`, `ppt`, `odp`; `pdf`; OneNote `one`; Outlook `eml`, `msg`), EPUB `epub`, Jupyter Notebook `ipynb`, Log `log`, XML `xml`, HTML `htm`, and images (`png`, `jpg`, `jpeg`, `gif`, `webp`, `svg`, `bmp`). **Images can be uploaded only once the workspace has an image (vision) AI provider**, because an image is made searchable through its AI description. An SVG is shown in the page but never opened on its own, because its scripts would then run as RepoMemo (since V0.1.65).
+**Supported file types:** Markdown (`md`, `mdx`), text (`txt`), code and config (`rs`, `ts`, `tsx`, `js`, `jsx`, `py`, `json`, `toml`, `yaml`, `yml`, `sql`, `html`, `css`, `sh`, `ps1`), business documents (Word `doc`, `docx`, `odt`, `rtf`; Excel `xlsx`, `xlsm`, `xls`, `csv`, `tsv`, `ods`; PowerPoint `pptx`, `ppt`, `odp`; `pdf`; OneNote `one`; Outlook `eml`, `msg`), EPUB `epub`, Jupyter Notebook `ipynb`, Log `log`, XML `xml`, HTML `htm`, reStructuredText `rst`, AsciiDoc `adoc`, AsciiDoc `asciidoc`, Org `org`, LaTeX `tex`, and images (`png`, `jpg`, `jpeg`, `gif`, `webp`, `svg`, `bmp`). **Images can be uploaded only once the workspace has an image (vision) AI provider**, because an image is made searchable through its AI description. An SVG is shown in the page but never opened on its own, because its scripts would then run as RepoMemo (since V0.1.65).
 
 If the same file with the same content is uploaded twice, it is stored only once.
 
