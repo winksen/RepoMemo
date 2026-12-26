@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.5 (2026-12-26)
+
+Recorded vectors for the benchmark
+
+### Added
+- Search by meaning can be measured without a model: the vectors of one are recorded once in a file and given back on every machine, through the same calls as a real one. A text that was not recorded fails the run. **No vectors are recorded yet**: `floors.txt` says how to do it with Ollama.
+
+### Checks
+- Clippy passes on the crates that changed. Recording and replaying were tried with a stand-in model, whose vectors were not kept.
+- **Not run**: a real embedding model; the tests of the server and AI crates and of the web client, which CI runs.
+
 ## V0.14.4 (2026-12-26)
 
 Retrieval benchmark in CI

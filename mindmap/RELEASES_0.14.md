@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.14 (search and indexing)
 
-> **Current:** `V0.14.4` (2026-12-26) · **Next:** the first 🔜 row below
+> **Current:** `V0.14.5` (2026-12-26) · **Next:** the first 🔜 row below
 
 > **Theme:** Everything people put in is read, found by the words, meaning and names they use, and judged by a benchmark · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -30,7 +30,7 @@
 | **V0.14.2** | 🧪 2026-12-26 | EA. The benchmark first | 📘 | Retrieval benchmark: the questions | Label about 120 queries in groups: exact, paraphrase, identifier, file name, French, question, multi-hop, stale trap | Each query names the passages that answer it |
 | **V0.14.3** | 🧪 2026-12-26 | EA. The benchmark first | 📘 | Retrieval benchmark: the run | Print recall at 5 and 10, MRR, nDCG at 10, the zero-result rate and the time per group | The run takes under a minute without a model |
 | **V0.14.4** | 🧪 2026-12-26 | EA. The benchmark first | 📘 | Retrieval benchmark in CI | Fail when a group drops below its recorded floor, on both databases | A deliberately worse ranking is refused |
-| **V0.14.5** | 🔜 | EA. The benchmark first | 📘 | Recorded vectors for the benchmark | Keep vectors of the fixture so meaning search is measured without a model | The hybrid groups give the same figures on every machine |
+| **V0.14.5** | 🧪 2026-12-26 | EA. The benchmark first | 📘 | Recorded vectors for the benchmark | Keep vectors of the fixture so meaning search is measured without a model. Narrowed: the benchmark records and replays them, and the maintainer records them once with a real model | The hybrid groups give the same figures on every machine |
 | **V0.14.6** | 🔜 | EA. The benchmark first | ✨ | Compare two rankings | Show which queries got better and worse between two runs | A ranking change is reviewed by its effect, not by its total |
 | **V0.14.7** | 🔜 | EA. The benchmark first | ✨ | Your own questions as a benchmark | Let an administrator keep queries with their expected file and run them | A workspace has its own score, kept on the server |
 | **V0.14.8** | 🔜 | EA. The benchmark first | 📘 | Extraction quality fixtures | Keep the expected text of one hard file per format | A reader change that loses a table or heading fails |

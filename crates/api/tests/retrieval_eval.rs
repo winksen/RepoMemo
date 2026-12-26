@@ -8,9 +8,14 @@ use std::{
 };
 
 use repomemo_api::RepoMemoCore;
-use repomemo_domain::{ArtifactType, SearchRequest, SourceType};
+use repomemo_domain::{ArtifactType, ProviderSettings, SearchRequest, SourceType};
 use repomemo_storage::{NewArtifact, SaveArtifactLifecycle, StorageConfig, StorageEngine};
-use tokio::{sync::Semaphore, task::JoinSet};
+use tokio::{
+    io::{AsyncReadExt, AsyncWriteExt},
+    net::{TcpListener, TcpStream},
+    sync::Semaphore,
+    task::JoinSet,
+};
 
 const DIRECTORY: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests");
 
@@ -455,7 +460,12 @@ async fn search_finds_what_people_ask_for() {
     let loaded = load().await;
     every_file_has_its_words(&loaded);
     every_question_has_its_answer(&loaded);
-    let run = measure(&loaded, false).await;
+    let mut run = measure(&loaded, false, "").await;
+    let best_last = measure(&loaded, true, "").await;
+    match Vectors::recorded() {
+        Some(vectors) => run.extend(by_meaning(&loaded, vectors).await),
+        None => println!("\nNo vectors are recorded: search by meaning is not measured. See floors.txt."),
+    }
     print(&run);
     if std::env::var("REPOMEMO_RETRIEVAL_FLOORS").as_deref() == Ok("write") {
         write_floors(&run);
@@ -463,7 +473,7 @@ async fn search_finds_what_people_ask_for() {
     let worse = below_floors(&run);
     assert!(worse.is_empty(), "search got worse:\n{}", worse.join("\n"));
     // The floors hold something: the same results with the best one last are refused.
-    assert!(below_floors(&measure(&loaded, true).await).len() > 4);
+    assert!(below_floors(&best_last).len() > 4);
 }
 
 /// The two searches of the product: the page wants every word, CAIRN's goes on with any word when little is found.
@@ -482,9 +492,9 @@ struct Score {
     ms: f64,
 }
 
-type Run = BTreeMap<(&'static str, String), Score>;
+type Run = BTreeMap<(String, String), Score>;
 
-async fn measure(loaded: &Loaded, best_last: bool) -> Run {
+async fn measure(loaded: &Loaded, best_last: bool, with: &str) -> Run {
     let mut run = Run::new();
     for question in questions() {
         for search in SEARCHES {
@@ -515,7 +525,9 @@ async fn measure(loaded: &Loaded, best_last: bool) -> Run {
                     })
                 })
                 .collect();
-            let score = run.entry((search, question.group.clone())).or_default();
+            let score = run
+                .entry((format!("{search}{with}"), question.group.clone()))
+                .or_default();
             let wanted = places.len() as f64;
             let within = |depth: usize| places.iter().flatten().filter(|place| **place < depth).count() as f64 / wanted;
             let gain = |place: usize| 1.0 / (place as f64 + 2.0).log2();
@@ -549,6 +561,162 @@ async fn measure(loaded: &Loaded, best_last: bool) -> Run {
     run
 }
 
+/// The vectors a model gave the texts of the benchmark, kept in `vectors.bin` so that every machine has the same: a line with the
+/// model and the length, then for each text eight bytes of its hash and a signed byte for each value.
+struct Vectors {
+    model: String,
+    length: usize,
+    by_text: HashMap<Vec<u8>, Vec<i8>>,
+    /// The Ollama to ask for a text that is not there, while recording.
+    ask: Option<String>,
+}
+
+const VECTORS: &str = "retrieval_eval/vectors.bin";
+
+fn key(text: &str) -> Vec<u8> {
+    StorageEngine::content_hash(text.as_bytes()).as_bytes()[..8].to_vec()
+}
+
+impl Vectors {
+    /// Those of the file, or an empty set to fill when `REPOMEMO_RETRIEVAL_RECORD` names a model and
+    /// `REPOMEMO_RETRIEVAL_OLLAMA` where it runs.
+    fn recorded() -> Option<Self> {
+        if let Ok(model) = std::env::var("REPOMEMO_RETRIEVAL_RECORD") {
+            let ask = std::env::var("REPOMEMO_RETRIEVAL_OLLAMA").unwrap_or("http://127.0.0.1:11434".to_owned());
+            return Some(Self {
+                model,
+                length: 0,
+                by_text: HashMap::new(),
+                ask: Some(ask),
+            });
+        }
+        let bytes = std::fs::read(format!("{DIRECTORY}/{VECTORS}")).ok()?;
+        let end = bytes.iter().position(|byte| *byte == b'\n').unwrap();
+        let (model, length) = std::str::from_utf8(&bytes[..end]).unwrap().split_once(' ').unwrap();
+        let length: usize = length.parse().unwrap();
+        let by_text = bytes[end + 1..]
+            .chunks_exact(8 + length)
+            .map(|one| (one[..8].to_vec(), one[8..].iter().map(|byte| *byte as i8).collect()))
+            .collect();
+        Some(Self {
+            model: model.to_owned(),
+            length,
+            by_text,
+            ask: None,
+        })
+    }
+
+    fn write(&self) {
+        let mut bytes = format!("{} {}\n", self.model, self.length).into_bytes();
+        for (key, vector) in self.by_text.iter().collect::<BTreeMap<_, _>>() {
+            bytes.extend(key);
+            bytes.extend(vector.iter().map(|value| *value as u8));
+        }
+        std::fs::write(format!("{DIRECTORY}/{VECTORS}"), bytes).unwrap();
+    }
+
+    /// What `/api/embed` answers for these texts. A text that was never recorded is an error, not a guess.
+    async fn embed(&mut self, texts: Vec<String>) -> Result<Vec<Vec<i8>>, String> {
+        if let Some(address) = &self.ask {
+            let body = serde_json::json!({ "model": self.model, "input": texts });
+            let answer = reqwest::Client::new()
+                .post(format!("{address}/api/embed"))
+                .json(&body)
+                .send();
+            let answer: serde_json::Value = answer.await.unwrap().json().await.unwrap();
+            let vectors: Vec<Vec<f32>> = serde_json::from_value(answer["embeddings"].clone()).expect("embeddings");
+            for (text, vector) in texts.iter().zip(vectors) {
+                let largest = vector
+                    .iter()
+                    .fold(f32::MIN_POSITIVE, |most, value| most.max(value.abs()));
+                let small = vector.iter().map(|value| (value / largest * 127.0).round() as i8);
+                self.length = vector.len();
+                self.by_text.insert(key(text), small.collect());
+            }
+        }
+        let of = |text: &String| self.by_text.get(&key(text)).cloned();
+        texts
+            .iter()
+            .map(|text| of(text).ok_or(format!("no vector is recorded for: {text}")))
+            .collect()
+    }
+}
+
+/// The same searches with an embedding model set: it is spoken to as an Ollama, and answers from the recorded vectors.
+async fn by_meaning(loaded: &Loaded, vectors: Vectors) -> Run {
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base_url = format!("http://{}", listener.local_addr().unwrap());
+    let provider = ProviderSettings {
+        id: String::new(),
+        workspace_id: Some(loaded.workspace_id.clone()),
+        provider_type: "ollama".to_owned(),
+        name: "Recorded".to_owned(),
+        base_url: Some(base_url),
+        model: Some(vectors.model.clone()),
+        embedding_model: Some(vectors.model.clone()),
+        enabled: true,
+        metadata: serde_json::json!({ "purpose": "embedding" }),
+        api_key: None,
+    };
+    loaded.core.storage().save_provider_settings(provider).await.unwrap();
+    let vectors = Arc::new(tokio::sync::Mutex::new((vectors, Vec::new())));
+    let answering = tokio::spawn({
+        let vectors = vectors.clone();
+        async move {
+            while let Ok((stream, _)) = listener.accept().await {
+                tokio::spawn(answer(stream, vectors.clone()));
+            }
+        }
+    });
+    let embedded = loaded.core.embed_missing_chunks(&loaded.workspace_id).await;
+    let run = measure(loaded, false, " by meaning").await;
+    answering.abort();
+    let kept = vectors.lock().await;
+    assert!(kept.1.is_empty(), "record the vectors again: {:?}", kept.1.first());
+    embedded.unwrap();
+    if kept.0.ask.is_some() {
+        kept.0.write();
+    }
+    run
+}
+
+/// One call of `/api/embed` on a connection that is closed after it.
+async fn answer(mut stream: TcpStream, vectors: Arc<tokio::sync::Mutex<(Vectors, Vec<String>)>>) {
+    let mut asked = Vec::new();
+    let body = loop {
+        if stream.read_buf(&mut asked).await.unwrap_or(0) == 0 {
+            return;
+        }
+        let Some(start) = asked.windows(4).position(|four| four == b"\r\n\r\n") else {
+            continue;
+        };
+        let head = String::from_utf8_lossy(&asked[..start]).to_lowercase();
+        let length = head
+            .split("content-length: ")
+            .nth(1)
+            .and_then(|rest| rest.lines().next());
+        let length: usize = length.and_then(|value| value.trim().parse().ok()).unwrap_or(0);
+        if asked.len() >= start + 4 + length {
+            break serde_json::from_slice::<serde_json::Value>(&asked[start + 4..start + 4 + length]).unwrap();
+        }
+    };
+    let mut vectors = vectors.lock().await;
+    let texts = serde_json::from_value(body["input"].clone()).expect("a list of texts");
+    let (status, body) = match vectors.0.embed(texts).await {
+        Ok(found) => ("200 OK", serde_json::json!({ "embeddings": found })),
+        Err(missing) => {
+            vectors.1.push(missing.clone());
+            ("500 Internal Server Error", serde_json::json!({ "error": missing }))
+        }
+    };
+    let body = body.to_string();
+    let head = format!(
+        "HTTP/1.1 {status}\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n",
+        body.len()
+    );
+    let _ = stream.write_all((head + &body).as_bytes()).await;
+}
+
 const FLOORS: &str = "retrieval_eval/floors.txt";
 
 fn database() -> &'static str {
@@ -570,11 +738,10 @@ fn below_floors(run: &Run) -> Vec<String> {
         if on != database() {
             continue;
         }
+        let Some(score) = run.get(&(search.to_owned(), group.to_owned())) else {
+            continue;
+        };
         held += 1;
-        let (_, score) = run
-            .iter()
-            .find(|((name, of), _)| *name == search && of == group)
-            .unwrap_or_else(|| panic!("no group {search} {group}"));
         for (figure, got, floor) in [("recall at 10", score.recall_10, recall), ("MRR", score.mrr, mrr)] {
             if got < floor.parse::<f64>().unwrap() {
                 worse.push(format!("{on}, {search}, {group}: {figure} is {got:.3}, below {floor}"));

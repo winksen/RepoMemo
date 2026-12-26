@@ -1,4 +1,7 @@
 What search must keep on the benchmark (V0.14.4): the database, the search, the group, recall at 10, MRR.
+Search by meaning is measured once the vectors of a model are in vectors.bin, which every machine then reads: with Ollama running and
+the model pulled, run it once with REPOMEMO_RETRIEVAL_RECORD=<model> (REPOMEMO_RETRIEVAL_OLLAMA=<address> when it is elsewhere) and
+REPOMEMO_RETRIEVAL_FLOORS=write, and commit both files. Do it again when what is embedded for a passage changes.
 A run below one of these fails. After a change that makes search better, `npm run retrieval:eval` with REPOMEMO_RETRIEVAL_FLOORS=write
 records the new figures of its database; a figure is lowered by hand only, with the reason in the changelog.
 SQLite | CAIRN | exact | 1.00 | 1.00
