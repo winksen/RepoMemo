@@ -282,7 +282,8 @@ export type SearchLanguageView = { available: Array<string>; language: string };
 export type SearchMemoryCardsRequest = { query: string };
 export type SearchObstacles = { filters: Array<string>; words: Array<string> };
 export type SearchPin = { id: string; query: string; artifact_id: string | null; memory_card_id: string | null; title: string; opened: number };
-export type SearchResult = { artifact_id: string; chunk_id: string; status: string | null; title: string; path: string; artifact_type: ArtifactType; language: string | null; snippet: string; start_line: number | null; end_line: number | null; score: number; source_name: string; match_kind: string; commit: string | null; last_author: string | null; last_changed_at: string | null; locator: string | null; more_in_file: number; copies: Array<SearchCopy> };
+export type SearchReading = { words: Array<string>; phrases: Array<string>; left_out: Array<string>; with_other_names: string | null; languages: Array<string> };
+export type SearchResult = { artifact_id: string; chunk_id: string; status: string | null; title: string; path: string; artifact_type: ArtifactType; language: string | null; snippet: string; start_line: number | null; end_line: number | null; score: number; source_name: string; match_kind: string; commit: string | null; last_author: string | null; last_changed_at: string | null; locator: string | null; more_in_file: number; copies: Array<SearchCopy>; reasons: Array<string> };
 export type SearchSuggestion = { did_you_mean: string | null };
 export type SearchWorkspaceRequest = { query: string; artifact_types?: Array<ArtifactType>; languages?: Array<string>; source_ids?: Array<string>; limit?: number | null; lifecycle_statuses?: Array<string>; folder_id?: string | null; modified_after?: string | null; modified_before?: string | null; author?: string | null; document_after?: string | null; document_before?: string | null; label_id?: string | null; name?: string | null; has?: string | null; artifact_id?: string | null; exact?: boolean };
 export type SecretResponse = { secret: string };
@@ -887,6 +888,8 @@ export interface Operations {
   query_artifacts: { input: { workspace_id: string; limit?: number | null; offset?: number | null; cursor?: string | null; body: QueryArtifactsRequest; headers?: Record<string, string> }; answer: Array<SharedArtifactSummary> };
   /** Lets a deactivated account sign in again, with the password it had. `POST /v1/system/users/{user_id}/reactivate` */
   reactivate_user: { input: { user_id: string; headers?: Record<string, string> }; answer: void };
+  /** How a search is read: its words, its signs, and what the workspace adds. `GET /v1/workspaces/{workspace_id}/search/reading` */
+  read_search: { input: { workspace_id: string; q?: string; headers?: Record<string, string> }; answer: SearchReading };
   /** Readiness for load balancers and orchestrators: the database answers. `GET /health/ready` */
   readiness: { input: { headers?: Record<string, string> }; answer: ReadinessResponse };
   /** Public. `POST /v1/webhooks/connectors/{source_id}` */
@@ -1391,6 +1394,7 @@ const ROUTES: { [Name in keyof Operations]: [method: string, path: string, query
   put_mail: ["PUT", "/v1/system/mail", []],
   query_artifacts: ["POST", "/v1/workspaces/{workspace_id}/artifacts/query", ["limit","offset","cursor"]],
   reactivate_user: ["POST", "/v1/system/users/{user_id}/reactivate", []],
+  read_search: ["GET", "/v1/workspaces/{workspace_id}/search/reading", ["q"]],
   readiness: ["GET", "/health/ready", []],
   receive_connector_webhook: ["POST", "/v1/webhooks/connectors/{source_id}", []],
   receive_repository_webhook: ["POST", "/v1/webhooks/repositories/{source_id}", []],

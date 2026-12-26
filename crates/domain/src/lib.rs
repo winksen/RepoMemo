@@ -2355,6 +2355,23 @@ pub struct SearchResult {
     /// The other files that say the same, which this result stands for (V0.14.96).
     #[serde(default)]
     pub copies: Vec<SearchCopy>,
+    /// What placed the result, in the order it was weighed (V0.14.100).
+    #[serde(default)]
+    pub reasons: Vec<String>,
+}
+
+/// How a search was read (V0.14.100).
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct SearchReading {
+    pub words: Vec<String>,
+    /// What is in quotes.
+    pub phrases: Vec<String>,
+    /// What follows a minus.
+    pub left_out: Vec<String>,
+    /// The search with the other names of glossary terms, when it has any.
+    pub with_other_names: Option<String>,
+    /// The languages whose word endings are known, by their two letters.
+    pub languages: Vec<String>,
 }
 
 /// A file whose passage says the same as the one shown.

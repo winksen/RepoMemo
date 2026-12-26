@@ -8513,6 +8513,27 @@
               }
             },
             {
+              "name": "GET /workspaces/{workspace_id}/search/reading",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/workspaces/{{workspaceId}}/search/reading",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "workspaces",
+                    "{{workspaceId}}",
+                    "search",
+                    "reading"
+                  ]
+                },
+                "description": "Authentication: auth.\n\nGuards: require_workspace_read.\n\nResponse: SearchReading."
+              }
+            },
+            {
               "name": "POST /workspaces/{workspace_id}/search/obstacles",
               "request": {
                 "method": "POST",

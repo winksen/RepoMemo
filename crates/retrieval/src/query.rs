@@ -110,6 +110,20 @@ fn close_run<'a>(run: &mut Vec<&'a str>, found: &mut Vec<Token<'a>>) {
     }
 }
 
+/// The words, the phrases and what is left out, for the person who asks how the search was read.
+pub fn read_parts(query: &str) -> (Vec<String>, Vec<String>, Vec<String>) {
+    let (mut said, mut phrases, mut left_out) = (Vec::new(), Vec::new(), Vec::new());
+    for token in tokens(query) {
+        match token {
+            Token::Words(run) => said.extend(run.into_iter().map(str::to_owned)),
+            Token::Phrase(phrase) => phrases.push(phrase),
+            Token::LeftOut(text) => left_out.push(text),
+            Token::Or | Token::Open | Token::Close => {}
+        }
+    }
+    (said, phrases, left_out)
+}
+
 /// The words of a query that holds nothing but words.
 pub fn plain_words(query: &str) -> Option<Vec<&str>> {
     let mut words = Vec::new();

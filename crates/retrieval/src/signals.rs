@@ -88,6 +88,7 @@ pub(crate) fn raise_near(query: &str, texts: &HashMap<String, String>, results: 
             _ => continue,
         };
         result.score *= factor;
+        result.reasons.push("The words are close together".to_owned());
     }
     settle(results);
 }
@@ -191,6 +192,18 @@ fn weigh(results: &mut [SearchResult], standings: &HashMap<String, Standing>) {
     for result in results.iter_mut() {
         if let Some(standing) = standings.get(&result.artifact_id) {
             result.score *= standing_factor(standing);
+            if standing.cited > 0 {
+                result.reasons.push("Cited by approved memory".to_owned());
+            }
+            if standing.linked >= LINKED_OFTEN {
+                result.reasons.push(format!("{} files link to it", standing.linked));
+            }
+            if LOWERED
+                .iter()
+                .any(|(status, _)| standing.status.as_deref() == Some(status))
+            {
+                result.reasons.push("Lowered by its state".to_owned());
+            }
         }
     }
     settle(results);

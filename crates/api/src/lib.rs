@@ -1135,6 +1135,11 @@ impl RepoMemoCore {
         Ok((found.0, found.1, meant))
     }
 
+    /// How a query is read in a workspace (V0.14.100).
+    pub async fn search_reading(&self, workspace_id: &str, query: &str) -> Result<repomemo_domain::SearchReading> {
+        self.retrieval.reading(workspace_id, query).await
+    }
+
     /// Which filter or word alone keeps a search from finding anything (V0.14.92).
     pub async fn search_obstacles(&self, request: SearchRequest) -> Result<repomemo_domain::SearchObstacles> {
         let request = SearchRequest {

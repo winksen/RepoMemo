@@ -362,6 +362,8 @@ More filters to type: `by:` for the author or the last commit, `label:`, `is:ver
 
 Administrators can pin a file or a memory card to a search: **Pin for this search** under a result puts it first, under **Pinned**, for everyone who searches those words. The page lists the pinned results with how often each was opened.
 
+**Why these results** shows how the search was read (its words, phrases, what is left out, the names added from the glossary and the filters) and, on each result, what placed it.
+
 When one document links to another (a Markdown link, a `[[wiki]]` link or a RepoMemo address), the linked file's page lists it under **Linked from**. **Health** reports links that lead nowhere: to a file that is not there, or to one marked outdated or superseded.
 
 ### When CAIRN's brief may be out of date

@@ -1251,6 +1251,10 @@ class RepoMemo:
         """Lets a deactivated account sign in again, with the password it had. POST /v1/system/users/{user_id}/reactivate"""
         return self._call("POST", f"/v1/system/users/{_part(user_id)}/reactivate", {}, None, headers)[0]
 
+    def read_search(self, workspace_id, *, q=None, headers=None):
+        """How a search is read: its words, its signs, and what the workspace adds. GET /v1/workspaces/{workspace_id}/search/reading"""
+        return self._call("GET", f"/v1/workspaces/{_part(workspace_id)}/search/reading", {"q": q}, None, headers)[0]
+
     def readiness(self, *, headers=None):
         """Readiness for load balancers and orchestrators: the database answers. GET /health/ready"""
         return self._call("GET", f"/health/ready", {}, None, headers)[0]

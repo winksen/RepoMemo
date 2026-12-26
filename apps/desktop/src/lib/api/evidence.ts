@@ -697,6 +697,11 @@ export function purgeSharedTrashItem(accessToken: string, workspaceId: string, t
   return request<void>(`/v1/workspaces/${workspaceId}/trash/${trashId}`, { method: "DELETE" }, accessToken);
 }
 
+/** How a search is read: its words, its signs, and what the workspace adds. */
+export function getSharedSearchReading(accessToken: string, workspaceId: string, query: string): Promise<import("../../types").SearchReading> {
+  return request<import("../../types").SearchReading>(`/v1/workspaces/${workspaceId}/search/reading?q=${encodeURIComponent(query)}`, {}, accessToken);
+}
+
 /** What comes first for a search; every pinned result without one, for administrators. */
 export function listSharedSearchPins(accessToken: string, workspaceId: string, query = ""): Promise<import("../../types").SearchPin[]> {
   return request<import("../../types").SearchPin[]>(`/v1/workspaces/${workspaceId}/search-pins?q=${encodeURIComponent(query)}`, {}, accessToken);

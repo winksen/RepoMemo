@@ -1002,6 +1002,7 @@ impl From<SearchResultRow> for SearchResult {
     fn from(row: SearchResultRow) -> Self {
         Self {
             locator: None,
+            reasons: Vec::new(),
             copies: Vec::new(),
             more_in_file: 0,
             artifact_id: row.artifact_id,

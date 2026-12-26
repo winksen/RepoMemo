@@ -348,3 +348,39 @@ async fn copies_of_a_policy_show_once() {
     assert_eq!(copies, [0, 2]);
     shelf.close().await;
 }
+
+#[tokio::test]
+async fn a_result_says_what_placed_it() {
+    let shelf = Shelf::new(
+        "why",
+        None,
+        &[("crane.md", "The red crane lifts."), ("b.md", "A crane, and red.")],
+    )
+    .await;
+    let request = SearchRequest {
+        workspace_id: shelf.workspace.clone(),
+        query: "red crane".to_owned(),
+        ..Default::default()
+    };
+    let found = shelf.core.search_workspace(request).await.unwrap();
+    let first = &found[0].reasons;
+    assert!(first.iter().any(|reason| reason.ends_with("by its words")), "{first:?}");
+    assert!(
+        first.iter().any(|reason| reason == "The words are close together"),
+        "{first:?}"
+    );
+    let reading = shelf
+        .core
+        .search_reading(&shelf.workspace, "crane \"red paint\" -blue")
+        .await
+        .unwrap();
+    assert_eq!(
+        (reading.words, reading.phrases),
+        (vec!["crane".to_owned()], vec!["red paint".to_owned()])
+    );
+    assert_eq!(
+        (reading.left_out, reading.with_other_names),
+        (vec!["blue".to_owned()], None)
+    );
+    shelf.close().await;
+}

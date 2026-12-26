@@ -379,6 +379,7 @@
 | GET | `/v1/workspaces/{workspace_id}/retrieval-facets` | auth | require_workspace_read | — | RetrievalFacetsResponse |
 | POST | `/v1/search` | reading | effective_workspace_role (per workspace) | SearchAllRequest | CrossSearchResponse |
 | POST | `/v1/workspaces/{workspace_id}/search` | reading | require_workspace_read | SearchWorkspaceRequest | Vec<SearchResult |
+| GET | `/v1/workspaces/{workspace_id}/search/reading` | auth | require_workspace_read | query: q | SearchReading |
 | POST | `/v1/workspaces/{workspace_id}/search/obstacles` | reading | require_workspace_read | SearchWorkspaceRequest | SearchObstacles |
 | GET | `/v1/workspaces/{workspace_id}/search/suggestion` | auth | require_workspace_read | query: q | SearchSuggestion |
 | GET | `/v1/workspaces/{workspace_id}/glossary` | auth | require_workspace_read | — | Vec<GlossaryTerm>; `?limit=&cursor=` for pages (V0.12.170) |

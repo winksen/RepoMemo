@@ -42,12 +42,8 @@ impl RetrievalService {
             bail!("Workspace id is required.");
         }
         let languages = self.storage.word_languages(&request.workspace_id).await?;
-        // The other names an approved term has in the glossary (V0.14.91).
-        let terms = self.storage.list_glossary(&request.workspace_id, true).await?;
-        let names = terms.into_iter().filter(|term| !term.synonyms.is_empty());
-        let names: Vec<Vec<String>> = names.map(|term| [vec![term.term], term.synonyms].concat()).collect();
         let request = SearchRequest {
-            query: query::with_other_names(&request.query, &names),
+            query: self.with_other_names(&request.workspace_id, &request.query).await?,
             ..request
         };
         let fts_query = match mode {
@@ -202,8 +198,10 @@ impl RetrievalService {
         {
             if generated.contains(&result.artifact_id) || is_vendored_code(&result.path) {
                 result.score *= GENERATED_FACTOR;
+                result.reasons.push("Generated or vendored code".to_owned());
             } else if !wants_tests && is_test_code(&result.path) {
                 result.score *= TEST_FACTOR;
+                result.reasons.push("A test".to_owned());
             }
         }
         results.sort_by(|left, right| right.score.total_cmp(&left.score));
@@ -256,6 +254,27 @@ impl RetrievalService {
             meant.push(nearest);
         }
         Ok(changed.then(|| meant.join(" ")))
+    }
+
+    /// The query with the other names an approved term has in the glossary (V0.14.91).
+    async fn with_other_names(&self, workspace_id: &str, query: &str) -> Result<String> {
+        let terms = self.storage.list_glossary(workspace_id, true).await?;
+        let names = terms.into_iter().filter(|term| !term.synonyms.is_empty());
+        let names: Vec<Vec<String>> = names.map(|term| [vec![term.term], term.synonyms].concat()).collect();
+        Ok(query::with_other_names(query, &names))
+    }
+
+    /// How a query is read in this workspace (V0.14.100).
+    pub async fn reading(&self, workspace_id: &str, query: &str) -> Result<repomemo_domain::SearchReading> {
+        let (words, phrases, left_out) = query::read_parts(query);
+        let named = self.with_other_names(workspace_id, query).await?;
+        Ok(repomemo_domain::SearchReading {
+            words,
+            phrases,
+            left_out,
+            with_other_names: (named != query).then_some(named),
+            languages: self.storage.word_languages(workspace_id).await?,
+        })
     }
 
     /// The results of another search that hold what the query has in quotes (V0.14.84) and not what it leaves out (V0.14.85).
@@ -606,6 +625,11 @@ pub fn apply_profile(results: &mut [SearchResult], profile: &RankingProfile, fac
     }
     for (result, multiplier) in results.iter_mut().zip(multipliers) {
         result.score *= multiplier;
+        if multiplier != 1.0 {
+            result
+                .reasons
+                .push(format!("The template's ranking: × {multiplier:.2}"));
+        }
     }
     let best = results.iter().map(|result| result.score).fold(1.0_f64, f64::max);
     for result in results.iter_mut() {
@@ -642,15 +666,23 @@ pub fn fuse_with_names(
     for list in [keyword, semantic, names] {
         for (rank, mut result) in list.into_iter().enumerate() {
             let contribution = 1.0 / (RRF_K + rank as f64 + 1.0);
+            let list = match result.match_kind.as_str() {
+                "semantic" => "by meaning",
+                "name" => "by name",
+                _ => "by its words",
+            };
+            let reason = format!("Number {} {list}", rank + 1);
             match fused.iter_mut().find(|item| item.chunk_id == result.chunk_id) {
                 Some(existing) => {
                     existing.score += contribution;
+                    existing.reasons.push(reason);
                     if existing.match_kind == "keyword" && result.match_kind == "semantic" {
                         existing.match_kind = "keyword_and_semantic".to_owned();
                     }
                 }
                 None => {
                     result.score = contribution;
+                    result.reasons.push(reason);
                     fused.push(result);
                 }
             }
@@ -766,6 +798,7 @@ mod tests {
     fn hit(chunk_id: &str) -> SearchResult {
         SearchResult {
             locator: None,
+            reasons: Vec::new(),
             copies: Vec::new(),
             more_in_file: 0,
             artifact_id: "a".to_owned(),

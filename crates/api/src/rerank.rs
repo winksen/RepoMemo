@@ -106,6 +106,7 @@ impl crate::RepoMemoCore {
         order.sort_by(|left, right| right.0.total_cmp(&left.0));
         for ((place, (_, mut result)), score) in results.iter_mut().zip(order).zip(kept) {
             result.score = score;
+            result.reasons.push("Placed by the reranking model".to_owned());
             *place = result;
         }
     }

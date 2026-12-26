@@ -188,6 +188,7 @@ pub(super) fn routes() -> Router<AppState> {
         .route("/v1/search", post(search_all_workspaces))
         .route("/v1/workspaces/{workspace_id}/search", post(search_workspace))
         .route("/v1/workspaces/{workspace_id}/search/suggestion", get(suggest_search))
+        .route("/v1/workspaces/{workspace_id}/search/reading", get(read_search))
         .route("/v1/workspaces/{workspace_id}/search/obstacles", post(search_obstacles))
         .route("/v1/workspaces/{workspace_id}/artifacts/bulk", post(bulk_artifacts))
         .route(

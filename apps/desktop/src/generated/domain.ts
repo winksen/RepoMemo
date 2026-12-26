@@ -2084,6 +2084,21 @@ export interface SearchResult {
   more_in_file: number;
   /** The other files that say the same, which this result stands for (V0.14.96). */
   copies: SearchCopy[];
+  /** What placed the result, in the order it was weighed (V0.14.100). */
+  reasons: string[];
+}
+
+/** How a search was read (V0.14.100). */
+export interface SearchReading {
+  words: string[];
+  /** What is in quotes. */
+  phrases: string[];
+  /** What follows a minus. */
+  left_out: string[];
+  /** The search with the other names of glossary terms, when it has any. */
+  with_other_names: string | null;
+  /** The languages whose word endings are known, by their two letters. */
+  languages: string[];
 }
 
 /** A file whose passage says the same as the one shown. */

@@ -12,12 +12,14 @@ const STATUS_LABELS: Record<string, string> = {
   superseded: "Superseded",
 };
 
-export function SearchHitCard({ result, query, onOpen, workspaceName, typeLabels }: {
+export function SearchHitCard({ result, query, onOpen, workspaceName, typeLabels, explained }: {
   result: SearchResult;
   query: string;
   onOpen: () => void;
   workspaceName?: string;
   typeLabels?: Record<string, string>;
+  /** Say what placed the result. */
+  explained?: boolean;
 }) {
   const match = result.match_kind === "keyword_and_semantic" ? "Keyword and semantic match"
     : result.match_kind === "semantic" ? "Semantic match"
@@ -28,6 +30,7 @@ export function SearchHitCard({ result, query, onOpen, workspaceName, typeLabels
     <span className="shared-search-result-meta">{workspaceName ? `${workspaceName} · ` : ""}{artifactTypeLabel(result.artifact_type, typeLabels)} · {result.source_name}{result.last_author ? ` · last changed by ${lastChangeLabel(result.last_author, result.last_changed_at)}` : ""}</span>
     <span className="shared-search-result-path">{result.path}{citationLines(result)}</span>
     <span className="shared-search-match">{match}</span>
+    {explained && result.reasons?.length ? <span className="shared-search-match">{result.reasons.join(" · ")}</span> : null}
     <p className="shared-search-citation-preview">{renderHighlightedSnippet(result.snippet)}</p>
   </Button>;
 }

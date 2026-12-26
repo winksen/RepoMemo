@@ -407,6 +407,19 @@ pub(crate) async fn symbol_usages(
     Ok(Json(found.map_err(map_core_error)?))
 }
 
+/// How a search is read: its words, its signs, and what the workspace adds.
+pub(crate) async fn read_search(
+    subject: AuthenticatedSubject,
+    State(state): State<AppState>,
+    Path(workspace_id): Path<String>,
+    Query(asked): Query<SymbolSearchQuery>,
+) -> Result<Json<repomemo_domain::SearchReading>, ApiError> {
+    require_workspace_read(&state, &subject, &workspace_id).await?;
+    let query: String = asked.q.chars().take(SEARCH_MAX_QUERY_CHARS).collect();
+    let reading = state.core.search_reading(&workspace_id, &query).await;
+    reading.map(Json).map_err(map_core_error)
+}
+
 /// What to try when a search finds nothing: the closest file or symbol name in the workspace.
 pub(crate) async fn suggest_search(
     subject: AuthenticatedSubject,
