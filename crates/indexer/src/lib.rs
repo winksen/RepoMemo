@@ -378,6 +378,49 @@ fn symbols_from_tree(tree: &Tree, summary: &ArtifactSummary, text: &str) -> Vec<
     symbols
 }
 
+/// What the comment above a declaration says, or the text a Python function starts with (V0.14.67).
+fn documentation(text: &str, row: usize, language: Option<&str>) -> Option<String> {
+    let lines: Vec<&str> = text.lines().map(str::trim).collect();
+    let python = language == Some("Python");
+    if python {
+        let body = lines[row..].iter().position(|line| line.ends_with(':'))? + row + 1;
+        let first = lines.get(body)?;
+        if let Some(mark) = ["\"\"\"", "'''"].into_iter().find(|mark| first.starts_with(mark)) {
+            let rest = lines[body..].join(" ");
+            return plain_comment(rest[mark.len()..].split(mark).next()?);
+        }
+    }
+    let mark = match language? {
+        "Python" | "Ruby" | "Shell" | "PowerShell" | "Elixir" | "Terraform" | "YAML" | "GraphQL" | "Dockerfile"
+        | "Makefile" => "#",
+        "SQL" | "Lua" => "--",
+        _ => "//",
+    };
+    // An attribute or a decorator stands between the two.
+    let between = |line: &&str| line.starts_with('@') || line.starts_with("#[") || line.starts_with("template");
+    let mut above = lines[..row].iter().rev().skip_while(|line| between(line)).peekable();
+    let mut said = Vec::new();
+    if above.peek()?.ends_with("*/") {
+        for line in above.take(60) {
+            said.push(line.trim_start_matches(['/', '*']).trim_end_matches(['/', '*']));
+            if line.starts_with("/*") {
+                break;
+            }
+        }
+    } else {
+        let comment = above.take_while(|line| line.starts_with(mark)).take(60);
+        said.extend(comment.map(|line| line.trim_start_matches(['/', '#', '-', '!'])));
+    }
+    said.reverse();
+    plain_comment(&said.join(" "))
+}
+
+/// A comment as one line of at most 400 characters.
+fn plain_comment(text: &str) -> Option<String> {
+    let text = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    (!text.is_empty()).then(|| text.chars().take(400).collect())
+}
+
 fn symbols_from_outline(outline: &[outline::Declared], summary: &ArtifactSummary, text: &str) -> Vec<Symbol> {
     let lines: Vec<&str> = text.lines().collect();
     let ends = outline.iter().skip(1).map(|next| next.row).chain([lines.len()]);
@@ -396,7 +439,11 @@ fn symbols_from_outline(outline: &[outline::Declared], summary: &ArtifactSummary
         ),
         start_line: Some(declared.row as i64 + 1),
         end_line: Some(end as i64),
-        metadata: json!({ "language": summary.language, "source_path": summary.path }),
+        metadata: json!({
+            "language": summary.language,
+            "source_path": summary.path,
+            "documentation": documentation(text, declared.row, summary.language.as_deref()),
+        }),
     });
     symbols.collect()
 }
@@ -419,7 +466,11 @@ fn collect_symbols(node: Node<'_>, summary: &ArtifactSummary, text: &str, output
             signature: symbol_signature(node, text),
             start_line: Some(node.start_position().row as i64 + 1),
             end_line: Some(node.end_position().row as i64 + 1),
-            metadata: json!({ "language": summary.language, "source_path": summary.path }),
+            metadata: json!({
+                "language": summary.language,
+                "source_path": summary.path,
+                "documentation": documentation(text, node.start_position().row, summary.language.as_deref()),
+            }),
         });
     }
 

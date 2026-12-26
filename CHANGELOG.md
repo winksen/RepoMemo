@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.67 (2026-12-26)
+
+Symbols carry their documentation
+
+### Added
+- A symbol keeps the comment above its declaration, or the text a Python function starts with, and the **Code symbols** box finds it by those words when its name does not match.
+
+### Checks
+- A test of `repomemo-api` stores a made-up file of each and compares its symbols and the names on its passages; the tests that read other files pass. Clippy passes on the ingestion, the indexer and the API. The storage tests pass.
+- **Not run**: code of a real project, and the tests of the ingestion, the indexer and the web client.
+
 ## V0.14.66 (2026-12-26)
 
 Protocol and schema files

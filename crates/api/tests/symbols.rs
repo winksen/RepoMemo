@@ -223,3 +223,40 @@ async fn protocols_and_schemas() {
     )
     .await;
 }
+
+#[tokio::test]
+async fn documentation_finds_a_symbol() {
+    let (symbols, _) = read(
+        "crane.rs",
+        "/// Hoists a load above the quay.\n#[inline]\npub fn lift(load: u32) {}\n\n// apart\n\nfn lower() {}\n",
+    )
+    .await;
+    let said = |at: usize| symbols[at].metadata["documentation"].as_str();
+    assert_eq!([said(0), said(1)], [Some("Hoists a load above the quay."), None]);
+    let (symbols, _) = read(
+        "crane.py",
+        "def lift(load):\n    \"\"\"Hoists a load.\n\n    Slowly.\n    \"\"\"\n    return load\n",
+    )
+    .await;
+    assert_eq!(symbols[0].metadata["documentation"], "Hoists a load. Slowly.");
+    let (symbols, _) = read("Crane.java", "/**\n * Hoists a load.\n */\nclass Crane {}\n").await;
+    assert_eq!(symbols[0].metadata["documentation"], "Hoists a load.");
+
+    let directory = std::env::temp_dir().join(format!("repomemo-said-{}", std::process::id()));
+    let core = RepoMemoCore::boot(directory.clone()).await.unwrap();
+    let workspace = core.create_workspace("Code".to_owned()).await.unwrap().id;
+    let code = "// Hoists a load above the quay.\nfunction lift() {}\nfunction hoists() {}\n";
+    let file = core.import_upload(workspace.clone(), "crane.ts".to_owned(), code.into(), None);
+    core.index_artifact(file.await.unwrap().id).await.unwrap();
+    for (query, expected) in [
+        ("quay load", vec!["lift"]),
+        ("hoists", vec!["hoists", "lift"]),
+        ("quay crane", vec![]),
+    ] {
+        let found = core.search_symbols(workspace.clone(), query.to_owned()).await.unwrap();
+        let names: Vec<_> = found.iter().map(|hit| hit.symbol.name.as_str()).collect();
+        assert_eq!(names, expected, "{query}");
+    }
+    core.storage().close().await;
+    let _ = std::fs::remove_dir_all(directory);
+}

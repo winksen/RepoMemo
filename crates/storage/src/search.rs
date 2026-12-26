@@ -57,8 +57,19 @@ impl StorageEngine {
             return Ok(Vec::new());
         }
 
-        let found = dialect::position(self.db.backend(), "lower(symbols.name)", "lower(?2)");
-        let rows = self
+        // Every word is in the name or in the comment of the declaration (V0.14.67).
+        let backend = self.db.backend();
+        let said = dialect::json_text(backend, "symbols.metadata_json", "$.documentation");
+        let words: Vec<&str> = query.split_whitespace().take(8).collect();
+        let holds = |at: usize| {
+            let word = format!("lower(?{at})");
+            let name = dialect::position(backend, "lower(symbols.name)", &word);
+            let said = dialect::position(backend, &format!("lower(COALESCE({said}, ''))"), &word);
+            format!("({name} > 0 OR {said} > 0)")
+        };
+        let found = (4..4 + words.len()).map(holds).collect::<Vec<_>>().join(" AND ");
+        let named = dialect::position(backend, "lower(symbols.name)", "lower(?2)");
+        let mut statement = self
             .db
             .read(format!(
                 r#"
@@ -71,18 +82,20 @@ impl StorageEngine {
             JOIN artifacts ON artifacts.id = symbols.artifact_id
             JOIN sources ON sources.id = artifacts.source_id
             WHERE symbols.workspace_id = ?1
-              AND {found} > 0
+              AND ({named} > 0 OR ({found}))
             ORDER BY
-              CASE WHEN lower(symbols.name) = lower(?2) THEN 0 ELSE 1 END,
+              CASE WHEN lower(symbols.name) = lower(?2) THEN 0 WHEN {named} > 0 THEN 1 ELSE 2 END,
               length(symbols.name), symbols.name, artifacts.path, symbols.id
             LIMIT ?3
             "#
             ))
             .bind(workspace_id)
             .bind(query)
-            .bind(limit.clamp(1, 100))
-            .fetch_all()
-            .await?;
+            .bind(limit.clamp(1, 100));
+        for word in &words {
+            statement = statement.bind(*word);
+        }
+        let rows = statement.fetch_all().await?;
 
         Ok(rows
             .into_iter()
@@ -837,6 +850,7 @@ mod tests {
             assert_eq!(only.iter().map(|hit| &hit.artifact_id).collect::<Vec<_>>(), [&notes]);
             assert_eq!(storage.chunks_matching(&workspace, "\"retry policy\"", 9).await.unwrap().len(), 2);
             assert_eq!(storage.search_symbols(&workspace, "RETRIEVE", 9).await.unwrap().len(), 2);
+            assert!(storage.search_symbols(&workspace, "retrieve elsewhere", 9).await.unwrap().is_empty());
 
             storage.create_memory_card(&workspace, "Backoff", "Wait before trying again.", "user", None, &[]).await.unwrap();
             assert_eq!(storage.search_memory_cards(&workspace, "backoff wait").await.unwrap().len(), 1);
