@@ -2,6 +2,24 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.8 (2026-12-26)
+
+Extraction quality fixtures
+
+### Added
+- The text read from one hard file of each format (Word, Excel, PowerPoint, PDF, email, OneNote) is kept in `crates/api/tests/extraction/`; a reader that loses a table, a heading or a note fails the tests.
+
+### Fixed
+- `&`, `<` and `>` were left out of the text of Word files: "Terms & prices" was read as "Terms  prices".
+- The words of a mail written in HTML ran together across list items, headings and table cells; each has its own line now, with a bar between cells.
+
+### Changed
+- Word files and HTML mails read before this version keep the old text until they are indexed again.
+
+### Checks
+- Clippy passes on the crates that changed, and the six files were read. They show what later rows are for: deleted text is still read in Word (V0.14.29), footnotes are not (V0.14.30), and table cells of a slide are on a line each (V0.14.31).
+- **Not run**: the tests of the reader, server and AI crates and of the web client; CI runs them. The old binary formats (`.doc`, `.xls`, `.ppt`, `.msg`) have no fixture.
+
 ## V0.14.7 (2026-12-26)
 
 Your own questions as a benchmark

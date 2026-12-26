@@ -1099,7 +1099,10 @@ fn read_eml(bytes: &[u8]) -> Result<EmailData> {
             .unwrap_or_default()
     }
 
-    let body = message.body_text(0).map(|text| text.into_owned()).unwrap_or_default();
+    let body = match message.text_part(0).map(|part| &part.body) {
+        Some(mail_parser::PartType::Html(html)) => html_text(html),
+        _ => message.body_text(0).map(|text| text.into_owned()).unwrap_or_default(),
+    };
     let attachments = message
         .attachments()
         .map(|part| EmailAttachmentInfo {
@@ -1133,7 +1136,7 @@ fn read_msg(bytes: &[u8]) -> Result<EmailData> {
     let mut body = msg_text(&mut compound, 0x1000).unwrap_or_default();
     if body.trim().is_empty() {
         if let Some(html) = msg_stream(&mut compound, "/__substg1.0_10130102") {
-            body = strip_html(&String::from_utf8_lossy(&html));
+            body = html_text(&String::from_utf8_lossy(&html));
         }
     }
     let headers = msg_text(&mut compound, 0x007D);
@@ -1248,24 +1251,36 @@ fn msg_submit_time(properties: &[u8]) -> Option<String> {
     None
 }
 
-fn strip_html(html: &str) -> String {
-    let mut text = String::new();
-    let mut in_tag = false;
-    for character in html.chars() {
-        match character {
-            '<' => in_tag = true,
-            '>' => {
-                in_tag = false;
-                text.push(' ');
-            }
-            _ if !in_tag => text.push(character),
-            _ => {}
+/// The text of a message written in HTML: a block, an item and a table row on lines of their own, and a bar between cells.
+fn html_text(html: &str) -> String {
+    let mut marked = String::with_capacity(html.len());
+    for (at, piece) in html.split('<').enumerate() {
+        if at == 0 {
+            marked.push_str(piece);
+            continue;
         }
+        let closes = piece.starts_with('/');
+        let tag: String = piece
+            .trim_start_matches('/')
+            .chars()
+            .take_while(char::is_ascii_alphanumeric)
+            .collect();
+        marked.push_str(match (tag.to_ascii_lowercase().as_str(), closes) {
+            ("div" | "p" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "ul" | "ol" | "table" | "blockquote", _) => "<br>",
+            ("li" | "tr", false) => "<br>",
+            ("td" | "th", true) => " | ",
+            _ => "",
+        });
+        marked.push('<');
+        marked.push_str(piece);
     }
-    text.replace("&nbsp;", " ")
-        .replace("&amp;", "&")
-        .replace("&lt;", "<")
-        .replace("&gt;", ">")
+    let text = mail_parser::decoders::html::html_to_text(&marked);
+    let mut lines: Vec<&str> = text
+        .lines()
+        .map(|line| line.trim_end_matches([' ', '|']).trim())
+        .collect();
+    lines.dedup_by(|line, before| line.is_empty() && before.is_empty());
+    lines.join("\n")
 }
 
 fn normalize_body(value: &str) -> String {

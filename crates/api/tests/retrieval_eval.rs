@@ -1,12 +1,15 @@
 //! The retrieval benchmark (V0.14.1): a made-up workspace of about 150 files in `retrieval_eval/`, loaded and indexed as an
 //! upload is. `npm run retrieval:eval` runs it.
 
+mod made_files;
+
 use std::{
     collections::{BTreeMap, HashMap},
     sync::Arc,
     time::Instant,
 };
 
+use made_files::{pdf, stored_zip};
 use repomemo_api::RepoMemoCore;
 use repomemo_domain::{ArtifactType, ProviderSettings, SearchRequest, SourceType};
 use repomemo_storage::{NewArtifact, SaveArtifactLifecycle, StorageConfig, StorageEngine};
@@ -195,88 +198,6 @@ fn bytes_of(name: &str, text: &str) -> Vec<u8> {
         _ => return text.as_bytes().to_vec(),
     };
     stored_zip(&entries)
-}
-
-/// A ZIP archive of uncompressed entries.
-fn stored_zip(entries: &[(String, String)]) -> Vec<u8> {
-    let (mut bytes, mut central) = (Vec::new(), Vec::new());
-    for (name, data) in entries {
-        let mut facts = 20_u16.to_le_bytes().to_vec();
-        facts.extend([0; 12]);
-        facts.extend((data.len() as u32).to_le_bytes());
-        facts.extend((data.len() as u32).to_le_bytes());
-        facts.extend((name.len() as u16).to_le_bytes());
-        facts.extend([0; 2]);
-        central.extend(b"PK\x01\x02\x14\x00");
-        central.extend(&facts);
-        central.extend([0; 10]);
-        central.extend((bytes.len() as u32).to_le_bytes());
-        central.extend(name.as_bytes());
-        bytes.extend(b"PK\x03\x04");
-        bytes.extend(&facts);
-        bytes.extend(name.as_bytes());
-        bytes.extend(data.as_bytes());
-    }
-    let start = bytes.len() as u32;
-    bytes.extend(&central);
-    bytes.extend(b"PK\x05\x06\0\0\0\0");
-    bytes.extend([(entries.len() as u16).to_le_bytes(); 2].concat());
-    bytes.extend((central.len() as u32).to_le_bytes());
-    bytes.extend(start.to_le_bytes());
-    bytes.extend([0; 2]);
-    bytes
-}
-
-/// A PDF with one page for each part, its lines broken at about 90 characters.
-fn pdf(pages: &[&str]) -> Vec<u8> {
-    let kids: String = (0..pages.len()).map(|at| format!("{} 0 R ", 4 + at * 2)).collect();
-    let mut objects = vec![
-        "<< /Type /Catalog /Pages 2 0 R >>".to_owned(),
-        format!("<< /Type /Pages /Kids [{kids}] /Count {} >>", pages.len()),
-        "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>".to_owned(),
-    ];
-    for (at, page) in pages.iter().enumerate() {
-        objects.push(format!(
-            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents {} 0 R >>",
-            5 + at * 2
-        ));
-        let mut lines = vec![String::new()];
-        for word in page.split_whitespace() {
-            if lines.last().unwrap().len() + word.len() > 90 {
-                lines.push(String::new());
-            }
-            let line = lines.last_mut().unwrap();
-            if !line.is_empty() {
-                line.push(' ');
-            }
-            line.push_str(word);
-        }
-        let shown: String = lines
-            .iter()
-            .map(|line| {
-                let hex: String = line.chars().map(|letter| format!("{:02X}", letter as u32)).collect();
-                format!("<{hex}> Tj 0 -16 Td ")
-            })
-            .collect();
-        let content = format!("BT /F1 11 Tf 50 790 Td {shown}ET");
-        objects.push(format!("<< /Length {} >>\nstream\n{content}\nendstream", content.len()));
-    }
-    let mut file = "%PDF-1.4\n".to_owned();
-    let mut places = Vec::new();
-    for (at, object) in objects.iter().enumerate() {
-        places.push(file.len());
-        file.push_str(&format!("{} 0 obj\n{object}\nendobj\n", at + 1));
-    }
-    let start = file.len();
-    file.push_str(&format!("xref\n0 {}\n0000000000 65535 f \n", objects.len() + 1));
-    for place in places {
-        file.push_str(&format!("{place:010} 00000 n \n"));
-    }
-    file.push_str(&format!(
-        "trailer\n<< /Size {} /Root 1 0 R >>\nstartxref\n{start}\n%%EOF\n",
-        objects.len() + 1
-    ));
-    file.into_bytes()
 }
 
 /// A question of `questions.txt`, and the passages that answer it: a file, and words the passage holds (`*` for any passage).

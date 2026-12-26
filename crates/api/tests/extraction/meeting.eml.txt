@@ -1,0 +1,15 @@
+Subject: Réunion de mars
+From: Ada Lovelace <ada@example.com>
+To: grace@example.com
+Cc: Hopper, G. <hopper@example.com>
+Date: 2023-03-14T10:00:00Z
+Attachments: rooms.csv
+
+Agenda
+
+Budget
+Travel & visas
+
+Metz | 10:00
+
+Bring badges.

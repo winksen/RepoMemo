@@ -1,0 +1,161 @@
+//! The text each reader gives for one hard file of its format (V0.14.8), kept in `extraction/`. A reader that loses a table, a
+//! heading or a note changes that text and fails here. After a change that is meant, run it once with
+//! `REPOMEMO_EXTRACTION=write` and read the difference before committing it.
+
+mod made_files;
+
+use made_files::{pdf, stored_zip};
+use repomemo_ingestion::extract_document_text;
+use std::path::Path;
+
+/// An archive of these parts.
+fn archive(parts: &[(&str, &str)]) -> Vec<u8> {
+    let parts: Vec<_> = parts
+        .iter()
+        .map(|(name, text)| (name.to_string(), text.to_string()))
+        .collect();
+    stored_zip(&parts)
+}
+
+/// Headings, a numbered and a nested list, a table with a merged and an empty cell, a tab, a line break, a link, a deleted and an
+/// inserted run, and a footnote.
+fn word() -> Vec<u8> {
+    let paragraph = |properties: &str, text: &str| {
+        format!("<w:p><w:pPr>{properties}</w:pPr><w:r><w:t xml:space=\"preserve\">{text}</w:t></w:r></w:p>")
+    };
+    let style = |name: &str| format!("<w:pStyle w:val=\"{name}\"/>");
+    let list = |level: u8| format!("<w:numPr><w:ilvl w:val=\"{level}\"/><w:numId w:val=\"1\"/></w:numPr>");
+    let cell =
+        |properties: &str, text: &str| format!("<w:tc><w:tcPr>{properties}</w:tcPr>{}</w:tc>", paragraph("", text));
+    let body = [
+        paragraph(&style("Title"), "Supply agreement"),
+        paragraph(&style("Heading1"), "Terms &amp; prices"),
+        "<w:p><w:r><w:t>Signed by</w:t><w:tab/><w:t>Ada</w:t><w:br/><w:t>in Metz</w:t></w:r><w:r><w:footnoteReference w:id=\"2\"/></w:r></w:p>".to_owned(),
+        paragraph(&list(0), "Delivery"),
+        paragraph(&list(1), "Within ten days"),
+        paragraph(&style("Heading2"), "Price list"),
+        format!(
+            "<w:tbl><w:tr>{}{}{}</w:tr><w:tr>{}{}{}</w:tr><w:tr>{}{}</w:tr></w:tbl>",
+            cell("", "Item"), cell("", "Price"), cell("", "Note"),
+            cell("", "Crate"), cell("", "40 €"), cell("", ""),
+            cell("<w:gridSpan w:val=\"2\"/>", "Total"), cell("", "40 €"),
+        ),
+        "<w:p><w:r><w:t xml:space=\"preserve\">Valid for </w:t></w:r><w:del><w:r><w:delText>one year</w:delText></w:r></w:del><w:ins><w:r><w:t>two years</w:t></w:r></w:ins></w:p>".to_owned(),
+        "<w:p><w:hyperlink r:id=\"rId9\"><w:r><w:t>The full terms</w:t></w:r></w:hyperlink></w:p>".to_owned(),
+    ]
+    .concat();
+    archive(&[
+        ("word/document.xml", &format!("<w:document><w:body>{body}</w:body></w:document>")),
+        (
+            "word/footnotes.xml",
+            "<w:footnotes><w:footnote w:id=\"2\"><w:p><w:r><w:t>Notary: Grace</w:t></w:r></w:p></w:footnote></w:footnotes>",
+        ),
+    ])
+}
+
+/// Two sheets, one of them hidden, with a date, a percentage, a formula and its value, a truth, an error, a skipped column and a
+/// skipped row, and rich text.
+fn excel() -> Vec<u8> {
+    archive(&[
+        (
+            "xl/workbook.xml",
+            "<workbook><sheets><sheet name=\"Q3 &amp; Q4\" sheetId=\"1\" r:id=\"rId1\"/><sheet name=\"Rates\" sheetId=\"2\" state=\"hidden\" r:id=\"rId2\"/></sheets></workbook>",
+        ),
+        (
+            "xl/_rels/workbook.xml.rels",
+            "<Relationships><Relationship Id=\"rId1\" Target=\"worksheets/sheet1.xml\"/><Relationship Id=\"rId2\" Target=\"worksheets/sheet2.xml\"/></Relationships>",
+        ),
+        (
+            "xl/sharedStrings.xml",
+            "<sst><si><t>Region</t></si><si><r><t>Mo</t></r><r><t>selle</t></r></si></sst>",
+        ),
+        (
+            "xl/styles.xml",
+            "<styleSheet><cellXfs count=\"3\"><xf numFmtId=\"0\"/><xf numFmtId=\"14\"/><xf numFmtId=\"9\"/></cellXfs></styleSheet>",
+        ),
+        (
+            "xl/worksheets/sheet1.xml",
+            "<worksheet><sheetData><row r=\"1\"><c r=\"A1\" t=\"s\"><v>0</v></c><c r=\"B1\" t=\"inlineStr\"><is><t>Closed</t></is></c><c r=\"C1\" t=\"inlineStr\"><is><t>Growth</t></is></c><c r=\"D1\" t=\"inlineStr\"><is><t>Sum</t></is></c></row><row r=\"2\"><c r=\"A2\" t=\"s\"><v>1</v></c><c r=\"B2\" s=\"1\"><v>45000</v></c><c r=\"C2\" s=\"2\"><v>0.12</v></c><c r=\"D2\"><f>SUM(E2:E9)</f><v>1250.5</v></c></row><row r=\"5\"><c r=\"A5\" t=\"b\"><v>1</v></c><c r=\"D5\" t=\"e\"><v>#DIV/0!</v></c></row></sheetData></worksheet>",
+        ),
+        (
+            "xl/worksheets/sheet2.xml",
+            "<worksheet><sheetData><row r=\"1\"><c r=\"A1\"><v>1.08</v></c></row></sheetData></worksheet>",
+        ),
+    ])
+}
+
+/// Two slides: a title, bullets at two levels, a table, a group of shapes and the notes; and one without a title.
+fn slides() -> Vec<u8> {
+    let shape = |kind: &str, text: &str| {
+        format!("<p:sp><p:nvSpPr><p:nvPr>{kind}</p:nvPr></p:nvSpPr><p:txBody>{text}</p:txBody></p:sp>")
+    };
+    let line = |text: &str| format!("<a:p><a:r><a:t>{text}</a:t></a:r></a:p>");
+    let cell = |text: &str| format!("<a:tc><a:txBody>{}</a:txBody></a:tc>", line(text));
+    let slide = |shapes: &str| format!("<p:sld><p:cSld><p:spTree>{shapes}</p:spTree></p:cSld></p:sld>");
+    let first = [
+        shape("<p:ph type=\"title\"/>", &line("Roll-out")),
+        shape("<p:ph type=\"body\"/>", &format!("{}<a:p><a:pPr lvl=\"1\"/><a:r><a:t>Metz first</a:t></a:r></a:p>", line("Two sites"))),
+        format!(
+            "<p:graphicFrame><a:graphic><a:graphicData><a:tbl><a:tr>{}{}</a:tr><a:tr>{}{}</a:tr></a:tbl></a:graphicData></a:graphic></p:graphicFrame>",
+            cell("Site"), cell("Start"), cell("Metz"), cell("March")
+        ),
+        format!("<p:grpSp>{}</p:grpSp>", shape("", &line("Risk: badges"))),
+    ]
+    .concat();
+    archive(&[
+        ("ppt/slides/slide1.xml", &slide(&first)),
+        ("ppt/slides/slide2.xml", &slide(&shape("", &line("Questions?")))),
+        (
+            "ppt/notesSlides/notesSlide1.xml",
+            &format!(
+                "<p:notes><p:cSld><p:spTree>{}</p:spTree></p:cSld></p:notes>",
+                shape("<p:ph type=\"body\"/>", &line("Name the site leads"))
+            ),
+        ),
+    ])
+}
+
+/// A message in HTML and in plain text, with a coded subject and an attachment.
+fn email() -> Vec<u8> {
+    "From: Ada Lovelace <ada@example.com>\r\nTo: grace@example.com\r\nCc: \"Hopper, G.\" <hopper@example.com>\r\nSubject: =?UTF-8?Q?R=C3=A9union_de_mars?=\r\nDate: Tue, 14 Mar 2023 10:00:00 +0000\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=\"m\"\r\n\r\n--m\r\nContent-Type: text/html; charset=utf-8\r\n\r\n<h1>Agenda</h1><ul><li>Budget</li><li>Travel &amp; visas</li></ul><table><tr><td>Metz</td><td>10:00</td></tr></table><p>Bring <b>badges</b>.</p>\r\n--m\r\nContent-Type: text/csv; name=\"rooms.csv\"\r\nContent-Disposition: attachment; filename=\"rooms.csv\"\r\n\r\nroom,seats\r\n--m--\r\n"
+        .as_bytes()
+        .to_vec()
+}
+
+fn onenote() -> Vec<u8> {
+    let mut bytes = vec![0xde, 0xad, 0xbe, 0xef];
+    for text in ["Site visit notes", "Dock 4 is closed on Mondays"] {
+        bytes.extend(text.encode_utf16().flat_map(u16::to_le_bytes));
+        bytes.extend([0, 0, 0x01, 0x00]);
+    }
+    bytes
+}
+
+#[test]
+fn a_hard_file_of_each_format_gives_the_text_it_always_gave() {
+    let brief = pdf(&["Safety brief. Helmets are worn on the dock at all times, by staff and by visitors, whatever the length of the visit.", "Exits: north and east."]);
+    let files = [
+        ("agreement.docx", word()),
+        ("figures.xlsx", excel()),
+        ("roll-out.pptx", slides()),
+        ("brief.pdf", brief),
+        ("meeting.eml", email()),
+        ("visit.one", onenote()),
+    ];
+    let mut changed = Vec::new();
+    for (name, bytes) in files {
+        let text = extract_document_text(Path::new(name), &bytes).unwrap().unwrap();
+        // The page breaks of a PDF are written out, so that the kept text can be read.
+        let text = text.replace('\u{c}', "[page break]") + "\n";
+        let path = format!("{}/tests/extraction/{name}.txt", env!("CARGO_MANIFEST_DIR"));
+        if std::env::var("REPOMEMO_EXTRACTION").as_deref() == Ok("write") {
+            std::fs::write(path, text).unwrap();
+        } else {
+            let kept = std::fs::read_to_string(&path).unwrap_or_default().replace("\r\n", "\n");
+            if kept != text {
+                changed.push(format!("{name} was read as:\n{kept}\nand is now:\n{text}"));
+            }
+        }
+    }
+    assert!(changed.is_empty(), "{}", changed.join("\n"));
+}

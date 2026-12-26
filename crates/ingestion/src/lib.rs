@@ -445,6 +445,7 @@ fn extract_docx_text(bytes: &[u8], outline: bool) -> Result<String> {
                 text.push('\n')
             }
             Ok(Event::Text(event)) => text.push_str(&event.xml10_content()),
+            Ok(Event::GeneralRef(reference)) => documents::push_reference(&mut text, &reference),
             Ok(Event::Eof) => break,
             Err(error) => return Err(anyhow::anyhow!("invalid WordprocessingML: {error}")),
             _ => {}
