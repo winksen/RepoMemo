@@ -467,6 +467,7 @@ async fn search_finds_what_people_ask_for() {
         None => println!("\nNo vectors are recorded: search by meaning is not measured. See floors.txt."),
     }
     print(&run);
+    compare(&run);
     if std::env::var("REPOMEMO_RETRIEVAL_FLOORS").as_deref() == Ok("write") {
         write_floors(&run);
     }
@@ -490,6 +491,8 @@ struct Score {
     ndcg_10: f64,
     nothing: f64,
     ms: f64,
+    /// Each question with the place of each of its answers, `-` for one that is not there.
+    places: Vec<(String, String)>,
 }
 
 type Run = BTreeMap<(String, String), Score>;
@@ -543,6 +546,9 @@ async fn measure(loaded: &Loaded, best_last: bool, with: &str) -> Run {
                 / (0..places.len()).map(gain).sum::<f64>();
             score.nothing += f64::from(u8::from(found.is_empty()));
             score.ms += ms;
+            let shown = |place: &Option<usize>| place.map_or("-".to_owned(), |place| (place + 1).to_string());
+            let shown = places.iter().map(shown).collect::<Vec<_>>().join(",");
+            score.places.push((question.text.clone(), shown));
         }
     }
     for score in run.values_mut() {
@@ -715,6 +721,86 @@ async fn answer(mut stream: TcpStream, vectors: Arc<tokio::sync::Mutex<(Vectors,
         body.len()
     );
     let _ = stream.write_all((head + &body).as_bytes()).await;
+}
+
+/// Prints what moved since the run kept with `REPOMEMO_RETRIEVAL_KEEP=1`, so that a change of ranking is read by its effect.
+fn compare(run: &Run) {
+    let path = std::env::temp_dir().join(format!("repomemo-retrieval-kept-{}.txt", database()));
+    let mut now: BTreeMap<String, &str> = BTreeMap::new();
+    for ((search, _), score) in run {
+        for (question, places) in &score.places {
+            now.insert(format!("{search}: {question}"), places);
+        }
+    }
+    if std::env::var("REPOMEMO_RETRIEVAL_KEEP").as_deref() == Ok("1") {
+        let lines: String = now
+            .iter()
+            .map(|(name, places)| format!("{name} | {places}\n"))
+            .collect();
+        std::fs::write(&path, lines).unwrap();
+        println!("\nKept, to compare the next runs with.");
+        return;
+    }
+    let Ok(kept) = std::fs::read_to_string(&path) else {
+        return;
+    };
+    println!("\nMoved since the kept run (place of each answer, before and now):");
+    for (name, before, places, moved) in moves(&kept, &now) {
+        println!("  {moved} {name}: {before} -> {places}");
+    }
+}
+
+/// The questions whose answers stand elsewhere, the ones that got worse first.
+fn moves<'a>(kept: &'a str, now: &BTreeMap<String, &'a str>) -> Vec<(&'a str, &'a str, &'a str, &'static str)> {
+    // A place of the first ten is worth more the higher it is, and one that is missing nothing.
+    let worth = |places: &str| -> f64 {
+        let one = |place: &str| place.parse::<f64>().map_or(0.0, |place| 1.0 / place);
+        places.split(',').map(one).sum()
+    };
+    let mut all: Vec<_> = kept
+        .lines()
+        .filter_map(|line| line.rsplit_once(" | "))
+        .filter_map(|(name, before)| Some((name, before, *now.get(name)?)))
+        .filter(|(_, before, places)| before != places)
+        .map(|(name, before, places)| {
+            let change = worth(places) - worth(before);
+            let moved = match change {
+                _ if change.abs() < 1e-9 => "moved ",
+                _ if change < 0.0 => "worse ",
+                _ => "better",
+            };
+            (name, before, places, moved)
+        })
+        .collect();
+    all.sort_by_key(|(name, _, _, moved)| {
+        (
+            ["worse ", "moved ", "better"].iter().position(|one| one == moved),
+            *name,
+        )
+    });
+    all
+}
+
+#[test]
+fn a_comparison_names_what_got_worse_first() {
+    let now = BTreeMap::from([
+        ("page: a".to_owned(), "1"),
+        ("page: b".to_owned(), "3,-"),
+        ("page: c".to_owned(), "2"),
+        ("page: d".to_owned(), "2,1"),
+    ]);
+    let found = moves(
+        "page: a | -\npage: b | 1,4\npage: c | 2\npage: d | 1,2\npage: gone | 1\n",
+        &now,
+    );
+    assert_eq!(
+        found,
+        [
+            ("page: b", "1,4", "3,-", "worse "),
+            ("page: d", "1,2", "2,1", "moved "),
+            ("page: a", "-", "1", "better")
+        ]
+    );
 }
 
 const FLOORS: &str = "retrieval_eval/floors.txt";

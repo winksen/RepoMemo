@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.6 (2026-12-26)
+
+Compare two rankings
+
+### Added
+- `REPOMEMO_RETRIEVAL_KEEP=1 npm run retrieval:eval` keeps a run; the next ones print each question whose answers moved up, down, in or out since.
+
+### Checks
+- Clippy passes on the crates that changed, and the benchmark was run.
+- **Not run**: the tests of the server and AI crates and of the web client; CI runs them.
+
 ## V0.14.5 (2026-12-26)
 
 Recorded vectors for the benchmark
