@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.14 (search and indexing)
 
-> **Current:** `V0.14.45` (2026-12-26) · **Next:** the first 🔜 row below
+> **Current:** `V0.14.46` (2026-12-26) · **Next:** the first 🔜 row below
 
 > **Theme:** Everything people put in is read, found by the words, meaning and names they use, and judged by a benchmark · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -71,7 +71,7 @@
 | **V0.14.43** | 🧪 2026-12-26 | EB. More files read | ✨ | Read: OpenDocument text and slides | Accept the formats and read `.odt` with headings, lists and tables, and `.odp` like PowerPoint | A fixture is uploaded, previewed and found by a word only it holds |
 | **V0.14.44** | 🧪 2026-12-26 | EB. More files read | ✨ | Read: OpenDocument sheets | Accept the format and read `.ods` like Excel | A fixture is uploaded, previewed and found by a word only it holds |
 | **V0.14.45** | 🧪 2026-12-26 | EB. More files read | ✨ | Read: RTF | Accept the format and read text and headings of `.rtf` | A fixture is uploaded, previewed and found by a word only it holds |
-| **V0.14.46** | 🔜 | EB. More files read | ✨ | Read: EPUB | Accept the format and read chapters in order with their titles | A fixture is uploaded, previewed and found by a word only it holds |
+| **V0.14.46** | 🧪 2026-12-26 | EB. More files read | ✨ | Read: EPUB | Accept the format and read chapters in order with their titles | A fixture is uploaded, previewed and found by a word only it holds |
 | **V0.14.47** | 🔜 | EB. More files read | ✨ | Read: Jupyter notebooks | Accept the format and read cells in order, code and text apart, outputs left out by default | A fixture is uploaded, previewed and found by a word only it holds |
 | **V0.14.48** | 🔜 | EB. More files read | ✨ | Read: log files | Accept the format and read `.log` by time blocks with a cap per file | A fixture is uploaded, previewed and found by a word only it holds |
 | **V0.14.49** | 🔜 | EB. More files read | ✨ | Read: XML | Accept the format and read elements as text with their path | A fixture is uploaded, previewed and found by a word only it holds |

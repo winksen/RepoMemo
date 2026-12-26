@@ -11,12 +11,14 @@ use repomemo_domain::{ArtifactType, ImportSkippedItem, SourceType};
 
 mod attachments;
 mod budget;
+mod converted;
 mod csv;
 mod decision;
 mod documents;
 mod facts;
 mod front_matter;
 mod gate;
+mod html;
 mod kinds;
 mod odf;
 mod onenote;
@@ -50,7 +52,7 @@ const BINARY_SAMPLE_BYTES: usize = 8192;
 const ACCEPTED_EXTENSIONS: &[&str] = &[
     "md", "mdx", "txt", "rs", "ts", "tsx", "js", "jsx", "py", "go", "java", "cs", "php", "json", "toml", "yaml", "yml",
     "sql", "html", "css", "sh", "ps1", "doc", "docx", "xlsx", "xlsm", "xls", "pptx", "ppt", "pdf", "one", "eml", "msg",
-    "rtf", "ods", "odp", "odt", "tsv", "csv", "png", "jpg", "jpeg", "gif", "webp", "svg", "bmp",
+    "epub", "rtf", "ods", "odp", "odt", "tsv", "csv", "png", "jpg", "jpeg", "gif", "webp", "svg", "bmp",
 ];
 
 const IMAGE_EXTENSIONS: &[&str] = &["png", "jpg", "jpeg", "gif", "webp", "svg", "bmp"];
@@ -185,6 +187,7 @@ pub fn detect_language(path: &Path) -> Option<String> {
         "pdf" => "PDF",
         "one" => "OneNote",
         "eml" | "msg" => "Email",
+        "epub" => "EPUB",
         "rs" => "Rust",
         "ts" | "tsx" => "TypeScript",
         "js" | "jsx" => "JavaScript",
@@ -330,6 +333,7 @@ pub fn served_mime_type(path: &Path) -> &'static str {
         Some("odp") => "application/vnd.oasis.opendocument.presentation",
         Some("ods") => "application/vnd.oasis.opendocument.spreadsheet",
         Some("rtf") => "application/rtf",
+        Some("epub") => "application/epub+zip",
         Some("eml") => "message/rfc822",
         Some("png") => "image/png",
         Some("jpg" | "jpeg") => "image/jpeg",
@@ -360,6 +364,7 @@ pub fn detect_mime(path: &Path) -> Option<String> {
         "odp" => "application/vnd.oasis.opendocument.presentation",
         "ods" => "application/vnd.oasis.opendocument.spreadsheet",
         "rtf" => "application/rtf",
+        "epub" => "application/epub+zip",
         "eml" => "message/rfc822",
         "json" => "application/json",
         "html" => "text/html",

@@ -95,7 +95,7 @@ impl RepoMemoCore {
             )
         })?;
         let path = summary.path.clone();
-        if is_document(Path::new(&path)) {
+        if summary.artifact_type != ArtifactType::CodeFile && is_document(Path::new(&path)) {
             let extracted = tokio::task::spawn_blocking(move || extract_document_text(Path::new(&path), &bytes))
                 .await
                 .context("the document reading task failed")?;

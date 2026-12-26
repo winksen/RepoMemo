@@ -62,8 +62,13 @@ export function canOpenInApp(artifact: Pick<ArtifactSummary, "path">): boolean {
   return kind !== null && !hasMacros(artifact) && !READ_HERE.has(artifact.path.split(".").pop()?.toLowerCase() ?? "");
 }
 
-export function isDocumentArtifact(artifact: Pick<ArtifactSummary, "path">): boolean {
-  return documentKindOf(artifact) !== null;
+/** Read as text by the server, and shown with it. The same format is source code in a repository (V0.14.46). */
+const CONVERTED = new Set<string>(["epub"]);
+
+/** Whether the page of this file shows what was read in it, with the original to download. */
+export function isDocumentArtifact(artifact: Pick<ArtifactSummary, "path" | "artifact_type">): boolean {
+  const converted = CONVERTED.has(artifact.path.split(".").pop()?.toLowerCase() ?? "") && artifact.artifact_type !== "code_file";
+  return converted || documentKindOf(artifact) !== null;
 }
 
 /**

@@ -631,7 +631,7 @@ impl RepoMemoCore {
 
     pub async fn get_artifact(&self, artifact_id: String) -> Result<ArtifactDetail> {
         let mut detail = self.storage.get_artifact(&artifact_id).await?;
-        if is_document(Path::new(&detail.summary.path)) {
+        if detail.summary.artifact_type != ArtifactType::CodeFile && is_document(Path::new(&detail.summary.path)) {
             let text = match stored_document_text(&detail) {
                 Some(text) => text,
                 None => {

@@ -66,7 +66,12 @@ pub fn index_artifact(summary: &ArtifactSummary, bytes: &[u8]) -> Result<IndexAr
 
     let mut warnings = Vec::new();
     let (mut reading, mut tables) = (None, Vec::new());
-    let text = match read_document(std::path::Path::new(&summary.path), bytes)? {
+    // A page or an XML file in a repository is its source (V0.14.46).
+    let read = match summary.artifact_type {
+        ArtifactType::CodeFile => None,
+        _ => read_document(std::path::Path::new(&summary.path), bytes)?,
+    };
+    let text = match read {
         Some(read) => {
             reading = Some(read.reading);
             tables = read.tables;
@@ -109,7 +114,7 @@ pub fn index_artifact(summary: &ArtifactSummary, bytes: &[u8]) -> Result<IndexAr
             && !has_extension(&summary.path, &["doc", "docx", "txt"]))
         || matches!(summary.language.as_deref(), Some("Markdown"))
         // Read with their headings marked: a Word document (V0.11.279), and a OneNote section, by page (V0.14.37).
-        || has_extension(&summary.path, &["docx", "one", "odt", "rtf"]);
+        || has_extension(&summary.path, OUTLINED);
     let chunks = if has_extension(&summary.path, &["xlsx", "xlsm", "xls", "csv", "tsv", "ods"]) {
         chunk_sheets(summary, &text)
     } else if let Some(slides) = has_extension(&summary.path, &["pptx", "odp"])
@@ -514,7 +519,7 @@ fn chunk_markdown(summary: &ArtifactSummary, text: &str) -> Vec<Chunk> {
         };
 
         // A paragraph of a Word file is one line, however long it is.
-        let lines = if has_extension(&summary.path, &["docx"]) {
+        let lines = if has_extension(&summary.path, OUTLINED) {
             split_long_lines(section.lines, TEXT_WINDOW_CHARS)
         } else {
             section.lines
@@ -555,6 +560,9 @@ fn chunk_by_line_windows(summary: &ArtifactSummary, text: &str) -> Vec<Chunk> {
 
     chunks
 }
+
+/// The formats read as text with their headings marked as in Markdown.
+const OUTLINED: &[&str] = &["docx", "one", "odt", "rtf", "epub"];
 
 /// The most words one passage's identifiers add to the search index.
 const MAX_IDENTIFIER_WORDS: usize = 200;

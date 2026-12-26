@@ -82,6 +82,8 @@ pub enum DocumentKind {
     Pdf,
     OneNote,
     Email,
+    /// Read by `converted.rs` as text with headings (V0.14.46).
+    Converted,
 }
 
 impl DocumentKind {
@@ -94,6 +96,7 @@ impl DocumentKind {
             Self::Pdf => "PDF",
             Self::OneNote => "OneNote",
             Self::Email => "Email",
+            Self::Converted => "Text",
         }
     }
 }
@@ -106,6 +109,7 @@ pub fn document_kind(path: &Path) -> Option<DocumentKind> {
         "pdf" => Some(DocumentKind::Pdf),
         "one" => Some(DocumentKind::OneNote),
         "eml" | "msg" => Some(DocumentKind::Email),
+        "epub" => Some(DocumentKind::Converted),
         _ => None,
     }
 }
@@ -116,8 +120,8 @@ pub fn is_document(path: &Path) -> bool {
 
 pub fn document_extensions() -> &'static [&'static str] {
     &[
-        "doc", "docx", "xlsx", "xlsm", "xls", "pptx", "ppt", "pdf", "one", "eml", "msg", "rtf", "ods", "odp", "odt",
-        "tsv", "csv",
+        "doc", "docx", "xlsx", "xlsm", "xls", "pptx", "ppt", "pdf", "one", "eml", "msg", "epub", "rtf", "ods", "odp",
+        "odt", "tsv", "csv",
     ]
 }
 
@@ -260,6 +264,7 @@ fn read_document_text(path: &Path, bytes: &[u8]) -> Result<Option<DocumentRead>>
             text
         }
         DocumentKind::OneNote => crate::onenote::section_text(path, bytes, true).unwrap_or_else(|| onenote_text(bytes)),
+        DocumentKind::Converted => crate::converted::text(path, bytes, left_out)?,
         DocumentKind::Email => {
             let email = read_email(path, bytes)?;
             let is_read = |file: &&EmailAttachmentInfo| super::detect_artifact_type(Path::new(&file.name)).is_some();
@@ -361,6 +366,9 @@ fn read_document_preview(path: &Path, bytes: &[u8]) -> DocumentPreview {
             Some(text) => text_preview(text, false),
             None => text_preview(onenote_text(bytes), true),
         }),
+        DocumentKind::Converted => {
+            crate::converted::text(path, bytes, &mut Vec::new()).map(|text| text_preview(text, false))
+        }
         DocumentKind::Email => {
             let email = read_email(path, bytes)?;
             let (body, truncated) = truncate_chars(&email.body, PREVIEW_TEXT_CHARS);

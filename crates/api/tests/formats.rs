@@ -181,3 +181,42 @@ async fn rich_text_is_read_without_its_marks() {
     assert!(text.starts_with("Port\nThe harbour"), "{text}");
     assert!(text.ends_with(&format!("Grûbes\n{lines}")), "{text}");
 }
+
+/// The text a file is shown as.
+fn shown(preview: DocumentPreview) -> String {
+    match preview {
+        DocumentPreview::Text { text, .. } => text,
+        other => panic!("{other:?}"),
+    }
+}
+
+#[tokio::test]
+async fn a_book_is_read_chapter_by_chapter() {
+    let filler = "The harbour is open every day of the year. ".repeat(60);
+    let entry = |name: &str, text: &str| (name.to_owned(), text.to_owned());
+    let file = made_files::stored_zip(&[
+        entry("META-INF/container.xml", "<container><rootfiles><rootfile full-path=\"OPS/book.opf\"/></rootfiles></container>"),
+        entry(
+            "OPS/book.opf",
+            "<package><manifest><item id=\"two\" href=\"text/two.xhtml\"/><item id=\"one\" href=\"text/one.xhtml\"/>\
+             <item id=\"gone\" href=\"text/gone.xhtml\"/></manifest>\
+             <spine><itemref idref=\"one\"/><itemref idref=\"two\"/><itemref idref=\"gone\"/></spine></package>",
+        ),
+        entry(
+            "OPS/text/two.xhtml",
+            "<html><head><title>Cranes</title><style>p{}</style></head><body><p>Goliath lifts<br/>90&nbsp;t &#8212; no more.</p>\
+             <ul><li><p>Oil</p></li><li>Paint</li></ul><table><tr><th>Name</th><th>Load</th></tr><tr><td>Goliath</td><td>90</td>\
+             </tr></table></body></html>",
+        ),
+        entry("OPS/text/one.xhtml", &format!("<html><body><nav><p>Menu</p></nav><h1>The <i>harbour</i></h1><p>{filler}</p></body></html>")),
+    ]);
+    let (chunks, preview) = read("port.epub", &file, "Goliath").await;
+    let last = chunks.last().unwrap();
+    assert_eq!(last.heading_path.as_deref(), Some("Cranes"));
+    assert_eq!(chunks[0].heading_path.as_deref(), Some("The harbour"));
+    assert!(chunks.len() > 2, "a long paragraph is cut");
+    let text = shown(preview);
+    assert!(text.starts_with("# The harbour\nThe harbour is open"), "{text}");
+    let end = "# Cranes\nGoliath lifts\n90\u{a0}t — no more.\n- Oil\n- Paint\nName | Load\nGoliath | 90";
+    assert!(text.ends_with(end), "{text}");
+}
