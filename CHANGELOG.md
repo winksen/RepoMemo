@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.79 (2026-12-26)
+
+Dates as people write them
+
+### Added
+- A date is found however it is written: `March 2025` finds `2025-03-14`, and `14 March 2025` finds `14/03/2025`. Months are known in English and French. A date such as `03/04/2025` counts as both days it can mean.
+
+### Checks
+- Clippy passes on the crates that changed. A test of `repomemo-api` stores made-up files and finds them this way; the retrieval benchmark passes.
+- **Not run**: a real workspace, and the tests of the crates outside `repomemo-api`, `repomemo-retrieval` and `repomemo-storage`.
+
 ## V0.14.78 (2026-12-26)
 
 Numbers and units

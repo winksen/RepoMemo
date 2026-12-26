@@ -116,3 +116,20 @@ async fn a_quantity_is_found_however_it_is_written() {
     assert_eq!(shelf.find("1500 euros").await, ["e.md"]);
     shelf.close().await;
 }
+
+#[tokio::test]
+async fn a_date_is_found_however_it_is_written() {
+    let files = [
+        ("iso.md", "Signed on 2025-03-14 by both."),
+        ("words.md", "Signed on March 14, 2025 by both."),
+        ("french.md", "Signé le 14 mars 2025."),
+        ("later.md", "Signed on 2025-04-02 by both."),
+    ];
+    let shelf = Shelf::new("dates", None, &files).await;
+    for query in ["March 2025", "14 March 2025", "2025-03-14", "14/03/2025"] {
+        let mut found = shelf.find(query).await;
+        found.sort();
+        assert_eq!(found, ["french.md", "iso.md", "words.md"], "{query}");
+    }
+    shelf.close().await;
+}

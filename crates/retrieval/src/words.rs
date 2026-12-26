@@ -100,12 +100,22 @@ pub fn beside(text: &str, language: &str) -> String {
             keep(quantity);
         }
     }
+    let words: Vec<&str> = date_pieces(&lower).collect();
+    for at in 0..words.len() {
+        if let Some((_, days)) = date(&words[at..]) {
+            days.into_iter().for_each(&mut keep);
+        }
+    }
     found.join(" ")
 }
 
 /// One thing a query asks for, as the keyword index reads it: a word, or what it may also be written as. Says how many of the
 /// words it took.
 fn asked(words: &[&str], languages: &[String]) -> (usize, String) {
+    if let Some((taken, days)) = date(words) {
+        let days: Vec<String> = days.iter().map(|day| format!("\"{day}\"*")).collect();
+        return (taken, format!("({} OR ({}))", days.join(" OR "), all(&words[..taken])));
+    }
     if let Some((taken, same)) = quantity(words) {
         return (taken, format!("(\"{same}\" OR ({}))", all(&words[..taken])));
     }
@@ -312,4 +322,112 @@ fn quantity(words: &[&str]) -> Option<(usize, String)> {
         None => number.to_owned(),
     };
     Some((taken, format!("qqn{number}{name}")))
+}
+
+/// The months in English and French, by the letters that tell them apart.
+const MONTHS: &[(&str, u32)] = &[
+    ("january", 1),
+    ("janvier", 1),
+    ("jan", 1),
+    ("february", 2),
+    ("février", 2),
+    ("fevrier", 2),
+    ("feb", 2),
+    ("march", 3),
+    ("mars", 3),
+    ("mar", 3),
+    ("april", 4),
+    ("avril", 4),
+    ("apr", 4),
+    ("may", 5),
+    ("mai", 5),
+    ("june", 6),
+    ("juin", 6),
+    ("jun", 6),
+    ("july", 7),
+    ("juillet", 7),
+    ("jul", 7),
+    ("august", 8),
+    ("août", 8),
+    ("aout", 8),
+    ("aug", 8),
+    ("september", 9),
+    ("septembre", 9),
+    ("sept", 9),
+    ("sep", 9),
+    ("october", 10),
+    ("octobre", 10),
+    ("oct", 10),
+    ("november", 11),
+    ("novembre", 11),
+    ("nov", 11),
+    ("december", 12),
+    ("décembre", 12),
+    ("decembre", 12),
+    ("dec", 12),
+];
+
+fn date_pieces(text: &str) -> impl Iterator<Item = &str> {
+    let words = text.split(|letter: char| !(letter.is_alphanumeric() || "-/.".contains(letter)));
+    words
+        .map(|word| word.trim_matches(['-', '/', '.']))
+        .filter(|word| !word.is_empty())
+}
+
+/// A date people write, as `qqd20250314`, or `qqd202503` when it names no day; and how many words it took. `03/04/2025` is two dates, since
+/// nothing says which number is the month.
+fn date(words: &[&str]) -> Option<(usize, Vec<String>)> {
+    let lower: Vec<String> = words.iter().take(3).map(|word| word.to_lowercase()).collect();
+    let words: Vec<&str> = lower
+        .iter()
+        .map(|word| word.trim_matches([',', '.', '(', ')', ';', ':', '?']))
+        .collect();
+    let year = |word: &str| {
+        (word.len() == 4)
+            .then(|| word.parse::<u32>().ok())
+            .flatten()
+            .filter(|year| (1900..2100).contains(year))
+    };
+    let day = |word: &str| {
+        let word = word.trim_end_matches(|letter: char| letter.is_ascii_alphabetic());
+        word.parse::<u32>().ok().filter(|day| (1..=31).contains(day))
+    };
+    let month = |word: &str| MONTHS.iter().find(|(name, _)| *name == word).map(|(_, month)| *month);
+    let written = |year: u32, month: u32, day: u32| format!("qqd{year}{month:02}{day:02}");
+    let at = |index: usize| words.get(index).copied().unwrap_or_default();
+    if let (Some(d), Some(m), Some(y)) = (day(at(0)), month(at(1)), year(at(2))) {
+        return Some((3, vec![written(y, m, d)]));
+    }
+    if let (Some(m), Some(d), Some(y)) = (month(at(0)), day(at(1)), year(at(2))) {
+        return Some((3, vec![written(y, m, d)]));
+    }
+    if let (Some(m), Some(y)) = (month(at(0)), year(at(1))) {
+        return Some((2, vec![format!("qqd{y}{m:02}")]));
+    }
+    // `2025-03-14T10:00` keeps its day.
+    let first = at(0).split('t').next()?;
+    let parts: Vec<&str> = first.split(['-', '/', '.']).collect();
+    let valid = |month: u32| (1..=12).contains(&month);
+    match parts[..] {
+        [y, m] if first.contains('-') => {
+            let (y, m) = (year(y)?, m.parse().ok().filter(|month| valid(*month))?);
+            Some((1, vec![format!("qqd{y}{m:02}")]))
+        }
+        [y, m, d] if year(y).is_some() => {
+            let (m, d) = (m.parse().ok().filter(|month| valid(*month))?, day(d)?);
+            Some((1, vec![written(year(y)?, m, d)]))
+        }
+        [a, b, y] => {
+            let (a, b, y) = (day(a)?, day(b)?, year(y)?);
+            let mut days: Vec<String> = Vec::new();
+            for (day, month) in [(a, b), (b, a)] {
+                let written = written(y, month, day);
+                if valid(month) && !days.contains(&written) {
+                    days.push(written);
+                }
+            }
+            (!days.is_empty()).then_some((1, days))
+        }
+        _ => None,
+    }
 }
