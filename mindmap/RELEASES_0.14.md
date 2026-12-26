@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.14 (search and indexing)
 
-> **Current:** `V0.14.35` (2026-12-26) · **Next:** the first 🔜 row below
+> **Current:** `V0.14.36` (2026-12-26) · **Next:** the first 🔜 row below
 
 > **Theme:** Everything people put in is read, found by the words, meaning and names they use, and judged by a benchmark · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -61,7 +61,7 @@
 | **V0.14.33** | 🧪 2026-12-26 | EC. Documents read better | 🔧 | Excel dates and numbers as shown | Read cells with their number format | A date is found as people read it |
 | **V0.14.34** | 🧪 2026-12-26 | EC. Documents read better | 🔧 | Hidden sheets and rows labelled | Say when text comes from a hidden sheet or row | Nobody is surprised by a hit they cannot see |
 | **V0.14.35** | 🧪 2026-12-26 | EC. Documents read better | 🔧 | Mail threads | Join messages of one thread by their identifiers and trim quoted replies | A thread shows once with its messages in order |
-| **V0.14.36** | 🔜 | EC. Documents read better | ✨ | Mail attachments as evidence | Keep attachments as files linked to their message | An attached PDF is found and leads back to the mail |
+| **V0.14.36** | 🧪 2026-12-26 | EC. Documents read better | ✨ | Mail attachments as evidence | Keep attachments as files linked to their message | An attached PDF is found and leads back to the mail |
 | **V0.14.37** | 🔜 | EC. Documents read better | 🔧 | OneNote pages with their section | Keep section and page titles as heading path | A passage names its page |
 | **V0.14.38** | 🔜 | EC. Documents read better | 🔧 | Encoding detected | Detect Windows-1252, UTF-16 and other encodings | An old French text file shows its accents |
 | **V0.14.39** | 🔜 | EC. Documents read better | 🔧 | Password-protected files say so | Recognise an encrypted document and ask for an unprotected copy | The file's page states the reason instead of a failure |

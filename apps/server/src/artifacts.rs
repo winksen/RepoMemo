@@ -813,6 +813,10 @@ pub(crate) async fn store_upload(
         format!("Uploaded evidence: {}.", artifact.title),
     )
     .await;
+    // Before the mail itself, whose reading says whether its attachments are files.
+    if let Err(error) = store_attachments(state, subject, &artifact, folder_id.as_deref()).await {
+        tracing::warn!(error = ?error, artifact_id = %artifact.id, "The attachments of a mail were not kept");
+    }
     state.index_queue.enqueue(&artifact, Some(&subject.user_id));
     Ok((
         StatusCode::CREATED,
@@ -822,6 +826,32 @@ pub(crate) async fn store_upload(
             repository_id: None,
         }),
     ))
+}
+
+/// Makes evidence of what came with a mail (V0.14.36), within the limits of an upload and in the mail's folder.
+async fn store_attachments(
+    state: &AppState,
+    subject: &AuthenticatedSubject,
+    mail: &ArtifactSummary,
+    folder_id: Option<&str>,
+) -> Result<(), ApiError> {
+    let path = mail.path.to_ascii_lowercase();
+    if !path.ends_with(".eml") && !path.ends_with(".msg") {
+        return Ok(());
+    }
+    let mut files = state.core.mail_attachments(mail).await.map_err(map_core_error)?;
+    files.retain(|file| file.bytes.len() as u64 <= UploadLimit::of(state, &file.name).bytes);
+    let size = files.iter().map(|file| file.bytes.len() as u64).sum();
+    quotas::check_incoming(state, subject, &mail.workspace_id, size, false).await?;
+    for file in state.core.keep_attachments(mail, files).await.map_err(map_core_error)? {
+        state.converter.ensure(state.storage.clone(), file.clone());
+        if folder_id.is_some() {
+            let placed = state.storage.set_artifact_folder(&file.id, folder_id).await;
+            placed.map_err(map_storage_error)?;
+        }
+        state.index_queue.enqueue(&file, Some(&subject.user_id));
+    }
+    Ok(())
 }
 
 /// The upload's file name. Clients percent-encode it so names outside ASCII

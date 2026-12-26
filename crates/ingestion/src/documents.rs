@@ -16,11 +16,12 @@ use anyhow::{bail, Context, Result};
 use quick_xml::events::{BytesStart, Event};
 use quick_xml::Reader;
 use repomemo_domain::{
-    DocumentPreview, DocumentReading, EmailAttachmentInfo, MailThread, SheetPreview, SheetTable, SlidePreview,
-    TableColumn, TableColumnKind,
+    ArtifactType, DocumentPreview, DocumentReading, EmailAttachmentInfo, MailThread, SheetPreview, SheetTable,
+    SlidePreview, TableColumn, TableColumnKind,
 };
 use serde::{Deserialize, Serialize};
 
+use super::attachments::MailAttachment;
 use super::budget::within_budget;
 use super::reader::{read_in_process, RequestKind};
 use super::{extension, extract_word_outline, extract_word_text, read_zip_member, zip_entry_names};
@@ -165,6 +166,9 @@ pub(crate) fn serve_preview(path: &Path, bytes: &[u8]) -> Result<Vec<u8>> {
     Ok(serde_json::to_vec(&read_document_preview(path, bytes))?)
 }
 
+/// How the sentence starts about attachments that could be files of their own (V0.14.36). It goes when they are.
+pub const ATTACHMENTS_APART: &str = "The attachments are not read";
+
 fn read_document_text(path: &Path, bytes: &[u8]) -> Result<Option<DocumentRead>> {
     let Some(kind) = document_kind(path) else {
         return Ok(None);
@@ -206,16 +210,19 @@ fn read_document_text(path: &Path, bytes: &[u8]) -> Result<Option<DocumentRead>>
         DocumentKind::OneNote => onenote_text(bytes),
         DocumentKind::Email => {
             let email = read_email(path, bytes)?;
-            if !email.attachments.is_empty() {
-                let names: Vec<&str> = email
-                    .attachments
-                    .iter()
-                    .take(5)
-                    .map(|file| file.name.as_str())
-                    .collect();
-                let more = email.attachments.len() - names.len();
+            let is_read = |file: &&EmailAttachmentInfo| super::detect_artifact_type(Path::new(&file.name)).is_some();
+            let (read, other): (Vec<_>, Vec<_>) = email.attachments.iter().partition(is_read);
+            for (files, sentence) in [
+                (read, ATTACHMENTS_APART),
+                (other, "Attachments of a kind that is not read"),
+            ] {
+                if files.is_empty() {
+                    continue;
+                }
+                let names: Vec<&str> = files.iter().take(5).map(|file| file.name.as_str()).collect();
+                let more = files.len() - names.len();
                 left_out.push(format!(
-                    "The attachments are not read: {}{}.",
+                    "{sentence}: {}{}.",
                     names.join(", "),
                     if more > 0 {
                         format!(" and {more} more")
@@ -1791,28 +1798,16 @@ fn read_msg(bytes: &[u8]) -> Result<EmailData> {
         .or_else(|| properties.as_deref().and_then(msg_submitted).map(minute_text));
     let sent = properties.as_deref().and_then(msg_submitted);
 
-    let mut attachments = Vec::new();
-    let names = compound
-        .read_storage("/")
-        .map(|entries| {
-            entries
-                .filter(|entry| entry.is_storage())
-                .map(|entry| entry.name().to_owned())
-                .filter(|name| name.starts_with("__attach_version1.0_"))
-                .collect::<Vec<_>>()
-        })
-        .unwrap_or_default();
-    for storage in names {
-        let name = ["3707001F", "3704001F"]
-            .iter()
-            .find_map(|id| msg_stream(&mut compound, &format!("/{storage}/__substg1.0_{id}")))
-            .map(|data| utf16_text(&data))
-            .unwrap_or_else(|| "attachment".to_owned());
-        let size_bytes = msg_stream(&mut compound, &format!("/{storage}/__substg1.0_37010102"))
-            .map(|data| data.len())
-            .unwrap_or(0);
-        attachments.push(EmailAttachmentInfo { name, size_bytes });
-    }
+    let attachments = msg_attachments(&mut compound).into_iter();
+    let attachments = attachments.map(|file| EmailAttachmentInfo {
+        size_bytes: file.bytes.len(),
+        name: if file.name.is_empty() {
+            "attachment".to_owned()
+        } else {
+            file.name
+        },
+    });
+    let attachments = attachments.collect();
 
     let split = |value: Option<String>| -> Vec<String> {
         value
@@ -1837,7 +1832,31 @@ fn read_msg(bytes: &[u8]) -> Result<EmailData> {
     })
 }
 
-type Msg<'a> = cfb::CompoundFile<Cursor<&'a [u8]>>;
+/// The files in an Outlook message, without the pictures of its text.
+pub(crate) fn msg_attachments(compound: &mut Msg) -> Vec<MailAttachment> {
+    let storages = match compound.read_storage("/") {
+        Ok(entries) => entries
+            .filter(|entry| entry.is_storage() && entry.name().starts_with("__attach_version1.0_"))
+            .map(|entry| entry.name().to_owned())
+            .collect::<Vec<_>>(),
+        Err(_) => Vec::new(),
+    };
+    let mut files = Vec::new();
+    for storage in storages {
+        let mut stream = |id: &str| msg_stream(compound, &format!("/{storage}/__substg1.0_{id}"));
+        let name = stream("3707001F").or_else(|| stream("3704001F"));
+        let name = name.map(|data| utf16_text(&data)).unwrap_or_default();
+        let of_text = stream("3712001F").is_some_and(|id| !id.is_empty());
+        if of_text && matches!(super::detect_artifact_type(Path::new(&name)), Some(ArtifactType::Image)) {
+            continue;
+        }
+        let bytes = stream("37010102").unwrap_or_default();
+        files.push(MailAttachment { name, bytes });
+    }
+    files
+}
+
+pub(crate) type Msg<'a> = cfb::CompoundFile<Cursor<&'a [u8]>>;
 
 fn msg_stream(compound: &mut Msg, path: &str) -> Option<Vec<u8>> {
     let stream = compound.open_stream(path).ok()?;

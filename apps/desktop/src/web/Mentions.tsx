@@ -10,6 +10,7 @@ const KIND_LABEL: Record<string, string> = {
   commit: "names the commit",
   item: "refers to",
   link: "links here",
+  attachment: "attached",
 };
 
 function describe(mention: ArtifactMention) {
@@ -51,7 +52,10 @@ export function ArtifactMentionsPanel({
   </ul>;
 
   const linkedFrom = mentions.mentioned_in.filter((mention) => mention.kind === "link");
-  const mentionedIn = mentions.mentioned_in.filter((mention) => mention.kind !== "link");
+  const attachedTo = mentions.mentioned_in.filter((mention) => mention.kind === "attachment");
+  const mentionedIn = mentions.mentioned_in.filter((mention) => mention.kind !== "link" && mention.kind !== "attachment");
+  const attachments = mentions.mentions.filter((mention) => mention.kind === "attachment");
+  const named = mentions.mentions.filter((mention) => mention.kind !== "attachment");
 
   return <section className="shared-record-panel">
     {mentions.thread.length ? <>
@@ -65,6 +69,15 @@ export function ArtifactMentionsPanel({
         </li>)}
       </ol>
     </> : null}
+    {attachedTo.length ? <>
+      <h2>Attached to</h2>
+      {list(attachedTo)}
+    </> : null}
+    {attachments.length ? <>
+      <h2>Attachments</h2>
+      <p className="shared-muted-copy">The files that came with this mail. Each is evidence of its own.</p>
+      {list(attachments)}
+    </> : null}
     {linkedFrom.length ? <>
       <h2>Linked from</h2>
       <p className="shared-muted-copy">Documents with a link to this file.</p>
@@ -75,10 +88,10 @@ export function ArtifactMentionsPanel({
       <p className="shared-muted-copy">Issues and pull requests that name this file, its symbols or its last commit, or refer to it. <LearnMore topic="mentions-detail" /></p>
       {list(mentionedIn)}
     </> : null}
-    {mentions.mentions.length ? <>
+    {named.length ? <>
       <h2>Mentions</h2>
       <p className="shared-muted-copy">Files this item names, in its text or through its commits, and the issues and pull requests it refers to (such as #12).</p>
-      {list(mentions.mentions)}
+      {list(named)}
     </> : null}
   </section>;
 }

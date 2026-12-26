@@ -92,6 +92,9 @@ const SUMMARY_MAX_PARTS: usize = 8;
 /// Longest text the artifact page shows for a document.
 const DOCUMENT_PREVIEW_CHARS: usize = 120_000;
 
+/// The kind of the link from a mail to a file that came with it.
+const ATTACHMENT: &str = "attachment";
+
 /// What an upload holds: bytes in memory, or a file already received into a
 /// temporary file and hashed.
 enum UploadContent {
@@ -446,6 +449,63 @@ impl RepoMemoCore {
             .filter(|name| !name.trim().is_empty())
             .ok_or_else(|| repomemo_domain::invalid!("A valid upload filename is required."))?
             .to_owned();
+        self.store_uploaded(
+            workspace_id,
+            safe_filename.clone(),
+            safe_filename,
+            content,
+            json!({ "origin": "shared_upload" }),
+        )
+        .await
+    }
+
+    /// The attachments of an uploaded mail that RepoMemo reads (V0.14.36).
+    pub async fn mail_attachments(&self, mail: &ArtifactSummary) -> Result<Vec<repomemo_ingestion::MailAttachment>> {
+        let bytes = self.storage.read_artifact_blob(&mail.id).await?;
+        let path = PathBuf::from(&mail.path);
+        let mut files = tokio::task::spawn_blocking(move || repomemo_ingestion::mail_attachments(&path, &bytes))
+            .await
+            .context("the attachments could not be read")??;
+        files.retain(|file| detect_artifact_type(Path::new(&file.name)).is_some());
+        Ok(files)
+    }
+
+    /// Keeps attachments as files of their own, each linked to its mail. The same mail sent again adds nothing.
+    pub async fn keep_attachments(
+        &self,
+        mail: &ArtifactSummary,
+        files: Vec<repomemo_ingestion::MailAttachment>,
+    ) -> Result<Vec<ArtifactSummary>> {
+        let (mut kept, mut links) = (Vec::new(), Vec::new());
+        for file in files {
+            let path = format!("{}/{}", mail.path, file.name);
+            let content = UploadContent::Bytes(file.bytes);
+            let origin = json!({ "origin": "mail_attachment" });
+            let stored = self
+                .store_uploaded(mail.workspace_id.clone(), file.name, path, content, origin)
+                .await?;
+            links.push(repomemo_storage::MentionWrite {
+                to_artifact_id: stored.id.clone(),
+                kind: ATTACHMENT.to_owned(),
+                label: String::new(),
+            });
+            kept.push(stored);
+        }
+        self.storage
+            .replace_mentions(&mail.workspace_id, &mail.id, &links)
+            .await?;
+        Ok(kept)
+    }
+
+    async fn store_uploaded(
+        &self,
+        workspace_id: String,
+        title: String,
+        stored_path: String,
+        content: UploadContent,
+        metadata: serde_json::Value,
+    ) -> Result<ArtifactSummary> {
+        let path = Path::new(&title);
         let artifact_type = detect_artifact_type(path)
             .ok_or_else(|| repomemo_domain::invalid!("This file type is not supported for shared upload."))?;
         let language = detect_language(path);
@@ -466,13 +526,13 @@ impl RepoMemoCore {
                 workspace_id,
                 source_id: source.id,
                 artifact_type,
-                title: safe_filename.clone(),
-                path: safe_filename,
+                title,
+                path: stored_path,
                 content_hash,
                 mime_type: Some(mime_type),
                 language,
                 size_bytes,
-                metadata: json!({ "origin": "shared_upload" }),
+                metadata,
             })
             .await
             .map(|stored| stored.artifact)
@@ -1752,7 +1812,7 @@ impl RepoMemoCore {
         let kind = repomemo_ingestion::kind_from_rules(&summary.path, &summary.title, std::str::from_utf8(&bytes).ok());
         let mut facts = facts_off_thread(&summary.path, bytes.clone()).await;
         let text = holds_links(summary).then(|| String::from_utf8_lossy(&bytes).into_owned());
-        let (output, stage) = if matches!(summary.artifact_type, ArtifactType::Image) {
+        let (mut output, stage) = if matches!(summary.artifact_type, ArtifactType::Image) {
             // The words in the picture first: they need no provider, and stand beside what one says of it (V0.14.23).
             let read = self.recognize_picture(summary, &bytes).await?;
             let (mut output, stage) = match self.vision_provider_for_file(summary).await? {
@@ -1799,6 +1859,14 @@ impl RepoMemoCore {
                 None => (output, "chunked_text".to_owned()),
             }
         };
+        if let Some(reading) = output.reading.as_mut().filter(|reading| !reading.left_out.is_empty()) {
+            let named = self.storage.artifact_mentions(&summary.id, false).await?;
+            if named.iter().any(|file| file.kind == ATTACHMENT) {
+                reading
+                    .left_out
+                    .retain(|sentence| !sentence.starts_with(repomemo_ingestion::ATTACHMENTS_APART));
+            }
+        }
         if output.reading.is_some() {
             facts.get_or_insert_default().reading = output.reading;
             self.storage

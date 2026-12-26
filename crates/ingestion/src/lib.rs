@@ -9,6 +9,7 @@ use quick_xml::events::Event;
 use quick_xml::Reader;
 use repomemo_domain::{ArtifactType, ImportSkippedItem, SourceType};
 
+mod attachments;
 mod budget;
 mod decision;
 mod documents;
@@ -20,11 +21,13 @@ mod pdf_layout;
 mod reader;
 mod recognition;
 pub mod repo;
+pub use attachments::{mail_attachments, MailAttachment};
 pub use budget::{abandoned_readings, set_time_limit as set_document_time_limit};
 pub use decision::{decision_status, read_decision, DECISION_STATUSES};
 pub use documents::{
     document_extensions, document_kind, document_preview, extract_document_text, is_document, note_recognized_pages,
-    read_document, recent_readings_of, started_readings, DocumentKind, DocumentRead, HIDDEN_SHEET, QUOTED_MESSAGES,
+    read_document, recent_readings_of, started_readings, DocumentKind, DocumentRead, ATTACHMENTS_APART, HIDDEN_SHEET,
+    QUOTED_MESSAGES,
 };
 pub use facts::document_facts;
 pub use front_matter::{front_matter_fields, front_matter_list};

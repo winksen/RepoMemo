@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.36 (2026-12-26)
+
+Mail attachments as evidence
+
+### Added
+- The attachments of an uploaded mail are kept as files of their own, in the folder of the mail and within the same limits as an upload: an attached PDF is found by its text, its page says **Attached to** and leads back to the mail, and the page of the mail lists its **Attachments**. The pictures inside a mail's text, such as the logo of a signature, are left out, and so are kinds that RepoMemo does not read, which the page of the mail names. For a mail uploaded before this version, upload it again. A mail that comes with a folder or a connector keeps its attachments inside it, as before.
+
+### Checks
+- Clippy passes on the crates that changed. The tests of `repomemo-api` pass with the new ones, which go from an uploaded mail to a found attachment; the client's types check.
+- **Not run**: the upload through the server, the reading of attachments from an Outlook `.msg` file, and the tests of the ingestion, server and web client.
+
 ## V0.14.35 (2026-12-26)
 
 Mail threads

@@ -94,3 +94,42 @@ async fn a_thread_shows_once_with_its_messages_in_order() {
     core.storage().close().await;
     let _ = std::fs::remove_dir_all(directory);
 }
+
+#[tokio::test]
+async fn an_attachment_is_a_file_that_leads_back_to_its_mail() {
+    let directory = std::env::temp_dir().join(format!("repomemo-attachments-{}", std::process::id()));
+    let core = RepoMemoCore::boot(directory.clone()).await.unwrap();
+    let workspace = core.create_workspace("Mail".to_owned()).await.unwrap().id;
+    let bytes = "From: ada@example.com\r\nSubject: Quote\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=\"m\"\r\n\r\n\
+        --m\r\nContent-Type: text/plain\r\n\r\nThe quote is attached.\r\n\
+        --m\r\nContent-Type: image/png\r\nContent-ID: <logo>\r\nContent-Disposition: inline; filename=\"logo.png\"\r\n\r\npicture\r\n\
+        --m\r\nContent-Type: text/markdown\r\nContent-Disposition: attachment; filename=\"../quote.md\"\r\n\r\n# Quote\n\nHydraulic crane, 900 euros.\r\n\
+        --m\r\nContent-Type: application/zip\r\nContent-Disposition: attachment; filename=\"plans.zip\"\r\n\r\nPK\r\n--m--\r\n";
+    let mail = core
+        .import_upload(workspace.clone(), "quote.eml".to_owned(), bytes.into(), None)
+        .await
+        .unwrap();
+    for _ in 0..2 {
+        let files = core.mail_attachments(&mail).await.unwrap();
+        let kept = core.keep_attachments(&mail, files).await.unwrap();
+        let paths: Vec<&str> = kept.iter().map(|file| file.path.as_str()).collect();
+        assert_eq!(paths, ["quote.eml/quote.md"]);
+        core.index_artifact(kept[0].id.clone()).await.unwrap();
+    }
+    core.index_artifact(mail.id.clone()).await.unwrap();
+
+    assert_eq!(found(&core, &workspace, "hydraulic").await[0].0, "quote.eml/quote.md");
+    let attached = core.artifact_mentions(&mail.id).await.unwrap().mentions;
+    assert_eq!((attached.len(), attached[0].kind.as_str()), (1, "attachment"));
+    let back = core
+        .artifact_mentions(&attached[0].artifact_id)
+        .await
+        .unwrap()
+        .mentioned_in;
+    assert_eq!(back[0].artifact_id, mail.id);
+    let metadata = core.storage().get_artifact(&mail.id).await.unwrap().metadata;
+    let left_out = metadata["document"]["reading"]["left_out"].to_string();
+    assert_eq!(left_out, "[\"Attachments of a kind that is not read: plans.zip.\"]");
+    core.storage().close().await;
+    let _ = std::fs::remove_dir_all(directory);
+}

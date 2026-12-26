@@ -59,6 +59,7 @@ pub(crate) enum RequestKind {
     Preview = 2,
     Facts = 3,
     Pictures = 4,
+    Attachments = 5,
     Probe = 255,
 }
 
@@ -312,6 +313,7 @@ pub fn serve_one_reading() {
             2 => crate::documents::serve_preview(name, &request.body),
             3 => crate::facts::serve_facts(name, &request.body),
             4 => crate::recognition::serve_pictures(&request.name, &request.body),
+            5 => crate::attachments::serve_attachments(&request.name, &request.body),
             255 => serve_probe(&request.body),
             _ => bail!("unknown reading"),
         }
