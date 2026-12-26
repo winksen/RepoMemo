@@ -356,6 +356,8 @@ Mails of one thread show once in a search, and the page of each lists the whole 
 
 A file that says who wrote it and when (Word, Excel, PowerPoint and PDF properties, a mail's headers, or Markdown front matter) shows that on its page, and search can be narrowed by **Written by** and by the document's own date. An author is the name in the file, not a RepoMemo account.
 
+Filters can be typed in the search box: `type:code`, `lang:rust`, `in:"Release notes"` for a folder and `from:` for a source. The box completes them, and each becomes the same chip as the one chosen under **Filters**.
+
 When one document links to another (a Markdown link, a `[[wiki]]` link or a RepoMemo address), the linked file's page lists it under **Linked from**. **Health** reports links that lead nowhere: to a file that is not there, or to one marked outdated or superseded.
 
 ### When CAIRN's brief may be out of date

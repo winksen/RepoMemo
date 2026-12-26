@@ -24,6 +24,7 @@ import { askCairn } from "../askCairn";
 import { SearchHitCard } from "../SearchHitCard";
 import { useCapabilities, useFolders, useRetrievalFacets, useSavedSearches, useTemplate } from "./data";
 import { retrievalChips } from "../templateAssistant";
+import { completeFilter, type FilterValues, takeFilters } from "../typedFilters";
 import { useTaskLabels } from "../TaskLabels";
 import { type WorkspacePage, sectionState } from "./page";
 import { ICON_SIZE } from "../../components/ui/icon";
@@ -91,6 +92,19 @@ export function RetrievalSection({ page }: { page: WorkspacePage }) {
     ...filter("written-after", Boolean(writtenAfter), `Dated from ${writtenAfter}`, () => setWrittenAfter("")),
     ...filter("written-before", Boolean(writtenBefore), `Dated to ${writtenBefore}`, () => setWrittenBefore("")),
   ];
+  // What may be typed in the search box (V0.14.87): `type:code`, with the values the menu has.
+  const typedFilters: Record<string, FilterValues> = {
+    type: (retrievalFacets?.artifact_types ?? []).map((type) => ({ label: artifactTypeLabel(type, typeLabels), value: type })),
+    lang: (retrievalFacets?.languages ?? []).map((language) => ({ label: language, value: language })),
+    in: folders.map((folder) => ({ label: folder.name, value: folder.id })),
+    from: (retrievalFacets?.sources ?? []).map((source) => ({ label: source.name, value: source.id })),
+  };
+  const chooseFilter: Record<string, (value: string) => void> = {
+    type: (value) => setRetrievalArtifactType(value as ArtifactType),
+    lang: setRetrievalLanguage,
+    in: setRetrievalFolderId,
+    from: setRetrievalSourceId,
+  };
   const [savedSearches, setSavedSearches] = useSavedSearches(accessToken, workspaceId, true);
   // A new search, filter, folder or section starts again from the first page.
   useEffect(() => { setResultsPage(0); }, [results]);
@@ -114,8 +128,15 @@ export function RetrievalSection({ page }: { page: WorkspacePage }) {
   }, [query, retrievalArtifactType, retrievalLanguage, retrievalSourceId, retrievalState, retrievalFolderId, retrievalAfter, retrievalBefore, retrievalAuthor, writtenAfter, writtenBefore, retrievalLabel, retrievalLimit]);
   useEffect(() => { if (initialUrlSearch.current) { initialUrlSearch.current = false; void performSearch(); } }, []);
 
-  async function performSearch(text = query) {
+  async function performSearch(typed = query) {
+    const { text, filters } = takeFilters(typed, typedFilters);
+    if (filters.length) setQuery(text);
+    for (const { name, value } of filters) chooseFilter[name](value);
     if (!text.trim()) return;
+    const chosen: Record<string, string> = {
+      type: retrievalArtifactType, lang: retrievalLanguage, in: retrievalFolderId, from: retrievalSourceId,
+      ...Object.fromEntries(filters.map(({ name, value }) => [name, value])),
+    };
     searchAbort.current?.abort();
     const controller = new AbortController();
     searchAbort.current = controller;
@@ -131,12 +152,12 @@ export function RetrievalSection({ page }: { page: WorkspacePage }) {
       const found = await searchSharedWorkspace(accessToken, workspace.workspace.id, {
         query: text,
         signal: controller.signal,
-        artifactTypes: retrievalArtifactType === "all" ? [] : [retrievalArtifactType],
-        languages: retrievalLanguage === "all" ? [] : [retrievalLanguage],
-        sourceIds: retrievalSourceId === "all" ? [] : [retrievalSourceId],
+        artifactTypes: chosen.type === "all" ? [] : [chosen.type as ArtifactType],
+        languages: chosen.lang === "all" ? [] : [chosen.lang],
+        sourceIds: chosen.from === "all" ? [] : [chosen.from],
         limit: Number(retrievalLimit),
         lifecycleStatuses: RETRIEVAL_STATES[retrievalState].statuses,
-        folderId: retrievalFolderId === "all" ? null : retrievalFolderId,
+        folderId: chosen.in === "all" ? null : chosen.in,
         modifiedAfter: retrievalAfter || null,
         modifiedBefore: retrievalBefore || null,
         author: retrievalAuthor || null,
@@ -260,7 +281,8 @@ export function RetrievalSection({ page }: { page: WorkspacePage }) {
             </>} asideLabel="Code symbols and saved searches" className="shared-retrieval-layout">
             <PanelHeading icon={Search} title="Retrieve" />
             <form className="shared-retrieval-search" onSubmit={runSearch}>
-              <SearchField aria-label="Search indexed evidence" onValueChange={setQuery} placeholder="Search indexed evidence" value={query} />
+              <SearchField aria-label="Search indexed evidence" list="retrieval-filters" onValueChange={setQuery} placeholder="Search indexed evidence, or narrow it with type: lang: in: from:" value={query} />
+              <datalist id="retrieval-filters">{completeFilter(query, typedFilters).map((text) => <option key={text} value={text} />)}</datalist>
               {chips.length ? <div aria-label="Suggested file types" className="shared-retrieval-chips" role="group">{chips.map((kind) => <Button aria-pressed={retrievalArtifactType === kind} className={retrievalArtifactType === kind ? "active" : ""} key={kind} onClick={() => setRetrievalArtifactType(retrievalArtifactType === kind ? "all" : kind as ArtifactType)} type="button" variant="secondary">{artifactTypeLabel(kind as ArtifactType, typeLabels)}</Button>)}</div> : null}
               {/* The query and the type chips stay; the other filters are behind Filters, with the ones that are on as chips (V0.11.366). */}
               <div className="shared-retrieval-actions">
