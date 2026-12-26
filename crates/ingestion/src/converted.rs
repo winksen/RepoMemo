@@ -15,6 +15,7 @@ pub(crate) fn text(path: &Path, bytes: &[u8], left_out: &mut Vec<String>) -> Res
     match extension(path).as_deref() {
         Some("epub") => book(bytes, left_out),
         Some("ipynb") => notebook(&text(), left_out),
+        Some("log") => Ok(log(&text(), left_out)),
         _ => bail!("This format is not read."),
     }
 }
@@ -139,4 +140,74 @@ fn notebook(text: &str, left_out: &mut Vec<String>) -> Result<String> {
         left_out.push(format!("What the code of {printed} cells printed was not read."));
     }
     Ok(text.trim_end().to_owned())
+}
+
+/// The most of a log that is read: its end, where the latest lines are.
+const MAX_LOG_BYTES: usize = 2 * 1024 * 1024;
+
+/// The lines of a log under the hour they were written in.
+fn log(text: &str, left_out: &mut Vec<String>) -> String {
+    let mut start = text.len().saturating_sub(MAX_LOG_BYTES);
+    while !text.is_char_boundary(start) {
+        start += 1;
+    }
+    if start > 0 {
+        start += text[start..].find('\n').map_or(0, |end| end + 1);
+        left_out.push("Only the last 2 MB of this log were read.".to_owned());
+    }
+    let (mut read, mut hour) = (String::new(), String::new());
+    for line in text[start..].lines() {
+        // The colours of a terminal.
+        let line: String = line
+            .split('\u{1b}')
+            .enumerate()
+            .map(|(at, part)| match part.split_once('m') {
+                Some((code, rest)) if at > 0 && code.starts_with('[') => rest,
+                _ => part,
+            })
+            .collect();
+        if let Some(new) = hour_of(&line).filter(|new| *new != hour) {
+            read.push_str(&format!("# {new}\n"));
+            hour = new;
+        }
+        if line.trim_start().starts_with('#') {
+            read.push('\\');
+        }
+        read.push_str(&line);
+        read.push('\n');
+    }
+    read.trim_end().to_owned()
+}
+
+/// The day and hour at the start of a line of a log, as it writes them: `2026-03-14 10:00`, `Mar 14 10:00`.
+fn hour_of(line: &str) -> Option<String> {
+    let head: String = line.chars().take(80).collect();
+    let bytes = head.as_bytes();
+    let two_digits = |at: usize| {
+        bytes
+            .get(at..at + 2)
+            .is_some_and(|pair| pair.iter().all(u8::is_ascii_digit))
+    };
+    let colon = |at: usize| bytes.get(at) == Some(&b':');
+    let time = |at: &usize| {
+        (*at == 0 || !bytes[at - 1].is_ascii_digit())
+            && two_digits(*at)
+            && colon(at + 2)
+            && two_digits(at + 3)
+            && colon(at + 5)
+            && two_digits(at + 6)
+    };
+    let at = (0..bytes.len()).find(time)?;
+    let before = head[..at].trim_end_matches([' ', 'T', ':', ',']);
+    let mut words = before
+        .rsplit([' ', '[', '(', '"', '\t'])
+        .filter(|word| !word.is_empty());
+    let last = words.next().unwrap_or_default();
+    let number = last.starts_with(|first: char| first.is_ascii_digit());
+    let day = match last.len() {
+        1 | 2 if number => format!("{} {last} ", words.next().unwrap_or_default()),
+        6..=11 if number && last.contains(['-', '/', '.']) => format!("{last} "),
+        _ => String::new(),
+    };
+    Some(format!("{day}{}:00", &head[at..at + 2]))
 }

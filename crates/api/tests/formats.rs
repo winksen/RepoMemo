@@ -247,3 +247,29 @@ async fn a_notebook_is_read_cell_by_cell_without_its_outputs() {
         "{text}"
     );
 }
+
+#[tokio::test]
+async fn a_log_is_cut_by_the_hour() {
+    let old = "2026-03-13 08:00:00 INFO an old line\n".repeat(60_000);
+    let file = format!(
+        "{old}2026-03-14T10:12:01.120Z \u{1b}[32mINFO\u{1b}[0m open\n# not a heading\n2026-03-14T10:59:59Z WARN Goliath stopped\n\
+         \tat crane.rs:12\n127.0.0.1 - - [14/Mar/2026:11:02:03 +0100] \"GET / HTTP/1.1\" 200\nMar  4 12:00:01 host sshd[7]: bye\n"
+    );
+    let (chunks, _) = read("server.log", file.as_bytes(), "Goliath").await;
+    let stopped = chunks.iter().find(|chunk| chunk.text.contains("Goliath")).unwrap();
+    assert_eq!(stopped.heading_path.as_deref(), Some("2026-03-14 10:00"));
+    assert!(
+        stopped.text.contains("INFO open\n\\# not a heading"),
+        "{}",
+        stopped.text
+    );
+    let hours: Vec<_> = chunks
+        .iter()
+        .rev()
+        .take(2)
+        .filter_map(|chunk| chunk.heading_path.as_deref())
+        .collect();
+    assert_eq!(hours, ["Mar 4 12:00", "14/Mar/2026 11:00"]);
+    let read: usize = chunks.iter().map(|chunk| chunk.text.len()).sum();
+    assert!(read < 3 * 1024 * 1024, "{read}");
+}

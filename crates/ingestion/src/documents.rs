@@ -109,7 +109,7 @@ pub fn document_kind(path: &Path) -> Option<DocumentKind> {
         "pdf" => Some(DocumentKind::Pdf),
         "one" => Some(DocumentKind::OneNote),
         "eml" | "msg" => Some(DocumentKind::Email),
-        "epub" | "ipynb" => Some(DocumentKind::Converted),
+        "epub" | "ipynb" | "log" => Some(DocumentKind::Converted),
         _ => None,
     }
 }
@@ -120,8 +120,8 @@ pub fn is_document(path: &Path) -> bool {
 
 pub fn document_extensions() -> &'static [&'static str] {
     &[
-        "doc", "docx", "xlsx", "xlsm", "xls", "pptx", "ppt", "pdf", "one", "eml", "msg", "ipynb", "epub", "rtf", "ods",
-        "odp", "odt", "tsv", "csv",
+        "doc", "docx", "xlsx", "xlsm", "xls", "pptx", "ppt", "pdf", "one", "eml", "msg", "log", "ipynb", "epub", "rtf",
+        "ods", "odp", "odt", "tsv", "csv",
     ]
 }
 

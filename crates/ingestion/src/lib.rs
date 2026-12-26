@@ -52,7 +52,8 @@ const BINARY_SAMPLE_BYTES: usize = 8192;
 const ACCEPTED_EXTENSIONS: &[&str] = &[
     "md", "mdx", "txt", "rs", "ts", "tsx", "js", "jsx", "py", "go", "java", "cs", "php", "json", "toml", "yaml", "yml",
     "sql", "html", "css", "sh", "ps1", "doc", "docx", "xlsx", "xlsm", "xls", "pptx", "ppt", "pdf", "one", "eml", "msg",
-    "ipynb", "epub", "rtf", "ods", "odp", "odt", "tsv", "csv", "png", "jpg", "jpeg", "gif", "webp", "svg", "bmp",
+    "log", "ipynb", "epub", "rtf", "ods", "odp", "odt", "tsv", "csv", "png", "jpg", "jpeg", "gif", "webp", "svg",
+    "bmp",
 ];
 
 const IMAGE_EXTENSIONS: &[&str] = &["png", "jpg", "jpeg", "gif", "webp", "svg", "bmp"];
@@ -189,6 +190,7 @@ pub fn detect_language(path: &Path) -> Option<String> {
         "eml" | "msg" => "Email",
         "epub" => "EPUB",
         "ipynb" => "Jupyter Notebook",
+        "log" => "Log",
         "rs" => "Rust",
         "ts" | "tsx" => "TypeScript",
         "js" | "jsx" => "JavaScript",
@@ -367,6 +369,7 @@ pub fn detect_mime(path: &Path) -> Option<String> {
         "rtf" => "application/rtf",
         "epub" => "application/epub+zip",
         "ipynb" => "application/x-ipynb+json",
+        "log" => "text/plain",
         "eml" => "message/rfc822",
         "json" => "application/json",
         "html" => "text/html",
