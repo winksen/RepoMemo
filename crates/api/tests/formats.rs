@@ -57,3 +57,68 @@ async fn csv_and_tsv_are_tables() {
         .iter()
         .any(|chunk| chunk.text.contains("Item: Crate 287, large; Place: Hall 287")));
 }
+
+#[allow(dead_code)]
+mod made_files;
+
+fn open_document(body: &str) -> Vec<u8> {
+    let content = format!("<office:document-content><office:body>{body}</office:body></office:document-content>");
+    let meta =
+        "<office:document-meta><office:meta><dc:title>Harbour plan</dc:title></office:meta></office:document-meta>";
+    made_files::stored_zip(&[
+        ("content.xml".to_owned(), content),
+        ("meta.xml".to_owned(), meta.to_owned()),
+    ])
+}
+
+#[tokio::test]
+async fn open_document_text_keeps_its_headings_lists_and_tables() {
+    let filler = "The harbour is open every day of the year. ".repeat(20);
+    let file = open_document(&format!(
+        "<office:text><text:tracked-changes><text:p>Removed words</text:p></text:tracked-changes>\
+         <text:h text:outline-level=\"1\">Harbour</text:h><text:p>{filler}</text:p>\
+         <text:h text:outline-level=\"2\">Cranes</text:h><text:p>Two<text:s/>cranes &amp; a winch<text:note><text:note-citation>1\
+         </text:note-citation><text:note-body><text:p>Since May</text:p></text:note-body></text:note>.</text:p>\
+         <text:list><text:list-item><text:p>Oil them</text:p><text:list><text:list-item><text:p>Weekly</text:p></text:list-item>\
+         </text:list></text:list-item></text:list>\
+         <table:table><table:table-row><table:table-cell><text:p>Crane</text:p></table:table-cell><table:table-cell><text:p>Load</text:p>\
+         </table:table-cell></table:table-row><table:table-row><table:table-cell><text:p>Goliath</text:p></table:table-cell>\
+         <table:table-cell><text:p>90 t</text:p></table:table-cell></table:table-row></table:table></office:text>"
+    ));
+    let (chunks, preview) = read("harbour.odt", &file, "Goliath").await;
+    let cranes = chunks.iter().find(|chunk| chunk.text.contains("Goliath")).unwrap();
+    assert_eq!(cranes.heading_path.as_deref(), Some("Harbour > Cranes"));
+    let lines = "Two cranes & a winch (Since May).\n- Oil them\n  - Weekly\nCrane | Load\nGoliath | 90 t";
+    let DocumentPreview::Text { text, .. } = preview else {
+        panic!("{preview:?}")
+    };
+    assert!(text.ends_with(&format!("Cranes\n{lines}")), "{text}");
+}
+
+#[tokio::test]
+async fn open_document_slides_are_read_like_powerpoint() {
+    let page = |title: &str, text: &str, notes: &str| {
+        format!(
+            "<draw:page><draw:frame presentation:class=\"title\"><draw:text-box><text:p>{title}</text:p></draw:text-box></draw:frame>\
+             <draw:frame presentation:class=\"outline\"><draw:text-box><text:p>{text}</text:p></draw:text-box></draw:frame>\
+             <presentation:notes><draw:frame presentation:class=\"notes\"><draw:text-box><text:p>{notes}</text:p></draw:text-box>\
+             </draw:frame></presentation:notes></draw:page>"
+        )
+    };
+    let pages = [
+        page("Budget", "Ninety euros", "Ask Ada"),
+        page("Staff", "Four divers", ""),
+    ]
+    .concat();
+    let file = open_document(&format!("<office:presentation>{pages}</office:presentation>"));
+    let (chunks, preview) = read("plan.odp", &file, "divers").await;
+    assert_eq!(chunks[1].heading_path.as_deref(), Some("Slide 2: Staff"));
+    let DocumentPreview::Slides { slides, .. } = preview else {
+        panic!("{preview:?}")
+    };
+    assert_eq!(
+        (slides[0].title.as_deref(), slides[0].notes.as_deref()),
+        (Some("Budget"), Some("Ask Ada"))
+    );
+    assert_eq!(slides[0].text, ["Ninety euros"]);
+}

@@ -548,9 +548,9 @@ pub(in crate::agent) struct FileMatch {
 fn extensions_for(term: &str) -> &'static [&'static str] {
     match term.trim_end_matches('s') {
         "markdown" | "md" => &[".md", ".mdx"],
-        "word" => &[".doc", ".docx"],
+        "word" => &[".doc", ".docx", ".odt"],
         "excel" | "spreadsheet" => &[".xls", ".xlsx", ".csv", ".tsv"],
-        "powerpoint" | "slide" | "presentation" => &[".ppt", ".pptx"],
+        "powerpoint" | "slide" | "presentation" => &[".ppt", ".pptx", ".odp"],
         "pdf" => &[".pdf"],
         "image" | "picture" | "screenshot" => &[".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".bmp"],
         "email" | "mail" => &[".msg", ".eml"],

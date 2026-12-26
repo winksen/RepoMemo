@@ -100,9 +100,9 @@ impl DocumentKind {
 
 pub fn document_kind(path: &Path) -> Option<DocumentKind> {
     match extension(path)?.as_str() {
-        "doc" | "docx" => Some(DocumentKind::Word),
+        "doc" | "docx" | "odt" => Some(DocumentKind::Word),
         "xlsx" | "xlsm" | "xls" | "csv" | "tsv" => Some(DocumentKind::Excel),
-        "pptx" | "ppt" => Some(DocumentKind::PowerPoint),
+        "pptx" | "ppt" | "odp" => Some(DocumentKind::PowerPoint),
         "pdf" => Some(DocumentKind::Pdf),
         "one" => Some(DocumentKind::OneNote),
         "eml" | "msg" => Some(DocumentKind::Email),
@@ -116,7 +116,7 @@ pub fn is_document(path: &Path) -> bool {
 
 pub fn document_extensions() -> &'static [&'static str] {
     &[
-        "doc", "docx", "xlsx", "xlsm", "xls", "pptx", "ppt", "pdf", "one", "eml", "msg", "tsv", "csv",
+        "doc", "docx", "xlsx", "xlsm", "xls", "pptx", "ppt", "pdf", "one", "eml", "msg", "odp", "odt", "tsv", "csv",
     ]
 }
 
@@ -178,6 +178,9 @@ pub const PROTECTED: &str =
 
 /// Whether an Office file opens only with a password. A new one is then wrapped in the container of the old ones.
 fn needs_password(path: &Path, bytes: &[u8]) -> bool {
+    if matches!(extension(path).as_deref(), Some("odt" | "odp")) {
+        return crate::odf::needs_password(bytes);
+    }
     let Ok(mut file) = cfb::CompoundFile::open(Cursor::new(bytes)) else {
         return false;
     };
@@ -245,7 +248,7 @@ fn read_document_text(path: &Path, bytes: &[u8]) -> Result<Option<DocumentRead>>
         DocumentKind::PowerPoint => match extension(path).as_deref() {
             Some("ppt") => legacy_ppt_text(bytes, left_out)?,
             _ => {
-                let slides = read_slides(bytes, left_out)?;
+                let slides = read_slides(path, bytes, left_out)?;
                 reading.slides = Some(slides.len() as i64);
                 slides_to_text(&slides)
             }
@@ -338,7 +341,7 @@ fn read_document_preview(path: &Path, bytes: &[u8]) -> DocumentPreview {
             if extension(path).as_deref() == Some("ppt") {
                 return Ok(text_preview(legacy_ppt_text(bytes, &mut Vec::new())?, true));
             }
-            let slides = read_slides(bytes, &mut Vec::new())?;
+            let slides = read_slides(path, bytes, &mut Vec::new())?;
             let total_slides = slides.len();
             Ok(DocumentPreview::Slides {
                 slides: slides.into_iter().take(PREVIEW_SLIDES).collect(),
@@ -1332,7 +1335,10 @@ fn one_line_cell(cell: &str) -> String {
 // PowerPoint
 // ---------------------------------------------------------------------------
 
-fn read_slides(bytes: &[u8], left_out: &mut Vec<String>) -> Result<Vec<SlidePreview>> {
+fn read_slides(path: &Path, bytes: &[u8], left_out: &mut Vec<String>) -> Result<Vec<SlidePreview>> {
+    if extension(path).as_deref() == Some("odp") {
+        return crate::odf::slides(bytes);
+    }
     let mut numbered = zip_entry_names(bytes)?
         .into_iter()
         .filter_map(|name| {
@@ -2266,7 +2272,7 @@ mod tests {
             ("ppt/slides/slide1.xml", slide),
             ("ppt/notesSlides/notesSlide1.xml", notes),
         ]);
-        let slides = read_slides(&bytes, &mut Vec::new()).unwrap();
+        let slides = read_slides(Path::new("deck.pptx"), &bytes, &mut Vec::new()).unwrap();
         assert_eq!(slides.len(), 1);
         assert_eq!(slides[0].title.as_deref(), Some("Quarterly plan"));
         assert_eq!(slides[0].text, vec!["Ship the pilot"]);

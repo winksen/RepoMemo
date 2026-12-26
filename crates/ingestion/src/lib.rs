@@ -18,6 +18,7 @@ mod facts;
 mod front_matter;
 mod gate;
 mod kinds;
+mod odf;
 mod onenote;
 mod pdf_layout;
 mod reader;
@@ -48,7 +49,7 @@ const BINARY_SAMPLE_BYTES: usize = 8192;
 const ACCEPTED_EXTENSIONS: &[&str] = &[
     "md", "mdx", "txt", "rs", "ts", "tsx", "js", "jsx", "py", "go", "java", "cs", "php", "json", "toml", "yaml", "yml",
     "sql", "html", "css", "sh", "ps1", "doc", "docx", "xlsx", "xlsm", "xls", "pptx", "ppt", "pdf", "one", "eml", "msg",
-    "tsv", "csv", "png", "jpg", "jpeg", "gif", "webp", "svg", "bmp",
+    "odp", "odt", "tsv", "csv", "png", "jpg", "jpeg", "gif", "webp", "svg", "bmp",
 ];
 
 const IMAGE_EXTENSIONS: &[&str] = &["png", "jpg", "jpeg", "gif", "webp", "svg", "bmp"];
@@ -177,9 +178,9 @@ pub fn detect_language(path: &Path) -> Option<String> {
     let language = match extension.as_str() {
         "md" | "mdx" => "Markdown",
         "txt" => "Text",
-        "doc" | "docx" => "Word",
+        "doc" | "docx" | "odt" => "Word",
         "xlsx" | "xlsm" | "xls" | "csv" | "tsv" => "Excel",
-        "pptx" | "ppt" => "PowerPoint",
+        "pptx" | "ppt" | "odp" => "PowerPoint",
         "pdf" => "PDF",
         "one" => "OneNote",
         "eml" | "msg" => "Email",
@@ -324,6 +325,8 @@ pub fn served_mime_type(path: &Path) -> &'static str {
         Some("pdf") => "application/pdf",
         Some("one") => "application/onenote",
         Some("msg") => "application/vnd.ms-outlook",
+        Some("odt") => "application/vnd.oasis.opendocument.text",
+        Some("odp") => "application/vnd.oasis.opendocument.presentation",
         Some("eml") => "message/rfc822",
         Some("png") => "image/png",
         Some("jpg" | "jpeg") => "image/jpeg",
@@ -350,6 +353,8 @@ pub fn detect_mime(path: &Path) -> Option<String> {
         "pdf" => "application/pdf",
         "one" => "application/onenote",
         "msg" => "application/vnd.ms-outlook",
+        "odt" => "application/vnd.oasis.opendocument.text",
+        "odp" => "application/vnd.oasis.opendocument.presentation",
         "eml" => "message/rfc822",
         "json" => "application/json",
         "html" => "text/html",
@@ -373,6 +378,7 @@ pub fn extract_word_text(path: &Path, bytes: &[u8]) -> Result<Option<String>> {
     match extension(path).as_deref() {
         Some("docx") => extract_docx_text(bytes, false).map(Some),
         Some("doc") => extract_legacy_doc_text(bytes).map(Some),
+        Some("odt") => odf::text(bytes, false).map(Some),
         _ => Ok(None),
     }
 }
@@ -383,6 +389,7 @@ pub fn extract_word_text(path: &Path, bytes: &[u8]) -> Result<Option<String>> {
 pub(crate) fn extract_word_outline(path: &Path, bytes: &[u8]) -> Result<Option<String>> {
     match extension(path).as_deref() {
         Some("docx") => extract_docx_text(bytes, true).map(Some),
+        Some("odt") => odf::text(bytes, true).map(Some),
         _ => extract_word_text(path, bytes),
     }
 }

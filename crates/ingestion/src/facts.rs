@@ -23,7 +23,7 @@ pub fn document_facts(path: &Path, bytes: &[u8]) -> Result<Option<DocumentFacts>
         Some("md" | "mdx") => Ok(repomemo_domain::decode_text(bytes)
             .and_then(|text| front_matter_facts(&text))
             .filter(says_something)),
-        Some("docx" | "xlsx" | "xlsm" | "pptx" | "pdf" | "eml" | "msg") => {
+        Some("docx" | "xlsx" | "xlsm" | "pptx" | "odt" | "odp" | "pdf" | "eml" | "msg") => {
             let name = path
                 .file_name()
                 .map(|name| name.to_string_lossy().into_owned())
@@ -80,9 +80,11 @@ fn day(value: &str) -> Option<String> {
         .then(|| day.to_owned())
 }
 
-/// `docProps/core.xml`, which Word, Excel and PowerPoint all write.
+/// `docProps/core.xml`, which Word, Excel and PowerPoint all write, or the `meta.xml` of an OpenDocument file.
 fn office_facts(bytes: &[u8]) -> Option<DocumentFacts> {
-    let xml = read_zip_member(bytes, "docProps/core.xml").ok()?;
+    let xml = read_zip_member(bytes, "docProps/core.xml")
+        .or_else(|_| read_zip_member(bytes, "meta.xml"))
+        .ok()?;
     Some(core_properties(&xml))
 }
 
@@ -99,9 +101,11 @@ fn core_properties(xml: &[u8]) -> DocumentFacts {
             Ok(Event::End(element)) => {
                 match element.name().as_ref().rsplit(':').next().unwrap_or_default() {
                     "title" => facts.title = clean(&value),
-                    "creator" => facts.author = clean(&value),
-                    "created" => facts.created = day(&value),
-                    "modified" => facts.modified = day(&value),
+                    // In an OpenDocument file `creator` is who saved it last.
+                    "initial-creator" => facts.author = clean(&value),
+                    "creator" => facts.author = facts.author.take().or_else(|| clean(&value)),
+                    "created" | "creation-date" => facts.created = day(&value),
+                    "modified" | "date" => facts.modified = day(&value),
                     _ => {}
                 }
                 value.clear();

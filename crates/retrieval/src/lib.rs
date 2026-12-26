@@ -262,9 +262,9 @@ pub fn document_kind(artifact_type: &ArtifactType, path: &str) -> &'static str {
     }
     let extension = path.rsplit('.').next().map(str::to_ascii_lowercase).unwrap_or_default();
     match extension.as_str() {
-        "doc" | "docx" => return "word",
+        "doc" | "docx" | "odt" => return "word",
         "xlsx" | "xlsm" | "xls" | "csv" | "tsv" => return "excel",
-        "pptx" | "ppt" => return "powerpoint",
+        "pptx" | "ppt" | "odp" => return "powerpoint",
         "pdf" => return "pdf",
         "one" => return "onenote",
         "eml" | "msg" => return "email",

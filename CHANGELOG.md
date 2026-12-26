@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.43 (2026-12-26)
+
+Read: OpenDocument text and slides
+
+### Added
+- `.odt` files are read like Word documents: headings as the path of each passage, lists, tables on one line a row, and footnotes where they stand. `.odp` files are read like PowerPoint, slide by slide with titles and speaker notes. The title, the author and the dates of the file are read, and one that opens only with a password says so. Comments and deleted text of an `.odt` are left out; these files have the text preview, not the page-accurate one.
+
+### Checks
+- Clippy passes on the crates that changed. The tests of `repomemo-api` that read files pass, with new ones from the upload to the search; the client's types check.
+- **Not run**: files written by LibreOffice itself (the test makes its own), and the tests of the ingestion, the indexer and the web client.
+
 ## V0.14.42 (2026-12-26)
 
 Read: CSV and TSV
