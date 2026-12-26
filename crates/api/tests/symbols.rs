@@ -138,3 +138,33 @@ async fn sql_css_and_terraform() {
     )
     .await;
 }
+
+#[tokio::test]
+async fn dart_lua_and_elixir() {
+    let code = "typedef Id = int;\nmixin Lifts {}\nenum Quay { north }\nclass Crane with Lifts {\n  Crane(this.load);\n  final int load;\n\
+                \x20 int lift(int load) {\n    return load;\n  }\n  int get most => 1;\n}\nvoid greet() {}\n";
+    declares(
+        "crane.dart",
+        code,
+        "TypeAlias Id, Interface Lifts, Enum Quay, Class Crane, Method Crane, Method lift, Method most, Function greet",
+        "Id, Lifts, Quay, Crane, …",
+    )
+    .await;
+    let code = "local M = {}\nfunction M.lift(load)\n  return load\nend\nlocal function greet() end\nM.lower = function(load) return 0 end\nfunction M:paint() end\nreturn M\n";
+    declares(
+        "crane.lua",
+        code,
+        "Function M.lift, Function greet, Function M.lower, Function M:paint",
+        "M.lift, greet, M.lower, M:paint",
+    )
+    .await;
+    let code = "defmodule Port.Crane do\n  def lift(load) when load > 0 do\n    load\n  end\n  defp secret, do: 1\n  IO.puts(\"x\")\nend\n\
+                defprotocol Lifts do\n  def lift(crane)\nend\n";
+    declares(
+        "crane.ex",
+        code,
+        "Class Port.Crane, Function lift, Function secret, Interface Lifts, Function lift",
+        "Port.Crane, Lifts",
+    )
+    .await;
+}

@@ -17,6 +17,9 @@ pub(crate) fn grammar(language: &str) -> Option<Language> {
         "PowerShell" => tree_sitter_powershell::LANGUAGE.into(),
         "CSS" => tree_sitter_css::LANGUAGE.into(),
         "Terraform" => tree_sitter_hcl::LANGUAGE.into(),
+        "Dart" => tree_sitter_dart::LANGUAGE.into(),
+        "Lua" => tree_sitter_lua::LANGUAGE.into(),
+        "Elixir" => tree_sitter_elixir::LANGUAGE.into(),
         _ => return None,
     })
 }
@@ -143,6 +146,34 @@ pub(crate) fn declaration(node: Node<'_>, language: &str, text: &str) -> Option<
                 (kind, labels) => format!("{kind}.{labels}"),
             };
             (SymbolKind::Config, name)
+        }
+        ("Dart", "class_declaration") => (SymbolKind::Class, field("name")?),
+        ("Dart", "mixin_declaration") => (SymbolKind::Interface, field("name")?),
+        ("Dart", "extension_declaration") => (SymbolKind::Class, field("name")?),
+        ("Dart", "enum_declaration") => (SymbolKind::Enum, field("name")?),
+        ("Dart", "type_alias") => (SymbolKind::TypeAlias, child("type_identifier")?),
+        ("Dart", "function_signature" | "getter_signature" | "setter_signature") if !inside(&["function_body"]) => {
+            (member(&["class_body", "extension_body", "enum_body"]), field("name")?)
+        }
+        ("Dart", "constructor_signature" | "factory_constructor_signature") => (SymbolKind::Method, field("name")?),
+        ("Lua", "function_declaration") => (SymbolKind::Function, field("name")?),
+        ("Lua", "assignment_statement") => {
+            first_child_of_kind(first_child_of_kind(node, "expression_list")?, "function_definition")?;
+            (SymbolKind::Function, child("variable_list")?)
+        }
+        ("Elixir", "call") => {
+            let named = first_child_of_kind(node, "arguments")?.named_child(0)?;
+            let kind = match field("target")?.as_str() {
+                "defmodule" => SymbolKind::Class,
+                "defprotocol" => SymbolKind::Interface,
+                "def" | "defp" | "defmacro" | "defmacrop" | "defguard" | "defguardp" | "defdelegate" => {
+                    SymbolKind::Function
+                }
+                _ => return None,
+            };
+            // `def lift(load) when load > 0`
+            let named = named.child_by_field_name("left").unwrap_or(named);
+            (kind, read(named.child_by_field_name("target").unwrap_or(named))?)
         }
         _ => return None,
     };
