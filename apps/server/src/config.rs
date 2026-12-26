@@ -36,6 +36,8 @@ pub struct ServerConfig {
     pub soffice: Option<PathBuf>,
     /// Tesseract, which reads scans (`REPOMEMO_TESSERACT`): its path, or `auto` to look for it. Unset: scans are not read.
     pub tesseract: Option<String>,
+    /// The address of a reranking model (`REPOMEMO_RERANK_URL`), its name and how long a search waits for it. Unset: none.
+    pub rerank: Option<(String, String, Duration)>,
     /// The folder that holds the `previews` folder (the converted PDFs, the conversions' work folders and
     /// LibreOffice's profile). Unset: the data folder. The container layout puts it on a volume of its own,
     /// which is all the converter container sees (`REPOMEMO_PREVIEW_ROOT`).
@@ -509,6 +511,7 @@ impl ServerConfig {
             preview_root: env_text("REPOMEMO_PREVIEW_ROOT").map(PathBuf::from),
             soffice: std::env::var_os("REPOMEMO_SOFFICE").map(PathBuf::from),
             tesseract: env_text("REPOMEMO_TESSERACT"),
+            rerank: rerank()?,
             soffice_wrapper: env_text("REPOMEMO_SOFFICE_WRAPPER")
                 .map(|command| command.split_whitespace().map(str::to_owned).collect())
                 .unwrap_or_default(),
@@ -687,6 +690,7 @@ impl ServerConfig {
             preview_root: None,
             soffice: None,
             tesseract: None,
+            rerank: None,
             soffice_wrapper: Vec::new(),
             personal: false,
             bootstrap_secret_file: None,
@@ -842,6 +846,12 @@ fn traces_url(value: Option<String>) -> Result<Option<String>> {
         }
     }
     Ok(value)
+}
+
+fn rerank() -> Result<Option<(String, String, Duration)>> {
+    let budget = Duration::from_millis(env_parse("REPOMEMO_RERANK_BUDGET_MS", 800)?);
+    let model = env_text("REPOMEMO_RERANK_MODEL").unwrap_or_default();
+    Ok(env_text("REPOMEMO_RERANK_URL").map(|url| (url, model, budget)))
 }
 
 pub(crate) fn env_text(name: &str) -> Option<String> {

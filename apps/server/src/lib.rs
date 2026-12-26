@@ -569,7 +569,14 @@ async fn build_state(
     // `RepoMemoCore`. Without this the two halves would each hold their own
     // pool and SSE would only see writes the server layer performed directly.
     let (template_catalogue, template_files) = templates::load_catalogue(config.templates_dir.as_deref());
+    let reranker = match &config.rerank {
+        Some((url, model, budget)) => {
+            Some(repomemo_api::Reranker::new(url, model, *budget).context("REPOMEMO_RERANK_URL")?)
+        }
+        None => None,
+    };
     let core = RepoMemoCore::from_storage(storage.clone())
+        .with_reranker(reranker)
         .with_template_catalogue(template_catalogue)
         .with_repo_link_policy(repo_policy)
         .with_remote_git_policy(remote_git_policy)

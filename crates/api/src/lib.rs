@@ -18,7 +18,7 @@ use repomemo_ingestion::{
     detect_artifact_type, detect_language, discover_import_candidates, document_preview, extract_document_text,
     is_document, ImportCandidate, ImportOptions,
 };
-use repomemo_retrieval::{KeywordMode, RetrievalService};
+use repomemo_retrieval::{KeywordMode, RankingProfile, RetrievalService};
 use repomemo_storage::{NewArtifact, StagedBlob, StorageConfig, StorageEngine};
 use serde_json::{json, Value};
 
@@ -45,6 +45,7 @@ mod repo_overview;
 mod repo_policy;
 mod repo_stack;
 mod repo_sync;
+mod rerank;
 mod template;
 mod versions;
 pub use versions::compare_texts;
@@ -77,6 +78,7 @@ pub use repomemo_ingestion::{
     set_reader_limit, set_reader_process, started_readings, upload_kind, LimitedAllocator, ReaderProcess,
     TextRecognizer, UploadKind, DEFAULT_MEMORY_LIMIT_MB,
 };
+pub use rerank::Reranker;
 
 /// Passages Ask puts in front of the model, after reranking a wider pool.
 const ASK_CONTEXT_PASSAGES: usize = 8;
@@ -146,6 +148,8 @@ pub struct RepoMemoCore {
     templates: template::TemplateResolver,
     /// Reads scans and pictures, where Tesseract is installed (V0.14.22).
     text_recognizer: Option<std::sync::Arc<repomemo_ingestion::TextRecognizer>>,
+    /// Puts the best results first, where the operator runs a model for it (V0.14.97).
+    reranker: Option<std::sync::Arc<Reranker>>,
 }
 
 impl RepoMemoCore {
@@ -169,7 +173,14 @@ impl RepoMemoCore {
             meaning: meaning::MeaningCache::default(),
             templates: template::TemplateResolver::default(),
             text_recognizer: None,
+            reranker: None,
         }
+    }
+
+    /// Reranks the first results of every search with a model of the operator.
+    pub fn with_reranker(mut self, reranker: Option<Reranker>) -> Self {
+        self.reranker = reranker.map(std::sync::Arc::new);
+        self
     }
 
     pub fn with_text_recognizer(mut self, recognizer: Option<repomemo_ingestion::TextRecognizer>) -> Self {
@@ -1002,8 +1013,7 @@ impl RepoMemoCore {
             .unwrap_or(None);
         let profile = self.ranking_profile(&request.workspace_id).await;
         let (results, _) = self
-            .retrieval
-            .hybrid_search(
+            .ranked_search(
                 request,
                 KeywordMode::AllTermsThenAny,
                 embedding
@@ -1013,6 +1023,35 @@ impl RepoMemoCore {
             )
             .await?;
         Ok(results)
+    }
+
+    /// Search as every reader of it does: found and ranked, then put in the order of the reranking model where there is one.
+    async fn ranked_search(
+        &self,
+        request: SearchRequest,
+        mode: KeywordMode,
+        query_embedding: Option<(&str, &[f32])>,
+        profile: &RankingProfile,
+    ) -> Result<(Vec<SearchResult>, bool)> {
+        if self.reranker.is_none() {
+            return self
+                .retrieval
+                .hybrid_search(request, mode, query_embedding, profile)
+                .await;
+        }
+        let wanted = request.limit.unwrap_or(12).clamp(1, 100) as usize;
+        let deeper = SearchRequest {
+            limit: Some(wanted.max(rerank::READ) as i64),
+            ..request.clone()
+        };
+        let (mut results, by_meaning) = self
+            .retrieval
+            .hybrid_search(deeper, mode, query_embedding, profile)
+            .await?;
+        self.rerank(&repomemo_retrieval::said(&request.query), &mut results)
+            .await;
+        results.truncate(wanted);
+        Ok((results, by_meaning))
     }
 
     /// Runs the test questions of a workspace as the search page would, and keeps where each found its file (V0.14.7).
@@ -1155,8 +1194,7 @@ impl RepoMemoCore {
     ) -> Result<(Vec<SearchResult>, bool)> {
         let profile = self.ranking_profile(&request.workspace_id).await;
         let (results, _) = self
-            .retrieval
-            .hybrid_search(
+            .ranked_search(
                 request,
                 KeywordMode::AllTerms,
                 embedding
@@ -1643,8 +1681,7 @@ impl RepoMemoCore {
         };
         let profile = self.ranking_profile(&request.workspace_id).await;
         let (mut candidates, used_embeddings) = self
-            .retrieval
-            .hybrid_search(
+            .ranked_search(
                 SearchRequest {
                     workspace_id: request.workspace_id.clone(),
                     query: search_query.clone(),

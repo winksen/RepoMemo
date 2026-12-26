@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.97 (2026-12-26)
+
+Rerank with a local model
+
+### Added
+- A reranking model that the operator runs reads the question beside the first 50 results and puts the best first: `REPOMEMO_RERANK_URL`, `REPOMEMO_RERANK_MODEL` and `REPOMEMO_RERANK_BUDGET_MS`. Only an address of this machine or its private network is accepted. A model that fails or is late changes nothing.
+
+### Checks
+- The tests of `repomemo-retrieval`, the searches of made-up files in `repomemo-api` and the retrieval benchmark pass, and Clippy passes. A made-up model reverses the results in a test, and a late one leaves them.
+- **Not run**: a real reranking model, so what the paraphrase questions gain is not measured.
+
 ## V0.14.96 (2026-12-26)
 
 Copies folded in results

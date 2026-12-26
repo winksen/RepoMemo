@@ -205,7 +205,7 @@ impl RemoteGitPolicy {
 
 /// Whether a host is loopback, private or written as a number in a form the resolver would read as an address
 /// (`2130706433`, `0177.0.0.1`, `0x7f.1`), so a bare `*` in the allowed hosts does not reach inside the network.
-fn is_local_or_private(host: &str) -> bool {
+pub(crate) fn is_local_or_private(host: &str) -> bool {
     let host = host.trim_end_matches('.');
     if host == "localhost" || host.ends_with(".localhost") || host.ends_with(".local") || host.ends_with(".internal") {
         return true;
