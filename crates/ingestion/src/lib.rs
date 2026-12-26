@@ -398,6 +398,11 @@ fn extract_docx_text(bytes: &[u8], outline: bool) -> Result<String> {
     // The comments are shown and read after the text, each with the words it is about (V0.14.29).
     let mut comments = word_notes(bytes, "word/comments.xml", "comment");
     let mut commented: HashMap<String, usize> = HashMap::new();
+    // A note stands under the paragraph or the table row that has its mark (V0.14.30).
+    let footnotes = word_notes(bytes, "word/footnotes.xml", "footnote");
+    let endnotes = word_notes(bytes, "word/endnotes.xml", "endnote");
+    let mut marks = 0;
+    let mut below = String::new();
     let mut skipped = Vec::new();
 
     loop {
@@ -410,6 +415,22 @@ fn extract_docx_text(bytes: &[u8], outline: bool) -> Result<String> {
             {
                 reader.read_to_end_into(event.name(), &mut skipped)?;
                 skipped.clear();
+            }
+            Ok(Event::Empty(event))
+                if word_tag(event.name().as_ref(), "footnoteReference")
+                    || word_tag(event.name().as_ref(), "endnoteReference") =>
+            {
+                let notes = if word_tag(event.name().as_ref(), "footnoteReference") {
+                    &footnotes
+                } else {
+                    &endnotes
+                };
+                let id = documents::attribute(&event, "id").unwrap_or_default();
+                if let Some(note) = notes.iter().find(|note| note.id == id) {
+                    marks += 1;
+                    text.push_str(&format!("[{marks}]"));
+                    below.push_str(&format!("\n[{marks}] {}", note.text));
+                }
             }
             Ok(Event::Empty(event)) if word_tag(event.name().as_ref(), "commentRangeStart") => {
                 commented.extend(documents::attribute(&event, "id").map(|id| (id, text.len())));
@@ -443,12 +464,13 @@ fn extract_docx_text(bytes: &[u8], outline: bool) -> Result<String> {
             {
                 heading = heading_level(&event);
             }
-            Ok(Event::End(event)) if outline && word_tag(event.name().as_ref(), "p") => {
+            Ok(Event::End(event)) if rows == 0 && word_tag(event.name().as_ref(), "p") => {
                 if let Some(level) = heading.take() {
-                    if rows == 0 && !text[paragraph_at..].trim().is_empty() {
+                    if !text[paragraph_at..].trim().is_empty() {
                         text.insert_str(paragraph_at, &format!("{} ", "#".repeat(level.min(6))));
                     }
                 }
+                text.push_str(&std::mem::take(&mut below));
             }
             Ok(Event::Start(event)) if outline && word_tag(event.name().as_ref(), "tr") => {
                 if rows == 0 && !text.is_empty() && !text.ends_with('\n') {
@@ -464,6 +486,9 @@ fn extract_docx_text(bytes: &[u8], outline: bool) -> Result<String> {
                 rows -= 1;
                 if text.ends_with(" | ") {
                     text.truncate(text.len() - 3);
+                }
+                if rows == 0 {
+                    text.push_str(&std::mem::take(&mut below));
                 }
                 text.push('\n');
             }
@@ -506,7 +531,7 @@ fn extract_docx_text(bytes: &[u8], outline: bool) -> Result<String> {
     Ok(text)
 }
 
-/// A comment of a Word file.
+/// A comment, a footnote or an endnote of a Word file.
 #[derive(Default)]
 struct WordNote {
     id: String,
@@ -516,7 +541,7 @@ struct WordNote {
     about: String,
 }
 
-/// The comments of a Word file, each on one line. A part that is missing or broken gives none: the text is read all the same.
+/// The comments or the notes of a Word file, each on one line. A part that is missing or broken gives none: the text is read all the same.
 fn word_notes(bytes: &[u8], member: &str, tag: &str) -> Vec<WordNote> {
     let xml = read_zip_member(bytes, member).unwrap_or_default();
     let mut reader = Reader::from_reader(xml.as_slice());

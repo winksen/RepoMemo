@@ -165,6 +165,38 @@ fn a_hard_file_of_each_format_gives_the_text_it_always_gave() {
     assert!(changed.is_empty(), "{}", changed.join("\n"));
 }
 
+/// A long table is cut in passages that all start with its header (V0.14.30).
+#[test]
+fn each_passage_of_a_table_has_its_header() {
+    let cell = |text: &str| format!("<w:tc><w:p><w:r><w:t>{text}</w:t></w:r></w:p></w:tc>");
+    let row = |at: usize| {
+        format!(
+            "<w:tr>{}{}</w:tr>",
+            cell(&format!("Supplier number {at}")),
+            cell("Paid in thirty days")
+        )
+    };
+    let rows: String = (0..120).map(row).collect();
+    let table = format!("<w:tbl><w:tr>{}{}</w:tr>{rows}</w:tbl>", cell("Name"), cell("Terms"));
+    let file = archive(&[(
+        "word/document.xml",
+        &format!("<w:document><w:body>{table}</w:body></w:document>"),
+    )]);
+    let summary = serde_json::from_value(serde_json::json!({
+        "id": "a", "workspace_id": "w", "source_id": "s", "source_name": "s", "artifact_type": "file", "title": "terms.docx",
+        "path": "terms.docx", "content_hash": "h", "mime_type": null, "language": null, "size_bytes": 1,
+        "created_at": "2026-01-01T00:00:00Z", "updated_at": "2026-01-01T00:00:00Z", "indexed_at": null
+    }))
+    .unwrap();
+    let chunks = repomemo_indexer::index_artifact(&summary, &file).unwrap().chunks;
+    assert!(chunks.len() > 2);
+    assert!(chunks
+        .iter()
+        .all(|chunk| chunk.text.starts_with("Name | Terms\nSupplier")));
+    let count: usize = chunks.iter().map(|chunk| chunk.text.matches("Supplier").count()).sum();
+    assert_eq!(count, 120);
+}
+
 /// V0.14.16: a file cut at a limit says where, and one read whole says how much it holds.
 #[test]
 fn a_reading_says_how_much_was_read_and_what_was_left_out() {

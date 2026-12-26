@@ -110,8 +110,8 @@ pub fn index_artifact(summary: &ArtifactSummary, bytes: &[u8]) -> Result<IndexAr
         || (matches!(summary.artifact_type, ArtifactType::Decision | ArtifactType::Runbook)
             && !has_extension(&summary.path, &["doc", "docx", "txt"]))
         || matches!(summary.language.as_deref(), Some("Markdown"))
-        // A Word document with heading styles is read with them marked (V0.11.279).
-        || (has_extension(&summary.path, &["docx"]) && text.lines().any(|line| parse_markdown_heading(line).is_some()));
+        // A Word document is read with its headings marked and its table rows on one line (V0.11.279).
+        || has_extension(&summary.path, &["docx"]);
     let chunks = if has_extension(&summary.path, &["xlsx", "xlsm", "xls"]) {
         chunk_sheets(summary, &text)
     } else if let Some(slides) = has_extension(&summary.path, &["pptx"])
@@ -515,7 +515,13 @@ fn chunk_markdown(summary: &ArtifactSummary, text: &str) -> Vec<Chunk> {
             Some(section.heading_path.join(" > "))
         };
 
-        for window in split_section_by_chars(section.lines, MARKDOWN_TARGET_CHARS) {
+        // A paragraph of a Word file is one line, however long it is.
+        let lines = if has_extension(&summary.path, &["docx"]) {
+            split_long_lines(section.lines, TEXT_WINDOW_CHARS)
+        } else {
+            section.lines
+        };
+        for window in split_section_by_chars(lines, MARKDOWN_TARGET_CHARS) {
             if let Some(chunk) = build_chunk(summary, next_index, window, heading_path.clone()) {
                 chunks.push(chunk);
                 next_index += 1;
@@ -1137,17 +1143,37 @@ fn parse_markdown_heading(line: &str) -> Option<(usize, String)> {
     Some((level, heading.to_owned()))
 }
 
+/// Lines in passages of about this many characters. A table that goes on in the next passage takes its first row, the header, with
+/// it (V0.14.30), unless that is as long as a passage's text.
 fn split_section_by_chars(lines: Vec<Line>, target_chars: usize) -> Vec<Vec<Line>> {
     let mut windows = Vec::new();
     let mut current = Vec::new();
     let mut current_chars = 0_usize;
+    let mut header: Option<String> = None;
 
     for line in lines {
         let line_chars = line.text.chars().count() + 1;
+        let in_table = line.text.contains(" | ");
+        if !in_table {
+            header = None;
+        }
         if !current.is_empty() && current_chars + line_chars > target_chars {
             windows.push(current);
             current = Vec::new();
             current_chars = 0;
+            if let Some(header) = header
+                .as_ref()
+                .filter(|header| header.chars().count() <= SHEET_HEADER_CHARS)
+            {
+                current_chars = header.chars().count() + 1;
+                current.push(Line {
+                    number: line.number,
+                    text: header.clone(),
+                });
+            }
+        }
+        if in_table && header.is_none() {
+            header = Some(line.text.clone());
         }
 
         current_chars += line_chars;

@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.14 (search and indexing)
 
-> **Current:** `V0.14.29` (2026-12-26) · **Next:** the first 🔜 row below
+> **Current:** `V0.14.30` (2026-12-26) · **Next:** the first 🔜 row below
 
 > **Theme:** Everything people put in is read, found by the words, meaning and names they use, and judged by a benchmark · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -55,7 +55,7 @@
 | **V0.14.27** | 🧪 2026-12-26 | EC. Documents read better | 🔧 | PDF headings and outline | Use the outline and type size as heading paths | A passage names its chapter |
 | **V0.14.28** | 🧪 2026-12-26 | EC. Documents read better | 🔧 | Headers and footers left out | Drop lines repeated on most pages | A company name in every footer no longer fills results |
 | **V0.14.29** | 🧪 2026-12-26 | EC. Documents read better | 🔧 | Word comments and tracked changes | Read comments apart and index the text as accepted | A deleted sentence is not found; a comment is, labelled |
-| **V0.14.30** | 🔜 | EC. Documents read better | 🔧 | Word tables and footnotes | Keep table headers with rows and footnotes with their mark | Both are in the right passage |
+| **V0.14.30** | 🧪 2026-12-26 | EC. Documents read better | 🔧 | Word tables and footnotes | Keep table headers with rows and footnotes with their mark | Both are in the right passage |
 | **V0.14.31** | 🔜 | EC. Documents read better | 🔧 | Slides with notes and order | Read titles, body and table cells in visual order; notes are read today | A result names the slide's title |
 | **V0.14.32** | 🔜 | EC. Documents read better | 🔧 | Excel formulas and named ranges | Index names and, on request, formulas beside values | `TotalRevenue` finds its cell |
 | **V0.14.33** | 🔜 | EC. Documents read better | 🔧 | Excel dates and numbers as shown | Read cells with their number format | A date is found as people read it |
