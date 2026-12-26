@@ -182,6 +182,7 @@ export type MoveFolderRequest = { parent_id?: string | null };
 export type MoveTaskRequest = { state_id: string; expected_version?: number | null };
 export type MyWork = { tasks: Array<CollaborationTask>; reviews: Array<MyWorkReview>; mentions: Array<SharedNotification>; overdue_task_count: number; total_count: number };
 export type MyWorkReview = { kind: string; workspace_id: string; workspace_name: string; artifact_id: string; title: string; reason: string; since: string };
+export type NewSearchCheck = { query: string; artifact_id: string };
 export type NotificationPreference = { kind: string; label: string; channel: string };
 export type OffboardRequest = { transfer_to?: string | null };
 export type OnboardingStep = { id: string; title: string; detail: string; done: boolean };
@@ -273,6 +274,7 @@ export type SaveTaskViewRequest = { name: string; query?: TaskQuery_sent };
 export type SaveWorkflowStateRequest = { name: string; category: string };
 export type SavedSearch = { id: string; workspace_id: string; name: string; query: string; artifact_types: Array<ArtifactType>; languages: Array<string>; source_ids: Array<string>; result_limit: number; shared: boolean; created_by: SharedUser; created_at: string; updated_at: string };
 export type SearchAllRequest = { query: string; workspace_ids?: Array<string>; lifecycle_statuses?: Array<string>; artifact_types?: Array<ArtifactType>; languages?: Array<string>; modified_after?: string | null; modified_before?: string | null; memory_cards?: boolean | null; limit?: number | null };
+export type SearchCheck = { id: string; query: string; artifact_id: string; artifact_title: string; place: number | null; checked_at: string | null };
 export type SearchFeedback = { id: string; kind: string; query: string; artifact_id: string | null; artifact_title: string | null; note: string; status: string; asked_by: SharedUser | null; created_at: string; resolution_kind: string | null; resolution_id: string | null; resolution_title: string | null; resolved_by: SharedUser | null; resolved_note: string; resolved_at: string | null; expires_at: string };
 export type SearchMemoryCardsRequest = { query: string };
 export type SearchResult = { artifact_id: string; chunk_id: string; status: string | null; title: string; path: string; artifact_type: ArtifactType; language: string | null; snippet: string; start_line: number | null; end_line: number | null; score: number; source_name: string; match_kind: string; commit: string | null; last_author: string | null; last_changed_at: string | null; locator: string | null };
@@ -401,6 +403,8 @@ export interface Operations {
   accept_invitation: { input: { body: TokenBody; headers?: Record<string, string> }; answer: AcceptedInvitation };
   /** Add project reference. `POST /v1/projects/{project_id}/references` */
   add_project_reference: { input: { project_id: string; body: AddProjectReferenceRequest; idempotency_key?: string; headers?: Record<string, string> }; answer: ProjectReference };
+  /** Keeps a question, and answers with all of them. `POST /v1/workspaces/{workspace_id}/search-checks` */
+  add_search_check: { input: { workspace_id: string; body: NewSearchCheck; headers?: Record<string, string> }; answer: Array<SearchCheck> };
   /** Add task comment. `POST /v1/tasks/{task_id}/comments` */
   add_task_comment: { input: { task_id: string; body: SaveTaskCommentRequest; idempotency_key?: string; headers?: Record<string, string> }; answer: TaskComment };
   /** Add task dependency. `POST /v1/tasks/{task_id}/dependencies` */
@@ -567,6 +571,8 @@ export interface Operations {
   delete_repository_webhook: { input: { source_id: string; headers?: Record<string, string> }; answer: void };
   /** Delete saved search. `DELETE /v1/saved-searches/{search_id}` */
   delete_saved_search: { input: { search_id: string; headers?: Record<string, string> }; answer: void };
+  /** Delete search check. `DELETE /v1/workspaces/{workspace_id}/search-checks/{check_id}` */
+  delete_search_check: { input: { workspace_id: string; check_id: string; headers?: Record<string, string> }; answer: void };
   /** Delete task checklist item. `DELETE /v1/task-checklist/{item_id}` */
   delete_task_checklist_item: { input: { item_id: string; headers?: Record<string, string> }; answer: void };
   /** Delete task comment. `DELETE /v1/task-comments/{comment_id}` */
@@ -755,6 +761,8 @@ export interface Operations {
   list_revisions: { input: { card_id: string; limit?: number | null; before?: number | null; headers?: Record<string, string> }; answer: Array<MemoryRevision> };
   /** List saved searches. `GET /v1/workspaces/{workspace_id}/saved-searches` */
   list_saved_searches: { input: { workspace_id: string; headers?: Record<string, string> }; answer: Array<SavedSearch> };
+  /** List search checks. `GET /v1/workspaces/{workspace_id}/search-checks` */
+  list_search_checks: { input: { workspace_id: string; headers?: Record<string, string> }; answer: Array<SearchCheck> };
   /** The requests the caller may see: all of a workspace's for an owner or administrator, their own for anyone else. `GET /v1/workspaces/{workspace_id}/search-feedback` */
   list_search_feedback: { input: { workspace_id: string; status?: string | null; headers?: Record<string, string> }; answer: Array<SearchFeedback> };
   /** List task checklist. `GET /v1/tasks/{task_id}/checklist` */
@@ -925,6 +933,8 @@ export interface Operations {
   rotate_secret: { input: { endpoint_id: string; headers?: Record<string, string> }; answer: SecretResponse };
   /** Runs a maintenance pass now, including the steps that normally run less often (retrying failed indexing, sweeping untracked files). `POST /v1/system/maintenance/run` */
   run_maintenance: { input: { headers?: Record<string, string> }; answer: MaintenanceStatus };
+  /** Searches every question as the search page would and keeps the place of its file. `POST /v1/workspaces/{workspace_id}/search-checks/run` */
+  run_search_checks: { input: { workspace_id: string; headers?: Record<string, string> }; answer: Array<SearchCheck> };
   /** Saves a template file as the next version of its id. `PUT /v1/organizations/{organization_id}/templates` */
   save_organization_template: { input: { organization_id: string; body: SaveOrganizationTemplate; headers?: Record<string, string> }; answer: OrganizationTemplateView };
   /** `PUT /v1/profile/ai-keys/{connection_id}`: tries the key at the provider and keeps it unless it is refused. `PUT /v1/profile/ai-keys/{connection_id}` */
@@ -1114,6 +1124,7 @@ export interface Operations {
 const ROUTES: { [Name in keyof Operations]: [method: string, path: string, query: string[]] } = {
   accept_invitation: ["POST", "/v1/invitations/accept", []],
   add_project_reference: ["POST", "/v1/projects/{project_id}/references", []],
+  add_search_check: ["POST", "/v1/workspaces/{workspace_id}/search-checks", []],
   add_task_comment: ["POST", "/v1/tasks/{task_id}/comments", []],
   add_task_dependency: ["POST", "/v1/tasks/{task_id}/dependencies", []],
   add_task_reference: ["POST", "/v1/tasks/{task_id}/references", []],
@@ -1197,6 +1208,7 @@ const ROUTES: { [Name in keyof Operations]: [method: string, path: string, query
   delete_repository: ["DELETE", "/v1/repositories/{source_id}", []],
   delete_repository_webhook: ["DELETE", "/v1/repositories/{source_id}/webhook", []],
   delete_saved_search: ["DELETE", "/v1/saved-searches/{search_id}", []],
+  delete_search_check: ["DELETE", "/v1/workspaces/{workspace_id}/search-checks/{check_id}", []],
   delete_task_checklist_item: ["DELETE", "/v1/task-checklist/{item_id}", []],
   delete_task_comment: ["DELETE", "/v1/task-comments/{comment_id}", []],
   delete_task_label: ["DELETE", "/v1/task-labels/{label_id}", []],
@@ -1291,6 +1303,7 @@ const ROUTES: { [Name in keyof Operations]: [method: string, path: string, query
   list_repository_webhook_deliveries: ["GET", "/v1/repositories/{source_id}/webhook/deliveries", []],
   list_revisions: ["GET", "/v1/memory-cards/{card_id}/revisions", ["limit","before"]],
   list_saved_searches: ["GET", "/v1/workspaces/{workspace_id}/saved-searches", []],
+  list_search_checks: ["GET", "/v1/workspaces/{workspace_id}/search-checks", []],
   list_search_feedback: ["GET", "/v1/workspaces/{workspace_id}/search-feedback", ["status"]],
   list_task_checklist: ["GET", "/v1/tasks/{task_id}/checklist", []],
   list_task_comments: ["GET", "/v1/tasks/{task_id}/comments", ["limit","cursor"]],
@@ -1376,6 +1389,7 @@ const ROUTES: { [Name in keyof Operations]: [method: string, path: string, query
   revoke_token: ["DELETE", "/v1/profile/tokens/{token_id}", []],
   rotate_secret: ["POST", "/v1/outbound-endpoints/{endpoint_id}/secret", []],
   run_maintenance: ["POST", "/v1/system/maintenance/run", []],
+  run_search_checks: ["POST", "/v1/workspaces/{workspace_id}/search-checks/run", []],
   save_organization_template: ["PUT", "/v1/organizations/{organization_id}/templates", []],
   save_own_ai_key: ["PUT", "/v1/profile/ai-keys/{connection_id}", []],
   search_all_workspaces: ["POST", "/v1/search", []],

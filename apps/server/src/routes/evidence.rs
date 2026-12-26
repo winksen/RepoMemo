@@ -40,6 +40,18 @@ pub(super) fn routes() -> Router<AppState> {
             "/v1/workspaces/{workspace_id}/search-feedback/{feedback_id}/resolve",
             post(search_feedback::resolve_search_feedback),
         )
+        .route(
+            "/v1/workspaces/{workspace_id}/search-checks",
+            get(search_checks::list_search_checks).post(search_checks::add_search_check),
+        )
+        .route(
+            "/v1/workspaces/{workspace_id}/search-checks/run",
+            post(search_checks::run_search_checks),
+        )
+        .route(
+            "/v1/workspaces/{workspace_id}/search-checks/{check_id}",
+            delete(search_checks::delete_search_check),
+        )
         .route("/v1/workspaces/{workspace_id}/trash", get(trash::list_trash))
         .route(
             "/v1/workspaces/{workspace_id}/trash/{trash_id}",

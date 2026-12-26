@@ -460,6 +460,7 @@ async fn search_finds_what_people_ask_for() {
     let loaded = load().await;
     every_file_has_its_words(&loaded);
     every_question_has_its_answer(&loaded);
+    a_workspace_keeps_its_own_questions(&loaded).await;
     let mut run = measure(&loaded, false, "").await;
     let best_last = measure(&loaded, true, "").await;
     match Vectors::recorded() {
@@ -475,6 +476,31 @@ async fn search_finds_what_people_ask_for() {
     assert!(worse.is_empty(), "search got worse:\n{}", worse.join("\n"));
     // The floors hold something: the same results with the best one last are refused.
     assert!(below_floors(&best_last).len() > 4);
+}
+
+/// The test questions of a workspace (V0.14.7) are searched as on the page, and keep the place of their file.
+async fn a_workspace_keeps_its_own_questions(loaded: &Loaded) {
+    let (storage, workspace_id) = (loaded.core.storage(), &loaded.workspace_id);
+    let question = questions()
+        .into_iter()
+        .find(|question| question.group == "exact")
+        .unwrap();
+    let request = SearchRequest {
+        workspace_id: workspace_id.clone(),
+        query: question.text.clone(),
+        ..Default::default()
+    };
+    let found = loaded.core.search_workspace(request).await.unwrap()[0]
+        .artifact_id
+        .clone();
+    storage
+        .add_search_check(workspace_id, &question.text, &found)
+        .await
+        .unwrap();
+    storage.add_search_check(workspace_id, "zzyzx", &found).await.unwrap();
+    loaded.core.run_search_checks(workspace_id).await.unwrap();
+    let checks = storage.list_search_checks(workspace_id).await.unwrap();
+    assert_eq!((checks[0].place, checks[1].place), (Some(1), Some(0)));
 }
 
 /// The two searches of the product: the page wants every word, CAIRN's goes on with any word when little is found.

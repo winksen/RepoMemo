@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.7 (2026-12-26)
+
+Your own questions as a benchmark
+
+### Added
+- **Test questions** at the foot of Insights › Retrieval, for owners and administrators: up to 50 questions, each with the file that answers it. **Run all** searches them as the page would and shows how many find their file and at what place; the places stay on the server until the next run. With an embedding provider, a run sends the questions to it, as any search does. Migration 0144 adds their table.
+
+### Checks
+- Clippy passes on the crates that changed, the client compiles, the storage test ran on SQLite and PostgreSQL 15, and a run was tested on the benchmark files.
+- **Not run**: the new server and web tests, which CI runs; the panel was not looked at in a browser.
+
 ## V0.14.6 (2026-12-26)
 
 Compare two rankings

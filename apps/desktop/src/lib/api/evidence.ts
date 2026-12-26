@@ -665,6 +665,23 @@ export function purgeSharedTrashItem(accessToken: string, workspaceId: string, t
   return request<void>(`/v1/workspaces/${workspaceId}/trash/${trashId}`, { method: "DELETE" }, accessToken);
 }
 
+/** The questions the workspace checks its search with; administrators only, as are the three below. */
+export function listSharedSearchChecks(accessToken: string, workspaceId: string): Promise<import("../../types").SearchCheck[]> {
+  return request<import("../../types").SearchCheck[]>(`/v1/workspaces/${workspaceId}/search-checks`, {}, accessToken);
+}
+
+export function addSharedSearchCheck(accessToken: string, workspaceId: string, query: string, artifactId: string): Promise<import("../../types").SearchCheck[]> {
+  return request<import("../../types").SearchCheck[]>(`/v1/workspaces/${workspaceId}/search-checks`, { method: "POST", body: JSON.stringify({ query, artifact_id: artifactId }) }, accessToken);
+}
+
+export function deleteSharedSearchCheck(accessToken: string, workspaceId: string, checkId: string): Promise<void> {
+  return request<void>(`/v1/workspaces/${workspaceId}/search-checks/${checkId}`, { method: "DELETE" }, accessToken);
+}
+
+export function runSharedSearchChecks(accessToken: string, workspaceId: string): Promise<import("../../types").SearchCheck[]> {
+  return request<import("../../types").SearchCheck[]>(`/v1/workspaces/${workspaceId}/search-checks/run`, { method: "POST" }, accessToken);
+}
+
 /** Tells the workspace's owners that a question went unanswered or a result did not help (V0.6.25). The search on the page is not touched. */
 export function submitSharedSearchFeedback(accessToken: string, workspaceId: string, input: { kind: "no_answer" | "unhelpful_result"; query: string; artifactId?: string; note?: string }): Promise<import("../../types").SearchFeedback> {
   return request<import("../../types").SearchFeedback>(`/v1/workspaces/${workspaceId}/search-feedback`, {

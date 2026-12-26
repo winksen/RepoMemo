@@ -81,6 +81,12 @@ class RepoMemo:
         """
         return self._call("POST", f"/v1/projects/{_part(project_id)}/references", {}, body, {"Idempotency-Key": idempotency_key, **(headers or {})})[0]
 
+    def add_search_check(self, workspace_id, body, *, headers=None):
+        """Keeps a question, and answers with all of them. POST /v1/workspaces/{workspace_id}/search-checks
+        body: query, artifact_id
+        """
+        return self._call("POST", f"/v1/workspaces/{_part(workspace_id)}/search-checks", {}, body, headers)[0]
+
     def add_task_comment(self, task_id, body, *, idempotency_key=None, headers=None):
         """Add task comment. POST /v1/tasks/{task_id}/comments
         body: body
@@ -504,6 +510,10 @@ class RepoMemo:
     def delete_saved_search(self, search_id, *, headers=None):
         """Delete saved search. DELETE /v1/saved-searches/{search_id}"""
         return self._call("DELETE", f"/v1/saved-searches/{_part(search_id)}", {}, None, headers)[0]
+
+    def delete_search_check(self, workspace_id, check_id, *, headers=None):
+        """Delete search check. DELETE /v1/workspaces/{workspace_id}/search-checks/{check_id}"""
+        return self._call("DELETE", f"/v1/workspaces/{_part(workspace_id)}/search-checks/{_part(check_id)}", {}, None, headers)[0]
 
     def delete_task_checklist_item(self, item_id, *, headers=None):
         """Delete task checklist item. DELETE /v1/task-checklist/{item_id}"""
@@ -948,6 +958,10 @@ class RepoMemo:
         """List saved searches. GET /v1/workspaces/{workspace_id}/saved-searches"""
         return self._call("GET", f"/v1/workspaces/{_part(workspace_id)}/saved-searches", {}, None, headers)[0]
 
+    def list_search_checks(self, workspace_id, *, headers=None):
+        """List search checks. GET /v1/workspaces/{workspace_id}/search-checks"""
+        return self._call("GET", f"/v1/workspaces/{_part(workspace_id)}/search-checks", {}, None, headers)[0]
+
     def list_search_feedback(self, workspace_id, *, status=None, headers=None):
         """The requests the caller may see: all of a workspace's for an owner or administrator, their own for anyone else. GET /v1/workspaces/{workspace_id}/search-feedback"""
         return self._call("GET", f"/v1/workspaces/{_part(workspace_id)}/search-feedback", {"status": status}, None, headers)[0]
@@ -1362,6 +1376,10 @@ class RepoMemo:
     def run_maintenance(self, *, headers=None):
         """Runs a maintenance pass now, including the steps that normally run less often (retrying failed indexing, sweeping untracked files). POST /v1/system/maintenance/run"""
         return self._call("POST", f"/v1/system/maintenance/run", {}, None, headers)[0]
+
+    def run_search_checks(self, workspace_id, *, headers=None):
+        """Searches every question as the search page would and keeps the place of its file. POST /v1/workspaces/{workspace_id}/search-checks/run"""
+        return self._call("POST", f"/v1/workspaces/{_part(workspace_id)}/search-checks/run", {}, None, headers)[0]
 
     def save_organization_template(self, organization_id, body, *, headers=None):
         """Saves a template file as the next version of its id. PUT /v1/organizations/{organization_id}/templates

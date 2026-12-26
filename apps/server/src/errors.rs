@@ -77,6 +77,10 @@ pub(crate) const CODES: &[(&str, &str)] = &[
         "unsupported_media_type",
         "The body is not of the type the route takes; send `Content-Type: application/json`.",
     ),
+    (
+        "search_checks_slow",
+        "The test questions took longer than a minute; try again.",
+    ),
     ("uploads_busy", "Too many uploads arrive at once; try again shortly."),
     (
         "version_required",

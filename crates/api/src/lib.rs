@@ -927,6 +927,30 @@ impl RepoMemoCore {
         Ok(results)
     }
 
+    /// Runs the test questions of a workspace as the search page would, and keeps where each found its file (V0.14.7).
+    pub async fn run_search_checks(&self, workspace_id: &str) -> Result<()> {
+        let checks = self.storage().list_search_checks(workspace_id).await?;
+        let search = |query: &String| SearchRequest {
+            workspace_id: workspace_id.to_owned(),
+            query: query.clone(),
+            limit: Some(20),
+            ..Default::default()
+        };
+        let searches = checks.iter().map(|check| (search(&check.query), true)).collect();
+        let mut places = Vec::new();
+        for (check, found) in checks.iter().zip(self.search_workspaces_detailed(searches, 4).await) {
+            let mut files: Vec<String> = Vec::new();
+            for hit in found?.0 {
+                if !files.contains(&hit.artifact_id) {
+                    files.push(hit.artifact_id);
+                }
+            }
+            let place = files.iter().position(|file| *file == check.artifact_id);
+            places.push((check.id.clone(), place.map_or(0, |place| place as i64 + 1)));
+        }
+        self.storage().record_search_places(&places).await
+    }
+
     /// Search, saying whether the query was also matched by meaning. With
     /// `by_meaning` false the query is never sent to the workspace's embedding
     /// provider: the search is by keywords only. A search across workspaces

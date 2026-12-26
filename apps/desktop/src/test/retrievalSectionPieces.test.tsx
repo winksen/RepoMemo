@@ -11,6 +11,7 @@ vi.mock("../lib/sharedApi", () => ({
 }));
 vi.mock("../components/ui/toast", () => ({ Toast: () => null, showToast: vi.fn() }));
 vi.mock("../web/workspace/data", () => ({
+  useArtifactPicker: () => ({ files: [], search: vi.fn() }),
   useFolders: () => [[]],
   useTemplate: () => [null],
   useRetrievalFacets: () => [{ artifact_types: [], languages: ["Rust"], sources: [] }],

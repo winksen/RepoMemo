@@ -1,6 +1,7 @@
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { DetailLayout } from "../../components/ui/detail-layout";
 import { FilterChips, FilterMenu } from "../../components/ui/filter-menu";
+import { SearchChecksPanel } from "../../components/SearchChecksPanel";
 import { SearchFeedbackPanel } from "../../components/SearchFeedbackPanel";
 import { Book, Brain, Code, MagnifyingGlass as Search, Trash } from "@phosphor-icons/react";
 import { createSharedSavedSearch, deleteSharedSavedSearch, searchSharedMemoryCards, searchSharedSymbols, getSharedSearchSuggestion, searchSharedWorkspace, setSharedSavedSearchSharing } from "../../lib/sharedApi";
@@ -276,6 +277,7 @@ export function RetrievalSection({ page }: { page: WorkspacePage }) {
             {results.length ? <div className="shared-retrieval-limit"><Field label="Results">{(control) => <Dropdown id={control.id} onValueChange={setRetrievalLimit} options={[{ label: "10 results", value: "10" }, { label: "20 results", value: "20" }, { label: "50 results", value: "50" }]} value={retrievalLimit} />}</Field></div> : null}
             {/* Search requests: each person's own, and everyone's for the administrators who answer them (V0.11.350, from Settings › General). */}
             <SearchFeedbackPanel accessToken={accessToken} canAnswer={page.canManageMembers} key={`feedback-${workspaceId}`} workspaceId={workspaceId} />
+            {page.canManageMembers ? <SearchChecksPanel accessToken={accessToken} key={`checks-${workspaceId}`} workspaceId={workspaceId} /> : null}
             </DetailLayout>
   );
 }

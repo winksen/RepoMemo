@@ -101,6 +101,7 @@ mod routes;
 mod run_reservation;
 mod runner;
 mod scheduled;
+mod search_checks;
 mod search_feedback;
 mod security;
 mod serve;

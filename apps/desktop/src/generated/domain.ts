@@ -1068,6 +1068,17 @@ export interface EmailAttachmentInfo {
   size_bytes: number;
 }
 
+/** A question an administrator checks the search with (V0.14.7), and the file it should find. */
+export interface SearchCheck {
+  id: string;
+  query: string;
+  artifact_id: string;
+  artifact_title: string;
+  /** Where the file stood among the files found when the questions were last run: 1 is first, 0 is not found, none is not run yet. */
+  place: number | null;
+  checked_at: string | null;
+}
+
 /**
  * A request that a question or a result be improved (V0.6.25), as the person who asked and the workspace's administrators see
  * it. The query text is kept until `expires_at`, then removed with the request.

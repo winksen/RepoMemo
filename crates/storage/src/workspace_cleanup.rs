@@ -11,6 +11,7 @@ const CONTENT_TABLES: &[&str] = &[
     "trash_items",
     "publications",
     "search_feedback",
+    "search_checks",
     "workspace_health_actions",
     "review_assignments",
     "review_reminders",
