@@ -101,7 +101,7 @@ impl DocumentKind {
 pub fn document_kind(path: &Path) -> Option<DocumentKind> {
     match extension(path)?.as_str() {
         "doc" | "docx" | "odt" => Some(DocumentKind::Word),
-        "xlsx" | "xlsm" | "xls" | "csv" | "tsv" => Some(DocumentKind::Excel),
+        "xlsx" | "xlsm" | "xls" | "csv" | "tsv" | "ods" => Some(DocumentKind::Excel),
         "pptx" | "ppt" | "odp" => Some(DocumentKind::PowerPoint),
         "pdf" => Some(DocumentKind::Pdf),
         "one" => Some(DocumentKind::OneNote),
@@ -116,7 +116,8 @@ pub fn is_document(path: &Path) -> bool {
 
 pub fn document_extensions() -> &'static [&'static str] {
     &[
-        "doc", "docx", "xlsx", "xlsm", "xls", "pptx", "ppt", "pdf", "one", "eml", "msg", "odp", "odt", "tsv", "csv",
+        "doc", "docx", "xlsx", "xlsm", "xls", "pptx", "ppt", "pdf", "one", "eml", "msg", "ods", "odp", "odt", "tsv",
+        "csv",
     ]
 }
 
@@ -178,7 +179,7 @@ pub const PROTECTED: &str =
 
 /// Whether an Office file opens only with a password. A new one is then wrapped in the container of the old ones.
 fn needs_password(path: &Path, bytes: &[u8]) -> bool {
-    if matches!(extension(path).as_deref(), Some("odt" | "odp")) {
+    if matches!(extension(path).as_deref(), Some("odt" | "odp" | "ods")) {
         return crate::odf::needs_password(bytes);
     }
     let Ok(mut file) = cfb::CompoundFile::open(Cursor::new(bytes)) else {
@@ -593,7 +594,16 @@ fn note_cut_workbook(left_out: &mut Vec<String>, sheets: usize) {
 
 fn read_sheets(path: &Path, bytes: &[u8], left_out: &mut Vec<String>) -> Result<Vec<ParsedSheet>> {
     match extension(path).as_deref() {
-        Some("xls") => read_legacy_xls(bytes, left_out),
+        Some("xls") => {
+            let workbook = calamine::open_workbook_from_rs(Cursor::new(bytes));
+            let workbook: calamine::Xls<_> = workbook.context("could not read the legacy Excel workbook")?;
+            read_workbook(workbook, left_out)
+        }
+        Some("ods") => {
+            let workbook = calamine::open_workbook_from_rs(Cursor::new(bytes));
+            let workbook: calamine::Ods<_> = workbook.context("could not read the OpenDocument workbook")?;
+            read_workbook(workbook, left_out)
+        }
         Some("csv" | "tsv") => {
             let name = path.file_stem().map(|name| name.to_string_lossy().into_owned());
             let rows = crate::csv::rows(&repomemo_domain::decode_text_lossy(bytes));
@@ -626,10 +636,12 @@ fn plain_sheet(name: String, mut rows: Vec<Vec<String>>, left_out: &mut Vec<Stri
     }
 }
 
-fn read_legacy_xls(bytes: &[u8], left_out: &mut Vec<String>) -> Result<Vec<ParsedSheet>> {
-    use calamine::{Data, Reader as _, Xls};
-    let mut workbook: Xls<_> =
-        calamine::open_workbook_from_rs(Cursor::new(bytes)).context("could not read the legacy Excel workbook")?;
+/// The sheets of a workbook that `calamine` reads: an old Excel one, or an OpenDocument one (V0.14.44).
+fn read_workbook<'a, W: calamine::Reader<Cursor<&'a [u8]>>>(
+    mut workbook: W,
+    left_out: &mut Vec<String>,
+) -> Result<Vec<ParsedSheet>> {
+    use calamine::Data;
     let mut sheets = Vec::new();
     let worksheets = workbook.worksheets();
     let unseen = workbook.sheets_metadata().iter();

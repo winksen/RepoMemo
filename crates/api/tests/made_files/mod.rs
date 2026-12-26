@@ -1,11 +1,19 @@
 //! Office archives and PDFs made by the tests, so that none is kept as bytes.
 
+/// The CRC-32 of a ZIP entry.
+fn checksum(data: &[u8]) -> u32 {
+    !data.iter().fold(!0_u32, |sum, byte| {
+        (0..8).fold(sum ^ u32::from(*byte), |sum, _| (sum >> 1) ^ (0xedb8_8320 * (sum & 1)))
+    })
+}
+
 /// A ZIP archive of uncompressed entries.
 pub fn stored_zip(entries: &[(String, String)]) -> Vec<u8> {
     let (mut bytes, mut central) = (Vec::new(), Vec::new());
     for (name, data) in entries {
         let mut facts = 20_u16.to_le_bytes().to_vec();
-        facts.extend([0; 12]);
+        facts.extend([0; 8]);
+        facts.extend(checksum(data.as_bytes()).to_le_bytes());
         facts.extend((data.len() as u32).to_le_bytes());
         facts.extend((data.len() as u32).to_le_bytes());
         facts.extend((name.len() as u16).to_le_bytes());

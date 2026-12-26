@@ -23,7 +23,7 @@ pub(crate) const KINDS: &[FileKind] = &[
     FileKind {
         plural: "spreadsheets",
         words: &["excel", "spreadsheet", "xlsx", "xls", "csv"],
-        extensions: &[".xls", ".xlsx", ".xlsm", ".csv", ".tsv"],
+        extensions: &[".xls", ".xlsx", ".xlsm", ".csv", ".tsv", ".ods"],
     },
     FileKind {
         plural: "presentations",

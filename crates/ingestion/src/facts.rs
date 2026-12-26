@@ -23,7 +23,7 @@ pub fn document_facts(path: &Path, bytes: &[u8]) -> Result<Option<DocumentFacts>
         Some("md" | "mdx") => Ok(repomemo_domain::decode_text(bytes)
             .and_then(|text| front_matter_facts(&text))
             .filter(says_something)),
-        Some("docx" | "xlsx" | "xlsm" | "pptx" | "odt" | "odp" | "pdf" | "eml" | "msg") => {
+        Some("docx" | "xlsx" | "xlsm" | "pptx" | "odt" | "odp" | "ods" | "pdf" | "eml" | "msg") => {
             let name = path
                 .file_name()
                 .map(|name| name.to_string_lossy().into_owned())

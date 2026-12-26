@@ -49,7 +49,7 @@ const BINARY_SAMPLE_BYTES: usize = 8192;
 const ACCEPTED_EXTENSIONS: &[&str] = &[
     "md", "mdx", "txt", "rs", "ts", "tsx", "js", "jsx", "py", "go", "java", "cs", "php", "json", "toml", "yaml", "yml",
     "sql", "html", "css", "sh", "ps1", "doc", "docx", "xlsx", "xlsm", "xls", "pptx", "ppt", "pdf", "one", "eml", "msg",
-    "odp", "odt", "tsv", "csv", "png", "jpg", "jpeg", "gif", "webp", "svg", "bmp",
+    "ods", "odp", "odt", "tsv", "csv", "png", "jpg", "jpeg", "gif", "webp", "svg", "bmp",
 ];
 
 const IMAGE_EXTENSIONS: &[&str] = &["png", "jpg", "jpeg", "gif", "webp", "svg", "bmp"];
@@ -179,7 +179,7 @@ pub fn detect_language(path: &Path) -> Option<String> {
         "md" | "mdx" => "Markdown",
         "txt" => "Text",
         "doc" | "docx" | "odt" => "Word",
-        "xlsx" | "xlsm" | "xls" | "csv" | "tsv" => "Excel",
+        "xlsx" | "xlsm" | "xls" | "csv" | "tsv" | "ods" => "Excel",
         "pptx" | "ppt" | "odp" => "PowerPoint",
         "pdf" => "PDF",
         "one" => "OneNote",
@@ -327,6 +327,7 @@ pub fn served_mime_type(path: &Path) -> &'static str {
         Some("msg") => "application/vnd.ms-outlook",
         Some("odt") => "application/vnd.oasis.opendocument.text",
         Some("odp") => "application/vnd.oasis.opendocument.presentation",
+        Some("ods") => "application/vnd.oasis.opendocument.spreadsheet",
         Some("eml") => "message/rfc822",
         Some("png") => "image/png",
         Some("jpg" | "jpeg") => "image/jpeg",
@@ -355,6 +356,7 @@ pub fn detect_mime(path: &Path) -> Option<String> {
         "msg" => "application/vnd.ms-outlook",
         "odt" => "application/vnd.oasis.opendocument.text",
         "odp" => "application/vnd.oasis.opendocument.presentation",
+        "ods" => "application/vnd.oasis.opendocument.spreadsheet",
         "eml" => "message/rfc822",
         "json" => "application/json",
         "html" => "text/html",

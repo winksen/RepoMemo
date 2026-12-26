@@ -110,7 +110,7 @@ pub fn index_artifact(summary: &ArtifactSummary, bytes: &[u8]) -> Result<IndexAr
         || matches!(summary.language.as_deref(), Some("Markdown"))
         // Read with their headings marked: a Word document (V0.11.279), and a OneNote section, by page (V0.14.37).
         || has_extension(&summary.path, &["docx", "one", "odt"]);
-    let chunks = if has_extension(&summary.path, &["xlsx", "xlsm", "xls", "csv", "tsv"]) {
+    let chunks = if has_extension(&summary.path, &["xlsx", "xlsm", "xls", "csv", "tsv", "ods"]) {
         chunk_sheets(summary, &text)
     } else if let Some(slides) = has_extension(&summary.path, &["pptx", "odp"])
         .then(|| slide_sections(&text))

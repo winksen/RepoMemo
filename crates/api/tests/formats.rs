@@ -122,3 +122,39 @@ async fn open_document_slides_are_read_like_powerpoint() {
     );
     assert_eq!(slides[0].text, ["Ninety euros"]);
 }
+
+#[tokio::test]
+async fn an_open_document_workbook_is_read_like_excel() {
+    let cell = |text: &str| {
+        format!("<table:table-cell office:value-type=\"string\"><text:p>{text}</text:p></table:table-cell>")
+    };
+    let number =
+        "<table:table-cell office:value-type=\"float\" office:value=\"90\"><text:p>90</text:p></table:table-cell>";
+    let body = format!(
+        "<office:spreadsheet><table:table table:name=\"Cranes\"><table:table-row>{}{}</table:table-row>\
+         <table:table-row>{}{number}</table:table-row></table:table></office:spreadsheet>",
+        cell("Name"),
+        cell("Load"),
+        cell("Goliath")
+    );
+    let spaces = ["office", "table", "text"]
+        .map(|name| format!("xmlns:{name}=\"urn:oasis:names:tc:opendocument:xmlns:{name}:1.0\""))
+        .join(" ");
+    let content =
+        format!("<office:document-content {spaces}><office:body>{body}</office:body></office:document-content>");
+    let file = made_files::stored_zip(&[
+        (
+            "mimetype".to_owned(),
+            "application/vnd.oasis.opendocument.spreadsheet".to_owned(),
+        ),
+        ("META-INF/manifest.xml".to_owned(), "<manifest:manifest/>".to_owned()),
+        ("content.xml".to_owned(), content),
+    ]);
+    let (chunks, preview) = read("cranes.ods", &file, "Goliath").await;
+    assert_eq!(chunks[0].heading_path.as_deref(), Some("Cranes"));
+    assert!(chunks[0].text.contains("Name: Goliath; Load: 90"), "{}", chunks[0].text);
+    assert!(
+        matches!(preview, DocumentPreview::Sheets { total_sheets: 1, .. }),
+        "{preview:?}"
+    );
+}
