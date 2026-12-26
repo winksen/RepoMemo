@@ -289,3 +289,24 @@ async fn xml_is_read_as_text_with_its_paths() {
         (ArtifactType::CodeFile, Some("XML"))
     );
 }
+
+#[tokio::test]
+async fn a_saved_page_is_read_without_its_menus() {
+    let filler = "The harbour is open every day of the year. ".repeat(40);
+    let page = |body: &str| {
+        format!("<!doctype html><html><head><title>Port &amp; sea</title></head><BODY>{body}</BODY></html>")
+    };
+    let file = page(&format!(
+        "<header><h1>Site</h1></header><nav><ul><li>Menu</li></ul></nav><script>let a = '<p>script</p>';</script>\
+         <div>Cookies?</div><main><aside>Read also</aside><h1>Cranes</h1><p>{filler}</p><h2>Loads</h2><p>Goliath: 1 &lt; 2</p>\
+         <pre>a\n  b</pre></main><footer>Legal</footer>"
+    ));
+    let (chunks, preview) = read("page.html", file.as_bytes(), "Goliath").await;
+    assert_eq!(chunks.last().unwrap().heading_path.as_deref(), Some("Cranes > Loads"));
+    let text = shown(preview);
+    assert!(text.starts_with("# Cranes\nThe harbour"), "{text}");
+    assert!(text.ends_with("## Loads\nGoliath: 1 < 2\na\n  b"), "{text}");
+    let plain = page("<header>Top</header><p>Goliath</p><footer>Legal</footer>");
+    let (_, preview) = read("plain.htm", plain.as_bytes(), "Goliath").await;
+    assert_eq!(shown(preview), "# Port & sea\nGoliath");
+}

@@ -61,7 +61,7 @@ pub struct RepoFileKind {
 }
 
 /// Read as documents when a person adds them, and source code in a repository (V0.14.49).
-const SOURCE_HERE: &[&str] = &["xml"];
+const SOURCE_HERE: &[&str] = &["xml", "html", "htm"];
 
 /// Decides from the path and size whether a tracked file is kept. Returns the
 /// reason when it is skipped.
@@ -141,6 +141,7 @@ fn repo_code_language(path: &str) -> Option<&'static str> {
         "vue" => "Vue",
         "svelte" => "Svelte",
         "xml" => "XML",
+        "html" | "htm" => "HTML",
         "scss" | "sass" => "SCSS",
         "less" => "Less",
         "graphql" | "gql" => "GraphQL",

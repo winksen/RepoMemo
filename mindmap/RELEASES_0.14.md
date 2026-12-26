@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.14 (search and indexing)
 
-> **Current:** `V0.14.49` (2026-12-26) · **Next:** the first 🔜 row below
+> **Current:** `V0.14.50` (2026-12-26) · **Next:** the first 🔜 row below
 
 > **Theme:** Everything people put in is read, found by the words, meaning and names they use, and judged by a benchmark · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -75,7 +75,7 @@
 | **V0.14.47** | 🧪 2026-12-26 | EB. More files read | ✨ | Read: Jupyter notebooks | Accept the format and read cells in order, code and text apart, outputs left out by default | A fixture is uploaded, previewed and found by a word only it holds |
 | **V0.14.48** | 🧪 2026-12-26 | EB. More files read | ✨ | Read: log files | Accept the format and read `.log` by time blocks with a cap per file | A fixture is uploaded, previewed and found by a word only it holds |
 | **V0.14.49** | 🧪 2026-12-26 | EB. More files read | ✨ | Read: XML | Accept the format and read elements as text with their path | A fixture is uploaded, previewed and found by a word only it holds |
-| **V0.14.50** | 🔜 | EB. More files read | ✨ | Read: HTML saved from a page | Accept the format and keep the article and leave out menus, scripts and styles | A fixture is uploaded, previewed and found by a word only it holds |
+| **V0.14.50** | 🧪 2026-12-26 | EB. More files read | ✨ | Read: HTML saved from a page | Accept the format and keep the article and leave out menus, scripts and styles | A fixture is uploaded, previewed and found by a word only it holds |
 | **V0.14.51** | 🔜 | EB. More files read | ✨ | Read: reStructuredText, AsciiDoc, Org and LaTeX | Accept the formats and read their headings and text without the markup | A fixture is uploaded, previewed and found by a word only it holds |
 | **V0.14.52** | 🔜 | EB. More files read | ✨ | Read: subtitles | Accept the format and read `.srt` and `.vtt` with their times as locators | A fixture is uploaded, previewed and found by a word only it holds |
 | **V0.14.53** | 🔜 | EB. More files read | ✨ | Read: calendars and contacts | Accept the formats and read `.ics` events with dates and places, and `.vcf` names, organizations and notes | A fixture is uploaded, previewed and found by a word only it holds |

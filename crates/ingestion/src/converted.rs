@@ -17,6 +17,7 @@ pub(crate) fn text(path: &Path, bytes: &[u8], left_out: &mut Vec<String>) -> Res
         Some("ipynb") => notebook(&text(), left_out),
         Some("log") => Ok(log(&text(), left_out)),
         Some("xml") => Ok(elements(&text(), left_out)),
+        Some("html" | "htm") => Ok(web_page(&text())),
         _ => bail!("This format is not read."),
     }
 }
@@ -52,20 +53,11 @@ fn book(bytes: &[u8], left_out: &mut Vec<String>) -> Result<String> {
             }
         };
         let page = repomemo_domain::decode_text_lossy(&page);
-        let chapter = html::markdown(&page);
+        let chapter = html::markdown(&page, &[]);
         if chapter.is_empty() {
             continue;
         }
-        // A chapter without a heading has the title of its file.
-        if !chapter.starts_with('#') && !chapter.contains("\n#") {
-            if let Some(title) = html::element(&page, "title")
-                .map(html::markdown)
-                .filter(|title| !title.is_empty())
-            {
-                text.push_str(&format!("# {}\n", title.replace('\n', " ")));
-            }
-        }
-        text.push_str(&chapter);
+        text.push_str(&titled(&page, chapter));
         text.push_str("\n\n");
     }
     if unread > 0 {
@@ -75,6 +67,17 @@ fn book(bytes: &[u8], left_out: &mut Vec<String>) -> Result<String> {
         ));
     }
     Ok(text.trim_end().to_owned())
+}
+
+/// The text of a page, under the page's title when it has no heading.
+fn titled(page: &str, text: String) -> String {
+    if text.starts_with('#') || text.contains("\n#") {
+        return text;
+    }
+    match html::element(page, "title").map(|title| html::markdown(title, &[])) {
+        Some(title) if !title.is_empty() => format!("# {}\n{text}", title.replace('\n', " ")),
+        _ => text,
+    }
 }
 
 /// The path of a file inside the archive, as a chapter list names it from its folder.
@@ -279,4 +282,17 @@ fn elements(xml: &str, left_out: &mut Vec<String>) -> String {
         buffer.clear();
     }
     text.trim_end().to_owned()
+}
+
+/// The article of a web page, under the title of the page when it has no heading of its own.
+fn web_page(page: &str) -> String {
+    let whole = || html::element(page, "body").unwrap_or(page);
+    let main = html::element(page, "main").or_else(|| html::element(page, "article"));
+    // What is around the article where a page does not say which part it is.
+    let around = ["header", "footer", "aside"];
+    let mut text = html::markdown(main.unwrap_or_else(whole), &around);
+    if text.is_empty() {
+        text = html::markdown(whole(), &[]);
+    }
+    titled(page, text)
 }

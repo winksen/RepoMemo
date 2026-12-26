@@ -8,7 +8,8 @@ const NOT_TEXT: &[&str] = &[
 ];
 const NEVER_CLOSED: &[&str] = &["br", "hr", "img", "input", "meta", "link", "wbr", "source", "col"];
 
-pub(crate) fn markdown(html: &str) -> String {
+/// `left_out` names more elements that are not kept.
+pub(crate) fn markdown(html: &str, left_out: &[&'static str]) -> String {
     let mut page = Page {
         html,
         // The same bytes at the same places, to look for a tag whatever its case.
@@ -19,6 +20,7 @@ pub(crate) fn markdown(html: &str) -> String {
         cells: 0,
         kept_as_written: 0,
         unclosed: Vec::new(),
+        left_out: [NOT_TEXT, left_out].concat(),
     };
     page.read();
     let lines = page.text.lines().map(str::trim_end);
@@ -46,6 +48,7 @@ struct Page<'a> {
     kept_as_written: usize,
     /// Elements looked for once without an end, so that a page full of them is not searched again for each.
     unclosed: Vec<&'static str>,
+    left_out: Vec<&'static str>,
 }
 
 impl Page<'_> {
@@ -79,8 +82,8 @@ impl Page<'_> {
     }
 
     fn tag(&mut self, name: &str, closes: bool) {
-        if let Some(known) = NOT_TEXT.iter().find(|known| **known == name) {
-            if !closes && !self.unclosed.contains(known) {
+        if let Some(known) = self.left_out.iter().copied().find(|known| *known == name) {
+            if !closes && !self.unclosed.contains(&known) {
                 match end_of(&self.lower, name, self.at) {
                     Some(end) => self.at = end,
                     None => self.unclosed.push(known),
