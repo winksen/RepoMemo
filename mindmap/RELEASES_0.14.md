@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.14 (search and indexing)
 
-> **Current:** `V0.14.9` (2026-12-26) · **Next:** the first 🔜 row below
+> **Current:** `V0.14.10` (2026-12-26) · **Next:** the first 🔜 row below
 
 > **Theme:** Everything people put in is read, found by the words, meaning and names they use, and judged by a benchmark · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -35,7 +35,7 @@
 | **V0.14.7** | 🧪 2026-12-26 | EA. The benchmark first | ✨ | Your own questions as a benchmark | Let an administrator keep queries with their expected file and run them | A workspace has its own score, kept on the server |
 | **V0.14.8** | 🧪 2026-12-26 | EA. The benchmark first | 📘 | Extraction quality fixtures | Keep the expected text of one hard file per format | A reader change that loses a table or heading fails |
 | **V0.14.9** | 🧪 2026-12-26 | EP. CAIRN reads the source as it is | 🐞 | Layout kept when CAIRN reads | `read_file` joins every line of a passage into one; keep line breaks, indentation and table rows | A Python function and a Markdown table reach the model as they are in the file |
-| **V0.14.10** | 🔜 | EP. CAIRN reads the source as it is | 🐞 | No passage skipped between pages | `read_file` takes six passages but sends 6,000 characters, and drops the rest with the line that says where to go on; end a page at the last passage shown, always say where the next starts, and give no handle to a passage that was not shown | Reading a long file page by page gives every passage once |
+| **V0.14.10** | 🧪 2026-12-26 | EP. CAIRN reads the source as it is | 🐞 | No passage skipped between pages | `read_file` takes six passages but sends 6,000 characters, and drops the rest with the line that says where to go on; end a page at the last passage shown, always say where the next starts, and give no handle to a passage that was not shown | Reading a long file page by page gives every passage once |
 | **V0.14.11** | 🔜 | EP. CAIRN reads the source as it is | 🐞 | Long passages read whole | A passage is cut at 1,800 characters when read, and code passages reach 3,600; go on inside it on the next page | The last line of the longest code passage can be read |
 | **V0.14.12** | 🔜 | EP. CAIRN reads the source as it is | ✨ | Read a named place | Let CAIRN and outside agents ask for lines, a page, a slide, the rows of a sheet, or the text around a passage | "Lines 120 to 180" and "page 4" give that text and nothing else |
 | **V0.14.13** | 🔜 | EP. CAIRN reads the source as it is | ✨ | Outline before reading | Give the headings, symbols, pages or sheets of a file with where each starts | CAIRN opens the right part of a 200-page file in two steps |

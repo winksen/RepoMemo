@@ -748,17 +748,28 @@ impl RepoMemoCore {
         let state = self.lifecycle_by_file(ledger.workspace_id()).await;
         let state = state.get(&summary.id).map(String::as_str).or(Some("active"));
         let source = untrusted_label(&summary.artifact_type, &summary.path);
-        let page = all.iter().skip(from_chunk).take(chunks).collect::<Vec<_>>();
-        let mut lines = vec![format!(
-            "{} ({}){} — chunks {}-{} of {total}",
-            summary.title,
-            summary.path,
-            state_note(state),
-            from_chunk,
-            from_chunk + page.len() - 1
-        )];
+        // Room for the first and the last line of the page.
+        let mut room = TOOL_OUTPUT_CHARS - 400;
+        let mut lines = Vec::new();
         let mut handles = Vec::new();
-        for chunk in &page {
+        for chunk in all.iter().skip(from_chunk).take(chunks) {
+            let heading = chunk
+                .heading_path
+                .as_deref()
+                .filter(|heading| !heading.is_empty())
+                .map(|heading| format!(" {heading}:"))
+                .unwrap_or_default();
+            let text = cut_passage(&chunk.text, 1_800);
+            let text = match source {
+                Some(label) => quote_untrusted(label, &text),
+                None => text,
+            };
+            // The page ends at the last passage that fits; the next one starts there.
+            let size = heading.chars().count() + text.chars().count() + 10;
+            if size > room && !lines.is_empty() {
+                break;
+            }
+            room = room.saturating_sub(size);
             let handle = ledger.handle_for(
                 EvidenceKind::Passage,
                 &summary.id,
@@ -771,28 +782,25 @@ impl RepoMemoCore {
             if let Some(label) = source {
                 ledger.mark_untrusted(&handle, label);
             }
-            let heading = chunk
-                .heading_path
-                .as_deref()
-                .filter(|heading| !heading.is_empty())
-                .map(|heading| format!(" {heading}:"))
-                .unwrap_or_default();
-            let text = cut_passage(&chunk.text, 1_800);
-            lines.push(format!(
-                "[{handle}]{heading}\n{}",
-                match source {
-                    Some(label) => quote_untrusted(label, &text),
-                    None => text,
-                }
-            ));
+            lines.push(format!("[{handle}]{heading}\n{text}"));
             handles.push(handle);
         }
-        let next = from_chunk + page.len();
+        let next = from_chunk + lines.len();
+        lines.insert(
+            0,
+            format!(
+                "{} ({}){} — chunks {from_chunk}-{} of {total}",
+                summary.title,
+                summary.path,
+                state_note(state),
+                next - 1
+            ),
+        );
         if next < total {
             lines.push(format!("(More: call read_file again with from_chunk={next}.)"));
         }
         Ok(ToolOutput {
-            for_model: bounded(&lines, TOOL_OUTPUT_CHARS),
+            for_model: lines.join("\n"),
             handles,
         })
     }
@@ -1848,6 +1856,46 @@ The retries here are private to another workspace.",
         }
         assert_eq!(cut_passage("\n\n  a\n    b\n\n", 99), "  a\n    b");
         assert_eq!(cut_passage("ab\ncdef", 5), "ab\nc…");
+        let _ = std::fs::remove_dir_all(data_dir);
+    }
+
+    /// V0.14.10: a long file read page by page gives every passage once, however few fit on a page.
+    #[tokio::test]
+    async fn a_long_file_is_read_page_by_page_without_a_gap() {
+        let (core, data_dir) = core("pages").await;
+        let workspace = core.create_workspace("Pages".to_owned()).await.unwrap();
+        let text: String = (0..30)
+            .map(|part| format!("# Part {part}\n\nmark{part}. {}\n\n", "Some words here. ".repeat(90)))
+            .collect();
+        note(&core, &workspace.id, "long.md", &text).await;
+        let mut ledger = EvidenceLedger::new(&workspace.id);
+        let (mut from, mut read, mut handles) = (0, String::new(), Vec::new());
+        loop {
+            let page = core
+                .tool_read_file(&mut ledger, "long.md", from, READ_FILE_CHUNKS_MAX)
+                .await
+                .unwrap();
+            assert!(page.for_model.chars().count() <= TOOL_OUTPUT_CHARS);
+            for handle in &page.handles {
+                assert!(
+                    page.for_model.contains(&format!("[{handle}]")),
+                    "{handle} was not shown"
+                );
+            }
+            read.push_str(&page.for_model);
+            handles.extend(page.handles);
+            let Some(next) = page.for_model.split("from_chunk=").nth(1) else {
+                break;
+            };
+            from = next.trim_end_matches(".)").parse().unwrap();
+        }
+        for part in 0..30 {
+            assert_eq!(read.matches(&format!("mark{part}. ")).count(), 1, "part {part}");
+        }
+        let all = handles.len();
+        handles.sort();
+        handles.dedup();
+        assert_eq!(handles.len(), all);
         let _ = std::fs::remove_dir_all(data_dir);
     }
 
