@@ -11,6 +11,7 @@ use repomemo_domain::{ArtifactType, ImportSkippedItem, SourceType};
 
 mod attachments;
 mod budget;
+mod csv;
 mod decision;
 mod documents;
 mod facts;
@@ -47,7 +48,7 @@ const BINARY_SAMPLE_BYTES: usize = 8192;
 const ACCEPTED_EXTENSIONS: &[&str] = &[
     "md", "mdx", "txt", "rs", "ts", "tsx", "js", "jsx", "py", "go", "java", "cs", "php", "json", "toml", "yaml", "yml",
     "sql", "html", "css", "sh", "ps1", "doc", "docx", "xlsx", "xlsm", "xls", "pptx", "ppt", "pdf", "one", "eml", "msg",
-    "png", "jpg", "jpeg", "gif", "webp", "svg", "bmp",
+    "tsv", "csv", "png", "jpg", "jpeg", "gif", "webp", "svg", "bmp",
 ];
 
 const IMAGE_EXTENSIONS: &[&str] = &["png", "jpg", "jpeg", "gif", "webp", "svg", "bmp"];
@@ -177,7 +178,7 @@ pub fn detect_language(path: &Path) -> Option<String> {
         "md" | "mdx" => "Markdown",
         "txt" => "Text",
         "doc" | "docx" => "Word",
-        "xlsx" | "xlsm" | "xls" => "Excel",
+        "xlsx" | "xlsm" | "xls" | "csv" | "tsv" => "Excel",
         "pptx" | "ppt" => "PowerPoint",
         "pdf" => "PDF",
         "one" => "OneNote",

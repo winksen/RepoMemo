@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.42 (2026-12-26)
+
+Read: CSV and TSV
+
+### Added
+- `.csv` and `.tsv` files are read as tables, like a sheet of Excel: shown as a table, found with their header repeated in every passage, and counted or summed by CAIRN. The separator (comma, semicolon, tab or bar) and the encoding are recognised, and a cell may hold line breaks.
+
+### Checks
+- Clippy passes on the crates that changed. The tests of `repomemo-api` that read files pass, with a new one that goes from the upload to the search, on a French file in Windows-1252 and a TSV of 300 rows; the client's types check.
+- **Not run**: a CSV in the browser, and the tests of the ingestion, the indexer and the web client.
+
 ## V0.14.41 (2026-12-26)
 
 Very large files in parts

@@ -12,6 +12,8 @@ const KIND_BY_EXTENSION: Record<string, DocumentKind> = {
   ppt: "powerpoint",
   pdf: "pdf",
   one: "onenote",
+  csv: "excel",
+  tsv: "excel",
   eml: "email",
   msg: "email",
 };
@@ -47,10 +49,13 @@ export function hasMacros(artifact: Pick<ArtifactSummary, "path">): boolean {
   return MACRO_EXTENSIONS.has(artifact.path.split(".").pop()?.toLowerCase() ?? "");
 }
 
+/** Read here or downloaded: an Office app would open these from a link without its protected view (V0.14.42). */
+const READ_HERE = new Set(["csv", "tsv"]);
+
 /** Whether *Open in …* is offered for this file: its kind has an application, and it cannot carry macros. */
 export function canOpenInApp(artifact: Pick<ArtifactSummary, "path">): boolean {
   const kind = documentKindOf(artifact);
-  return kind !== null && !hasMacros(artifact);
+  return kind !== null && !hasMacros(artifact) && !READ_HERE.has(artifact.path.split(".").pop()?.toLowerCase() ?? "");
 }
 
 export function isDocumentArtifact(artifact: Pick<ArtifactSummary, "path">): boolean {

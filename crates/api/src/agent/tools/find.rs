@@ -549,7 +549,7 @@ fn extensions_for(term: &str) -> &'static [&'static str] {
     match term.trim_end_matches('s') {
         "markdown" | "md" => &[".md", ".mdx"],
         "word" => &[".doc", ".docx"],
-        "excel" | "spreadsheet" => &[".xls", ".xlsx", ".csv"],
+        "excel" | "spreadsheet" => &[".xls", ".xlsx", ".csv", ".tsv"],
         "powerpoint" | "slide" | "presentation" => &[".ppt", ".pptx"],
         "pdf" => &[".pdf"],
         "image" | "picture" | "screenshot" => &[".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".bmp"],

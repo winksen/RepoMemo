@@ -268,7 +268,7 @@ fn kind_label(artifact: &repomemo_domain::ArtifactSummary) -> String {
             match extension.as_str() {
                 "pdf" => "PDF",
                 "doc" | "docx" | "odt" | "rtf" => "Word",
-                "xls" | "xlsx" | "csv" | "ods" => "Excel",
+                "xls" | "xlsx" | "csv" | "ods" | "tsv" => "Excel",
                 "ppt" | "pptx" | "odp" => "PowerPoint",
                 "one" => "OneNote",
                 "msg" | "eml" => "Email",

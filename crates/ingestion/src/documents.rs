@@ -101,7 +101,7 @@ impl DocumentKind {
 pub fn document_kind(path: &Path) -> Option<DocumentKind> {
     match extension(path)?.as_str() {
         "doc" | "docx" => Some(DocumentKind::Word),
-        "xlsx" | "xlsm" | "xls" => Some(DocumentKind::Excel),
+        "xlsx" | "xlsm" | "xls" | "csv" | "tsv" => Some(DocumentKind::Excel),
         "pptx" | "ppt" => Some(DocumentKind::PowerPoint),
         "pdf" => Some(DocumentKind::Pdf),
         "one" => Some(DocumentKind::OneNote),
@@ -116,7 +116,7 @@ pub fn is_document(path: &Path) -> bool {
 
 pub fn document_extensions() -> &'static [&'static str] {
     &[
-        "doc", "docx", "xlsx", "xlsm", "xls", "pptx", "ppt", "pdf", "one", "eml", "msg",
+        "doc", "docx", "xlsx", "xlsm", "xls", "pptx", "ppt", "pdf", "one", "eml", "msg", "tsv", "csv",
     ]
 }
 
@@ -591,7 +591,35 @@ fn note_cut_workbook(left_out: &mut Vec<String>, sheets: usize) {
 fn read_sheets(path: &Path, bytes: &[u8], left_out: &mut Vec<String>) -> Result<Vec<ParsedSheet>> {
     match extension(path).as_deref() {
         Some("xls") => read_legacy_xls(bytes, left_out),
+        Some("csv" | "tsv") => {
+            let name = path.file_stem().map(|name| name.to_string_lossy().into_owned());
+            let rows = crate::csv::rows(&repomemo_domain::decode_text_lossy(bytes));
+            Ok(vec![plain_sheet(name.unwrap_or_default(), rows, left_out)])
+        }
         _ => read_xlsx(bytes, left_out),
+    }
+}
+
+/// A sheet of plain cells, within the limits of a workbook.
+fn plain_sheet(name: String, mut rows: Vec<Vec<String>>, left_out: &mut Vec<String>) -> ParsedSheet {
+    let width = rows.iter().map(Vec::len).max().unwrap_or(0);
+    let height = rows.len();
+    rows.truncate(MAX_SHEET_ROWS);
+    let mut shortened = 0;
+    for row in &mut rows {
+        row.truncate(MAX_SHEET_COLUMNS);
+        for cell in row {
+            let (text, cut) = truncate_chars(cell.trim(), MAX_CELL_CHARS);
+            shortened += usize::from(cut);
+            *cell = text;
+        }
+    }
+    note_cut_sheet(left_out, &name, height, width, shortened);
+    trim_trailing_empty_rows(&mut rows);
+    ParsedSheet {
+        name,
+        rows,
+        ..ParsedSheet::default()
     }
 }
 
