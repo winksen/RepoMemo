@@ -697,6 +697,25 @@ export function purgeSharedTrashItem(accessToken: string, workspaceId: string, t
   return request<void>(`/v1/workspaces/${workspaceId}/trash/${trashId}`, { method: "DELETE" }, accessToken);
 }
 
+/** What comes first for a search; every pinned result without one, for administrators. */
+export function listSharedSearchPins(accessToken: string, workspaceId: string, query = ""): Promise<import("../../types").SearchPin[]> {
+  return request<import("../../types").SearchPin[]>(`/v1/workspaces/${workspaceId}/search-pins?q=${encodeURIComponent(query)}`, {}, accessToken);
+}
+
+/** Puts a file or a memory card first for a search; administrators only. */
+export function addSharedSearchPin(accessToken: string, workspaceId: string, query: string, target: { artifact_id: string } | { memory_card_id: string }): Promise<void> {
+  return request<void>(`/v1/workspaces/${workspaceId}/search-pins`, { method: "POST", body: JSON.stringify({ query, ...target }) }, accessToken);
+}
+
+export function deleteSharedSearchPin(accessToken: string, workspaceId: string, pinId: string): Promise<void> {
+  return request<void>(`/v1/workspaces/${workspaceId}/search-pins/${pinId}`, { method: "DELETE" }, accessToken);
+}
+
+/** Counts that a pinned result was opened. */
+export function openSharedSearchPin(accessToken: string, workspaceId: string, pinId: string): Promise<void> {
+  return request<void>(`/v1/workspaces/${workspaceId}/search-pins/${pinId}/open`, { method: "POST" }, accessToken);
+}
+
 /** The questions the workspace checks its search with; administrators only, as are the three below. */
 export function listSharedSearchChecks(accessToken: string, workspaceId: string): Promise<import("../../types").SearchCheck[]> {
   return request<import("../../types").SearchCheck[]>(`/v1/workspaces/${workspaceId}/search-checks`, {}, accessToken);

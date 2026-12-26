@@ -104,6 +104,7 @@ mod scheduled;
 mod search_checks;
 mod search_feedback;
 mod search_language;
+mod search_pins;
 mod security;
 mod serve;
 mod setup;

@@ -52,6 +52,18 @@ pub(super) fn routes() -> Router<AppState> {
             "/v1/workspaces/{workspace_id}/search-checks/{check_id}",
             delete(search_checks::delete_search_check),
         )
+        .route(
+            "/v1/workspaces/{workspace_id}/search-pins",
+            get(search_pins::list_search_pins).post(search_pins::add_search_pin),
+        )
+        .route(
+            "/v1/workspaces/{workspace_id}/search-pins/{pin_id}",
+            delete(search_pins::delete_search_pin),
+        )
+        .route(
+            "/v1/workspaces/{workspace_id}/search-pins/{pin_id}/open",
+            post(search_pins::open_search_pin),
+        )
         .route("/v1/workspaces/{workspace_id}/trash", get(trash::list_trash))
         .route(
             "/v1/workspaces/{workspace_id}/trash/{trash_id}",

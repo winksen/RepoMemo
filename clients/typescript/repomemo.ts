@@ -183,6 +183,7 @@ export type MoveTaskRequest = { state_id: string; expected_version?: number | nu
 export type MyWork = { tasks: Array<CollaborationTask>; reviews: Array<MyWorkReview>; mentions: Array<SharedNotification>; overdue_task_count: number; total_count: number };
 export type MyWorkReview = { kind: string; workspace_id: string; workspace_name: string; artifact_id: string; title: string; reason: string; since: string };
 export type NewSearchCheck = { query: string; artifact_id: string };
+export type NewSearchPin = { query: string; artifact_id?: string | null; memory_card_id?: string | null };
 export type NotificationPreference = { kind: string; label: string; channel: string };
 export type OffboardRequest = { transfer_to?: string | null };
 export type OnboardingStep = { id: string; title: string; detail: string; done: boolean };
@@ -280,6 +281,7 @@ export type SearchFeedback = { id: string; kind: string; query: string; artifact
 export type SearchLanguageView = { available: Array<string>; language: string };
 export type SearchMemoryCardsRequest = { query: string };
 export type SearchObstacles = { filters: Array<string>; words: Array<string> };
+export type SearchPin = { id: string; query: string; artifact_id: string | null; memory_card_id: string | null; title: string; opened: number };
 export type SearchResult = { artifact_id: string; chunk_id: string; status: string | null; title: string; path: string; artifact_type: ArtifactType; language: string | null; snippet: string; start_line: number | null; end_line: number | null; score: number; source_name: string; match_kind: string; commit: string | null; last_author: string | null; last_changed_at: string | null; locator: string | null; more_in_file: number; copies: Array<SearchCopy> };
 export type SearchSuggestion = { did_you_mean: string | null };
 export type SearchWorkspaceRequest = { query: string; artifact_types?: Array<ArtifactType>; languages?: Array<string>; source_ids?: Array<string>; limit?: number | null; lifecycle_statuses?: Array<string>; folder_id?: string | null; modified_after?: string | null; modified_before?: string | null; author?: string | null; document_after?: string | null; document_before?: string | null; label_id?: string | null; name?: string | null; has?: string | null; artifact_id?: string | null; exact?: boolean };
@@ -413,6 +415,8 @@ export interface Operations {
   add_project_reference: { input: { project_id: string; body: AddProjectReferenceRequest; idempotency_key?: string; headers?: Record<string, string> }; answer: ProjectReference };
   /** Keeps a question, and answers with all of them. `POST /v1/workspaces/{workspace_id}/search-checks` */
   add_search_check: { input: { workspace_id: string; body: NewSearchCheck; headers?: Record<string, string> }; answer: Array<SearchCheck> };
+  /** Add search pin. `POST /v1/workspaces/{workspace_id}/search-pins` */
+  add_search_pin: { input: { workspace_id: string; body: NewSearchPin; headers?: Record<string, string> }; answer: void };
   /** Add task comment. `POST /v1/tasks/{task_id}/comments` */
   add_task_comment: { input: { task_id: string; body: SaveTaskCommentRequest; idempotency_key?: string; headers?: Record<string, string> }; answer: TaskComment };
   /** Add task dependency. `POST /v1/tasks/{task_id}/dependencies` */
@@ -581,6 +585,8 @@ export interface Operations {
   delete_saved_search: { input: { search_id: string; headers?: Record<string, string> }; answer: void };
   /** Delete search check. `DELETE /v1/workspaces/{workspace_id}/search-checks/{check_id}` */
   delete_search_check: { input: { workspace_id: string; check_id: string; headers?: Record<string, string> }; answer: void };
+  /** Delete search pin. `DELETE /v1/workspaces/{workspace_id}/search-pins/{pin_id}` */
+  delete_search_pin: { input: { workspace_id: string; pin_id: string; headers?: Record<string, string> }; answer: void };
   /** Delete task checklist item. `DELETE /v1/task-checklist/{item_id}` */
   delete_task_checklist_item: { input: { item_id: string; headers?: Record<string, string> }; answer: void };
   /** Delete task comment. `DELETE /v1/task-comments/{comment_id}` */
@@ -777,6 +783,8 @@ export interface Operations {
   list_search_checks: { input: { workspace_id: string; headers?: Record<string, string> }; answer: Array<SearchCheck> };
   /** The requests the caller may see: all of a workspace's for an owner or administrator, their own for anyone else. `GET /v1/workspaces/{workspace_id}/search-feedback` */
   list_search_feedback: { input: { workspace_id: string; status?: string | null; headers?: Record<string, string> }; answer: Array<SearchFeedback> };
+  /** List search pins. `GET /v1/workspaces/{workspace_id}/search-pins` */
+  list_search_pins: { input: { workspace_id: string; q?: string | null; headers?: Record<string, string> }; answer: Array<SearchPin> };
   /** List task checklist. `GET /v1/tasks/{task_id}/checklist` */
   list_task_checklist: { input: { task_id: string; headers?: Record<string, string> }; answer: Array<TaskChecklistItem> };
   /** List task comments. `GET /v1/tasks/{task_id}/comments` */
@@ -839,6 +847,8 @@ export interface Operations {
   offboard_user: { input: { user_id: string; body: OffboardRequest; headers?: Record<string, string> }; answer: unknown };
   /** What offboarding an account involves, before anything is done: what it owns, its open tasks and reviews, and what deactivating ends. `GET /v1/system/users/{user_id}/offboarding` */
   offboarding_preview: { input: { user_id: string; headers?: Record<string, string> }; answer: unknown };
+  /** Counts that a reader opened a pinned result. `POST /v1/workspaces/{workspace_id}/search-pins/{pin_id}/open` */
+  open_search_pin: { input: { workspace_id: string; pin_id: string; headers?: Record<string, string> }; answer: void };
   /** The description of this API (V0.12.157), as `scripts/build-openapi.mjs` wrote it when the server was built. `GET /v1/openapi.json` */
   openapi: { input: { headers?: Record<string, string> }; answer: Response };
   /** The Overview tab of an organization: totals, one row for each workspace of it the caller can open, and its recent activity. `GET /v1/organizations/{organization_id}/overview` */
@@ -1145,6 +1155,7 @@ const ROUTES: { [Name in keyof Operations]: [method: string, path: string, query
   accept_invitation: ["POST", "/v1/invitations/accept", []],
   add_project_reference: ["POST", "/v1/projects/{project_id}/references", []],
   add_search_check: ["POST", "/v1/workspaces/{workspace_id}/search-checks", []],
+  add_search_pin: ["POST", "/v1/workspaces/{workspace_id}/search-pins", []],
   add_task_comment: ["POST", "/v1/tasks/{task_id}/comments", []],
   add_task_dependency: ["POST", "/v1/tasks/{task_id}/dependencies", []],
   add_task_reference: ["POST", "/v1/tasks/{task_id}/references", []],
@@ -1229,6 +1240,7 @@ const ROUTES: { [Name in keyof Operations]: [method: string, path: string, query
   delete_repository_webhook: ["DELETE", "/v1/repositories/{source_id}/webhook", []],
   delete_saved_search: ["DELETE", "/v1/saved-searches/{search_id}", []],
   delete_search_check: ["DELETE", "/v1/workspaces/{workspace_id}/search-checks/{check_id}", []],
+  delete_search_pin: ["DELETE", "/v1/workspaces/{workspace_id}/search-pins/{pin_id}", []],
   delete_task_checklist_item: ["DELETE", "/v1/task-checklist/{item_id}", []],
   delete_task_comment: ["DELETE", "/v1/task-comments/{comment_id}", []],
   delete_task_label: ["DELETE", "/v1/task-labels/{label_id}", []],
@@ -1327,6 +1339,7 @@ const ROUTES: { [Name in keyof Operations]: [method: string, path: string, query
   list_saved_searches: ["GET", "/v1/workspaces/{workspace_id}/saved-searches", []],
   list_search_checks: ["GET", "/v1/workspaces/{workspace_id}/search-checks", []],
   list_search_feedback: ["GET", "/v1/workspaces/{workspace_id}/search-feedback", ["status"]],
+  list_search_pins: ["GET", "/v1/workspaces/{workspace_id}/search-pins", ["q"]],
   list_task_checklist: ["GET", "/v1/tasks/{task_id}/checklist", []],
   list_task_comments: ["GET", "/v1/tasks/{task_id}/comments", ["limit","cursor"]],
   list_task_dependencies: ["GET", "/v1/tasks/{task_id}/dependencies", []],
@@ -1358,6 +1371,7 @@ const ROUTES: { [Name in keyof Operations]: [method: string, path: string, query
   my_work: ["GET", "/v1/profile/work", []],
   offboard_user: ["POST", "/v1/system/users/{user_id}/offboard", []],
   offboarding_preview: ["GET", "/v1/system/users/{user_id}/offboarding", []],
+  open_search_pin: ["POST", "/v1/workspaces/{workspace_id}/search-pins/{pin_id}/open", []],
   openapi: ["GET", "/v1/openapi.json", []],
   organization_overview: ["GET", "/v1/organizations/{organization_id}/overview", []],
   organization_template_versions: ["GET", "/v1/organizations/{organization_id}/templates/{template_id}/versions", []],

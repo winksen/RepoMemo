@@ -1079,6 +1079,19 @@ export interface SearchCheck {
   checked_at: string | null;
 }
 
+/** A file or a memory card that comes first for a search (V0.14.99). */
+export interface SearchPin {
+  id: string;
+  query: string;
+  /** The file, or */
+  artifact_id: string | null;
+  /** the card. */
+  memory_card_id: string | null;
+  title: string;
+  /** How often it was opened from a search. */
+  opened: number;
+}
+
 /**
  * A request that a question or a result be improved (V0.6.25), as the person who asked and the workspace's administrators see
  * it. The query text is kept until `expires_at`, then removed with the request.

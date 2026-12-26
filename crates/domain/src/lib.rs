@@ -1220,6 +1220,20 @@ pub struct SearchCheck {
     pub checked_at: Option<String>,
 }
 
+/// A file or a memory card that comes first for a search (V0.14.99).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SearchPin {
+    pub id: String,
+    pub query: String,
+    /// The file, or
+    pub artifact_id: Option<String>,
+    /// the card.
+    pub memory_card_id: Option<String>,
+    pub title: String,
+    /// How often it was opened from a search.
+    pub opened: i64,
+}
+
 /// A request that a question or a result be improved (V0.6.25), as the person who asked and the workspace's administrators see
 /// it. The query text is kept until `expires_at`, then removed with the request.
 #[derive(Debug, Clone, Serialize, Deserialize)]

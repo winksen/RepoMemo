@@ -322,6 +322,10 @@
 | POST | `/v1/workspaces/{workspace_id}/search-checks` | auth | require_workspace_admin | NewSearchCheck | Vec<SearchCheck> |
 | POST | `/v1/workspaces/{workspace_id}/search-checks/run` | auth | require_workspace_admin | — | Vec<SearchCheck> |
 | DELETE | `/v1/workspaces/{workspace_id}/search-checks/{check_id}` | auth | require_workspace_admin | — | — |
+| GET | `/v1/workspaces/{workspace_id}/search-pins` | auth | require_workspace_admin, require_workspace_read | query: q | Vec<SearchPin> |
+| POST | `/v1/workspaces/{workspace_id}/search-pins` | auth | require_workspace_admin | NewSearchPin | — |
+| DELETE | `/v1/workspaces/{workspace_id}/search-pins/{pin_id}` | auth | require_workspace_admin | — | — |
+| POST | `/v1/workspaces/{workspace_id}/search-pins/{pin_id}/open` | reading | require_workspace_read | — | — |
 | GET | `/v1/workspaces/{workspace_id}/search-feedback` | auth | require_workspace_read | — (`?status=`) | Vec<SearchFeedback> |
 | POST | `/v1/workspaces/{workspace_id}/search-feedback` | auth | require_workspace_read | SubmitFeedback | SearchFeedback |
 | POST | `/v1/workspaces/{workspace_id}/search-feedback/{feedback_id}/resolve` | auth | require_workspace_admin | ResolveFeedback | SearchFeedback |

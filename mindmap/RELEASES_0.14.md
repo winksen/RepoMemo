@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.14 (search and indexing)
 
-> **Current:** `V0.14.98` (2026-12-26) · **Next:** the first 🔜 row below
+> **Current:** `V0.14.99` (2026-12-26) · **Next:** the first 🔜 row below
 
 > **Theme:** Everything people put in is read, found by the words, meaning and names they use, and judged by a benchmark · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -124,7 +124,7 @@
 | **V0.14.96** | 🧪 2026-12-26 | EG. Ranking | 🔧 | Copies folded in results | Show one of near-identical files or passages, with a count of the others the person may read | Five copies of a policy show once, the verified one first, and a licence header appears once |
 | **V0.14.97** | 🧪 2026-12-26 | EG. Ranking | ✨ | Rerank with a local model | Reorder the top 50 with a small cross-encoder when one is set | The paraphrase group gains within a recorded time budget |
 | **V0.14.98** | 🧪 2026-12-26 | EG. Ranking | 🔧 | Ranking profile measured | Run the benchmark with each template's ranking | No template makes a group worse than General |
-| **V0.14.99** | 🔜 | EG. Ranking | ✨ | Pinned results | Let administrators pin a file or card to a query | The pinned answer shows first, labelled, and its use is counted |
+| **V0.14.99** | 🧪 2026-12-26 | EG. Ranking | ✨ | Pinned results | Let administrators pin a file or card to a query | The pinned answer shows first, labelled, and its use is counted |
 | **V0.14.100** | 🔜 | EG. Ranking | ✨ | Why these results | Show how the query was read (words, phrases, filters and what was added) and the signals that placed each result | An administrator can explain a surprising order |
 | **V0.14.101** | 🔜 | EH. Vectors at size | 🔧 | Vectors kept on disk | Map the vector file instead of rebuilding it at each start, and answer by keywords until it is ready | A restart is ready for meaning search in seconds, and the first search is never slow |
 | **V0.14.102** | 🔜 | EH. Vectors at size | ✨ | Approximate search for large workspaces | Add a graph index above a size, with exact rescoring | A million passages answer in under 100 ms with recall above 0.95 |

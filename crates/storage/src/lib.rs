@@ -100,6 +100,7 @@ mod search_checks;
 mod search_context;
 mod search_feedback;
 mod search_names;
+mod search_pins;
 mod secrets;
 mod service_accounts;
 mod setup;

@@ -87,6 +87,12 @@ class RepoMemo:
         """
         return self._call("POST", f"/v1/workspaces/{_part(workspace_id)}/search-checks", {}, body, headers)[0]
 
+    def add_search_pin(self, workspace_id, body, *, headers=None):
+        """Add search pin. POST /v1/workspaces/{workspace_id}/search-pins
+        body: query, artifact_id?, memory_card_id?
+        """
+        return self._call("POST", f"/v1/workspaces/{_part(workspace_id)}/search-pins", {}, body, headers)[0]
+
     def add_task_comment(self, task_id, body, *, idempotency_key=None, headers=None):
         """Add task comment. POST /v1/tasks/{task_id}/comments
         body: body
@@ -514,6 +520,10 @@ class RepoMemo:
     def delete_search_check(self, workspace_id, check_id, *, headers=None):
         """Delete search check. DELETE /v1/workspaces/{workspace_id}/search-checks/{check_id}"""
         return self._call("DELETE", f"/v1/workspaces/{_part(workspace_id)}/search-checks/{_part(check_id)}", {}, None, headers)[0]
+
+    def delete_search_pin(self, workspace_id, pin_id, *, headers=None):
+        """Delete search pin. DELETE /v1/workspaces/{workspace_id}/search-pins/{pin_id}"""
+        return self._call("DELETE", f"/v1/workspaces/{_part(workspace_id)}/search-pins/{_part(pin_id)}", {}, None, headers)[0]
 
     def delete_task_checklist_item(self, item_id, *, headers=None):
         """Delete task checklist item. DELETE /v1/task-checklist/{item_id}"""
@@ -974,6 +984,10 @@ class RepoMemo:
         """The requests the caller may see: all of a workspace's for an owner or administrator, their own for anyone else. GET /v1/workspaces/{workspace_id}/search-feedback"""
         return self._call("GET", f"/v1/workspaces/{_part(workspace_id)}/search-feedback", {"status": status}, None, headers)[0]
 
+    def list_search_pins(self, workspace_id, *, q=None, headers=None):
+        """List search pins. GET /v1/workspaces/{workspace_id}/search-pins"""
+        return self._call("GET", f"/v1/workspaces/{_part(workspace_id)}/search-pins", {"q": q}, None, headers)[0]
+
     def list_task_checklist(self, task_id, *, headers=None):
         """List task checklist. GET /v1/tasks/{task_id}/checklist"""
         return self._call("GET", f"/v1/tasks/{_part(task_id)}/checklist", {}, None, headers)[0]
@@ -1131,6 +1145,10 @@ class RepoMemo:
     def offboarding_preview(self, user_id, *, headers=None):
         """What offboarding an account involves, before anything is done: what it owns, its open tasks and reviews, and what deactivating ends. GET /v1/system/users/{user_id}/offboarding"""
         return self._call("GET", f"/v1/system/users/{_part(user_id)}/offboarding", {}, None, headers)[0]
+
+    def open_search_pin(self, workspace_id, pin_id, *, headers=None):
+        """Counts that a reader opened a pinned result. POST /v1/workspaces/{workspace_id}/search-pins/{pin_id}/open"""
+        return self._call("POST", f"/v1/workspaces/{_part(workspace_id)}/search-pins/{_part(pin_id)}/open", {}, None, headers)[0]
 
     def openapi(self, *, headers=None):
         """The description of this API (V0.12.157), as `scripts/build-openapi.mjs` wrote it when the server was built. GET /v1/openapi.json

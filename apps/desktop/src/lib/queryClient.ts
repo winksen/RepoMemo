@@ -69,6 +69,7 @@ export const workspaceKeys = {
   guests: (workspaceId: string) => ["workspace", workspaceId, "settings", "guests"] as const,
   trash: (workspaceId: string) => ["workspace", workspaceId, "settings", "trash"] as const,
   routines: (workspaceId: string) => ["workspace", workspaceId, "settings", "routines"] as const,
+  searchPins: (workspaceId: string) => ["workspace", workspaceId, "settings", "search-pins"] as const,
   searchChecks: (workspaceId: string) => ["workspace", workspaceId, "settings", "search-checks"] as const,
   searchFeedback: (workspaceId: string) => ["workspace", workspaceId, "settings", "search-feedback"] as const,
   searchFeedbackTargets: (workspaceId: string) => ["workspace", workspaceId, "settings", "search-feedback", "targets"] as const,

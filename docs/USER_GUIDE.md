@@ -360,6 +360,8 @@ Filters can be typed in the search box: `type:code`, `lang:rust`, `in:"Release n
 
 More filters to type: `by:` for the author or the last commit, `label:`, `is:verified` for the state, `after:2025-03-01`, `before:`, `name:` for part of a title or path, and `has:comments`, `has:tasks` or `has:cards`.
 
+Administrators can pin a file or a memory card to a search: **Pin for this search** under a result puts it first, under **Pinned**, for everyone who searches those words. The page lists the pinned results with how often each was opened.
+
 When one document links to another (a Markdown link, a `[[wiki]]` link or a RepoMemo address), the linked file's page lists it under **Linked from**. **Health** reports links that lead nowhere: to a file that is not there, or to one marked outdated or superseded.
 
 ### When CAIRN's brief may be out of date

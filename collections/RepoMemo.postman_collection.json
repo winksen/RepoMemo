@@ -197,6 +197,12 @@
       "description": "Value of the {organization_id} path parameter."
     },
     {
+      "key": "pinId",
+      "value": "",
+      "type": "string",
+      "description": "Value of the {pin_id} path parameter."
+    },
+    {
       "key": "projectId",
       "value": "",
       "type": "string",
@@ -7198,6 +7204,108 @@
                   ]
                 },
                 "description": "Authentication: auth.\n\nGuards: require_workspace_admin."
+              }
+            }
+          ]
+        },
+        {
+          "name": "Search pins",
+          "item": [
+            {
+              "name": "GET /workspaces/{workspace_id}/search-pins",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/workspaces/{{workspaceId}}/search-pins",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "workspaces",
+                    "{{workspaceId}}",
+                    "search-pins"
+                  ]
+                },
+                "description": "Authentication: auth.\n\nGuards: require_workspace_admin, require_workspace_read.\n\nResponse: Vec<SearchPin>."
+              }
+            },
+            {
+              "name": "POST /workspaces/{workspace_id}/search-pins",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/workspaces/{{workspaceId}}/search-pins",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "workspaces",
+                    "{{workspaceId}}",
+                    "search-pins"
+                  ]
+                },
+                "description": "Authentication: auth.\n\nGuards: require_workspace_admin.\n\nBody: NewSearchPin. Required fields are filled with placeholders; optional ones are left out.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"query\": \"search words\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "DELETE /workspaces/{workspace_id}/search-pins/{pin_id}",
+              "request": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/workspaces/{{workspaceId}}/search-pins/{{pinId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "workspaces",
+                    "{{workspaceId}}",
+                    "search-pins",
+                    "{{pinId}}"
+                  ]
+                },
+                "description": "Authentication: auth.\n\nGuards: require_workspace_admin."
+              }
+            },
+            {
+              "name": "POST /workspaces/{workspace_id}/search-pins/{pin_id}/open",
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/workspaces/{{workspaceId}}/search-pins/{{pinId}}/open",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "workspaces",
+                    "{{workspaceId}}",
+                    "search-pins",
+                    "{{pinId}}",
+                    "open"
+                  ]
+                },
+                "description": "Authentication: reading.\n\nGuards: require_workspace_read."
               }
             }
           ]
