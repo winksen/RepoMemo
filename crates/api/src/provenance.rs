@@ -39,21 +39,16 @@ pub(crate) fn kind_label(path: &str) -> String {
 
 /// The text of a passage, whole unless it is longer than [`WHOLE_PASSAGE_CHARS`].
 pub(crate) fn whole_passage(text: &str) -> String {
-    cut_passage(text, WHOLE_PASSAGE_CHARS)
-}
-
-/// The text of a passage with its lines, its indentation and its table rows, cut at `limit` characters.
-pub(crate) fn cut_passage(text: &str, limit: usize) -> String {
     let text = without_blank_ends(text);
-    if text.chars().count() <= limit {
+    if text.chars().count() <= WHOLE_PASSAGE_CHARS {
         return text.to_owned();
     }
-    let cut = text.chars().take(limit - 1).collect::<String>();
+    let cut = text.chars().take(WHOLE_PASSAGE_CHARS - 1).collect::<String>();
     format!("{}…", cut.trim_end())
 }
 
 /// Without the empty lines before and after; the first line keeps its indentation.
-fn without_blank_ends(text: &str) -> &str {
+pub(crate) fn without_blank_ends(text: &str) -> &str {
     let text = text.trim_end();
     let words_at = text.len() - text.trim_start().len();
     let line_at = text[..words_at].rfind('\n').map_or(0, |at| at + 1);

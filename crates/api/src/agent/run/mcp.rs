@@ -56,15 +56,7 @@ impl RepoMemoCore {
                 )
                 .await?
             }
-            "read_file" => {
-                self.tool_read_file(
-                    &mut ledger,
-                    &arg_text(arguments, "file"),
-                    arg_number(arguments, "from_chunk", 0),
-                    arg_number(arguments, "chunks", 3),
-                )
-                .await?
-            }
+            "read_file" => self.tool_read_file(&mut ledger, arguments).await?,
             "list_files" => {
                 self.tool_list_files(
                     &mut ledger,

@@ -153,6 +153,7 @@ pub(crate) fn loop_tools(can_write: bool, offer_decisions: bool, playbooks: bool
                 "properties": {
                     "file": { "type": "string" },
                     "from_chunk": { "type": "integer", "description": "Where to start, from 0" },
+                    "from_char": { "type": "integer", "description": "Where to go on inside a chunk longer than a page, as the last page said" },
                     "chunks": { "type": "integer", "description": format!("At most {READ_FILE_CHUNKS_MAX}") }
                 },
                 "required": ["file"]

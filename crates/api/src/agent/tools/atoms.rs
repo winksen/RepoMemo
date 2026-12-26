@@ -3,10 +3,10 @@
 //! the whole run. Nothing here changes anything, and everything is limited to the one workspace of the run by the storage
 //! calls themselves: another workspace's files, and files of a quarantined connector, are never returned.
 
-use crate::agent::run::{arg_list, arg_text};
+use crate::agent::run::{arg_list, arg_number, arg_text};
 use crate::agent::tools::find::CLOSEST_SHOWN;
 use crate::agent::*;
-use crate::provenance::{cut_passage, kind_label, whole_passage, Origin};
+use crate::provenance::{kind_label, whole_passage, without_blank_ends, Origin};
 
 /// The most connections or definitions a tool lists.
 const RELATED_MAX: usize = 30;
@@ -713,14 +713,17 @@ impl RepoMemoCore {
         }
     }
 
-    /// A file's text a few chunks at a time, each chunk with a handle, and where the next page starts.
+    /// A file's text a few chunks at a time, each chunk with a handle, and where the next page starts: at a chunk, or inside one that is
+    /// longer than a page.
     pub(in crate::agent) async fn tool_read_file(
         &self,
         ledger: &mut EvidenceLedger,
-        file: &str,
-        from_chunk: usize,
-        chunks: usize,
+        arguments: &Value,
     ) -> Result<ToolOutput> {
+        let file = &arg_text(arguments, "file");
+        let from_chunk = arg_number(arguments, "from_chunk", 0);
+        let mut from_char = arg_number(arguments, "from_char", 0);
+        let chunks = arg_number(arguments, "chunks", 3);
         let summary = match self.tool_file(ledger, file).await? {
             Ok(summary) => summary,
             Err(problem) => return Ok(ToolOutput::text(problem)),
@@ -752,6 +755,8 @@ impl RepoMemoCore {
         let mut room = TOOL_OUTPUT_CHARS - 400;
         let mut lines = Vec::new();
         let mut handles = Vec::new();
+        // Where a passage longer than the page was left.
+        let mut inside = None;
         for chunk in all.iter().skip(from_chunk).take(chunks) {
             let heading = chunk
                 .heading_path
@@ -759,10 +764,19 @@ impl RepoMemoCore {
                 .filter(|heading| !heading.is_empty())
                 .map(|heading| format!(" {heading}:"))
                 .unwrap_or_default();
-            let text = cut_passage(&chunk.text, 1_800);
+            let whole = without_blank_ends(&chunk.text);
+            let rest: String = whole.chars().skip(from_char).collect();
+            // Only a passage that is alone on its page is cut, at the end of a line when there is one.
+            let shown = if lines.is_empty() && rest.chars().count() > room {
+                let cut: String = rest.chars().take(room).collect();
+                let line_end = cut.rfind('\n').filter(|at| *at > cut.len() / 2);
+                line_end.map_or(cut.clone(), |at| cut[..=at].to_owned())
+            } else {
+                rest.clone()
+            };
             let text = match source {
-                Some(label) => quote_untrusted(label, &text),
-                None => text,
+                Some(label) => quote_untrusted(label, &shown),
+                None => shown.clone(),
             };
             // The page ends at the last passage that fits; the next one starts there.
             let size = heading.chars().count() + text.chars().count() + 10;
@@ -784,8 +798,13 @@ impl RepoMemoCore {
             }
             lines.push(format!("[{handle}]{heading}\n{text}"));
             handles.push(handle);
+            if shown.len() < rest.len() {
+                inside = Some(from_char + shown.chars().count());
+                break;
+            }
+            from_char = 0;
         }
-        let next = from_chunk + lines.len();
+        let shown_to = from_chunk + lines.len() - 1;
         lines.insert(
             0,
             format!(
@@ -793,11 +812,18 @@ impl RepoMemoCore {
                 summary.title,
                 summary.path,
                 state_note(state),
-                next - 1
+                shown_to
             ),
         );
-        if next < total {
-            lines.push(format!("(More: call read_file again with from_chunk={next}.)"));
+        if let Some(at) = inside {
+            lines.push(format!(
+                "(More: this chunk goes on; call read_file again with from_chunk={shown_to} and from_char={at}.)"
+            ));
+        } else if shown_to + 1 < total {
+            lines.push(format!(
+                "(More: call read_file again with from_chunk={}.)",
+                shown_to + 1
+            ));
         }
         Ok(ToolOutput {
             for_model: lines.join("\n"),
@@ -1545,7 +1571,13 @@ mod tests {
         let (core, data_dir) = core("misses").await;
         let empty = core.create_workspace("Empty".to_owned()).await.unwrap();
         let mut ledger = EvidenceLedger::new(&empty.id);
-        let nothing = core.tool_read_file(&mut ledger, "retry-polcy.md", 0, 1).await.unwrap();
+        let nothing = core
+            .tool_read_file(
+                &mut ledger,
+                &json!({ "file": "retry-polcy.md", "from_chunk": 0, "chunks": 1 }),
+            )
+            .await
+            .unwrap();
         assert_eq!(nothing.for_model, "This workspace has no files yet.");
 
         let workspace = core.create_workspace("Misses".to_owned()).await.unwrap();
@@ -1568,7 +1600,13 @@ How to deploy.",
         )
         .await;
         let mut ledger = EvidenceLedger::new(&workspace.id);
-        let missed = core.tool_read_file(&mut ledger, "retry-polcy.md", 0, 1).await.unwrap();
+        let missed = core
+            .tool_read_file(
+                &mut ledger,
+                &json!({ "file": "retry-polcy.md", "from_chunk": 0, "chunks": 1 }),
+            )
+            .await
+            .unwrap();
         assert!(
             missed.for_model.contains("No file in this workspace is named like"),
             "{}",
@@ -1582,7 +1620,10 @@ How to deploy.",
         assert!(!missed.for_model.contains("deploy-guide.md"), "{}", missed.for_model);
         assert!(missed.for_model.contains("query_files") && missed.for_model.contains("search_evidence"));
         // The handle it was given reads the file at once.
-        let read = core.tool_read_file(&mut ledger, "E1", 0, 1).await.unwrap();
+        let read = core
+            .tool_read_file(&mut ledger, &json!({ "file": "E1", "from_chunk": 0, "chunks": 1 }))
+            .await
+            .unwrap();
         assert!(read.for_model.contains("twice as long"), "{}", read.for_model);
         // Facts about a missing file point the same way; a name nothing is close to says what to try.
         let facts = core.tool_file_facts(&mut ledger, "retry-polcy").await.unwrap();
@@ -1803,12 +1844,27 @@ The retries here are private to another workspace.",
         assert_eq!(again.handles[0], first, "the same passage keeps its handle");
 
         // A file is read by name or by a handle it was shown with, and never from another workspace.
-        let read = core.tool_read_file(&mut ledger, "retry-policy.md", 0, 3).await.unwrap();
+        let read = core
+            .tool_read_file(
+                &mut ledger,
+                &json!({ "file": "retry-policy.md", "from_chunk": 0, "chunks": 3 }),
+            )
+            .await
+            .unwrap();
         assert!(read.for_model.contains("twice as long"), "{}", read.for_model);
         assert!(read.for_model.chars().count() <= TOOL_OUTPUT_CHARS + 20);
-        let by_handle = core.tool_read_file(&mut ledger, &first, 0, 1).await.unwrap();
+        let by_handle = core
+            .tool_read_file(&mut ledger, &json!({ "file": first, "from_chunk": 0, "chunks": 1 }))
+            .await
+            .unwrap();
         assert!(by_handle.for_model.contains("retry-policy.md"));
-        let outside = core.tool_read_file(&mut ledger, "secret.md", 0, 1).await.unwrap();
+        let outside = core
+            .tool_read_file(
+                &mut ledger,
+                &json!({ "file": "secret.md", "from_chunk": 0, "chunks": 1 }),
+            )
+            .await
+            .unwrap();
         assert!(
             outside.for_model.contains("No file in this workspace"),
             "{}",
@@ -1851,11 +1907,12 @@ The retries here are private to another workspace.",
         note(&core, &workspace.id, "sites.md", &format!("# Sites\n\n{table}\n")).await;
         let mut ledger = EvidenceLedger::new(&workspace.id);
         for (file, expected) in [("invoice.py", code), ("sites.md", table)] {
-            let read = core.tool_read_file(&mut ledger, file, 0, 6).await.unwrap();
+            let read = core
+                .tool_read_file(&mut ledger, &json!({ "file": file, "from_chunk": 0, "chunks": 6 }))
+                .await
+                .unwrap();
             assert!(read.for_model.contains(expected), "{}", read.for_model);
         }
-        assert_eq!(cut_passage("\n\n  a\n    b\n\n", 99), "  a\n    b");
-        assert_eq!(cut_passage("ab\ncdef", 5), "ab\nc…");
         let _ = std::fs::remove_dir_all(data_dir);
     }
 
@@ -1872,7 +1929,10 @@ The retries here are private to another workspace.",
         let (mut from, mut read, mut handles) = (0, String::new(), Vec::new());
         loop {
             let page = core
-                .tool_read_file(&mut ledger, "long.md", from, READ_FILE_CHUNKS_MAX)
+                .tool_read_file(
+                    &mut ledger,
+                    &json!({ "file": "long.md", "from_chunk": from, "chunks": READ_FILE_CHUNKS_MAX }),
+                )
                 .await
                 .unwrap();
             assert!(page.for_model.chars().count() <= TOOL_OUTPUT_CHARS);
@@ -1896,6 +1956,63 @@ The retries here are private to another workspace.",
         handles.sort();
         handles.dedup();
         assert_eq!(handles.len(), all);
+        let _ = std::fs::remove_dir_all(data_dir);
+    }
+
+    /// V0.14.11: a passage that fits is not cut, and one longer than a page is read to its last line, over as many pages as it takes.
+    #[tokio::test]
+    async fn a_long_passage_is_read_to_its_end() {
+        let (core, data_dir) = core("long-passage").await;
+        let workspace = core.create_workspace("Long".to_owned()).await.unwrap();
+        let file = note(&core, &workspace.id, "rates.md", "short").await;
+        let rows =
+            |count: usize| -> String { (0..count).map(|row| format!("    rate({row}, \"région\")\n")).collect() };
+        let texts = [rows(140), rows(600), "the end".to_owned()];
+        let passages = texts.iter().enumerate().map(|(at, text)| repomemo_domain::Chunk {
+            id: format!("rates-{at}"),
+            artifact_id: file.id.clone(),
+            workspace_id: workspace.id.clone(),
+            chunk_index: at as i64,
+            text: text.clone(),
+            token_count: None,
+            start_line: None,
+            end_line: None,
+            heading_path: None,
+            content_hash: String::new(),
+            embedding_status: "not_configured".to_owned(),
+            metadata: json!({}),
+        });
+        let storage = core.storage();
+        storage
+            .replace_artifact_index(&file.id, passages.collect(), Vec::new(), 0)
+            .await
+            .unwrap();
+        let mut ledger = EvidenceLedger::new(&workspace.id);
+        let first = core
+            .tool_read_file(&mut ledger, &json!({ "file": "rates.md" }))
+            .await
+            .unwrap();
+        assert!(
+            first.for_model.contains(texts[0].trim_end()),
+            "a passage that fits is whole"
+        );
+
+        let (mut read, mut place, mut pages) = (String::new(), json!({ "file": "rates.md", "from_chunk": 1 }), 0);
+        loop {
+            let page = core.tool_read_file(&mut ledger, &place).await.unwrap().for_model;
+            assert!(page.chars().count() <= TOOL_OUTPUT_CHARS);
+            pages += 1;
+            read.push_str(page.split_once("]\n").unwrap().1);
+            let Some(more) = read.find("\n(More: this chunk goes on") else {
+                break;
+            };
+            let from = read[more..].split("from_char=").nth(1).unwrap().trim_end_matches(".)");
+            place["from_char"] = from.parse::<usize>().unwrap().into();
+            read.truncate(more);
+        }
+        assert!(pages > 2, "{pages}");
+        assert!(read.starts_with(texts[1].trim_end()), "{read}");
+        assert!(read.contains("the end"));
         let _ = std::fs::remove_dir_all(data_dir);
     }
 

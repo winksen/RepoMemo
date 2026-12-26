@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.11 (2026-12-26)
+
+Long passages read whole
+
+### Fixed
+- A passage was cut at 1,800 characters when read, half of a long function. It is read whole now, and one longer than a page goes on in the next with `from_char`.
+
+### Checks
+- Clippy passes on the crates that changed, and the tests of `repomemo-api` ran with the new ones: nothing fails that did not fail before 0.14.9. Ten of them did, for expectations older than 0.14.
+- **Not run**: the tests of the server and AI crates and of the web client; no model was asked.
+
 ## V0.14.10 (2026-12-26)
 
 No passage skipped between pages

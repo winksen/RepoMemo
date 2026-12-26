@@ -138,7 +138,7 @@ pub(in crate::agent) fn arg_text(arguments: &Value, key: &str) -> String {
         .to_owned()
 }
 
-fn arg_number(arguments: &Value, key: &str, default: usize) -> usize {
+pub(in crate::agent) fn arg_number(arguments: &Value, key: &str, default: usize) -> usize {
     arguments
         .get(key)
         .and_then(|value| {
@@ -414,15 +414,7 @@ impl RepoMemoCore {
                 )
                 .await
             }
-            "read_file" => {
-                self.tool_read_file(
-                    ledger,
-                    &arg_text(arguments, "file"),
-                    arg_number(arguments, "from_chunk", 0),
-                    arg_number(arguments, "chunks", 3),
-                )
-                .await
-            }
+            "read_file" => self.tool_read_file(ledger, arguments).await,
             "list_files" => {
                 self.tool_list_files(
                     ledger,
