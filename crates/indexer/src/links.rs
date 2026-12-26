@@ -58,6 +58,121 @@ pub fn extract_links(path: &str, text: &str) -> Vec<DocumentLink> {
     found
 }
 
+/// The files a source file or a notebook may import (V0.14.71): every place an import can mean, since only the workspace knows
+/// which of them is there.
+pub fn import_links(path: &str, language: &str, text: &str) -> Vec<DocumentLink> {
+    let path = path.replace('\\', "/");
+    let (folder, name) = path.rsplit_once('/').unwrap_or(("", &path));
+    let mut found: Vec<String> = Vec::new();
+    for line in text.lines().map(str::trim) {
+        let quoted = || line.split(['"', '\'', '`']).nth_back(1);
+        let places: Vec<String> = match language {
+            "TypeScript" | "JavaScript" | "Vue" | "Svelte" | "Astro" => {
+                let imports = ["import ", "export ", "} from "]
+                    .iter()
+                    .any(|start| line.starts_with(start));
+                let address = (imports || line.contains("require(") || line.contains("import("))
+                    .then(quoted)
+                    .flatten();
+                let Some(address) = address.filter(|address| address.starts_with('.')) else {
+                    continue;
+                };
+                let ends = ["", ".ts", ".tsx", ".js", ".jsx", "/index.ts", "/index.tsx", "/index.js"];
+                ends.iter().map(|end| format!("{folder}/{address}{end}")).collect()
+            }
+            "Python" | "Notebook" => {
+                let mut words = line.split_whitespace();
+                let (first, module) = (words.next().unwrap_or_default(), words.next().unwrap_or_default());
+                if !matches!(first, "import" | "from") || module.is_empty() {
+                    continue;
+                }
+                let up = module.chars().take_while(|letter| *letter == '.').count();
+                let inside = module[up..].trim_end_matches(',').replace('.', "/");
+                let from = format!("{folder}{}", "/..".repeat(up.saturating_sub(1)));
+                let named = line.split_once(" import ").map_or("", |(_, names)| names);
+                let named = named.split(',').filter_map(|name| name.split_whitespace().next());
+                let modules = std::iter::once(inside.clone())
+                    .chain(named.map(|name| format!("{inside}/{}", name.trim_matches(['(', ')']))));
+                let roots = if up > 0 {
+                    vec![from]
+                } else {
+                    vec![from, String::new(), "src".to_owned()]
+                };
+                let at = |module: String| {
+                    roots
+                        .iter()
+                        .flat_map(|root| [format!("{root}/{module}.py"), format!("{root}/{module}/__init__.py")])
+                        .collect::<Vec<_>>()
+                };
+                modules.flat_map(at).collect()
+            }
+            "Rust" => {
+                let Some((before, module)) = line.trim_end_matches(';').rsplit_once("mod ") else {
+                    continue;
+                };
+                if !line.ends_with(';') || !(before.is_empty() || before.starts_with("pub")) {
+                    continue;
+                }
+                let stem = name.trim_end_matches(".rs");
+                let own = if ["lib", "main", "mod"].contains(&stem) {
+                    String::new()
+                } else {
+                    format!("/{stem}")
+                };
+                [
+                    format!("{folder}{own}/{module}.rs"),
+                    format!("{folder}{own}/{module}/mod.rs"),
+                ]
+                .into()
+            }
+            "C" | "C++" => {
+                let Some(header) = line.starts_with("#include \"").then(quoted).flatten() else {
+                    continue;
+                };
+                [
+                    format!("{folder}/{header}"),
+                    format!("{folder}/include/{header}"),
+                    format!("include/{header}"),
+                ]
+                .into()
+            }
+            "Shell" | "PowerShell" => {
+                let mut words = line.split_whitespace();
+                let (Some("source" | "."), Some(script)) = (words.next(), words.next()) else {
+                    continue;
+                };
+                vec![format!(
+                    "{folder}/{}",
+                    script.trim_matches(['"', '\'']).replace('\\', "/")
+                )]
+            }
+            _ => return Vec::new(),
+        };
+        for place in places.iter().filter_map(|place| resolved(place)) {
+            if place != path.to_lowercase() && !found.contains(&place) && found.len() < 4 * MAX_LINKS {
+                found.push(place);
+            }
+        }
+    }
+    let link = |target| DocumentLink { kind: "import", target };
+    found.into_iter().map(link).collect()
+}
+
+/// A path without its `.` and `..`, in lower case; nothing when it leaves the workspace.
+fn resolved(path: &str) -> Option<String> {
+    let mut parts: Vec<&str> = Vec::new();
+    for part in path.split('/') {
+        match part {
+            "" | "." => {}
+            ".." => {
+                parts.pop()?;
+            }
+            part => parts.push(part),
+        }
+    }
+    (!parts.is_empty()).then(|| parts.join("/").to_lowercase())
+}
+
 /// What a Markdown link's address points at, if it points at a file.
 fn link_to(folder: &str, address: &str) -> Option<DocumentLink> {
     if let Some((before, id)) = address.split_once("/artifacts/") {

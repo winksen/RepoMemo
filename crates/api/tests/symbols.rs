@@ -323,3 +323,59 @@ async fn code_comes_before_its_tests_and_generated_code_last() {
     core.storage().close().await;
     let _ = std::fs::remove_dir_all(directory);
 }
+
+#[tokio::test]
+async fn imports_link_files() {
+    let directory = std::env::temp_dir().join(format!("repomemo-imports-{}", std::process::id()));
+    let core = RepoMemoCore::boot(directory.clone()).await.unwrap();
+    let workspace = core.create_workspace("Code".to_owned()).await.unwrap().id;
+    let cell = serde_json::json!({ "cell_type": "code", "source": "import numpy as np\nfrom port import crane", "outputs": [] });
+    let notebook = serde_json::json!({ "cells": [cell], "metadata": {}, "nbformat": 4 }).to_string();
+    let files = [
+        (
+            "quay.ts",
+            "import { lift } from \"./crane\";\nimport x from \"react\";\n",
+        ),
+        ("crane.ts", "export function lift() {}\n"),
+        ("port.py", "import os\nfrom .winch import pull\n"),
+        ("winch.py", "def pull(): pass\n"),
+        ("lib.rs", "pub mod hoist;\nmod inline { }\n"),
+        ("hoist.rs", "fn up() {}\n"),
+        ("main.cpp", "#include <vector>\n#include \"crane.h\"\n"),
+        ("crane.h", "int lift();\n"),
+        ("run.sh", "source ./env.sh\n"),
+        ("env.sh", "A=1\n"),
+        ("study.ipynb", notebook.as_str()),
+    ];
+    let mut ids = std::collections::HashMap::new();
+    for (name, text) in files {
+        let file = core.import_upload(workspace.clone(), name.to_owned(), text.into(), None);
+        let id = file.await.unwrap().id;
+        core.index_artifact(id.clone()).await.unwrap();
+        ids.insert(name, id);
+    }
+    let pairs = [
+        ("quay.ts", "crane.ts"),
+        ("port.py", "winch.py"),
+        ("lib.rs", "hoist.rs"),
+        ("main.cpp", "crane.h"),
+        ("run.sh", "env.sh"),
+        ("study.ipynb", "port.py"),
+    ];
+    for (from, to) in pairs {
+        let used = core.artifact_mentions(&ids[from]).await.unwrap().mentions;
+        assert_eq!(
+            used.iter().map(|file| file.title.as_str()).collect::<Vec<_>>(),
+            [to],
+            "{from}"
+        );
+        let by = core.artifact_mentions(&ids[to]).await.unwrap().mentioned_in;
+        assert_eq!(
+            by.iter().map(|file| file.title.as_str()).collect::<Vec<_>>(),
+            [from],
+            "{to}"
+        );
+    }
+    core.storage().close().await;
+    let _ = std::fs::remove_dir_all(directory);
+}

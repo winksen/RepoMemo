@@ -5,7 +5,7 @@ use super::*;
 /// Whether the link in `artifact_links` points at the file in `target`: by its id, its path, or its name with or without
 /// `.md`.
 const LINK_MATCHES: &str = "((artifact_links.kind = 'id' AND artifact_links.target = target.id) \
-     OR (artifact_links.kind = 'path' AND artifact_links.target = lower(target.path)) \
+     OR (artifact_links.kind IN ('path', 'import') AND artifact_links.target = lower(target.path)) \
      OR (artifact_links.kind = 'name' AND artifact_links.target IN (lower(target.title), \
          replace(lower(target.title), '.md', ''))))";
 
@@ -51,29 +51,49 @@ impl StorageEngine {
             .await?)
     }
 
-    /// The documents that link to a file, the most recently changed first.
+    /// The documents that link to a file and the code that imports it, the most recently changed first.
     pub async fn artifact_backlinks(&self, artifact_id: &str) -> Result<Vec<MentionRow>> {
+        self.links_of(
+            artifact_id,
+            "artifacts.id = artifact_links.from_artifact_id",
+            "target.id = ?1",
+        )
+        .await
+    }
+
+    /// The files a source file imports (V0.14.71).
+    pub async fn artifact_imports(&self, artifact_id: &str) -> Result<Vec<MentionRow>> {
+        self.links_of(
+            artifact_id,
+            "artifacts.id = target.id",
+            "artifact_links.from_artifact_id = ?1 AND artifact_links.kind = 'import'",
+        )
+        .await
+    }
+
+    async fn links_of(&self, artifact_id: &str, shown: &str, wanted: &str) -> Result<Vec<MentionRow>> {
         let rows = self
             .db
             .read(format!(
-                "SELECT DISTINCT artifacts.id, artifacts.title, artifacts.type, artifacts.path, artifacts.updated_at \
+                "SELECT DISTINCT artifacts.id, artifacts.title, artifacts.type, artifacts.path, artifacts.updated_at, \
+             CASE WHEN artifact_links.kind = 'import' THEN 'import' ELSE 'link' END \
              FROM artifacts AS target \
              JOIN artifact_links ON artifact_links.workspace_id = target.workspace_id AND {LINK_MATCHES} \
-             JOIN artifacts ON artifacts.id = artifact_links.from_artifact_id \
-             WHERE target.id = ?1 AND artifacts.id <> target.id \
+             JOIN artifacts ON {shown} \
+             WHERE {wanted} AND artifact_links.from_artifact_id <> target.id \
              ORDER BY artifacts.updated_at DESC, artifacts.id LIMIT 200"
             ))
             .bind(artifact_id)
-            .fetch_all_as::<(String, String, String, String, String)>()
+            .fetch_all_as::<(String, String, String, String, String, String)>()
             .await?;
         Ok(rows
             .into_iter()
-            .map(|(artifact_id, title, artifact_type, path, _)| MentionRow {
+            .map(|(artifact_id, title, artifact_type, path, _, kind)| MentionRow {
                 artifact_id,
                 title,
                 artifact_type: artifact_type_from_db(&artifact_type),
                 path,
-                kind: "link".to_owned(),
+                kind,
                 label: String::new(),
             })
             .collect())
@@ -92,6 +112,9 @@ mod tests {
                 let back = storage.artifact_backlinks(&guide).await.unwrap();
                 assert_eq!(back.iter().map(|row| row.title.as_str()).collect::<Vec<_>>(), ["start.md"], "{link:?}");
             }
+            storage.replace_artifact_links(&workspace, &start, &[("import", "guide.md")]).await.unwrap();
+            assert_eq!(storage.artifact_backlinks(&guide).await.unwrap()[0].kind, "import");
+            assert_eq!(storage.artifact_imports(&start).await.unwrap()[0].title, "Guide.md");
             storage.replace_artifact_links(&workspace, &start, &[]).await.unwrap();
             assert!(storage.artifact_backlinks(&guide).await.unwrap().is_empty());
         }

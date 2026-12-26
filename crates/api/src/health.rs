@@ -988,7 +988,8 @@ fn broken_links(
     }
     let mut broken: BTreeMap<&str, Vec<(&str, String)>> = BTreeMap::new();
     for (from, kind, target) in links {
-        if retired.contains(from) {
+        // Most places an import can mean hold nothing.
+        if retired.contains(from) || kind == "import" {
             continue;
         }
         let reason = match matching.get(&(kind.as_str(), target.clone())) {

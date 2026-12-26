@@ -1824,6 +1824,7 @@ impl RepoMemoCore {
             &summary.title,
             repomemo_domain::decode_text(&bytes).as_deref(),
         );
+        let source = bytes.clone();
         let mut facts = facts_off_thread(&summary.path, bytes.clone()).await;
         let text = holds_links(summary).then(|| repomemo_domain::decode_text_lossy(&bytes).into_owned());
         let (mut output, stage) = if matches!(summary.artifact_type, ArtifactType::Image) {
@@ -1885,6 +1886,23 @@ impl RepoMemoCore {
             facts.get_or_insert_default().reading = output.reading;
             self.storage
                 .replace_artifact_tables(&summary.id, &output.tables)
+                .await?;
+        }
+        // The code of a notebook is in its passages.
+        let notebook = summary.path.to_ascii_lowercase().ends_with(".ipynb");
+        let imports = if notebook {
+            let code: Vec<&str> = output.chunks.iter().map(|chunk| chunk.text.as_str()).collect();
+            repomemo_indexer::import_links(&summary.path, "Notebook", &code.join("\n"))
+        } else if summary.artifact_type == ArtifactType::CodeFile {
+            let language = summary.language.as_deref().unwrap_or_default();
+            repomemo_indexer::import_links(&summary.path, language, &repomemo_domain::decode_text_lossy(&source))
+        } else {
+            Vec::new()
+        };
+        if notebook || summary.artifact_type == ArtifactType::CodeFile {
+            let links: Vec<(&str, &str)> = imports.iter().map(|link| (link.kind, link.target.as_str())).collect();
+            self.storage
+                .replace_artifact_links(&summary.workspace_id, &summary.id, &links)
                 .await?;
         }
         self.storage

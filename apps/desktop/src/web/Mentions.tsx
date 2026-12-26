@@ -11,6 +11,7 @@ const KIND_LABEL: Record<string, string> = {
   item: "refers to",
   link: "links here",
   attachment: "attached",
+  import: "import",
 };
 
 function describe(mention: ArtifactMention) {
@@ -53,9 +54,11 @@ export function ArtifactMentionsPanel({
 
   const linkedFrom = mentions.mentioned_in.filter((mention) => mention.kind === "link");
   const attachedTo = mentions.mentioned_in.filter((mention) => mention.kind === "attachment");
-  const mentionedIn = mentions.mentioned_in.filter((mention) => mention.kind !== "link" && mention.kind !== "attachment");
+  const mentionedIn = mentions.mentioned_in.filter((mention) => !["link", "attachment", "import"].includes(mention.kind));
+  const usedBy = mentions.mentioned_in.filter((mention) => mention.kind === "import");
+  const uses = mentions.mentions.filter((mention) => mention.kind === "import");
   const attachments = mentions.mentions.filter((mention) => mention.kind === "attachment");
-  const named = mentions.mentions.filter((mention) => mention.kind !== "attachment");
+  const named = mentions.mentions.filter((mention) => mention.kind !== "attachment" && mention.kind !== "import");
 
   return <section className="shared-record-panel">
     {mentions.thread.length ? <>
@@ -77,6 +80,16 @@ export function ArtifactMentionsPanel({
       <h2>Attachments</h2>
       <p className="shared-muted-copy">The files that came with this mail. Each is evidence of its own.</p>
       {list(attachments)}
+    </> : null}
+    {uses.length ? <>
+      <h2>Uses</h2>
+      <p className="shared-muted-copy">Files of this workspace that its code imports.</p>
+      {list(uses)}
+    </> : null}
+    {usedBy.length ? <>
+      <h2>Used by</h2>
+      <p className="shared-muted-copy">Files whose code imports this one.</p>
+      {list(usedBy)}
     </> : null}
     {linkedFrom.length ? <>
       <h2>Linked from</h2>

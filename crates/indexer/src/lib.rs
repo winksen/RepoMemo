@@ -27,7 +27,7 @@ const SHEET_HEADER_CHARS: usize = 600;
 mod languages;
 mod links;
 mod outline;
-pub use links::{extract_links, DocumentLink};
+pub use links::{extract_links, import_links, DocumentLink};
 
 pub const INDEXER_VERSION: i64 = 17;
 

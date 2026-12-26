@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.71 (2026-12-26)
+
+Notebook and script imports linked
+
+### Added
+- A code file or a notebook lists the files of the workspace it imports under **Uses**, and a file those that import it under **Used by**. Read are the imports of TypeScript, JavaScript, Python, Rust (`mod`), C and C++, the scripts a shell or PowerShell script loads, and components and notebooks. Names set up elsewhere, such as the paths of `tsconfig.json` or `use crate::…`, are not followed.
+
+### Checks
+- A test of `repomemo-api` follows the imports of six kinds of file both ways, and a storage test passes on SQLite and PostgreSQL. Clippy passes and the client's types check.
+- **Not run**: the page in a browser, and the tests of the indexer and the web client.
+
 ## V0.14.70 (2026-12-26)
 
 Test, generated and vendored code recognised
