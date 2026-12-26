@@ -7,6 +7,8 @@ mod archive_import;
 mod archive_merge;
 pub mod console;
 mod error;
+mod text;
+pub use text::{decode_text, decode_text_lossy};
 pub mod limits;
 pub mod timings;
 

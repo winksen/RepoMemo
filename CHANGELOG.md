@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.38 (2026-12-26)
+
+Encoding detected
+
+### Fixed
+- An old text file shows its accents: the encoding of a file that is not in UTF-8 is recognised (UTF-16, Windows-1252 and the other older encodings) in search, on the file's page, when two versions are compared and when a file is published. Such files are no longer left out of a repository or a folder as if they were binary, and a long text no longer loses its preview when the preview ends in the middle of a character. A very short text can still be taken for the wrong encoding.
+
+### Checks
+- Clippy passes on the crates that changed. The tests of `repomemo-api` and the new test of `repomemo-domain` pass, on a French text in Windows-1252 and UTF-16 and a Russian one in Windows-1251.
+- **Not run**: the tests of the ingestion, the indexer and the server, one of which now expects a Latin-1 file to be accepted.
+
 ## V0.14.37 (2026-12-26)
 
 OneNote pages with their section

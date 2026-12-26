@@ -215,7 +215,7 @@ pub fn is_probably_binary(path: &Path) -> bool {
         Err(_) => return false,
     };
 
-    sample[..bytes_read].contains(&0)
+    sample[..bytes_read].contains(&0) && repomemo_domain::decode_text(&sample[..bytes_read]).is_none()
 }
 
 fn inspect_directory(root: &Path, options: &ImportOptions, discovery: &mut ImportDiscovery) -> Result<()> {

@@ -109,8 +109,7 @@ pub fn is_indexable_text(path: &str, bytes: &[u8]) -> bool {
     if is_document(Path::new(path)) {
         return true;
     }
-    let sample = &bytes[..bytes.len().min(8192)];
-    !sample.contains(&0) && std::str::from_utf8(bytes).is_ok()
+    repomemo_domain::decode_text(bytes).is_some()
 }
 
 /// Languages common in repositories that general uploads do not accept.
@@ -293,6 +292,6 @@ mod tests {
     fn unknown_files_must_be_text() {
         assert!(is_indexable_text("LICENSE", b"MIT License"));
         assert!(!is_indexable_text("data.bin", &[0, 159, 146, 150]));
-        assert!(!is_indexable_text("latin1.txt", &[0xe9, 0x74, 0xe9]));
+        assert!(is_indexable_text("latin1.txt", &[0xe9, 0x74, 0xe9]));
     }
 }

@@ -73,13 +73,11 @@ pub fn index_artifact(summary: &ArtifactSummary, bytes: &[u8]) -> Result<IndexAr
             warnings.push("Document text was extracted locally for indexing.".to_owned());
             read.text
         }
-        None => match String::from_utf8(bytes.to_vec()) {
-            Ok(text) => text,
-            Err(error) => {
-                warnings.push(format!(
-                    "Artifact contained invalid UTF-8; decoded lossily for indexing: {error}"
-                ));
-                String::from_utf8_lossy(bytes).to_string()
+        None => match repomemo_domain::decode_text(bytes) {
+            Some(text) => text.into_owned(),
+            None => {
+                warnings.push("The file is not text; what can be read of it was indexed.".to_owned());
+                String::from_utf8_lossy(bytes).into_owned()
             }
         },
     };

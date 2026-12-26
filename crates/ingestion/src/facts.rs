@@ -20,9 +20,8 @@ const MAX_VALUE_CHARS: usize = 200;
 /// process, or within the same time budget.
 pub fn document_facts(path: &Path, bytes: &[u8]) -> Result<Option<DocumentFacts>> {
     match extension(path).as_deref() {
-        Some("md" | "mdx") => Ok(std::str::from_utf8(bytes)
-            .ok()
-            .and_then(front_matter_facts)
+        Some("md" | "mdx") => Ok(repomemo_domain::decode_text(bytes)
+            .and_then(|text| front_matter_facts(&text))
             .filter(says_something)),
         Some("docx" | "xlsx" | "xlsm" | "pptx" | "pdf" | "eml" | "msg") => {
             let name = path

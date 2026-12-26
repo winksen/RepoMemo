@@ -569,7 +569,7 @@ impl StorageEngine {
         } else {
             &bytes
         };
-        let content_preview = String::from_utf8(preview_bytes.to_vec()).ok();
+        let content_preview = repomemo_domain::decode_text(preview_bytes).map(|text| text.into_owned());
         let chunks = self.list_chunks_for_artifact(artifact_id).await?;
 
         Ok(ArtifactDetail {

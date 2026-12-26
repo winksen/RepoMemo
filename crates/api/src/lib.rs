@@ -1809,9 +1809,13 @@ impl RepoMemoCore {
 
     async fn index_artifact_inner(&self, summary: &ArtifactSummary) -> Result<ArtifactIndexResult> {
         let bytes = self.storage.read_artifact_blob(&summary.id).await?;
-        let kind = repomemo_ingestion::kind_from_rules(&summary.path, &summary.title, std::str::from_utf8(&bytes).ok());
+        let kind = repomemo_ingestion::kind_from_rules(
+            &summary.path,
+            &summary.title,
+            repomemo_domain::decode_text(&bytes).as_deref(),
+        );
         let mut facts = facts_off_thread(&summary.path, bytes.clone()).await;
-        let text = holds_links(summary).then(|| String::from_utf8_lossy(&bytes).into_owned());
+        let text = holds_links(summary).then(|| repomemo_domain::decode_text_lossy(&bytes).into_owned());
         let (mut output, stage) = if matches!(summary.artifact_type, ArtifactType::Image) {
             // The words in the picture first: they need no provider, and stand beside what one says of it (V0.14.23).
             let read = self.recognize_picture(summary, &bytes).await?;

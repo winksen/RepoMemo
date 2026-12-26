@@ -1778,7 +1778,7 @@ fn read_msg(bytes: &[u8]) -> Result<EmailData> {
     let mut body = msg_text(&mut compound, 0x1000).unwrap_or_default();
     if body.trim().is_empty() {
         if let Some(html) = msg_stream(&mut compound, "/__substg1.0_10130102") {
-            body = html_text(&String::from_utf8_lossy(&html));
+            body = html_text(&repomemo_domain::decode_text_lossy(&html));
         }
     }
     let [references, answers, own] = [0x1039, 0x1042, 0x1035].map(|id| msg_text(&mut compound, id));

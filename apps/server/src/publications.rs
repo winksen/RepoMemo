@@ -202,7 +202,7 @@ async fn load_publishable(
     if bytes.len() > MAX_SNAPSHOT_BYTES {
         return Err(ApiError::bad_request("The file is too large to publish."));
     }
-    Ok((artifact, String::from_utf8_lossy(&bytes).into_owned()))
+    Ok((artifact, repomemo_domain::decode_text_lossy(&bytes).into_owned()))
 }
 
 pub(crate) async fn preview(
@@ -299,7 +299,7 @@ async fn view_of(state: &AppState, publication: Publication) -> Result<Publicati
             Err(_) => "source_removed",
             Ok(_) => match state.storage.read_artifact_blob(id).await {
                 Ok(bytes) => {
-                    let (body, _) = make_snapshot(&String::from_utf8_lossy(&bytes));
+                    let (body, _) = make_snapshot(&repomemo_domain::decode_text_lossy(&bytes));
                     if hash(&body) == publication.snapshot_hash {
                         "current"
                     } else {

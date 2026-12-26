@@ -107,10 +107,10 @@ impl RepoMemoCore {
                 ),
             });
         }
-        if bytes.contains(&0) {
-            return Ok((None, Some("This version is not a text file.".to_owned())));
-        }
-        Ok((Some(String::from_utf8_lossy(&bytes).into_owned()), None))
+        Ok(match repomemo_domain::decode_text(&bytes) {
+            Some(text) => (Some(text.into_owned()), None),
+            None => (None, Some("This version is not a text file.".to_owned())),
+        })
     }
 }
 
