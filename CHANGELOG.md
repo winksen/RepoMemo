@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.4 (2026-12-26)
+
+Retrieval benchmark in CI
+
+### Added
+- CI fails when a group of questions finds less, or its best answer lower, than `floors.txt` records, on SQLite and on PostgreSQL. The first floors are what search does today: the search page finds nothing for whole questions, and PostgreSQL places the answers to reworded questions lower than SQLite.
+
+### Checks
+- Clippy passes on the crates that changed. The benchmark was run five times on SQLite and on PostgreSQL 15, with the same figures.
+- **Not run**: the tests of the server and AI crates and of the web client; CI runs them.
+
 ## V0.14.3 (2026-12-26)
 
 Retrieval benchmark: the run

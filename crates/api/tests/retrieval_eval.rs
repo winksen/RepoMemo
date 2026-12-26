@@ -317,11 +317,28 @@ struct Loaded {
     names: HashMap<String, String>,
 }
 
+/// The PostgreSQL server to measure on; SQLite without one.
+fn postgres() -> Option<String> {
+    std::env::var("REPOMEMO_TEST_DATABASE_URL")
+        .ok()
+        .filter(|url| !url.is_empty())
+}
+
 /// The whole workspace, stored and indexed.
 async fn load() -> Loaded {
     let data_dir = std::env::temp_dir().join(format!("repomemo-retrieval-eval-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&data_dir);
-    let core = RepoMemoCore::from_storage(StorageEngine::open(StorageConfig::new(data_dir)).await.unwrap());
+    let mut config = StorageConfig::new(data_dir);
+    if let Some(url) = postgres() {
+        // The storage makes the schema; one name for each run, so that two never meet.
+        let joiner = if url.contains('?') { '&' } else { '?' };
+        config.database_url = Some(format!(
+            "{url}{joiner}options=-c%20search_path%3Dretrieval_eval_{}",
+            std::process::id()
+        ));
+        config.postgres.allow_superuser = true;
+    }
+    let core = RepoMemoCore::from_storage(StorageEngine::open(config).await.unwrap());
     let storage = core.storage();
     let workspace_id = core.create_workspace("Meridian".to_owned()).await.unwrap().id;
     let person = storage
@@ -438,8 +455,15 @@ async fn search_finds_what_people_ask_for() {
     let loaded = load().await;
     every_file_has_its_words(&loaded);
     every_question_has_its_answer(&loaded);
-    let run = measure(&loaded).await;
+    let run = measure(&loaded, false).await;
     print(&run);
+    if std::env::var("REPOMEMO_RETRIEVAL_FLOORS").as_deref() == Ok("write") {
+        write_floors(&run);
+    }
+    let worse = below_floors(&run);
+    assert!(worse.is_empty(), "search got worse:\n{}", worse.join("\n"));
+    // The floors hold something: the same results with the best one last are refused.
+    assert!(below_floors(&measure(&loaded, true).await).len() > 4);
 }
 
 /// The two searches of the product: the page wants every word, CAIRN's goes on with any word when little is found.
@@ -460,7 +484,7 @@ struct Score {
 
 type Run = BTreeMap<(&'static str, String), Score>;
 
-async fn measure(loaded: &Loaded) -> Run {
+async fn measure(loaded: &Loaded, best_last: bool) -> Run {
     let mut run = Run::new();
     for question in questions() {
         for search in SEARCHES {
@@ -470,12 +494,15 @@ async fn measure(loaded: &Loaded) -> Run {
             }))
             .unwrap();
             let started = Instant::now();
-            let found = match search {
+            let mut found = match search {
                 "page" => loaded.core.search_workspace(request).await,
                 _ => loaded.core.search_workspace_broadening(request).await,
             }
             .unwrap();
             let ms = started.elapsed().as_secs_f64() * 1_000.0;
+            if best_last {
+                found.reverse();
+            }
             let ids: Vec<String> = found.iter().map(|hit| hit.chunk_id.clone()).collect();
             let texts = loaded.core.storage().chunk_texts(&ids).await.unwrap();
             // The place of the first passage that gives each answer.
@@ -520,6 +547,60 @@ async fn measure(loaded: &Loaded) -> Run {
         }
     }
     run
+}
+
+const FLOORS: &str = "retrieval_eval/floors.txt";
+
+fn database() -> &'static str {
+    if postgres().is_some() {
+        "PostgreSQL"
+    } else {
+        "SQLite"
+    }
+}
+
+/// The groups that fell below what `floors.txt` records for this database.
+fn below_floors(run: &Run) -> Vec<String> {
+    let mut worse = Vec::new();
+    let mut held = 0;
+    for line in read(FLOORS).lines() {
+        let [on, search, group, recall, mrr] = line.split(" | ").collect::<Vec<_>>()[..] else {
+            continue;
+        };
+        if on != database() {
+            continue;
+        }
+        held += 1;
+        let (_, score) = run
+            .iter()
+            .find(|((name, of), _)| *name == search && of == group)
+            .unwrap_or_else(|| panic!("no group {search} {group}"));
+        for (figure, got, floor) in [("recall at 10", score.recall_10, recall), ("MRR", score.mrr, mrr)] {
+            if got < floor.parse::<f64>().unwrap() {
+                worse.push(format!("{on}, {search}, {group}: {figure} is {got:.3}, below {floor}"));
+            }
+        }
+    }
+    assert_eq!(held, run.len(), "every group has a floor on {}", database());
+    worse
+}
+
+/// Writes what this run got as the floors of its database, rounded down, and leaves those of the other.
+fn write_floors(run: &Run) {
+    let down = |figure: f64| (figure * 100.0 + 1e-9).floor() / 100.0;
+    let mut text: String = read(FLOORS)
+        .lines()
+        .filter(|line| !line.starts_with(&format!("{} | ", database())))
+        .map(|line| format!("{line}\n"))
+        .collect();
+    for ((search, group), score) in run {
+        let (recall, mrr) = (down(score.recall_10), down(score.mrr));
+        text.push_str(&format!(
+            "{} | {search} | {group} | {recall:.2} | {mrr:.2}\n",
+            database()
+        ));
+    }
+    std::fs::write(format!("{DIRECTORY}/{FLOORS}"), text).unwrap();
 }
 
 fn print(run: &Run) {

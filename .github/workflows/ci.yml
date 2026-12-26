@@ -1314,6 +1314,8 @@ jobs:
       - run: cargo test -p repomemo-storage --locked
       # Each server of the suite opens on a schema of its own; the tests of backups and of several environments stay on SQLite.
       - run: cargo test -p repomemo-server --locked
+      # Search keeps its recorded floors here too; the workspace tests hold those of SQLite (V0.14.4).
+      - run: cargo test -p repomemo-api --test retrieval_eval --locked
 
   rust-advisories:
     name: Rust advisories (server)

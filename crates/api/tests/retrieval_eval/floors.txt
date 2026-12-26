@@ -1,0 +1,35 @@
+What search must keep on the benchmark (V0.14.4): the database, the search, the group, recall at 10, MRR.
+A run below one of these fails. After a change that makes search better, `npm run retrieval:eval` with REPOMEMO_RETRIEVAL_FLOORS=write
+records the new figures of its database; a figure is lowered by hand only, with the reason in the changelog.
+SQLite | CAIRN | exact | 1.00 | 1.00
+SQLite | CAIRN | file name | 1.00 | 1.00
+SQLite | CAIRN | french | 1.00 | 0.96
+SQLite | CAIRN | identifier | 1.00 | 1.00
+SQLite | CAIRN | multi-hop | 0.86 | 0.71
+SQLite | CAIRN | paraphrase | 0.66 | 0.50
+SQLite | CAIRN | question | 0.93 | 0.78
+SQLite | CAIRN | stale trap | 1.00 | 0.63
+SQLite | page | exact | 1.00 | 1.00
+SQLite | page | file name | 1.00 | 1.00
+SQLite | page | french | 0.66 | 0.66
+SQLite | page | identifier | 1.00 | 1.00
+SQLite | page | multi-hop | 0.00 | 0.00
+SQLite | page | paraphrase | 0.00 | 0.00
+SQLite | page | question | 0.00 | 0.00
+SQLite | page | stale trap | 0.60 | 0.40
+PostgreSQL | CAIRN | exact | 1.00 | 1.00
+PostgreSQL | CAIRN | file name | 1.00 | 1.00
+PostgreSQL | CAIRN | french | 1.00 | 0.96
+PostgreSQL | CAIRN | identifier | 1.00 | 1.00
+PostgreSQL | CAIRN | multi-hop | 0.86 | 0.70
+PostgreSQL | CAIRN | paraphrase | 0.66 | 0.41
+PostgreSQL | CAIRN | question | 0.93 | 0.73
+PostgreSQL | CAIRN | stale trap | 1.00 | 0.70
+PostgreSQL | page | exact | 1.00 | 1.00
+PostgreSQL | page | file name | 1.00 | 1.00
+PostgreSQL | page | french | 0.66 | 0.66
+PostgreSQL | page | identifier | 1.00 | 1.00
+PostgreSQL | page | multi-hop | 0.00 | 0.00
+PostgreSQL | page | paraphrase | 0.00 | 0.00
+PostgreSQL | page | question | 0.00 | 0.00
+PostgreSQL | page | stale trap | 0.60 | 0.43
