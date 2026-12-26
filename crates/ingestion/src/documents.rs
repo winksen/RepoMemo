@@ -1213,7 +1213,15 @@ fn pages_to_text(pages: &[String]) -> String {
 
 /// A PDF's text and how many pages it has.
 fn pdf_text(bytes: &[u8], left_out: &mut Vec<String>) -> Result<(String, Option<i64>)> {
-    let outcome = std::panic::catch_unwind(|| pdf_extract::extract_text_from_mem_by_pages(bytes));
+    let outcome = std::panic::catch_unwind(|| -> Result<Vec<String>, pdf_extract::OutputError> {
+        let mut document = pdf_extract::Document::load_mem(bytes)?;
+        if document.is_encrypted() {
+            document.decrypt("")?;
+        }
+        let page =
+            |number| crate::pdf_layout::page_lines(&document, number).map(|lines| crate::pdf_layout::text_of(&lines));
+        document.get_pages().into_keys().map(page).collect()
+    });
     match outcome {
         Ok(Ok(pages)) => {
             note_pages_without_text(&pages, left_out);

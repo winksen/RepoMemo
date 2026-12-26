@@ -16,6 +16,7 @@ mod facts;
 mod front_matter;
 mod gate;
 mod kinds;
+mod pdf_layout;
 mod reader;
 mod recognition;
 pub mod repo;

@@ -32,17 +32,7 @@ pub fn stored_zip(entries: &[(String, String)]) -> Vec<u8> {
 
 /// A PDF with one page for each part, its lines broken at about 90 characters.
 pub fn pdf(pages: &[&str]) -> Vec<u8> {
-    let kids: String = (0..pages.len()).map(|at| format!("{} 0 R ", 4 + at * 2)).collect();
-    let mut objects = vec![
-        "<< /Type /Catalog /Pages 2 0 R >>".to_owned(),
-        format!("<< /Type /Pages /Kids [{kids}] /Count {} >>", pages.len()),
-        "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>".to_owned(),
-    ];
-    for (at, page) in pages.iter().enumerate() {
-        objects.push(format!(
-            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents {} 0 R >>",
-            5 + at * 2
-        ));
+    let content = |page: &&str| {
         let mut lines = vec![String::new()];
         for word in page.split_whitespace() {
             if lines.last().unwrap().len() + word.len() > 90 {
@@ -61,7 +51,37 @@ pub fn pdf(pages: &[&str]) -> Vec<u8> {
                 format!("<{hex}> Tj 0 -16 Td ")
             })
             .collect();
-        let content = format!("BT /F1 11 Tf 50 790 Td {shown}ET");
+        format!("BT /F1 11 Tf 50 790 Td {shown}ET")
+    };
+    pdf_drawn(&pages.iter().map(content).collect::<Vec<_>>())
+}
+
+/// A PDF whose pages hold these texts, each at its place from the bottom left, in its size: `(50.0, 700.0, 11.0, "Text")`.
+pub fn pdf_placed(pages: &[Vec<(f64, f64, f64, &str)>]) -> Vec<u8> {
+    let text = |(x, y, size, text): &(f64, f64, f64, &str)| {
+        let hex: String = text.chars().map(|letter| format!("{:02X}", letter as u32)).collect();
+        format!("BT /F1 {size} Tf {x} {y} Td <{hex}> Tj ET\n")
+    };
+    pdf_drawn(
+        &pages
+            .iter()
+            .map(|page| page.iter().map(text).collect())
+            .collect::<Vec<String>>(),
+    )
+}
+
+fn pdf_drawn(pages: &[String]) -> Vec<u8> {
+    let kids: String = (0..pages.len()).map(|at| format!("{} 0 R ", 4 + at * 2)).collect();
+    let mut objects = vec![
+        "<< /Type /Catalog /Pages 2 0 R >>".to_owned(),
+        format!("<< /Type /Pages /Kids [{kids}] /Count {} >>", pages.len()),
+        "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>".to_owned(),
+    ];
+    for (at, content) in pages.iter().enumerate() {
+        objects.push(format!(
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents {} 0 R >>",
+            5 + at * 2
+        ));
         objects.push(format!("<< /Length {} >>\nstream\n{content}\nendstream", content.len()));
     }
     let mut file = "%PDF-1.4\n".to_owned();

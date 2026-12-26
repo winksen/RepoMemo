@@ -1,6 +1,7 @@
 //! The retrieval benchmark (V0.14.1): a made-up workspace of about 150 files in `retrieval_eval/`, loaded and indexed as an
 //! upload is. `npm run retrieval:eval` runs it.
 
+#[allow(dead_code)]
 mod made_files;
 
 use std::{

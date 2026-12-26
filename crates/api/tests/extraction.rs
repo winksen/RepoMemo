@@ -2,6 +2,7 @@
 //! heading or a note changes that text and fails here. After a change that is meant, run it once with
 //! `REPOMEMO_EXTRACTION=write` and read the difference before committing it.
 
+#[allow(dead_code)]
 mod made_files;
 
 use made_files::{pdf, stored_zip};

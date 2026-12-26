@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.25 (2026-12-26)
+
+PDF columns in reading order
+
+### Changed
+- A PDF is read in the order of the page and not in the order its program drew it: the lines of two columns are read one column after the other, a title or a note across them stays where it stands, and pieces drawn out of place come back to their line. PDFs read before this version keep the old text until they are indexed again, which one step at the end of this track does for all of them.
+
+### Checks
+- Clippy passes on the crates that changed. The tests of `repomemo-api` that read files pass with the new ones, and so does the retrieval benchmark on SQLite.
+- **Not run**: the tests of the ingestion, indexer, server and AI crates and of the web client.
+
 ## V0.14.24 (2026-12-26)
 
 Recognition says how sure it is
