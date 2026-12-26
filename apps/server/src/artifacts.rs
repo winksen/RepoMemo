@@ -836,22 +836,91 @@ async fn store_attachments(
     folder_id: Option<&str>,
 ) -> Result<(), ApiError> {
     let path = mail.path.to_ascii_lowercase();
+    if path.ends_with(".mbox") || path.ends_with(".pst") {
+        let (state, subject, mailbox) = (state.clone(), subject.clone(), mail.clone());
+        let folder_id = folder_id.map(str::to_owned);
+        tokio::spawn(async move { keep_mailbox(&state, &subject, &mailbox, folder_id.as_deref()).await });
+        return Ok(());
+    }
     if !path.ends_with(".eml") && !path.ends_with(".msg") {
         return Ok(());
     }
+    keep_files_of(state, subject, mail, folder_id, None).await.map(|_| ())
+}
+
+/// Each message of a mailbox as a mail of its own, as a job that can be stopped (V0.14.58).
+async fn keep_mailbox(
+    state: &AppState,
+    subject: &AuthenticatedSubject,
+    mailbox: &ArtifactSummary,
+    folder_id: Option<&str>,
+) {
+    let storage = &state.storage;
+    let job = storage
+        .create_job(&mailbox.workspace_id, None, "mailbox", "storing_messages", None)
+        .await;
+    let job = match job {
+        Ok(job) => job,
+        Err(error) => return tracing::warn!(error = ?error, artifact_id = %mailbox.id, "A mailbox was not read"),
+    };
+    let kept = keep_files_of(state, subject, mailbox, folder_id, Some(&job.id)).await;
+    let stopped = storage.is_job_cancel_requested(&job.id).await.unwrap_or(false);
+    let (status, done, message) = match &kept {
+        Ok(_) if stopped => ("cancelled", 0, None),
+        Ok(messages) => ("completed", messages.len(), None),
+        Err(error) => ("failed", 0, Some(error.message.as_str())),
+    };
+    let ended = storage
+        .update_indexing_job(&job.id, status, status, done as i64, message)
+        .await;
+    if let Err(error) = ended {
+        tracing::warn!(error = ?error, artifact_id = %mailbox.id, "The end of reading a mailbox was not kept");
+    }
+    // The messages bring files of their own.
+    for message in kept.unwrap_or_default() {
+        if let Err(error) = keep_files_of(state, subject, &message, folder_id, None).await {
+            tracing::warn!(error = ?error, artifact_id = %message.id, "The attachments of a mail were not kept");
+        }
+        state.index_queue.enqueue(&message, Some(&subject.user_id));
+    }
+}
+
+/// The files inside a mail or a mailbox, stored beside it. Those of a mail are queued for indexing here.
+async fn keep_files_of(
+    state: &AppState,
+    subject: &AuthenticatedSubject,
+    mail: &ArtifactSummary,
+    folder_id: Option<&str>,
+    job_id: Option<&str>,
+) -> Result<Vec<ArtifactSummary>, ApiError> {
     let mut files = state.core.mail_attachments(mail).await.map_err(map_core_error)?;
     files.retain(|file| file.bytes.len() as u64 <= UploadLimit::of(state, &file.name).bytes);
     let size = files.iter().map(|file| file.bytes.len() as u64).sum();
     quotas::check_incoming(state, subject, &mail.workspace_id, size, false).await?;
-    for file in state.core.keep_attachments(mail, files).await.map_err(map_core_error)? {
+    if let Some(job_id) = job_id {
+        let total = files.len() as i64;
+        state
+            .storage
+            .set_job_progress_total(job_id, total)
+            .await
+            .map_err(map_storage_error)?;
+    }
+    let kept = state
+        .core
+        .keep_attachments(mail, files, job_id)
+        .await
+        .map_err(map_core_error)?;
+    for file in &kept {
         state.converter.ensure(state.storage.clone(), file.clone());
         if folder_id.is_some() {
             let placed = state.storage.set_artifact_folder(&file.id, folder_id).await;
             placed.map_err(map_storage_error)?;
         }
-        state.index_queue.enqueue(&file, Some(&subject.user_id));
+        if job_id.is_none() {
+            state.index_queue.enqueue(file, Some(&subject.user_id));
+        }
     }
-    Ok(())
+    Ok(kept)
 }
 
 /// The upload's file name. Clients percent-encode it so names outside ASCII

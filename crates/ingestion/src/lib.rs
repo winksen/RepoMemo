@@ -20,6 +20,7 @@ mod front_matter;
 mod gate;
 mod html;
 mod kinds;
+mod mailbox;
 mod markup;
 mod odf;
 mod onenote;
@@ -53,9 +54,9 @@ const BINARY_SAMPLE_BYTES: usize = 8192;
 const ACCEPTED_EXTENSIONS: &[&str] = &[
     "md", "mdx", "txt", "rs", "ts", "tsx", "js", "jsx", "py", "go", "java", "cs", "php", "json", "toml", "yaml", "yml",
     "sql", "html", "css", "sh", "ps1", "doc", "docx", "xlsx", "xlsm", "xls", "pptx", "ppt", "pdf", "one", "eml", "msg",
-    "plantuml", "puml", "mmd", "drawio", "ndjson", "jsonl", "vcf", "ics", "vtt", "srt", "tex", "org", "asciidoc",
-    "adoc", "rst", "htm", "xml", "log", "ipynb", "epub", "rtf", "ods", "odp", "odt", "tsv", "csv", "png", "jpg",
-    "jpeg", "gif", "webp", "svg", "bmp", "heic", "heif", "avif",
+    "pst", "mbox", "plantuml", "puml", "mmd", "drawio", "ndjson", "jsonl", "vcf", "ics", "vtt", "srt", "tex", "org",
+    "asciidoc", "adoc", "rst", "htm", "xml", "log", "ipynb", "epub", "rtf", "ods", "odp", "odt", "tsv", "csv", "png",
+    "jpg", "jpeg", "gif", "webp", "svg", "bmp", "heic", "heif", "avif",
 ];
 
 const IMAGE_EXTENSIONS: &[&str] = &[
@@ -205,6 +206,7 @@ pub fn detect_language(path: &Path) -> Option<String> {
         "vcf" => "Contacts",
         "jsonl" | "ndjson" => "JSON Lines",
         "drawio" | "mmd" | "puml" | "plantuml" => "Diagram",
+        "mbox" | "pst" => "Mailbox",
         "rs" => "Rust",
         "ts" | "tsx" => "TypeScript",
         "js" | "jsx" => "JavaScript",
@@ -346,6 +348,7 @@ pub fn served_mime_type(path: &Path) -> &'static str {
         Some("pdf") => "application/pdf",
         Some("one") => "application/onenote",
         Some("msg") => "application/vnd.ms-outlook",
+        Some("mbox" | "pst") => "application/octet-stream",
         Some("odt") => "application/vnd.oasis.opendocument.text",
         Some("odp") => "application/vnd.oasis.opendocument.presentation",
         Some("ods") => "application/vnd.oasis.opendocument.spreadsheet",
@@ -403,6 +406,8 @@ pub fn detect_mime(path: &Path) -> Option<String> {
         "mmd" => "text/plain",
         "puml" => "text/plain",
         "plantuml" => "text/plain",
+        "mbox" => "application/mbox",
+        "pst" => "application/vnd.ms-outlook-pst",
         "eml" => "message/rfc822",
         "json" => "application/json",
         "html" => "text/html",

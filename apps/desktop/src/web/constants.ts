@@ -50,7 +50,7 @@ export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 export const UPLOAD_CONCURRENCY = 3;
 
 /** File types the shared upload accepts, besides business documents. */
-export const UPLOAD_EXTENSIONS = ["md", "mdx", "txt", "rs", "ts", "tsx", "js", "jsx", "py", "go", "java", "cs", "php", "json", "toml", "yaml", "yml", "sql", "html", "css", "sh", "ps1", "png", "jpg", "jpeg", "gif", "webp", "svg", "bmp", "heic", "heif", "avif", "epub", "ipynb", "log", "xml", "htm", "rst", "adoc", "asciidoc", "org", "tex", "srt", "vtt", "ics", "vcf", "jsonl", "ndjson", "drawio", "mmd", "puml", "plantuml"];
+export const UPLOAD_EXTENSIONS = ["md", "mdx", "txt", "rs", "ts", "tsx", "js", "jsx", "py", "go", "java", "cs", "php", "json", "toml", "yaml", "yml", "sql", "html", "css", "sh", "ps1", "png", "jpg", "jpeg", "gif", "webp", "svg", "bmp", "heic", "heif", "avif", "epub", "ipynb", "log", "xml", "htm", "rst", "adoc", "asciidoc", "org", "tex", "srt", "vtt", "ics", "vcf", "jsonl", "ndjson", "drawio", "mmd", "puml", "plantuml", "mbox", "pst"];
 
 /** Folders skipped when a whole folder is uploaded, as in desktop folder import. */
 export const SKIPPED_UPLOAD_FOLDERS = new Set([".git", "node_modules", "target", "dist", "build", ".next", ".vite"]);
@@ -58,6 +58,7 @@ export const SKIPPED_UPLOAD_FOLDERS = new Set([".git", "node_modules", "target",
 export const JOB_KIND_LABEL: Record<string, string> = {
   embedding: "Making passages searchable by meaning",
   repo_sync: "Syncing a repository",
+  mailbox: "Reading a mailbox",
 };
 
 export const JOB_STAGE_LABEL: Record<string, string> = {
@@ -66,6 +67,7 @@ export const JOB_STAGE_LABEL: Record<string, string> = {
   reading_repository: "Reading the repository",
   storing_files: "Storing changed files",
   indexing: "Indexing",
+  storing_messages: "Storing messages",
 };
 
 export type LiveRefresh = { timer: number | null; full: boolean; ledger: boolean; memory: boolean; tasks: boolean; metrics: boolean };

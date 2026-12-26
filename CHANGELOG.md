@@ -2,6 +2,20 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.58 (2026-12-26)
+
+Read: Outlook mailboxes
+
+### Added
+- `.mbox` and Outlook `.pst` mailboxes are read message by message: a job that can be stopped stores each message as a mail of its own beside the mailbox, up to 5,000, with its sender, dates and thread. The mailbox itself lists its messages. Attachments are kept for `.mbox`; those of a `.pst` are not read, which its page says.
+
+### Changed
+- Files are indexed again for the formats read since V0.14.42, some of which were kept as plain text.
+
+### Checks
+- Clippy passes on the crates that changed. The tests of `repomemo-api` that read files pass, with an `.mbox` and a public `.pst` sample; the client's types check.
+- **Not run**: the job on a running server, a mailbox exported by Outlook itself, and the tests of the ingestion, the indexer, the server and the web client.
+
 ## V0.14.57 (2026-12-26)
 
 Read: ZIP archives

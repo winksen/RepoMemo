@@ -111,7 +111,7 @@ async fn an_attachment_is_a_file_that_leads_back_to_its_mail() {
         .unwrap();
     for _ in 0..2 {
         let files = core.mail_attachments(&mail).await.unwrap();
-        let kept = core.keep_attachments(&mail, files).await.unwrap();
+        let kept = core.keep_attachments(&mail, files, None).await.unwrap();
         let paths: Vec<&str> = kept.iter().map(|file| file.path.as_str()).collect();
         assert_eq!(paths, ["quote.eml/quote.md"]);
         core.index_artifact(kept[0].id.clone()).await.unwrap();

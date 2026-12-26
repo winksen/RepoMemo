@@ -432,3 +432,35 @@ async fn photos_of_a_phone_are_pictures() {
     core.storage().close().await;
     let _ = std::fs::remove_dir_all(directory);
 }
+
+#[tokio::test]
+async fn a_mailbox_gives_its_messages() {
+    let file = "From ada@example.com Sat Mar 14 10:00:00 2026\nSubject: Crane: visit\nFrom: Ada <ada@example.com>\n\
+                Date: Sat, 14 Mar 2026 10:00:00 +0000\n\nHello,\n\n>From here we see Goliath.\n\n\
+                From bo@example.com Sun Mar 15 10:00:00 2026\nSubject: Paint\nFrom: bo@example.com\n\nFrom now on: grey.\n";
+    let (_, preview) = read("port.mbox", file.as_bytes(), "Crane").await;
+    let lines = "0001 Crane  visit · Ada <ada@example.com> · 2026-03-14";
+    assert!(shown(preview).starts_with(lines));
+    let messages = repomemo_ingestion::mail_attachments(Path::new("port.mbox"), file.as_bytes()).unwrap();
+    let names: Vec<_> = messages.iter().map(|message| message.name.as_str()).collect();
+    assert_eq!(names, ["0001 Crane  visit.eml", "0002 Paint.eml"]);
+    let (_, _) = read("first.eml", &messages[0].bytes, "Goliath").await;
+    let text = String::from_utf8(messages[0].bytes.clone()).unwrap();
+    assert!(text.contains("\n\nFrom here we see"), "{text}");
+}
+
+#[tokio::test]
+async fn an_outlook_mailbox_gives_its_messages() {
+    let file = std::fs::read("tests/samples/mailbox.pst").unwrap();
+    let messages = repomemo_ingestion::mail_attachments(Path::new("a.pst"), &file).unwrap();
+    let names: Vec<_> = messages.iter().map(|message| message.name.as_str()).collect();
+    assert_eq!(names, ["0001 Test appointment.eml", "0002 contact name 1.eml"]);
+    let text = String::from_utf8(messages[0].bytes.clone()).unwrap();
+    assert!(text.contains("\nDate: Tue, 2 Aug 2016 00:27:12 +0000\r\n"), "{text}");
+    assert!(text.contains("This is a complete test"), "{text}");
+    let lines = shown(document_preview(Path::new("a.pst"), &file));
+    assert!(
+        lines.starts_with("0001 Test appointment · Unknown · 2016-08-02"),
+        "{lines}"
+    );
+}

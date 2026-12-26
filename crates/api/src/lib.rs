@@ -475,9 +475,19 @@ impl RepoMemoCore {
         &self,
         mail: &ArtifactSummary,
         files: Vec<repomemo_ingestion::MailAttachment>,
+        job_id: Option<&str>,
     ) -> Result<Vec<ArtifactSummary>> {
         let (mut kept, mut links) = (Vec::new(), Vec::new());
-        for file in files {
+        for (at, file) in files.into_iter().enumerate() {
+            // A mailbox can hold thousands (V0.14.58).
+            if let Some(job_id) = job_id.filter(|_| at % 20 == 0) {
+                if self.storage.is_job_cancel_requested(job_id).await? {
+                    break;
+                }
+                self.storage
+                    .update_indexing_job(job_id, "running", "storing_messages", at as i64, None)
+                    .await?;
+            }
             let path = format!("{}/{}", mail.path, file.name);
             let content = UploadContent::Bytes(file.bytes);
             let origin = json!({ "origin": "mail_attachment" });

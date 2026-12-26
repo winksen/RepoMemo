@@ -7,7 +7,7 @@ use quick_xml::events::Event;
 use serde_json::Value;
 
 use crate::documents::{attribute, push_reference, xml_reader, MAX_INDEX_CHARS};
-use crate::{extension, html, markup, read_zip_member};
+use crate::{extension, html, mailbox, markup, read_zip_member};
 
 /// The text of the file, its headings marked as in Markdown.
 pub(crate) fn text(path: &Path, bytes: &[u8], left_out: &mut Vec<String>) -> Result<String> {
@@ -28,6 +28,7 @@ pub(crate) fn text(path: &Path, bytes: &[u8], left_out: &mut Vec<String>) -> Res
         Some("drawio") => drawing(&text()),
         Some("mmd") => Ok(format!("```mermaid\n{}\n```", text().trim())),
         Some("puml" | "plantuml") => Ok(format!("```plantuml\n{}\n```", text().trim())),
+        Some("mbox" | "pst") => mailbox::listing(path, bytes, left_out),
         _ => bail!("This format is not read."),
     }
 }

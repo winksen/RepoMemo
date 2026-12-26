@@ -9,6 +9,7 @@ use mail_parser::{MessageParser, MimeHeaders};
 use crate::budget::within_budget;
 use crate::documents::{msg_attachments, Msg};
 use crate::extension;
+use crate::mailbox;
 use crate::reader::{read_in_process, RequestKind};
 
 const MOST_FILES: usize = 50;
@@ -21,7 +22,7 @@ pub struct MailAttachment {
     pub bytes: Vec<u8>,
 }
 
-/// The attachments of a mail, without the pictures that are part of its text, such as the logo of a signature.
+/// The messages of a mailbox, or the attachments of a mail, without the pictures that are part of its text, such as the logo of a signature.
 pub fn mail_attachments(path: &Path, bytes: &[u8]) -> Result<Vec<MailAttachment>> {
     let name = format!("mail.{}", extension(path).unwrap_or_default());
     let answer = match read_in_process(RequestKind::Attachments, "document reader", &name, bytes) {
@@ -36,7 +37,10 @@ pub fn mail_attachments(path: &Path, bytes: &[u8]) -> Result<Vec<MailAttachment>
 
 /// The reader's side: each file as the length of its name, its name, its length and its bytes.
 pub(crate) fn serve_attachments(name: &str, bytes: &[u8]) -> Result<Vec<u8>> {
-    let files = if name.ends_with(".msg") {
+    let is_mailbox = mailbox::is_mailbox(Path::new(name));
+    let files = if is_mailbox {
+        mailbox::messages(Path::new(name), bytes)?
+    } else if name.ends_with(".msg") {
         let mut compound: Msg = cfb::CompoundFile::open(Cursor::new(bytes))?;
         msg_attachments(&mut compound)
     } else {
@@ -55,7 +59,10 @@ pub(crate) fn serve_attachments(name: &str, bytes: &[u8]) -> Result<Vec<u8>> {
             .collect()
     };
     let mut answer = Vec::new();
-    for file in files.into_iter().take(MOST_FILES) {
+    for file in files
+        .into_iter()
+        .take(if is_mailbox { mailbox::MOST_MESSAGES } else { MOST_FILES })
+    {
         let name = file_name(&file.name);
         if name.is_empty() || file.bytes.is_empty() || answer.len() + file.bytes.len() > MOST_BYTES {
             continue;

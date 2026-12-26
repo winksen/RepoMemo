@@ -27,7 +27,7 @@ const SHEET_HEADER_CHARS: usize = 600;
 mod links;
 pub use links::{extract_links, DocumentLink};
 
-pub const INDEXER_VERSION: i64 = 16;
+pub const INDEXER_VERSION: i64 = 17;
 
 #[derive(Debug, Clone)]
 pub struct IndexArtifactOutput {
@@ -564,7 +564,7 @@ fn chunk_by_line_windows(summary: &ArtifactSummary, text: &str) -> Vec<Chunk> {
 /// The formats read as text with their headings marked as in Markdown.
 const OUTLINED: &[&str] = &[
     "docx", "one", "odt", "rtf", "epub", "ipynb", "log", "xml", "htm", "html", "rst", "adoc", "asciidoc", "org", "tex",
-    "srt", "vtt", "ics", "vcf", "jsonl", "ndjson", "drawio", "mmd", "puml", "plantuml",
+    "srt", "vtt", "ics", "vcf", "jsonl", "ndjson", "drawio", "mmd", "puml", "plantuml", "mbox", "pst",
 ];
 
 /// The most words one passage's identifiers add to the search index.
