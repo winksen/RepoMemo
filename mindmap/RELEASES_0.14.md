@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.14 (search and indexing)
 
-> **Current:** `V0.14.56` (2026-12-26) · **Next:** the first 🔜 row below
+> **Current:** `V0.14.57` (2026-12-26) · **Next:** the first 🔜 row below
 
 > **Theme:** Everything people put in is read, found by the words, meaning and names they use, and judged by a benchmark · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -82,7 +82,7 @@
 | **V0.14.54** | 🧪 2026-12-26 | EB. More files read | ✨ | Read: JSON Lines | Accept the format and read `.jsonl` one record at a time | A fixture is uploaded, previewed and found by a word only it holds |
 | **V0.14.55** | 🧪 2026-12-26 | EB. More files read | ✨ | Read: diagrams as text | Accept the format and read Mermaid, PlantUML and draw.io labels | A fixture is uploaded, previewed and found by a word only it holds |
 | **V0.14.56** | 🧪 2026-12-26 | EB. More files read | ✨ | Read: HEIC and AVIF photos | Accept the format and accept, preview and describe like other images | A fixture is uploaded, previewed and found by a word only it holds |
-| **V0.14.57** | 🔜 | EB. More files read | ✨ | Read: ZIP archives | Accept the format and offer to unpack an uploaded archive into a folder within the import limits | A fixture is uploaded, previewed and found by a word only it holds |
+| **V0.14.57** | 🧪 2026-12-26 | EB. More files read | ✨ | Read: ZIP archives | Accept the format and offer to unpack an uploaded archive into a folder within the import limits | A fixture is uploaded, previewed and found by a word only it holds |
 | **V0.14.58** | 🔜 | EB. More files read | ✨ | Read: Outlook mailboxes | Accept the format and read `.pst` and `.mbox` message by message as a job | A fixture is uploaded, previewed and found by a word only it holds |
 | **V0.14.59** | 🔜 | ED. Code understood | ✨ | Symbols: C and C++ | Accept their files and read declarations with their grammars, with passages cut at them | The fixture's functions and types are found under Code symbols |
 | **V0.14.60** | 🔜 | ED. Code understood | ✨ | Symbols: Ruby, Kotlin, Swift and Scala | Accept their files and read declarations with their grammars, with passages cut at them | The fixture's functions and types are found under Code symbols |

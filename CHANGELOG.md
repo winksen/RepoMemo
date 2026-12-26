@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.57 (2026-12-26)
+
+Read: ZIP archives
+
+### Added
+- A ZIP archive chosen or dropped in Evidence is unpacked in the browser, and its files are uploaded into a folder of its name. Each goes through the same filters and limits as a file that is chosen, and an archive with more than 5,000 files or 500 MB, or with a password, is refused with the reason. The API takes no archive, as before.
+
+### Checks
+- The client's types check. The unpacking was tried in Node on made-up archives: packed and stored files, accents, a name that leaves its folder, and a size that does not hold.
+- **Not run**: an upload in a browser, and the tests of the web client.
+
 ## V0.14.56 (2026-12-26)
 
 Read: HEIC and AVIF photos

@@ -29,6 +29,7 @@ import { discardDraft, loadDraft, saveDraft } from "../../lib/drafts";
 import { sharedApiUrl } from "../../lib/sharedApi";
 import { type ArtifactViewMode, FILE_CATEGORIES, type FileCategory, type ItemDialog, MAX_FOLDER_DEPTH, UPLOAD_CONCURRENCY, UPLOAD_EXTENSIONS, type UploadProgress } from "../constants";
 import { apiMessage, artifactKindLabel, documentKindLabel, fileCategory, formatBytes } from "../format";
+import { type ZipEntry, zipEntries } from "../../lib/unzip";
 import { selectUploads } from "../../lib/uploadFilter";
 import { useUnsavedChanges } from "../../lib/unsavedChanges";
 import { submitHint } from "../../lib/submitShortcut";
@@ -219,11 +220,17 @@ export function EvidenceSection({ page }: { page: WorkspacePage }) {
 
   /** Keeps the files the upload accepts and says why the others are left out.
    *  Files from a chosen folder keep their folder path (`webkitRelativePath`). */
-  function chooseUploadFiles(list: FileList | null) {
-    setUploadFiles(acceptedUploads(Array.from(list ?? [])));
+  async function chooseUploadFiles(list: FileList | null) {
+    setUploadFiles(await acceptedUploads(Array.from(list ?? [])));
   }
 
-  function acceptedUploads(list: File[]): File[] {
+  /** A ZIP archive gives the files it holds, in a folder of its name (V0.14.57). */
+  async function acceptedUploads(chosen: File[]): Promise<File[]> {
+    const list: Array<File | ZipEntry> = [];
+    for (const file of chosen) {
+      if (!/\.zip$/i.test(file.name)) { list.push(file); continue; }
+      try { list.push(...await zipEntries(file)); } catch (zipError) { showToast("error", (zipError as Error).message); }
+    }
     const { kept, unsupported, tooLarge, ignored } = selectUploads(list, isDocumentsView);
     const notes = [
       unsupported ? `${unsupported} of an unsupported type` : "",
@@ -231,13 +238,17 @@ export function EvidenceSection({ page }: { page: WorkspacePage }) {
       ignored ? `${ignored} in hidden, dependency or build folders` : "",
     ].filter(Boolean);
     if (notes.length) showToast("warning", `${notes.join(", ")} left out.`);
-    return kept;
+    const files: File[] = [];
+    for (const file of kept) {
+      try { files.push("open" in file ? await file.open() : file); } catch (zipError) { showToast("error", (zipError as Error).message); }
+    }
+    return files;
   }
 
   /** Dropped files go through the same filters, limits and progress as chosen ones, into the folder named or the one open. */
-  function dropFiles(list: File[], folderId?: string) {
+  async function dropFiles(list: File[], folderId?: string) {
     if (isSubmitting) { showToast("warning", "Wait for the current upload to finish."); return; }
-    const files = acceptedUploads(list);
+    const files = await acceptedUploads(list);
     if (files.length) void uploadAll(files, folderId);
   }
 
@@ -509,7 +520,7 @@ export function EvidenceSection({ page }: { page: WorkspacePage }) {
     </Dialog>;
   })();
 
-  const fileDrop = useFileDrop(canWrite, dropFiles);
+  const fileDrop = useFileDrop(canWrite, (list) => void dropFiles(list));
 
   return (
           <section className="shared-detail-panel rm-drop-zone" {...fileDrop.props}>
@@ -539,7 +550,7 @@ export function EvidenceSection({ page }: { page: WorkspacePage }) {
               <Pagination onPageChange={setArtifactPage} page={artifactPage} total={artifactTotal} />
             </div>
             {isDocumentsView ? <section className="shared-document-preview" aria-live="polite"><PanelHeading description={selectedDocument ? documentKindLabel(selectedDocument) : `${artifactTotal} documents`} icon={Book} title="Preview" />{selectedDocument ? <DocumentViewer accessToken={accessToken} artifact={selectedDocument} key={selectedDocument.id} /> : <EmptyState description="Choose a document above to preview it." icon={<FileText size={25} />} title="No document selected" />}</section> : null}
-            {canWrite ? <div className="shared-evidence-additions">{isEvidenceView ? <form className="shared-note-form" data-list-new onSubmit={addNote} ref={noteForm}><h3>Add shared note{activeFolderId ? <small className="shared-folder-hint"> in {folderPath.map((folder) => folder.name).join(" / ")}</small> : null}</h3><Field label="Note title" required><Input onChange={(event) => setNoteTitle(event.target.value)} placeholder="Decision or implementation note" value={noteTitle} /></Field><RichNoteEditor onChange={setNoteContent} placeholder="Write a note. Use the toolbar or Markdown for formatting…" value={noteContent} /><small className="rm-field-hint">{submitHint("stores the note")}</small><Button busy={isSubmitting} type="submit" variant="main">Store evidence</Button></form> : null}<form className="shared-upload-form" onSubmit={submitUpload}><div><strong>{isDocumentsView ? "Upload documents" : "Upload files"}{activeFolderId ? <small className="shared-folder-hint"> to {folderPath.map((folder) => folder.name).join(" / ")}</small> : null}</strong><span>{isDocumentsView ? "Word, Excel, PowerPoint, PDF, OneNote, Outlook · up to 10 MiB each · text is extracted locally for search" : "Markdown, text, code, image, or business document · up to 10 MiB each · choose several files or a whole folder"}</span></div><FilePicker accept={isDocumentsView ? DOCUMENT_ACCEPT : `${UPLOAD_EXTENSIONS.map((extension) => `.${extension}`).join(",")},${DOCUMENT_ACCEPT}`} aria-label={isDocumentsView ? "Upload documents" : "Upload shared files"} disabled={isSubmitting} multiple onChange={(event) => chooseUploadFiles(event.target.files)} hint={uploadProgress ? `Uploading ${uploadProgress.done} of ${uploadProgress.total}${uploadProgress.failed ? ` · ${uploadProgress.failed} failed` : ""}…` : uploadFiles.length ? `${formatBytes(uploadFiles.reduce((total, file) => total + file.size, 0))} · ready to upload` : isDocumentsView ? "Word, Excel, PowerPoint, PDF, OneNote or Outlook" : "Markdown, text, code, image, or business document"} title={uploadFiles.length === 1 ? uploadFiles[0].name : uploadFiles.length ? `${uploadFiles.length} files selected` : isDocumentsView ? "Choose documents" : "Choose shared files"} />{uploadProgress ? <progress aria-label="Upload progress" className="shared-upload-progress" max={uploadProgress.total} value={uploadProgress.done} /> : null}<div className="shared-upload-actions">{isEvidenceView ? <label className="rm-button rm-button-secondary shared-upload-folder"><FolderIcon size={ICON_SIZE.md} /> Choose a folder<input {...({ webkitdirectory: "", directory: "" } as Record<string, string>)} aria-label="Upload a folder" className="shared-upload-native-input" disabled={isSubmitting} onChange={(event) => chooseUploadFiles(event.target.files)} type="file" /></label> : null}<Button busy={Boolean(uploadProgress)} disabled={isSubmitting || !uploadFiles.length} type="submit" variant="secondary"><Upload size={ICON_SIZE.md} /> {uploadFiles.length > 1 ? `Upload ${uploadFiles.length} files` : "Upload"}</Button></div></form></div> : <p className="shared-readonly-note"><Shield size={ICON_SIZE.sm} /> Your viewer membership can inspect shared evidence but cannot change it.</p>}
+            {canWrite ? <div className="shared-evidence-additions">{isEvidenceView ? <form className="shared-note-form" data-list-new onSubmit={addNote} ref={noteForm}><h3>Add shared note{activeFolderId ? <small className="shared-folder-hint"> in {folderPath.map((folder) => folder.name).join(" / ")}</small> : null}</h3><Field label="Note title" required><Input onChange={(event) => setNoteTitle(event.target.value)} placeholder="Decision or implementation note" value={noteTitle} /></Field><RichNoteEditor onChange={setNoteContent} placeholder="Write a note. Use the toolbar or Markdown for formatting…" value={noteContent} /><small className="rm-field-hint">{submitHint("stores the note")}</small><Button busy={isSubmitting} type="submit" variant="main">Store evidence</Button></form> : null}<form className="shared-upload-form" onSubmit={submitUpload}><div><strong>{isDocumentsView ? "Upload documents" : "Upload files"}{activeFolderId ? <small className="shared-folder-hint"> to {folderPath.map((folder) => folder.name).join(" / ")}</small> : null}</strong><span>{isDocumentsView ? "Word, Excel, PowerPoint, PDF, OneNote, Outlook · up to 10 MiB each · text is extracted locally for search" : "Markdown, text, code, image, or business document · up to 10 MiB each · choose several files, a ZIP archive or a whole folder"}</span></div><FilePicker accept={isDocumentsView ? `${DOCUMENT_ACCEPT},.zip` : `.zip,${UPLOAD_EXTENSIONS.map((extension) => `.${extension}`).join(",")},${DOCUMENT_ACCEPT}`} aria-label={isDocumentsView ? "Upload documents" : "Upload shared files"} disabled={isSubmitting} multiple onChange={(event) => void chooseUploadFiles(event.target.files)} hint={uploadProgress ? `Uploading ${uploadProgress.done} of ${uploadProgress.total}${uploadProgress.failed ? ` · ${uploadProgress.failed} failed` : ""}…` : uploadFiles.length ? `${formatBytes(uploadFiles.reduce((total, file) => total + file.size, 0))} · ready to upload` : isDocumentsView ? "Word, Excel, PowerPoint, PDF, OneNote or Outlook" : "Markdown, text, code, image, or business document"} title={uploadFiles.length === 1 ? uploadFiles[0].name : uploadFiles.length ? `${uploadFiles.length} files selected` : isDocumentsView ? "Choose documents" : "Choose shared files"} />{uploadProgress ? <progress aria-label="Upload progress" className="shared-upload-progress" max={uploadProgress.total} value={uploadProgress.done} /> : null}<div className="shared-upload-actions">{isEvidenceView ? <label className="rm-button rm-button-secondary shared-upload-folder"><FolderIcon size={ICON_SIZE.md} /> Choose a folder<input {...({ webkitdirectory: "", directory: "" } as Record<string, string>)} aria-label="Upload a folder" className="shared-upload-native-input" disabled={isSubmitting} onChange={(event) => void chooseUploadFiles(event.target.files)} type="file" /></label> : null}<Button busy={Boolean(uploadProgress)} disabled={isSubmitting || !uploadFiles.length} type="submit" variant="secondary"><Upload size={ICON_SIZE.md} /> {uploadFiles.length > 1 ? `Upload ${uploadFiles.length} files` : "Upload"}</Button></div></form></div> : <p className="shared-readonly-note"><Shield size={ICON_SIZE.sm} /> Your viewer membership can inspect shared evidence but cannot change it.</p>}
           </section>
   );
 }
