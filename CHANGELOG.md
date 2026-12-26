@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.56 (2026-12-26)
+
+Read: HEIC and AVIF photos
+
+### Added
+- `.heic`, `.heif` and `.avif` photos can be uploaded, and are found by their name and path like other pictures. A browser that cannot show one (only Safari shows HEIC) says so and offers the download. Claude and GPT do not take these formats, so a description needs a JPEG or PNG copy.
+
+### Checks
+- Clippy passes on the crates that changed. The tests of `repomemo-api` that read files pass, with a new one from the upload to the search; the client's types check.
+- **Not run**: a real photo of a phone in a browser, and the tests of the web client.
+
 ## V0.14.55 (2026-12-26)
 
 Read: diagrams as text

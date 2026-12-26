@@ -48,7 +48,9 @@ pub(crate) const KINDS: &[FileKind] = &[
             "gif",
             "svg",
         ],
-        extensions: &[".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".bmp"],
+        extensions: &[
+            ".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".bmp", ".heic", ".heif", ".avif",
+        ],
     },
     FileKind {
         plural: "Markdown files",

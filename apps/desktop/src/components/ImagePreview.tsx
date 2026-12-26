@@ -31,12 +31,14 @@ export function imageSearchability(chunks: { heading_path: string | null }[]): {
 export function ImagePreview({ accessToken, artifactId, title }: { accessToken: string; artifactId: string; title: string }) {
   const [image, setImage] = useState<{ url: string; openable: boolean } | null>(null);
   const [failed, setFailed] = useState(false);
+  const [unreadable, setUnreadable] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
     let objectUrl: string | null = null;
     setImage(null);
     setFailed(false);
+    setUnreadable(false);
     downloadSharedArtifactFile(accessToken, artifactId)
       .then((blob) => {
         if (cancelled) return;
@@ -50,6 +52,8 @@ export function ImagePreview({ accessToken, artifactId, title }: { accessToken: 
 
   if (failed) return <p className="shared-muted-copy">The image could not be loaded.</p>;
   if (!image) return <div aria-busy="true" className="shared-image-preview loading" />;
-  if (!image.openable) return <div className="shared-image-preview"><img alt={title} src={image.url} /></div>;
-  return <Tooltip content={"Open full size"}><a className="shared-image-preview" href={image.url} rel="noopener noreferrer" target="_blank"><img alt={title} src={image.url} /></a></Tooltip>;
+  // HEIC photos: Safari shows them, other browsers do not (V0.14.56).
+  if (unreadable) return <p className="shared-muted-copy">This browser cannot show this kind of picture. <a download={title} href={image.url}>Download it</a> to open it on this device.</p>;
+  if (!image.openable) return <div className="shared-image-preview"><img alt={title} onError={() => setUnreadable(true)} src={image.url} /></div>;
+  return <Tooltip content={"Open full size"}><a className="shared-image-preview" href={image.url} rel="noopener noreferrer" target="_blank"><img alt={title} onError={() => setUnreadable(true)} src={image.url} /></a></Tooltip>;
 }

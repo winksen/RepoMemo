@@ -55,10 +55,12 @@ const ACCEPTED_EXTENSIONS: &[&str] = &[
     "sql", "html", "css", "sh", "ps1", "doc", "docx", "xlsx", "xlsm", "xls", "pptx", "ppt", "pdf", "one", "eml", "msg",
     "plantuml", "puml", "mmd", "drawio", "ndjson", "jsonl", "vcf", "ics", "vtt", "srt", "tex", "org", "asciidoc",
     "adoc", "rst", "htm", "xml", "log", "ipynb", "epub", "rtf", "ods", "odp", "odt", "tsv", "csv", "png", "jpg",
-    "jpeg", "gif", "webp", "svg", "bmp",
+    "jpeg", "gif", "webp", "svg", "bmp", "heic", "heif", "avif",
 ];
 
-const IMAGE_EXTENSIONS: &[&str] = &["png", "jpg", "jpeg", "gif", "webp", "svg", "bmp"];
+const IMAGE_EXTENSIONS: &[&str] = &[
+    "png", "jpg", "jpeg", "gif", "webp", "svg", "bmp", "heic", "heif", "avif",
+];
 
 pub fn is_image_extension(ext: &str) -> bool {
     IMAGE_EXTENSIONS.contains(&ext)
@@ -354,6 +356,8 @@ pub fn served_mime_type(path: &Path) -> &'static str {
         Some("jpg" | "jpeg") => "image/jpeg",
         Some("gif") => "image/gif",
         Some("webp") => "image/webp",
+        Some("heic" | "heif") => "image/heic",
+        Some("avif") => "image/avif",
         Some("svg") => "image/svg+xml",
         Some("bmp") => "image/bmp",
         _ => "text/plain; charset=utf-8",
@@ -407,6 +411,8 @@ pub fn detect_mime(path: &Path) -> Option<String> {
         "jpg" | "jpeg" => "image/jpeg",
         "gif" => "image/gif",
         "webp" => "image/webp",
+        "heic" | "heif" => "image/heic",
+        "avif" => "image/avif",
         "svg" => "image/svg+xml",
         "bmp" => "image/bmp",
         _ => "text/plain",

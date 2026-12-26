@@ -407,3 +407,28 @@ async fn diagrams_are_read_by_their_labels() {
     let (_, preview) = read("flow.mmd", b"graph TD\n  a[Goliath] --> b[Quay 4]\n", "Goliath").await;
     assert_eq!(shown(preview), "```mermaid\ngraph TD\n  a[Goliath] --> b[Quay 4]\n```");
 }
+
+#[tokio::test]
+async fn photos_of_a_phone_are_pictures() {
+    let directory = std::env::temp_dir().join(format!("repomemo-format-photos-{}", std::process::id()));
+    let core = RepoMemoCore::boot(directory.clone()).await.unwrap();
+    let workspace = core.create_workspace("Photos".to_owned()).await.unwrap().id;
+    for (name, mime) in [("Goliath.HEIC", "image/heic"), ("Titan.avif", "image/avif")] {
+        let upload = core.import_upload(workspace.clone(), name.to_owned(), b"\0\0\0\x18ftyp".to_vec(), None);
+        let photo = upload.await.unwrap();
+        assert_eq!(
+            (&photo.artifact_type, photo.mime_type.as_deref()),
+            (&ArtifactType::Image, Some(mime))
+        );
+        core.index_artifact(photo.id).await.unwrap();
+        let request = SearchRequest {
+            workspace_id: workspace.clone(),
+            query: name.split('.').next().unwrap().to_owned(),
+            ..Default::default()
+        };
+        let found = core.search_workspace(request).await.unwrap();
+        assert_eq!(found.first().map(|hit| hit.path.as_str()), Some(name));
+    }
+    core.storage().close().await;
+    let _ = std::fs::remove_dir_all(directory);
+}

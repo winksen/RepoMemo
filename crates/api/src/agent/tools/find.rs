@@ -552,7 +552,9 @@ fn extensions_for(term: &str) -> &'static [&'static str] {
         "excel" | "spreadsheet" => &[".xls", ".xlsx", ".csv", ".tsv", ".ods"],
         "powerpoint" | "slide" | "presentation" => &[".ppt", ".pptx", ".odp"],
         "pdf" => &[".pdf"],
-        "image" | "picture" | "screenshot" => &[".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".bmp"],
+        "image" | "picture" | "screenshot" => &[
+            ".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".bmp", ".heic", ".heif", ".avif",
+        ],
         "email" | "mail" => &[".msg", ".eml"],
         _ => &[],
     }
