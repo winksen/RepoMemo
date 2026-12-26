@@ -143,6 +143,10 @@ fn asked(words: &[&str], languages: &[String]) -> (usize, String) {
         let pairs: Vec<String> = pairs.iter().map(|pair| format!("\"{pair}\"")).collect();
         ways.push(format!("({})", pairs.join(" AND ")));
     }
+    let parts = name_parts(word);
+    if parts.len() > 1 {
+        ways.push(format!("({})", all(&parts)));
+    }
     // A way that two languages share would count twice.
     let mut seen = std::collections::HashSet::new();
     ways.retain(|way| seen.insert(way.clone()));
@@ -430,4 +434,31 @@ fn date(words: &[&str]) -> Option<(usize, Vec<String>)> {
         }
         _ => None,
     }
+}
+
+/// The words inside a name written in one piece: `getUserById` and `get_user_by_id` are `get`, `user`, `by`, `id`. The index keeps them beside a
+/// passage since V0.11.285.
+fn name_parts(word: &str) -> Vec<&str> {
+    let word = word.trim_matches(|letter: char| !letter.is_alphanumeric());
+    if word.contains('_') {
+        return word.split('_').filter(|part| part.len() > 1).collect();
+    }
+    if !word.chars().all(char::is_alphanumeric) {
+        return Vec::new();
+    }
+    let letters: Vec<(usize, char)> = word.char_indices().collect();
+    let (mut parts, mut start) = (Vec::new(), 0);
+    for index in 1..letters.len() {
+        let (at, letter) = letters[index];
+        let before = letters[index - 1].1;
+        let before_word = before.is_uppercase() && letters.get(index + 1).is_some_and(|(_, next)| next.is_lowercase());
+        if letter.is_uppercase() && (before.is_lowercase() || before.is_ascii_digit() || before_word) {
+            parts.push(&word[start..at]);
+            start = at;
+        }
+    }
+    parts.push(&word[start..]);
+    // One letter alone is not kept beside a passage.
+    parts.retain(|part| part.len() > 1);
+    parts
 }

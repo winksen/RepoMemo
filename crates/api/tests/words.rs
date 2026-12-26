@@ -133,3 +133,16 @@ async fn a_date_is_found_however_it_is_written() {
     }
     shelf.close().await;
 }
+
+#[tokio::test]
+async fn a_name_is_found_split_and_whole() {
+    let files = [
+        ("split.md", "How to get the user by its id."),
+        ("whole.md", "Call getUserById first."),
+        ("other.md", "Nothing here."),
+    ];
+    let shelf = Shelf::new("names", None, &files).await;
+    assert_eq!(shelf.find("getUserById").await, ["whole.md", "split.md"]);
+    assert_eq!(shelf.find("get_user_by_id").await.len(), 2);
+    shelf.close().await;
+}
