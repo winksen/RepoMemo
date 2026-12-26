@@ -25,6 +25,9 @@ pub(crate) fn text(path: &Path, bytes: &[u8], left_out: &mut Vec<String>) -> Res
         Some("srt" | "vtt") => Ok(subtitles(&text())),
         Some("ics" | "vcf") => Ok(cards(&text())),
         Some("jsonl" | "ndjson") => Ok(records(&text(), left_out)),
+        Some("drawio") => drawing(&text()),
+        Some("mmd") => Ok(format!("```mermaid\n{}\n```", text().trim())),
+        Some("puml" | "plantuml") => Ok(format!("```plantuml\n{}\n```", text().trim())),
         _ => bail!("This format is not read."),
     }
 }
@@ -551,4 +554,111 @@ fn records(text: &str, left_out: &mut Vec<String>) -> String {
         ));
     }
     read.trim_end().to_owned()
+}
+
+/// The labels of a draw.io diagram, page by page, and what its arrows join.
+fn drawing(xml: &str) -> Result<String> {
+    let mut read = String::new();
+    let (mut page, mut packed) = (None, String::new());
+    let mut reader = xml_reader(xml.as_bytes());
+    let mut buffer = Vec::new();
+    let mut shapes = Shapes::default();
+    loop {
+        let event = reader.read_event_into(&mut buffer);
+        match event {
+            Ok(Event::Start(tag) | Event::Empty(tag)) if tag.local_name().as_ref() == "diagram" => {
+                page = attribute(&tag, "name");
+            }
+            Ok(Event::Start(tag) | Event::Empty(tag)) => shapes.add(tag.local_name().as_ref(), &tag),
+            Ok(Event::Text(text)) => packed.push_str(text.xml10_content().trim()),
+            Ok(Event::End(tag)) if tag.local_name().as_ref() == "diagram" => {
+                // A page is often packed.
+                if !packed.is_empty() {
+                    each(unpacked(&packed)?.as_bytes(), |name, tag| shapes.add(name, tag))?;
+                    packed.clear();
+                }
+                let name = page.take().unwrap_or_else(|| "Page".to_owned());
+                read.push_str(&format!("# {name}\n{}\n", std::mem::take(&mut shapes).text()));
+            }
+            Ok(Event::Eof) => break,
+            Err(error) => bail!("this does not look like a draw.io diagram: {error}"),
+            _ => {}
+        }
+        buffer.clear();
+    }
+    // A diagram without pages.
+    read.push_str(&shapes.text());
+    Ok(read.trim_end().to_owned())
+}
+
+#[derive(Default)]
+struct Shapes {
+    /// The id, the label and the two ends of each shape or arrow, in their order.
+    all: Vec<[String; 4]>,
+}
+
+impl Shapes {
+    fn add(&mut self, name: &str, tag: &quick_xml::events::BytesStart) {
+        let value = |key: &str| attribute(tag, key).unwrap_or_default();
+        let one_line = |label: String| {
+            html::markdown(&label, &[])
+                .split_whitespace()
+                .collect::<Vec<_>>()
+                .join(" ")
+        };
+        match name {
+            "mxCell" => {
+                let ends = [value("source"), value("target")];
+                // A cell inside an object has the id and the label of the object.
+                match self.all.last_mut().filter(|_| attribute(tag, "id").is_none()) {
+                    Some(object) => [object[2], object[3]] = ends,
+                    None => {
+                        let [source, target] = ends;
+                        self.all.push([value("id"), one_line(value("value")), source, target]);
+                    }
+                }
+            }
+            "object" | "UserObject" => {
+                self.all
+                    .push([value("id"), one_line(value("label")), String::new(), String::new()]);
+            }
+            _ => {}
+        }
+    }
+
+    fn text(self) -> String {
+        let labels: std::collections::HashMap<&str, &str> = self
+            .all
+            .iter()
+            .map(|[id, label, ..]| (id.as_str(), label.as_str()))
+            .collect();
+        let named = |id: &str| labels.get(id).copied().filter(|label| !label.is_empty());
+        let mut text = String::new();
+        for [_, label, source, target] in &self.all {
+            match (named(source), named(target)) {
+                (Some(source), Some(target)) if label.is_empty() => text.push_str(&format!("{source} → {target}\n")),
+                (Some(source), Some(target)) => text.push_str(&format!("{source} → {target}: {label}\n")),
+                _ if label.is_empty() => {}
+                _ => text.push_str(&format!("{label}\n")),
+            }
+        }
+        text
+    }
+}
+
+/// A packed page: base64 of a raw deflate of a percent-encoded text.
+fn unpacked(packed: &str) -> Result<String> {
+    use base64::Engine;
+    use std::io::Read;
+    let bytes = base64::engine::general_purpose::STANDARD
+        .decode(packed)
+        .context("a page of the diagram is damaged")?;
+    let mut text = String::new();
+    let mut inflated = flate2::read::DeflateDecoder::new(&bytes[..]).take(MAX_INDEX_CHARS as u64);
+    inflated
+        .read_to_string(&mut text)
+        .context("a page of the diagram is damaged")?;
+    Ok(percent_encoding::percent_decode_str(&text)
+        .decode_utf8_lossy()
+        .into_owned())
 }

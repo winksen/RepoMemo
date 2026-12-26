@@ -63,7 +63,7 @@ export function canOpenInApp(artifact: Pick<ArtifactSummary, "path">): boolean {
 }
 
 /** Read as text by the server, and shown with it. The same format is source code in a repository (V0.14.46). */
-const CONVERTED = new Set<string>(["epub", "ipynb", "log", "xml", "htm", "html", "rst", "adoc", "asciidoc", "org", "tex", "srt", "vtt", "ics", "vcf", "jsonl", "ndjson"]);
+const CONVERTED = new Set<string>(["epub", "ipynb", "log", "xml", "htm", "html", "rst", "adoc", "asciidoc", "org", "tex", "srt", "vtt", "ics", "vcf", "jsonl", "ndjson", "drawio", "mmd", "puml", "plantuml"]);
 
 /** Whether the page of this file shows what was read in it, with the original to download. */
 export function isDocumentArtifact(artifact: Pick<ArtifactSummary, "path" | "artifact_type">): boolean {

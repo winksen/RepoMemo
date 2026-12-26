@@ -386,3 +386,24 @@ async fn json_lines_are_read_one_record_a_line() {
     let text = "load: 40 · name: Titan\n\nat.quay: 4 · log.1.by: Ada · name: Goliath · tags: big, old\nnot json";
     assert_eq!(shown(preview), text);
 }
+
+#[tokio::test]
+async fn diagrams_are_read_by_their_labels() {
+    let model = "<mxGraphModel><root><mxCell id=\"0\"/><mxCell id=\"a\" value=\"&lt;b&gt;Goliath&lt;/b&gt;&lt;br&gt;90 t\" vertex=\"1\"/>\
+                 <object id=\"b\" label=\"Quay 4\"><mxCell vertex=\"1\"/></object>\
+                 <mxCell id=\"c\" value=\"stands on\" edge=\"1\" source=\"a\" target=\"b\"/></root></mxGraphModel>";
+    let text = "# Cranes\nGoliath 90 t\nQuay 4\nGoliath 90 t → Quay 4: stands on";
+    let file = format!("<mxfile><diagram name=\"Cranes\">{model}</diagram></mxfile>");
+    let (_, preview) = read("cranes.drawio", file.as_bytes(), "Goliath").await;
+    assert_eq!(shown(preview), text);
+    // The same page, packed as draw.io does.
+    let mut packed = flate2::write::DeflateEncoder::new(Vec::new(), flate2::Compression::default());
+    let encoded: String = model.bytes().map(|byte| format!("%{byte:02X}")).collect();
+    std::io::Write::write_all(&mut packed, encoded.as_bytes()).unwrap();
+    let packed = base64::Engine::encode(&base64::engine::general_purpose::STANDARD, packed.finish().unwrap());
+    let file = format!("<mxfile><diagram name=\"Cranes\">{packed}</diagram></mxfile>");
+    let (_, preview) = read("packed.drawio", file.as_bytes(), "Goliath").await;
+    assert_eq!(shown(preview), text);
+    let (_, preview) = read("flow.mmd", b"graph TD\n  a[Goliath] --> b[Quay 4]\n", "Goliath").await;
+    assert_eq!(shown(preview), "```mermaid\ngraph TD\n  a[Goliath] --> b[Quay 4]\n```");
+}

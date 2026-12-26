@@ -25,6 +25,7 @@ tracing.workspace = true
 tokio.workspace = true
 
 [dev-dependencies]
+base64.workspace = true
 cfb.workspace = true
 pdf-extract.workspace = true
 sqlx.workspace = true
