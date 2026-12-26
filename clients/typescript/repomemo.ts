@@ -350,6 +350,7 @@ export type TemplateSummary = { id: string; version: number; name: string; summa
 export type TestMailRequest = { to?: string | null };
 export type TestQueued = { event_id: string };
 export type TestResult = { delivered: boolean; error: string | null };
+export type TextRecognitionView = { available: Array<string>; languages: Array<string> };
 export type ToggleChecklistItemRequest = { completed: boolean };
 export type TokenBody = { token: string };
 export type TokenResponse = { access_token: string; refresh_token: string; token_type: string; expires_in: number; user: SharedUser };
@@ -363,6 +364,7 @@ export type UpdateMemoryCardBody = { title: string; body_markdown: string; sourc
 export type UpdateOrganizationRequest = { name: string; description?: string | null; icon?: string | null };
 export type UpdateProfileRequest = { display_name?: string | null; time_zone?: string | null };
 export type UpdateRepositoryRequest = { name?: string | null; branch?: string | null; include?: Array<string>; exclude?: Array<string> };
+export type UpdateTextRecognitionRequest = { languages: Array<string> };
 export type UpdateWorkspaceColorRequest = { color?: string | null };
 export type UpdateWorkspaceIconRequest = { icon?: string | null };
 export type UpdateWorkspaceRequest = { name: string };
@@ -673,6 +675,8 @@ export interface Operations {
   get_task_detail: { input: { workspace_id: string; task_ref: string; headers?: Record<string, string> }; answer: TaskDetail };
   /** Get task watch. `GET /v1/tasks/{task_id}/watch` */
   get_task_watch: { input: { task_id: string; headers?: Record<string, string> }; answer: TaskWatch };
+  /** Get text recognition. `GET /v1/workspaces/{workspace_id}/text-recognition` */
+  get_text_recognition: { input: { workspace_id: string; headers?: Record<string, string> }; answer: TextRecognitionView };
   /** Get workflow. `GET /v1/workspaces/{workspace_id}/workflow` */
   get_workflow: { input: { workspace_id: string; headers?: Record<string, string> }; answer: Array<WorkflowState> };
   /** Health. `GET /health` */
@@ -1075,6 +1079,8 @@ export interface Operations {
   update_task_label: { input: { label_id: string; body: SaveTaskLabelRequest; headers?: Record<string, string> }; answer: TaskLabel };
   /** Update task view. `PUT /v1/task-views/{view_id}` */
   update_task_view: { input: { view_id: string; body: SaveTaskViewRequest; headers?: Record<string, string> }; answer: TaskView };
+  /** Update text recognition. `PUT /v1/workspaces/{workspace_id}/text-recognition` */
+  update_text_recognition: { input: { workspace_id: string; body: UpdateTextRecognitionRequest; headers?: Record<string, string> }; answer: TextRecognitionView };
   /** Update workflow state. `PUT /v1/workflow-states/{state_id}` */
   update_workflow_state: { input: { state_id: string; body: SaveWorkflowStateRequest; headers?: Record<string, string> }; answer: WorkflowState };
   /** Update workspace. `PUT /v1/workspaces/{workspace_id}` */
@@ -1259,6 +1265,7 @@ const ROUTES: { [Name in keyof Operations]: [method: string, path: string, query
   get_task_board: ["GET", "/v1/workspaces/{workspace_id}/task-board", ["view","project_id","milestone_id","assignee","priority","status","label","state","due_before","due_after","overdue","q","sort","limit","offset","column_limit"]],
   get_task_detail: ["GET", "/v1/workspaces/{workspace_id}/tasks/{task_ref}", []],
   get_task_watch: ["GET", "/v1/tasks/{task_id}/watch", []],
+  get_text_recognition: ["GET", "/v1/workspaces/{workspace_id}/text-recognition", []],
   get_workflow: ["GET", "/v1/workspaces/{workspace_id}/workflow", []],
   health: ["GET", "/health", []],
   import_job: ["GET", "/v1/workspaces/import/jobs/{job_id}", []],
@@ -1460,6 +1467,7 @@ const ROUTES: { [Name in keyof Operations]: [method: string, path: string, query
   update_task_comment: ["PUT", "/v1/task-comments/{comment_id}", []],
   update_task_label: ["PUT", "/v1/task-labels/{label_id}", []],
   update_task_view: ["PUT", "/v1/task-views/{view_id}", []],
+  update_text_recognition: ["PUT", "/v1/workspaces/{workspace_id}/text-recognition", []],
   update_workflow_state: ["PUT", "/v1/workflow-states/{state_id}", []],
   update_workspace: ["PUT", "/v1/workspaces/{workspace_id}", []],
   update_workspace_color: ["PUT", "/v1/workspaces/{workspace_id}/color", []],

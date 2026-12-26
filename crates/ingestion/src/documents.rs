@@ -1237,22 +1237,36 @@ fn pdf_text(bytes: &[u8], left_out: &mut Vec<String>) -> Result<(String, Option<
 }
 
 fn note_pages_without_text(pages: &[String], left_out: &mut Vec<String>) {
-    let empty: Vec<String> = (1..)
+    let empty: Vec<u32> = (1..)
         .zip(pages)
         .filter(|(_, page)| page.trim().is_empty())
-        .map(|(number, _): (usize, _)| number.to_string())
+        .map(|(number, _)| number)
         .collect();
-    if empty.is_empty() {
-        return;
-    }
-    let named = empty.iter().take(10).cloned().collect::<Vec<_>>().join(", ");
-    left_out.push(format!(
-        "{} of {} pages hold no text that can be read, as in a scan: {}{named}{}.",
-        empty.len(),
-        pages.len(),
-        if empty.len() == 1 { "page " } else { "pages " },
-        if empty.len() > 10 { " and others" } else { "" }
-    ));
+    left_out.extend(pages_without_text(&empty, pages.len()));
+}
+
+const WITHOUT_TEXT: &str = "pages hold no text that can be read, as in a scan";
+
+/// The sentence that says which pages of a PDF gave no text.
+fn pages_without_text(empty: &[u32], pages: usize) -> Option<String> {
+    let named: Vec<String> = empty.iter().take(10).map(u32::to_string).collect();
+    (!empty.is_empty()).then(|| {
+        format!(
+            "{} of {pages} {WITHOUT_TEXT}: {}{}{}.",
+            empty.len(),
+            if empty.len() == 1 { "page " } else { "pages " },
+            named.join(", "),
+            if empty.len() > 10 { " and others" } else { "" }
+        )
+    })
+}
+
+/// Says again which pages gave no text, once text recognition has read some of them (V0.14.22).
+pub fn note_recognized_pages(reading: &mut DocumentReading, still_empty: &[u32], characters: usize) {
+    let pages = reading.pages.unwrap_or_default() as usize;
+    reading.characters += characters as i64;
+    reading.left_out.retain(|sentence| !sentence.contains(WITHOUT_TEXT));
+    reading.left_out.extend(pages_without_text(still_empty, pages));
 }
 
 fn pdf_page_count(bytes: &[u8]) -> Option<usize> {

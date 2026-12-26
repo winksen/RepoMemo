@@ -13382,6 +13382,60 @@
           }
         },
         {
+          "name": "GET /workspaces/{workspace_id}/text-recognition",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/workspaces/{{workspaceId}}/text-recognition",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "workspaces",
+                "{{workspaceId}}",
+                "text-recognition"
+              ]
+            },
+            "description": "Authentication: auth.\n\nGuards: require_workspace_read.\n\nResponse: TextRecognitionView."
+          }
+        },
+        {
+          "name": "PUT /workspaces/{workspace_id}/text-recognition",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/workspaces/{{workspaceId}}/text-recognition",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "workspaces",
+                "{{workspaceId}}",
+                "text-recognition"
+              ]
+            },
+            "description": "Authentication: managing.\n\nGuards: require_workspace_admin.\n\nBody: UpdateTextRecognitionRequest. Required fields are filled with placeholders; optional ones are left out.\n\nResponse: TextRecognitionView.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"languages\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
           "name": "POST /workspaces/{workspace_id}/ai-providers/{provider_id}/test",
           "request": {
             "method": "POST",

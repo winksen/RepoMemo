@@ -118,6 +118,7 @@ mod task_list;
 mod task_references;
 mod task_reminders;
 mod templates;
+mod text_recognition;
 mod traces;
 mod trash;
 mod turns;
@@ -570,7 +571,8 @@ async fn build_state(
     let core = RepoMemoCore::from_storage(storage.clone())
         .with_template_catalogue(template_catalogue)
         .with_repo_link_policy(repo_policy)
-        .with_remote_git_policy(remote_git_policy);
+        .with_remote_git_policy(remote_git_policy)
+        .with_text_recognizer(text_recognition::find_recognizer(config.tesseract.clone()).await);
     // The templates the organizations saved are offered from the first request (V0.6.23). One that no longer passes
     // the rules is left out and named in the log; it never stops the server.
     match core.reload_organization_templates().await {

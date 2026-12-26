@@ -257,6 +257,32 @@ pub fn index_scan(summary: &ArtifactSummary, text: &str) -> IndexArtifactOutput 
     }
 }
 
+/// Adds the pages that text recognition read to a PDF's passages, each where its page stands (V0.14.22). Their lines are not those of
+/// the file's own text, so they carry no line numbers.
+pub fn add_recognized_pages(
+    summary: &ArtifactSummary,
+    output: &mut IndexArtifactOutput,
+    pages: &[(u32, repomemo_ingestion::RecognizedText)],
+) {
+    for (page, read) in pages {
+        for mut chunk in chunk_located(summary, vec![(format!("Page {page}"), numbered_lines(&read.text))]) {
+            (chunk.start_line, chunk.end_line) = (None, None);
+            chunk.metadata["representation"] = json!("recognized_text");
+            chunk.metadata["confidence"] = json!(read.confidence);
+            output.chunks.push(chunk);
+        }
+    }
+    output.chunks.sort_by_key(page_of);
+    for (index, chunk) in output.chunks.iter_mut().enumerate() {
+        chunk.chunk_index = index as i64;
+    }
+}
+
+/// The page a passage of a PDF is on.
+pub fn page_of(chunk: &Chunk) -> Option<u32> {
+    chunk.heading_path.as_deref()?.strip_prefix("Page ")?.parse().ok()
+}
+
 fn tree_sitter_language(summary: &ArtifactSummary) -> Option<Language> {
     Some(match summary.language.as_deref() {
         Some("TypeScript") if summary.path.to_ascii_lowercase().ends_with(".tsx") => {
@@ -1351,6 +1377,27 @@ mod tests {
         assert_eq!(pages.collect::<Vec<_>>(), [Some("Page 1"), Some("Page 2")]);
         assert!(output.chunks[1].text.contains("Oran"));
         assert!(index_scan(&summary, " ").chunks.is_empty());
+    }
+
+    #[test]
+    fn a_recognized_page_stands_between_the_others() {
+        let summary = artifact_summary(ArtifactType::File, None);
+        let mut output = index_scan(&summary, "[page]\nCover\n[page]\n[page]\nEnd");
+        let read = repomemo_ingestion::RecognizedText {
+            text: "Loyer payé d'avance".to_owned(),
+            confidence: 88,
+        };
+        add_recognized_pages(&summary, &mut output, &[(2, read)]);
+
+        let pages: Vec<_> = output
+            .chunks
+            .iter()
+            .map(|chunk| (chunk.chunk_index, page_of(chunk)))
+            .collect();
+        assert_eq!(pages, [(0, Some(1)), (1, Some(2)), (2, Some(3))]);
+        assert_eq!(output.chunks[1].metadata["representation"], "recognized_text");
+        assert_eq!(output.chunks[1].metadata["confidence"], 88);
+        assert_eq!(output.chunks[1].start_line, None);
     }
 
     #[test]

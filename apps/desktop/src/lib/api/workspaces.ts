@@ -327,6 +327,17 @@ export function saveSharedAiPolicy(accessToken: string, workspaceId: string, min
   }, accessToken);
 }
 
+/** The languages this server reads scans in, and those the workspace chose. */
+export interface TextRecognition { available: string[]; languages: string[] }
+
+export function getTextRecognition(accessToken: string, workspaceId: string): Promise<TextRecognition> {
+  return request<TextRecognition>(`/v1/workspaces/${workspaceId}/text-recognition`, {}, accessToken);
+}
+
+export function saveTextRecognition(accessToken: string, workspaceId: string, languages: string[]): Promise<TextRecognition> {
+  return request<TextRecognition>(`/v1/workspaces/${workspaceId}/text-recognition`, { method: "PUT", body: JSON.stringify({ languages }) }, accessToken);
+}
+
 export function testSharedWorkspaceAiProvider(accessToken: string, workspaceId: string, providerId: string): Promise<ProviderTestResult> {
   return request<ProviderTestResult>(`/v1/workspaces/${workspaceId}/ai-providers/${providerId}/test`, {
     method: "POST",

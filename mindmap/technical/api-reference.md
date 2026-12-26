@@ -581,6 +581,8 @@
 | PUT | `/v1/workspaces/{workspace_id}/ai-providers` | managing | require_workspace_admin | SaveAiProviderRequest | `410 Gone` since V0.9.90: models are chosen from the catalog (see the `/cairn` routes) |
 | GET | `/v1/workspaces/{workspace_id}/ai-policy` | auth | require_workspace_read | — | AiPolicyResponse |
 | PUT | `/v1/workspaces/{workspace_id}/ai-policy` | managing | require_workspace_admin | UpdateAiPolicyRequest | AiPolicyResponse |
+| GET | `/v1/workspaces/{workspace_id}/text-recognition` | auth | require_workspace_read | — | TextRecognitionView |
+| PUT | `/v1/workspaces/{workspace_id}/text-recognition` | managing | require_workspace_admin | UpdateTextRecognitionRequest | TextRecognitionView |
 | POST | `/v1/workspaces/{workspace_id}/ai-providers/{provider_id}/test` | auth | require_workspace_admin | — | ProviderTestResult |
 | GET | `/v1/workspaces/{workspace_id}/access-policy` | auth | workspace reader | — | `shared` or `restricted` |
 | GET | `/v1/workspaces/{workspace_id}/guests` | auth | workspace administrator | — | Guests (members outside the organization) with end date and whether it passed |

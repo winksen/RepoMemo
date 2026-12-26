@@ -422,6 +422,29 @@ pub(crate) async fn checks(
         ConverterStatus::NotInstalled => SetupCheck { key: "libreoffice", label: "LibreOffice", status: CheckStatus::Info, detail: "Not installed: Office files show extracted text and tables.".to_owned(), advice: Some("Optional. Install LibreOffice 26.2.5 or later and set REPOMEMO_OFFICE_PREVIEWS=true for faithful previews.") },
     });
 
+    checks.push(match state.core.text_recognizer() {
+        Some(recognizer) => SetupCheck {
+            key: "tesseract",
+            label: "Text recognition",
+            status: CheckStatus::Ok,
+            detail: format!(
+                "Scans are read with Tesseract, in {}.",
+                recognizer.languages().join(", ")
+            ),
+            advice: None,
+        },
+        None => SetupCheck {
+            key: "tesseract",
+            label: "Text recognition",
+            status: CheckStatus::Info,
+            detail: "Off: the pages of a scan are kept without their text, unless a vision model reads them."
+                .to_owned(),
+            advice: Some(
+                "Optional. Install Tesseract with the languages of your documents and set REPOMEMO_TESSERACT=auto.",
+            ),
+        },
+    });
+
     checks.push(SetupCheck {
         key: "origins",
         label: "Browser origins",

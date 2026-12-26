@@ -2,6 +2,21 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.22 (2026-12-26)
+
+Scans read with text recognition
+
+### Added
+- A server with Tesseract reads the pages of a PDF that have no text of their own, while the file is indexed, and each passage names its page. The operator turns it on with `REPOMEMO_TESSERACT` (a path, or `auto`), as for LibreOffice, because it opens files that people upload; the image takes it with `--build-arg WITH_TESSERACT=true`. A page kept as JBIG2 is not read yet and is still named on the file's page.
+- **Settings > Data > Scans** picks the languages a workspace's scans are read in, among those installed with Tesseract.
+
+### Changed
+- A vision model is asked to read a scan only when Tesseract is off or found nothing in it.
+
+### Checks
+- Clippy passes on the crates that changed, with the tests of `repomemo-api`, the three new tests of text recognition and the client's type check.
+- **Not run**: Tesseract itself, which is not installed where this was written: the pictures handed to it and the table it answers with are tested, a real scan is not. Nor the other tests of the ingestion, indexer, server and web client, nor an image build.
+
 ## V0.14.21 (2026-12-26)
 
 The index against whole files

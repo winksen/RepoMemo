@@ -63,11 +63,17 @@ RUN cargo build --release --locked -p repomemo-server \
 # image, for a plain `docker run`.
 FROM debian:trixie-slim@sha256:f6b08b09a05725f9431502d3b5714f5c4576e82c1a84fa1debe0c24a7e0c3ec4 AS server
 ARG WITH_LIBREOFFICE=false
+# Text recognition of scans (REPOMEMO_TESSERACT=auto), with the languages named here.
+ARG WITH_TESSERACT=false
+ARG TESSERACT_LANGUAGES="eng fra osd"
 RUN apt-get update \
     && apt-get upgrade -y \
     && apt-get install -y --no-install-recommends ca-certificates git socat postgresql-client-17 \
     && if [ "$WITH_LIBREOFFICE" = "true" ]; then \
          apt-get install -y --no-install-recommends libreoffice-core libreoffice-writer libreoffice-calc libreoffice-impress fonts-dejavu-core; \
+       fi \
+    && if [ "$WITH_TESSERACT" = "true" ]; then \
+         apt-get install -y --no-install-recommends tesseract-ocr $(printf 'tesseract-ocr-%s ' $TESSERACT_LANGUAGES); \
        fi \
     && rm -rf /var/lib/apt/lists/* \
     && useradd --system --uid 10001 --home-dir /var/lib/repomemo --shell /usr/sbin/nologin repomemo \

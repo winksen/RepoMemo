@@ -733,6 +733,10 @@ class RepoMemo:
         """Get task watch. GET /v1/tasks/{task_id}/watch"""
         return self._call("GET", f"/v1/tasks/{_part(task_id)}/watch", {}, None, headers)[0]
 
+    def get_text_recognition(self, workspace_id, *, headers=None):
+        """Get text recognition. GET /v1/workspaces/{workspace_id}/text-recognition"""
+        return self._call("GET", f"/v1/workspaces/{_part(workspace_id)}/text-recognition", {}, None, headers)[0]
+
     def get_workflow(self, workspace_id, *, headers=None):
         """Get workflow. GET /v1/workspaces/{workspace_id}/workflow"""
         return self._call("GET", f"/v1/workspaces/{_part(workspace_id)}/workflow", {}, None, headers)[0]
@@ -1766,6 +1770,12 @@ class RepoMemo:
         body: name, query?
         """
         return self._call("PUT", f"/v1/task-views/{_part(view_id)}", {}, body, headers)[0]
+
+    def update_text_recognition(self, workspace_id, body, *, headers=None):
+        """Update text recognition. PUT /v1/workspaces/{workspace_id}/text-recognition
+        body: languages
+        """
+        return self._call("PUT", f"/v1/workspaces/{_part(workspace_id)}/text-recognition", {}, body, headers)[0]
 
     def update_workflow_state(self, state_id, body, *, headers=None):
         """Update workflow state. PUT /v1/workflow-states/{state_id}

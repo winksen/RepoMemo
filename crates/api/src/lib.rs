@@ -74,8 +74,8 @@ pub use repo_sync::RepoHead;
 pub use repomemo_ingestion::{
     abandoned_readings, default_reader_limit, killed_readings, reads_in_a_process, recent_readings_of,
     run_as_document_reader_if_requested, served_mime_type, set_document_memory_limit_mb, set_document_time_limit,
-    set_reader_limit, set_reader_process, started_readings, upload_kind, LimitedAllocator, ReaderProcess, UploadKind,
-    DEFAULT_MEMORY_LIMIT_MB,
+    set_reader_limit, set_reader_process, started_readings, upload_kind, LimitedAllocator, ReaderProcess,
+    TextRecognizer, UploadKind, DEFAULT_MEMORY_LIMIT_MB,
 };
 
 /// Passages Ask puts in front of the model, after reranking a wider pool.
@@ -141,6 +141,8 @@ pub struct RepoMemoCore {
     meaning: meaning::MeaningCache,
     /// The template each workspace uses, settled once and kept until its choice changes.
     templates: template::TemplateResolver,
+    /// Reads scans and pictures, where Tesseract is installed (V0.14.22).
+    text_recognizer: Option<std::sync::Arc<repomemo_ingestion::TextRecognizer>>,
 }
 
 impl RepoMemoCore {
@@ -163,7 +165,23 @@ impl RepoMemoCore {
             ai_budget: BackgroundAiBudget::default(),
             meaning: meaning::MeaningCache::default(),
             templates: template::TemplateResolver::default(),
+            text_recognizer: None,
         }
+    }
+
+    pub fn with_text_recognizer(mut self, recognizer: Option<repomemo_ingestion::TextRecognizer>) -> Self {
+        self.text_recognizer = recognizer.map(std::sync::Arc::new);
+        self
+    }
+
+    pub fn text_recognizer(&self) -> Option<&repomemo_ingestion::TextRecognizer> {
+        self.text_recognizer.as_deref()
+    }
+
+    /// The languages a workspace chose for text recognition; empty when it chose none.
+    pub async fn recognition_languages(&self, workspace_id: &str) -> Result<Vec<String>> {
+        let mut settings = self.storage.workspace_settings(workspace_id).await?;
+        Ok(serde_json::from_value(settings[RECOGNITION_LANGUAGES].take()).unwrap_or_default())
     }
 
     /// The daily allowance of AI calls made in the background.
@@ -1757,7 +1775,8 @@ impl RepoMemoCore {
                 ),
             }
         } else {
-            let output = index_off_thread(summary, bytes.clone()).await?;
+            let mut output = index_off_thread(summary, bytes.clone()).await?;
+            self.recognize_pages(summary, &bytes, &mut output).await?;
             match self.scan_reader(summary, &output).await? {
                 Some(settings) => {
                     let scan = ImageAnalysisRequest {
@@ -1806,6 +1825,45 @@ impl RepoMemoCore {
         }
 
         Ok(ArtifactIndexResult { stage })
+    }
+
+    /// Reads the pages of a PDF that have no text of their own, when Tesseract is here (V0.14.22).
+    async fn recognize_pages(
+        &self,
+        summary: &ArtifactSummary,
+        bytes: &[u8],
+        output: &mut repomemo_indexer::IndexArtifactOutput,
+    ) -> Result<()> {
+        let Some(recognizer) = self.text_recognizer.clone() else {
+            return Ok(());
+        };
+        let Some(reading) = output
+            .reading
+            .as_mut()
+            .filter(|_| summary.path.to_ascii_lowercase().ends_with(".pdf"))
+        else {
+            return Ok(());
+        };
+        let with_text: std::collections::HashSet<u32> =
+            output.chunks.iter().filter_map(repomemo_indexer::page_of).collect();
+        let pages = u32::try_from(reading.pages.unwrap_or_default()).unwrap_or(0);
+        let mut empty: Vec<u32> = (1..=pages).filter(|page| !with_text.contains(page)).collect();
+        if empty.is_empty() {
+            return Ok(());
+        }
+        let languages = self.recognition_languages(&summary.workspace_id).await?;
+        let (bytes, wanted) = (
+            bytes.to_vec(),
+            empty.iter().copied().take(MOST_RECOGNIZED_PAGES).collect::<Vec<_>>(),
+        );
+        let read = tokio::task::spawn_blocking(move || recognize(&recognizer, &bytes, wanted, &languages))
+            .await
+            .context("the text recognition failed")?;
+        empty.retain(|page| !read.iter().any(|(done, _)| done == page));
+        let characters = read.iter().map(|(_, read)| read.text.chars().count()).sum();
+        repomemo_ingestion::note_recognized_pages(reading, &empty, characters);
+        repomemo_indexer::add_recognized_pages(summary, output, &read);
+        Ok(())
     }
 
     /// The vision provider for a PDF without text, when it can read one (V0.13.48).
@@ -1888,6 +1946,46 @@ impl RepoMemoCore {
             .filter(|settings| repomemo_ai::may_be_called(settings).is_ok())
             .cloned())
     }
+}
+
+/// The key of a workspace's settings that names the languages of its scans.
+pub const RECOGNITION_LANGUAGES: &str = "recognition_languages";
+/// A page takes a few seconds; those of a longer scan are said not to have been read.
+const MOST_RECOGNIZED_PAGES: usize = 1_000;
+
+/// The text of these pages, one entry for each that has some. A page that cannot be read is passed over.
+fn recognize(
+    recognizer: &repomemo_ingestion::TextRecognizer,
+    pdf: &[u8],
+    mut pages: Vec<u32>,
+    languages: &[String],
+) -> Vec<(u32, repomemo_ingestion::RecognizedText)> {
+    let mut read: Vec<(u32, repomemo_ingestion::RecognizedText)> = Vec::new();
+    while !pages.is_empty() {
+        let (pictures, left) = match repomemo_ingestion::page_pictures(pdf, &pages) {
+            Ok(found) => found,
+            Err(error) => {
+                tracing::warn!(error = %error, "The pictures of a scan could not be taken out");
+                break;
+            }
+        };
+        pages = left;
+        for picture in pictures {
+            match recognizer.read(&picture.bytes, languages) {
+                Ok(Some(more)) => match read.last_mut().filter(|(page, _)| *page == picture.page) {
+                    Some((_, text)) => {
+                        text.text.push_str("\n\n");
+                        text.text.push_str(&more.text);
+                        text.confidence = text.confidence.min(more.confidence);
+                    }
+                    None => read.push((picture.page, more)),
+                },
+                Ok(None) => {}
+                Err(error) => tracing::warn!(error = %error, page = picture.page, "A page of a scan was not read"),
+            }
+        }
+    }
+    read
 }
 
 struct ArtifactIndexResult {

@@ -34,6 +34,8 @@ pub struct ServerConfig {
     /// LibreOffice executable used for Office previews. When unset the server
     /// looks for it; without it the extracted previews are used.
     pub soffice: Option<PathBuf>,
+    /// Tesseract, which reads scans (`REPOMEMO_TESSERACT`): its path, or `auto` to look for it. Unset: scans are not read.
+    pub tesseract: Option<String>,
     /// The folder that holds the `previews` folder (the converted PDFs, the conversions' work folders and
     /// LibreOffice's profile). Unset: the data folder. The container layout puts it on a volume of its own,
     /// which is all the converter container sees (`REPOMEMO_PREVIEW_ROOT`).
@@ -506,6 +508,7 @@ impl ServerConfig {
             office_previews: env_flag("REPOMEMO_OFFICE_PREVIEWS", false)?,
             preview_root: env_text("REPOMEMO_PREVIEW_ROOT").map(PathBuf::from),
             soffice: std::env::var_os("REPOMEMO_SOFFICE").map(PathBuf::from),
+            tesseract: env_text("REPOMEMO_TESSERACT"),
             soffice_wrapper: env_text("REPOMEMO_SOFFICE_WRAPPER")
                 .map(|command| command.split_whitespace().map(str::to_owned).collect())
                 .unwrap_or_default(),
@@ -683,6 +686,7 @@ impl ServerConfig {
             office_previews: false,
             preview_root: None,
             soffice: None,
+            tesseract: None,
             soffice_wrapper: Vec::new(),
             personal: false,
             bootstrap_secret_file: None,

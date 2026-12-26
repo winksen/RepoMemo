@@ -3,6 +3,7 @@ import { Gear as Settings } from "@phosphor-icons/react";
 import { getSharedWorkspaceMetrics } from "../../lib/sharedApi";
 import { EmptyState } from "../../components/ui/empty-state";
 import { AiSettingsGroup } from "../../components/AiSettingsGroup";
+import { ScanLanguagesSettings } from "../../components/ScanLanguagesSettings";
 import { AiPolicySettings } from "../../components/AiPolicySettings";
 import { WorkspaceCairnPanel } from "./WorkspaceCairnPanel";
 import { ConnectorSettings } from "../../components/ConnectorsPanel";
@@ -67,6 +68,7 @@ export function SettingsSection({ page }: { page: WorkspacePage }) {
     { key: "connections.webhooks", group: "Connections", label: "Webhooks", content: <OutboundWebhooksPanel accessToken={accessToken} key={`outbound-${workspace.workspace.id}`} workspaceId={workspace.workspace.id} /> },
     { key: "connections.chat", group: "Connections", label: "Chat", content: <ChatDestinationsPanel accessToken={accessToken} key={`chat-${workspace.workspace.id}`} workspaceId={workspace.workspace.id} /> },
     { key: "connections.publications", group: "Connections", label: "Publications", content: <PublicationsPanel accessToken={accessToken} key={`publications-${workspace.workspace.id}`} workspaceId={workspace.workspace.id} /> },
+    { key: "data.scans", group: "Data", label: "Scans", content: <ScanLanguagesSettings accessToken={accessToken} key={`scans-${workspace.workspace.id}`} workspaceId={workspace.workspace.id} /> },
     { key: "data.import", group: "Data", label: "Import", content: <div key={`import-${workspace.workspace.id}`}><ImportPanel accessToken={accessToken} workspaceId={workspace.workspace.id} />{canManageWorkspace ? <WorkspaceImport accessToken={accessToken} onAdded={() => void load()} workspaceId={workspace.workspace.id} /> : null}</div> },
     { key: "data.export", group: "Data", label: "Export", content: <WorkspaceExportSettings accessToken={accessToken} key={`export-${workspace.workspace.id}`} workspaceId={workspace.workspace.id} /> },
     { key: "data.trash", group: "Data", label: "Trash", content: <WorkspaceTrashSettings accessToken={accessToken} canPurge={canManageWorkspace} key={`trash-${workspace.workspace.id}`} onRestored={() => void load()} workspaceId={workspace.workspace.id} /> },
