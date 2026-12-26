@@ -53,11 +53,16 @@ pub fn pdf(pages: &[&str]) -> Vec<u8> {
             .collect();
         format!("BT /F1 11 Tf 50 790 Td {shown}ET")
     };
-    pdf_drawn(&pages.iter().map(content).collect::<Vec<_>>())
+    pdf_drawn(&pages.iter().map(content).collect::<Vec<_>>(), &[])
 }
 
 /// A PDF whose pages hold these texts, each at its place from the bottom left, in its size: `(50.0, 700.0, 11.0, "Text")`.
 pub fn pdf_placed(pages: &[Vec<(f64, f64, f64, &str)>]) -> Vec<u8> {
+    pdf_outlined(pages, &[])
+}
+
+/// The same with an outline: titles, each with its page from 0.
+pub fn pdf_outlined(pages: &[Vec<(f64, f64, f64, &str)>], outline: &[(&str, usize)]) -> Vec<u8> {
     let text = |(x, y, size, text): &(f64, f64, f64, &str)| {
         let hex: String = text.chars().map(|letter| format!("{:02X}", letter as u32)).collect();
         format!("BT /F1 {size} Tf {x} {y} Td <{hex}> Tj ET\n")
@@ -67,13 +72,21 @@ pub fn pdf_placed(pages: &[Vec<(f64, f64, f64, &str)>]) -> Vec<u8> {
             .iter()
             .map(|page| page.iter().map(text).collect())
             .collect::<Vec<String>>(),
+        outline,
     )
 }
 
-fn pdf_drawn(pages: &[String]) -> Vec<u8> {
+fn pdf_drawn(pages: &[String], outline: &[(&str, usize)]) -> Vec<u8> {
     let kids: String = (0..pages.len()).map(|at| format!("{} 0 R ", 4 + at * 2)).collect();
     let mut objects = vec![
-        "<< /Type /Catalog /Pages 2 0 R >>".to_owned(),
+        if outline.is_empty() {
+            "<< /Type /Catalog /Pages 2 0 R >>".to_owned()
+        } else {
+            format!(
+                "<< /Type /Catalog /Pages 2 0 R /Outlines {} 0 R >>",
+                4 + pages.len() * 2
+            )
+        },
         format!("<< /Type /Pages /Kids [{kids}] /Count {} >>", pages.len()),
         "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>".to_owned(),
     ];
@@ -83,6 +96,27 @@ fn pdf_drawn(pages: &[String]) -> Vec<u8> {
             5 + at * 2
         ));
         objects.push(format!("<< /Length {} >>\nstream\n{content}\nendstream", content.len()));
+    }
+    if !outline.is_empty() {
+        let root = objects.len() + 1;
+        let last = root + outline.len();
+        objects.push(format!(
+            "<< /Type /Outlines /First {} 0 R /Last {last} 0 R /Count {} >>",
+            root + 1,
+            outline.len()
+        ));
+        for (at, (title, page)) in outline.iter().enumerate() {
+            let this = root + 1 + at;
+            let next = if this < last {
+                format!("/Next {} 0 R", this + 1)
+            } else {
+                String::new()
+            };
+            objects.push(format!(
+                "<< /Title ({title}) /Parent {root} 0 R /Dest [{} 0 R /Fit] {next} >>",
+                4 + page * 2
+            ));
+        }
     }
     let mut file = "%PDF-1.4\n".to_owned();
     let mut places = Vec::new();

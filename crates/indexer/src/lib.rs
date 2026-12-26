@@ -303,7 +303,14 @@ const TEXT_IN_PICTURE: &str = "Text in the picture";
 
 /// The page a passage of a PDF is on.
 pub fn page_of(chunk: &Chunk) -> Option<u32> {
-    chunk.heading_path.as_deref()?.strip_prefix("Page ")?.parse().ok()
+    chunk
+        .heading_path
+        .as_deref()?
+        .strip_prefix("Page ")?
+        .split(" > ")
+        .next()?
+        .parse()
+        .ok()
 }
 
 fn tree_sitter_language(summary: &ArtifactSummary) -> Option<Language> {
@@ -621,17 +628,42 @@ fn slide_sections(text: &str) -> Option<Vec<(String, Vec<Line>)>> {
     (!slides.is_empty()).then_some(slides)
 }
 
-/// A PDF's pages, each `Page N` and its lines (V0.11.280). A line holding only a form feed ends a page.
+/// A PDF's pages, each `Page N` and its lines (V0.11.280), parted at the headings, which follow it: `Page 3 > Termination > Notice`
+/// (V0.14.27). A line holding only a form feed ends a page.
 fn page_sections(text: &str) -> Vec<(String, Vec<Line>)> {
-    let mut pages = vec![("Page 1".to_owned(), Vec::new())];
+    let mut page = 1;
+    let mut sections = vec![("Page 1".to_owned(), Vec::new())];
+    let mut headings: Vec<(usize, String)> = Vec::new();
+    // Whether the section holds more than headings: a title right above another stays with it.
+    let mut has_text = false;
     for line in numbered_lines(text) {
-        if line.text == "\u{c}" {
-            pages.push((format!("Page {}", pages.len() + 1), Vec::new()));
-        } else if let Some((_, lines)) = pages.last_mut() {
-            lines.push(line);
+        let ends_page = line.text == "\u{c}";
+        let heading = parse_markdown_heading(&line.text);
+        page += i64::from(ends_page);
+        if let Some((level, title)) = &heading {
+            headings.retain(|(above, _)| above < level);
+            headings.push((*level, title.clone()));
+        }
+        if ends_page || heading.is_some() {
+            let titles = headings
+                .iter()
+                .map(|(_, title)| format!(" > {title}"))
+                .collect::<String>();
+            let place = format!("Page {page}{titles}");
+            match sections.last_mut() {
+                Some(section) if !ends_page && !has_text => section.0 = place,
+                _ => sections.push((place, Vec::new())),
+            }
+            has_text = false;
+        }
+        if !ends_page {
+            has_text |= heading.is_none() && !line.text.trim().is_empty();
+            if let Some((_, lines)) = sections.last_mut() {
+                lines.push(line);
+            }
         }
     }
-    pages
+    sections
 }
 
 /// A mail as its headers, then its body: the first blank line parts them.

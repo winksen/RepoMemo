@@ -5,7 +5,7 @@ mod made_files;
 
 use std::path::Path;
 
-use made_files::pdf_placed;
+use made_files::{pdf_outlined, pdf_placed};
 use repomemo_ingestion::extract_document_text;
 
 type Text = (f64, f64, f64, &'static str);
@@ -47,7 +47,7 @@ fn two_columns_are_read_one_after_the_other() {
     ));
     let text = read(&[page]);
     let expected = format!(
-        "Commercial lease of the northern warehouse\n\n{}\n\n{}\n\nBoth parties sign every page of this lease, and each of them keeps one original.",
+        "# Commercial lease of the northern warehouse\n\n{}\n\n{}\n\nBoth parties sign every page of this lease, and each of them keeps one original.",
         left.join("\n"),
         right.join("\n")
     );
@@ -75,6 +75,74 @@ fn a_table_keeps_its_cells_under_their_header() {
     let expected = "Sales of the year, in thousands of euros.\n\nRegion | Quarter | Sales | Remark\n\
         Moselle | Q3 | 412 | The best quarter since the start\nMeuse |  | 98 |\n\nThe figures were checked by the accountant.";
     assert_eq!(read(&[page]), expected);
+}
+
+fn places(bytes: &[u8]) -> Vec<(String, String)> {
+    let summary = serde_json::from_value(serde_json::json!({
+        "id": "a", "workspace_id": "w", "source_id": "s", "source_name": "s", "artifact_type": "file", "title": "made.pdf",
+        "path": "made.pdf", "content_hash": "h", "mime_type": null, "language": null, "size_bytes": 1,
+        "created_at": "2026-01-01T00:00:00Z", "updated_at": "2026-01-01T00:00:00Z", "indexed_at": null
+    }))
+    .unwrap();
+    let chunks = repomemo_indexer::index_artifact(&summary, bytes).unwrap().chunks;
+    chunks
+        .into_iter()
+        .map(|chunk| (chunk.heading_path.unwrap(), chunk.text))
+        .collect()
+}
+
+/// By the size of the letters without an outline, and by the outline where there is one.
+#[test]
+fn a_passage_names_its_chapter() {
+    let pages: Vec<Vec<Text>> = vec![
+        vec![
+            (50.0, 780.0, 20.0, "Master agreement"),
+            (50.0, 740.0, 14.0, "Termination"),
+            (
+                50.0,
+                720.0,
+                11.0,
+                "Either party may end this agreement with three months of notice.",
+            ),
+            (50.0, 706.0, 11.0, "# is the sign for a number."),
+        ],
+        vec![
+            (
+                50.0,
+                780.0,
+                11.0,
+                "The notice is sent by registered mail to the seat of the other party.",
+            ),
+            (50.0, 740.0, 14.0, "Liability"),
+            (
+                50.0,
+                720.0,
+                11.0,
+                "Liability is limited to the fees that were paid in the last year.",
+            ),
+        ],
+    ];
+    let found = places(&pdf_placed(&pages));
+    let headings: Vec<&str> = found.iter().map(|(place, _)| place.as_str()).collect();
+    let expected = [
+        "Page 1 > Master agreement > Termination",
+        "Page 2 > Master agreement > Termination",
+        "Page 2 > Master agreement > Liability",
+    ];
+    assert_eq!(headings, expected);
+    assert!(found[0].1.contains("three months"));
+
+    let found = places(&pdf_outlined(&pages, &[("Termination", 0), ("Liability", 1)]));
+    let headings: Vec<&str> = found.iter().map(|(place, _)| place.as_str()).collect();
+    assert_eq!(
+        headings,
+        [
+            "Page 1",
+            "Page 1 > Termination",
+            "Page 2 > Termination",
+            "Page 2 > Liability"
+        ]
+    );
 }
 
 #[test]

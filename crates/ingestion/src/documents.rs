@@ -1218,9 +1218,14 @@ fn pdf_text(bytes: &[u8], left_out: &mut Vec<String>) -> Result<(String, Option<
         if document.is_encrypted() {
             document.decrypt("")?;
         }
-        let page =
-            |number| crate::pdf_layout::page_lines(&document, number).map(|lines| crate::pdf_layout::text_of(&lines));
-        document.get_pages().into_keys().map(page).collect()
+        let page = |number| crate::pdf_layout::page_lines(&document, number);
+        let mut pages = document
+            .get_pages()
+            .into_keys()
+            .map(page)
+            .collect::<Result<Vec<_>, _>>()?;
+        crate::pdf_layout::mark_headings(&document, &mut pages);
+        Ok(pages.iter().map(|page| crate::pdf_layout::text_of(page)).collect())
     });
     match outcome {
         Ok(Ok(pages)) => {

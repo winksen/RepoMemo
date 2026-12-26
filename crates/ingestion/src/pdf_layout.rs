@@ -21,6 +21,8 @@ struct Run {
 pub(crate) struct PageLine {
     pub(crate) text: String,
     pub(crate) after_space: bool,
+    /// The size of its letters.
+    size: f64,
 }
 
 /// A column has at least this many lines, of this many letters in the middle one: cells of a table are shorter.
@@ -34,6 +36,92 @@ pub(crate) fn page_lines(document: &Document, page: u32) -> Result<Vec<PageLine>
     let mut lines = Vec::new();
     in_order(runs.found, &mut lines);
     Ok(lines)
+}
+
+/// Marks the headings with `#` as in a Word file, so that a passage names its chapter (V0.14.27): the lines that the PDF's outline
+/// names, or without an outline those in larger letters than the rest.
+/// shortcut: a heading in bold letters of the same size is not seen, when an outline is missing too; the fonts would tell.
+pub(crate) fn mark_headings(document: &Document, pages: &mut [Vec<PageLine>]) {
+    for line in pages.iter_mut().flatten() {
+        if line.text.starts_with('#') {
+            line.text.insert(0, '\\');
+        }
+    }
+    let mut from_outline = false;
+    for entry in document.get_toc().map(|outline| outline.toc).unwrap_or_default() {
+        let title = letters_of(&entry.title);
+        let Some(page) = entry.page.checked_sub(1).and_then(|at| pages.get_mut(at)) else {
+            continue;
+        };
+        // A long title goes on in the next line.
+        let named = |line: &&mut PageLine| {
+            let line = letters_of(&line.text);
+            line == title || (line.chars().count() >= 12 && title.starts_with(&line))
+        };
+        if let Some(line) = page.iter_mut().find(named).filter(|_| !title.is_empty()) {
+            line.text = format!("{} {}", "#".repeat(entry.level.clamp(1, 6)), entry.title.trim());
+            from_outline = true;
+        }
+    }
+    if !from_outline {
+        mark_by_size(pages);
+    }
+}
+
+fn letters_of(text: &str) -> String {
+    text.chars()
+        .filter(|letter| letter.is_alphanumeric())
+        .flat_map(char::to_lowercase)
+        .collect()
+}
+
+fn mark_by_size(pages: &mut [Vec<PageLine>]) {
+    let half_points = |line: &PageLine| (line.size * 2.0).round() as u32;
+    let mut letters = std::collections::BTreeMap::new();
+    for line in pages.iter().flatten() {
+        *letters.entry(half_points(line)).or_insert(0) += line.text.chars().count();
+    }
+    // The size of most of the text.
+    let Some((body, _)) = letters.into_iter().max_by_key(|(_, count)| *count) else {
+        return;
+    };
+    let is_heading = |line: &PageLine| {
+        half_points(line) * 100 > body * 115
+            && line.text.chars().count() <= 120
+            && !line.text.contains(" | ")
+            && line.text.chars().filter(|letter| letter.is_alphabetic()).count() >= 3
+    };
+    let sizes: std::collections::BTreeSet<u32> = pages
+        .iter()
+        .flatten()
+        .filter(|line| is_heading(line))
+        .map(half_points)
+        .collect();
+    for page in pages {
+        let mut marked: Vec<PageLine> = Vec::with_capacity(page.len());
+        for mut line in std::mem::take(page) {
+            if is_heading(&line) {
+                match marked.last_mut() {
+                    // A heading of two lines is one.
+                    Some(above) if !line.after_space && above.text.starts_with('#') && above.size == line.size => {
+                        above.text = format!("{} {}", above.text, line.text);
+                        continue;
+                    }
+                    _ => {
+                        let level = sizes
+                            .iter()
+                            .rev()
+                            .position(|size| *size == half_points(&line))
+                            .unwrap_or(0)
+                            + 1;
+                        line.text = format!("{} {}", "#".repeat(level.min(6)), line.text);
+                    }
+                }
+            }
+            marked.push(line);
+        }
+        *page = marked;
+    }
 }
 
 /// Lines as text, with one blank line where the page leaves a space.
@@ -197,6 +285,7 @@ fn rows(runs: Vec<Run>, lines: &mut Vec<PageLine>) {
                 lines.push(PageLine {
                     text,
                     after_space: number == 0 && after_space,
+                    size: rows[at][0].size,
                 });
             }
             place(&rows[at + height - 1]);
@@ -213,9 +302,11 @@ fn rows(runs: Vec<Run>, lines: &mut Vec<PageLine>) {
             }
         });
         let text = row.iter().map(|run| run.text.trim()).collect::<Vec<_>>().join(" ");
+        let size = row.iter().max_by_key(|run| run.text.len()).map_or(0.0, |run| run.size);
         lines.push(PageLine {
             text,
             after_space: place(row),
+            size,
         });
         at += 1;
     }
