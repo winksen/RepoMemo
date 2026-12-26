@@ -67,7 +67,7 @@ describe("retrieval on the shared pieces", () => {
     const search = { id: "s1", name: "Auth flow", query: "login", artifact_types: [], languages: [], source_ids: [], result_limit: 20, shared: false, created_by: { id: "u1" } };
     saved.list = [search];
     vi.mocked(setSharedSavedSearchSharing).mockResolvedValue({ ...search, shared: true } as never);
-    vi.mocked(searchSharedWorkspace).mockResolvedValue({ results: [], semanticAvailable: false, timedOut: false });
+    vi.mocked(searchSharedWorkspace).mockResolvedValue({ results: [], semanticAvailable: false, timedOut: false, searchedFor: null });
     render(<RetrievalSection page={makePage({ section: "retrieval" })} />);
     fireEvent.click(screen.getByRole("button", { name: "Share" }));
     await waitFor(() => expect(setSharedSavedSearchSharing).toHaveBeenCalledWith("t", "s1", true));
@@ -79,7 +79,7 @@ describe("retrieval on the shared pieces", () => {
     window.history.replaceState(null, "", "/spaces/w1/retrieval?q=login&limit=10");
     vi.mocked(searchSharedWorkspace).mockResolvedValue({
       semanticAvailable: false,
-      timedOut: false,
+      timedOut: false, searchedFor: null,
       results: [{ artifact_id: "a1", chunk_id: "c1", status: "needs_review", title: "Login", path: "auth.md", artifact_type: "markdown_doc", language: null, snippet: "login", start_line: 3, end_line: 3, score: 1, source_name: "Docs", match_kind: "keyword", commit: null, last_author: null, last_changed_at: null, locator: null }],
     });
     render(<RetrievalSection page={makePage({ section: "retrieval" })} />);
@@ -95,7 +95,7 @@ describe("retrieval on the shared pieces", () => {
 
   it("explains a timed-out search without presenting an empty result as complete", async () => {
     window.history.replaceState(null, "", "/spaces/w1/retrieval?q=broad");
-    vi.mocked(searchSharedWorkspace).mockResolvedValue({ results: [], semanticAvailable: false, timedOut: true });
+    vi.mocked(searchSharedWorkspace).mockResolvedValue({ results: [], semanticAvailable: false, timedOut: true, searchedFor: null });
     render(<RetrievalSection page={makePage({ section: "retrieval" })} />);
     expect(await screen.findByText(/Search timed out after five seconds/)).toBeTruthy();
     expect(screen.queryByText("Search the evidence base")).toBeNull();

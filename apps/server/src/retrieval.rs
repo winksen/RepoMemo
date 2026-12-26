@@ -276,34 +276,31 @@ pub(crate) async fn search_workspace(
     let started = std::time::Instant::now();
     let searched = tokio::time::timeout(
         SEARCH_BUDGET,
-        state.core.search_workspace_detailed(
-            SearchRequest {
-                workspace_id: workspace_id.clone(),
-                query: request.query,
-                artifact_types: request.artifact_types,
-                languages: request.languages,
-                source_ids: request.source_ids,
-                limit: request.limit,
-                lifecycle_statuses: request.lifecycle_statuses,
-                folder_id: request.folder_id,
-                modified_after: request.modified_after,
-                modified_before: request.modified_before,
-                author: request.author,
-                document_after: request.document_after,
-                document_before: request.document_before,
-                label_id: request.label_id,
-                name: request.name,
-                has: request.has,
-                ..Default::default()
-            },
-            true,
-        ),
+        state.core.search_workspace_as_meant(SearchRequest {
+            workspace_id: workspace_id.clone(),
+            query: request.query,
+            artifact_types: request.artifact_types,
+            languages: request.languages,
+            source_ids: request.source_ids,
+            limit: request.limit,
+            lifecycle_statuses: request.lifecycle_statuses,
+            folder_id: request.folder_id,
+            modified_after: request.modified_after,
+            modified_before: request.modified_before,
+            author: request.author,
+            document_after: request.document_after,
+            document_before: request.document_before,
+            label_id: request.label_id,
+            name: request.name,
+            has: request.has,
+            ..Default::default()
+        }),
     )
     .await;
-    let (result, semantic_available, timed_out) = match searched {
-        Ok(Ok((result, semantic_available))) => (result, semantic_available, false),
+    let (result, semantic_available, meant, timed_out) = match searched {
+        Ok(Ok((result, semantic_available, meant))) => (result, semantic_available, meant, false),
         Ok(Err(error)) => return Err(map_core_error(error)),
-        Err(_) => (Vec::new(), false, true),
+        Err(_) => (Vec::new(), false, None, true),
     };
     record_timing("search", &workspace_id, started, result.len());
     let mut headers = HeaderMap::new();
@@ -315,7 +312,26 @@ pub(crate) async fn search_workspace(
         HeaderName::from_static("x-repomemo-query-state"),
         HeaderValue::from_static(if timed_out { "timed_out" } else { "complete" }),
     );
+    // The words that were searched for, when they are not those that were typed.
+    if let Some(meant) = meant.and_then(|meant| serde_json::to_string(&meant).ok()) {
+        let ascii: String = meant.chars().flat_map(escaped).collect();
+        if let Ok(meant) = HeaderValue::from_str(&ascii) {
+            headers.insert(HeaderName::from_static("x-repomemo-searched-for"), meant);
+        }
+    }
     Ok((headers, Json(result)))
+}
+
+/// A character of a JSON string as a header may hold it.
+fn escaped(letter: char) -> Vec<char> {
+    if letter.is_ascii() {
+        return vec![letter];
+    }
+    let mut units = [0; 2];
+    let units = letter.encode_utf16(&mut units).iter();
+    units
+        .flat_map(|unit| format!("\\u{unit:04x}").chars().collect::<Vec<_>>())
+        .collect()
 }
 
 #[derive(Debug, Deserialize)]

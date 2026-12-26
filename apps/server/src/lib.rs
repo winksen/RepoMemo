@@ -789,6 +789,8 @@ fn cors_layer(config: &ServerConfig) -> CorsLayer {
                 header::ETAG,
                 HeaderName::from_static("x-repomemo-truncated"),
                 HeaderName::from_static("x-repomemo-semantic-search"),
+                HeaderName::from_static("x-repomemo-query-state"),
+                HeaderName::from_static("x-repomemo-searched-for"),
                 header::RETRY_AFTER,
                 HeaderName::from_static("ratelimit-limit"),
                 HeaderName::from_static("ratelimit-remaining"),

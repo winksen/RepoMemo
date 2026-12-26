@@ -81,6 +81,10 @@ impl RetrievalService {
         query_embedding: Option<(&str, &[f32])>,
         profile: &RankingProfile,
     ) -> Result<(Vec<SearchResult>, bool)> {
+        let mut request = request;
+        if let Some(rarest) = self.rarest_words(&request.workspace_id, &request.query).await? {
+            request.query = rarest;
+        }
         let limit = request.limit.unwrap_or(12).clamp(1, 100);
         let deep = SearchRequest {
             limit: Some((limit * 3).min(100)),
@@ -176,6 +180,33 @@ impl RetrievalService {
             }
         }
         results.sort_by(|left, right| right.score.total_cmp(&left.score));
+    }
+
+    /// The words a longer query is searched with (V0.14.89): the rarest the workspace holds, as they stand in it. Nothing for a
+    /// query that is short enough, or that says how it wants to be read.
+    pub async fn rarest_words(&self, workspace_id: &str, query: &str) -> Result<Option<String>> {
+        let mut words: Vec<&str> = Vec::new();
+        for word in query::plain_words(query).unwrap_or_default() {
+            let known = |other: &&str| other.eq_ignore_ascii_case(word);
+            if !STOPWORDS.contains(&word.to_lowercase().as_str()) && !words.iter().any(known) && words.len() < LOOKED_UP
+            {
+                words.push(word);
+            }
+        }
+        if words.len() <= query::MOST_OF_ALL {
+            return Ok(None);
+        }
+        let languages = self.storage.word_languages(workspace_id).await?;
+        let asked = |word: &&str| words::query_parts(&[word], &languages, 1, |_| false).pop();
+        let (words, asked): (Vec<&str>, Vec<String>) =
+            words.iter().filter_map(|word| Some((*word, asked(word)?))).unzip();
+        let counts = self.storage.passages_with(workspace_id, &asked).await?;
+        let mut held: Vec<(i64, usize)> = counts.into_iter().zip(0..).filter(|(count, _)| *count > 0).collect();
+        held.sort();
+        held.truncate(query::MOST_OF_ALL);
+        held.sort_by_key(|(_, at)| *at);
+        let rarest: Vec<&str> = held.into_iter().map(|(_, at)| words[at]).collect();
+        Ok((!rarest.is_empty()).then(|| rarest.join(" ")))
     }
 
     /// The results of another search that hold what the query has in quotes (V0.14.84) and not what it leaves out (V0.14.85).
@@ -558,6 +589,9 @@ pub fn fuse_with_names(
     fused.sort_by(|left, right| right.score.total_cmp(&left.score));
     fused
 }
+
+/// The most different words of a long question that are looked up to find the rarest.
+const LOOKED_UP: usize = 64;
 
 /// How keyword search treats the words of a query.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -1061,6 +1061,29 @@ impl RepoMemoCore {
         self.search_with_embedding(request, embedding).await
     }
 
+    /// [`RepoMemoCore::search_workspace_detailed`] for the search page, with what was looked for when that is not what was typed.
+    pub async fn search_workspace_as_meant(
+        &self,
+        mut request: SearchRequest,
+    ) -> Result<(Vec<SearchResult>, bool, Option<String>)> {
+        if request.query.trim().is_empty() {
+            return Ok((Vec::new(), false, None));
+        }
+        let embedding = self
+            .query_embedding(&request.workspace_id, None, &request.query)
+            .await
+            .unwrap_or(None);
+        let meant = self
+            .retrieval
+            .rarest_words(&request.workspace_id, &request.query)
+            .await?;
+        if let Some(rarest) = &meant {
+            request.query = rarest.clone();
+        }
+        let (results, by_meaning) = self.search_with_embedding(request, embedding).await?;
+        Ok((results, by_meaning, meant))
+    }
+
     async fn search_with_embedding(
         &self,
         request: SearchRequest,

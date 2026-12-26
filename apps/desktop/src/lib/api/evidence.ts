@@ -582,9 +582,10 @@ export function searchSharedWorkspace(accessToken: string, workspaceId: string, 
   /** `comments`, `tasks` or `cards`: only files that have some. */
   has?: string | null;
   signal?: AbortSignal;
-}): Promise<{ results: SearchResult[]; semanticAvailable: boolean | null; timedOut: boolean }> {
+}): Promise<{ results: SearchResult[]; semanticAvailable: boolean | null; timedOut: boolean; searchedFor: string | null }> {
   let semanticAvailable: boolean | null = null;
   let timedOut = false;
+  let searchedFor: string | null = null;
   return request<SearchResult[]>(`/v1/workspaces/${workspaceId}/search`, {
     method: "POST",
     signal: input.signal,
@@ -609,7 +610,9 @@ export function searchSharedWorkspace(accessToken: string, workspaceId: string, 
     const state = response.headers.get("x-repomemo-semantic-search");
     semanticAvailable = state === "available" ? true : state === "unavailable" ? false : null;
     timedOut = response.headers.get("x-repomemo-query-state") === "timed_out";
-  }).then((results) => ({ results, semanticAvailable, timedOut }));
+    // JSON, since a header holds no accents.
+    searchedFor = JSON.parse(response.headers.get("x-repomemo-searched-for") ?? "null") as string | null;
+  }).then((results) => ({ results, semanticAvailable, timedOut, searchedFor }));
 }
 
 /** Searches every workspace the account can read; results are merged by score and name their workspace. */

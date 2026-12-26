@@ -104,6 +104,7 @@ mod secrets;
 mod service_accounts;
 mod setup;
 mod slow_statements;
+mod spelling;
 mod staging;
 mod stats;
 mod system;

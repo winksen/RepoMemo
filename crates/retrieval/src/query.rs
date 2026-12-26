@@ -3,7 +3,7 @@
 use crate::words;
 
 /// The most words and phrases one search asks for: all of them, or any.
-const MOST_OF_ALL: usize = 12;
+pub const MOST_OF_ALL: usize = 12;
 const MOST_OF_ANY: usize = 16;
 
 /// A search as the keyword index reads it.
@@ -108,6 +108,18 @@ fn close_run<'a>(run: &mut Vec<&'a str>, found: &mut Vec<Token<'a>>) {
     if !run.is_empty() {
         found.push(Token::Words(std::mem::take(run)));
     }
+}
+
+/// The words of a query that holds nothing but words.
+pub fn plain_words(query: &str) -> Option<Vec<&str>> {
+    let mut words = Vec::new();
+    for token in tokens(query) {
+        match token {
+            Token::Words(run) => words.extend(run),
+            _ => return None,
+        }
+    }
+    Some(words)
 }
 
 /// Reads a query in the languages whose word endings the workspace knows.

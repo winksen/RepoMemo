@@ -218,3 +218,23 @@ async fn either_word_is_enough() {
     assert_eq!(shelf.find("late (invoice OR receipt)").await, ["invoice.md"]);
     shelf.close().await;
 }
+
+#[tokio::test]
+async fn a_long_sentence_finds_its_file() {
+    let sentence = "Before every winter the harbour master walks along the northern pier with a lantern, counts the iron rings, \
+                    writes the number of each missing bolt in a small green book and sends a copy to the town engineer.";
+    let files = [
+        ("pier.md", sentence),
+        ("other.md", "The harbour master writes a book about the winter."),
+    ];
+    let shelf = Shelf::new("long", None, &files).await;
+    assert_eq!(shelf.find(&format!("{sentence} Nowhereword")).await, ["pier.md"]);
+    let words = shelf.core.search_workspace_as_meant(SearchRequest {
+        workspace_id: shelf.workspace.clone(),
+        query: sentence.to_owned(),
+        ..Default::default()
+    });
+    let words = words.await.unwrap().2.unwrap();
+    assert!(words.contains("lantern") && !words.contains("harbour"), "{words}");
+    shelf.close().await;
+}
