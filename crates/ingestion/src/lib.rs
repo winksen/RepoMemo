@@ -386,7 +386,7 @@ pub(crate) fn extract_word_outline(path: &Path, bytes: &[u8]) -> Result<Option<S
     }
 }
 
-const MAX_WORD_XML_BYTES: u64 = 16 * 1024 * 1024;
+const MAX_WORD_XML_BYTES: u64 = 64 * 1024 * 1024;
 
 fn extract_docx_text(bytes: &[u8], outline: bool) -> Result<String> {
     let document_xml =
@@ -693,7 +693,7 @@ fn read_zip_member(bytes: &[u8], member_name: &str) -> Result<Vec<u8>> {
             _ => bail!("DOCX uses unsupported ZIP compression method {compression}"),
         }
         if output.len() as u64 > MAX_WORD_XML_BYTES {
-            bail!("DOCX body exceeds the 16 MiB extraction limit");
+            bail!("DOCX body exceeds the 64 MiB extraction limit");
         }
         return Ok(output);
     }
@@ -723,7 +723,7 @@ fn extract_legacy_doc_text(bytes: &[u8]) -> Result<String> {
     let mut word_document = Vec::new();
     stream.take(MAX_WORD_XML_BYTES + 1).read_to_end(&mut word_document)?;
     if word_document.len() as u64 > MAX_WORD_XML_BYTES {
-        bail!("legacy .doc body exceeds the 16 MiB extraction limit");
+        bail!("legacy .doc body exceeds the 64 MiB extraction limit");
     }
 
     let fc_min = le_u32(&word_document, 24).unwrap_or(0) as usize;

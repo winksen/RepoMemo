@@ -268,7 +268,7 @@ fn a_reading_says_how_much_was_read_and_what_was_left_out() {
             "Sheet S1: long cells were read up to 2,000 characters (1 cut).",
         ]
     );
-    let rows: String = (1..=1_700)
+    let rows: String = (1..=6_700)
         .map(|n| {
             format!(
                 "<row r=\"{n}\"><c r=\"A{n}\" t=\"str\"><v>{0}</v></c></row>",
@@ -277,10 +277,10 @@ fn a_reading_says_how_much_was_read_and_what_was_left_out() {
         })
         .collect();
     let capped = read("long.xlsx", &workbook(1, &rows));
-    assert_eq!(capped.characters, 3_145_728);
+    assert_eq!(capped.characters, 12_582_912);
     assert_eq!(
         capped.left_out,
-        ["The text after its first 3,145,728 characters was not read."]
+        ["The text after its first 12,582,912 characters was not read."]
     );
 
     let scan = read("scan.pdf", &made_files::pdf(&["Signed in Lyon", ""]));

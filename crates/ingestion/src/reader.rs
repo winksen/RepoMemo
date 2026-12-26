@@ -46,7 +46,7 @@ const MEMORY_ENV: &str = "REPOMEMO_READER_MEMORY_MB";
 pub const MEMORY_EXIT_CODE: i32 = 87;
 const MAGIC: &[u8; 4] = b"RMRD";
 /// The largest answer the server accepts from a reader process.
-const MAX_RESPONSE_BYTES: u64 = 64 * 1024 * 1024;
+const MAX_RESPONSE_BYTES: u64 = 96 * 1024 * 1024;
 const POLL: Duration = Duration::from_millis(10);
 
 /// Default memory a reading may use, in MiB.

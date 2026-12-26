@@ -133,3 +133,17 @@ async fn an_attachment_is_a_file_that_leads_back_to_its_mail() {
     core.storage().close().await;
     let _ = std::fs::remove_dir_all(directory);
 }
+
+#[tokio::test]
+async fn a_word_at_the_end_of_a_very_long_file_is_found() {
+    let directory = std::env::temp_dir().join(format!("repomemo-long-{}", std::process::id()));
+    let core = RepoMemoCore::boot(directory.clone()).await.unwrap();
+    let workspace = core.create_workspace("Mail".to_owned()).await.unwrap().id;
+    // Longer than the three million characters that were read before.
+    let mut body = "The dock is checked every day and its state is written down.\n".repeat(55_000);
+    body.push_str("The last line names the zeppelin.");
+    index(&core, &workspace, "log.eml", &mail("long", 14, "", &body)).await;
+    assert_eq!(found(&core, &workspace, "zeppelin").await[0].0, "log.eml");
+    core.storage().close().await;
+    let _ = std::fs::remove_dir_all(directory);
+}

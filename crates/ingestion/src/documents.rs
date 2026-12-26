@@ -36,8 +36,8 @@ const MAX_SHEETS: usize = 50;
 /// The most text the tables of one workbook hold together; a sheet past it is only read as text.
 const MAX_TABLE_BYTES: usize = 16 * 1024 * 1024;
 const MAX_SLIDES: usize = 500;
-const MAX_INDEX_CHARS: usize = 3 * 1024 * 1024;
-const MAX_STREAM_BYTES: u64 = 8 * 1024 * 1024;
+const MAX_INDEX_CHARS: usize = 12 * 1024 * 1024;
+const MAX_STREAM_BYTES: u64 = 64 * 1024 * 1024;
 
 const PREVIEW_ROWS: usize = 100;
 
@@ -1537,7 +1537,7 @@ fn legacy_ppt_text(bytes: &[u8], left_out: &mut Vec<String>) -> Result<String> {
     let mut data = Vec::new();
     stream.take(MAX_STREAM_BYTES).read_to_end(&mut data)?;
     if data.len() as u64 == MAX_STREAM_BYTES {
-        left_out.push("The presentation was read up to its first 8 MB.".to_owned());
+        left_out.push("The presentation was read up to its first 64 MB.".to_owned());
     }
 
     let mut text = String::new();

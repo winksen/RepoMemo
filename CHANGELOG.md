@@ -2,6 +2,21 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.41 (2026-12-26)
+
+Very large files in parts
+
+### Changed
+- A very long document is read much further: up to 12.5 million characters instead of 3.1 million, Word and other Office parts up to 64 MB instead of 16, and old `.ppt` and `.msg` files up to 64 MB instead of 8. A word at the end of a very long file is found, and the file's page still says when something was left out.
+- **The files of every workspace are read again once, in the background, after this version starts**, for the changes since V0.14.23 to reach the files already there.
+
+### Fixed
+- An attachment of an Outlook `.msg` mail larger than 8 MB is kept whole; since V0.14.36 it was cut.
+
+### Checks
+- Clippy passes on the crates that changed. The tests of `repomemo-api` that read files pass, with a new one on a mail of 3.3 million characters.
+- **Not run**: a file near the new limits, its memory use, and the tests of the ingestion, the indexer and the server.
+
 ## V0.14.40 (2026-12-26)
 
 Partial readings kept
