@@ -9,9 +9,12 @@ const RASTER_TYPE = /^image\/(png|jpeg|gif|webp|bmp)$/;
  * How an image can be found (V0.6.21), from what is indexed for it: a description of the picture, or only its name and
  * path. Nothing is claimed about the picture's content unless something described it.
  */
-export function imageSearchability(chunks: { heading_path: string | null }[]): { state: "pending" | "described" | "metadata"; text: string } {
+export function imageSearchability(chunks: { heading_path: string | null }[]): { state: "pending" | "described" | "read" | "metadata"; text: string } {
   if (chunks.some((chunk) => chunk.heading_path === "Visual description")) {
     return { state: "described", text: "Searchable by an AI description of what the picture shows. The description is generated, so check it against the image." };
+  }
+  if (chunks.some((chunk) => chunk.heading_path === "Text in the picture")) {
+    return { state: "read", text: "Searchable by the words read in the picture. Text recognition makes mistakes, so check them against the image." };
   }
   if (chunks.length > 0) {
     return { state: "metadata", text: "Searchable by its name and path only. Nothing in the picture itself is searchable; an administrator can add an image AI provider in Settings to describe it." };

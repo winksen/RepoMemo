@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.14 (search and indexing)
 
-> **Current:** `V0.14.22` (2026-12-26) · **Next:** the first 🔜 row below
+> **Current:** `V0.14.23` (2026-12-26) · **Next:** the first 🔜 row below
 
 > **Theme:** Everything people put in is read, found by the words, meaning and names they use, and judged by a benchmark · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -48,7 +48,7 @@
 | **V0.14.20** | 🧪 2026-12-26 | EQ. The index says what it holds | 📘 | The benchmark among many files | Run the same questions with 10,000, 100,000 and 1,000,000 other passages around them, on both databases | Recall and time are recorded for each size, and decide when V0.14.102 is needed |
 | **V0.14.21** | 🧪 2026-12-26 | EQ. The index says what it holds | 📘 | The index against whole files | Ask the same questions with passages from the index, then with the whole file given to the model | The questions the index loses are listed with the step that lost them |
 | **V0.14.22** | 🧪 2026-12-26 | EC. Documents read better | ✨ | Scans read with text recognition | Read image-only PDF pages with Tesseract when it is installed, in the background, in the languages the workspace chooses | A scanned contract is found by a sentence in it and cites its page, and a French scan keeps its accents |
-| **V0.14.23** | 🔜 | EC. Documents read better | ✨ | Text in screenshots | Run the same recognition on images that hold text | A screenshot of an error is found by its message |
+| **V0.14.23** | 🧪 2026-12-26 | EC. Documents read better | ✨ | Text in screenshots | Run the same recognition on images that hold text | A screenshot of an error is found by its message |
 | **V0.14.24** | 🔜 | EC. Documents read better | 🔧 | Recognition says how sure it is | Mark recognised text and its confidence, and never verify it by itself | A citation of a scan says it was recognised |
 | **V0.14.25** | 🔜 | EC. Documents read better | 🔧 | PDF columns in reading order | Order two-column pages by column, not by line | The fixture's sentences are whole |
 | **V0.14.26** | 🔜 | EC. Documents read better | 🔧 | PDF tables as rows | Keep a table's cells with their header | A figure in a table is cited with its row and column |

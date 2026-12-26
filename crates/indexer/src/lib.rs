@@ -278,6 +278,29 @@ pub fn add_recognized_pages(
     }
 }
 
+/// The words that text recognition read in a picture, beside its details or its description (V0.14.23). A photo gives a few letters
+/// at random, so what is not words is left out.
+pub fn add_recognized_picture(
+    summary: &ArtifactSummary,
+    output: &mut IndexArtifactOutput,
+    read: &repomemo_ingestion::RecognizedText,
+) {
+    let words = read.text.split_whitespace();
+    let words = words.filter(|word| word.chars().filter(|c| c.is_alphanumeric()).count() >= 3);
+    if read.confidence < 50 || words.count() < 2 {
+        return;
+    }
+    for mut chunk in chunk_located(summary, vec![(TEXT_IN_PICTURE.to_owned(), numbered_lines(&read.text))]) {
+        (chunk.start_line, chunk.end_line) = (None, None);
+        chunk.chunk_index = output.chunks.len() as i64;
+        chunk.metadata["representation"] = json!("recognized_text");
+        chunk.metadata["confidence"] = json!(read.confidence);
+        output.chunks.push(chunk);
+    }
+}
+
+const TEXT_IN_PICTURE: &str = "Text in the picture";
+
 /// The page a passage of a PDF is on.
 pub fn page_of(chunk: &Chunk) -> Option<u32> {
     chunk.heading_path.as_deref()?.strip_prefix("Page ")?.parse().ok()

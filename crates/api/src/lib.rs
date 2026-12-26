@@ -1753,7 +1753,9 @@ impl RepoMemoCore {
         let mut facts = facts_off_thread(&summary.path, bytes.clone()).await;
         let text = holds_links(summary).then(|| String::from_utf8_lossy(&bytes).into_owned());
         let (output, stage) = if matches!(summary.artifact_type, ArtifactType::Image) {
-            match self.vision_provider_for_file(summary).await? {
+            // The words in the picture first: they need no provider, and stand beside what one says of it (V0.14.23).
+            let read = self.recognize_picture(summary, &bytes).await?;
+            let (mut output, stage) = match self.vision_provider_for_file(summary).await? {
                 Some(settings) => {
                     let picture = ImageAnalysisRequest {
                         prompt: image_analysis_prompt(summary),
@@ -1773,7 +1775,11 @@ impl RepoMemoCore {
                     index_off_thread(summary, bytes).await?,
                     "image_metadata_only".to_owned(),
                 ),
+            };
+            if let Some(read) = read {
+                repomemo_indexer::add_recognized_picture(summary, &mut output, &read);
             }
+            (output, stage)
         } else {
             let mut output = index_off_thread(summary, bytes.clone()).await?;
             self.recognize_pages(summary, &bytes, &mut output).await?;
@@ -1825,6 +1831,29 @@ impl RepoMemoCore {
         }
 
         Ok(ArtifactIndexResult { stage })
+    }
+
+    /// The words Tesseract reads in a picture. An SVG is text already, and is not opened.
+    async fn recognize_picture(
+        &self,
+        summary: &ArtifactSummary,
+        bytes: &[u8],
+    ) -> Result<Option<repomemo_ingestion::RecognizedText>> {
+        let Some(recognizer) = self.text_recognizer.clone() else {
+            return Ok(None);
+        };
+        if summary.path.to_ascii_lowercase().ends_with(".svg") {
+            return Ok(None);
+        }
+        let languages = self.recognition_languages(&summary.workspace_id).await?;
+        let bytes = bytes.to_vec();
+        let read = tokio::task::spawn_blocking(move || recognizer.read(&bytes, &languages))
+            .await
+            .context("the text recognition failed")?;
+        Ok(read.unwrap_or_else(|error| {
+            tracing::warn!(error = %error, artifact_id = %summary.id, "The words in a picture were not read");
+            None
+        }))
     }
 
     /// Reads the pages of a PDF that have no text of their own, when Tesseract is here (V0.14.22).

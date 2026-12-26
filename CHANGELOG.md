@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.23 (2026-12-26)
+
+Text in screenshots
+
+### Added
+- Where Tesseract is on (V0.14.22), the words in a picture are read when it is indexed, so a screenshot of an error is found by its message, and the page of the picture says so. They stand beside its name or the description of a vision model. The stray letters recognition sees in a photo are left out: fewer than two words, or less than half sure.
+
+### Checks
+- Clippy passes on the crates that changed, with the new tests of `repomemo-api` and the client's type check.
+- **Not run**: Tesseract itself, which is not installed where this was written, and the tests of the indexer, server and web client.
+
 ## V0.14.22 (2026-12-26)
 
 Scans read with text recognition
