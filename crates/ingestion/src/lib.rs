@@ -52,12 +52,100 @@ const DEFAULT_MAX_FILE_BYTES: u64 = 5 * 1024 * 1024;
 const BINARY_SAMPLE_BYTES: usize = 8192;
 
 const ACCEPTED_EXTENSIONS: &[&str] = &[
-    "md", "mdx", "txt", "rs", "ts", "tsx", "js", "jsx", "py", "go", "java", "cs", "php", "json", "toml", "yaml", "yml",
-    "c", "h", "cc", "cpp", "cxx", "hpp", "hh", "rb", "kt", "kts", "swift", "scala", "bash", "tf", "dart", "lua", "ex",
-    "exs", "vue", "svelte", "astro", "sql", "html", "css", "sh", "ps1", "doc", "docx", "xlsx", "xlsm", "xls", "pptx",
-    "ppt", "pdf", "one", "eml", "msg", "pst", "mbox", "plantuml", "puml", "mmd", "drawio", "ndjson", "jsonl", "vcf",
-    "ics", "vtt", "srt", "tex", "org", "asciidoc", "adoc", "rst", "htm", "xml", "log", "ipynb", "epub", "rtf", "ods",
-    "odp", "odt", "tsv", "csv", "png", "jpg", "jpeg", "gif", "webp", "svg", "bmp", "heic", "heif", "avif",
+    "md",
+    "mdx",
+    "txt",
+    "rs",
+    "ts",
+    "tsx",
+    "js",
+    "jsx",
+    "py",
+    "go",
+    "java",
+    "cs",
+    "php",
+    "json",
+    "toml",
+    "yaml",
+    "yml",
+    "c",
+    "h",
+    "cc",
+    "cpp",
+    "cxx",
+    "hpp",
+    "hh",
+    "rb",
+    "kt",
+    "kts",
+    "swift",
+    "scala",
+    "bash",
+    "tf",
+    "dart",
+    "lua",
+    "ex",
+    "exs",
+    "vue",
+    "svelte",
+    "astro",
+    "dockerfile",
+    "makefile",
+    "sql",
+    "html",
+    "css",
+    "sh",
+    "ps1",
+    "doc",
+    "docx",
+    "xlsx",
+    "xlsm",
+    "xls",
+    "pptx",
+    "ppt",
+    "pdf",
+    "one",
+    "eml",
+    "msg",
+    "pst",
+    "mbox",
+    "plantuml",
+    "puml",
+    "mmd",
+    "drawio",
+    "ndjson",
+    "jsonl",
+    "vcf",
+    "ics",
+    "vtt",
+    "srt",
+    "tex",
+    "org",
+    "asciidoc",
+    "adoc",
+    "rst",
+    "htm",
+    "xml",
+    "log",
+    "ipynb",
+    "epub",
+    "rtf",
+    "ods",
+    "odp",
+    "odt",
+    "tsv",
+    "csv",
+    "png",
+    "jpg",
+    "jpeg",
+    "gif",
+    "webp",
+    "svg",
+    "bmp",
+    "heic",
+    "heif",
+    "avif",
 ];
 
 const IMAGE_EXTENSIONS: &[&str] = &[
@@ -150,7 +238,7 @@ pub fn ignored_directories() -> &'static [&'static str] {
 }
 
 pub fn detect_artifact_type(path: &Path) -> Option<ArtifactType> {
-    let extension = extension(path)?;
+    let extension = extension_or_name(path)?;
     match extension.as_str() {
         "md" | "mdx" => Some(ArtifactType::MarkdownDoc),
         "txt" => Some(ArtifactType::File),
@@ -183,8 +271,13 @@ pub fn upload_kind(path: &Path) -> UploadKind {
     }
 }
 
+/// A `Dockerfile` has no extension; its name says what it is (V0.14.65).
+fn extension_or_name(path: &Path) -> Option<String> {
+    extension(path).or_else(|| Some(path.file_name()?.to_str()?.to_ascii_lowercase()))
+}
+
 pub fn detect_language(path: &Path) -> Option<String> {
-    let extension = extension(path)?;
+    let extension = extension_or_name(path)?;
     let language = match extension.as_str() {
         "md" | "mdx" => "Markdown",
         "txt" => "Text",
@@ -221,6 +314,8 @@ pub fn detect_language(path: &Path) -> Option<String> {
         "vue" => "Vue",
         "svelte" => "Svelte",
         "astro" => "Astro",
+        "dockerfile" => "Dockerfile",
+        "makefile" => "Makefile",
         "rs" => "Rust",
         "ts" | "tsx" => "TypeScript",
         "js" | "jsx" => "JavaScript",

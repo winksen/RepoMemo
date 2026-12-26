@@ -179,3 +179,19 @@ async fn components() {
     let code = "---\nfunction lift() {}\n---\n<h1>Port</h1>\n<script>\nfunction lower() {}\n</script>\n";
     declares("Crane.astro", code, "Function lift, Function lower", "lift, lower").await;
 }
+
+#[tokio::test]
+async fn builds_and_pipelines() {
+    let code = "ARG V=1\nFROM --platform=linux/amd64 rust:1 AS build\nRUN cargo build\nFROM debian:stable\nCOPY --from=build /a /a\n";
+    declares(
+        "Dockerfile",
+        code,
+        "Config build, Config debian:stable",
+        "build, debian:stable",
+    )
+    .await;
+    let code = "CC := gcc\n.PHONY: all\nall: crane\n\t$(CC) x.c\nport/crane.o: crane.c\n%.o: %.c\n";
+    declares("Makefile", code, "Config all, Config port/crane.o", "all, port/crane.o").await;
+    let code = "name: x\nservices:\n  # the database\n  db:\n    image: postgres\n    ports:\n      - \"1:1\"\n  web:\n    build: .\nvolumes:\n  data:\n";
+    declares("docker-compose.yml", code, "Config db, Config web", "db, web").await;
+}

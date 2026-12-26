@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.65 (2026-12-26)
+
+Build and pipeline files
+
+### Added
+- The stages of a `Dockerfile`, the targets of a `Makefile`, the jobs of a GitHub or GitLab workflow and the services of a Compose file are found by name under **Code symbols**, with passages cut at them. A `Dockerfile` and a `Makefile` can be uploaded, though their names have no extension.
+
+### Checks
+- A test of `repomemo-api` stores a made-up file of each and compares its symbols and the names on its passages; the tests that read other files pass. Clippy passes on the ingestion, the indexer and the API.
+- **Not run**: code of a real project, and the tests of the ingestion, the indexer and the web client.
+
 ## V0.14.64 (2026-12-26)
 
 Vue, Svelte and Astro files

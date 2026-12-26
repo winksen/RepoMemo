@@ -110,7 +110,7 @@ pub fn index_artifact(summary: &ArtifactSummary, bytes: &[u8]) -> Result<IndexAr
         None => None,
     };
 
-    let outline = outline::declared(summary.language.as_deref().unwrap_or_default(), &text);
+    let outline = outline::declared(&summary.path, summary.language.as_deref().unwrap_or_default(), &text);
 
     // A decision or a runbook may be a Word or plain text file, which is cut as one.
     let is_markdown = matches!(summary.artifact_type, ArtifactType::MarkdownDoc | ArtifactType::Note)
