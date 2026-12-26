@@ -20,7 +20,7 @@ resolver = "2"
 # The product version: the server reports it (System › Overview, the console).
 # Set it everywhere at once with `npm run version:set -- <version>`; CI checks
 # that Cargo.toml, Cargo.lock, package.json and tauri.conf.json agree.
-version = "0.14.36"
+version = "0.14.37"
 edition = "2021"
 license = "MIT"
 repository = "https://github.com/repomemo/repomemo"
@@ -41,6 +41,7 @@ ring = "0.17"
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
 hex = "0.4"
 mail-parser = "0.11"
+onenote_parser = "2.1"
 pdf-extract = "0.12"
 jsonwebtoken = { version = "10.4", default-features = false, features = ["rust_crypto"] }
 rand_core = { version = "0.6", features = ["getrandom"] }

@@ -12,6 +12,7 @@ calamine.workspace = true
 cfb.workspace = true
 flate2.workspace = true
 mail-parser.workspace = true
+onenote_parser.workspace = true
 pdf-extract.workspace = true
 quick-xml.workspace = true
 repomemo-domain.workspace = true

@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.37 (2026-12-26)
+
+OneNote pages with their section
+
+### Changed
+- A OneNote section is read page by page: a passage names its section, its page and its subpage, lists and table rows keep their shape, and the text that OneNote itself read in a picture or in handwriting is searchable. A section that cannot be opened this way is read as before, as loose lines of text. Sections already in a workspace are read again when they are indexed again.
+
+### Checks
+- Clippy passes on the crates that changed. The tests of `repomemo-api` that read files pass, with a new one on a real section. The reading of three more public sections, one with subpages, was looked at by eye. The licences of the new crates are on the allowed list.
+- **Not run**: the tests of the ingestion, the indexer and the server.
+
 ## V0.14.36 (2026-12-26)
 
 Mail attachments as evidence

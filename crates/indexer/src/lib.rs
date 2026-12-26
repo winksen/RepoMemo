@@ -110,8 +110,8 @@ pub fn index_artifact(summary: &ArtifactSummary, bytes: &[u8]) -> Result<IndexAr
         || (matches!(summary.artifact_type, ArtifactType::Decision | ArtifactType::Runbook)
             && !has_extension(&summary.path, &["doc", "docx", "txt"]))
         || matches!(summary.language.as_deref(), Some("Markdown"))
-        // A Word document is read with its headings marked and its table rows on one line (V0.11.279).
-        || has_extension(&summary.path, &["docx"]);
+        // Read with their headings marked: a Word document (V0.11.279), and a OneNote section, by page (V0.14.37).
+        || has_extension(&summary.path, &["docx", "one"]);
     let chunks = if has_extension(&summary.path, &["xlsx", "xlsm", "xls"]) {
         chunk_sheets(summary, &text)
     } else if let Some(slides) = has_extension(&summary.path, &["pptx"])

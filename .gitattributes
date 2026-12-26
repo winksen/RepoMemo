@@ -13,3 +13,4 @@ docker/*.sh text eol=lf
 deploy/postgres/*.sh text eol=lf
 deploy/*.sh text eol=lf
 deploy/direct/service/* text eol=lf
+*.one binary

@@ -207,7 +207,7 @@ fn read_document_text(path: &Path, bytes: &[u8]) -> Result<Option<DocumentRead>>
             reading.pages = pages;
             text
         }
-        DocumentKind::OneNote => onenote_text(bytes),
+        DocumentKind::OneNote => crate::onenote::section_text(path, bytes, true).unwrap_or_else(|| onenote_text(bytes)),
         DocumentKind::Email => {
             let email = read_email(path, bytes)?;
             let is_read = |file: &&EmailAttachmentInfo| super::detect_artifact_type(Path::new(&file.name)).is_some();
@@ -302,7 +302,10 @@ fn read_document_preview(path: &Path, bytes: &[u8]) -> DocumentPreview {
                 page_count: pdf_page_count(bytes),
             })
         }
-        DocumentKind::OneNote => Ok(text_preview(onenote_text(bytes), true)),
+        DocumentKind::OneNote => Ok(match crate::onenote::section_text(path, bytes, false) {
+            Some(text) => text_preview(text, false),
+            None => text_preview(onenote_text(bytes), true),
+        }),
         DocumentKind::Email => {
             let email = read_email(path, bytes)?;
             let (body, truncated) = truncate_chars(&email.body, PREVIEW_TEXT_CHARS);
@@ -1622,7 +1625,7 @@ fn pdf_page_count(bytes: &[u8]) -> Option<usize> {
 // OneNote
 // ---------------------------------------------------------------------------
 
-/// OneNote's .one format is a proprietary binary graph. Page text is stored as
+/// For a section that the parser of `onenote.rs` cannot open. Page text is stored as
 /// UTF-16 strings, so this recovers readable runs. It is approximate: it can
 /// miss text and may include a few labels that are not page content.
 fn onenote_text(bytes: &[u8]) -> String {
