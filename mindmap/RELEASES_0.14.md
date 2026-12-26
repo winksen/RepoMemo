@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.14 (search and indexing)
 
-> **Current:** `V0.14.38` (2026-12-26) · **Next:** the first 🔜 row below
+> **Current:** `V0.14.39` (2026-12-26) · **Next:** the first 🔜 row below
 
 > **Theme:** Everything people put in is read, found by the words, meaning and names they use, and judged by a benchmark · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -64,7 +64,7 @@
 | **V0.14.36** | 🧪 2026-12-26 | EC. Documents read better | ✨ | Mail attachments as evidence | Keep attachments as files linked to their message | An attached PDF is found and leads back to the mail |
 | **V0.14.37** | 🧪 2026-12-26 | EC. Documents read better | 🔧 | OneNote pages with their section | Keep section and page titles as heading path | A passage names its page |
 | **V0.14.38** | 🧪 2026-12-26 | EC. Documents read better | 🔧 | Encoding detected | Detect Windows-1252, UTF-16 and other encodings | An old French text file shows its accents |
-| **V0.14.39** | 🔜 | EC. Documents read better | 🔧 | Password-protected files say so | Recognise an encrypted document and ask for an unprotected copy | The file's page states the reason instead of a failure |
+| **V0.14.39** | 🧪 2026-12-26 | EC. Documents read better | 🔧 | Password-protected files say so | Recognise an encrypted document and ask for an unprotected copy | The file's page states the reason instead of a failure |
 | **V0.14.40** | 🔜 | EC. Documents read better | 🔧 | Partial readings kept | Keep the pages read when one page fails, with what is missing | One bad page no longer loses a 400-page file |
 | **V0.14.41** | 🔜 | EC. Documents read better | 🔧 | Very large files in parts | Index a file beyond the text cap in parts, up to a higher limit | A word at the end of a very long file is found |
 | **V0.14.42** | 🔜 | EB. More files read | ✨ | Read: CSV and TSV | Accept the format and read as a table with the header repeated in every passage, the separator and encoding detected | A fixture is uploaded, previewed and found by a word only it holds |

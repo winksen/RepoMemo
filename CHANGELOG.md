@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.39 (2026-12-26)
+
+Password-protected files say so
+
+### Changed
+- A Word, Excel, PowerPoint or PDF file that opens only with a password is recognised: its page and its preview say so and ask for a copy without the password, where indexing it failed before. Such a PDF is no longer sent to a vision model as if it were a scan. A PDF that is only protected against changes is read as any other. A protected section inside a OneNote file is not recognised yet.
+
+### Checks
+- Clippy passes on the crates that changed. The tests of `repomemo-api` that read files pass, with a new one on six protected files: the PDFs are encrypted for real, the Office ones are containers made by the test with the marks of a protected file.
+- **Not run**: files protected by Office itself, and the tests of the ingestion and the server.
+
 ## V0.14.38 (2026-12-26)
 
 Encoding detected

@@ -22,6 +22,8 @@ use repomemo_domain::{
 use serde::{Deserialize, Serialize};
 
 use super::attachments::MailAttachment;
+use pdf_extract::encryption::DecryptionError;
+
 use super::budget::within_budget;
 use super::reader::{read_in_process, RequestKind};
 use super::{extension, extract_word_outline, extract_word_text, read_zip_member, zip_entry_names};
@@ -169,11 +171,56 @@ pub(crate) fn serve_preview(path: &Path, bytes: &[u8]) -> Result<Vec<u8>> {
 /// How the sentence starts about attachments that could be files of their own (V0.14.36). It goes when they are.
 pub const ATTACHMENTS_APART: &str = "The attachments are not read";
 
+/// What the file's page says of one that opens only with a password (V0.14.39).
+pub const PROTECTED: &str =
+    "The file is protected by a password, so none of its text was read. Upload a copy without the password.";
+
+/// Whether an Office file opens only with a password. A new one is then wrapped in the container of the old ones.
+fn needs_password(path: &Path, bytes: &[u8]) -> bool {
+    let Ok(mut file) = cfb::CompoundFile::open(Cursor::new(bytes)) else {
+        return false;
+    };
+    match extension(path).as_deref() {
+        // A flag of the first block says that the text is encrypted.
+        Some("doc") => msg_stream(&mut file, "/WordDocument")
+            .and_then(|data| data.get(11).copied())
+            .is_some_and(|flags| flags & 1 == 1),
+        // The FILEPASS record comes right after the first ones.
+        Some("xls") => {
+            let Some(data) = msg_stream(&mut file, "/Workbook").or_else(|| msg_stream(&mut file, "/Book")) else {
+                return false;
+            };
+            let mut rest = &data[..];
+            for _ in 0..20 {
+                let Some((head, after)) = rest.split_first_chunk::<4>() else {
+                    return false;
+                };
+                if head[..2] == [0x2f, 0] {
+                    return true;
+                }
+                let length = u16::from_le_bytes([head[2], head[3]]) as usize;
+                rest = after.get(length..).unwrap_or_default();
+            }
+            false
+        }
+        Some("ppt") => file.is_stream("/EncryptedSummary"),
+        _ => file.is_stream("/EncryptedPackage"),
+    }
+}
+
 fn read_document_text(path: &Path, bytes: &[u8]) -> Result<Option<DocumentRead>> {
     let Some(kind) = document_kind(path) else {
         return Ok(None);
     };
     let mut reading = DocumentReading::default();
+    if needs_password(path, bytes) {
+        reading.left_out.push(PROTECTED.to_owned());
+        return Ok(Some(DocumentRead {
+            text: String::new(),
+            reading,
+            tables: Vec::new(),
+        }));
+    }
     let mut tables = Vec::new();
     let left_out = &mut reading.left_out;
     let text = match kind {
@@ -270,6 +317,9 @@ fn read_document_preview(path: &Path, bytes: &[u8]) -> DocumentPreview {
     let Some(kind) = document_kind(path) else {
         return unavailable("This file type has no preview.");
     };
+    if needs_password(path, bytes) {
+        return unavailable("The file is protected by a password, so it has no preview.");
+    }
     let result: Result<DocumentPreview> = (|| match kind {
         DocumentKind::Word => {
             let text = extract_word_text(path, bytes)?.unwrap_or_default();
@@ -1560,6 +1610,12 @@ fn pdf_text(bytes: &[u8], left_out: &mut Vec<String>) -> Result<(String, Option<
         Ok(pages.iter().map(|page| crate::pdf_layout::text_of(page)).collect())
     });
     match outcome {
+        Ok(Err(pdf_extract::OutputError::PdfError(
+            pdf_extract::Error::InvalidPassword | pdf_extract::Error::Decryption(DecryptionError::IncorrectPassword),
+        ))) => {
+            left_out.push(PROTECTED.to_owned());
+            Ok((String::new(), None))
+        }
         Ok(Ok(pages)) => {
             note_pages_without_text(&pages, left_out);
             Ok((pages_to_text(&pages), Some(pages.len() as i64)))

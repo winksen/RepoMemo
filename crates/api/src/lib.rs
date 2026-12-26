@@ -1973,7 +1973,14 @@ impl RepoMemoCore {
         summary: &ArtifactSummary,
         output: &repomemo_indexer::IndexArtifactOutput,
     ) -> Result<Option<ProviderSettings>> {
-        if !output.chunks.is_empty() || !summary.path.to_ascii_lowercase().ends_with(".pdf") {
+        let reading = output.reading.as_ref();
+        let locked = reading.is_some_and(|reading| {
+            reading
+                .left_out
+                .iter()
+                .any(|said| said == repomemo_ingestion::PROTECTED)
+        });
+        if locked || !output.chunks.is_empty() || !summary.path.to_ascii_lowercase().ends_with(".pdf") {
             return Ok(None);
         }
         Ok(self
