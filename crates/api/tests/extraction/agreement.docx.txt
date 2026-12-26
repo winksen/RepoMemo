@@ -8,5 +8,7 @@ Within ten days
 Item | Price | Note
 Crate | 40 € |
 Total | 40 €
-Valid for one yeartwo years
+Valid for two years
 The full terms
+# Comments
+Ada on “two years”: Is one year enough?

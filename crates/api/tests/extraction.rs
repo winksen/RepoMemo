@@ -41,12 +41,16 @@ fn word() -> Vec<u8> {
             cell("", "Crate"), cell("", "40 €"), cell("", ""),
             cell("<w:gridSpan w:val=\"2\"/>", "Total"), cell("", "40 €"),
         ),
-        "<w:p><w:r><w:t xml:space=\"preserve\">Valid for </w:t></w:r><w:del><w:r><w:delText>one year</w:delText></w:r></w:del><w:ins><w:r><w:t>two years</w:t></w:r></w:ins></w:p>".to_owned(),
+        "<w:p><w:r><w:t xml:space=\"preserve\">Valid for </w:t></w:r><w:commentRangeStart w:id=\"4\"/><w:del><w:r><w:delText>one year</w:delText></w:r></w:del><w:ins><w:r><w:t>two years</w:t></w:r></w:ins><w:commentRangeEnd w:id=\"4\"/></w:p>".to_owned(),
         "<w:p><w:hyperlink r:id=\"rId9\"><w:r><w:t>The full terms</w:t></w:r></w:hyperlink></w:p>".to_owned(),
     ]
     .concat();
     archive(&[
         ("word/document.xml", &format!("<w:document><w:body>{body}</w:body></w:document>")),
+        (
+            "word/comments.xml",
+            "<w:comments><w:comment w:id=\"4\" w:author=\"Ada\"><w:p><w:r><w:t>Is one year enough?</w:t></w:r></w:p></w:comment></w:comments>",
+        ),
         (
             "word/footnotes.xml",
             "<w:footnotes><w:footnote w:id=\"2\"><w:p><w:r><w:t>Notary: Grace</w:t></w:r></w:p></w:footnote></w:footnotes>",

@@ -1,4 +1,4 @@
-use std::collections::VecDeque;
+use std::collections::{HashMap, VecDeque};
 use std::fs;
 use std::io::{Cursor, Read};
 use std::path::{Path, PathBuf};
@@ -395,9 +395,35 @@ fn extract_docx_text(bytes: &[u8], outline: bool) -> Result<String> {
     let mut paragraph_at = 0;
     let mut heading: Option<usize> = None;
     let mut rows = 0_usize;
+    // The comments are shown and read after the text, each with the words it is about (V0.14.29).
+    let mut comments = word_notes(bytes, "word/comments.xml", "comment");
+    let mut commented: HashMap<String, usize> = HashMap::new();
+    let mut skipped = Vec::new();
 
     loop {
         match reader.read_event_into(&mut buffer) {
+            // The text as it is once the tracked changes are accepted, and without the instructions of its fields.
+            Ok(Event::Start(event))
+                if ["del", "moveFrom", "instrText"]
+                    .iter()
+                    .any(|tag| word_tag(event.name().as_ref(), tag)) =>
+            {
+                reader.read_to_end_into(event.name(), &mut skipped)?;
+                skipped.clear();
+            }
+            Ok(Event::Empty(event)) if word_tag(event.name().as_ref(), "commentRangeStart") => {
+                commented.extend(documents::attribute(&event, "id").map(|id| (id, text.len())));
+            }
+            Ok(Event::Empty(event)) if word_tag(event.name().as_ref(), "commentRangeEnd") => {
+                let id = documents::attribute(&event, "id").unwrap_or_default();
+                let about = commented
+                    .remove(&id)
+                    .and_then(|start| text.get(start..))
+                    .unwrap_or_default();
+                if let Some(comment) = comments.iter_mut().find(|comment| comment.id == id) {
+                    comment.about = about.split_whitespace().collect::<Vec<_>>().join(" ");
+                }
+            }
             Ok(Event::Start(event)) if word_tag(event.name().as_ref(), "p") => {
                 if rows > 0 {
                     // A paragraph inside a cell stays on its row's line.
@@ -456,11 +482,80 @@ fn extract_docx_text(bytes: &[u8], outline: bool) -> Result<String> {
         buffer.clear();
     }
 
+    if !comments.is_empty() {
+        text.push_str(if outline { "\n# Comments\n" } else { "\nComments\n" });
+    }
+    for comment in comments {
+        let author = if comment.author.is_empty() {
+            "Comment"
+        } else {
+            &comment.author
+        };
+        let about = comment.about.chars().take(200).collect::<String>();
+        let about = if about.is_empty() {
+            about
+        } else {
+            format!(" on \u{201c}{about}\u{201d}")
+        };
+        text.push_str(&format!("{author}{about}: {}\n", comment.text));
+    }
     let text = normalize_word_text(&text);
     if text.is_empty() {
         bail!("The DOCX file contains no readable body text.");
     }
     Ok(text)
+}
+
+/// A comment of a Word file.
+#[derive(Default)]
+struct WordNote {
+    id: String,
+    author: String,
+    text: String,
+    /// The words of the text that it is about.
+    about: String,
+}
+
+/// The comments of a Word file, each on one line. A part that is missing or broken gives none: the text is read all the same.
+fn word_notes(bytes: &[u8], member: &str, tag: &str) -> Vec<WordNote> {
+    let xml = read_zip_member(bytes, member).unwrap_or_default();
+    let mut reader = Reader::from_reader(xml.as_slice());
+    let mut buffer = Vec::new();
+    let mut notes: Vec<WordNote> = Vec::new();
+    loop {
+        match reader.read_event_into(&mut buffer) {
+            Ok(Event::Start(event)) if word_tag(event.name().as_ref(), tag) => notes.push(WordNote {
+                id: documents::attribute(&event, "id").unwrap_or_default(),
+                author: documents::attribute(&event, "author").unwrap_or_default(),
+                ..WordNote::default()
+            }),
+            Ok(Event::Start(event)) if word_tag(event.name().as_ref(), "p") => {
+                notes.iter_mut().last().into_iter().for_each(|note| note.text.push(' '));
+            }
+            Ok(Event::Text(event)) => {
+                notes
+                    .iter_mut()
+                    .last()
+                    .into_iter()
+                    .for_each(|note| note.text.push_str(&event.xml10_content()));
+            }
+            Ok(Event::GeneralRef(reference)) => {
+                notes
+                    .iter_mut()
+                    .last()
+                    .into_iter()
+                    .for_each(|note| documents::push_reference(&mut note.text, &reference));
+            }
+            Ok(Event::Eof) | Err(_) => break,
+            _ => {}
+        }
+        buffer.clear();
+    }
+    for note in &mut notes {
+        note.text = note.text.split_whitespace().collect::<Vec<_>>().join(" ");
+    }
+    notes.retain(|note| !note.text.is_empty());
+    notes
 }
 
 /// The heading level a paragraph property gives: the style `Heading1` to `Heading9`, or an outline level, where 0 is the

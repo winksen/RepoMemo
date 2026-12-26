@@ -2,6 +2,20 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.29 (2026-12-26)
+
+Word comments and tracked changes
+
+### Added
+- The comments of a Word file are found: they stand after its text under **Comments**, each with who wrote it and the words it is about.
+
+### Changed
+- A Word file with tracked changes is read as it is once they are accepted, so a deleted or moved-away sentence is no longer found, and neither are the instructions of its fields.
+
+### Checks
+- Clippy passes on the crates that changed. The tests of `repomemo-api` that read files pass with the new ones, and so does the retrieval benchmark on SQLite.
+- **Not run**: the tests of the ingestion, indexer, server and AI crates and of the web client.
+
 ## V0.14.28 (2026-12-26)
 
 Headers and footers left out
