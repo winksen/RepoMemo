@@ -439,6 +439,9 @@ impl RepoMemoCore {
         Ok(ArtifactMentions {
             mentioned_in: linked_from,
             mentions: convert(self.storage.artifact_mentions(artifact_id, false).await?),
+            thread: Some(convert(self.storage.mail_thread(artifact_id).await?))
+                .filter(|thread| thread.len() > 1)
+                .unwrap_or_default(),
         })
     }
 }

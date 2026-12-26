@@ -97,6 +97,7 @@ impl RetrievalService {
         };
         let mut fused = fuse_with_names(keyword, semantic, names);
         self.rank(&request.workspace_id, profile, &mut fused).await;
+        self.keep_one_per_thread(&mut fused).await;
         if mode == KeywordMode::AllTermsThenAny {
             fused = cap_passages_per_file(fused, limit as usize);
         }
@@ -107,6 +108,27 @@ impl RetrievalService {
 }
 
 impl RetrievalService {
+    /// Keeps the best message of each mail thread; the others are on its page (V0.14.35).
+    async fn keep_one_per_thread(&self, results: &mut Vec<SearchResult>) {
+        let is_mail = |path: &str| {
+            [".eml", ".msg"]
+                .iter()
+                .any(|end| path.to_ascii_lowercase().ends_with(end))
+        };
+        let mails = results.iter().filter(|result| is_mail(&result.path));
+        let ids: Vec<String> = mails.map(|result| result.artifact_id.clone()).collect();
+        let Ok(threads) = self.storage.mail_threads(&ids).await else {
+            return;
+        };
+        let mut shown: HashMap<&String, String> = HashMap::new();
+        results.retain(|result| {
+            let Some(thread) = threads.get(&result.artifact_id) else {
+                return true;
+            };
+            *shown.entry(thread).or_insert_with(|| result.artifact_id.clone()) == result.artifact_id
+        });
+    }
+
     /// Weighs the results by the workspace's ranking profile. Evidence a person marked verified ranks a little above
     /// equally relevant passages: the boost is small enough that a clearly better match still wins.
     async fn rank(&self, workspace_id: &str, profile: &RankingProfile, results: &mut [SearchResult]) {

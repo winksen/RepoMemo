@@ -41,7 +41,7 @@ export function ArtifactMentionsPanel({
     return () => { current = false; };
   }, [accessToken, artifactId]);
 
-  if (!mentions || (!mentions.mentioned_in.length && !mentions.mentions.length)) return null;
+  if (!mentions || (!mentions.mentioned_in.length && !mentions.mentions.length && !mentions.thread.length)) return null;
 
   const list = (items: ArtifactMention[]) => <ul className="rm-mention-links">
     {items.map((mention) => <li key={`${mention.artifact_id}-${mention.kind}-${mention.label}`}>
@@ -54,6 +54,17 @@ export function ArtifactMentionsPanel({
   const mentionedIn = mentions.mentioned_in.filter((mention) => mention.kind !== "link");
 
   return <section className="shared-record-panel">
+    {mentions.thread.length ? <>
+      <h2>Thread</h2>
+      <p className="shared-muted-copy">The {mentions.thread.length} messages of this thread in the workspace, in the order they were sent.</p>
+      <ol className="rm-mention-links">
+        {mentions.thread.map((mail) => <li key={mail.artifact_id}>
+          {mail.artifact_id === artifactId ? <span aria-current="true">{mail.title}</span>
+            : <button className="rm-map-link" onClick={() => onOpenArtifact(mail.artifact_id)} type="button">{mail.title}</button>}
+          <span className="rm-map-muted"> · {mail.label}</span>
+        </li>)}
+      </ol>
+    </> : null}
     {linkedFrom.length ? <>
       <h2>Linked from</h2>
       <p className="shared-muted-copy">Documents with a link to this file.</p>

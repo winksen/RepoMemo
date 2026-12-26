@@ -1199,6 +1199,16 @@ export interface DocumentFacts {
   modified: string | null;
   /** What RepoMemo read of the file when it indexed it (V0.14.16). */
   reading: DocumentReading | null;
+  /** For a mail: the thread it belongs to (V0.14.35). */
+  thread: MailThread | null;
+}
+
+/** Where a mail stands in its thread, from its headers. */
+export interface MailThread {
+  /** The identifier of the thread's first message. */
+  root: string;
+  /** When this message was sent, in seconds since 1970; 0 when it does not say. */
+  sent: number;
 }
 
 /** How much of a document was read (V0.14.16). */
@@ -1531,6 +1541,8 @@ export interface ArtifactMention {
 export interface ArtifactMentions {
   mentioned_in: ArtifactMention[];
   mentions: ArtifactMention[];
+  /** For a mail with others of its thread in the workspace: all of them in the order they were sent, this one too (V0.14.35). */
+  thread: ArtifactMention[];
 }
 
 /** One call a source's webhook received (roadmap F17g, V0.3.22). */

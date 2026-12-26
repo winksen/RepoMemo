@@ -1496,6 +1496,17 @@ impl RepoMemoCore {
                     mentions.mentions.len()
                 ));
             }
+            if !mentions.thread.is_empty() {
+                let mails = mentions
+                    .thread
+                    .iter()
+                    .map(|mail| format!("{} ({})", mail.path, mail.label));
+                let mails = mails.take(20).collect::<Vec<_>>().join("; ");
+                lines.push(format!(
+                    "One of {} messages of a thread, in order: {mails}",
+                    mentions.thread.len()
+                ));
+            }
         }
         let tables = self.storage.artifact_tables(&summary.id).await.unwrap_or_default();
         let described: Vec<String> = tables.iter().map(super::tables::table_line).collect();

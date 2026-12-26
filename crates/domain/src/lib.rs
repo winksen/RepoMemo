@@ -1358,6 +1358,18 @@ pub struct DocumentFacts {
     /// What RepoMemo read of the file when it indexed it (V0.14.16).
     #[serde(default)]
     pub reading: Option<DocumentReading>,
+    /// For a mail: the thread it belongs to (V0.14.35).
+    #[serde(default)]
+    pub thread: Option<MailThread>,
+}
+
+/// Where a mail stands in its thread, from its headers.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MailThread {
+    /// The identifier of the thread's first message.
+    pub root: String,
+    /// When this message was sent, in seconds since 1970; 0 when it does not say.
+    pub sent: i64,
 }
 
 /// How much of a document was read (V0.14.16).
@@ -1745,6 +1757,9 @@ pub struct ArtifactMention {
 pub struct ArtifactMentions {
     pub mentioned_in: Vec<ArtifactMention>,
     pub mentions: Vec<ArtifactMention>,
+    /// For a mail with others of its thread in the workspace: all of them in the order they were sent, this one too (V0.14.35).
+    #[serde(default)]
+    pub thread: Vec<ArtifactMention>,
 }
 
 /// One call a source's webhook received (roadmap F17g, V0.3.22).

@@ -171,7 +171,7 @@ fn mail_facts(path: &Path, bytes: &[u8]) -> Option<DocumentFacts> {
         title: mail.subject.as_deref().and_then(clean),
         author: mail.from.as_deref().and_then(clean),
         created: mail.date.as_deref().and_then(day),
-        modified: None,
+        thread: mail.thread,
         ..Default::default()
     })
 }

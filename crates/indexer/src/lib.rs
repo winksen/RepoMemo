@@ -672,15 +672,24 @@ fn page_sections(text: &str) -> Vec<(String, Vec<Line>)> {
     sections
 }
 
-/// A mail as its headers, then its body: the first blank line parts them.
+/// A mail as its headers, its body and the older messages it repeats: the first blank line ends the headers.
 fn mail_sections(text: &str) -> Vec<(String, Vec<Line>)> {
     let mut lines = numbered_lines(text);
     let end = lines
         .iter()
         .position(|line| line.text.trim().is_empty())
         .unwrap_or(lines.len());
-    let body = lines.split_off(end);
-    vec![("Headers".to_owned(), lines), ("Message".to_owned(), body)]
+    let mut body = lines.split_off(end);
+    let quoted = body
+        .iter()
+        .position(|line| line.text == repomemo_ingestion::QUOTED_MESSAGES)
+        .unwrap_or(body.len());
+    let quoted = body.split_off(quoted);
+    vec![
+        ("Headers".to_owned(), lines),
+        ("Message".to_owned(), body),
+        ("Earlier messages, quoted".to_owned(), quoted),
+    ]
 }
 
 /// The passages of a document that has places of its own: slides, pages, a mail's parts. None spans two, and each says

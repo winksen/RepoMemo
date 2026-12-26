@@ -30,6 +30,60 @@ impl StorageEngine {
         Ok(())
     }
 
+    /// The thread each of these mails belongs to (V0.14.35); a file that is no mail has none.
+    pub async fn mail_threads(&self, artifact_ids: &[String]) -> Result<HashMap<String, String>> {
+        if artifact_ids.is_empty() {
+            return Ok(HashMap::new());
+        }
+        let root = dialect::json_text(self.db.backend(), "metadata_json", "$.document.thread.root");
+        let mut query = db::Statement::new(format!(
+            "SELECT id, {root} FROM artifacts WHERE {root} IS NOT NULL AND id IN "
+        ));
+        query.push_list(artifact_ids);
+        let rows: Vec<(String, String)> = self.db.read_statement(query).fetch_all_as().await?;
+        Ok(rows.into_iter().collect())
+    }
+
+    /// The mails of a file's thread in its workspace, itself too, in the order they were sent, at most 200.
+    pub async fn mail_thread(&self, artifact_id: &str) -> Result<Vec<MentionRow>> {
+        let backend = self.db.backend();
+        let field = |table: &str, path: &str| {
+            dialect::json_text(
+                backend,
+                &format!("{table}.metadata_json"),
+                &format!("$.document.{path}"),
+            )
+        };
+        type Mail = (String, String, String, String, Option<String>, Option<String>);
+        let rows: Vec<Mail> = self
+            .db
+            .read(format!(
+                "SELECT mail.id, mail.title, mail.type, mail.path, {}, {} FROM artifacts AS this \
+                 JOIN artifacts AS mail ON mail.workspace_id = this.workspace_id AND {} = {} \
+                 WHERE this.id = ?1 AND (lower(mail.path) LIKE '%.eml' OR lower(mail.path) LIKE '%.msg') \
+                 ORDER BY CAST({} AS BIGINT), mail.path, mail.id LIMIT 200",
+                field("mail", "author"),
+                field("mail", "created"),
+                field("mail", "thread.root"),
+                field("this", "thread.root"),
+                field("mail", "thread.sent"),
+            ))
+            .bind(artifact_id)
+            .fetch_all_as()
+            .await?;
+        Ok(rows
+            .into_iter()
+            .map(|(artifact_id, title, artifact_type, path, author, day)| MentionRow {
+                artifact_id,
+                title,
+                artifact_type: artifact_type_from_db(&artifact_type),
+                path,
+                kind: "thread".to_owned(),
+                label: [author, day].into_iter().flatten().collect::<Vec<_>>().join(", "),
+            })
+            .collect())
+    }
+
     /// The files of a workspace that were read in part (V0.14.16), by path: id, path and what was left out.
     /// `among` narrows them to these ids when it is not empty.
     pub async fn partly_read_files(
@@ -109,6 +163,17 @@ mod tests {
             assert_eq!(storage.files_not_searchable(&workspace, 9).await.unwrap()[0].2, None);
             storage.record_index_failure(&file, "It is damaged.", 1).await.unwrap();
             assert_eq!(storage.files_not_searchable(&workspace, 9).await.unwrap()[0].2.as_deref(), Some("It is damaged."));
+            let reply = crate::tests_postgres::add_file(storage, &workspace, "reply.eml").await;
+            let first = crate::tests_postgres::add_file(storage, &workspace, "first.eml").await;
+            for (mail, sent) in [(&reply, 20), (&first, 3)] {
+                let thread = Some(repomemo_domain::MailThread { root: "a@b".to_owned(), sent });
+                let facts = DocumentFacts { thread, ..Default::default() };
+                storage.set_document_facts(mail, Some(&facts)).await.unwrap();
+            }
+            let thread = storage.mail_thread(&reply).await.unwrap();
+            assert_eq!(thread.iter().map(|mail| &mail.artifact_id).collect::<Vec<_>>(), [&first, &reply]);
+            assert!(storage.mail_thread(&file).await.unwrap().is_empty());
+            assert_eq!(storage.mail_threads(&[file.clone(), first.clone()]).await.unwrap().get(&first).unwrap(), "a@b");
             storage.set_document_facts(&file, None).await.unwrap();
             storage.set_document_facts(&file, None).await.unwrap();
             assert_eq!(storage.get_artifact(&file).await.unwrap().metadata, serde_json::json!({ "kept": true }));

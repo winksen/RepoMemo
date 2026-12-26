@@ -16,8 +16,8 @@ use anyhow::{bail, Context, Result};
 use quick_xml::events::{BytesStart, Event};
 use quick_xml::Reader;
 use repomemo_domain::{
-    DocumentPreview, DocumentReading, EmailAttachmentInfo, SheetPreview, SheetTable, SlidePreview, TableColumn,
-    TableColumnKind,
+    DocumentPreview, DocumentReading, EmailAttachmentInfo, MailThread, SheetPreview, SheetTable, SlidePreview,
+    TableColumn, TableColumnKind,
 };
 use serde::{Deserialize, Serialize};
 
@@ -1673,6 +1673,22 @@ pub(crate) struct EmailData {
     pub(crate) date: Option<String>,
     body: String,
     attachments: Vec<EmailAttachmentInfo>,
+    pub(crate) thread: Option<MailThread>,
+}
+
+/// The thread that a mail's headers name: the first message it refers to, the one it answers, or itself when it starts one.
+fn thread_of(
+    references: Option<&str>,
+    answers: Option<&str>,
+    own: Option<&str>,
+    sent: Option<i64>,
+) -> Option<MailThread> {
+    let first = |ids: Option<&str>| Some(ids?.split_whitespace().next()?.trim_matches(['<', '>']).to_owned());
+    let root = first(references).or_else(|| first(answers)).or_else(|| first(own))?;
+    (!root.is_empty()).then(|| MailThread {
+        root: clip(root, 300),
+        sent: sent.unwrap_or_default(),
+    })
 }
 
 pub(crate) fn read_email(path: &Path, bytes: &[u8]) -> Result<EmailData> {
@@ -1727,6 +1743,16 @@ fn read_eml(bytes: &[u8]) -> Result<EmailData> {
         date: message.date().map(|date| date.to_rfc3339()),
         body: normalize_body(&body),
         attachments,
+        thread: thread_of(
+            message
+                .references()
+                .as_text_list()
+                .and_then(|ids| ids.first())
+                .map(|id| id.as_ref()),
+            message.in_reply_to().as_text(),
+            message.message_id(),
+            message.date().map(|date| date.to_timestamp()),
+        ),
     })
 }
 
@@ -1745,6 +1771,7 @@ fn read_msg(bytes: &[u8]) -> Result<EmailData> {
             body = html_text(&String::from_utf8_lossy(&html));
         }
     }
+    let [references, answers, own] = [0x1039, 0x1042, 0x1035].map(|id| msg_text(&mut compound, id));
     let headers = msg_text(&mut compound, 0x007D);
     let properties = msg_stream(&mut compound, "/__properties_version1.0");
 
@@ -1761,7 +1788,8 @@ fn read_msg(bytes: &[u8]) -> Result<EmailData> {
                 .lines()
                 .find_map(|line| line.strip_prefix("Date:").map(|value| value.trim().to_owned()))
         })
-        .or_else(|| properties.as_deref().and_then(msg_submit_time));
+        .or_else(|| properties.as_deref().and_then(msg_submitted).map(minute_text));
+    let sent = properties.as_deref().and_then(msg_submitted);
 
     let mut attachments = Vec::new();
     let names = compound
@@ -1805,6 +1833,7 @@ fn read_msg(bytes: &[u8]) -> Result<EmailData> {
         date,
         body: normalize_body(&body),
         attachments,
+        thread: thread_of(references.as_deref(), answers.as_deref(), own.as_deref(), sent),
     })
 }
 
@@ -1836,21 +1865,25 @@ fn msg_text(compound: &mut Msg, id: u16) -> Option<String> {
         .map(|data| data.iter().map(|byte| *byte as char).collect())
 }
 
-/// PidTagClientSubmitTime from the top-level property stream, as ISO text.
-fn msg_submit_time(properties: &[u8]) -> Option<String> {
+/// `2023-03-14 10:00 UTC`.
+fn minute_text(unix: i64) -> String {
+    let (year, month, day) = civil_from_days(unix.div_euclid(86_400));
+    let seconds = unix.rem_euclid(86_400);
+    format!(
+        "{year:04}-{month:02}-{day:02} {:02}:{:02} UTC",
+        seconds / 3600,
+        (seconds % 3600) / 60
+    )
+}
+
+/// PidTagClientSubmitTime from the top-level property stream, in seconds since 1970.
+fn msg_submitted(properties: &[u8]) -> Option<i64> {
     let mut offset = 32;
     while offset + 16 <= properties.len() {
         let tag = u32::from_le_bytes(properties[offset..offset + 4].try_into().ok()?);
         if tag == 0x0039_0040 {
             let filetime = u64::from_le_bytes(properties[offset + 8..offset + 16].try_into().ok()?);
-            let unix = (filetime / 10_000_000).checked_sub(11_644_473_600)? as i64;
-            let (year, month, day) = civil_from_days(unix.div_euclid(86_400));
-            let seconds = unix.rem_euclid(86_400);
-            return Some(format!(
-                "{year:04}-{month:02}-{day:02} {:02}:{:02} UTC",
-                seconds / 3600,
-                (seconds % 3600) / 60
-            ));
+            return Some((filetime / 10_000_000).checked_sub(11_644_473_600)? as i64);
         }
         offset += 16;
     }
@@ -1928,8 +1961,75 @@ fn email_to_text(email: &EmailData) -> String {
         text.push_str(&format!("Attachments: {names}\n"));
     }
     text.push('\n');
-    text.push_str(&email.body);
+    let (written, quoted) = part_quoted(&email.body);
+    text.push_str(&written);
+    if !quoted.is_empty() {
+        text.push_str(&format!("\n\n{QUOTED_MESSAGES}\n{quoted}"));
+    }
     text.trim().to_owned()
+}
+
+/// The line above the older messages that a mail repeats, which are passages of their own (V0.14.35). They are kept, since the last
+/// mail of a thread is often the only one people file.
+pub const QUOTED_MESSAGES: &str = "[Earlier messages, quoted]";
+
+/// What a mail says itself, and the older messages it repeats: lines after `>`, and all that follows the line an answer starts its
+/// quote with, in English, French or German.
+fn part_quoted(body: &str) -> (String, String) {
+    let lines: Vec<&str> = body.lines().collect();
+    let starts_quote = |at: usize| {
+        let line = lines[at].trim();
+        let lower = line.to_lowercase();
+        let is_field = |line: &str, names: &[&str]| {
+            line.split_once(':')
+                .is_some_and(|(name, _)| names.contains(&name.trim().to_lowercase().as_str()))
+        };
+        // `On Tuesday, Ada wrote:`, over two lines at times.
+        let two = format!(
+            "{lower} {}",
+            lines
+                .get(at + 1)
+                .map(|next| next.trim().to_lowercase())
+                .unwrap_or_default()
+        );
+        let introduces = [
+            ("on ", "wrote:"),
+            ("le ", "a écrit :"),
+            ("le ", "a écrit:"),
+            ("am ", "schrieb:"),
+        ];
+        let introduced = introduces
+            .iter()
+            .any(|(start, end)| lower.starts_with(start) && (lower.ends_with(end) || two.trim_end().ends_with(end)));
+        let ruled = lower.starts_with("-----")
+            && ["original", "origine", "ursprüngliche"]
+                .iter()
+                .any(|word| lower.contains(word));
+        // The block of fields that Outlook puts above the message it answers.
+        let block = is_field(line, &["from", "de", "von"])
+            && lines[at + 1..]
+                .iter()
+                .take(3)
+                .any(|next| is_field(next, &["sent", "date", "envoyé", "gesendet"]));
+        introduced || ruled || block
+    };
+    let end = (0..lines.len()).find(|at| starts_quote(*at)).unwrap_or(lines.len());
+    // An answer may stand between the lines that it quotes, also under them.
+    let below: Vec<&str> = lines[end..].to_vec();
+    let quoted_below = below.iter().any(|line| line.starts_with('>'));
+    let (mut written, mut quoted) = (Vec::new(), Vec::new());
+    for (at, line) in lines.iter().enumerate() {
+        let own = !line.starts_with('>') && (at < end || (quoted_below && at > end + 1));
+        if own { &mut written } else { &mut quoted }.push(line.trim_start_matches(['>', ' ']));
+    }
+    // A mail that is nothing but a quote is what it says.
+    if written.iter().all(|line| line.is_empty()) {
+        return (body.to_owned(), String::new());
+    }
+    (
+        written.join("\n").trim().to_owned(),
+        quoted.join("\n").trim().to_owned(),
+    )
 }
 
 #[cfg(test)]

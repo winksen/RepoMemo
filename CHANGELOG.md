@@ -2,6 +2,20 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.35 (2026-12-26)
+
+Mail threads
+
+### Added
+- The mails of one thread are joined by the identifiers in their headers: a search shows the thread once, by its best message, and the page of each message lists them all under **Thread** in the order they were sent. CAIRN is told the same list.
+
+### Changed
+- The older messages that a mail repeats are a passage of their own, **Earlier messages, quoted**, so an answer is found by what it says. They are kept, since the last mail of a thread is often the only one people file.
+
+### Checks
+- Clippy passes on the crates that changed. The tests of `repomemo-api` pass with the new ones; the storage tests that changed pass on SQLite and PostgreSQL 15; the client's types check.
+- **Not run**: the tests of the ingestion, indexer, server and AI crates and of the web client.
+
 ## V0.14.34 (2026-12-26)
 
 Hidden sheets and rows labelled
