@@ -1,12 +1,14 @@
-Slide 1: Roll-out
+Slide 1: Shown first
+
+Slide 2: Roll-out
 Two sites
 Metz first
-Site
-Start
-Metz
-March
+Site | Start
+Metz | March
 Risk: badges
 Speaker notes: Name the site leads
 
-Slide 2
-Questions?
+Slide 3
+First on the left
+Second on the right
+Last at the foot

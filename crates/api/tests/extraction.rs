@@ -96,6 +96,12 @@ fn slides() -> Vec<u8> {
     };
     let line = |text: &str| format!("<a:p><a:r><a:t>{text}</a:t></a:r></a:p>");
     let cell = |text: &str| format!("<a:tc><a:txBody>{}</a:txBody></a:tc>", line(text));
+    let placed = |x: u32, y: u32, text: &str| {
+        format!(
+            "<p:sp><p:spPr><a:xfrm><a:off x=\"{x}\" y=\"{y}\"/></a:xfrm></p:spPr><p:txBody>{}</p:txBody></p:sp>",
+            line(text)
+        )
+    };
     let slide = |shapes: &str| format!("<p:sld><p:cSld><p:spTree>{shapes}</p:spTree></p:cSld></p:sld>");
     let first = [
         shape("<p:ph type=\"title\"/>", &line("Roll-out")),
@@ -109,9 +115,30 @@ fn slides() -> Vec<u8> {
     .concat();
     archive(&[
         ("ppt/slides/slide1.xml", &slide(&first)),
-        ("ppt/slides/slide2.xml", &slide(&shape("", &line("Questions?")))),
         (
-            "ppt/notesSlides/notesSlide1.xml",
+            "ppt/slides/slide2.xml",
+            &slide(&format!(
+                "{}{}{}",
+                placed(9_000_000, 3_010_000, "Second on the right"),
+                placed(500_000, 6_000_000, "Last at the foot"),
+                placed(500_000, 3_000_000, "First on the left"),
+            )),
+        ),
+        ("ppt/slides/slide3.xml", &slide(&shape("<p:ph type=\"title\"/>", &line("Shown first")))),
+        (
+            "ppt/presentation.xml",
+            "<p:presentation><p:sldIdLst><p:sldId id=\"258\" r:id=\"rId4\"/><p:sldId id=\"256\" r:id=\"rId2\"/><p:sldId id=\"257\" r:id=\"rId3\"/></p:sldIdLst></p:presentation>",
+        ),
+        (
+            "ppt/_rels/presentation.xml.rels",
+            "<Relationships><Relationship Id=\"rId2\" Target=\"slides/slide1.xml\"/><Relationship Id=\"rId3\" Target=\"slides/slide2.xml\"/><Relationship Id=\"rId4\" Target=\"slides/slide3.xml\"/></Relationships>",
+        ),
+        (
+            "ppt/slides/_rels/slide1.xml.rels",
+            "<Relationships><Relationship Id=\"rId1\" Target=\"../notesSlides/notesSlide7.xml\"/></Relationships>",
+        ),
+        (
+            "ppt/notesSlides/notesSlide7.xml",
             &format!(
                 "<p:notes><p:cSld><p:spTree>{}</p:spTree></p:cSld></p:notes>",
                 shape("<p:ph type=\"body\"/>", &line("Name the site leads"))

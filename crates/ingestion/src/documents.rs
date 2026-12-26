@@ -1015,7 +1015,14 @@ fn read_slides(bytes: &[u8], left_out: &mut Vec<String>) -> Result<Vec<SlidePrev
     if numbered.is_empty() {
         bail!("This does not look like a PowerPoint presentation.");
     }
-    numbered.sort();
+    // The files are numbered as the slides were made; the presentation says in which order they are shown (V0.14.31).
+    let order = slide_order(bytes);
+    numbered.sort_by_key(|(number, name)| {
+        (
+            order.iter().position(|slide| slide == name).unwrap_or(usize::MAX),
+            *number,
+        )
+    });
     if numbered.len() > MAX_SLIDES {
         left_out.push(format!(
             "Slides after the first {MAX_SLIDES} of {} were not read.",
@@ -1025,11 +1032,19 @@ fn read_slides(bytes: &[u8], left_out: &mut Vec<String>) -> Result<Vec<SlidePrev
     numbered.truncate(MAX_SLIDES);
 
     let mut slides = Vec::new();
-    for (number, member) in numbered {
+    for (at, (file_number, member)) in numbered.into_iter().enumerate() {
+        let number = if order.is_empty() { file_number } else { at + 1 };
         let xml = read_zip_member(bytes, &member)?;
         let (title, text) = slide_paragraphs(&xml, false)?;
-        let notes = read_zip_member(bytes, &format!("ppt/notesSlides/notesSlide{number}.xml"))
-            .ok()
+        let linked = read_zip_member(bytes, &format!("ppt/slides/_rels/slide{file_number}.xml.rels"))
+            .and_then(|xml| relationship_targets(&xml))
+            .map(|targets| targets.into_values().find(|target| target.contains("notesSlides/")));
+        let notes = match linked {
+            Ok(notes) => notes.map(|target| target.replacen("..", "ppt", 1)),
+            Err(_) => Some(format!("ppt/notesSlides/notesSlide{file_number}.xml")),
+        };
+        let notes = notes
+            .and_then(|member| read_zip_member(bytes, member.trim_start_matches('/')).ok())
             .and_then(|xml| slide_paragraphs(&xml, true).ok())
             .map(|(_, paragraphs)| paragraphs.join("\n"))
             .filter(|notes| !notes.trim().is_empty());
@@ -1043,13 +1058,54 @@ fn read_slides(bytes: &[u8], left_out: &mut Vec<String>) -> Result<Vec<SlidePrev
     Ok(slides)
 }
 
-/// Paragraph text of a slide, with its title separated. For a notes page only
-/// the body placeholder is kept (not the slide image or page number).
+/// The files of the slides in the order they are shown, or nothing when the presentation does not say.
+fn slide_order(bytes: &[u8]) -> Vec<String> {
+    let read = |member: &str| read_zip_member(bytes, member);
+    let targets = read("ppt/_rels/presentation.xml.rels").and_then(|xml| relationship_targets(&xml));
+    let (Ok(targets), Ok(xml)) = (targets, read("ppt/presentation.xml")) else {
+        return Vec::new();
+    };
+    let mut reader = xml_reader(&xml);
+    let mut buffer = Vec::new();
+    let mut slides = Vec::new();
+    loop {
+        match reader.read_event_into(&mut buffer) {
+            Ok(Event::Start(event)) | Ok(Event::Empty(event)) if local(event.name().as_ref()) == "sldId" => {
+                // The slide has a number of its own, `id`, beside the one of its file, `r:id`.
+                let file = event
+                    .attributes()
+                    .flatten()
+                    .find(|attribute| attribute.key.as_ref() == "r:id");
+                let file = file.and_then(|attribute| targets.get(attribute.value.as_ref()));
+                slides.extend(file.map(|target| match target.strip_prefix('/') {
+                    Some(target) => target.to_owned(),
+                    None => format!("ppt/{target}"),
+                }));
+            }
+            Ok(Event::Eof) | Err(_) => break,
+            _ => {}
+        }
+        buffer.clear();
+    }
+    slides
+}
+
+/// Half an inch: shapes that start within the same one stand beside each other.
+const SLIDE_BAND: i64 = 457_200;
+
+/// The band and the distance from the left where a shape stands, when it says, and its lines.
+type PlacedText = (Option<(i64, i64)>, Vec<String>);
+
+/// Paragraph text of a slide in the order of the slide, from the top and then from the left, each table row on one line, with its
+/// title separated. For a notes page only the body placeholder is kept (not the slide image or page number).
 fn slide_paragraphs(xml: &[u8], notes_page: bool) -> Result<(Option<String>, Vec<String>)> {
     let mut reader = xml_reader(xml);
     let mut buffer = Vec::new();
     let mut title = None;
-    let mut paragraphs = Vec::new();
+    // Each shape's place and text. One without a place, as its layout gives it, stands above the others.
+    let mut shapes: Vec<PlacedText> = vec![(None, Vec::new())];
+    let mut groups = 0_usize;
+    let mut row: Option<Vec<String>> = None;
 
     let mut placeholder: Option<String> = None;
     let mut paragraph = String::new();
@@ -1061,8 +1117,23 @@ fn slide_paragraphs(xml: &[u8], notes_page: bool) -> Result<(Option<String>, Vec
             Ok(Event::Start(event)) | Ok(Event::Empty(event)) if local(event.name().as_ref()) == "ph" => {
                 placeholder = Some(attribute(&event, "type").unwrap_or_else(|| "body".into()));
             }
+            Ok(Event::Start(event)) | Ok(Event::Empty(event)) if local(event.name().as_ref()) == "off" => {
+                let at = |key| attribute(&event, key).and_then(|value| value.parse::<i64>().ok());
+                if let (Some((place @ None, _)), Some(x), Some(y)) = (shapes.last_mut(), at("x"), at("y")) {
+                    *place = Some((y / SLIDE_BAND, x));
+                }
+            }
             Ok(Event::Start(event)) => match local(event.name().as_ref()) {
-                "sp" | "graphicFrame" => placeholder = None,
+                name @ ("sp" | "graphicFrame" | "grpSp") => {
+                    placeholder = None;
+                    // The shapes of a group are placed inside it, so they stay together.
+                    if groups == 0 {
+                        shapes.push((None, Vec::new()));
+                    }
+                    groups += usize::from(name == "grpSp");
+                }
+                "tr" => row = Some(Vec::new()),
+                "tc" => row.iter_mut().for_each(|cells| cells.push(String::new())),
                 "p" => {
                     in_paragraph = true;
                     paragraph.clear();
@@ -1075,6 +1146,13 @@ fn slide_paragraphs(xml: &[u8], notes_page: bool) -> Result<(Option<String>, Vec
             Ok(Event::GeneralRef(reference)) if in_text => push_reference(&mut paragraph, &reference),
             Ok(Event::End(event)) => match local(event.name().as_ref()) {
                 "t" => in_text = false,
+                "grpSp" => groups = groups.saturating_sub(1),
+                "tr" => {
+                    let cells = row.take().unwrap_or_default();
+                    if let (true, Some((_, lines))) = (cells.iter().any(|cell| !cell.is_empty()), shapes.last_mut()) {
+                        lines.push(cells.join(" | ").trim_end().to_owned());
+                    }
+                }
                 "p" => {
                     in_paragraph = false;
                     let value = paragraph.trim().to_owned();
@@ -1092,8 +1170,13 @@ fn slide_paragraphs(xml: &[u8], notes_page: bool) -> Result<(Option<String>, Vec
                         // not slide content
                     } else if !notes_page && matches!(kind, "title" | "ctrTitle") && title.is_none() {
                         title = Some(value);
-                    } else {
-                        paragraphs.push(value);
+                    } else if let Some(cell) = row.as_mut().and_then(|cells| cells.last_mut()) {
+                        if !cell.is_empty() {
+                            cell.push(' ');
+                        }
+                        cell.push_str(&value.replace('\n', " "));
+                    } else if let Some((_, lines)) = shapes.last_mut() {
+                        lines.push(value);
                     }
                 }
                 _ => {}
@@ -1104,7 +1187,8 @@ fn slide_paragraphs(xml: &[u8], notes_page: bool) -> Result<(Option<String>, Vec
         }
         buffer.clear();
     }
-    Ok((title, paragraphs))
+    shapes.sort_by_key(|(place, _)| *place);
+    Ok((title, shapes.into_iter().flat_map(|(_, lines)| lines).collect()))
 }
 
 fn slides_to_text(slides: &[SlidePreview]) -> String {
