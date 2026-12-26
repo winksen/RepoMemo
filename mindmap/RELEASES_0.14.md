@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.14 (search and indexing)
 
-> **Current:** `V0.14.27` (2026-12-26) · **Next:** the first 🔜 row below
+> **Current:** `V0.14.28` (2026-12-26) · **Next:** the first 🔜 row below
 
 > **Theme:** Everything people put in is read, found by the words, meaning and names they use, and judged by a benchmark · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -53,7 +53,7 @@
 | **V0.14.25** | 🧪 2026-12-26 | EC. Documents read better | 🔧 | PDF columns in reading order | Order two-column pages by column, not by line | The fixture's sentences are whole |
 | **V0.14.26** | 🧪 2026-12-26 | EC. Documents read better | 🔧 | PDF tables as rows | Keep a table's cells with their header | A figure in a table is cited with its row and column |
 | **V0.14.27** | 🧪 2026-12-26 | EC. Documents read better | 🔧 | PDF headings and outline | Use the outline and type size as heading paths | A passage names its chapter |
-| **V0.14.28** | 🔜 | EC. Documents read better | 🔧 | Headers and footers left out | Drop lines repeated on most pages | A company name in every footer no longer fills results |
+| **V0.14.28** | 🧪 2026-12-26 | EC. Documents read better | 🔧 | Headers and footers left out | Drop lines repeated on most pages | A company name in every footer no longer fills results |
 | **V0.14.29** | 🔜 | EC. Documents read better | 🔧 | Word comments and tracked changes | Read comments apart and index the text as accepted | A deleted sentence is not found; a comment is, labelled |
 | **V0.14.30** | 🔜 | EC. Documents read better | 🔧 | Word tables and footnotes | Keep table headers with rows and footnotes with their mark | Both are in the right passage |
 | **V0.14.31** | 🔜 | EC. Documents read better | 🔧 | Slides with notes and order | Read titles, body and table cells in visual order; notes are read today | A result names the slide's title |

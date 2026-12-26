@@ -145,6 +145,32 @@ fn a_passage_names_its_chapter() {
     );
 }
 
+/// The footer is kept once. A table's header on each page and totals that differ stay.
+#[test]
+fn a_footer_on_every_page_is_kept_once() {
+    let page = |number: &'static str, total: &'static str, rows: [&'static str; 2]| -> Vec<Text> {
+        vec![
+            (50.0, 800.0, 11.0, total),
+            (50.0, 770.0, 11.0, "Item"),
+            (300.0, 770.0, 11.0, "Price"),
+            (50.0, 754.0, 11.0, rows[0]),
+            (300.0, 754.0, 11.0, "40"),
+            (50.0, 738.0, 11.0, rows[1]),
+            (300.0, 738.0, 11.0, "40"),
+            (50.0, 40.0, 9.0, "Acme Logistics SAS"),
+            (300.0, 40.0, 9.0, number),
+        ]
+    };
+    let text = read(&[
+        page("Page 1 of 3", "Total 12", ["Crate", "Pallet"]),
+        page("Page 2 of 3", "Total 90", ["Strap", "Label"]),
+        page("Page 3 of 3", "Total 7", ["Film", "Glove"]),
+    ]);
+    assert_eq!(text.matches("Acme").count(), 1, "{text}");
+    assert_eq!(text.matches("Item | Price").count(), 3, "{text}");
+    assert_eq!(text.matches("Total").count(), 3, "{text}");
+}
+
 #[test]
 fn lines_drawn_out_of_order_are_put_in_order() {
     let text = read(&[vec![

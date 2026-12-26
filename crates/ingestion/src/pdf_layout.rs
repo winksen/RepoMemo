@@ -3,6 +3,8 @@
 //! A PDF says where each letter stands and nothing about lines, columns or tables, and a program may draw them in any order. The
 //! letters are joined into runs as they come, and the runs are put in order by where they stand on the page.
 
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+
 use pdf_extract::{output_doc_page, Document, MediaBox, OutputDev, OutputError, Transform};
 
 /// Letters that follow each other on one line without a gap wider than between words.
@@ -23,6 +25,8 @@ pub(crate) struct PageLine {
     pub(crate) after_space: bool,
     /// The size of its letters.
     size: f64,
+    /// Where it stands, from the top of the page.
+    base: f64,
 }
 
 /// A column has at least this many lines, of this many letters in the middle one: cells of a table are shorter.
@@ -36,6 +40,72 @@ pub(crate) fn page_lines(document: &Document, page: u32) -> Result<Vec<PageLine>
     let mut lines = Vec::new();
     in_order(runs.found, &mut lines);
     Ok(lines)
+}
+
+/// Leaves out the lines that stand at the top or the bottom of at least a third of the pages, but for the first time (V0.14.28): a
+/// company's name in every footer is no answer. The header of a table that goes on over the pages stays.
+pub(crate) fn drop_repeated(pages: &mut [Vec<PageLine>]) {
+    let mut seen: HashMap<String, usize> = HashMap::new();
+    for (number, page) in pages.iter().enumerate() {
+        let keys: HashSet<String> = edges(page)
+            .into_iter()
+            .flat_map(|at| repeated_as(&page[at].text, number))
+            .collect();
+        for key in keys {
+            *seen.entry(key).or_insert(0) += 1;
+        }
+    }
+    let enough = (pages.len().div_ceil(3)).max(3);
+    seen.retain(|_, count| *count >= enough);
+    let mut kept = HashSet::new();
+    for (number, page) in pages.iter_mut().enumerate() {
+        let edges = edges(page);
+        let mut at = 0;
+        page.retain(|line| {
+            at += 1;
+            let mut keys = repeated_as(&line.text, number).into_iter();
+            let key = keys.find(|key| edges.contains(&(at - 1)) && seen.contains_key(key));
+            key.is_none_or(|key| kept.insert(key))
+        });
+    }
+}
+
+/// The lines at the two highest and the two lowest places of a page.
+fn edges(page: &[PageLine]) -> Vec<usize> {
+    let mut lines: Vec<usize> = (0..page.len()).filter(|at| !page[*at].text.contains(" | ")).collect();
+    lines.sort_by(|one, other| page[*one].base.total_cmp(&page[*other].base));
+    let last = lines.len().saturating_sub(2).max(2);
+    lines
+        .iter()
+        .enumerate()
+        .filter(|(at, _)| *at < 2 || *at >= last)
+        .map(|(_, line)| *line)
+        .collect()
+}
+
+/// What a line is known by on the other pages: its text, and its text with one of its numbers counted from the page's own, so that
+/// `Page 3 of 12` is the same line as `Page 4 of 12` while `Total 3` and `Total 9` are not.
+fn repeated_as(text: &str, page: usize) -> Vec<String> {
+    let mut keys = vec![text.to_owned()];
+    let mut from = 0;
+    while let Some(start) = text[from..]
+        .find(|letter: char| letter.is_ascii_digit())
+        .map(|at| from + at)
+    {
+        let end = text[start..]
+            .find(|letter: char| !letter.is_ascii_digit())
+            .map_or(text.len(), |at| start + at);
+        if let Ok(number) = text[start..end].parse::<i64>() {
+            keys.push(format!(
+                "{}\0{}\0{}",
+                &text[..start],
+                number - page as i64,
+                &text[end..]
+            ));
+        }
+        from = end;
+    }
+    keys
 }
 
 /// Marks the headings with `#` as in a Word file, so that a passage names its chapter (V0.14.27): the lines that the PDF's outline
@@ -77,7 +147,7 @@ fn letters_of(text: &str) -> String {
 
 fn mark_by_size(pages: &mut [Vec<PageLine>]) {
     let half_points = |line: &PageLine| (line.size * 2.0).round() as u32;
-    let mut letters = std::collections::BTreeMap::new();
+    let mut letters = BTreeMap::new();
     for line in pages.iter().flatten() {
         *letters.entry(half_points(line)).or_insert(0) += line.text.chars().count();
     }
@@ -91,7 +161,7 @@ fn mark_by_size(pages: &mut [Vec<PageLine>]) {
             && !line.text.contains(" | ")
             && line.text.chars().filter(|letter| letter.is_alphabetic()).count() >= 3
     };
-    let sizes: std::collections::BTreeSet<u32> = pages
+    let sizes: BTreeSet<u32> = pages
         .iter()
         .flatten()
         .filter(|line| is_heading(line))
@@ -286,6 +356,7 @@ fn rows(runs: Vec<Run>, lines: &mut Vec<PageLine>) {
                     text,
                     after_space: number == 0 && after_space,
                     size: rows[at][0].size,
+                    base: rows[at][0].base,
                 });
             }
             place(&rows[at + height - 1]);
@@ -307,6 +378,7 @@ fn rows(runs: Vec<Run>, lines: &mut Vec<PageLine>) {
             text,
             after_space: place(row),
             size,
+            base: row[0].base,
         });
         at += 1;
     }
@@ -320,7 +392,18 @@ fn table_height(rows: &[Vec<Run>]) -> usize {
     }
     let mut columns = Vec::new();
     let (mut height, mut full) = (0, 0);
+    let mut widest: f64 = 0.0;
     for row in rows {
+        // What stands far below the last row is no row: a footer in two parts.
+        let gap = if height > 0 {
+            row[0].base - rows[height - 1][0].base
+        } else {
+            0.0
+        };
+        if gap > row[0].size * 2.5 && gap > if widest > 0.0 { widest * 2.5 } else { row[0].size * 6.0 } {
+            break;
+        }
+        widest = widest.max(gap);
         let mut wider = columns.clone();
         for run in row {
             widen(&mut wider, run);

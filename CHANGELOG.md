@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.28 (2026-12-26)
+
+Headers and footers left out
+
+### Changed
+- A line at the top or the bottom of at least a third of a PDF's pages, and of three, is read once and left out of the other pages, so a company's name in every footer no longer fills the results; a page number counts as the same line. The header of a table that goes on over the pages stays with its rows. A page that holds nothing else counts as a page without text, and text recognition reads it where it is on.
+
+### Checks
+- Clippy passes on the crates that changed. The tests of `repomemo-api` that read files pass with the new ones, and so does the retrieval benchmark on SQLite.
+- **Not run**: the tests of the ingestion, indexer, server and AI crates and of the web client.
+
 ## V0.14.27 (2026-12-26)
 
 PDF headings and outline
