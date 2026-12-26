@@ -100,7 +100,7 @@ pub fn index_artifact(summary: &ArtifactSummary, bytes: &[u8]) -> Result<IndexAr
     }
 
     let tree = match tree_sitter_language(summary) {
-        Some(language) => match parse_tree(&language, &text) {
+        Some(language) => match parse_tree(&language, &script_of(summary, &text)) {
             Ok(tree) => Some(tree),
             Err(error) => {
                 warnings.push(format!("Symbol indexing was skipped: {error}"));
@@ -325,6 +325,7 @@ fn tree_sitter_language(summary: &ArtifactSummary) -> Option<Language> {
             tree_sitter_typescript::LANGUAGE_TSX.into()
         }
         Some("TypeScript") | Some("JavaScript") => tree_sitter_typescript::LANGUAGE_TYPESCRIPT.into(),
+        Some("Vue" | "Svelte" | "Astro") => tree_sitter_typescript::LANGUAGE_TYPESCRIPT.into(),
         Some("Python") => tree_sitter_python::LANGUAGE.into(),
         Some("Rust") => tree_sitter_rust::LANGUAGE.into(),
         Some("Go") => tree_sitter_go::LANGUAGE.into(),
@@ -334,6 +335,32 @@ fn tree_sitter_language(summary: &ArtifactSummary) -> Option<Language> {
         Some("PHP") => tree_sitter_php::LANGUAGE_PHP.into(),
         language => return languages::grammar(language?),
     })
+}
+
+/// The scripts of a component, with spaces in place of the rest so that everything keeps its position (V0.14.64).
+fn script_of<'a>(summary: &ArtifactSummary, text: &'a str) -> std::borrow::Cow<'a, str> {
+    if !matches!(summary.language.as_deref(), Some("Vue" | "Svelte" | "Astro")) {
+        return text.into();
+    }
+    let (mut script, mut inside) = (String::with_capacity(text.len()), false);
+    for (row, line) in text.split_inclusive('\n').enumerate() {
+        let tag = line.trim_start();
+        // The script of an Astro page is between two `---` at its start.
+        let fence = tag.trim_end() == "---" && (row == 0 || inside);
+        if fence {
+            inside = !inside;
+        } else if tag.starts_with("<script") {
+            inside = !tag.contains("</script>");
+        } else if tag.starts_with("</script") {
+            inside = false;
+        } else if inside {
+            script.push_str(line);
+            continue;
+        }
+        let blank = |byte: u8| if byte == b'\n' { '\n' } else { ' ' };
+        script.extend(line.bytes().map(blank));
+    }
+    script.into()
 }
 
 fn parse_tree(language: &Language, text: &str) -> Result<Tree> {
@@ -375,7 +402,10 @@ fn symbols_from_outline(outline: &[outline::Declared], summary: &ArtifactSummary
 }
 
 fn collect_symbols(node: Node<'_>, summary: &ArtifactSummary, text: &str, output: &mut Vec<Symbol>) {
-    let language = summary.language.as_deref();
+    let language = match summary.language.as_deref() {
+        Some("Vue" | "Svelte" | "Astro") => Some("TypeScript"),
+        language => language,
+    };
     let named = symbol_descriptors(node, language).into_iter();
     let named = named.filter_map(|(kind, name)| Some((kind, name.utf8_text(text.as_bytes()).ok()?.trim().to_owned())));
     let named = named.chain(languages::declaration(node, language.unwrap_or_default(), text));

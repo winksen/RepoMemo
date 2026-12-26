@@ -168,3 +168,14 @@ async fn dart_lua_and_elixir() {
     )
     .await;
 }
+
+#[tokio::test]
+async fn components() {
+    let code = "<template>\n  <button @click=\"lift\">Up</button>\n</template>\n\n<script setup lang=\"ts\">\n// up\nfunction lift(load: number) {\n  return load;\n}\n</script>\n\n\
+                <style>\n.crane { top: 0 }\n</style>\n";
+    declares("Crane.vue", code, "Function lift", "lift").await;
+    let code = "<script>\n  class Crane {\n    lift() {}\n  }\n</script>\n\n<h1>Port</h1>\n";
+    declares("Crane.svelte", code, "Class Crane, Method lift", "Crane").await;
+    let code = "---\nfunction lift() {}\n---\n<h1>Port</h1>\n<script>\nfunction lower() {}\n</script>\n";
+    declares("Crane.astro", code, "Function lift, Function lower", "lift, lower").await;
+}

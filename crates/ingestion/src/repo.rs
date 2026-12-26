@@ -140,6 +140,7 @@ fn repo_code_language(path: &str) -> Option<&'static str> {
         "scala" => "Scala",
         "vue" => "Vue",
         "svelte" => "Svelte",
+        "astro" => "Astro",
         "xml" => "XML",
         "html" | "htm" => "HTML",
         "scss" | "sass" => "SCSS",

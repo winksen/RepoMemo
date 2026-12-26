@@ -54,10 +54,10 @@ const BINARY_SAMPLE_BYTES: usize = 8192;
 const ACCEPTED_EXTENSIONS: &[&str] = &[
     "md", "mdx", "txt", "rs", "ts", "tsx", "js", "jsx", "py", "go", "java", "cs", "php", "json", "toml", "yaml", "yml",
     "c", "h", "cc", "cpp", "cxx", "hpp", "hh", "rb", "kt", "kts", "swift", "scala", "bash", "tf", "dart", "lua", "ex",
-    "exs", "sql", "html", "css", "sh", "ps1", "doc", "docx", "xlsx", "xlsm", "xls", "pptx", "ppt", "pdf", "one", "eml",
-    "msg", "pst", "mbox", "plantuml", "puml", "mmd", "drawio", "ndjson", "jsonl", "vcf", "ics", "vtt", "srt", "tex",
-    "org", "asciidoc", "adoc", "rst", "htm", "xml", "log", "ipynb", "epub", "rtf", "ods", "odp", "odt", "tsv", "csv",
-    "png", "jpg", "jpeg", "gif", "webp", "svg", "bmp", "heic", "heif", "avif",
+    "exs", "vue", "svelte", "astro", "sql", "html", "css", "sh", "ps1", "doc", "docx", "xlsx", "xlsm", "xls", "pptx",
+    "ppt", "pdf", "one", "eml", "msg", "pst", "mbox", "plantuml", "puml", "mmd", "drawio", "ndjson", "jsonl", "vcf",
+    "ics", "vtt", "srt", "tex", "org", "asciidoc", "adoc", "rst", "htm", "xml", "log", "ipynb", "epub", "rtf", "ods",
+    "odp", "odt", "tsv", "csv", "png", "jpg", "jpeg", "gif", "webp", "svg", "bmp", "heic", "heif", "avif",
 ];
 
 const IMAGE_EXTENSIONS: &[&str] = &[
@@ -218,6 +218,9 @@ pub fn detect_language(path: &Path) -> Option<String> {
         "dart" => "Dart",
         "lua" => "Lua",
         "ex" | "exs" => "Elixir",
+        "vue" => "Vue",
+        "svelte" => "Svelte",
+        "astro" => "Astro",
         "rs" => "Rust",
         "ts" | "tsx" => "TypeScript",
         "js" | "jsx" => "JavaScript",
