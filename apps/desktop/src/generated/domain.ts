@@ -2069,6 +2069,15 @@ export interface SearchResult {
   locator: string | null;
   /** How many other passages of the file match, when the results show each file once (V0.14.95). */
   more_in_file: number;
+  /** The other files that say the same, which this result stands for (V0.14.96). */
+  copies: SearchCopy[];
+}
+
+/** A file whose passage says the same as the one shown. */
+export interface SearchCopy {
+  artifact_id: string;
+  title: string;
+  path: string;
 }
 
 /**

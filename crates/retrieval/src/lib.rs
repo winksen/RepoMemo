@@ -131,6 +131,11 @@ impl RetrievalService {
         let ids: Vec<String> = fused.iter().map(|result| result.chunk_id.clone()).collect();
         let texts = self.storage.chunk_texts(&ids).await.unwrap_or_default();
         signals::raise_near(&request.query, &texts, &mut fused);
+        // Two passages that say the same are both wanted from the file that was asked for.
+        if request.artifact_ids.is_empty() {
+            self.locate(&mut fused).await;
+            fused = signals::fold_copies(fused, &texts);
+        }
         if mode == KeywordMode::AllTerms && request.artifact_ids.is_empty() {
             fused = signals::several_folders(signals::one_per_file(fused));
         }
@@ -736,6 +741,7 @@ mod tests {
     fn hit(chunk_id: &str) -> SearchResult {
         SearchResult {
             locator: None,
+            copies: Vec::new(),
             more_in_file: 0,
             artifact_id: "a".to_owned(),
             chunk_id: chunk_id.to_owned(),

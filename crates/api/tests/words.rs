@@ -326,3 +326,25 @@ async fn a_file_takes_one_place_until_its_passages_are_asked_for() {
     assert_eq!(passages.len() as i64, long.more_in_file + 1);
     shelf.close().await;
 }
+
+#[tokio::test]
+async fn copies_of_a_policy_show_once() {
+    let policy = "Keys are rotated every ninety days by the security team, and the old ones are revoked within a day.";
+    let files = [
+        ("a.md", policy),
+        ("b.md", policy),
+        ("c.md", policy),
+        ("other.md", "Keys hang at the desk."),
+    ];
+    let shelf = Shelf::new("copies", None, &files).await;
+    let request = SearchRequest {
+        workspace_id: shelf.workspace.clone(),
+        query: "keys".to_owned(),
+        ..Default::default()
+    };
+    let found = shelf.core.search_workspace(request).await.unwrap();
+    let mut copies: Vec<usize> = found.iter().map(|hit| hit.copies.len()).collect();
+    copies.sort();
+    assert_eq!(copies, [0, 2]);
+    shelf.close().await;
+}

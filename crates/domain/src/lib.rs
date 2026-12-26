@@ -2338,6 +2338,17 @@ pub struct SearchResult {
     /// How many other passages of the file match, when the results show each file once (V0.14.95).
     #[serde(default)]
     pub more_in_file: i64,
+    /// The other files that say the same, which this result stands for (V0.14.96).
+    #[serde(default)]
+    pub copies: Vec<SearchCopy>,
+}
+
+/// A file whose passage says the same as the one shown.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SearchCopy {
+    pub artifact_id: String,
+    pub title: String,
+    pub path: String,
 }
 
 /// An owner that `CODEOWNERS` names for a file, and the member of the workspace it stands for (V0.3.15). An owner

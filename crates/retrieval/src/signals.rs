@@ -16,6 +16,8 @@ const BESIDE: f64 = 1.1;
 const OF_ONE_FOLDER: usize = 5;
 const AS_WELL: f64 = 0.8;
 const FIRST_PAGE: usize = 10;
+/// How much of two passages must be the same words in the same order for one to be a copy of the other.
+const COPY: f64 = 0.9;
 
 /// Puts results in the order of their scores, none above 1.
 fn settle(results: &mut [SearchResult]) {
@@ -125,6 +127,51 @@ pub(crate) fn several_folders(mut results: Vec<SearchResult>) -> Vec<SearchResul
     }
     page.extend(results);
     page
+}
+
+/// The runs of three words of a text, or the whole of a shorter one.
+fn runs(text: &str) -> std::collections::HashSet<String> {
+    let words: Vec<&str> = text.split_whitespace().collect();
+    words
+        .windows(words.len().clamp(1, 3))
+        .map(|run| run.join(" "))
+        .collect()
+}
+
+/// Shows one of the files that say the same, the verified one first, and names the others (V0.14.96).
+pub(crate) fn fold_copies(results: Vec<SearchResult>, texts: &HashMap<String, String>) -> Vec<SearchResult> {
+    let mut kept: Vec<(SearchResult, std::collections::HashSet<String>)> = Vec::new();
+    for mut result in results {
+        // Files that one commit changed carry its message; they are no copies of each other.
+        let own = texts
+            .get(&result.chunk_id)
+            .filter(|_| result.locator.as_deref() != Some("Last commit"));
+        let said = own.map(|text| runs(text)).unwrap_or_default();
+        let same = kept.iter_mut().find(|(shown, words)| {
+            let both = words.intersection(&said).count() as f64;
+            shown.artifact_id != result.artifact_id
+                && both > 0.0
+                && both / (words.len() + said.len()) as f64 >= COPY / (1.0 + COPY)
+        });
+        let Some((shown, _)) = same else {
+            kept.push((result, said));
+            continue;
+        };
+        let verified = |one: &SearchResult| one.status.as_deref() == Some("verified");
+        if verified(&result) && !verified(shown) {
+            result.score = shown.score;
+            result.copies = std::mem::take(&mut shown.copies);
+            std::mem::swap(shown, &mut result);
+        }
+        if shown.copies.iter().all(|copy| copy.artifact_id != result.artifact_id) {
+            shown.copies.push(repomemo_domain::SearchCopy {
+                artifact_id: result.artifact_id,
+                title: result.title,
+                path: result.path,
+            });
+        }
+    }
+    kept.into_iter().map(|(result, _)| result).collect()
 }
 
 /// What the standing of a file makes of its passages.
@@ -237,5 +284,22 @@ mod tests {
         let results = several_folders(results);
         assert_eq!(results[5].artifact_id, "two/a");
         assert_eq!(results[10].artifact_id, "three/a");
+    }
+
+    #[test]
+    fn copies_show_once_and_the_verified_one_stands_for_them() {
+        let policy =
+            "Keys are rotated every ninety days by the security team, and the old ones are revoked within a day.";
+        let mut verified = hit("c", 0.7);
+        verified.status = Some("verified".to_owned());
+        let texts = HashMap::from([
+            ("a-1".to_owned(), policy.to_owned()),
+            ("b-1".to_owned(), policy.to_owned()),
+            ("c-1".to_owned(), policy.to_owned()),
+            ("d-1".to_owned(), "Keys are cut at the front desk.".to_owned()),
+        ]);
+        let shown = fold_copies(vec![hit("a", 0.9), hit("d", 0.85), hit("b", 0.8), verified], &texts);
+        assert_eq!(order(&shown), ["c", "d"]);
+        assert_eq!((shown[0].copies.len(), shown[0].score), (2, 0.9));
     }
 }

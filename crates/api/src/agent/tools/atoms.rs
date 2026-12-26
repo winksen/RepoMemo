@@ -733,7 +733,12 @@ impl RepoMemoCore {
                 None => text,
             };
             // The line is the server's; the file's own words come after it.
-            lines.push(format!("[{handle}] {}: {text}", origin.line()));
+            let copies: Vec<&str> = hit.copies.iter().map(|copy| copy.title.as_str()).collect();
+            let copies = match copies.is_empty() {
+                true => String::new(),
+                false => format!(" · the same text is in {}", copies.join(", ")),
+            };
+            lines.push(format!("[{handle}] {}{copies}: {text}", origin.line()));
             handles.push(handle);
         }
         let mut for_model = bounded(&lines, SEARCH_OUTPUT_CHARS);
@@ -2285,7 +2290,7 @@ The retries here are private to another workspace.",
                 &core,
                 &workspace.id,
                 title,
-                "# Queue\n\nThe queue keeps mail for a day.",
+                &format!("# Queue\n\nSaid on {day} and {status}: the queue keeps mail for a day."),
             )
             .await;
             let record = json!({ "status": status, "decided_on": day, "deciders": [], "origin": "person" });

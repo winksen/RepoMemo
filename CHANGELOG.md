@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.96 (2026-12-26)
+
+Copies folded in results
+
+### Added
+- Files or passages that say the same show once, the verified one first, with the others named under it. Two texts are copies when nine tenths of their words follow each other alike.
+
+### Checks
+- The tests of `repomemo-retrieval`, the searches of made-up files in `repomemo-api` and the retrieval benchmark pass, and Clippy passes. The storage tests pass on SQLite and PostgreSQL.
+- **Not run**: the page in a browser, and the tests of the server and the web client.
+
 ## V0.14.95 (2026-12-26)
 
 A first page of several files
