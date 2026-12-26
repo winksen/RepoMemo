@@ -6,7 +6,7 @@
 use crate::agent::run::{arg_list, arg_text};
 use crate::agent::tools::find::CLOSEST_SHOWN;
 use crate::agent::*;
-use crate::provenance::{kind_label, whole_passage, Origin};
+use crate::provenance::{cut_passage, kind_label, whole_passage, Origin};
 
 /// The most connections or definitions a tool lists.
 const RELATED_MAX: usize = 30;
@@ -777,9 +777,9 @@ impl RepoMemoCore {
                 .filter(|heading| !heading.is_empty())
                 .map(|heading| format!(" {heading}:"))
                 .unwrap_or_default();
-            let text = shorten(chunk.text.trim(), 1_800);
+            let text = cut_passage(&chunk.text, 1_800);
             lines.push(format!(
-                "[{handle}]{heading} {}",
+                "[{handle}]{heading}\n{}",
                 match source {
                     Some(label) => quote_untrusted(label, &text),
                     None => text,
@@ -1819,6 +1819,35 @@ The retries here are private to another workspace.",
         let brief = core.tool_workspace_brief(&ledger).await.unwrap();
         assert!(brief.for_model.starts_with("Here: 1 file"), "{}", brief.for_model);
 
+        let _ = std::fs::remove_dir_all(data_dir);
+    }
+
+    /// V0.14.9: indentation, line breaks and table rows mean something, so they reach the model as they are in the file.
+    #[tokio::test]
+    async fn a_file_is_read_with_its_layout() {
+        let (core, data_dir) = core("layout").await;
+        let workspace = core.create_workspace("Layout".to_owned()).await.unwrap();
+        let code =
+            "    def due(self, days):\n        if days > 30:\n            return \"late\"\n\n        return \"open\"";
+        let table = "| Site | Start |\n|---|---|\n| Metz | March |";
+        let source = core
+            .import_text(
+                workspace.id.clone(),
+                "invoice.py".to_owned(),
+                format!("class Invoice:\n{code}\n"),
+                None,
+            )
+            .await
+            .unwrap();
+        core.index_artifact(source.id).await.unwrap();
+        note(&core, &workspace.id, "sites.md", &format!("# Sites\n\n{table}\n")).await;
+        let mut ledger = EvidenceLedger::new(&workspace.id);
+        for (file, expected) in [("invoice.py", code), ("sites.md", table)] {
+            let read = core.tool_read_file(&mut ledger, file, 0, 6).await.unwrap();
+            assert!(read.for_model.contains(expected), "{}", read.for_model);
+        }
+        assert_eq!(cut_passage("\n\n  a\n    b\n\n", 99), "  a\n    b");
+        assert_eq!(cut_passage("ab\ncdef", 5), "ab\nc…");
         let _ = std::fs::remove_dir_all(data_dir);
     }
 
