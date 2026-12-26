@@ -380,6 +380,16 @@ pub(crate) fn xml_reader(bytes: &[u8]) -> Reader<&[u8]> {
 struct ParsedSheet {
     name: String,
     rows: Vec<Vec<String>>,
+    /// The cells whose format shows more than their plain value, by row and column (V0.14.33).
+    shown: HashMap<(usize, usize), String>,
+}
+
+impl ParsedSheet {
+    /// A row as people see it.
+    fn shown_row(&self, at: usize) -> Vec<String> {
+        let shown = |(column, cell): (usize, &String)| self.shown.get(&(at, column)).unwrap_or(cell).clone();
+        self.rows[at].iter().enumerate().map(shown).collect()
+    }
 }
 
 /// The sheets with a header and at least one row, as tables (V0.14.18).
@@ -536,7 +546,8 @@ fn read_legacy_xls(bytes: &[u8], left_out: &mut Vec<String>) -> Result<Vec<Parse
         }
         note_cut_sheet(left_out, &name, range.height(), range.width(), shortened);
         trim_trailing_empty_rows(&mut rows);
-        sheets.push(ParsedSheet { name, rows });
+        let shown = HashMap::new();
+        sheets.push(ParsedSheet { name, rows, shown });
     }
     Ok(sheets)
 }
@@ -550,8 +561,8 @@ fn read_xlsx(bytes: &[u8], left_out: &mut Vec<String>) -> Result<Vec<ParsedSheet
         Ok(xml) => shared_strings(&xml)?,
         Err(_) => Vec::new(),
     };
-    let date_styles = read_zip_member(bytes, "xl/styles.xml")
-        .map(|xml| date_styles(&xml))
+    let styles = read_zip_member(bytes, "xl/styles.xml")
+        .map(|xml| cell_styles(&xml))
         .unwrap_or_default();
 
     let mut sheets = Vec::new();
@@ -572,10 +583,10 @@ fn read_xlsx(bytes: &[u8], left_out: &mut Vec<String>) -> Result<Vec<ParsedSheet
                 continue;
             }
         };
-        let parsed = parse_sheet_rows(&xml, &shared, &date_styles)?;
+        let parsed = parse_sheet_rows(&xml, &shared, &styles)?;
         note_cut_sheet(left_out, &name, parsed.height, parsed.width, parsed.shortened);
-        let rows = parsed.rows;
-        sheets.push(ParsedSheet { name, rows });
+        let (rows, shown) = (parsed.rows, parsed.shown);
+        sheets.push(ParsedSheet { name, rows, shown });
     }
     if sheets.is_empty() {
         bail!("The workbook has no readable sheets.");
@@ -645,6 +656,7 @@ fn named_ranges(bytes: &[u8], sheets: &[ParsedSheet]) -> Option<ParsedSheet> {
     Some(ParsedSheet {
         name: "Named ranges".to_owned(),
         rows,
+        shown: HashMap::new(),
     })
 }
 
@@ -728,8 +740,109 @@ fn shared_strings(xml: &[u8]) -> Result<Vec<String>> {
     Ok(strings)
 }
 
-/// For each cell style index, whether it displays a date or time.
-fn date_styles(xml: &[u8]) -> Vec<bool> {
+/// How a cell shows its number.
+#[derive(Clone, Default)]
+enum CellStyle {
+    #[default]
+    Plain,
+    /// With the format's code when it writes the month as a word.
+    Date(Option<String>),
+    /// With so many decimals.
+    Percent(usize),
+    Money(&'static str),
+}
+
+impl CellStyle {
+    fn of(id: u32, code: Option<&str>) -> CellStyle {
+        let code = code.unwrap_or(match id {
+            9 => "0%",
+            10 => "0.00%",
+            15 => "d-mmm-yy",
+            16 => "d-mmm",
+            17 => "mmm-yy",
+            _ => "",
+        });
+        if is_date_format(id, Some(code)) {
+            return CellStyle::Date(plain_code(code).contains("mmm").then(|| code.to_owned()));
+        }
+        // The first part is for numbers above zero.
+        let code = code.split(';').next().unwrap_or_default();
+        if plain_code(code).contains('%') {
+            let decimals = code
+                .split_once('.')
+                .map_or(0, |(_, rest)| rest.chars().take_while(|c| *c == '0').count());
+            return CellStyle::Percent(decimals.min(10));
+        }
+        let money = ["€", "£", "¥", "CHF"].into_iter().find(|symbol| code.contains(symbol));
+        let dollar = plain_code(code).contains('$') || code.contains("\"$\"") || code.contains("[$$");
+        match money.or(dollar.then_some("$")) {
+            Some(symbol) => CellStyle::Money(symbol),
+            None => CellStyle::Plain,
+        }
+    }
+
+    /// The number as it is shown, when that says more than the plain value.
+    fn shown(&self, number: f64, plain: &str) -> Option<String> {
+        match self {
+            CellStyle::Percent(decimals) => Some(format!("{:.*}%", *decimals, number * 100.0)),
+            CellStyle::Money(symbol) => Some(format!("{plain} {symbol}")),
+            CellStyle::Date(Some(code)) if number >= 1.0 => Some(format!("{plain} ({})", date_in_words(number, code))),
+            _ => None,
+        }
+    }
+}
+
+const MONTHS: [&str; 12] = [
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
+];
+const MOIS: [&str; 12] = [
+    "janvier",
+    "février",
+    "mars",
+    "avril",
+    "mai",
+    "juin",
+    "juillet",
+    "août",
+    "septembre",
+    "octobre",
+    "novembre",
+    "décembre",
+];
+
+/// `15 March 2023`, with the parts that the format shows.
+/// shortcut: French when the format says so and English otherwise; add a list for another language people keep their files in.
+fn date_in_words(serial: f64, code: &str) -> String {
+    let (year, month, day) = civil_from_days(serial.floor() as i64 - 25_569);
+    // `[$-40C]`: the last two digits are the language, whatever the country.
+    let language = code.split_once("[$-").and_then(|(_, rest)| rest.split(']').next());
+    let french = language.is_some_and(|language| language.to_ascii_uppercase().ends_with("0C"));
+    let month = if french { MOIS } else { MONTHS }[month as usize - 1];
+    let code = plain_code(code);
+    let mut parts = Vec::new();
+    if code.contains('d') {
+        parts.push(day.to_string());
+    }
+    parts.push(month.to_owned());
+    if code.contains('y') {
+        parts.push(year.to_string());
+    }
+    parts.join(" ")
+}
+
+/// For each cell style index, how it shows a number.
+fn cell_styles(xml: &[u8]) -> Vec<CellStyle> {
     let mut reader = xml_reader(xml);
     let mut buffer = Vec::new();
     let mut custom: HashMap<u32, String> = HashMap::new();
@@ -750,7 +863,7 @@ fn date_styles(xml: &[u8]) -> Vec<bool> {
                     let id = attribute(&event, "numFmtId")
                         .and_then(|value| value.parse::<u32>().ok())
                         .unwrap_or(0);
-                    styles.push(is_date_format(id, custom.get(&id).map(String::as_str)));
+                    styles.push(CellStyle::of(id, custom.get(&id).map(String::as_str)));
                 }
                 _ => {}
             },
@@ -767,9 +880,12 @@ fn is_date_format(id: u32, code: Option<&str>) -> bool {
     if matches!(id, 14..=22 | 27..=36 | 45..=47 | 50..=58) {
         return true;
     }
-    let Some(code) = code else {
-        return false;
-    };
+    let stripped = plain_code(code.unwrap_or_default());
+    stripped.contains(['y', 'd', 'h', 's']) || (stripped.contains('m') && !stripped.contains(['0', '#']))
+}
+
+/// The code of a number format without what it quotes or puts in brackets, in small letters.
+fn plain_code(code: &str) -> String {
     let mut stripped = String::new();
     let mut quoted = false;
     let mut bracketed = false;
@@ -782,7 +898,7 @@ fn is_date_format(id: u32, code: Option<&str>) -> bool {
             _ => stripped.push(character.to_ascii_lowercase()),
         }
     }
-    stripped.contains(['y', 'd', 'h', 's']) || (stripped.contains('m') && !stripped.contains(['0', '#']))
+    stripped
 }
 
 fn column_index(reference: &str) -> Option<usize> {
@@ -804,15 +920,17 @@ fn column_index(reference: &str) -> Option<usize> {
 #[derive(Default)]
 struct SheetRows {
     rows: Vec<Vec<String>>,
+    shown: HashMap<(usize, usize), String>,
     height: usize,
     width: usize,
     shortened: usize,
 }
 
-fn parse_sheet_rows(xml: &[u8], shared: &[String], date_styles: &[bool]) -> Result<SheetRows> {
+fn parse_sheet_rows(xml: &[u8], shared: &[String], styles: &[CellStyle]) -> Result<SheetRows> {
     let mut reader = xml_reader(xml);
     let mut buffer = Vec::new();
     let mut rows: Vec<Vec<String>> = Vec::new();
+    let mut shown = HashMap::new();
     let (mut height, mut width, mut shortened) = (0, 0, 0);
     let mut row_index = 0_usize;
     let mut next_column = 0_usize;
@@ -864,15 +982,18 @@ fn parse_sheet_rows(xml: &[u8], shared: &[String], date_styles: &[bool]) -> Resu
                         buffer.clear();
                         continue;
                     }
-                    let text = render_cell(
-                        &cell_type,
-                        &value,
-                        shared,
-                        date_styles.get(cell_style).copied().unwrap_or(false),
-                    );
+                    let style = styles.get(cell_style).unwrap_or(&CellStyle::Plain);
+                    let text = render_cell(&cell_type, &value, shared, matches!(style, CellStyle::Date(_)));
                     if text.is_empty() {
                         buffer.clear();
                         continue;
+                    }
+                    if let ("" | "n", Ok(number)) = (cell_type.as_str(), value.trim().parse::<f64>()) {
+                        shown.extend(
+                            style
+                                .shown(number, &text)
+                                .map(|shown| ((row_index, cell_column), shown)),
+                        );
                     }
                     if rows.len() <= row_index {
                         rows.resize_with(row_index + 1, Vec::new);
@@ -896,6 +1017,7 @@ fn parse_sheet_rows(xml: &[u8], shared: &[String], date_styles: &[bool]) -> Resu
     trim_trailing_empty_rows(&mut rows);
     Ok(SheetRows {
         rows,
+        shown,
         height,
         width,
         shortened,
@@ -983,6 +1105,10 @@ fn clip(value: String, limit: usize) -> String {
 }
 
 fn sheet_preview(sheet: ParsedSheet) -> SheetPreview {
+    let sheet = ParsedSheet {
+        rows: (0..sheet.rows.len()).map(|at| sheet.shown_row(at)).collect(),
+        ..sheet
+    };
     let total_rows = sheet.rows.len();
     let total_columns = sheet.rows.iter().map(Vec::len).max().unwrap_or(0);
     let rows = sheet
@@ -1018,13 +1144,14 @@ fn sheets_to_text(sheets: &[ParsedSheet]) -> String {
     for sheet in sheets {
         text.push_str(&format!("Sheet: {}\n", one_line_cell(&sheet.name)));
         let narrow = sheet.rows.iter().all(|row| row.len() <= NAMED_COLUMNS);
-        let mut filled = sheet.rows.iter().filter(|row| holds_something(row));
+        let mut filled = (0..sheet.rows.len()).filter(|at| holds_something(&sheet.rows[*at]));
         if let Some(header) = filled.next() {
-            text.push_str(&row_to_text(header, &[]));
+            let header = sheet.shown_row(header);
+            text.push_str(&row_to_text(&header, &[]));
             text.push('\n');
-            let names: &[String] = if narrow { header } else { &[] };
+            let names: &[String] = if narrow { &header } else { &[] };
             for row in filled {
-                text.push_str(&row_to_text(row, names));
+                text.push_str(&row_to_text(&sheet.shown_row(row), names));
                 text.push('\n');
                 // The caller cuts the text; four bytes hold the widest character.
                 if text.len() > MAX_INDEX_CHARS * 4 {

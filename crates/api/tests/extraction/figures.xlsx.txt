@@ -1,7 +1,7 @@
 Sheet: Q3 & Q4
 Region | Closed | Growth | Sum
-Region: Moselle; Closed: 2023-03-15; Growth: 0.12; Sum: 1250.5
-Region: TRUE; Sum: #DIV/0!
+Region: Moselle; Closed: 2023-03-15; Growth: 12%; Sum: 1250.5
+Region: TRUE; Closed: 2024-03-01 (1 mars 2024); Growth: 99.5 €; Sum: #DIV/0!
 
 Sheet: Rates
 1.08

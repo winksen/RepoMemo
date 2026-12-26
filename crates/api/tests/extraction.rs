@@ -76,11 +76,11 @@ fn excel() -> Vec<u8> {
         ),
         (
             "xl/styles.xml",
-            "<styleSheet><cellXfs count=\"3\"><xf numFmtId=\"0\"/><xf numFmtId=\"14\"/><xf numFmtId=\"9\"/></cellXfs></styleSheet>",
+            "<styleSheet><numFmts count=\"2\"><numFmt numFmtId=\"164\" formatCode=\"[$-40C]d mmmm yyyy;@\"/><numFmt numFmtId=\"165\" formatCode=\"#,##0.00\\ &quot;€&quot;\"/></numFmts><cellXfs count=\"5\"><xf numFmtId=\"0\"/><xf numFmtId=\"14\"/><xf numFmtId=\"9\"/><xf numFmtId=\"164\"/><xf numFmtId=\"165\"/></cellXfs></styleSheet>",
         ),
         (
             "xl/worksheets/sheet1.xml",
-            "<worksheet><sheetData><row r=\"1\"><c r=\"A1\" t=\"s\"><v>0</v></c><c r=\"B1\" t=\"inlineStr\"><is><t>Closed</t></is></c><c r=\"C1\" t=\"inlineStr\"><is><t>Growth</t></is></c><c r=\"D1\" t=\"inlineStr\"><is><t>Sum</t></is></c></row><row r=\"2\"><c r=\"A2\" t=\"s\"><v>1</v></c><c r=\"B2\" s=\"1\"><v>45000</v></c><c r=\"C2\" s=\"2\"><v>0.12</v></c><c r=\"D2\"><f>SUM(E2:E9)</f><v>1250.5</v></c></row><row r=\"5\"><c r=\"A5\" t=\"b\"><v>1</v></c><c r=\"D5\" t=\"e\"><v>#DIV/0!</v></c></row></sheetData></worksheet>",
+            "<worksheet><sheetData><row r=\"1\"><c r=\"A1\" t=\"s\"><v>0</v></c><c r=\"B1\" t=\"inlineStr\"><is><t>Closed</t></is></c><c r=\"C1\" t=\"inlineStr\"><is><t>Growth</t></is></c><c r=\"D1\" t=\"inlineStr\"><is><t>Sum</t></is></c></row><row r=\"2\"><c r=\"A2\" t=\"s\"><v>1</v></c><c r=\"B2\" s=\"1\"><v>45000</v></c><c r=\"C2\" s=\"2\"><v>0.12</v></c><c r=\"D2\"><f>SUM(E2:E9)</f><v>1250.5</v></c></row><row r=\"5\"><c r=\"A5\" t=\"b\"><v>1</v></c><c r=\"B5\" s=\"3\"><v>45352</v></c><c r=\"C5\" s=\"4\"><v>99.5</v></c><c r=\"D5\" t=\"e\"><v>#DIV/0!</v></c></row></sheetData></worksheet>",
         ),
         (
             "xl/worksheets/sheet2.xml",

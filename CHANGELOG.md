@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.33 (2026-12-26)
+
+Excel dates and numbers as shown
+
+### Changed
+- A cell of an Excel file is read as it is shown: `12%` and not `0.12`, `1250.5 €`, and a date whose format writes its month is found by it, `2023-03-15 (15 March 2023)`, in English or French as the format says. Counting and adding up rows still use the plain values.
+
+### Checks
+- Clippy passes on the crates that changed. The tests of `repomemo-api` that read files pass with the new ones, and so does the retrieval benchmark on SQLite.
+- **Not run**: the tests of the ingestion, indexer, server and AI crates and of the web client.
+
 ## V0.14.32 (2026-12-26)
 
 Excel formulas and named ranges
