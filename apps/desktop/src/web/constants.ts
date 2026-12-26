@@ -50,7 +50,7 @@ export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 export const UPLOAD_CONCURRENCY = 3;
 
 /** File types the shared upload accepts, besides business documents. */
-export const UPLOAD_EXTENSIONS = ["md", "mdx", "txt", "rs", "ts", "tsx", "js", "jsx", "py", "go", "java", "cs", "php", "json", "toml", "yaml", "yml", "sql", "html", "css", "sh", "ps1", "png", "jpg", "jpeg", "gif", "webp", "svg", "bmp", "heic", "heif", "avif", "epub", "ipynb", "log", "xml", "htm", "rst", "adoc", "asciidoc", "org", "tex", "srt", "vtt", "ics", "vcf", "jsonl", "ndjson", "drawio", "mmd", "puml", "plantuml", "mbox", "pst", "c", "h", "cc", "cpp", "cxx", "hpp", "hh", "rb", "kt", "kts", "swift", "scala"];
+export const UPLOAD_EXTENSIONS = ["md", "mdx", "txt", "rs", "ts", "tsx", "js", "jsx", "py", "go", "java", "cs", "php", "json", "toml", "yaml", "yml", "sql", "html", "css", "sh", "ps1", "png", "jpg", "jpeg", "gif", "webp", "svg", "bmp", "heic", "heif", "avif", "epub", "ipynb", "log", "xml", "htm", "rst", "adoc", "asciidoc", "org", "tex", "srt", "vtt", "ics", "vcf", "jsonl", "ndjson", "drawio", "mmd", "puml", "plantuml", "mbox", "pst", "c", "h", "cc", "cpp", "cxx", "hpp", "hh", "rb", "kt", "kts", "swift", "scala", "bash"];
 
 /** Folders skipped when a whole folder is uploaded, as in desktop folder import. */
 export const SKIPPED_UPLOAD_FOLDERS = new Set([".git", "node_modules", "target", "dist", "build", ".next", ".vite"]);

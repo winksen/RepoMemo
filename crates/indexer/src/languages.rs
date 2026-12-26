@@ -13,6 +13,8 @@ pub(crate) fn grammar(language: &str) -> Option<Language> {
         "Kotlin" => tree_sitter_kotlin_ng::LANGUAGE.into(),
         "Swift" => tree_sitter_swift::LANGUAGE.into(),
         "Scala" => tree_sitter_scala::LANGUAGE.into(),
+        "Shell" => tree_sitter_bash::LANGUAGE.into(),
+        "PowerShell" => tree_sitter_powershell::LANGUAGE.into(),
         _ => return None,
     })
 }
@@ -25,6 +27,7 @@ pub(crate) fn declaration(node: Node<'_>, language: &str, text: &str) -> Option<
         (!name.is_empty() && name.len() <= 160).then_some(name)
     };
     let field = |name: &str| node.child_by_field_name(name).and_then(read);
+    let child = |kind: &str| first_child_of_kind(node, kind).and_then(read);
     let inside = |kinds: &[&str]| kinds.iter().any(|kind| has_ancestor_kind(node, kind));
     let member = |kinds: &[&str]| {
         if inside(kinds) {
@@ -114,6 +117,11 @@ pub(crate) fn declaration(node: Node<'_>, language: &str, text: &str) -> Option<
         ("Scala", "val_definition") if !inside(&["block", "indented_block", "function_definition"]) => {
             (SymbolKind::Property, field("pattern")?)
         }
+        ("Shell", "function_definition") => (SymbolKind::Function, field("name")?),
+        ("PowerShell", "function_statement") => (SymbolKind::Function, child("function_name")?),
+        ("PowerShell", "class_statement") => (SymbolKind::Class, child("simple_name")?),
+        ("PowerShell", "enum_statement") => (SymbolKind::Enum, child("simple_name")?),
+        ("PowerShell", "class_method_definition") => (SymbolKind::Method, child("simple_name")?),
         _ => return None,
     };
     Some(found)

@@ -94,3 +94,17 @@ async fn ruby_kotlin_swift_and_scala() {
     )
     .await;
 }
+
+#[tokio::test]
+async fn shell_and_powershell() {
+    let code = "#!/bin/sh\nset -e\nlift() {\n  echo up\n}\nfunction lower {\n  echo down\n}\nlift\n";
+    declares("crane.sh", code, "Function lift, Function lower", "lift, lower").await;
+    let code = "function Get-Crane {\n  param([int]$Load)\n  $Load\n}\nclass Crane {\n  [int]$Load\n  [int] Lift([int]$load) { return $load }\n}\nenum Quay { North }\n";
+    declares(
+        "crane.ps1",
+        code,
+        "Function Get-Crane, Class Crane, Method Lift, Enum Quay",
+        "Get-Crane, Crane, Quay",
+    )
+    .await;
+}
