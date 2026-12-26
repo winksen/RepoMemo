@@ -44,6 +44,20 @@ impl StorageEngine {
         Ok(rows.into_iter().collect())
     }
 
+    /// Which of these files a program wrote, by what their first passage was marked with when they were read (V0.14.70).
+    pub async fn generated_files(&self, artifact_ids: &[String]) -> Result<std::collections::HashSet<String>> {
+        if artifact_ids.is_empty() {
+            return Ok(Default::default());
+        }
+        let generated = dialect::json_text(self.db.backend(), "metadata_json", "$.generated");
+        let mut query = db::Statement::new(format!(
+            "SELECT artifact_id FROM chunks WHERE {generated} = 'yes' AND artifact_id IN "
+        ));
+        query.push_list(artifact_ids);
+        let rows: Vec<(String,)> = self.db.read_statement(query).fetch_all_as().await?;
+        Ok(rows.into_iter().map(|(id,)| id).collect())
+    }
+
     /// The mails of a file's thread in its workspace, itself too, in the order they were sent, at most 200.
     pub async fn mail_thread(&self, artifact_id: &str) -> Result<Vec<MentionRow>> {
         let backend = self.db.backend();

@@ -98,6 +98,7 @@ impl RetrievalService {
         let mut fused = fuse_with_names(keyword, semantic, names);
         self.rank(&request.workspace_id, profile, &mut fused).await;
         self.keep_one_per_thread(&mut fused).await;
+        self.lower_code_around(&request.query, &mut fused).await;
         if mode == KeywordMode::AllTermsThenAny {
             fused = cap_passages_per_file(fused, limit as usize);
         }
@@ -107,7 +108,66 @@ impl RetrievalService {
     }
 }
 
+/// What ranks a test under the code it tests, and what ranks generated, minified and vendored code under all that people wrote.
+const TEST_FACTOR: f64 = 0.7;
+const GENERATED_FACTOR: f64 = 0.1;
+
+/// Whether a file tests other code, by its name or folder (V0.14.70).
+pub fn is_test_code(path: &str) -> bool {
+    let path = path.replace('\\', "/");
+    let (folders, name) = path.rsplit_once('/').unwrap_or(("", &path));
+    let stem = name.split_once('.').map_or(name, |(stem, _)| stem);
+    let lower = name.to_ascii_lowercase();
+    let in_tests = folders.split('/').any(|folder| {
+        ["test", "tests", "__tests__", "spec", "specs", "e2e"].contains(&folder.to_ascii_lowercase().as_str())
+    });
+    in_tests
+        || lower.starts_with("test_")
+        || [".test.", ".spec.", "_test.", "_spec.", ".tests."]
+            .iter()
+            .any(|mark| lower.contains(mark))
+        || stem.ends_with("Test")
+        || stem.ends_with("Tests")
+}
+
+/// Whether a file was brought in or squeezed by a program, by its name or folder.
+fn is_vendored_code(path: &str) -> bool {
+    let path = path.replace('\\', "/").to_ascii_lowercase();
+    let mut parts = path.split('/').rev();
+    let name = parts.next().unwrap_or_default();
+    [".min.js", ".min.css", ".map"].iter().any(|end| name.ends_with(end))
+        || parts.any(|folder| ["vendor", "node_modules", "third_party"].contains(&folder))
+}
+
 impl RetrievalService {
+    /// Puts tests under the code they test, and generated or vendored code last (V0.14.70). Nothing is hidden, and a search
+    /// that asks for tests keeps them where they are.
+    async fn lower_code_around(&self, query: &str, results: &mut [SearchResult]) {
+        let is_code = |result: &&SearchResult| result.artifact_type == ArtifactType::CodeFile;
+        let ids: Vec<String> = results
+            .iter()
+            .filter(is_code)
+            .map(|result| result.artifact_id.clone())
+            .collect();
+        if ids.is_empty() {
+            return;
+        }
+        let generated = self.storage.generated_files(&ids).await.unwrap_or_default();
+        let query = query.to_lowercase();
+        let wants_tests = query.contains("test") || query.contains("spec");
+        for result in results
+            .iter_mut()
+            .filter(|result| result.artifact_type == ArtifactType::CodeFile)
+        {
+            if generated.contains(&result.artifact_id) || is_vendored_code(&result.path) {
+                result.score *= GENERATED_FACTOR;
+            } else if !wants_tests && is_test_code(&result.path) {
+                result.score *= TEST_FACTOR;
+            }
+        }
+        results.sort_by(|left, right| right.score.total_cmp(&left.score));
+    }
+
     /// Keeps the best message of each mail thread; the others are on its page (V0.14.35).
     async fn keep_one_per_thread(&self, results: &mut Vec<SearchResult>) {
         let is_mail = |path: &str| {
