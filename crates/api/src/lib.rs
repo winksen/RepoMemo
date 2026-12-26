@@ -1061,10 +1061,12 @@ impl RepoMemoCore {
         self.search_with_embedding(request, embedding).await
     }
 
-    /// [`RepoMemoCore::search_workspace_detailed`] for the search page, with what was looked for when that is not what was typed.
+    /// [`RepoMemoCore::search_workspace_detailed`] for the search page, with what was looked for when that is not what was typed. `exact`
+    /// corrects nothing.
     pub async fn search_workspace_as_meant(
         &self,
         mut request: SearchRequest,
+        exact: bool,
     ) -> Result<(Vec<SearchResult>, bool, Option<String>)> {
         if request.query.trim().is_empty() {
             return Ok((Vec::new(), false, None));
@@ -1080,8 +1082,18 @@ impl RepoMemoCore {
         if let Some(rarest) = &meant {
             request.query = rarest.clone();
         }
-        let (results, by_meaning) = self.search_with_embedding(request, embedding).await?;
-        Ok((results, by_meaning, meant))
+        let found = self.search_with_embedding(request.clone(), embedding.clone()).await?;
+        // Nothing holds the words as they were typed: the nearest ones are tried (V0.14.90).
+        if !exact && found.0.iter().all(|hit| hit.match_kind == "semantic") {
+            if let Some(corrected) = self.retrieval.corrected(&request.workspace_id, &request.query).await? {
+                request.query = corrected.clone();
+                let nearest = self.search_with_embedding(request, embedding).await?;
+                if !nearest.0.is_empty() {
+                    return Ok((nearest.0, nearest.1, Some(corrected)));
+                }
+            }
+        }
+        Ok((found.0, found.1, meant))
     }
 
     async fn search_with_embedding(

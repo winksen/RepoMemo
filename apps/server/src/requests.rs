@@ -340,6 +340,9 @@ pub(crate) struct SearchWorkspaceRequest {
     /// `comments`, `tasks` or `cards`: only files that have some.
     #[serde(default)]
     pub(crate) has: Option<String>,
+    /// Search for the words as they are typed, without correcting one that occurs nowhere.
+    #[serde(default)]
+    pub(crate) exact: bool,
 }
 
 /// A search over every workspace the caller can read (or those named).

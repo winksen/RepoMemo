@@ -581,6 +581,8 @@ export function searchSharedWorkspace(accessToken: string, workspaceId: string, 
   name?: string | null;
   /** `comments`, `tasks` or `cards`: only files that have some. */
   has?: string | null;
+  /** Correct no word. */
+  exact?: boolean;
   signal?: AbortSignal;
 }): Promise<{ results: SearchResult[]; semanticAvailable: boolean | null; timedOut: boolean; searchedFor: string | null }> {
   let semanticAvailable: boolean | null = null;
@@ -605,6 +607,7 @@ export function searchSharedWorkspace(accessToken: string, workspaceId: string, 
       label_id: input.labelId || null,
       name: input.name?.trim() || null,
       has: input.has || null,
+      exact: input.exact ?? false,
     }),
   }, accessToken, (response) => {
     const state = response.headers.get("x-repomemo-semantic-search");

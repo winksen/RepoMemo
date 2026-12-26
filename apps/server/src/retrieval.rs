@@ -276,25 +276,28 @@ pub(crate) async fn search_workspace(
     let started = std::time::Instant::now();
     let searched = tokio::time::timeout(
         SEARCH_BUDGET,
-        state.core.search_workspace_as_meant(SearchRequest {
-            workspace_id: workspace_id.clone(),
-            query: request.query,
-            artifact_types: request.artifact_types,
-            languages: request.languages,
-            source_ids: request.source_ids,
-            limit: request.limit,
-            lifecycle_statuses: request.lifecycle_statuses,
-            folder_id: request.folder_id,
-            modified_after: request.modified_after,
-            modified_before: request.modified_before,
-            author: request.author,
-            document_after: request.document_after,
-            document_before: request.document_before,
-            label_id: request.label_id,
-            name: request.name,
-            has: request.has,
-            ..Default::default()
-        }),
+        state.core.search_workspace_as_meant(
+            SearchRequest {
+                workspace_id: workspace_id.clone(),
+                query: request.query,
+                artifact_types: request.artifact_types,
+                languages: request.languages,
+                source_ids: request.source_ids,
+                limit: request.limit,
+                lifecycle_statuses: request.lifecycle_statuses,
+                folder_id: request.folder_id,
+                modified_after: request.modified_after,
+                modified_before: request.modified_before,
+                author: request.author,
+                document_after: request.document_after,
+                document_before: request.document_before,
+                label_id: request.label_id,
+                name: request.name,
+                has: request.has,
+                ..Default::default()
+            },
+            request.exact,
+        ),
     )
     .await;
     let (result, semantic_available, meant, timed_out) = match searched {

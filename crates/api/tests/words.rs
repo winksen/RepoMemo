@@ -229,12 +229,37 @@ async fn a_long_sentence_finds_its_file() {
     ];
     let shelf = Shelf::new("long", None, &files).await;
     assert_eq!(shelf.find(&format!("{sentence} Nowhereword")).await, ["pier.md"]);
-    let words = shelf.core.search_workspace_as_meant(SearchRequest {
-        workspace_id: shelf.workspace.clone(),
-        query: sentence.to_owned(),
-        ..Default::default()
-    });
+    let words = shelf.core.search_workspace_as_meant(
+        SearchRequest {
+            workspace_id: shelf.workspace.clone(),
+            query: sentence.to_owned(),
+            ..Default::default()
+        },
+        false,
+    );
     let words = words.await.unwrap().2.unwrap();
     assert!(words.contains("lantern") && !words.contains("harbour"), "{words}");
+    shelf.close().await;
+}
+
+#[tokio::test]
+async fn a_misspelt_word_finds_the_nearest() {
+    let shelf = Shelf::new(
+        "typo",
+        None,
+        &[("k8s.md", "Kubernetes runs the port."), ("other.md", "Nothing.")],
+    )
+    .await;
+    let asked = |exact: bool| {
+        let request = SearchRequest {
+            workspace_id: shelf.workspace.clone(),
+            query: "kuberentes port".to_owned(),
+            ..Default::default()
+        };
+        shelf.core.search_workspace_as_meant(request, exact)
+    };
+    let (found, _, meant) = asked(false).await.unwrap();
+    assert_eq!((found.len(), meant.as_deref()), (1, Some("kubernetes port")));
+    assert!(asked(true).await.unwrap().0.is_empty());
     shelf.close().await;
 }

@@ -209,6 +209,28 @@ impl RetrievalService {
         Ok((!rarest.is_empty()).then(|| rarest.join(" ")))
     }
 
+    /// The query with each word the workspace does not hold replaced by the nearest one it does (V0.14.90).
+    pub async fn corrected(&self, workspace_id: &str, query: &str) -> Result<Option<String>> {
+        let mut typed = query::plain_words(query).unwrap_or_default();
+        typed.truncate(query::MOST_OF_ALL);
+        let languages = self.storage.word_languages(workspace_id).await?;
+        let (mut meant, mut changed) = (Vec::new(), false);
+        for word in typed {
+            let asked = words::query_parts(&[word], &languages, 1, |_| false);
+            let counts = self.storage.passages_with(workspace_id, &asked).await?;
+            if counts != [0] {
+                meant.push(word.to_owned());
+                continue;
+            }
+            let Some(nearest) = self.storage.nearest_word(workspace_id, &words::plain(word)).await? else {
+                return Ok(None);
+            };
+            changed = true;
+            meant.push(nearest);
+        }
+        Ok(changed.then(|| meant.join(" ")))
+    }
+
     /// The results of another search that hold what the query has in quotes (V0.14.84) and not what it leaves out (V0.14.85).
     async fn obeying(&self, asked: &query::Asked, mut results: Vec<SearchResult>) -> Result<Vec<SearchResult>> {
         let ids: Vec<&String> = results.iter().map(|result| &result.chunk_id).collect();
