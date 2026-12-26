@@ -300,6 +300,10 @@ pub(crate) fn push_search_filters(
         query.push(" IN ");
         query.push_list(&request.lifecycle_statuses);
     }
+    if !request.artifact_ids.is_empty() {
+        query.push(" AND artifacts.id IN ");
+        query.push_list(&request.artifact_ids);
+    }
     if !folders.is_empty() {
         query.push(" AND artifacts.folder_id IN ");
         query.push_list(folders);

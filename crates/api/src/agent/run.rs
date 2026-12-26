@@ -404,16 +404,7 @@ impl RepoMemoCore {
             format!("{}: {described}", tool.label)
         };
         let outcome: Result<ToolOutput> = match tool.name {
-            "search_evidence" => {
-                self.tool_search_evidence(
-                    ledger,
-                    &arg_text(arguments, "query"),
-                    &arg_list(arguments, "kinds"),
-                    Some(arg_text(arguments, "folder")).as_deref(),
-                    arg_number(arguments, "limit", EVIDENCE_SEARCH_MAX),
-                )
-                .await
-            }
+            "search_evidence" => self.tool_search_evidence(ledger, arguments).await,
             "read_file" => self.tool_read_file(ledger, arguments).await,
             "list_files" => {
                 self.tool_list_files(

@@ -289,6 +289,7 @@ pub(crate) async fn search_workspace(
                 document_after: request.document_after,
                 document_before: request.document_before,
                 label_id: request.label_id,
+                ..Default::default()
             },
             true,
         ),

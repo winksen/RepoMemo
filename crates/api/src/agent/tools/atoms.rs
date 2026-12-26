@@ -44,6 +44,8 @@ fn connection_phrase(connection: &repomemo_domain::Connection) -> &'static str {
 
 /// The most characters one tool result gives the model.
 pub(in crate::agent) const TOOL_OUTPUT_CHARS: usize = 6_000;
+/// The filters of a search that name something other than its words, its kind or its folder.
+const SEARCH_FILTERS: [&str; 6] = ["after", "before", "source", "language", "state", "decision"];
 /// The most passages one search returns.
 pub(in crate::agent) const EVIDENCE_SEARCH_MAX: usize = 12;
 /// The most chunks one page of a file holds.
@@ -495,23 +497,109 @@ impl RepoMemoCore {
             .unwrap_or_default()
     }
 
+    /// What a search is narrowed to besides its words (V0.14.15), or what to tell the model about a filter that means nothing here. With a
+    /// decision status, the days are those the decisions were made on.
+    async fn search_filters(
+        &self,
+        workspace_id: &str,
+        arguments: &Value,
+    ) -> Result<std::result::Result<SearchRequest, String>> {
+        let mut chosen = SearchRequest::default();
+        match (date_argument(arguments, "after"), date_argument(arguments, "before")) {
+            (Ok(after), Ok(before)) => {
+                let day = |date: String| date.chars().take(10).collect::<String>();
+                (chosen.modified_after, chosen.modified_before) = (after.map(day), before.map(day));
+            }
+            (Err(problem), _) | (_, Err(problem)) => return Ok(Err(problem)),
+        }
+        let state = arg_text(arguments, "state").to_lowercase().replace(' ', "_");
+        if !state.is_empty() {
+            const STATES: [&str; 5] = ["active", "needs_review", "verified", "outdated", "superseded"];
+            if !STATES.contains(&state.as_str()) {
+                return Ok(Err(format!(
+                    "state must be one of {}, not “{state}”.",
+                    STATES.join(", ")
+                )));
+            }
+            chosen.lifecycle_statuses = vec![state];
+        }
+        let (source, language) = (arg_text(arguments, "source"), arg_text(arguments, "language"));
+        if !source.is_empty() || !language.is_empty() {
+            let files = self.cairn_artifacts(workspace_id).await?;
+            let mut sources = std::collections::BTreeSet::new();
+            let mut languages = std::collections::BTreeSet::new();
+            for file in &files {
+                sources.insert(file.source_name.as_str());
+                languages.extend(file.language.as_deref());
+            }
+            if !source.is_empty() {
+                let wanted = source.to_lowercase();
+                let named = files
+                    .iter()
+                    .filter(|file| file.source_name.to_lowercase().contains(&wanted));
+                let ids: std::collections::BTreeSet<&String> = named.map(|file| &file.source_id).collect();
+                if ids.is_empty() {
+                    let known = sources.into_iter().take(20).collect::<Vec<_>>().join(", ");
+                    return Ok(Err(format!(
+                        "No source is named like “{source}”. The sources are: {known}."
+                    )));
+                }
+                chosen.source_ids = ids.into_iter().cloned().collect();
+            }
+            if !language.is_empty() {
+                let known = languages.iter().filter(|known| known.eq_ignore_ascii_case(&language));
+                chosen.languages = known.map(|known| (*known).to_owned()).collect();
+                if chosen.languages.is_empty() {
+                    let known = languages.into_iter().take(40).collect::<Vec<_>>().join(", ");
+                    return Ok(Err(format!("No file is in “{language}”. The languages are: {known}.")));
+                }
+            }
+        }
+        let decision = arg_text(arguments, "decision").to_lowercase();
+        if !decision.is_empty() {
+            let (after, before) = (chosen.modified_after.take(), chosen.modified_before.take());
+            let in_time = |day: Option<&str>| {
+                after.as_deref().is_none_or(|after| day.is_some_and(|day| day >= after))
+                    && before
+                        .as_deref()
+                        .is_none_or(|before| day.is_some_and(|day| day <= before))
+            };
+            let decisions = self.decisions(workspace_id, crate::EdgeReader::Agent).await?;
+            let fitting = decisions
+                .into_iter()
+                .filter(|entry| entry.status == decision && in_time(entry.decided_on.as_deref()));
+            chosen.artifact_ids = fitting.map(|entry| entry.artifact_id).collect();
+            if chosen.artifact_ids.is_empty() {
+                return Ok(Err(format!(
+                    "No decision is {decision} in that time. A decision is proposed, accepted, rejected or superseded; list_decisions shows them all."
+                )));
+            }
+            // A replaced decision is retired, and was asked for by name.
+            if decision == "superseded" && chosen.lifecycle_statuses.is_empty() {
+                chosen.lifecycle_statuses = ["active", "needs_review", "verified", "outdated", "superseded"]
+                    .map(str::to_owned)
+                    .to_vec();
+            }
+        }
+        Ok(Ok(chosen))
+    }
+
     /// Passages that match a query, by keywords and by meaning where the workspace has embeddings, with a handle each.
     pub(in crate::agent) async fn tool_search_evidence(
         &self,
         ledger: &mut EvidenceLedger,
-        query: &str,
-        kinds: &[String],
-        folder: Option<&str>,
-        limit: usize,
+        arguments: &Value,
     ) -> Result<ToolOutput> {
-        let query = query.trim();
+        let query = &arg_text(arguments, "query");
+        let folder = arg_text(arguments, "folder");
+        let limit = arg_number(arguments, "limit", EVIDENCE_SEARCH_MAX);
         if query.is_empty() {
             return Ok(ToolOutput::text("Give some words to search for."));
         }
         let workspace_id = ledger.workspace_id().to_owned();
-        let folder_id = match folder.map(str::trim).filter(|name| !name.is_empty()) {
-            None => None,
-            Some(wanted) => {
+        let folder_id = match folder.as_str() {
+            "" => None,
+            wanted => {
                 let folders = self.storage.list_folders(&workspace_id).await?;
                 match choose_folder(wanted, &folders) {
                     FolderChoice::One(found) => Some(found.id),
@@ -528,25 +616,20 @@ impl RepoMemoCore {
                 }
             }
         };
-        let filter = parse_filter(&kinds.join(" "));
+        let filter = parse_filter(&arg_list(arguments, "kinds").join(" "));
+        let chosen = match self.search_filters(&workspace_id, arguments).await? {
+            Ok(chosen) => chosen,
+            Err(problem) => return Ok(ToolOutput::text(problem)),
+        };
         let limit = limit.clamp(1, EVIDENCE_SEARCH_MAX);
         let mut found = self
             .search_workspace_broadening(SearchRequest {
-                author: None,
-                document_after: None,
-                document_before: None,
-                label_id: None,
                 workspace_id: workspace_id.clone(),
                 query: query.to_owned(),
-                artifact_types: Vec::new(),
-                languages: Vec::new(),
-                source_ids: Vec::new(),
                 // Ask for more than is shown when a kind filter will drop some.
                 limit: Some(if filter.kinds.is_empty() { limit } else { limit * 3 } as i64),
-                lifecycle_statuses: Vec::new(),
                 folder_id,
-                modified_after: None,
-                modified_before: None,
+                ..chosen
             })
             .await?;
         // What a workspace administrator closed to CAIRN is never found (V0.9.93).
@@ -565,7 +648,11 @@ impl RepoMemoCore {
         found.truncate(limit);
         if found.is_empty() {
             return Ok(ToolOutput::text(format!(
-                "No indexed passage matched \"{query}\". Files still being indexed are not searchable yet."
+                "No indexed passage matched \"{query}\"{}. Files still being indexed are not searchable yet.",
+                match SEARCH_FILTERS.iter().any(|name| !arg_text(arguments, name).is_empty()) {
+                    true => " with these filters; try fewer",
+                    false => "",
+                }
             )));
         }
         let states = self.lifecycle_by_file(&workspace_id).await;
@@ -1875,7 +1962,7 @@ The retries here are private to another workspace.",
 
         let mut ledger = EvidenceLedger::new(&here.id);
         let found = core
-            .tool_search_evidence(&mut ledger, "retries", &[], None, 5)
+            .tool_search_evidence(&mut ledger, &json!({ "query": "retries", "limit": 5 }))
             .await
             .unwrap();
         assert!(found.for_model.contains("retry-policy.md"), "{}", found.for_model);
@@ -1883,7 +1970,7 @@ The retries here are private to another workspace.",
         assert!(found.handles.iter().all(|handle| handle.starts_with('E')));
         let first = found.handles[0].clone();
         let again = core
-            .tool_search_evidence(&mut ledger, "retries", &[], None, 5)
+            .tool_search_evidence(&mut ledger, &json!({ "query": "retries", "limit": 5 }))
             .await
             .unwrap();
         assert_eq!(again.handles[0], first, "the same passage keeps its handle");
@@ -2001,6 +2088,90 @@ The retries here are private to another workspace.",
         handles.sort();
         handles.dedup();
         assert_eq!(handles.len(), all);
+        let _ = std::fs::remove_dir_all(data_dir);
+    }
+
+    /// V0.14.15: "what did the accepted decisions of March say" is one search, and a filter that means nothing here says what there is.
+    #[tokio::test]
+    async fn a_search_is_narrowed_by_decision_day_language_and_state() {
+        let (core, data_dir) = core("filters").await;
+        let workspace = core.create_workspace("Filters".to_owned()).await.unwrap();
+        for (title, status, day) in [
+            ("march.md", "accepted", "2026-03-10"),
+            ("april.md", "accepted", "2026-04-02"),
+            ("idea.md", "proposed", "2026-03-12"),
+        ] {
+            let file = note(
+                &core,
+                &workspace.id,
+                title,
+                "# Queue\n\nThe queue keeps mail for a day.",
+            )
+            .await;
+            let record = json!({ "status": status, "decided_on": day, "deciders": [], "origin": "person" });
+            let record = serde_json::from_value(record).unwrap();
+            core.storage.set_decision_by_person(&file.id, &record).await.unwrap();
+        }
+        let person = core
+            .storage
+            .create_user("owner@example.com", "Owner", "hash")
+            .await
+            .unwrap();
+        let verified = note(&core, &workspace.id, "facts.md", "# Queue\n\nThe queue is on port 25.").await;
+        core.storage
+            .save_artifact_lifecycle(
+                &verified.id,
+                &person.id,
+                repomemo_storage::SaveArtifactLifecycle {
+                    status: "verified".to_owned(),
+                    owner_user_id: None,
+                    review_note: String::new(),
+                    superseded_by_artifact_id: None,
+                },
+            )
+            .await
+            .unwrap();
+        let mut ledger = EvidenceLedger::new(&workspace.id);
+        for (filters, expected) in [
+            (json!({}), vec!["april", "facts", "idea", "march"]),
+            (
+                json!({ "decision": "accepted", "after": "2026-03-01", "before": "2026-03-31" }),
+                vec!["march"],
+            ),
+            (json!({ "decision": "accepted" }), vec!["april", "march"]),
+            (json!({ "state": "verified" }), vec!["facts"]),
+            (json!({ "after": "2999-01-01" }), vec![]),
+            (json!({ "language": "markdown", "state": "verified" }), vec!["facts"]),
+        ] {
+            let mut arguments = filters.clone();
+            arguments["query"] = json!("queue");
+            let found = core
+                .tool_search_evidence(&mut ledger, &arguments)
+                .await
+                .unwrap()
+                .for_model;
+            let named: Vec<&str> = ["april", "facts", "idea", "march"]
+                .into_iter()
+                .filter(|name| found.contains(&format!("{name}.md")))
+                .collect();
+            assert_eq!(named, expected, "{filters}: {found}");
+        }
+        for (filters, said) in [
+            (json!({ "source": "jira" }), "The sources are: "),
+            (json!({ "language": "cobol" }), "The languages are: Markdown"),
+            (json!({ "state": "fresh" }), "state must be one of"),
+            (json!({ "after": "March" }), "after must be a date"),
+            (json!({ "decision": "rejected" }), "No decision is rejected"),
+        ] {
+            let mut arguments = filters.clone();
+            arguments["query"] = json!("queue");
+            let found = core
+                .tool_search_evidence(&mut ledger, &arguments)
+                .await
+                .unwrap()
+                .for_model;
+            assert!(found.contains(said), "{filters}: {found}");
+        }
         let _ = std::fs::remove_dir_all(data_dir);
     }
 

@@ -2173,6 +2173,9 @@ pub struct SearchRequest {
     /// Only files that carry this label.
     #[serde(default)]
     pub label_id: Option<String>,
+    /// Only these files (V0.14.15): what CAIRN chose by something the search does not know, such as a decision's status.
+    #[serde(default)]
+    pub artifact_ids: Vec<String>,
 }
 
 /// What to offer when a search finds nothing (V0.11.286).

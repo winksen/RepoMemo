@@ -813,6 +813,9 @@ mod tests {
             assert_eq!(storage.search_chunks(&request, "\"waits\"* OR \"tenant\"*").await.unwrap().len(), 2);
             let filtered = SearchRequest { author: Some("Ana".into()), document_after: Some("2026".into()), ..asked(&workspace) };
             assert!(storage.search_chunks(&filtered, "\"retry\"*").await.unwrap().is_empty());
+            let chosen = SearchRequest { artifact_ids: vec![notes.clone()], ..asked(&workspace) };
+            let only = storage.search_chunks(&chosen, "\"retry\"*").await.unwrap();
+            assert_eq!(only.iter().map(|hit| &hit.artifact_id).collect::<Vec<_>>(), [&notes]);
             assert_eq!(storage.chunks_matching(&workspace, "\"retry policy\"", 9).await.unwrap().len(), 2);
             assert_eq!(storage.search_symbols(&workspace, "RETRIEVE", 9).await.unwrap().len(), 2);
 

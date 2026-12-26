@@ -47,16 +47,7 @@ impl RepoMemoCore {
         }
         let mut ledger = EvidenceLedger::new(workspace_id);
         let output = match name {
-            "search_evidence" => {
-                self.tool_search_evidence(
-                    &mut ledger,
-                    &arg_text(arguments, "query"),
-                    &arg_list(arguments, "kinds"),
-                    Some(arg_text(arguments, "folder")).as_deref(),
-                    arg_number(arguments, "limit", EVIDENCE_SEARCH_MAX),
-                )
-                .await?
-            }
+            "search_evidence" => self.tool_search_evidence(&mut ledger, arguments).await?,
             "read_file" => self.tool_read_file(&mut ledger, arguments).await?,
             "list_files" => {
                 self.tool_list_files(

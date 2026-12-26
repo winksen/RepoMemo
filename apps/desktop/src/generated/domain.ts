@@ -1954,6 +1954,8 @@ export interface SearchRequest {
   document_before: string | null;
   /** Only files that carry this label. */
   label_id: string | null;
+  /** Only these files (V0.14.15): what CAIRN chose by something the search does not know, such as a decision's status. */
+  artifact_ids: string[];
 }
 
 /** What to offer when a search finds nothing (V0.11.286). */

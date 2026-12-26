@@ -140,6 +140,12 @@ pub(crate) fn loop_tools(can_write: bool, offer_decisions: bool, playbooks: bool
                     "query": { "type": "string", "description": "Words or a short question" },
                     "kinds": { "type": "array", "items": { "type": "string" }, "description": "File kinds such as pdf, word, markdown" },
                     "folder": { "type": "string", "description": "A folder name or path to look in" },
+                    "after": { "type": "string", "description": "Only files changed on or after this day, 2026-03-01; with decision, decided on or after it" },
+                    "before": { "type": "string", "description": "The same, on or before this day" },
+                    "source": { "type": "string", "description": "Part of the name of the repository, connector or upload the files come from" },
+                    "language": { "type": "string", "description": "A programming language or format, such as Rust or PDF" },
+                    "state": { "type": "string", "description": "active, needs_review, verified, outdated or superseded; the last two are left out unless asked for" },
+                    "decision": { "type": "string", "description": "Only decision records that are proposed, accepted, rejected or superseded" },
                     "limit": { "type": "integer", "description": format!("At most {EVIDENCE_SEARCH_MAX}") }
                 },
                 "required": ["query"]
