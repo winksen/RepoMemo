@@ -1532,7 +1532,7 @@ impl RepoMemoCore {
         user_id: &str,
         query: &str,
     ) -> Result<ToolOutput> {
-        let Some(fts_query) = repomemo_retrieval::prepare_question_fts_query(query) else {
+        let Some(fts_query) = repomemo_retrieval::prepare_question_fts_query(query, &[]) else {
             return Ok(ToolOutput::text(
                 "Say what to look for in your earlier chats.".to_owned(),
             ));

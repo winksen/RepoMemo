@@ -153,13 +153,15 @@ pub(crate) fn position(backend: Backend, haystack: &str, needle: &str) -> String
 }
 
 /// A keyword query written for SQLite's FTS5 (quoted words, `*` for a prefix, joined by a space, `AND` or `OR`) as PostgreSQL's
-/// `to_tsquery` reads it. `weights` names the parts of the text to look in (`"AD"`), or none for all of them.
+/// `to_tsquery` reads it. Brackets around phrases are kept. `weights` names the parts of the text to look in (`"AD"`), or none for all of them.
 pub(crate) fn word_query(query: &str, weights: &str) -> String {
     let parts: Vec<&str> = query.split('"').collect();
     let mut out = String::new();
     let mut joiner = "";
+    let mut opened = String::new();
     for at in (1..parts.len()).step_by(2) {
         let after = parts.get(at + 1).copied().unwrap_or_default();
+        opened.extend(parts[at - 1].matches('('));
         let words: Vec<&str> = parts[at]
             .split(|character: char| !character.is_alphanumeric())
             .filter(|word| !word.is_empty())
@@ -180,8 +182,10 @@ pub(crate) fn word_query(query: &str, weights: &str) -> String {
             if !out.is_empty() {
                 out.push_str(joiner);
             }
-            out.push_str(&format!("({phrase})"));
+            out.push_str(&format!("{opened}({phrase})"));
+            opened.clear();
         }
+        out.extend(after.matches(')'));
         joiner = if after.contains("OR") { " | " } else { " & " };
     }
     out
@@ -270,6 +274,10 @@ mod tests {
         assert_eq!(word_query("\"guide.md\"", "AD"), "('guide':AD <-> 'md':AD)");
         assert_eq!(word_query("\"--\" \"one\"*", ""), "('one':*)");
         assert_eq!(word_query("\"--\"", ""), "");
+        assert_eq!(
+            word_query("(\"a\"* OR (\"b\" AND \"c\")) AND \"d\"", ""),
+            "(('a':*) | (('b') & ('c'))) & ('d')"
+        );
     }
 
     #[test]

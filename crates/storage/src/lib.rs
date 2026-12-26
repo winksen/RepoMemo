@@ -198,6 +198,7 @@ pub use recurring::{check_schedule, occurrence_dates, NewRecurringTask, MAX_RECU
 pub use repo::RepoLastChange;
 pub use repo::{RepoFileRecord, RepoFileWrite};
 pub use review_assignments::{DueReview, ReminderCandidate, ReviewAssignment};
+pub use search_context::WORKSPACE_LANGUAGE;
 pub use slow_statements::SlowStatement;
 pub use task_dependencies::MAX_TASK_DEPENDENCIES;
 pub use task_hierarchy::MAX_TASK_DEPTH;

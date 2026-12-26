@@ -433,6 +433,7 @@ Search ranks verified evidence a little higher and, by default, leaves outdated 
 - With an embedding AI provider, search also finds passages **by meaning**, so a differently phrased question still lands.
 - A file from a repository is also found by the message of the commit that last changed it.
 - Tests come after the code they test, and generated, minified or vendored code comes last. Put the word `test` in the search to keep tests in their place.
+- A word is found with its other endings: `policies` finds `policy`.
 - Filter by file type, language, source, folder, evidence state or date. A **Code symbols** box finds where a function, class or method is defined, by its name or the words of the comment above it, and shows its parameters and return type; **Where it is used** lists the files that name it, with the lines, and in Go, Java, C# and PHP also a constant, a field or a property. It reads TypeScript, JavaScript, Python, Rust, Go, Java, C, C++, Ruby, Kotlin, Swift, Scala, shell, PowerShell, SQL, CSS, Terraform, Dart, Lua, Elixir, the scripts of Vue, Svelte and Astro components, C# and PHP. The stages of a Dockerfile, the targets of a Makefile, the jobs of a workflow and the services of a Compose file, the messages of a `.proto` file, the types and operations of GraphQL and the routes of OpenAPI are found by name too.
 - Results show highlighted snippets, the path and the line range (the page or the slide for a PDF or a presentation); click to open.
 - **Save a search** to share it with the team.

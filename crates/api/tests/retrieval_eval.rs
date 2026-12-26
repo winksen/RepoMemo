@@ -548,7 +548,7 @@ async fn the_index_against_whole_files() {
                 continue;
             }
             // Every passage that holds a word of the question, in the workspace and then in the file alone.
-            let query = repomemo_retrieval::prepare_question_fts_query(&question.text).unwrap_or_default();
+            let query = repomemo_retrieval::prepare_question_fts_query(&question.text, &[]).unwrap_or_default();
             let deep = SearchRequest {
                 limit: Some(100),
                 ..request.clone()

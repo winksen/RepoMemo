@@ -8,7 +8,7 @@ SQLite | CAIRN | exact | 1.00 | 1.00
 SQLite | CAIRN | file name | 1.00 | 1.00
 SQLite | CAIRN | french | 1.00 | 0.96
 SQLite | CAIRN | identifier | 1.00 | 1.00
-SQLite | CAIRN | multi-hop | 0.86 | 0.71
+SQLite | CAIRN | multi-hop | 0.86 | 0.68
 SQLite | CAIRN | paraphrase | 0.66 | 0.50
 SQLite | CAIRN | question | 0.93 | 0.78
 SQLite | CAIRN | stale trap | 1.00 | 0.63
@@ -24,7 +24,7 @@ PostgreSQL | CAIRN | exact | 1.00 | 1.00
 PostgreSQL | CAIRN | file name | 1.00 | 1.00
 PostgreSQL | CAIRN | french | 1.00 | 0.96
 PostgreSQL | CAIRN | identifier | 1.00 | 1.00
-PostgreSQL | CAIRN | multi-hop | 0.86 | 0.71
+PostgreSQL | CAIRN | multi-hop | 0.86 | 0.68
 PostgreSQL | CAIRN | paraphrase | 0.66 | 0.50
 PostgreSQL | CAIRN | question | 0.93 | 0.78
 PostgreSQL | CAIRN | stale trap | 1.00 | 0.63

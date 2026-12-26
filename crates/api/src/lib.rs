@@ -1909,6 +1909,7 @@ impl RepoMemoCore {
                 .replace_artifact_links(&summary.workspace_id, &summary.id, &links)
                 .await?;
         }
+        self.keep_words_beside(summary, &mut output.chunks).await?;
         self.storage
             .replace_artifact_index(&summary.id, output.chunks, output.symbols, INDEXER_VERSION)
             .await?;
@@ -1935,6 +1936,23 @@ impl RepoMemoCore {
         }
 
         Ok(ArtifactIndexResult { stage })
+    }
+
+    /// Keeps the words of each passage without their endings beside it (V0.14.74). Code is found by its names.
+    async fn keep_words_beside(&self, summary: &ArtifactSummary, chunks: &mut [repomemo_domain::Chunk]) -> Result<()> {
+        if summary.artifact_type == ArtifactType::CodeFile {
+            return Ok(());
+        }
+        let languages = self.storage.word_languages(&summary.workspace_id).await?;
+        for chunk in chunks {
+            let heading = chunk.heading_path.as_deref().unwrap_or_default();
+            let beside = repomemo_retrieval::words::beside(&format!("{heading}\n{}", chunk.text), &languages[0]);
+            if !beside.is_empty() {
+                let names = chunk.metadata["identifiers"].as_str().unwrap_or_default();
+                chunk.metadata["identifiers"] = json!(format!("{names} {beside}").trim());
+            }
+        }
+        Ok(())
     }
 
     /// The words Tesseract reads in a picture. An SVG is text already, and is not opened.

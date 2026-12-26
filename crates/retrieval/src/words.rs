@@ -1,0 +1,109 @@
+//! The words a text is found by beside the ones written in it (V0.14.74): the same word with another ending, and other ways to
+//! write the same thing. A passage keeps them beside its text and a search asks for them too, so both sides read the same way.
+
+use rust_stemmers::{Algorithm, Stemmer};
+
+/// The languages whose word endings are known, by their two letters.
+pub const LANGUAGES: &[(&str, &str, Algorithm)] = &[
+    ("ar", "Arabic", Algorithm::Arabic),
+    ("da", "Danish", Algorithm::Danish),
+    ("nl", "Dutch", Algorithm::Dutch),
+    ("en", "English", Algorithm::English),
+    ("fi", "Finnish", Algorithm::Finnish),
+    ("fr", "French", Algorithm::French),
+    ("de", "German", Algorithm::German),
+    ("el", "Greek", Algorithm::Greek),
+    ("hu", "Hungarian", Algorithm::Hungarian),
+    ("it", "Italian", Algorithm::Italian),
+    ("no", "Norwegian", Algorithm::Norwegian),
+    ("pt", "Portuguese", Algorithm::Portuguese),
+    ("ro", "Romanian", Algorithm::Romanian),
+    ("ru", "Russian", Algorithm::Russian),
+    ("es", "Spanish", Algorithm::Spanish),
+    ("sv", "Swedish", Algorithm::Swedish),
+    ("ta", "Tamil", Algorithm::Tamil),
+    ("tr", "Turkish", Algorithm::Turkish),
+];
+
+/// The most words kept beside one passage.
+const MAX_BESIDE: usize = 1_500;
+
+/// A word without its ending, or nothing for a word too short to have one or a language that is not known.
+fn stem(language: &str, word: &str) -> Option<String> {
+    let (_, _, algorithm) = LANGUAGES.iter().find(|(code, ..)| *code == language)?;
+    let letters = word.chars().count() > 2 && word.chars().all(char::is_alphabetic);
+    letters.then(|| Stemmer::create(*algorithm).stem(word).into_owned())
+}
+
+/// A stem as it is kept: after letters that start no word, so that neither a word nor the start of one finds it.
+fn marked(language: &str, stem: &str) -> String {
+    format!("qqs{language}{stem}")
+}
+
+/// The words to keep beside a passage in `language`, separated by spaces.
+pub fn beside(text: &str, language: &str) -> String {
+    let mut found: Vec<String> = Vec::new();
+    let mut seen = std::collections::HashSet::new();
+    let mut keep = |word: String| {
+        if found.len() < MAX_BESIDE && seen.insert(word.clone()) {
+            found.push(word);
+        }
+    };
+    let lower = text.to_lowercase();
+    for word in lower.split(|letter: char| !letter.is_alphanumeric()) {
+        // A word that is its own stem is found by itself.
+        if let Some(stem) = stem(language, word).filter(|stem| stem != word) {
+            keep(marked(language, &stem));
+        }
+    }
+    found.join(" ")
+}
+
+/// One thing a query asks for, as the keyword index reads it: a word, or what it may also be written as. Says how many of the
+/// words it took.
+fn asked(words: &[&str], languages: &[String]) -> (usize, String) {
+    let word = words[0];
+    let written = plain(word);
+    if written.is_empty() {
+        return (1, String::new());
+    }
+    let mut ways = vec![format!("\"{written}\"*")];
+    let lower = word.to_lowercase();
+    for language in languages {
+        if let Some(stem) = stem(language, &lower) {
+            ways.push(format!("\"{}\"", marked(language, &stem)));
+            if stem != lower {
+                ways.push(format!("\"{stem}\""));
+            }
+        }
+    }
+    // A way that two languages share would count twice.
+    let mut seen = std::collections::HashSet::new();
+    ways.retain(|way| seen.insert(way.clone()));
+    if ways.len() == 1 {
+        return (1, ways.remove(0));
+    }
+    (1, format!("({})", ways.join(" OR ")))
+}
+
+/// What each part of a query asks for, at most `most` of them. `skipped` says which words carry no meaning.
+pub fn query_parts(query: &str, languages: &[String], most: usize, skipped: impl Fn(&str) -> bool) -> Vec<String> {
+    let words: Vec<&str> = query.split_whitespace().collect();
+    let (mut at, mut parts) = (0, Vec::new());
+    while at < words.len() && parts.len() < most {
+        let (taken, part) = asked(&words[at..], languages);
+        let empty = part.is_empty() || (taken == 1 && skipped(&plain(words[at]).to_lowercase()));
+        if !empty && !parts.contains(&part) {
+            parts.push(part);
+        }
+        at += taken;
+    }
+    parts
+}
+
+/// The pieces of a word with signs in it (`user.service`, `multi-tenant`), joined by a space: the index cuts at those signs too, so
+/// the phrase finds what the glued word never could.
+fn plain(word: &str) -> String {
+    let pieces = word.split(|letter: char| !(letter.is_alphanumeric() || letter == '_'));
+    pieces.filter(|piece| !piece.is_empty()).collect::<Vec<_>>().join(" ")
+}

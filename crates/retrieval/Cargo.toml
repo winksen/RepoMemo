@@ -11,3 +11,4 @@ anyhow.workspace = true
 chrono.workspace = true
 repomemo-domain.workspace = true
 repomemo-storage.workspace = true
+rust-stemmers.workspace = true

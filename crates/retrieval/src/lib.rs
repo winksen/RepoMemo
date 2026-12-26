@@ -5,6 +5,7 @@ use repomemo_domain::{ArtifactType, SearchRequest, SearchResult};
 use repomemo_storage::StorageEngine;
 
 mod pattern;
+pub mod words;
 
 pub use pattern::path_matches;
 
@@ -38,9 +39,10 @@ impl RetrievalService {
         if request.workspace_id.trim().is_empty() {
             bail!("Workspace id is required.");
         }
+        let languages = self.storage.word_languages(&request.workspace_id).await?;
         let fts_query = match mode {
-            KeywordMode::AllTerms | KeywordMode::AllTermsThenAny => prepare_fts_query(&request.query),
-            KeywordMode::AnyTerm => prepare_question_fts_query(&request.query),
+            KeywordMode::AllTerms | KeywordMode::AllTermsThenAny => prepare_fts_query(&request.query, &languages),
+            KeywordMode::AnyTerm => prepare_question_fts_query(&request.query, &languages),
         };
         let strict = match fts_query {
             Some(fts_query) => self.storage.search_chunks(&request, &fts_query).await?,
@@ -51,7 +53,7 @@ impl RetrievalService {
         }
         // Too few passages carry every word (often a question with filler words): add those carrying any meaningful word,
         // after the strict ones, so the strict matches keep their place.
-        let Some(broad_query) = prepare_question_fts_query(&request.query) else {
+        let Some(broad_query) = prepare_question_fts_query(&request.query, &languages) else {
             return Ok(strict);
         };
         let broad = self.storage.search_chunks(&request, &broad_query).await?;
@@ -587,12 +589,10 @@ fn cap_passages_per_file(ranked: Vec<SearchResult>, limit: usize) -> Vec<SearchR
 /// Fewer passages than this with every word of a query make an [`KeywordMode::AllTermsThenAny`] search broaden.
 const BROADEN_BELOW: usize = 3;
 
-pub fn prepare_fts_query(query: &str) -> Option<String> {
-    let tokens = fts_tokens(query)
-        .take(12)
-        .map(|token| format!("\"{token}\"*"))
-        .collect::<Vec<_>>();
-    (!tokens.is_empty()).then(|| tokens.join(" AND "))
+/// A search as the keyword index reads it, in the languages whose word endings the workspace knows.
+pub fn prepare_fts_query(query: &str, languages: &[String]) -> Option<String> {
+    let parts = words::query_parts(query, languages, 12, |_| false);
+    (!parts.is_empty()).then(|| parts.join(" AND "))
 }
 
 /// Common English and French words that carry no topic, dropped from
@@ -606,36 +606,9 @@ const STOPWORDS: &[&str] = &[
     "quand", "que", "quel", "quelle", "qui", "sa", "se", "son", "sont", "sur", "un", "une", "vous",
 ];
 
-pub fn prepare_question_fts_query(query: &str) -> Option<String> {
-    let mut seen = Vec::new();
-    for token in fts_tokens(query) {
-        let lower = token.to_lowercase();
-        if STOPWORDS.contains(&lower.as_str()) || seen.contains(&lower) {
-            continue;
-        }
-        seen.push(lower);
-        if seen.len() == 16 {
-            break;
-        }
-    }
-    let tokens = seen.iter().map(|token| format!("\"{token}\"*")).collect::<Vec<_>>();
-    (!tokens.is_empty()).then(|| tokens.join(" OR "))
-}
-
-/// The words of a query, one per whitespace-separated token. A token with inner punctuation (`user.service`, `multi-tenant`,
-/// `v2.3`, `api/v1`) comes back as its pieces joined by a space, which the caller quotes as a phrase: the index tokenizer splits
-/// on that punctuation too, so the phrase finds what the glued word (`userservice`) never could.
-fn fts_tokens(query: &str) -> impl Iterator<Item = String> + '_ {
-    query
-        .split_whitespace()
-        .map(|token| {
-            token
-                .split(|character: char| !(character.is_alphanumeric() || character == '_'))
-                .filter(|piece| !piece.is_empty())
-                .collect::<Vec<_>>()
-                .join(" ")
-        })
-        .filter(|token| !token.is_empty())
+pub fn prepare_question_fts_query(query: &str, languages: &[String]) -> Option<String> {
+    let parts = words::query_parts(query, languages, 16, |word| STOPWORDS.contains(&word));
+    (!parts.is_empty()).then(|| parts.join(" OR "))
 }
 
 #[cfg(test)]
@@ -645,14 +618,14 @@ mod tests {
     #[test]
     fn questions_search_for_any_meaningful_word() {
         assert_eq!(
-            prepare_question_fts_query("How do uploads fail over 10 MiB?"),
-            Some("\"uploads\"* OR \"fail\"* OR \"over\"* OR \"10\"* OR \"mib\"*".to_owned())
+            prepare_question_fts_query("How do uploads fail over 10 MiB?", &[]),
+            Some("\"uploads\"* OR \"fail\"* OR \"over\"* OR \"10\"* OR \"MiB\"*".to_owned())
         );
         assert_eq!(
-            prepare_question_fts_query("Pourquoi les envois échouent ?"),
+            prepare_question_fts_query("Pourquoi les envois échouent ?", &[]),
             Some("\"envois\"* OR \"échouent\"*".to_owned())
         );
-        assert_eq!(prepare_question_fts_query("what is it?"), None);
+        assert_eq!(prepare_question_fts_query("what is it?", &[]), None);
     }
     use repomemo_domain::{ArtifactType, SearchResult};
 
@@ -728,21 +701,24 @@ mod tests {
     #[test]
     fn creates_safe_prefix_query_for_multiple_terms() {
         assert_eq!(
-            prepare_fts_query("artifact search"),
+            prepare_fts_query("artifact search", &[]),
             Some("\"artifact\"* AND \"search\"*".to_owned())
         );
     }
 
     #[test]
     fn strips_fts_operators_and_empty_input() {
-        assert_eq!(prepare_fts_query(" OR *** "), Some("\"OR\"*".to_owned()));
-        assert_eq!(prepare_fts_query(" -- "), None);
+        assert_eq!(prepare_fts_query(" OR *** ", &[]), Some("\"OR\"*".to_owned()));
+        assert_eq!(prepare_fts_query(" -- ", &[]), None);
         // Inner punctuation splits the word into a phrase, as the index tokenizer splits it.
         assert_eq!(
-            prepare_fts_query("user.service v2.3"),
+            prepare_fts_query("user.service v2.3", &[]),
             Some("\"user service\"* AND \"v2 3\"*".to_owned())
         );
-        assert_eq!(prepare_fts_query("multi-tenant"), Some("\"multi tenant\"*".to_owned()));
+        assert_eq!(
+            prepare_fts_query("multi-tenant", &[]),
+            Some("\"multi tenant\"*".to_owned())
+        );
     }
 
     fn result(artifact: &str, chunk: &str, score: f64) -> SearchResult {

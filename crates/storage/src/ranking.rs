@@ -21,10 +21,10 @@ struct Term {
 }
 
 fn terms(words: &str) -> Vec<Term> {
-    // What `word_query` writes: `('one' <-> 'two':*) & ('three')`, of letters and digits.
+    // What `word_query` writes: `('one' <-> 'two':*) & (('three') | ('four'))`, of letters and digits.
     words
         .split(')')
-        .filter_map(|part| part.split_once('('))
+        .filter_map(|part| part.rsplit_once('('))
         .map(|(_, phrase)| Term {
             query: phrase.to_owned(),
             words: phrase

@@ -2,6 +2,20 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.74 (2026-12-26)
+
+Word endings by language
+
+### Added
+- A search finds a word by its other endings: `policies` finds `policy`. Eighteen languages are known, and a workspace is in English until it says otherwise. The word as it was typed is asked for too. Code is left out, since it is found by its names.
+
+### Changed
+- On the retrieval benchmark the first right result comes higher for plain questions (0.78 to 0.82) and for files with an older version (0.63 to 0.77). For questions with two answers its floor goes from 0.71 to 0.68: one question of fifteen now has it in ninth place.
+
+### Checks
+- Clippy passes on the crates that changed. A test of `repomemo-api` stores made-up files and finds them this way; the retrieval benchmark passes. The storage search tests pass on SQLite and PostgreSQL.
+- **Not run**: a real workspace, and the tests of the crates outside `repomemo-api`, `repomemo-retrieval` and `repomemo-storage`.
+
 ## V0.14.73 (2026-12-26)
 
 Context in embedded passages

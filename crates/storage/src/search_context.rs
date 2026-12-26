@@ -20,7 +20,16 @@ fn context_of(title: &str, path: &str, folders: &str, kind: &str) -> String {
         .join(" ")
 }
 
+/// The language a workspace writes in, among its settings: two letters.
+pub const WORKSPACE_LANGUAGE: &str = "search_language";
+
 impl StorageEngine {
+    /// The languages whose word endings a search in this workspace knows (V0.14.74): the one it chose, English until it does.
+    pub async fn word_languages(&self, workspace_id: &str) -> Result<Vec<String>> {
+        let settings = self.workspace_settings(workspace_id).await.unwrap_or_default();
+        Ok(vec![settings[WORKSPACE_LANGUAGE].as_str().unwrap_or("en").to_owned()])
+    }
+
     /// Writes the context of every passage of these files again, after a file is read, renamed, moved or given another
     /// kind. The keyword index follows by its triggers.
     pub async fn refresh_search_context(&self, artifact_ids: &[String]) -> Result<()> {
