@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.68 (2026-12-26)
+
+Signatures in results
+
+### Changed
+- A code symbol shows how it is declared, with its parameters and return type, and the comment above it, so that two of one name can be told apart. CAIRN names its declaration too.
+
+### Checks
+- Clippy passes on the API and the client's types check. The tests of `repomemo-api` pass.
+- **Not run**: the page in a browser, and the tests of the web client.
+
 ## V0.14.67 (2026-12-26)
 
 Symbols carry their documentation

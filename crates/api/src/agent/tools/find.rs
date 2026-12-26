@@ -174,9 +174,12 @@ impl RepoMemoCore {
         let mut artifact_ids = Vec::new();
         for hit in &found {
             let at = hit.symbol.start_line.map(|line| format!(":{line}")).unwrap_or_default();
+            let written = hit.symbol.signature.as_deref().unwrap_or(&hit.symbol.name);
             lines.push(format!(
                 "- `{}` ({:?}) in {}{at}",
-                hit.symbol.name, hit.symbol.kind, hit.path
+                written.replace('`', "'"),
+                hit.symbol.kind,
+                hit.path
             ));
             if !artifact_ids.contains(&hit.symbol.artifact_id) {
                 artifact_ids.push(hit.symbol.artifact_id.clone());
