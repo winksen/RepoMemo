@@ -20,14 +20,41 @@ fn context_of(title: &str, path: &str, folders: &str, kind: &str) -> String {
         .join(" ")
 }
 
+/// What the settings of a workspace call a language found in its files, before its two letters. One setting for each, so that two
+/// files read at once do not undo each other.
+const FOUND: &str = "files_in_";
+/// The most languages one search asks in.
+const MAX_LANGUAGES: usize = 5;
 /// The language a workspace writes in, among its settings: two letters.
 pub const WORKSPACE_LANGUAGE: &str = "search_language";
 
 impl StorageEngine {
-    /// The languages whose word endings a search in this workspace knows (V0.14.74): the one it chose, English until it does.
+    /// The languages whose word endings a search in this workspace knows (V0.14.74): the one it chose, English until it does, and
+    /// those of its files.
     pub async fn word_languages(&self, workspace_id: &str) -> Result<Vec<String>> {
         let settings = self.workspace_settings(workspace_id).await.unwrap_or_default();
-        Ok(vec![settings[WORKSPACE_LANGUAGE].as_str().unwrap_or("en").to_owned()])
+        let mut languages = vec![settings[WORKSPACE_LANGUAGE].as_str().unwrap_or("en").to_owned()];
+        let keys = settings.as_object().into_iter().flat_map(|settings| settings.keys());
+        for language in keys.filter_map(|key| key.strip_prefix(FOUND)) {
+            if languages.len() < MAX_LANGUAGES && languages[0] != language {
+                languages.push(language.to_owned());
+            }
+        }
+        Ok(languages)
+    }
+
+    /// Remembers that a file of the workspace is written in this language.
+    pub async fn remember_language(&self, workspace_id: &str, language: &str) -> Result<()> {
+        if !self
+            .word_languages(workspace_id)
+            .await?
+            .iter()
+            .any(|known| known == language)
+        {
+            self.set_workspace_setting(workspace_id, &format!("{FOUND}{language}"), Value::Bool(true))
+                .await?;
+        }
+        Ok(())
     }
 
     /// Writes the context of every passage of these files again, after a file is read, renamed, moved or given another

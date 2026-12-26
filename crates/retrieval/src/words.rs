@@ -25,6 +25,35 @@ pub const LANGUAGES: &[(&str, &str, Algorithm)] = &[
     ("tr", "Turkish", Algorithm::Turkish),
 ];
 
+/// The language a text is written in, when that is plain and its word endings are known (V0.14.76).
+pub fn language_of(text: &str) -> Option<&'static str> {
+    use whatlang::Lang;
+    let start: String = text.chars().take(4_000).collect();
+    let found = whatlang::detect(&start).filter(whatlang::Info::is_reliable)?.lang();
+    let code = match found {
+        Lang::Ara => "ar",
+        Lang::Dan => "da",
+        Lang::Nld => "nl",
+        Lang::Eng => "en",
+        Lang::Fin => "fi",
+        Lang::Fra => "fr",
+        Lang::Deu => "de",
+        Lang::Ell => "el",
+        Lang::Hun => "hu",
+        Lang::Ita => "it",
+        Lang::Nob => "no",
+        Lang::Por => "pt",
+        Lang::Ron => "ro",
+        Lang::Rus => "ru",
+        Lang::Spa => "es",
+        Lang::Swe => "sv",
+        Lang::Tam => "ta",
+        Lang::Tur => "tr",
+        _ => return None,
+    };
+    Some(code)
+}
+
 /// The most words kept beside one passage.
 const MAX_BESIDE: usize = 1_500;
 

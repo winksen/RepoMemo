@@ -1943,10 +1943,18 @@ impl RepoMemoCore {
         if summary.artifact_type == ArtifactType::CodeFile {
             return Ok(());
         }
-        let languages = self.storage.word_languages(&summary.workspace_id).await?;
+        // A short text says too little of its language: it has that of the workspace.
+        let start: Vec<&str> = chunks.iter().take(4).map(|chunk| chunk.text.as_str()).collect();
+        let language = match repomemo_retrieval::words::language_of(&start.join("\n")) {
+            Some(found) => {
+                self.storage.remember_language(&summary.workspace_id, found).await?;
+                found.to_owned()
+            }
+            None => self.storage.word_languages(&summary.workspace_id).await?.remove(0),
+        };
         for chunk in chunks {
             let heading = chunk.heading_path.as_deref().unwrap_or_default();
-            let beside = repomemo_retrieval::words::beside(&format!("{heading}\n{}", chunk.text), &languages[0]);
+            let beside = repomemo_retrieval::words::beside(&format!("{heading}\n{}", chunk.text), &language);
             if !beside.is_empty() {
                 let names = chunk.metadata["identifiers"].as_str().unwrap_or_default();
                 chunk.metadata["identifiers"] = json!(format!("{names} {beside}").trim());

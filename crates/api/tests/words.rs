@@ -66,3 +66,17 @@ async fn a_word_is_found_by_its_other_endings() {
     assert_eq!(french.find("décisions").await, ["choix.md"]);
     french.close().await;
 }
+
+#[tokio::test]
+async fn each_file_is_read_in_its_own_language() {
+    let french =
+        "Le comité a pris une décision après de longues discussions avec les équipes du port. Les responsables ont \
+                  demandé que les travaux commencent dès le printemps.";
+    let english =
+        "The committee kept the old policy after a long discussion with the teams of the harbour, and the managers \
+                   asked for the work to begin in the spring.";
+    let shelf = Shelf::new("mixed", None, &[("comite.md", french), ("committee.md", english)]).await;
+    assert_eq!(shelf.find("décisions").await, ["comite.md"]);
+    assert_eq!(shelf.find("policies").await, ["committee.md"]);
+    shelf.close().await;
+}
