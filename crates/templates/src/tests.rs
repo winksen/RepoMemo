@@ -912,7 +912,7 @@ fn the_assistant_keeps_its_usual_buttons_and_suggests_nothing_unless_a_template_
     assert_eq!(parse(&serde_json::to_string(&chosen).unwrap()).unwrap(), chosen);
     assert!(!serde_json::to_string(&general()).unwrap().contains("assistant"));
     assert!(!serde_json::to_string(&general()).unwrap().contains("retrieval"));
-    assert_eq!(CAPABILITIES.len(), 13);
+    assert_eq!(CAPABILITIES.len(), 14);
 }
 
 #[test]
@@ -1140,7 +1140,7 @@ fn an_administrator_may_adjust_the_landing_section_what_is_under_more_and_the_su
     assert_eq!(sections.landing, "review");
     assert_eq!(names(&sections.more), ["map", "documents"]);
     assert!(!names(&sections.primary).contains(&"map") && !names(&sections.primary).contains(&"documents"));
-    assert_eq!(sections.primary.len() + sections.more.len(), 12);
+    assert_eq!(sections.primary.len() + sections.more.len(), WORKSPACE_SECTIONS.len());
     assert_eq!(template.assistant().suggestions, ["Who is on call?"]);
     // Nothing else of the template changes.
     assert_eq!(template.meta, general().meta);
@@ -1166,7 +1166,7 @@ fn adjustments_replace_what_the_template_says_for_that_key_only() {
     // An empty list under More brings every section back.
     let none = operations.with_overrides(&overrides(r#"{ "more": [] }"#).unwrap());
     assert!(none.sections().more.is_empty());
-    assert_eq!(none.sections().primary.len(), 12);
+    assert_eq!(none.sections().primary.len(), WORKSPACE_SECTIONS.len());
 }
 
 #[test]
@@ -1445,11 +1445,11 @@ fn with_health(block: &str) -> String {
 
 #[test]
 fn every_health_check_runs_in_the_usual_order_unless_a_template_chooses() {
-    // The seven checks Health has always had; the check for stale evidence runs only where a template names it.
+    // The eight checks Health has always had; the check for stale evidence runs only where a template names it.
     assert_eq!(general().health_detectors(), DEFAULT_DETECTORS);
     assert_eq!(parse(VALID).unwrap().health_detectors(), DEFAULT_DETECTORS);
     assert!(!DEFAULT_DETECTORS.contains(&"stale_evidence") && HEALTH_DETECTORS.contains(&"stale_evidence"));
-    assert_eq!(&HEALTH_DETECTORS[..7], DEFAULT_DETECTORS.as_slice());
+    assert_eq!(&HEALTH_DETECTORS[..8], DEFAULT_DETECTORS.as_slice());
     assert_eq!(general().stale_after_days(), None);
     let chosen = parse(&with_health(
         r#"{ "detectors": ["outdated_evidence_referenced", "stale_memory_citation"] }"#,
@@ -1461,7 +1461,7 @@ fn every_health_check_runs_in_the_usual_order_unless_a_template_chooses() {
     );
     assert_eq!(parse(&serde_json::to_string(&chosen).unwrap()).unwrap(), chosen);
     assert!(!serde_json::to_string(&general()).unwrap().contains("health"));
-    assert_eq!(HEALTH_DETECTORS.len(), 8);
+    assert_eq!(HEALTH_DETECTORS.len(), 9);
 }
 
 #[test]

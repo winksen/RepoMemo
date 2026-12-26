@@ -9,8 +9,15 @@ CAIRN searches with filters
 ### Added
 - CAIRN and outside agents can narrow a search by day, source, language, review state and decision status, so "what did the accepted decisions of March say" is one search. With a decision status, the days are those the decisions were made on. A source or language that the workspace does not have is answered with the ones it has.
 
+### Fixed
+- A text pasted as `retry-policy.md` is stored under that name; it was stored as `retry-policy_md.md`. Files pasted before keep the name they have.
+- A note asked for with a short text after the colon ("create a note titled Alpha: first") holds that text. The text was dropped, and CAIRN's last answer could take its place.
+- "Thank you so much" is answered as thanks.
+- On PostgreSQL, the excerpt of a passage or a chat no longer loses the short words it starts with.
+- Templates can name the eight icons the client gained: flag, shield, target, map, calendar, scales, handshake and gear.
+
 ### Checks
-- Clippy passes on the crates that changed, and the tests of `repomemo-api` ran with the new ones: nothing fails that did not fail before 0.14.9. Ten of them did, for expectations older than 0.14.
+- Clippy passes on the crates that changed, and the tests of `repomemo-api` ran with the new ones: nothing fails that did not fail before 0.14.9. The ten that did pass now, as do the tests of `repomemo-templates`: the faults they showed are fixed above, and the other expectations were out of date.
 - The storage test ran on SQLite and PostgreSQL 15.
 - **Not run**: the tests of the server and AI crates and of the web client; no model was asked.
 

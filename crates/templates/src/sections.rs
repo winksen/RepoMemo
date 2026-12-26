@@ -57,7 +57,7 @@ pub struct ResolvedSections {
 }
 
 impl ResolvedSections {
-    /// Settles the arrangement. With no block it is the usual twelve in the usual order and nothing under *More*.
+    /// Settles the arrangement. With no block it is every section in the usual order and nothing under *More*.
     pub fn from_block(block: Option<&SectionsBlock>) -> Self {
         let Some(block) = block else {
             return Self {

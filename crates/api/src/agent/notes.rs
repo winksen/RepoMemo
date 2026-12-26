@@ -24,7 +24,7 @@ const NOTE_PHRASES: &[&str] = &[
     "take a note",
 ];
 
-/// The shortest sentence taken as the text of a note, in characters.
+/// The shortest sentence taken as the text of a note when no colon introduces it, in characters.
 const MIN_NOTE_CHARS: usize = 8;
 const NOTE_TITLE_CHARS: usize = 80;
 const NOTE_CHARS: usize = 20_000;
@@ -110,18 +110,15 @@ pub(crate) fn note_request(text: &str, lower: &str) -> Option<NoteRequest> {
         })
         .filter(|title| !title.is_empty());
     let folder = folder_in(head);
-    // Without a colon, the words after the phrase are the text only when nothing names a title or a folder.
+    // Without a colon, the words after the phrase are the text only when nothing names a title or a folder, and they are more than a
+    // stray word. What follows a colon is the text, however short: the last answer must not take its place.
     let text = if body.is_empty() && title.is_none() && folder.is_none() {
-        head.trim()
-            .trim_matches(|c: char| c == ',' || c == '-' || c.is_whitespace())
+        Some(head.trim_matches(|c: char| c == ',' || c == '-' || c.is_whitespace()))
+            .filter(|words| words.chars().count() >= MIN_NOTE_CHARS)
+            .unwrap_or_default()
             .to_owned()
     } else {
         body.to_owned()
-    };
-    let text = if text.chars().count() >= MIN_NOTE_CHARS {
-        text
-    } else {
-        String::new()
     };
     Some(NoteRequest { title, text, folder })
 }
@@ -237,6 +234,10 @@ mod tests {
             (plain.title, plain.text.as_str(), plain.folder),
             (None, "Deploys need approval from two people", None)
         );
+
+        let short = parse("create a note titled Alpha: first").unwrap();
+        assert_eq!((short.title.as_deref(), short.text.as_str()), (Some("Alpha"), "first"));
+        assert_eq!(parse("add a note now").unwrap().text, "");
 
         let last = parse("save that as a note").unwrap();
         assert_eq!((last.title, last.text.as_str(), last.folder), (None, "", None));

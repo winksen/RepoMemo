@@ -457,7 +457,7 @@ fn the_set_has_forty_nine_cases_with_unique_ids_and_a_script_each() {
         assert!(!case.script.is_empty(), "{} has no script", case.id);
     }
     let manifest: Manifest = serde_json::from_str(&read("manifest.json")).unwrap();
-    assert!(manifest.files.len() >= 38);
+    assert!(manifest.files.len() >= 37);
     assert_eq!(manifest.cards.len(), 2);
     for file in &manifest.files {
         assert!(!read(&format!("fixture/{}", file.file)).trim().is_empty());

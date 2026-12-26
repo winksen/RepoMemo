@@ -44,7 +44,7 @@ impl StorageEngine {
             dialect::Backend::Postgres => (
                 format!(
                     "ts_headline('repomemo', {reply}, to_tsquery('repomemo', ?1), \
-                     'StartSel=\"\", StopSel=\"\", MaxWords=28, MinWords=14, MaxFragments=1')"
+                     'StartSel=\"\", StopSel=\"\", MaxWords=28, MinWords=14, MaxFragments=1, ShortWord=0')"
                 ),
                 format!(
                     "assistant_turns turn CROSS JOIN LATERAL (SELECT to_tsvector('repomemo', \
@@ -104,7 +104,8 @@ mod tests {
             storage.append_agent_turn(&chat, "What about errors?", &AgentMessage::default(), &reply).await.unwrap();
             for typed in ["\"backoff\"*", "\"errors\"*"] {
                 let found = storage.search_agent_chats(&user, &workspace, typed, 5).await.unwrap();
-                assert_eq!(found[0].snippet, "We retry with backoff.", "{typed}");
+                // PostgreSQL leaves out the full stop at the end.
+                assert_eq!(found[0].snippet.trim_end_matches('.'), "We retry with backoff", "{typed}");
                 assert!(storage.search_agent_chats(&other, &workspace, typed, 5).await.unwrap().is_empty());
             }
         }

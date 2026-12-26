@@ -123,7 +123,7 @@ async fn the_four_first_templates_are_offered_and_each_creates_its_folders() {
                 .collect()
         };
         let (primary, more) = (list("primary"), list("more"));
-        assert_eq!(primary.len() + more.len(), 12, "{id}");
+        assert_eq!(primary.len() + more.len(), 14, "{id}");
         assert_eq!(&primary[primary.len() - 2..], ["people", "settings"], "{id}");
         assert_eq!(primary[0], "overview", "{id}");
         let landing = match id {

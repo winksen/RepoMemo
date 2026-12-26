@@ -699,7 +699,7 @@ impl StorageEngine {
             ),
             dialect::Backend::Postgres => (
                 "ts_headline('repomemo', chunks.text, to_tsquery('repomemo', ?1), \
-                 'StartSel=<mark>, StopSel=</mark>, MaxWords=24, MinWords=12, MaxFragments=1')",
+                 'StartSel=<mark>, StopSel=</mark>, MaxWords=24, MinWords=12, MaxFragments=1, ShortWord=0')",
                 "CAST(ts_rank('{0.5, 0.5, 0.6, 1.0}', chunks.words, to_tsquery('repomemo', ?1), 1) AS DOUBLE PRECISION)",
                 "chunks",
             ),
@@ -830,7 +830,9 @@ mod tests {
             let (_, workspace, file) = person_workspace_file(storage, "guide.md").await;
             add_passage(storage, &workspace, &file, "Waiting", "The service waits and tries again.").await;
             let found = storage.search_chunks(&asked(&workspace), "\"service\"* AND \"tri\"*").await.unwrap();
-            assert_eq!(found[0].snippet, "The <mark>service</mark> waits and <mark>tries</mark> again.");
+            // PostgreSQL leaves out the full stop at the end.
+            let snippet = found[0].snippet.trim_end_matches('.');
+            assert_eq!(snippet, "The <mark>service</mark> waits and <mark>tries</mark> again");
         }
     }
 

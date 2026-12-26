@@ -2320,7 +2320,7 @@ The retries here are private to another workspace.",
         );
         let only = core.tool_list_decisions(&mut ledger, "superseded", "").await.unwrap();
         assert!(
-            only.for_model.contains("Use SQLite.md") && !only.for_model.contains("Use Postgres.md"),
+            only.for_model.starts_with("1 decision:") && only.for_model.contains("Use SQLite.md"),
             "{}",
             only.for_model
         );

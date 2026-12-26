@@ -1177,14 +1177,17 @@ mod tests {
         let resolver = TemplateResolver::default();
         let general = detail_of(&resolver.catalogue().get(GENERAL_ID).unwrap().clone(), false);
         assert_eq!(general.template.id, GENERAL_ID);
-        assert_eq!(general.sections.primary.len(), 12);
+        assert_eq!(
+            general.sections.primary.len(),
+            repomemo_templates::WORKSPACE_SECTIONS.len()
+        );
         assert_eq!(general.overview.cards.len(), 9);
         for template in resolver.catalogue().list() {
             let detail = detail_of(template, false);
             assert_eq!(detail.template.id, template.id());
             assert_eq!(
                 detail.sections.primary.len() + detail.sections.more.len(),
-                12,
+                repomemo_templates::WORKSPACE_SECTIONS.len(),
                 "{}",
                 template.id()
             );

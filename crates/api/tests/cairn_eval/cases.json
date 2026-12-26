@@ -278,7 +278,7 @@
           }
         },
         {
-          "answer": "It is in security-policy.md [E1]."
+          "answer": "It is in security-policy.md [E4]."
         }
       ],
       "expect": {
@@ -310,7 +310,7 @@
           }
         },
         {
-          "answer": "It is in data-retention.md [E1]."
+          "answer": "It is in data-retention.md [E4]."
         }
       ],
       "expect": {

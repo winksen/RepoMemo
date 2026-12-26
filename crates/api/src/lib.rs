@@ -2023,7 +2023,12 @@ fn chrono_like_now_iso() -> String {
     format!("{secs}T0")
 }
 
+/// The file name of a pasted text. A title that already ends with the extension does not get it twice.
 fn sanitize_filename(title: &str, extension: &str) -> String {
+    let title = match title.rsplit_once('.') {
+        Some((name, ending)) if ending.eq_ignore_ascii_case(extension) => name,
+        _ => title,
+    };
     let slug: String = title
         .chars()
         .map(|c| {
@@ -2131,6 +2136,18 @@ mod tests {
     use super::{evenly_spaced, group_sections, metadata_text, read_archive_entries, recent_readings_of, RepoMemoCore};
     use repomemo_domain::{Citation, CreateMemoryCardRequest};
     use std::time::{SystemTime, UNIX_EPOCH};
+
+    #[test]
+    fn a_pasted_text_named_like_a_file_keeps_its_name() {
+        for (title, name) in [
+            ("retry-policy.md", "retry-policy.md"),
+            ("Retry Policy.MD", "retry-policy.md"),
+            ("Release 1.2", "release-1_2.md"),
+            (".md", "pasted-note.md"),
+        ] {
+            assert_eq!(super::sanitize_filename(title, "md"), name, "{title}");
+        }
+    }
 
     #[test]
     fn a_citation_names_who_last_changed_a_repository_file_from_what_the_sync_recorded() {

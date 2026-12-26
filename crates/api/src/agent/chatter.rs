@@ -341,15 +341,17 @@ pub(crate) fn recognise_chatter(message: &str) -> Option<Chatter> {
             greeting: Some(word),
         });
     }
-    let kind = if listed(HOW_ARE_YOU, &remainder) {
+    // "so" is a filler, and part of "thank you so much".
+    let listed = |table| listed(table, &remainder) || listed(table, rest);
+    let kind = if listed(HOW_ARE_YOU) {
         ChatterKind::HowAreYou
-    } else if listed(IDENTITY, &remainder) {
+    } else if listed(IDENTITY) {
         ChatterKind::Identity
-    } else if listed(CAPABILITIES, &remainder) {
+    } else if listed(CAPABILITIES) {
         ChatterKind::Capabilities
-    } else if listed(THANKS, &remainder) {
+    } else if listed(THANKS) {
         ChatterKind::Thanks
-    } else if listed(FAREWELLS, &remainder) {
+    } else if listed(FAREWELLS) {
         ChatterKind::Farewell
     } else {
         return None;

@@ -6,7 +6,7 @@ use crate::TemplateIssue;
 /// The icons a workspace can take, by the key the server stores. The web
 /// client owns the pictures (`web/workspaceIcons.tsx`); a test compares the
 /// two lists, so a template can only name an icon the client can draw.
-pub const WORKSPACE_ICONS: [&str; 32] = [
+pub const WORKSPACE_ICONS: [&str; 40] = [
     "stack",
     "rocket",
     "code",
@@ -39,6 +39,14 @@ pub const WORKSPACE_ICONS: [&str; 32] = [
     "leaf",
     "palette",
     "compass",
+    "flag",
+    "shield",
+    "target",
+    "map",
+    "calendar",
+    "scales",
+    "handshake",
+    "gear",
 ];
 
 /// What identifies a template and how the picker shows it.
