@@ -2288,6 +2288,16 @@ pub struct SearchRequest {
     pub artifact_ids: Vec<String>,
 }
 
+/// What kept a search from finding anything (V0.14.92): each of these alone, once dropped, gives results.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct SearchObstacles {
+    /// Filters, by the names they are typed with: `type`, `lang`, `from`, `in`, `is`, `after`, `before`, `by`, `label`, `name`,
+    /// `has`, `written-after` and `written-before`.
+    pub filters: Vec<String>,
+    /// Words of the query.
+    pub words: Vec<String>,
+}
+
 /// What to offer when a search finds nothing (V0.11.286).
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct SearchSuggestion {

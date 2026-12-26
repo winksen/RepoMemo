@@ -1413,6 +1413,12 @@ class RepoMemo:
         """
         return self._call("POST", f"/v1/workspaces/{_part(workspace_id)}/memory-cards/search", {}, body, headers)[0]
 
+    def search_obstacles(self, workspace_id, body, *, headers=None):
+        """What kept a search from finding anything: the filters and words that, dropped alone, give results. POST /v1/workspaces/{workspace_id}/search/obstacles
+        body: query, artifact_types?, languages?, source_ids?, limit?, lifecycle_statuses?, folder_id?, modified_after?, modified_before?, author?, document_after?, document_before?, label_id?, name?, has?, exact?
+        """
+        return self._call("POST", f"/v1/workspaces/{_part(workspace_id)}/search/obstacles", {}, body, headers)[0]
+
     def search_symbols(self, workspace_id, *, q=None, headers=None):
         """Where code symbols are defined in the workspace's indexed code: names that contain `q`, exact matches first. GET /v1/workspaces/{workspace_id}/symbols"""
         return self._call("GET", f"/v1/workspaces/{_part(workspace_id)}/symbols", {"q": q}, None, headers)[0]

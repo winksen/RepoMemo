@@ -558,7 +558,7 @@ export function getSharedRetrievalFacets(accessToken: string, workspaceId: strin
   return request<import("../../types").RetrievalFacets>(`/v1/workspaces/${workspaceId}/retrieval-facets`, {}, accessToken);
 }
 
-export function searchSharedWorkspace(accessToken: string, workspaceId: string, input: {
+export interface WorkspaceSearch {
   query: string;
   artifactTypes?: ArtifactType[];
   languages?: string[];
@@ -584,31 +584,42 @@ export function searchSharedWorkspace(accessToken: string, workspaceId: string, 
   /** Correct no word. */
   exact?: boolean;
   signal?: AbortSignal;
-}): Promise<{ results: SearchResult[]; semanticAvailable: boolean | null; timedOut: boolean; searchedFor: string | null }> {
+}
+
+function searchBody(input: WorkspaceSearch) {
+  return JSON.stringify({
+    query: input.query,
+    artifact_types: input.artifactTypes ?? [],
+    languages: input.languages ?? [],
+    source_ids: input.sourceIds ?? [],
+    limit: input.limit ?? 20,
+    lifecycle_statuses: input.lifecycleStatuses ?? [],
+    folder_id: input.folderId || null,
+    modified_after: input.modifiedAfter || null,
+    modified_before: input.modifiedBefore || null,
+    author: input.author?.trim() || null,
+    document_after: input.documentAfter || null,
+    document_before: input.documentBefore || null,
+    label_id: input.labelId || null,
+    name: input.name?.trim() || null,
+    has: input.has || null,
+    exact: input.exact ?? false,
+  });
+}
+
+/** The filters and words that, dropped alone, give a search without results some. */
+export function getSharedSearchObstacles(accessToken: string, workspaceId: string, input: WorkspaceSearch): Promise<{ filters: string[]; words: string[] }> {
+  return request<{ filters: string[]; words: string[] }>(`/v1/workspaces/${workspaceId}/search/obstacles`, { method: "POST", signal: input.signal, body: searchBody(input) }, accessToken);
+}
+
+export function searchSharedWorkspace(accessToken: string, workspaceId: string, input: WorkspaceSearch): Promise<{ results: SearchResult[]; semanticAvailable: boolean | null; timedOut: boolean; searchedFor: string | null }> {
   let semanticAvailable: boolean | null = null;
   let timedOut = false;
   let searchedFor: string | null = null;
   return request<SearchResult[]>(`/v1/workspaces/${workspaceId}/search`, {
     method: "POST",
     signal: input.signal,
-    body: JSON.stringify({
-      query: input.query,
-      artifact_types: input.artifactTypes ?? [],
-      languages: input.languages ?? [],
-      source_ids: input.sourceIds ?? [],
-      limit: input.limit ?? 20,
-      lifecycle_statuses: input.lifecycleStatuses ?? [],
-      folder_id: input.folderId || null,
-      modified_after: input.modifiedAfter || null,
-      modified_before: input.modifiedBefore || null,
-      author: input.author?.trim() || null,
-      document_after: input.documentAfter || null,
-      document_before: input.documentBefore || null,
-      label_id: input.labelId || null,
-      name: input.name?.trim() || null,
-      has: input.has || null,
-      exact: input.exact ?? false,
-    }),
+    body: searchBody(input),
   }, accessToken, (response) => {
     const state = response.headers.get("x-repomemo-semantic-search");
     semanticAvailable = state === "available" ? true : state === "unavailable" ? false : null;

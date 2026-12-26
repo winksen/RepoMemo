@@ -1096,6 +1096,58 @@ impl RepoMemoCore {
         Ok((found.0, found.1, meant))
     }
 
+    /// Which filter or word alone keeps a search from finding anything (V0.14.92).
+    pub async fn search_obstacles(&self, request: SearchRequest) -> Result<repomemo_domain::SearchObstacles> {
+        let request = SearchRequest {
+            limit: Some(1),
+            ..request
+        };
+        type Clear = fn(&mut SearchRequest);
+        let filters: [(&str, Clear); 13] = [
+            ("type", |request| request.artifact_types.clear()),
+            ("lang", |request| request.languages.clear()),
+            ("from", |request| request.source_ids.clear()),
+            ("in", |request| request.folder_id = None),
+            ("is", |request| {
+                let every = ["active", "needs_review", "verified", "outdated", "superseded"];
+                request.lifecycle_statuses = every.map(str::to_owned).to_vec();
+            }),
+            ("after", |request| request.modified_after = None),
+            ("before", |request| request.modified_before = None),
+            ("by", |request| request.author = None),
+            ("label", |request| request.label_id = None),
+            ("name", |request| request.name = None),
+            ("has", |request| request.has = None),
+            ("written-after", |request| request.document_after = None),
+            ("written-before", |request| request.document_before = None),
+        ];
+        let mut obstacles = repomemo_domain::SearchObstacles::default();
+        let as_asked = serde_json::to_value(&request)?;
+        for (name, clear) in filters {
+            let mut without = request.clone();
+            clear(&mut without);
+            if serde_json::to_value(&without)? != as_asked && !self.retrieval.search(without).await?.is_empty() {
+                obstacles.filters.push(name.to_owned());
+            }
+        }
+        let words: Vec<&str> = request.query.split_whitespace().take(12).collect();
+        for at in 0..words.len() {
+            if words.len() < 2 || request.query.contains(['"', '(', '“', '«']) {
+                break;
+            }
+            let mut rest = words.clone();
+            rest.remove(at);
+            let without = SearchRequest {
+                query: rest.join(" "),
+                ..request.clone()
+            };
+            if !self.retrieval.search(without).await?.is_empty() {
+                obstacles.words.push(words[at].to_owned());
+            }
+        }
+        Ok(obstacles)
+    }
+
     async fn search_with_embedding(
         &self,
         request: SearchRequest,

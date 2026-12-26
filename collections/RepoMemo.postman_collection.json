@@ -8405,6 +8405,41 @@
               }
             },
             {
+              "name": "POST /workspaces/{workspace_id}/search/obstacles",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/workspaces/{{workspaceId}}/search/obstacles",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "workspaces",
+                    "{{workspaceId}}",
+                    "search",
+                    "obstacles"
+                  ]
+                },
+                "description": "Authentication: reading.\n\nGuards: require_workspace_read.\n\nBody: SearchWorkspaceRequest. Required fields are filled with placeholders; optional ones are left out.\n\nResponse: SearchObstacles.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"query\": \"search words\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
               "name": "GET /workspaces/{workspace_id}/search/suggestion",
               "request": {
                 "method": "GET",

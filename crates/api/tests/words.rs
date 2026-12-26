@@ -280,3 +280,28 @@ async fn a_word_is_found_by_the_other_names_of_the_glossary() {
     assert_eq!(shelf.find("service level agreement").await.len(), 2);
     shelf.close().await;
 }
+
+#[tokio::test]
+async fn what_removed_every_result_is_named() {
+    let shelf = Shelf::new(
+        "empty",
+        None,
+        &[("a.md", "The crane is red."), ("b.md", "The boat is blue.")],
+    )
+    .await;
+    let obstacles = shelf.core.search_obstacles(SearchRequest {
+        workspace_id: shelf.workspace.clone(),
+        query: "red crane".to_owned(),
+        languages: vec!["Rust".to_owned()],
+        ..Default::default()
+    });
+    let obstacles = obstacles.await.unwrap();
+    assert_eq!((obstacles.filters, obstacles.words.len()), (vec!["lang".to_owned()], 0));
+    let obstacles = shelf.core.search_obstacles(SearchRequest {
+        workspace_id: shelf.workspace.clone(),
+        query: "red crane submarine".to_owned(),
+        ..Default::default()
+    });
+    assert_eq!(obstacles.await.unwrap().words, ["submarine"]);
+    shelf.close().await;
+}

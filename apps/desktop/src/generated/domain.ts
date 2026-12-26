@@ -2024,6 +2024,17 @@ export interface SearchRequest {
   artifact_ids: string[];
 }
 
+/** What kept a search from finding anything (V0.14.92): each of these alone, once dropped, gives results. */
+export interface SearchObstacles {
+  /**
+   * Filters, by the names they are typed with: `type`, `lang`, `from`, `in`, `is`, `after`, `before`, `by`, `label`, `name`,
+   * `has`, `written-after` and `written-before`.
+   */
+  filters: string[];
+  /** Words of the query. */
+  words: string[];
+}
+
 /** What to offer when a search finds nothing (V0.11.286). */
 export interface SearchSuggestion {
   /** The closest file or symbol name to what was typed, when one is close. */

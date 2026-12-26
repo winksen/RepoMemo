@@ -247,14 +247,8 @@ pub(crate) async fn search_all_workspaces(
     Ok((headers, Json(response)))
 }
 
-pub(crate) async fn search_workspace(
-    ReadingSubject(subject): ReadingSubject,
-    State(state): State<AppState>,
-    Path(workspace_id): Path<String>,
-    Json(request): Json<SearchWorkspaceRequest>,
-) -> Result<(HeaderMap, Json<Vec<SearchResult>>), ApiError> {
-    require_workspace_read(&state, &subject, &workspace_id).await?;
-    consume_heavy_quota(&state, &subject)?;
+/// Refuses a search that is too long or that no filter reads.
+fn check_search(request: &SearchWorkspaceRequest) -> Result<(), ApiError> {
     if request.query.chars().count() > SEARCH_MAX_QUERY_CHARS {
         return Err(ApiError::bad_request(
             "Search queries may contain at most 512 characters.",
@@ -273,31 +267,67 @@ pub(crate) async fn search_workspace(
     if !matches!(request.has.as_deref(), None | Some("" | "comments" | "tasks" | "cards")) {
         return Err(ApiError::bad_request("A file may have comments, tasks or cards."));
     }
+    Ok(())
+}
+
+fn as_asked(workspace_id: String, request: SearchWorkspaceRequest) -> SearchRequest {
+    SearchRequest {
+        workspace_id,
+        query: request.query,
+        artifact_types: request.artifact_types,
+        languages: request.languages,
+        source_ids: request.source_ids,
+        limit: request.limit,
+        lifecycle_statuses: request.lifecycle_statuses,
+        folder_id: request.folder_id,
+        modified_after: request.modified_after,
+        modified_before: request.modified_before,
+        author: request.author,
+        document_after: request.document_after,
+        document_before: request.document_before,
+        label_id: request.label_id,
+        name: request.name,
+        has: request.has,
+        ..Default::default()
+    }
+}
+
+/// What kept a search from finding anything: the filters and words that, dropped alone, give results.
+pub(crate) async fn search_obstacles(
+    ReadingSubject(subject): ReadingSubject,
+    State(state): State<AppState>,
+    Path(workspace_id): Path<String>,
+    Json(request): Json<SearchWorkspaceRequest>,
+) -> Result<Json<repomemo_domain::SearchObstacles>, ApiError> {
+    require_workspace_read(&state, &subject, &workspace_id).await?;
+    consume_heavy_quota(&state, &subject)?;
+    check_search(&request)?;
+    let looking = state.core.search_obstacles(as_asked(workspace_id, request));
+    // One that takes too long offers nothing.
+    let found = tokio::time::timeout(SEARCH_BUDGET, looking).await;
+    Ok(Json(
+        found
+            .unwrap_or_else(|_| Ok(Default::default()))
+            .map_err(map_core_error)?,
+    ))
+}
+
+pub(crate) async fn search_workspace(
+    ReadingSubject(subject): ReadingSubject,
+    State(state): State<AppState>,
+    Path(workspace_id): Path<String>,
+    Json(request): Json<SearchWorkspaceRequest>,
+) -> Result<(HeaderMap, Json<Vec<SearchResult>>), ApiError> {
+    require_workspace_read(&state, &subject, &workspace_id).await?;
+    consume_heavy_quota(&state, &subject)?;
+    check_search(&request)?;
+    let exact = request.exact;
     let started = std::time::Instant::now();
     let searched = tokio::time::timeout(
         SEARCH_BUDGET,
-        state.core.search_workspace_as_meant(
-            SearchRequest {
-                workspace_id: workspace_id.clone(),
-                query: request.query,
-                artifact_types: request.artifact_types,
-                languages: request.languages,
-                source_ids: request.source_ids,
-                limit: request.limit,
-                lifecycle_statuses: request.lifecycle_statuses,
-                folder_id: request.folder_id,
-                modified_after: request.modified_after,
-                modified_before: request.modified_before,
-                author: request.author,
-                document_after: request.document_after,
-                document_before: request.document_before,
-                label_id: request.label_id,
-                name: request.name,
-                has: request.has,
-                ..Default::default()
-            },
-            request.exact,
-        ),
+        state
+            .core
+            .search_workspace_as_meant(as_asked(workspace_id.clone(), request), exact),
     )
     .await;
     let (result, semantic_available, meant, timed_out) = match searched {

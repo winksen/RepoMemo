@@ -278,6 +278,7 @@ export type SearchCheck = { id: string; query: string; artifact_id: string; arti
 export type SearchFeedback = { id: string; kind: string; query: string; artifact_id: string | null; artifact_title: string | null; note: string; status: string; asked_by: SharedUser | null; created_at: string; resolution_kind: string | null; resolution_id: string | null; resolution_title: string | null; resolved_by: SharedUser | null; resolved_note: string; resolved_at: string | null; expires_at: string };
 export type SearchLanguageView = { available: Array<string>; language: string };
 export type SearchMemoryCardsRequest = { query: string };
+export type SearchObstacles = { filters: Array<string>; words: Array<string> };
 export type SearchResult = { artifact_id: string; chunk_id: string; status: string | null; title: string; path: string; artifact_type: ArtifactType; language: string | null; snippet: string; start_line: number | null; end_line: number | null; score: number; source_name: string; match_kind: string; commit: string | null; last_author: string | null; last_changed_at: string | null; locator: string | null };
 export type SearchSuggestion = { did_you_mean: string | null };
 export type SearchWorkspaceRequest = { query: string; artifact_types?: Array<ArtifactType>; languages?: Array<string>; source_ids?: Array<string>; limit?: number | null; lifecycle_statuses?: Array<string>; folder_id?: string | null; modified_after?: string | null; modified_before?: string | null; author?: string | null; document_after?: string | null; document_before?: string | null; label_id?: string | null; name?: string | null; has?: string | null; exact?: boolean };
@@ -953,6 +954,8 @@ export interface Operations {
   search_all_workspaces: { input: { body: SearchAllRequest; headers?: Record<string, string> }; answer: CrossSearchResponse };
   /** Search memory cards. `POST /v1/workspaces/{workspace_id}/memory-cards/search` */
   search_memory_cards: { input: { workspace_id: string; body: SearchMemoryCardsRequest; headers?: Record<string, string> }; answer: Array<MemoryCardSummary> };
+  /** What kept a search from finding anything: the filters and words that, dropped alone, give results. `POST /v1/workspaces/{workspace_id}/search/obstacles` */
+  search_obstacles: { input: { workspace_id: string; body: SearchWorkspaceRequest; headers?: Record<string, string> }; answer: SearchObstacles };
   /** Where code symbols are defined in the workspace's indexed code: names that contain `q`, exact matches first. `GET /v1/workspaces/{workspace_id}/symbols` */
   search_symbols: { input: { workspace_id: string; q?: string; headers?: Record<string, string> }; answer: Array<SymbolSearchResult> };
   /** Search workspace. `POST /v1/workspaces/{workspace_id}/search` */
@@ -1412,6 +1415,7 @@ const ROUTES: { [Name in keyof Operations]: [method: string, path: string, query
   save_own_ai_key: ["PUT", "/v1/profile/ai-keys/{connection_id}", []],
   search_all_workspaces: ["POST", "/v1/search", []],
   search_memory_cards: ["POST", "/v1/workspaces/{workspace_id}/memory-cards/search", []],
+  search_obstacles: ["POST", "/v1/workspaces/{workspace_id}/search/obstacles", []],
   search_symbols: ["GET", "/v1/workspaces/{workspace_id}/symbols", ["q"]],
   search_workspace: ["POST", "/v1/workspaces/{workspace_id}/search", []],
   send_digest_now: ["POST", "/v1/chat-destinations/{id}/digest", []],
