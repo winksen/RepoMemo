@@ -619,7 +619,7 @@ mod tests {
     fn questions_search_for_any_meaningful_word() {
         assert_eq!(
             prepare_question_fts_query("How do uploads fail over 10 MiB?", &[]),
-            Some("\"uploads\"* OR \"fail\"* OR \"over\"* OR \"10\"* OR \"MiB\"*".to_owned())
+            Some("\"uploads\"* OR \"fail\"* OR \"over\"* OR (\"qqn10mb\" OR (\"10\"* AND \"MiB\"*))".to_owned())
         );
         assert_eq!(
             prepare_question_fts_query("Pourquoi les envois échouent ?", &[]),

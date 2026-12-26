@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.14 (search and indexing)
 
-> **Current:** `V0.14.77` (2026-12-26) · **Next:** the first 🔜 row below
+> **Current:** `V0.14.78` (2026-12-26) · **Next:** the first 🔜 row below
 
 > **Theme:** Everything people put in is read, found by the words, meaning and names they use, and judged by a benchmark · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -103,7 +103,7 @@
 | **V0.14.75** | 🧪 2026-12-26 | EE. Passages and languages | ✨ | The language of a workspace | Choose it in the settings of the workspace | A workspace in German finds a word by its other endings |
 | **V0.14.76** | 🧪 2026-12-26 | EE. Passages and languages | 🔧 | Language of each file | Detect a file's language and use its word endings | A mixed French and English workspace searches both well |
 | **V0.14.77** | 🧪 2026-12-26 | EE. Passages and languages | 🔧 | Words of other scripts | Index two-character pieces of Chinese, Japanese and Korean, and fold the letter forms and marks of Arabic and Hebrew | A Japanese phrase is found, and an Arabic word is found with and without its marks |
-| **V0.14.78** | 🔜 | EE. Passages and languages | 🔧 | Numbers and units | Treat `10 MB`, `10MB` and `10 megabytes` alike | Each form finds the others |
+| **V0.14.78** | 🧪 2026-12-26 | EE. Passages and languages | 🔧 | Numbers and units | Treat `10 MB`, `10MB` and `10 megabytes` alike | Each form finds the others |
 | **V0.14.79** | 🔜 | EE. Passages and languages | 🔧 | Dates as people write them | Read dates in text into one form kept beside the passage | `March 2025` finds `2025-03-14` |
 | **V0.14.80** | 🔜 | EE. Passages and languages | 🔧 | Identifiers split and whole | The words inside a name are indexed today; read a name typed in the search the same way, with the exact form first | The identifier group of the benchmark holds |
 | **V0.14.81** | 🔜 | EE. Passages and languages | 🔧 | Lists and tables stay whole | Cut between items, never inside a row | No passage starts in the middle of a row |

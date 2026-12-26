@@ -94,12 +94,21 @@ pub fn beside(text: &str, language: &str) -> String {
             keep(pair);
         }
     }
+    let words: Vec<&str> = pieces(&lower).collect();
+    for at in 0..words.len() {
+        if let Some((_, quantity)) = quantity(&words[at..]) {
+            keep(quantity);
+        }
+    }
     found.join(" ")
 }
 
 /// One thing a query asks for, as the keyword index reads it: a word, or what it may also be written as. Says how many of the
 /// words it took.
 fn asked(words: &[&str], languages: &[String]) -> (usize, String) {
+    if let Some((taken, same)) = quantity(words) {
+        return (taken, format!("(\"{same}\" OR ({}))", all(&words[..taken])));
+    }
     let word = words[0];
     let written = plain(word);
     if written.is_empty() {
@@ -148,6 +157,15 @@ pub fn query_parts(query: &str, languages: &[String], most: usize, skipped: impl
     parts
 }
 
+/// Words that must all be there.
+fn all(words: &[&str]) -> String {
+    let words = words.iter().map(|word| plain(word)).filter(|word| !word.is_empty());
+    words
+        .map(|word| format!("\"{word}\"*"))
+        .collect::<Vec<_>>()
+        .join(" AND ")
+}
+
 /// The pieces of a word with signs in it (`user.service`, `multi-tenant`), joined by a space: the index cuts at those signs too, so
 /// the phrase finds what the glued word never could.
 fn plain(word: &str) -> String {
@@ -184,4 +202,114 @@ fn pairs(word: &str) -> Vec<String> {
         .windows(2)
         .filter(|pair| pair.iter().all(|letter| is_unspaced(*letter)));
     pairs.map(|pair| pair.iter().collect()).collect()
+}
+
+/// Units, with every way they are written.
+const UNITS: &[&[&str]] = &[
+    &["b", "byte", "bytes", "octet", "octets"],
+    &["kb", "kib", "ko", "kilobyte", "kilobytes", "kilooctet", "kilooctets"],
+    &[
+        "mb",
+        "mib",
+        "mo",
+        "megabyte",
+        "megabytes",
+        "mégaoctet",
+        "mégaoctets",
+        "megaoctets",
+    ],
+    &["gb", "gib", "go", "gigabyte", "gigabytes", "gigaoctet", "gigaoctets"],
+    &["tb", "tib", "to", "terabyte", "terabytes", "téraoctet", "téraoctets"],
+    &["ms", "millisecond", "milliseconds", "milliseconde", "millisecondes"],
+    &["s", "sec", "secs", "second", "seconds", "seconde", "secondes"],
+    &["min", "mins", "minute", "minutes"],
+    &["h", "hr", "hrs", "hour", "hours", "heure", "heures"],
+    &["d", "day", "days", "jour", "jours"],
+    &[
+        "mm",
+        "millimeter",
+        "millimeters",
+        "millimetre",
+        "millimetres",
+        "millimètre",
+        "millimètres",
+    ],
+    &[
+        "cm",
+        "centimeter",
+        "centimeters",
+        "centimetre",
+        "centimetres",
+        "centimètre",
+        "centimètres",
+    ],
+    &["m", "meter", "meters", "metre", "metres", "mètre", "mètres"],
+    &[
+        "km",
+        "kilometer",
+        "kilometers",
+        "kilometre",
+        "kilometres",
+        "kilomètre",
+        "kilomètres",
+    ],
+    &["g", "gram", "grams", "gramme", "grammes"],
+    &[
+        "kg",
+        "kilo",
+        "kilos",
+        "kilogram",
+        "kilograms",
+        "kilogramme",
+        "kilogrammes",
+    ],
+    &["t", "ton", "tons", "tonne", "tonnes"],
+    &["l", "liter", "liters", "litre", "litres"],
+    &["%", "percent", "pourcent"],
+    &["€", "eur", "euro", "euros"],
+    &["$", "usd", "dollar", "dollars"],
+    &["£", "gbp"],
+];
+
+/// The words of a text with the signs that belong to a quantity.
+fn pieces(text: &str) -> impl Iterator<Item = &str> {
+    let words = text.split(|letter: char| !(letter.is_alphanumeric() || "%€$£.,".contains(letter)));
+    words
+        .map(|word| word.trim_matches(['.', ',']))
+        .filter(|word| !word.is_empty())
+}
+
+/// `10 MB`, `10MB` and `10 megabytes`, all as `qqn10mb`, and how many words that took.
+fn quantity(words: &[&str]) -> Option<(usize, String)> {
+    let first = words[0].to_lowercase();
+    let first = first.trim_matches(['.', ',', '(', ')', ';', ':']);
+    let (sign, first) = match first.strip_prefix(['€', '$', '£']) {
+        Some(rest) => (&first[..first.len() - rest.len()], rest),
+        None => ("", first),
+    };
+    let end = first
+        .find(|letter: char| !(letter.is_ascii_digit() || letter == '.' || letter == ','))
+        .unwrap_or(first.len());
+    let (number, glued) = first.split_at(end);
+    if !number.starts_with(|letter: char| letter.is_ascii_digit()) {
+        return None;
+    }
+    let next = words.get(1).map(|word| word.to_lowercase()).unwrap_or_default();
+    let next = next.trim_matches(['.', ',', '(', ')', ';', ':', '?']);
+    let (taken, unit) = match (sign, glued) {
+        ("", "") => (2, next),
+        ("", glued) => (1, glued),
+        (sign, _) => (1, sign),
+    };
+    let unit = UNITS.iter().find(|names| names.contains(&unit))?;
+    let name = unit
+        .iter()
+        .find(|name| name.is_ascii() && name.chars().all(char::is_alphabetic))?;
+    // `1,500` and `1500` are one number, and so are `1.5` and `1,5`.
+    let number = match number.rsplit_once([',', '.']) {
+        Some((whole, end)) if end.len() == 3 => format!("{whole}{end}").replace([',', '.'], ""),
+        Some((whole, end)) => format!("{}x{end}", whole.replace([',', '.'], "")),
+        None => number.to_owned(),
+    };
+    Some((taken, format!("qqn{number}{name}")))
 }

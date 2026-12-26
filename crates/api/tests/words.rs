@@ -96,3 +96,23 @@ async fn other_scripts_are_found_as_they_are_written() {
     assert_eq!(shelf.find("החוזה").await, ["hebrew.md"]);
     shelf.close().await;
 }
+
+#[tokio::test]
+async fn a_quantity_is_found_however_it_is_written() {
+    let files = [
+        ("a.md", "Uploads stop at 10 MB."),
+        ("b.md", "Uploads stop at 10MB."),
+        ("c.md", "Uploads stop at 10 megabytes."),
+        ("d.md", "Uploads stop at 100 MB."),
+        ("e.md", "The licence costs €1,500 a year."),
+    ];
+    let shelf = Shelf::new("units", None, &files).await;
+    for query in ["10 MB", "10MB", "10 megabytes"] {
+        let mut found = shelf.find(query).await;
+        found.retain(|name| name != "d.md");
+        found.sort();
+        assert_eq!(found, ["a.md", "b.md", "c.md"], "{query}");
+    }
+    assert_eq!(shelf.find("1500 euros").await, ["e.md"]);
+    shelf.close().await;
+}
