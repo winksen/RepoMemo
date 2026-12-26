@@ -64,7 +64,7 @@ fn excel() -> Vec<u8> {
     archive(&[
         (
             "xl/workbook.xml",
-            "<workbook><sheets><sheet name=\"Q3 &amp; Q4\" sheetId=\"1\" r:id=\"rId1\"/><sheet name=\"Rates\" sheetId=\"2\" state=\"hidden\" r:id=\"rId2\"/></sheets></workbook>",
+            "<workbook><sheets><sheet name=\"Q3 &amp; Q4\" sheetId=\"1\" r:id=\"rId1\"/><sheet name=\"Rates\" sheetId=\"2\" state=\"hidden\" r:id=\"rId2\"/></sheets><definedNames><definedName name=\"_xlnm.Print_Area\" localSheetId=\"0\">Rates!$A$1</definedName><definedName name=\"TotalRevenue\">'Q3 &amp; Q4'!$D$2</definedName><definedName name=\"Regions\">'Q3 &amp; Q4'!$A$2:$A$5</definedName><definedName name=\"VatRate\">0.2</definedName></definedNames></workbook>",
         ),
         (
             "xl/_rels/workbook.xml.rels",

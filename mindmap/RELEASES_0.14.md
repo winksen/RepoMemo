@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.14 (search and indexing)
 
-> **Current:** `V0.14.31` (2026-12-26) · **Next:** the first 🔜 row below
+> **Current:** `V0.14.32` (2026-12-26) · **Next:** the first 🔜 row below
 
 > **Theme:** Everything people put in is read, found by the words, meaning and names they use, and judged by a benchmark · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -57,7 +57,7 @@
 | **V0.14.29** | 🧪 2026-12-26 | EC. Documents read better | 🔧 | Word comments and tracked changes | Read comments apart and index the text as accepted | A deleted sentence is not found; a comment is, labelled |
 | **V0.14.30** | 🧪 2026-12-26 | EC. Documents read better | 🔧 | Word tables and footnotes | Keep table headers with rows and footnotes with their mark | Both are in the right passage |
 | **V0.14.31** | 🧪 2026-12-26 | EC. Documents read better | 🔧 | Slides with notes and order | Read titles, body and table cells in visual order; notes are read today | A result names the slide's title |
-| **V0.14.32** | 🔜 | EC. Documents read better | 🔧 | Excel formulas and named ranges | Index names and, on request, formulas beside values | `TotalRevenue` finds its cell |
+| **V0.14.32** | 🧪 2026-12-26 | EC. Documents read better | 🔧 | Excel formulas and named ranges | Index names and, on request, formulas beside values | `TotalRevenue` finds its cell |
 | **V0.14.33** | 🔜 | EC. Documents read better | 🔧 | Excel dates and numbers as shown | Read cells with their number format | A date is found as people read it |
 | **V0.14.34** | 🔜 | EC. Documents read better | 🔧 | Hidden sheets and rows labelled | Say when text comes from a hidden sheet or row | Nobody is surprised by a hit they cannot see |
 | **V0.14.35** | 🔜 | EC. Documents read better | 🔧 | Mail threads | Join messages of one thread by their identifiers and trim quoted replies | A thread shows once with its messages in order |

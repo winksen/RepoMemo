@@ -5,3 +5,9 @@ Region: TRUE; Sum: #DIV/0!
 
 Sheet: Rates
 1.08
+
+Sheet: Named ranges
+Name | Place | Value
+Name: TotalRevenue; Place: Q3 & Q4!D2; Value: 1250.5
+Name: Regions; Place: Q3 & Q4!A2:A5
+Name: VatRate; Value: 0.2

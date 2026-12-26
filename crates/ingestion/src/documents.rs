@@ -182,7 +182,11 @@ fn read_document_text(path: &Path, bytes: &[u8]) -> Result<Option<DocumentRead>>
             reading.sheets = Some(sheets.len() as i64);
             let filled = |sheet: &ParsedSheet| sheet.rows.iter().filter(|row| holds_something(row)).count() as i64;
             reading.rows = Some(sheets.iter().map(filled).sum());
-            let text = sheets_to_text(&sheets);
+            let mut text = sheets_to_text(&sheets);
+            if let Some(names) = named_ranges(bytes, &sheets) {
+                text.push_str("\n\n");
+                text.push_str(&sheets_to_text(&[names]));
+            }
             tables = sheet_tables(sheets, left_out);
             text
         }
@@ -577,6 +581,71 @@ fn read_xlsx(bytes: &[u8], left_out: &mut Vec<String>) -> Result<Vec<ParsedSheet
         bail!("The workbook has no readable sheets.");
     }
     Ok(sheets)
+}
+
+/// The names a workbook gives to its cells, as one more sheet of the text (V0.14.32): each with its place, and with its value when it
+/// is one cell or no cell at all. The names Excel makes for itself, such as print areas, are left out.
+/// shortcut: an old .xls file gives no names; calamine lists them if somebody misses them.
+fn named_ranges(bytes: &[u8], sheets: &[ParsedSheet]) -> Option<ParsedSheet> {
+    let xml = read_zip_member(bytes, "xl/workbook.xml").ok()?;
+    let mut reader = xml_reader(&xml);
+    let mut buffer = Vec::new();
+    let mut names: Vec<(String, String)> = Vec::new();
+    let mut in_name = false;
+    loop {
+        match reader.read_event_into(&mut buffer) {
+            Ok(Event::Start(event)) if local(event.name().as_ref()) == "definedName" => {
+                let name = attribute(&event, "name").unwrap_or_default();
+                in_name = !name.starts_with("_xl") && attribute(&event, "hidden").as_deref() != Some("1");
+                if in_name {
+                    names.push((name, String::new()));
+                }
+            }
+            Ok(Event::Text(text)) if in_name => {
+                names
+                    .iter_mut()
+                    .last()
+                    .into_iter()
+                    .for_each(|name| name.1.push_str(&text.xml10_content()));
+            }
+            Ok(Event::GeneralRef(reference)) if in_name => {
+                names
+                    .iter_mut()
+                    .last()
+                    .into_iter()
+                    .for_each(|name| push_reference(&mut name.1, &reference));
+            }
+            Ok(Event::End(event)) if local(event.name().as_ref()) == "definedName" => in_name = false,
+            Ok(Event::Eof) | Err(_) => break,
+            _ => {}
+        }
+        buffer.clear();
+    }
+    if names.is_empty() {
+        return None;
+    }
+    let mut rows = vec![vec!["Name".to_owned(), "Place".to_owned(), "Value".to_owned()]];
+    rows.extend(names.into_iter().take(MAX_SHEET_ROWS).map(|(name, refers)| {
+        let Some((sheet, cells)) = refers.rsplit_once('!') else {
+            return vec![name, String::new(), refers];
+        };
+        let sheet = sheet.trim_matches('\'').replace("\'\'", "\'");
+        let cells = cells.replace('$', "");
+        let row = cells
+            .trim_start_matches(|letter: char| letter.is_ascii_alphabetic())
+            .parse::<usize>()
+            .ok();
+        let value = sheets
+            .iter()
+            .find(|found| found.name == sheet)
+            .zip(row.zip(column_index(&cells)))
+            .and_then(|(found, (row, column))| found.rows.get(row.checked_sub(1)?)?.get(column));
+        vec![name, format!("{sheet}!{cells}"), value.cloned().unwrap_or_default()]
+    }));
+    Some(ParsedSheet {
+        name: "Named ranges".to_owned(),
+        rows,
+    })
 }
 
 fn workbook_sheets(xml: &[u8]) -> Result<Vec<(String, String)>> {
