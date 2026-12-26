@@ -24,6 +24,7 @@ const SHEET_HEADER_CHARS: usize = 600;
 /// Version of the chunking and symbol logic. Bump it whenever a change would
 /// produce different chunks, so stored indexes are refreshed in the background.
 /// Chunks whose text is unchanged keep their identity when re-indexed.
+mod languages;
 mod links;
 pub use links::{extract_links, DocumentLink};
 
@@ -329,7 +330,7 @@ fn tree_sitter_language(summary: &ArtifactSummary) -> Option<Language> {
         Some("C#") => tree_sitter_c_sharp::LANGUAGE.into(),
         // The PHP grammar that also reads the HTML around `<?php … ?>` tags.
         Some("PHP") => tree_sitter_php::LANGUAGE_PHP.into(),
-        _ => return None,
+        language => return languages::grammar(language?),
     })
 }
 
@@ -349,25 +350,22 @@ fn symbols_from_tree(tree: &Tree, summary: &ArtifactSummary, text: &str) -> Vec<
 }
 
 fn collect_symbols(node: Node<'_>, summary: &ArtifactSummary, text: &str, output: &mut Vec<Symbol>) {
-    for (kind, name_node) in symbol_descriptors(node, summary.language.as_deref()) {
-        if let Ok(name) = name_node.utf8_text(text.as_bytes()) {
-            let name = name.trim();
-            if !name.is_empty() {
-                let start_line = node.start_position().row as i64 + 1;
-                let end_line = node.end_position().row as i64 + 1;
-                output.push(Symbol {
-                    id: String::new(),
-                    artifact_id: summary.id.clone(),
-                    workspace_id: summary.workspace_id.clone(),
-                    kind,
-                    name: name.to_owned(),
-                    signature: symbol_signature(node, text),
-                    start_line: Some(start_line),
-                    end_line: Some(end_line),
-                    metadata: json!({ "language": summary.language, "source_path": summary.path }),
-                });
-            }
-        }
+    let language = summary.language.as_deref();
+    let named = symbol_descriptors(node, language).into_iter();
+    let named = named.filter_map(|(kind, name)| Some((kind, name.utf8_text(text.as_bytes()).ok()?.trim().to_owned())));
+    let named = named.chain(languages::declaration(node, language.unwrap_or_default(), text));
+    for (kind, name) in named.filter(|(_, name)| !name.is_empty()) {
+        output.push(Symbol {
+            id: String::new(),
+            artifact_id: summary.id.clone(),
+            workspace_id: summary.workspace_id.clone(),
+            kind,
+            name,
+            signature: symbol_signature(node, text),
+            start_line: Some(node.start_position().row as i64 + 1),
+            end_line: Some(node.end_position().row as i64 + 1),
+            metadata: json!({ "language": summary.language, "source_path": summary.path }),
+        });
     }
 
     let mut cursor = node.walk();
@@ -487,10 +485,19 @@ fn has_ancestor_kind(mut node: Node<'_>, kind: &str) -> bool {
     false
 }
 
+/// What is between the braces of a declaration, whether its grammar names it or not.
+fn body_of(node: Node<'_>) -> Option<Node<'_>> {
+    node.child_by_field_name("body").or_else(|| {
+        let mut cursor = node.walk();
+        let children = node.named_children(&mut cursor).collect::<Vec<_>>();
+        let is_body = |child: &Node<'_>| child.kind().ends_with("body") || child.kind().ends_with("block");
+        children.into_iter().rev().find(is_body)
+    })
+}
+
 fn symbol_signature(node: Node<'_>, text: &str) -> Option<String> {
     let bytes = text.as_bytes();
-    let end = node
-        .child_by_field_name("body")
+    let end = body_of(node)
         .map(|body| body.start_byte())
         .unwrap_or_else(|| node.end_byte())
         .min(node.start_byte().saturating_add(400));
@@ -848,7 +855,8 @@ fn chunk_code_by_structure(summary: &ArtifactSummary, text: &str, tree: &Tree) -
     }
 
     let mut units = Vec::new();
-    collect_code_units(tree.root_node(), text, &[], 0, &mut units);
+    let language = summary.language.as_deref().unwrap_or_default();
+    collect_code_units(tree.root_node(), (language, text), &[], 0, &mut units);
     if units.is_empty() {
         return None;
     }
@@ -877,18 +885,39 @@ fn chunk_code_by_structure(summary: &ArtifactSummary, text: &str, tree: &Tree) -
     (!chunks.is_empty()).then_some(chunks)
 }
 
-fn collect_code_units(container: Node<'_>, text: &str, context: &[String], depth: usize, out: &mut Vec<CodeUnit>) {
+/// `source` is the language and the text.
+fn collect_code_units(
+    container: Node<'_>,
+    source: (&str, &str),
+    context: &[String],
+    depth: usize,
+    out: &mut Vec<CodeUnit>,
+) {
     let mut cursor = container.walk();
     for child in container.named_children(&mut cursor) {
+        // The guard of a header is around all it declares, and so is the body of a Terraform or PowerShell file.
+        let around_all = depth == 0 && matches!(child.kind(), "body" | "statement_list");
+        if around_all || child.kind().starts_with("preproc_if") {
+            collect_code_units(child, source, context, depth, out);
+            continue;
+        }
         let target = declaration_target(child);
-        let label = unit_label(target, text);
+        let label = unit_label(target, source.1);
+        // The first word of a command names nothing.
+        let label = label.filter(|_| !matches!(target.kind(), "command" | "preproc_def"));
+        // Some grammars put a declaration in a node of its own.
+        let named = [Some(target), target.named_child(0)].into_iter().flatten();
+        let named = named
+            .filter_map(|node| languages::declaration(node, source.0, source.1))
+            .next();
+        let label = named.map_or(label, |(_, name)| Some(name));
         let start_row = child.start_position().row;
         let end_row = child.end_position().row;
         let leads_next = child.kind().contains("comment") || child.kind() == "attribute_item";
         let size = child.end_byte().saturating_sub(child.start_byte());
 
         if size > CODE_SPLIT_CHARS && depth < CODE_MAX_NESTING {
-            if let Some(body) = target.child_by_field_name("body") {
+            if let Some(body) = body_of(target) {
                 let first_member_row = body
                     .named_child(0)
                     .map(|member| member.start_position().row)
@@ -911,7 +940,7 @@ fn collect_code_units(container: Node<'_>, text: &str, context: &[String], depth
                     });
                     let mut inner_context = context.to_vec();
                     inner_context.push(label.clone().unwrap_or_else(|| target.kind().to_owned()));
-                    collect_code_units(body, text, &inner_context, depth + 1, out);
+                    collect_code_units(body, source, &inner_context, depth + 1, out);
                     if out.len() > header_index + 1 {
                         // Closing braces belong to the last member.
                         if let Some(last) = out.last_mut() {
@@ -940,6 +969,9 @@ fn collect_code_units(container: Node<'_>, text: &str, context: &[String], depth
 fn declaration_target(node: Node<'_>) -> Node<'_> {
     match node.kind() {
         "export_statement" => node.child_by_field_name("declaration").unwrap_or(node),
+        "template_declaration" => node
+            .named_child(node.named_child_count().saturating_sub(1))
+            .unwrap_or(node),
         "decorated_definition" => node.child_by_field_name("definition").unwrap_or(node),
         // Go: `type Store struct {…}` is a declaration holding one `type_spec`.
         "type_declaration" => {
