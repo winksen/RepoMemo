@@ -153,7 +153,7 @@ pub(crate) fn loop_tools(can_write: bool, offer_decisions: bool, playbooks: bool
                 "type": "object",
                 "properties": {
                     "file": { "type": "string" },
-                    "part": { "type": "string", "description": format!("Only this place of the file: {PART_FORMS}. Rows count from the header, which is row 1, without the empty ones") },
+                    "part": { "type": "string", "description": format!("Only this place of the file: {PART_FORMS}. Rows count from the header, which is row 1, without the empty ones. The outline names the sections of a long file with where each starts") },
                     "from_chunk": { "type": "integer", "description": "Where to start, from 0" },
                     "from_char": { "type": "integer", "description": "Where to go on inside a chunk longer than a page, as the last page said" },
                     "chunks": { "type": "integer", "description": format!("At most {READ_FILE_CHUNKS_MAX}") }

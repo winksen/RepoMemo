@@ -5,7 +5,7 @@
 
 use crate::agent::run::{arg_list, arg_number, arg_text};
 use crate::agent::tools::find::CLOSEST_SHOWN;
-use crate::agent::tools::part::{choose_part, parse_part, Part, PART_FORMS};
+use crate::agent::tools::part::{choose_part, outline, parse_part, Part, PART_FORMS};
 use crate::agent::*;
 use crate::provenance::{kind_label, whole_passage, without_blank_ends, Origin};
 
@@ -745,6 +745,25 @@ impl RepoMemoCore {
                 "{} has no indexed text yet. It may still be indexing, or hold only an image.",
                 summary.path
             )));
+        }
+        if named.eq_ignore_ascii_case("outline") {
+            let (mut sections, rest) = outline(&all, from_chunk, TOOL_OUTPUT_CHARS - 400);
+            sections.insert(
+                0,
+                format!("{} ({}) — outline of {} chunks", summary.title, summary.path, all.len()),
+            );
+            if let Some(at) = rest {
+                sections.push(format!(
+                    "(More: call read_file again with the same part and from_chunk={at}.)"
+                ));
+            }
+            let text = sections.join("\n");
+            return Ok(ToolOutput::text(
+                match untrusted_label(&summary.artifact_type, &summary.path) {
+                    Some(label) => quote_untrusted(label, &text),
+                    None => text,
+                },
+            ));
         }
         // A named place is read as if it were the whole file.
         if !named.is_empty() {
@@ -2005,6 +2024,16 @@ The retries here are private to another workspace.",
             core.tool_read_file(&mut ledger, &around).await.unwrap().handles.len(),
             3
         );
+        note(
+            &core,
+            &workspace.id,
+            "guide.md",
+            "# Guide\n\nStart.\n\n## Install\n\nRun it.\n",
+        )
+        .await;
+        let outline = json!({ "file": "guide.md", "part": "outline" });
+        let read = core.tool_read_file(&mut ledger, &outline).await.unwrap().for_model;
+        assert!(read.contains("Install (lines 5-7, from_chunk=1)"), "{read}");
         for (part, said) in [("the end", "is not a part of a file"), ("page 2", "has no pages")] {
             let wrong = json!({ "file": "log.md", "part": part });
             let read = core.tool_read_file(&mut ledger, &wrong).await.unwrap().for_model;

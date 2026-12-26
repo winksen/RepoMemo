@@ -1,10 +1,11 @@
 //! A named place of a file (V0.14.12): lines, pages, slides, the rows of a sheet, or the text around a passage.
 
+use crate::agent::shorten;
 use repomemo_domain::Chunk;
 
 /// What a model is told when it names a place in another way.
 pub(in crate::agent) const PART_FORMS: &str =
-    "\"lines 120-180\", \"page 4\", \"slides 2-3\", \"sheet Budget\", \"sheet Budget rows 10-40\" or \"around E5\"";
+    "\"lines 120-180\", \"page 4\", \"slides 2-3\", \"sheet Budget\", \"sheet Budget rows 10-40\" \"around E5\" or \"outline\"";
 
 #[derive(Debug, PartialEq)]
 pub(in crate::agent) enum Part {
@@ -100,6 +101,39 @@ fn with_lines(chunks: Vec<Chunk>, first: i64, last: i64, top: usize) -> Vec<Chun
         out.push(chunk);
     }
     out
+}
+
+/// The sections of a file from a passage on (V0.14.13): each heading, page, slide, sheet or symbol with its lines and the chunk it
+/// starts at, up to `room` characters; then where the rest starts.
+pub(in crate::agent) fn outline(chunks: &[Chunk], from_chunk: usize, mut room: usize) -> (Vec<String>, Option<usize>) {
+    let mut lines = Vec::new();
+    let mut at = from_chunk;
+    while at < chunks.len() {
+        let first = &chunks[at];
+        let same = |chunk: &&Chunk| chunk.heading_path == first.heading_path;
+        let count = chunks[at..].iter().take_while(same).count();
+        let heading = first.heading_path.as_deref().unwrap_or_default();
+        // A page number says nothing about the page, so its first words do.
+        let name = if heading.is_empty() || numbered(first, "Page").is_some() {
+            format!("{heading} “{}”", shorten(&first.text, 60))
+        } else {
+            shorten(heading, 160)
+        };
+        let last = &chunks[at + count - 1];
+        let place = match (first.start_line, last.end_line) {
+            (Some(start), Some(end)) => format!("lines {start}-{end}, "),
+            _ => String::new(),
+        };
+        let line = format!("- {} ({place}from_chunk={at})", name.trim_start());
+        let size = line.chars().count() + 1;
+        if size > room {
+            return (lines, Some(at));
+        }
+        room -= size;
+        lines.push(line);
+        at += count;
+    }
+    (lines, None)
 }
 
 /// The passages of the named place, cut to it, or what the file has instead. `around` is the passage a handle stands for.
@@ -239,6 +273,27 @@ mod tests {
         // A passage that holds a line cut in two is given whole.
         let cut = [passage(0, "", (1, 1), "long\nline")];
         assert_eq!(texts("line 1", &cut).unwrap(), ["long\nline"]);
+    }
+
+    #[test]
+    fn an_outline_names_each_section_once_and_goes_on_where_it_stopped() {
+        let file = [
+            passage(0, "Guide", (1, 3), "# Guide"),
+            passage(1, "Guide > Install", (4, 30), "a"),
+            passage(2, "Guide > Install", (31, 40), "b"),
+            passage(3, "Page 7", (41, 60), "Termination of\nthe contract"),
+        ];
+        let (all, rest) = outline(&file, 0, 1_000);
+        assert_eq!(
+            (all.join("\n"), rest),
+            (
+                "- Guide (lines 1-3, from_chunk=0)\n- Guide > Install (lines 4-40, from_chunk=1)\n- Page 7 “Termination of the contract” (lines 41-60, from_chunk=3)".to_owned(),
+                None
+            )
+        );
+        let (some, rest) = outline(&file, 0, 90);
+        assert_eq!((some.len(), rest), (2, Some(3)));
+        assert_eq!(outline(&file, 3, 90).0.len(), 1);
     }
 
     #[test]
