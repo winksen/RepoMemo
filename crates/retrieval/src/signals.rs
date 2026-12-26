@@ -12,6 +12,10 @@ const LOWERED: [(&str, f64); 3] = [("needs_review", 0.95), ("outdated", 0.8), ("
 /// Every word of the query within a sentence's reach, and side by side.
 const NEAR: f64 = 1.05;
 const BESIDE: f64 = 1.1;
+/// The most of the first ten results that come from one folder when others match as well, and how well that is.
+const OF_ONE_FOLDER: usize = 5;
+const AS_WELL: f64 = 0.8;
+const FIRST_PAGE: usize = 10;
 
 /// Puts results in the order of their scores, none above 1.
 fn settle(results: &mut [SearchResult]) {
@@ -84,6 +88,43 @@ pub(crate) fn raise_near(query: &str, texts: &HashMap<String, String>, results: 
         result.score *= factor;
     }
     settle(results);
+}
+
+/// Keeps the best passage of each file, with how many others matched (V0.14.95).
+pub(crate) fn one_per_file(results: Vec<SearchResult>) -> Vec<SearchResult> {
+    let mut files: Vec<SearchResult> = Vec::new();
+    let mut places: HashMap<String, usize> = HashMap::new();
+    for result in results {
+        match places.get(&result.artifact_id) {
+            Some(at) => files[*at].more_in_file += 1,
+            None => {
+                places.insert(result.artifact_id.clone(), files.len());
+                files.push(result);
+            }
+        }
+    }
+    files
+}
+
+/// Lets other folders onto the first page when they match nearly as well as the one that fills it.
+pub(crate) fn several_folders(mut results: Vec<SearchResult>) -> Vec<SearchResult> {
+    let folder = |result: &SearchResult| result.path.rsplit_once('/').map(|(folder, _)| folder.to_owned());
+    let mut page: Vec<SearchResult> = Vec::new();
+    while page.len() < FIRST_PAGE && !results.is_empty() {
+        let next = folder(&results[0]);
+        let taken = page.iter().filter(|result| folder(result) == next).count();
+        let mut at = 0;
+        if next.is_some() && taken >= OF_ONE_FOLDER {
+            let enough = results[0].score * AS_WELL;
+            let other = results
+                .iter()
+                .position(|result| folder(result) != next && result.score >= enough);
+            at = other.unwrap_or(0);
+        }
+        page.push(results.remove(at));
+    }
+    page.extend(results);
+    page
 }
 
 /// What the standing of a file makes of its passages.
@@ -185,5 +226,16 @@ mod tests {
         let mut results = [hit("far", 0.5), hit("near", 0.49)];
         raise_near("retry policies", &texts, &mut results);
         assert_eq!(order(&results), ["near", "far"]);
+    }
+
+    #[test]
+    fn one_file_takes_one_place_and_one_folder_half_a_page() {
+        let files = one_per_file(vec![hit("a", 0.9), hit("a", 0.8), hit("b", 0.7), hit("a", 0.6)]);
+        assert_eq!((order(&files), files[0].more_in_file), (vec!["a", "b"], 2));
+        let mut results: Vec<SearchResult> = (0..9).map(|at| hit(&format!("one/{at}"), 0.9)).collect();
+        results.extend([hit("two/a", 0.85), hit("three/a", 0.2)]);
+        let results = several_folders(results);
+        assert_eq!(results[5].artifact_id, "two/a");
+        assert_eq!(results[10].artifact_id, "three/a");
     }
 }

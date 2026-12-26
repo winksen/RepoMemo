@@ -280,6 +280,7 @@ impl StorageEngine {
                 let row = found.remove(chunk_id)?;
                 Some(SearchResult {
                     locator: None,
+                    more_in_file: 0,
                     artifact_id: row.artifact_id,
                     chunk_id: row.chunk_id,
                     status: None,
@@ -333,6 +334,7 @@ impl StorageEngine {
                 let score = cosine_similarity(query, &vector)?;
                 Some(SearchResult {
                     locator: None,
+                    more_in_file: 0,
                     artifact_id: row.artifact_id,
                     chunk_id: row.chunk_id,
                     status: None,

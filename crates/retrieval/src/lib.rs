@@ -96,7 +96,12 @@ impl RetrievalService {
         }
         let limit = request.limit.unwrap_or(12).clamp(1, 100);
         let deep = SearchRequest {
-            limit: Some((limit * 3).min(100)),
+            // The page shows each file once, so it needs more passages.
+            limit: Some(if mode == KeywordMode::AllTerms {
+                100
+            } else {
+                (limit * 3).min(100)
+            }),
             ..request.clone()
         };
         let keyword = self.keyword_search(deep.clone(), mode).await?;
@@ -126,6 +131,9 @@ impl RetrievalService {
         let ids: Vec<String> = fused.iter().map(|result| result.chunk_id.clone()).collect();
         let texts = self.storage.chunk_texts(&ids).await.unwrap_or_default();
         signals::raise_near(&request.query, &texts, &mut fused);
+        if mode == KeywordMode::AllTerms && request.artifact_ids.is_empty() {
+            fused = signals::several_folders(signals::one_per_file(fused));
+        }
         if mode == KeywordMode::AllTermsThenAny {
             fused = cap_passages_per_file(fused, limit as usize);
         }
@@ -728,6 +736,7 @@ mod tests {
     fn hit(chunk_id: &str) -> SearchResult {
         SearchResult {
             locator: None,
+            more_in_file: 0,
             artifact_id: "a".to_owned(),
             chunk_id: chunk_id.to_owned(),
             status: None,

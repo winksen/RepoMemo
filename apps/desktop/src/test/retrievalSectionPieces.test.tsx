@@ -80,7 +80,7 @@ describe("retrieval on the shared pieces", () => {
     vi.mocked(searchSharedWorkspace).mockResolvedValue({
       semanticAvailable: false,
       timedOut: false, searchedFor: null,
-      results: [{ artifact_id: "a1", chunk_id: "c1", status: "needs_review", title: "Login", path: "auth.md", artifact_type: "markdown_doc", language: null, snippet: "login", start_line: 3, end_line: 3, score: 1, source_name: "Docs", match_kind: "keyword", commit: null, last_author: null, last_changed_at: null, locator: null }],
+      results: [{ artifact_id: "a1", chunk_id: "c1", status: "needs_review", title: "Login", path: "auth.md", artifact_type: "markdown_doc", language: null, snippet: "login", start_line: 3, end_line: 3, score: 1, source_name: "Docs", match_kind: "keyword", commit: null, last_author: null, last_changed_at: null, more_in_file: 0, locator: null }],
     });
     render(<RetrievalSection page={makePage({ section: "retrieval" })} />);
     await waitFor(() => expect(searchSharedWorkspace).toHaveBeenCalled());

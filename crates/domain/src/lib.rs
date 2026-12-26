@@ -2335,6 +2335,9 @@ pub struct SearchResult {
     /// headings above it (V0.11.281).
     #[serde(default)]
     pub locator: Option<String>,
+    /// How many other passages of the file match, when the results show each file once (V0.14.95).
+    #[serde(default)]
+    pub more_in_file: i64,
 }
 
 /// An owner that `CODEOWNERS` names for a file, and the member of the workspace it stands for (V0.3.15). An owner

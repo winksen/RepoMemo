@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.14 (search and indexing)
 
-> **Current:** `V0.14.94` (2026-12-26) · **Next:** the first 🔜 row below
+> **Current:** `V0.14.95` (2026-12-26) · **Next:** the first 🔜 row below
 
 > **Theme:** Everything people put in is read, found by the words, meaning and names they use, and judged by a benchmark · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -120,7 +120,7 @@
 | **V0.14.92** | 🧪 2026-12-26 | EF. A query language people can guess | 🔧 | Nothing found, what now | Say which word or filter removed every result and offer to drop it | One click turns an empty page into results |
 | **V0.14.93** | 🧪 2026-12-26 | EG. Ranking | 🔧 | Ranking signals (was V0.11.220) | Raise passages cited by approved cards or linked often, lower those needing review, put the current version first, and set the weights of title, path and heading by the benchmark | The stale-trap and multi-hop groups gain and no group drops |
 | **V0.14.94** | 🧪 2026-12-26 | EG. Ranking | 🔧 | Words near each other | Raise passages where the words are close | A sentence with both words beats two far apart |
-| **V0.14.95** | 🔜 | EG. Ranking | 🔧 | A first page of several files | Group a file's passages under its best, with the rest one click away (today a file gives up to three), and avoid ten results of one folder when others match as well | Ten passages of one file take one place, and a broad query names several sources |
+| **V0.14.95** | 🧪 2026-12-26 | EG. Ranking | 🔧 | A first page of several files | Group a file's passages under its best, with the rest one click away (today a file gives up to three), and avoid ten results of one folder when others match as well | Ten passages of one file take one place, and a broad query names several sources |
 | **V0.14.96** | 🔜 | EG. Ranking | 🔧 | Copies folded in results | Show one of near-identical files or passages, with a count of the others the person may read | Five copies of a policy show once, the verified one first, and a licence header appears once |
 | **V0.14.97** | 🔜 | EG. Ranking | ✨ | Rerank with a local model | Reorder the top 50 with a small cross-encoder when one is set | The paraphrase group gains within a recorded time budget |
 | **V0.14.98** | 🔜 | EG. Ranking | 🔧 | Ranking profile measured | Run the benchmark with each template's ranking | No template makes a group worse than General |

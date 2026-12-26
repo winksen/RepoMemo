@@ -305,3 +305,24 @@ async fn what_removed_every_result_is_named() {
     assert_eq!(obstacles.await.unwrap().words, ["submarine"]);
     shelf.close().await;
 }
+
+#[tokio::test]
+async fn a_file_takes_one_place_until_its_passages_are_asked_for() {
+    let long = (1..6)
+        .map(|at| format!("# Part {at}\n\nThe crane lifts load {at}.\n\n"))
+        .collect::<String>();
+    let shelf = Shelf::new("grouped", None, &[("long.md", &long), ("short.md", "A crane.")]).await;
+    let mut request = SearchRequest {
+        workspace_id: shelf.workspace.clone(),
+        query: "crane".to_owned(),
+        ..Default::default()
+    };
+    let found = shelf.core.search_workspace(request.clone()).await.unwrap();
+    assert_eq!(found.len(), 2);
+    let long = found.iter().find(|hit| hit.title == "long.md").unwrap();
+    assert!(long.more_in_file > 0);
+    request.artifact_ids = vec![long.artifact_id.clone()];
+    let passages = shelf.core.search_workspace(request).await.unwrap();
+    assert_eq!(passages.len() as i64, long.more_in_file + 1);
+    shelf.close().await;
+}

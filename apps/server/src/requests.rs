@@ -340,6 +340,9 @@ pub(crate) struct SearchWorkspaceRequest {
     /// `comments`, `tasks` or `cards`: only files that have some.
     #[serde(default)]
     pub(crate) has: Option<String>,
+    /// Every passage of this file that matches; without it each file shows its best one.
+    #[serde(default)]
+    pub(crate) artifact_id: Option<String>,
     /// Search for the words as they are typed, without correcting one that occurs nowhere.
     #[serde(default)]
     pub(crate) exact: bool,

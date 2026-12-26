@@ -2067,6 +2067,8 @@ export interface SearchResult {
    * headings above it (V0.11.281).
    */
   locator: string | null;
+  /** How many other passages of the file match, when the results show each file once (V0.14.95). */
+  more_in_file: number;
 }
 
 /**

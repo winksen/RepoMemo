@@ -288,7 +288,7 @@ fn as_asked(workspace_id: String, request: SearchWorkspaceRequest) -> SearchRequ
         label_id: request.label_id,
         name: request.name,
         has: request.has,
-        ..Default::default()
+        artifact_ids: request.artifact_id.into_iter().collect(),
     }
 }
 

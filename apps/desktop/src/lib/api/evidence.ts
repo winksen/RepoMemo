@@ -581,6 +581,8 @@ export interface WorkspaceSearch {
   name?: string | null;
   /** `comments`, `tasks` or `cards`: only files that have some. */
   has?: string | null;
+  /** Every passage of this file that matches. */
+  artifactId?: string;
   /** Correct no word. */
   exact?: boolean;
   signal?: AbortSignal;
@@ -604,6 +606,7 @@ function searchBody(input: WorkspaceSearch) {
     name: input.name?.trim() || null,
     has: input.has || null,
     exact: input.exact ?? false,
+    artifact_id: input.artifactId ?? null,
   });
 }
 
