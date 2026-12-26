@@ -146,6 +146,16 @@ pub(crate) fn loop_tools(can_write: bool, offer_decisions: bool, playbooks: bool
             }),
         ),
         atom(
+            "find_text",
+            "Find exact text",
+            "Find a text exactly as it is written, signs and capitals included, in every file. Use it for an error code, a setting, a number or a quoted phrase, and to count where something is mentioned. For words or a question use search_evidence instead. Returns how many files and places hold it, with the lines and a handle for each.",
+            json!({
+                "type": "object",
+                "properties": { "text": { "type": "string", "description": "The text, on one line, such as E-1042/b" } },
+                "required": ["text"]
+            }),
+        ),
+        atom(
             "read_file",
             "Read file",
             "Read one file's text a few chunks at a time, or one part of it: some lines, a page, a slide, rows of a sheet, or the text around a passage. Use it when you know which file matters, named by title, path or a handle you were given, and need its words. To find a file by what it says use search_evidence; for its review state or owner use file_facts. Returns the chunks in order, each with a handle, and where the next page starts.",

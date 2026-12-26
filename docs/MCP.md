@@ -27,6 +27,7 @@ Each tool except the first takes a `workspace` (its id).
 |---|---|
 | `list_workspaces` | The workspaces the token can read, with ids |
 | `search_evidence` | Passages that match, each with a handle |
+| `find_text` | Every file and line that holds a text exactly as it is written, such as `E-1042/b`, with how many |
 | `read_file` | A file's indexed text, a few passages at a time, or one `part` of it: `lines 120-180`, `page 4`, `slides 2-3`, `sheet Budget rows 10-40`, or `outline` for its headings, pages, sheets or symbols with where each starts. Handles such as `E5` are new in every call, so name lines rather than `around E5` |
 | `list_files` | Files by kind, folder or name |
 | `query_files` | Files filtered, sorted and counted by their properties: name, kind, folder, language, size and modified date, with each file's size and date and the total, or counted and totalled by kind or top folder |

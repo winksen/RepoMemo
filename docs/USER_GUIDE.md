@@ -512,6 +512,8 @@ The chat is a small set of jobs that CAIRN picks from what you write, in three k
 
 **When a setting would help.** If an answer cites no source and CAIRN could have looked further with a setting changed (the model takes no tools, CAIRN is set to Jobs, or your profile prefers Jobs), a line under the answer says which setting and where.
 
+**Ask where something is written.** In Agent mode CAIRN can look for a text exactly as you write it, signs and capitals included: "which files mention `E-1042/b`?", "where is `REPOMEMO_AI_PROXY=` set?". It says how many files and places hold it and shows the lines.
+
 **Ask about the files themselves.** In Agent mode CAIRN can filter, sort and count the workspace's files by their properties: "what is the largest file?", "which PDFs changed since March?", "files over 5 MB", "which folder takes the most space?". It can also total the files by kind or by top folder, largest first. Each file comes with its size and the day it was changed, and CAIRN says how many files match. It reads the index, so it never sees a folder an administrator closed to CAIRN. When a file name matches nothing, with or without AI, CAIRN lists the closest file names, so a misspelled name still finds its file. An outside agent connected over MCP has the same `query_files` tool.
 
 **The note under the message box.** One line stays under the message box: *AI responses can be inaccurate. Check the cited sources.* It applies to every reply that a model wrote, so replies carry no chip of their own and none says how CAIRN matched your request. A reply made without AI is labelled *Answered without AI* with the reason: no model is enabled for the workspace, the workspace keeps AI to some roles, or your AI allowance is used up.

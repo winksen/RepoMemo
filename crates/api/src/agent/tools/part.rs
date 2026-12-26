@@ -68,6 +68,19 @@ fn numbered(chunk: &Chunk, word: &str) -> Option<i64> {
         .ok()
 }
 
+/// The lines of a passage with their numbers in the file, and how many of the first `top` are repeated from above: a sheet's
+/// passages after the first carry its name and header. Nothing when a line was cut in two, since the numbers cannot be told then.
+pub(in crate::agent) fn numbered_lines(chunk: &Chunk, top: usize) -> Option<(usize, Vec<(i64, &str)>)> {
+    let (start, end) = (chunk.start_line?, chunk.end_line?);
+    let lines: Vec<&str> = chunk.text.split('\n').collect();
+    let count = (end - start + 1) as usize;
+    let repeated = if lines.len() == count + top { top } else { 0 };
+    (lines.len() == count + repeated).then(|| {
+        let from = start - repeated as i64;
+        (repeated, (from..).zip(lines).collect())
+    })
+}
+
 /// The passages that touch these lines, each with only those lines. A passage whose lines cannot be told apart (one of them was
 /// cut in two) is given whole. The two top lines of a sheet's passage are kept.
 fn with_lines(chunks: Vec<Chunk>, first: i64, last: i64, top: usize) -> Vec<Chunk> {
@@ -79,19 +92,12 @@ fn with_lines(chunks: Vec<Chunk>, first: i64, last: i64, top: usize) -> Vec<Chun
         if end < first || start > last {
             continue;
         }
-        let lines: Vec<&str> = chunk.text.split('\n').collect();
-        let count = (end - start + 1) as usize;
-        // The passages of a sheet after the first repeat its name and header above their own rows.
-        let repeated = if lines.len() == count + top { top } else { 0 };
-        if lines.len() == count + repeated {
+        if let Some((_, lines)) = numbered_lines(&chunk, top) {
             let kept: Vec<&str> = lines
                 .iter()
                 .enumerate()
-                .filter(|(at, _)| {
-                    let line = start + *at as i64 - repeated as i64;
-                    *at < top || (first..=last).contains(&line)
-                })
-                .map(|(_, line)| *line)
+                .filter(|(at, (line, _))| *at < top || (first..=last).contains(line))
+                .map(|(_, (_, text))| *text)
                 .collect();
             if kept.len() <= top && last > start + top as i64 {
                 continue;

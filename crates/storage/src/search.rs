@@ -357,6 +357,31 @@ impl StorageEngine {
         Ok(rows.into_iter().collect())
     }
 
+    /// The passages that hold a text exactly as it is written, by file and place, at most `limit` (V0.14.14).
+    // shortcut: reads every passage of the workspace, add a trigram index when the figures of V0.14.20 ask for it.
+    pub async fn chunks_holding(&self, workspace_id: &str, text: &str, limit: i64) -> Result<Vec<Chunk>> {
+        let find = match self.db.backend() {
+            dialect::Backend::Sqlite => "instr",
+            dialect::Backend::Postgres => "strpos",
+        };
+        let rows = self
+            .db
+            .read(format!(
+                r#"SELECT chunks.id, chunks.artifact_id, chunks.workspace_id, chunks.chunk_index, chunks.text, chunks.token_count,
+                          chunks.start_line, chunks.end_line, chunks.heading_path, chunks.content_hash, chunks.embedding_status,
+                          chunks.metadata_json
+                   FROM chunks JOIN artifacts ON artifacts.id = chunks.artifact_id
+                   WHERE chunks.workspace_id = ?1 AND {find}(chunks.text, ?2) > 0
+                   ORDER BY artifacts.path, artifacts.id, chunks.chunk_index LIMIT ?3"#
+            ))
+            .bind(workspace_id)
+            .bind(text)
+            .bind(limit)
+            .fetch_all_as::<ChunkRow>()
+            .await?;
+        Ok(rows.into_iter().map(Chunk::from).collect())
+    }
+
     /// Where each of these passages is in its file, for the ones that have a place (V0.11.281).
     pub async fn chunk_locators(&self, chunk_ids: &[String]) -> Result<HashMap<String, String>> {
         if chunk_ids.is_empty() {
@@ -757,6 +782,18 @@ mod tests {
         SearchRequest {
             workspace_id: workspace.to_owned(),
             ..Default::default()
+        }
+    }
+
+    on_both! {
+        async fn a_text_is_found_as_it_is_written(storage) {
+            let (_, workspace, file) = person_workspace_file(storage, "errors.md").await;
+            add_passage(storage, &workspace, &file, "Errors", "100% of E-1042/b, see [A_b]").await;
+            for (text, times) in [("E-1042/b", 1), ("e-1042/b", 0), ("100% of", 1), ("[A_b]", 1), ("A%b", 0)] {
+                let found = storage.chunks_holding(&workspace, text, 9).await.unwrap();
+                assert_eq!(found.len(), times, "{text}");
+            }
+            assert!(storage.chunks_holding("another", "E-1042/b", 9).await.unwrap().is_empty());
         }
     }
 

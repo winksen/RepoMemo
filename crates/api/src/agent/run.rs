@@ -384,7 +384,7 @@ impl RepoMemoCore {
             "search_evidence" => arg_text(arguments, "query"),
             "read_file" | "file_facts" | "related" => arg_text(arguments, "file"),
             "list_files" => arg_text(arguments, "filter"),
-            "query_files" => arg_text(arguments, "text"),
+            "query_files" | "find_text" => arg_text(arguments, "text"),
             "search_chats" => arg_text(arguments, "query"),
             "review_file" => arg_text(arguments, "file"),
             "get_task" | "propose_task_comment" | "propose_task_status" => arg_text(arguments, "key"),
@@ -423,6 +423,7 @@ impl RepoMemoCore {
                 )
                 .await
             }
+            "find_text" => self.tool_find_text(ledger, &arg_text(arguments, "text")).await,
             "query_files" => self.tool_query_files(ledger, arguments).await,
             "file_facts" => self.tool_file_facts(ledger, &arg_text(arguments, "file")).await,
             "related" => self.tool_related(ledger, &arg_text(arguments, "file")).await,
