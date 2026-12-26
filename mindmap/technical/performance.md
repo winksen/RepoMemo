@@ -182,3 +182,38 @@ What it says:
   50,000 passages (V0.1.76, section 3). In proportion, that passes the 100 ms V0.14.102 aims at **from about 50,000 passages**, and takes about two
   seconds at a million. That is worked out, not measured. V0.14.102 does not make keyword search quicker, which needs its own work
   above 100,000 passages.
+
+---
+
+## 7. The index against whole files (V0.14.21)
+
+Every answer of the benchmark is in a passage of its file: reading and cutting the files lose none. These are the ones CAIRN's search leaves
+out of its first ten passages, with the step that lost each, on SQLite on 2026-12-25, by keywords only:
+
+| Group | Question | File that answers | Lost by |
+|---|---|---|---|
+| paraphrase | how long do I have to report that I am ill | employee-handbook.docx | words: the passage holds no word of the question |
+| paraphrase | who pays when the hosting company is down | supplier-contract-northwind.pdf | words: the passage holds no word of the question |
+| paraphrase | suspicious email what should I do | phishing.md | words: the passage holds no word of the question |
+| paraphrase | someone stole our data what now | data-breach-procedure.docx | passage: another passage of the file was given |
+| paraphrase | biggest number of simultaneous users we can serve | load-test-results.md | words: the passage holds no word of the question |
+| question | How often are fire drills held in the offices each year? | procedure-incendie.docx | words: the passage holds no word of the question |
+| multi-hop | database replaced after the November incident | adr-007-database.md | passage: another passage of the file was given |
+| multi-hop | invoice service database and its alert | svc-adour.md | order: the passage comes at place 31 by its words |
+| multi-hop | invoice service database and its alert | runbook-adour.md | order: the passage comes at place 17 by its words |
+| multi-hop | restart the search service at night | runbook-rhone.md | order: the passage comes at place 39 by its words |
+
+- **Words** (5): the passage says it in other words, or in another language. Search by meaning is what can find it; until vectors are recorded the
+  benchmark cannot tell.
+- **Order** (3): the passage is found, too far down. They are questions with two answers; the second file is hidden behind the first one's subject.
+- **Passage** (2): the right file is given, with another of its passages. CAIRN can still reach it, with `read_file`.
+
+To print it again, and to have a model answer every question from the ten passages and then from the whole files (240 requests; it runs
+on your Ollama and has not been done yet):
+
+```powershell
+$env:REPOMEMO_RETRIEVAL_ASK = "<a model you have pulled>"
+cargo test -p repomemo-api --test retrieval_eval whole_files -- --ignored --nocapture
+```
+
+An answer counts as right when it copies the words of the passage. The last lines name the questions on which the two differ.

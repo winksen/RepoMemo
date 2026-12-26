@@ -514,6 +514,132 @@ async fn add_others(loaded: &Loaded, from: usize, to: usize) {
     }
 }
 
+/// The index against whole files (V0.14.21): the answers that CAIRN's search leaves out of its first ten passages, with the step that
+/// lost each. Where `REPOMEMO_RETRIEVAL_ASK` names a model of Ollama (`REPOMEMO_RETRIEVAL_OLLAMA` says where it runs), every question is
+/// also put to it twice, with those passages and then with the whole files that answer it.
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "a report, not a check"]
+async fn the_index_against_whole_files() {
+    let loaded = load().await;
+    let ids: HashMap<&String, &String> = loaded.names.iter().map(|(id, name)| (name, id)).collect();
+    let model = std::env::var("REPOMEMO_RETRIEVAL_ASK").ok();
+    let mut steps: BTreeMap<&str, usize> = BTreeMap::new();
+    println!(
+        "\n{}\n| Group | Question | File that answers | Lost by |\n|---|---|---|---|",
+        database()
+    );
+    let mut asked = Vec::new();
+    for question in questions() {
+        let request = SearchRequest {
+            workspace_id: loaded.workspace_id.clone(),
+            query: question.text.clone(),
+            limit: Some(10),
+            ..Default::default()
+        };
+        let given = passages_found(
+            &loaded,
+            loaded.core.search_workspace_broadening(request.clone()).await.unwrap(),
+        )
+        .await;
+        for (file, words) in &question.answers {
+            let answering = |(name, text): &(String, String)| name == file && answers(words, text);
+            if given.iter().any(answering) {
+                continue;
+            }
+            // Every passage that holds a word of the question, in the workspace and then in the file alone.
+            let query = repomemo_retrieval::prepare_question_fts_query(&question.text).unwrap_or_default();
+            let deep = SearchRequest {
+                limit: Some(100),
+                ..request.clone()
+            };
+            let alone = SearchRequest {
+                artifact_ids: vec![ids[file].clone()],
+                ..deep.clone()
+            };
+            let storage = loaded.core.storage();
+            let place = passages_found(&loaded, storage.search_chunks(&deep, &query).await.unwrap())
+                .await
+                .iter()
+                .position(answering);
+            let matched = passages_found(&loaded, storage.search_chunks(&alone, &query).await.unwrap())
+                .await
+                .iter()
+                .any(answering);
+            let (step, detail) = match place {
+                _ if !matched => ("words", "words: the passage holds no word of the question".to_owned()),
+                _ if given.iter().any(|(name, _)| name == file) => {
+                    ("passage", "passage: another passage of the file was given".to_owned())
+                }
+                Some(place) => (
+                    "order",
+                    format!("order: the passage comes at place {} by its words", place + 1),
+                ),
+                None => ("order", "order: more than 100 passages come before it".to_owned()),
+            };
+            *steps.entry(step).or_default() += 1;
+            println!("| {} | {} | {file} | {detail} |", question.group, question.text);
+        }
+        if let Some(model) = &model {
+            let mut whole = Vec::new();
+            for (file, _) in &question.answers {
+                whole.push((file.clone(), loaded.passages[file].join("\n")));
+            }
+            let mut right = [false; 2];
+            for (right, context) in right.iter_mut().zip([&given, &whole]) {
+                let said = ask(model, &question.text, context).await;
+                *right = question.answers.iter().all(|(_, words)| answers(words, &said));
+            }
+            asked.push((question.text.clone(), right));
+        }
+    }
+    println!("\nLost by step: {steps:?}");
+    if let Some(model) = model {
+        let count = |at: usize| asked.iter().filter(|(_, right)| right[at]).count();
+        println!(
+            "\n{model} answers {} of {} from the index and {} from whole files.",
+            count(0),
+            asked.len(),
+            count(1)
+        );
+        for (question, [index, whole]) in asked.iter().filter(|(_, [index, whole])| index != whole) {
+            println!("  {question}: index {index}, whole file {whole}");
+        }
+    }
+}
+
+/// The file name and the text of each passage found.
+async fn passages_found(loaded: &Loaded, found: Vec<repomemo_domain::SearchResult>) -> Vec<(String, String)> {
+    let ids: Vec<String> = found.iter().map(|hit| hit.chunk_id.clone()).collect();
+    let mut texts = loaded.core.storage().chunk_texts(&ids).await.unwrap();
+    let named = |hit: &repomemo_domain::SearchResult| {
+        (
+            loaded.names[&hit.artifact_id].clone(),
+            texts.remove(&hit.chunk_id).unwrap(),
+        )
+    };
+    found.iter().map(named).collect()
+}
+
+/// What a model of Ollama copies from these texts as the answer.
+async fn ask(model: &str, question: &str, texts: &[(String, String)]) -> String {
+    let address = std::env::var("REPOMEMO_RETRIEVAL_OLLAMA").unwrap_or("http://127.0.0.1:11434".to_owned());
+    let texts: Vec<String> = texts
+        .iter()
+        .map(|(name, text)| format!("File {name}:\n{text}"))
+        .collect();
+    let prompt = format!(
+        "{}\n\nQuestion: {question}\nCopy, word for word, every sentence or row above that answers the question, and nothing else.",
+        texts.join("\n\n")
+    );
+    let body = serde_json::json!({ "model": model, "prompt": prompt, "stream": false, "options": { "temperature": 0, "num_ctx": 32768 } });
+    let answer = reqwest::Client::new()
+        .post(format!("{address}/api/generate"))
+        .json(&body)
+        .send();
+    let answer: serde_json::Value = answer.await.unwrap().json().await.unwrap();
+    answer["response"].as_str().expect("an answer").to_owned()
+}
+
 /// The test questions of a workspace (V0.14.7) are searched as on the page, and keep the place of their file.
 async fn a_workspace_keeps_its_own_questions(loaded: &Loaded) {
     let (storage, workspace_id) = (loaded.core.storage(), &loaded.workspace_id);

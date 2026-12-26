@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.21 (2026-12-26)
+
+The index against whole files
+
+### Added
+- A report names the answers of the retrieval benchmark that CAIRN's search leaves out of its first ten passages, with the step that lost each. By keywords, 10 answers are lost: five are said in other words than the question, three come too far down, and for two another passage of the right file was given. Reading and cutting the files lose none. With a model of Ollama named, the report also compares what it answers from those passages and from whole files. The list is in `mindmap/technical/performance.md`.
+
+### Checks
+- Clippy passes; the report ran on SQLite and PostgreSQL 15, and the benchmark passes.
+- **Not run**: the comparison with a model, which was tried with a stand-in only. The maintainer runs it with Ollama.
+
 ## V0.14.20 (2026-12-26)
 
 The benchmark among many files
