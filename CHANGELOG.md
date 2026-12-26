@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.34 (2026-12-26)
+
+Hidden sheets and rows labelled
+
+### Added
+- Text that comes from a hidden sheet or row of a workbook says so, `Sheet: Rates (hidden sheet)` and `(hidden row)`, in results, in the preview and when CAIRN reads it. CAIRN still finds the sheet by its plain name. Hidden columns are not marked, nor hidden rows in an old `.xls` file.
+
+### Checks
+- Clippy passes on the crates that changed. The tests of `repomemo-api` that read files pass with the new ones, and so does the retrieval benchmark on SQLite.
+- **Not run**: the tests of the ingestion, indexer, server and AI crates and of the web client.
+
 ## V0.14.33 (2026-12-26)
 
 Excel dates and numbers as shown

@@ -177,8 +177,12 @@ pub(in crate::agent) fn choose_part(
                 }
             }
             let wanted = |sheet: &&String| {
-                name.as_ref()
-                    .is_none_or(|name| sheet.to_lowercase() == name.to_lowercase())
+                let plain = sheet.strip_suffix(repomemo_ingestion::HIDDEN_SHEET).unwrap_or(sheet);
+                name.as_ref().is_none_or(|name| {
+                    [plain, sheet]
+                        .iter()
+                        .any(|sheet| sheet.to_lowercase() == name.to_lowercase())
+                })
             };
             let Some(sheet) = sheets.iter().find(wanted) else {
                 return Err(match sheets.is_empty() {
@@ -306,7 +310,12 @@ mod tests {
     fn rows_come_under_the_name_and_header_of_their_sheet() {
         let top = "Sheet: Costs\nItem | Price";
         let sheet = [
-            passage(0, "Notes", (1, 3), "Sheet: Notes\nNote\nhello"),
+            passage(
+                0,
+                "Notes (hidden sheet)",
+                (1, 3),
+                "Sheet: Notes (hidden sheet)\nNote\nhello",
+            ),
             passage(1, "Costs", (5, 8), &format!("{top}\na | 1\nb | 2")),
             passage(2, "Costs", (9, 10), &format!("{top}\nc | 3\nd | 4")),
         ];
@@ -317,10 +326,16 @@ mod tests {
         );
         assert_eq!(texts("sheet Costs rows 5", &sheet).unwrap(), [under("d | 4")]);
         assert_eq!(texts("sheet Costs", &sheet).unwrap().len(), 2);
-        assert_eq!(texts("rows 2", &sheet).unwrap(), ["Sheet: Notes\nNote\nhello"]);
+        assert_eq!(
+            texts("rows 2", &sheet).unwrap(),
+            ["Sheet: Notes (hidden sheet)\nNote\nhello"]
+        );
         assert!(texts("sheet Costs rows 50", &sheet)
             .unwrap_err()
             .contains("last row is 5"));
-        assert!(texts("sheet Sales", &sheet).unwrap_err().contains("Notes, Costs"));
+        assert!(texts("sheet Sales", &sheet)
+            .unwrap_err()
+            .contains("Notes (hidden sheet), Costs"));
+        assert_eq!(texts("sheet notes", &sheet).unwrap().len(), 1);
     }
 }

@@ -24,7 +24,7 @@ pub use budget::{abandoned_readings, set_time_limit as set_document_time_limit};
 pub use decision::{decision_status, read_decision, DECISION_STATUSES};
 pub use documents::{
     document_extensions, document_kind, document_preview, extract_document_text, is_document, note_recognized_pages,
-    read_document, recent_readings_of, started_readings, DocumentKind, DocumentRead,
+    read_document, recent_readings_of, started_readings, DocumentKind, DocumentRead, HIDDEN_SHEET,
 };
 pub use facts::document_facts;
 pub use front_matter::{front_matter_fields, front_matter_list};

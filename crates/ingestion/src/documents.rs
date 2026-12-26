@@ -6,7 +6,7 @@
 //! bounded ZIP reader in the parent module, so a hostile file cannot expand
 //! without limit.
 
-use std::collections::{HashMap, VecDeque};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::io::{Cursor, Read};
 use std::path::Path;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -377,20 +377,36 @@ pub(crate) fn xml_reader(bytes: &[u8]) -> Reader<&[u8]> {
 // Excel
 // ---------------------------------------------------------------------------
 
+#[derive(Default)]
 struct ParsedSheet {
     name: String,
     rows: Vec<Vec<String>>,
     /// The cells whose format shows more than their plain value, by row and column (V0.14.33).
     shown: HashMap<(usize, usize), String>,
+    /// Whether people see the sheet, and the rows of it that they do not (V0.14.34).
+    hidden: bool,
+    hidden_rows: HashSet<usize>,
 }
 
 impl ParsedSheet {
+    /// The name as it is read and shown.
+    fn title(&self) -> String {
+        format!(
+            "{}{}",
+            one_line_cell(&self.name),
+            if self.hidden { HIDDEN_SHEET } else { "" }
+        )
+    }
+
     /// A row as people see it.
     fn shown_row(&self, at: usize) -> Vec<String> {
         let shown = |(column, cell): (usize, &String)| self.shown.get(&(at, column)).unwrap_or(cell).clone();
         self.rows[at].iter().enumerate().map(shown).collect()
     }
 }
+
+/// What follows the name of a sheet that people do not see.
+pub const HIDDEN_SHEET: &str = " (hidden sheet)";
 
 /// The sheets with a header and at least one row, as tables (V0.14.18).
 fn sheet_tables(sheets: Vec<ParsedSheet>, left_out: &mut Vec<String>) -> Vec<SheetTable> {
@@ -524,6 +540,9 @@ fn read_legacy_xls(bytes: &[u8], left_out: &mut Vec<String>) -> Result<Vec<Parse
         calamine::open_workbook_from_rs(Cursor::new(bytes)).context("could not read the legacy Excel workbook")?;
     let mut sheets = Vec::new();
     let worksheets = workbook.worksheets();
+    let unseen = workbook.sheets_metadata().iter();
+    let unseen = unseen.filter(|sheet| sheet.visible != calamine::SheetVisible::Visible);
+    let hidden: HashSet<String> = unseen.map(|sheet| sheet.name.clone()).collect();
     note_cut_workbook(left_out, worksheets.len());
     for (name, range) in worksheets.into_iter().take(MAX_SHEETS) {
         let mut rows = Vec::new();
@@ -546,8 +565,13 @@ fn read_legacy_xls(bytes: &[u8], left_out: &mut Vec<String>) -> Result<Vec<Parse
         }
         note_cut_sheet(left_out, &name, range.height(), range.width(), shortened);
         trim_trailing_empty_rows(&mut rows);
-        let shown = HashMap::new();
-        sheets.push(ParsedSheet { name, rows, shown });
+        let hidden = hidden.contains(&name);
+        sheets.push(ParsedSheet {
+            name,
+            rows,
+            hidden,
+            ..ParsedSheet::default()
+        });
     }
     Ok(sheets)
 }
@@ -567,7 +591,7 @@ fn read_xlsx(bytes: &[u8], left_out: &mut Vec<String>) -> Result<Vec<ParsedSheet
 
     let mut sheets = Vec::new();
     note_cut_workbook(left_out, declared.len());
-    for (name, relationship) in declared.into_iter().take(MAX_SHEETS) {
+    for (name, relationship, hidden) in declared.into_iter().take(MAX_SHEETS) {
         let Some(target) = targets.get(&relationship) else {
             left_out.push(format!("Sheet {name} was not found in the file."));
             continue;
@@ -585,8 +609,13 @@ fn read_xlsx(bytes: &[u8], left_out: &mut Vec<String>) -> Result<Vec<ParsedSheet
         };
         let parsed = parse_sheet_rows(&xml, &shared, &styles)?;
         note_cut_sheet(left_out, &name, parsed.height, parsed.width, parsed.shortened);
-        let (rows, shown) = (parsed.rows, parsed.shown);
-        sheets.push(ParsedSheet { name, rows, shown });
+        sheets.push(ParsedSheet {
+            name,
+            rows: parsed.rows,
+            shown: parsed.shown,
+            hidden,
+            hidden_rows: parsed.hidden_rows,
+        });
     }
     if sheets.is_empty() {
         bail!("The workbook has no readable sheets.");
@@ -656,11 +685,12 @@ fn named_ranges(bytes: &[u8], sheets: &[ParsedSheet]) -> Option<ParsedSheet> {
     Some(ParsedSheet {
         name: "Named ranges".to_owned(),
         rows,
-        shown: HashMap::new(),
+        ..ParsedSheet::default()
     })
 }
 
-fn workbook_sheets(xml: &[u8]) -> Result<Vec<(String, String)>> {
+/// Each sheet's name, its relationship, and whether it is hidden.
+fn workbook_sheets(xml: &[u8]) -> Result<Vec<(String, String, bool)>> {
     let mut reader = xml_reader(xml);
     let mut buffer = Vec::new();
     let mut sheets = Vec::new();
@@ -668,7 +698,8 @@ fn workbook_sheets(xml: &[u8]) -> Result<Vec<(String, String)>> {
         match reader.read_event_into(&mut buffer) {
             Ok(Event::Start(event)) | Ok(Event::Empty(event)) if local(event.name().as_ref()) == "sheet" => {
                 if let (Some(name), Some(id)) = (attribute(&event, "name"), attribute(&event, "id")) {
-                    sheets.push((name, id));
+                    let hidden = attribute(&event, "state").is_some_and(|state| state != "visible");
+                    sheets.push((name, id, hidden));
                 }
             }
             Ok(Event::Eof) => break,
@@ -921,6 +952,7 @@ fn column_index(reference: &str) -> Option<usize> {
 struct SheetRows {
     rows: Vec<Vec<String>>,
     shown: HashMap<(usize, usize), String>,
+    hidden_rows: HashSet<usize>,
     height: usize,
     width: usize,
     shortened: usize,
@@ -931,6 +963,7 @@ fn parse_sheet_rows(xml: &[u8], shared: &[String], styles: &[CellStyle]) -> Resu
     let mut buffer = Vec::new();
     let mut rows: Vec<Vec<String>> = Vec::new();
     let mut shown = HashMap::new();
+    let mut hidden_rows = HashSet::new();
     let (mut height, mut width, mut shortened) = (0, 0, 0);
     let mut row_index = 0_usize;
     let mut next_column = 0_usize;
@@ -952,6 +985,9 @@ fn parse_sheet_rows(xml: &[u8], shared: &[String], styles: &[CellStyle]) -> Resu
                         .map(|number| number.saturating_sub(1))
                         .unwrap_or(rows.len());
                     next_column = 0;
+                    if attribute(&event, "hidden").is_some_and(|hidden| matches!(hidden.as_str(), "1" | "true")) {
+                        hidden_rows.insert(row_index);
+                    }
                 }
                 "c" => {
                     in_cell = true;
@@ -1018,6 +1054,7 @@ fn parse_sheet_rows(xml: &[u8], shared: &[String], styles: &[CellStyle]) -> Resu
     Ok(SheetRows {
         rows,
         shown,
+        hidden_rows,
         height,
         width,
         shortened,
@@ -1109,6 +1146,7 @@ fn sheet_preview(sheet: ParsedSheet) -> SheetPreview {
         rows: (0..sheet.rows.len()).map(|at| sheet.shown_row(at)).collect(),
         ..sheet
     };
+    let name = sheet.title();
     let total_rows = sheet.rows.len();
     let total_columns = sheet.rows.iter().map(Vec::len).max().unwrap_or(0);
     let rows = sheet
@@ -1126,7 +1164,7 @@ fn sheet_preview(sheet: ParsedSheet) -> SheetPreview {
         })
         .collect();
     SheetPreview {
-        name: sheet.name,
+        name,
         rows,
         total_rows,
         total_columns,
@@ -1142,7 +1180,7 @@ const NAMED_COLUMNS: usize = 6;
 fn sheets_to_text(sheets: &[ParsedSheet]) -> String {
     let mut text = String::new();
     for sheet in sheets {
-        text.push_str(&format!("Sheet: {}\n", one_line_cell(&sheet.name)));
+        text.push_str(&format!("Sheet: {}\n", sheet.title()));
         let narrow = sheet.rows.iter().all(|row| row.len() <= NAMED_COLUMNS);
         let mut filled = (0..sheet.rows.len()).filter(|at| holds_something(&sheet.rows[*at]));
         if let Some(header) = filled.next() {
@@ -1151,6 +1189,9 @@ fn sheets_to_text(sheets: &[ParsedSheet]) -> String {
             text.push('\n');
             let names: &[String] = if narrow { &header } else { &[] };
             for row in filled {
+                if sheet.hidden_rows.contains(&row) {
+                    text.push_str("(hidden row) ");
+                }
                 text.push_str(&row_to_text(&sheet.shown_row(row), names));
                 text.push('\n');
                 // The caller cuts the text; four bytes hold the widest character.
