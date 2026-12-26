@@ -8,6 +8,7 @@
 
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::io::{Cursor, Read};
+use std::panic::AssertUnwindSafe;
 use std::path::Path;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
@@ -667,7 +668,13 @@ fn read_xlsx(bytes: &[u8], left_out: &mut Vec<String>) -> Result<Vec<ParsedSheet
                 continue;
             }
         };
-        let parsed = parse_sheet_rows(&xml, &shared, &styles)?;
+        let parsed = match parse_sheet_rows(&xml, &shared, &styles) {
+            Ok(parsed) => parsed,
+            Err(error) => {
+                left_out.push(format!("Sheet {name} was not read: {error:#}."));
+                continue;
+            }
+        };
         note_cut_sheet(left_out, &name, parsed.height, parsed.width, parsed.shortened);
         sheets.push(ParsedSheet {
             name,
@@ -1331,8 +1338,14 @@ fn read_slides(bytes: &[u8], left_out: &mut Vec<String>) -> Result<Vec<SlidePrev
     let mut slides = Vec::new();
     for (at, (file_number, member)) in numbered.into_iter().enumerate() {
         let number = if order.is_empty() { file_number } else { at + 1 };
-        let xml = read_zip_member(bytes, &member)?;
-        let (title, text) = slide_paragraphs(&xml, false)?;
+        let read = read_zip_member(bytes, &member).and_then(|xml| slide_paragraphs(&xml, false));
+        let (title, text) = match read {
+            Ok(slide) => slide,
+            Err(error) => {
+                left_out.push(format!("Slide {number} was not read: {error:#}."));
+                continue;
+            }
+        };
         let linked = read_zip_member(bytes, &format!("ppt/slides/_rels/slide{file_number}.xml.rels"))
             .and_then(|xml| relationship_targets(&xml))
             .map(|targets| targets.into_values().find(|target| target.contains("notesSlides/")));
@@ -1351,6 +1364,9 @@ fn read_slides(bytes: &[u8], left_out: &mut Vec<String>) -> Result<Vec<SlidePrev
             text,
             notes,
         });
+    }
+    if slides.is_empty() {
+        bail!("The presentation has no readable slides.");
     }
     Ok(slides)
 }
@@ -1594,21 +1610,26 @@ fn pages_to_text(pages: &[String]) -> String {
 
 /// A PDF's text and how many pages it has.
 fn pdf_text(bytes: &[u8], left_out: &mut Vec<String>) -> Result<(String, Option<i64>)> {
-    let outcome = std::panic::catch_unwind(|| -> Result<Vec<String>, pdf_extract::OutputError> {
+    let mut failed = Vec::new();
+    let outcome = std::panic::catch_unwind(AssertUnwindSafe(|| -> Result<Vec<String>, pdf_extract::OutputError> {
         let mut document = pdf_extract::Document::load_mem(bytes)?;
         if document.is_encrypted() {
             document.decrypt("")?;
         }
-        let page = |number| crate::pdf_layout::page_lines(&document, number);
-        let mut pages = document
-            .get_pages()
-            .into_keys()
-            .map(page)
-            .collect::<Result<Vec<_>, _>>()?;
+        // A page that cannot be read costs its own text, not the file's (V0.14.40).
+        let mut pages = Vec::new();
+        for number in document.get_pages().into_keys() {
+            let read = AssertUnwindSafe(|| crate::pdf_layout::page_lines(&document, number));
+            let lines = std::panic::catch_unwind(read).ok().and_then(Result::ok);
+            if lines.is_none() {
+                failed.push(number);
+            }
+            pages.push(lines.unwrap_or_default());
+        }
         crate::pdf_layout::drop_repeated(&mut pages);
         crate::pdf_layout::mark_headings(&document, &mut pages);
         Ok(pages.iter().map(|page| crate::pdf_layout::text_of(page)).collect())
-    });
+    }));
     match outcome {
         Ok(Err(pdf_extract::OutputError::PdfError(
             pdf_extract::Error::InvalidPassword | pdf_extract::Error::Decryption(DecryptionError::IncorrectPassword),
@@ -1617,7 +1638,8 @@ fn pdf_text(bytes: &[u8], left_out: &mut Vec<String>) -> Result<(String, Option<
             Ok((String::new(), None))
         }
         Ok(Ok(pages)) => {
-            note_pages_without_text(&pages, left_out);
+            left_out.extend(pages_said(&failed, pages.len(), FAILED));
+            note_pages_without_text(&pages, &failed, left_out);
             Ok((pages_to_text(&pages), Some(pages.len() as i64)))
         }
         Ok(Err(error)) => {
@@ -1637,23 +1659,25 @@ fn pdf_text(bytes: &[u8], left_out: &mut Vec<String>) -> Result<(String, Option<
     }
 }
 
-fn note_pages_without_text(pages: &[String], left_out: &mut Vec<String>) {
+fn note_pages_without_text(pages: &[String], failed: &[u32], left_out: &mut Vec<String>) {
     let empty: Vec<u32> = (1..)
         .zip(pages)
-        .filter(|(_, page)| page.trim().is_empty())
+        .filter(|(number, page)| page.trim().is_empty() && !failed.contains(number))
         .map(|(number, _)| number)
         .collect();
-    left_out.extend(pages_without_text(&empty, pages.len()));
+    left_out.extend(pages_said(&empty, pages.len(), WITHOUT_TEXT));
 }
+
+const FAILED: &str = "pages are damaged and could not be read";
 
 const WITHOUT_TEXT: &str = "pages hold no text that can be read, as in a scan";
 
-/// The sentence that says which pages of a PDF gave no text.
-fn pages_without_text(empty: &[u32], pages: usize) -> Option<String> {
+/// The sentence that says which pages of a PDF gave no text, and why.
+fn pages_said(empty: &[u32], pages: usize, why: &str) -> Option<String> {
     let named: Vec<String> = empty.iter().take(10).map(u32::to_string).collect();
     (!empty.is_empty()).then(|| {
         format!(
-            "{} of {pages} {WITHOUT_TEXT}: {}{}{}.",
+            "{} of {pages} {why}: {}{}{}.",
             empty.len(),
             if empty.len() == 1 { "page " } else { "pages " },
             named.join(", "),
@@ -1666,8 +1690,10 @@ fn pages_without_text(empty: &[u32], pages: usize) -> Option<String> {
 pub fn note_recognized_pages(reading: &mut DocumentReading, still_empty: &[u32], characters: usize) {
     let pages = reading.pages.unwrap_or_default() as usize;
     reading.characters += characters as i64;
-    reading.left_out.retain(|sentence| !sentence.contains(WITHOUT_TEXT));
-    reading.left_out.extend(pages_without_text(still_empty, pages));
+    reading
+        .left_out
+        .retain(|sentence| !sentence.contains(WITHOUT_TEXT) && !sentence.contains(FAILED));
+    reading.left_out.extend(pages_said(still_empty, pages, WITHOUT_TEXT));
 }
 
 fn pdf_page_count(bytes: &[u8]) -> Option<usize> {

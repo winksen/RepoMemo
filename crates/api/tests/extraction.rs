@@ -290,3 +290,38 @@ fn a_reading_says_how_much_was_read_and_what_was_left_out() {
         ["1 of 2 pages hold no text that can be read, as in a scan: page 2."]
     );
 }
+
+#[test]
+fn a_damaged_page_or_slide_costs_only_itself() {
+    let long = |word: &str| format!("{word} is written on this page, with enough words around it to be read as text.");
+    let mut document = pdf_extract::Document::load_mem(&pdf(&[&long("One"), &long("Two"), &long("Three")])).unwrap();
+    let second = document.get_pages()[&2];
+    // The page's fonts are gone, so its letters have no meaning.
+    let resources = pdf_extract::Dictionary::new();
+    document.get_dictionary_mut(second).unwrap().set("Resources", resources);
+    let mut bytes = Vec::new();
+    document.save_to(&mut bytes).unwrap();
+    let read = read_document(Path::new("long.pdf"), &bytes).unwrap().unwrap();
+    assert!(read.text.contains("One is written") && read.text.contains("Three is written"));
+    assert_eq!(
+        read.reading.left_out,
+        ["1 of 3 pages are damaged and could not be read: page 2."]
+    );
+    assert_eq!(read.reading.pages, Some(3));
+
+    let slide = |text: &str| {
+        format!("<p:sld><p:sp><p:txBody><a:p><a:r><a:t>{text}</a:t></a:r></a:p></p:txBody></p:sp></p:sld>")
+    };
+    let bytes = archive(&[
+        ("ppt/slides/slide1.xml", &slide("Budget")),
+        ("ppt/slides/slide2.xml", "<p:sld><p:sp></p:wrong>"),
+        ("ppt/slides/slide3.xml", &slide("Staff")),
+    ]);
+    let read = read_document(Path::new("plan.pptx"), &bytes).unwrap().unwrap();
+    assert!(read.text.contains("Budget") && read.text.contains("Staff"));
+    assert!(
+        read.reading.left_out[0].starts_with("Slide 2 was not read"),
+        "{:?}",
+        read.reading.left_out
+    );
+}

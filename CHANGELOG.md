@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.40 (2026-12-26)
+
+Partial readings kept
+
+### Fixed
+- One damaged page, slide or sheet no longer loses the whole file: the rest of a PDF, a presentation or a workbook is read, and the file's page names what could not be. A damaged page of a PDF is offered to text recognition like a page without text, where the server has it.
+
+### Checks
+- Clippy passes on the crate that changed. The tests of `repomemo-api` that read files pass, with a new one on a PDF with a damaged page and a presentation with a damaged slide.
+- **Not run**: a workbook with a damaged sheet, a real damaged PDF, and the tests of the ingestion.
+
 ## V0.14.39 (2026-12-26)
 
 Password-protected files say so
