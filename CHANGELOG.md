@@ -2,6 +2,22 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.20 (2026-12-26)
+
+The benchmark among many files
+
+### Added
+- The retrieval benchmark can be asked among 10,000, 100,000 and 1,000,000 other passages on both databases, and its figures are in `mindmap/technical/performance.md`. Up to 100,000 passages a keyword search by CAIRN takes 0.1 to 0.3 seconds on average; at a million it takes 1.5 seconds on SQLite and 3.4 on PostgreSQL. Recall falls from 0.80 to 0.59 on SQLite, mostly for reworded questions. The approximate search of V0.14.102 is worked out to be needed from about 50,000 passages.
+
+### Fixed
+- On PostgreSQL, the ranking of V0.14.19 read the words of a search again for every passage it scored, and a search among 10,000 passages took one to two seconds. It takes about a tenth of one.
+
+### Checks
+- Clippy passes on the crates that changed, and the tests of `repomemo-api` ran with the new ones: all pass.
+- The search tests of `repomemo-storage` and the benchmark pass on SQLite and PostgreSQL 15.
+- The times are those of a debug build, with one question in three. No vectors are recorded, so search by meaning was not measured.
+- **Not run**: the tests of the server and AI crates and of the web client; no model was asked.
+
 ## V0.14.19 (2026-12-26)
 
 The same ranking on both databases

@@ -235,6 +235,8 @@ fn answers(words: &str, passage: &str) -> bool {
 }
 
 struct Loaded {
+    /// Where the database is, for `add_others`.
+    address: String,
     core: RepoMemoCore,
     workspace_id: String,
     /// The passages of each file, by its name.
@@ -250,18 +252,24 @@ fn postgres() -> Option<String> {
         .filter(|url| !url.is_empty())
 }
 
+fn data_dir() -> std::path::PathBuf {
+    std::env::temp_dir().join(format!("repomemo-retrieval-eval-{}", std::process::id()))
+}
+
 /// The whole workspace, stored and indexed.
 async fn load() -> Loaded {
-    let data_dir = std::env::temp_dir().join(format!("repomemo-retrieval-eval-{}", std::process::id()));
+    let data_dir = data_dir();
     let _ = std::fs::remove_dir_all(&data_dir);
+    let mut address = format!("sqlite://{}/repomemo.sqlite", data_dir.display());
     let mut config = StorageConfig::new(data_dir);
     if let Some(url) = postgres() {
         // The storage makes the schema; one name for each run, so that two never meet.
         let joiner = if url.contains('?') { '&' } else { '?' };
-        config.database_url = Some(format!(
+        address = format!(
             "{url}{joiner}options=-c%20search_path%3Dretrieval_eval_{}",
             std::process::id()
-        ));
+        );
+        config.database_url = Some(address.clone());
         config.postgres.allow_superuser = true;
     }
     let core = RepoMemoCore::from_storage(StorageEngine::open(config).await.unwrap());
@@ -296,6 +304,7 @@ async fn load() -> Loaded {
         passages.insert(name, texts);
     }
     Loaded {
+        address,
         passages,
         names,
         core,
@@ -382,8 +391,8 @@ async fn search_finds_what_people_ask_for() {
     every_file_has_its_words(&loaded);
     every_question_has_its_answer(&loaded);
     a_workspace_keeps_its_own_questions(&loaded).await;
-    let mut run = measure(&loaded, false, "").await;
-    let best_last = measure(&loaded, true, "").await;
+    let mut run = measure(&loaded, false, "", 1).await;
+    let best_last = measure(&loaded, true, "", 1).await;
     match Vectors::recorded() {
         Some(vectors) => run.extend(by_meaning(&loaded, vectors).await),
         None => println!("\nNo vectors are recorded: search by meaning is not measured. See floors.txt."),
@@ -397,6 +406,112 @@ async fn search_finds_what_people_ask_for() {
     assert!(worse.is_empty(), "search got worse:\n{}", worse.join("\n"));
     // The floors hold something: the same results with the best one last are refused.
     assert!(below_floors(&best_last).len() > 4);
+}
+
+/// The same questions among many other passages (V0.14.20): `REPOMEMO_RETRIEVAL_OTHERS` names the sizes, 10,000 and 100,000
+/// without it. What each found is printed, to be written in `mindmap/technical/performance.md`.
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "a performance run, not a check"]
+async fn search_among_many_files() {
+    let sizes = std::env::var("REPOMEMO_RETRIEVAL_OTHERS").unwrap_or("10000,100000".to_owned());
+    let every = std::env::var("REPOMEMO_RETRIEVAL_EVERY").map_or(1, |every| every.parse().unwrap());
+    let loaded = load().await;
+    let mut there = 0;
+    for size in sizes.split(',').map(|size| size.parse::<usize>().unwrap()) {
+        let started = Instant::now();
+        add_others(&loaded, there, size).await;
+        there = size;
+        println!(
+            "\n{} with {size} other passages, added in {:.0?}",
+            database(),
+            started.elapsed()
+        );
+        print(&measure(&loaded, false, "", every).await);
+        let started = Instant::now();
+        let storage = loaded.core.storage();
+        let found = storage
+            .chunks_holding(&loaded.workspace_id, "Zz-9/not there", 9)
+            .await
+            .unwrap();
+        println!(
+            "An exact text that is nowhere: {} found in {:.0?}",
+            found.len(),
+            started.elapsed()
+        );
+    }
+    // A million passages are a gigabyte.
+    loaded.core.storage().close().await;
+    let _ = std::fs::remove_dir_all(data_dir());
+}
+
+/// Adds passages to the workspace until it has `to` of them, a hundred to a file, straight in the database: made of the words of the
+/// benchmark, each as frequent as it is there, so that they come up in every search and answer no question.
+async fn add_others(loaded: &Loaded, from: usize, to: usize) {
+    use sqlx::{Connection, Executor};
+    let mut files: Vec<_> = loaded.passages.iter().collect();
+    files.sort();
+    let words: Vec<&str> = files
+        .iter()
+        .flat_map(|(_, passages)| passages.iter().flat_map(|passage| passage.split_whitespace()))
+        .collect();
+    let mut seed = 0x2545_f491_4f6c_dd1d_u64 ^ from as u64;
+    let mut some = |count: usize| {
+        let mut said = Vec::with_capacity(count);
+        for _ in 0..count {
+            seed ^= seed << 13;
+            seed ^= seed >> 7;
+            seed ^= seed << 17;
+            said.push(words[(seed % words.len() as u64) as usize]);
+        }
+        said.join(" ")
+    };
+    let id = loaded.names.keys().min().unwrap();
+    let file = "INSERT INTO artifacts (id, workspace_id, source_id, type, title, path, content_hash, mime_type, language, size_bytes, \
+                created_at, updated_at, indexed_at, metadata_json) SELECT $1, workspace_id, source_id, type, $2, $3, content_hash, \
+                mime_type, language, size_bytes, created_at, updated_at, indexed_at, '{}' FROM artifacts WHERE id = $4";
+    let given = match postgres() {
+        Some(_) => "json_array_elements_text($4::json) WITH ORDINALITY AS given (value, place)",
+        None => "(SELECT value, key + 1 AS place FROM json_each($4)) AS given",
+    };
+    let passages = format!(
+        "INSERT INTO chunks (id, artifact_id, workspace_id, chunk_index, text, token_count, heading_path, context, content_hash) \
+         SELECT $1 || '-' || given.place, $1, $2, given.place, given.value, 60, $3, $3, $1 || given.place FROM {given}"
+    );
+    macro_rules! fill {
+        ($kind:ty) => {{
+            let mut database = <$kind>::connect(&loaded.address).await.unwrap();
+            for some_files in (from / 100..to / 100).collect::<Vec<_>>().chunks(100) {
+                let mut together = database.begin().await.unwrap();
+                for number in some_files {
+                    let (other, title) = (format!("other-{number}"), some(3));
+                    let texts: Vec<String> = (0..100).map(|_| some(60)).collect();
+                    let path = format!("others/{number}.md");
+                    sqlx::query(file)
+                        .bind(&other)
+                        .bind(&title)
+                        .bind(&path)
+                        .bind(id)
+                        .execute(&mut *together)
+                        .await
+                        .unwrap();
+                    sqlx::query(sqlx::AssertSqlSafe(passages.clone()))
+                        .bind(&other)
+                        .bind(&loaded.workspace_id)
+                        .bind(&title)
+                        .bind(serde_json::to_string(&texts).unwrap())
+                        .execute(&mut *together)
+                        .await
+                        .unwrap();
+                }
+                together.commit().await.unwrap();
+            }
+            database.execute("ANALYZE").await.unwrap();
+        }};
+    }
+    match postgres() {
+        Some(_) => fill!(sqlx::PgConnection),
+        None => fill!(sqlx::SqliteConnection),
+    }
 }
 
 /// The test questions of a workspace (V0.14.7) are searched as on the page, and keep the place of their file.
@@ -444,9 +559,10 @@ struct Score {
 
 type Run = BTreeMap<(String, String), Score>;
 
-async fn measure(loaded: &Loaded, best_last: bool, with: &str) -> Run {
+/// `every`: 1 for all the questions, 5 for one in five.
+async fn measure(loaded: &Loaded, best_last: bool, with: &str, every: usize) -> Run {
     let mut run = Run::new();
-    for question in questions() {
+    for question in questions().into_iter().step_by(every) {
         for search in SEARCHES {
             let request: SearchRequest = serde_json::from_value(serde_json::json!({
                 "workspace_id": loaded.workspace_id, "query": question.text, "limit": 10,
@@ -471,7 +587,7 @@ async fn measure(loaded: &Loaded, best_last: bool, with: &str) -> Run {
                 .iter()
                 .map(|(file, words)| {
                     found.iter().position(|hit| {
-                        loaded.names[&hit.artifact_id] == *file && answers(words, &texts[&hit.chunk_id])
+                        loaded.names.get(&hit.artifact_id) == Some(file) && answers(words, &texts[&hit.chunk_id])
                     })
                 })
                 .collect();
@@ -622,7 +738,7 @@ async fn by_meaning(loaded: &Loaded, vectors: Vectors) -> Run {
         }
     });
     let embedded = loaded.core.embed_missing_chunks(&loaded.workspace_id).await;
-    let run = measure(loaded, false, " by meaning").await;
+    let run = measure(loaded, false, " by meaning", 1).await;
     answering.abort();
     let kept = vectors.lock().await;
     assert!(kept.1.is_empty(), "record the vectors again: {:?}", kept.1.first());

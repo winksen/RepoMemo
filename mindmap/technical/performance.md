@@ -144,3 +144,41 @@ model is called, so no model is needed.
 | *to record* | | | | | |
 
 Then put the p95 figures and the machine in the table of [DEPLOYMENT.md](../../docs/DEPLOYMENT.md), *By number of people*.
+
+---
+
+## 6. Search among many files (V0.14.20)
+
+The questions of the retrieval benchmark, with other passages around the 150 files that answer them. The other passages are sixty words
+drawn from the benchmark's own, each as frequent as it is there, so common words come up in every one of them; real files are kinder.
+
+```powershell
+$env:REPOMEMO_RETRIEVAL_OTHERS = "10000,100000,1000000"   # the sizes; 10,000 and 100,000 without it
+$env:REPOMEMO_RETRIEVAL_EVERY = "3"                       # one question in three; all of them without it
+cargo test -p repomemo-api --test retrieval_eval search_among -- --ignored --nocapture
+```
+
+A million passages take about 1 GB on SQLite, removed at the end, and 2 GB on PostgreSQL (`REPOMEMO_TEST_DATABASE_URL`).
+
+**2026-12-25, V0.14.20, one question in three (40), a debug build, 14 processors; PostgreSQL 15 in a container, its data in memory.**
+Keywords only: no vectors are recorded. Recall is at 10; the time is the mean of the eight groups, and of the slowest one.
+
+| Other passages | Database | CAIRN: recall | MRR | Time | Slowest group | Search page: recall | Time | Exact text that is nowhere |
+|---|---|---|---|---|---|---|---|---|
+| 10,000 | SQLite | 0.80 | 0.73 | 18 ms | 42 ms | 0.50 | 10 ms | 11 ms |
+| 10,000 | PostgreSQL | 0.82 | 0.75 | 81 ms | 124 ms | 0.53 | 42 ms | 12 ms |
+| 100,000 | SQLite | 0.70 | 0.57 | 82 ms | 201 ms | 0.48 | 34 ms | 0.1 s |
+| 100,000 | PostgreSQL | 0.72 | 0.62 | 285 ms | 487 ms | 0.50 | 152 ms | 0.07 s |
+| 1,000,000 | SQLite | 0.59 | 0.44 | 1.5 s | 5.0 s | 0.43 | 0.5 s | 3 s |
+| 1,000,000 | PostgreSQL | 0.66 | 0.46 | 3.4 s | 10.0 s | 0.48 | 1.8 s | 1 s |
+
+What it says:
+
+- **Up to 100,000 passages** keyword search is quick on both. At a million it is not: a question matches most passages by its common
+  words, and each match is read to be scored.
+- **What is lost with size is wording.** Reworded questions go from 0.40 to 0.20 and then to 0.00 on SQLite (0.20 on PostgreSQL). File
+  names (0.80 or better) and exact words hold. Only search by meaning can bring the others back, and it is not measured here.
+- **When V0.14.102 is needed.** Search by meaning compares the question with every vector, and took 112 ms at the 95th percentile for
+  50,000 passages (V0.1.76, section 3). In proportion, that passes the 100 ms V0.14.102 aims at **from about 50,000 passages**, and takes about two
+  seconds at a million. That is worked out, not measured. V0.14.102 does not make keyword search quicker, which needs its own work
+  above 100,000 passages.

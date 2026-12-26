@@ -23,3 +23,6 @@ reqwest.workspace = true
 flate2.workspace = true
 tracing.workspace = true
 tokio.workspace = true
+
+[dev-dependencies]
+sqlx.workspace = true

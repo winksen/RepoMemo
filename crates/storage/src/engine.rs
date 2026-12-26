@@ -517,12 +517,17 @@ async fn open_postgres(url: &str, limits: &PostgresPool, update: bool) -> Result
     let options: sqlx::postgres::PgConnectOptions = url
         .parse()
         .context("The database address is not a PostgreSQL address")?;
+    // Compiling a search (`jit`) takes longer than running it.
     let pool = |connections, statement_timeout: &'static str| {
         sqlx::postgres::PgPoolOptions::new()
             .max_connections(connections)
             .acquire_timeout(limits.acquire_timeout)
             .idle_timeout((!limits.idle_timeout.is_zero()).then_some(limits.idle_timeout))
-            .connect_with(options.clone().options([("statement_timeout", statement_timeout)]))
+            .connect_with(
+                options
+                    .clone()
+                    .options([("statement_timeout", statement_timeout), ("jit", "off")]),
+            )
     };
     let work = pool((limits.connections / 3).max(2), BACKGROUND_STATEMENT_TIMEOUT)
         .await
