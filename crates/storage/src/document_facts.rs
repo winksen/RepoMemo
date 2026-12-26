@@ -44,6 +44,18 @@ impl StorageEngine {
         Ok(rows.into_iter().collect())
     }
 
+    /// What is kept beside a file.
+    pub async fn artifact_metadata(&self, artifact_id: &str) -> Result<Value> {
+        let query = self
+            .db
+            .read("SELECT metadata_json FROM artifacts WHERE id = ?1")
+            .bind(artifact_id);
+        let metadata: Option<String> = query.scalar_optional().await?;
+        Ok(metadata
+            .and_then(|text| serde_json::from_str(&text).ok())
+            .unwrap_or_default())
+    }
+
     /// Which of these files a program wrote, by what their first passage was marked with when they were read (V0.14.70).
     pub async fn generated_files(&self, artifact_ids: &[String]) -> Result<std::collections::HashSet<String>> {
         if artifact_ids.is_empty() {

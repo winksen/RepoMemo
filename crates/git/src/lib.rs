@@ -30,7 +30,13 @@ pub struct LastChange {
     pub author_name: String,
     /// The author date in strict ISO 8601.
     pub authored_at: String,
+    /// What the commit says (V0.14.72): empty when it touched so many files that it says little of each, and nothing when the
+    /// change was not read from the history.
+    pub message: Option<String>,
 }
+
+/// A commit of more files than this says nothing of one of them: a change of format, an import.
+const MESSAGE_FILES: usize = 50;
 
 /// A file tracked in a commit's tree.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -323,7 +329,7 @@ impl GitRepo {
                 "--no-renames",
                 "--no-color",
                 &format!("--max-count={max_commits}"),
-                "--format=%x1e%H%x1f%an%x1f%aI",
+                "--format=%x1e%H%x1f%an%x1f%aI%x1f%B%x1d",
                 commit,
                 "--",
             ])
@@ -364,7 +370,7 @@ impl GitRepo {
                 "--no-renames",
                 "--no-color",
                 &format!("--max-count={max_commits}"),
-                "--format=%x1e%H%x1f%an%x1f%aI",
+                "--format=%x1e%H%x1f%an%x1f%aI%x1f%B%x1d",
                 &format!("{since}..{commit}"),
                 "--",
             ])
@@ -663,19 +669,26 @@ fn validate_branch_name(branch: &str) -> Result<()> {
 fn parse_last_changes(output: &str) -> std::collections::HashMap<String, LastChange> {
     let mut changes = std::collections::HashMap::new();
     for record in output.split('\u{1e}').filter(|record| !record.trim().is_empty()) {
-        let mut lines = record.lines();
-        let Some(header) = lines.next() else {
-            continue;
-        };
-        let mut parts = header.split('\u{1f}');
+        let (header, files) = record.split_once('\u{1d}').unwrap_or((record, ""));
+        let mut parts = header.splitn(4, '\u{1f}');
         let (Some(sha), Some(author), Some(date)) = (parts.next(), parts.next(), parts.next()) else {
             continue;
         };
-        for path in lines.map(str::trim_end).filter(|line| !line.is_empty()) {
+        let files: Vec<&str> = files
+            .lines()
+            .map(str::trim_end)
+            .filter(|line| !line.is_empty())
+            .collect();
+        let message = parts
+            .next()
+            .filter(|_| files.len() <= MESSAGE_FILES)
+            .unwrap_or_default();
+        for path in files {
             changes.entry(path.to_owned()).or_insert_with(|| LastChange {
                 sha: sha.to_owned(),
                 author_name: author.to_owned(),
                 authored_at: date.to_owned(),
+                message: Some(message.trim().chars().take(4_000).collect()),
             });
         }
     }

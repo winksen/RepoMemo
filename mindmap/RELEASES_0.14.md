@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.14 (search and indexing)
 
-> **Current:** `V0.14.71` (2026-12-26) · **Next:** the first 🔜 row below
+> **Current:** `V0.14.72` (2026-12-26) · **Next:** the first 🔜 row below
 
 > **Theme:** Everything people put in is read, found by the words, meaning and names they use, and judged by a benchmark · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -97,7 +97,7 @@
 | **V0.14.69** | 🧪 2026-12-26 | ED. Code understood | ✨ | Where a symbol is used | List mentions of a symbol across files, grouped by file | A function's page answers who calls it by name |
 | **V0.14.70** | 🧪 2026-12-26 | ED. Code understood | 🔧 | Test, generated and vendored code recognised | Label tests, generated, minified and vendored files by path and content; rank tests after code and leave the others out unless asked. A repository already leaves out lock files, minified and vendored code | `login` lists the implementation first, and an uploaded generated file does not fill a results page |
 | **V0.14.71** | 🧪 2026-12-26 | ED. Code understood | 🔧 | Notebook and script imports linked | Turn imports into links between files | A file's connections show what it uses |
-| **V0.14.72** | 🔜 | ED. Code understood | 🔧 | Commit messages searchable | Index the messages of the commits that last changed each file | A reason written only in a commit is found |
+| **V0.14.72** | 🧪 2026-12-26 | ED. Code understood | 🔧 | Commit messages searchable | Index the messages of the commits that last changed each file | A reason written only in a commit is found |
 | **V0.14.73** | 🔜 | EE. Passages and languages | 🔧 | Representation column (was V0.11.201) | Add `chunks.representation` (text, picture description, image facts, digest, recognised text) and cite only text in one query | Image search and citations behave as before |
 | **V0.14.74** | 🔜 | EE. Passages and languages | 🔧 | Context in embedded passages (was V0.11.221) | Embed a passage with its folder, kind and locator beside the title and heading it has today | The paraphrase group gains |
 | **V0.14.75** | 🔜 | EE. Passages and languages | ✨ | Word endings by language (was V0.11.210) | Let a workspace choose its language and add stemmed words beside the exact ones | `policies` finds `policy` and `décisions` finds `décision` |

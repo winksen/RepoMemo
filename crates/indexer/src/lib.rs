@@ -29,7 +29,7 @@ mod links;
 mod outline;
 pub use links::{extract_links, import_links, DocumentLink};
 
-pub const INDEXER_VERSION: i64 = 17;
+pub const INDEXER_VERSION: i64 = 18;
 
 #[derive(Debug, Clone)]
 pub struct IndexArtifactOutput {
@@ -353,6 +353,19 @@ fn is_generated(summary: &ArtifactSummary, text: &str) -> bool {
     says_so
         || (start.contains("generated") && start.contains("do not edit"))
         || text.len() > 5_000.max(500 * text.lines().count())
+}
+
+/// Adds what the commit that last changed a file says, as a passage of its own (V0.14.72).
+pub fn add_commit_message(summary: &ArtifactSummary, output: &mut IndexArtifactOutput, message: &str) {
+    let lines = message.lines().map(|text| Line {
+        number: 0,
+        text: text.to_owned(),
+    });
+    let next = output.chunks.last().map_or(0, |chunk| chunk.chunk_index + 1);
+    if let Some(mut chunk) = build_chunk(summary, next, lines.collect(), Some("Last commit".to_owned())) {
+        (chunk.start_line, chunk.end_line) = (None, None);
+        output.chunks.push(chunk);
+    }
 }
 
 /// The scripts of a component, with spaces in place of the rest so that everything keeps its position (V0.14.64).

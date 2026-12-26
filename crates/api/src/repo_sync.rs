@@ -503,7 +503,9 @@ impl RepoMemoCore {
         metadata: &RepoSourceMetadata,
         commit: &str,
     ) -> Result<HashMap<String, LastChange>> {
-        if let Some(previous) = metadata.last_synced_commit.as_ref() {
+        // An indexer that reads more of the history needs all of it once.
+        let same_indexer = metadata.last_synced_indexer_version == Some(INDEXER_VERSION);
+        if let Some(previous) = metadata.last_synced_commit.as_ref().filter(|_| same_indexer) {
             if let Some(delta) = repo
                 .last_changes_since(&previous.sha, commit, LAST_CHANGE_COMMITS)
                 .await
@@ -521,6 +523,7 @@ impl RepoMemoCore {
                                 sha: file.last_change_commit?,
                                 author_name: file.last_author?,
                                 authored_at: file.last_changed_at?,
+                                message: None,
                             },
                         ))
                     })
@@ -770,6 +773,7 @@ impl RepoMemoCore {
                     author_name: change.author_name.clone(),
                     authored_at: change.authored_at.clone(),
                     commit_sha: change.sha.clone(),
+                    message: change.message.clone(),
                 })
             })
             .collect::<Vec<_>>();
@@ -998,6 +1002,7 @@ impl RepoMemoCore {
             metadata["last_author"] = json!(last.author_name);
             metadata["last_changed_at"] = json!(last.authored_at);
             metadata["last_change_commit"] = json!(last.sha);
+            metadata["last_change_message"] = json!(last.message);
         }
         self.storage
             .store_blob(&content_hash, bytes, kind.mime_type.as_deref())
@@ -1248,6 +1253,53 @@ mod tests {
             .all(|file| file.last_change_commit.as_deref() == Some(squashed.commit_sha.as_str())));
 
         drop(core);
+        let _ = std::fs::remove_dir_all(data_dir);
+        let _ = std::fs::remove_dir_all(repo_dir);
+    }
+
+    /// V0.14.72: what a commit says finds the files it was the last to change.
+    #[tokio::test]
+    async fn a_file_is_found_by_what_its_last_commit_says() {
+        let repo_dir = unique_dir("repo-messages-repo");
+        let data_dir = unique_dir("repo-messages-data");
+        std::fs::create_dir_all(&repo_dir).unwrap();
+        git(&repo_dir, &["init", "--quiet", "--initial-branch=main"]);
+        write(&repo_dir, "a.md", "first words\n");
+        write(&repo_dir, "b.md", "other words\n");
+        git(&repo_dir, &["add", "."]);
+        git(
+            &repo_dir,
+            &["commit", "--quiet", "-m", "Rotate the keys\n\nThe vault leaked."],
+        );
+        let core = RepoMemoCore::boot(data_dir.clone()).await.unwrap();
+        let workspace = core.create_workspace("Messages".to_owned()).await.unwrap();
+        let path = repo_dir.to_string_lossy();
+        let source = core.connect_local_repo(&workspace.id, &path, None, RepoSettings::default());
+        let source = source.await.unwrap();
+        let find = |query: &str| {
+            let request = repomemo_domain::SearchRequest {
+                workspace_id: workspace.id.clone(),
+                query: query.to_owned(),
+                ..Default::default()
+            };
+            let found = core.search_workspace(request);
+            async move {
+                // The repository itself says its commits too.
+                let paths = found.await.unwrap().into_iter().map(|hit| hit.path);
+                paths.filter(|path| path.ends_with(".md")).collect::<Vec<_>>()
+            }
+        };
+        sync(&core, &source.id).await;
+        let mut found = find("vault leaked").await;
+        found.sort();
+        assert_eq!(found, ["a.md", "b.md"]);
+
+        write(&repo_dir, "a.md", "first words changed\n");
+        git(&repo_dir, &["commit", "--quiet", "-am", "Postpone the ledger"]);
+        sync(&core, &source.id).await;
+        assert_eq!(find("postpone ledger").await, ["a.md"]);
+        assert_eq!(find("vault leaked").await, ["b.md"]);
+        core.storage().close().await;
         let _ = std::fs::remove_dir_all(data_dir);
         let _ = std::fs::remove_dir_all(repo_dir);
     }

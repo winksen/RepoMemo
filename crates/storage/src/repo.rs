@@ -31,6 +31,8 @@ pub struct RepoLastChange {
     pub author_name: String,
     pub authored_at: String,
     pub commit_sha: String,
+    /// What the commit says, when the history was read for it (V0.14.72).
+    pub message: Option<String>,
 }
 
 /// The stored state of one repository file after a sync wrote it.
@@ -516,6 +518,7 @@ impl StorageEngine {
             ("last_author", "?1"),
             ("last_changed_at", "?2"),
             ("last_change_commit", "?3"),
+            ("last_change_message", "?6"),
         ]
         .into_iter()
         .fold("metadata_json".to_owned(), |object, (key, value)| {
@@ -535,10 +538,10 @@ impl StorageEngine {
                 .bind(&change.path)
                 .execute()
                 .await?;
-            if updated == 0 {
+            if updated == 0 && change.message.is_none() {
                 continue;
             }
-            changed += 1;
+            changed += updated.min(1) as usize;
             tx.query(format!(
                 r#"UPDATE artifacts SET metadata_json = {metadata}
                    WHERE id = (SELECT artifact_id FROM repo_files WHERE source_id = ?4 AND path = ?5)"#
@@ -548,6 +551,7 @@ impl StorageEngine {
             .bind(serde_json::to_string(&change.commit_sha)?)
             .bind(source_id)
             .bind(&change.path)
+            .bind(serde_json::to_string(&change.message)?)
             .execute()
             .await?;
         }
@@ -941,6 +945,7 @@ mod tests {
                 author_name: "Ada \"A\" L".to_owned(),
                 authored_at: "2026-12-01".to_owned(),
                 commit_sha: "c1".to_owned(),
+                message: Some("Say \"hello\"".to_owned()),
             };
             assert_eq!(storage.set_repo_file_last_changes(&source, std::slice::from_ref(&change)).await.unwrap(), 1);
             assert_eq!(storage.set_repo_file_last_changes(&source, &[change]).await.unwrap(), 0);
@@ -950,6 +955,7 @@ mod tests {
             assert_eq!(storage.artifact_code_owners(&main).await.unwrap(), ["@ada", "@grace"]);
             let metadata = storage.get_artifact(&main).await.unwrap().metadata;
             assert_eq!(metadata["last_author"], "Ada \"A\" L");
+            assert_eq!(metadata["last_change_message"], "Say \"hello\"");
             assert_eq!(metadata["from"], "c1");
             assert_eq!(storage.clear_repo_file_code_owners(&source).await.unwrap(), 1);
             assert!(storage.artifact_code_owners(&main).await.unwrap().is_empty());

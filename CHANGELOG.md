@@ -2,6 +2,20 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.72 (2026-12-26)
+
+Commit messages searchable
+
+### Added
+- A file of a repository is found by the message of the commit that last changed it, kept as a passage of its own under **Last commit**. A commit that touched more than 50 files is left out, since it says little of each.
+
+### Changed
+- Files are indexed again for the code symbols and links of V0.14.59 to V0.14.72, and each repository reads its history once more at its next sync.
+
+### Checks
+- A test of `repomemo-api` finds a file by words that only its commit holds, after a first sync and after a second one. The storage tests pass on SQLite and PostgreSQL, and Clippy passes.
+- **Not run**: a large repository, and the tests of the git crate and the indexer.
+
 ## V0.14.71 (2026-12-26)
 
 Notebook and script imports linked

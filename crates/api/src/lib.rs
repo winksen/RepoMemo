@@ -1883,10 +1883,14 @@ impl RepoMemoCore {
             }
         }
         if output.reading.is_some() {
-            facts.get_or_insert_default().reading = output.reading;
+            facts.get_or_insert_default().reading = output.reading.take();
             self.storage
                 .replace_artifact_tables(&summary.id, &output.tables)
                 .await?;
+        }
+        let metadata = self.storage.artifact_metadata(&summary.id).await?;
+        if let Some(message) = metadata_text(&metadata, "last_change_message") {
+            repomemo_indexer::add_commit_message(summary, &mut output, &message);
         }
         // The code of a notebook is in its passages.
         let notebook = summary.path.to_ascii_lowercase().ends_with(".ipynb");
