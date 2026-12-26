@@ -694,7 +694,7 @@ async fn a_page_of_files_is_read_in_sql_with_the_total() {
                                size_bytes, created_at, updated_at, indexed_at, metadata_json)
         SELECT 'bulk-' || n.i, a.workspace_id, a.source_id, a.type, 'Bulk ' || n.i, 'bulk/' || n.i || '.md',
                a.content_hash, a.mime_type, a.language, a.size_bytes, a.created_at,
-               printf('2020-%02d-%02dT00:00:00+00:00', n.i % 12 + 1, n.i % 28 + 1), NULL, '{}'
+               '2020-' || (n.i % 3 + 10) || '-' || (n.i % 19 + 10) || 'T00:00:00+00:00', NULL, '{}'
         FROM n, artifacts a WHERE a.id = ?1
         "#,
         )
@@ -2033,7 +2033,7 @@ async fn performance_at_scale() {
                                size_bytes, created_at, updated_at, indexed_at, metadata_json)
         SELECT 'listed-' || n.i, a.workspace_id, a.source_id, a.type, 'Listed ' || n.i, 'listed/' || n.i || '.md',
                a.content_hash, a.mime_type, a.language, a.size_bytes, a.created_at,
-               printf('2020-%02d-%02dT00:00:00+00:00', n.i % 12 + 1, n.i % 28 + 1), NULL, '{}'
+               '2020-' || (n.i % 3 + 10) || '-' || (n.i % 19 + 10) || 'T00:00:00+00:00', NULL, '{}'
         FROM n, artifacts a WHERE a.id = ?1
         "#,
         )
@@ -2340,7 +2340,7 @@ async fn upgraded_from(steps: &[(i64, &'static str)]) -> (std::path::PathBuf, St
         sqlx::raw_sql(*rows).execute(&pool).await.unwrap();
     }
     pool.close().await;
-    let storage = StorageEngine::open(test_config(&data_dir).await).await.unwrap();
+    let storage = StorageEngine::open(StorageConfig::new(&data_dir)).await.unwrap();
     (data_dir, storage)
 }
 
@@ -2452,7 +2452,7 @@ async fn an_environment_made_by_v0_2_0_upgrades_in_place_and_keeps_its_data() {
     }
 
     // The current code opens it: the migrations after 0.2.0 run in place.
-    let storage = StorageEngine::open(test_config(&data_dir).await).await.unwrap();
+    let storage = StorageEngine::open(StorageConfig::new(&data_dir)).await.unwrap();
     let (applied, failed): (i64, i64) = sqlx::query_as(
         "SELECT COUNT(*), COALESCE(SUM(CASE WHEN success = 0 THEN 1 ELSE 0 END), 0) FROM _sqlx_migrations",
     )

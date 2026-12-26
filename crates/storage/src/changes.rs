@@ -63,7 +63,17 @@ mod tests {
         async fn a_follower_is_told_of_each_change_once_and_of_what_went(storage) {
             let (person, workspace, file) = crate::tests_postgres::person_workspace_file(storage, "guide.md").await;
             // Changes of the very moment are given the next time.
-            let moment = || tokio::time::sleep(std::time::Duration::from_millis(5));
+            // On PostgreSQL they also wait for the other tests that write to the same database.
+            let moment = || async {
+                let asked = chrono::Utc::now().format("%Y-%m-%dT%H:%M:%S%.6fZ").to_string();
+                loop {
+                    tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+                    let settled: String = storage.db.read(dialect::settled_until(storage.db.backend())).scalar().await.unwrap();
+                    if settled > asked {
+                        break;
+                    }
+                }
+            };
             let workspace_id = workspace.as_str();
             let since = |cursor: Option<String>| async move {
                 moment().await;

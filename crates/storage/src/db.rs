@@ -11,7 +11,7 @@ use repomemo_domain::SharedUser;
 use sqlx::{
     postgres::{PgPool, PgRow},
     sqlite::SqliteRow,
-    Column as _, Postgres, Row, Sqlite, SqlitePool, Transaction,
+    Column as _, Postgres, Row, Sqlite, SqlitePool, Transaction, TypeInfo as _,
 };
 
 use crate::dialect::{self, Backend};
@@ -90,16 +90,29 @@ macro_rules! column {
     )+};
 }
 
-column!(
-    String,
-    i64,
-    f64,
-    Vec<u8>,
-    Option<String>,
-    Option<i64>,
-    Option<f64>,
-    Option<Vec<u8>>
-);
+column!(String, f64, Vec<u8>, Option<String>, Option<f64>, Option<Vec<u8>>);
+
+/// PostgreSQL gives a number written in the query (`SELECT 1`, `THEN 1 ELSE 0`) four bytes, and a column eight.
+impl Column for Option<i64> {
+    fn read(row: &DbRow, index: usize) -> Result<Self, sqlx::Error> {
+        match row {
+            DbRow::Sqlite(row) => row.try_get(index),
+            DbRow::Postgres(row) if row.column(index).type_info().name() == "INT4" => {
+                Ok(row.try_get::<Option<i32>, _>(index)?.map(i64::from))
+            }
+            DbRow::Postgres(row) => row.try_get(index),
+        }
+    }
+}
+
+impl Column for i64 {
+    fn read(row: &DbRow, index: usize) -> Result<Self, sqlx::Error> {
+        Option::<i64>::read(row, index)?.ok_or_else(|| sqlx::Error::ColumnDecode {
+            index: index.to_string(),
+            source: Box::new(sqlx::error::UnexpectedNullError),
+        })
+    }
+}
 
 /// A flag is a whole number on both, so PostgreSQL never sees its own boolean type.
 impl Column for bool {

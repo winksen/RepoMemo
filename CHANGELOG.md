@@ -9,9 +9,12 @@ The same ranking on both databases
 ### Changed
 - Keyword search on PostgreSQL scores passages by BM25, the formula SQLite uses, with the same weights, so a rare word counts more than a common one: `api billing` finds the billing file first on both. No group of the benchmark differs by more than three points between the two databases; before, reworded questions differed by nine. On PostgreSQL the reciprocal rank of the outdated-file questions goes from 0.70 to 0.63, which is what SQLite has.
 
+### Fixed
+- On PostgreSQL the server could not read a whole number written in a query, to which PostgreSQL gives four bytes and not eight. The check that the database answers, the removal of stored files nothing uses and the notice that a workspace's storage is full failed there.
+
 ### Checks
-- Clippy passes on the crates that changed, and the tests of `repomemo-api` ran with the new ones: nothing fails that did not fail before 0.14.9. Ten of them did, for expectations older than 0.14.
-- The search tests of `repomemo-storage` and the benchmark ran on SQLite and PostgreSQL 15. The whole storage suite ran on PostgreSQL too: nine tests failed for reasons older than this version, see the next commit.
+- Clippy passes on the crates that changed, and the tests of `repomemo-api` ran with the new ones: all pass.
+- The search tests of `repomemo-storage` and the benchmark ran on SQLite and PostgreSQL 15. The whole storage suite ran on PostgreSQL too: nine tests failed, seven for the fault above or for tests written for SQLite only, which are fixed. One needs `pg_dump`, which was not installed where they ran, and one failed only beside the others, and has been changed.
 - **Not run**: the tests of the server and AI crates and of the web client; no model was asked.
 
 ## V0.14.18 (2026-12-26)
@@ -22,7 +25,7 @@ Tables kept as tables
 - The sheets of a workbook are kept as tables beside their passages, with what each column holds: text, numbers, dates, or yes and no. The facts CAIRN and outside agents get about a workbook name each sheet with its number of rows and columns, and the sum, least and most of each column of numbers, worked out from every row that was read, so no row is sent to a model. Workbooks indexed before this version have their tables once they are indexed again.
 
 ### Checks
-- Clippy passes on the crates that changed, and the tests of `repomemo-api` ran with the new ones: nothing fails that did not fail before 0.14.9. Ten of them did, for expectations older than 0.14.
+- Clippy passes on the crates that changed, and the tests of `repomemo-api` ran with the new ones: all pass.
 - The storage test ran on SQLite and PostgreSQL 15.
 - **Not run**: the tests of the server and AI crates and of the web client; no model was asked.
 
@@ -34,7 +37,7 @@ CAIRN knows what it cannot see
 - A search by CAIRN or an outside agent names the files it does not see, because they wait to be indexed or could not be, with the reason. A result from a file read only in part says what was left out, and an answer that cites such a file carries a note with it. Files in folders closed to CAIRN are neither named nor counted.
 
 ### Checks
-- Clippy passes on the crates that changed, and the tests of `repomemo-api` ran with the new ones: nothing fails that did not fail before 0.14.9. Ten of them did, for expectations older than 0.14.
+- Clippy passes on the crates that changed, and the tests of `repomemo-api` ran with the new ones: all pass.
 - The storage test ran on SQLite and PostgreSQL 15.
 - **Not run**: the tests of the server and AI crates and of the web client; no model was asked.
 

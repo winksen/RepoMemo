@@ -151,11 +151,12 @@ mod tests {
             let run = "SELECT display_name FROM users WHERE email = ?1 AND 7 = 7";
             note(run, Duration::from_millis(5));
             note(run, Duration::from_millis(150));
-            note(run, Duration::from_millis(250));
+            // An hour, so that it stays among the slowest beside the other tests.
+            note(run, Duration::from_secs(3600));
             let slow = storage.slow_statements().await;
             let found = slow.iter().find(|slow| slow.sql.contains("7 = 7")).unwrap();
             // The two databases may both have run this test.
-            assert!(found.count >= 2 && found.longest_ms == 250, "{found:?}");
+            assert!(found.count >= 2 && found.longest_ms == 3_600_000, "{found:?}");
             assert_eq!(found.sql, "SELECT display_name FROM users WHERE email = ? AND 7 = 7");
             if !storage.on_postgres() {
                 assert!(found.plan.iter().any(|line| line.contains("users")), "{found:?}");
