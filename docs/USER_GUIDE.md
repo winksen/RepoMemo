@@ -358,6 +358,8 @@ A file that says who wrote it and when (Word, Excel, PowerPoint and PDF properti
 
 Filters can be typed in the search box: `type:code`, `lang:rust`, `in:"Release notes"` for a folder and `from:` for a source. The box completes them, and each becomes the same chip as the one chosen under **Filters**.
 
+More filters to type: `by:` for the author or the last commit, `label:`, `is:verified` for the state, `after:2025-03-01`, `before:`, `name:` for part of a title or path, and `has:comments`, `has:tasks` or `has:cards`.
+
 When one document links to another (a Markdown link, a `[[wiki]]` link or a RepoMemo address), the linked file's page lists it under **Linked from**. **Health** reports links that lead nowhere: to a file that is not there, or to one marked outdated or superseded.
 
 ### When CAIRN's brief may be out of date

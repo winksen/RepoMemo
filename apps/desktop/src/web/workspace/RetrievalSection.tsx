@@ -31,6 +31,8 @@ import { ICON_SIZE } from "../../components/ui/icon";
 import { showToast } from "../../components/ui/toast";
 import { submitHint } from "../../lib/submitShortcut";
 
+/** What a file may have beside it, for `has:`. */
+const HOLDINGS = [{ label: "comments", value: "comments" }, { label: "tasks", value: "tasks" }, { label: "cards", value: "cards" }];
 /** How many memory cards a search shows above its passages. */
 const MEMORY_HITS = 5;
 
@@ -61,6 +63,8 @@ export function RetrievalSection({ page }: { page: WorkspacePage }) {
   const [retrievalBefore, setRetrievalBefore] = useS("retrievalBefore", urlFilters.get("before") ?? "");
   const [retrievalAuthor, setRetrievalAuthor] = useS("retrievalAuthor", urlFilters.get("author") ?? "");
   const [retrievalLabel, setRetrievalLabel] = useS("retrievalLabel", urlFilters.get("label") ?? "all");
+  const [retrievalName, setRetrievalName] = useS("retrievalName", urlFilters.get("name") ?? "");
+  const [retrievalHas, setRetrievalHas] = useS("retrievalHas", HOLDINGS.some((one) => one.value === urlFilters.get("has")) ? urlFilters.get("has")! : "all");
   const [labels] = useTaskLabels(accessToken, workspaceId);
   const [writtenAfter, setWrittenAfter] = useS("writtenAfter", urlFilters.get("written_after") ?? "");
   const [writtenBefore, setWrittenBefore] = useS("writtenBefore", urlFilters.get("written_before") ?? "");
@@ -89,6 +93,8 @@ export function RetrievalSection({ page }: { page: WorkspacePage }) {
     ...filter("before", Boolean(retrievalBefore), `Updated to ${retrievalBefore}`, () => setRetrievalBefore("")),
     ...filter("label", retrievalLabel !== "all", `Label: ${labels.find((label) => label.id === retrievalLabel)?.name ?? "a label"}`, () => setRetrievalLabel("all")),
     ...filter("author", Boolean(retrievalAuthor.trim()), `Written by ${retrievalAuthor.trim()}`, () => setRetrievalAuthor("")),
+    ...filter("name", Boolean(retrievalName.trim()), `Named ${retrievalName.trim()}`, () => setRetrievalName("")),
+    ...filter("has", retrievalHas !== "all", `With ${retrievalHas}`, () => setRetrievalHas("all")),
     ...filter("written-after", Boolean(writtenAfter), `Dated from ${writtenAfter}`, () => setWrittenAfter("")),
     ...filter("written-before", Boolean(writtenBefore), `Dated to ${writtenBefore}`, () => setWrittenBefore("")),
   ];
@@ -98,19 +104,33 @@ export function RetrievalSection({ page }: { page: WorkspacePage }) {
     lang: (retrievalFacets?.languages ?? []).map((language) => ({ label: language, value: language })),
     in: folders.map((folder) => ({ label: folder.name, value: folder.id })),
     from: (retrievalFacets?.sources ?? []).map((source) => ({ label: source.name, value: source.id })),
+    by: "text",
+    label: labels.map((label) => ({ label: label.name, value: label.id })),
+    is: Object.keys(RETRIEVAL_STATES).map((state) => ({ label: state.replace("_", "-"), value: state })),
+    after: "day",
+    before: "day",
+    name: "text",
+    has: HOLDINGS,
   };
   const chooseFilter: Record<string, (value: string) => void> = {
     type: (value) => setRetrievalArtifactType(value as ArtifactType),
     lang: setRetrievalLanguage,
     in: setRetrievalFolderId,
     from: setRetrievalSourceId,
+    by: setRetrievalAuthor,
+    label: setRetrievalLabel,
+    is: (value) => setRetrievalState(value as RetrievalState),
+    after: setRetrievalAfter,
+    before: setRetrievalBefore,
+    name: setRetrievalName,
+    has: setRetrievalHas,
   };
   const [savedSearches, setSavedSearches] = useSavedSearches(accessToken, workspaceId, true);
   // A new search, filter, folder or section starts again from the first page.
   useEffect(() => { setResultsPage(0); }, [results]);
   useEffect(() => {
     const url = new URL(window.location.href);
-    for (const key of ["q", "type", "language", "source", "state", "folder", "after", "before", "author", "written_after", "written_before", "label", "limit"]) url.searchParams.delete(key);
+    for (const key of ["q", "type", "language", "source", "state", "folder", "after", "before", "author", "written_after", "written_before", "label", "name", "has", "limit"]) url.searchParams.delete(key);
     if (query.trim()) url.searchParams.set("q", query.trim());
     if (retrievalArtifactType !== "all") url.searchParams.set("type", retrievalArtifactType);
     if (retrievalLanguage !== "all") url.searchParams.set("language", retrievalLanguage);
@@ -123,9 +143,11 @@ export function RetrievalSection({ page }: { page: WorkspacePage }) {
     if (writtenAfter) url.searchParams.set("written_after", writtenAfter);
     if (writtenBefore) url.searchParams.set("written_before", writtenBefore);
     if (retrievalLabel !== "all") url.searchParams.set("label", retrievalLabel);
+    if (retrievalName.trim()) url.searchParams.set("name", retrievalName.trim());
+    if (retrievalHas !== "all") url.searchParams.set("has", retrievalHas);
     if (retrievalLimit !== "20") url.searchParams.set("limit", retrievalLimit);
     window.history.replaceState(window.history.state, "", url);
-  }, [query, retrievalArtifactType, retrievalLanguage, retrievalSourceId, retrievalState, retrievalFolderId, retrievalAfter, retrievalBefore, retrievalAuthor, writtenAfter, writtenBefore, retrievalLabel, retrievalLimit]);
+  }, [query, retrievalArtifactType, retrievalLanguage, retrievalSourceId, retrievalState, retrievalFolderId, retrievalAfter, retrievalBefore, retrievalAuthor, writtenAfter, writtenBefore, retrievalLabel, retrievalName, retrievalHas, retrievalLimit]);
   useEffect(() => { if (initialUrlSearch.current) { initialUrlSearch.current = false; void performSearch(); } }, []);
 
   async function performSearch(typed = query) {
@@ -135,6 +157,8 @@ export function RetrievalSection({ page }: { page: WorkspacePage }) {
     if (!text.trim()) return;
     const chosen: Record<string, string> = {
       type: retrievalArtifactType, lang: retrievalLanguage, in: retrievalFolderId, from: retrievalSourceId,
+      by: retrievalAuthor, label: retrievalLabel, is: retrievalState, after: retrievalAfter, before: retrievalBefore,
+      name: retrievalName, has: retrievalHas,
       ...Object.fromEntries(filters.map(({ name, value }) => [name, value])),
     };
     searchAbort.current?.abort();
@@ -156,14 +180,16 @@ export function RetrievalSection({ page }: { page: WorkspacePage }) {
         languages: chosen.lang === "all" ? [] : [chosen.lang],
         sourceIds: chosen.from === "all" ? [] : [chosen.from],
         limit: Number(retrievalLimit),
-        lifecycleStatuses: RETRIEVAL_STATES[retrievalState].statuses,
+        lifecycleStatuses: RETRIEVAL_STATES[chosen.is as RetrievalState].statuses,
         folderId: chosen.in === "all" ? null : chosen.in,
-        modifiedAfter: retrievalAfter || null,
-        modifiedBefore: retrievalBefore || null,
-        author: retrievalAuthor || null,
+        modifiedAfter: chosen.after || null,
+        modifiedBefore: chosen.before || null,
+        author: chosen.by || null,
         documentAfter: writtenAfter || null,
         documentBefore: writtenBefore || null,
-        labelId: retrievalLabel === "all" ? null : retrievalLabel,
+        labelId: chosen.label === "all" ? null : chosen.label,
+        name: chosen.name || null,
+        has: chosen.has === "all" ? null : chosen.has,
       });
       if (searchAbort.current !== controller) return;
       setResults(found.results);
@@ -193,6 +219,8 @@ export function RetrievalSection({ page }: { page: WorkspacePage }) {
     setWrittenAfter("");
     setWrittenBefore("");
     setRetrievalLabel("all");
+    setRetrievalName("");
+    setRetrievalHas("all");
     setResults([]);
     setSearchedFor("");
     setDidYouMean(null);
@@ -281,7 +309,7 @@ export function RetrievalSection({ page }: { page: WorkspacePage }) {
             </>} asideLabel="Code symbols and saved searches" className="shared-retrieval-layout">
             <PanelHeading icon={Search} title="Retrieve" />
             <form className="shared-retrieval-search" onSubmit={runSearch}>
-              <SearchField aria-label="Search indexed evidence" list="retrieval-filters" onValueChange={setQuery} placeholder="Search indexed evidence, or narrow it with type: lang: in: from:" value={query} />
+              <SearchField aria-label="Search indexed evidence" list="retrieval-filters" onValueChange={setQuery} placeholder="Search indexed evidence, or narrow it with type: in: by: is: name:" value={query} />
               <datalist id="retrieval-filters">{completeFilter(query, typedFilters).map((text) => <option key={text} value={text} />)}</datalist>
               {chips.length ? <div aria-label="Suggested file types" className="shared-retrieval-chips" role="group">{chips.map((kind) => <Button aria-pressed={retrievalArtifactType === kind} className={retrievalArtifactType === kind ? "active" : ""} key={kind} onClick={() => setRetrievalArtifactType(retrievalArtifactType === kind ? "all" : kind as ArtifactType)} type="button" variant="secondary">{artifactTypeLabel(kind as ArtifactType, typeLabels)}</Button>)}</div> : null}
               {/* The query and the type chips stay; the other filters are behind Filters, with the ones that are on as chips (V0.11.366). */}
@@ -295,7 +323,9 @@ export function RetrievalSection({ page }: { page: WorkspacePage }) {
                   <Field label="Updated from"><Input onChange={(event) => setRetrievalAfter(event.target.value)} type="date" value={retrievalAfter} /></Field>
                   <Field label="Updated to"><Input onChange={(event) => setRetrievalBefore(event.target.value)} type="date" value={retrievalBefore} /></Field>
                   {labels.length ? <Field label="Label">{(control) => <Dropdown id={control.id} onValueChange={setRetrievalLabel} options={[{ label: "All labels", value: "all" }, ...labels.map((label) => ({ label: label.name, value: label.id }))]} value={retrievalLabel} />}</Field> : null}
-                  <Field label="Written by"><Input onChange={(event) => setRetrievalAuthor(event.target.value)} placeholder="Author in the file" value={retrievalAuthor} /></Field>
+                  <Field label="Written by"><Input onChange={(event) => setRetrievalAuthor(event.target.value)} placeholder="Author in the file, or of its last commit" value={retrievalAuthor} /></Field>
+                  <Field label="Name"><Input onChange={(event) => setRetrievalName(event.target.value)} placeholder="Part of the title or path" value={retrievalName} /></Field>
+                  <Field label="With">{(control) => <Dropdown id={control.id} onValueChange={setRetrievalHas} options={[{ label: "Anything", value: "all" }, ...HOLDINGS]} value={retrievalHas} />}</Field>
                   <Field label="Dated from"><Input onChange={(event) => setWrittenAfter(event.target.value)} type="date" value={writtenAfter} /></Field>
                   <Field label="Dated to"><Input onChange={(event) => setWrittenBefore(event.target.value)} type="date" value={writtenBefore} /></Field>
                 </FilterMenu>

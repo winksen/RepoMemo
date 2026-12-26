@@ -321,6 +321,23 @@ pub(crate) fn push_search_filters(
         query.push_bind(label);
         query.push(")");
     }
+    if let Some(name) = request.name.as_deref().map(str::trim).filter(|name| !name.is_empty()) {
+        let typed = format!("lower({})", query.value(name));
+        let named = "lower(artifacts.title || ' ' || artifacts.path)";
+        query.push(format!(" AND {} > 0", dialect::position(backend, named, &typed)));
+    }
+    query.push(match request.has.as_deref() {
+        Some("comments") => {
+            " AND EXISTS (SELECT 1 FROM artifact_comments WHERE artifact_comments.artifact_id = artifacts.id)"
+        }
+        Some("tasks") => " AND EXISTS (SELECT 1 FROM workspace_tasks WHERE workspace_tasks.artifact_id = artifacts.id)",
+        Some("cards") => {
+            " AND EXISTS (SELECT 1 FROM links LEFT JOIN chunks AS cited ON links.to_type = 'chunk' AND cited.id = links.to_id \
+             WHERE links.workspace_id = artifacts.workspace_id AND links.from_type = 'memory_card' \
+             AND (cited.artifact_id = artifacts.id OR (links.to_type = 'artifact' AND links.to_id = artifacts.id)))"
+        }
+        _ => "",
+    });
     // What the file's own properties say (V0.11.283). A file that names no author or date matches neither.
     if let Some(author) = request.author.as_deref().map(str::trim).filter(|name| !name.is_empty()) {
         let named = format!(
@@ -328,7 +345,12 @@ pub(crate) fn push_search_filters(
             dialect::json_text(backend, "artifacts.metadata_json", "$.document.author")
         );
         let typed = format!("lower({})", query.value(author));
-        query.push(format!(" AND {} > 0", dialect::position(backend, &named, &typed)));
+        query.push(format!(
+            " AND ({} > 0 OR EXISTS (SELECT 1 FROM repo_files WHERE repo_files.artifact_id = artifacts.id \
+             AND repo_files.removed_at IS NULL AND {} > 0))",
+            dialect::position(backend, &named, &typed),
+            dialect::position(backend, "lower(repo_files.last_author)", &typed)
+        ));
     }
     let dated = format!(
         " AND COALESCE({}, {})",

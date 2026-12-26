@@ -577,6 +577,10 @@ export function searchSharedWorkspace(accessToken: string, workspaceId: string, 
   documentBefore?: string | null;
   /** Only files that carry this label. */
   labelId?: string | null;
+  /** Part of the title or the path. */
+  name?: string | null;
+  /** `comments`, `tasks` or `cards`: only files that have some. */
+  has?: string | null;
   signal?: AbortSignal;
 }): Promise<{ results: SearchResult[]; semanticAvailable: boolean | null; timedOut: boolean }> {
   let semanticAvailable: boolean | null = null;
@@ -598,6 +602,8 @@ export function searchSharedWorkspace(accessToken: string, workspaceId: string, 
       document_after: input.documentAfter || null,
       document_before: input.documentBefore || null,
       label_id: input.labelId || null,
+      name: input.name?.trim() || null,
+      has: input.has || null,
     }),
   }, accessToken, (response) => {
     const state = response.headers.get("x-repomemo-semantic-search");

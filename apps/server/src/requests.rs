@@ -324,7 +324,7 @@ pub(crate) struct SearchWorkspaceRequest {
     pub(crate) modified_after: Option<String>,
     #[serde(default)]
     pub(crate) modified_before: Option<String>,
-    /// Part of the author's name, as the file's own properties give it.
+    /// Part of the author's name, as the file's own properties or its last commit give it.
     #[serde(default)]
     pub(crate) author: Option<String>,
     /// `YYYY-MM-DD`, by the file's own properties.
@@ -334,6 +334,12 @@ pub(crate) struct SearchWorkspaceRequest {
     pub(crate) document_before: Option<String>,
     #[serde(default)]
     pub(crate) label_id: Option<String>,
+    /// Part of the title or the path.
+    #[serde(default)]
+    pub(crate) name: Option<String>,
+    /// `comments`, `tasks` or `cards`: only files that have some.
+    #[serde(default)]
+    pub(crate) has: Option<String>,
 }
 
 /// A search over every workspace the caller can read (or those named).

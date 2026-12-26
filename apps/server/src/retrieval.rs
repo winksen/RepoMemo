@@ -270,6 +270,9 @@ pub(crate) async fn search_workspace(
             return Err(ApiError::bad_request("Dates are written YYYY-MM-DD."));
         }
     }
+    if !matches!(request.has.as_deref(), None | Some("" | "comments" | "tasks" | "cards")) {
+        return Err(ApiError::bad_request("A file may have comments, tasks or cards."));
+    }
     let started = std::time::Instant::now();
     let searched = tokio::time::timeout(
         SEARCH_BUDGET,
@@ -289,6 +292,8 @@ pub(crate) async fn search_workspace(
                 document_after: request.document_after,
                 document_before: request.document_before,
                 label_id: request.label_id,
+                name: request.name,
+                has: request.has,
                 ..Default::default()
             },
             true,

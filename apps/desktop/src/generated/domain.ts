@@ -2008,7 +2008,7 @@ export interface SearchRequest {
   modified_after: string | null;
   /** … and on or before this one. */
   modified_before: string | null;
-  /** Only documents whose own properties name an author containing this. */
+  /** Only documents whose own properties, or whose last commit, name an author containing this. */
   author: string | null;
   /** Only documents dated on or after this day (`YYYY-MM-DD`) by their own properties … */
   document_after: string | null;
@@ -2016,6 +2016,10 @@ export interface SearchRequest {
   document_before: string | null;
   /** Only files that carry this label. */
   label_id: string | null;
+  /** Only files whose title or path holds this (V0.14.88). */
+  name: string | null;
+  /** Only files that have some: `comments`, `tasks` or `cards`. */
+  has: string | null;
   /** Only these files (V0.14.15): what CAIRN chose by something the search does not know, such as a decision's status. */
   artifact_ids: string[];
 }

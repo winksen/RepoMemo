@@ -882,11 +882,34 @@ mod tests {
             let chosen = SearchRequest { artifact_ids: vec![notes.clone()], ..asked(&workspace) };
             let only = storage.search_chunks(&chosen, "\"retry\"*").await.unwrap();
             assert_eq!(only.iter().map(|hit| &hit.artifact_id).collect::<Vec<_>>(), [&notes]);
+            let named = SearchRequest { name: Some("NOTES".into()), ..asked(&workspace) };
+            assert_eq!(storage.search_chunks(&named, "\"retry\"*").await.unwrap().len(), 1);
+            for has in ["comments", "tasks", "cards"] {
+                let having = SearchRequest { has: Some(has.into()), ..asked(&workspace) };
+                assert!(storage.search_chunks(&having, "\"retry\"*").await.unwrap().is_empty(), "{has}");
+            }
             assert_eq!(storage.chunks_matching(&workspace, "\"retry policy\"", 9).await.unwrap().len(), 2);
             assert_eq!(storage.search_symbols(&workspace, "RETRIEVE", 9).await.unwrap().len(), 2);
             assert!(storage.search_symbols(&workspace, "retrieve elsewhere", 9).await.unwrap().is_empty());
 
             storage.create_memory_card(&workspace, "Backoff", "Wait before trying again.", "user", None, &[]).await.unwrap();
+            let cited = repomemo_domain::Citation {
+                artifact_id: notes.clone(),
+                chunk_id: None,
+                title: "notes.md".into(),
+                path: "notes.md".into(),
+                start_line: None,
+                end_line: None,
+                confidence: None,
+                commit: None,
+                last_author: None,
+                last_changed_at: None,
+                locator: None,
+            };
+            storage.create_memory_card(&workspace, "Cited", "What the notes say.", "user", None, &[cited]).await.unwrap();
+            let having = SearchRequest { has: Some("cards".into()), ..asked(&workspace) };
+            let found = storage.search_chunks(&having, "\"retry\"*").await.unwrap();
+            assert_eq!(found.iter().map(|hit| &hit.artifact_id).collect::<Vec<_>>(), [&notes]);
             assert_eq!(storage.search_memory_cards(&workspace, "backoff wait").await.unwrap().len(), 1);
             assert!(storage.search_memory_cards(&workspace, "backoff never").await.unwrap().is_empty());
         }

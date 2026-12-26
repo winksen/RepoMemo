@@ -2265,7 +2265,7 @@ pub struct SearchRequest {
     /// … and on or before this one.
     #[serde(default)]
     pub modified_before: Option<String>,
-    /// Only documents whose own properties name an author containing this.
+    /// Only documents whose own properties, or whose last commit, name an author containing this.
     #[serde(default)]
     pub author: Option<String>,
     /// Only documents dated on or after this day (`YYYY-MM-DD`) by their own properties …
@@ -2277,6 +2277,12 @@ pub struct SearchRequest {
     /// Only files that carry this label.
     #[serde(default)]
     pub label_id: Option<String>,
+    /// Only files whose title or path holds this (V0.14.88).
+    #[serde(default)]
+    pub name: Option<String>,
+    /// Only files that have some: `comments`, `tasks` or `cards`.
+    #[serde(default)]
+    pub has: Option<String>,
     /// Only these files (V0.14.15): what CAIRN chose by something the search does not know, such as a decision's status.
     #[serde(default)]
     pub artifact_ids: Vec<String>,
