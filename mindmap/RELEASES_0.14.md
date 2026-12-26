@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.14 (search and indexing)
 
-> **Current:** `V0.14.83` (2026-12-26) · **Next:** the first 🔜 row below
+> **Current:** `V0.14.84` (2026-12-26) · **Next:** the first 🔜 row below
 
 > **Theme:** Everything people put in is read, found by the words, meaning and names they use, and judged by a benchmark · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -109,7 +109,7 @@
 | **V0.14.81** | 🧪 2026-12-26 | EE. Passages and languages | 🔧 | Lists and tables stay whole | Cut between items, never inside a row | No passage starts in the middle of a row |
 | **V0.14.82** | 🧪 2026-12-26 | EE. Passages and languages | 🔧 | Vectors of two models kept | Fill the vectors of a new embedding model beside the old ones, and remove the old at the end | Both are there until the last passage has its new vector |
 | **V0.14.83** | 🧪 2026-12-26 | EE. Passages and languages | 🔧 | A new embedding model without a gap | Fill new vectors beside the old and switch at the end | Meaning search never stops during a change of model |
-| **V0.14.84** | 🔜 | EF. A query language people can guess | ✨ | Exact phrases and whole words | Match words in quotes in order and as whole words | `"connection pool"` leaves out files with the words apart, and `"auth"` no longer finds `author` |
+| **V0.14.84** | 🧪 2026-12-26 | EF. A query language people can guess | ✨ | Exact phrases and whole words | Match words in quotes in order and as whole words | `"connection pool"` leaves out files with the words apart, and `"auth"` no longer finds `author` |
 | **V0.14.85** | 🔜 | EF. A query language people can guess | ✨ | Words left out | Leave out words and phrases after a minus sign | `deploy -docker` holds no result with docker |
 | **V0.14.86** | 🔜 | EF. A query language people can guess | ✨ | Either word | Accept `OR` between words and groups | `invoice OR receipt` finds both |
 | **V0.14.87** | 🔜 | EF. A query language people can guess | ✨ | Filters typed in the search box | Accept `type:`, `lang:`, `in:` for a folder and `from:` for a source, with completion in the search box and the same filter shown as a chip | Typing it and choosing it in the menu give the same address and results |

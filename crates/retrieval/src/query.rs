@@ -1,0 +1,144 @@
+//! What a typed search asks for (V0.14.84): words, and the signs that say more of them.
+
+use crate::words;
+
+/// The most words and phrases one search asks for: all of them, or any.
+const MOST_OF_ALL: usize = 12;
+const MOST_OF_ANY: usize = 16;
+
+/// A search as the keyword index reads it.
+#[derive(Debug, Default, PartialEq)]
+pub struct Asked {
+    /// Everything at once.
+    pub all: Option<String>,
+    /// What is in quotes, and any of the words that carry a meaning.
+    pub any: Option<String>,
+    /// What is in quotes: a result of another search must hold it too.
+    pub held: Option<String>,
+    /// The words alone, for a search by meaning or by name.
+    pub said: String,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+enum Token<'a> {
+    Words(Vec<&'a str>),
+    Phrase(String),
+}
+
+/// The parts of a query. A quote that is never closed is a sign like another.
+fn tokens(query: &str) -> Vec<Token<'_>> {
+    let (mut found, mut rest) = (Vec::new(), query);
+    while let Some(start) = rest.find(['"', '“', '«']) {
+        let (before, opened) = rest.split_at(start);
+        let close = match opened.chars().next() {
+            Some('“') => '”',
+            Some('«') => '»',
+            _ => '"',
+        };
+        let inside = &opened[opened.chars().next().map_or(0, char::len_utf8)..];
+        let Some(end) = inside.find(close) else {
+            push_words(before, &mut found);
+            rest = inside;
+            continue;
+        };
+        let phrase = words::plain(&inside[..end]);
+        push_words(before, &mut found);
+        if !phrase.is_empty() {
+            found.push(Token::Phrase(phrase));
+        }
+        rest = &inside[end + close.len_utf8()..];
+    }
+    push_words(rest, &mut found);
+    found
+}
+
+fn push_words<'a>(text: &'a str, found: &mut Vec<Token<'a>>) {
+    let mut run: Vec<&str> = Vec::new();
+    for word in text.split_whitespace() {
+        if !word.is_empty() {
+            run.push(word);
+        }
+    }
+    close_run(&mut run, found);
+}
+
+fn close_run<'a>(run: &mut Vec<&'a str>, found: &mut Vec<Token<'a>>) {
+    if !run.is_empty() {
+        found.push(Token::Words(std::mem::take(run)));
+    }
+}
+
+/// Reads a query in the languages whose word endings the workspace knows.
+pub fn read(query: &str, languages: &[String]) -> Asked {
+    let tokens = tokens(query);
+    let all = parts(&mut tokens.iter(), languages, MOST_OF_ALL, false);
+    let any = parts(&mut tokens.iter(), languages, MOST_OF_ANY, true);
+    let phrase = |token: &Token| match token {
+        Token::Phrase(phrase) => Some(quoted(phrase)),
+        _ => None,
+    };
+    let held: Vec<String> = tokens.iter().filter_map(phrase).collect();
+    let said = tokens.iter().map(|token| match token {
+        Token::Words(words) => words.join(" "),
+        Token::Phrase(phrase) => phrase.clone(),
+    });
+    let said = said.collect::<Vec<_>>().join(" ");
+    let held = joined(held, " AND ");
+    let any = match (&held, joined(any, " OR ")) {
+        (Some(held), Some(any)) => Some(format!("{held} AND ({any})")),
+        (_, any) => any,
+    };
+    Asked {
+        all: joined(all, " AND "),
+        any,
+        held,
+        said,
+    }
+}
+
+fn quoted(words: &str) -> String {
+    format!("\"{words}\"")
+}
+
+fn joined(parts: Vec<String>, by: &str) -> Option<String> {
+    (!parts.is_empty()).then(|| parts.join(by))
+}
+
+/// What the words and phrases ask for, one after the other, up to the end or a closing bracket.
+fn parts(tokens: &mut std::slice::Iter<Token>, languages: &[String], most: usize, skips: bool) -> Vec<String> {
+    let mut found: Vec<String> = Vec::new();
+    for token in tokens.by_ref() {
+        let next = match token {
+            Token::Words(run) => {
+                let skipped = |word: &str| skips && crate::STOPWORDS.contains(&word);
+                words::query_parts(run, languages, most.saturating_sub(found.len()), skipped)
+            }
+            Token::Phrase(phrase) => vec![quoted(phrase)],
+        };
+        for part in next {
+            if !found.contains(&part) {
+                found.push(part);
+            }
+        }
+    }
+    found
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn asked(query: &str) -> Asked {
+        read(query, &[])
+    }
+
+    #[test]
+    fn words_in_quotes_are_whole_and_in_order() {
+        let read = asked("slow \"connection pool\"");
+        assert_eq!(read.all.as_deref(), Some("\"slow\"* AND \"connection pool\""));
+        assert_eq!(read.held.as_deref(), Some("\"connection pool\""));
+        assert_eq!(read.said, "slow connection pool");
+        assert_eq!(asked("«mise en route»").all.as_deref(), Some("\"mise en route\""));
+        assert_eq!(asked("a 15\" screen").held, None);
+    }
+}

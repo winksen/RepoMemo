@@ -5,6 +5,7 @@ use repomemo_domain::{ArtifactType, SearchRequest, SearchResult};
 use repomemo_storage::StorageEngine;
 
 mod pattern;
+mod query;
 pub mod words;
 
 pub use pattern::path_matches;
@@ -92,11 +93,18 @@ impl RetrievalService {
         };
         let used_embeddings = !semantic.is_empty();
         // A few words may be a name: a file's title or path, or a symbol (V0.11.286). A longer question is not.
-        let names = if deep.query.split_whitespace().count() <= NAME_WORDS {
-            self.storage.search_chunks_by_name(&deep).await.unwrap_or_default()
+        let asked = query::read(&deep.query, &[]);
+        let names = if asked.said.split_whitespace().count() <= NAME_WORDS {
+            let named = SearchRequest {
+                query: asked.said.clone(),
+                ..deep
+            };
+            self.storage.search_chunks_by_name(&named).await.unwrap_or_default()
         } else {
             Vec::new()
         };
+        let semantic = self.obeying(&asked, semantic).await?;
+        let names = self.obeying(&asked, names).await?;
         let mut fused = fuse_with_names(keyword, semantic, names);
         self.rank(&request.workspace_id, profile, &mut fused).await;
         self.keep_one_per_thread(&mut fused).await;
@@ -168,6 +176,16 @@ impl RetrievalService {
             }
         }
         results.sort_by(|left, right| right.score.total_cmp(&left.score));
+    }
+
+    /// The results of another search that hold what the query has in quotes (V0.14.84).
+    async fn obeying(&self, asked: &query::Asked, mut results: Vec<SearchResult>) -> Result<Vec<SearchResult>> {
+        let ids: Vec<&String> = results.iter().map(|result| &result.chunk_id).collect();
+        if let Some(held) = asked.held.as_ref().filter(|_| !ids.is_empty()) {
+            let holding = self.storage.passages_holding(&ids, held).await?;
+            results.retain(|result| holding.contains(&result.chunk_id));
+        }
+        Ok(results)
     }
 
     /// Keeps the best message of each mail thread; the others are on its page (V0.14.35).
@@ -589,10 +607,14 @@ fn cap_passages_per_file(ranked: Vec<SearchResult>, limit: usize) -> Vec<SearchR
 /// Fewer passages than this with every word of a query make an [`KeywordMode::AllTermsThenAny`] search broaden.
 const BROADEN_BELOW: usize = 3;
 
-/// A search as the keyword index reads it, in the languages whose word endings the workspace knows.
+/// A search for all of its words as the keyword index reads it, in the languages whose word endings the workspace knows.
 pub fn prepare_fts_query(query: &str, languages: &[String]) -> Option<String> {
-    let parts = words::query_parts(query, languages, 12, |_| false);
-    (!parts.is_empty()).then(|| parts.join(" AND "))
+    query::read(query, languages).all
+}
+
+/// The words of a search without its signs, for a search by meaning.
+pub fn said(query: &str) -> String {
+    query::read(query, &[]).said
 }
 
 /// Common English and French words that carry no topic, dropped from
@@ -606,9 +628,9 @@ const STOPWORDS: &[&str] = &[
     "quand", "que", "quel", "quelle", "qui", "sa", "se", "son", "sont", "sur", "un", "une", "vous",
 ];
 
+/// A search for any of its words that carry a meaning.
 pub fn prepare_question_fts_query(query: &str, languages: &[String]) -> Option<String> {
-    let parts = words::query_parts(query, languages, 16, |word| STOPWORDS.contains(&word));
-    (!parts.is_empty()).then(|| parts.join(" OR "))
+    query::read(query, languages).any
 }
 
 #[cfg(test)]

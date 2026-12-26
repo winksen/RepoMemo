@@ -1122,7 +1122,7 @@ impl RepoMemoCore {
                         let model = settings.embedding_model_name().to_owned();
                         let embedded = match provider_from_settings(settings) {
                             Ok(provider) => provider
-                                .embed(vec![request.query.clone()], json!({ "query": true }))
+                                .embed(vec![repomemo_retrieval::said(&request.query)], json!({ "query": true }))
                                 .await
                                 .ok()
                                 .and_then(|vectors| vectors.into_iter().next())

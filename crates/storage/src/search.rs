@@ -708,6 +708,27 @@ impl StorageEngine {
             .collect::<Result<_, sqlx::Error>>()?)
     }
 
+    /// Which of these passages a keyword query finds.
+    pub async fn passages_holding(
+        &self,
+        chunk_ids: &[&String],
+        fts_query: &str,
+    ) -> Result<std::collections::HashSet<String>> {
+        let mut query = db::Statement::new(match self.db.backend() {
+            dialect::Backend::Sqlite => {
+                "SELECT chunks.id FROM chunks_fts JOIN chunks ON chunks.rowid = chunks_fts.rowid \
+                 WHERE chunks_fts MATCH ?1 AND chunks.id IN "
+            }
+            dialect::Backend::Postgres => {
+                "SELECT chunks.id FROM chunks WHERE chunks.words @@ to_tsquery('repomemo', ?1) AND chunks.id IN "
+            }
+        });
+        query.value(self.db.words(fts_query));
+        query.push_list(chunk_ids.iter().copied());
+        let rows = self.db.read_statement(query).fetch_all_as::<(String,)>().await?;
+        Ok(rows.into_iter().map(|(id,)| id).collect())
+    }
+
     /// The folder a search is limited to and every folder below it.
     async fn search_folder_scope(&self, request: &SearchRequest) -> Result<Vec<String>> {
         match request.folder_id.as_deref().filter(|id| !id.is_empty()) {

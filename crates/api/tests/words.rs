@@ -174,3 +174,18 @@ async fn a_passage_starts_at_an_item_and_a_row_is_never_cut() {
     }
     shelf.close().await;
 }
+
+#[tokio::test]
+async fn quotes_ask_for_whole_words_in_their_order() {
+    let files = [
+        ("near.md", "The connection pool is full."),
+        ("apart.md", "The pool keeps each connection."),
+        ("author.md", "Ask the author of the note."),
+        ("auth.md", "The auth service is down."),
+    ];
+    let shelf = Shelf::new("quotes", None, &files).await;
+    assert_eq!(shelf.find("\"connection pool\"").await, ["near.md"]);
+    assert_eq!(shelf.find("\"auth\"").await, ["auth.md"]);
+    assert_eq!(shelf.find("connection pool").await.len(), 2);
+    shelf.close().await;
+}

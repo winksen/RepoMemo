@@ -157,8 +157,7 @@ fn asked(words: &[&str], languages: &[String]) -> (usize, String) {
 }
 
 /// What each part of a query asks for, at most `most` of them. `skipped` says which words carry no meaning.
-pub fn query_parts(query: &str, languages: &[String], most: usize, skipped: impl Fn(&str) -> bool) -> Vec<String> {
-    let words: Vec<&str> = query.split_whitespace().collect();
+pub fn query_parts(words: &[&str], languages: &[String], most: usize, skipped: impl Fn(&str) -> bool) -> Vec<String> {
     let (mut at, mut parts) = (0, Vec::new());
     while at < words.len() && parts.len() < most {
         let (taken, part) = asked(&words[at..], languages);
@@ -182,7 +181,7 @@ fn all(words: &[&str]) -> String {
 
 /// The pieces of a word with signs in it (`user.service`, `multi-tenant`), joined by a space: the index cuts at those signs too, so
 /// the phrase finds what the glued word never could.
-fn plain(word: &str) -> String {
+pub(crate) fn plain(word: &str) -> String {
     let pieces = word.split(|letter: char| !(letter.is_alphanumeric() || letter == '_'));
     pieces.filter(|piece| !piece.is_empty()).collect::<Vec<_>>().join(" ")
 }

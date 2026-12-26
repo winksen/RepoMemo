@@ -362,6 +362,10 @@ impl RepoMemoCore {
         if !self.organization_budget_allows(workspace_id, &settings).await? {
             return Ok(None);
         }
+        let query = repomemo_retrieval::said(query);
+        if query.is_empty() {
+            return Ok(None);
+        }
         let model = self.searching_model(workspace_id, &settings).await?;
         settings.embedding_model = Some(model.clone());
         let provider = provider_from_settings(settings)?;
@@ -369,7 +373,7 @@ impl RepoMemoCore {
             .record_ai_tokens(workspace_id, "embedding", estimated_tokens(query.chars().count()))
             .await?;
         let vector = provider
-            .embed(vec![query.to_owned()], json!({ "query": true }))
+            .embed(vec![query], json!({ "query": true }))
             .await?
             .into_iter()
             .next()
