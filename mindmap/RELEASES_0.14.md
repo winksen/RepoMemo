@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.14 (search and indexing)
 
-> **Current:** `V0.14.188` (2026-12-27) · **Next:** the first 🔜 row below
+> **Current:** `V0.14.189` (2026-12-27) · **Next:** the first 🔜 row below
 
 > **Theme:** Everything people put in is read, found by the words, meaning and names they use, and judged by a benchmark · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -216,6 +216,7 @@
 | **V0.14.186** | 🧪 2026-12-27 | EV. Screen fixes | 🔧 | An unreachable server is named in words | Replace the browser's network error with a readable one | No page shows Failed to fetch |
 | **V0.14.187** | 🧪 2026-12-27 | EV. Screen fixes | 🔧 | The page waits for the server and reloads its data | Recheck an unreachable server and reload when it returns | The dashboard fills in by itself after a restart |
 | **V0.14.188** | 🧪 2026-12-27 | EV. Screen fixes | 🔧 | Narrower main sidebar | Narrow the main sidebar | The sidebar is 248 px and its names still read |
+| **V0.14.189** | 🧪 2026-12-27 | EV. Screen fixes | 🔧 | Settings menu is narrower, on a grey panel | Give the settings menu a narrower grey panel | Every settings menu is 180 px on a grey background |
 
 ## Decisions to agree before V0.14.1
 

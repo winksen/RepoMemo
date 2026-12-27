@@ -151,14 +151,14 @@ th > .rm-badge,
 .rm-settings-panel.is-danger > .rm-panel-heading svg { color: var(--color-danger); }
 .rm-settings-panel { max-width: var(--page-form); }
 .rm-settings-panel-footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-8); }
-.rm-sectioned-settings { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: var(--space-24); align-items: start; }
-.rm-sectioned-settings > nav { display: grid; gap: var(--space-2); position: sticky; top: 16px; }
+.rm-sectioned-settings { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: var(--space-24); align-items: start; }
+.rm-sectioned-settings > nav { display: grid; gap: var(--space-2); position: sticky; top: 16px; padding: var(--space-10) var(--space-8); background: var(--color-surface-3); border-radius: 16px; }
 .rm-sectioned-settings-link { padding: var(--space-8) var(--space-12); color: var(--color-text-muted); background: transparent; border: 0; border-radius: 8px; cursor: pointer; font: inherit; font-size: 14px; text-align: left; }
 .rm-sectioned-settings-group { margin: var(--space-12) 0 var(--space-4); padding: 0 var(--space-12); color: var(--color-text-subtle); font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
 .rm-sectioned-settings-group:first-child { margin-top: 0; }
 .rm-sectioned-settings-link.is-grouped { padding-left: var(--space-20); }
 .rm-sectioned-settings-link:hover { color: var(--color-text); background: var(--color-surface-2); }
-.rm-sectioned-settings-link.is-current { color: var(--color-text); background: var(--color-surface-3); font-weight: 600; }
+.rm-sectioned-settings-link.is-current { color: var(--color-text); background: var(--color-surface); font-weight: 600; }
 .rm-sectioned-settings-link:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 .rm-sectioned-settings-body { display: grid; gap: var(--space-20); min-width: 0; max-width: var(--page-form); }
 @media (max-width: 760px) { .rm-sectioned-settings { grid-template-columns: minmax(0, 1fr); } .rm-sectioned-settings > nav { position: static; grid-auto-flow: column; overflow-x: auto; } }
