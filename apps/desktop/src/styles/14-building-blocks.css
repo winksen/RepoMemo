@@ -608,3 +608,9 @@ body:has(.shared-cairn-float-launcher) .rm-toast-viewport { bottom: 96px; }
 .rm-date-day[aria-pressed="true"] { color: var(--color-on-accent); background: var(--color-accent); }
 .rm-date-day:disabled { cursor: not-allowed; opacity: 0.35; }
 .rm-date-foot { display: flex; justify-content: space-between; }
+
+/* Every setting sits on the grey panel Customization is drawn on (V0.14.190): the open section of a settings page, and each
+   group of a tabbed System or CAIRN page. Panels and groups inside one draw no second panel. */
+.rm-sectioned-settings-body, .rm-system-page .shared-settings-group { padding: var(--space-24); background: var(--color-surface-3); border-radius: 16px; }
+.rm-sectioned-settings-body { align-content: start; }
+.rm-sectioned-settings-body .shared-settings-group, .rm-sectioned-settings-body .shared-settings-panel, .rm-system-page .shared-settings-group .shared-settings-group { padding: 0; background: none; }
