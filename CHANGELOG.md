@@ -2,6 +2,16 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.194 (2026-12-27)
+
+Settings descriptions fit on one line
+
+### Changed
+- The description under each settings, System and CAIRN title is one short line.
+
+### Checks
+- Type, style and documentation checks passed. **Not run**: builds, tests and the page in a browser. Try by hand: open each page and check the line does not wrap.
+
 ## V0.14.193 (2026-12-27)
 
 Settings side menu has the grey border, not the header

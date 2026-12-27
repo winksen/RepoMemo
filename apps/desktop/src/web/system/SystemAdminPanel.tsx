@@ -45,14 +45,14 @@ export function SystemNavigation({ active, onNavigate }: { active: SystemSection
 }
 
 const SECTION_INTRO: Record<SystemSection, string> = {
-  overview: "This server instance, the clients calling it, its storage and its background work.",
-  usage: "How the organizations and workspaces on this server are used.",
-  users: "Every account on the server. System administrators act as administrators in every organization and workspace.",
-  settings: "Settings that apply to the whole server. Changes take effect at once and are recorded in the audit trail.",
-  logs: "Server log events: recent ones kept in memory, and earlier days from the log files. What is recorded is set under Settings › Logging.",
-  jobs: "Background jobs across every workspace, the maintenance that keeps the server tidy, and backups.",
-  audit: "What system administrators did, kept durably.",
-  console: "A command line to this server for technical administrators: the same actions as these pages, typed.",
+  overview: "This server, its clients, storage and background work.",
+  usage: "How organizations and workspaces are used.",
+  users: "Every account on this server.",
+  settings: "Settings of the whole server, applied at once.",
+  logs: "Recent server events and earlier log files.",
+  jobs: "Background jobs, maintenance and backups.",
+  audit: "What system administrators did.",
+  console: "A command line to this server.",
 };
 
 /** The System area for system administrators. */

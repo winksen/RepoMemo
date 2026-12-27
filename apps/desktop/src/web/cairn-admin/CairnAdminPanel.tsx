@@ -36,17 +36,17 @@ export { CAIRN_ADMIN_SECTIONS };
 export type { CairnAdminSection };
 
 const SECTION_LABELS: Record<CairnAdminSection, { label: string; icon: ReactNode; intro: string; empty: string }> = {
-  overview: { label: "Overview", icon: <Compass size={ICON_SIZE.md} />, intro: "How CAIRN is set up on this server today: each workspace's model and mode, and the budgets and retention in force.", empty: "" },
-  models: { label: "Models", icon: <Cpu size={ICON_SIZE.md} />, intro: "The servers CAIRN's models run on, and the models, kept once for the whole server.", empty: "Until the next releases move them, each workspace keeps its own provider in Settings › AI." },
-  organizations: { label: "Organizations", icon: <Buildings size={ICON_SIZE.md} />, intro: "Which models each organization uses, and how CAIRN behaves for it.", empty: "Organization settings arrive in a later release." },
-  guardrails: { label: "Guardrails", icon: <ShieldCheck size={ICON_SIZE.md} />, intro: "What CAIRN may do, see, send and spend, set once and narrowed by workspaces.", empty: "Guardrails arrive in a later release." },
-  abilities: { label: "Abilities", icon: <CairnIcon size={ICON_SIZE.md} />, intro: "Procedures an organization or a workspace teaches CAIRN, run with a command.", empty: "Abilities arrive in a later release." },
-  memory: { label: "Memory", icon: <Brain size={ICON_SIZE.md} />, intro: "The state of CAIRN's memory, playbooks and routines across workspaces.", empty: "The memory overview arrives in a later release." },
-  setup: { label: "Setup", icon: <ListChecks size={ICON_SIZE.md} />, intro: "Where CAIRN's brief of each workspace is: written, waiting for an administrator, approved or failed. CAIRN answers in a workspace only once its brief is approved.", empty: "The setup overview arrives in a later release." },
-  usage: { label: "Usage", icon: <ChartBar size={ICON_SIZE.md} />, intro: "How much CAIRN is used and how often it fails, in figures only.", empty: "Usage and health arrive in a later release." },
-  history: { label: "History", icon: <ClockCounterClockwise size={ICON_SIZE.md} />, intro: "Every change made to how CAIRN is administered.", empty: "The administration history arrives in a later release." },
-  routines: { label: "Routines", icon: <Repeat size={ICON_SIZE.md} />, intro: "The routines people set CAIRN to run, and the limits on them.", empty: "" },
-  activity: { label: "Activity", icon: <ChartBar size={ICON_SIZE.md} />, intro: "How much CAIRN is used and how often it fails, in figures only, and every change made to how it is administered.", empty: "" },
+  overview: { label: "Overview", icon: <Compass size={ICON_SIZE.md} />, intro: "Each workspace's model and mode, and the limits in force.", empty: "" },
+  models: { label: "Models", icon: <Cpu size={ICON_SIZE.md} />, intro: "The model servers and models of this server.", empty: "Until the next releases move them, each workspace keeps its own provider in Settings › AI." },
+  organizations: { label: "Organizations", icon: <Buildings size={ICON_SIZE.md} />, intro: "The models each organization uses, and how CAIRN behaves for it.", empty: "Organization settings arrive in a later release." },
+  guardrails: { label: "Guardrails", icon: <ShieldCheck size={ICON_SIZE.md} />, intro: "What CAIRN may do, see, send and spend.", empty: "Guardrails arrive in a later release." },
+  abilities: { label: "Abilities", icon: <CairnIcon size={ICON_SIZE.md} />, intro: "Procedures CAIRN runs with a command.", empty: "Abilities arrive in a later release." },
+  memory: { label: "Memory", icon: <Brain size={ICON_SIZE.md} />, intro: "CAIRN's memory, playbooks and routines.", empty: "The memory overview arrives in a later release." },
+  setup: { label: "Setup", icon: <ListChecks size={ICON_SIZE.md} />, intro: "CAIRN's brief of each workspace, and where it stands.", empty: "The setup overview arrives in a later release." },
+  usage: { label: "Usage", icon: <ChartBar size={ICON_SIZE.md} />, intro: "How much CAIRN is used and how often it fails.", empty: "Usage and health arrive in a later release." },
+  history: { label: "History", icon: <ClockCounterClockwise size={ICON_SIZE.md} />, intro: "Every change to how CAIRN is administered.", empty: "The administration history arrives in a later release." },
+  routines: { label: "Routines", icon: <Repeat size={ICON_SIZE.md} />, intro: "The routines CAIRN runs, and their limits.", empty: "" },
+  activity: { label: "Activity", icon: <ChartBar size={ICON_SIZE.md} />, intro: "How CAIRN is used, and what was changed.", empty: "" },
 };
 
 /** The sections of the page that a view allows, in the page's order. */
@@ -167,7 +167,7 @@ export function CairnAdminPanel({ accessToken, section, view, isLoading, onNavig
 }) {
   const { label, intro, empty } = SECTION_LABELS[section];
   return <section className="shared-page-content rm-system-page">
-    <PageHeader actions={<RefreshButton isLoading={isLoading} onClick={onReload} />} controls={<SettingsScopes current="cairn" />} description={view.can_change ? intro : `${intro} You can read this page; only CAIRN and system administrators change it.`} title={`CAIRN administration · ${label}`} />
+    <PageHeader actions={<RefreshButton isLoading={isLoading} onClick={onReload} />} controls={<SettingsScopes current="cairn" />} description={view.can_change ? intro : `${intro} Read only.`} title={`CAIRN administration · ${label}`} />
     {section === "memory" ? <MemoryPanel accessToken={accessToken} /> : section === "routines" ? <RoutinesPanel accessToken={accessToken} canChange={view.can_change} /> : section === "activity" ? <>{view.sections.includes("usage") ? <UsagePanel accessToken={accessToken} /> : null}{view.sections.includes("history") ? <HistoryPanel accessToken={accessToken} /> : null}</> : section === "abilities" ? <AbilitiesSection accessToken={accessToken} view={view} /> : section === "setup" ? <SetupPanel accessToken={accessToken} canChange={view.can_change} onOpenModels={() => onNavigate("models")} /> : section === "history" ? <HistoryPanel accessToken={accessToken} /> : section === "usage" ? <UsagePanel accessToken={accessToken} /> : section === "organizations" ? <OrganizationsSection accessToken={accessToken} view={view} /> : section === "models" ? <><ConnectionsPanel accessToken={accessToken} canChange={view.can_change} /><ModelsPanel accessToken={accessToken} canChange={view.can_change} /><p className="shared-muted-copy">{empty}</p></> : section === "overview" ? <OverviewSection accessToken={accessToken} onChanged={onReload} view={view} /> : <EmptyState description={empty} icon={SECTION_LABELS[section].icon} title="Nothing here yet" />}
   </section>;
 }
