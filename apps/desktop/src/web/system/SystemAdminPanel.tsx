@@ -1,5 +1,4 @@
 import { useTabIndicator } from "../tabIndicator";
-import { SettingsScopes } from "../../components/SettingsScopes";
 import type { ReactNode } from "react";
 import { SlidersHorizontal as Adjustments, ChartBar, ClipboardText as ClipboardList, FileText, HardDrives as Server, Terminal, Wrench as Tool, Users } from "@phosphor-icons/react";
 import { SystemConsole } from "../../components/SystemConsole";
@@ -66,7 +65,7 @@ export function SystemAdminPanel({ accessToken, onNavigateSection, onOpenWorkspa
   workspaces: SharedWorkspace[];
 }) {
   return <section className="shared-page-content rm-system-page">
-    <PageHeader controls={<SettingsScopes current="server" />} description={SECTION_INTRO[section]} title={`System · ${SECTION_LABELS[section].label}`} />
+    <PageHeader description={SECTION_INTRO[section]} title={`System · ${SECTION_LABELS[section].label}`} />
     {section === "overview" ? <OverviewSection accessToken={accessToken} /> : null}
     {section === "usage" ? <UsageSection accessToken={accessToken} onOpenWorkspace={onOpenWorkspace} /> : null}
     {section === "users" ? <UsersSection accessToken={accessToken} session={session} /> : null}
