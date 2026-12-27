@@ -1658,6 +1658,7 @@ impl RepoMemoCore {
                 tracing::warn!(connector = %source.name, error = %format!("{error:#}"), "Mentions could not be refreshed");
             }
         }
+        self.keep_current_readings().await?;
         let pending = self
             .storage
             .list_connector_artifacts_needing_index(source_id, INDEXER_VERSION)

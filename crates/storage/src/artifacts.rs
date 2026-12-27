@@ -469,6 +469,32 @@ impl StorageEngine {
     /// Files of a repository that left its tree are never listed. Files still
     /// in a repository are listed only with `include_repo_files`, because
     /// repository syncs index their own files in one job.
+    /// Files read by an earlier indexer version: `(id, path, version)`.
+    pub async fn outdated_readings(&self, current_index_version: i64) -> Result<Vec<(String, String, i64)>> {
+        self.db
+            .read(
+                "SELECT id, path, index_version FROM artifacts \
+                 WHERE indexed_at IS NOT NULL AND type != 'image' AND index_version < ?1",
+            )
+            .bind(current_index_version)
+            .fetch_all_as::<(String, String, i64)>()
+            .await
+    }
+
+    /// Records that a file's reading is still what this version would make, without reading it.
+    pub async fn keep_readings(&self, artifact_ids: &[String], current_index_version: i64) -> Result<()> {
+        let wanted = dialect::json_items(self.db.backend(), "?2", "$");
+        self.db
+            .write(format!(
+                "UPDATE artifacts SET index_version = ?1 WHERE id IN (SELECT value FROM {wanted})"
+            ))
+            .bind(current_index_version)
+            .bind(serde_json::to_string(artifact_ids)?)
+            .execute()
+            .await?;
+        Ok(())
+    }
+
     pub async fn list_artifacts_needing_index(
         &self,
         workspace_id: Option<&str>,

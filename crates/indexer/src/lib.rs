@@ -31,6 +31,38 @@ pub use links::{extract_links, import_links, DocumentLink};
 
 pub const INDEXER_VERSION: i64 = 19;
 
+/// What each indexer version changed (V0.14.142): the extensions whose reading differs, or none for every file. A bump of
+/// [`INDEXER_VERSION`] adds its line here; a version with no line is taken to have changed everything.
+const CHANGED_FORMATS: &[(i64, &[&str])] = &[(19, &[])];
+
+/// Whether a file read by version `since` would be read differently now.
+pub fn reading_changed(since: i64, path: &str) -> bool {
+    changed_in(CHANGED_FORMATS, INDEXER_VERSION, since, path)
+}
+
+fn changed_in(changes: &[(i64, &[&str])], current: i64, since: i64, path: &str) -> bool {
+    let extension = path.rsplit_once('.').map(|(_, extension)| extension.to_ascii_lowercase());
+    (since + 1..=current).any(|version| {
+        match changes.iter().find(|(changed, _)| *changed == version) {
+            Some((_, formats)) => formats.is_empty() || extension.as_deref().is_some_and(|ext| formats.contains(&ext)),
+            None => true,
+        }
+    })
+}
+
+#[cfg(test)]
+mod reading_tests {
+    use super::*;
+
+    #[test]
+    fn a_version_that_changed_one_format_leaves_the_others() {
+        let changes: &[(i64, &[&str])] = &[(20, &["pdf"])];
+        assert!(changed_in(changes, 20, 19, "docs/plan.PDF"));
+        assert!(!changed_in(changes, 20, 19, "src/main.rs"));
+        assert!(changed_in(changes, 20, 18, "src/main.rs"), "version 19 has no line here: everything");
+    }
+}
+
 #[derive(Debug, Clone)]
 pub struct IndexArtifactOutput {
     pub chunks: Vec<Chunk>,

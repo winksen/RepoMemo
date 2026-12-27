@@ -785,6 +785,22 @@ impl RepoMemoCore {
         Ok(changed.len())
     }
 
+    /// Files an indexer upgrade would read the same are marked current and not read again (V0.14.142).
+    pub(crate) async fn keep_current_readings(&self) -> Result<()> {
+        let kept = self
+            .storage
+            .outdated_readings(INDEXER_VERSION)
+            .await?
+            .into_iter()
+            .filter(|(_, path, version)| !repomemo_indexer::reading_changed(*version, path))
+            .map(|(id, ..)| id)
+            .collect::<Vec<_>>();
+        if !kept.is_empty() {
+            self.storage.keep_readings(&kept, INDEXER_VERSION).await?;
+        }
+        Ok(())
+    }
+
     /// The first half of re-indexing a workspace: finds what is stale and
     /// records a running job whose total is that number.
     pub async fn begin_index_workspace(&self, workspace_id: String) -> Result<PendingWorkspaceIndex> {
@@ -797,6 +813,7 @@ impl RepoMemoCore {
         }
 
         // Incremental: artifacts already indexed by the current indexer are left alone.
+        self.keep_current_readings().await?;
         let artifacts = self
             .storage
             .list_artifacts_needing_index(Some(&workspace_id), INDEXER_VERSION, true)
@@ -853,6 +870,7 @@ impl RepoMemoCore {
     /// first index, so refreshing never repeats vision analysis. Repository
     /// files are left to their repository's sync.
     pub async fn artifacts_needing_index(&self) -> Result<Vec<ArtifactSummary>> {
+        self.keep_current_readings().await?;
         self.storage
             .list_artifacts_needing_index(None, INDEXER_VERSION, false)
             .await

@@ -463,6 +463,7 @@ impl RepoMemoCore {
         if !same {
             return Ok(None);
         }
+        self.keep_current_readings().await?;
         if !self
             .storage
             .list_repo_artifacts_needing_index(source_id, INDEXER_VERSION)
@@ -850,6 +851,7 @@ impl RepoMemoCore {
             .await?;
 
         if !report.cancelled {
+            self.keep_current_readings().await?;
             let mut pending = self
                 .storage
                 .list_repo_artifacts_needing_index(source_id, INDEXER_VERSION)
