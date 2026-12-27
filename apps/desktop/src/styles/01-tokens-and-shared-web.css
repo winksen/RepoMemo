@@ -336,6 +336,8 @@ input[type="file"] {
 .shared-workspace-topbar.is-sub { min-height: var(--control-height-touch); border-bottom: 0; }
 .shared-workspace-topbar.is-sub .shared-workspace-tabs .rm-button { min-height: var(--control-height-touch); font-size: 13px; }
 .shared-workspace-topbar.is-sub .shared-tab-indicator { height: 2px; }
+/* A grey line under the options only: drawn by each one, so it ends where they do (V0.14.184). */
+.shared-workspace-topbar.is-sub .shared-workspace-tabs .rm-button::after { content: ""; position: absolute; right: 0; bottom: calc(-1 * var(--space-4)); left: 0; border-top: 1px solid var(--color-border); }
 .shared-workspace-tabs .shared-workspace-tab-pinned ~ .rm-button.shared-workspace-tab-pinned { margin-left: 0; }
 .shared-workspace-tab-label { display: inline-flex; align-items: center; gap: var(--space-6); }
 .shared-workspace-tab-restricted { margin-left: var(--space-4); }

@@ -2,6 +2,16 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.184 (2026-12-27)
+
+Grey line under the submenu options only
+
+### Changed
+- A thin grey line runs under the workspace submenu's options, as wide as they are and no wider.
+
+### Checks
+- Type, style and documentation checks passed. **Not run**: builds, tests and the page in a browser. Try by hand: open Files and Knowledge, in light and dark, and hover an option.
+
 ## V0.14.183 (2026-12-27)
 
 No line under the workspace submenu
