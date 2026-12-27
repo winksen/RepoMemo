@@ -248,7 +248,7 @@ export function RetrievalSection({ page }: { page: WorkspacePage }) {
   /** Opens a result's file with its passage marked (V0.14.148). */
   function openResult(result: SearchResult) {
     onOpenArtifact(result.artifact_id);
-    navigate(`${window.location.pathname}?passage=${encodeURIComponent(result.chunk_id)}`, true);
+    navigate(`${window.location.pathname}?passage=${encodeURIComponent(result.chunk_id)}${result.start_line ? `&line=${result.start_line}` : ""}`, true);
   }
 
   /** The other passages of a file that match the search on the page. */

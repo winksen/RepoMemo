@@ -41,6 +41,7 @@ import { ArtifactConnectionsPanel } from "./ArtifactConnections";
 import { FileDigestPanel } from "./FileDigestPanel";
 import { FindInFile } from "./FindInFile";
 import { CitedPassage } from "./CitedPassage";
+import { CodeView } from "../components/CodeView";
 import { RelatedItems } from "./RelatedItems";
 import { PullReviewSummary } from "./PullReview";
 import { SharedRecordLayout } from "./MemoryCardDetail";
@@ -334,7 +335,7 @@ export function SharedArtifactDetail({
       {artifact ? <RelatedItems accessToken={accessToken} artifactId={artifactId} onOpenArtifact={onOpenArtifact} workspaceId={workspaceId} /> : null}
       {artifact ? <ArtifactMentionsPanel accessToken={accessToken} artifactId={artifactId} onOpenArtifact={onOpenArtifact} /> : null}
       {artifact?.summary.artifact_type === "image" ? <section className="shared-record-panel"><h2>Image</h2><ImagePreview accessToken={accessToken} artifactId={artifact.summary.id} key={artifact.summary.id} title={artifact.summary.title} /><p className="shared-muted-copy">{imageSearchability(artifact.chunks).text}</p></section> : null}
-      {artifact && isRepositoryItem ? <RepositoryDetailView accessToken={accessToken} canSync={canWrite} key={artifact.summary.source_id} onOpenArtifact={onOpenArtifact} repositoryId={artifact.summary.source_id} /> : artifact && isDocumentArtifact(artifact.summary) ? <section className="shared-record-panel"><h2>Document</h2><DocumentViewer accessToken={accessToken} artifact={artifact.summary} key={artifact.summary.id} page={citedPage} /></section> : <section className="shared-record-panel"><h2>Stored content</h2>{artifact?.content_preview ? artifact.summary.artifact_type === "note" ? <div className="shared-content-preview shared-markdown"><SafeMarkdown terms={glossary}>{artifact.content_preview}</SafeMarkdown></div> : <pre className="shared-content-preview">{artifact.content_preview}</pre> : <EmptyState title="This artifact has no text preview available" />}</section>}
+      {artifact && isRepositoryItem ? <RepositoryDetailView accessToken={accessToken} canSync={canWrite} key={artifact.summary.source_id} onOpenArtifact={onOpenArtifact} repositoryId={artifact.summary.source_id} /> : artifact && isDocumentArtifact(artifact.summary) ? <section className="shared-record-panel"><h2>Document</h2><DocumentViewer accessToken={accessToken} artifact={artifact.summary} key={artifact.summary.id} page={citedPage} /></section> : <section className="shared-record-panel"><h2>Stored content</h2>{artifact?.content_preview ? artifact.summary.artifact_type === "note" ? <div className="shared-content-preview shared-markdown"><SafeMarkdown terms={glossary}>{artifact.content_preview}</SafeMarkdown></div> : artifact.summary.language ? <CodeView key={artifactId} language={artifact.summary.language} text={artifact.content_preview} /> : <pre className="shared-content-preview">{artifact.content_preview}</pre> : <EmptyState title="This artifact has no text preview available" />}</section>}
       </> : null}
       {tab === "passages" && artifact ? <IndexedPassages accessToken={accessToken} artifact={artifact.summary} onReindexed={() => void load()} /> : null}
       {tab === "versions" ? <>

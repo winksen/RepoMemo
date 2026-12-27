@@ -792,6 +792,14 @@ input[type="file"] {
 .rm-button.shared-danger-action { color: var(--color-danger); background: var(--color-surface); border-color: var(--color-border-strong); }
 .rm-button.shared-danger-action:hover:not(:disabled) { color: var(--color-danger); background: var(--color-surface); border-color: var(--color-danger); }
 .shared-content-preview { max-height: 440px; margin: 0; padding: var(--space-16); overflow: auto; color: var(--color-text); background: var(--color-surface-2); border-radius: 10px; font-family: var(--font-mono); font-size: 12px; line-height: 1.6; white-space: pre-wrap; }
+.shared-code-line { display: grid; grid-template-columns: 5ch minmax(0, 1fr); gap: var(--space-10); }
+.shared-code-line a { text-align: right; color: var(--color-text-subtle); text-decoration: none; user-select: none; }
+.shared-code-line code { font: inherit; }
+.shared-code-line[aria-current] { background: var(--color-surface-3); }
+.shared-code-comment { color: var(--color-text-subtle); font-style: italic; }
+.shared-code-string { color: var(--color-text-muted); }
+.shared-code-number { color: var(--color-text-muted); }
+.shared-code-keyword { font-weight: 700; }
 .shared-chunk-list { display: grid; gap: var(--space-14); }
 .shared-chunk-list article { padding-bottom: var(--space-14); border-bottom: 1px solid var(--color-border); }
 .shared-chunk-list span,
