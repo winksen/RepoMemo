@@ -90,6 +90,94 @@ impl StorageEngine {
     }
 }
 
+/// A folder whose files have digests: its name, and what they say.
+pub struct DigestedFolder {
+    pub id: String,
+    pub name: String,
+    pub files: Vec<(String, String)>,
+    /// Tells this set of digests from another.
+    pub made_of: String,
+}
+
+impl StorageEngine {
+    /// The folders to describe: those with `least` described files of their own and no description made of just these.
+    pub async fn undigested_folders(&self, workspace_id: &str, least: usize) -> Result<Vec<DigestedFolder>> {
+        let rows = self
+            .db
+            .read(
+                "SELECT folders.id, folders.name, artifacts.title, digests.summary, digests.made_at, \
+                 COALESCE(made.made_of, '') FROM artifact_digests AS digests \
+                 JOIN artifacts ON artifacts.id = digests.artifact_id AND artifacts.content_hash = digests.content_hash \
+                 JOIN folders ON folders.id = artifacts.folder_id \
+                 LEFT JOIN folder_digests AS made ON made.folder_id = folders.id \
+                 WHERE artifacts.workspace_id = ?1 AND digests.summary <> '' \
+                 ORDER BY folders.id, artifacts.title, artifacts.id",
+            )
+            .bind(workspace_id)
+            .fetch_all_as::<(String, String, String, String, String, String)>()
+            .await?;
+        let mut folders: Vec<(DigestedFolder, String)> = Vec::new();
+        for (id, name, title, summary, made_at, before) in rows {
+            if folders.last().is_none_or(|(folder, _)| folder.id != id) {
+                let folder = DigestedFolder {
+                    id,
+                    name,
+                    files: Vec::new(),
+                    made_of: String::new(),
+                };
+                folders.push((folder, before));
+            }
+            if let Some((folder, _)) = folders.last_mut() {
+                folder.made_of += &format!("{title}\n{made_at}\n");
+                folder.files.push((title, summary));
+            }
+        }
+        for (folder, _) in &mut folders {
+            folder.made_of = Self::content_hash(folder.made_of.as_bytes());
+        }
+        folders.retain(|(folder, before)| folder.files.len() >= least && folder.made_of != *before);
+        Ok(folders.into_iter().map(|(folder, _)| folder).collect())
+    }
+
+    pub async fn keep_folder_digest(&self, folder: &DigestedFolder, summary: &str, model: &str) -> Result<()> {
+        self.db
+            .write(
+                "INSERT INTO folder_digests (folder_id, made_of, summary, model, made_at) VALUES (?1, ?2, ?3, ?4, ?5) \
+                 ON CONFLICT(folder_id) DO UPDATE SET made_of = excluded.made_of, summary = excluded.summary, \
+                 model = excluded.model, made_at = excluded.made_at",
+            )
+            .bind(&folder.id)
+            .bind(&folder.made_of)
+            .bind(summary)
+            .bind(model)
+            .bind(Utc::now().to_rfc3339())
+            .execute()
+            .await?;
+        Ok(())
+    }
+
+    /// What a folder of the workspace holds, when it was described.
+    pub async fn folder_digest(&self, workspace_id: &str, folder_id: &str) -> Result<Option<FileDigest>> {
+        let found = self
+            .db
+            .read(
+                "SELECT made.summary, made.model, made.made_at FROM folder_digests AS made \
+                 JOIN folders ON folders.id = made.folder_id \
+                 WHERE made.folder_id = ?1 AND folders.workspace_id = ?2 AND made.summary <> ''",
+            )
+            .bind(folder_id)
+            .bind(workspace_id)
+            .fetch_optional_as::<(String, String, String)>()
+            .await?;
+        Ok(found.map(|(summary, model, made_at)| FileDigest {
+            summary,
+            model,
+            made_at,
+            ..Default::default()
+        }))
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -114,6 +202,15 @@ mod tests {
             assert_eq!(storage.file_digest(&file).await.unwrap().unwrap().questions, digest.questions);
             let asked = SearchRequest { workspace_id: workspace.clone(), query: "when".into(), ..Default::default() };
             assert_eq!(storage.search_chunks(&asked, "\"when\"").await.unwrap().len(), 1);
+            let folder = storage.create_folder(&workspace, None, "Port", None).await.unwrap().id;
+            storage.move_artifact_to_folder(&file, Some(&folder)).await.unwrap();
+            assert!(storage.undigested_folders(&workspace, 2).await.unwrap().is_empty());
+            let waiting = storage.undigested_folders(&workspace, 1).await.unwrap().remove(0);
+            assert_eq!((waiting.name.as_str(), waiting.files.len()), ("Port", 1));
+            storage.keep_folder_digest(&waiting, "The port.", "m").await.unwrap();
+            assert!(storage.undigested_folders(&workspace, 1).await.unwrap().is_empty());
+            assert_eq!(storage.folder_digest(&workspace, &folder).await.unwrap().unwrap().summary, "The port.");
+            assert!(storage.folder_digest("elsewhere", &folder).await.unwrap().is_none());
             storage.keep_digest(&file, "what it said before", &digest).await.unwrap();
             assert!(storage.file_digest(&file).await.unwrap().is_none());
             assert!(storage.search_chunks(&asked, "\"when\"").await.unwrap().is_empty());

@@ -165,7 +165,7 @@ pub use connectors::{ConnectorItemOutcome, ConnectorItemWrite};
 pub use credentials::{RepoCredentialInfo, RepoSecret, RepoWebhookInfo};
 pub use db::{for_request, Exclusive};
 pub use decisions::DecisionRow;
-pub use digests::Undigested;
+pub use digests::{DigestedFolder, Undigested};
 pub use directory_imports::ImportedFile;
 pub use environment::{
     inspect_environment, inspect_environment_split, remember_database, remembered_database, EnvironmentState, LOCK_FILE,

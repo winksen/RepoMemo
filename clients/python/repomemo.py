@@ -675,6 +675,10 @@ class RepoMemo:
         """Get file digest. GET /v1/artifacts/{artifact_id}/digest"""
         return self._call("GET", f"/v1/artifacts/{_part(artifact_id)}/digest", {}, None, headers)[0]
 
+    def get_folder_digest(self, workspace_id, folder_id, *, headers=None):
+        """Get folder digest. GET /v1/workspaces/{workspace_id}/folders/{folder_id}/digest"""
+        return self._call("GET", f"/v1/workspaces/{_part(workspace_id)}/folders/{_part(folder_id)}/digest", {}, None, headers)[0]
+
     def get_job(self, job_id, *, headers=None):
         """Get job. GET /v1/jobs/{job_id}"""
         return self._call("GET", f"/v1/jobs/{_part(job_id)}", {}, None, headers)[0]

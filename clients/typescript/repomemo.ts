@@ -659,6 +659,8 @@ export interface Operations {
   get_embedding_progress: { input: { workspace_id: string; headers?: Record<string, string> }; answer: EmbeddingProgress };
   /** Get file digest. `GET /v1/artifacts/{artifact_id}/digest` */
   get_file_digest: { input: { artifact_id: string; headers?: Record<string, string> }; answer: FileDigest | null };
+  /** Get folder digest. `GET /v1/workspaces/{workspace_id}/folders/{folder_id}/digest` */
+  get_folder_digest: { input: { workspace_id: string; folder_id: string; headers?: Record<string, string> }; answer: FileDigest | null };
   /** Get job. `GET /v1/jobs/{job_id}` */
   get_job: { input: { job_id: string; headers?: Record<string, string> }; answer: IndexingJobStatus };
   /** The mail page: settings (never the password), what the outbox holds and the latest messages. `GET /v1/system/mail` */
@@ -1292,6 +1294,7 @@ const ROUTES: { [Name in keyof Operations]: [method: string, path: string, query
   get_digest_settings: ["GET", "/v1/workspaces/{workspace_id}/digests", []],
   get_embedding_progress: ["GET", "/v1/workspaces/{workspace_id}/embedding", []],
   get_file_digest: ["GET", "/v1/artifacts/{artifact_id}/digest", []],
+  get_folder_digest: ["GET", "/v1/workspaces/{workspace_id}/folders/{folder_id}/digest", []],
   get_job: ["GET", "/v1/jobs/{job_id}", []],
   get_mail: ["GET", "/v1/system/mail", ["limit"]],
   get_maintenance: ["GET", "/v1/system/maintenance", []],

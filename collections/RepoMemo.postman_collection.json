@@ -9407,6 +9407,28 @@
               }
             },
             {
+              "name": "GET /workspaces/{workspace_id}/folders/{folder_id}/digest",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/workspaces/{{workspaceId}}/folders/{{folderId}}/digest",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "workspaces",
+                    "{{workspaceId}}",
+                    "folders",
+                    "{{folderId}}",
+                    "digest"
+                  ]
+                },
+                "description": "Authentication: auth.\n\nGuards: require_workspace_read.\n\nResponse: FileDigest, or null."
+              }
+            },
+            {
               "name": "GET /workspaces/{workspace_id}/health",
               "request": {
                 "method": "GET",

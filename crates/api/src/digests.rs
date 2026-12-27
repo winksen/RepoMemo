@@ -15,6 +15,8 @@ const FILE_DIGESTS: &str = "file_digests";
 /// What the model reads of a file: its start, or the whole of a short one.
 const READ_CHARS: usize = 12_000;
 const TERMS: usize = 12;
+/// A folder with fewer described files says enough by their names.
+const FOLDER_FILES: usize = 3;
 const QUESTIONS: usize = 5;
 const LONGEST_ITEM: usize = 160;
 const LONGEST_SUMMARY: usize = 1_200;
@@ -103,6 +105,65 @@ impl RepoMemoCore {
             self.storage
                 .keep_digest(&file.artifact_id, &file.content_hash, &digest)
                 .await?;
+            made += 1;
+        }
+        if made < most {
+            made += self
+                .describe_folders(workspace_id, &settings, &provider, &kept, most - made)
+                .await?;
+        }
+        Ok(made)
+    }
+}
+
+impl RepoMemoCore {
+    /// Describes folders from what is known of their files, once each file has its digest.
+    async fn describe_folders(
+        &self,
+        workspace_id: &str,
+        settings: &ProviderSettings,
+        provider: &repomemo_ai::ConfiguredProvider,
+        kept: &std::collections::HashSet<String>,
+        most: usize,
+    ) -> Result<usize> {
+        // The digests of files that stay here were written by a model of the network: they do not leave it either.
+        if !kept.is_empty() {
+            return Ok(0);
+        }
+        let mut made = 0;
+        for folder in self
+            .storage
+            .undigested_folders(workspace_id, FOLDER_FILES)
+            .await?
+            .iter()
+            .take(most)
+        {
+            if !self.organization_budget_allows(workspace_id, settings).await?
+                || !self.spend_ai_call(workspace_id, "digest").await?.allowed
+            {
+                break;
+            }
+            let files: Vec<String> = folder
+                .files
+                .iter()
+                .map(|(title, says)| format!("{title}: {says}"))
+                .collect();
+            let text: String = files.join("\n").chars().take(READ_CHARS).collect();
+            let tokens = estimated_tokens(text.chars().count());
+            let reply = provider
+                .generate(GenerateRequest {
+                    system: Some(WRITER.to_owned()),
+                    prompt: "These are descriptions of the files of one folder. Say in two to four sentences what the folder holds. \
+                             Answer with the sentences alone."
+                        .to_owned(),
+                    context: quote_untrusted(&folder.name, &text),
+                    options: json!({ "temperature": 0.1 }),
+                })
+                .await?;
+            self.storage.record_ai_tokens(workspace_id, "digest", tokens).await?;
+            let summary: String = reply.trim().chars().take(LONGEST_SUMMARY).collect();
+            let model = settings.model.as_deref().unwrap_or_default();
+            self.storage.keep_folder_digest(folder, &summary, model).await?;
             made += 1;
         }
         Ok(made)

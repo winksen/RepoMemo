@@ -70,3 +70,13 @@ pub(crate) async fn get_file_digest(
     let digest = state.storage.file_digest(&artifact_id).await;
     digest.map(Json).map_err(map_storage_error)
 }
+
+pub(crate) async fn get_folder_digest(
+    subject: AuthenticatedSubject,
+    State(state): State<AppState>,
+    Path((workspace_id, folder_id)): Path<(String, String)>,
+) -> Result<Json<Option<FileDigest>>, ApiError> {
+    require_workspace_read(&state, &subject, &workspace_id).await?;
+    let digest = state.storage.folder_digest(&workspace_id, &folder_id).await;
+    digest.map(Json).map_err(map_storage_error)
+}

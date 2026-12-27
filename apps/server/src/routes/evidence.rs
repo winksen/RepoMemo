@@ -62,6 +62,10 @@ pub(super) fn routes() -> Router<AppState> {
         )
         .route("/v1/artifacts/{artifact_id}/digest", get(digests::get_file_digest))
         .route(
+            "/v1/workspaces/{workspace_id}/folders/{folder_id}/digest",
+            get(digests::get_folder_digest),
+        )
+        .route(
             "/v1/workspaces/{workspace_id}/search-pins",
             get(search_pins::list_search_pins).post(search_pins::add_search_pin),
         )

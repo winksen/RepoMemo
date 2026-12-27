@@ -721,6 +721,11 @@ export function setSharedDigests(accessToken: string, workspaceId: string, enabl
   return request<import("../../types").DigestSettings>(`/v1/workspaces/${workspaceId}/digests`, { method: "PUT", body: JSON.stringify({ enabled }) }, accessToken);
 }
 
+/** What a folder holds, in a few sentences; null when it has not been described. */
+export function getSharedFolderDigest(accessToken: string, workspaceId: string, folderId: string): Promise<import("../../types").FileDigest | null> {
+  return request<import("../../types").FileDigest | null>(`/v1/workspaces/${workspaceId}/folders/${folderId}/digest`, {}, accessToken);
+}
+
 /** What a file says in a few sentences; null when it has not been described. */
 export function getSharedFileDigest(accessToken: string, artifactId: string): Promise<import("../../types").FileDigest | null> {
   return request<import("../../types").FileDigest | null>(`/v1/artifacts/${artifactId}/digest`, {}, accessToken);
