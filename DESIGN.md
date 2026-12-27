@@ -339,9 +339,10 @@ page's own version, and add to this list when a new one is added.
   the right, its key in the address (`?section=`) so a link opens it. Sections
   with a `group` sit under its heading, one subject per section, keyed
   `group.subject` (`?section=connections.webhooks`); an old key that names a
-  group opens its first section. The list and the open section each sit on a
-  grey panel (`--color-surface-3`), as does each settings group of a tabbed
-  System or CAIRN page; a panel inside a panel draws no second one.
+  group opens its first section. The list has the grey border of an
+  organization card; the open section sits on a grey panel
+  (`--color-surface-3`), as does each settings group of a tabbed System or
+  CAIRN page, and a panel inside a panel draws no second one.
 - **Skeletons** (`ui/skeleton.tsx`): while a page body or a panel loads its first
   request it shows the shape of what is coming (`SkeletonTiles`, `SkeletonChart`,
   `SkeletonList`, `SkeletonCards`, `PageSkeleton`), never a centred spinner. Each
