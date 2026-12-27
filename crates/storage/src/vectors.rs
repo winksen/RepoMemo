@@ -484,11 +484,27 @@ fn write_index(index: &WorkspaceVectors, path: &Path, at: &str, workspaces: &[St
     std::fs::rename(unfinished, path)
 }
 
+/// An index and when it was last used.
+struct Kept {
+    index: Arc<RwLock<WorkspaceVectors>>,
+    used: u64,
+}
+
+impl Kept {
+    fn bytes(&self) -> usize {
+        self.index.read().map(|index| index.bytes()).unwrap_or(0)
+    }
+}
+
 /// What the engine keeps: one index per workspace, within one memory budget.
 pub(crate) struct VectorCache {
     budget_bytes: usize,
     precision: VectorPrecision,
-    workspaces: Mutex<HashMap<String, Arc<RwLock<WorkspaceVectors>>>>,
+    workspaces: Mutex<HashMap<String, Kept>>,
+    /// Counts the uses, to know which index was used longest ago.
+    uses: std::sync::atomic::AtomicU64,
+    /// Indexes unloaded to make room since the server started.
+    unloaded: std::sync::atomic::AtomicU64,
     /// One build at a time, so a burst of searches does not build it many times.
     build: tokio::sync::Mutex<()>,
 }
@@ -499,12 +515,17 @@ impl VectorCache {
             budget_bytes: budget_mb as usize * 1024 * 1024,
             precision,
             workspaces: Mutex::new(HashMap::new()),
+            uses: Default::default(),
+            unloaded: Default::default(),
             build: tokio::sync::Mutex::new(()),
         }
     }
 
     fn get(&self, workspace_id: &str) -> Option<Arc<RwLock<WorkspaceVectors>>> {
-        self.workspaces.lock().ok()?.get(workspace_id).cloned()
+        let mut workspaces = self.workspaces.lock().ok()?;
+        let kept = workspaces.get_mut(workspace_id)?;
+        kept.used = self.next_use();
+        Some(kept.index.clone())
     }
 
     /// Memory held by the indexes, and how many workspaces have one.
@@ -512,10 +533,7 @@ impl VectorCache {
         let Ok(workspaces) = self.workspaces.lock() else {
             return (0, 0);
         };
-        let bytes = workspaces
-            .values()
-            .map(|index| index.read().map(|index| index.bytes()).unwrap_or(0))
-            .sum();
+        let bytes = workspaces.values().map(Kept::bytes).sum();
         (bytes, workspaces.len())
     }
 
@@ -533,6 +551,10 @@ impl VectorCache {
         for (chunk_id, vector) in vectors {
             index.put(chunk_id, vector);
         }
+        drop(index);
+        if let Ok(mut workspaces) = self.workspaces.lock() {
+            self.unload_until(&mut workspaces, 0, workspace_id);
+        }
     }
 
     pub(crate) fn forget(&self, workspace_id: &str) {
@@ -541,20 +563,47 @@ impl VectorCache {
         }
     }
 
+    fn next_use(&self) -> u64 {
+        self.uses.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
+    }
+
+    /// How many indexes made room for others since the server started.
+    pub(crate) fn unloaded(&self) -> u64 {
+        self.unloaded.load(std::sync::atomic::Ordering::Relaxed)
+    }
+
+    /// Unloads the indexes used longest ago until `needed` more bytes fit; that of `workspace_id` goes first, since it is
+    /// about to be made again (V0.14.104).
+    fn make_room(&self, workspace_id: &str, needed: usize) {
+        let Ok(mut workspaces) = self.workspaces.lock() else {
+            return;
+        };
+        workspaces.remove(workspace_id);
+        self.unload_until(&mut workspaces, needed, "");
+    }
+
+    fn unload_until(&self, workspaces: &mut HashMap<String, Kept>, needed: usize, spared: &str) {
+        while workspaces.values().map(Kept::bytes).sum::<usize>() + needed > self.budget_bytes {
+            let others = workspaces.iter().filter(|(id, _)| id.as_str() != spared);
+            let Some(oldest) = others.min_by_key(|(_, kept)| kept.used).map(|(id, _)| id.clone()) else {
+                // It has grown past the budget on its own: the database is scanned instead.
+                workspaces.clear();
+                return;
+            };
+            workspaces.remove(&oldest);
+            self.unloaded.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        }
+    }
+
     fn store(&self, workspace_id: &str, index: WorkspaceVectors) -> Arc<RwLock<WorkspaceVectors>> {
         let index = Arc::new(RwLock::new(index));
         if let Ok(mut workspaces) = self.workspaces.lock() {
-            // Workspaces take turns: another one's copy makes room.
-            let others = workspaces
-                .iter()
-                .filter(|(id, _)| id.as_str() != workspace_id)
-                .map(|(_, other)| other.read().map(|other| other.bytes()).unwrap_or(0))
-                .sum::<usize>();
-            let needed = index.read().map(|index| index.bytes()).unwrap_or(0);
-            if others + needed > self.budget_bytes {
-                workspaces.retain(|id, _| id == workspace_id);
-            }
-            workspaces.insert(workspace_id.to_owned(), index.clone());
+            let kept = Kept {
+                index: index.clone(),
+                used: self.next_use(),
+            };
+            workspaces.insert(workspace_id.to_owned(), kept);
+            self.unload_until(&mut workspaces, 0, workspace_id);
         }
         index
     }
@@ -604,7 +653,8 @@ impl StorageEngine {
         if let Some(index) = self.vectors.get(workspace_id).filter(is_current) {
             return Ok(Some(index));
         }
-        if total * (self.vectors.precision.bytes(dims) + 64) > self.vectors.budget_bytes {
+        let needed = total * (self.vectors.precision.bytes(dims) + 64);
+        if needed > self.vectors.budget_bytes {
             self.vectors.forget(workspace_id);
             return Ok(None);
         }
@@ -613,6 +663,7 @@ impl StorageEngine {
         if let Some(index) = self.vectors.get(workspace_id).filter(is_current) {
             return Ok(Some(index));
         }
+        self.vectors.make_room(workspace_id, needed);
         let started = std::time::Instant::now();
         let at = Utc::now().to_rfc3339();
         let kept = self.kept_index(workspace_id, model, dims).await;
@@ -681,6 +732,11 @@ impl StorageEngine {
             "Built the vector index"
         );
         Ok(Some(self.vectors.store(workspace_id, built)))
+    }
+
+    /// Indexes that made room for those of other workspaces since the server started.
+    pub fn vector_indexes_unloaded(&self) -> u64 {
+        self.vectors.unloaded()
     }
 
     fn index_file(&self, workspace_id: &str) -> PathBuf {
@@ -843,6 +899,29 @@ mod tests {
             let near = index.nearest(&index.row_as_values(at), 5);
             assert_eq!((near[0].0.as_str(), near.len()), (asked, 5));
         }
+    }
+
+    #[test]
+    fn the_index_used_longest_ago_makes_room() {
+        let one = |id: &str| {
+            let mut index = WorkspaceVectors::new("m", 60_000, VectorPrecision::Full);
+            index.put(id, &vec![1.0; 60_000]);
+            index
+        };
+        // Each takes 240,064 bytes: four fit in a mebibyte.
+        let cache = VectorCache::new(1, VectorPrecision::Full);
+        for id in ["a", "b", "c", "d"] {
+            cache.store(id, one(id));
+        }
+        assert!(cache.get("a").is_some());
+        cache.store("e", one("e"));
+        assert!(cache.get("b").is_none() && cache.get("a").is_some());
+        assert_eq!((cache.unloaded(), cache.usage().1), (1, 4));
+        cache.make_room("f", 500_000);
+        assert!(cache.usage().0 + 500_000 <= 1024 * 1024);
+        let more: Vec<_> = (0..5).map(|at| (at.to_string(), vec![1.0; 60_000])).collect();
+        cache.apply("e", "m", &more);
+        assert!(cache.usage().0 <= 1024 * 1024);
     }
 
     #[test]

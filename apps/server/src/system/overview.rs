@@ -1044,6 +1044,11 @@ pub(crate) async fn metrics(
         "Memory held by vector indexes.",
         vector_bytes,
     );
+    out.counter(
+        "repomemo_vector_indexes_unloaded",
+        "Vector indexes unloaded to make room for others.",
+        state.storage.vector_indexes_unloaded(),
+    );
     out.gauge(
         "repomemo_vector_index_workspaces",
         "Workspaces with a vector index.",

@@ -543,6 +543,7 @@ pub(crate) async fn settings_response(state: &AppState) -> Result<SettingsRespon
                 label,
                 value: value.clone(),
             })
+            .chain(std::iter::once(vector_memory(state)))
             .collect(),
     })
 }
@@ -777,6 +778,19 @@ pub(crate) async fn detach_environment(
     .await;
     host.detach().await?;
     Ok(axum::http::StatusCode::NO_CONTENT)
+}
+
+/// The vector indexes in memory now (V0.14.104).
+fn vector_memory(state: &AppState) -> EnvironmentFact {
+    let (bytes, workspaces) = state.storage.vector_index_usage();
+    let unloaded = state.storage.vector_indexes_unloaded();
+    EnvironmentFact {
+        label: "Vector indexes in memory",
+        value: format!(
+            "{} MiB for {workspaces} workspaces; {unloaded} unloaded for others since the start",
+            bytes / (1024 * 1024)
+        ),
+    }
 }
 
 #[cfg(test)]
