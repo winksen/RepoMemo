@@ -2,6 +2,16 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.158 (2026-12-27)
+
+Search API with the same language
+
+### Changed
+- The search route reads the filters written in the query (`type:`, `lang:`, `in:`, `from:`, `by:`, `label:`, `is:`, `after:`, `before:`, `name:`, `has:`) as the search box does; a field sent in the request wins, and a value that is not known stays among the words. Sorting and one result per file were already part of the route.
+
+### Checks
+- **Not run**: builds, tests and the page in a browser; the line is tested as a whole after its last release.
+
 ## V0.14.157 (2026-12-27)
 
 Preview failures say what to do

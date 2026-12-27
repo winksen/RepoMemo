@@ -91,6 +91,7 @@ mod project_updates;
 mod projects;
 mod public_site;
 mod publications;
+mod query_language;
 mod quotas;
 pub mod read_only;
 mod recurring;

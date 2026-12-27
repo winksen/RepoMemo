@@ -1,0 +1,156 @@
+//! The filters a search may carry in its words (V0.14.158), as the search box reads them, so a script that sends
+//! `type:pdf in:Contracts renewal` to the search route gets what the page shows.
+
+use repomemo_domain::ArtifactType;
+
+use crate::requests::SearchWorkspaceRequest;
+use crate::{map_core_error, map_storage_error, ApiError, AppState};
+
+const NAMES: [&str; 11] = [
+    "type", "lang", "in", "from", "by", "label", "is", "after", "before", "name", "has",
+];
+
+/// Takes `name:value` and `name:"a value"` out of the text; a phrase in quotes stays whole.
+fn take_filters(text: &str) -> (String, Vec<(String, String)>) {
+    let mut words = Vec::new();
+    let mut filters = Vec::new();
+    let mut rest = text.trim_start();
+    while !rest.is_empty() {
+        // A quote opened inside this piece takes the spaces up to its partner with it.
+        let mut quoted = false;
+        let end = rest
+            .find(|letter: char| {
+                quoted ^= letter == '"';
+                !quoted && letter.is_whitespace()
+            })
+            .unwrap_or(rest.len());
+        let (piece, after) = rest.split_at(end);
+        let filter = piece.split_once(':').and_then(|(name, value)| {
+            let name = name.to_ascii_lowercase();
+            let value = value.replace('"', "").trim().to_owned();
+            (NAMES.contains(&name.as_str()) && !value.is_empty()).then_some((name, value))
+        });
+        match filter {
+            Some(filter) => filters.push(filter),
+            None => words.push(piece),
+        }
+        rest = after.trim_start();
+    }
+    (words.join(" "), filters)
+}
+
+/// Moves the filters typed in the query into the fields of the request; a field already given wins. A filter whose value
+/// is not known stays among the words.
+pub(crate) async fn read_filters(
+    state: &AppState,
+    workspace_id: &str,
+    request: &mut SearchWorkspaceRequest,
+) -> Result<(), ApiError> {
+    let (mut text, filters) = take_filters(&request.query);
+    if filters.is_empty() {
+        return Ok(());
+    }
+    let is = |a: &str, b: &str| a.eq_ignore_ascii_case(b);
+    for (name, value) in filters {
+        let known = match name.as_str() {
+            "type" => serde_json::from_value::<ArtifactType>(value.to_ascii_lowercase().into())
+                .map(|kind| request.artifact_types.push(kind))
+                .is_ok(),
+            "lang" => {
+                request.languages.push(value.clone());
+                true
+            }
+            "in" => {
+                let folders = state
+                    .storage
+                    .list_folders(workspace_id)
+                    .await
+                    .map_err(map_storage_error)?;
+                match folders.into_iter().find(|folder| is(&folder.name, &value)) {
+                    Some(folder) => {
+                        request.folder_id.get_or_insert(folder.id);
+                        true
+                    }
+                    None => false,
+                }
+            }
+            "from" => {
+                let files = state
+                    .core
+                    .list_artifacts(workspace_id.to_owned())
+                    .await
+                    .map_err(map_core_error)?;
+                match files.into_iter().find(|file| is(&file.source_name, &value)) {
+                    Some(file) => {
+                        request.source_ids.push(file.source_id);
+                        true
+                    }
+                    None => false,
+                }
+            }
+            "label" => {
+                let labels = state
+                    .storage
+                    .workspace_artifact_labels(workspace_id)
+                    .await
+                    .map_err(map_storage_error)?;
+                match labels.into_iter().find(|(_, _, key)| is(key, &value)) {
+                    Some((_, id, _)) => {
+                        request.label_id.get_or_insert(id);
+                        true
+                    }
+                    None => false,
+                }
+            }
+            "is" => {
+                request
+                    .lifecycle_statuses
+                    .push(value.to_ascii_lowercase().replace('-', "_"));
+                true
+            }
+            "by" => {
+                request.author.get_or_insert(value.clone());
+                true
+            }
+            "after" => {
+                request.modified_after.get_or_insert(value.clone());
+                true
+            }
+            "before" => {
+                request.modified_before.get_or_insert(value.clone());
+                true
+            }
+            "name" => {
+                request.name.get_or_insert(value.clone());
+                true
+            }
+            _ => {
+                request.has.get_or_insert(value.clone());
+                true
+            }
+        };
+        if !known {
+            text = format!("{text} {name}:{value}").trim().to_owned();
+        }
+    }
+    request.query = text;
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn filters_are_taken_out_and_phrases_stay() {
+        let (text, filters) = take_filters(r#"renewal  "type:of fee" type:pdf in:"Release notes" url:x"#);
+        assert_eq!(text, r#"renewal "type:of fee" url:x"#);
+        assert_eq!(
+            filters,
+            [
+                ("type".to_owned(), "pdf".to_owned()),
+                ("in".to_owned(), "Release notes".to_owned())
+            ]
+        );
+    }
+}
