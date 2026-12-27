@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { VersionMismatch } from "../components/VersionMismatch";
-import { checkServerVersion, versionAdvice } from "../lib/versionCheck";
+import { checkServerVersion, stalePageNotice, versionAdvice } from "../lib/versionCheck";
 
 describe("whether the app and the server fit", () => {
   it("accepts the same minor release whatever the patch", () => {
@@ -23,6 +23,12 @@ describe("whether the app and the server fit", () => {
     const old = checkServerVersion("0.11.5", "1.4.2");
     if (old.ok) throw new Error("expected a mismatch");
     expect(versionAdvice(old, false).body).toContain("update it to 1.x");
+  });
+
+  it("tells a page of another release to reload, and says nothing when they agree", () => {
+    expect(stalePageNotice("0.14.168", "0.14.153")).toContain("Reload it");
+    expect(stalePageNotice("0.14.168", "0.14.168")).toBeNull();
+    expect(stalePageNotice(null, "0.14.168")).toBeNull();
   });
 
   it("takes a server that does not say its version as old", () => {

@@ -11,6 +11,9 @@ Walkthrough of 0.14
 
 It was not run: no row of the line is ticked, and all stay built and not validated.
 
+### Changed
+- A browser whose page is another patch release than the server says so, with a button to reload, and asks the server again when the tab is returned to. Another minor release still stops the page.
+
 ### Checks
 - **Not run**: builds, tests and the page in a browser; the line is tested as a whole after its last release.
 

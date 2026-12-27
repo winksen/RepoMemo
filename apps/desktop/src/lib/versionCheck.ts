@@ -30,6 +30,16 @@ export function checkServerVersion(serverVersion: string | undefined | null, cli
   return { ok: false, reason: serverIsOlder ? "older" : "newer", clientVersion, serverVersion: shown };
 }
 
+/**
+ * What to tell someone in a browser whose page is another release than the server, though the two still work together:
+ * the page is the server's own files, so a difference means it was not reloaded or rebuilt (V0.14.168).
+ */
+export function stalePageNotice(serverVersion: string | undefined | null, clientVersion: string = CLIENT_VERSION): string | null {
+  const server = (serverVersion ?? "").trim();
+  if (!majorMinor(server) || !majorMinor(clientVersion) || server === clientVersion) return null;
+  return `This page is version ${clientVersion} and the server is ${server}. Reload it; if this stays, the web app has to be rebuilt or restarted.`;
+}
+
 /** The releases that work with a client of this version: `1.x` from 1.0, `0.4.x` before. */
 function releaseLine(version: string): string {
   const parts = majorMinor(version);

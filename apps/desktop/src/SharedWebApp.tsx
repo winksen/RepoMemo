@@ -18,6 +18,7 @@ import { useEffect, useRef, useState } from "react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { queryClient } from "./lib/queryClient";
 import { platform as clientPlatform } from "./lib/platform";
+import { showToast } from "./components/ui/toast";
 import { clearRecents } from "./lib/paletteRecents";
 import { currentAccessToken, holdAccessToken, clearSharedSession, onSharedSessionEnded, sessionEndedElsewhere, getPlatformStatus, getServerSetup, getSharedHealth, getSharedSession, listSharedOrganizations, listSharedWorkspaces, refreshSharedSession } from "./lib/sharedApi";
 import { type Organization, type ServerSetupStatus, type SharedSession, type SharedWorkspace } from "./types";
@@ -54,7 +55,7 @@ import { SearchAnywhere } from "./web/SearchAnywhere";
 import { PageAnnouncer } from "./web/PageAnnouncer";
 import { ConfirmProvider } from "./components/ui/confirm-dialog";
 import { watchFocusLoss } from "./lib/focusReturn";
-import { checkServerVersion } from "./lib/versionCheck";
+import { checkServerVersion, stalePageNotice } from "./lib/versionCheck";
 import { VersionMismatch } from "./components/VersionMismatch";
 
 export function SharedWebApp() {
@@ -134,12 +135,21 @@ function SharedWebAppContent() {
   }, [pathname]);
 
   useEffect(() => {
-    getSharedHealth()
+    const check = (first: boolean) => getSharedHealth()
       .then((health) => {
         setApiAvailable(true);
         setServerVersion({ known: true, version: health.version ?? null });
+        // An installed app is expected to be a release or two apart from its server.
+        const notice = clientPlatform.installedApp ? null : stalePageNotice(health.version);
+        if (notice) showToast("error", notice, { label: "Reload", run: () => window.location.reload() });
       })
-      .catch(() => setApiAvailable(false));
+      // A check made again that gets no answer changes nothing: the page's own requests say so.
+      .catch(() => { if (first) setApiAvailable(false); });
+    void check(true);
+    // Asked again on coming back to the tab: the server may have been updated while the page stayed open.
+    const again = () => { if (document.visibilityState === "visible") void check(false); };
+    document.addEventListener("visibilitychange", again);
+    return () => document.removeEventListener("visibilitychange", again);
   }, []);
 
   useEffect(() => {
