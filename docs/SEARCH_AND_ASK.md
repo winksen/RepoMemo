@@ -37,6 +37,65 @@ Outdated and superseded evidence is left out by default; change the *evidence st
 
 The dashboard search covers every workspace you can read. Each workspace is searched under its own rules: where its AI policy does not let you use AI, it is searched by keywords only and the page says so.
 
+### Query language
+
+Type these in the search box, or send them as `query` to the API.
+
+| You type | It finds |
+|---|---|
+| `connection pool` | passages with both words; each matches as a beginning (`pool` finds "pooling") |
+| `"connection pool"` | the two words together and in this order (also `“…”` and `«…»`) |
+| `deploy -docker` | passages about deploying that do not mention docker; `-"in draft"` leaves out a phrase |
+| `invoice OR receipt` | either word (`OR` in capitals) |
+| `(late invoice) OR reminder` | brackets group words |
+| `getUserById` | the name, and also `get_user_by_id` |
+| `10 MB` | also "10MB" and "10 megabytes" |
+| `14 March 2025` | the same day written as `2025-03-14` or `14/03/2025` |
+
+A workspace's approved glossary names are searched too: asking for `API` also finds its other names. Endings of words are matched in the languages the workspace knows. A word after a `-` is left out only when it starts with a letter, so `--force` and `-5` stay words.
+
+### Filters
+
+A filter is `name:value`; put quotes around a value with spaces. It becomes the same chip as under **Filters**. A value that is not known stays among the words.
+
+| Filter | Narrows to | Example |
+|---|---|---|
+| `type:` | a kind of file | `type:code retry` |
+| `lang:` | a language or format | `lang:rust timeout` |
+| `in:` | a folder, by name | `in:"Release notes" breaking` |
+| `from:` | a source, by name | `from:github login` |
+| `by:` | the author or last committer, by part of the name | `by:maria pricing` |
+| `label:` | a label | `label:urgent outage` |
+| `is:` | an evidence state | `is:verified backup` |
+| `after:`, `before:` | the day it was last changed, `YYYY-MM-DD` | `after:2025-03-01 migration` |
+| `name:` | part of the title or path | `name:adr sqlite` |
+| `has:` | files with `comments`, `tasks` or `cards` | `has:tasks audit` |
+
+### Ranking and sorting
+
+Results are ordered by how well they match, then adjusted: words close together count more; verified files, files an approved memory card cites and files that others link to are raised; `needs review`, outdated and superseded files are lowered when you ask to see them; one folder does not fill the whole first page; and passages with the same text are shown once, with the other files listed. A reranking model, where the workspace has one, has the last word on the order. Pinned results come first. **Sort** can order the same results by last change or by name, and **Why these results** says how the query was read.
+
+### From a script
+
+With a personal access token that may read the workspace:
+
+```bash
+curl -s "$REPOMEMO_API_URL/v1/workspaces/$WORKSPACE_ID/search" \
+  -H "Authorization: Bearer $REPOMEMO_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"query": "type:code in:\"Release notes\" \"connection pool\" -docker", "sort": "date", "limit": 10}'
+```
+
+```powershell
+Invoke-RestMethod -Method Post -Uri "$env:REPOMEMO_API_URL/v1/workspaces/$env:WORKSPACE_ID/search" -Headers @{ Authorization = "Bearer $env:REPOMEMO_TOKEN" } -ContentType 'application/json' -Body '{"query": "is:verified backup", "limit": 10}'
+```
+
+Each result has the file's title and path, a snippet, the lines and how it matched. A field sent beside `query` (`artifact_types`, `folder_id`, `modified_after`, `sort` …) wins over the same filter typed in it: see the [API reference](../mindmap/technical/api-reference.md).
+
+### Formats that are searched
+
+Markdown, text, code and configuration files; Word, Excel, PowerPoint, PDF, OneNote and Outlook mail; OpenDocument text, slides and sheets; rich text, EPUB, Jupyter notebooks, logs, XML, saved web pages, reStructuredText, AsciiDoc, Org, LaTeX; subtitles, calendars, contacts, JSON Lines, diagrams, mailboxes, CSV and TSV. A ZIP archive is found by its name and the names of its files. Scans and pictures are searched by their words only where the server can recognise them, and recordings where it has a speech program; otherwise they are found by name.
+
 ## 3. Ask your evidence
 
 **Ask** answers a question in plain language from your evidence. In the web app, the question opens a new CAIRN chat, where the answer stays; the API answers it directly. It runs in this order:

@@ -2,6 +2,19 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.166 (2026-12-27)
+
+Search guide rewritten
+
+### Changed
+- The search guide explains the query language, the typed filters, ranking, the API and the searched formats, with examples.
+- A search sent to the API reads `type:` by the label the page shows (`type:code`) as well as by the API's name.
+
+The guide's examples were checked against the code, not run.
+
+### Checks
+- **Not run**: builds, tests and the page in a browser; the line is tested as a whole after its last release.
+
 ## V0.14.165 (2026-12-27)
 
 Evaluation of answers grows

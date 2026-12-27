@@ -39,6 +39,17 @@ fn take_filters(text: &str) -> (String, Vec<(String, String)>) {
     (words.join(" "), filters)
 }
 
+/// A kind by its name in the API or by the label the page shows.
+fn artifact_type(value: &str) -> Option<ArtifactType> {
+    let name = match value.to_ascii_lowercase().replace([' ', '-'], "_").as_str() {
+        "code" => "code_file".to_owned(),
+        "markdown" => "markdown_doc".to_owned(),
+        "shared_note" => "note".to_owned(),
+        other => other.to_owned(),
+    };
+    serde_json::from_value(name.into()).ok()
+}
+
 /// Moves the filters typed in the query into the fields of the request; a field already given wins. A filter whose value
 /// is not known stays among the words.
 pub(crate) async fn read_filters(
@@ -53,9 +64,9 @@ pub(crate) async fn read_filters(
     let is = |a: &str, b: &str| a.eq_ignore_ascii_case(b);
     for (name, value) in filters {
         let known = match name.as_str() {
-            "type" => serde_json::from_value::<ArtifactType>(value.to_ascii_lowercase().into())
+            "type" => artifact_type(&value)
                 .map(|kind| request.artifact_types.push(kind))
-                .is_ok(),
+                .is_some(),
             "lang" => {
                 request.languages.push(value.clone());
                 true
