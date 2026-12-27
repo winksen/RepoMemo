@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.14 (search and indexing)
 
-> **Current:** `V0.14.181` (2026-12-27) · **Next:** the first 🔜 row below
+> **Current:** `V0.14.182` (2026-12-27) · **Next:** the first 🔜 row below
 
 > **Theme:** Everything people put in is read, found by the words, meaning and names they use, and judged by a benchmark · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -209,6 +209,7 @@
 | **V0.14.179** | 🧪 2026-12-27 | EV. Screen fixes | 🔧 | Workspace filter menu shows organization icons | Draw each organization's icon in the filter menu | Every entry of the organization list has an icon |
 | **V0.14.180** | 🧪 2026-12-27 | EV. Screen fixes | 🔧 | Workspace filters can be reset in one step | Add a reset for every workspace filter | One choice brings the list back to all workspaces in the default order |
 | **V0.14.181** | 🧪 2026-12-27 | EV. Screen fixes | 🔧 | Version mismatch is a warning in About, not a toast | Replace the repeated reload toast with a warning in About | No toast appears and About names both versions |
+| **V0.14.182** | 🧪 2026-12-27 | EV. Screen fixes | 🔧 | Workspace submenu switches without sliding | Stop animating layout in the workspace submenu | Switching groups shows the row at once with a short fade |
 
 ## Decisions to agree before V0.14.1
 
