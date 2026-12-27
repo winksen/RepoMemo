@@ -50,6 +50,7 @@ import { PrefetchOnIntent } from "./web/PrefetchOnIntent";
 import { ShortcutSheet } from "./components/ShortcutSheet";
 import { WorkspaceLanding } from "./web/WorkspaceLanding";
 import { CommandPalette } from "./web/CommandPalette";
+import { SearchAnywhere } from "./web/SearchAnywhere";
 import { PageAnnouncer } from "./web/PageAnnouncer";
 import { ConfirmProvider } from "./components/ui/confirm-dialog";
 import { watchFocusLoss } from "./lib/focusReturn";
@@ -511,6 +512,7 @@ function SharedWebAppContent() {
       organizations={organizations}
     />
     <LocalCapture accessToken={accessToken} workspaces={workspaces} />
+    <SearchAnywhere accessToken={accessToken} />
     <CommandPalette accessToken={accessToken} userId={session.user.id} assistantWorkspaceId={(route.name === "workspace" ? route.workspaceId : null) ?? cairnContextWorkspace(workspaces, rememberedCairnWorkspace())?.workspace.id ?? null} canAdministerCairn={cairnAdminSections(session, organizations).length > 0} canAdministerSystem={Boolean(session.is_system_admin || session.is_app_admin)} currentWorkspaceId={workspace ? workspace.workspace.id : null} workspaces={workspaces} />
   </>;
 }

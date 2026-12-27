@@ -20,7 +20,7 @@ export const CROSS_SEARCH_TYPES: ArtifactType[] = ["note", "markdown_doc", "code
 const ANY = "__any__";
 
 /** One search over every workspace the account can read; each result names its workspace. */
-export function CrossWorkspaceSearch({ accessToken, heading = true }: { accessToken: string; /** The section's own title; left out where a dialog already has it. */ heading?: boolean }) {
+export function CrossWorkspaceSearch({ accessToken, heading = true, onOpened }: { accessToken: string; /** A result was opened. */ onOpened?: () => void; /** The section's own title; left out where a dialog already has it. */ heading?: boolean }) {
   const [query, setQuery] = useState("");
   const [type, setType] = useState(ANY);
   const [language, setLanguage] = useState("");
@@ -33,6 +33,11 @@ export function CrossWorkspaceSearch({ accessToken, heading = true }: { accessTo
 
   // Memory cards are not files: a kind of file or a language leaves them out.
   const filesOnly = type !== ANY || language.trim() !== "";
+
+  function open(path: string) {
+    navigate(path);
+    onOpened?.();
+  }
 
   async function run(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -75,11 +80,11 @@ export function CrossWorkspaceSearch({ accessToken, heading = true }: { accessTo
     {found ? <div className="shared-search-results" aria-live="polite">
       <p className="shared-search-result-count">{total ? `${found.results.length} ${found.results.length === 1 ? "result" : "results"}${cards.length ? ` and ${cards.length} memory ${cards.length === 1 ? "card" : "cards"}` : ""} for “${searchedFor}” in ${places}` : `Nothing matches “${searchedFor}” in ${places}.`}{found.not_searched ? ` ${found.not_searched} more were not searched; open one to search it alone.` : ""}</p>
       {found.results.map(({ workspace_id, workspace_name, result }) => <article key={`${workspace_id}-${result.chunk_id}`}>
-        <SearchHitCard onOpen={() => navigate(routePath({ name: "artifact", workspaceId: workspace_id, artifactId: result.artifact_id }))} query={searchedFor} result={result} workspaceName={workspace_name} />
+        <SearchHitCard onOpen={() => open(routePath({ name: "artifact", workspaceId: workspace_id, artifactId: result.artifact_id }))} query={searchedFor} result={result} workspaceName={workspace_name} />
       </article>)}
       {cards.length ? <ul aria-label="Memory cards found" className="shared-cross-cards">
         {cards.map(({ workspace_id, workspace_name, card }) => <li key={card.id}>
-          <Button className="shared-search-result" onClick={() => navigate(routePath({ name: "memory-card", workspaceId: workspace_id, cardId: card.id }))} type="button" variant="secondary">
+          <Button className="shared-search-result" onClick={() => open(routePath({ name: "memory-card", workspaceId: workspace_id, cardId: card.id }))} type="button" variant="secondary">
             <span className="shared-search-result-heading"><strong><Notebook size={ICON_SIZE.sm} /> {card.title}</strong><span>{workspace_name} · Memory card{card.needs_review ? " · Needs review" : ""}</span></span>
             <p>{card.body_excerpt}</p>
           </Button>

@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.14 (search and indexing)
 
-> **Current:** `V0.14.118` (2026-12-27) · **Next:** the first 🔜 row below
+> **Current:** `V0.14.119` (2026-12-27) · **Next:** the first 🔜 row below
 
 > **Theme:** Everything people put in is read, found by the words, meaning and names they use, and judged by a benchmark · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -144,7 +144,7 @@
 | **V0.14.116** | 🧪 2026-12-27 | EI. Understanding beyond passages | ✨ | Related files | Show the nearest files and cards on a file's page with the reason | A reader finds the next document without searching |
 | **V0.14.117** | 🧪 2026-12-27 | EI. Understanding beyond passages | 🔧 | Brief notices drift | Say how much changed since CAIRN's brief was approved | An administrator knows when to refresh it |
 | **V0.14.118** | 🧪 2026-12-27 | EJ. The search page | 🔧 | Results as you type | Show the first results after a pause without losing the full search on Enter | No request is sent for each letter |
-| **V0.14.119** | 🔜 | EJ. The search page | 🔧 | Search from anywhere | Open search from every page with one key and keep the page behind | Escape returns to the same place |
+| **V0.14.119** | 🧪 2026-12-27 | EJ. The search page | 🔧 | Search from anywhere | Open search from every page with one key and keep the page behind | Escape returns to the same place |
 | **V0.14.120** | 🔜 | EJ. The search page | 🔧 | Preview beside the list | Show the file at the matching lines beside the results | A person reads five results without leaving the page |
 | **V0.14.121** | 🔜 | EJ. The search page | 🔧 | Keyboard through results | Move, open, preview and cite with keys | The whole page works without a mouse |
 | **V0.14.122** | 🔜 | EJ. The search page | 🔧 | Counts beside each filter | Show how many results each filter value has | A filter that gives nothing is greyed |

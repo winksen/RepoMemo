@@ -23,6 +23,7 @@ const mod = () => submitShortcutLabel().split("+")[0];
 
 export const SHORTCUTS = {
   palette: { area: "Anywhere", label: "Search or jump to anything", keys: () => [mod(), "K"] },
+  searchAll: { area: "Anywhere", label: "Search inside the files of every workspace", keys: () => [mod(), "Shift", "F"] },
   help: { area: "Anywhere", label: "Show this list (outside a text field)", keys: () => ["?"] },
   close: { area: "Anywhere", label: "Close a dialog or menu, or clear a search box", keys: () => ["Esc"] },
   listSearch: { area: "Lists", label: "Search the list (Tasks, Evidence, Memory, Projects)", keys: () => ["/"] },
@@ -35,6 +36,10 @@ export const SHORTCUTS = {
 
 export function opensPalette(event: Pressed): boolean {
   return (event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === "k";
+}
+
+export function opensSearch(event: Pressed): boolean {
+  return (event.ctrlKey || event.metaKey) && !event.altKey && event.shiftKey && event.key.toLowerCase() === "f";
 }
 
 export function sendsMessage(event: Pressed & { isComposing?: boolean }): boolean {

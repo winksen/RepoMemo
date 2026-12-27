@@ -106,6 +106,10 @@ An invitation link works once, only for your email address, for 7 days. When you
 
 ---
 
+### Search from any page
+
+**Ctrl+Shift+F** (**Cmd+Shift+F** on a Mac) opens the search over every workspace on top of the page you are on. **Escape** closes it and leaves the page as it was.
+
 ## 3a. Five workflows to learn first
 
 Each workflow says **who can do it**, the steps, and **what you should see** when it worked. They build on each other: a workspace, evidence in it, its index, a review of what the index found, and the memory you keep.
