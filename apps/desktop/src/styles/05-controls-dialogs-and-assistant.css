@@ -323,6 +323,8 @@ body,
 .rm-action-item { display: flex; align-items: center; gap: var(--space-8); padding: var(--space-8) var(--space-10); border-radius: 7px; cursor: pointer; font-size: 13px; outline: none; }
 .rm-action-item[data-highlighted] { background: var(--color-surface-hover); }
 .rm-action-item[data-disabled] { cursor: default; opacity: 0.5; }
+.rm-about-warning { display: flex; gap: var(--space-8); padding: var(--space-10) var(--space-12); background: var(--color-warning-soft); border-radius: 8px; font-size: 13px; }
+.rm-about-warning svg { flex: none; color: var(--color-warning); }
 .rm-action-item.destructive { color: var(--color-danger); }
 .shared-artifact-manager article { position: relative; }
 .shared-item-actions { position: absolute; top: 8px; left: 8px; z-index: var(--layer-raised); opacity: 0.55; transition: opacity 110ms var(--ease-control); }

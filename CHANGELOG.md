@@ -2,6 +2,16 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.181 (2026-12-27)
+
+Version mismatch is a warning in About, not a toast
+
+### Changed
+- A page on another patch release than the server no longer raises an error each time the tab is returned to. **About RepoMemo** shows a warning with the version of each end.
+
+### Checks
+- Type, style and documentation checks passed. **Not run**: builds, tests and the page in a browser. Try by hand: with the server on an older patch release, switch tabs and check no toast appears, then open About RepoMemo.
+
 ## V0.14.180 (2026-12-27)
 
 Workspace filters can be reset in one step

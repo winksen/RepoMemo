@@ -26,7 +26,7 @@ describe("whether the app and the server fit", () => {
   });
 
   it("tells a page of another release to reload, and says nothing when they agree", () => {
-    expect(stalePageNotice("0.14.168", "0.14.153")).toContain("Reload it");
+    expect(stalePageNotice("0.14.168", "0.14.153")).toContain("the server is version 0.14.153");
     expect(stalePageNotice("0.14.168", "0.14.168")).toBeNull();
     expect(stalePageNotice(null, "0.14.168")).toBeNull();
   });
