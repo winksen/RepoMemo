@@ -331,6 +331,8 @@ body:has(.shared-cairn-float-launcher) .rm-save-bar { bottom: 96px; }
 .rm-template-text span { color: var(--color-text-muted); font-size: 12px; line-height: 1.4; }
 .rm-template-picker:disabled .rm-template-option { cursor: default; opacity: 0.6; }
 /* What a workspace's template suggests: questions for the assistant, kinds of evidence for Retrieval. */
+.shared-result-actions { display: grid; gap: var(--space-6); justify-items: start; }
+.shared-result-tick { display: flex; gap: var(--space-6); align-items: center; font-size: 12px; }
 .shared-search-history { display: grid; gap: var(--space-6); justify-items: start; }
 .shared-retrieval-chips { display: flex; flex-wrap: wrap; gap: var(--space-6); }
 .shared-retrieval-chips .rm-button { padding: var(--space-4) var(--space-10); font-size: 12px; font-weight: 600; text-align: left; }
