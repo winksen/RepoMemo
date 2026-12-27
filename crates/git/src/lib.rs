@@ -48,6 +48,18 @@ pub struct TreeFile {
     pub size_bytes: u64,
 }
 
+/// A tag of a repository and what it brought.
+#[derive(Debug, Clone)]
+pub struct TagRelease {
+    pub name: String,
+    /// `YYYY-MM-DD`.
+    pub date: String,
+    /// The first line of the tag's message, or of the commit it names.
+    pub subject: String,
+    pub notes: String,
+    pub changes: Vec<String>,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CommitInfo {
     pub sha: String,
@@ -220,6 +232,50 @@ impl GitRepo {
                 }
             })
             .collect())
+    }
+
+    /// The tags reachable from `commit`, newest first, each with its message and the subjects of the commits since the tag
+    /// before it (V0.14.134).
+    pub async fn releases(&self, commit: &str, limit: usize, changes: usize) -> Result<Vec<TagRelease>> {
+        let output = self
+            .run(&[
+                "for-each-ref",
+                "--sort=-creatordate",
+                &format!("--count={}", limit + 1),
+                &format!("--merged={commit}"),
+                "--format=%(refname:strip=2)%00%(creatordate:short)%00%(contents:subject)%00%(contents:body)%1e",
+                "refs/tags",
+            ])
+            .await?;
+        let mut releases: Vec<TagRelease> = output
+            .split('\u{1e}')
+            .map(|record| record.trim_matches('\n'))
+            .filter(|record| !record.is_empty())
+            .map(|record| {
+                let mut parts = record.split('\0');
+                let mut next = || parts.next().unwrap_or_default().trim().to_owned();
+                TagRelease {
+                    name: next(),
+                    date: next(),
+                    subject: next(),
+                    notes: next(),
+                    changes: Vec::new(),
+                }
+            })
+            .collect();
+        for at in 0..releases.len().min(limit) {
+            // Full names: a branch of the same name must not win.
+            let mut range = format!("refs/tags/{}", releases[at].name);
+            if let Some(before) = releases.get(at + 1) {
+                range = format!("refs/tags/{}..{range}", before.name);
+            }
+            let log = self
+                .run(&["log", &format!("--max-count={changes}"), "--format=%s", &range, "--"])
+                .await?;
+            releases[at].changes = log.lines().map(str::to_owned).collect();
+        }
+        releases.truncate(limit);
+        Ok(releases)
     }
 
     /// Every regular file in the commit's tree. Symbolic links and submodules

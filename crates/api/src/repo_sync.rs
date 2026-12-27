@@ -827,6 +827,8 @@ impl RepoMemoCore {
                     synced_commit.clone(),
                     recent_commits,
                     metadata.overview_artifact_id.as_deref(),
+                    // shortcut: tags are read when the commit moves; a tag added to the synced commit waits for the next one.
+                    &releases_markdown(&repo.releases(&commit, RELEASES, RELEASE_CHANGES).await.unwrap_or_default()),
                 )
                 .await?;
             metadata.last_synced_commit = Some(synced_commit);
@@ -928,6 +930,7 @@ impl RepoMemoCore {
         commit: RepoCommit,
         recent_commits: Vec<RepoCommit>,
         existing_artifact_id: Option<&str>,
+        releases: &str,
     ) -> Result<(RepoOverview, String)> {
         let files = self.storage.list_repo_file_entries(&source.id).await?;
         let readme = files
@@ -955,7 +958,7 @@ impl RepoMemoCore {
         let stack = detect_stack(&files, &manifests);
         let overview = compute_overview(commit, &files, excerpt, recent_commits, stack, chrono_now());
         let root = source.root_uri.clone().unwrap_or_default();
-        let content = overview_markdown(&source.name, &root, &overview).into_bytes();
+        let content = format!("{}{releases}", overview_markdown(&source.name, &root, &overview)).into_bytes();
         let content_hash = StorageEngine::content_hash(&content);
         self.storage
             .store_blob(&content_hash, &content, Some("text/markdown"))
@@ -1085,6 +1088,32 @@ fn first_read(path: &str) -> u8 {
     } else {
         2
     }
+}
+
+/// The newest tags of a repository kept as evidence, and the commit subjects kept under each.
+const RELEASES: usize = 20;
+const RELEASE_CHANGES: usize = 40;
+
+/// The tags and what changed in each, as the part of the repository's item that a search for `v2.1` finds.
+fn releases_markdown(releases: &[repomemo_git::TagRelease]) -> String {
+    if releases.is_empty() {
+        return String::new();
+    }
+    let mut out = "\n## Releases\n".to_owned();
+    for release in releases {
+        out.push_str(&format!("\n### {} ({})\n\n{}\n", release.name, release.date, release.subject));
+        // Quoted: a heading in a tag's message must not read as one of this page's.
+        for line in release.notes.lines() {
+            out.push_str(&format!("> {line}\n"));
+        }
+        if !release.changes.is_empty() {
+            out.push_str("\nChanges:\n\n");
+            for change in &release.changes {
+                out.push_str(&format!("- {change}\n"));
+            }
+        }
+    }
+    out
 }
 
 #[derive(Default)]

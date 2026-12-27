@@ -682,7 +682,6 @@ pub async fn clone_bare(target: &RemoteTarget, directory: &Path, branch: &str, l
         .args([
             "clone",
             "--bare",
-            "--no-tags",
             "--single-branch",
             "--filter=blob:limit=1m",
             "--template=",
@@ -723,7 +722,6 @@ pub async fn fetch_branch(target: &RemoteTarget, directory: &Path, branch: &str,
         .arg(format!("remote.origin.url={}", target.url))
         .args([
             "fetch",
-            "--no-tags",
             "--force",
             "--no-recurse-submodules",
             "--",

@@ -2,6 +2,19 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.134 (2026-12-27)
+
+Tags and releases
+
+### Added
+- A repository sync keeps its 20 newest tags, with their messages and the commit subjects since the tag before, in the repository's own item, so a search for `v2.1` finds what changed in it. Tags are read when the branch moves.
+
+### Changed
+- Clones and fetches of remote repositories now follow the tags of the branch they read.
+
+### Checks
+- **Not run**: builds, tests and the page in a browser; the line is tested as a whole after its last release.
+
 ## V0.14.133 (2026-12-27)
 
 Several branches of a repository

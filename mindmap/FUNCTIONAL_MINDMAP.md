@@ -2,7 +2,7 @@
 
 > **Audience:** product owners, new teammates, and anyone who needs to know *what RepoMemo does* without reading code.
 > **Companion:** [TECHNICAL_MINDMAP.md](TECHNICAL_MINDMAP.md) covers *how* it works, for engineers. [ROADMAP.md](ROADMAP.md) covers what has shipped and what comes next.
-> **Scope:** reflects the code at `V0.14.133` (2026-12-27). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+> **Scope:** reflects the code at `V0.14.134` (2026-12-27). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
 
 ## V0.14 — Search and indexing, the later releases
 
@@ -19,6 +19,7 @@
 - **V0.14.131** Every search result shows at least one marked reason, other endings and glossary names included.
 - **V0.14.132** A repository sync indexes READMEs, documents and recently changed files first.
 - **V0.14.133** Several branches of one repository are followed, each a source named with its branch.
+- **V0.14.134** Repository tags and their changes are evidence.
 
 ## V0.12 — What the data foundations line added
 

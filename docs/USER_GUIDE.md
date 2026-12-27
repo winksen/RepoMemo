@@ -486,6 +486,7 @@ Search ranks verified evidence a little higher and, by default, leaves outdated 
 - The search across workspaces also finds **code symbols**, **tasks**, **projects** and **chats**, with the workspace of each.
 - **Similar to this** (on a preview) or **Find text similar to a passage** finds the nearest passages in other files.
 - To follow several branches, connect the repository once for each; the source's name says the branch and **Source** limits a search to it.
+- A repository's item lists its newest **tags** and what changed in each: search `v2.1`.
 - **Save a search** to share it with the team.
 - **Dates and numbers** follow your browser's language, so a date reads the way you write it. The product's words are in English only for now; the groundwork for other languages is in place, but no translation is offered or claimed.
 - **Not what you needed?** Under a search, **Tell the owners** sends what you searched for (and a note, if you add one) to the people who can improve the evidence; **This result did not help** does the same for one result. Your search stays on the screen. Anyone who can read the workspace can send one, and they see their own under **Search requests** at the foot of Insights › Retrieval, with what answered them. Owners and administrators see everyone's there and answer each with a memory card or a file, or decline it. **The query text is kept only for a while:** 180 days if nobody answers, 30 days after a request is answered or declined; then it is removed. Each person can have 25 open requests in a workspace.
