@@ -2,6 +2,16 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.159 (2026-12-27)
+
+Search over MCP, complete
+
+### Added
+- Outside agents have `list_decisions`, so a decision is found by its number or title, and `file_facts` gives the file's digest and key terms. Filters, symbols, memory cards and related files were already offered.
+
+### Checks
+- **Not run**: builds, tests and the page in a browser; the line is tested as a whole after its last release.
+
 ## V0.14.158 (2026-12-27)
 
 Search API with the same language

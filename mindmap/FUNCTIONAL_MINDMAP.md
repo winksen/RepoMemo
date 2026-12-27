@@ -2,7 +2,7 @@
 
 > **Audience:** product owners, new teammates, and anyone who needs to know *what RepoMemo does* without reading code.
 > **Companion:** [TECHNICAL_MINDMAP.md](TECHNICAL_MINDMAP.md) covers *how* it works, for engineers. [ROADMAP.md](ROADMAP.md) covers what has shipped and what comes next.
-> **Scope:** reflects the code at `V0.14.158` (2026-12-27). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+> **Scope:** reflects the code at `V0.14.159` (2026-12-27). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
 
 ## V0.14 — Search and indexing, the later releases
 
@@ -43,6 +43,7 @@
 - **V0.14.156** ZIP archives are kept, listed without unpacking and their readable files previewed.
 - **V0.14.157** A preview that cannot be made says why and offers the original.
 - **V0.14.158** A script's search reads the same typed filters as the page.
+- **V0.14.159** MCP lists decisions and gives a file's digest.
 
 ## V0.12 — What the data foundations line added
 

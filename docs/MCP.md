@@ -35,6 +35,7 @@ Each tool except the first takes a `workspace` (its id).
 | `related` | What a file is connected to: memory cards that cite it, documents that link to it, files it replaces or that replace it, tasks and projects that refer to it. A closed folder's files never appear |
 | `recall_memory` | The team's memory cards that fit a question, found by words and, where the workspace has an embedding provider, by meaning; the newest cards when no words are given. Approved glossary terms the question names are added, each with its definition |
 | `find_symbol` | Where a function, class or method is defined |
+| `list_decisions` | The decisions, accepted first, by status or words in the title |
 | `propose_memory`, `propose_note` | Nothing is saved. The proposal appears as a message in your **CAIRN inbox** chat for that workspace, naming the agent by the name you gave the token and quoting what it wrote as data. You confirm or dismiss it like any proposal. It needs you to be able to change the workspace, and at most 50 may wait at once. |
 
 A search also names the files it does not see, because they wait to be indexed or could not be, and says what was left out of a file that was read in part.

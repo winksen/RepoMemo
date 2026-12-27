@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.14 (search and indexing)
 
-> **Current:** `V0.14.158` (2026-12-27) · **Next:** the first 🔜 row below
+> **Current:** `V0.14.159` (2026-12-27) · **Next:** the first 🔜 row below
 
 > **Theme:** Everything people put in is read, found by the words, meaning and names they use, and judged by a benchmark · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -184,7 +184,7 @@
 | **V0.14.156** | 🧪 2026-12-27 | EM. Every format seen | 🔧 | Preview: archives | List the contents of an archive without unpacking it | A file inside can be opened if its kind is accepted |
 | **V0.14.157** | 🧪 2026-12-27 | EM. Every format seen | 🔧 | Preview failures say what to do | Show the reason and the original's download when a preview cannot be made | No preview ends in an empty frame |
 | **V0.14.158** | 🧪 2026-12-27 | EN. Search for scripts and agents | 🔧 | Search API with the same language | Accept the query language, sorting and grouping in the search routes | A script gets the page's results in its order |
-| **V0.14.159** | 🔜 | EN. Search for scripts and agents | 🔧 | Search over MCP, complete | Give outside agents filters, symbols, cards, related files and digests | An agent finds a decision by its number |
+| **V0.14.159** | 🧪 2026-12-27 | EN. Search for scripts and agents | 🔧 | Search over MCP, complete | Give outside agents filters, symbols, cards, related files and digests | An agent finds a decision by its number |
 | **V0.14.160** | 🔜 | EN. Search for scripts and agents | 🔧 | CAIRN plans its searches | Let CAIRN try other words or a name when a search finds little, within its steps | The multi-hop group gains in the evaluation |
 | **V0.14.161** | 🔜 | EN. Search for scripts and agents | 🔧 | CAIRN says what it searched | Show the queries and filters of an answer with their counts | A person repeats a search with one click |
 | **V0.14.162** | 🔜 | EN. Search for scripts and agents | 🔧 | Search results fit the model | Choose how many passages to send from the model's window | A small local model is never sent more than it reads |

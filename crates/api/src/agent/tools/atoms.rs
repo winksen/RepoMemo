@@ -1482,6 +1482,13 @@ impl RepoMemoCore {
                 lines.push(format!("Review due: {}", due.get(..10).unwrap_or(due)));
             }
         }
+        // The digest says what the file is about before it is read (V0.14.159).
+        if let Ok(Some(digest)) = self.storage.file_digest(&summary.id).await {
+            lines.push(format!("Digest: {}", digest.summary));
+            if !digest.key_terms.is_empty() {
+                lines.push(format!("Key terms: {}", digest.key_terms.join(", ")));
+            }
+        }
         if let Ok(versions) = self.storage.list_artifact_versions(&summary.id).await {
             if let Some(current) = versions.iter().find(|version| version.is_current) {
                 lines.push(format!("Version {} of {}", current.version, versions.len()));
