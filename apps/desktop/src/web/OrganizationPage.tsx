@@ -18,7 +18,7 @@ import { formatNumber } from "../lib/locale";
 const TABS: Record<OrganizationSection, { label: string; icon: IconComponent }> = {
   overview: { label: "Overview", icon: Dashboard },
   workspaces: { label: "Workspaces", icon: Layers },
-  administration: { label: "Administration", icon: Settings },
+  administration: { label: "Settings", icon: Settings },
 };
 
 /** The tabs an organization's page offers: Administration is for its owners and administrators. */

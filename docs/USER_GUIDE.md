@@ -263,7 +263,7 @@ When a workspace is created, you can pick a **template**. A template doesn't add
 
 For example, an *Operations* workspace opens on the Review queue, calls Tasks "Actions" and Memory "Lessons", favours recent runbooks in search, and flags runbooks nobody has touched in 90 days. Admins can switch templates in **Settings › General › Template** after seeing a preview, and nothing stored is moved or deleted.
 
-**Your organization's own templates.** An organization owner or administrator can save templates for the whole organization (**Organization administration › Organization templates**): paste a template file (a workspace's setup can be exported as one in **Settings › General › Template**) and save it. Each save is the next **version**, with a note for the history, and the earlier versions stay readable. A saved template is offered at once, with no restart, but **only to workspaces of that organization**: other organizations neither see nor can adopt it. A workspace previews it and adopts it from **Settings › General › Template**, like any other. A template never changes who can see or do anything and never moves or removes content; saving a newer version updates how the workspaces that use it look, and each keeps its own adjustments (starter folders are made only when a workspace is created).
+**Your organization's own templates.** An organization owner or administrator can save templates for the whole organization (**Organization settings › Organization templates**): paste a template file (a workspace's setup can be exported as one in **Settings › General › Template**) and save it. Each save is the next **version**, with a note for the history, and the earlier versions stay readable. A saved template is offered at once, with no restart, but **only to workspaces of that organization**: other organizations neither see nor can adopt it. A workspace previews it and adopts it from **Settings › General › Template**, like any other. A template never changes who can see or do anything and never moves or removes content; saving a newer version updates how the workspaces that use it look, and each keeps its own adjustments (starter folders are made only when a workspace is created).
 
 ---
 
@@ -737,7 +737,7 @@ An archive is a copy, not a sync: importing the same file twice makes two worksp
 
 | Task | Where |
 |---|---|
-| Invite people, change roles, remove members | **People**, or **Organization administration › Members**: *Add member* or *Invite by link*, and each member's menu to change their role or remove them |
+| Invite people, change roles, remove members | **People**, or **Organization settings › Members**: *Add member* or *Invite by link*, and each member's menu to change their role or remove them |
 | See who can open the workspace and why; choose whether organization members join automatically (shared or restricted); give guests an end date | **People** (*Who can open this workspace*, *Guests*) |
 | Configure AI and who may use it | **Settings › AI › CAIRN and models**, **Policy** |
 | Link repositories and trackers | **Settings › Connections › Repositories**, **Connectors** |

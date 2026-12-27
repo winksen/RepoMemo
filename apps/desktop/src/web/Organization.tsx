@@ -109,7 +109,7 @@ export function OrganizationAdministration({
   }
 
   return <section className="shared-organization-admin" aria-labelledby="organization-admin-title">
-    <PanelHeading description={organization.role} icon={Building} id="organization-admin-title" title="Organization administration" />
+    <PanelHeading description={organization.role} icon={Building} id="organization-admin-title" title="Organization settings" />
     <p className="shared-muted-copy">Organization members inherit access to every workspace. Their organization role controls the level of that access.</p>
     <Toast kind="error" message={error} />
     <SectionedSettings label="Organization sections" sections={[

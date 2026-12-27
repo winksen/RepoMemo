@@ -1,6 +1,6 @@
 import { useTabIndicator } from "../tabIndicator";
 import type { ReactNode } from "react";
-import { SlidersHorizontal as Adjustments, ChartBar, ClipboardText as ClipboardList, FileText, HardDrives as Server, Terminal, Wrench as Tool, Users } from "@phosphor-icons/react";
+import { Gear, ChartBar, ClipboardText as ClipboardList, FileText, HardDrives as Server, Terminal, Wrench as Tool, Users } from "@phosphor-icons/react";
 import { SystemConsole } from "../../components/SystemConsole";
 import type { SharedSession, SharedWorkspace } from "../../types";
 import { Button } from "../../components/ui/button";
@@ -22,7 +22,7 @@ const SECTION_LABELS: Record<SystemSection, { label: string; icon: ReactNode }> 
   overview: { label: "Overview", icon: <Server size={ICON_SIZE.md} /> },
   usage: { label: "Usage", icon: <ChartBar size={ICON_SIZE.md} /> },
   users: { label: "Users", icon: <Users size={ICON_SIZE.md} /> },
-  settings: { label: "Settings", icon: <Adjustments size={ICON_SIZE.md} /> },
+  settings: { label: "Settings", icon: <Gear size={ICON_SIZE.md} /> },
   logs: { label: "Logs", icon: <FileText size={ICON_SIZE.md} /> },
   jobs: { label: "Jobs & maintenance", icon: <Tool size={ICON_SIZE.md} /> },
   audit: { label: "Audit trail", icon: <ClipboardList size={ICON_SIZE.md} /> },

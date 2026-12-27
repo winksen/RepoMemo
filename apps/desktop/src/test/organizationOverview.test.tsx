@@ -21,7 +21,7 @@ const loaded = (data: OrganizationOverview | null, isLoading = false) => vi.mock
 beforeEach(() => vi.clearAllMocks());
 afterEach(cleanup);
 
-it("offers Administration only to owners and administrators", () => {
+it("offers Settings only to owners and administrators", () => {
   expect(organizationSections(organization("owner"))).toEqual(["overview", "workspaces", "administration"]);
   expect(organizationSections(organization("admin"))).toContain("administration");
   expect(organizationSections(organization("member"))).toEqual(["overview", "workspaces"]);
@@ -31,7 +31,7 @@ it("marks the open tab and moves to another", () => {
   const onNavigate = vi.fn();
   render(<OrganizationTopbar activeSection="overview" onNavigate={onNavigate} organization={organization("member")} />);
   expect(screen.getByRole("button", { name: "Overview" }).getAttribute("aria-current")).toBe("page");
-  expect(screen.queryByRole("button", { name: "Administration" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Settings" })).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Workspaces" }));
   expect(onNavigate).toHaveBeenCalledWith("workspaces");
 });

@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { SlidersHorizontal as Adjustments, Brain, Buildings, ChartBar, ClockCounterClockwise, Compass, Cpu, ListChecks, Repeat, ShieldCheck } from "@phosphor-icons/react";
+import { Gear, Brain, Buildings, ChartBar, ClockCounterClockwise, Compass, Cpu, ListChecks, Repeat, ShieldCheck } from "@phosphor-icons/react";
 import { getCairnAdmin, updateCairnBudgets } from "../../lib/sharedApi";
 import { cairnAdminKeys } from "../../lib/queryClient";
 import { useTabIndicator } from "../tabIndicator";
@@ -64,7 +64,7 @@ export function CairnAdminNavigation({ active, onNavigate, sections }: { active:
   const rest = sections.filter((section) => section !== "overview");
   const tabs = [
     ...(sections.includes("overview") ? [{ label: "Overview", icon: SECTION_LABELS.overview.icon, open: active === "overview", to: "overview" as const }] : []),
-    ...(rest.length ? [{ label: "Settings", icon: <Adjustments size={ICON_SIZE.md} />, open: active !== "overview", to: rest[0] }] : []),
+    ...(rest.length ? [{ label: "Settings", icon: <Gear size={ICON_SIZE.md} />, open: active !== "overview", to: rest[0] }] : []),
   ];
   return <nav aria-label="CAIRN administration sections" className="shared-workspace-topbar">
     <div className="shared-workspace-tabs" ref={tabsRef}>

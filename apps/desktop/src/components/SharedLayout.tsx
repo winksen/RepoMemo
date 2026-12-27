@@ -19,7 +19,7 @@ import { DesktopServerNote } from "./DesktopServerNote";
 import { lastSignIn } from "../lib/signedIn";
 import { resolveTheme, setThemeChoice, useResolvedTheme, type Theme } from "../lib/theme";
 import { ICON_SIZE } from "./ui/icon";
-import { CairnIcon } from "./CairnIcon";
+import { Gear } from "@phosphor-icons/react";
 
 export type { Theme };
 export const initialSharedTheme = () => resolveTheme();
@@ -172,8 +172,8 @@ export function ShellContent({ children }: { children: ReactNode }) {
 /** The bottom of Cairn's rail: a button to the CAIRN administration, styled like the main rail's. */
 function CairnAdministrationButton({ onNavigate }: { onNavigate: (to: string) => void }) {
   const inAdmin = window.location.pathname === "/cairn/admin" || window.location.pathname.startsWith("/cairn/admin/");
-  return <section aria-label="Administration" className="shared-rail-system">
-    <Tooltip content="Administer CAIRN" side="right"><Button aria-current={inAdmin ? "page" : undefined} className={`shared-rail-organization${inAdmin ? " active" : ""}`} onClick={() => onNavigate("/cairn/admin")} type="button" variant="secondary"><CairnIcon size={ICON_SIZE.lg} weight={inAdmin ? "fill" : "regular"} /><span>Administration</span></Button></Tooltip>
+  return <section aria-label="Settings" className="shared-rail-system">
+    <Tooltip content="CAIRN settings" side="right"><Button aria-current={inAdmin ? "page" : undefined} className={`shared-rail-organization${inAdmin ? " active" : ""}`} onClick={() => onNavigate("/cairn/admin")} type="button" variant="secondary"><Gear size={ICON_SIZE.lg} weight={inAdmin ? "fill" : "regular"} /><span>Settings</span></Button></Tooltip>
   </section>;
 }
 
