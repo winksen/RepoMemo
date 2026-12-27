@@ -344,10 +344,8 @@ impl RepoMemoCore {
         let head = remote::remote_head(&target, settings.branch.as_deref()).await?;
         let already_connected = self
             .storage
-            .list_sources_of_type(Some(workspace_id), SourceType::GitRepo)
-            .await?
-            .iter()
-            .any(|source| source.root_uri.as_deref() == Some(url.as_str()));
+            .repo_branch_connected(workspace_id, &url, settings.branch.as_deref())
+            .await?;
         Ok(RepoAccessCheck {
             name: name_from_path(&repository.path),
             root_path: url,
@@ -384,7 +382,7 @@ impl RepoMemoCore {
         let name = name
             .map(|value| value.trim().to_owned())
             .filter(|value| !value.is_empty())
-            .unwrap_or(check.name);
+            .unwrap_or_else(|| crate::repo_sync::branch_name(check.name, settings.branch.as_deref()));
         let metadata = RepoSourceMetadata {
             settings,
             remote: Some(RemoteLink {

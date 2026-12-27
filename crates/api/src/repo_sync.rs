@@ -145,10 +145,8 @@ impl RepoMemoCore {
         let root_path = repo.root().to_string_lossy().to_string();
         let already_connected = self
             .storage
-            .list_sources_of_type(Some(workspace_id), SourceType::GitRepo)
-            .await?
-            .iter()
-            .any(|source| source.root_uri.as_deref() == Some(root_path.as_str()));
+            .repo_branch_connected(workspace_id, &root_path, settings.branch.as_deref())
+            .await?;
         Ok(RepoAccessCheck {
             name: repo_name(repo.root()),
             root_path,
@@ -187,7 +185,7 @@ impl RepoMemoCore {
         let name = name
             .map(|value| value.trim().to_owned())
             .filter(|value| !value.is_empty())
-            .unwrap_or_else(|| repo_name(repo.root()));
+            .unwrap_or_else(|| branch_name(repo_name(repo.root()), settings.branch.as_deref()));
         let metadata = RepoSourceMetadata {
             settings,
             ..Default::default()
@@ -1133,6 +1131,14 @@ async fn read_code_owners(repo: &GitRepo, tree: &[TreeFile]) -> CodeOwners {
         };
     }
     CodeOwners::default()
+}
+
+/// A source's name, with its branch when one was chosen, so a result says which branch it is from.
+pub(crate) fn branch_name(name: String, branch: Option<&str>) -> String {
+    match branch {
+        Some(branch) => format!("{name} ({branch})"),
+        None => name,
+    }
 }
 
 fn repo_name(root: &Path) -> String {

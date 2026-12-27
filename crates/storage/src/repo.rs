@@ -57,6 +57,23 @@ impl StorageEngine {
     /// Creates a repository source. A workspace connects a repository root
     /// once; connecting it again is refused instead of returning the existing
     /// source, so the caller can say so.
+    /// Whether a repository is connected with this branch; each branch of one is followed as a source of its own
+    /// (V0.14.133). No branch is the one HEAD points at.
+    pub async fn repo_branch_connected(&self, workspace_id: &str, root_path: &str, branch: Option<&str>) -> Result<bool> {
+        let kept: Vec<String> = self
+            .db
+            .read("SELECT metadata_json FROM sources WHERE workspace_id = ?1 AND type = ?2 AND root_uri = ?3")
+            .bind(workspace_id)
+            .bind(source_type_to_db(&SourceType::GitRepo))
+            .bind(root_path)
+            .scalar_all()
+            .await?;
+        Ok(kept.iter().any(|metadata| {
+            let metadata: Value = serde_json::from_str(metadata).unwrap_or_default();
+            metadata["settings"]["branch"].as_str() == branch
+        }))
+    }
+
     pub async fn create_repo_source(
         &self,
         workspace_id: &str,
@@ -64,16 +81,11 @@ impl StorageEngine {
         root_path: &str,
         metadata: &Value,
     ) -> Result<Source> {
-        let existing = self
-            .db
-            .read("SELECT COUNT(*) FROM sources WHERE workspace_id = ?1 AND type = ?2 AND root_uri = ?3")
-            .bind(workspace_id)
-            .bind(source_type_to_db(&SourceType::GitRepo))
-            .bind(root_path)
-            .scalar::<i64>()
-            .await?;
-        if existing > 0 {
-            repomemo_domain::bail_conflict!("This repository is already connected to the workspace.");
+        if self
+            .repo_branch_connected(workspace_id, root_path, metadata["settings"]["branch"].as_str())
+            .await?
+        {
+            repomemo_domain::bail_conflict!("This branch of the repository is already connected to the workspace.");
         }
 
         let id = Uuid::new_v4().to_string();

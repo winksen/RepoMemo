@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.14 (search and indexing)
 
-> **Current:** `V0.14.132` (2026-12-27) · **Next:** the first 🔜 row below
+> **Current:** `V0.14.133` (2026-12-27) · **Next:** the first 🔜 row below
 
 > **Theme:** Everything people put in is read, found by the words, meaning and names they use, and judged by a benchmark · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -158,7 +158,7 @@
 | **V0.14.130** | 🧪 2026-12-27 | EJ. The search page | ✨ | Similar to this | Start a search from a passage or a pasted text | The nearest passages come back without their own file |
 | **V0.14.131** | 🧪 2026-12-27 | EJ. The search page | 🔧 | Highlights that match | Mark the words that matched, stems and other names included | Every result shows at least one marked reason |
 | **V0.14.132** | 🧪 2026-12-27 | EK. Sources kept in step | 🔧 | Repository files by priority | Index README, docs and recently changed files first | A large repository is useful within a minute |
-| **V0.14.133** | 🔜 | EK. Sources kept in step | 🔧 | Several branches of a repository | Follow more than one branch with each file's branch named | A search can be limited to a branch |
+| **V0.14.133** | 🧪 2026-12-27 | EK. Sources kept in step | 🔧 | Several branches of a repository | Follow more than one branch with each file's branch named | A search can be limited to a branch |
 | **V0.14.134** | 🔜 | EK. Sources kept in step | ✨ | Tags and releases | Keep release notes and tags as evidence | `v2.1` finds what changed in it |
 | **V0.14.135** | 🔜 | EK. Sources kept in step | ✨ | Wikis of repositories | Follow a repository's wiki as a source | A wiki page is found and cited |
 | **V0.14.136** | 🔜 | EK. Sources kept in step | ✨ | Pull request diffs | Index the changed lines of merged pull requests | Why a line changed can be found by its code |
