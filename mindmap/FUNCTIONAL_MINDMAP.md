@@ -2,7 +2,7 @@
 
 > **Audience:** product owners, new teammates, and anyone who needs to know *what RepoMemo does* without reading code.
 > **Companion:** [TECHNICAL_MINDMAP.md](TECHNICAL_MINDMAP.md) covers *how* it works, for engineers. [ROADMAP.md](ROADMAP.md) covers what has shipped and what comes next.
-> **Scope:** reflects the code at `V0.14.150` (2026-12-27). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+> **Scope:** reflects the code at `V0.14.151` (2026-12-27). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
 
 ## V0.14 — Search and indexing, the later releases
 
@@ -36,6 +36,7 @@
 - **V0.14.148** A search result opens its file with the passage marked, and a PDF at its page.
 - **V0.14.149** Source files preview with numbered, linkable, coloured lines.
 - **V0.14.150** Notebooks preview cell by cell with their saved outputs.
+- **V0.14.151** Mermaid flowcharts and draw.io files preview as drawings without running anything.
 
 ## V0.12 — What the data foundations line added
 

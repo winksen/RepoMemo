@@ -793,6 +793,7 @@ input[type="file"] {
 .rm-button.shared-danger-action:hover:not(:disabled) { color: var(--color-danger); background: var(--color-surface); border-color: var(--color-danger); }
 .shared-content-preview { max-height: 440px; margin: 0; padding: var(--space-16); overflow: auto; color: var(--color-text); background: var(--color-surface-2); border-radius: 10px; font-family: var(--font-mono); font-size: 12px; line-height: 1.6; white-space: pre-wrap; }
 .shared-code-line { display: grid; grid-template-columns: 5ch minmax(0, 1fr); gap: var(--space-10); }
+.shared-diagram { max-height: 560px; overflow: auto; color: var(--color-text); }
 .shared-notebook { display: grid; gap: var(--space-10); }
 .shared-notebook img { max-width: 100%; }
 .shared-code-line > span, .shared-code-line a { text-align: right; color: var(--color-text-subtle); text-decoration: none; user-select: none; }

@@ -9,6 +9,8 @@ import { Button } from "./ui/button";
 import { TableGrid } from "./TableGrid";
 import { OriginalFile } from "./OriginalFile";
 import { notebookView } from "./NotebookView";
+import { diagramView } from "./DiagramView";
+import { drawioDiagram, mermaidDiagram } from "../lib/diagram";
 import { SegmentedControl } from "./ui/segmented-control";
 import { showToast } from "./ui/toast";
 import { ICON_SIZE } from "./ui/icon";
@@ -124,7 +126,7 @@ export function DocumentViewer({ accessToken, artifact, page = null }: { accessT
       {rendersLayout && renderState?.state === "disabled" ? <p className="shared-muted-copy">The original layout is not available: an administrator turns it on in the server settings (it needs LibreOffice).</p> : null}
       {renderedUrl && !showExtracted ? <iframe className="shared-pdf-frame shared-rendered-frame" src={renderedUrl} title="Document preview" /> : <>
         {isLoading ? <p className="shared-muted-copy"><Loader className="spin" size={ICON_SIZE.sm} /> Loading preview…</p> : null}
-        {preview && /\.ipynb$/i.test(artifact.path) ? <OriginalFile accessToken={accessToken} artifact={artifact} fallback={<PreviewBody pdfUrl={pdfUrl} preview={preview} />}>{notebookView}</OriginalFile> : preview?.kind === "sheets" ? <TableGrid accessToken={accessToken} artifactId={artifact.id} fallback={<PreviewBody pdfUrl={pdfUrl} preview={preview} />} key={artifact.id} /> : preview ? <PreviewBody page={page} pdfUrl={pdfUrl} preview={preview} /> : null}
+        {preview && /\.(drawio|mmd)$/i.test(artifact.path) ? <OriginalFile accessToken={accessToken} artifact={artifact} fallback={<PreviewBody pdfUrl={pdfUrl} preview={preview} />}>{(text) => diagramView(/\.mmd$/i.test(artifact.path) ? mermaidDiagram(text) : drawioDiagram(text))}</OriginalFile> : preview && /\.ipynb$/i.test(artifact.path) ? <OriginalFile accessToken={accessToken} artifact={artifact} fallback={<PreviewBody pdfUrl={pdfUrl} preview={preview} />}>{notebookView}</OriginalFile> : preview?.kind === "sheets" ? <TableGrid accessToken={accessToken} artifactId={artifact.id} fallback={<PreviewBody pdfUrl={pdfUrl} preview={preview} />} key={artifact.id} /> : preview ? <PreviewBody page={page} pdfUrl={pdfUrl} preview={preview} /> : null}
       </>}
     </div>
   );
