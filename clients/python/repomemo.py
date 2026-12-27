@@ -816,6 +816,10 @@ class RepoMemo:
         """System › Users: a one-time link that lets the user choose a new password. POST /v1/system/users/{user_id}/password-reset"""
         return self._call("POST", f"/v1/system/users/{_part(user_id)}/password-reset", {}, None, headers)[0]
 
+    def list_archive(self, artifact_id, *, headers=None):
+        """List archive. GET /v1/artifacts/{artifact_id}/archive"""
+        return self._call("GET", f"/v1/artifacts/{_part(artifact_id)}/archive", {}, None, headers)[0]
+
     def list_artifact_chunks(self, artifact_id, *, limit=None, cursor=None, headers=None):
         """List artifact chunks. GET /v1/artifacts/{artifact_id}/chunks
         Without `limit` or `cursor`, yields every entry, reading the next page when it is needed.
@@ -1213,6 +1217,10 @@ class RepoMemo:
         body: policy
         """
         return self._call("POST", f"/v1/workspaces/{_part(workspace_id)}/access-policy/preview", {}, body, headers)[0]
+
+    def preview_archive_entry(self, artifact_id, *, name=None, headers=None):
+        """Preview archive entry. GET /v1/artifacts/{artifact_id}/archive-entry"""
+        return self._call("GET", f"/v1/artifacts/{_part(artifact_id)}/archive-entry", {"name": name}, None, headers)[0]
 
     def preview_folder_move(self, workspace_id, folder_id, *, parent_id=None, headers=None):
         """What moving a folder would do, before it is done (V0.6.24): what is inside, what stays attached, where it would end up and, when the move would be refused, why. GET /v1/workspaces/{workspace_id}/folders/{folder_id}/move-preview"""

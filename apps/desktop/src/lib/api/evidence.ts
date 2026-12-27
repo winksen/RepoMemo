@@ -218,6 +218,16 @@ export function getSharedDocumentPreview(accessToken: string, artifactId: string
   return request<DocumentPreview>(`/v1/artifacts/${artifactId}/document-preview`, {}, accessToken);
 }
 
+export interface ArchiveListing { entries: { name: string; size_bytes: number; opens: boolean }[]; total: number }
+
+export function listSharedArchive(accessToken: string, artifactId: string): Promise<ArchiveListing> {
+  return request<ArchiveListing>(`/v1/artifacts/${artifactId}/archive`, {}, accessToken);
+}
+
+export function previewSharedArchiveEntry(accessToken: string, artifactId: string, name: string): Promise<DocumentPreview> {
+  return request<DocumentPreview>(`/v1/artifacts/${artifactId}/archive-entry?${new URLSearchParams({ name })}`, {}, accessToken);
+}
+
 export interface TableRows { sheets: string[]; columns: string[]; rows: string[][]; total: number }
 
 export function getSharedTableRows(accessToken: string, artifactId: string, query: { sheet: number; offset: number; sort?: number; descending?: boolean; filter?: string }): Promise<TableRows> {

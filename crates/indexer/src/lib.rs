@@ -104,6 +104,21 @@ pub fn index_artifact(summary: &ArtifactSummary, bytes: &[u8]) -> Result<IndexAr
         return Ok(index_recording_metadata(summary));
     }
 
+    if repomemo_ingestion::is_archive(std::path::Path::new(&summary.path)) {
+        // An archive is found by its name and by the names of what it holds.
+        let entries = repomemo_ingestion::archive_entries(bytes).unwrap_or_default();
+        let names = entries.iter().take(500).map(|entry| entry.name.as_str()).collect::<Vec<_>>();
+        let mut output = index_recording_metadata(summary);
+        for chunk in &mut output.chunks {
+            chunk.heading_path = Some("Files in the archive".to_owned());
+            chunk.text = format!("Archive {}. File {}.\n{}", summary.title, summary.path, names.join("\n"));
+            chunk.content_hash = content_hash(chunk.text.as_bytes());
+            chunk.token_count = Some(estimate_tokens(&chunk.text));
+            chunk.metadata = json!({ "source_path": summary.path, "representation": "archive_listing" });
+        }
+        return Ok(output);
+    }
+
     let mut warnings = Vec::new();
     let (mut reading, mut tables) = (None, Vec::new());
     // A page or an XML file in a repository is its source (V0.14.46).

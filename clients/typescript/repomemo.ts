@@ -11,9 +11,11 @@ export type AddTaskDependencyRequest = { blocker_task_id?: string | null; blocke
 export type AnonymizeRequest = { confirm: string };
 export type ApproveRequest = { revision: number; note?: string };
 export type ArchiveCounts = { sources: number; folders: number; artifacts: number; blobs: number; memory_cards: number; citations: number; tasks: number; checklist_items: number; comments: number; lifecycle_events: number; omitted_citations: number; versions: number; saved_searches: number; revisions: number; approvals: number; reviews: number; trash_left_out: number; projects: number; milestones: number; labels: number; workflow_states: number; recurring: number; project_updates: number; task_comments: number; dependencies: number };
+export type ArchiveEntryView = { name: string; size_bytes: number; opens: boolean };
 export type ArchiveImportReport = { dry_run: boolean; ok: boolean; workspace_name: string; archive_format_version: number; source_version: string; exported_at: string; counts: ArchiveCounts; total_bytes: number; people: Array<ArchivePerson>; problems: Array<string>; warnings: Array<string>; widened_citations: number; workspace: SharedWorkspace | null; merge: Array<ArchiveMergeKind> };
 export type ArchiveMergeKind = { kind: string; new: number; same: number; changed: number; changed_names: Array<string> };
 export type ArchivePerson = { name: string; email: string | null };
+export type ArchiveView = { entries: Array<ArchiveEntryView>; total: number };
 export type ArchiveWorkspaceRequest = { archived: boolean };
 export type ArchiveWorkspaceResponse = { archived_at: string | null };
 export type ArtifactComment = { id: string; workspace_id: string; artifact_id: string; author: SharedUser; body: string; created_at: string; updated_at: string };
@@ -744,6 +746,8 @@ export interface Operations {
   index_workspace: { input: { workspace_id: string; headers?: Record<string, string> }; answer: IndexingJobStatus };
   /** System › Users: a one-time link that lets the user choose a new password. `POST /v1/system/users/{user_id}/password-reset` */
   issue_password_reset: { input: { user_id: string; headers?: Record<string, string> }; answer: IssuedPasswordReset };
+  /** List archive. `GET /v1/artifacts/{artifact_id}/archive` */
+  list_archive: { input: { artifact_id: string; headers?: Record<string, string> }; answer: ArchiveView };
   /** List artifact chunks. `GET /v1/artifacts/{artifact_id}/chunks` */
   list_artifact_chunks: { input: { artifact_id: string; limit?: number | null; cursor?: string | null; headers?: Record<string, string> }; answer: Array<Chunk> };
   /** List artifact comments. `GET /v1/artifacts/{artifact_id}/comments` */
@@ -902,6 +906,8 @@ export interface Operations {
   pause_recurring_task: { input: { recurring_id: string; headers?: Record<string, string> }; answer: RecurringTask };
   /** What a policy change would do, before it is made. `POST /v1/workspaces/{workspace_id}/access-policy/preview` */
   preview_access_policy: { input: { workspace_id: string; body: AccessPolicyRequest; headers?: Record<string, string> }; answer: unknown };
+  /** Preview archive entry. `GET /v1/artifacts/{artifact_id}/archive-entry` */
+  preview_archive_entry: { input: { artifact_id: string; name: string; headers?: Record<string, string> }; answer: DocumentPreview };
   /** What moving a folder would do, before it is done (V0.6.24): what is inside, what stays attached, where it would end up and, when the move would be refused, why. `GET /v1/workspaces/{workspace_id}/folders/{folder_id}/move-preview` */
   preview_folder_move: { input: { workspace_id: string; folder_id: string; parent_id?: string | null; headers?: Record<string, string> }; answer: FolderMovePreview };
   /** Public: what an invitation link is for, so the invitee knows what they join before creating an account or signing in. `POST /v1/invitations/preview` */
@@ -1369,6 +1375,7 @@ const ROUTES: { [Name in keyof Operations]: [method: string, path: string, query
   index_artifact: ["POST", "/v1/artifacts/{artifact_id}/index", []],
   index_workspace: ["POST", "/v1/workspaces/{workspace_id}/index", []],
   issue_password_reset: ["POST", "/v1/system/users/{user_id}/password-reset", []],
+  list_archive: ["GET", "/v1/artifacts/{artifact_id}/archive", []],
   list_artifact_chunks: ["GET", "/v1/artifacts/{artifact_id}/chunks", ["limit","cursor"]],
   list_artifact_comments: ["GET", "/v1/artifacts/{artifact_id}/comments", ["limit","cursor"]],
   list_artifact_index_failures: ["GET", "/v1/workspaces/{workspace_id}/artifacts/index-failures", []],
@@ -1448,6 +1455,7 @@ const ROUTES: { [Name in keyof Operations]: [method: string, path: string, query
   organization_template_versions: ["GET", "/v1/organizations/{organization_id}/templates/{template_id}/versions", []],
   pause_recurring_task: ["POST", "/v1/recurring-tasks/{recurring_id}/pause", []],
   preview_access_policy: ["POST", "/v1/workspaces/{workspace_id}/access-policy/preview", []],
+  preview_archive_entry: ["GET", "/v1/artifacts/{artifact_id}/archive-entry", ["name"]],
   preview_folder_move: ["GET", "/v1/workspaces/{workspace_id}/folders/{folder_id}/move-preview", ["parent_id"]],
   preview_invitation: ["POST", "/v1/invitations/preview", []],
   public_preview: ["GET", "/v1/publications/{id}/public-preview", []],

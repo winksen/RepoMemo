@@ -6409,6 +6409,46 @@
               }
             },
             {
+              "name": "GET /artifacts/{artifact_id}/archive",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/artifacts/{{artifactId}}/archive",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "artifacts",
+                    "{{artifactId}}",
+                    "archive"
+                  ]
+                },
+                "description": "Authentication: auth.\n\nGuards: require_workspace_read.\n\nResponse: ArchiveView."
+              }
+            },
+            {
+              "name": "GET /artifacts/{artifact_id}/archive-entry",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/artifacts/{{artifactId}}/archive-entry",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "artifacts",
+                    "{{artifactId}}",
+                    "archive-entry"
+                  ]
+                },
+                "description": "Authentication: auth.\n\nGuards: require_workspace_read.\n\nResponse: DocumentPreview."
+              }
+            },
+            {
               "name": "GET /artifacts/{artifact_id}/rendered-preview/status",
               "request": {
                 "method": "GET",

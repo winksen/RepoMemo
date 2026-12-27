@@ -2,6 +2,18 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.156 (2026-12-27)
+
+Preview: archives
+
+### Added
+- ZIP archives are accepted and listed without unpacking; they are found by their name and the names of their files. A file of a kind RepoMemo reads opens as a preview, read into memory only and bounded at 64 MiB.
+
+Other archive formats, archives inside archives, pictures and recordings are listed and not opened. A text inside an archive is not searched.
+
+### Checks
+- **Not run**: builds, tests and the page in a browser; the line is tested as a whole after its last release.
+
 ## V0.14.155 (2026-12-27)
 
 Recordings transcribed

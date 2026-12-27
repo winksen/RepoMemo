@@ -2,7 +2,7 @@
 
 > **Audience:** product owners, new teammates, and anyone who needs to know *what RepoMemo does* without reading code.
 > **Companion:** [TECHNICAL_MINDMAP.md](TECHNICAL_MINDMAP.md) covers *how* it works, for engineers. [ROADMAP.md](ROADMAP.md) covers what has shipped and what comes next.
-> **Scope:** reflects the code at `V0.14.155` (2026-12-27). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+> **Scope:** reflects the code at `V0.14.156` (2026-12-27). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
 
 ## V0.14 — Search and indexing, the later releases
 
@@ -40,6 +40,7 @@
 - **V0.14.153** Pictures zoom, turn and step through their folder by keyboard.
 - **V0.14.154** Sound and video are kept as evidence, played with their transcript and found by name.
 - **V0.14.155** Recordings are transcribed by a local program when one is set, and found by what was said.
+- **V0.14.156** ZIP archives are kept, listed without unpacking and their readable files previewed.
 
 ## V0.12 — What the data foundations line added
 

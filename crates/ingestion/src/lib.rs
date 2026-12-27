@@ -9,6 +9,7 @@ use quick_xml::events::Event;
 use quick_xml::Reader;
 use repomemo_domain::{ArtifactType, ImportSkippedItem, SourceType};
 
+mod archive;
 mod attachments;
 mod budget;
 mod converted;
@@ -29,6 +30,7 @@ mod reader;
 mod recognition;
 pub mod repo;
 mod rtf;
+pub use archive::{archive_entries, archive_entry_preview, ArchiveEntry};
 pub use attachments::{mail_attachments, MailAttachment};
 pub use budget::{abandoned_readings, set_time_limit as set_document_time_limit};
 pub use decision::{decision_status, read_decision, DECISION_STATUSES};
@@ -157,10 +159,16 @@ const ACCEPTED_EXTENSIONS: &[&str] = &[
     "mp4",
     "webm",
     "mov",
+    "zip",
 ];
 
 /// Sound and video, kept to be played (V0.14.154).
 const RECORDING_EXTENSIONS: &[&str] = &["mp3", "wav", "m4a", "ogg", "flac", "mp4", "webm", "mov"];
+
+/// Whether a file is a ZIP archive.
+pub fn is_archive(path: &Path) -> bool {
+    extension(path).is_some_and(|extension| extension == "zip")
+}
 
 /// Whether a file's name says it is sound or video.
 pub fn is_recording(path: &Path) -> bool {
@@ -264,6 +272,7 @@ pub fn detect_artifact_type(path: &Path) -> Option<ArtifactType> {
         value if document_extensions().contains(&value) => Some(ArtifactType::File),
         value if IMAGE_EXTENSIONS.contains(&value) => Some(ArtifactType::Image),
         value if RECORDING_EXTENSIONS.contains(&value) => Some(ArtifactType::File),
+        "zip" => Some(ArtifactType::File),
         value if ACCEPTED_EXTENSIONS.contains(&value) => Some(ArtifactType::CodeFile),
         _ => None,
     }
@@ -284,7 +293,7 @@ pub fn upload_kind(path: &Path) -> UploadKind {
     let extension = extension(path).unwrap_or_default();
     if IMAGE_EXTENSIONS.contains(&extension.as_str()) {
         UploadKind::Image
-    } else if document_extensions().contains(&extension.as_str()) || RECORDING_EXTENSIONS.contains(&extension.as_str()) {
+    } else if document_extensions().contains(&extension.as_str()) || RECORDING_EXTENSIONS.contains(&extension.as_str()) || extension == "zip" {
         UploadKind::Document
     } else {
         UploadKind::Text
@@ -429,7 +438,7 @@ fn inspect_file(
 
     let is_image = matches!(artifact_type, ArtifactType::Image);
 
-    if !is_image && !is_document(path) && !is_recording(path) && is_probably_binary(path) {
+    if !is_image && !is_document(path) && !is_recording(path) && !is_archive(path) && is_probably_binary(path) {
         push_skip(discovery, path, "binary file");
         return;
     }
@@ -502,6 +511,7 @@ pub fn detect_mime(path: &Path) -> Option<String> {
     let extension = extension(path)?;
     let mime = match extension.as_str() {
         "md" | "mdx" => "text/markdown",
+        "zip" => "application/zip",
         "mp3" => "audio/mpeg",
         "wav" => "audio/wav",
         "m4a" => "audio/mp4",
@@ -816,6 +826,11 @@ fn word_tag(name: &str, local_name: &str) -> bool {
 
 /// Names of every member in a ZIP archive, from its central directory.
 fn zip_entry_names(bytes: &[u8]) -> Result<Vec<String>> {
+    Ok(zip_entries(bytes)?.into_iter().map(|(name, _)| name).collect())
+}
+
+/// Every member with its size when unpacked, as the central directory says it.
+fn zip_entries(bytes: &[u8]) -> Result<Vec<(String, u64)>> {
     let eocd_start = bytes.len().saturating_sub(65_557);
     let eocd = bytes[eocd_start..]
         .windows(4)
@@ -837,7 +852,7 @@ fn zip_entry_names(bytes: &[u8]) -> Result<Vec<String>> {
         let filename = bytes
             .get(filename_start..filename_end)
             .ok_or_else(|| anyhow::anyhow!("ZIP filename is truncated"))?;
-        names.push(String::from_utf8_lossy(filename).into_owned());
+        names.push((String::from_utf8_lossy(filename).into_owned(), u64::from(le_u32(bytes, cursor + 24)?)));
         cursor = filename_end + extra_length + comment_length;
     }
     Ok(names)

@@ -132,7 +132,7 @@ export function DocumentViewer({ accessToken, artifact, page = null }: { accessT
   );
 }
 
-function PreviewBody({ page = null, pdfUrl, preview }: { page?: number | null; pdfUrl: string | null; preview: DocumentPreview }) {
+export function PreviewBody({ page = null, pdfUrl, preview }: { page?: number | null; pdfUrl: string | null; preview: DocumentPreview }) {
   switch (preview.kind) {
     case "text":
       return <>

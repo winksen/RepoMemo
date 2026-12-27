@@ -14,6 +14,7 @@ mod ai_access;
 mod ai_admin;
 mod ai_setup;
 mod approvals;
+mod archive_view;
 mod artifacts;
 mod attention;
 mod audit_export;
