@@ -346,6 +346,9 @@ pub(crate) struct SearchWorkspaceRequest {
     /// Search for the words as they are typed, without correcting one that occurs nowhere.
     #[serde(default)]
     pub(crate) exact: bool,
+    /// The first results while the person still types: by words only, so nothing goes to an embedding provider for each pause.
+    #[serde(default)]
+    pub(crate) typing: bool,
 }
 
 /// A search over every workspace the caller can read (or those named).

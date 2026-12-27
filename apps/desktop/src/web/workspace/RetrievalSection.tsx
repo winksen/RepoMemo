@@ -32,6 +32,7 @@ import { type WorkspacePage, sectionState } from "./page";
 import { ICON_SIZE } from "../../components/ui/icon";
 import { showToast } from "../../components/ui/toast";
 import { queryClient, workspaceKeys } from "../../lib/queryClient";
+import { useDebounced } from "../../lib/useDebounced";
 import { submitHint } from "../../lib/submitShortcut";
 
 /** The chips of the filters whose typed name is another. */
@@ -42,6 +43,8 @@ const NO_FILTER: Record<string, string> = { type: "all", lang: "all", in: "all",
 const HOLDINGS = [{ label: "comments", value: "comments" }, { label: "tasks", value: "tasks" }, { label: "cards", value: "cards" }];
 /** How many memory cards a search shows above its passages. */
 const MEMORY_HITS = 5;
+/** Results shown while someone types, after this pause and from this many letters. */
+const TYPING = { results: 5, pause: 400, letters: 3 };
 
 export function RetrievalSection({ page }: { page: WorkspacePage }) {
   const { accessToken, workspace, workspaceId, canWrite, isSubmitting, setIsSubmitting, setError, onOpenArtifact, onOpenMemoryCard } = page;
@@ -54,6 +57,8 @@ export function RetrievalSection({ page }: { page: WorkspacePage }) {
   const [searchError, setSearchError] = useState<string | null>(null);
   const [isSearching, setIsSearching] = useState(false);
   const [searchedFor, setSearchedFor] = useState("");
+  /** The results on the page are the first few for what is being typed. */
+  const [isFirst, setIsFirst] = useState(false);
   const [obstacles, setObstacles] = useState<{ filters: string[]; words: string[] } | null>(null);
   const [passages, setPassages] = useState<Record<string, SearchResult[]>>({});
   const lastSearch = useRef<WorkspaceSearch | null>(null);
@@ -205,11 +210,23 @@ export function RetrievalSection({ page }: { page: WorkspacePage }) {
     }
   }
 
-  async function performSearch(typed = query, exact = false, without?: string) {
+  // The first results after a pause in typing (V0.14.118). Enter runs the whole search, which ends this one.
+  const settled = useDebounced(query, TYPING.pause);
+  const lastTyped = useRef(query);
+  useEffect(() => {
+    if (settled !== query || settled === lastTyped.current || settled.trim().length < TYPING.letters || isSearching) return;
+    lastTyped.current = settled;
+    void performSearch(settled, false, undefined, true);
+  }, [settled]);
+
+  async function performSearch(typed = query, exact = false, without?: string, typing = false) {
+    lastTyped.current = typed;
     const { text, filters } = takeFilters(typed, typedFilters);
     if (without) filters.push({ name: without, value: NO_FILTER[without] ?? "" });
-    if (filters.length) setQuery(text);
-    for (const { name, value } of filters) chooseFilter[name](value);
+    if (!typing) {
+      if (filters.length) { setQuery(text); lastTyped.current = text; }
+      for (const { name, value } of filters) chooseFilter[name](value);
+    }
     if (!text.trim()) return;
     const chosen: Record<string, string> = {
       type: retrievalArtifactType, lang: retrievalLanguage, in: retrievalFolderId, from: retrievalSourceId,
@@ -220,7 +237,8 @@ export function RetrievalSection({ page }: { page: WorkspacePage }) {
     searchAbort.current?.abort();
     const controller = new AbortController();
     searchAbort.current = controller;
-    setIsSubmitting(true); setError(null); setSearchError(null);
+    if (!typing) setIsSubmitting(true);
+    setError(null); setSearchError(null);
     setIsSearching(true);
     try {
       setDidYouMean(null);
@@ -228,12 +246,12 @@ export function RetrievalSection({ page }: { page: WorkspacePage }) {
       setPassages({});
       setPins([]);
       setReading(null);
-      void listSharedSearchPins(accessToken, workspaceId, text)
+      if (!typing) void listSharedSearchPins(accessToken, workspaceId, text)
         .then((next) => { if (searchAbort.current === null || searchAbort.current === controller) setPins(next); })
         .catch(() => {});
       setMemoryHits([]);
       // What the team wrote down is shown above the passages. The passages do not wait for it.
-      void searchSharedMemoryCards(accessToken, workspace.workspace.id, text.trim())
+      if (!typing) void searchSharedMemoryCards(accessToken, workspace.workspace.id, text.trim())
         .then((cards) => { if (!controller.signal.aborted) setMemoryHits(cards.slice(0, MEMORY_HITS)); })
         .catch(() => {});
       const asked = {
@@ -243,7 +261,8 @@ export function RetrievalSection({ page }: { page: WorkspacePage }) {
         artifactTypes: chosen.type === "all" ? [] : [chosen.type as ArtifactType],
         languages: chosen.lang === "all" ? [] : [chosen.lang],
         sourceIds: chosen.from === "all" ? [] : [chosen.from],
-        limit: Number(retrievalLimit),
+        typing,
+        limit: typing ? TYPING.results : Number(retrievalLimit),
         lifecycleStatuses: RETRIEVAL_STATES[chosen.is as RetrievalState].statuses,
         folderId: chosen.in === "all" ? null : chosen.in,
         modifiedAfter: chosen.after || null,
@@ -261,7 +280,8 @@ export function RetrievalSection({ page }: { page: WorkspacePage }) {
       setResults(found.results);
       setReadAs(found.searchedFor);
       setSearchedFor(text.trim());
-      if (!found.results.length && !found.timedOut) {
+      setIsFirst(typing);
+      if (!typing && !found.results.length && !found.timedOut) {
         void getSharedSearchObstacles(accessToken, workspace.workspace.id, asked)
           .then((next) => { if (searchAbort.current === null || searchAbort.current === controller) setObstacles(next); })
           .catch(() => {});
@@ -270,9 +290,9 @@ export function RetrievalSection({ page }: { page: WorkspacePage }) {
           .then((suggestion) => { if (searchAbort.current === null || searchAbort.current === controller) setDidYouMean(suggestion.did_you_mean); })
           .catch(() => {});
       }
-      setSemanticAvailable(found.semanticAvailable);
-      setSearchTimedOut(found.timedOut);
-    } catch (requestError) { if (!controller.signal.aborted) setSearchError(apiMessage(requestError)); } finally { if (searchAbort.current === controller) { searchAbort.current = null; setIsSubmitting(false); setIsSearching(false); } }
+      setSemanticAvailable(typing ? null : found.semanticAvailable);
+      setSearchTimedOut(!typing && found.timedOut);
+    } catch (requestError) { if (!controller.signal.aborted && !typing) setSearchError(apiMessage(requestError)); } finally { if (searchAbort.current === controller) { searchAbort.current = null; setIsSubmitting(false); setIsSearching(false); } }
   }
   function runSearch(event: FormEvent<HTMLFormElement>) { event.preventDefault(); void performSearch(); }
 
@@ -405,7 +425,7 @@ export function RetrievalSection({ page }: { page: WorkspacePage }) {
               </div>
               <FilterChips active={retrievalFilters} onClearAll={clearRetrievalFilters} />
             </form>
-            <div>{searchError ? <EmptyState action={<Button onClick={() => void performSearch()} type="button" variant="secondary">Try search again</Button>} description={searchError} title="Evidence search failed" /> : null}{searchTimedOut ? <EmptyState action={<Button onClick={() => void performSearch()} type="button" variant="secondary">Search again</Button>} description="Results are incomplete. Narrow the query or filters and try again." title="Search timed out after five seconds" /> : semanticAvailable === false ? <p className="shared-muted-copy" role="status">Semantic search is unavailable for this query. Results use keyword matches only.</p> : null}<p className="shared-search-result-count" role="status">{isSearching ? `Searching… ${results.length} previous ${results.length === 1 ? "result" : "results"} shown` : searchedFor ? `${results.length} matching evidence ${results.length === 1 ? "result" : "results"} for “${searchedFor}”` : "Search results appear here."}</p>{readAs && !isSearching ? <p className="shared-muted-copy" role="status">{searchedFor.split(/\s+/).length > 12 ? "A long search uses its rarest words: " : "No passage has these words as they are typed. Results for "}<strong>{readAs}</strong> <Button onClick={() => void performSearch(searchedFor, true)} type="button" variant="secondary">Search as typed</Button></p> : null}{pins.length && searchedFor ? <section aria-label="Pinned" className="shared-memory-list"><h3>Pinned</h3>{pins.map((chosen) => <article key={chosen.id}><Button className="shared-record-link" onClick={() => openPin(chosen)} variant="secondary"><strong>{chosen.title}<Badge>Pinned</Badge></strong></Button></article>)}</section> : null}{memoryHits.length ? <section aria-label="Team memory" className="shared-memory-list"><h3>Team memory</h3>{memoryHits.map((card) => <article key={card.id}><Button className="shared-record-link" onClick={() => onOpenMemoryCard(card.id)} variant="secondary"><strong>{card.title}{card.needs_review ? <Badge tone="warning">Needs review</Badge> : null}</strong><span>{card.body_excerpt}</span></Button>{page.canManageMembers ? <Button onClick={() => void pin({ memory_card_id: card.id })} type="button" variant="secondary">Pin for this search</Button> : null}</article>)}</section> : null}{results.length && searchedFor && !isSearching ? <Button aria-expanded={reading !== null} onClick={() => void explain()} type="button" variant="secondary">Why these results</Button> : null}{reading ? <ul aria-label="How the search was read" className="shared-muted-copy">{reading.words.length ? <li>Words: {reading.words.join(", ")}</li> : null}{reading.phrases.length ? <li>Exactly: {reading.phrases.map((phrase) => `“${phrase}”`).join(", ")}</li> : null}{reading.left_out.length ? <li>Without: {reading.left_out.join(", ")}</li> : null}{reading.with_other_names ? <li>With the names of the glossary: {reading.with_other_names}</li> : null}{retrievalFilters.length ? <li>Filters: {retrievalFilters.map((filter) => filter.label).join(", ")}</li> : null}<li>Word endings known in: {reading.languages.join(", ")}</li></ul> : null}{searchedFor && !isSearching ? <div className="rm-search-feedback"><SearchFeedbackButton accessToken={accessToken} key={searchedFor} query={searchedFor} workspaceId={workspaceId} /></div> : null}{results.length ? <div className="shared-search-results">{paginate(results, resultsPage).map((result) => <article key={result.chunk_id}><SearchHitCard explained={reading !== null} result={result} query={query} onOpen={() => onOpenArtifact(result.artifact_id)} typeLabels={typeLabels} />{passages[result.artifact_id]?.filter((other) => other.chunk_id !== result.chunk_id).map((other) => <SearchHitCard key={other.chunk_id} result={other} query={query} onOpen={() => onOpenArtifact(other.artifact_id)} typeLabels={typeLabels} />)}{result.copies?.length ? <details><summary>{result.copies.length === 1 ? "1 other file says" : `${result.copies.length} other files say`} the same</summary>{result.copies.map((copy) => <Button className="shared-record-link" key={copy.artifact_id} onClick={() => onOpenArtifact(copy.artifact_id)} type="button" variant="secondary">{copy.path}</Button>)}</details> : null}{result.more_in_file && !passages[result.artifact_id] ? <Button onClick={() => void showPassages(result.artifact_id)} type="button" variant="secondary">{result.more_in_file === 1 ? "1 more passage" : `${result.more_in_file} more passages`} in this file</Button> : null}{page.canManageMembers && !pins.some((chosen) => chosen.artifact_id === result.artifact_id) ? <Button onClick={() => void pin({ artifact_id: result.artifact_id })} type="button" variant="secondary">Pin for this search</Button> : null}</article>)}<Pagination onPageChange={setResultsPage} page={resultsPage} total={results.length} /></div> : searchTimedOut ? null : <>{didYouMean ? <p className="shared-muted-copy" role="status">Did you mean <Button onClick={() => { setQuery(didYouMean); void performSearch(didYouMean); }} type="button" variant="secondary">{didYouMean}</Button></p> : null}{searchedFor && obstacles && obstacles.filters.length + obstacles.words.length ? <div aria-label="What to drop" className="shared-retrieval-chips" role="group">{obstacles.filters.map((name) => <Button key={name} onClick={() => void performSearch(searchedFor, false, name)} type="button" variant="secondary">{name === "is" ? "Search every state" : `Without ${retrievalFilters.find((one) => one.key === (FILTER_KEYS[name] ?? name))?.label ?? name}`}</Button>)}{obstacles.words.map((word) => { const rest = searchedFor.split(/\s+/).filter((one) => one !== word).join(" "); return <Button key={`word-${word}`} onClick={() => { setQuery(rest); void performSearch(rest); }} type="button" variant="secondary">Without “{word}”</Button>; })}</div> : null}<EmptyState action={searchedFor ? <Button onClick={clearRetrievalFilters} type="button" variant="secondary">Clear filters</Button> : null} description={searchedFor ? "Try another term or remove filters to include more evidence." : "Index one or more artifacts, then search the evidence base from here."} title={searchedFor ? "No evidence matched" : "Search the evidence base"} /></>}
+            <div>{searchError ? <EmptyState action={<Button onClick={() => void performSearch()} type="button" variant="secondary">Try search again</Button>} description={searchError} title="Evidence search failed" /> : null}{searchTimedOut ? <EmptyState action={<Button onClick={() => void performSearch()} type="button" variant="secondary">Search again</Button>} description="Results are incomplete. Narrow the query or filters and try again." title="Search timed out after five seconds" /> : semanticAvailable === false ? <p className="shared-muted-copy" role="status">Semantic search is unavailable for this query. Results use keyword matches only.</p> : null}<p className="shared-search-result-count" role="status">{isSearching ? `Searching… ${results.length} previous ${results.length === 1 ? "result" : "results"} shown` : searchedFor ? `${results.length} matching evidence ${results.length === 1 ? "result" : "results"} for “${searchedFor}”${isFirst ? ". Press Enter to search everything" : ""}` : "Search results appear here."}</p>{readAs && !isSearching ? <p className="shared-muted-copy" role="status">{searchedFor.split(/\s+/).length > 12 ? "A long search uses its rarest words: " : "No passage has these words as they are typed. Results for "}<strong>{readAs}</strong> <Button onClick={() => void performSearch(searchedFor, true)} type="button" variant="secondary">Search as typed</Button></p> : null}{pins.length && searchedFor ? <section aria-label="Pinned" className="shared-memory-list"><h3>Pinned</h3>{pins.map((chosen) => <article key={chosen.id}><Button className="shared-record-link" onClick={() => openPin(chosen)} variant="secondary"><strong>{chosen.title}<Badge>Pinned</Badge></strong></Button></article>)}</section> : null}{memoryHits.length ? <section aria-label="Team memory" className="shared-memory-list"><h3>Team memory</h3>{memoryHits.map((card) => <article key={card.id}><Button className="shared-record-link" onClick={() => onOpenMemoryCard(card.id)} variant="secondary"><strong>{card.title}{card.needs_review ? <Badge tone="warning">Needs review</Badge> : null}</strong><span>{card.body_excerpt}</span></Button>{page.canManageMembers ? <Button onClick={() => void pin({ memory_card_id: card.id })} type="button" variant="secondary">Pin for this search</Button> : null}</article>)}</section> : null}{results.length && searchedFor && !isSearching ? <Button aria-expanded={reading !== null} onClick={() => void explain()} type="button" variant="secondary">Why these results</Button> : null}{reading ? <ul aria-label="How the search was read" className="shared-muted-copy">{reading.words.length ? <li>Words: {reading.words.join(", ")}</li> : null}{reading.phrases.length ? <li>Exactly: {reading.phrases.map((phrase) => `“${phrase}”`).join(", ")}</li> : null}{reading.left_out.length ? <li>Without: {reading.left_out.join(", ")}</li> : null}{reading.with_other_names ? <li>With the names of the glossary: {reading.with_other_names}</li> : null}{retrievalFilters.length ? <li>Filters: {retrievalFilters.map((filter) => filter.label).join(", ")}</li> : null}<li>Word endings known in: {reading.languages.join(", ")}</li></ul> : null}{searchedFor && !isSearching ? <div className="rm-search-feedback"><SearchFeedbackButton accessToken={accessToken} key={searchedFor} query={searchedFor} workspaceId={workspaceId} /></div> : null}{results.length ? <div className="shared-search-results">{paginate(results, resultsPage).map((result) => <article key={result.chunk_id}><SearchHitCard explained={reading !== null} result={result} query={query} onOpen={() => onOpenArtifact(result.artifact_id)} typeLabels={typeLabels} />{passages[result.artifact_id]?.filter((other) => other.chunk_id !== result.chunk_id).map((other) => <SearchHitCard key={other.chunk_id} result={other} query={query} onOpen={() => onOpenArtifact(other.artifact_id)} typeLabels={typeLabels} />)}{result.copies?.length ? <details><summary>{result.copies.length === 1 ? "1 other file says" : `${result.copies.length} other files say`} the same</summary>{result.copies.map((copy) => <Button className="shared-record-link" key={copy.artifact_id} onClick={() => onOpenArtifact(copy.artifact_id)} type="button" variant="secondary">{copy.path}</Button>)}</details> : null}{result.more_in_file && !passages[result.artifact_id] ? <Button onClick={() => void showPassages(result.artifact_id)} type="button" variant="secondary">{result.more_in_file === 1 ? "1 more passage" : `${result.more_in_file} more passages`} in this file</Button> : null}{page.canManageMembers && !pins.some((chosen) => chosen.artifact_id === result.artifact_id) ? <Button onClick={() => void pin({ artifact_id: result.artifact_id })} type="button" variant="secondary">Pin for this search</Button> : null}</article>)}<Pagination onPageChange={setResultsPage} page={resultsPage} total={results.length} /></div> : searchTimedOut ? null : <>{didYouMean ? <p className="shared-muted-copy" role="status">Did you mean <Button onClick={() => { setQuery(didYouMean); void performSearch(didYouMean); }} type="button" variant="secondary">{didYouMean}</Button></p> : null}{searchedFor && obstacles && obstacles.filters.length + obstacles.words.length ? <div aria-label="What to drop" className="shared-retrieval-chips" role="group">{obstacles.filters.map((name) => <Button key={name} onClick={() => void performSearch(searchedFor, false, name)} type="button" variant="secondary">{name === "is" ? "Search every state" : `Without ${retrievalFilters.find((one) => one.key === (FILTER_KEYS[name] ?? name))?.label ?? name}`}</Button>)}{obstacles.words.map((word) => { const rest = searchedFor.split(/\s+/).filter((one) => one !== word).join(" "); return <Button key={`word-${word}`} onClick={() => { setQuery(rest); void performSearch(rest); }} type="button" variant="secondary">Without “{word}”</Button>; })}</div> : null}<EmptyState action={searchedFor ? <Button onClick={clearRetrievalFilters} type="button" variant="secondary">Clear filters</Button> : null} description={searchedFor ? "Try another term or remove filters to include more evidence." : "Index one or more artifacts, then search the evidence base from here."} title={searchedFor ? "No evidence matched" : "Search the evidence base"} /></>}
               <section className="shared-ask-evidence"><div><Brain size={ICON_SIZE.lg} /><h3>Ask your evidence</h3></div><p>CAIRN answers from the indexed evidence in a new chat, with its sources. Follow up there, export the answer or save it as a memory.</p><form onSubmit={askEvidence}><Field hint={submitHint("asks")} label="Question about the evidence" required><Textarea onChange={(event) => setAskQuestion(event.target.value)} placeholder="What do we know about the current implementation?" value={askQuestion} /></Field><Button disabled={!canAsk} type="submit" variant="secondary"><Brain size={ICON_SIZE.md} /> Ask CAIRN</Button></form></section>
             </div>
             {results.length ? <div className="shared-retrieval-limit"><Field label="Results">{(control) => <Dropdown id={control.id} onValueChange={setRetrievalLimit} options={[{ label: "10 results", value: "10" }, { label: "20 results", value: "20" }, { label: "50 results", value: "50" }]} value={retrievalLimit} />}</Field></div> : null}

@@ -585,6 +585,8 @@ export interface WorkspaceSearch {
   artifactId?: string;
   /** Correct no word. */
   exact?: boolean;
+  /** First results while someone types: by words only. */
+  typing?: boolean;
   signal?: AbortSignal;
 }
 
@@ -606,6 +608,7 @@ function searchBody(input: WorkspaceSearch) {
     name: input.name?.trim() || null,
     has: input.has || null,
     exact: input.exact ?? false,
+    typing: input.typing ?? false,
     artifact_id: input.artifactId ?? null,
   });
 }

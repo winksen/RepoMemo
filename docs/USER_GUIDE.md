@@ -458,6 +458,7 @@ Search ranks verified evidence a little higher and, by default, leaves outdated 
 ### Search
 
 - Type words; they match as prefixes (`auth tok` finds "authentication token").
+- The first results show while you type, found by their words. **Enter** runs the whole search, by meaning too, with memory cards and pinned results.
 - A file's title, path, folders and kind count too (`payments runbook` finds the runbook in your Payments folder), and accents can be left out.
 - Names written in camel case are found by their words: `user by id` finds `getUserById`.
 - A few letters of a file or function name are enough, and when nothing matches, search offers the closest name (**Did you mean**).

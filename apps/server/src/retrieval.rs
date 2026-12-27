@@ -321,14 +321,16 @@ pub(crate) async fn search_workspace(
     require_workspace_read(&state, &subject, &workspace_id).await?;
     consume_heavy_quota(&state, &subject)?;
     check_search(&request)?;
-    let exact = request.exact;
+    let (exact, typing) = (request.exact, request.typing);
     let started = std::time::Instant::now();
-    let searched = tokio::time::timeout(
-        SEARCH_BUDGET,
-        state
-            .core
-            .search_workspace_as_meant(as_asked(workspace_id.clone(), request), exact),
-    )
+    let searched = tokio::time::timeout(SEARCH_BUDGET, async {
+        let asked = as_asked(workspace_id.clone(), request);
+        if typing {
+            let (found, by_meaning) = state.core.search_workspace_detailed(asked, false).await?;
+            return Ok((found, by_meaning, None));
+        }
+        state.core.search_workspace_as_meant(asked, exact).await
+    })
     .await;
     let (result, semantic_available, meant, timed_out) = match searched {
         Ok(Ok((result, semantic_available, meant))) => (result, semantic_available, meant, false),
