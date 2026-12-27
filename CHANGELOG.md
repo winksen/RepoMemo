@@ -2,6 +2,16 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.176 (2026-12-27)
+
+Dashboard shows how much is indexed for search
+
+### Changed
+- The second row under the charts has three cards: review status, action items and a new **Search indexing** ring with the files indexed and not indexed.
+
+### Checks
+- Type, style and documentation checks passed. **Not run**: builds, tests and the page in a browser. Try by hand: restart the server and check the ring in light and dark, and the three columns in a wide and a narrow window.
+
 ## V0.14.175 (2026-12-27)
 
 Dashboard shows which languages the code is in

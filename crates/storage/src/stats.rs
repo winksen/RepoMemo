@@ -126,6 +126,8 @@ pub struct DashboardBreakdown {
     pub files_by_review: BTreeMap<String, i64>,
     /// Open and in-progress tasks by priority.
     pub tasks_by_priority: BTreeMap<String, i64>,
+    /// Files whose text is indexed, out of all that `files_by_review` counts.
+    pub indexed_files: i64,
     pub overdue_tasks: i64,
     pub blocked_tasks: i64,
     /// Tasks completed since the day asked for.
@@ -535,6 +537,7 @@ impl StorageEngine {
                  UNION ALL SELECT workspace_id, 'language', COALESCE(NULLIF(language, ''), 'Unspecified'), COUNT(*) FROM artifacts WHERE workspace_id IN {named} AND type = 'code_file' AND {kept} GROUP BY 1, 3 \
                  UNION ALL SELECT artifacts.workspace_id, 'review', COALESCE(artifact_lifecycle.status, 'active'), COUNT(*) FROM artifacts \
                    LEFT JOIN artifact_lifecycle ON artifact_lifecycle.artifact_id = artifacts.id WHERE artifacts.workspace_id IN {named} GROUP BY 1, 3 \
+                 UNION ALL SELECT workspace_id, 'indexed', '', COUNT(*) FROM artifacts WHERE workspace_id IN {named} AND indexed_at IS NOT NULL GROUP BY workspace_id \
                  UNION ALL SELECT workspace_id, 'priority', priority, COUNT(*) FROM workspace_tasks WHERE workspace_id IN {named} AND status IN ('open', 'in_progress') GROUP BY workspace_id, priority \
                  UNION ALL SELECT workspace_id, 'overdue', '', COUNT(*) FROM workspace_tasks WHERE workspace_id IN {named} AND status != 'done' AND {overdue} GROUP BY workspace_id \
                  UNION ALL SELECT workspace_id, 'blocked', '', COUNT(*) FROM workspace_tasks WHERE workspace_id IN {named} AND status = 'blocked' GROUP BY workspace_id \
@@ -551,6 +554,7 @@ impl StorageEngine {
                 "language" => _ = entry.code_by_language.insert(name, total),
                 "review" => _ = entry.files_by_review.insert(name, total),
                 "priority" => _ = entry.tasks_by_priority.insert(name, total),
+                "indexed" => entry.indexed_files = total,
                 "overdue" => entry.overdue_tasks = total,
                 "blocked" => entry.blocked_tasks = total,
                 _ => entry.done_tasks = total,

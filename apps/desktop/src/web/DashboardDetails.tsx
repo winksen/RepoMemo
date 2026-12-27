@@ -1,4 +1,4 @@
-import { Code, Files, Info, ListChecks, SealCheck, type Icon } from "@phosphor-icons/react";
+import { Code, Files, Info, ListChecks, MagnifyingGlass, SealCheck, type Icon } from "@phosphor-icons/react";
 import type { DashboardBreakdown, DashboardWorkspaceFigures } from "../lib/sharedApi";
 import type { ArtifactType } from "../types";
 import * as PopoverPrimitive from "@radix-ui/react-popover";
@@ -26,12 +26,13 @@ function CountedHow({ children, label }: { children: string; label: string }) {
 
 /** The breakdowns of every workspace added up. */
 export function sumBreakdowns(figures: DashboardWorkspaceFigures[]): DashboardBreakdown {
-  const total: DashboardBreakdown = { files_by_type: {}, code_by_language: {}, files_by_review: {}, tasks_by_priority: {}, overdue_tasks: 0, blocked_tasks: 0, done_tasks: 0 };
+  const total: DashboardBreakdown = { files_by_type: {}, code_by_language: {}, files_by_review: {}, tasks_by_priority: {}, indexed_files: 0, overdue_tasks: 0, blocked_tasks: 0, done_tasks: 0 };
   for (const { breakdown } of figures) {
     if (!breakdown) continue;
     for (const key of ["files_by_type", "code_by_language", "files_by_review", "tasks_by_priority"] as const) {
       for (const [name, count] of Object.entries(breakdown[key] ?? {})) total[key][name] = (total[key][name] ?? 0) + count;
     }
+    total.indexed_files += breakdown.indexed_files ?? 0;
     total.overdue_tasks += breakdown.overdue_tasks;
     total.blocked_tasks += breakdown.blocked_tasks;
     total.done_tasks += breakdown.done_tasks;
@@ -46,7 +47,7 @@ export function ranked(counts: Record<string, number>, labelOf: (name: string) =
   return rest.length ? [...rows.slice(0, NAMED_TYPES), { label: "Other", value: rest.reduce((sum, row) => sum + row.value, 0) }] : rows;
 }
 
-/** A second look under the dashboard's charts: what the evidence is, what its code is written in, how much of it was reviewed, and how the action items stand. */
+/** A second look under the dashboard's charts: what the evidence is, what its code is written in, how much of it was reviewed, how the action items stand and how much is indexed for search. */
 export function DashboardDetails({ figures, isLoading }: { figures: DashboardWorkspaceFigures[]; isLoading: boolean }) {
   if (!isLoading && !figures.some((entry) => entry.breakdown)) return null;
   const total = sumBreakdowns(figures);
@@ -81,5 +82,12 @@ export function DashboardDetails({ figures, isLoading }: { figures: DashboardWor
         {priorities.map((row) => <li key={row.key}><b>{formatNumber(row.value)}</b><span aria-hidden="true"><i style={{ height: `${(row.value / tallest) * 100}%` }} /></span><small>{row.label}</small></li>)}
       </ul>
     </>)}
+    {card("Search indexing", MagnifyingGlass, files ? <div className="shared-details-ring">
+      <svg aria-hidden="true" viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" /><circle cx="50" cy="50" pathLength={100} r="42" strokeDasharray={`${(total.indexed_files / files) * 100} 100`} /></svg>
+      <strong>{percentText(total.indexed_files, files)}</strong>
+      <dl className="shared-details-stats">
+        {[["Indexed", total.indexed_files], ["Not indexed", files - total.indexed_files]].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{formatNumber(value as number)}</dd></div>)}
+      </dl>
+    </div> : <p className="shared-muted-copy">No files to index yet.</p>)}
   </section>;
 }

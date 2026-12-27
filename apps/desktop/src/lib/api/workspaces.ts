@@ -169,6 +169,8 @@ export interface DashboardBreakdown {
   files_by_review: Record<string, number>;
   /** Open and in-progress tasks. */
   tasks_by_priority: Record<string, number>;
+  /** Files whose text is indexed, out of all that `files_by_review` counts. */
+  indexed_files: number;
   overdue_tasks: number;
   blocked_tasks: number;
   /** Completed in the last 30 days. */
