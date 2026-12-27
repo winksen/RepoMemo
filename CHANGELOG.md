@@ -2,6 +2,16 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.155 (2026-12-27)
+
+Recordings transcribed
+
+### Added
+- With `REPOMEMO_TRANSCRIBE` set to a local speech program, a recording is written down when it is indexed, and what was said is found and listed with its time. Recordings already indexed need indexing again.
+
+### Checks
+- **Not run**: builds, tests and the page in a browser; the line is tested as a whole after its last release.
+
 ## V0.14.154 (2026-12-27)
 
 Sound and video accepted and played

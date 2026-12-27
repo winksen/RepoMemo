@@ -38,6 +38,7 @@ mod mentions;
 mod related;
 mod relations;
 mod text_relations;
+mod transcribe;
 pub use relations::EdgeReader;
 mod preview_cache;
 mod provenance;
@@ -150,6 +151,8 @@ pub struct RepoMemoCore {
     templates: template::TemplateResolver,
     /// Reads scans and pictures, where Tesseract is installed (V0.14.22).
     text_recognizer: Option<std::sync::Arc<repomemo_ingestion::TextRecognizer>>,
+    /// A program that writes down what a recording says (V0.14.155).
+    speech_program: Option<std::path::PathBuf>,
     /// Puts the best results first, where the operator runs a model for it (V0.14.97).
     reranker: Option<std::sync::Arc<Reranker>>,
 }
@@ -175,6 +178,7 @@ impl RepoMemoCore {
             meaning: meaning::MeaningCache::default(),
             templates: template::TemplateResolver::default(),
             text_recognizer: None,
+            speech_program: None,
             reranker: None,
         }
     }
@@ -187,6 +191,11 @@ impl RepoMemoCore {
 
     pub fn with_text_recognizer(mut self, recognizer: Option<repomemo_ingestion::TextRecognizer>) -> Self {
         self.text_recognizer = recognizer.map(std::sync::Arc::new);
+        self
+    }
+
+    pub fn with_speech_program(mut self, program: Option<std::path::PathBuf>) -> Self {
+        self.speech_program = program;
         self
     }
 
@@ -2123,6 +2132,15 @@ impl RepoMemoCore {
                 None => (output, "chunked_text".to_owned()),
             }
         };
+        let speech = self.speech_program.as_deref();
+        if let Some(program) = speech.filter(|_| repomemo_ingestion::is_recording(std::path::Path::new(&summary.path))) {
+            let said = transcribe::transcribe(program, summary, &source).await?;
+            let passages = repomemo_indexer::transcript_passages(summary, &said);
+            // A recording with no words keeps the passage that finds it by name.
+            if !passages.is_empty() {
+                output.chunks = passages;
+            }
+        }
         if let Some(reading) = output.reading.as_mut().filter(|reading| !reading.left_out.is_empty()) {
             let named = self.storage.artifact_mentions(&summary.id, false).await?;
             if named.iter().any(|file| file.kind == ATTACHMENT) {

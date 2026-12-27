@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.14 (search and indexing)
 
-> **Current:** `V0.14.154` (2026-12-27) · **Next:** the first 🔜 row below
+> **Current:** `V0.14.155` (2026-12-27) · **Next:** the first 🔜 row below
 
 > **Theme:** Everything people put in is read, found by the words, meaning and names they use, and judged by a benchmark · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -180,7 +180,7 @@
 | **V0.14.152** | 🧪 2026-12-27 | EM. Every format seen | 🔧 | Preview: mail | Show sender, dates, body and attachments of a message | Remote images are never fetched |
 | **V0.14.153** | 🧪 2026-12-27 | EM. Every format seen | 🔧 | Preview: pictures | Zoom, turn and step through images of a folder | The keyboard moves between them |
 | **V0.14.154** | 🧪 2026-12-27 | EM. Every format seen | 🔧 | Sound and video accepted and played | Accept common recordings within the size limits, find them by name and play them in the app, with their transcript when there is one | A meeting recording is kept as evidence, and a transcript line starts playing at its time |
-| **V0.14.155** | 🔜 | EM. Every format seen | ✨ | Recordings transcribed | Transcribe recordings with a local speech program when one is set, in the background | A sentence said in a meeting is found with its time |
+| **V0.14.155** | 🧪 2026-12-27 | EM. Every format seen | ✨ | Recordings transcribed | Transcribe recordings with a local speech program when one is set, in the background | A sentence said in a meeting is found with its time |
 | **V0.14.156** | 🔜 | EM. Every format seen | 🔧 | Preview: archives | List the contents of an archive without unpacking it | A file inside can be opened if its kind is accepted |
 | **V0.14.157** | 🔜 | EM. Every format seen | 🔧 | Preview failures say what to do | Show the reason and the original's download when a preview cannot be made | No preview ends in an empty frame |
 | **V0.14.158** | 🔜 | EN. Search for scripts and agents | 🔧 | Search API with the same language | Accept the query language, sorting and grouping in the search routes | A script gets the page's results in its order |

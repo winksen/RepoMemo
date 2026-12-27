@@ -27,6 +27,8 @@ const SHEET_HEADER_CHARS: usize = 600;
 mod languages;
 mod links;
 mod outline;
+mod transcript;
+pub use transcript::transcript_passages;
 pub use links::{extract_links, import_links, DocumentLink};
 
 pub const INDEXER_VERSION: i64 = 19;

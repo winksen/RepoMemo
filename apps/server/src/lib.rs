@@ -588,7 +588,8 @@ async fn build_state(
         .with_template_catalogue(template_catalogue)
         .with_repo_link_policy(repo_policy)
         .with_remote_git_policy(remote_git_policy)
-        .with_text_recognizer(text_recognition::find_recognizer(config.tesseract.clone()).await);
+        .with_text_recognizer(text_recognition::find_recognizer(config.tesseract.clone()).await)
+        .with_speech_program(config.transcribe.clone().map(std::path::PathBuf::from));
     // The templates the organizations saved are offered from the first request (V0.6.23). One that no longer passes
     // the rules is left out and named in the log; it never stops the server.
     match core.reload_organization_templates().await {

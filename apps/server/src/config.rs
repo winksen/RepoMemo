@@ -36,6 +36,8 @@ pub struct ServerConfig {
     pub soffice: Option<PathBuf>,
     /// Tesseract, which reads scans (`REPOMEMO_TESSERACT`): its path, or `auto` to look for it. Unset: scans are not read.
     pub tesseract: Option<String>,
+    /// A speech program for recordings (`REPOMEMO_TRANSCRIBE`): given a file's path, it prints VTT or SRT.
+    pub transcribe: Option<String>,
     /// The address of a reranking model (`REPOMEMO_RERANK_URL`), its name and how long a search waits for it. Unset: none.
     pub rerank: Option<(String, String, Duration)>,
     /// The folder that holds the `previews` folder (the converted PDFs, the conversions' work folders and
@@ -511,6 +513,7 @@ impl ServerConfig {
             preview_root: env_text("REPOMEMO_PREVIEW_ROOT").map(PathBuf::from),
             soffice: std::env::var_os("REPOMEMO_SOFFICE").map(PathBuf::from),
             tesseract: env_text("REPOMEMO_TESSERACT"),
+            transcribe: env_text("REPOMEMO_TRANSCRIBE"),
             rerank: rerank()?,
             soffice_wrapper: env_text("REPOMEMO_SOFFICE_WRAPPER")
                 .map(|command| command.split_whitespace().map(str::to_owned).collect())
@@ -691,6 +694,7 @@ impl ServerConfig {
             preview_root: None,
             soffice: None,
             tesseract: None,
+            transcribe: None,
             rerank: None,
             soffice_wrapper: Vec::new(),
             personal: false,
