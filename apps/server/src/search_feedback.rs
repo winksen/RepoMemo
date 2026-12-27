@@ -175,6 +175,24 @@ pub(crate) async fn list_search_feedback(
 }
 
 /// Answers a request with a file or a memory card of the workspace, or declines it. Only an administrator can.
+/// Adds the question and its file to the test questions, once. A workspace that has its limit keeps the ones it has.
+async fn keep_as_check(state: &AppState, workspace_id: &str, query: &str, artifact_id: &str) {
+    let query = query.trim();
+    if query.is_empty() {
+        return;
+    }
+    let kept = state.storage.list_search_checks(workspace_id).await.unwrap_or_default();
+    if kept
+        .iter()
+        .any(|check| check.artifact_id == artifact_id && check.query.eq_ignore_ascii_case(query))
+    {
+        return;
+    }
+    if let Err(error) = state.storage.add_search_check(workspace_id, query, artifact_id).await {
+        tracing::info!(workspace_id, error = %format!("{error:#}"), "The answered request is not a test question");
+    }
+}
+
 pub(crate) async fn resolve_search_feedback(
     ManagingSubject(subject): ManagingSubject,
     State(state): State<AppState>,
@@ -215,6 +233,10 @@ pub(crate) async fn resolve_search_feedback(
         )
         .await
         .map_err(map_storage_error)?;
+    // A request answered by a file is a judged answer: it joins the test questions (V0.14.146).
+    if let (Some("evidence"), Some(file)) = (kind, target) {
+        keep_as_check(&state, &workspace_id, &stored.query, file).await;
+    }
     // The activity feed names the outcome, never the query text.
     record_workspace_activity(
         &state,

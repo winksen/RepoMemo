@@ -969,7 +969,7 @@ export interface Operations {
   resend_repository_webhook_delivery: { input: { source_id: string; delivery_id: string; headers?: Record<string, string> }; answer: ResendAnswer_webhooks };
   /** Restores a setting's server default. `DELETE /v1/system/settings/{key}` */
   reset_setting: { input: { key: string; headers?: Record<string, string> }; answer: SettingsResponse };
-  /** Answers a request with a file or a memory card of the workspace, or declines it. `POST /v1/workspaces/{workspace_id}/search-feedback/{feedback_id}/resolve` */
+  /** Resolve search feedback. `POST /v1/workspaces/{workspace_id}/search-feedback/{feedback_id}/resolve` */
   resolve_search_feedback: { input: { workspace_id: string; feedback_id: string; body: ResolveFeedback; headers?: Record<string, string> }; answer: SearchFeedback };
   /** Makes an earlier version of a file its current content again, as a new version (V0.3.8). `POST /v1/artifacts/{artifact_id}/versions/{version}/restore` */
   restore_artifact_version: { input: { artifact_id: string; version: string; headers?: Record<string, string> }; answer: SharedArtifactSummary };

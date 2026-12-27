@@ -1382,7 +1382,7 @@ class RepoMemo:
         return self._call("DELETE", f"/v1/system/settings/{_part(key)}", {}, None, headers)[0]
 
     def resolve_search_feedback(self, workspace_id, feedback_id, body, *, headers=None):
-        """Answers a request with a file or a memory card of the workspace, or declines it. POST /v1/workspaces/{workspace_id}/search-feedback/{feedback_id}/resolve
+        """Resolve search feedback. POST /v1/workspaces/{workspace_id}/search-feedback/{feedback_id}/resolve
         body: resolution, target_id?, note?
         """
         return self._call("POST", f"/v1/workspaces/{_part(workspace_id)}/search-feedback/{_part(feedback_id)}/resolve", {}, body, headers)[0]
