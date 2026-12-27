@@ -794,6 +794,8 @@ input[type="file"] {
 .shared-content-preview { max-height: 440px; margin: 0; padding: var(--space-16); overflow: auto; color: var(--color-text); background: var(--color-surface-2); border-radius: 10px; font-family: var(--font-mono); font-size: 12px; line-height: 1.6; white-space: pre-wrap; }
 .shared-code-line { display: grid; grid-template-columns: 5ch minmax(0, 1fr); gap: var(--space-10); }
 .shared-diagram { max-height: 560px; overflow: auto; color: var(--color-text); }
+.shared-image-tools { display: flex; flex-wrap: wrap; gap: var(--space-6); margin-bottom: var(--space-10); }
+.shared-image-view { max-height: 560px; overflow: auto; }
 .shared-notebook { display: grid; gap: var(--space-10); }
 .shared-notebook img { max-width: 100%; }
 .shared-code-line > span, .shared-code-line a { text-align: right; color: var(--color-text-subtle); text-decoration: none; user-select: none; }

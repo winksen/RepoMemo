@@ -145,6 +145,16 @@ export function SharedArtifactDetail({
   const [tab, chooseTab] = useAddressTab(fileTabs) as [FileTab, (key: string) => void];
   const passageId = new URLSearchParams(window.location.search).get("passage");
   const [citedPage, setCitedPage] = useState<number | null>(null);
+  /** Opens the picture before or after this one in its folder, among the files already listed. */
+  function pictureAt(step: number) {
+    const here = artifact?.summary;
+    if (!here) return undefined;
+    const folderOf = (path: string) => path.slice(0, path.lastIndexOf("/") + 1);
+    const pictures = picker.known().filter((file) => file.artifact_type === "image" && file.source_id === here.source_id && folderOf(file.path) === folderOf(here.path)).sort((a, b) => a.path.localeCompare(b.path));
+    const at = pictures.findIndex((file) => file.id === here.id);
+    const next = at < 0 ? undefined : pictures[at + step];
+    return next ? () => onOpenArtifact(next.id) : undefined;
+  }
   const isAwaitingIndex = Boolean(artifact) && !artifact?.summary.indexed_at;
 
   const versionInput = useRef<HTMLInputElement | null>(null);
@@ -334,7 +344,7 @@ export function SharedArtifactDetail({
       {artifact ? <FileDigestPanel accessToken={accessToken} artifactId={artifactId} workspaceId={workspaceId} /> : null}
       {artifact ? <RelatedItems accessToken={accessToken} artifactId={artifactId} onOpenArtifact={onOpenArtifact} workspaceId={workspaceId} /> : null}
       {artifact ? <ArtifactMentionsPanel accessToken={accessToken} artifactId={artifactId} onOpenArtifact={onOpenArtifact} /> : null}
-      {artifact?.summary.artifact_type === "image" ? <section className="shared-record-panel"><h2>Image</h2><ImagePreview accessToken={accessToken} artifactId={artifact.summary.id} key={artifact.summary.id} title={artifact.summary.title} /><p className="shared-muted-copy">{imageSearchability(artifact.chunks).text}</p></section> : null}
+      {artifact?.summary.artifact_type === "image" ? <section className="shared-record-panel"><h2>Image</h2><ImagePreview accessToken={accessToken} artifactId={artifact.summary.id} key={artifact.summary.id} onNext={pictureAt(1)} onPrevious={pictureAt(-1)} title={artifact.summary.title} /><p className="shared-muted-copy">{imageSearchability(artifact.chunks).text}</p></section> : null}
       {artifact && isRepositoryItem ? <RepositoryDetailView accessToken={accessToken} canSync={canWrite} key={artifact.summary.source_id} onOpenArtifact={onOpenArtifact} repositoryId={artifact.summary.source_id} /> : artifact && isDocumentArtifact(artifact.summary) ? <section className="shared-record-panel"><h2>Document</h2><DocumentViewer accessToken={accessToken} artifact={artifact.summary} key={artifact.summary.id} page={citedPage} /></section> : <section className="shared-record-panel"><h2>Stored content</h2>{artifact?.content_preview ? artifact.summary.artifact_type === "note" ? <div className="shared-content-preview shared-markdown"><SafeMarkdown terms={glossary}>{artifact.content_preview}</SafeMarkdown></div> : artifact.summary.language ? <CodeView key={artifactId} language={artifact.summary.language} text={artifact.content_preview} /> : <pre className="shared-content-preview">{artifact.content_preview}</pre> : <EmptyState title="This artifact has no text preview available" />}</section>}
       </> : null}
       {tab === "passages" && artifact ? <IndexedPassages accessToken={accessToken} artifact={artifact.summary} onReindexed={() => void load()} /> : null}

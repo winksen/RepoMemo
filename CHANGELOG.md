@@ -2,6 +2,18 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.153 (2026-12-27)
+
+Preview: pictures
+
+### Added
+- A picture can be zoomed and turned, and the other pictures of its folder stepped through, by button or by key (plus, minus, 0, R and the arrows).
+
+The pictures stepped through are those in the newest files the page already lists.
+
+### Checks
+- **Not run**: builds, tests and the page in a browser; the line is tested as a whole after its last release.
+
 ## V0.14.152 (2026-12-27)
 
 Preview: mail

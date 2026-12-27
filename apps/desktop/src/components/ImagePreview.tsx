@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Button } from "./ui/button";
 import { Tooltip } from "./ui/tooltip";
 import { downloadSharedArtifactFile } from "../lib/sharedApi";
 
@@ -28,7 +29,9 @@ export function imageSearchability(chunks: { heading_path: string | null }[]): {
  * (or a file served with any other type) opened that way would run its scripts with the user's session.
  * Inside `<img>` an SVG never runs scripts.
  */
-export function ImagePreview({ accessToken, artifactId, title }: { accessToken: string; artifactId: string; title: string }) {
+export function ImagePreview({ accessToken, artifactId, onNext, onPrevious, title }: { accessToken: string; artifactId: string; onNext?: () => void; onPrevious?: () => void; title: string }) {
+  const [zoom, setZoom] = useState(1);
+  const [turn, setTurn] = useState(0);
   const [image, setImage] = useState<{ url: string; openable: boolean } | null>(null);
   const [failed, setFailed] = useState(false);
   const [unreadable, setUnreadable] = useState(false);
@@ -54,6 +57,20 @@ export function ImagePreview({ accessToken, artifactId, title }: { accessToken: 
   if (!image) return <div aria-busy="true" className="shared-image-preview loading" />;
   // HEIC photos: Safari shows them, other browsers do not (V0.14.56).
   if (unreadable) return <p className="shared-muted-copy">This browser cannot show this kind of picture. <a download={title} href={image.url}>Download it</a> to open it on this device.</p>;
-  if (!image.openable) return <div className="shared-image-preview"><img alt={title} onError={() => setUnreadable(true)} src={image.url} /></div>;
-  return <Tooltip content={"Open full size"}><a className="shared-image-preview" href={image.url} rel="noopener noreferrer" target="_blank"><img alt={title} onError={() => setUnreadable(true)} src={image.url} /></a></Tooltip>;
+  const picture = <img alt={title} onError={() => setUnreadable(true)} src={image.url} style={{ transform: `rotate(${turn}deg) scale(${zoom})` }} />;
+  const zoomBy = (factor: number) => setZoom((current) => Math.min(4, Math.max(0.25, current * factor)));
+  const keys: Record<string, (() => void) | undefined> = {
+    "+": () => zoomBy(1.25), "=": () => zoomBy(1.25), "-": () => zoomBy(0.8), "0": () => { setZoom(1); setTurn(0); },
+    r: () => setTurn((current) => (current + 90) % 360), ArrowLeft: onPrevious, ArrowRight: onNext,
+  };
+  // Zoom, turn and step through a folder's pictures (V0.14.153), by button or key.
+  return <div aria-label="Picture. Plus and minus zoom, R turns, arrows step through the folder." onKeyDown={(event) => { const act = keys[event.key]; if (act && !event.ctrlKey && !event.metaKey && !event.altKey) { event.preventDefault(); act(); } }} role="group" tabIndex={0}>
+    <div className="shared-image-tools">
+      {onPrevious || onNext ? <><Button disabled={!onPrevious} onClick={onPrevious} type="button" variant="secondary">Previous picture</Button><Button disabled={!onNext} onClick={onNext} type="button" variant="secondary">Next picture</Button></> : null}
+      <Button onClick={() => zoomBy(0.8)} type="button" variant="secondary">Zoom out</Button>
+      <Button onClick={() => zoomBy(1.25)} type="button" variant="secondary">Zoom in</Button>
+      <Button onClick={() => setTurn((current) => (current + 90) % 360)} type="button" variant="secondary">Turn</Button>
+    </div>
+    <div className="shared-image-view">{image.openable ? <Tooltip content={"Open full size"}><a className="shared-image-preview" href={image.url} rel="noopener noreferrer" target="_blank">{picture}</a></Tooltip> : <div className="shared-image-preview">{picture}</div>}</div>
+  </div>;
 }
