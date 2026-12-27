@@ -18,6 +18,10 @@ const KEPT_FROM: usize = 5_000;
 /// How long a search waits for the index: after that it answers by keywords, and the index is ready for a later one.
 const WAIT_FOR_INDEX: std::time::Duration = std::time::Duration::from_secs(2);
 
+/// An index of this many values is shared among threads (V0.14.103), at most this many of them: about 20,000 passages of 768.
+const SHARED_FROM: usize = 16_000_000;
+const MOST_THREADS: usize = 8;
+
 /// Rows read from the database per page while an index is built.
 const BUILD_PAGE: i64 = 2_000;
 
@@ -185,38 +189,71 @@ impl WorkspaceVectors {
         }
     }
 
+    /// The closest passages of a part of the rows, in no order.
+    fn best_of(
+        &self,
+        rows: std::ops::Range<usize>,
+        query: &[f32],
+        (bytes, step): &(Vec<i8>, f32),
+        count: usize,
+    ) -> Vec<(usize, f32)> {
+        let values = rows.start * self.dims..rows.end * self.dims;
+        let mut scored: Vec<(usize, f32)> = match &self.data {
+            Rows::Full(data) => {
+                let rows = rows.zip(data[values].chunks_exact(self.dims));
+                rows.map(|(at, row)| (at, row.iter().zip(query).map(|(a, b)| a * b).sum()))
+                    .collect()
+            }
+            Rows::Half(data) => {
+                let rows = rows.zip(data[values].chunks_exact(self.dims));
+                rows.map(|(at, row)| (at, row.iter().zip(query).map(|(&a, b)| from_half(a) * b).sum()))
+                    .collect()
+            }
+            Rows::Byte(data, steps) => {
+                let rows = rows.zip(data[values].chunks_exact(self.dims));
+                rows.map(|(at, row)| (at, dot_bytes(row, bytes) as f32 * steps[at] * step))
+                    .collect()
+            }
+        };
+        if count < scored.len() {
+            scored.select_nth_unstable_by(count - 1, |left, right| right.1.total_cmp(&left.1));
+            scored.truncate(count);
+        }
+        scored
+    }
+
     /// The `count` passages closest to `query` (a vector of length one),
     /// nearest first, with their similarity.
     pub(crate) fn nearest(&self, query: &[f32], count: usize) -> Vec<(String, f32)> {
         if query.len() != self.dims || self.ids.is_empty() || count == 0 {
             return Vec::new();
         }
-        let mut scored = match &self.data {
-            Rows::Full(data) => data
-                .chunks_exact(self.dims)
-                .map(|row| row.iter().zip(query).map(|(a, b)| a * b).sum::<f32>())
-                .enumerate()
-                .collect::<Vec<_>>(),
-            Rows::Half(data) => data
-                .chunks_exact(self.dims)
-                .map(|row| row.iter().zip(query).map(|(&a, b)| from_half(a) * b).sum::<f32>())
-                .enumerate()
-                .collect::<Vec<_>>(),
-            Rows::Byte(data, steps) => {
-                let (query, step) = to_bytes(query);
-                data.chunks_exact(self.dims)
-                    .zip(steps)
-                    .map(|(row, of_row)| dot_bytes(row, &query) as f32 * of_row * step)
-                    .enumerate()
-                    .collect::<Vec<_>>()
-            }
+        let bytes = to_bytes(query);
+        let threads = if self.ids.len() * self.dims < SHARED_FROM {
+            1
+        } else {
+            std::thread::available_parallelism()
+                .map_or(1, |cores| cores.get())
+                .min(MOST_THREADS)
         };
-        let count = count.min(scored.len());
-        if count < scored.len() {
-            scored.select_nth_unstable_by(count - 1, |left, right| right.1.total_cmp(&left.1));
-            scored.truncate(count);
-        }
+        let part = self.ids.len().div_ceil(threads);
+        let parts = (0..self.ids.len())
+            .step_by(part)
+            .map(|from| from..(from + part).min(self.ids.len()));
+        let best = |range| self.best_of(range, query, &bytes, count);
+        let mut scored: Vec<(usize, f32)> = if threads == 1 {
+            parts.flat_map(best).collect()
+        } else {
+            std::thread::scope(|scope| {
+                let working: Vec<_> = parts.map(|range| scope.spawn(|| best(range))).collect();
+                working
+                    .into_iter()
+                    .flat_map(|part| part.join().unwrap_or_default())
+                    .collect()
+            })
+        };
         scored.sort_by(|left, right| right.1.total_cmp(&left.1));
+        scored.truncate(count);
         scored
             .into_iter()
             .map(|(position, score)| (self.ids[position].clone(), score))
@@ -768,10 +805,43 @@ mod tests {
         }
     }
 
+    impl WorkspaceVectors {
+        fn row_as_values(&self, at: usize) -> Vec<f32> {
+            match &self.data {
+                Rows::Byte(data, steps) => {
+                    let row = &data[at * self.dims..(at + 1) * self.dims];
+                    normalised(
+                        &row.iter()
+                            .map(|value| f32::from(*value) * steps[at])
+                            .collect::<Vec<_>>(),
+                    )
+                    .unwrap()
+                }
+                _ => unreachable!(),
+            }
+        }
+    }
+
     fn row(index: &WorkspaceVectors, at: usize) -> Vec<f32> {
         match &index.data {
             Rows::Full(data) => data[at * index.dims..(at + 1) * index.dims].to_vec(),
             _ => unreachable!(),
+        }
+    }
+
+    #[test]
+    fn a_large_index_is_shared_among_threads() {
+        let mut index = WorkspaceVectors::new("m", 1_000, VectorPrecision::Byte);
+        for passage in 0..SHARED_FROM / 1_000 + 7 {
+            let mut vector = vec![0.0; 1_000];
+            vector[passage % 1_000] = 1.0;
+            vector[(passage / 1_000) % 1_000] += 0.5;
+            index.put(&passage.to_string(), &vector);
+        }
+        for asked in ["3", "9999", "16006"] {
+            let at = index.positions[asked];
+            let near = index.nearest(&index.row_as_values(at), 5);
+            assert_eq!((near[0].0.as_str(), near.len()), (asked, 5));
         }
     }
 

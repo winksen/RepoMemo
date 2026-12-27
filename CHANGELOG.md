@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.103 (2026-12-27)
+
+Large workspaces scanned by several threads
+
+### Changed
+- Search by meaning shares a large workspace among up to eight threads. The approximate index that was planned is not needed: the scan finds everything.
+
+### Checks
+- The storage tests pass on SQLite and PostgreSQL, and Clippy passes. A scratch program with the same scan took 99 ms for a million made-up vectors of 768 values with eight threads, while tests ran beside it.
+- **Not run**: a workspace of a million real passages.
+
 ## V0.14.102 (2026-12-27)
 
 One byte per dimension first
