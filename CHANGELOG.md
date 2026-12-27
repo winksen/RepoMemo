@@ -2,6 +2,16 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.171 (2026-12-27)
+
+Search dates are picked from a calendar
+
+### Changed
+- **Updated from** and **Updated to** in Search all workspaces open a calendar drawn like the other menus, with **Clear** and **Today**. Arrow keys move by day and week, Page Up and Page Down by month.
+
+### Checks
+- Type, style, accessibility and documentation checks passed. **Not run**: builds, tests and the page in a browser. Try by hand: pick both dates by mouse and by keyboard, inside the search window, in light and dark.
+
 ## V0.14.170 (2026-12-27)
 
 Search all workspaces is wider

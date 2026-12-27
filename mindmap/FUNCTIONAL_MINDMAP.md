@@ -2,7 +2,7 @@
 
 > **Audience:** product owners, new teammates, and anyone who needs to know *what RepoMemo does* without reading code.
 > **Companion:** [TECHNICAL_MINDMAP.md](TECHNICAL_MINDMAP.md) covers *how* it works, for engineers. [ROADMAP.md](ROADMAP.md) covers what has shipped and what comes next.
-> **Scope:** reflects the code at `V0.14.170` (2026-12-27). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+> **Scope:** reflects the code at `V0.14.171` (2026-12-27). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
 
 ## V0.14 — Search and indexing, the later releases
 
@@ -3010,7 +3010,7 @@ Re-indexing keeps every passage whose text did not change, so memory cards and a
 
 ### Search all workspaces
 
-The dashboard has one search box over **every workspace the account can read**. Results from all of them are merged, best first, and each names its workspace and opens the file there. Each workspace is searched under its own rules: only if its AI policy lets the person use AI is the query also matched by meaning (and sent to that workspace's embedding provider); otherwise that workspace is searched by keywords only and the page says so. Workspaces the person cannot read are never searched or named. It supports workspace selection, evidence state, kind, language, source type and update-date filters. Code symbols and Ask remain workspace-scoped.
+The dashboard has one search box over **every workspace the account can read**; since V0.14.171 its two dates are picked from a calendar. Results from all of them are merged, best first, and each names its workspace and opens the file there. Each workspace is searched under its own rules: only if its AI policy lets the person use AI is the query also matched by meaning (and sent to that workspace's embedding provider); otherwise that workspace is searched by keywords only and the page says so. Workspaces the person cannot read are never searched or named. It supports workspace selection, evidence state, kind, language, source type and update-date filters. Code symbols and Ask remain workspace-scoped.
 
 ### Saved searches
 

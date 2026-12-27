@@ -593,3 +593,18 @@ body:has(.shared-cairn-float-launcher) .rm-toast-viewport { bottom: 96px; }
 .rm-api-detail p { margin: 0; }
 .rm-api-part { display: grid; gap: var(--space-10); min-width: 0; }
 .rm-api-part h4, .rm-api-part h5 { margin: 0; font-size: 13px; }
+/* Date picker (V0.14.171): the dropdown's trigger and panel, holding a calendar. */
+.rm-date-placeholder { color: var(--color-text-subtle); }
+.rm-date-content { z-index: var(--layer-popover); display: grid; gap: var(--space-8); width: min(280px, calc(100vw - 24px)); padding: var(--space-10); color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 10px; box-shadow: var(--shadow-floating); }
+.rm-date-head { display: flex; align-items: center; gap: var(--space-2); }
+.rm-date-head strong { flex: 1; font-size: 13px; text-align: center; }
+.rm-date-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--space-2); }
+.rm-date-weekday { color: var(--color-text-subtle); font-size: 11px; text-align: center; }
+.rm-date-day { min-height: var(--control-height-sm); padding: 0; color: var(--color-text); background: transparent; border: 1px solid transparent; border-radius: 6px; cursor: pointer; font-size: 12px; font-variant-numeric: tabular-nums; }
+.rm-date-day:hover:not(:disabled) { background: var(--color-surface-2); }
+.rm-date-day:focus-visible { outline: none; border-color: var(--color-accent); }
+.rm-date-day[data-other] { color: var(--color-text-subtle); }
+.rm-date-day[aria-current="date"] { border-color: var(--color-border-strong); }
+.rm-date-day[aria-pressed="true"] { color: var(--color-on-accent); background: var(--color-accent); }
+.rm-date-day:disabled { cursor: not-allowed; opacity: 0.35; }
+.rm-date-foot { display: flex; justify-content: space-between; }

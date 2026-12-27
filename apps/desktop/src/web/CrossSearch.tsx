@@ -4,6 +4,7 @@ import { searchAllWorkspaces } from "../lib/sharedApi";
 import { type ArtifactType, type CrossSearchResponse } from "../types";
 import { Button } from "../components/ui/button";
 import { Checkbox } from "../components/ui/checkbox";
+import { DatePicker } from "../components/ui/date-picker";
 import { Dropdown } from "../components/ui/dropdown";
 import { Field } from "../components/ui/field";
 import { PanelHeading } from "../components/ui/panel-heading";
@@ -78,8 +79,8 @@ export function CrossWorkspaceSearch({ accessToken, heading = true, onOpened }: 
       <div className="shared-cross-search-filters">
         <Field label="Kind of file"><Dropdown onValueChange={setType} options={[{ label: "Any kind", value: ANY }, ...CROSS_SEARCH_TYPES.map((value) => ({ label: artifactTypeLabel(value), value }))]} value={type} /></Field>
         <Field label="Language"><Input onChange={(event) => setLanguage(event.target.value)} placeholder="Any, such as Rust" value={language} /></Field>
-        <Field label="Updated from"><Input max={before || undefined} onChange={(event) => setAfter(event.target.value)} type="date" value={after} /></Field>
-        <Field label="Updated to"><Input min={after || undefined} onChange={(event) => setBefore(event.target.value)} type="date" value={before} /></Field>
+        <Field label="Updated from"><DatePicker max={before || undefined} onValueChange={setAfter} value={after} /></Field>
+        <Field label="Updated to"><DatePicker min={after || undefined} onValueChange={setBefore} value={before} /></Field>
       </div>
       <Checkbox checked={withCards && !filesOnly} description={filesOnly ? "Cards are not files: they are left out while a kind of file or a language is chosen." : undefined} disabled={filesOnly} label="Include memory cards" onCheckedChange={setWithCards} />
     </form>

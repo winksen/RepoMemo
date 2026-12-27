@@ -38,8 +38,8 @@ beforeAll(() => {
   window.ResizeObserver = window.ResizeObserver ?? class { disconnect() { /* none */ } observe() { /* none */ } unobserve() { /* none */ } };
 });
 
-beforeEach(() => { vi.mocked(searchAllWorkspaces).mockResolvedValue(found); });
-afterEach(cleanup);
+beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date("2026-10-15T12:00:00Z")); vi.mocked(searchAllWorkspaces).mockResolvedValue(found); });
+afterEach(() => { cleanup(); vi.useRealTimers(); });
 
 function ask(text: string) {
   fireEvent.change(screen.getByLabelText("Search every workspace you can read"), { target: { value: text } });
@@ -70,8 +70,10 @@ describe("CrossWorkspaceSearch", () => {
   it("sends the language and the days chosen", async () => {
     render(<CrossWorkspaceSearch accessToken="t" />);
     fireEvent.change(screen.getByLabelText("Language"), { target: { value: " Rust " } });
-    fireEvent.change(screen.getByLabelText("Updated from"), { target: { value: "2026-10-01" } });
-    fireEvent.change(screen.getByLabelText("Updated to"), { target: { value: "2026-10-31" } });
+    for (const [field, day] of [["Updated from", "October 1, 2026"], ["Updated to", "October 31, 2026"]]) {
+      fireEvent.click(screen.getByLabelText(field));
+      fireEvent.click(screen.getByRole("button", { name: day }));
+    }
     ask("session");
     await waitFor(() => expect(searchAllWorkspaces).toHaveBeenCalledTimes(1));
     expect(searchAllWorkspaces).toHaveBeenCalledWith("t", { query: "session", artifactTypes: [], languages: ["Rust"], modifiedAfter: "2026-10-01", modifiedBefore: "2026-10-31", memoryCards: true });
