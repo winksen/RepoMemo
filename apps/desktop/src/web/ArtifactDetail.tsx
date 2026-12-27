@@ -40,6 +40,7 @@ import { ArtifactMentionsPanel } from "./Mentions";
 import { ArtifactConnectionsPanel } from "./ArtifactConnections";
 import { FileDigestPanel } from "./FileDigestPanel";
 import { FindInFile } from "./FindInFile";
+import { CitedPassage } from "./CitedPassage";
 import { RelatedItems } from "./RelatedItems";
 import { PullReviewSummary } from "./PullReview";
 import { SharedRecordLayout } from "./MemoryCardDetail";
@@ -141,6 +142,8 @@ export function SharedArtifactDetail({
   // Passages only for those who may see stored passages; Versions only for files kept here.
   const fileTabs = (["preview", ...(canInspectIndex ? ["passages"] : []), ...(isRepositoryFile ? [] : ["versions"]), "discussion"] as FileTab[]);
   const [tab, chooseTab] = useAddressTab(fileTabs) as [FileTab, (key: string) => void];
+  const passageId = new URLSearchParams(window.location.search).get("passage");
+  const [citedPage, setCitedPage] = useState<number | null>(null);
   const isAwaitingIndex = Boolean(artifact) && !artifact?.summary.indexed_at;
 
   const versionInput = useRef<HTMLInputElement | null>(null);
@@ -325,12 +328,13 @@ export function SharedArtifactDetail({
       {artifact && indexFailures[artifactId] ? <section className="shared-record-panel"><h2>Indexing failed</h2><p>{indexFailures[artifactId].message}</p>{canWrite ? <RetryIndexButton accessToken={accessToken} artifactId={artifactId} onFinished={() => void load()} /> : <p className="shared-muted-copy">A workspace writer can retry this item.</p>}</section> : null}
       {leftOut.length ? <section className="shared-record-panel"><h2>Read in part</h2><p>Search and CAIRN do not see the rest of this file.</p><ul>{leftOut.map((what) => <li key={what}>{what}</li>)}</ul></section> : null}
       {artifact?.summary.artifact_type === "pr" ? <PullReviewSummary metadata={artifact.metadata} /> : null}
+      {artifact && passageId ? <CitedPassage accessToken={accessToken} artifactId={artifactId} key={`cited-${passageId}`} onPage={setCitedPage} passageId={passageId} workspaceId={workspaceId} /> : null}
       {artifact && !isRepositoryItem && artifact.summary.indexed_at ? <FindInFile accessToken={accessToken} artifactId={artifactId} key={artifactId} workspaceId={workspaceId} /> : null}
       {artifact ? <FileDigestPanel accessToken={accessToken} artifactId={artifactId} workspaceId={workspaceId} /> : null}
       {artifact ? <RelatedItems accessToken={accessToken} artifactId={artifactId} onOpenArtifact={onOpenArtifact} workspaceId={workspaceId} /> : null}
       {artifact ? <ArtifactMentionsPanel accessToken={accessToken} artifactId={artifactId} onOpenArtifact={onOpenArtifact} /> : null}
       {artifact?.summary.artifact_type === "image" ? <section className="shared-record-panel"><h2>Image</h2><ImagePreview accessToken={accessToken} artifactId={artifact.summary.id} key={artifact.summary.id} title={artifact.summary.title} /><p className="shared-muted-copy">{imageSearchability(artifact.chunks).text}</p></section> : null}
-      {artifact && isRepositoryItem ? <RepositoryDetailView accessToken={accessToken} canSync={canWrite} key={artifact.summary.source_id} onOpenArtifact={onOpenArtifact} repositoryId={artifact.summary.source_id} /> : artifact && isDocumentArtifact(artifact.summary) ? <section className="shared-record-panel"><h2>Document</h2><DocumentViewer accessToken={accessToken} artifact={artifact.summary} key={artifact.summary.id} /></section> : <section className="shared-record-panel"><h2>Stored content</h2>{artifact?.content_preview ? artifact.summary.artifact_type === "note" ? <div className="shared-content-preview shared-markdown"><SafeMarkdown terms={glossary}>{artifact.content_preview}</SafeMarkdown></div> : <pre className="shared-content-preview">{artifact.content_preview}</pre> : <EmptyState title="This artifact has no text preview available" />}</section>}
+      {artifact && isRepositoryItem ? <RepositoryDetailView accessToken={accessToken} canSync={canWrite} key={artifact.summary.source_id} onOpenArtifact={onOpenArtifact} repositoryId={artifact.summary.source_id} /> : artifact && isDocumentArtifact(artifact.summary) ? <section className="shared-record-panel"><h2>Document</h2><DocumentViewer accessToken={accessToken} artifact={artifact.summary} key={artifact.summary.id} page={citedPage} /></section> : <section className="shared-record-panel"><h2>Stored content</h2>{artifact?.content_preview ? artifact.summary.artifact_type === "note" ? <div className="shared-content-preview shared-markdown"><SafeMarkdown terms={glossary}>{artifact.content_preview}</SafeMarkdown></div> : <pre className="shared-content-preview">{artifact.content_preview}</pre> : <EmptyState title="This artifact has no text preview available" />}</section>}
       </> : null}
       {tab === "passages" && artifact ? <IndexedPassages accessToken={accessToken} artifact={artifact.summary} onReindexed={() => void load()} /> : null}
       {tab === "versions" ? <>

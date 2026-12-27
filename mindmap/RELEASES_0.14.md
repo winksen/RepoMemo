@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.14 (search and indexing)
 
-> **Current:** `V0.14.147` (2026-12-27) · **Next:** the first 🔜 row below
+> **Current:** `V0.14.148` (2026-12-27) · **Next:** the first 🔜 row below
 
 > **Theme:** Everything people put in is read, found by the words, meaning and names they use, and judged by a benchmark · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -173,7 +173,7 @@
 | **V0.14.145** | 🧪 2026-12-27 | EL. What is not found | 🔧 | Search health over time | Chart searches and the zero-result rate by week | An administrator sees whether a change helped |
 | **V0.14.146** | 🧪 2026-12-27 | EL. What is not found | ✨ | Judged answers improve ranking | Feed good and wrong answer marks to the workspace's own benchmark | A corrected answer becomes a test |
 | **V0.14.147** | 🧪 2026-12-27 | EM. Every format seen | 🔧 | Preview: tables | Show CSV and sheets as a grid with sorting, filter and a fixed header | A table of 50,000 rows scrolls and is not downloaded whole |
-| **V0.14.148** | 🔜 | EM. Every format seen | 🔧 | Preview: PDF pages | Show PDF pages in the app with the cited lines marked | A citation opens its page with the sentence highlighted |
+| **V0.14.148** | 🧪 2026-12-27 | EM. Every format seen | 🔧 | Preview: PDF pages | Show PDF pages in the app with the cited lines marked | A citation opens its page with the sentence highlighted |
 | **V0.14.149** | 🔜 | EM. Every format seen | 🔧 | Preview: code | Colour code and link line numbers | A link to a line opens it in view |
 | **V0.14.150** | 🔜 | EM. Every format seen | 🔧 | Preview: notebooks | Show cells with their code and text | A notebook reads as in its own program |
 | **V0.14.151** | 🔜 | EM. Every format seen | 🔧 | Preview: diagrams | Draw Mermaid and draw.io files without running anything from them | A hostile diagram runs no script |

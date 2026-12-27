@@ -18,7 +18,7 @@ import { useObjectUrl } from "../lib/useObjectUrl";
 import { saveBlob } from "../lib/saveBlob";
 
 /** A preview of a business document with "Open in ..." and Download actions. */
-export function DocumentViewer({ accessToken, artifact }: { accessToken: string; artifact: ArtifactSummary }) {
+export function DocumentViewer({ accessToken, artifact, page = null }: { accessToken: string; artifact: ArtifactSummary; page?: number | null }) {
   const kind = documentKindOf(artifact);
   const filename = artifact.path.split(/[\\/]/).pop() ?? artifact.title;
   const [isBusy, setIsBusy] = useState(false);
@@ -122,13 +122,13 @@ export function DocumentViewer({ accessToken, artifact }: { accessToken: string;
       {rendersLayout && renderState?.state === "disabled" ? <p className="shared-muted-copy">The original layout is not available: an administrator turns it on in the server settings (it needs LibreOffice).</p> : null}
       {renderedUrl && !showExtracted ? <iframe className="shared-pdf-frame shared-rendered-frame" src={renderedUrl} title="Document preview" /> : <>
         {isLoading ? <p className="shared-muted-copy"><Loader className="spin" size={ICON_SIZE.sm} /> Loading preview…</p> : null}
-        {preview?.kind === "sheets" ? <TableGrid accessToken={accessToken} artifactId={artifact.id} fallback={<PreviewBody pdfUrl={pdfUrl} preview={preview} />} key={artifact.id} /> : preview ? <PreviewBody pdfUrl={pdfUrl} preview={preview} /> : null}
+        {preview?.kind === "sheets" ? <TableGrid accessToken={accessToken} artifactId={artifact.id} fallback={<PreviewBody pdfUrl={pdfUrl} preview={preview} />} key={artifact.id} /> : preview ? <PreviewBody page={page} pdfUrl={pdfUrl} preview={preview} /> : null}
       </>}
     </div>
   );
 }
 
-function PreviewBody({ pdfUrl, preview }: { pdfUrl: string | null; preview: DocumentPreview }) {
+function PreviewBody({ page = null, pdfUrl, preview }: { page?: number | null; pdfUrl: string | null; preview: DocumentPreview }) {
   switch (preview.kind) {
     case "text":
       return <>
@@ -168,7 +168,7 @@ function PreviewBody({ pdfUrl, preview }: { pdfUrl: string | null; preview: Docu
     case "pdf":
       return <div className="shared-pdf">
         {preview.page_count ? <p className="shared-muted-copy">{preview.page_count} {preview.page_count === 1 ? "page" : "pages"}</p> : null}
-        {pdfUrl ? <iframe className="shared-pdf-frame" src={pdfUrl} title="PDF preview" /> : <p className="shared-muted-copy"><Loader className="spin" size={ICON_SIZE.sm} /> Loading the PDF…</p>}
+        {pdfUrl ? <iframe className="shared-pdf-frame" key={page ?? 0} src={page ? `${pdfUrl}#page=${page}` : pdfUrl} title="PDF preview" /> : <p className="shared-muted-copy"><Loader className="spin" size={ICON_SIZE.sm} /> Loading the PDF…</p>}
       </div>;
     default:
       return <p className="shared-doc-note">A preview is not available: {preview.reason}. You can still open or download the original file.</p>;
