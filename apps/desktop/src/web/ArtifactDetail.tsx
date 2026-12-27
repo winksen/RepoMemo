@@ -39,6 +39,7 @@ import { apiMessage, formatBytes, formatTime, lastChangeLabel } from "./format";
 import { ArtifactMentionsPanel } from "./Mentions";
 import { ArtifactConnectionsPanel } from "./ArtifactConnections";
 import { FileDigestPanel } from "./FileDigestPanel";
+import { FindInFile } from "./FindInFile";
 import { RelatedItems } from "./RelatedItems";
 import { PullReviewSummary } from "./PullReview";
 import { SharedRecordLayout } from "./MemoryCardDetail";
@@ -324,6 +325,7 @@ export function SharedArtifactDetail({
       {artifact && indexFailures[artifactId] ? <section className="shared-record-panel"><h2>Indexing failed</h2><p>{indexFailures[artifactId].message}</p>{canWrite ? <RetryIndexButton accessToken={accessToken} artifactId={artifactId} onFinished={() => void load()} /> : <p className="shared-muted-copy">A workspace writer can retry this item.</p>}</section> : null}
       {leftOut.length ? <section className="shared-record-panel"><h2>Read in part</h2><p>Search and CAIRN do not see the rest of this file.</p><ul>{leftOut.map((what) => <li key={what}>{what}</li>)}</ul></section> : null}
       {artifact?.summary.artifact_type === "pr" ? <PullReviewSummary metadata={artifact.metadata} /> : null}
+      {artifact && !isRepositoryItem && artifact.summary.indexed_at ? <FindInFile accessToken={accessToken} artifactId={artifactId} key={artifactId} workspaceId={workspaceId} /> : null}
       {artifact ? <FileDigestPanel accessToken={accessToken} artifactId={artifactId} workspaceId={workspaceId} /> : null}
       {artifact ? <RelatedItems accessToken={accessToken} artifactId={artifactId} onOpenArtifact={onOpenArtifact} workspaceId={workspaceId} /> : null}
       {artifact ? <ArtifactMentionsPanel accessToken={accessToken} artifactId={artifactId} onOpenArtifact={onOpenArtifact} /> : null}

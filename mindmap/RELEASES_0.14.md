@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.14 (search and indexing)
 
-> **Current:** `V0.14.127` (2026-12-27) · **Next:** the first 🔜 row below
+> **Current:** `V0.14.128` (2026-12-27) · **Next:** the first 🔜 row below
 
 > **Theme:** Everything people put in is read, found by the words, meaning and names they use, and judged by a benchmark · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -153,7 +153,7 @@
 | **V0.14.125** | 🧪 2026-12-27 | EJ. The search page | ✨ | Alerts on a saved search | Tell a person when something new matches a saved search | One notice a day at most, with what is new |
 | **V0.14.126** | 🧪 2026-12-27 | EJ. The search page | ✨ | Export results | Save the list of results as CSV or Markdown with links | The file opens in a spreadsheet and holds only what the person can read |
 | **V0.14.127** | 🧪 2026-12-27 | EJ. The search page | ✨ | Act on several results | Label, move, verify or add to a task from the results | The change is previewed and can be undone |
-| **V0.14.128** | 🔜 | EJ. The search page | ✨ | Search inside one file | Find words inside an open file, a PDF included, with next and previous | Matches are counted and highlighted |
+| **V0.14.128** | 🧪 2026-12-27 | EJ. The search page | ✨ | Search inside one file | Find words inside an open file, a PDF included, with next and previous | Matches are counted and highlighted |
 | **V0.14.129** | 🔜 | EJ. The search page | ✨ | Search across workspaces, complete | Cover code symbols, tasks, projects and chats in the search across workspaces | One search answers where something is, with its workspace named |
 | **V0.14.130** | 🔜 | EJ. The search page | ✨ | Similar to this | Start a search from a passage or a pasted text | The nearest passages come back without their own file |
 | **V0.14.131** | 🔜 | EJ. The search page | 🔧 | Highlights that match | Mark the words that matched, stems and other names included | Every result shows at least one marked reason |
