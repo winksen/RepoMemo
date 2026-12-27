@@ -353,6 +353,27 @@ fn partial_markdown(why: &str, ran: &[String], draft: &str) -> String {
     )
 }
 
+/// The query of a search with its filters written as the search box reads them.
+fn typed_search(arguments: &serde_json::Value) -> String {
+    let mut typed = arg_text(arguments, "query");
+    for (argument, filter) in [
+        ("folder", "in"),
+        ("source", "from"),
+        ("language", "lang"),
+        ("state", "is"),
+        ("after", "after"),
+        ("before", "before"),
+    ] {
+        let value = arg_text(arguments, argument);
+        if value.contains(char::is_whitespace) {
+            typed.push_str(&format!(" {filter}:\"{value}\""));
+        } else if !value.is_empty() {
+            typed.push_str(&format!(" {filter}:{value}"));
+        }
+    }
+    typed
+}
+
 impl RepoMemoCore {
     /// Runs one tool of the loop and says what the model should read. A tool that does not exist, that a viewer may not use or
     /// that fails is answered to the model as an error it can recover from.
@@ -381,7 +402,7 @@ impl RepoMemoCore {
         let arguments = &call.arguments;
         let subject = arg_text(arguments, "subject");
         let described = match tool.name {
-            "search_evidence" => arg_text(arguments, "query"),
+            "search_evidence" => typed_search(arguments),
             "read_file" | "file_facts" | "related" => arg_text(arguments, "file"),
             "list_files" => arg_text(arguments, "filter"),
             "query_files" | "find_text" => arg_text(arguments, "text"),
@@ -625,6 +646,14 @@ impl RepoMemoCore {
         };
         match outcome {
             Ok(output) => {
+                // A search says how much it found, and the chat can repeat it (V0.14.161).
+                let summary = match tool.name {
+                    "search_evidence" => format!("{summary} → {} {}", output.handles.len(), match output.handles.len() {
+                        1 => "passage",
+                        _ => "passages",
+                    }),
+                    _ => summary,
+                };
                 let evidence = evidence_of(ledger, &output.handles);
                 (output.for_model, evidence, None, summary)
             }

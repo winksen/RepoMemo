@@ -2,6 +2,16 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.161 (2026-12-27)
+
+CAIRN says what it searched
+
+### Added
+- Each search step of an answer shows its query, its typed filters and how many passages it found, with a button that runs the same search on the Search page. Filters by file kind or decision status have no typed form and are not repeated.
+
+### Checks
+- **Not run**: builds, tests and the page in a browser; the line is tested as a whole after its last release.
+
 ## V0.14.160 (2026-12-27)
 
 CAIRN plans its searches

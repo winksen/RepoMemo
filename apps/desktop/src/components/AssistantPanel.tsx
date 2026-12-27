@@ -15,6 +15,7 @@ import { ChatFeedback } from "./ChatFeedback";
 import { ChatExport, useChatExport } from "./ChatExport";
 import { ChatUsage } from "./ChatUsage";
 import { hasNoAi } from "./WorkspaceChooser";
+import { navigate } from "../web/router";
 import type { AgentCapabilities, AgentCapability, AgentConversation, AgentMessage, AgentProposal, AgentReply, AgentRun, AgentStep, AgentTurn, AgentTurnResponse, MemoryCardSummary } from "../types";
 import type { SharedConversation } from "../generated/domain";
 import { RoutinesPanel } from "./RoutinesPanel";
@@ -852,6 +853,11 @@ function SentMessages({ accessToken, turnId }: { accessToken: string; turnId: st
 }
 
 /** What CAIRN did for one answer (V0.9.39): its steps, one line each, fetched when the list is opened. A trace is personal and expires, so an older answer may have none. */
+/** The query and typed filters of a search step, as its summary words them. */
+function searchedFor(summary: string): string | null {
+  return /^Search evidence: (.*) → \d+ passages?$/.exec(summary)?.[1] ?? null;
+}
+
 function RunTrace({ accessToken, onSavePlaybook, turnId }: { accessToken: string; onSavePlaybook?: () => void; turnId: string }) {
   const [status, setStatus] = useState<"idle" | "loading" | "ready" | "none">("idle");
   const [run, setRun] = useState<AgentRun | null>(null);
@@ -877,6 +883,7 @@ function RunTrace({ accessToken, onSavePlaybook, turnId }: { accessToken: string
       {onSavePlaybook && run.steps.filter((step) => step.kind === "tool" && !step.error).length >= 3 ? <Button onClick={onSavePlaybook} type="button" variant="secondary">Save how {ASSISTANT_NAME} did this as a playbook</Button> : null}
       <ol>{(allSteps ? run.steps : run.steps.slice(0, FOLDED_STEPS)).map((step) => <li key={step.position}>
         <span>{step.summary}</span>
+        {step.tool === "search_evidence" && searchedFor(step.summary) ? <Button onClick={() => navigate(`/spaces/${encodeURIComponent(run.workspace_id)}/retrieval?q=${encodeURIComponent(searchedFor(step.summary) ?? "")}`)} type="button" variant="secondary">Search this again</Button> : null}
         <small>{[step.tool, step.duration_ms > 0 ? traceDuration(step.duration_ms) : null, step.evidence.length ? `${step.evidence.length} ${step.evidence.length === 1 ? "file" : "files"}: ${step.evidence.slice(0, 3).map((file) => file.title).join(", ")}${step.evidence.length > 3 ? ", …" : ""}` : null, step.error].filter(Boolean).join(" · ")}</small>
       </li>)}</ol>
       {run.steps.length > FOLDED_STEPS ? <Button aria-expanded={allSteps} onClick={() => setAllSteps((current) => !current)} type="button" variant="secondary">{allSteps ? "Show fewer steps" : `Show ${run.steps.length - FOLDED_STEPS} more ${run.steps.length - FOLDED_STEPS === 1 ? "step" : "steps"}`}</Button> : null}
