@@ -489,6 +489,7 @@ Search ranks verified evidence a little higher and, by default, leaves outdated 
 - A repository's item lists its newest **tags** and what changed in each: search `v2.1`.
 - **Also follow its wiki** links a remote repository's wiki, so its pages are found and cited.
 - A merged pull request keeps its **changed lines**: search a line of code to find why it changed.
+- **See why a file is not found** — the knowledge map shows, per source and folder, what is waiting, failed, partly read or skipped, and names the weakest folder.
 - **Save a search** to share it with the team.
 - **Dates and numbers** follow your browser's language, so a date reads the way you write it. The product's words are in English only for now; the groundwork for other languages is in place, but no translation is offered or claimed.
 - **Not what you needed?** Under a search, **Tell the owners** sends what you searched for (and a note, if you add one) to the people who can improve the evidence; **This result did not help** does the same for one result. Your search stays on the screen. Anyone who can read the workspace can send one, and they see their own under **Search requests** at the foot of Insights › Retrieval, with what answered them. Owners and administrators see everyone's there and answer each with a memory card or a file, or decline it. **The query text is kept only for a while:** 180 days if nobody answers, 30 days after a request is answered or declined; then it is removed. Each person can have 25 open requests in a workspace.

@@ -8,12 +8,12 @@
 //! files links to it. The progress and coverage figures still count every
 //! file, since each one is indexed.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 use anyhow::Result;
 use repomemo_domain::{
-    ArtifactType, IndexState, KnowledgeCoverage, KnowledgeEdge, KnowledgeEdgeKind, KnowledgeMap, KnowledgeNode,
-    KnowledgeNodeKind, KnowledgePipeline,
+    ArtifactType, FolderCoverage, IndexState, KnowledgeCoverage, KnowledgeEdge, KnowledgeEdgeKind, KnowledgeMap, KnowledgeNode,
+    KnowledgeNodeKind, KnowledgePipeline, SourceSkips,
 };
 
 use crate::meaning::Comparison;
@@ -119,6 +119,50 @@ impl RepoMemoCore {
             row.embedded_count += embedded;
         }
         coverage.sort_by_key(|row| std::cmp::Reverse(row.file_count));
+
+        let partial = self.storage.partly_read_artifact_ids(workspace_id).await?;
+        let digested = self.storage.digested_artifact_ids(workspace_id).await?;
+        let mut by_folder: BTreeMap<(String, String), FolderCoverage> = BTreeMap::new();
+        for artifact in &artifacts {
+            let folder = artifact.path.split_once('/').map(|(folder, _)| folder).unwrap_or_default();
+            let row = by_folder
+                .entry((artifact.source_name.clone(), folder.to_owned()))
+                .or_insert_with(|| FolderCoverage {
+                    source: artifact.source_name.clone(),
+                    folder: folder.to_owned(),
+                    ..Default::default()
+                });
+            let (passages, embedded) = counts_of(&artifact.id);
+            row.file_count += 1;
+            match state_of(artifact) {
+                IndexState::Pending => row.pending_count += 1,
+                IndexState::Failed => row.failed_count += 1,
+                IndexState::Indexed => row.partial_count += i64::from(partial.contains(&artifact.id)),
+            }
+            row.words_count += i64::from(passages > 0);
+            row.meaning_count += i64::from(passages > 0 && embedded >= passages);
+            row.digest_count += i64::from(digested.contains(&artifact.id));
+        }
+        // The weakest first: the smallest share of files found by words, then the larger folder.
+        let mut folders = by_folder.into_values().collect::<Vec<_>>();
+        folders.sort_by(|a, b| {
+            (a.words_count * b.file_count)
+                .cmp(&(b.words_count * a.file_count))
+                .then_with(|| b.file_count.cmp(&a.file_count))
+        });
+        let skips = self
+            .list_repo_sources(workspace_id)
+            .await?
+            .into_iter()
+            .filter_map(|source| {
+                let report = source.last_report.filter(|report| report.skipped > 0)?;
+                Some(SourceSkips {
+                    source: source.name,
+                    skipped: report.skipped,
+                    reasons: report.skipped_by_reason,
+                })
+            })
+            .collect();
 
         // The graph keeps the files with the most content. Files of a
         // repository are not drawn on their own: their repository is.
@@ -239,6 +283,8 @@ impl RepoMemoCore {
             edges,
             hidden_file_count,
             similarity_available,
+            folders,
+            skips,
         })
     }
 }

@@ -1,6 +1,7 @@
 //! What each file says in a few sentences (V0.14.109).
 
 use super::*;
+use std::collections::HashSet;
 use repomemo_domain::FileDigest;
 
 /// The files that can have a digest: read, and neither code nor a picture nor a whole repository.
@@ -46,6 +47,34 @@ impl StorageEngine {
             .bind(workspace_id)
             .scalar::<i64>()
             .await?)
+    }
+
+    pub async fn digested_artifact_ids(&self, workspace_id: &str) -> Result<HashSet<String>> {
+        let ids = self
+            .db
+            .read(
+                "SELECT made.artifact_id FROM artifact_digests AS made \
+                 JOIN artifacts ON artifacts.id = made.artifact_id WHERE artifacts.workspace_id = ?1",
+            )
+            .bind(workspace_id)
+            .scalar_all::<String>()
+            .await?;
+        Ok(ids.into_iter().collect())
+    }
+
+    /// Files whose reading says something was left out (V0.14.16).
+    pub async fn partly_read_artifact_ids(&self, workspace_id: &str) -> Result<HashSet<String>> {
+        let document = dialect::json_text(self.db.backend(), "metadata_json", "$.document");
+        let ids = self
+            .db
+            .read(format!(
+                "SELECT id FROM artifacts WHERE workspace_id = ?1 \
+                 AND ({document} LIKE '%\"left_out\":[\"%' OR {document} LIKE '%\"left_out\": [\"%')"
+            ))
+            .bind(workspace_id)
+            .scalar_all::<String>()
+            .await?;
+        Ok(ids.into_iter().collect())
     }
 
     pub async fn keep_digest(&self, artifact_id: &str, content_hash: &str, digest: &FileDigest) -> Result<()> {

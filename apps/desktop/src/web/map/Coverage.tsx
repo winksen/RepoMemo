@@ -52,5 +52,28 @@ export function Coverage({ first, map }: { first?: string[]; map: KnowledgeMap }
           </tr>;
         })}</tbody>
       </Table> : <p className="shared-muted-copy">Add files in Evidence or Documents to see coverage.</p>}
+    <FolderCoverageTable map={map} />
   </section>;
+}
+
+/** The most folders listed: the rows come weakest first, so the rest are in better shape. */
+const MAX_FOLDER_ROWS = 50;
+
+function FolderCoverageTable({ map }: { map: KnowledgeMap }) {
+  const rows = map.folders ?? [];
+  if (!rows.length) return null;
+  const name = (row: (typeof rows)[number]) => `${row.source}${row.folder ? ` / ${row.folder}` : ""}`;
+  const weakest = rows[0];
+  return <>
+    <h4>By source and folder</h4>
+    <p className="shared-muted-copy">{weakest.words_count < weakest.file_count ? `Weakest: ${name(weakest)}, ${weakest.words_count} of ${weakest.file_count} files found by words.` : "Every file of every folder is found by words."}</p>
+    <Table>
+      <thead><tr><th scope="col">Source and folder</th>{["Files", "Waiting", "Failed", "Partly read", "By words", "By meaning", "Digests"].map((label) => <th className="rm-table-number" key={label} scope="col">{label}</th>)}</tr></thead>
+      <tbody>{rows.slice(0, MAX_FOLDER_ROWS).map((row) => <tr key={name(row)}>
+        <th scope="row">{name(row)}</th>
+        {[row.file_count, row.pending_count, row.failed_count, row.partial_count, row.words_count, row.meaning_count, row.digest_count].map((value, index) => <td className="rm-table-number" key={index}>{formatNumber(value)}</td>)}
+      </tr>)}</tbody>
+    </Table>
+    {(map.skips ?? []).map((source) => <p className="shared-muted-copy" key={source.source}>{source.source} skipped {formatNumber(source.skipped)}: {source.reasons.map((reason) => `${reason.reason} (${reason.count}, e.g. ${reason.examples.slice(0, 2).join(", ")})`).join("; ")}.</p>)}
+  </>;
 }

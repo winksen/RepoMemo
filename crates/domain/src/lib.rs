@@ -2663,6 +2663,35 @@ pub struct KnowledgeMap {
     /// False when there is no embedding provider or nothing is embedded
     /// yet, so the graph can only show memory links.
     pub similarity_available: bool,
+    /// The same figures by source and top folder, the weakest first (V0.14.139).
+    #[serde(default)]
+    pub folders: Vec<FolderCoverage>,
+    /// What the last sync of each repository left out.
+    #[serde(default)]
+    pub skips: Vec<SourceSkips>,
+}
+
+/// What is indexed and found in one top folder of one source (V0.14.139).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FolderCoverage {
+    pub source: String,
+    /// Empty for the files at the top of the source.
+    pub folder: String,
+    pub file_count: i64,
+    pub pending_count: i64,
+    pub failed_count: i64,
+    /// Indexed, but not all of it was read.
+    pub partial_count: i64,
+    pub words_count: i64,
+    pub meaning_count: i64,
+    pub digest_count: i64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SourceSkips {
+    pub source: String,
+    pub skipped: usize,
+    pub reasons: Vec<RepoSkipCount>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

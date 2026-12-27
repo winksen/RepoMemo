@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.14 (search and indexing)
 
-> **Current:** `V0.14.138` (2026-12-27) · **Next:** the first 🔜 row below
+> **Current:** `V0.14.139` (2026-12-27) · **Next:** the first 🔜 row below
 
 > **Theme:** Everything people put in is read, found by the words, meaning and names they use, and judged by a benchmark · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -164,7 +164,7 @@
 | **V0.14.136** | 🧪 2026-12-27 | EK. Sources kept in step | ✨ | Pull request diffs | Index the changed lines of merged pull requests | Why a line changed can be found by its code |
 | **V0.14.137** | 🧪 2026-12-27 | EK. Sources kept in step | 🔧 | Large tracker syncs resume | Continue a sync by cursor after any stop, page by page | Fifty thousand issues finish without a restart from zero |
 | **V0.14.138** | 🧪 2026-12-27 | EK. Sources kept in step | 🔧 | Deleted issues and files | Mark evidence removed at its source instead of leaving it | A search no longer finds what is gone, and its card says so |
-| **V0.14.139** | 🔜 | EK. Sources kept in step | 🔧 | Index state per source and folder | Show indexed, waiting, failed, skipped and partly read for each source and folder, and what is found by words, meaning and digests | An administrator can answer why a file is not found, and the weakest folder is named |
+| **V0.14.139** | 🧪 2026-12-27 | EK. Sources kept in step | 🔧 | Index state per source and folder | Show indexed, waiting, failed, skipped and partly read for each source and folder, and what is found by words, meaning and digests | An administrator can answer why a file is not found, and the weakest folder is named |
 | **V0.14.140** | 🔜 | EK. Sources kept in step | 🔧 | Skipped files reviewable | List what was skipped and why, with *Index anyway* where allowed | A useful file over the limit is one click away |
 | **V0.14.141** | 🔜 | EK. Sources kept in step | ✨ | Exclusion rules by folder | Let administrators leave folders and patterns out of the index in any workspace | An excluded file stays readable and is not found |
 | **V0.14.142** | 🔜 | EK. Sources kept in step | ✨ | Re-index only what changed | Re-read only the formats a new indexer version changed | An upgrade that changes PDF reading leaves code alone |

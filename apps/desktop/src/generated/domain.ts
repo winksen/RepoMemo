@@ -2343,6 +2343,31 @@ export interface KnowledgeMap {
    * yet, so the graph can only show memory links.
    */
   similarity_available: boolean;
+  /** The same figures by source and top folder, the weakest first (V0.14.139). */
+  folders: FolderCoverage[];
+  /** What the last sync of each repository left out. */
+  skips: SourceSkips[];
+}
+
+/** What is indexed and found in one top folder of one source (V0.14.139). */
+export interface FolderCoverage {
+  source: string;
+  /** Empty for the files at the top of the source. */
+  folder: string;
+  file_count: number;
+  pending_count: number;
+  failed_count: number;
+  /** Indexed, but not all of it was read. */
+  partial_count: number;
+  words_count: number;
+  meaning_count: number;
+  digest_count: number;
+}
+
+export interface SourceSkips {
+  source: string;
+  skipped: number;
+  reasons: RepoSkipCount[];
 }
 
 export interface KnowledgePipeline {
