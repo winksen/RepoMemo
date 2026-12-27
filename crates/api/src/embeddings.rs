@@ -15,6 +15,32 @@ use crate::RepoMemoCore;
 const VECTORS_OF: &str = "vectors_of";
 /// Chunks sent to the provider per request.
 const EMBED_BATCH: i64 = 32;
+/// Passages, and characters in all, for one request to a cloud provider (V0.14.106): they take 2,048 texts and 300,000 tokens.
+const CLOUD_BATCH: i64 = 256;
+const CLOUD_BATCH_CHARS: usize = 400_000;
+/// The providers and models that refused a large batch since the server started.
+static SMALL_BATCHES: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
+
+fn provider_and_model(settings: &ProviderSettings) -> String {
+    let address = settings.base_url.as_deref().unwrap_or_default();
+    format!(
+        "{} {address} {}",
+        settings.provider_type,
+        settings.embedding_model_name()
+    )
+}
+
+/// How many passages one request to this provider holds: a program on the same network is often started with a limit of 32.
+fn batch_size(settings: &ProviderSettings) -> i64 {
+    let refused = SMALL_BATCHES
+        .lock()
+        .is_ok_and(|small| small.contains(&provider_and_model(settings)));
+    if refused || !repomemo_ai::is_cloud_endpoint(&settings.provider_type, settings.base_url.as_deref()) {
+        EMBED_BATCH
+    } else {
+        CLOUD_BATCH
+    }
+}
 /// The most batches of memory cards embedded in one pass.
 const CARD_BATCHES: usize = 10;
 /// Longest text embedded per chunk. Embedding models truncate long input on
@@ -96,10 +122,9 @@ impl RepoMemoCore {
 
     /// What rebuilding a workspace's vectors would cost, for a dry run.
     pub async fn embedding_rebuild_plan(&self, workspace_id: &str) -> Result<EmbeddingRebuildPlan> {
-        let model = self
-            .embedding_provider_for_workspace(workspace_id)
-            .await?
-            .map(|settings| settings.embedding_model_name().to_owned());
+        let model = self.embedding_provider_for_workspace(workspace_id).await?;
+        let batch = model.as_ref().map_or(EMBED_BATCH, batch_size);
+        let model = model.map(|settings| settings.embedding_model_name().to_owned());
         let (_, passages) = self
             .storage
             .embedding_coverage(workspace_id, model.as_deref().unwrap_or(""))
@@ -109,7 +134,7 @@ impl RepoMemoCore {
             model,
             passages,
             stored_vectors,
-            provider_calls: (passages + EMBED_BATCH - 1) / EMBED_BATCH,
+            provider_calls: (passages + batch - 1) / batch,
             daily_limit: self.ai_budget.daily_limit(),
         })
     }
@@ -176,13 +201,20 @@ impl RepoMemoCore {
                     .await?;
                 return Ok(EmbeddingRun::Cancelled(completed));
             }
-            let batch = self
+            let mut batch = self
                 .storage
-                .chunks_missing_embeddings(workspace_id, &model, EMBED_BATCH, &left_out)
+                .chunks_missing_embeddings(workspace_id, &model, batch_size(&settings), &left_out)
                 .await?;
             if batch.is_empty() {
                 break;
             }
+            let mut characters = 0;
+            let fits = batch.iter().take_while(|candidate| {
+                characters += candidate.text.chars().count().min(EMBED_TEXT_CHARS);
+                characters <= CLOUD_BATCH_CHARS
+            });
+            let fits = fits.count().max(1);
+            batch.truncate(fits);
             if !self.organization_budget_allows(workspace_id, &settings).await? {
                 self.storage
                     .update_indexing_job(
@@ -216,6 +248,14 @@ impl RepoMemoCore {
             let tokens = estimated_tokens(texts.iter().map(|text| text.chars().count()).sum());
             let vectors = match provider.embed(texts, json!({})).await {
                 Ok(vectors) => vectors,
+                // The provider may take fewer at once: the same passages go again in small batches.
+                Err(error) if batch.len() as i64 > EMBED_BATCH => {
+                    tracing::warn!(error = %format!("{error:#}"), "A large embedding request failed; smaller ones follow");
+                    if let Ok(mut small) = SMALL_BATCHES.lock() {
+                        small.push(provider_and_model(&settings));
+                    }
+                    continue;
+                }
                 Err(error) => {
                     let reason = format!("{error:#}");
                     self.storage
@@ -409,6 +449,38 @@ fn embedding_text(candidate: &EmbeddingCandidate) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_provider_that_refused_a_large_request_gets_small_ones() {
+        let with = |kind: &str, model: &str| ProviderSettings {
+            provider_type: kind.to_owned(),
+            embedding_model: Some(model.to_owned()),
+            ..embedding_settings("w")
+        };
+        assert_eq!(batch_size(&with("ollama", "small")), EMBED_BATCH);
+        assert_eq!(batch_size(&with("openrouter", "refuses")), CLOUD_BATCH);
+        SMALL_BATCHES
+            .lock()
+            .unwrap()
+            .push(provider_and_model(&with("openrouter", "refuses")));
+        assert_eq!(batch_size(&with("openrouter", "refuses")), EMBED_BATCH);
+        assert_eq!(batch_size(&with("openrouter", "takes them")), CLOUD_BATCH);
+    }
+
+    fn embedding_settings(workspace_id: &str) -> ProviderSettings {
+        ProviderSettings {
+            id: String::new(),
+            workspace_id: Some(workspace_id.to_owned()),
+            provider_type: "ollama".to_owned(),
+            name: "Embeddings".to_owned(),
+            base_url: None,
+            model: None,
+            embedding_model: Some("one".to_owned()),
+            enabled: true,
+            metadata: json!({ "purpose": "embedding" }),
+            api_key: None,
+        }
+    }
 
     #[tokio::test]
     async fn the_model_before_answers_until_the_new_one_has_every_passage() {

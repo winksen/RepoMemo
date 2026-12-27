@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.106 (2026-12-27)
+
+Embedding in larger batches
+
+### Changed
+- Cloud providers get up to 256 passages in one embedding request instead of 32. A provider that refuses gets small ones until the server restarts. A model on the same network keeps 32.
+
+### Checks
+- A test of `repomemo-api` covers the size by provider and after a refusal, and Clippy passes.
+- **Not run**: a real provider.
+
 ## V0.14.105 (2026-12-27)
 
 Vectors checked against passages

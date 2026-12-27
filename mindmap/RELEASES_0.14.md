@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.14 (search and indexing)
 
-> **Current:** `V0.14.105` (2026-12-27) · **Next:** the first 🔜 row below
+> **Current:** `V0.14.106` (2026-12-27) · **Next:** the first 🔜 row below
 
 > **Theme:** Everything people put in is read, found by the words, meaning and names they use, and judged by a benchmark · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -131,7 +131,7 @@
 | **V0.14.103** | 🧪 2026-12-27 | EH. Vectors at size | 🔧 | Large workspaces scanned by several threads | Share the scan among threads; a graph index is not needed, since the scan finds everything (planned as an approximate search) | A million passages answer in about 100 ms |
 | **V0.14.104** | 🧪 2026-12-27 | EH. Vectors at size | 🔧 | Vector memory shared fairly | Unload the least used workspace first and say so in System | The budget is never passed |
 | **V0.14.105** | 🧪 2026-12-27 | EH. Vectors at size | 🔧 | Vectors checked against passages | Find passages without a vector and vectors without a passage | Maintenance repairs both and reports the counts |
-| **V0.14.106** | 🔜 | EH. Vectors at size | 🔧 | Embedding in larger batches | Size batches by the provider's limits instead of a fixed 32 | Filling a workspace uses fewer requests |
+| **V0.14.106** | 🧪 2026-12-27 | EH. Vectors at size | 🔧 | Embedding in larger batches | Size batches by the provider's limits instead of a fixed 32 | Filling a workspace uses fewer requests |
 | **V0.14.107** | 🔜 | EH. Vectors at size | ✨ | A built-in embedding model | Offer a small model that runs in the server without another program | Meaning search works on a fresh personal install after one download |
 | **V0.14.108** | 🔜 | EH. Vectors at size | 🔧 | Embedding progress | Show what is left and the pace while passages are embedded; the cost is said before the start since V0.13.80 | An administrator can stop and continue it |
 | **V0.14.109** | 🔜 | EI. Understanding beyond passages | ✨ | File digests (was V0.11.222) | Keep three to five sentences, key terms and the questions a file answers, made in the background, opt-in with the cost shown | A digest is made once and again only when the file changes |
