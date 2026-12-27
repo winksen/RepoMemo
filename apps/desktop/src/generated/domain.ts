@@ -2088,6 +2088,18 @@ export interface SearchResult {
   reasons: string[];
 }
 
+/** How far the vectors of a workspace are (V0.14.108). */
+export interface EmbeddingProgress {
+  /** Whether a model for search by meaning is set. */
+  configured: boolean;
+  embedded: number;
+  total: number;
+  /** Passages embedded in a minute, over the last ten. */
+  per_minute: number;
+  /** Stopped by an administrator, until one continues it. */
+  stopped: boolean;
+}
+
 /** How a search was read (V0.14.100). */
 export interface SearchReading {
   words: string[];

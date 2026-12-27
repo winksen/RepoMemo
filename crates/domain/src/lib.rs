@@ -2360,6 +2360,19 @@ pub struct SearchResult {
     pub reasons: Vec<String>,
 }
 
+/// How far the vectors of a workspace are (V0.14.108).
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct EmbeddingProgress {
+    /// Whether a model for search by meaning is set.
+    pub configured: bool,
+    pub embedded: i64,
+    pub total: i64,
+    /// Passages embedded in a minute, over the last ten.
+    pub per_minute: i64,
+    /// Stopped by an administrator, until one continues it.
+    pub stopped: bool,
+}
+
 /// How a search was read (V0.14.100).
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct SearchReading {

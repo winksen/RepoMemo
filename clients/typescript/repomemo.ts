@@ -104,6 +104,7 @@ export type DigestResult = { sent: Array<string> };
 export type DismissRequest = { dismissed: boolean };
 export type DocumentPreview = { kind: "text" } & { text: string; truncated: boolean; approximate: boolean } | { kind: "sheets" } & { sheets: Array<SheetPreview>; total_sheets: number } | { kind: "slides" } & { slides: Array<SlidePreview>; total_slides: number } | { kind: "email" } & { subject: string | null; from: string | null; to: Array<string>; cc: Array<string>; date: string | null; body: string; truncated: boolean; attachments: Array<EmailAttachmentInfo> } | { kind: "pdf" } & { page_count: number | null } | { kind: "unavailable" } & { reason: string };
 export type EmailAttachmentInfo = { name: string; size_bytes: number };
+export type EmbeddingProgress = { configured: boolean; embedded: number; total: number; per_minute: number; stopped: boolean };
 export type EndpointCreated = { endpoint: OutboundEndpoint; secret: string };
 export type EndpointRequest = { name: string; url: string; events: Array<string> };
 export type EndpointUpdate = { name?: string | null; events?: Array<string> | null; enabled?: boolean | null };
@@ -311,6 +312,7 @@ export type SlidePreview = { number: number; title: string | null; text: Array<s
 export type SlowStatement = { sql: string; count: number; total_ms: number; longest_ms: number; plan: Array<string> };
 export type SnapshotPreview = { title: string; body_markdown: string; removed: Array<string>; review_token: string };
 export type SnoozeRequest = { kind: string; id: string; until: string };
+export type StopEmbeddingRequest = { stopped: boolean };
 export type SubmitFeedback = { kind: string; query: string; artifact_id?: string | null; note?: string };
 export type Symbol = { id: string; artifact_id: string; workspace_id: string; kind: SymbolKind; name: string; signature: string | null; start_line: number | null; end_line: number | null; metadata: unknown };
 export type SymbolKind = "function" | "class" | "method" | "interface" | "enum" | "route" | "endpoint" | "config" | "test" | "constant" | "variable" | "field" | "property" | "type_alias";
@@ -648,6 +650,8 @@ export interface Operations {
   get_collaboration_task: { input: { task_id: string; headers?: Record<string, string> }; answer: CollaborationTask };
   /** Get connector. `GET /v1/connectors/{source_id}` */
   get_connector: { input: { source_id: string; headers?: Record<string, string> }; answer: ConnectorSource };
+  /** Get embedding progress. `GET /v1/workspaces/{workspace_id}/embedding` */
+  get_embedding_progress: { input: { workspace_id: string; headers?: Record<string, string> }; answer: EmbeddingProgress };
   /** Get job. `GET /v1/jobs/{job_id}` */
   get_job: { input: { job_id: string; headers?: Record<string, string> }; answer: IndexingJobStatus };
   /** The mail page: settings (never the password), what the outbox holds and the latest messages. `GET /v1/system/mail` */
@@ -1020,6 +1024,8 @@ export interface Operations {
   slow_statements: { input: { headers?: Record<string, string> }; answer: Array<SlowStatement> };
   /** Hides an item from the caller's review list until a date (V0.3.10). `PUT /v1/workspaces/{workspace_id}/review/snoozes` */
   snooze_review_item: { input: { workspace_id: string; body: SnoozeRequest; headers?: Record<string, string> }; answer: void };
+  /** Stop embedding. `PUT /v1/workspaces/{workspace_id}/embedding` */
+  stop_embedding: { input: { workspace_id: string; body: StopEmbeddingRequest; headers?: Record<string, string> }; answer: EmbeddingProgress };
   /** Stop recurring task. `POST /v1/recurring-tasks/{recurring_id}/stop` */
   stop_recurring_task: { input: { recurring_id: string; headers?: Record<string, string> }; answer: RecurringTask };
   /** Sends a question or a result to the people who can improve the evidence. `POST /v1/workspaces/{workspace_id}/search-feedback` */
@@ -1274,6 +1280,7 @@ const ROUTES: { [Name in keyof Operations]: [method: string, path: string, query
   get_assignment: ["GET", "/v1/workspaces/{workspace_id}/review-assignment", ["kind","id"]],
   get_collaboration_task: ["GET", "/v1/tasks/{task_id}", []],
   get_connector: ["GET", "/v1/connectors/{source_id}", []],
+  get_embedding_progress: ["GET", "/v1/workspaces/{workspace_id}/embedding", []],
   get_job: ["GET", "/v1/jobs/{job_id}", []],
   get_mail: ["GET", "/v1/system/mail", ["limit"]],
   get_maintenance: ["GET", "/v1/system/maintenance", []],
@@ -1460,6 +1467,7 @@ const ROUTES: { [Name in keyof Operations]: [method: string, path: string, query
   set_workspace_archived: ["PUT", "/v1/workspaces/{workspace_id}/archive", []],
   slow_statements: ["GET", "/v1/system/slow-statements", []],
   snooze_review_item: ["PUT", "/v1/workspaces/{workspace_id}/review/snoozes", []],
+  stop_embedding: ["PUT", "/v1/workspaces/{workspace_id}/embedding", []],
   stop_recurring_task: ["POST", "/v1/recurring-tasks/{recurring_id}/stop", []],
   submit_search_feedback: ["POST", "/v1/workspaces/{workspace_id}/search-feedback", []],
   suggest_glossary_terms: ["POST", "/v1/workspaces/{workspace_id}/glossary/suggest", []],

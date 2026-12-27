@@ -53,6 +53,10 @@ pub(super) fn routes() -> Router<AppState> {
             delete(search_checks::delete_search_check),
         )
         .route(
+            "/v1/workspaces/{workspace_id}/embedding",
+            get(embedding_progress::get_embedding_progress).put(embedding_progress::stop_embedding),
+        )
+        .route(
             "/v1/workspaces/{workspace_id}/search-pins",
             get(search_pins::list_search_pins).post(search_pins::add_search_pin),
         )

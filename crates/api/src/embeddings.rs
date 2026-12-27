@@ -189,6 +189,9 @@ impl RepoMemoCore {
         let Some(settings) = self.embedding_provider_for_workspace(workspace_id).await? else {
             return Ok(EmbeddingRun::NotConfigured);
         };
+        if self.embedding_is_stopped(workspace_id).await? {
+            return Ok(EmbeddingRun::Cancelled(0));
+        }
         let model = settings.embedding_model_name().to_owned();
         let (embedded, total) = self.storage.embedding_coverage(workspace_id, &model).await?;
         let missing = total - embedded;
@@ -212,7 +215,7 @@ impl RepoMemoCore {
         let mut completed = 0_usize;
         let mut batches = 0_usize;
         loop {
-            if self.storage.is_job_cancel_requested(&job.id).await? {
+            if self.storage.is_job_cancel_requested(&job.id).await? || self.embedding_is_stopped(workspace_id).await? {
                 self.storage
                     .update_indexing_job(&job.id, "cancelled", "cancelled", completed as i64, None)
                     .await?;
@@ -440,6 +443,47 @@ impl RepoMemoCore {
     }
 }
 
+/// The workspace setting that stops embedding (V0.14.108).
+const EMBEDDING_STOPPED: &str = "embedding_stopped";
+
+impl RepoMemoCore {
+    pub async fn embedding_progress(&self, workspace_id: &str) -> Result<repomemo_domain::EmbeddingProgress> {
+        let stopped = self.embedding_is_stopped(workspace_id).await?;
+        let Some(settings) = self.embedding_provider_for_workspace(workspace_id).await? else {
+            return Ok(repomemo_domain::EmbeddingProgress {
+                stopped,
+                ..Default::default()
+            });
+        };
+        let model = settings.embedding_model_name();
+        let (embedded, total) = self.storage.embedding_coverage(workspace_id, model).await?;
+        Ok(repomemo_domain::EmbeddingProgress {
+            configured: true,
+            embedded,
+            total,
+            per_minute: self.storage.vectors_written_in(workspace_id, model, 10).await? / 10,
+            stopped,
+        })
+    }
+
+    /// Stops embedding after the request under way, or lets it go on; the caller asks the queue for a pass then.
+    pub async fn stop_embedding(&self, workspace_id: &str, stopped: bool) -> Result<()> {
+        let stopped = json!(stopped);
+        self.storage
+            .set_workspace_setting(workspace_id, EMBEDDING_STOPPED, stopped)
+            .await?;
+        Ok(())
+    }
+
+    async fn embedding_is_stopped(&self, workspace_id: &str) -> Result<bool> {
+        let settings = self.storage.workspace_settings(workspace_id).await?;
+        Ok(settings
+            .get(EMBEDDING_STOPPED)
+            .and_then(|stopped| stopped.as_bool())
+            .unwrap_or(false))
+    }
+}
+
 /// The text embedded for a chunk: its folder, file title, kind and heading first, so a
 /// passage is found by what it is about and not only by the words in it.
 fn embedding_text(candidate: &EmbeddingCandidate) -> String {
@@ -467,6 +511,44 @@ fn embedding_text(candidate: &EmbeddingCandidate) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn embedding_stops_and_goes_on() {
+        let directory = std::env::temp_dir().join(format!("repomemo-stop-embedding-{}", std::process::id()));
+        let core = RepoMemoCore::boot(directory.clone()).await.unwrap();
+        let workspace = core.create_workspace("Stops".to_owned()).await.unwrap().id;
+        let note = core
+            .import_text(
+                workspace.clone(),
+                "Note".to_owned(),
+                "The harbour closes at noon.".to_owned(),
+                None,
+            )
+            .await
+            .unwrap();
+        core.index_artifact(note.id).await.unwrap();
+        // Nothing listens there: a request would be an error.
+        let settings = ProviderSettings {
+            base_url: Some("http://127.0.0.1:9".to_owned()),
+            ..embedding_settings(&workspace)
+        };
+        core.storage().save_provider_settings(settings).await.unwrap();
+        core.stop_embedding(&workspace, true).await.unwrap();
+        assert_eq!(
+            core.embed_missing_chunks(&workspace).await.unwrap(),
+            EmbeddingRun::Cancelled(0)
+        );
+        let progress = core.embedding_progress(&workspace).await.unwrap();
+        assert!(progress.stopped && progress.configured && progress.embedded == 0 && progress.total == 1);
+        core.stop_embedding(&workspace, false).await.unwrap();
+        assert!(!core.embedding_progress(&workspace).await.unwrap().stopped);
+        assert!(
+            core.embed_missing_chunks(&workspace).await.is_err(),
+            "it asks the model again"
+        );
+        core.storage().close().await;
+        let _ = std::fs::remove_dir_all(directory);
+    }
 
     #[test]
     fn a_provider_that_refused_a_large_request_gets_small_ones() {

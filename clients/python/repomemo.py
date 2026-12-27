@@ -663,6 +663,10 @@ class RepoMemo:
         """Get connector. GET /v1/connectors/{source_id}"""
         return self._call("GET", f"/v1/connectors/{_part(source_id)}", {}, None, headers)[0]
 
+    def get_embedding_progress(self, workspace_id, *, headers=None):
+        """Get embedding progress. GET /v1/workspaces/{workspace_id}/embedding"""
+        return self._call("GET", f"/v1/workspaces/{_part(workspace_id)}/embedding", {}, None, headers)[0]
+
     def get_job(self, job_id, *, headers=None):
         """Get job. GET /v1/jobs/{job_id}"""
         return self._call("GET", f"/v1/jobs/{_part(job_id)}", {}, None, headers)[0]
@@ -1584,6 +1588,12 @@ class RepoMemo:
         body: kind, id, until
         """
         return self._call("PUT", f"/v1/workspaces/{_part(workspace_id)}/review/snoozes", {}, body, headers)[0]
+
+    def stop_embedding(self, workspace_id, body, *, headers=None):
+        """Stop embedding. PUT /v1/workspaces/{workspace_id}/embedding
+        body: stopped
+        """
+        return self._call("PUT", f"/v1/workspaces/{_part(workspace_id)}/embedding", {}, body, headers)[0]
 
     def stop_recurring_task(self, recurring_id, *, headers=None):
         """Stop recurring task. POST /v1/recurring-tasks/{recurring_id}/stop"""

@@ -653,6 +653,19 @@ impl StorageEngine {
         Ok((row.get("embedded")?, row.get("total")?))
     }
 
+    /// Vectors of `model` written in the last minutes.
+    pub async fn vectors_written_in(&self, workspace_id: &str, model: &str, minutes: i64) -> Result<i64> {
+        let since = (Utc::now() - chrono::Duration::minutes(minutes)).to_rfc3339();
+        Ok(self
+            .db
+            .read("SELECT COUNT(*) FROM chunk_embeddings WHERE workspace_id = ?1 AND model = ?2 AND updated_at >= ?3")
+            .bind(workspace_id)
+            .bind(model)
+            .bind(since)
+            .scalar::<i64>()
+            .await?)
+    }
+
     /// Every passage has a vector of `model`: those of the model before it go (V0.14.82).
     pub async fn drop_other_vectors(&self, workspace_id: &str, model: &str) -> Result<()> {
         self.db

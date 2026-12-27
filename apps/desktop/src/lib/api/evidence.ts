@@ -702,6 +702,16 @@ export function getSharedSearchReading(accessToken: string, workspaceId: string,
   return request<import("../../types").SearchReading>(`/v1/workspaces/${workspaceId}/search/reading?q=${encodeURIComponent(query)}`, {}, accessToken);
 }
 
+/** How far the vectors of search by meaning are; administrators only. */
+export function getSharedEmbeddingProgress(accessToken: string, workspaceId: string): Promise<import("../../types").EmbeddingProgress> {
+  return request<import("../../types").EmbeddingProgress>(`/v1/workspaces/${workspaceId}/embedding`, {}, accessToken);
+}
+
+/** Stops embedding, or lets it go on. */
+export function stopSharedEmbedding(accessToken: string, workspaceId: string, stopped: boolean): Promise<import("../../types").EmbeddingProgress> {
+  return request<import("../../types").EmbeddingProgress>(`/v1/workspaces/${workspaceId}/embedding`, { method: "PUT", body: JSON.stringify({ stopped }) }, accessToken);
+}
+
 /** What comes first for a search; every pinned result without one, for administrators. */
 export function listSharedSearchPins(accessToken: string, workspaceId: string, query = ""): Promise<import("../../types").SearchPin[]> {
   return request<import("../../types").SearchPin[]>(`/v1/workspaces/${workspaceId}/search-pins?q=${encodeURIComponent(query)}`, {}, accessToken);

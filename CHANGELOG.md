@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.108 (2026-12-27)
+
+Embedding progress
+
+### Added
+- **Settings › Data › Search by meaning** shows how many passages have their vectors, the pace and the time left, and administrators can stop and continue it.
+
+### Checks
+- A test of `repomemo-api` covers the stop, Clippy passes and the client's types check.
+- **Not run**: the page in a browser, and the tests of the server and the web client.
+
 ## V0.14.107 (2026-12-27)
 
 A built-in embedding model

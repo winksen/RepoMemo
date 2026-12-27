@@ -9279,6 +9279,60 @@
               }
             },
             {
+              "name": "GET /workspaces/{workspace_id}/embedding",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/workspaces/{{workspaceId}}/embedding",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "workspaces",
+                    "{{workspaceId}}",
+                    "embedding"
+                  ]
+                },
+                "description": "Authentication: auth.\n\nGuards: require_workspace_admin.\n\nResponse: EmbeddingProgress."
+              }
+            },
+            {
+              "name": "PUT /workspaces/{workspace_id}/embedding",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/workspaces/{{workspaceId}}/embedding",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "workspaces",
+                    "{{workspaceId}}",
+                    "embedding"
+                  ]
+                },
+                "description": "Authentication: auth.\n\nGuards: require_workspace_admin.\n\nBody: StopEmbeddingRequest. Required fields are filled with placeholders; optional ones are left out.\n\nResponse: EmbeddingProgress.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"stopped\": false\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
               "name": "GET /workspaces/{workspace_id}/health",
               "request": {
                 "method": "GET",

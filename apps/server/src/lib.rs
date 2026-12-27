@@ -51,6 +51,7 @@ mod derived;
 mod directory_import;
 mod disk_days;
 mod embedding;
+mod embedding_progress;
 mod environment;
 mod errors;
 mod events;
