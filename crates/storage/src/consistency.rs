@@ -80,6 +80,35 @@ impl StorageEngine {
             ));
         }
 
+        // A vector of a passage that is gone, or that no longer reads as a vector: both go, and the passage gets one again.
+        let odd = self
+            .db
+            .write(
+                "DELETE FROM chunk_embeddings WHERE chunk_id NOT IN (SELECT id FROM chunks) \
+                 OR dimensions <= 0 OR length(vector_blob) <> dimensions * 4",
+            )
+            .execute()
+            .await?;
+        if odd > 0 {
+            found.push(format!(
+                "{odd} vector(s) belonged to no passage or could not be read; they are gone now"
+            ));
+        }
+        // Only where search by meaning is used: a passage without a vector there is found by its words alone.
+        let bare = self
+            .db
+            .write(
+                "UPDATE chunks SET embedding_status = 'pending' WHERE embedding_status = 'ready' \
+                 AND NOT EXISTS (SELECT 1 FROM chunk_embeddings WHERE chunk_embeddings.chunk_id = chunks.id)",
+            )
+            .execute()
+            .await?;
+        if bare > 0 {
+            found.push(format!(
+                "{bare} passage(s) had lost their vector and wait for a new one"
+            ));
+        }
+
         if self.db.backend() == dialect::Backend::Sqlite {
             // PostgreSQL searches the tables themselves.
             let outside = self
@@ -193,6 +222,23 @@ mod tests {
             assert!(found[0].starts_with("1 citation(s)") && found[1].contains("at the top now"), "{found:?}");
             assert!(found[2].contains("restore them from a backup"), "{found:?}");
             assert_eq!(storage.check_consistency().await.unwrap().len(), 2, "the folder was put right");
+        }
+    }
+
+    on_both! {
+        async fn vectors_and_passages_agree_again(storage) {
+            let (_, workspace, file) = person_workspace_file(storage, "guide.md").await;
+            add_passage(storage, &workspace, &file, "Harbour", "The harbour closes at six").await;
+            let passage = storage.list_chunks_for_artifact(&file).await.unwrap().remove(0).id;
+            let vector = || vec![(passage.clone(), vec![1.0, 0.0])];
+            storage.upsert_embeddings(&workspace, "one", vector()).await.unwrap();
+            assert!(storage.check_consistency().await.unwrap().iter().all(|line| !line.contains("vector")));
+            storage.db.write("UPDATE chunk_embeddings SET dimensions = 3").execute().await.unwrap();
+            let found = storage.check_consistency().await.unwrap().join(" ");
+            assert!(found.contains("1 vector(s) belonged to no passage"), "{found}");
+            assert!(found.contains("1 passage(s) had lost their vector"), "{found}");
+            assert_eq!(storage.chunks_missing_embeddings(&workspace, "one", 9, &Default::default()).await.unwrap().len(), 1);
+            assert!(storage.check_consistency().await.unwrap().iter().all(|line| !line.contains("vector")));
         }
     }
 
