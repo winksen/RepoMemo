@@ -1,3 +1,4 @@
+import { Checkbox } from "../../components/ui/checkbox";
 import type { FormEvent } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { GitBranch, PencilSimple as Pencil, Plus, ArrowsClockwise as Refresh, Gear as Settings, Trash } from "@phosphor-icons/react";
@@ -69,6 +70,8 @@ export function RepositorySettings({
   // the dialog changes it).
   const liveEditing = editing ? (repositories?.find((item) => item.id === editing.id) ?? editing) : null;
 
+  const [withWiki, setWithWiki] = useState(false);
+
   async function runCheck(event: FormEvent) {
     event.preventDefault();
     setBusy(true);
@@ -84,6 +87,18 @@ export function RepositorySettings({
     }
   }
 
+  /** A host keeps a repository's wiki as a repository beside it; it is followed as a source of its own (V0.14.135). */
+  async function connectWiki(name: string) {
+    const link = `${form.link.trim().replace(/\/+$/, "").replace(/\.git$/, "")}.wiki.git`;
+    try {
+      const { repository, job } = await connectSharedRepository(accessToken, workspaceId, { link, name: `${name} wiki`, ...formToken(form), branch: null, include: [], exclude: [] });
+      track(repository.id, job?.id);
+      await load();
+    } catch (error) {
+      showToast("error", apiMessage(error, "The repository has no wiki that could be linked."));
+    }
+  }
+
   async function connect() {
     setBusy(true);
     try {
@@ -94,6 +109,8 @@ export function RepositorySettings({
         ...formSettings(form),
       });
       track(repository.id, job?.id);
+      if (withWiki && repository.remote) await connectWiki(repository.name);
+      setWithWiki(false);
       setForm(formWithOffer(offer));
       setCheck(null);
       showToast("success", `Linked ${repository.name}. The first sync has started.`);
@@ -223,6 +240,7 @@ export function RepositorySettings({
       <h3>Add a repository link</h3>
       <RepositoryFields form={form} offeredBy={stillOffered ? offer.templateName : null} onChange={setForm} showLink />
       {checkIsCurrent && check ? <RepositoryCheckResult check={check} /> : null}
+      {checkIsCurrent && check?.remote ? <Checkbox checked={withWiki} description="Its pages are found and cited like any file." label="Also follow its wiki" onCheckedChange={setWithWiki} /> : null}
       <div className="rm-health-actions">
         <Button busy={busy && !checkIsCurrent} disabled={busy || !form.link.trim()} type="submit" variant={checkIsCurrent ? "secondary" : "main"}><Refresh size={ICON_SIZE.sm} /> {checkIsCurrent ? "Check again" : "Check access"}</Button>
         <Button busy={busy && checkIsCurrent} disabled={!checkIsCurrent || check?.already_connected} onClick={() => void connect()} variant={checkIsCurrent ? "main" : "secondary"}><Plus size={ICON_SIZE.sm} /> Link and sync</Button>
