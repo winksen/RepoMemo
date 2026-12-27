@@ -1,3 +1,4 @@
+import { Files, ListChecks, SealCheck, type Icon } from "@phosphor-icons/react";
 import type { DashboardBreakdown, DashboardWorkspaceFigures } from "../lib/sharedApi";
 import type { ArtifactType } from "../types";
 import { SkeletonList } from "../components/ui/skeleton";
@@ -42,19 +43,19 @@ export function DashboardDetails({ figures, isLoading }: { figures: DashboardWor
   const files = review.reduce((sum, row) => sum + row.value, 0);
   const priorities = PRIORITIES.map(([key, label]) => ({ key, label, value: total.tasks_by_priority[key] ?? 0 }));
   const tallest = Math.max(1, ...priorities.map((row) => row.value));
-  const card = (title: string, body: React.ReactNode) => <article>
-    <h2>{title}</h2>
+  const card = (title: string, Mark: Icon, body: React.ReactNode) => <article>
+    <header><span aria-hidden="true" className="shared-org-card-mark"><Mark size={24} weight="fill" /></span><h2>{title}</h2></header>
     {isLoading ? <SkeletonList label={`Loading ${title.toLowerCase()}`} /> : body}
   </article>;
   return <section aria-label="Details of your workspaces" className="shared-dashboard-details">
-    {card("Evidence by type", types.length ? <ul className="shared-details-ranked">
+    {card("Evidence by type", Files, types.length ? <ul className="shared-details-ranked">
       {types.map((row) => <li key={row.label}><span>{row.label}</span><div aria-hidden="true" className="shared-metric-bar-track"><i style={{ width: `${(row.value / largest) * 100}%` }} /></div><b>{formatNumber(row.value)}</b></li>)}
     </ul> : <p className="shared-muted-copy">No files stored yet.</p>)}
-    {card("Review status", files ? <>
+    {card("Review status", SealCheck, files ? <>
       <div aria-hidden="true" className="shared-details-stack">{review.filter((row) => row.value).map((row) => <i data-status={row.key} key={row.key} style={{ flexGrow: row.value }} />)}</div>
       <ul className="shared-details-legend">{review.map((row) => <li key={row.key}><i aria-hidden="true" data-status={row.key} /><span>{row.label}</span><b>{formatNumber(row.value)}</b><small>{percentText(row.value, files)}</small></li>)}</ul>
     </> : <p className="shared-muted-copy">No files to review yet.</p>)}
-    {card("Action items", <>
+    {card("Action items", ListChecks, <>
       <dl className="shared-details-stats">
         {[["Overdue", total.overdue_tasks], ["Blocked", total.blocked_tasks], ["Done in 30 days", total.done_tasks]].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{formatNumber(value as number)}</dd></div>)}
       </dl>

@@ -521,6 +521,8 @@
 /* The dashboard's second row (V0.14.172): ranked bars, one divided bar and columns. */
 .shared-dashboard-details { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: var(--space-16); margin-bottom: var(--space-24); }
 .shared-dashboard-details article { display: grid; align-content: start; gap: var(--space-16); min-width: 0; padding: var(--space-18); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 12px; }
+.shared-dashboard-details header { display: flex; align-items: center; gap: var(--space-12); }
+.shared-dashboard-details header .shared-org-card-mark { width: 40px; height: 40px; border-radius: 10px; }
 .shared-dashboard-details h2 { margin: 0; color: var(--color-text); font-size: 17px; font-weight: 700; letter-spacing: -0.01em; }
 .shared-dashboard-details :is(ul, dl, dd) { margin: 0; padding: 0; list-style: none; }
 .shared-dashboard-details b { font-variant-numeric: tabular-nums; font-weight: 650; }
