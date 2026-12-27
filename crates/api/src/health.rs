@@ -127,7 +127,16 @@ impl RepoMemoCore {
             .iter()
             .map(|artifact| (artifact.id.as_str(), artifact))
             .collect::<HashMap<_, _>>();
-        let versions = version_groups(&artifacts);
+        let mut versions = version_groups(&artifacts);
+        let documents: Vec<&ArtifactSummary> = live
+            .iter()
+            .copied()
+            .filter(|file| marked(&file.title).is_some())
+            .collect();
+        if !documents.is_empty() {
+            let openings = self.storage.chunk_openings(workspace_id).await?;
+            versions.extend(versions_by_name(&live, &openings));
+        }
         // A repository's files are compared with the rest of the workspace as
         // one item: duplicates inside a repository, or between two copies of
         // the same code, are the repository's business, not the workspace's.
@@ -660,6 +669,82 @@ fn version_groups(artifacts: &[ArtifactSummary]) -> Vec<Vec<&ArtifactSummary>> {
         .collect()
 }
 
+/// What a title says of its version: its number, and whether it is a draft or the final one. Nothing for a title without such a
+/// mark, since `Invoice 2` is not the second version of `Invoice 1`.
+fn marked(title: &str) -> Option<(u32, i8)> {
+    let name = title.rsplit_once('.').map_or(title, |(name, _)| name).to_lowercase();
+    let words: Vec<&str> = name.split(|letter: char| !letter.is_alphanumeric()).collect();
+    let number = |word: &str| word.parse::<u32>().ok();
+    let mut found = None;
+    for (at, word) in words.iter().enumerate() {
+        let version = match *word {
+            "v" | "version" | "rev" => words.get(at + 1).and_then(|next| number(next)),
+            word => ["v", "rev"].iter().find_map(|mark| number(word.strip_prefix(mark)?)),
+        };
+        let stage = match *word {
+            "final" | "finale" | "signed" | "signé" => 1,
+            "draft" | "brouillon" | "old" => -1,
+            _ => 0,
+        };
+        if version.is_some() || stage != 0 {
+            let (known, before) = found.unwrap_or((0, 0));
+            found = Some((version.unwrap_or(known), if stage == 0 { before } else { stage }));
+        }
+    }
+    found
+}
+
+/// Documents of one name but for marks of their version, that also say much the same (V0.14.115): the newest last.
+fn versions_by_name<'a>(
+    live: &[&'a ArtifactSummary],
+    openings: &HashMap<String, String>,
+) -> Vec<Vec<&'a ArtifactSummary>> {
+    let mut groups: BTreeMap<(String, String), Vec<&ArtifactSummary>> = BTreeMap::new();
+    for file in live.iter().filter(|file| file.artifact_type != ArtifactType::CodeFile) {
+        let extension = file.title.rsplit_once('.').map_or("", |(_, extension)| extension);
+        let stem = crate::text_relations::title_stem(&file.title);
+        let stem = stem
+            .split(' ')
+            .filter(|word| *word != "version")
+            .collect::<Vec<_>>()
+            .join(" ");
+        if stem.chars().count() >= 4 {
+            groups.entry((stem, extension.to_lowercase())).or_default().push(file);
+        }
+    }
+    let words = |file: &ArtifactSummary| -> HashSet<String> {
+        let text = openings.get(&file.id).map_or("", String::as_str);
+        text.split(|letter: char| !letter.is_alphanumeric())
+            .filter(|word| !word.is_empty())
+            .map(str::to_lowercase)
+            .collect()
+    };
+    let mut found = Vec::new();
+    for mut group in groups.into_values() {
+        if group.len() < 2 || group.iter().all(|file| marked(&file.title).is_none()) {
+            continue;
+        }
+        group.sort_by_key(|file| {
+            (
+                marked(&file.title).unwrap_or_default(),
+                file.updated_at.clone(),
+                file.id.clone(),
+            )
+        });
+        let latest = words(group[group.len() - 1]);
+        group.retain(|file| {
+            let other = words(file);
+            let shared = latest.intersection(&other).count();
+            shared * 2 >= latest.union(&other).count().max(1)
+        });
+        // Uploads of the same file are told apart already.
+        if group.len() > 1 && group.iter().any(|file| file.path != group[0].path) {
+            found.push(group);
+        }
+    }
+    found
+}
+
 fn older_versions(versions: &[Vec<&ArtifactSummary>], retired: &HashSet<String>) -> Vec<HealthFinding> {
     versions
         .iter()
@@ -686,7 +771,7 @@ fn older_versions(versions: &[Vec<&ArtifactSummary>], retired: &HashSet<String>)
                 severity: HealthSeverity::Warning,
                 title: format!("Older versions of {} are still in use", latest.path),
                 detail: format!(
-                    "{} earlier upload{} of this file {} still active next to the latest one, so readers cannot tell which copy is current. Superseding keeps them inspectable.",
+                    "{} earlier version{} of this file {} still active next to the latest one, so readers cannot tell which copy is current. Superseding keeps them inspectable.",
                     older.len(),
                     if older.len() == 1 { "" } else { "s" },
                     if older.len() == 1 { "is" } else { "are" }
@@ -739,7 +824,7 @@ mod plan_tests {
     use chrono::{Duration, TimeZone, Utc};
     use repomemo_domain::{ArtifactSummary, ArtifactType, HealthAction, HealthDetector};
 
-    use super::{broken_links, stale_files, HealthPlan, MAX_STALE_FINDINGS};
+    use super::{broken_links, marked, stale_files, versions_by_name, HealthPlan, MAX_STALE_FINDINGS};
 
     #[test]
     fn a_plan_runs_what_the_template_names_in_its_order_and_skips_what_it_does_not_know() {
@@ -774,6 +859,40 @@ mod plan_tests {
         assert_ne!(
             ninety.cache_key(),
             HealthPlan::from_ids(&["stale_evidence".to_owned()], Some(180)).cache_key()
+        );
+    }
+
+    #[test]
+    fn a_file_replaces_another_by_the_marks_of_its_name_when_they_say_the_same() {
+        assert_eq!(marked("Contract_v2.docx"), Some((2, 0)));
+        assert_eq!(marked("Contract version 3 final.docx"), Some((3, 1)));
+        assert_eq!(marked("Contract draft.docx"), Some((0, -1)));
+        assert_eq!(marked("Invoice 2.pdf"), None);
+        let named = |id: &str, title: &str| {
+            let mut file = file(id, ArtifactType::File, Utc::now());
+            (file.title, file.path) = (title.to_owned(), title.to_owned());
+            file
+        };
+        let files = [
+            named("new", "Lease v2.docx"),
+            named("old", "Lease.docx"),
+            named("other", "Lease v3.pdf"),
+            named("one", "Invoice 1.pdf"),
+            named("two", "Invoice 2.pdf"),
+            named("else", "Lease draft.docx"),
+        ];
+        let text = |id: &str, says: &str| (id.to_owned(), says.to_owned());
+        let openings = HashMap::from([
+            text("new", "The rent is 900 a month"),
+            text("old", "The rent is 800 a month"),
+            text("else", "Something quite different about boats"),
+        ]);
+        let live: Vec<_> = files.iter().collect();
+        let found = versions_by_name(&live, &openings);
+        assert_eq!(found.len(), 1);
+        assert_eq!(
+            found[0].iter().map(|file| file.id.as_str()).collect::<Vec<_>>(),
+            ["old", "new"]
         );
     }
 
