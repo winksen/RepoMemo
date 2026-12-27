@@ -2,6 +2,18 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.165 (2026-12-27)
+
+Evaluation of answers grows
+
+### Changed
+- The evaluation set of answers has 100 cases (version 2), adding French, tables, code and long documents, with a floor for each group.
+
+The set was not run; a new case may need its wording or floor corrected at the first run.
+
+### Checks
+- **Not run**: builds, tests and the page in a browser; the line is tested as a whole after its last release.
+
 ## V0.14.164 (2026-12-27)
 
 Compare documents by topic

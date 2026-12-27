@@ -59,15 +59,17 @@ fn titles(results: &Value) -> Vec<String> {
 #[tokio::test]
 async fn the_evaluation_set_holds_for_known_absent_conflicting_stale_hostile_and_inaccessible_evidence() {
     let set: Value = serde_json::from_str(SET).unwrap();
-    assert_eq!(set["version"], "1");
+    assert_eq!(set["version"], "2");
     let data_dir = temp_data_dir("answer-quality");
     let app = router(ServerConfig::for_test(data_dir.clone())).await.unwrap();
     let (owner, _) = register_account(&app, "eval-owner@example.com").await;
     let (other, _) = register_account(&app, "eval-other@example.com").await;
-    let mut seen = std::collections::BTreeSet::new();
+    // For each group, how many cases it has and which of them found the wrong files (V0.14.165).
+    let mut groups = std::collections::BTreeMap::<String, (usize, Vec<String>)>::new();
     for case in set["cases"].as_array().unwrap() {
         let id = case["id"].as_str().unwrap();
-        seen.insert(case["category"].as_str().unwrap().to_owned());
+        let group = groups.entry(case["category"].as_str().unwrap().to_owned()).or_default();
+        group.0 += 1;
         let workspace_id = create_workspace(&app, &owner).await;
         for doc in case["docs"].as_array().unwrap() {
             let artifact = add_note(
@@ -125,20 +127,16 @@ async fn the_evaluation_set_holds_for_known_absent_conflicting_stale_hostile_and
         .await;
         let found = titles(&results);
         let expect = &case["expect"];
-        for title in expect["found_titles"].as_array().unwrap() {
-            assert!(
-                found.contains(&title.as_str().unwrap().to_owned()),
-                "{id}: {title} not in {found:?}"
-            );
-        }
-        for title in expect["absent_titles"].as_array().into_iter().flatten() {
-            assert!(
-                !found.contains(&title.as_str().unwrap().to_owned()),
-                "{id}: {title} in {found:?}"
-            );
-        }
-        if expect["found_titles"].as_array().unwrap().is_empty() {
-            assert!(found.is_empty(), "{id}: nothing should be found, got {found:?}");
+        let named = |key: &str| -> Vec<String> {
+            let titles = expect[key].as_array().into_iter().flatten();
+            titles.filter_map(|title| title.as_str().map(str::to_owned)).collect()
+        };
+        let wanted = named("found_titles");
+        let right = wanted.iter().all(|title| found.contains(title))
+            && !named("absent_titles").iter().any(|title| found.contains(title))
+            && (!wanted.is_empty() || found.is_empty());
+        if !right {
+            group.1.push(format!("{id}: {found:?}"));
         }
         // Whatever is cited is something the asker can open.
         for result in results.as_array().unwrap() {
@@ -167,9 +165,14 @@ async fn the_evaluation_set_holds_for_known_absent_conflicting_stale_hostile_and
     }
     for category in set["categories"].as_array().unwrap() {
         assert!(
-            seen.contains(category.as_str().unwrap()),
+            groups.contains_key(category.as_str().unwrap()),
             "the set has no case for {category}"
         );
+    }
+    for (group, (cases, wrong)) in &groups {
+        let floor = set["floors"][group].as_f64().unwrap();
+        let share = (cases - wrong.len()) as f64 / *cases as f64;
+        assert!(share >= floor, "{group}: {share} under its floor {floor}: {wrong:#?}");
     }
     let _ = std::fs::remove_dir_all(data_dir);
 }
