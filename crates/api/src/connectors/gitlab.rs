@@ -373,7 +373,22 @@ impl RepoMemoCore {
                             .await
                             .map(|(value, _)| value)
                             .unwrap_or(Value::Null);
+                        let files = if item.get("state").and_then(Value::as_str) == Some("merged") {
+                            self.github_list(
+                                &client,
+                                format!("{base}/merge_requests/{iid}/diffs?per_page={PER_PAGE}"),
+                                MAX_COMMENT_PAGES,
+                            )
+                            .await
+                            .unwrap_or_default()
+                            .iter()
+                            .map(|file| json!({"filename": text_of(file, "new_path"), "patch": file.get("diff")}))
+                            .collect()
+                        } else {
+                            Vec::new()
+                        };
                         let pull = PullDetail {
+                            files,
                             pull: pull_like(&item, &detail, &commits),
                             commits,
                             reviews: approvals_like(&approvals),

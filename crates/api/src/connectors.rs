@@ -726,6 +726,36 @@ pub(crate) fn render_issue(owner: &str, repo: &str, issue: &Value, comments: &[V
     out
 }
 
+/// The most text of changed lines one pull request keeps.
+const MAX_DIFF_CHARS: usize = 60_000;
+
+/// The added and removed lines of each file, so why a line changed is found by its code.
+fn changed_lines(files: &[Value]) -> String {
+    let mut out = String::new();
+    for file in files {
+        let lines: Vec<&str> = text_of_ref(file, "patch")
+            .lines()
+            .filter(|line| line.starts_with(['+', '-']) && !line.starts_with("+++") && !line.starts_with("---"))
+            .collect();
+        if lines.is_empty() {
+            continue;
+        }
+        // A fence longer than any in the lines keeps a changed Markdown file from ending the block.
+        out.push_str(&format!("\n### {}\n\n~~~~~~diff\n{}\n~~~~~~\n", text_of_ref(file, "filename"), lines.join("\n")));
+        if out.len() > MAX_DIFF_CHARS {
+            break;
+        }
+    }
+    if out.is_empty() {
+        return out;
+    }
+    format!("\n## Changes\n{}", clip(&out, MAX_DIFF_CHARS))
+}
+
+fn text_of_ref<'a>(value: &'a Value, key: &str) -> &'a str {
+    value.get(key).and_then(Value::as_str).unwrap_or_default()
+}
+
 /// Everything a pull request is made of beyond its description.
 pub(crate) struct PullDetail {
     pull: Value,
@@ -733,6 +763,8 @@ pub(crate) struct PullDetail {
     reviews: Vec<Value>,
     review_comments: Vec<Value>,
     comments: Vec<Value>,
+    /// The changed files of a merged one, each with `filename` and `patch` (V0.14.136).
+    files: Vec<Value>,
 }
 
 impl PullDetail {
@@ -929,6 +961,7 @@ pub(crate) fn render_pull(owner: &str, repo: &str, issue: &Value, detail: &PullD
             ));
         }
     }
+    out.push_str(&changed_lines(&detail.files));
     out
 }
 
@@ -1661,7 +1694,17 @@ impl RepoMemoCore {
             )
             .await?;
         let comments = self.github_comments(client, target, number).await?;
+        let merged = pull.get("merged_at").is_some_and(|value| !value.is_null());
+        let files = if merged {
+            // The changes are a help: a refusal here must not stop the sync.
+            self.github_list(client, format!("{base}/pulls/{number}/files?per_page={PER_PAGE}"), MAX_COMMENT_PAGES)
+                .await
+                .unwrap_or_default()
+        } else {
+            Vec::new()
+        };
         Ok(PullDetail {
+            files,
             pull,
             commits: commits.into_iter().take(MAX_PULL_COMMITS).collect(),
             reviews,
@@ -1777,6 +1820,7 @@ mod tests {
             commits: vec![
                 json!({"sha": "0123456789abcdef0123456789abcdef01234567", "commit": {"message": "Guard the ledger\n\nlong", "author": {"name": "Bo"}}}),
             ],
+            files: vec![json!({"filename": "ledger.rs", "patch": "@@ -1 +1 @@\n-old()\n+guard()"})],
             reviews: vec![
                 json!({"user": {"login": "ana"}, "state": "CHANGES_REQUESTED", "submitted_at": "2026-01-06T00:00:00Z", "body": "Add a test."}),
             ],
@@ -1786,6 +1830,7 @@ mod tests {
             comments: vec![json!({"user": {"login": "bo"}, "created_at": "2026-01-06T01:00:00Z", "body": "Done."})],
         };
         assert!(detail.merged());
+        assert!(render_pull("acme", "app", &json!({}), &detail).contains("### ledger.rs\n\n~~~~~~diff\n-old()\n+guard()"));
         assert_eq!(
             detail.commit_ids(),
             vec!["0123456789abcdef0123456789abcdef01234567".to_owned()]
@@ -1811,6 +1856,7 @@ mod tests {
             reviews,
             review_comments: Vec::new(),
             comments: Vec::new(),
+            files: Vec::new(),
         };
         // Ana asked for changes, then approved; Bo approved and later asked for changes; Cy only commented;
         // Di approved and the review was dismissed.
