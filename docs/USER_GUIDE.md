@@ -439,6 +439,7 @@ Search ranks verified evidence a little higher and, by default, leaves outdated 
 - A few letters of a file or function name are enough, and when nothing matches, search offers the closest name (**Did you mean**).
 - Memory cards that match show above the passages, under **Team memory**. A card is found by any word of its title or text, or by the title of a file it cites.
 - With an embedding AI provider, search also finds passages **by meaning**, so a differently phrased question still lands.
+- **No embedding provider?** A CAIRN administrator can download the **Built-in search model** on the CAIRN administration page: 30 MB, once. It runs inside the server, so no text leaves it, and it is best in English.
 - A file from a repository is also found by the message of the commit that last changed it.
 - Tests come after the code they test, and generated, minified or vendored code comes last. Put the word `test` in the search to keep tests in their place.
 - A word is found with its other endings: `policies` finds `policy`.

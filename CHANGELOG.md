@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.107 (2026-12-27)
+
+A built-in embedding model
+
+### Added
+- Search by meaning works without another program: a CAIRN administrator downloads the **Built-in search model** (30 MB, from huggingface.co) once, and it runs inside the server for the workspaces that have no embedding model. The file is checked against a known hash, and no text leaves the server. It is best in English, and weaker than a larger model.
+
+### Checks
+- Clippy passes, the client's types check and `cargo deny` accepts the licences.
+- **Not run**: the tests of `repomemo-ai`, and the download from a running server.
+
 ## V0.14.106 (2026-12-27)
 
 Embedding in larger batches

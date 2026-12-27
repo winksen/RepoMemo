@@ -30,6 +30,22 @@ fn provider_and_model(settings: &ProviderSettings) -> String {
     )
 }
 
+/// The model that runs in the server, for a workspace that has no other (V0.14.107).
+fn built_in_settings(workspace_id: &str) -> ProviderSettings {
+    ProviderSettings {
+        id: repomemo_ai::BUILT_IN.to_owned(),
+        workspace_id: Some(workspace_id.to_owned()),
+        provider_type: repomemo_ai::BUILT_IN.to_owned(),
+        name: "Built-in model".to_owned(),
+        base_url: None,
+        model: None,
+        embedding_model: Some(repomemo_ai::BUILT_IN_MODEL.to_owned()),
+        enabled: true,
+        metadata: json!({ "purpose": "embedding" }),
+        api_key: None,
+    }
+}
+
 /// How many passages one request to this provider holds: a program on the same network is often started with a limit of 32.
 fn batch_size(settings: &ProviderSettings) -> i64 {
     let refused = SMALL_BATCHES
@@ -104,6 +120,7 @@ impl RepoMemoCore {
             .await?
             .into_iter()
             .find(|settings| settings.enabled && settings.purpose() == "embedding")
+            .or_else(|| repomemo_ai::built_in().map(|_| built_in_settings(workspace_id)))
             .filter(|settings| repomemo_ai::may_be_called(settings).is_ok()))
     }
 
@@ -228,7 +245,7 @@ impl RepoMemoCore {
                 return Ok(EmbeddingRun::BudgetSpent(completed));
             }
             let spend = self.spend_ai_call(workspace_id, "embedding").await?;
-            if !spend.allowed {
+            if !spend.allowed && settings.provider_type != repomemo_ai::BUILT_IN {
                 let reason = format!(
                     "The workspace reached its daily limit of {} background AI calls. Embedding continues tomorrow, and keyword search keeps working.",
                     spend.limit
@@ -321,7 +338,8 @@ impl RepoMemoCore {
                 .await?;
             if batch.is_empty()
                 || !self.organization_budget_allows(workspace_id, &settings).await?
-                || !self.spend_ai_call(workspace_id, "embedding").await?.allowed
+                || (!self.spend_ai_call(workspace_id, "embedding").await?.allowed
+                    && settings.provider_type != repomemo_ai::BUILT_IN)
             {
                 break;
             }

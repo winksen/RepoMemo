@@ -12,6 +12,7 @@ import { getCairnSetup, prepareSharedCairnBrief } from "../../lib/sharedApi";
 import { showToast } from "../../components/ui/toast";
 import { apiMessage, formatTime } from "../format";
 import { RefreshButton, useSystemData } from "../system/shared";
+import { BuiltInModelOffer } from "./BuiltInModelOffer";
 import { ChooseAi } from "./ChooseAi";
 import { LocalModelsOffer } from "./LocalModelsOffer";
 import { formatNumber } from "../../lib/locale";
@@ -49,7 +50,7 @@ export function SetupPanel({ accessToken, canChange, onOpenModels }: { accessTok
       showToast("error", apiMessage(error, "A new brief could not be started."));
     }
   }
-  return <>{canChange ? <><LocalModelsOffer accessToken={accessToken} /><ChooseAi accessToken={accessToken} onOpenModels={onOpenModels} /></> : null}<section className="shared-settings-group">
+  return <>{canChange ? <><LocalModelsOffer accessToken={accessToken} /><BuiltInModelOffer accessToken={accessToken} /><ChooseAi accessToken={accessToken} onOpenModels={onOpenModels} /></> : null}<section className="shared-settings-group">
     <PanelHeading actions={<RefreshButton isLoading={isLoading} onClick={() => void reload()} />} description={rows ? `${waiting} ${waiting === 1 ? "brief waits" : "briefs wait"} for review` : "Loading"} icon={ListChecks} title="CAIRN's brief of each workspace" />
     {rows ? rows.length ? <Table className="rm-dense-table">
       <thead><tr><th scope="col">Organization</th><th scope="col">Workspace</th><th scope="col">Brief</th><th scope="col">Updated</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>

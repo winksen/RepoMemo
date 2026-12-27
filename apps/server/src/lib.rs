@@ -23,6 +23,7 @@ mod backup;
 mod backup_copy;
 mod backup_crypto;
 mod build_info;
+mod built_in_model;
 mod bulk_read;
 mod cairn_abilities;
 mod cairn_admin;
@@ -601,6 +602,7 @@ async fn build_state(
     storage.set_account_observer(Arc::new(BusAccountObserver::new(event_bus.clone())));
 
     let work_gate = work_gate::WorkGate::new(runtime.clone());
+    built_in_model::load(core.storage().data_dir());
     let embedding_queue = EmbeddingQueue::start(core.clone(), config.embedding_concurrency, work_gate.clone());
     let index_queue = IndexQueue::start(
         core.clone(),

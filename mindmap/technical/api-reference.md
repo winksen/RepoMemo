@@ -104,6 +104,9 @@
 | PUT | `/v1/system/users/{user_id}/cairn-admin` | session | require_full_system_admin | SystemAdminRequest | status |
 | GET | `/v1/cairn/admin` | auth | require_cairn_reader, or an owner or admin of an organization | — | CairnAdminView |
 | PUT | `/v1/cairn/admin/budgets` | auth (write token needs the system scope) | require_cairn_admin | `{values, reset}` | Vec<CairnBudget> |
+| GET | `/v1/cairn/built-in-model` | auth | require_cairn_reader | — | BuiltInModelView |
+| POST | `/v1/cairn/built-in-model` | auth | require_cairn_admin | — | BuiltInModelView |
+| DELETE | `/v1/cairn/built-in-model` | auth | require_cairn_admin | — | BuiltInModelView |
 | GET | `/v1/cairn/connections` | auth | require_cairn_reader | — | Vec<CairnConnection> (no key) |
 | POST | `/v1/cairn/connections` | auth | require_cairn_admin | ConnectionRequest | CairnConnection |
 | PUT | `/v1/cairn/connections/{connection_id}` | auth | require_cairn_admin | ConnectionRequest with `expected_version` | CairnConnection |

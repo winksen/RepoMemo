@@ -133,6 +133,7 @@ export const cairnAdminKeys = {
   history: () => ["cairn-admin", "history"] as const,
   memory: () => ["cairn-admin", "memory"] as const,
   setup: () => ["cairn-admin", "setup"] as const,
+  builtInModel: () => ["cairn-admin", "built-in-model"] as const,
   routines: () => ["cairn-admin", "routines"] as const,
   organizationWorkspaces: (organizationId: string) => ["cairn-admin", "organization-workspaces", organizationId] as const,
   playbooks: (workspaceId: string) => ["cairn-admin", "playbooks", workspaceId] as const,

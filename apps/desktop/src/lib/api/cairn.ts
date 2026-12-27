@@ -180,6 +180,14 @@ export function getCairnAdmin(accessToken: string): Promise<CairnAdminView> {
   return request<CairnAdminView>("/v1/cairn/admin", {}, accessToken);
 }
 
+/** The embedding model that runs in the server itself. */
+export interface BuiltInModel { name: string; bytes: number; ready: boolean }
+
+/** Reads its state, downloads it (`POST`) or removes it (`DELETE`). */
+export function builtInModel(accessToken: string, method: "GET" | "POST" | "DELETE" = "GET"): Promise<BuiltInModel> {
+  return request<BuiltInModel>("/v1/cairn/built-in-model", { method }, accessToken);
+}
+
 export function listCairnConnections(accessToken: string): Promise<CairnConnection[]> {
   return request<CairnConnection[]>("/v1/cairn/connections", {}, accessToken);
 }

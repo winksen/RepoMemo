@@ -40,6 +40,12 @@ pub(super) fn routes() -> Router<AppState> {
             post(cairn_admin::resume_routine),
         )
         .route(
+            "/v1/cairn/built-in-model",
+            get(built_in_model::get_built_in_model)
+                .post(built_in_model::download_built_in_model)
+                .delete(built_in_model::remove_built_in_model),
+        )
+        .route(
             "/v1/cairn/connections",
             get(cairn_connections::list_connections).post(cairn_connections::create_connection),
         )

@@ -8,6 +8,7 @@ use repomemo_domain::{ProviderSettings, ProviderTestResult};
 use serde::{de::DeserializeOwned, Deserialize};
 use serde_json::{json, Value};
 
+mod builtin;
 mod catalog;
 mod chat;
 mod claude;
@@ -19,6 +20,7 @@ mod openai;
 mod providers;
 mod secrets;
 
+pub use builtin::{built_in, load_built_in, BuiltInModel, BUILT_IN, BUILT_IN_MODEL, VECTORS_FILE, WORDS_FILE};
 pub use catalog::{
     connection_base_url, is_cloud_connection, list_connection_models, probe_connection, test_catalog_model,
     ConnectionReport, ListedModel, ModelCheck, ModelReport,
@@ -1272,7 +1274,11 @@ enum Backend {
     OpenRouter(OpenRouterProvider),
     OpenAiCompatible(OpenAiCompatibleProvider),
     Claude(ClaudeProvider),
+    BuiltIn(Arc<BuiltInModel>),
 }
+
+/// What the built-in model answers to everything but vectors.
+const ONLY_VECTORS: &str = "The built-in model only makes the vectors of search by meaning.";
 
 /// Cloud AI is cut off on this server (V0.13.75).
 static CLOUD_OFF: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
@@ -1319,6 +1325,7 @@ pub fn provider_from_settings(settings: ProviderSettings) -> Result<ConfiguredPr
             Backend::Claude(ClaudeProvider::from_settings(settings)?)
         }
         "openai_compatible" => Backend::OpenAiCompatible(OpenAiCompatibleProvider::from_settings(settings)?),
+        BUILT_IN => Backend::BuiltIn(built_in().context("The built-in model is not on this server.")?),
         _ => bail!("Unsupported AI provider."),
     };
     Ok(ConfiguredProvider {
@@ -1558,6 +1565,7 @@ impl AiProvider for ConfiguredProvider {
             Backend::OpenRouter(provider) => self.timed(provider.chat(request)).await,
             Backend::OpenAiCompatible(provider) => self.timed(provider.chat(request)).await,
             Backend::Claude(provider) => self.timed(provider.chat(request)).await,
+            Backend::BuiltIn(_) => bail!(ONLY_VECTORS),
         }?;
         answer.content = self.restored(answer.content);
         if let Some(guard) = &self.guard {
@@ -1580,6 +1588,7 @@ impl AiProvider for ConfiguredProvider {
             Backend::OpenRouter(provider) => self.timed(provider.generate(request)).await,
             Backend::OpenAiCompatible(provider) => self.timed(provider.generate(request)).await,
             Backend::Claude(provider) => self.timed(provider.generate(request)).await,
+            Backend::BuiltIn(_) => bail!(ONLY_VECTORS),
         }
         .map(|answer| self.restored(answer))
     }
@@ -1589,6 +1598,7 @@ impl AiProvider for ConfiguredProvider {
             Backend::OpenRouter(provider) => provider.context_tokens().await,
             Backend::OpenAiCompatible(provider) => provider.context_tokens().await,
             Backend::Claude(provider) => provider.context_tokens().await,
+            Backend::BuiltIn(_) => Ok(None),
         }
     }
     async fn embed(&self, texts: Vec<String>, options: Value) -> Result<Vec<Vec<f32>>> {
@@ -1601,6 +1611,7 @@ impl AiProvider for ConfiguredProvider {
             Backend::OpenRouter(provider) => self.timed(provider.embed(texts, options)).await,
             Backend::OpenAiCompatible(provider) => self.timed(provider.embed(texts, options)).await,
             Backend::Claude(provider) => self.timed(provider.embed(texts, options)).await,
+            Backend::BuiltIn(model) => Ok(texts.iter().map(|text| model.embed(text)).collect()),
         }
     }
     async fn summarize(&self, target: String, options: Value) -> Result<String> {
@@ -1610,6 +1621,7 @@ impl AiProvider for ConfiguredProvider {
             Backend::OpenRouter(provider) => self.timed(provider.summarize(target, options)).await,
             Backend::OpenAiCompatible(provider) => self.timed(provider.summarize(target, options)).await,
             Backend::Claude(provider) => self.timed(provider.summarize(target, options)).await,
+            Backend::BuiltIn(_) => bail!(ONLY_VECTORS),
         }
         .map(|answer| self.restored(answer))
     }
@@ -1624,6 +1636,7 @@ impl AiProvider for ConfiguredProvider {
             Backend::OpenRouter(provider) => self.timed(provider.rerank(query, candidates)).await,
             Backend::OpenAiCompatible(provider) => self.timed(provider.rerank(query, candidates)).await,
             Backend::Claude(provider) => self.timed(provider.rerank(query, candidates)).await,
+            Backend::BuiltIn(_) => bail!(ONLY_VECTORS),
         }
     }
     async fn analyze_image(&self, request: ImageAnalysisRequest) -> Result<String> {
@@ -1632,6 +1645,7 @@ impl AiProvider for ConfiguredProvider {
             Backend::OpenRouter(provider) => self.timed(provider.analyze_image(request)).await,
             Backend::OpenAiCompatible(provider) => self.timed(provider.analyze_image(request)).await,
             Backend::Claude(provider) => self.timed(provider.analyze_image(request)).await,
+            Backend::BuiltIn(_) => bail!(ONLY_VECTORS),
         }
     }
     async fn test_connection(&self) -> Result<ProviderTestResult> {
@@ -1640,6 +1654,7 @@ impl AiProvider for ConfiguredProvider {
             Backend::OpenRouter(provider) => provider.test_connection().await,
             Backend::OpenAiCompatible(provider) => provider.test_connection().await,
             Backend::Claude(provider) => provider.test_connection().await,
+            Backend::BuiltIn(_) => bail!(ONLY_VECTORS),
         }
     }
 }
