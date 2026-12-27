@@ -410,6 +410,10 @@ Where a workspace has an embedding provider, its memory cards are embedded in th
 
 **Describe files** in **Settings › AI › Policy** lets CAIRN write a short description of each file in the background: three to five sentences, its key terms and the questions it answers. It is off until an administrator turns it on, and uses the background AI budget of the workspace. The file page shows it under **In short**, and it is made again only when the file changes. Search finds a file by its description too, and CAIRN uses it instead of reading the whole file for a summary. A folder with three or more described files says what is in it as well.
 
+### Topics
+
+The **Topics** view of the knowledge map lists groups of files that are linked to each other, each under the word or reference its files share most.
+
 ### Labels on files
 
 The labels you make for tasks can be put on files too: on a file's page, **Choose labels**. Filter **Evidence** and **Search** by a label. Labels are made and renamed under **Labels** at the top of the Tasks tab.

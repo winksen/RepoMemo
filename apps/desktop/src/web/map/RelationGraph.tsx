@@ -1,7 +1,7 @@
 import type { MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent } from "react";
 import { Tooltip } from "../../components/ui/tooltip";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Graph, List, Minus, Plus, Crosshair as Recenter } from "@phosphor-icons/react";
+import { Graph, List, Stack, Minus, Plus, Crosshair as Recenter } from "@phosphor-icons/react";
 import type { KnowledgeEdge, KnowledgeMap, KnowledgeNode } from "../../types";
 import { Button } from "../../components/ui/button";
 import { Combobox } from "../../components/ui/combobox";
@@ -22,12 +22,13 @@ import {
 } from "./shared";
 import { LinkPanel, SelectionPanel } from "./SelectionPanel";
 import { arrangeClusters } from "./clusters";
+import { TopicTable } from "./TopicTable";
 import { EdgeTable } from "./EdgeTable";
 import { orderLinks } from "./emphasis";
 
 export function RelationGraph({ canConfigure, first, map, onOpenArtifact, onOpenMemoryCard, onOpenSettings }: { canConfigure: boolean; first?: string[]; map: KnowledgeMap; onOpenArtifact: (artifactId: string) => void; onOpenMemoryCard: (cardId: string) => void; onOpenSettings: () => void }) {
   const [hiddenKinds, setHiddenKinds] = useState<ReadonlySet<string>>(new Set());
-  const [view, setView] = useState<"graph" | "table">("graph");
+  const [view, setView] = useState<"graph" | "topics" | "table">("graph");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [tooltip, setTooltip] = useState<HoverTip | null>(null);
   const canvas = useRef<HTMLDivElement>(null);
@@ -201,7 +202,7 @@ export function RelationGraph({ canConfigure, first, map, onOpenArtifact, onOpen
         const off = kind === "similar" && !map.similarity_available;
         return <Tooltip content={off ? "Needs AI for search" : LINK_KINDS[kind].label}><label key={kind}><input checked={!off && !hiddenKinds.has(kind)} disabled={off} onChange={() => setHiddenKinds((current) => { const next = new Set(current); if (!next.delete(kind)) next.add(kind); return next; })} type="checkbox" /> <i aria-hidden="true" className={`rm-map-line ${kind}`} /> {LINK_KINDS[kind].filter}</label></Tooltip>;
       })}
-      <SegmentedControl aria-label="Map view" onValueChange={setView} options={[{ icon: <Graph size={ICON_SIZE.md} />, name: "Graph view", value: "graph" }, { icon: <List size={ICON_SIZE.md} />, name: "Table view", value: "table" }]} value={view} />
+      <SegmentedControl aria-label="Map view" onValueChange={setView} options={[{ icon: <Graph size={ICON_SIZE.md} />, name: "Graph view", value: "graph" }, { icon: <Stack size={ICON_SIZE.md} />, name: "Topics", value: "topics" }, { icon: <List size={ICON_SIZE.md} />, name: "Table view", value: "table" }]} value={view} />
     </div>
     {!map.similarity_available ? <p className="rm-map-notice">Lines between files that only mean alike appear once AI for search is set up and passages are embedded.{canConfigure ? <> <button className="rm-map-notice-link" onClick={onOpenSettings} type="button">Open settings</button></> : null}</p> : null}
     {map.hidden_file_count ? <p className="rm-map-notice">Showing the {fileCount} largest files; {map.hidden_file_count} smaller ones are left out to keep the map readable.</p> : null}
@@ -212,6 +213,7 @@ export function RelationGraph({ canConfigure, first, map, onOpenArtifact, onOpen
       <span><i className="rm-map-dot hollow" /> Not indexed yet</span>
     </div>
     {!map.nodes.length ? <div className="shared-empty-state"><Graph size={25} /><strong>Nothing to map yet</strong><span>Add files in Evidence or Documents; they appear here once stored.</span></div>
+      : view === "topics" ? <TopicTable edges={map.edges} nodes={map.nodes} onSelect={(id) => { select(id); setView("graph"); }} />
       : view === "table" ? <EdgeTable edges={edges} first={first} nodeById={nodeById} onSelect={(id) => { select(id); setView("graph"); }} />
       : <div className="rm-map-graph">
         <div className="rm-map-canvas" ref={canvas} onMouseLeave={() => setTooltip(null)}>

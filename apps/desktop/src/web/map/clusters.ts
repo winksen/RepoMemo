@@ -48,6 +48,18 @@ function clusterLabel(members: string[], edges: KnowledgeEdge[], title: (id: str
   return top ?? title([...members].sort((a, b) => (degree.get(b) ?? 0) - (degree.get(a) ?? 0))[0]);
 }
 
+/** The groups as a list to read (V0.14.112): the largest first, each with its members, the most linked first. */
+export function topicsOf(nodes: { id: string; title: string }[], edges: KnowledgeEdge[]): { label: string; members: string[] }[] {
+  const titles = new Map(nodes.map((node) => [node.id, node.title]));
+  const drawn = edges.filter((edge) => titles.has(edge.source) && titles.has(edge.target));
+  const degree = new Map<string, number>();
+  for (const edge of drawn) for (const id of [edge.source, edge.target]) degree.set(id, (degree.get(id) ?? 0) + 1);
+  return communities([...degree.keys()], drawn).map((members) => ({
+    label: clusterLabel(members, drawn, (id) => titles.get(id)!),
+    members: [...members].sort((a, b) => degree.get(b)! - degree.get(a)!),
+  }));
+}
+
 /** Lays each group out on its own and sets the groups side by side in rows. Nodes without a link are not placed. */
 export function arrangeClusters(nodes: { id: string; radius: number; title: string }[], edges: KnowledgeEdge[], rowWidth: number): { positions: Map<string, Point>; clusters: Cluster[] } {
   const byId = new Map(nodes.map((node) => [node.id, node]));
