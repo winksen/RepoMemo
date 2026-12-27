@@ -587,6 +587,8 @@ export interface WorkspaceSearch {
   exact?: boolean;
   /** First results while someone types: by words only. */
   typing?: boolean;
+  /** `relevance` (the default), `date` or `name`. */
+  sort?: string;
   signal?: AbortSignal;
 }
 
@@ -610,6 +612,7 @@ function searchBody(input: WorkspaceSearch) {
     exact: input.exact ?? false,
     typing: input.typing ?? false,
     artifact_id: input.artifactId ?? null,
+    sort: input.sort ?? null,
   });
 }
 

@@ -349,6 +349,9 @@ pub(crate) struct SearchWorkspaceRequest {
     /// The first results while the person still types: by words only, so nothing goes to an embedding provider for each pause.
     #[serde(default)]
     pub(crate) typing: bool,
+    /// `relevance` (the default), `date` (last changed first) or `name`.
+    #[serde(default)]
+    pub(crate) sort: Option<String>,
 }
 
 /// A search over every workspace the caller can read (or those named).

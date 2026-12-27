@@ -1459,7 +1459,7 @@ class RepoMemo:
 
     def search_counts(self, workspace_id, body, *, headers=None):
         """How many results each value of a filter would give. POST /v1/workspaces/{workspace_id}/search/counts
-        body: query, artifact_types?, languages?, source_ids?, limit?, lifecycle_statuses?, folder_id?, modified_after?, modified_before?, author?, document_after?, document_before?, label_id?, name?, has?, artifact_id?, exact?, typing?
+        body: query, artifact_types?, languages?, source_ids?, limit?, lifecycle_statuses?, folder_id?, modified_after?, modified_before?, author?, document_after?, document_before?, label_id?, name?, has?, artifact_id?, exact?, typing?, sort?
         """
         return self._call("POST", f"/v1/workspaces/{_part(workspace_id)}/search/counts", {}, body, headers)[0]
 
@@ -1471,7 +1471,7 @@ class RepoMemo:
 
     def search_obstacles(self, workspace_id, body, *, headers=None):
         """What kept a search from finding anything: the filters and words that, dropped alone, give results. POST /v1/workspaces/{workspace_id}/search/obstacles
-        body: query, artifact_types?, languages?, source_ids?, limit?, lifecycle_statuses?, folder_id?, modified_after?, modified_before?, author?, document_after?, document_before?, label_id?, name?, has?, artifact_id?, exact?, typing?
+        body: query, artifact_types?, languages?, source_ids?, limit?, lifecycle_statuses?, folder_id?, modified_after?, modified_before?, author?, document_after?, document_before?, label_id?, name?, has?, artifact_id?, exact?, typing?, sort?
         """
         return self._call("POST", f"/v1/workspaces/{_part(workspace_id)}/search/obstacles", {}, body, headers)[0]
 
@@ -1481,7 +1481,7 @@ class RepoMemo:
 
     def search_workspace(self, workspace_id, body, *, headers=None):
         """Search workspace. POST /v1/workspaces/{workspace_id}/search
-        body: query, artifact_types?, languages?, source_ids?, limit?, lifecycle_statuses?, folder_id?, modified_after?, modified_before?, author?, document_after?, document_before?, label_id?, name?, has?, artifact_id?, exact?, typing?
+        body: query, artifact_types?, languages?, source_ids?, limit?, lifecycle_statuses?, folder_id?, modified_after?, modified_before?, author?, document_after?, document_before?, label_id?, name?, has?, artifact_id?, exact?, typing?, sort?
         """
         return self._call("POST", f"/v1/workspaces/{_part(workspace_id)}/search", {}, body, headers)[0]
 

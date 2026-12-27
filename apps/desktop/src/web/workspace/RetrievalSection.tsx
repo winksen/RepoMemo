@@ -95,6 +95,7 @@ export function RetrievalSection({ page }: { page: WorkspacePage }) {
   /** The files that name the symbol someone asked about (V0.14.69). */
   const [symbolUsages, setSymbolUsages] = useS<{ id: string; files: SymbolUsage[] } | null>("symbolUsages", null);
   const [retrievalLimit, setRetrievalLimit] = useS("retrievalLimit", ["10", "20", "50"].includes(urlFilters.get("limit") ?? "") ? urlFilters.get("limit")! : "20");
+  const [sort, setSort] = useS("retrievalSort", ["date", "name"].includes(urlFilters.get("sort") ?? "") ? urlFilters.get("sort")! : "relevance");
   const [savedSearchName, setSavedSearchName] = useS("savedSearchName", "");
   const [askQuestion, setAskQuestion] = useS("askQuestion", "");
   const [capabilities] = useCapabilities(accessToken, workspaceId);
@@ -154,7 +155,7 @@ export function RetrievalSection({ page }: { page: WorkspacePage }) {
   useEffect(() => { setResultsPage(0); setPreviewed(null); }, [results]);
   useEffect(() => {
     const url = new URL(window.location.href);
-    for (const key of ["q", "type", "language", "source", "state", "folder", "after", "before", "author", "written_after", "written_before", "label", "name", "has", "limit"]) url.searchParams.delete(key);
+    for (const key of ["q", "type", "language", "source", "state", "folder", "after", "before", "author", "written_after", "written_before", "label", "name", "has", "limit", "sort"]) url.searchParams.delete(key);
     if (query.trim()) url.searchParams.set("q", query.trim());
     if (retrievalArtifactType !== "all") url.searchParams.set("type", retrievalArtifactType);
     if (retrievalLanguage !== "all") url.searchParams.set("language", retrievalLanguage);
@@ -170,8 +171,9 @@ export function RetrievalSection({ page }: { page: WorkspacePage }) {
     if (retrievalName.trim()) url.searchParams.set("name", retrievalName.trim());
     if (retrievalHas !== "all") url.searchParams.set("has", retrievalHas);
     if (retrievalLimit !== "20") url.searchParams.set("limit", retrievalLimit);
+    if (sort !== "relevance") url.searchParams.set("sort", sort);
     window.history.replaceState(window.history.state, "", url);
-  }, [query, retrievalArtifactType, retrievalLanguage, retrievalSourceId, retrievalState, retrievalFolderId, retrievalAfter, retrievalBefore, retrievalAuthor, writtenAfter, writtenBefore, retrievalLabel, retrievalName, retrievalHas, retrievalLimit]);
+  }, [query, retrievalArtifactType, retrievalLanguage, retrievalSourceId, retrievalState, retrievalFolderId, retrievalAfter, retrievalBefore, retrievalAuthor, writtenAfter, writtenBefore, retrievalLabel, retrievalName, retrievalHas, retrievalLimit, sort]);
   useEffect(() => { if (initialUrlSearch.current) { initialUrlSearch.current = false; void performSearch(); } }, []);
 
   /** How the search was read, with the reasons of each result; hidden when it is shown already. */
@@ -246,6 +248,19 @@ export function RetrievalSection({ page }: { page: WorkspacePage }) {
     return { label: `${label} (${count})`, value, disabled: !count && chosen !== value };
   }
 
+  /** The same search in another order. */
+  async function changeSort(next: string) {
+    setSort(next);
+    if (!lastSearch.current || !results.length) return;
+    const asked = { ...lastSearch.current, sort: next, signal: undefined };
+    lastSearch.current = asked;
+    try {
+      setResults((await searchSharedWorkspace(accessToken, workspaceId, asked)).results);
+    } catch (error) {
+      showToast("error", apiMessage(error, "The results could not be sorted."));
+    }
+  }
+
   async function performSearch(typed = query, exact = false, without?: string, typing = false) {
     lastTyped.current = typed;
     const { text, filters } = takeFilters(typed, typedFilters);
@@ -301,6 +316,7 @@ export function RetrievalSection({ page }: { page: WorkspacePage }) {
         labelId: chosen.label === "all" ? null : chosen.label,
         name: chosen.name || null,
         has: chosen.has === "all" ? null : chosen.has,
+        sort,
       };
       lastSearch.current = asked;
       // The counts are a help: the results do not wait for them.
@@ -462,7 +478,7 @@ export function RetrievalSection({ page }: { page: WorkspacePage }) {
             <div>{searchError ? <EmptyState action={<Button onClick={() => void performSearch()} type="button" variant="secondary">Try search again</Button>} description={searchError} title="Evidence search failed" /> : null}{searchTimedOut ? <EmptyState action={<Button onClick={() => void performSearch()} type="button" variant="secondary">Search again</Button>} description="Results are incomplete. Narrow the query or filters and try again." title="Search timed out after five seconds" /> : semanticAvailable === false ? <p className="shared-muted-copy" role="status">Semantic search is unavailable for this query. Results use keyword matches only.</p> : null}<p className="shared-search-result-count" role="status">{isSearching ? `Searching… ${results.length} previous ${results.length === 1 ? "result" : "results"} shown` : searchedFor ? `${results.length} matching evidence ${results.length === 1 ? "result" : "results"} for “${searchedFor}”${isFirst ? ". Press Enter to search everything" : ""}` : "Search results appear here."}</p>{readAs && !isSearching ? <p className="shared-muted-copy" role="status">{searchedFor.split(/\s+/).length > 12 ? "A long search uses its rarest words: " : "No passage has these words as they are typed. Results for "}<strong>{readAs}</strong> <Button onClick={() => void performSearch(searchedFor, true)} type="button" variant="secondary">Search as typed</Button></p> : null}{pins.length && searchedFor ? <section aria-label="Pinned" className="shared-memory-list"><h3>Pinned</h3>{pins.map((chosen) => <article key={chosen.id}><Button className="shared-record-link" onClick={() => openPin(chosen)} variant="secondary"><strong>{chosen.title}<Badge>Pinned</Badge></strong></Button></article>)}</section> : null}{memoryHits.length ? <section aria-label="Team memory" className="shared-memory-list"><h3>Team memory</h3>{memoryHits.map((card) => <article key={card.id}><Button className="shared-record-link" onClick={() => onOpenMemoryCard(card.id)} variant="secondary"><strong>{card.title}{card.needs_review ? <Badge tone="warning">Needs review</Badge> : null}</strong><span>{card.body_excerpt}</span></Button>{page.canManageMembers ? <Button onClick={() => void pin({ memory_card_id: card.id })} type="button" variant="secondary">Pin for this search</Button> : null}</article>)}</section> : null}{results.length && searchedFor && !isSearching ? <Button aria-expanded={reading !== null} onClick={() => void explain()} type="button" variant="secondary">Why these results</Button> : null}{reading ? <ul aria-label="How the search was read" className="shared-muted-copy">{reading.words.length ? <li>Words: {reading.words.join(", ")}</li> : null}{reading.phrases.length ? <li>Exactly: {reading.phrases.map((phrase) => `“${phrase}”`).join(", ")}</li> : null}{reading.left_out.length ? <li>Without: {reading.left_out.join(", ")}</li> : null}{reading.with_other_names ? <li>With the names of the glossary: {reading.with_other_names}</li> : null}{retrievalFilters.length ? <li>Filters: {retrievalFilters.map((filter) => filter.label).join(", ")}</li> : null}<li>Word endings known in: {reading.languages.join(", ")}</li></ul> : null}{searchedFor && !isSearching ? <div className="rm-search-feedback"><SearchFeedbackButton accessToken={accessToken} key={searchedFor} query={searchedFor} workspaceId={workspaceId} /></div> : null}{results.length ? <div className="shared-search-results">{paginate(results, resultsPage).map((result) => <article key={result.chunk_id} onKeyDown={(event) => onResultKey(event, result)}><SearchHitCard explained={reading !== null} result={result} query={query} onOpen={() => onOpenArtifact(result.artifact_id)} typeLabels={typeLabels} /><Button aria-pressed={previewed?.chunk_id === result.chunk_id} onClick={() => setPreviewed(previewed?.chunk_id === result.chunk_id ? null : result)} type="button" variant="secondary">Preview</Button>{passages[result.artifact_id]?.filter((other) => other.chunk_id !== result.chunk_id).map((other) => <SearchHitCard key={other.chunk_id} result={other} query={query} onOpen={() => onOpenArtifact(other.artifact_id)} typeLabels={typeLabels} />)}{result.copies?.length ? <details><summary>{result.copies.length === 1 ? "1 other file says" : `${result.copies.length} other files say`} the same</summary>{result.copies.map((copy) => <Button className="shared-record-link" key={copy.artifact_id} onClick={() => onOpenArtifact(copy.artifact_id)} type="button" variant="secondary">{copy.path}</Button>)}</details> : null}{result.more_in_file && !passages[result.artifact_id] ? <Button onClick={() => void showPassages(result.artifact_id)} type="button" variant="secondary">{result.more_in_file === 1 ? "1 more passage" : `${result.more_in_file} more passages`} in this file</Button> : null}{page.canManageMembers && !pins.some((chosen) => chosen.artifact_id === result.artifact_id) ? <Button onClick={() => void pin({ artifact_id: result.artifact_id })} type="button" variant="secondary">Pin for this search</Button> : null}</article>)}<Pagination onPageChange={setResultsPage} page={resultsPage} total={results.length} /></div> : searchTimedOut ? null : <>{didYouMean ? <p className="shared-muted-copy" role="status">Did you mean <Button onClick={() => { setQuery(didYouMean); void performSearch(didYouMean); }} type="button" variant="secondary">{didYouMean}</Button></p> : null}{searchedFor && obstacles && obstacles.filters.length + obstacles.words.length ? <div aria-label="What to drop" className="shared-retrieval-chips" role="group">{obstacles.filters.map((name) => <Button key={name} onClick={() => void performSearch(searchedFor, false, name)} type="button" variant="secondary">{name === "is" ? "Search every state" : `Without ${retrievalFilters.find((one) => one.key === (FILTER_KEYS[name] ?? name))?.label ?? name}`}</Button>)}{obstacles.words.map((word) => { const rest = searchedFor.split(/\s+/).filter((one) => one !== word).join(" "); return <Button key={`word-${word}`} onClick={() => { setQuery(rest); void performSearch(rest); }} type="button" variant="secondary">Without “{word}”</Button>; })}</div> : null}<EmptyState action={searchedFor ? <Button onClick={clearRetrievalFilters} type="button" variant="secondary">Clear filters</Button> : null} description={searchedFor ? "Try another term or remove filters to include more evidence." : "Index one or more artifacts, then search the evidence base from here."} title={searchedFor ? "No evidence matched" : "Search the evidence base"} /></>}
               <section className="shared-ask-evidence"><div><Brain size={ICON_SIZE.lg} /><h3>Ask your evidence</h3></div><p>CAIRN answers from the indexed evidence in a new chat, with its sources. Follow up there, export the answer or save it as a memory.</p><form onSubmit={askEvidence}><Field hint={submitHint("asks")} label="Question about the evidence" required><Textarea onChange={(event) => setAskQuestion(event.target.value)} placeholder="What do we know about the current implementation?" value={askQuestion} /></Field><Button disabled={!canAsk} type="submit" variant="secondary"><Brain size={ICON_SIZE.md} /> Ask CAIRN</Button></form></section>
             </div>
-            {results.length ? <div className="shared-retrieval-limit"><Field label="Results">{(control) => <Dropdown id={control.id} onValueChange={setRetrievalLimit} options={[{ label: "10 results", value: "10" }, { label: "20 results", value: "20" }, { label: "50 results", value: "50" }]} value={retrievalLimit} />}</Field></div> : null}
+            {results.length ? <div className="shared-retrieval-limit"><Field label="Sort by">{(control) => <Dropdown id={control.id} onValueChange={(value) => void changeSort(value)} options={[{ label: "Relevance", value: "relevance" }, { label: "Last changed", value: "date" }, { label: "Name", value: "name" }]} value={sort} />}</Field><Field label="Results">{(control) => <Dropdown id={control.id} onValueChange={setRetrievalLimit} options={[{ label: "10 results", value: "10" }, { label: "20 results", value: "20" }, { label: "50 results", value: "50" }]} value={retrievalLimit} />}</Field></div> : null}
             {/* Search requests: each person's own, and everyone's for the administrators who answer them (V0.11.350, from Settings › General). */}
             <SearchFeedbackPanel accessToken={accessToken} canAnswer={page.canManageMembers} key={`feedback-${workspaceId}`} workspaceId={workspaceId} />
             {page.canManageMembers ? <SearchPinsPanel accessToken={accessToken} key={`pins-${workspaceId}`} workspaceId={workspaceId} /> : null}

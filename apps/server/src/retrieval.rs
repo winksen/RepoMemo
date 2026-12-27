@@ -267,6 +267,9 @@ fn check_search(request: &SearchWorkspaceRequest) -> Result<(), ApiError> {
     if !matches!(request.has.as_deref(), None | Some("" | "comments" | "tasks" | "cards")) {
         return Err(ApiError::bad_request("A file may have comments, tasks or cards."));
     }
+    if !matches!(request.sort.as_deref(), None | Some("" | "relevance" | "date" | "name")) {
+        return Err(ApiError::bad_request("Results are sorted by relevance, date or name."));
+    }
     Ok(())
 }
 
@@ -388,6 +391,7 @@ pub(crate) async fn search_workspace(
     consume_heavy_quota(&state, &subject)?;
     check_search(&request)?;
     let (exact, typing) = (request.exact, request.typing);
+    let sort = request.sort.clone();
     let started = std::time::Instant::now();
     let searched = tokio::time::timeout(SEARCH_BUDGET, async {
         let asked = as_asked(workspace_id.clone(), request);
@@ -404,6 +408,21 @@ pub(crate) async fn search_workspace(
         Err(_) => (Vec::new(), false, None, true),
     };
     record_timing("search", &workspace_id, started, result.len());
+    // The same results in another order: what is found does not change with it.
+    let mut result = result;
+    match sort.as_deref() {
+        Some("name") => result.sort_by_cached_key(|hit| hit.title.to_lowercase()),
+        Some("date") => {
+            let files: Vec<String> = result.iter().map(|hit| hit.artifact_id.clone()).collect();
+            let changed = state
+                .storage
+                .artifact_changed_dates(&files)
+                .await
+                .map_err(map_storage_error)?;
+            result.sort_by(|left, right| changed.get(&right.artifact_id).cmp(&changed.get(&left.artifact_id)));
+        }
+        _ => {}
+    }
     let mut headers = HeaderMap::new();
     headers.insert(
         HeaderName::from_static("x-repomemo-semantic-search"),
