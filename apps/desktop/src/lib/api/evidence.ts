@@ -721,6 +721,11 @@ export function setSharedDigests(accessToken: string, workspaceId: string, enabl
   return request<import("../../types").DigestSettings>(`/v1/workspaces/${workspaceId}/digests`, { method: "PUT", body: JSON.stringify({ enabled }) }, accessToken);
 }
 
+/** The files and memory cards on the subject of a file, with what they share. */
+export function getSharedRelated(accessToken: string, artifactId: string): Promise<import("../../types").RelatedItem[]> {
+  return request<import("../../types").RelatedItem[]>(`/v1/artifacts/${artifactId}/related`, {}, accessToken);
+}
+
 /** The names that several files are about, with those files. */
 export function getSharedNames(accessToken: string, workspaceId: string): Promise<import("../../types").NameInFiles[]> {
   return request<import("../../types").NameInFiles[]>(`/v1/workspaces/${workspaceId}/names`, {}, accessToken);

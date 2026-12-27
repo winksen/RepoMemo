@@ -972,6 +972,10 @@ class RepoMemo:
             return self._each("GET", f"/v1/workspaces/{_part(workspace_id)}/recurring-tasks", {"limit": limit, "cursor": cursor}, None, headers)
         return self._call("GET", f"/v1/workspaces/{_part(workspace_id)}/recurring-tasks", {"limit": limit, "cursor": cursor}, None, headers)[0]
 
+    def list_related_items(self, artifact_id, *, headers=None):
+        """List related items. GET /v1/artifacts/{artifact_id}/related"""
+        return self._call("GET", f"/v1/artifacts/{_part(artifact_id)}/related", {}, None, headers)[0]
+
     def list_repositories(self, workspace_id, *, headers=None):
         """List repositories. GET /v1/workspaces/{workspace_id}/repositories"""
         return self._call("GET", f"/v1/workspaces/{_part(workspace_id)}/repositories", {}, None, headers)[0]

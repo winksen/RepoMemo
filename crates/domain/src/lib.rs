@@ -2371,6 +2371,16 @@ pub struct FileDigest {
     pub made_at: String,
 }
 
+/// A file or a memory card on the same subject as a file (V0.14.116), and what they share.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct RelatedItem {
+    /// `file` or `card`.
+    pub kind: String,
+    pub id: String,
+    pub title: String,
+    pub reason: String,
+}
+
 /// A person, a product, a place or a term that several files are about (V0.14.113), by their digests.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct NameInFiles {

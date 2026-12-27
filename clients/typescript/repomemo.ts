@@ -231,6 +231,7 @@ export type RecurringSchedule = { kind: string; interval: number; weekday: numbe
 export type RecurringSchedule_sent = { kind: string; interval: number; weekday?: number | null; day_of_month?: number | null; start_date: string };
 export type RecurringTask = { id: string; workspace_id: string; title: string; description: string; priority: string; assignee: SharedUser | null; project_id: string | null; due_after_days: number | null; schedule: RecurringSchedule; missed_policy: string; status: string; processed_through: string; next_occurrences: Array<string>; occurrences_made: number; created_by: SharedUser | null; created_at: string; updated_at: string; stopped_at: string | null };
 export type RefreshRequest = { refresh_token?: string };
+export type RelatedItem = { kind: string; id: string; title: string; reason: string };
 export type RemoteItemInfo = { provider: string; source_id: string; source_name: string; state: string; url: string | null; synced_at: string; owner: string };
 export type RenderStatusResponse = { state: string; message: string | null };
 export type RepoAccessCheck = { root_path: string; remote: boolean; name: string; commit: RepoCommit; tracked_files: number; indexable_files: number; already_connected: boolean };
@@ -787,6 +788,8 @@ export interface Operations {
   list_projects_citing: { input: { workspace_id: string; kind: string; target_id: string; headers?: Record<string, string> }; answer: Array<Project> };
   /** List recurring tasks. `GET /v1/workspaces/{workspace_id}/recurring-tasks` */
   list_recurring_tasks: { input: { workspace_id: string; limit?: number | null; cursor?: string | null; headers?: Record<string, string> }; answer: Array<RecurringTask> };
+  /** List related items. `GET /v1/artifacts/{artifact_id}/related` */
+  list_related_items: { input: { artifact_id: string; headers?: Record<string, string> }; answer: Array<RelatedItem> };
   /** List repositories. `GET /v1/workspaces/{workspace_id}/repositories` */
   list_repositories: { input: { workspace_id: string; headers?: Record<string, string> }; answer: RepositoriesResponse };
   /** List repository files. `GET /v1/repositories/{source_id}/files` */
@@ -1361,6 +1364,7 @@ const ROUTES: { [Name in keyof Operations]: [method: string, path: string, query
   list_projects: ["GET", "/v1/workspaces/{workspace_id}/projects", ["status","limit","cursor"]],
   list_projects_citing: ["GET", "/v1/workspaces/{workspace_id}/projects/citing", ["kind","target_id"]],
   list_recurring_tasks: ["GET", "/v1/workspaces/{workspace_id}/recurring-tasks", ["limit","cursor"]],
+  list_related_items: ["GET", "/v1/artifacts/{artifact_id}/related", []],
   list_repositories: ["GET", "/v1/workspaces/{workspace_id}/repositories", []],
   list_repository_files: ["GET", "/v1/repositories/{source_id}/files", ["limit","cursor"]],
   list_repository_webhook_deliveries: ["GET", "/v1/repositories/{source_id}/webhook/deliveries", []],

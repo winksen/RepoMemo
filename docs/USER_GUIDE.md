@@ -426,6 +426,10 @@ When two current files say the same thing with different figures, such as two da
 
 When two files look like versions of one document (`v1` and `v2`, `draft` and `final`), Workspace Health suggests marking the older one as replaced.
 
+### Related items
+
+A file page lists the nearest files and memory cards under **Related**, each with the reason it is there.
+
 ### Labels on files
 
 The labels you make for tasks can be put on files too: on a file's page, **Choose labels**. Filter **Evidence** and **Search** by a label. Labels are made and renamed under **Labels** at the top of the Tasks tab.

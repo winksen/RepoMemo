@@ -35,6 +35,7 @@ mod health;
 mod knowledge_map;
 mod meaning;
 mod mentions;
+mod related;
 mod relations;
 mod text_relations;
 pub use relations::EdgeReader;

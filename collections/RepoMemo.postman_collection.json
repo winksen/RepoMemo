@@ -9449,6 +9449,26 @@
               }
             },
             {
+              "name": "GET /artifacts/{artifact_id}/related",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/artifacts/{{artifactId}}/related",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "artifacts",
+                    "{{artifactId}}",
+                    "related"
+                  ]
+                },
+                "description": "Authentication: auth.\n\nGuards: require_workspace_read.\n\nResponse: Vec<RelatedItem>."
+              }
+            },
+            {
               "name": "GET /workspaces/{workspace_id}/health",
               "request": {
                 "method": "GET",

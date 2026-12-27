@@ -2098,6 +2098,15 @@ export interface FileDigest {
   made_at: string;
 }
 
+/** A file or a memory card on the same subject as a file (V0.14.116), and what they share. */
+export interface RelatedItem {
+  /** `file` or `card`. */
+  kind: string;
+  id: string;
+  title: string;
+  reason: string;
+}
+
 /** A person, a product, a place or a term that several files are about (V0.14.113), by their digests. */
 export interface NameInFiles {
   name: string;

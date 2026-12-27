@@ -332,6 +332,7 @@
 | GET | `/v1/artifacts/{artifact_id}/digest` | auth | require_workspace_read | — | FileDigest, or null |
 | GET | `/v1/workspaces/{workspace_id}/folders/{folder_id}/digest` | auth | require_workspace_read | — | FileDigest, or null |
 | GET | `/v1/workspaces/{workspace_id}/names` | auth | require_workspace_read | — | Vec<NameInFiles> |
+| GET | `/v1/artifacts/{artifact_id}/related` | auth | require_workspace_read | — | Vec<RelatedItem> |
 | GET | `/v1/workspaces/{workspace_id}/search-pins` | auth | require_workspace_admin, require_workspace_read | query: q | Vec<SearchPin> |
 | POST | `/v1/workspaces/{workspace_id}/search-pins` | auth | require_workspace_admin | NewSearchPin | — |
 | DELETE | `/v1/workspaces/{workspace_id}/search-pins/{pin_id}` | auth | require_workspace_admin | — | — |
