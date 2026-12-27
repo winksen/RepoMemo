@@ -39,7 +39,7 @@ export function openSection(key: string): void {
  * A list of sections at the left and the open one at the right, its key in the address (`?section=`) so a link opens it.
  * Sections with a `group` sit under its heading, one subject per section (V0.11.349).
  */
-export function SectionedSettings({ label, sections, selected }: { label: string; sections: SettingsSection[]; /** The open key when the address does not say, which is the first. */ selected?: string }) {
+export function SectionedSettings({ label, sections, selected, open: given, onOpen }: { label: string; sections: SettingsSection[]; /** The open key when the address does not say, which is the first. */ selected?: string; /** The open key, for a page whose sections have addresses of their own. */ open?: string; /** Replaces writing the key into the address. */ onOpen?: (key: string) => void }) {
   const keys = sections.map((section) => section.key);
   // The address is what opens a section, so a move of the address (a link, Back) moves the page.
   const [search, setSearch] = useState(() => window.location.search);
@@ -48,8 +48,8 @@ export function SectionedSettings({ label, sections, selected }: { label: string
     window.addEventListener("popstate", follow);
     return () => window.removeEventListener("popstate", follow);
   }, []);
-  const open = resolve(keys, new URLSearchParams(search).get("section")) ?? resolve(keys, selected ?? null) ?? keys[0];
-  const choose = (key: string) => openSection(key);
+  const open = given ?? resolve(keys, new URLSearchParams(search).get("section")) ?? resolve(keys, selected ?? null) ?? keys[0];
+  const choose = onOpen ?? openSection;
   const current = sections.find((section) => section.key === open) ?? sections[0];
   return <div className="rm-sectioned-settings">
     <nav aria-label={label}>

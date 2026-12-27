@@ -25,7 +25,7 @@ import { ICON_SIZE } from "../../components/ui/icon";
 import { apiMessage, formatTime } from "../format";
 import { cairnAdminPath, navigate } from "../router";
 import { Facts, useSystemData } from "./shared";
-import { SectionedSettings, type SettingsSection as SectionOfSettings } from "../../components/blocks";
+import { openSection, SectionedSettings, type SettingsSection as SectionOfSettings } from "../../components/blocks";
 import { SettingControl, settingProblem } from "./SettingControl";
 import { SettingsFile } from "./SettingsFile";
 import { systemKeys } from "../../lib/queryClient";
@@ -70,7 +70,14 @@ const GROUP_ICONS: Record<string, typeof Adjustments> = { Accounts: AccountsIcon
 /** A group's name as it reads in the address: `Mail and sign-in` becomes `mail-and-sign-in`. */
 const groupKey = (group: string) => group.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
-export function SettingsSection({ accessToken, session }: { accessToken: string; session: SharedSession }) {
+export function SettingsSection({ accessToken, session, pages = [], openPage, onOpenPage }: {
+  accessToken: string;
+  session: SharedSession;
+  /** The server's other pages, listed above the settings; each has an address of its own. */
+  pages?: SectionOfSettings[];
+  openPage?: string;
+  onOpenPage?: (key: string) => void;
+}) {
   const [settings, , , setSettings] = useSystemData<SystemSettings>(systemKeys.settings(), () => getSystemSettings(accessToken), { failure: "Settings could not be loaded." });
   const [draft, setDraft] = useState<Record<string, boolean | number | string>>({});
   const [isBusy, setIsBusy] = useState(false);
@@ -160,14 +167,19 @@ export function SettingsSection({ accessToken, session }: { accessToken: string;
         <Disclosure id="system.environment" title={`Show the ${settings.environment.length} values`}><Facts items={settings.environment.map((fact) => [fact.label, fact.value])} /></Disclosure>
       </section> },
     ];
+    const choose = (key: string) => {
+      if (pages.some((page) => page.key === key)) onOpenPage?.(key);
+      else if (openPage) navigate(`/system/settings?section=${key}`);
+      else openSection(key);
+    };
     // Find a setting (V0.11.354): the settings whose name or description holds every word, and the panels named by them.
     const words = find.trim().toLowerCase().split(/\s+/).filter(Boolean);
     const holds = (...texts: string[]) => words.every((word) => texts.some((text) => text.toLowerCase().includes(word)));
     const found = words.length ? groups.map(([group, entries]) => [group, entries.filter((setting) => holds(setting.label, setting.description))] as const).filter(([, entries]) => entries.length) : [];
     const panels = words.length ? sections.filter((section) => !groups.some(([group]) => groupKey(group) === section.key) && holds(String(section.label), section.key)) : [];
     return <>
-      <SearchField aria-label="Find a setting" className="rm-system-find" onValueChange={setFind} placeholder="Find a setting" value={find} />
-      {!words.length ? <SectionedSettings label="Server settings sections" sections={sections} />
+      {openPage ? null : <SearchField aria-label="Find a setting" className="rm-system-find" onValueChange={setFind} placeholder="Find a setting" value={find} />}
+      {!words.length || openPage ? <SectionedSettings label="Server settings sections" onOpen={choose} open={openPage} sections={[...pages, ...sections.map((section) => ({ ...section, group: "Settings" }))]} selected={sections[0]?.key} />
         : found.length || panels.length ? <div className="rm-system-found">
           {found.map(([group, entries]) => <section className="shared-settings-group" key={group}><PanelHeading icon={Adjustments} title={group} /><div className="rm-system-settings">{entries.map(settingRow)}</div></section>)}
           {panels.map((panel) => <div key={panel.key}>{panel.content}</div>)}

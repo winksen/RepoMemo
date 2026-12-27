@@ -48,7 +48,7 @@ export default function CairnAdminArea({
       sidebar={null}
       workspaceNavigation={<CairnAdminNavigation active={shown} onNavigate={(next) => navigate(cairnAdminPath(next))} sections={sections} />}
     >
-      {view ? <CairnAdminPanel accessToken={accessToken} isLoading={isLoading} key={shown} onNavigate={(next) => navigate(cairnAdminPath(next))} onReload={() => void reload()} section={shown} view={view} /> : error ? <section className="shared-page-content rm-system-page"><EmptyState description="Only CAIRN, system and app administrators, and owners and admins of an organization, can open the CAIRN administration." title="You cannot open the CAIRN administration" /></section> : <CairnAdminLoading />}
+      {view ? <CairnAdminPanel accessToken={accessToken} isLoading={isLoading} key={shown} onNavigate={(next) => navigate(cairnAdminPath(next))} onReload={() => void reload()} section={shown} sections={sections} view={view} /> : error ? <section className="shared-page-content rm-system-page"><EmptyState description="Only CAIRN, system and app administrators, and owners and admins of an organization, can open the CAIRN administration." title="You cannot open the CAIRN administration" /></section> : <CairnAdminLoading />}
     </SharedLayout>
   );
 }

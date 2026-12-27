@@ -29,14 +29,14 @@ const SECTION_LABELS: Record<SystemSection, { label: string; icon: ReactNode }> 
   console: { label: "Console", icon: <Terminal size={ICON_SIZE.md} /> },
 };
 
-/** Tabs of the System area, shown in the layout's navigation slot. */
+/** Tabs of the System area: Overview, and Settings for every other section, listed beside them (V0.14.197). */
 export function SystemNavigation({ active, onNavigate }: { active: SystemSection; onNavigate: (section: SystemSection) => void }) {
   const { ref: tabsRef, indicator } = useTabIndicator();
   return <nav aria-label="System sections" className="shared-workspace-topbar">
     <div className="shared-workspace-tabs" ref={tabsRef}>
-      {SYSTEM_SECTIONS.map((section) => {
-        const isActive = section === active;
-        return <Button aria-current={isActive ? "page" : undefined} className={isActive ? "active" : ""} key={section} onClick={() => onNavigate(section)} type="button" variant="secondary">{SECTION_LABELS[section].icon}<span className="shared-workspace-tab-label">{SECTION_LABELS[section].label}</span></Button>;
+      {(["overview", "settings"] as const).map((tab) => {
+        const isActive = tab === (active === "overview" ? "overview" : "settings");
+        return <Button aria-current={isActive ? "page" : undefined} className={isActive ? "active" : ""} key={tab} onClick={() => onNavigate(tab)} type="button" variant="secondary">{SECTION_LABELS[tab].icon}<span className="shared-workspace-tab-label">{SECTION_LABELS[tab].label}</span></Button>;
       })}
       {indicator}
     </div>
@@ -64,15 +64,17 @@ export function SystemAdminPanel({ accessToken, onNavigateSection, onOpenWorkspa
   /** Every workspace (system administrators see all), for the log filter. */
   workspaces: SharedWorkspace[];
 }) {
+  // The other pages of the server, in the list beside the settings; only the open one is drawn.
+  const pages: Array<[Exclude<SystemSection, "overview" | "settings">, ReactNode]> = [
+    ["usage", <UsageSection accessToken={accessToken} onOpenWorkspace={onOpenWorkspace} />],
+    ["users", <UsersSection accessToken={accessToken} session={session} />],
+    ["logs", <LogsSection accessToken={accessToken} canDownload={session.is_system_admin === true} onOpenSettings={() => onNavigateSection("settings")} workspaces={workspaces} />],
+    ["jobs", <JobsSection accessToken={accessToken} canChange={session.is_system_admin === true} />],
+    ["audit", <AuditSection accessToken={accessToken} canExport={session.is_system_admin === true} />],
+    ["console", <SystemConsole accessToken={accessToken} />],
+  ];
   return <section className="shared-page-content rm-system-page">
     <PageHeader description={SECTION_INTRO[section]} title={`System · ${SECTION_LABELS[section].label}`} />
-    {section === "overview" ? <OverviewSection accessToken={accessToken} /> : null}
-    {section === "usage" ? <UsageSection accessToken={accessToken} onOpenWorkspace={onOpenWorkspace} /> : null}
-    {section === "users" ? <UsersSection accessToken={accessToken} session={session} /> : null}
-    {section === "settings" ? <SettingsSection accessToken={accessToken} session={session} /> : null}
-    {section === "logs" ? <LogsSection accessToken={accessToken} canDownload={session.is_system_admin === true} onOpenSettings={() => onNavigateSection("settings")} workspaces={workspaces} /> : null}
-    {section === "jobs" ? <JobsSection accessToken={accessToken} canChange={session.is_system_admin === true} /> : null}
-    {section === "audit" ? <AuditSection accessToken={accessToken} canExport={session.is_system_admin === true} /> : null}
-    {section === "console" ? <SystemConsole accessToken={accessToken} /> : null}
+    {section === "overview" ? <OverviewSection accessToken={accessToken} /> : <SettingsSection accessToken={accessToken} onOpenPage={(key) => onNavigateSection(key as SystemSection)} openPage={section === "settings" ? undefined : section} pages={pages.map(([key, content]) => ({ key, group: "Server", icon: SECTION_LABELS[key].icon, label: SECTION_LABELS[key].label, content: key === section ? content : null }))} session={session} />}
   </section>;
 }

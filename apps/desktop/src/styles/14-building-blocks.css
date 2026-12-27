@@ -614,3 +614,6 @@ body:has(.shared-cairn-float-launcher) .rm-toast-viewport { bottom: 96px; }
 .shared-settings-panel .shared-new-workspace-look > div { flex: 1 1 220px; min-width: 0; }
 .shared-settings-panel .shared-new-workspace-look > div:first-child { flex: 0 1 472px; }
 .shared-settings-panel .shared-new-workspace-look .shared-icon-picker { grid-template-columns: repeat(auto-fill, 40px); }
+
+/* The System lists (users, logs, the audit trail) keep the whole width inside the settings layout (V0.14.197). */
+.rm-system-page .rm-sectioned-settings-body { max-width: none; }
