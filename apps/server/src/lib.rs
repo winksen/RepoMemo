@@ -115,6 +115,7 @@ mod serve;
 mod setup;
 mod streams;
 mod system;
+mod table_view;
 mod task_bulk;
 mod task_csv;
 mod task_dependencies;

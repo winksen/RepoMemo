@@ -343,6 +343,7 @@ export type SystemJob = { workspace_name: string | null; retryable: boolean; adv
 export type SystemUser = { id: string; email: string; display_name: string; created_at: string; last_connected_at: string | null; is_system_admin: boolean; is_app_admin: boolean; is_cairn_admin: boolean; deactivated_at: string | null; anonymized_at: string | null; organization_count: number; workspace_count: number; active_sessions: number; two_step: boolean; workspaces: Array<SystemUserWorkspace>; organizations: Array<SystemUserOrganization> };
 export type SystemUserOrganization = { organization_id: string; name: string; role: string };
 export type SystemUserWorkspace = { workspace_id: string; name: string; role: string; organization_id: string | null; organization_name: string | null };
+export type TableRowsView = { sheets: Array<string>; columns: Array<string>; rows: Array<Array<string>>; total: number };
 export type TaskBoard = { columns: Array<BoardColumn>; total: number };
 export type TaskChecklistItem = { id: string; task_id: string; workspace_id: string; body: string; position: number; completed_at: string | null; completed_by: SharedUser | null; created_by: SharedUser; created_at: string; updated_at: string };
 export type TaskComment = { id: string; task_id: string; workspace_id: string; author: SharedUser | null; body: string; created_at: string; updated_at: string };
@@ -467,6 +468,8 @@ export interface Operations {
   archive_project: { input: { project_id: string; headers?: Record<string, string> }; answer: Project };
   /** Artifact document preview. `GET /v1/artifacts/{artifact_id}/document-preview` */
   artifact_document_preview: { input: { artifact_id: string; headers?: Record<string, string> }; answer: DocumentPreview };
+  /** Artifact table rows. `GET /v1/artifacts/{artifact_id}/table-rows` */
+  artifact_table_rows: { input: { artifact_id: string; sheet?: number; offset?: number; sort?: number | null; descending?: boolean; filter?: string; headers?: Record<string, string> }; answer: TableRowsView };
   /** Ask workspace. `POST /v1/workspaces/{workspace_id}/ask` */
   ask_workspace: { input: { workspace_id: string; body: AskWorkspaceRequest; headers?: Record<string, string> }; answer: AskAnswer };
   /** Audit events. `GET /v1/system/audit` */
@@ -1228,6 +1231,7 @@ const ROUTES: { [Name in keyof Operations]: [method: string, path: string, query
   approve_glossary_term: ["POST", "/v1/workspaces/{workspace_id}/glossary/{term_id}/approve", []],
   archive_project: ["POST", "/v1/projects/{project_id}/archive", []],
   artifact_document_preview: ["GET", "/v1/artifacts/{artifact_id}/document-preview", []],
+  artifact_table_rows: ["GET", "/v1/artifacts/{artifact_id}/table-rows", ["sheet","offset","sort","descending","filter"]],
   ask_workspace: ["POST", "/v1/workspaces/{workspace_id}/ask", []],
   audit_events: ["GET", "/v1/system/audit", ["limit"]],
   backup_create: ["POST", "/v1/system/backups", []],

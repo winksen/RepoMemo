@@ -6,6 +6,7 @@ import { platform } from "../lib/platform";
 import type { ArtifactSummary, DocumentPreview, SheetPreview } from "../types";
 import type { RenderStatus } from "../lib/sharedApi";
 import { Button } from "./ui/button";
+import { TableGrid } from "./TableGrid";
 import { SegmentedControl } from "./ui/segmented-control";
 import { showToast } from "./ui/toast";
 import { ICON_SIZE } from "./ui/icon";
@@ -121,7 +122,7 @@ export function DocumentViewer({ accessToken, artifact }: { accessToken: string;
       {rendersLayout && renderState?.state === "disabled" ? <p className="shared-muted-copy">The original layout is not available: an administrator turns it on in the server settings (it needs LibreOffice).</p> : null}
       {renderedUrl && !showExtracted ? <iframe className="shared-pdf-frame shared-rendered-frame" src={renderedUrl} title="Document preview" /> : <>
         {isLoading ? <p className="shared-muted-copy"><Loader className="spin" size={ICON_SIZE.sm} /> Loading preview…</p> : null}
-        {preview ? <PreviewBody pdfUrl={pdfUrl} preview={preview} /> : null}
+        {preview?.kind === "sheets" ? <TableGrid accessToken={accessToken} artifactId={artifact.id} fallback={<PreviewBody pdfUrl={pdfUrl} preview={preview} />} key={artifact.id} /> : preview ? <PreviewBody pdfUrl={pdfUrl} preview={preview} /> : null}
       </>}
     </div>
   );

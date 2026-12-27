@@ -258,6 +258,7 @@
 | PUT | `/v1/artifacts/{artifact_id}/folder` | auth | require_workspace_write | MoveArtifactRequest | SharedArtifactSummary |
 | GET | `/v1/artifacts/{artifact_id}/file` | auth | require_workspace_read | — | — |
 | GET | `/v1/artifacts/{artifact_id}/document-preview` | auth | require_workspace_read | — | DocumentPreview |
+| GET | `/v1/artifacts/{artifact_id}/table-rows` | auth | require_workspace_read | TableRowsQuery | TableRowsView |
 | GET | `/v1/artifacts/{artifact_id}/rendered-preview/status` | auth | require_workspace_read | — | RenderStatusResponse |
 | GET | `/v1/artifacts/{artifact_id}/rendered-preview` | auth | require_workspace_read | — | — |
 | POST | `/v1/artifacts/{artifact_id}/open-link` | auth | require_workspace_read | — | FileLinkResponse |

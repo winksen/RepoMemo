@@ -343,6 +343,7 @@ body,
 .shared-sheet th, .shared-sheet td { max-width: 260px; padding: var(--space-6) var(--space-10); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-right: 1px solid var(--color-border); border-bottom: 1px solid var(--color-border); text-align: left; }
 .shared-sheet thead th { position: sticky; top: 0; z-index: var(--layer-raised); color: var(--color-text-muted); background: var(--color-surface-2); font-weight: 600; text-align: center; }
 .shared-sheet tbody th { position: sticky; left: 0; color: var(--color-text-muted); background: var(--color-surface-2); font-weight: 500; text-align: right; }
+.shared-sheet-sort { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
 .shared-slide-list { display: grid; gap: var(--space-10); max-height: 560px; overflow: auto; }
 .shared-slide { display: flex; gap: var(--space-14); padding: var(--space-14); background: var(--color-surface-2); border: 1px solid var(--color-border); border-radius: 10px; }
 .shared-slide-number { display: grid; flex: none; place-items: center; width: 28px; height: 28px; color: var(--color-text-muted); background: var(--color-surface-3); border-radius: 7px; font-size: 12px; font-weight: 700; }

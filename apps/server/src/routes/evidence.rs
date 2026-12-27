@@ -122,6 +122,10 @@ pub(super) fn routes() -> Router<AppState> {
         .route("/v1/artifacts/{artifact_id}/mentions", get(get_artifact_mentions))
         .route("/v1/artifacts/{artifact_id}/file", get(download_artifact_file))
         .route(
+            "/v1/artifacts/{artifact_id}/table-rows",
+            get(crate::table_view::artifact_table_rows),
+        )
+        .route(
             "/v1/artifacts/{artifact_id}/document-preview",
             get(artifact_document_preview),
         )

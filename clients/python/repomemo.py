@@ -163,6 +163,10 @@ class RepoMemo:
         """Artifact document preview. GET /v1/artifacts/{artifact_id}/document-preview"""
         return self._call("GET", f"/v1/artifacts/{_part(artifact_id)}/document-preview", {}, None, headers)[0]
 
+    def artifact_table_rows(self, artifact_id, *, sheet=None, offset=None, sort=None, descending=None, filter=None, headers=None):
+        """Artifact table rows. GET /v1/artifacts/{artifact_id}/table-rows"""
+        return self._call("GET", f"/v1/artifacts/{_part(artifact_id)}/table-rows", {"sheet": sheet, "offset": offset, "sort": sort, "descending": descending, "filter": filter}, None, headers)[0]
+
     def ask_workspace(self, workspace_id, body, *, headers=None):
         """Ask workspace. POST /v1/workspaces/{workspace_id}/ask
         body: question, limit?

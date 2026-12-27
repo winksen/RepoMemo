@@ -218,6 +218,15 @@ export function getSharedDocumentPreview(accessToken: string, artifactId: string
   return request<DocumentPreview>(`/v1/artifacts/${artifactId}/document-preview`, {}, accessToken);
 }
 
+export interface TableRows { sheets: string[]; columns: string[]; rows: string[][]; total: number }
+
+export function getSharedTableRows(accessToken: string, artifactId: string, query: { sheet: number; offset: number; sort?: number; descending?: boolean; filter?: string }): Promise<TableRows> {
+  const params = new URLSearchParams({ sheet: String(query.sheet), offset: String(query.offset) });
+  if (query.sort !== undefined) { params.set("sort", String(query.sort)); params.set("descending", String(Boolean(query.descending))); }
+  if (query.filter) params.set("filter", query.filter);
+  return request<TableRows>(`/v1/artifacts/${artifactId}/table-rows?${params}`, {}, accessToken);
+}
+
 export interface RenderStatus {
   state: "ready" | "converting" | "failed" | "disabled" | "unsupported";
   message: string | null;
