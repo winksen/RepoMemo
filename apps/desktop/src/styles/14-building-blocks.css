@@ -614,3 +614,9 @@ body:has(.shared-cairn-float-launcher) .rm-toast-viewport { bottom: 96px; }
 .rm-sectioned-settings-body, .rm-system-page .shared-settings-group { padding: var(--space-24); background: var(--color-surface-3); border-radius: 16px; }
 .rm-sectioned-settings-body { align-content: start; }
 .rm-sectioned-settings-body .shared-settings-group, .rm-sectioned-settings-body .shared-settings-panel, .rm-system-page .shared-settings-group .shared-settings-group { padding: 0; background: none; }
+
+/* In Settings the colors go under the icons when the two do not fit side by side, instead of over them (V0.14.191). */
+.shared-settings-panel .shared-new-workspace-look { display: flex; flex-wrap: wrap; }
+.shared-settings-panel .shared-new-workspace-look > div { flex: 1 1 220px; min-width: 0; }
+.shared-settings-panel .shared-new-workspace-look > div:first-child { flex: 0 1 472px; }
+.shared-settings-panel .shared-new-workspace-look .shared-icon-picker { grid-template-columns: repeat(auto-fill, 40px); }
