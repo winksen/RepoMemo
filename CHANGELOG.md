@@ -2,6 +2,18 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.138 (2026-12-27)
+
+Deleted issues and files
+
+### Changed
+- A GitHub or GitLab issue deleted or moved away is taken out of the evidence after the next sync that reads everything, as Jira's already were. A project of more than 3,000 issues is too long to list and removes nothing.
+
+No change was needed for repository files: a file that leaves the tree already has its passages dropped, is marked outdated and its page says at which commit it was removed.
+
+### Checks
+- **Not run**: builds, tests and the page in a browser; the line is tested as a whole after its last release.
+
 ## V0.14.137 (2026-12-27)
 
 Large tracker syncs resume

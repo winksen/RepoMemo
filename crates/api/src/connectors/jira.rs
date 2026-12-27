@@ -547,27 +547,7 @@ impl RepoMemoCore {
         if !complete {
             return Ok(());
         }
-        let stored = self
-            .storage
-            .connector_external_ids(&source.id)
-            .await?
-            .into_iter()
-            .filter(|id| id.starts_with("issue:"))
-            .collect::<Vec<_>>();
-        let gone = stored.iter().filter(|id| !visible.contains(*id)).collect::<Vec<_>>();
-        if gone.is_empty() {
-            return Ok(());
-        }
-        if gone.len() == stored.len() {
-            tracing::warn!(connector = %source.name, "Jira listed none of the stored issues; nothing was removed");
-            return Ok(());
-        }
-        for id in gone {
-            if self.storage.remove_connector_item(&source.id, id).await? {
-                report.removed += 1;
-            }
-        }
-        Ok(())
+        self.remove_unlisted(source, &visible, report).await
     }
 }
 

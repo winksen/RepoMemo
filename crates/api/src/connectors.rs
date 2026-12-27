@@ -1557,8 +1557,78 @@ impl RepoMemoCore {
             // The page is stored: an interruption resumes after it.
             self.checkpoint_connector(&source, &metadata).await?;
         }
+        // Only a sync that read everything can tell what is gone.
+        if !report.more_to_fetch {
+            let all = format!(
+                "{}/repos/{}/{}/issues?state=all&per_page={PER_PAGE}",
+                client.api_base, target.owner, target.repo
+            );
+            self.reconcile_numbered(&source, &client, all, "number", &mut report).await?;
+        }
 
         self.finish_connector_sync(&source, metadata, report, job_id).await
+    }
+
+    /// Takes out of the evidence the issues a tracker no longer lists. `visible` must be the whole list: one that would
+    /// remove every issue kept is not trusted (the access check handles a lost project).
+    async fn remove_unlisted(
+        &self,
+        source: &Source,
+        visible: &std::collections::HashSet<String>,
+        report: &mut ConnectorSyncReport,
+    ) -> Result<()> {
+        let stored = self
+            .storage
+            .connector_external_ids(&source.id)
+            .await?
+            .into_iter()
+            .filter(|id| id.starts_with("issue:"))
+            .collect::<Vec<_>>();
+        let gone = stored.iter().filter(|id| !visible.contains(*id)).collect::<Vec<_>>();
+        if gone.is_empty() {
+            return Ok(());
+        }
+        if gone.len() == stored.len() {
+            tracing::warn!(connector = %source.name, "The tracker listed none of the stored issues; nothing was removed");
+            return Ok(());
+        }
+        for id in gone {
+            if self.storage.remove_connector_item(&source.id, id).await? {
+                report.removed += 1;
+            }
+        }
+        Ok(())
+    }
+
+    /// Lists every issue of a GitHub or GitLab project by its `number_key`, to find those deleted or moved away
+    /// (V0.14.138). shortcut: a project of more than 3,000 issues is too long to list in one sync and removes nothing;
+    /// spread the listing over syncs when one needs it.
+    async fn reconcile_numbered(
+        &self,
+        source: &Source,
+        client: &GitHub,
+        first: String,
+        number_key: &str,
+        report: &mut ConnectorSyncReport,
+    ) -> Result<()> {
+        let mut visible = std::collections::HashSet::new();
+        let mut url = Some(first);
+        for _ in 0..MAX_PAGES_PER_SYNC {
+            let Some(page_url) = url.take() else { break };
+            let (page, next) = client.get(&page_url).await?;
+            for issue in page.as_array().into_iter().flatten() {
+                // A confidential issue is not evidence (V0.8.15).
+                if !issue.get("confidential").and_then(Value::as_bool).unwrap_or(false) {
+                    let number = issue.get(number_key).and_then(Value::as_i64).unwrap_or(0);
+                    visible.insert(format!("issue:{number}"));
+                }
+            }
+            url = next;
+        }
+        if url.is_some() {
+            return Ok(());
+        }
+        self.remove_unlisted(source, &visible, report).await
     }
 
     /// Saves the cursor once a page of items is stored, so a sync that is
