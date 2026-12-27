@@ -5,6 +5,7 @@ import type { SearchGap, SearchHealth } from "../types";
 import { apiMessage } from "../web/format";
 import { formatNumber } from "../lib/locale";
 import { Button } from "./ui/button";
+import { Table } from "./ui/table";
 import { PanelHeading } from "./ui/panel-heading";
 import { showToast } from "./ui/toast";
 
@@ -52,6 +53,14 @@ export function SearchHealthPanel({ accessToken, workspaceId }: { accessToken: s
           <div className="shared-version-actions">{asked.includes(gap.query) ? <span className="shared-muted-copy">Task made</span> : <Button disabled={isAsking} onClick={() => void makeTask(gap)} type="button" variant="secondary">Make a task</Button>}</div>
         </li>)}
       </ul> : <p className="shared-muted-copy">Every search found something.</p>}
+      {health.weeks.length ? <Table aria-label="Searches by week">
+        <thead><tr><th scope="col">Week of</th><th className="rm-table-number" scope="col">Searches</th><th scope="col">Found nothing</th></tr></thead>
+        <tbody>{health.weeks.map((week) => <tr key={week.week}>
+          <th scope="row">{week.week}</th>
+          <td className="rm-table-number">{formatNumber(week.searches)}</td>
+          <td><meter aria-label={`Share that found nothing, week of ${week.week}`} max={week.searches} value={week.empty} /> {Math.round((week.empty / week.searches) * 100)}%</td>
+        </tr>)}</tbody>
+      </Table> : null}
     </section>
   );
 }

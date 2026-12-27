@@ -2336,6 +2336,17 @@ pub struct SearchHistory {
 pub struct SearchHealth {
     /// The searches that found nothing, the most made first.
     pub gaps: Vec<SearchGap>,
+    /// Searches by week, the oldest first (V0.14.145).
+    pub weeks: Vec<SearchWeek>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SearchWeek {
+    /// The Monday that begins it, `YYYY-MM-DD`.
+    pub week: String,
+    pub searches: i64,
+    /// Those that found nothing.
+    pub empty: i64,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

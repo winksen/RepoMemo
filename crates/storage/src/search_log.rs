@@ -122,7 +122,24 @@ fn health_of(rows: &[(String, String, i64, String)]) -> repomemo_domain::SearchH
         .collect::<Vec<_>>();
     gaps.sort_by(|a, b| (b.searches, b.people, &a.query).cmp(&(a.searches, a.people, &b.query)));
     gaps.truncate(GAPS_LISTED);
-    repomemo_domain::SearchHealth { gaps }
+    let mut weeks: std::collections::BTreeMap<String, (i64, i64)> = Default::default();
+    for (_, _, results, created_at) in rows {
+        let Some(day) = created_at
+            .get(..10)
+            .and_then(|day| chrono::NaiveDate::parse_from_str(day, "%Y-%m-%d").ok())
+        else {
+            continue;
+        };
+        let monday = day - chrono::Duration::days(i64::from(chrono::Datelike::weekday(&day).num_days_from_monday()));
+        let week = weeks.entry(monday.to_string()).or_default();
+        week.0 += 1;
+        week.1 += i64::from(*results == 0);
+    }
+    let weeks = weeks
+        .into_iter()
+        .map(|(week, (searches, empty))| repomemo_domain::SearchWeek { week, searches, empty })
+        .collect();
+    repomemo_domain::SearchHealth { gaps, weeks }
 }
 
 #[cfg(test)]
@@ -131,9 +148,10 @@ mod health_tests {
 
     #[test]
     fn gaps_are_counted_without_names() {
-        let row = |query: &str, user: &str, results| (query.to_owned(), user.to_owned(), results, String::new());
+        let row = |query: &str, user: &str, results| (query.to_owned(), user.to_owned(), results, "2026-01-07T10:00:00Z".to_owned());
         let found = health_of(&[row("Retry", "a", 0), row("retry", "b", 0), row("retry", "a", 3), row("auth", "a", 0)]);
         assert_eq!((found.gaps[0].query.as_str(), found.gaps[0].searches, found.gaps[0].people), ("Retry", 2, 2));
         assert_eq!(found.gaps.len(), 2);
+        assert_eq!((found.weeks[0].week.as_str(), found.weeks[0].searches, found.weeks[0].empty), ("2026-01-05", 4, 3));
     }
 }

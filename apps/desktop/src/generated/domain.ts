@@ -2068,6 +2068,16 @@ export interface SearchHistory {
 export interface SearchHealth {
   /** The searches that found nothing, the most made first. */
   gaps: SearchGap[];
+  /** Searches by week, the oldest first (V0.14.145). */
+  weeks: SearchWeek[];
+}
+
+export interface SearchWeek {
+  /** The Monday that begins it, `YYYY-MM-DD`. */
+  week: string;
+  searches: number;
+  /** Those that found nothing. */
+  empty: number;
 }
 
 export interface SearchGap {
