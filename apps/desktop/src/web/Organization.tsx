@@ -195,7 +195,7 @@ export function OrganizationRail({
         <MenuPrimitive.Root>
           <Tooltip content="Filter and sort"><MenuPrimitive.Trigger asChild><IconButton appearance="plain" className="shared-rail-filter-menu" label="Filter and sort workspaces" size="sm"><Funnel size={ICON_SIZE.md} weight={organizationId !== ALL_ORGANIZATIONS || sort !== "default" ? "fill" : "regular"} /></IconButton></MenuPrimitive.Trigger></Tooltip>
           <MenuPrimitive.Portal>
-            <MenuPrimitive.Content align="end" className="rm-action-menu" sideOffset={4}>
+            <MenuPrimitive.Content align="start" className="rm-action-menu" side="right" sideOffset={12}>
               <MenuPrimitive.Label className="shared-rail-menu-label">Organization</MenuPrimitive.Label>
               <MenuPrimitive.RadioGroup onValueChange={setOrganizationId} value={organizationId}>
                 {[{ id: ALL_ORGANIZATIONS, name: "All organizations" }, ...organizations].map((organization) => <MenuPrimitive.RadioItem className="rm-action-item" key={organization.id} value={organization.id}><span>{organization.name}</span><MenuPrimitive.ItemIndicator className="rm-property-check"><Check size={ICON_SIZE.sm} /></MenuPrimitive.ItemIndicator></MenuPrimitive.RadioItem>)}
