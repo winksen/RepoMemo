@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.14 (search and indexing)
 
-> **Current:** `V0.14.186` (2026-12-27) · **Next:** the first 🔜 row below
+> **Current:** `V0.14.187` (2026-12-27) · **Next:** the first 🔜 row below
 
 > **Theme:** Everything people put in is read, found by the words, meaning and names they use, and judged by a benchmark · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -214,6 +214,7 @@
 | **V0.14.184** | 🧪 2026-12-27 | EV. Screen fixes | 🔧 | Grey line under the submenu options only | Draw a separator no wider than the submenu's options | The line starts at the first option and ends at the last |
 | **V0.14.185** | 🧪 2026-12-27 | EV. Screen fixes | 🔧 | Submenu accent lines are as thick as the tab's | Give the connector and the section's highlight the tab line's thickness | All three accent lines are 4 px |
 | **V0.14.186** | 🧪 2026-12-27 | EV. Screen fixes | 🔧 | An unreachable server is named in words | Replace the browser's network error with a readable one | No page shows Failed to fetch |
+| **V0.14.187** | 🧪 2026-12-27 | EV. Screen fixes | 🔧 | The page waits for the server and reloads its data | Recheck an unreachable server and reload when it returns | The dashboard fills in by itself after a restart |
 
 ## Decisions to agree before V0.14.1
 

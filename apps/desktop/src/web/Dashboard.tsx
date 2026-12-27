@@ -3,7 +3,7 @@ import { MyWorkPanel } from "../components/MyWorkPanel";
 import { SettingsScopes } from "../components/SettingsScopes";
 import { useEffect, useMemo, useState } from "react";
 import { Brain, Buildings as Building, CaretRight as ChevronRight, Files, ListChecks, MagnifyingGlass as Search, Plus, LockKey as Shield, Stack as Layers } from "@phosphor-icons/react";
-import { type DashboardWorkspaceFigures } from "../lib/sharedApi";
+import { SharedApiError, type DashboardWorkspaceFigures } from "../lib/sharedApi";
 import { WorkspaceImport } from "../components/WorkspaceImport";
 import { openNewOrganization, openNewWorkspace } from "../lib/newWorkspaceBridge";
 import { OrganizationOverviewTab, OrganizationTopbar } from "./OrganizationPage";
@@ -63,7 +63,8 @@ export function SharedDashboard({
   // The figures come from the query cache: shown at once when the page was open
   // before, refetched on every visit, and again when the workspace list changes.
   const [metricsByWorkspace, , figuresQuery] = useDashboardFigures(accessToken, workspaces);
-  const isLoading = figuresQuery.isLoading;
+  // With no answer yet and no server to give one, the charts stay loading rather than say nothing is stored.
+  const isLoading = figuresQuery.isLoading || (!figuresQuery.data && figuresQuery.error instanceof SharedApiError && figuresQuery.error.status === 0);
   useEffect(() => { setError(figuresQuery.error ? apiMessage(figuresQuery.error) : null); }, [figuresQuery.error]);
 
   const summary = useMemo(() => Object.values(metricsByWorkspace).reduce((total, metrics) => ({

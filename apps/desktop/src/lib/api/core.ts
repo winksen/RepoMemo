@@ -3,6 +3,7 @@
 import type {
   SharedUser,
 } from "../../types";
+import { showToast } from "../../components/ui/toast";
 import { forgetAccount } from "../accountStorage";
 import { forgetAvatars } from "./avatarCache";
 import { clearAllDrafts } from "../drafts";
@@ -326,7 +327,26 @@ function redirectToSignIn() {
   }
 }
 
-const UNREACHABLE = "Can't reach the RepoMemo server. It may be restarting.";
+const UNREACHABLE = "Can't reach the RepoMemo server. It may be restarting; this page keeps trying.";
+
+/** How often an unreachable server is asked again. */
+export const RECHECK_MS = 3_000;
+let waiting = false;
+
+/** Asks `/health` until the server answers, then reads again everything on screen (V0.14.187). One wait at a time. */
+function waitForServer() {
+  if (waiting) return;
+  waiting = true;
+  const later = () => { window.setTimeout(() => void ask(), RECHECK_MS); };
+  const ask = async () => {
+    const answered = await httpFetch(`${API_URL}/health`).then((response) => response.ok, () => false);
+    if (!answered) return later();
+    waiting = false;
+    showToast("success", "The server is reachable again.");
+    await queryClient.invalidateQueries();
+  };
+  later();
+}
 
 /** Sends a request; one that gets no answer says so in words, not as the browser's "Failed to fetch" (V0.14.186). A cancelled one is left as it is. */
 async function send(input: string, init: RequestInit): Promise<Response> {
@@ -334,6 +354,7 @@ async function send(input: string, init: RequestInit): Promise<Response> {
     return await httpFetch(input, init);
   } catch (error) {
     if (init.signal?.aborted || (error as { name?: string } | null)?.name === "AbortError") throw error;
+    waitForServer();
     throw new SharedApiError(0, UNREACHABLE, "unreachable");
   }
 }
