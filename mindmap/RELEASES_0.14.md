@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.14 (search and indexing)
 
-> **Current:** `V0.14.169` (2026-12-27) · **Next:** the first 🔜 row below
+> **Current:** `V0.14.170` (2026-12-27) · **Next:** the first 🔜 row below
 
 > **Theme:** Everything people put in is read, found by the words, meaning and names they use, and judged by a benchmark · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -197,6 +197,7 @@
 | **V0.14.167** | 🧪 2026-12-27 | EO. Closing | 🔒 | Security review of 0.14 | Review the new readers, archive unpacking, recognition programs, synonyms and alerts | No open high or medium finding |
 | **V0.14.168** | 🧪 2026-12-27 | EO. Closing | 📘 | Walkthrough of 0.14 | Search the benchmark workspace as three roles and tick or narrow each row | Every row is ✅ or narrowed with its reason |
 | **V0.14.169** | 🧪 2026-12-27 | EV. Screen fixes | 🔧 | Dashboard opens on its figures | Put the figures and charts first and take the organizations list off the dashboard | The dashboard opens on its totals and lists no organizations |
+| **V0.14.170** | 🧪 2026-12-27 | EV. Screen fixes | 🔧 | Search all workspaces is wider | Widen the dialog, stretch the query field and centre smaller filters under it | The query takes the dialog's width with Search at its right and the filters sit centred below |
 
 ## Decisions to agree before V0.14.1
 

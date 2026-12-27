@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.170 (2026-12-27)
+
+Search all workspaces is wider
+
+### Changed
+- The search window is wider, with a long search field and its button on the right.
+- The filters are smaller and centred under the field, as is **Include memory cards**.
+
+### Checks
+- **Not run**: builds, type check, tests and the page in a browser. Try by hand: open Search all workspaces from the dashboard and from another page, in a wide and a narrow window.
+
 ## V0.14.169 (2026-12-27)
 
 Dashboard opens on its figures

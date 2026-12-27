@@ -364,6 +364,15 @@ input[type="file"] {
 .shared-dashboard-summary.is-counts dd { grid-column: 2; grid-row: 1; align-self: end; }
 .shared-dashboard-summary.is-counts dt { grid-column: 2; grid-row: 2; align-self: start; color: var(--color-text-muted); font-size: 13px; font-weight: 500; }
 .shared-cross-search { display: grid; gap: var(--space-12); }
+/* Search all workspaces (V0.14.170): a wide query with its button at the right, and smaller filters centred under it. */
+.rm-dialog.shared-cross-search-dialog { width: min(960px, calc(100vw - 32px)); }
+.shared-cross-search-query { display: flex; gap: var(--space-8); }
+.shared-cross-search-query .rm-input { flex: 1; min-width: 0; min-height: var(--control-height-lg); }
+.shared-cross-search-query .rm-button { min-height: var(--control-height-lg); }
+.shared-cross-search-filters { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-8); }
+.shared-cross-search-filters .rm-field { flex: 0 1 180px; }
+.shared-cross-search-filters :is(.rm-input, .rm-dropdown-trigger) { width: 100%; min-height: var(--control-height-sm); font-size: 12px; }
+.shared-cross-search form > :last-child { justify-self: center; }
 .shared-profile-page { max-width: none; }
 .shared-profile-page > .rm-page-header { margin-bottom: var(--space-28); }
 .shared-profile-layout { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-16); }
@@ -568,7 +577,6 @@ input[type="file"] {
 .shared-search-form .rm-input { min-width: 0; flex: 1; }
 .shared-search-results { display: grid; gap: var(--space-10); margin-top: var(--space-16); }
 .shared-retrieval-search { display: grid; gap: var(--space-8); }
-.shared-retrieval-filter-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--space-8); align-items: end; }
 /* Retrieval (V0.11.366): Filters, Search and Clear on one line under the query; the number of results under the results. */
 .shared-retrieval-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-8); }
 .shared-retrieval-limit { display: flex; justify-content: flex-end; margin-top: var(--space-12); }

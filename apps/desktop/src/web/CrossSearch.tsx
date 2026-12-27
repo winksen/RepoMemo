@@ -71,11 +71,11 @@ export function CrossWorkspaceSearch({ accessToken, heading = true, onOpened }: 
   return <section aria-label="Search all workspaces" className="shared-cross-search">
     {heading ? <PanelHeading icon={Search} title="Search all workspaces" /> : null}
     <form className="shared-retrieval-search" onSubmit={(event) => void run(event)}>
-      <div className="shared-retrieval-filter-row">
+      <div className="shared-cross-search-query">
         <Input aria-label="Search every workspace you can read" onChange={(event) => setQuery(event.target.value)} placeholder="Search the evidence and memory of every workspace you can read" value={query} />
         <Button disabled={isSearching || !query.trim()} type="submit" variant="main">{isSearching ? <Loader className="spin" size={ICON_SIZE.md} /> : <Search size={ICON_SIZE.md} />} Search</Button>
       </div>
-      <div className="shared-retrieval-filter-row">
+      <div className="shared-cross-search-filters">
         <Field label="Kind of file"><Dropdown onValueChange={setType} options={[{ label: "Any kind", value: ANY }, ...CROSS_SEARCH_TYPES.map((value) => ({ label: artifactTypeLabel(value), value }))]} value={type} /></Field>
         <Field label="Language"><Input onChange={(event) => setLanguage(event.target.value)} placeholder="Any, such as Rust" value={language} /></Field>
         <Field label="Updated from"><Input max={before || undefined} onChange={(event) => setAfter(event.target.value)} type="date" value={after} /></Field>

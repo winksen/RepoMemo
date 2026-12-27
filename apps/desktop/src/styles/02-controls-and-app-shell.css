@@ -93,7 +93,6 @@
   .shared-ai-provider-form { grid-template-columns: 1fr; }
   .shared-ask-evidence form { grid-template-columns: 1fr; }
   .shared-evidence-additions { grid-template-columns: 1fr; }
-  .shared-retrieval-filter-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .shared-artifact-manager.list .rm-button.shared-artifact-entry { grid-template-columns: auto minmax(0, 1fr); }
   .shared-artifact-manager.list .shared-artifact-status { position: absolute; grid-column: auto; }
   .shared-artifact-manager.list .shared-artifact-entry-meta { grid-column: 2; justify-content: flex-start; max-width: none; }
