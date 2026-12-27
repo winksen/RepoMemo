@@ -46,6 +46,10 @@ fn connection_phrase(connection: &repomemo_domain::Connection) -> &'static str {
 pub(in crate::agent) const TOOL_OUTPUT_CHARS: usize = 6_000;
 /// The filters of a search that name something other than its words, its kind or its folder.
 const SEARCH_FILTERS: [&str; 6] = ["after", "before", "source", "language", "state", "decision"];
+/// Fewer passages than this is little: the result says how to look again (V0.14.160).
+const LITTLE_FOUND: usize = 3;
+/// What a thin search asks for next; the run's step limit bounds how often it is followed.
+const LOOK_AGAIN: &str = "Before you answer that it is not there, search again differently: other words for the same thing or in the files' other language, the name of the person, project, product or file it concerns (also one a passage above mentions), or fewer filters. find_text looks for an exact identifier and list_files for a file by name.";
 /// The most passages one search returns.
 pub(in crate::agent) const EVIDENCE_SEARCH_MAX: usize = 12;
 /// The most chunks one page of a file holds.
@@ -665,7 +669,7 @@ impl RepoMemoCore {
         found.truncate(limit);
         if found.is_empty() {
             return Ok(ToolOutput::text(format!(
-                "No indexed passage matched \"{query}\"{}.{}",
+                "No indexed passage matched \"{query}\"{}. {LOOK_AGAIN}{}",
                 match SEARCH_FILTERS.iter().any(|name| !arg_text(arguments, name).is_empty()) {
                     true => " with these filters; try fewer",
                     false => "",
@@ -742,6 +746,9 @@ impl RepoMemoCore {
             handles.push(handle);
         }
         let mut for_model = bounded(&lines, SEARCH_OUTPUT_CHARS);
+        if found.len() < LITTLE_FOUND.min(limit) {
+            for_model.push_str(&format!("\n({LOOK_AGAIN})"));
+        }
         for_model.push_str(&self.partly_read_note(ledger, &handles).await);
         for_model.push_str(&self.unseen_note(&workspace_id, query).await);
         Ok(ToolOutput { for_model, handles })
