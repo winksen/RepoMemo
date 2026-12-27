@@ -16,6 +16,7 @@ use crate::RepoMemoCore;
 #[allow(dead_code)]
 pub(in crate::agent) mod atoms;
 mod change;
+mod compare;
 mod exact;
 pub(in crate::agent) mod find;
 pub(in crate::agent) mod part;

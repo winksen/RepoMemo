@@ -416,6 +416,7 @@ impl RepoMemoCore {
             "record_correction" => arg_text(arguments, "statement"),
             "offer_decision_card" => arg_text(arguments, "title"),
             "list_decisions" => arg_text(arguments, "text"),
+            "compare_documents" => format!("{} with {}", arg_text(arguments, "first"), arg_text(arguments, "second")),
             "workspace_brief" => String::new(),
             _ => subject.clone(),
         };
@@ -443,6 +444,7 @@ impl RepoMemoCore {
                 self.tool_list_decisions(ledger, &arg_text(arguments, "status"), &arg_text(arguments, "text"))
                     .await
             }
+            "compare_documents" => self.tool_compare_documents(ledger, arguments).await,
             "query_table" => self.tool_query_table(ledger, arguments).await,
             "workspace_brief" => self.tool_workspace_brief(ledger).await,
             "search_chats" => {
