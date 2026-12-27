@@ -25,6 +25,7 @@ import { OrganizationAdministration, OrganizationRail } from "./Organization";
 import { cardFigures, headlineText, templateName, useDashboardFigures } from "./dashboardFigures";
 import { ICON_SIZE } from "../components/ui/icon";
 import { DashboardOverview } from "./DashboardOverview";
+import { DashboardDetails } from "./DashboardDetails";
 import { FigureTiles } from "../components/blocks";
 import { WorkspaceIcon } from "./workspaceIcons";
 
@@ -88,6 +89,7 @@ export function SharedDashboard({
         { icon: Brain, label: "Memory", value: isLoading ? null : summary.memory },
       ]} />
       <DashboardOverview figures={metricsByWorkspace} isLoading={isLoading} workspaces={workspaces} />
+      {workspaces.length ? <DashboardDetails figures={Object.values(metricsByWorkspace)} isLoading={isLoading} /> : null}
       <MyWorkPanel accessToken={accessToken} userId={session.user.id} />
     </section>
   </SharedLayout>;

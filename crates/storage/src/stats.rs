@@ -3,6 +3,7 @@
 //! content version that map and health caches are keyed by (P5).
 
 use super::*;
+use std::collections::BTreeMap;
 
 /// What the artifact query asks for. Text and languages are compared without
 /// regard to case.
@@ -112,6 +113,21 @@ pub struct DashboardCounts {
     pub memory_cards: i64,
     /// The size in bytes of the files stored.
     pub artifact_bytes: i64,
+}
+
+/// How a workspace's files and tasks divide, for the dashboard (V0.14.172).
+#[derive(Debug, Clone, Default, serde::Serialize)]
+pub struct DashboardBreakdown {
+    /// Files by their type.
+    pub files_by_type: BTreeMap<String, i64>,
+    /// Files by review status; a file nobody marked is `active`.
+    pub files_by_review: BTreeMap<String, i64>,
+    /// Open and in-progress tasks by priority.
+    pub tasks_by_priority: BTreeMap<String, i64>,
+    pub overdue_tasks: i64,
+    pub blocked_tasks: i64,
+    /// Tasks completed since the day asked for.
+    pub done_tasks: i64,
 }
 
 /// A figure the dashboard counts for a workspace beyond the ones in [`DashboardCounts`], named so that the table it reads
@@ -496,6 +512,47 @@ impl StorageEngine {
         Ok(days)
     }
 
+    /// The breakdowns of several workspaces in one query; a workspace with no file and no task is not in the answer.
+    pub async fn dashboard_breakdown(
+        &self,
+        workspace_ids: &[String],
+        done_since: &str,
+    ) -> Result<HashMap<String, DashboardBreakdown>> {
+        let mut breakdowns: HashMap<String, DashboardBreakdown> = HashMap::new();
+        if workspace_ids.is_empty() {
+            return Ok(breakdowns);
+        }
+        let (named, ids) = self.named_workspaces(workspace_ids)?;
+        let overdue = crate::task_query::overdue_sql("due_at", Utc::now());
+        let rows = self
+            .db
+            .read(format!(
+                "SELECT workspace_id, 'type' AS kind, type AS name, COUNT(*) FROM artifacts WHERE workspace_id IN {named} GROUP BY workspace_id, type \
+                 UNION ALL SELECT artifacts.workspace_id, 'review', COALESCE(artifact_lifecycle.status, 'active'), COUNT(*) FROM artifacts \
+                   LEFT JOIN artifact_lifecycle ON artifact_lifecycle.artifact_id = artifacts.id WHERE artifacts.workspace_id IN {named} GROUP BY 1, 3 \
+                 UNION ALL SELECT workspace_id, 'priority', priority, COUNT(*) FROM workspace_tasks WHERE workspace_id IN {named} AND status IN ('open', 'in_progress') GROUP BY workspace_id, priority \
+                 UNION ALL SELECT workspace_id, 'overdue', '', COUNT(*) FROM workspace_tasks WHERE workspace_id IN {named} AND status != 'done' AND {overdue} GROUP BY workspace_id \
+                 UNION ALL SELECT workspace_id, 'blocked', '', COUNT(*) FROM workspace_tasks WHERE workspace_id IN {named} AND status = 'blocked' GROUP BY workspace_id \
+                 UNION ALL SELECT workspace_id, 'done', '', COUNT(*) FROM workspace_tasks WHERE workspace_id IN {named} AND status = 'done' AND completed_at >= ?2 GROUP BY workspace_id"
+            ))
+            .bind(ids)
+            .bind(done_since)
+            .fetch_all_as::<(String, String, String, i64)>()
+            .await?;
+        for (workspace_id, kind, name, total) in rows {
+            let entry = breakdowns.entry(workspace_id).or_default();
+            match kind.as_str() {
+                "type" => _ = entry.files_by_type.insert(name, total),
+                "review" => _ = entry.files_by_review.insert(name, total),
+                "priority" => _ = entry.tasks_by_priority.insert(name, total),
+                "overdue" => entry.overdue_tasks = total,
+                "blocked" => entry.blocked_tasks = total,
+                _ => entry.done_tasks = total,
+            }
+        }
+        Ok(breakdowns)
+    }
+
     /// One more figure of the dashboard for several workspaces, in one query: the workspaces that have none are not in
     /// the answer.
     pub async fn dashboard_count(
@@ -781,6 +838,10 @@ mod tests {
                 days[&workspace],
                 [("2026-12-02".to_owned(), 1, 30), ("2026-12-03".to_owned(), 1, 20)]
             );
+            let breakdown = &storage.dashboard_breakdown(&ids, "2026-01-01").await.unwrap()[&workspace];
+            assert_eq!(breakdown.files_by_type.values().sum::<i64>(), 3);
+            assert_eq!(breakdown.files_by_review["active"], 3);
+            assert_eq!((breakdown.overdue_tasks, breakdown.done_tasks), (0, 0));
             assert_eq!(storage.dashboard_count(DashboardCount::Sources, &ids).await.unwrap()[&workspace], 1);
             assert_eq!(storage.workspace_stored_bytes(&workspace).await.unwrap(), 60);
             assert_eq!(storage.count_owned_workspaces(&user).await.unwrap(), 0);

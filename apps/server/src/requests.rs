@@ -483,6 +483,8 @@ pub(crate) struct DashboardWorkspace {
     pub(crate) artifact_bytes: i64,
     /// Files stored per UTC day over the last 60 days; a day with none is left out.
     pub(crate) evidence_by_day: Vec<DashboardDay>,
+    /// Files by type and review status, and tasks by priority and state (V0.14.172).
+    pub(crate) breakdown: repomemo_storage::DashboardBreakdown,
     /// The workspace's template, or `null` for `general` (V0.2.187).
     pub(crate) template: Option<DashboardTemplate>,
 }

@@ -157,6 +157,20 @@ export interface DashboardWorkspaceFigures {
   /** Files stored per UTC day over the last 60 days; a day with none is left out. */
   evidence_by_day: Array<{ day: string; count: number; bytes: number }>;
   template: DashboardTemplate | null;
+  /** How the files and tasks divide; a server before V0.14.172 does not send it. */
+  breakdown?: DashboardBreakdown;
+}
+
+export interface DashboardBreakdown {
+  files_by_type: Record<string, number>;
+  /** A file nobody marked is `active`. */
+  files_by_review: Record<string, number>;
+  /** Open and in-progress tasks. */
+  tasks_by_priority: Record<string, number>;
+  overdue_tasks: number;
+  blocked_tasks: number;
+  /** Completed in the last 30 days. */
+  done_tasks: number;
 }
 
 /** The figures of an organization's Overview tab. */

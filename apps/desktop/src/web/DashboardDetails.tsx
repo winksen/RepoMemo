@@ -1,0 +1,66 @@
+import type { DashboardBreakdown, DashboardWorkspaceFigures } from "../lib/sharedApi";
+import type { ArtifactType } from "../types";
+import { SkeletonList } from "../components/ui/skeleton";
+import { percentText } from "../components/blocks";
+import { formatNumber } from "../lib/locale";
+import { artifactTypeLabel } from "./format";
+
+/** The types listed by name; the rest are counted together. */
+const NAMED_TYPES = 6;
+const REVIEW = [["verified", "Verified"], ["active", "Not reviewed"], ["needs_review", "Needs review"], ["outdated", "Outdated"], ["superseded", "Superseded"]] as const;
+const PRIORITIES = [["urgent", "Urgent"], ["high", "High"], ["medium", "Medium"], ["low", "Low"]] as const;
+
+/** The breakdowns of every workspace added up. */
+export function sumBreakdowns(figures: DashboardWorkspaceFigures[]): DashboardBreakdown {
+  const total: DashboardBreakdown = { files_by_type: {}, files_by_review: {}, tasks_by_priority: {}, overdue_tasks: 0, blocked_tasks: 0, done_tasks: 0 };
+  for (const { breakdown } of figures) {
+    if (!breakdown) continue;
+    for (const key of ["files_by_type", "files_by_review", "tasks_by_priority"] as const) {
+      for (const [name, count] of Object.entries(breakdown[key])) total[key][name] = (total[key][name] ?? 0) + count;
+    }
+    total.overdue_tasks += breakdown.overdue_tasks;
+    total.blocked_tasks += breakdown.blocked_tasks;
+    total.done_tasks += breakdown.done_tasks;
+  }
+  return total;
+}
+
+/** The types with the most files first, the small ones together. */
+export function rankedTypes(byType: Record<string, number>): Array<{ label: string; value: number }> {
+  const rows = Object.entries(byType).sort(([a, left], [b, right]) => right - left || a.localeCompare(b)).map(([type, value]) => ({ label: artifactTypeLabel(type as ArtifactType), value }));
+  const rest = rows.slice(NAMED_TYPES);
+  return rest.length ? [...rows.slice(0, NAMED_TYPES), { label: "Other", value: rest.reduce((sum, row) => sum + row.value, 0) }] : rows;
+}
+
+/** A second look under the dashboard's charts: what the evidence is, how much of it was reviewed, and how the action items stand. */
+export function DashboardDetails({ figures, isLoading }: { figures: DashboardWorkspaceFigures[]; isLoading: boolean }) {
+  if (!isLoading && !figures.some((entry) => entry.breakdown)) return null;
+  const total = sumBreakdowns(figures);
+  const types = rankedTypes(total.files_by_type);
+  const largest = Math.max(1, ...types.map((row) => row.value));
+  const review = REVIEW.map(([key, label]) => ({ key, label, value: total.files_by_review[key] ?? 0 }));
+  const files = review.reduce((sum, row) => sum + row.value, 0);
+  const priorities = PRIORITIES.map(([key, label]) => ({ key, label, value: total.tasks_by_priority[key] ?? 0 }));
+  const tallest = Math.max(1, ...priorities.map((row) => row.value));
+  const card = (title: string, body: React.ReactNode) => <article>
+    <h2>{title}</h2>
+    {isLoading ? <SkeletonList label={`Loading ${title.toLowerCase()}`} /> : body}
+  </article>;
+  return <section aria-label="Details of your workspaces" className="shared-dashboard-details">
+    {card("Evidence by type", types.length ? <ul className="shared-details-ranked">
+      {types.map((row) => <li key={row.label}><span>{row.label}</span><div aria-hidden="true" className="shared-metric-bar-track"><i style={{ width: `${(row.value / largest) * 100}%` }} /></div><b>{formatNumber(row.value)}</b></li>)}
+    </ul> : <p className="shared-muted-copy">No files stored yet.</p>)}
+    {card("Review status", files ? <>
+      <div aria-hidden="true" className="shared-details-stack">{review.filter((row) => row.value).map((row) => <i data-status={row.key} key={row.key} style={{ flexGrow: row.value }} />)}</div>
+      <ul className="shared-details-legend">{review.map((row) => <li key={row.key}><i aria-hidden="true" data-status={row.key} /><span>{row.label}</span><b>{formatNumber(row.value)}</b><small>{percentText(row.value, files)}</small></li>)}</ul>
+    </> : <p className="shared-muted-copy">No files to review yet.</p>)}
+    {card("Action items", <>
+      <dl className="shared-details-stats">
+        {[["Overdue", total.overdue_tasks], ["Blocked", total.blocked_tasks], ["Done in 30 days", total.done_tasks]].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{formatNumber(value as number)}</dd></div>)}
+      </dl>
+      <ul aria-label="Open and in-progress action items by priority" className="shared-details-columns">
+        {priorities.map((row) => <li key={row.key}><b>{formatNumber(row.value)}</b><span aria-hidden="true"><i style={{ height: `${(row.value / tallest) * 100}%` }} /></span><small>{row.label}</small></li>)}
+      </ul>
+    </>)}
+  </section>;
+}

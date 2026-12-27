@@ -305,6 +305,12 @@ pub(crate) async fn dashboard(
         .dashboard_evidence_days(&ids, &since_day)
         .await
         .map_err(map_storage_error)?;
+    let done_since = (chrono::Utc::now() - chrono::Duration::days(30)).to_rfc3339();
+    let mut breakdowns = state
+        .storage
+        .dashboard_breakdown(&ids, &done_since)
+        .await
+        .map_err(map_storage_error)?;
     record_timing("dashboard", "all", started, ids.len());
     Ok(Json(DashboardResponse {
         workspaces: counts
@@ -331,7 +337,9 @@ pub(crate) async fn dashboard(
                     .into_iter()
                     .map(|(day, count, bytes)| DashboardDay { day, count, bytes })
                     .collect();
+                let breakdown = breakdowns.remove(&counts.workspace_id).unwrap_or_default();
                 DashboardWorkspace {
+                    breakdown,
                     workspace_id: counts.workspace_id,
                     artifact_count: counts.artifacts,
                     active_task_count: counts.active_tasks,
