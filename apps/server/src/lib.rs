@@ -398,7 +398,7 @@ fn storage_config(config: &ServerConfig, data_dir: std::path::PathBuf) -> Storag
         master_key: config.secret_key.clone(),
         read_connections: config.db_read_connections,
         vector_index_mb: config.vector_index_mb,
-        vector_half_precision: config.vector_half_precision,
+        vector_precision: config.vector_precision,
         read_cache_mb: config.db_read_cache_mb,
         read_mmap_mb: config.db_read_mmap_mb,
         database_url: config.database_url.clone(),

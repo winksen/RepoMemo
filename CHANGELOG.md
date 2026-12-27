@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.102 (2026-12-27)
+
+One byte per dimension first
+
+### Changed
+- The in-memory vector indexes keep one byte for each value, a quarter of the memory. The 200 nearest passages are compared again with the full vectors of the database, so the order stays exact. `REPOMEMO_VECTOR_PRECISION` takes `byte` (now the default), `half` or `full`.
+
+### Checks
+- The storage tests pass on SQLite and PostgreSQL, and Clippy passes. A scratch program found 120 of 120 of the nearest vectors among 400,000 made-up ones.
+- **Not run**: the benchmark by meaning, which has no recorded vectors yet.
+
 ## V0.14.101 (2026-12-27)
 
 Vectors kept on disk

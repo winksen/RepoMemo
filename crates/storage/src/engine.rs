@@ -87,7 +87,7 @@ impl StorageEngine {
             blob_lock: Arc::new(tokio::sync::Mutex::new(())),
             vectors: Arc::new(vectors::VectorCache::new(
                 config.vector_index_mb,
-                config.vector_half_precision,
+                config.vector_precision,
             )),
             vector_changes: Arc::new(vectors::VectorChanges::default()),
             job_observer: Arc::new(RwLock::new(None)),

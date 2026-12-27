@@ -108,6 +108,7 @@ mod slow_statements;
 mod spelling;
 mod staging;
 mod standing;
+pub use vectors::VectorPrecision;
 mod stats;
 mod system;
 mod task_dependencies;
@@ -325,8 +326,8 @@ pub struct StorageConfig {
     /// Memory the in-memory vector indexes may hold, in MiB; 0 turns them off
     /// and meaning searches scan the database.
     pub vector_index_mb: u32,
-    /// Keeps those copies in half precision (V0.11.52): about twice the passages in the same memory.
-    pub vector_half_precision: bool,
+    /// How those copies keep their values.
+    pub vector_precision: VectorPrecision,
     /// The page cache of each read connection, in MiB (SQLite's own is about 2 MiB); 0 keeps SQLite's.
     pub read_cache_mb: u32,
     /// How much of the database each read connection may map into memory, in MiB; 0 turns it off.
@@ -377,7 +378,7 @@ impl StorageConfig {
             master_key: None,
             read_connections: DEFAULT_READ_CONNECTIONS,
             vector_index_mb: DEFAULT_VECTOR_INDEX_MB,
-            vector_half_precision: false,
+            vector_precision: VectorPrecision::default(),
             read_cache_mb: DEFAULT_READ_CACHE_MB,
             read_mmap_mb: DEFAULT_READ_MMAP_MB,
             database_url: None,

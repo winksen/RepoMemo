@@ -44,7 +44,7 @@ Printed as the first line of the log and on standard error; `--check-config` pri
 | `REPOMEMO_COOKIE_SAMESITE=none needs REPOMEMO_PUBLIC_URL to be an https:// address, since a browser takes SameSite=None only with Secure` | A cross-origin cookie needs https. | Give an `https://` public address. |
 | `REPOMEMO_PRODUCT_NAME must be one line of 60 characters or fewer, with no quote or backslash` | The name shown in the browser's tab does not fit. | Shorten it. |
 | `REPOMEMO_DOCUMENT_READER must be "process" or "thread", not "` | A wrong value. | Use `process` (the default) or `thread`. |
-| ``REPOMEMO_VECTOR_PRECISION is `full` or `half`, not `` | A wrong value. | Use `full` (the default) or `half`, or leave it unset. |
+| ``REPOMEMO_VECTOR_PRECISION is `byte`, `half` or `full`, not `` | A wrong value. | Use `byte` (the default), `half` or `full`, or leave it unset. |
 | `another RepoMemo server is using …. Stop it first, or give this one a folder of its own` | Two servers were given the same data folder (V0.12.187), or `migrate-db --copy` runs while the server does. | Stop the other one, or set `REPOMEMO_SERVER_DATA_DIR` to another folder. A server that was killed leaves nothing to clean: its lock ends with it. |
 | `… could not be opened` or `… could not be created`, naming the data folder or `.repomemo.lock` in it | The server's account cannot write to the data folder. | Give it write access to the folder, or mount the volume read-write. |
 | `REPOMEMO_DB_DIR, REPOMEMO_BLOB_DIR and REPOMEMO_BACKUP_DIR belong to one environment, so REPOMEMO_SERVER_DATA_DIR must be set too` | A split data folder is named without the environment it belongs to. | Set `REPOMEMO_SERVER_DATA_DIR` as well. |

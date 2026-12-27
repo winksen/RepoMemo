@@ -32,15 +32,15 @@ pub(crate) struct WorkspaceVectors {
 }
 
 impl WorkspaceVectors {
-    fn new(model: &str, dims: usize, half: bool) -> Self {
+    fn new(model: &str, dims: usize, precision: VectorPrecision) -> Self {
         Self {
             model: model.to_owned(),
             dims,
             ids: Vec::new(),
-            data: if half {
-                Rows::Half(Vec::new())
-            } else {
-                Rows::Full(Vec::new())
+            data: match precision {
+                VectorPrecision::Full => Rows::Full(Vec::new()),
+                VectorPrecision::Half => Rows::Half(Vec::new()),
+                VectorPrecision::Byte => Rows::Byte(Vec::new(), Vec::new()),
             },
             positions: HashMap::new(),
         }
@@ -48,6 +48,15 @@ impl WorkspaceVectors {
 
     pub(crate) fn len(&self) -> usize {
         self.ids.len()
+    }
+
+    pub(crate) fn model(&self) -> &str {
+        &self.model
+    }
+
+    /// Whether its order must be checked against the full vectors.
+    pub(crate) fn is_rough(&self) -> bool {
+        matches!(self.data, Rows::Byte(..))
     }
 
     /// Drops the passages that are not in `there`.
@@ -61,6 +70,11 @@ impl WorkspaceVectors {
         match &mut self.data {
             Rows::Full(data) => data.retain(|_| stays_here(0)),
             Rows::Half(data) => data.retain(|_| stays_here(0)),
+            Rows::Byte(data, steps) => {
+                data.retain(|_| stays_here(0));
+                let mut kept = stays.iter();
+                steps.retain(|_| kept.next().copied().unwrap_or_default());
+            }
         }
         self.ids.retain(|id| there.contains(id));
         self.positions = self.ids.iter().cloned().zip(0..).collect();
@@ -77,11 +91,20 @@ impl WorkspaceVectors {
         match &self.data {
             Rows::Full(data) => write_values(file, data, |value, out| out.extend(value.to_le_bytes())),
             Rows::Half(data) => write_values(file, data, |value, out| out.extend(value.to_le_bytes())),
+            Rows::Byte(data, steps) => {
+                write_values(file, steps, |value, out| out.extend(value.to_le_bytes()))?;
+                write_values(file, data, |value, out| out.extend(value.to_le_bytes()))
+            }
         }
     }
 
     /// An index read back, and when it was written; nothing for a file of another model, form or precision.
-    fn read_from(file: &mut impl std::io::Read, model: &str, dims: usize, half: bool) -> Option<(Self, String)> {
+    fn read_from(
+        file: &mut impl std::io::Read,
+        model: &str,
+        dims: usize,
+        precision: VectorPrecision,
+    ) -> Option<(Self, String)> {
         let mut size = [0; 8];
         file.read_exact(&mut size).ok()?;
         let mut about = Vec::new();
@@ -91,7 +114,7 @@ impl WorkspaceVectors {
         )
         .ok()?;
         let about: serde_json::Value = serde_json::from_slice(&about).ok()?;
-        let mut index = Self::new(model, dims, half);
+        let mut index = Self::new(model, dims, precision);
         let same = about["form"] == KEPT_FORM
             && about["model"] == model
             && about["dims"] == dims
@@ -104,6 +127,10 @@ impl WorkspaceVectors {
         match &mut index.data {
             Rows::Full(data) => *data = read_values(file, values, f32::from_le_bytes)?,
             Rows::Half(data) => *data = read_values(file, values, u16::from_le_bytes)?,
+            Rows::Byte(data, steps) => {
+                *steps = read_values(file, index.ids.len(), f32::from_le_bytes)?;
+                *data = read_values(file, values, i8::from_le_bytes)?;
+            }
         }
         index.positions = index.ids.iter().cloned().zip(0..).collect();
         Some((index, about["at"].as_str()?.to_owned()))
@@ -113,6 +140,7 @@ impl WorkspaceVectors {
         let values = match &self.data {
             Rows::Full(data) => data.len() * std::mem::size_of::<f32>(),
             Rows::Half(data) => data.len() * std::mem::size_of::<u16>(),
+            Rows::Byte(data, steps) => data.len() + steps.len() * std::mem::size_of::<f32>(),
         };
         values + self.ids.len() * 64
     }
@@ -144,6 +172,16 @@ impl WorkspaceVectors {
                     *slot = to_half(value);
                 }
             }
+            Rows::Byte(data, steps) => {
+                let (bytes, step) = to_bytes(&unit);
+                if range.end > data.len() {
+                    data.extend(bytes);
+                    steps.push(step);
+                } else {
+                    data[range].copy_from_slice(&bytes);
+                    steps[position] = step;
+                }
+            }
         }
     }
 
@@ -164,6 +202,14 @@ impl WorkspaceVectors {
                 .map(|row| row.iter().zip(query).map(|(&a, b)| from_half(a) * b).sum::<f32>())
                 .enumerate()
                 .collect::<Vec<_>>(),
+            Rows::Byte(data, steps) => {
+                let (query, step) = to_bytes(query);
+                data.chunks_exact(self.dims)
+                    .zip(steps)
+                    .map(|(row, of_row)| dot_bytes(row, &query) as f32 * of_row * step)
+                    .enumerate()
+                    .collect::<Vec<_>>()
+            }
         };
         let count = count.min(scored.len());
         if count < scored.len() {
@@ -178,11 +224,49 @@ impl WorkspaceVectors {
     }
 }
 
+/// How the in-memory copies keep their values.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum VectorPrecision {
+    Full,
+    Half,
+    /// A quarter of the memory; the nearest are read from the database and compared exactly.
+    #[default]
+    Byte,
+}
+
+impl VectorPrecision {
+    /// Bytes a vector of `dims` values takes.
+    fn bytes(self, dims: usize) -> usize {
+        match self {
+            Self::Full => dims * 4,
+            Self::Half => dims * 2,
+            Self::Byte => dims + 4,
+        }
+    }
+}
+
+/// Whole steps from -127 to 127, and what one step is worth.
+fn to_bytes(unit: &[f32]) -> (Vec<i8>, f32) {
+    let largest = unit.iter().fold(0.0_f32, |largest, value| largest.max(value.abs()));
+    let step = (largest / 127.0).max(f32::MIN_POSITIVE);
+    (unit.iter().map(|value| (value / step).round() as i8).collect(), step)
+}
+
+fn dot_bytes(left: &[i8], right: &[i8]) -> i32 {
+    let products = left
+        .iter()
+        .zip(right)
+        .map(|(a, b)| i32::from(i16::from(*a) * i16::from(*b)));
+    products.sum()
+}
+
 /// The values of every passage, one row after the other: as they are, or in half precision (V0.11.52), which takes
 /// half the memory and is widened to `f32` to compare.
 enum Rows {
     Full(Vec<f32>),
     Half(Vec<u16>),
+    /// One byte for each value, and what one step is worth in each row (V0.14.102). The best are compared again exactly.
+    Byte(Vec<i8>, Vec<f32>),
 }
 
 impl Rows {
@@ -190,6 +274,7 @@ impl Rows {
         match self {
             Rows::Full(_) => "full",
             Rows::Half(_) => "half",
+            Rows::Byte(..) => "byte",
         }
     }
 }
@@ -365,17 +450,17 @@ fn write_index(index: &WorkspaceVectors, path: &Path, at: &str, workspaces: &[St
 /// What the engine keeps: one index per workspace, within one memory budget.
 pub(crate) struct VectorCache {
     budget_bytes: usize,
-    half: bool,
+    precision: VectorPrecision,
     workspaces: Mutex<HashMap<String, Arc<RwLock<WorkspaceVectors>>>>,
     /// One build at a time, so a burst of searches does not build it many times.
     build: tokio::sync::Mutex<()>,
 }
 
 impl VectorCache {
-    pub(crate) fn new(budget_mb: u32, half: bool) -> Self {
+    pub(crate) fn new(budget_mb: u32, precision: VectorPrecision) -> Self {
         Self {
             budget_bytes: budget_mb as usize * 1024 * 1024,
-            half,
+            precision,
             workspaces: Mutex::new(HashMap::new()),
             build: tokio::sync::Mutex::new(()),
         }
@@ -482,12 +567,7 @@ impl StorageEngine {
         if let Some(index) = self.vectors.get(workspace_id).filter(is_current) {
             return Ok(Some(index));
         }
-        let value_bytes = if self.vectors.half {
-            std::mem::size_of::<u16>()
-        } else {
-            std::mem::size_of::<f32>()
-        };
-        if total * (dims * value_bytes + 64) > self.vectors.budget_bytes {
+        if total * (self.vectors.precision.bytes(dims) + 64) > self.vectors.budget_bytes {
             self.vectors.forget(workspace_id);
             return Ok(None);
         }
@@ -500,8 +580,12 @@ impl StorageEngine {
         let at = Utc::now().to_rfc3339();
         let kept = self.kept_index(workspace_id, model, dims).await;
         let was_kept = kept.is_some();
-        let (mut built, since) =
-            kept.unwrap_or_else(|| (WorkspaceVectors::new(model, dims, self.vectors.half), String::new()));
+        let (mut built, since) = kept.unwrap_or_else(|| {
+            (
+                WorkspaceVectors::new(model, dims, self.vectors.precision),
+                String::new(),
+            )
+        });
         if was_kept {
             let there = self
                 .db
@@ -567,7 +651,7 @@ impl StorageEngine {
     }
 
     async fn kept_index(&self, workspace_id: &str, model: &str, dims: usize) -> Option<(WorkspaceVectors, String)> {
-        let (path, model, half) = (self.index_file(workspace_id), model.to_owned(), self.vectors.half);
+        let (path, model, half) = (self.index_file(workspace_id), model.to_owned(), self.vectors.precision);
         let read = move || {
             let mut file = std::io::BufReader::new(std::fs::File::open(path).ok()?);
             WorkspaceVectors::read_from(&mut file, &model, dims, half)
@@ -610,7 +694,7 @@ mod tests {
 
     #[test]
     fn nearest_returns_the_closest_passages_first() {
-        let mut index = WorkspaceVectors::new("m", 2, false);
+        let mut index = WorkspaceVectors::new("m", 2, VectorPrecision::Full);
         index.put("east", &[2.0, 0.0]);
         index.put("north", &[0.0, 3.0]);
         index.put("north-east", &[1.0, 1.0]);
@@ -649,8 +733,8 @@ mod tests {
             seed = seed.wrapping_mul(1_103_515_245).wrapping_add(12_345);
             (seed >> 16) as f32 / 32_768.0 - 1.0
         };
-        let mut full = WorkspaceVectors::new("m", 64, false);
-        let mut half = WorkspaceVectors::new("m", 64, true);
+        let mut full = WorkspaceVectors::new("m", 64, VectorPrecision::Full);
+        let mut half = WorkspaceVectors::new("m", 64, VectorPrecision::Half);
         for passage in 0..500 {
             let vector = (0..64).map(|_| next()).collect::<Vec<_>>();
             full.put(&passage.to_string(), &vector);
@@ -670,11 +754,30 @@ mod tests {
             shared += top(&full).intersection(&top(&half)).count();
         }
         assert!(shared as f32 / 240.0 >= 0.99, "{shared} of 240");
+        // One byte: the first twelve are among the first fifty, which are compared again.
+        let mut byte = WorkspaceVectors::new("m", 64, VectorPrecision::Byte);
+        for passage in 0..500 {
+            byte.put(&passage.to_string(), &row(&full, passage));
+        }
+        assert!(byte.bytes() < half.bytes());
+        for passage in 0..20 {
+            let query = row(&full, passage * 7);
+            let near = byte.nearest(&query, 50);
+            let exact = full.nearest(&query, 12);
+            assert!(exact.iter().all(|(id, _)| near.iter().any(|(other, _)| other == id)));
+        }
+    }
+
+    fn row(index: &WorkspaceVectors, at: usize) -> Vec<f32> {
+        match &index.data {
+            Rows::Full(data) => data[at * index.dims..(at + 1) * index.dims].to_vec(),
+            _ => unreachable!(),
+        }
     }
 
     #[test]
     fn an_index_comes_back_from_its_file() {
-        for half in [false, true] {
+        for half in [VectorPrecision::Full, VectorPrecision::Half, VectorPrecision::Byte] {
             let mut index = WorkspaceVectors::new("m", 2, half);
             for (id, vector) in [("east", [2.0, 0.0]), ("north", [0.0, 3.0]), ("west", [-1.0, 0.0])] {
                 index.put(id, &vector);

@@ -31,6 +31,9 @@ fn normalise_sums(sums: &mut HashMap<String, Vec<f32>>) {
     }
 }
 
+/// How many of the nearest a rough index finds are compared with their full vectors.
+const COMPARED_EXACTLY: usize = 200;
+
 impl StorageEngine {
     pub async fn list_symbols(&self, artifact_id: &str) -> Result<Vec<Symbol>> {
         let rows = self
@@ -223,7 +226,11 @@ impl StorageEngine {
             return Ok(Vec::new());
         };
         let unit = Arc::new(unit);
-        let mut wanted = (limit * 4).max(64);
+        let (model, rough) = index
+            .read()
+            .map(|index| (index.model().to_owned(), index.is_rough()))
+            .map_err(|_| anyhow::anyhow!("the vector index is unavailable"))?;
+        let mut wanted = (limit * 4).max(if rough { COMPARED_EXACTLY } else { 64 });
         loop {
             let nearest = {
                 let index = index.clone();
@@ -237,12 +244,48 @@ impl StorageEngine {
                 .await??
             };
             let exhausted = nearest.len() < wanted;
+            let nearest = if rough && !nearest.is_empty() {
+                self.compared_exactly(&request.workspace_id, &unit, nearest, &model)
+                    .await?
+            } else {
+                nearest
+            };
             let rows = self.passages_of_vectors(request, folders, &nearest).await?;
             if rows.len() >= limit || exhausted {
                 return Ok(rows);
             }
             wanted = wanted.saturating_mul(8);
         }
+    }
+
+    /// The nearest passages of a rough index in their right order (V0.14.102), by the vectors the database keeps.
+    async fn compared_exactly(
+        &self,
+        workspace_id: &str,
+        unit: &[f32],
+        mut nearest: Vec<(String, f32)>,
+        model: &str,
+    ) -> Result<Vec<(String, f32)>> {
+        let first = nearest.len().min(COMPARED_EXACTLY);
+        let mut query = db::Statement::new("SELECT chunk_id, vector_blob FROM chunk_embeddings WHERE workspace_id = ");
+        query.push_bind(workspace_id);
+        query.push(" AND model = ");
+        query.push_bind(model);
+        query.push(" AND chunk_id IN ");
+        query.push_list(nearest[..first].iter().map(|(id, _)| id));
+        let mut exact: HashMap<String, f32> = HashMap::new();
+        for row in self.db.read_statement(query).fetch_all().await? {
+            let vector = decode_embedding(&row.get::<Vec<u8>>("vector_blob")?);
+            if let Some(vector) = vector.and_then(|vector| vectors::normalised(&vector)) {
+                let score = vector.iter().zip(unit).map(|(a, b)| a * b).sum();
+                exact.insert(row.get("chunk_id")?, score);
+            }
+        }
+        for (id, score) in &mut nearest[..first] {
+            *score = exact.get(id).copied().unwrap_or(*score);
+        }
+        nearest[..first].sort_by(|left, right| right.1.total_cmp(&left.1));
+        Ok(nearest)
     }
 
     /// The passages among `nearest` that pass the request's filters, in the
