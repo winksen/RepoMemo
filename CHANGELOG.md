@@ -2,6 +2,18 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.168 (2026-12-27)
+
+Walkthrough of 0.14
+
+### Added
+- The walkthrough of the line, for three roles, in `mindmap/technical/walkthrough-0.14.md`, with what was narrowed while building.
+
+It was not run: no row of the line is ticked, and all stay built and not validated.
+
+### Checks
+- **Not run**: builds, tests and the page in a browser; the line is tested as a whole after its last release.
+
 ## V0.14.167 (2026-12-27)
 
 Security review of 0.14
