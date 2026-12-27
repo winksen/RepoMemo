@@ -285,9 +285,13 @@ input[type="file"] {
 .rm-button.shared-rail-more { justify-content: flex-start; width: 100%; min-width: 0; min-height: var(--control-height-sm); padding: 0 var(--space-10); color: var(--color-text-subtle); background: transparent; border: 0; font-size: 13px; font-weight: 650; text-decoration: underline; text-underline-offset: 3px; }
 .rm-button.shared-rail-more:hover:not(:disabled) { color: var(--color-text); background: transparent; border-color: transparent; }
 /* A name filter, and a menu to keep one organization and to sort, past eight workspaces (V0.11.472). */
-.shared-rail-filter-row { display: flex; align-items: center; gap: var(--space-6); margin: 0 0 var(--space-8); }
+.shared-rail-filter-row { position: relative; display: flex; align-items: center; margin: 0 0 var(--space-8); }
 .shared-rail-filter { margin: 0 0 var(--space-8); }
 .shared-rail-filter-row .shared-rail-filter { flex: 1; min-width: 0; margin: 0; }
+/* The filter and sort button sits inside the field, with the clear button to its left. */
+.shared-rail-filter-row .shared-rail-filter-menu.rm-button { position: absolute; right: 3px; }
+.shared-rail-filter-row .rm-search-field-input { padding-right: calc(2 * var(--space-36)); }
+.shared-rail-filter-row .rm-search-field-clear.rm-button { right: 34px; }
 .shared-rail-menu-label { padding: var(--space-6) var(--space-10) var(--space-2); color: var(--color-text-subtle); font-size: 12px; font-weight: 650; }
 .shared-rail-menu-separator { height: 1px; margin: var(--space-4) 0; background: var(--color-border); }
 .shared-rail-empty { margin: 0; color: var(--color-text-muted); font-size: 13px; line-height: 1.5; }
