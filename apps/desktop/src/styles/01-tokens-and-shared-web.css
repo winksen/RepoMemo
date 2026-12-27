@@ -327,7 +327,7 @@ input[type="file"] {
 .shared-workspace-branch { display: none; }
 @media (min-width: 901px) {
   /* The stem sits under the open tab's centre and bends into the row, which starts right after it. */
-  .shared-workspace-branch { position: absolute; top: -1px; left: calc(var(--shared-content-inset) + var(--sub-center)); display: block; box-sizing: border-box; width: var(--space-14); height: calc(50% + 1px); border-left: 2px solid var(--color-accent); border-bottom: 2px solid var(--color-accent); border-bottom-left-radius: 10px; pointer-events: none; }
+  .shared-workspace-branch { position: absolute; top: -1px; left: calc(var(--shared-content-inset) + var(--sub-center) - 2px); display: block; box-sizing: border-box; width: var(--space-14); height: calc(50% + 3px); border-left: 4px solid var(--color-accent); border-bottom: 4px solid var(--color-accent); border-bottom-left-radius: 10px; pointer-events: none; }
   .shared-workspace-sub .shared-workspace-tabs { margin-left: calc(var(--sub-center) + var(--space-14)); }
 }
 .shared-workspace-sub .shared-workspace-topbar { animation: shared-sub-in 120ms ease-out both; }
@@ -335,7 +335,6 @@ input[type="file"] {
 @media (prefers-reduced-motion: reduce) { .shared-workspace-sub .shared-workspace-topbar { animation: none !important; } }
 .shared-workspace-topbar.is-sub { min-height: var(--control-height-touch); border-bottom: 0; }
 .shared-workspace-topbar.is-sub .shared-workspace-tabs .rm-button { min-height: var(--control-height-touch); font-size: 13px; }
-.shared-workspace-topbar.is-sub .shared-tab-indicator { height: 2px; }
 /* A grey line under the options only: drawn by each one, so it ends where they do (V0.14.184). */
 .shared-workspace-topbar.is-sub .shared-workspace-tabs .rm-button::after { content: ""; position: absolute; right: 0; bottom: calc(-1 * var(--space-4)); left: 0; border-top: 1px solid var(--color-border); }
 .shared-workspace-tabs .shared-workspace-tab-pinned ~ .rm-button.shared-workspace-tab-pinned { margin-left: 0; }
