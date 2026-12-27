@@ -317,7 +317,6 @@ input[type="file"] {
 .shared-workspace-tabs .rm-button.active:hover:not(:disabled) { color: var(--color-accent-text); }
 .shared-workspace-tabs .rm-button:focus-visible:not(.active) { z-index: var(--layer-raised); color: var(--color-text); background: var(--color-surface-3); border-color: transparent; outline: 2px solid var(--color-border-strong); outline-offset: -2px; }
 .shared-workspace-tabs .rm-button.active:focus-visible { z-index: var(--layer-raised); outline: 2px solid var(--color-border-strong); outline-offset: -2px; }
-.shared-workspace-tabs .rm-button.shared-workspace-tab-pinned { margin-left: auto; padding: 0 var(--space-14); }
 /* The open group's sections: a smaller row under the workspace row (V0.11.341). */
 /* Both rows stay at the top while the page scrolls. The second flows out of the open group's tab: a line drops from the tab's centre,
    turns into the row (V0.11.473). Nothing that moves the page is animated: the row and its line are placed at once,
@@ -337,7 +336,6 @@ input[type="file"] {
 .shared-workspace-topbar.is-sub .shared-workspace-tabs .rm-button { min-height: var(--control-height-touch); font-size: 13px; }
 /* A grey line under the options only: drawn by each one, so it ends where they do (V0.14.184). */
 .shared-workspace-topbar.is-sub .shared-workspace-tabs .rm-button::after { content: ""; position: absolute; right: 0; bottom: calc(-1 * var(--space-4)); left: 0; border-top: 1px solid var(--color-border); }
-.shared-workspace-tabs .shared-workspace-tab-pinned ~ .rm-button.shared-workspace-tab-pinned { margin-left: 0; }
 .shared-workspace-tab-label { display: inline-flex; align-items: center; gap: var(--space-6); }
 .shared-workspace-tab-restricted { margin-left: var(--space-4); }
 .shared-workspace-tab-count { min-width: 18px; padding: var(--space-2) var(--space-6); color: var(--color-text); background: var(--color-surface-3); border: 1px solid var(--color-border); border-radius: 999px; font-size: 11px; font-weight: 700; line-height: 1; text-align: center; }

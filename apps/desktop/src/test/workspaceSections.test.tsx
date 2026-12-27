@@ -210,12 +210,12 @@ describe("the workspace tabs", () => {
     expect(useTemplate).toHaveBeenLastCalledWith("", "w1", false);
   });
 
-  it("pins Settings to the end of the row as an icon, for administrators only, and never puts it under More", () => {
+  it("ends the row with People and Settings as named tabs, for administrators only", () => {
     vi.mocked(useTemplate).mockReturnValue([templateView({ primary: ["overview"], more: ["settings", "map"], landing: "overview" }), vi.fn(), {} as never]);
     const onNavigate = vi.fn();
     render(<WorkspaceTopbar accessToken="t" activeSection="settings" onNavigate={onNavigate} workspace={workspace("owner")} />);
     const settings = screen.getByRole("button", { name: "Settings" });
-    expect(settings.textContent).toBe("");
+    expect(settings.textContent).toBe("Settings");
     expect(settings.getAttribute("aria-current")).toBe("page");
     expect(screen.getAllByRole("button").slice(-2)).toEqual([screen.getByRole("button", { name: "People & activity" }), settings]);
     expect(screen.getAllByRole("button", { name: "Settings" })).toHaveLength(1);
@@ -245,7 +245,7 @@ describe("the workspace tabs", () => {
 });
 
 describe("the workspace row in groups", () => {
-  it("shows the five groups and the pinned sections, and opens a group on its first section", () => {
+  it("shows the five groups and the administrators' tabs, and opens a group on its first section", () => {
     vi.mocked(useTemplate).mockReturnValue([null, vi.fn(), {} as never]);
     const onNavigate = vi.fn();
     render(<WorkspaceTopbar accessToken="t" activeSection="map" onNavigate={onNavigate} workspace={workspace("owner")} />);

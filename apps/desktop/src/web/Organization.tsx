@@ -274,8 +274,8 @@ export function workspaceSectionLabel(section: WorkspaceSection): string {
 /** The icon of each group of sections in the workspace row. */
 const GROUP_ICONS: Record<WorkspaceGroup, IconComponent> = { overview: Dashboard, files: FolderSimple, knowledge: Book, work: Checklist, insights: ChartLine };
 
-/** The administrators' sections, drawn as icons at the end of the row in this order. */
-const PINNED_SECTIONS: WorkspaceSection[] = ["people", "settings"];
+/** The administrators' sections: tabs of their own at the end of the row, in this order (V0.14.198). */
+const ADMIN_TABS: WorkspaceSection[] = ["people", "settings"];
 
 export function WorkspaceTopbar({
   accessToken,
@@ -295,8 +295,8 @@ export function WorkspaceTopbar({
   const [reviewQueue] = useReviewQueue(accessToken ?? "", workspace.workspace.id, Boolean(accessToken));
   const waiting = reviewQueue?.items.length ?? 0;
   const arranged = arrangeSections(template?.sections, activeSection, isWorkspaceAdmin);
-  // People and Settings are not tabs that come and go: administrators find them as icons pinned to the right of the row.
-  const isPinned = (section: WorkspaceSection) => PINNED_SECTIONS.includes(section);
+  // People and Settings are not tabs that come and go: they belong to no group and the template neither hides nor moves them.
+  const isApart = (section: WorkspaceSection) => ADMIN_TABS.includes(section);
   // The workspace's own names for its sections (V0.2.173); the usual name stays as the tooltip of a renamed tab.
   const nameOf = (section: WorkspaceSection) => template?.labels.sections[section] ?? TABS[section].label;
   const tab = (section: WorkspaceSection): TabItem => {
@@ -313,7 +313,7 @@ export function WorkspaceTopbar({
     };
   };
   // The sections this person has, in the template's order; each group holds its own in that order (V0.11.340, V0.11.342).
-  const available = [...arranged.tabs, ...arranged.more].filter((section) => !isPinned(section));
+  const available = [...arranged.tabs, ...arranged.more].filter((section) => !isApart(section));
   const groups = WORKSPACE_GROUPS.map((group) => ({ ...group, sections: available.filter((section) => group.sections.includes(section)) })).filter((group) => group.sections.length > 0);
   // A group whose every section the template keeps under *More* goes behind *More* itself.
   const isLesser = (group: (typeof groups)[number]) => Boolean(template?.sections) && group.sections.every((section) => arranged.more.includes(section));
@@ -349,7 +349,8 @@ export function WorkspaceTopbar({
   }, [openGroup, groups.length]);
   return <div className="shared-workspace-nav" ref={nav} style={{ "--sub-center": `${center}px` } as CSSProperties}><Tabs
     active={openGroup ?? activeSection}
-    items={groups.filter((group) => !isLesser(group)).map(groupTab)}
+    // Administrators only reach these two, so the row does not mark them *Admin*.
+    items={[...groups.filter((group) => !isLesser(group)).map(groupTab), ...(isWorkspaceAdmin ? ADMIN_TABS.map((section) => ({ ...tab(section), label: nameOf(section), name: nameOf(section) })) : [])]}
     label="Workspace sections"
     more={groups.filter(isLesser).map(groupTab)}
     onSelect={onNavigate ? (key) => {
@@ -358,7 +359,6 @@ export function WorkspaceTopbar({
       if (group) { if (key !== openGroup) onNavigate(group.sections[0]); }
       else onNavigate(key as WorkspaceSection);
     } : undefined}
-    pinned={isWorkspaceAdmin ? PINNED_SECTIONS.map((section) => ({ ...tab(section), name: nameOf(section) })) : []}
   />
   {/* The open group's sections in a smaller row under it (V0.11.341), so every section is two clicks from any other. */}
   {sub ? <div className="shared-workspace-sub"><span aria-hidden="true" className="shared-workspace-branch" /><Tabs active={activeSection} className="is-sub" items={sub} key={openGroup ?? ""} label={`${WORKSPACE_GROUPS.find((group) => group.key === openGroup)?.label ?? ""} sections`} onSelect={onNavigate ? (key) => onNavigate(key as WorkspaceSection) : undefined} /></div> : null}

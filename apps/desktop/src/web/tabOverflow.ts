@@ -42,9 +42,7 @@ export function useOverflowTabs(ref: RefObject<HTMLElement>, keys: string[], act
     const parent = row?.parentElement;
     if (!row || !parent) return null;
     const style = getComputedStyle(parent);
-    // Tabs pinned to the row (they never move to *More*) take their room first.
-    const pinned = Array.from(row.querySelectorAll<HTMLElement>("[data-tab-pinned]")).reduce((sum, tab) => sum + tab.offsetWidth, 0);
-    const available = parent.clientWidth - (parseFloat(style.paddingLeft) || 0) - (parseFloat(style.paddingRight) || 0) - pinned;
+    const available = parent.clientWidth - (parseFloat(style.paddingLeft) || 0) - (parseFloat(style.paddingRight) || 0);
     const more = row.querySelector<HTMLElement>('[data-tab-key="__more"]');
     if (more && more.offsetWidth > 0) widths.current.set("__more", more.offsetWidth);
     if (available <= 0 || keys.some((key) => !widths.current.has(key))) return null;

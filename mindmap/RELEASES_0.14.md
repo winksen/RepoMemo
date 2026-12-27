@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.14 (search and indexing)
 
-> **Current:** `V0.14.197` (2026-12-27) · **Next:** the first 🔜 row below
+> **Current:** `V0.14.198` (2026-12-27) · **Next:** the first 🔜 row below
 
 > **Theme:** Everything people put in is read, found by the words, meaning and names they use, and judged by a benchmark · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -225,6 +225,7 @@
 | **V0.14.195** | 🧪 2026-12-27 | EV. Screen fixes | 🔧 | No scope switcher on the settings pages | Remove the settings scope switcher | No settings page shows the switcher |
 | **V0.14.196** | 🧪 2026-12-27 | EV. Screen fixes | 🔧 | Every setting in the menu has an icon | Give each settings section an icon | Every menu entry has an icon |
 | **V0.14.197** | 🧪 2026-12-27 | EV. Screen fixes | 🔧 | System and CAIRN are Overview and Settings | Move the System and CAIRN pages into a Settings menu | Both areas have two tabs and every page is one click away |
+| **V0.14.198** | 🧪 2026-12-27 | EV. Screen fixes | 🔧 | People and Settings are named tabs | Give People and Settings named tabs | Both tabs show their name and behave like the rest |
 
 ## Decisions to agree before V0.14.1
 

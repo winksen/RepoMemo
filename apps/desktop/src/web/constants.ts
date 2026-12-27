@@ -102,7 +102,7 @@ export const WORKSPACE_SECTIONS: WorkspaceSection[] = ["overview", "evidence", "
 
 export const ADMIN_WORKSPACE_SECTIONS = new Set<WorkspaceSection>(["people", "settings"]);
 
-/** The groups of a workspace's sections (V0.11.340): each is a tab of the workspace row; People and Settings are pinned apart. */
+/** The groups of a workspace's sections (V0.11.340): each is a tab of the workspace row; People and Settings are tabs of their own. */
 export type WorkspaceGroup = "overview" | "files" | "knowledge" | "work" | "insights";
 
 export const WORKSPACE_GROUPS: ReadonlyArray<{ key: WorkspaceGroup; label: string; sections: WorkspaceSection[] }> = [

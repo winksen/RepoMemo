@@ -11,7 +11,7 @@ export interface TabItem {
   key: string;
   /** What the tab shows after its icon (a name, a count). */
   label: ReactNode;
-  /** The tab's name as text, for the *More* menu and a pinned tab's name. */
+  /** The tab's name as text, for the *More* menu. */
   name: string;
   /** The tab's icon, filled while it is open. */
   icon?: (open: boolean) => ReactNode;
@@ -23,9 +23,9 @@ export interface TabItem {
 
 /**
  * A row of tabs with the sliding line under the open one. Tabs that do not fit go behind *More*
- * (with `more`, which is always there); `pinned` tabs are icons held at the end of the row.
+ * (with `more`, which is always there).
  */
-export function Tabs({ active, className, items, label, more = [], onSelect, pinned = [] }: {
+export function Tabs({ active, className, items, label, more = [], onSelect }: {
   active?: string;
   className?: string;
   items: TabItem[];
@@ -34,7 +34,6 @@ export function Tabs({ active, className, items, label, more = [], onSelect, pin
   more?: TabItem[];
   /** Without it the tabs are drawn but cannot be chosen. */
   onSelect?: (key: string) => void;
-  pinned?: TabItem[];
 }) {
   const { ref, indicator } = useTabIndicator();
   const visible = useOverflowTabs(ref, items.map((item) => item.key), active, more.length > 0);
@@ -49,10 +48,6 @@ export function Tabs({ active, className, items, label, more = [], onSelect, pin
         return item.title ? <Tooltip content={item.title} key={item.key}>{tab}</Tooltip> : tab;
       })}
       {onSelect ? <WorkspaceMoreMenu items={behind.map((item) => ({ icon: item.icon?.(false), label: item.name, onSelect: () => onSelect(item.key), section: item.key }))} /> : null}
-      {pinned.map((item) => {
-        const open = item.key === active;
-        return <Tooltip content={item.name} key={item.key}><Button aria-current={open ? "page" : undefined} aria-label={item.name} className={`shared-workspace-tab-pinned${open ? " active" : ""}`} data-prefetch={onSelect ? item.prefetch : undefined} data-tab-pinned="" disabled={!onSelect} key={item.key} onClick={() => onSelect?.(item.key)} type="button" variant="secondary">{item.icon?.(open)}</Button></Tooltip>;
-      })}
       {indicator}
     </div>
   </nav>;
