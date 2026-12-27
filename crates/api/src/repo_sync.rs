@@ -846,10 +846,15 @@ impl RepoMemoCore {
             .await?;
 
         if !report.cancelled {
-            let pending = self
+            let mut pending = self
                 .storage
                 .list_repo_artifacts_needing_index(source_id, INDEXER_VERSION)
                 .await?;
+            // What explains a repository is searchable first (V0.14.132).
+            pending.sort_by_cached_key(|artifact| {
+                let changed = last_changes.get(&artifact.path).map(|change| change.authored_at.clone());
+                (first_read(&artifact.path), std::cmp::Reverse(changed))
+            });
             self.storage
                 .set_job_progress_total(job_id, (progress + pending.len()) as i64)
                 .await?;
@@ -1068,6 +1073,19 @@ impl RepoMemoCore {
             overview_artifact_id: metadata.overview_artifact_id,
             created_at: source.created_at,
         })
+    }
+}
+
+/// How early a file of a repository is indexed: READMEs, then documents, then the rest (by last change within each).
+fn first_read(path: &str) -> u8 {
+    let lower = path.to_ascii_lowercase();
+    let name = lower.rsplit('/').next().unwrap_or(&lower);
+    if name.starts_with("readme") {
+        0
+    } else if lower.starts_with("docs/") || lower.contains("/docs/") || name.ends_with(".md") {
+        1
+    } else {
+        2
     }
 }
 
@@ -1306,6 +1324,13 @@ mod tests {
 
     /// V0.2.156: a sync whose commit, rules and indexer are those of the last
     /// complete one stops after resolving the commit.
+    #[test]
+    fn readmes_and_documents_are_indexed_first() {
+        let mut paths = ["src/main.rs", "docs/setup.txt", "crates/x/README.md"];
+        paths.sort_by_key(|path| super::first_read(path));
+        assert_eq!(paths, ["crates/x/README.md", "docs/setup.txt", "src/main.rs"]);
+    }
+
     #[tokio::test]
     async fn a_sync_with_nothing_new_stops_after_the_commit_is_resolved() {
         let repo_dir = unique_dir("repo-nothing-new-repo");
