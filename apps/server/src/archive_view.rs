@@ -28,7 +28,11 @@ pub(crate) struct ArchiveEntryQuery {
     name: String,
 }
 
-async fn archive_bytes(state: &AppState, subject: &AuthenticatedSubject, artifact_id: &str) -> Result<Vec<u8>, ApiError> {
+async fn archive_bytes(
+    state: &AppState,
+    subject: &AuthenticatedSubject,
+    artifact_id: &str,
+) -> Result<Vec<u8>, ApiError> {
     let summary = state
         .storage
         .get_artifact_summary(artifact_id)
@@ -53,7 +57,7 @@ pub(crate) async fn list_archive(
     Path(artifact_id): Path<String>,
 ) -> Result<Json<ArchiveView>, ApiError> {
     let bytes = archive_bytes(&state, &subject, &artifact_id).await?;
-    let entries = repomemo_ingestion::archive_entries(&bytes).map_err(unreadable)?;
+    let entries = repomemo_api::archive_entries(&bytes).map_err(unreadable)?;
     let total = entries.len();
     let entries = entries
         .into_iter()
@@ -74,7 +78,7 @@ pub(crate) async fn preview_archive_entry(
     Query(query): Query<ArchiveEntryQuery>,
 ) -> Result<Json<DocumentPreview>, ApiError> {
     let bytes = archive_bytes(&state, &subject, &artifact_id).await?;
-    let preview = tokio::task::spawn_blocking(move || repomemo_ingestion::archive_entry_preview(&bytes, &query.name))
+    let preview = tokio::task::spawn_blocking(move || repomemo_api::archive_entry_preview(&bytes, &query.name))
         .await
         .map_err(|error| unreadable(error.into()))?;
     preview.map(Json).map_err(unreadable)

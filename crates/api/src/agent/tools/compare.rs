@@ -24,7 +24,9 @@ pub(super) struct Clause {
 pub(super) fn clauses(passages: &[&str]) -> Vec<Clause> {
     let numbered = |line: &str| {
         let rest = line.trim_start_matches(|letter: char| letter.is_ascii_digit() || letter == '.');
-        rest.len() < line.len() && line.starts_with(|letter: char| letter.is_ascii_digit()) && rest.starts_with([' ', ')'])
+        rest.len() < line.len()
+            && line.starts_with(|letter: char| letter.is_ascii_digit())
+            && rest.starts_with([' ', ')'])
     };
     let mut seen = BTreeSet::new();
     let mut found = Vec::new();
@@ -113,7 +115,9 @@ impl RepoMemoCore {
             false => String::new(),
         };
         if changed.is_empty() {
-            return Ok(ToolOutput::text(format!("The two files say the same, clause for clause.{cut}")));
+            return Ok(ToolOutput::text(format!(
+                "The two files say the same, clause for clause.{cut}"
+            )));
         }
         let mut handles = Vec::new();
         let mut lines = vec![format!(

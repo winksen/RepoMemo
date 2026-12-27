@@ -20,7 +20,9 @@ pub struct ArchiveEntry {
 fn opens(name: &str) -> bool {
     let path = Path::new(name);
     let zipped = name.to_ascii_lowercase().ends_with(".zip");
-    !zipped && !is_recording(path) && detect_artifact_type(path).is_some_and(|kind| kind != repomemo_domain::ArtifactType::Image)
+    !zipped
+        && !is_recording(path)
+        && detect_artifact_type(path).is_some_and(|kind| kind != repomemo_domain::ArtifactType::Image)
 }
 
 /// The files of an archive, folders left out.

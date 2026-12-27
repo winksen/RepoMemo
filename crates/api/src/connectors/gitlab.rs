@@ -484,7 +484,8 @@ impl RepoMemoCore {
         }
         if !report.more_to_fetch {
             let all = format!("{base}/issues?scope=all&state=all&per_page={PER_PAGE}");
-            self.reconcile_numbered(source, &client, all, "iid", &mut report).await?;
+            self.reconcile_numbered(source, &client, all, "iid", &mut report)
+                .await?;
         }
         self.finish_connector_sync(source, metadata, report, job_id).await
     }

@@ -845,6 +845,7 @@ mod tests {
             let rules = RepoFileRules {
                 include: rules.include,
                 exclude: rules.exclude,
+                ..Default::default()
             };
             classify_repo_file(path, 2_000, &rules).is_ok()
         };

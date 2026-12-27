@@ -30,7 +30,12 @@ pub(crate) async fn transcribe(program: &Path, summary: &ArtifactSummary, bytes:
         .await
         .context("The recording could not be set aside for reading")?;
     let mut command = tokio::process::Command::new(program);
-    command.arg(&file).env_clear().stdin(Stdio::null()).stderr(Stdio::null()).kill_on_drop(true);
+    command
+        .arg(&file)
+        .env_clear()
+        .stdin(Stdio::null())
+        .stderr(Stdio::null())
+        .kill_on_drop(true);
     for name in ["PATH", "SystemRoot", "HOME", "TEMP", "TMP", "LD_LIBRARY_PATH"] {
         if let Some(value) = std::env::var_os(name) {
             command.env(name, value);

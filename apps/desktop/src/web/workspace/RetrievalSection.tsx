@@ -68,15 +68,6 @@ export function RetrievalSection({ page }: { page: WorkspacePage }) {
   const [obstacles, setObstacles] = useState<{ filters: string[]; words: string[] } | null>(null);
   const [passages, setPassages] = useState<Record<string, SearchResult[]>>({});
   const [counts, setCounts] = useState<SearchCounts | null>(null);
-  const [history, setHistory] = useState<SearchHistory>({ recent: [], frequent: [] });
-  const emptyBox = !query.trim();
-  // Read when the box is empty, so a search just made is among them.
-  useEffect(() => {
-    if (!emptyBox) return;
-    let current = true;
-    void getSharedSearchHistory(accessToken, workspaceId).then((next) => { if (current) setHistory(next); }).catch(() => {});
-    return () => { current = false; };
-  }, [accessToken, workspaceId, emptyBox]);
   /** The results ticked for one change, by their passage. */
   const [ticked, setTicked] = useState<string[]>([]);
   const lastSearch = useRef<WorkspaceSearch | null>(null);
@@ -92,6 +83,15 @@ export function RetrievalSection({ page }: { page: WorkspacePage }) {
   const [resultsPage, setResultsPage] = useS("resultsPage", 0);
   const [results, setResults] = useS<SearchResult[]>("results", []);
   const [query, setQuery] = useS("query", urlFilters.get("q") ?? "");
+  const [history, setHistory] = useState<SearchHistory>({ recent: [], frequent: [] });
+  const emptyBox = !query.trim();
+  // Read when the box is empty, so a search just made is among them.
+  useEffect(() => {
+    if (!emptyBox) return;
+    let current = true;
+    void getSharedSearchHistory(accessToken, workspaceId).then((next) => { if (current) setHistory(next); }).catch(() => {});
+    return () => { current = false; };
+  }, [accessToken, workspaceId, emptyBox]);
   const [retrievalArtifactType, setRetrievalArtifactType] = useS<ArtifactType | "all">("retrievalArtifactType", (urlFilters.get("type") ?? "all") as ArtifactType | "all");
   const [retrievalLanguage, setRetrievalLanguage] = useS("retrievalLanguage", urlFilters.get("language") ?? "all");
   const [retrievalSourceId, setRetrievalSourceId] = useS("retrievalSourceId", urlFilters.get("source") ?? "all");

@@ -142,7 +142,9 @@ pub(super) fn calculate(table: &SheetTable, request: &serde_json::Value) -> std:
     {
         let op = text(condition, "op");
         if !["=", "!=", ">", ">=", "<", "<=", "contains"].contains(&op.as_str()) {
-            return Err(format!("“{op}” is not an operator: use =, !=, >, >=, <, <= or contains."));
+            return Err(format!(
+                "“{op}” is not an operator: use =, !=, >, >=, <, <= or contains."
+            ));
         }
         conditions.push((column(&text(condition, "column"))?, op, text(condition, "value")));
     }
@@ -153,7 +155,10 @@ pub(super) fn calculate(table: &SheetTable, request: &serde_json::Value) -> std:
     let mut groups: std::collections::BTreeMap<String, Vec<f64>> = Default::default();
     let (mut first, mut last, mut matched) = (0, 0, 0);
     for (at, row) in table.rows.iter().enumerate() {
-        if !conditions.iter().all(|(column, op, wanted)| holds(cell(row, *column), op, wanted)) {
+        if !conditions
+            .iter()
+            .all(|(column, op, wanted)| holds(cell(row, *column), op, wanted))
+        {
             continue;
         }
         let value = match target {

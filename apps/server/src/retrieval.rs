@@ -281,15 +281,17 @@ async fn beside_files(
     // A symbol has one name: a sentence names none.
     if query.split_whitespace().count() == 1 && room(response.symbols.len()) > 0 {
         match state.core.search_symbols(workspace.id.clone(), query.to_owned()).await {
-            Ok(hits) => response
-                .symbols
-                .extend(hits.into_iter().take(room(response.symbols.len())).map(|hit| {
-                    repomemo_domain::CrossSymbol {
-                        workspace_id: workspace.id.clone(),
-                        workspace_name: workspace.name.clone(),
-                        hit,
-                    }
-                })),
+            Ok(hits) => {
+                response
+                    .symbols
+                    .extend(hits.into_iter().take(room(response.symbols.len())).map(|hit| {
+                        repomemo_domain::CrossSymbol {
+                            workspace_id: workspace.id.clone(),
+                            workspace_name: workspace.name.clone(),
+                            hit,
+                        }
+                    }))
+            }
             Err(error) => skipped("symbols", &error),
         }
     }

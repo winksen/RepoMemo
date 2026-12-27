@@ -416,7 +416,11 @@ impl RepoMemoCore {
             "record_correction" => arg_text(arguments, "statement"),
             "offer_decision_card" => arg_text(arguments, "title"),
             "list_decisions" => arg_text(arguments, "text"),
-            "compare_documents" => format!("{} with {}", arg_text(arguments, "first"), arg_text(arguments, "second")),
+            "compare_documents" => format!(
+                "{} with {}",
+                arg_text(arguments, "first"),
+                arg_text(arguments, "second")
+            ),
             "workspace_brief" => String::new(),
             _ => subject.clone(),
         };
@@ -651,10 +655,14 @@ impl RepoMemoCore {
             Ok(output) => {
                 // A search says how much it found, and the chat can repeat it (V0.14.161).
                 let summary = match tool.name {
-                    "search_evidence" => format!("{summary} → {} {}", output.handles.len(), match output.handles.len() {
-                        1 => "passage",
-                        _ => "passages",
-                    }),
+                    "search_evidence" => format!(
+                        "{summary} → {} {}",
+                        output.handles.len(),
+                        match output.handles.len() {
+                            1 => "passage",
+                            _ => "passages",
+                        }
+                    ),
                     _ => summary,
                 };
                 let evidence = evidence_of(ledger, &output.handles);

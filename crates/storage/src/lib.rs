@@ -178,6 +178,7 @@ pub use idempotency::IdempotencyClaim;
 pub use identity::{
     identity_confirmation_hash, valid_group_role, FlowGate, GroupChange, GroupMapping, GroupSyncPlan, IdentityProvider,
 };
+pub use index_exclusions::INDEX_EXCLUSIONS;
 pub use jobs::{InterruptedIndexJob, JobKindHistory};
 pub use knowledge::{OnboardingFacts, OwnedReview};
 pub use mail::{DigestCandidate, DigestNotice, MailOutboxCounts, MailSettingsUpdate, QueuedMail, StoredMailSettings};
@@ -206,7 +207,6 @@ pub use recurring::{check_schedule, occurrence_dates, NewRecurringTask, MAX_RECU
 pub use repo::RepoLastChange;
 pub use repo::{RepoFileRecord, RepoFileWrite};
 pub use review_assignments::{DueReview, ReminderCandidate, ReviewAssignment};
-pub use index_exclusions::INDEX_EXCLUSIONS;
 pub use search_context::WORKSPACE_LANGUAGE;
 pub use slow_statements::SlowStatement;
 pub use task_dependencies::MAX_TASK_DEPENDENCIES;
@@ -224,8 +224,8 @@ mod move_to_postgres;
 mod newer;
 mod pg_tools;
 pub use search_checks::MAX_SEARCH_CHECKS;
-pub use search_log::SEARCH_LOG_DAYS;
 pub use search_feedback::{StoredSearchFeedback, CLOSED_RETENTION_DAYS, MAX_OPEN_PER_USER, OPEN_RETENTION_DAYS};
+pub use search_log::SEARCH_LOG_DAYS;
 use secrets::SecretBox;
 pub use secrets::{restrict_to_owner, KEY_FILE_NAME as SECRET_KEY_FILE_NAME, MIN_MASTER_KEY_CHARS};
 pub use setup::SetupState;

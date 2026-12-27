@@ -53,9 +53,7 @@ impl StorageEngine {
     pub async fn claim_search_alert(&self, search_id: &str, user_id: &str, seen: &str) -> Result<bool> {
         let changed = self
             .db
-            .write(
-                "UPDATE search_alerts SET checked_at = ?4 WHERE search_id = ?1 AND user_id = ?2 AND checked_at = ?3",
-            )
+            .write("UPDATE search_alerts SET checked_at = ?4 WHERE search_id = ?1 AND user_id = ?2 AND checked_at = ?3")
             .bind(search_id)
             .bind(user_id)
             .bind(seen)

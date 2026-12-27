@@ -833,7 +833,12 @@ impl RepoMemoCore {
                     recent_commits,
                     metadata.overview_artifact_id.as_deref(),
                     // shortcut: tags are read when the commit moves; a tag added to the synced commit waits for the next one.
-                    &releases_markdown(&repo.releases(&commit, RELEASES, RELEASE_CHANGES).await.unwrap_or_default()),
+                    &releases_markdown(
+                        &repo
+                            .releases(&commit, RELEASES, RELEASE_CHANGES)
+                            .await
+                            .unwrap_or_default(),
+                    ),
                 )
                 .await?;
             metadata.last_synced_commit = Some(synced_commit);
@@ -858,7 +863,9 @@ impl RepoMemoCore {
                 .await?;
             // What explains a repository is searchable first (V0.14.132).
             pending.sort_by_cached_key(|artifact| {
-                let changed = last_changes.get(&artifact.path).map(|change| change.authored_at.clone());
+                let changed = last_changes
+                    .get(&artifact.path)
+                    .map(|change| change.authored_at.clone());
                 (first_read(&artifact.path), std::cmp::Reverse(changed))
             });
             self.storage
@@ -1107,7 +1114,10 @@ fn releases_markdown(releases: &[repomemo_git::TagRelease]) -> String {
     }
     let mut out = "\n## Releases\n".to_owned();
     for release in releases {
-        out.push_str(&format!("\n### {} ({})\n\n{}\n", release.name, release.date, release.subject));
+        out.push_str(&format!(
+            "\n### {} ({})\n\n{}\n",
+            release.name, release.date, release.subject
+        ));
         // Quoted: a heading in a tag's message must not read as one of this page's.
         for line in release.notes.lines() {
             out.push_str(&format!("> {line}\n"));
@@ -1137,7 +1147,11 @@ impl SkipTally {
         });
         entry.count += 1;
         // The files that can be taken in anyway are listed, not only a few of them.
-        let kept = if entry.reason == "larger than 1 MB" { SKIP_LISTED } else { SKIP_EXAMPLES };
+        let kept = if entry.reason == "larger than 1 MB" {
+            SKIP_LISTED
+        } else {
+            SKIP_EXAMPLES
+        };
         if entry.examples.len() < kept {
             entry.examples.push(path.to_owned());
         }

@@ -741,7 +741,11 @@ fn changed_lines(files: &[Value]) -> String {
             continue;
         }
         // A fence longer than any in the lines keeps a changed Markdown file from ending the block.
-        out.push_str(&format!("\n### {}\n\n~~~~~~diff\n{}\n~~~~~~\n", text_of_ref(file, "filename"), lines.join("\n")));
+        out.push_str(&format!(
+            "\n### {}\n\n~~~~~~diff\n{}\n~~~~~~\n",
+            text_of_ref(file, "filename"),
+            lines.join("\n")
+        ));
         if out.len() > MAX_DIFF_CHARS {
             break;
         }
@@ -1563,7 +1567,8 @@ impl RepoMemoCore {
                 "{}/repos/{}/{}/issues?state=all&per_page={PER_PAGE}",
                 client.api_base, target.owner, target.repo
             );
-            self.reconcile_numbered(&source, &client, all, "number", &mut report).await?;
+            self.reconcile_numbered(&source, &client, all, "number", &mut report)
+                .await?;
         }
 
         self.finish_connector_sync(&source, metadata, report, job_id).await
@@ -1768,9 +1773,13 @@ impl RepoMemoCore {
         let merged = pull.get("merged_at").is_some_and(|value| !value.is_null());
         let files = if merged {
             // The changes are a help: a refusal here must not stop the sync.
-            self.github_list(client, format!("{base}/pulls/{number}/files?per_page={PER_PAGE}"), MAX_COMMENT_PAGES)
-                .await
-                .unwrap_or_default()
+            self.github_list(
+                client,
+                format!("{base}/pulls/{number}/files?per_page={PER_PAGE}"),
+                MAX_COMMENT_PAGES,
+            )
+            .await
+            .unwrap_or_default()
         } else {
             Vec::new()
         };
@@ -1901,7 +1910,9 @@ mod tests {
             comments: vec![json!({"user": {"login": "bo"}, "created_at": "2026-01-06T01:00:00Z", "body": "Done."})],
         };
         assert!(detail.merged());
-        assert!(render_pull("acme", "app", &json!({}), &detail).contains("### ledger.rs\n\n~~~~~~diff\n-old()\n+guard()"));
+        assert!(
+            render_pull("acme", "app", &json!({}), &detail).contains("### ledger.rs\n\n~~~~~~diff\n-old()\n+guard()")
+        );
         assert_eq!(
             detail.commit_ids(),
             vec!["0123456789abcdef0123456789abcdef01234567".to_owned()]

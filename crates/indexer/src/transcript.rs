@@ -16,9 +16,13 @@ fn cues(source: &str) -> Vec<(u64, String)> {
         .filter_map(|block| {
             let mut lines = block.lines().skip_while(|line| !line.contains("-->"));
             let start = lines.next()?.split("-->").next()?.trim();
-            let at = start.split(['.', ',']).next()?.split(':').try_fold(0_u64, |total, part| {
-                part.parse::<u64>().ok().map(|part| total * 60 + part)
-            })?;
+            let at = start
+                .split(['.', ','])
+                .next()?
+                .split(':')
+                .try_fold(0_u64, |total, part| {
+                    part.parse::<u64>().ok().map(|part| total * 60 + part)
+                })?;
             let text = lines.collect::<Vec<_>>().join(" ").trim().to_owned();
             (!text.is_empty()).then_some((at, text))
         })
@@ -64,6 +68,9 @@ mod tests {
     #[test]
     fn reads_cue_times_of_vtt_and_srt() {
         let source = "WEBVTT\n\n00:05.000 --> 00:07.000\nWe ship Friday\n\n2\n01:00:01,500 --> 01:00:03,000\nAgreed";
-        assert_eq!(cues(source), [(5, "We ship Friday".to_owned()), (3601, "Agreed".to_owned())]);
+        assert_eq!(
+            cues(source),
+            [(5, "We ship Friday".to_owned()), (3601, "Agreed".to_owned())]
+        );
     }
 }

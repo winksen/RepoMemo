@@ -59,7 +59,12 @@ impl StorageEngine {
     /// source, so the caller can say so.
     /// Whether a repository is connected with this branch; each branch of one is followed as a source of its own
     /// (V0.14.133). No branch is the one HEAD points at.
-    pub async fn repo_branch_connected(&self, workspace_id: &str, root_path: &str, branch: Option<&str>) -> Result<bool> {
+    pub async fn repo_branch_connected(
+        &self,
+        workspace_id: &str,
+        root_path: &str,
+        branch: Option<&str>,
+    ) -> Result<bool> {
         let kept: Vec<String> = self
             .db
             .read("SELECT metadata_json FROM sources WHERE workspace_id = ?1 AND type = ?2 AND root_uri = ?3")

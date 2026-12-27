@@ -3,10 +3,10 @@ import { Button } from "../../components/ui/button";
 import { Dropdown } from "../../components/ui/dropdown";
 import { Field } from "../../components/ui/field";
 import { showToast } from "../../components/ui/toast";
-import { addSharedTaskReference, bulkSharedArtifacts, getSharedArtifact, getSharedArtifactLabels, getSharedArtifactLifecycle, removeSharedTaskReference, setSharedArtifactLabels, updateSharedArtifactLifecycle } from "../../lib/sharedApi";
+import { addSharedTaskReference, bulkSharedArtifacts, getSharedArtifact, getSharedArtifactLabels, getSharedArtifactLifecycle, removeSharedTaskReference, setSharedArtifactLabels, updateSharedArtifactLifecycle, type TaskLabel } from "../../lib/sharedApi";
 import { workspaceInvalidation, invalidateKeys } from "../../lib/queryClient";
 import { undoFailure } from "../../lib/undo";
-import type { CollaborationTask, Folder, SearchResult, TaskLabel } from "../../types";
+import type { ArtifactLifecycleStatus, CollaborationTask, Folder, SearchResult } from "../../types";
 import { apiMessage } from "../format";
 
 type Action = "label" | "move" | "verify" | "task";
@@ -42,7 +42,7 @@ export function ResultActions({ accessToken, chosen, folders, labels, onDone, ta
     if (action === "verify") {
       const before = await getSharedArtifactLifecycle(accessToken, id);
       if (before.status === "verified") return null;
-      const save = (status: typeof before.status) => updateSharedArtifactLifecycle(accessToken, id, { status, ownerUserId: before.owner?.id ?? null, reviewNote: before.review_note ?? "", supersededByArtifactId: before.superseded_by_artifact_id ?? null });
+      const save = (status: ArtifactLifecycleStatus) => updateSharedArtifactLifecycle(accessToken, id, { status, ownerUserId: before.owner?.id ?? null, reviewNote: before.review_note ?? "", supersededByArtifactId: before.superseded_by_artifact_id ?? null });
       await save("verified");
       return () => save(before.status);
     }

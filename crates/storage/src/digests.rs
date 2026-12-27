@@ -1,8 +1,8 @@
 //! What each file says in a few sentences (V0.14.109).
 
 use super::*;
-use std::collections::HashSet;
 use repomemo_domain::FileDigest;
+use std::collections::HashSet;
 
 /// The files that can have a digest: read, and neither code nor a picture nor a whole repository.
 const DIGESTED: &str = "artifacts.type NOT IN ('code_file', 'image', 'repository') \

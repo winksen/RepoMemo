@@ -707,7 +707,12 @@ impl StorageEngine {
         }
 
         // What the workspace leaves out of its index (V0.14.141).
-        if let Some(patterns) = data.workspace.settings.get(crate::INDEX_EXCLUSIONS).filter(|value| value.is_array()) {
+        if let Some(patterns) = data
+            .workspace
+            .settings
+            .get(crate::INDEX_EXCLUSIONS)
+            .filter(|value| value.is_array())
+        {
             put_setting(&mut tx, workspace_id, crate::INDEX_EXCLUSIONS, patterns).await?;
         }
 

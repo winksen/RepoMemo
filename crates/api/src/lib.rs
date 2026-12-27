@@ -76,10 +76,10 @@ pub use remote_repo::{looks_remote, CloneLimitHandles, CloneSize, RemoteAuth, Re
 pub use repo_policy::{is_network_path, RepoLinkPolicy};
 pub use repo_sync::RepoHead;
 pub use repomemo_ingestion::{
-    abandoned_readings, default_reader_limit, killed_readings, reads_in_a_process, recent_readings_of,
-    run_as_document_reader_if_requested, served_mime_type, set_document_memory_limit_mb, set_document_time_limit,
-    set_reader_limit, set_reader_process, started_readings, upload_kind, LimitedAllocator, ReaderProcess,
-    TextRecognizer, UploadKind, DEFAULT_MEMORY_LIMIT_MB,
+    abandoned_readings, archive_entries, archive_entry_preview, default_reader_limit, killed_readings,
+    reads_in_a_process, recent_readings_of, run_as_document_reader_if_requested, served_mime_type,
+    set_document_memory_limit_mb, set_document_time_limit, set_reader_limit, set_reader_process, started_readings,
+    upload_kind, LimitedAllocator, ReaderProcess, TextRecognizer, UploadKind, DEFAULT_MEMORY_LIMIT_MB,
 };
 pub use rerank::Reranker;
 
@@ -1212,15 +1212,27 @@ impl RepoMemoCore {
                 limit: Some(100),
                 ..request
             };
-            Some(self.retrieval.search(alone).await?.into_iter().map(|hit| hit.source_name).collect())
+            Some(
+                self.retrieval
+                    .search(alone)
+                    .await?
+                    .into_iter()
+                    .map(|hit| hit.source_name)
+                    .collect(),
+            )
         };
         let mut counts = repomemo_domain::SearchCounts::default();
         for hit in found {
-            let kind = serde_json::to_value(&hit.artifact_type)?.as_str().unwrap_or_default().to_owned();
+            let kind = serde_json::to_value(&hit.artifact_type)?
+                .as_str()
+                .unwrap_or_default()
+                .to_owned();
             let language = hit.language.clone().unwrap_or_default();
             let of_type = types.is_empty() || types.contains(&hit.artifact_type);
             let of_language = languages.is_empty() || languages.iter().any(|one| one.eq_ignore_ascii_case(&language));
-            let of_source = chosen_sources.as_ref().is_none_or(|names| names.contains(&hit.source_name));
+            let of_source = chosen_sources
+                .as_ref()
+                .is_none_or(|names| names.contains(&hit.source_name));
             if of_language && of_source {
                 *counts.types.entry(kind).or_default() += 1;
             }
@@ -2133,7 +2145,8 @@ impl RepoMemoCore {
             }
         };
         let speech = self.speech_program.as_deref();
-        if let Some(program) = speech.filter(|_| repomemo_ingestion::is_recording(std::path::Path::new(&summary.path))) {
+        if let Some(program) = speech.filter(|_| repomemo_ingestion::is_recording(std::path::Path::new(&summary.path)))
+        {
             let said = transcribe::transcribe(program, summary, &source).await?;
             let passages = repomemo_indexer::transcript_passages(summary, &said);
             // A recording with no words keeps the passage that finds it by name.

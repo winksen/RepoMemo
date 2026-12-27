@@ -12,8 +12,8 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 
 use anyhow::Result;
 use repomemo_domain::{
-    ArtifactType, FolderCoverage, IndexState, KnowledgeCoverage, KnowledgeEdge, KnowledgeEdgeKind, KnowledgeMap, KnowledgeNode,
-    KnowledgeNodeKind, KnowledgePipeline, SourceSkips,
+    ArtifactType, FolderCoverage, IndexState, KnowledgeCoverage, KnowledgeEdge, KnowledgeEdgeKind, KnowledgeMap,
+    KnowledgeNode, KnowledgeNodeKind, KnowledgePipeline, SourceSkips,
 };
 
 use crate::meaning::Comparison;
@@ -124,7 +124,11 @@ impl RepoMemoCore {
         let digested = self.storage.digested_artifact_ids(workspace_id).await?;
         let mut by_folder: BTreeMap<(String, String), FolderCoverage> = BTreeMap::new();
         for artifact in &artifacts {
-            let folder = artifact.path.split_once('/').map(|(folder, _)| folder).unwrap_or_default();
+            let folder = artifact
+                .path
+                .split_once('/')
+                .map(|(folder, _)| folder)
+                .unwrap_or_default();
             let row = by_folder
                 .entry((artifact.source_name.clone(), folder.to_owned()))
                 .or_insert_with(|| FolderCoverage {
@@ -250,7 +254,7 @@ impl RepoMemoCore {
         }
         // What the files themselves say: shared references and words, versions and small folders.
         let openings = self.storage.chunk_openings(workspace_id).await?;
-        let folders = self.storage.file_folders(workspace_id).await?;
+        let file_folders = self.storage.file_folders(workspace_id).await?;
         let read = nodes
             .iter()
             // A repository is one node for all its files: its words would link it to everything.
@@ -258,7 +262,9 @@ impl RepoMemoCore {
             .map(|node| TextFile {
                 id: &node.id,
                 title: &node.title,
-                folder: folders.get(&node.id).map(|(id, name)| (id.as_str(), name.as_str())),
+                folder: file_folders
+                    .get(&node.id)
+                    .map(|(id, name)| (id.as_str(), name.as_str())),
                 text: openings.get(&node.id).map_or("", String::as_str),
             })
             .collect::<Vec<_>>();

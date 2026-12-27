@@ -28,8 +28,8 @@ mod languages;
 mod links;
 mod outline;
 mod transcript;
-pub use transcript::transcript_passages;
 pub use links::{extract_links, import_links, DocumentLink};
+pub use transcript::transcript_passages;
 
 pub const INDEXER_VERSION: i64 = 19;
 
@@ -43,13 +43,15 @@ pub fn reading_changed(since: i64, path: &str) -> bool {
 }
 
 fn changed_in(changes: &[(i64, &[&str])], current: i64, since: i64, path: &str) -> bool {
-    let extension = path.rsplit_once('.').map(|(_, extension)| extension.to_ascii_lowercase());
-    (since + 1..=current).any(|version| {
-        match changes.iter().find(|(changed, _)| *changed == version) {
+    let extension = path
+        .rsplit_once('.')
+        .map(|(_, extension)| extension.to_ascii_lowercase());
+    (since + 1..=current).any(
+        |version| match changes.iter().find(|(changed, _)| *changed == version) {
             Some((_, formats)) => formats.is_empty() || extension.as_deref().is_some_and(|ext| formats.contains(&ext)),
             None => true,
-        }
-    })
+        },
+    )
 }
 
 #[cfg(test)]
@@ -61,7 +63,10 @@ mod reading_tests {
         let changes: &[(i64, &[&str])] = &[(20, &["pdf"])];
         assert!(changed_in(changes, 20, 19, "docs/plan.PDF"));
         assert!(!changed_in(changes, 20, 19, "src/main.rs"));
-        assert!(changed_in(changes, 20, 18, "src/main.rs"), "version 19 has no line here: everything");
+        assert!(
+            changed_in(changes, 20, 18, "src/main.rs"),
+            "version 19 has no line here: everything"
+        );
     }
 }
 
@@ -107,11 +112,20 @@ pub fn index_artifact(summary: &ArtifactSummary, bytes: &[u8]) -> Result<IndexAr
     if repomemo_ingestion::is_archive(std::path::Path::new(&summary.path)) {
         // An archive is found by its name and by the names of what it holds.
         let entries = repomemo_ingestion::archive_entries(bytes).unwrap_or_default();
-        let names = entries.iter().take(500).map(|entry| entry.name.as_str()).collect::<Vec<_>>();
+        let names = entries
+            .iter()
+            .take(500)
+            .map(|entry| entry.name.as_str())
+            .collect::<Vec<_>>();
         let mut output = index_recording_metadata(summary);
         for chunk in &mut output.chunks {
             chunk.heading_path = Some("Files in the archive".to_owned());
-            chunk.text = format!("Archive {}. File {}.\n{}", summary.title, summary.path, names.join("\n"));
+            chunk.text = format!(
+                "Archive {}. File {}.\n{}",
+                summary.title,
+                summary.path,
+                names.join("\n")
+            );
             chunk.content_hash = content_hash(chunk.text.as_bytes());
             chunk.token_count = Some(estimate_tokens(&chunk.text));
             chunk.metadata = json!({ "source_path": summary.path, "representation": "archive_listing" });

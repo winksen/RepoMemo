@@ -720,13 +720,7 @@ pub async fn fetch_branch(target: &RemoteTarget, directory: &Path, branch: &str,
         .arg(directory)
         .arg("-c")
         .arg(format!("remote.origin.url={}", target.url))
-        .args([
-            "fetch",
-            "--force",
-            "--no-recurse-submodules",
-            "--",
-            "origin",
-        ])
+        .args(["fetch", "--force", "--no-recurse-submodules", "--", "origin"])
         .arg(format!("+refs/heads/{branch}:refs/heads/{branch}"));
     if let Err(error) = run(
         command,

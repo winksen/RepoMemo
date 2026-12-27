@@ -59,7 +59,7 @@ impl StorageEngine {
         }
         let recent: Vec<String> = order.iter().take(OFFERED).map(|(query, _)| query.clone()).collect();
         // A stable sort: of two as frequent, the newer comes first.
-        order.sort_by(|left, right| right.1.cmp(&left.1));
+        order.sort_by_key(|entry| std::cmp::Reverse(entry.1));
         let frequent = order
             .into_iter()
             .filter(|(query, count)| *count > 1 && !recent.contains(query))
@@ -148,10 +148,36 @@ mod health_tests {
 
     #[test]
     fn gaps_are_counted_without_names() {
-        let row = |query: &str, user: &str, results| (query.to_owned(), user.to_owned(), results, "2026-01-07T10:00:00Z".to_owned());
-        let found = health_of(&[row("Retry", "a", 0), row("retry", "b", 0), row("retry", "a", 3), row("auth", "a", 0)]);
-        assert_eq!((found.gaps[0].query.as_str(), found.gaps[0].searches, found.gaps[0].people), ("Retry", 2, 2));
+        let row = |query: &str, user: &str, results| {
+            (
+                query.to_owned(),
+                user.to_owned(),
+                results,
+                "2026-01-07T10:00:00Z".to_owned(),
+            )
+        };
+        let found = health_of(&[
+            row("Retry", "a", 0),
+            row("retry", "b", 0),
+            row("retry", "a", 3),
+            row("auth", "a", 0),
+        ]);
+        assert_eq!(
+            (
+                found.gaps[0].query.as_str(),
+                found.gaps[0].searches,
+                found.gaps[0].people
+            ),
+            ("Retry", 2, 2)
+        );
         assert_eq!(found.gaps.len(), 2);
-        assert_eq!((found.weeks[0].week.as_str(), found.weeks[0].searches, found.weeks[0].empty), ("2026-01-05", 4, 3));
+        assert_eq!(
+            (
+                found.weeks[0].week.as_str(),
+                found.weeks[0].searches,
+                found.weeks[0].empty
+            ),
+            ("2026-01-05", 4, 3)
+        );
     }
 }

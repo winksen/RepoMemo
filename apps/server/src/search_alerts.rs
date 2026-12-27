@@ -49,7 +49,11 @@ pub(crate) async fn run_due(state: &AppState) -> anyhow::Result<usize> {
         let changed = state.storage.artifact_changed_dates(&files).await?;
         let new: Vec<&str> = found
             .iter()
-            .filter(|hit| changed.get(&hit.artifact_id).is_some_and(|at| at.as_str() > seen.as_str()))
+            .filter(|hit| {
+                changed
+                    .get(&hit.artifact_id)
+                    .is_some_and(|at| at.as_str() > seen.as_str())
+            })
             .map(|hit| hit.title.as_str())
             .collect();
         if new.is_empty() {

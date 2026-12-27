@@ -462,23 +462,17 @@ impl StorageEngine {
         Ok(rows.into_iter().map(ArtifactSummary::from).collect())
     }
 
-    /// Artifacts whose index is missing or was produced by an older indexer,
-    /// oldest first. Images are only listed while they have never been
-    /// indexed, so a version bump never re-runs paid vision analysis.
-    /// `workspace_id` limits the scan to one workspace.
-    /// Files of a repository that left its tree are never listed. Files still
-    /// in a repository are listed only with `include_repo_files`, because
-    /// repository syncs index their own files in one job.
     /// Files read by an earlier indexer version: `(id, path, version)`.
     pub async fn outdated_readings(&self, current_index_version: i64) -> Result<Vec<(String, String, i64)>> {
-        self.db
+        Ok(self
+            .db
             .read(
                 "SELECT id, path, index_version FROM artifacts \
                  WHERE indexed_at IS NOT NULL AND type != 'image' AND index_version < ?1",
             )
             .bind(current_index_version)
             .fetch_all_as::<(String, String, i64)>()
-            .await
+            .await?)
     }
 
     /// Records that a file's reading is still what this version would make, without reading it.
@@ -495,6 +489,13 @@ impl StorageEngine {
         Ok(())
     }
 
+    /// Artifacts whose index is missing or was produced by an older indexer,
+    /// oldest first. Images are only listed while they have never been
+    /// indexed, so a version bump never re-runs paid vision analysis.
+    /// `workspace_id` limits the scan to one workspace.
+    /// Files of a repository that left its tree are never listed. Files still
+    /// in a repository are listed only with `include_repo_files`, because
+    /// repository syncs index their own files in one job.
     pub async fn list_artifacts_needing_index(
         &self,
         workspace_id: Option<&str>,

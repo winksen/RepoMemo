@@ -293,7 +293,10 @@ pub fn upload_kind(path: &Path) -> UploadKind {
     let extension = extension(path).unwrap_or_default();
     if IMAGE_EXTENSIONS.contains(&extension.as_str()) {
         UploadKind::Image
-    } else if document_extensions().contains(&extension.as_str()) || RECORDING_EXTENSIONS.contains(&extension.as_str()) || extension == "zip" {
+    } else if document_extensions().contains(&extension.as_str())
+        || RECORDING_EXTENSIONS.contains(&extension.as_str())
+        || extension == "zip"
+    {
         UploadKind::Document
     } else {
         UploadKind::Text
@@ -852,7 +855,10 @@ fn zip_entries(bytes: &[u8]) -> Result<Vec<(String, u64)>> {
         let filename = bytes
             .get(filename_start..filename_end)
             .ok_or_else(|| anyhow::anyhow!("ZIP filename is truncated"))?;
-        names.push((String::from_utf8_lossy(filename).into_owned(), u64::from(le_u32(bytes, cursor + 24)?)));
+        names.push((
+            String::from_utf8_lossy(filename).into_owned(),
+            u64::from(le_u32(bytes, cursor + 24)?),
+        ));
         cursor = filename_end + extra_length + comment_length;
     }
     Ok(names)
