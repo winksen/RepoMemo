@@ -2,6 +2,20 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.124 (2026-12-27)
+
+Recent and frequent searches
+
+### Added
+- An empty search box offers your recent and frequent searches of the workspace, with **Clear my searches**. Searches are kept for 90 days, for you; the search route keeps one when it says `remember`.
+- `GET` and `DELETE /v1/workspaces/{id}/search/history`.
+
+### Upgrading
+- One new table (`search_log`, migration 0151); it applies at start.
+
+### Checks
+- **Not run**: builds, tests and the page in a browser; the line is tested as a whole after its last release.
+
 ## V0.14.123 (2026-12-27)
 
 Sort by date or name

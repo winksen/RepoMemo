@@ -285,6 +285,10 @@ class RepoMemo:
         """Clear repository token. DELETE /v1/repositories/{source_id}/token"""
         return self._call("DELETE", f"/v1/repositories/{_part(source_id)}/token", {}, None, headers)[0]
 
+    def clear_search_history(self, workspace_id, *, headers=None):
+        """Clear search history. DELETE /v1/workspaces/{workspace_id}/search/history"""
+        return self._call("DELETE", f"/v1/workspaces/{_part(workspace_id)}/search/history", {}, None, headers)[0]
+
     def compare_artifact_versions(self, artifact_id, *, from_=None, to=None, headers=None):
         """Two versions of a file compared line by line. GET /v1/artifacts/{artifact_id}/compare"""
         return self._call("GET", f"/v1/artifacts/{_part(artifact_id)}/compare", {"from": from_, "to": to}, None, headers)[0]
@@ -1459,9 +1463,13 @@ class RepoMemo:
 
     def search_counts(self, workspace_id, body, *, headers=None):
         """How many results each value of a filter would give. POST /v1/workspaces/{workspace_id}/search/counts
-        body: query, artifact_types?, languages?, source_ids?, limit?, lifecycle_statuses?, folder_id?, modified_after?, modified_before?, author?, document_after?, document_before?, label_id?, name?, has?, artifact_id?, exact?, typing?, sort?
+        body: query, artifact_types?, languages?, source_ids?, limit?, lifecycle_statuses?, folder_id?, modified_after?, modified_before?, author?, document_after?, document_before?, label_id?, name?, has?, artifact_id?, exact?, typing?, sort?, remember?
         """
         return self._call("POST", f"/v1/workspaces/{_part(workspace_id)}/search/counts", {}, body, headers)[0]
+
+    def search_history(self, workspace_id, *, headers=None):
+        """The caller's own recent and frequent searches. GET /v1/workspaces/{workspace_id}/search/history"""
+        return self._call("GET", f"/v1/workspaces/{_part(workspace_id)}/search/history", {}, None, headers)[0]
 
     def search_memory_cards(self, workspace_id, body, *, headers=None):
         """Search memory cards. POST /v1/workspaces/{workspace_id}/memory-cards/search
@@ -1471,7 +1479,7 @@ class RepoMemo:
 
     def search_obstacles(self, workspace_id, body, *, headers=None):
         """What kept a search from finding anything: the filters and words that, dropped alone, give results. POST /v1/workspaces/{workspace_id}/search/obstacles
-        body: query, artifact_types?, languages?, source_ids?, limit?, lifecycle_statuses?, folder_id?, modified_after?, modified_before?, author?, document_after?, document_before?, label_id?, name?, has?, artifact_id?, exact?, typing?, sort?
+        body: query, artifact_types?, languages?, source_ids?, limit?, lifecycle_statuses?, folder_id?, modified_after?, modified_before?, author?, document_after?, document_before?, label_id?, name?, has?, artifact_id?, exact?, typing?, sort?, remember?
         """
         return self._call("POST", f"/v1/workspaces/{_part(workspace_id)}/search/obstacles", {}, body, headers)[0]
 
@@ -1481,7 +1489,7 @@ class RepoMemo:
 
     def search_workspace(self, workspace_id, body, *, headers=None):
         """Search workspace. POST /v1/workspaces/{workspace_id}/search
-        body: query, artifact_types?, languages?, source_ids?, limit?, lifecycle_statuses?, folder_id?, modified_after?, modified_before?, author?, document_after?, document_before?, label_id?, name?, has?, artifact_id?, exact?, typing?, sort?
+        body: query, artifact_types?, languages?, source_ids?, limit?, lifecycle_statuses?, folder_id?, modified_after?, modified_before?, author?, document_after?, document_before?, label_id?, name?, has?, artifact_id?, exact?, typing?, sort?, remember?
         """
         return self._call("POST", f"/v1/workspaces/{_part(workspace_id)}/search", {}, body, headers)[0]
 

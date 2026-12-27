@@ -394,6 +394,8 @@
 | GET | `/v1/workspaces/{workspace_id}/search/reading` | auth | require_workspace_read | query: q | SearchReading |
 | POST | `/v1/workspaces/{workspace_id}/search/obstacles` | reading | require_workspace_read | SearchWorkspaceRequest | SearchObstacles |
 | POST | `/v1/workspaces/{workspace_id}/search/counts` | reading | require_workspace_read | SearchWorkspaceRequest | SearchCounts |
+| GET | `/v1/workspaces/{workspace_id}/search/history` | auth | require_workspace_read | — | SearchHistory |
+| DELETE | `/v1/workspaces/{workspace_id}/search/history` | auth | require_workspace_read | — | — |
 | GET | `/v1/workspaces/{workspace_id}/search/suggestion` | auth | require_workspace_read | query: q | SearchSuggestion |
 | GET | `/v1/workspaces/{workspace_id}/glossary` | auth | require_workspace_read | — | Vec<GlossaryTerm>; `?limit=&cursor=` for pages (V0.12.170) |
 | POST | `/v1/workspaces/{workspace_id}/glossary` | auth | require_workspace_write | GlossaryTermRequest | GlossaryTerm |

@@ -287,6 +287,7 @@ export type SearchCheck = { id: string; query: string; artifact_id: string; arti
 export type SearchCopy = { artifact_id: string; title: string; path: string };
 export type SearchCounts = { types: Record<string, number>; languages: Record<string, number>; sources: Record<string, number> };
 export type SearchFeedback = { id: string; kind: string; query: string; artifact_id: string | null; artifact_title: string | null; note: string; status: string; asked_by: SharedUser | null; created_at: string; resolution_kind: string | null; resolution_id: string | null; resolution_title: string | null; resolved_by: SharedUser | null; resolved_note: string; resolved_at: string | null; expires_at: string };
+export type SearchHistory = { recent: Array<string>; frequent: Array<string> };
 export type SearchLanguageView = { available: Array<string>; language: string };
 export type SearchMemoryCardsRequest = { query: string };
 export type SearchObstacles = { filters: Array<string>; words: Array<string> };
@@ -294,7 +295,7 @@ export type SearchPin = { id: string; query: string; artifact_id: string | null;
 export type SearchReading = { words: Array<string>; phrases: Array<string>; left_out: Array<string>; with_other_names: string | null; languages: Array<string> };
 export type SearchResult = { artifact_id: string; chunk_id: string; status: string | null; title: string; path: string; artifact_type: ArtifactType; language: string | null; snippet: string; start_line: number | null; end_line: number | null; score: number; source_name: string; match_kind: string; commit: string | null; last_author: string | null; last_changed_at: string | null; locator: string | null; more_in_file: number; copies: Array<SearchCopy>; reasons: Array<string> };
 export type SearchSuggestion = { did_you_mean: string | null };
-export type SearchWorkspaceRequest = { query: string; artifact_types?: Array<ArtifactType>; languages?: Array<string>; source_ids?: Array<string>; limit?: number | null; lifecycle_statuses?: Array<string>; folder_id?: string | null; modified_after?: string | null; modified_before?: string | null; author?: string | null; document_after?: string | null; document_before?: string | null; label_id?: string | null; name?: string | null; has?: string | null; artifact_id?: string | null; exact?: boolean; typing?: boolean; sort?: string | null };
+export type SearchWorkspaceRequest = { query: string; artifact_types?: Array<ArtifactType>; languages?: Array<string>; source_ids?: Array<string>; limit?: number | null; lifecycle_statuses?: Array<string>; folder_id?: string | null; modified_after?: string | null; modified_before?: string | null; author?: string | null; document_after?: string | null; document_before?: string | null; label_id?: string | null; name?: string | null; has?: string | null; artifact_id?: string | null; exact?: boolean; typing?: boolean; sort?: string | null; remember?: boolean };
 export type SecretResponse = { secret: string };
 export type SecretText = string;
 export type SecretText_sent = string;
@@ -504,6 +505,8 @@ export interface Operations {
   clean_up_workspace: { input: { workspace_id: string; body: CleanUpWorkspaceRequest; headers?: Record<string, string> }; answer: void };
   /** Clear repository token. `DELETE /v1/repositories/{source_id}/token` */
   clear_repository_token: { input: { source_id: string; headers?: Record<string, string> }; answer: void };
+  /** Clear search history. `DELETE /v1/workspaces/{workspace_id}/search/history` */
+  clear_search_history: { input: { workspace_id: string; headers?: Record<string, string> }; answer: void };
   /** Two versions of a file compared line by line. `GET /v1/artifacts/{artifact_id}/compare` */
   compare_artifact_versions: { input: { artifact_id: string; from: number; to: number; headers?: Record<string, string> }; answer: VersionComparison };
   /** Compare revisions. `GET /v1/memory-cards/{card_id}/revisions/compare` */
@@ -992,6 +995,8 @@ export interface Operations {
   search_all_workspaces: { input: { body: SearchAllRequest; headers?: Record<string, string> }; answer: CrossSearchResponse };
   /** How many results each value of a filter would give. `POST /v1/workspaces/{workspace_id}/search/counts` */
   search_counts: { input: { workspace_id: string; body: SearchWorkspaceRequest; headers?: Record<string, string> }; answer: SearchCounts };
+  /** The caller's own recent and frequent searches. `GET /v1/workspaces/{workspace_id}/search/history` */
+  search_history: { input: { workspace_id: string; headers?: Record<string, string> }; answer: SearchHistory };
   /** Search memory cards. `POST /v1/workspaces/{workspace_id}/memory-cards/search` */
   search_memory_cards: { input: { workspace_id: string; body: SearchMemoryCardsRequest; headers?: Record<string, string> }; answer: Array<MemoryCardSummary> };
   /** What kept a search from finding anything: the filters and words that, dropped alone, give results. `POST /v1/workspaces/{workspace_id}/search/obstacles` */
@@ -1227,6 +1232,7 @@ const ROUTES: { [Name in keyof Operations]: [method: string, path: string, query
   cited_source: ["GET", "/v1/memory-cards/{card_id}/revisions/{revision}/source", ["index"]],
   clean_up_workspace: ["POST", "/v1/workspaces/{workspace_id}/cleanup", []],
   clear_repository_token: ["DELETE", "/v1/repositories/{source_id}/token", []],
+  clear_search_history: ["DELETE", "/v1/workspaces/{workspace_id}/search/history", []],
   compare_artifact_versions: ["GET", "/v1/artifacts/{artifact_id}/compare", ["from","to"]],
   compare_revisions: ["GET", "/v1/memory-cards/{card_id}/revisions/compare", ["from","to"]],
   complete_milestone: ["POST", "/v1/milestones/{milestone_id}/complete", []],
@@ -1471,6 +1477,7 @@ const ROUTES: { [Name in keyof Operations]: [method: string, path: string, query
   save_own_ai_key: ["PUT", "/v1/profile/ai-keys/{connection_id}", []],
   search_all_workspaces: ["POST", "/v1/search", []],
   search_counts: ["POST", "/v1/workspaces/{workspace_id}/search/counts", []],
+  search_history: ["GET", "/v1/workspaces/{workspace_id}/search/history", []],
   search_memory_cards: ["POST", "/v1/workspaces/{workspace_id}/memory-cards/search", []],
   search_obstacles: ["POST", "/v1/workspaces/{workspace_id}/search/obstacles", []],
   search_symbols: ["GET", "/v1/workspaces/{workspace_id}/symbols", ["q"]],

@@ -2321,6 +2321,13 @@ pub struct SearchCounts {
     pub sources: BTreeMap<String, i64>,
 }
 
+/// A person's own searches of a workspace (V0.14.124): the last ones, and others made more than once.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct SearchHistory {
+    pub recent: Vec<String>,
+    pub frequent: Vec<String>,
+}
+
 /// What to offer when a search finds nothing (V0.11.286).
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct SearchSuggestion {

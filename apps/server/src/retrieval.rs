@@ -392,6 +392,7 @@ pub(crate) async fn search_workspace(
     check_search(&request)?;
     let (exact, typing) = (request.exact, request.typing);
     let sort = request.sort.clone();
+    let remembered = (request.remember && !typing).then(|| request.query.clone());
     let started = std::time::Instant::now();
     let searched = tokio::time::timeout(SEARCH_BUDGET, async {
         let asked = as_asked(workspace_id.clone(), request);
@@ -408,6 +409,16 @@ pub(crate) async fn search_workspace(
         Err(_) => (Vec::new(), false, None, true),
     };
     record_timing("search", &workspace_id, started, result.len());
+    if let Some(query) = remembered.filter(|_| !timed_out) {
+        // History is a help: a search whose history cannot be kept still answers.
+        if let Err(error) = state
+            .storage
+            .log_search(&workspace_id, &subject.user_id, &query, result.len() as i64)
+            .await
+        {
+            tracing::warn!(%workspace_id, "a search was not kept in the history: {error:#}");
+        }
+    }
     // The same results in another order: what is found does not change with it.
     let mut result = result;
     match sort.as_deref() {
@@ -452,6 +463,31 @@ fn escaped(letter: char) -> Vec<char> {
     units
         .flat_map(|unit| format!("\\u{unit:04x}").chars().collect::<Vec<_>>())
         .collect()
+}
+
+/// The caller's own recent and frequent searches.
+pub(crate) async fn search_history(
+    subject: AuthenticatedSubject,
+    State(state): State<AppState>,
+    Path(workspace_id): Path<String>,
+) -> Result<Json<repomemo_domain::SearchHistory>, ApiError> {
+    require_workspace_read(&state, &subject, &workspace_id).await?;
+    let found = state.storage.search_history(&workspace_id, &subject.user_id).await;
+    Ok(Json(found.map_err(map_storage_error)?))
+}
+
+pub(crate) async fn clear_search_history(
+    subject: AuthenticatedSubject,
+    State(state): State<AppState>,
+    Path(workspace_id): Path<String>,
+) -> Result<StatusCode, ApiError> {
+    require_workspace_read(&state, &subject, &workspace_id).await?;
+    state
+        .storage
+        .clear_search_history(&workspace_id, &subject.user_id)
+        .await
+        .map_err(map_storage_error)?;
+    Ok(StatusCode::NO_CONTENT)
 }
 
 #[derive(Debug, Deserialize)]

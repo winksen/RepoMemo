@@ -352,6 +352,9 @@ pub(crate) struct SearchWorkspaceRequest {
     /// `relevance` (the default), `date` (last changed first) or `name`.
     #[serde(default)]
     pub(crate) sort: Option<String>,
+    /// A search the person made on purpose: kept in their own history and, without their name, among what was not found.
+    #[serde(default)]
+    pub(crate) remember: bool,
 }
 
 /// A search over every workspace the caller can read (or those named).

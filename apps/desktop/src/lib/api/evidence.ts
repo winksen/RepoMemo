@@ -589,6 +589,8 @@ export interface WorkspaceSearch {
   typing?: boolean;
   /** `relevance` (the default), `date` or `name`. */
   sort?: string;
+  /** A search made on purpose, kept in the person's history. */
+  remember?: boolean;
   signal?: AbortSignal;
 }
 
@@ -613,7 +615,17 @@ function searchBody(input: WorkspaceSearch) {
     typing: input.typing ?? false,
     artifact_id: input.artifactId ?? null,
     sort: input.sort ?? null,
+    remember: input.remember ?? false,
   });
+}
+
+/** The caller's own recent and frequent searches of a workspace. */
+export function getSharedSearchHistory(accessToken: string, workspaceId: string): Promise<import("../../types").SearchHistory> {
+  return request<import("../../types").SearchHistory>(`/v1/workspaces/${workspaceId}/search/history`, {}, accessToken);
+}
+
+export function clearSharedSearchHistory(accessToken: string, workspaceId: string): Promise<void> {
+  return request<void>(`/v1/workspaces/${workspaceId}/search/history`, { method: "DELETE" }, accessToken);
 }
 
 /** How many results each file type, language and source (by name) would give. */

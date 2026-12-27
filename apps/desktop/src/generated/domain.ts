@@ -2056,6 +2056,12 @@ export interface SearchCounts {
   sources: Record<string, number>;
 }
 
+/** A person's own searches of a workspace (V0.14.124): the last ones, and others made more than once. */
+export interface SearchHistory {
+  recent: string[];
+  frequent: string[];
+}
+
 /** What to offer when a search finds nothing (V0.11.286). */
 export interface SearchSuggestion {
   /** The closest file or symbol name to what was typed, when one is close. */
