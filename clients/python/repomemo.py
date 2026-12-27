@@ -1004,6 +1004,10 @@ class RepoMemo:
         """List saved searches. GET /v1/workspaces/{workspace_id}/saved-searches"""
         return self._call("GET", f"/v1/workspaces/{_part(workspace_id)}/saved-searches", {}, None, headers)[0]
 
+    def list_search_alerts(self, workspace_id, *, headers=None):
+        """The saved searches of a workspace the caller is told about. GET /v1/workspaces/{workspace_id}/search-alerts"""
+        return self._call("GET", f"/v1/workspaces/{_part(workspace_id)}/search-alerts", {}, None, headers)[0]
+
     def list_search_checks(self, workspace_id, *, headers=None):
         """List search checks. GET /v1/workspaces/{workspace_id}/search-checks"""
         return self._call("GET", f"/v1/workspaces/{_part(workspace_id)}/search-checks", {}, None, headers)[0]
@@ -1586,6 +1590,12 @@ class RepoMemo:
         body: shared
         """
         return self._call("PUT", f"/v1/saved-searches/{_part(search_id)}/sharing", {}, body, headers)[0]
+
+    def set_search_alert(self, search_id, body, *, headers=None):
+        """Turns the caller's own alert on a saved search on or off. PUT /v1/saved-searches/{search_id}/alert
+        body: on
+        """
+        return self._call("PUT", f"/v1/saved-searches/{_part(search_id)}/alert", {}, body, headers)[0]
 
     def set_system_admin(self, user_id, body, *, headers=None):
         """Set system admin. PUT /v1/system/users/{user_id}/system-admin

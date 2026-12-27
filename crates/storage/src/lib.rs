@@ -97,6 +97,7 @@ mod recurring;
 mod repo;
 mod review_assignments;
 mod search;
+mod search_alerts;
 mod search_checks;
 mod search_context;
 mod search_feedback;

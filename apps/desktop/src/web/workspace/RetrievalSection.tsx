@@ -5,7 +5,7 @@ import { SearchChecksPanel } from "../../components/SearchChecksPanel";
 import { SearchPinsPanel } from "../../components/SearchPinsPanel";
 import { SearchFeedbackPanel } from "../../components/SearchFeedbackPanel";
 import { Book, Brain, Code, MagnifyingGlass as Search, Trash } from "@phosphor-icons/react";
-import { addSharedSearchPin, listSharedSearchPins, getSharedSearchReading, openSharedSearchPin, createSharedSavedSearch, deleteSharedSavedSearch, searchSharedMemoryCards, searchSharedSymbols, getSharedSymbolUsages, getSharedSearchObstacles, getSharedSearchCounts, getSharedSearchHistory, clearSharedSearchHistory, getSharedSearchSuggestion, searchSharedWorkspace, setSharedSavedSearchSharing } from "../../lib/sharedApi";
+import { addSharedSearchPin, listSharedSearchPins, getSharedSearchReading, openSharedSearchPin, createSharedSavedSearch, deleteSharedSavedSearch, searchSharedMemoryCards, searchSharedSymbols, getSharedSymbolUsages, getSharedSearchObstacles, getSharedSearchCounts, getSharedSearchHistory, listSharedSearchAlerts, setSharedSearchAlert, clearSharedSearchHistory, getSharedSearchSuggestion, searchSharedWorkspace, setSharedSavedSearchSharing } from "../../lib/sharedApi";
 import { type ArtifactType, type MemoryCardSummary, type SymbolSearchResult, type SymbolUsage, type SavedSearch, type SearchPin, type SearchCounts, type SearchHistory, type SearchReading, type SearchResult } from "../../types";
 import { Badge } from "../../components/ui/badge";
 import { Button } from "../../components/ui/button";
@@ -160,6 +160,22 @@ export function RetrievalSection({ page }: { page: WorkspacePage }) {
     "written-before": setWrittenBefore,
   };
   const [savedSearches, setSavedSearches] = useSavedSearches(accessToken, workspaceId, true);
+  const [alerts, setAlerts] = useState<string[]>([]);
+  useEffect(() => {
+    let current = true;
+    void listSharedSearchAlerts(accessToken, workspaceId).then((next) => { if (current) setAlerts(next); }).catch(() => {});
+    return () => { current = false; };
+  }, [accessToken, workspaceId]);
+  async function changeAlert(saved: SavedSearch) {
+    const on = !alerts.includes(saved.id);
+    try {
+      await setSharedSearchAlert(accessToken, saved.id, on);
+      setAlerts((current) => on ? [...current, saved.id] : current.filter((id) => id !== saved.id));
+      showToast("success", on ? "You will be told what is new, once a day at most." : "Alert turned off.");
+    } catch (error) {
+      showToast("error", apiMessage(error, "The alert could not be changed."));
+    }
+  }
   // A new search, filter, folder or section starts again from the first page.
   useEffect(() => { setResultsPage(0); setPreviewed(null); }, [results]);
   useEffect(() => {
@@ -462,6 +478,7 @@ export function RetrievalSection({ page }: { page: WorkspacePage }) {
                 <PanelHeading description={savedSearches.length} icon={Book} level={3} title="Saved searches" />
                 {savedSearches.length ? <div className="shared-saved-search-list">{savedSearches.map((saved) => <article key={saved.id}>
                   <Button className="shared-saved-search-open" onClick={() => void applySavedSearch(saved)} type="button" variant="secondary"><span><strong>{saved.name}</strong><small>{saved.query} · {saved.shared ? "Shared with workspace" : "Private"}</small></span></Button>
+                  <Button aria-pressed={alerts.includes(saved.id)} onClick={() => void changeAlert(saved)} type="button" variant="secondary">{alerts.includes(saved.id) ? "Stop alerts" : "Alert me"}</Button>
                   {workspace.role === "owner" ? <Button disabled={isSubmitting} onClick={() => void changeSharing(saved)} type="button" variant="secondary">{saved.shared ? "Make private" : "Share"}</Button> : null}
                   {canWrite && (saved.created_by.id === page.session.user.id || workspace.role === "owner" || workspace.role === "admin") ? <IconButton disabled={isSubmitting} label={`Delete ${saved.name}`} onClick={() => void removeSavedSearch(saved)}><Trash size={ICON_SIZE.sm} /></IconButton> : null}
                 </article>)}</div> : <EmptyState description="Save a private query and its filters for recurring investigations. An owner can share it with the workspace." title="No saved searches" />}

@@ -579,3 +579,8 @@ export function importSharedTasksCsv(accessToken: string, workspaceId: string, i
     body: JSON.stringify({ csv: input.csv, mapping: input.mapping, dry_run: input.dryRun, skip_invalid: input.skipInvalid }),
   }, accessToken);
 }
+
+/** The saved searches of a workspace the caller is told about. */
+export function listSharedSearchAlerts(accessToken: string, workspaceId: string): Promise<string[]> { return request<string[]>(`/v1/workspaces/${workspaceId}/search-alerts`, {}, accessToken); }
+
+export function setSharedSearchAlert(accessToken: string, searchId: string, on: boolean): Promise<void> { return request<void>(`/v1/saved-searches/${searchId}/alert`, { method: "PUT", body: JSON.stringify({ on }) }, accessToken); }

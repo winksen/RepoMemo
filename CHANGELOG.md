@@ -2,6 +2,20 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.125 (2026-12-27)
+
+Alerts on a saved search
+
+### Added
+- **Alert me** on a saved search: once a day at most, your notifications say which files changed since the last look and match it. The search runs by words, so nothing goes to an AI provider.
+- `PUT /v1/saved-searches/{id}/alert` and `GET /v1/workspaces/{id}/search-alerts`.
+
+### Upgrading
+- One new table (`search_alerts`, migration 0152); it applies at start.
+
+### Checks
+- **Not run**: builds, tests and the page in a browser; the line is tested as a whole after its last release.
+
 ## V0.14.124 (2026-12-27)
 
 Recent and frequent searches

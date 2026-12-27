@@ -282,6 +282,7 @@ export type SaveTaskLabelRequest = { name: string; color?: string | null };
 export type SaveTaskViewRequest = { name: string; query?: TaskQuery_sent };
 export type SaveWorkflowStateRequest = { name: string; category: string };
 export type SavedSearch = { id: string; workspace_id: string; name: string; query: string; artifact_types: Array<ArtifactType>; languages: Array<string>; source_ids: Array<string>; result_limit: number; shared: boolean; created_by: SharedUser; created_at: string; updated_at: string };
+export type SearchAlertRequest = { on: boolean };
 export type SearchAllRequest = { query: string; workspace_ids?: Array<string>; lifecycle_statuses?: Array<string>; artifact_types?: Array<ArtifactType>; languages?: Array<string>; modified_after?: string | null; modified_before?: string | null; memory_cards?: boolean | null; limit?: number | null };
 export type SearchCheck = { id: string; query: string; artifact_id: string; artifact_title: string; place: number | null; checked_at: string | null };
 export type SearchCopy = { artifact_id: string; title: string; path: string };
@@ -805,6 +806,8 @@ export interface Operations {
   list_revisions: { input: { card_id: string; limit?: number | null; before?: number | null; headers?: Record<string, string> }; answer: Array<MemoryRevision> };
   /** List saved searches. `GET /v1/workspaces/{workspace_id}/saved-searches` */
   list_saved_searches: { input: { workspace_id: string; headers?: Record<string, string> }; answer: Array<SavedSearch> };
+  /** The saved searches of a workspace the caller is told about. `GET /v1/workspaces/{workspace_id}/search-alerts` */
+  list_search_alerts: { input: { workspace_id: string; headers?: Record<string, string> }; answer: Array<string> };
   /** List search checks. `GET /v1/workspaces/{workspace_id}/search-checks` */
   list_search_checks: { input: { workspace_id: string; headers?: Record<string, string> }; answer: Array<SearchCheck> };
   /** The requests the caller may see: all of a workspace's for an owner or administrator, their own for anyone else. `GET /v1/workspaces/{workspace_id}/search-feedback` */
@@ -1037,6 +1040,8 @@ export interface Operations {
   set_repository_token: { input: { source_id: string; body: RepositoryTokenRequest; headers?: Record<string, string> }; answer: RepoSource };
   /** Set saved search sharing. `PUT /v1/saved-searches/{search_id}/sharing` */
   set_saved_search_sharing: { input: { search_id: string; body: ShareSavedSearchRequest; headers?: Record<string, string> }; answer: SavedSearch };
+  /** Turns the caller's own alert on a saved search on or off. `PUT /v1/saved-searches/{search_id}/alert` */
+  set_search_alert: { input: { search_id: string; body: SearchAlertRequest; headers?: Record<string, string> }; answer: void };
   /** Set system admin. `PUT /v1/system/users/{user_id}/system-admin` */
   set_system_admin: { input: { user_id: string; body: SystemAdminRequest; headers?: Record<string, string> }; answer: void };
   /** Replaces the labels on a task (at most ten). `PUT /v1/tasks/{task_id}/labels` */
@@ -1382,6 +1387,7 @@ const ROUTES: { [Name in keyof Operations]: [method: string, path: string, query
   list_repository_webhook_deliveries: ["GET", "/v1/repositories/{source_id}/webhook/deliveries", []],
   list_revisions: ["GET", "/v1/memory-cards/{card_id}/revisions", ["limit","before"]],
   list_saved_searches: ["GET", "/v1/workspaces/{workspace_id}/saved-searches", []],
+  list_search_alerts: ["GET", "/v1/workspaces/{workspace_id}/search-alerts", []],
   list_search_checks: ["GET", "/v1/workspaces/{workspace_id}/search-checks", []],
   list_search_feedback: ["GET", "/v1/workspaces/{workspace_id}/search-feedback", ["status"]],
   list_search_pins: ["GET", "/v1/workspaces/{workspace_id}/search-pins", ["q"]],
@@ -1498,6 +1504,7 @@ const ROUTES: { [Name in keyof Operations]: [method: string, path: string, query
   set_repository_deploy_key: ["PUT", "/v1/repositories/{source_id}/deploy-key", []],
   set_repository_token: ["PUT", "/v1/repositories/{source_id}/token", []],
   set_saved_search_sharing: ["PUT", "/v1/saved-searches/{search_id}/sharing", []],
+  set_search_alert: ["PUT", "/v1/saved-searches/{search_id}/alert", []],
   set_system_admin: ["PUT", "/v1/system/users/{user_id}/system-admin", []],
   set_task_labels: ["PUT", "/v1/tasks/{task_id}/labels", []],
   set_task_view_sharing: ["PUT", "/v1/task-views/{view_id}/sharing", []],

@@ -12950,6 +12950,40 @@
                   }
                 }
               }
+            },
+            {
+              "name": "PUT /saved-searches/{search_id}/alert",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/saved-searches/{{searchId}}/alert",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "saved-searches",
+                    "{{searchId}}",
+                    "alert"
+                  ]
+                },
+                "description": "Authentication: auth.\n\nGuards: require_workspace_read.\n\nBody: SearchAlertRequest. Required fields are filled with placeholders; optional ones are left out.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"on\": false\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
             }
           ]
         },
@@ -13627,6 +13661,26 @@
                   ]
                 },
                 "description": "Authentication: auth.\n\nGuards: require_workspace_write.\n\nResponse: status."
+              }
+            },
+            {
+              "name": "GET /workspaces/{workspace_id}/search-alerts",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/workspaces/{{workspaceId}}/search-alerts",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "workspaces",
+                    "{{workspaceId}}",
+                    "search-alerts"
+                  ]
+                },
+                "description": "Authentication: auth.\n\nGuards: require_workspace_read.\n\nResponse: String[]."
               }
             },
             {

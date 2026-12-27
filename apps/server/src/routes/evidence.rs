@@ -105,6 +105,8 @@ pub(super) fn routes() -> Router<AppState> {
             get(list_saved_searches).post(create_saved_search),
         )
         .route("/v1/saved-searches/{search_id}", delete(delete_saved_search))
+        .route("/v1/saved-searches/{search_id}/alert", put(set_search_alert))
+        .route("/v1/workspaces/{workspace_id}/search-alerts", get(list_search_alerts))
         .route("/v1/saved-searches/{search_id}/sharing", put(set_saved_search_sharing))
         .route("/v1/workspaces/{workspace_id}/artifacts", get(list_artifacts))
         .route(

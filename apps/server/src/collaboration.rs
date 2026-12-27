@@ -375,6 +375,41 @@ pub(crate) async fn set_saved_search_sharing(
         .map_err(map_storage_error)
 }
 
+/// Turns the caller's own alert on a saved search on or off.
+pub(crate) async fn set_search_alert(
+    subject: AuthenticatedSubject,
+    State(state): State<AppState>,
+    Path(search_id): Path<String>,
+    Json(request): Json<SearchAlertRequest>,
+) -> Result<StatusCode, ApiError> {
+    let saved = state
+        .storage
+        .get_saved_search(&search_id)
+        .await
+        .map_err(map_storage_error)?;
+    require_workspace_read(&state, &subject, &saved.workspace_id).await?;
+    if !saved.shared && saved.created_by.id != subject.user_id {
+        return Err(ApiError::not_found("Saved search was not found."));
+    }
+    state
+        .storage
+        .set_search_alert(&search_id, &subject.user_id, request.on)
+        .await
+        .map_err(map_storage_error)?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+/// The saved searches of a workspace the caller is told about.
+pub(crate) async fn list_search_alerts(
+    subject: AuthenticatedSubject,
+    State(state): State<AppState>,
+    Path(workspace_id): Path<String>,
+) -> Result<Json<Vec<String>>, ApiError> {
+    require_workspace_read(&state, &subject, &workspace_id).await?;
+    let found = state.storage.alerted_searches(&workspace_id, &subject.user_id).await;
+    Ok(Json(found.map_err(map_storage_error)?))
+}
+
 pub(crate) async fn list_task_checklist(
     subject: AuthenticatedSubject,
     State(state): State<AppState>,

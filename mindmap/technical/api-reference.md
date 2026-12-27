@@ -584,6 +584,8 @@
 | DELETE | `/v1/task-checklist/{item_id}` | auth | require_workspace_write | — | status |
 | DELETE | `/v1/saved-searches/{search_id}` | auth | require_workspace_write | — | status |
 | PUT | `/v1/saved-searches/{search_id}/sharing` | auth | require_workspace_owner | ShareSavedSearchRequest | SavedSearch |
+| PUT | `/v1/saved-searches/{search_id}/alert` | auth | require_workspace_read | SearchAlertRequest | — |
+| GET | `/v1/workspaces/{workspace_id}/search-alerts` | auth | require_workspace_read | — | String[] |
 | GET | `/v1/workspaces/{workspace_id}/members` | auth | require_workspace_admin | — | Vec<WorkspaceMember; `?limit=&cursor=` for pages (V0.12.165) |
 | PUT | `/v1/workspaces/{workspace_id}/members` | managing | require_workspace_admin | UpsertWorkspaceMemberRequest | WorkspaceMember |
 | GET | `/v1/workspaces/{workspace_id}/invitations` | auth | require_workspace_admin | — | Vec<Invitation |

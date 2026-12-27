@@ -243,6 +243,11 @@ pub(crate) struct SaveSearchRequest {
 }
 
 #[derive(Debug, Deserialize)]
+pub(crate) struct SearchAlertRequest {
+    pub(crate) on: bool,
+}
+
+#[derive(Debug, Deserialize)]
 pub(crate) struct ShareSavedSearchRequest {
     pub(crate) shared: bool,
 }

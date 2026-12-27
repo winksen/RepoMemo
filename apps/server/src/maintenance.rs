@@ -279,6 +279,13 @@ pub async fn run_pass(state: &AppState, retry_indexing: bool, sweep_untracked: b
         Err(error) => failed(&mut report, "task reminders", error),
     }
 
+    // Saved searches someone asked to be told about, once a day.
+    match crate::search_alerts::run_due(state).await {
+        Ok(0) => {}
+        Ok(count) => tracing::info!(count, "Saved search alerts were sent"),
+        Err(error) => failed(&mut report, "search alerts", error),
+    }
+
     // Chat digests: a count and a link, once a day per destination and kind.
     match crate::chat::send_due(state).await {
         Ok(0) => {}
