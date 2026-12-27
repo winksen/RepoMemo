@@ -1356,6 +1356,8 @@ export interface RepoSettings {
   include: string[];
   /** Paths matching these patterns are skipped, on top of the defaults. */
   exclude: string[];
+  /** Files indexed although they are over the size limit, chosen one by one (V0.14.140). */
+  force: string[];
 }
 
 export interface RepoCommit {

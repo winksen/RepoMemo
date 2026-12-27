@@ -1849,7 +1849,7 @@ class RepoMemo:
 
     def update_repository(self, source_id, body, *, headers=None):
         """Update repository. PUT /v1/repositories/{source_id}
-        body: name?, branch?, include?, exclude?
+        body: name?, branch?, include?, exclude?, force?
         """
         return self._call("PUT", f"/v1/repositories/{_part(source_id)}", {}, body, headers)[0]
 

@@ -1569,6 +1569,9 @@ pub struct RepoSettings {
     /// Paths matching these patterns are skipped, on top of the defaults.
     #[serde(default)]
     pub exclude: Vec<String>,
+    /// Files indexed although they are over the size limit, chosen one by one (V0.14.140).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub force: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

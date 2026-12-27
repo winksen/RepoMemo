@@ -18,15 +18,18 @@ export function listSharedRepositories(accessToken: string, workspaceId: string)
 /** A token for a private remote repository, sent once with the link and never returned. */
 export type RepositoryToken = { token?: string; token_username?: string; deploy_key?: string; host_key?: string };
 
-export function checkSharedRepository(accessToken: string, workspaceId: string, input: { link: string } & RepositoryToken & RepoSettings): Promise<RepoAccessCheck> {
+/** The settings as a form sends them: `force` left out keeps the files chosen before. */
+type RepoRules = Omit<RepoSettings, "force"> & { force?: string[] };
+
+export function checkSharedRepository(accessToken: string, workspaceId: string, input: { link: string } & RepositoryToken & RepoRules): Promise<RepoAccessCheck> {
   return request<RepoAccessCheck>(`/v1/workspaces/${workspaceId}/repositories/check`, { method: "POST", body: JSON.stringify(input) }, accessToken);
 }
 
-export function connectSharedRepository(accessToken: string, workspaceId: string, input: { link: string; name?: string } & RepositoryToken & RepoSettings): Promise<{ repository: RepoSource; job: IndexingJobStatus | null }> {
+export function connectSharedRepository(accessToken: string, workspaceId: string, input: { link: string; name?: string } & RepositoryToken & RepoRules): Promise<{ repository: RepoSource; job: IndexingJobStatus | null }> {
   return request(`/v1/workspaces/${workspaceId}/repositories`, { method: "POST", body: JSON.stringify(input) }, accessToken);
 }
 
-export function updateSharedRepository(accessToken: string, repositoryId: string, input: { name?: string } & RepoSettings): Promise<RepoSource> {
+export function updateSharedRepository(accessToken: string, repositoryId: string, input: { name?: string } & RepoRules): Promise<RepoSource> {
   return request<RepoSource>(`/v1/repositories/${repositoryId}`, { method: "PUT", body: JSON.stringify(input) }, accessToken);
 }
 

@@ -48,7 +48,12 @@ pub struct RepoFileRules {
     pub include: Vec<String>,
     /// Added to [`DEFAULT_REPO_EXCLUDES`].
     pub exclude: Vec<String>,
+    /// Exact paths read although over [`DEFAULT_REPO_MAX_FILE_BYTES`], up to [`FORCED_MAX_FILE_BYTES`].
+    pub force: Vec<String>,
 }
+
+/// The largest file *Index anyway* can bring in.
+pub const FORCED_MAX_FILE_BYTES: u64 = 10 * 1024 * 1024;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RepoFileKind {
@@ -77,7 +82,10 @@ pub fn classify_repo_file(path: &str, size_bytes: u64, rules: &RepoFileRules) ->
     {
         return Err(format!("excluded by {pattern}"));
     }
-    if size_bytes > DEFAULT_REPO_MAX_FILE_BYTES {
+    if size_bytes > FORCED_MAX_FILE_BYTES {
+        return Err("larger than 10 MB".to_owned());
+    }
+    if size_bytes > DEFAULT_REPO_MAX_FILE_BYTES && !rules.force.iter().any(|forced| forced == path) {
         return Err("larger than 1 MB".to_owned());
     }
 
@@ -290,7 +298,14 @@ mod tests {
         let docs_only = RepoFileRules {
             include: vec!["docs/**".to_owned()],
             exclude: vec!["docs/drafts/".to_owned()],
+            ..Default::default()
         };
+        let forced = RepoFileRules {
+            force: vec!["data/huge.json".to_owned()],
+            ..Default::default()
+        };
+        assert!(classify_repo_file("data/huge.json", 5 * 1024 * 1024, &forced).is_ok());
+        assert!(classify_repo_file("data/huge.json", 20 * 1024 * 1024, &forced).is_err());
         assert!(classify_repo_file("docs/setup.md", 10, &docs_only).is_ok());
         assert!(classify_repo_file("src/main.rs", 10, &docs_only).is_err());
         assert!(classify_repo_file("docs/drafts/idea.md", 10, &docs_only).is_err());

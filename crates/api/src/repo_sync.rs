@@ -30,6 +30,8 @@ use crate::RepoMemoCore;
 
 /// Skipped paths kept per reason in a sync report.
 const SKIP_EXAMPLES: usize = 5;
+/// The most paths listed for a reason that *Index anyway* answers.
+const SKIP_LISTED: usize = 100;
 /// How many of the latest commits are read to find who last changed each
 /// file. Files untouched for longer than that show no author.
 const LAST_CHANGE_COMMITS: usize = 20_000;
@@ -137,6 +139,7 @@ impl RepoMemoCore {
         let rules = RepoFileRules {
             include: settings.include.clone(),
             exclude: settings.exclude.clone(),
+            force: settings.force.clone(),
         };
         let indexable_files = tree
             .iter()
@@ -589,6 +592,7 @@ impl RepoMemoCore {
         let rules = RepoFileRules {
             include: metadata.settings.include.clone(),
             exclude: metadata.settings.exclude.clone(),
+            force: metadata.settings.force.clone(),
         };
 
         let mut report = RepoSyncReport {
@@ -1130,7 +1134,9 @@ impl SkipTally {
             ..Default::default()
         });
         entry.count += 1;
-        if entry.examples.len() < SKIP_EXAMPLES {
+        // The files that can be taken in anyway are listed, not only a few of them.
+        let kept = if entry.reason == "larger than 1 MB" { SKIP_LISTED } else { SKIP_EXAMPLES };
+        if entry.examples.len() < kept {
             entry.examples.push(path.to_owned());
         }
     }
@@ -1196,6 +1202,7 @@ pub(crate) fn normalize_settings(settings: RepoSettings) -> Result<RepoSettings>
             .filter(|value| !value.is_empty()),
         include: clean(settings.include)?,
         exclude: clean(settings.exclude)?,
+        force: clean(settings.force)?,
     })
 }
 

@@ -13,6 +13,7 @@ export function RepositoryCard({
   accessToken,
   canSync,
   filesOpen,
+  onForce,
   onOpenArtifact,
   onStop,
   onSync,
@@ -22,6 +23,8 @@ export function RepositoryCard({
   accessToken: string;
   canSync: boolean;
   filesOpen: boolean;
+  /** Present for those who may change the settings. */
+  onForce?: (path: string) => void;
   onOpenArtifact: (artifactId: string) => void;
   onStop: () => void;
   onSync: () => void;
@@ -61,7 +64,9 @@ export function RepositoryCard({
       <span>Last sync: {reportSummary(report)}{report.cancelled ? " · stopped before the end" : ""}{report.index_failed ? ` · ${report.index_failed} could not be indexed` : ""}</span>
       {report.skipped ? <details>
         <summary>{formatNumber(report.skipped)} of {formatNumber(report.files_in_tree)} files skipped</summary>
-        <ul>{report.skipped_by_reason.map((skip) => <li key={skip.reason}><strong>{formatNumber(skip.count)}</strong> {skip.reason}<span className="rm-map-muted"> — {skip.examples.join(", ")}{skip.count > skip.examples.length ? ", …" : ""}</span></li>)}</ul>
+        <ul>{report.skipped_by_reason.map((skip) => <li key={skip.reason}><strong>{formatNumber(skip.count)}</strong> {skip.reason}{onForce && skip.reason === "larger than 1 MB"
+          ? <ul>{skip.examples.map((path) => <li key={path}><code>{path}</code> {settings.force?.includes(path) ? <span className="rm-map-muted">chosen, indexed by the next sync</span> : <Button disabled={Boolean(job)} onClick={() => onForce(path)} variant="secondary">Index anyway</Button>}</li>)}{skip.count > skip.examples.length ? <li className="rm-map-muted">… and {formatNumber(skip.count - skip.examples.length)} more</li> : null}</ul>
+          : <span className="rm-map-muted"> — {skip.examples.join(", ")}{skip.count > skip.examples.length ? ", …" : ""}</span>}</li>)}</ul>
       </details> : null}
     </div> : null}
 

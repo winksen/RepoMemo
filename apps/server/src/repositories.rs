@@ -390,6 +390,9 @@ pub(crate) struct UpdateRepositoryRequest {
     include: Vec<String>,
     #[serde(default)]
     exclude: Vec<String>,
+    /// Files over the size limit to index anyway; left out, the ones chosen before are kept.
+    #[serde(default)]
+    force: Option<Vec<String>>,
 }
 
 #[derive(Debug, Serialize)]
@@ -425,6 +428,7 @@ pub(crate) async fn check_repository(
         branch: request.branch.clone(),
         include: request.include.clone(),
         exclude: request.exclude.clone(),
+        force: Vec::new(),
     };
     if repomemo_api::looks_remote(&request.link) {
         return state
@@ -469,6 +473,7 @@ pub(crate) async fn connect_repository(
         branch: request.branch.clone(),
         include: request.include.clone(),
         exclude: request.exclude.clone(),
+        force: Vec::new(),
     };
     if !repomemo_api::looks_remote(&request.link) {
         require_local_link_right(&state, &subject)?;
@@ -539,6 +544,7 @@ pub(crate) async fn update_repository(
                 branch: request.branch,
                 include: request.include,
                 exclude: request.exclude,
+                force: request.force.unwrap_or_else(|| repository.settings.force.clone()),
             },
         )
         .await

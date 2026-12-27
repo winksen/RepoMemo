@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { FolderSimple as FolderCode, Plus, Gear as Settings } from "@phosphor-icons/react";
-import { cancelSharedJob, syncSharedRepository } from "../../lib/sharedApi";
+import { cancelSharedJob, syncSharedRepository, updateSharedRepository } from "../../lib/sharedApi";
 import type { RepoSource } from "../../types";
 import { apiMessage } from "../format";
 import { Button } from "../../components/ui/button";
@@ -43,6 +43,17 @@ export function RepositoriesPanel({
     }
   }
 
+  /** Takes a file over the size limit into the index and syncs. */
+  async function force(repository: RepoSource, path: string) {
+    try {
+      const { settings } = repository;
+      await updateSharedRepository(accessToken, repository.id, { ...settings, force: [...(settings.force ?? []), path] });
+      await sync(repository);
+    } catch (error) {
+      showToast("error", apiMessage(error, "The file could not be chosen."));
+    }
+  }
+
   async function stop(repository: RepoSource) {
     if (!repository.active_job) return;
     try {
@@ -70,6 +81,7 @@ export function RepositoriesPanel({
         canSync={canSync}
         filesOpen={openFilesId === repository.id}
         key={repository.id}
+        onForce={canManage ? (path) => void force(repository, path) : undefined}
         onOpenArtifact={onOpenArtifact}
         onStop={() => void stop(repository)}
         onSync={() => void sync(repository)}
