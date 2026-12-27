@@ -98,6 +98,10 @@ pub fn index_artifact(summary: &ArtifactSummary, bytes: &[u8]) -> Result<IndexAr
         return Ok(output);
     }
 
+    if repomemo_ingestion::is_recording(std::path::Path::new(&summary.path)) {
+        return Ok(index_recording_metadata(summary));
+    }
+
     let mut warnings = Vec::new();
     let (mut reading, mut tables) = (None, Vec::new());
     // A page or an XML file in a repository is its source (V0.14.46).
@@ -199,6 +203,20 @@ pub fn index_artifact(summary: &ArtifactSummary, bytes: &[u8]) -> Result<IndexAr
 /// for an image. Images deliberately have no line chunks or symbol index.
 /// The one passage an image has before anything describes it: its name, path and type. It is what makes a screenshot
 /// findable by name without any AI, and it says on its face that nothing from the picture itself is searchable.
+pub fn index_recording_metadata(summary: &ArtifactSummary) -> IndexArtifactOutput {
+    // A recording is found by its name until it is transcribed.
+    let text = format!("Recording {}. File {}.", summary.title, summary.path);
+    let mut output = index_image_metadata(summary);
+    for chunk in &mut output.chunks {
+        chunk.heading_path = Some("Recording details".to_owned());
+        chunk.content_hash = content_hash(text.as_bytes());
+        chunk.token_count = Some(estimate_tokens(&text));
+        chunk.metadata = json!({ "source_path": summary.path, "representation": "recording_metadata" });
+        chunk.text = text.clone();
+    }
+    output
+}
+
 pub fn index_image_metadata(summary: &ArtifactSummary) -> IndexArtifactOutput {
     let text = format!(
         "Image {}. File {}. Type {}. No text has been read from the picture, so it can be found by its name and path only.",

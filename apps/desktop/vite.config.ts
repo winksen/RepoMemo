@@ -26,6 +26,7 @@ function contentSecurityPolicy(apiUrl: string): { meta: string; header: string }
     "font-src 'self' data:",
     `connect-src 'self'${apiOrigin ? ` ${apiOrigin}` : ""}`,
     "frame-src blob:",
+    "media-src blob:",
     "object-src 'none'",
     "base-uri 'none'",
     "form-action 'self'",

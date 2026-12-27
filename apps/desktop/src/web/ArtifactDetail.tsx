@@ -41,6 +41,8 @@ import { ArtifactConnectionsPanel } from "./ArtifactConnections";
 import { FileDigestPanel } from "./FileDigestPanel";
 import { FindInFile } from "./FindInFile";
 import { CitedPassage } from "./CitedPassage";
+import { MediaPlayer } from "../components/MediaPlayer";
+import { isRecording } from "../lib/transcript";
 import { CodeView } from "../components/CodeView";
 import { RelatedItems } from "./RelatedItems";
 import { PullReviewSummary } from "./PullReview";
@@ -154,6 +156,11 @@ export function SharedArtifactDetail({
     const at = pictures.findIndex((file) => file.id === here.id);
     const next = at < 0 ? undefined : pictures[at + step];
     return next ? () => onOpenArtifact(next.id) : undefined;
+  }
+  /** The transcript file that stands beside a recording, among the files already listed. */
+  function captionsOf(path: string, sourceId: string) {
+    const stem = path.replace(/\.[^./]+$/, "").toLowerCase();
+    return picker.known().find((file) => file.source_id === sourceId && /\.(vtt|srt)$/i.test(file.path) && file.path.replace(/\.[^./]+$/, "").toLowerCase() === stem);
   }
   const isAwaitingIndex = Boolean(artifact) && !artifact?.summary.indexed_at;
 
@@ -345,7 +352,7 @@ export function SharedArtifactDetail({
       {artifact ? <RelatedItems accessToken={accessToken} artifactId={artifactId} onOpenArtifact={onOpenArtifact} workspaceId={workspaceId} /> : null}
       {artifact ? <ArtifactMentionsPanel accessToken={accessToken} artifactId={artifactId} onOpenArtifact={onOpenArtifact} /> : null}
       {artifact?.summary.artifact_type === "image" ? <section className="shared-record-panel"><h2>Image</h2><ImagePreview accessToken={accessToken} artifactId={artifact.summary.id} key={artifact.summary.id} onNext={pictureAt(1)} onPrevious={pictureAt(-1)} title={artifact.summary.title} /><p className="shared-muted-copy">{imageSearchability(artifact.chunks).text}</p></section> : null}
-      {artifact && isRepositoryItem ? <RepositoryDetailView accessToken={accessToken} canSync={canWrite} key={artifact.summary.source_id} onOpenArtifact={onOpenArtifact} repositoryId={artifact.summary.source_id} /> : artifact && isDocumentArtifact(artifact.summary) ? <section className="shared-record-panel"><h2>Document</h2><DocumentViewer accessToken={accessToken} artifact={artifact.summary} key={artifact.summary.id} page={citedPage} /></section> : <section className="shared-record-panel"><h2>Stored content</h2>{artifact?.content_preview ? artifact.summary.artifact_type === "note" ? <div className="shared-content-preview shared-markdown"><SafeMarkdown terms={glossary}>{artifact.content_preview}</SafeMarkdown></div> : artifact.summary.language ? <CodeView key={artifactId} language={artifact.summary.language} text={artifact.content_preview} /> : <pre className="shared-content-preview">{artifact.content_preview}</pre> : <EmptyState title="This artifact has no text preview available" />}</section>}
+      {artifact && isRepositoryItem ? <RepositoryDetailView accessToken={accessToken} canSync={canWrite} key={artifact.summary.source_id} onOpenArtifact={onOpenArtifact} repositoryId={artifact.summary.source_id} /> : artifact && isRecording(artifact.summary.path) ? <section className="shared-record-panel"><h2>Recording</h2><MediaPlayer accessToken={accessToken} artifact={artifact.summary} captions={captionsOf(artifact.summary.path, artifact.summary.source_id)} key={artifact.summary.id} /></section> : artifact && isDocumentArtifact(artifact.summary) ? <section className="shared-record-panel"><h2>Document</h2><DocumentViewer accessToken={accessToken} artifact={artifact.summary} key={artifact.summary.id} page={citedPage} /></section> : <section className="shared-record-panel"><h2>Stored content</h2>{artifact?.content_preview ? artifact.summary.artifact_type === "note" ? <div className="shared-content-preview shared-markdown"><SafeMarkdown terms={glossary}>{artifact.content_preview}</SafeMarkdown></div> : artifact.summary.language ? <CodeView key={artifactId} language={artifact.summary.language} text={artifact.content_preview} /> : <pre className="shared-content-preview">{artifact.content_preview}</pre> : <EmptyState title="This artifact has no text preview available" />}</section>}
       </> : null}
       {tab === "passages" && artifact ? <IndexedPassages accessToken={accessToken} artifact={artifact.summary} onReindexed={() => void load()} /> : null}
       {tab === "versions" ? <>

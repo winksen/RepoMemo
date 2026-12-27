@@ -149,7 +149,23 @@ const ACCEPTED_EXTENSIONS: &[&str] = &[
     "heic",
     "heif",
     "avif",
+    "mp3",
+    "wav",
+    "m4a",
+    "ogg",
+    "flac",
+    "mp4",
+    "webm",
+    "mov",
 ];
+
+/// Sound and video, kept to be played (V0.14.154).
+const RECORDING_EXTENSIONS: &[&str] = &["mp3", "wav", "m4a", "ogg", "flac", "mp4", "webm", "mov"];
+
+/// Whether a file's name says it is sound or video.
+pub fn is_recording(path: &Path) -> bool {
+    extension(path).is_some_and(|extension| RECORDING_EXTENSIONS.contains(&extension.as_str()))
+}
 
 const IMAGE_EXTENSIONS: &[&str] = &[
     "png", "jpg", "jpeg", "gif", "webp", "svg", "bmp", "heic", "heif", "avif",
@@ -247,6 +263,7 @@ pub fn detect_artifact_type(path: &Path) -> Option<ArtifactType> {
         "txt" => Some(ArtifactType::File),
         value if document_extensions().contains(&value) => Some(ArtifactType::File),
         value if IMAGE_EXTENSIONS.contains(&value) => Some(ArtifactType::Image),
+        value if RECORDING_EXTENSIONS.contains(&value) => Some(ArtifactType::File),
         value if ACCEPTED_EXTENSIONS.contains(&value) => Some(ArtifactType::CodeFile),
         _ => None,
     }
@@ -267,7 +284,7 @@ pub fn upload_kind(path: &Path) -> UploadKind {
     let extension = extension(path).unwrap_or_default();
     if IMAGE_EXTENSIONS.contains(&extension.as_str()) {
         UploadKind::Image
-    } else if document_extensions().contains(&extension.as_str()) {
+    } else if document_extensions().contains(&extension.as_str()) || RECORDING_EXTENSIONS.contains(&extension.as_str()) {
         UploadKind::Document
     } else {
         UploadKind::Text
@@ -412,7 +429,7 @@ fn inspect_file(
 
     let is_image = matches!(artifact_type, ArtifactType::Image);
 
-    if !is_image && !is_document(path) && is_probably_binary(path) {
+    if !is_image && !is_document(path) && !is_recording(path) && is_probably_binary(path) {
         push_skip(discovery, path, "binary file");
         return;
     }
@@ -485,6 +502,14 @@ pub fn detect_mime(path: &Path) -> Option<String> {
     let extension = extension(path)?;
     let mime = match extension.as_str() {
         "md" | "mdx" => "text/markdown",
+        "mp3" => "audio/mpeg",
+        "wav" => "audio/wav",
+        "m4a" => "audio/mp4",
+        "ogg" => "audio/ogg",
+        "flac" => "audio/flac",
+        "mp4" => "video/mp4",
+        "webm" => "video/webm",
+        "mov" => "video/quicktime",
         "txt" => "text/plain",
         "doc" => "application/msword",
         "docx" => "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
