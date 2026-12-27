@@ -2,6 +2,16 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.188 (2026-12-27)
+
+Narrower main sidebar
+
+### Changed
+- The main sidebar is narrower (248 px instead of 288), leaving more room for the page.
+
+### Checks
+- Type, style and documentation checks passed. **Not run**: builds, tests and the page in a browser. Try by hand: check long workspace and organization names in the sidebar.
+
 ## V0.14.187 (2026-12-27)
 
 The page waits for the server and reloads its data
