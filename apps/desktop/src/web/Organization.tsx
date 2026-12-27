@@ -1,6 +1,6 @@
 import * as MenuPrimitive from "@radix-ui/react-dropdown-menu";
 import { type CSSProperties, type FormEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Book, Buildings as Building, Check, Funnel, Plus, ChartLine, FolderSimple, Scales, Graph as MapIcon, ListChecks as Checklist, Eye as ReviewIcon, FileText, GitBranch as RepositoryIcon, SquaresFour as Dashboard, MagnifyingGlass as Search, Gear as Settings, Stethoscope as HealthIcon, Trash, Users, type Icon as IconComponent } from "@phosphor-icons/react";
+import { ArrowCounterClockwise, Book, Buildings as Building, Check, Funnel, Plus, ChartLine, FolderSimple, Scales, Graph as MapIcon, ListChecks as Checklist, Eye as ReviewIcon, FileText, GitBranch as RepositoryIcon, SquaresFour as Dashboard, MagnifyingGlass as Search, Gear as Settings, Stethoscope as HealthIcon, Trash, Users, type Icon as IconComponent } from "@phosphor-icons/react";
 import { SharedApiError, listSharedOrganizationMembers, removeSharedOrganizationMember, transferSharedOrganizationOwnership, updateSharedOrganization, upsertSharedOrganizationMember } from "../lib/sharedApi";
 import { type Organization, type OrganizationMember, type OrganizationRole, type SharedWorkspace } from "../types";
 import { UserAvatar } from "../components/UserAvatar";
@@ -188,6 +188,8 @@ export function OrganizationRail({
       : sort === "organization" ? (left, right) => organizationName(left).localeCompare(organizationName(right)) || left.workspace.name.localeCompare(right.workspace.name)
       : () => 0);
   const narrowed = Boolean(query) || organizationId !== ALL_ORGANIZATIONS;
+  const applied = Boolean(filter) || organizationId !== ALL_ORGANIZATIONS || sort !== "default";
+  const reset = () => { setFilter(""); setOrganizationId(ALL_ORGANIZATIONS); setSort("default"); };
   return <div className="shared-rail-navigation">
     <RailSection label="Workspaces" name="workspaces">
       {inUse.length > RAIL_FILTER_FROM ? <div className="shared-rail-filter-row">
@@ -206,6 +208,8 @@ export function OrganizationRail({
               <MenuPrimitive.RadioGroup onValueChange={setSort} value={sort}>
                 {[["default", "Default order"], ["name", "Name, A to Z"], ["name-desc", "Name, Z to A"], ["organization", "Organization"]].map(([value, label]) => <MenuPrimitive.RadioItem className="rm-action-item" key={value} value={value}><span>{label}</span><MenuPrimitive.ItemIndicator className="rm-property-check"><Check size={ICON_SIZE.sm} /></MenuPrimitive.ItemIndicator></MenuPrimitive.RadioItem>)}
               </MenuPrimitive.RadioGroup>
+              <MenuPrimitive.Separator className="shared-rail-menu-separator" />
+              <MenuPrimitive.Item className="rm-action-item" disabled={!applied} onSelect={reset}><ArrowCounterClockwise aria-hidden="true" size={ICON_SIZE.md} /><span>Reset filters</span></MenuPrimitive.Item>
             </MenuPrimitive.Content>
           </MenuPrimitive.Portal>
         </MenuPrimitive.Root>

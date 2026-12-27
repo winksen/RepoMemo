@@ -2,6 +2,16 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.180 (2026-12-27)
+
+Workspace filters can be reset in one step
+
+### Changed
+- The sidebar's filter menu ends with **Reset filters**, which clears the name typed, the organization and the sort.
+
+### Checks
+- Type, style and documentation checks passed. **Not run**: builds, tests and the page in a browser. Try by hand: set a name, an organization and a sort, then choose Reset filters.
+
 ## V0.14.179 (2026-12-27)
 
 Workspace filter menu shows organization icons

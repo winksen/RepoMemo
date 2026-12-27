@@ -2,7 +2,7 @@
 
 > **Audience:** product owners, new teammates, and anyone who needs to know *what RepoMemo does* without reading code.
 > **Companion:** [TECHNICAL_MINDMAP.md](TECHNICAL_MINDMAP.md) covers *how* it works, for engineers. [ROADMAP.md](ROADMAP.md) covers what has shipped and what comes next.
-> **Scope:** reflects the code at `V0.14.179` (2026-12-27). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+> **Scope:** reflects the code at `V0.14.180` (2026-12-27). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
 
 ## V0.14 — Search and indexing, the later releases
 
@@ -3510,6 +3510,7 @@ The backup drill exercises a checksum-verified second copy, isolated restore, da
 ## V0.11.472 — The old rail, with a filter and sort menu.
 
 - The rail is flat again, each workspace with its organization's icon and name under it; past eight workspaces a funnel menu beside the filter keeps one organization and sorts.
+- V0.14.177 to 180: the funnel is inside the filter field, its menu opens to the right with each organization's icon, and **Reset filters** clears the name, organization and sort.
 
 ## V0.11.471 — The header's extra menu goes.
 

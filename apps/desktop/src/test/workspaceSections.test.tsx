@@ -318,5 +318,9 @@ describe("a rail for many workspaces", () => {
     fireEvent.change(screen.getByRole("textbox", { name: "Filter workspaces" }), { target: { value: "pay" } });
     expect(screen.getByRole("button", { name: /Payroll/ })).toBeTruthy();
     expect(screen.queryByRole("button", { name: /Space 1$/ })).toBeNull();
+    fireEvent.keyDown(screen.getByRole("button", { name: "Filter and sort workspaces" }), { key: "Enter" });
+    fireEvent.click(screen.getByRole("menuitem", { name: "Reset filters" }));
+    expect((screen.getByRole("textbox", { name: "Filter workspaces" }) as HTMLInputElement).value).toBe("");
+    expect(screen.getByRole("button", { name: /Space 1$/ })).toBeTruthy();
   });
 });

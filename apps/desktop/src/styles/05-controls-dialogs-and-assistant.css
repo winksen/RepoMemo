@@ -322,6 +322,7 @@ body,
 .rm-action-menu { z-index: var(--layer-popover); min-width: 170px; padding: var(--space-4); color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-border-strong); border-radius: 10px; box-shadow: var(--shadow-floating); }
 .rm-action-item { display: flex; align-items: center; gap: var(--space-8); padding: var(--space-8) var(--space-10); border-radius: 7px; cursor: pointer; font-size: 13px; outline: none; }
 .rm-action-item[data-highlighted] { background: var(--color-surface-hover); }
+.rm-action-item[data-disabled] { cursor: default; opacity: 0.5; }
 .rm-action-item.destructive { color: var(--color-danger); }
 .shared-artifact-manager article { position: relative; }
 .shared-item-actions { position: absolute; top: 8px; left: 8px; z-index: var(--layer-raised); opacity: 0.55; transition: opacity 110ms var(--ease-control); }
