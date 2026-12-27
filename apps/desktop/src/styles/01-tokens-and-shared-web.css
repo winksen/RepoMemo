@@ -363,10 +363,6 @@ input[type="file"] {
 .shared-dashboard-summary.is-counts > div { grid-template-columns: auto minmax(0, 1fr); }
 .shared-dashboard-summary.is-counts dd { grid-column: 2; grid-row: 1; align-self: end; }
 .shared-dashboard-summary.is-counts dt { grid-column: 2; grid-row: 2; align-self: start; color: var(--color-text-muted); font-size: 13px; font-weight: 500; }
-.shared-dashboard-ledger { display: grid; gap: var(--space-4); margin-top: var(--space-32); }
-.shared-dashboard-ledger-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-16); }
-.shared-dashboard-ledger-head h2 { margin: 0; font-size: 20px; letter-spacing: -0.02em; }
-.shared-dashboard-ledger-head p { margin: var(--space-4) 0 0; color: var(--color-text-muted); font-size: 13px; }
 .shared-cross-search { display: grid; gap: var(--space-12); }
 .shared-profile-page { max-width: none; }
 .shared-profile-page > .rm-page-header { margin-bottom: var(--space-28); }

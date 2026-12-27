@@ -78,7 +78,6 @@
   .rm-page-header { align-items: flex-start; flex-direction: column; }
   .shared-dashboard-summary, .shared-dashboard-summary[data-count] { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-12); }
   .shared-dashboard-summary > div { padding: var(--space-12) var(--space-14); }
-  .shared-dashboard-ledger-head { flex-direction: column; }
 
   .shared-detail-shell { margin-top: var(--space-10); }
   .shared-metric-highlights { grid-template-columns: repeat(2, minmax(0, 1fr)); }

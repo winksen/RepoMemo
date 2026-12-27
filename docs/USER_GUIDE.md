@@ -75,7 +75,7 @@ flowchart TD
 
 1. Open the **invitation link** you were sent. It shows what you're joining, your role and who invited you.
 2. Create your account (even if registration is closed) or sign in.
-3. You land on your **dashboard**. It opens with totals (organizations, workspaces, active tasks, evidence, memory cards), then an overview of every workspace you can open: a donut of where the evidence is, and a bar chart of what was stored on each of the last 30 days beside the same days of the 30 before. A menu at the top right of each chart changes what it shows (the trend: *Files stored* or *Data stored*). A workspace with under 5% of the evidence is counted in *Other*, and choosing *Other* opens a menu with the workspaces in it and their share. The menu at the top right of the donut's card charts the workspaces by *Number of artifacts* or by *Workspace size*. Choosing a workspace in the donut's list brings its slice forward and narrows the trend to that workspace; choosing it again goes back to all. Below come your organizations and their workspaces.
+3. You land on your **dashboard**. It opens with totals (organizations, workspaces, active tasks, evidence, memory cards), then an overview of every workspace you can open: a donut of where the evidence is, and a bar chart of what was stored on each of the last 30 days beside the same days of the 30 before. A menu at the top right of each chart changes what it shows (the trend: *Files stored* or *Data stored*). A workspace with under 5% of the evidence is counted in *Other*, and choosing *Other* opens a menu with the workspaces in it and their share. The menu at the top right of the donut's card charts the workspaces by *Number of artifacts* or by *Workspace size*. Choosing a workspace in the donut's list brings its slice forward and narrows the trend to that workspace; choosing it again goes back to all. Below comes your work: the tasks assigned to you and the files you own that need review. Your organizations and their workspaces are in the menu and on the **Organizations** page; **Search all workspaces** is at the top right.
 
 An invitation link works once, only for your email address, for 7 days. When you change your email address in Profile, a link goes to the new address and your old address stays until you open it; a notice goes to the old one.
 
@@ -118,7 +118,7 @@ Each workflow says **who can do it**, the steps, and **what you should see** whe
 
 **Who:** an organization owner or admin. Members and viewers cannot create workspaces; ask one of them.
 
-1. Open the **dashboard** (the workspace directory) and pick the organization.
+1. Open the **Organizations** page and pick the organization.
 2. Choose **New workspace** from the **+** menu in the top bar, give it a name and, if the form offers them, a [template](#templates-a-workspace-shaped-to-its-job). *General* changes nothing.
 3. Open it.
 

@@ -22,14 +22,13 @@ import { navigate, organizationPath, workspaceHomePath } from "./router";
 import { useOrganizationNavigation } from "./navigation";
 import { CrossWorkspaceSearch } from "./CrossSearch";
 import { OrganizationAdministration, OrganizationRail } from "./Organization";
-import { OrganizationCard } from "./Organizations";
 import { cardFigures, headlineText, templateName, useDashboardFigures } from "./dashboardFigures";
 import { ICON_SIZE } from "../components/ui/icon";
 import { DashboardOverview } from "./DashboardOverview";
 import { FigureTiles } from "../components/blocks";
 import { WorkspaceIcon } from "./workspaceIcons";
 
-/** A workspace as a card, as the Workspaces tab of an organization draws it and as the dashboard lists it under its organization. */
+/** A workspace as a card, as the Workspaces tab of an organization draws it. */
 function WorkspaceCard({ entry, figure, onOpen }: { entry: SharedWorkspace; figure: DashboardWorkspaceFigures | undefined; onOpen: () => void }) {
   const about = [templateName(figure), headlineText(figure?.template)].filter(Boolean).join(" · ");
   return <Button className="shared-org-card shared-workspace-card" onClick={onOpen} type="button" variant="secondary" {...workspaceColorProps(workspaceColorKey(entry.workspace))}>
@@ -60,7 +59,6 @@ export function SharedDashboard({
 }) {
   const [error, setError] = useState<string | null>(null);
   const [searching, setSearching] = useState(false);
-  const organizationNavigation = useOrganizationNavigation();
   // The figures come from the query cache: shown at once when the page was open
   // before, refetched on every visit, and again when the workspace list changes.
   const [metricsByWorkspace, , figuresQuery] = useDashboardFigures(accessToken, workspaces);
@@ -75,20 +73,13 @@ export function SharedDashboard({
 
   return <SharedLayout apiAvailable={apiAvailable} onNavigate={navigate} session={session} signOut={signOut} sidebar={<OrganizationRail organizations={organizations} workspaces={workspaces} />}>
     <section className="shared-page-content shared-dashboard-page" aria-busy={isLoading}>
-      <PageHeader description="Accessible organizations, workspaces, and the evidence your teams are building." flat title="Dashboard" />
+      <PageHeader actions={workspaces.length ? <Button onClick={() => setSearching(true)} type="button" variant="secondary"><Search size={ICON_SIZE.md} /> Search all workspaces</Button> : null} description="The evidence your teams are building, across every workspace you can open." flat title="Dashboard" />
       <Toast kind="error" message={error} />
-      {/* Your work first, then your organizations and workspaces, then the figures (V0.11.396). */}
-      <MyWorkPanel accessToken={accessToken} userId={session.user.id} />
       <Dialog className="shared-cross-search-dialog" description="One search over the evidence and memory of every workspace you can read." footer={<DialogCancel label="Close" onClick={() => setSearching(false)} />} onClose={() => setSearching(false)} open={searching} size="lg" title="Search all workspaces">
         <CrossWorkspaceSearch accessToken={accessToken} heading={false} />
       </Dialog>
-      <section className="shared-dashboard-ledger" aria-label="Organizations and their workspaces">
-        <div className="shared-dashboard-ledger-head">
-          <div><h2>Organizations</h2><p>Every organization you belong to, with its workspaces. Open one to see its overview.</p></div>
-          {workspaces.length ? <Button onClick={() => setSearching(true)} type="button" variant="secondary"><Search size={ICON_SIZE.md} /> Search all workspaces</Button> : null}
-        </div>
-        {organizations.length ? <div className="shared-org-cards">{organizations.map((organization) => <OrganizationCard key={organization.id} onOpen={() => organizationNavigation.selectOrganization(organization.id)} organization={organization} workspaces={workspaces} />)}</div> : <div className="shared-empty-state"><Building size={26} /><strong>No organizations yet</strong>{session.can_create_organizations === false ? <span>Ask a system administrator to create one or to invite you to one.</span> : <><span>Create an organization to start a shared workspace boundary.</span><Button onClick={() => navigate("/orgs/new")} type="button" variant="main"><Plus size={ICON_SIZE.md} /> Create organization</Button></>}</div>}
-      </section>
+      {organizations.length ? null : <div className="shared-empty-state"><Building size={26} /><strong>No organizations yet</strong>{session.can_create_organizations === false ? <span>Ask a system administrator to create one or to invite you to one.</span> : <><span>Create an organization to start a shared workspace boundary.</span><Button onClick={() => navigate("/orgs/new")} type="button" variant="main"><Plus size={ICON_SIZE.md} /> Create organization</Button></>}</div>}
+      {/* The figures and their charts first, then your work; organizations have their own page (V0.14.169). */}
       <FigureTiles tiles={[
         { icon: Building, label: "Organizations", value: organizations.length },
         { icon: Layers, label: "Workspaces", value: workspaces.length },
@@ -97,6 +88,7 @@ export function SharedDashboard({
         { icon: Brain, label: "Memory", value: isLoading ? null : summary.memory },
       ]} />
       <DashboardOverview figures={metricsByWorkspace} isLoading={isLoading} workspaces={workspaces} />
+      <MyWorkPanel accessToken={accessToken} userId={session.user.id} />
     </section>
   </SharedLayout>;
 }
