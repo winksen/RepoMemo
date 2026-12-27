@@ -292,6 +292,26 @@ fn as_asked(workspace_id: String, request: SearchWorkspaceRequest) -> SearchRequ
     }
 }
 
+/// How many results each value of a filter would give.
+pub(crate) async fn search_counts(
+    ReadingSubject(subject): ReadingSubject,
+    State(state): State<AppState>,
+    Path(workspace_id): Path<String>,
+    Json(request): Json<SearchWorkspaceRequest>,
+) -> Result<Json<repomemo_domain::SearchCounts>, ApiError> {
+    require_workspace_read(&state, &subject, &workspace_id).await?;
+    consume_heavy_quota(&state, &subject)?;
+    check_search(&request)?;
+    let counting = state.core.search_counts(as_asked(workspace_id, request));
+    // One that takes too long counts nothing.
+    let counted = tokio::time::timeout(SEARCH_BUDGET, counting).await;
+    Ok(Json(
+        counted
+            .unwrap_or_else(|_| Ok(Default::default()))
+            .map_err(map_core_error)?,
+    ))
+}
+
 /// What kept a search from finding anything: the filters and words that, dropped alone, give results.
 pub(crate) async fn search_obstacles(
     ReadingSubject(subject): ReadingSubject,

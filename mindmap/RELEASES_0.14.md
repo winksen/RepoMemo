@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.14 (search and indexing)
 
-> **Current:** `V0.14.121` (2026-12-27) · **Next:** the first 🔜 row below
+> **Current:** `V0.14.122` (2026-12-27) · **Next:** the first 🔜 row below
 
 > **Theme:** Everything people put in is read, found by the words, meaning and names they use, and judged by a benchmark · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -147,7 +147,7 @@
 | **V0.14.119** | 🧪 2026-12-27 | EJ. The search page | 🔧 | Search from anywhere | Open search from every page with one key and keep the page behind | Escape returns to the same place |
 | **V0.14.120** | 🧪 2026-12-27 | EJ. The search page | 🔧 | Preview beside the list | Show the file at the matching lines beside the results | A person reads five results without leaving the page |
 | **V0.14.121** | 🧪 2026-12-27 | EJ. The search page | 🔧 | Keyboard through results | Move, open, preview and cite with keys | The whole page works without a mouse |
-| **V0.14.122** | 🔜 | EJ. The search page | 🔧 | Counts beside each filter | Show how many results each filter value has | A filter that gives nothing is greyed |
+| **V0.14.122** | 🧪 2026-12-27 | EJ. The search page | 🔧 | Counts beside each filter | Show how many results each filter value has | A filter that gives nothing is greyed |
 | **V0.14.123** | 🔜 | EJ. The search page | ✨ | Sort by date or name | Sort results by relevance, date or name | The choice is in the address |
 | **V0.14.124** | 🔜 | EJ. The search page | ✨ | Recent and frequent searches | Offer a person's last searches, kept on their account, with a way to clear them | They appear in an empty search box |
 | **V0.14.125** | 🔜 | EJ. The search page | ✨ | Alerts on a saved search | Tell a person when something new matches a saved search | One notice a day at most, with what is new |

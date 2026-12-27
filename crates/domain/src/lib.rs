@@ -2312,6 +2312,15 @@ pub struct SearchObstacles {
     pub words: Vec<String>,
 }
 
+/// How many results each value of a filter would give (V0.14.122): for a filter, the other two are applied and it is not.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct SearchCounts {
+    pub types: BTreeMap<String, i64>,
+    pub languages: BTreeMap<String, i64>,
+    /// By the source's name.
+    pub sources: BTreeMap<String, i64>,
+}
+
 /// What to offer when a search finds nothing (V0.11.286).
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct SearchSuggestion {

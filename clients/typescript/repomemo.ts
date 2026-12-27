@@ -285,6 +285,7 @@ export type SavedSearch = { id: string; workspace_id: string; name: string; quer
 export type SearchAllRequest = { query: string; workspace_ids?: Array<string>; lifecycle_statuses?: Array<string>; artifact_types?: Array<ArtifactType>; languages?: Array<string>; modified_after?: string | null; modified_before?: string | null; memory_cards?: boolean | null; limit?: number | null };
 export type SearchCheck = { id: string; query: string; artifact_id: string; artifact_title: string; place: number | null; checked_at: string | null };
 export type SearchCopy = { artifact_id: string; title: string; path: string };
+export type SearchCounts = { types: Record<string, number>; languages: Record<string, number>; sources: Record<string, number> };
 export type SearchFeedback = { id: string; kind: string; query: string; artifact_id: string | null; artifact_title: string | null; note: string; status: string; asked_by: SharedUser | null; created_at: string; resolution_kind: string | null; resolution_id: string | null; resolution_title: string | null; resolved_by: SharedUser | null; resolved_note: string; resolved_at: string | null; expires_at: string };
 export type SearchLanguageView = { available: Array<string>; language: string };
 export type SearchMemoryCardsRequest = { query: string };
@@ -989,6 +990,8 @@ export interface Operations {
   save_own_ai_key: { input: { connection_id: string; body: OwnKeyRequest; headers?: Record<string, string> }; answer: void };
   /** Searches every workspace the caller can read and merges what they find. `POST /v1/search` */
   search_all_workspaces: { input: { body: SearchAllRequest; headers?: Record<string, string> }; answer: CrossSearchResponse };
+  /** How many results each value of a filter would give. `POST /v1/workspaces/{workspace_id}/search/counts` */
+  search_counts: { input: { workspace_id: string; body: SearchWorkspaceRequest; headers?: Record<string, string> }; answer: SearchCounts };
   /** Search memory cards. `POST /v1/workspaces/{workspace_id}/memory-cards/search` */
   search_memory_cards: { input: { workspace_id: string; body: SearchMemoryCardsRequest; headers?: Record<string, string> }; answer: Array<MemoryCardSummary> };
   /** What kept a search from finding anything: the filters and words that, dropped alone, give results. `POST /v1/workspaces/{workspace_id}/search/obstacles` */
@@ -1467,6 +1470,7 @@ const ROUTES: { [Name in keyof Operations]: [method: string, path: string, query
   save_organization_template: ["PUT", "/v1/organizations/{organization_id}/templates", []],
   save_own_ai_key: ["PUT", "/v1/profile/ai-keys/{connection_id}", []],
   search_all_workspaces: ["POST", "/v1/search", []],
+  search_counts: ["POST", "/v1/workspaces/{workspace_id}/search/counts", []],
   search_memory_cards: ["POST", "/v1/workspaces/{workspace_id}/memory-cards/search", []],
   search_obstacles: ["POST", "/v1/workspaces/{workspace_id}/search/obstacles", []],
   search_symbols: ["GET", "/v1/workspaces/{workspace_id}/symbols", ["q"]],

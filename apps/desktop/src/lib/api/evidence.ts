@@ -613,6 +613,11 @@ function searchBody(input: WorkspaceSearch) {
   });
 }
 
+/** How many results each file type, language and source (by name) would give. */
+export function getSharedSearchCounts(accessToken: string, workspaceId: string, input: WorkspaceSearch): Promise<import("../../types").SearchCounts> {
+  return request<import("../../types").SearchCounts>(`/v1/workspaces/${workspaceId}/search/counts`, { method: "POST", signal: input.signal, body: searchBody(input) }, accessToken);
+}
+
 /** The filters and words that, dropped alone, give a search without results some. */
 export function getSharedSearchObstacles(accessToken: string, workspaceId: string, input: WorkspaceSearch): Promise<{ filters: string[]; words: string[] }> {
   return request<{ filters: string[]; words: string[] }>(`/v1/workspaces/${workspaceId}/search/obstacles`, { method: "POST", signal: input.signal, body: searchBody(input) }, accessToken);

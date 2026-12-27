@@ -1457,6 +1457,12 @@ class RepoMemo:
         """
         return self._call("POST", f"/v1/search", {}, body, headers)[0]
 
+    def search_counts(self, workspace_id, body, *, headers=None):
+        """How many results each value of a filter would give. POST /v1/workspaces/{workspace_id}/search/counts
+        body: query, artifact_types?, languages?, source_ids?, limit?, lifecycle_statuses?, folder_id?, modified_after?, modified_before?, author?, document_after?, document_before?, label_id?, name?, has?, artifact_id?, exact?, typing?
+        """
+        return self._call("POST", f"/v1/workspaces/{_part(workspace_id)}/search/counts", {}, body, headers)[0]
+
     def search_memory_cards(self, workspace_id, body, *, headers=None):
         """Search memory cards. POST /v1/workspaces/{workspace_id}/memory-cards/search
         body: query

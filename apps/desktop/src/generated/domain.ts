@@ -2048,6 +2048,14 @@ export interface SearchObstacles {
   words: string[];
 }
 
+/** How many results each value of a filter would give (V0.14.122): for a filter, the other two are applied and it is not. */
+export interface SearchCounts {
+  types: Record<string, number>;
+  languages: Record<string, number>;
+  /** By the source's name. */
+  sources: Record<string, number>;
+}
+
 /** What to offer when a search finds nothing (V0.11.286). */
 export interface SearchSuggestion {
   /** The closest file or symbol name to what was typed, when one is close. */

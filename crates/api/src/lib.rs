@@ -1142,6 +1142,56 @@ impl RepoMemoCore {
         self.retrieval.reading(workspace_id, query).await
     }
 
+    /// How many files each file type, language and source would give for this search (V0.14.122).
+    pub async fn search_counts(&self, request: SearchRequest) -> Result<repomemo_domain::SearchCounts> {
+        let (types, languages, sources) = (
+            request.artifact_types.clone(),
+            request.languages.clone(),
+            request.source_ids.clone(),
+        );
+        // shortcut: counted among the best 100 files, by words; an exact count needs a faceted query of its own.
+        let found = self
+            .retrieval
+            .search(SearchRequest {
+                artifact_types: Vec::new(),
+                languages: Vec::new(),
+                source_ids: Vec::new(),
+                limit: Some(100),
+                ..request.clone()
+            })
+            .await?;
+        // A result carries its source's name: the chosen sources are known by the names of what they alone give.
+        let chosen_sources: Option<std::collections::HashSet<String>> = if sources.is_empty() {
+            None
+        } else {
+            let alone = SearchRequest {
+                artifact_types: Vec::new(),
+                languages: Vec::new(),
+                limit: Some(100),
+                ..request
+            };
+            Some(self.retrieval.search(alone).await?.into_iter().map(|hit| hit.source_name).collect())
+        };
+        let mut counts = repomemo_domain::SearchCounts::default();
+        for hit in found {
+            let kind = serde_json::to_value(&hit.artifact_type)?.as_str().unwrap_or_default().to_owned();
+            let language = hit.language.clone().unwrap_or_default();
+            let of_type = types.is_empty() || types.contains(&hit.artifact_type);
+            let of_language = languages.is_empty() || languages.iter().any(|one| one.eq_ignore_ascii_case(&language));
+            let of_source = chosen_sources.as_ref().is_none_or(|names| names.contains(&hit.source_name));
+            if of_language && of_source {
+                *counts.types.entry(kind).or_default() += 1;
+            }
+            if of_type && of_source && !language.is_empty() {
+                *counts.languages.entry(language).or_default() += 1;
+            }
+            if of_type && of_language {
+                *counts.sources.entry(hit.source_name).or_default() += 1;
+            }
+        }
+        Ok(counts)
+    }
+
     /// Which filter or word alone keeps a search from finding anything (V0.14.92).
     pub async fn search_obstacles(&self, request: SearchRequest) -> Result<repomemo_domain::SearchObstacles> {
         let request = SearchRequest {

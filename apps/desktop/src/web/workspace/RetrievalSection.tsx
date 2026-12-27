@@ -5,8 +5,8 @@ import { SearchChecksPanel } from "../../components/SearchChecksPanel";
 import { SearchPinsPanel } from "../../components/SearchPinsPanel";
 import { SearchFeedbackPanel } from "../../components/SearchFeedbackPanel";
 import { Book, Brain, Code, MagnifyingGlass as Search, Trash } from "@phosphor-icons/react";
-import { addSharedSearchPin, listSharedSearchPins, getSharedSearchReading, openSharedSearchPin, createSharedSavedSearch, deleteSharedSavedSearch, searchSharedMemoryCards, searchSharedSymbols, getSharedSymbolUsages, getSharedSearchObstacles, getSharedSearchSuggestion, searchSharedWorkspace, setSharedSavedSearchSharing } from "../../lib/sharedApi";
-import { type ArtifactType, type MemoryCardSummary, type SymbolSearchResult, type SymbolUsage, type SavedSearch, type SearchPin, type SearchReading, type SearchResult } from "../../types";
+import { addSharedSearchPin, listSharedSearchPins, getSharedSearchReading, openSharedSearchPin, createSharedSavedSearch, deleteSharedSavedSearch, searchSharedMemoryCards, searchSharedSymbols, getSharedSymbolUsages, getSharedSearchObstacles, getSharedSearchCounts, getSharedSearchSuggestion, searchSharedWorkspace, setSharedSavedSearchSharing } from "../../lib/sharedApi";
+import { type ArtifactType, type MemoryCardSummary, type SymbolSearchResult, type SymbolUsage, type SavedSearch, type SearchPin, type SearchCounts, type SearchReading, type SearchResult } from "../../types";
 import { Badge } from "../../components/ui/badge";
 import { Button } from "../../components/ui/button";
 import { PanelHeading } from "../../components/ui/panel-heading";
@@ -62,6 +62,7 @@ export function RetrievalSection({ page }: { page: WorkspacePage }) {
   const [isFirst, setIsFirst] = useState(false);
   const [obstacles, setObstacles] = useState<{ filters: string[]; words: string[] } | null>(null);
   const [passages, setPassages] = useState<Record<string, SearchResult[]>>({});
+  const [counts, setCounts] = useState<SearchCounts | null>(null);
   const lastSearch = useRef<WorkspaceSearch | null>(null);
   const searchBox = useRef<HTMLFormElement>(null);
   const [reading, setReading] = useState<SearchReading | null>(null);
@@ -238,6 +239,13 @@ export function RetrievalSection({ page }: { page: WorkspacePage }) {
     event.preventDefault();
   }
 
+  /** A filter's value with how many results it has; one that gives nothing is greyed, unless it is chosen. */
+  function counted(label: string, value: string, found: Record<string, number> | undefined, key: string, chosen: string) {
+    if (!found) return { label, value };
+    const count = Object.entries(found).reduce((sum, [name, one]) => name.toLowerCase() === key.toLowerCase() ? sum + one : sum, 0);
+    return { label: `${label} (${count})`, value, disabled: !count && chosen !== value };
+  }
+
   async function performSearch(typed = query, exact = false, without?: string, typing = false) {
     lastTyped.current = typed;
     const { text, filters } = takeFilters(typed, typedFilters);
@@ -265,6 +273,7 @@ export function RetrievalSection({ page }: { page: WorkspacePage }) {
       setPassages({});
       setPins([]);
       setReading(null);
+      setCounts(null);
       if (!typing) void listSharedSearchPins(accessToken, workspaceId, text)
         .then((next) => { if (searchAbort.current === null || searchAbort.current === controller) setPins(next); })
         .catch(() => {});
@@ -294,6 +303,10 @@ export function RetrievalSection({ page }: { page: WorkspacePage }) {
         has: chosen.has === "all" ? null : chosen.has,
       };
       lastSearch.current = asked;
+      // The counts are a help: the results do not wait for them.
+      if (!typing) void getSharedSearchCounts(accessToken, workspaceId, asked)
+        .then((next) => { if (searchAbort.current === null || searchAbort.current === controller) setCounts(next); })
+        .catch(() => {});
       const found = await searchSharedWorkspace(accessToken, workspace.workspace.id, asked);
       if (searchAbort.current !== controller) return;
       setResults(found.results);
@@ -331,6 +344,7 @@ export function RetrievalSection({ page }: { page: WorkspacePage }) {
     setRetrievalName("");
     setRetrievalHas("all");
     setResults([]);
+    setCounts(null);
     setSearchedFor("");
     setReadAs(null);
     setDidYouMean(null);
@@ -422,13 +436,13 @@ export function RetrievalSection({ page }: { page: WorkspacePage }) {
             <form className="shared-retrieval-search" onKeyDown={(event) => { if (event.key !== "ArrowDown" || !(event.target instanceof HTMLInputElement) || completeFilter(query, typedFilters).length) return; const first = document.querySelector<HTMLElement>(".shared-search-results .shared-search-result"); if (first) { event.preventDefault(); first.focus(); } }} onSubmit={runSearch} ref={searchBox}>
               <SearchField aria-label="Search indexed evidence" list="retrieval-filters" onValueChange={setQuery} placeholder="Search indexed evidence, or narrow it with type: in: by: is: name:" value={query} />
               <datalist id="retrieval-filters">{completeFilter(query, typedFilters).map((text) => <option key={text} value={text} />)}</datalist>
-              {chips.length ? <div aria-label="Suggested file types" className="shared-retrieval-chips" role="group">{chips.map((kind) => <Button aria-pressed={retrievalArtifactType === kind} className={retrievalArtifactType === kind ? "active" : ""} key={kind} onClick={() => setRetrievalArtifactType(retrievalArtifactType === kind ? "all" : kind as ArtifactType)} type="button" variant="secondary">{artifactTypeLabel(kind as ArtifactType, typeLabels)}</Button>)}</div> : null}
+              {chips.length ? <div aria-label="Suggested file types" className="shared-retrieval-chips" role="group">{chips.map((kind) => <Button aria-pressed={retrievalArtifactType === kind} className={retrievalArtifactType === kind ? "active" : ""} disabled={Boolean(counts && !counts.types[kind] && retrievalArtifactType !== kind)} key={kind} onClick={() => setRetrievalArtifactType(retrievalArtifactType === kind ? "all" : kind as ArtifactType)} type="button" variant="secondary">{artifactTypeLabel(kind as ArtifactType, typeLabels)}{counts ? ` (${counts.types[kind] ?? 0})` : ""}</Button>)}</div> : null}
               {/* The query and the type chips stay; the other filters are behind Filters, with the ones that are on as chips (V0.11.366). */}
               <div className="shared-retrieval-actions">
                 <FilterMenu active={retrievalFilters}>
-                  <Field label="File type">{(control) => <Dropdown id={control.id} onValueChange={(value) => setRetrievalArtifactType(value as ArtifactType | "all")} options={[{ label: "All file types", value: "all" }, ...(retrievalFacets?.artifact_types ?? []).map((type) => ({ label: artifactTypeLabel(type, typeLabels), value: type }))]} value={retrievalArtifactType} />}</Field>
-                  <Field label="Language">{(control) => <Dropdown id={control.id} onValueChange={setRetrievalLanguage} options={[{ label: "All languages", value: "all" }, ...(retrievalFacets?.languages ?? []).map((language) => ({ label: language, value: language }))]} value={retrievalLanguage} />}</Field>
-                  <Field label="Source">{(control) => <Dropdown id={control.id} onValueChange={setRetrievalSourceId} options={[{ label: "All sources", value: "all" }, ...(retrievalFacets?.sources ?? []).map((source) => ({ label: source.name, value: source.id }))]} value={retrievalSourceId} />}</Field>
+                  <Field label="File type">{(control) => <Dropdown id={control.id} onValueChange={(value) => setRetrievalArtifactType(value as ArtifactType | "all")} options={[{ label: "All file types", value: "all" }, ...(retrievalFacets?.artifact_types ?? []).map((type) => counted(artifactTypeLabel(type, typeLabels), type, counts?.types, type, retrievalArtifactType))]} value={retrievalArtifactType} />}</Field>
+                  <Field label="Language">{(control) => <Dropdown id={control.id} onValueChange={setRetrievalLanguage} options={[{ label: "All languages", value: "all" }, ...(retrievalFacets?.languages ?? []).map((language) => counted(language, language, counts?.languages, language, retrievalLanguage))]} value={retrievalLanguage} />}</Field>
+                  <Field label="Source">{(control) => <Dropdown id={control.id} onValueChange={setRetrievalSourceId} options={[{ label: "All sources", value: "all" }, ...(retrievalFacets?.sources ?? []).map((source) => counted(source.name, source.id, counts?.sources, source.name, retrievalSourceId))]} value={retrievalSourceId} />}</Field>
                   <Field label="Evidence state">{(control) => <Dropdown id={control.id} onValueChange={(value) => setRetrievalState(value as RetrievalState)} options={Object.entries(RETRIEVAL_STATES).map(([value, entry]) => ({ label: entry.label, value }))} value={retrievalState} />}</Field>
                   <Field label="Folder">{(control) => <Dropdown id={control.id} onValueChange={setRetrievalFolderId} options={[{ label: "All folders", value: "all" }, ...folders.map((folder) => ({ label: folder.name, value: folder.id }))]} value={retrievalFolderId} />}</Field>
                   <Field label="Updated from"><Input onChange={(event) => setRetrievalAfter(event.target.value)} type="date" value={retrievalAfter} /></Field>
