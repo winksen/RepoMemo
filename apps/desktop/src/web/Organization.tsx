@@ -198,7 +198,8 @@ export function OrganizationRail({
             <MenuPrimitive.Content align="start" className="rm-action-menu" side="right" sideOffset={12}>
               <MenuPrimitive.Label className="shared-rail-menu-label">Organization</MenuPrimitive.Label>
               <MenuPrimitive.RadioGroup onValueChange={setOrganizationId} value={organizationId}>
-                {[{ id: ALL_ORGANIZATIONS, name: "All organizations" }, ...organizations].map((organization) => <MenuPrimitive.RadioItem className="rm-action-item" key={organization.id} value={organization.id}><span>{organization.name}</span><MenuPrimitive.ItemIndicator className="rm-property-check"><Check size={ICON_SIZE.sm} /></MenuPrimitive.ItemIndicator></MenuPrimitive.RadioItem>)}
+                <MenuPrimitive.RadioItem className="rm-action-item" value={ALL_ORGANIZATIONS}><Building aria-hidden="true" size={ICON_SIZE.md} /><span>All organizations</span><MenuPrimitive.ItemIndicator className="rm-property-check"><Check size={ICON_SIZE.sm} /></MenuPrimitive.ItemIndicator></MenuPrimitive.RadioItem>
+                {organizations.map((organization) => <MenuPrimitive.RadioItem className="rm-action-item" key={organization.id} value={organization.id}><OrganizationIcon organization={organization} size={ICON_SIZE.md} weight="fill" /><span>{organization.name}</span><MenuPrimitive.ItemIndicator className="rm-property-check"><Check size={ICON_SIZE.sm} /></MenuPrimitive.ItemIndicator></MenuPrimitive.RadioItem>)}
               </MenuPrimitive.RadioGroup>
               <MenuPrimitive.Separator className="shared-rail-menu-separator" />
               <MenuPrimitive.Label className="shared-rail-menu-label">Sort</MenuPrimitive.Label>

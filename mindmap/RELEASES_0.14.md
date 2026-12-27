@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.14 (search and indexing)
 
-> **Current:** `V0.14.178` (2026-12-27) · **Next:** the first 🔜 row below
+> **Current:** `V0.14.179` (2026-12-27) · **Next:** the first 🔜 row below
 
 > **Theme:** Everything people put in is read, found by the words, meaning and names they use, and judged by a benchmark · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -206,6 +206,7 @@
 | **V0.14.176** | 🧪 2026-12-27 | EV. Screen fixes | 🔧 | Dashboard shows how much is indexed for search | Count indexed files and put a third card on the second row | The second row holds three cards and the ring matches the files indexed |
 | **V0.14.177** | 🧪 2026-12-27 | EV. Screen fixes | 🔧 | Workspace filter button sits inside the search field | Move the filter button into the search field | The button is inside the field and the clear button stays beside it |
 | **V0.14.178** | 🧪 2026-12-27 | EV. Screen fixes | 🔧 | Workspace filter menu opens to the right | Open the filter menu to the right of its button | The menu opens to the right and flips when there is no room |
+| **V0.14.179** | 🧪 2026-12-27 | EV. Screen fixes | 🔧 | Workspace filter menu shows organization icons | Draw each organization's icon in the filter menu | Every entry of the organization list has an icon |
 
 ## Decisions to agree before V0.14.1
 
