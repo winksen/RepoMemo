@@ -5,6 +5,7 @@ import { useServerState } from "../lib/useServerState";
 import type { ArtifactSummary, DocumentPreview } from "../types";
 import { apiMessage, formatBytes } from "../web/format";
 import { Button } from "./ui/button";
+import { PreviewFailed } from "./PreviewFailed";
 import { showToast } from "./ui/toast";
 import { PreviewBody } from "./DocumentViewer";
 
@@ -20,7 +21,7 @@ export function ArchiveView({ accessToken, artifact }: { accessToken: string; ar
     catch (error) { showToast("error", apiMessage(error, "The file could not be opened.")); }
   }
 
-  if (query.isError) return <p className="shared-muted-copy">{apiMessage(query.error, "The archive could not be read.")}</p>;
+  if (query.isError) return <PreviewFailed accessToken={accessToken} artifactId={artifact.id} filename={artifact.path.split("/").pop() ?? artifact.title} reason={apiMessage(query.error, "The archive could not be read.")} />;
   if (!listing) return <p className="shared-muted-copy">Reading the archive…</p>;
   return <>
     <ul aria-label="Files in the archive" className="shared-version-list">

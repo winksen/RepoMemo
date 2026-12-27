@@ -1,4 +1,5 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
+import { PreviewFailed } from "./PreviewFailed";
 import { downloadSharedArtifactFile, readSharedPassages } from "../lib/sharedApi";
 import { workspaceKeys } from "../lib/queryClient";
 import { useServerState } from "../lib/useServerState";
@@ -14,6 +15,8 @@ const clock = (at: number) => `${Math.floor(at / 3600)}:${String(Math.floor(at /
  */
 export function MediaPlayer({ accessToken, artifact, captions }: { accessToken: string; artifact: ArtifactSummary; captions?: ArtifactSummary }) {
   const player = useRef<HTMLVideoElement>(null);
+  const [broken, setBroken] = useState(false);
+  const filename = artifact.path.split("/").pop() ?? artifact.title;
   const [file, , fileQuery] = useServerState<Blob | null>({
     key: workspaceKeys.artifactFile(artifact.workspace_id, artifact.id), fetch: () => downloadSharedArtifactFile(accessToken, artifact.id), initial: null, staleTime: 0,
   });
@@ -34,7 +37,7 @@ export function MediaPlayer({ accessToken, artifact, captions }: { accessToken: 
   const Element = isVideo(artifact.path) ? "video" : "audio";
 
   return <div className="shared-media">
-    {url ? <Element aria-label={artifact.title} controls ref={player} src={url} /> : <p className="shared-muted-copy">{fileQuery.isError ? "The recording could not be loaded." : "Loading the recording…"}</p>}
+    {fileQuery.isError || broken ? <PreviewFailed accessToken={accessToken} artifactId={artifact.id} filename={filename} reason={broken ? "This browser cannot play this kind of recording." : "The recording could not be loaded."} /> : url ? <Element aria-label={artifact.title} controls onError={() => setBroken(true)} ref={player} src={url} /> : <p className="shared-muted-copy">Loading the recording…</p>}
     {cues.length ? <ol aria-label="Transcript" className="shared-transcript">{cues.map((cue, index) => <li key={index}><button disabled={!url} onClick={() => play(cue.at)} type="button"><time>{clock(cue.at)}</time> {cue.text}</button></li>)}</ol> : <p className="shared-muted-copy">No transcript. Add a .vtt or .srt file with the same name in the same folder.</p>}
   </div>;
 }

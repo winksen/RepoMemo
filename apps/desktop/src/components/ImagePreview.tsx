@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { PreviewFailed } from "./PreviewFailed";
 import { Button } from "./ui/button";
 import { Tooltip } from "./ui/tooltip";
 import { downloadSharedArtifactFile } from "../lib/sharedApi";
@@ -53,7 +54,7 @@ export function ImagePreview({ accessToken, artifactId, onNext, onPrevious, titl
     return () => { cancelled = true; if (objectUrl) URL.revokeObjectURL(objectUrl); };
   }, [accessToken, artifactId]);
 
-  if (failed) return <p className="shared-muted-copy">The image could not be loaded.</p>;
+  if (failed) return <PreviewFailed accessToken={accessToken} artifactId={artifactId} filename={title} reason="The image could not be loaded." />;
   if (!image) return <div aria-busy="true" className="shared-image-preview loading" />;
   // HEIC photos: Safari shows them, other browsers do not (V0.14.56).
   if (unreadable) return <p className="shared-muted-copy">This browser cannot show this kind of picture. <a download={title} href={image.url}>Download it</a> to open it on this device.</p>;
