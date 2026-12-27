@@ -620,3 +620,6 @@ body:has(.shared-cairn-float-launcher) .rm-toast-viewport { bottom: 96px; }
 .shared-settings-panel .shared-new-workspace-look > div { flex: 1 1 220px; min-width: 0; }
 .shared-settings-panel .shared-new-workspace-look > div:first-child { flex: 0 1 472px; }
 .shared-settings-panel .shared-new-workspace-look .shared-icon-picker { grid-template-columns: repeat(auto-fill, 40px); }
+
+/* The header of a settings, System or CAIRN page sits in the grey border of an organization's card (V0.14.192). */
+.rm-page-header.shared-settings-header { padding: var(--space-16) var(--space-20); border: var(--control-border) solid var(--color-border); border-radius: 14px; }

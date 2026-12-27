@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.14 (search and indexing)
 
-> **Current:** `V0.14.191` (2026-12-27) · **Next:** the first 🔜 row below
+> **Current:** `V0.14.192` (2026-12-27) · **Next:** the first 🔜 row below
 
 > **Theme:** Everything people put in is read, found by the words, meaning and names they use, and judged by a benchmark · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -219,6 +219,7 @@
 | **V0.14.189** | 🧪 2026-12-27 | EV. Screen fixes | 🔧 | Settings menu is narrower, on a grey panel | Give the settings menu a narrower grey panel | Every settings menu is 180 px on a grey background |
 | **V0.14.190** | 🧪 2026-12-27 | EV. Screen fixes | 🔧 | Every setting sits on a grey panel | Draw every setting on the Customization panel | No setting sits directly on the page background |
 | **V0.14.191** | 🧪 2026-12-27 | EV. Screen fixes | 🔧 | Workspace colors no longer cover the icons | Keep the icon and color pickers from overlapping | No color covers an icon at any width |
+| **V0.14.192** | 🧪 2026-12-27 | EV. Screen fixes | 🔧 | Settings headers sit in a grey border | Frame the settings headers | Every settings header has the organization cards' border |
 
 ## Decisions to agree before V0.14.1
 

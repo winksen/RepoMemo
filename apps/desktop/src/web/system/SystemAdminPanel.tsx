@@ -66,7 +66,7 @@ export function SystemAdminPanel({ accessToken, onNavigateSection, onOpenWorkspa
   workspaces: SharedWorkspace[];
 }) {
   return <section className="shared-page-content rm-system-page">
-    <PageHeader controls={<SettingsScopes current="server" />} description={SECTION_INTRO[section]} title={`System · ${SECTION_LABELS[section].label}`} />
+    <PageHeader className="shared-settings-header" controls={<SettingsScopes current="server" />} description={SECTION_INTRO[section]} title={`System · ${SECTION_LABELS[section].label}`} />
     {section === "overview" ? <OverviewSection accessToken={accessToken} /> : null}
     {section === "usage" ? <UsageSection accessToken={accessToken} onOpenWorkspace={onOpenWorkspace} /> : null}
     {section === "users" ? <UsersSection accessToken={accessToken} session={session} /> : null}
