@@ -333,7 +333,7 @@ input[type="file"] {
 .shared-workspace-sub .shared-workspace-topbar { animation: shared-sub-in 120ms ease-out both; }
 @keyframes shared-sub-in { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .shared-workspace-sub .shared-workspace-topbar { animation: none !important; } }
-.shared-workspace-topbar.is-sub { min-height: var(--control-height-touch); }
+.shared-workspace-topbar.is-sub { min-height: var(--control-height-touch); border-bottom: 0; }
 .shared-workspace-topbar.is-sub .shared-workspace-tabs .rm-button { min-height: var(--control-height-touch); font-size: 13px; }
 .shared-workspace-topbar.is-sub .shared-tab-indicator { height: 2px; }
 .shared-workspace-tabs .shared-workspace-tab-pinned ~ .rm-button.shared-workspace-tab-pinned { margin-left: 0; }
