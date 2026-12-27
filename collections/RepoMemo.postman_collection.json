@@ -9429,6 +9429,26 @@
               }
             },
             {
+              "name": "GET /workspaces/{workspace_id}/names",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/workspaces/{{workspaceId}}/names",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "workspaces",
+                    "{{workspaceId}}",
+                    "names"
+                  ]
+                },
+                "description": "Authentication: auth.\n\nGuards: require_workspace_read.\n\nResponse: Vec<NameInFiles>."
+              }
+            },
+            {
               "name": "GET /workspaces/{workspace_id}/health",
               "request": {
                 "method": "GET",

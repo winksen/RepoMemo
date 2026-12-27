@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.14 (search and indexing)
 
-> **Current:** `V0.14.112` (2026-12-27) · **Next:** the first 🔜 row below
+> **Current:** `V0.14.113` (2026-12-27) · **Next:** the first 🔜 row below
 
 > **Theme:** Everything people put in is read, found by the words, meaning and names they use, and judged by a benchmark · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -138,7 +138,7 @@
 | **V0.14.110** | 🧪 2026-12-27 | EI. Understanding beyond passages | 🔧 | Digests in search and CAIRN (was V0.11.223) | Search digests, resolve them to passages and give them to CAIRN instead of a new summary | A file is found by its gist or by a question it answers, and the citation is a passage |
 | **V0.14.111** | 🧪 2026-12-27 | EI. Understanding beyond passages | ✨ | Folder digests | Summarise a folder from its files' digests | A folder's page says what is in it |
 | **V0.14.112** | 🧪 2026-12-27 | EI. Understanding beyond passages | ✨ | Topics of a workspace | Group files by meaning, named by their key terms | The map can be read by topic |
-| **V0.14.113** | 🔜 | EI. Understanding beyond passages | ✨ | People, products and places | List names found in evidence with the files that mention them | A product's page lists its documents and decisions |
+| **V0.14.113** | 🧪 2026-12-27 | EI. Understanding beyond passages | ✨ | People, products and places | List names found in evidence with the files that mention them | A product's page lists its documents and decisions |
 | **V0.14.114** | 🔜 | EI. Understanding beyond passages | ✨ | Contradictions pointed out | Suggest pairs of passages that disagree on a date, number or decision for review | A reviewer sees both sides and nothing is changed |
 | **V0.14.115** | 🔜 | EI. Understanding beyond passages | ✨ | Newer version suggested | Suggest that a file replaces another from names, dates and content | One click marks the old one superseded |
 | **V0.14.116** | 🔜 | EI. Understanding beyond passages | ✨ | Related files | Show the nearest files and cards on a file's page with the reason | A reader finds the next document without searching |

@@ -908,6 +908,10 @@ class RepoMemo:
         """List milestones. GET /v1/projects/{project_id}/milestones"""
         return self._call("GET", f"/v1/projects/{_part(project_id)}/milestones", {}, None, headers)[0]
 
+    def list_names_in_files(self, workspace_id, *, headers=None):
+        """List names in files. GET /v1/workspaces/{workspace_id}/names"""
+        return self._call("GET", f"/v1/workspaces/{_part(workspace_id)}/names", {}, None, headers)[0]
+
     def list_notifications(self, *, headers=None):
         """List notifications. GET /v1/notifications"""
         return self._call("GET", f"/v1/notifications", {}, None, headers)[0]

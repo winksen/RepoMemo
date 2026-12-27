@@ -80,3 +80,13 @@ pub(crate) async fn get_folder_digest(
     let digest = state.storage.folder_digest(&workspace_id, &folder_id).await;
     digest.map(Json).map_err(map_storage_error)
 }
+
+pub(crate) async fn list_names_in_files(
+    subject: AuthenticatedSubject,
+    State(state): State<AppState>,
+    Path(workspace_id): Path<String>,
+) -> Result<Json<Vec<repomemo_domain::NameInFiles>>, ApiError> {
+    require_workspace_read(&state, &subject, &workspace_id).await?;
+    let names = state.storage.names_in_files(&workspace_id).await;
+    names.map(Json).map_err(map_storage_error)
+}

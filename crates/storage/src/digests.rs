@@ -139,6 +139,52 @@ impl StorageEngine {
         Ok(folders.into_iter().map(|(folder, _)| folder).collect())
     }
 
+    /// The names that two files or more are about, those of the most files first (V0.14.113). A name in the glossary stands
+    /// for its other names.
+    pub async fn names_in_files(&self, workspace_id: &str) -> Result<Vec<repomemo_domain::NameInFiles>> {
+        const MOST: usize = 200;
+        let rows = self
+            .db
+            .read(
+                "SELECT made.key_terms, artifacts.id, artifacts.title, artifacts.type FROM artifact_digests AS made \
+                 JOIN artifacts ON artifacts.id = made.artifact_id AND artifacts.content_hash = made.content_hash \
+                 WHERE artifacts.workspace_id = ?1 \
+                 ORDER BY CASE WHEN artifacts.type = 'decision' THEN 0 ELSE 1 END, artifacts.title, artifacts.id",
+            )
+            .bind(workspace_id)
+            .fetch_all_as::<(String, String, String, String)>()
+            .await?;
+        let mut known: HashMap<String, String> = HashMap::new();
+        for term in self.list_glossary(workspace_id, true).await? {
+            for other in std::iter::once(&term.term).chain(&term.synonyms) {
+                known.insert(other.to_lowercase(), term.term.clone());
+            }
+        }
+        let mut names: std::collections::BTreeMap<String, repomemo_domain::NameInFiles> = Default::default();
+        for (terms, artifact_id, title, artifact_type) in rows {
+            for term in serde_json::from_str::<Vec<String>>(&terms).unwrap_or_default() {
+                let name = known.get(&term.to_lowercase()).cloned().unwrap_or(term);
+                let found = names
+                    .entry(name.to_lowercase())
+                    .or_insert_with(|| repomemo_domain::NameInFiles {
+                        name,
+                        files: Vec::new(),
+                    });
+                if found.files.last().is_none_or(|file| file.artifact_id != artifact_id) {
+                    found.files.push(repomemo_domain::NamedFile {
+                        artifact_id: artifact_id.clone(),
+                        title: title.clone(),
+                        artifact_type: artifact_type.clone(),
+                    });
+                }
+            }
+        }
+        let mut names: Vec<_> = names.into_values().filter(|name| name.files.len() > 1).collect();
+        names.sort_by_key(|name| std::cmp::Reverse(name.files.len()));
+        names.truncate(MOST);
+        Ok(names)
+    }
+
     pub async fn keep_folder_digest(&self, folder: &DigestedFolder, summary: &str, model: &str) -> Result<()> {
         self.db
             .write(
@@ -182,6 +228,25 @@ impl StorageEngine {
 mod tests {
     use super::*;
     use crate::tests_postgres::{add_passage, on_both, person_workspace_file};
+
+    on_both! {
+        async fn a_name_lists_the_files_about_it(storage) {
+            let (_, workspace, first) = person_workspace_file(storage, "guide.md").await;
+            let second = crate::tests_postgres::add_file(storage, &workspace, "plan.md").await;
+            storage.create_glossary_term(&workspace, "Harbour", &["Port".to_owned()], "", &[], true, None).await.unwrap();
+            for (file, terms) in [(&first, ["port", "crane"]), (&second, ["harbour", "winch"])] {
+                let digest = FileDigest {
+                    summary: "Says something.".into(),
+                    key_terms: terms.map(str::to_owned).to_vec(),
+                    ..Default::default()
+                };
+                let hash = storage.get_artifact_summary(file).await.unwrap().content_hash;
+                storage.keep_digest(file, &hash, &digest).await.unwrap();
+            }
+            let names = storage.names_in_files(&workspace).await.unwrap();
+            assert_eq!(names.iter().map(|name| (name.name.as_str(), name.files.len())).collect::<Vec<_>>(), [("Harbour", 2)]);
+        }
+    }
 
     on_both! {
         async fn a_digest_is_kept_until_the_file_changes(storage) {

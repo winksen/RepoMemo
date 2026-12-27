@@ -186,6 +186,8 @@ export type MoveFolderRequest = { parent_id?: string | null };
 export type MoveTaskRequest = { state_id: string; expected_version?: number | null };
 export type MyWork = { tasks: Array<CollaborationTask>; reviews: Array<MyWorkReview>; mentions: Array<SharedNotification>; overdue_task_count: number; total_count: number };
 export type MyWorkReview = { kind: string; workspace_id: string; workspace_name: string; artifact_id: string; title: string; reason: string; since: string };
+export type NameInFiles = { name: string; files: Array<NamedFile> };
+export type NamedFile = { artifact_id: string; title: string; artifact_type: string };
 export type NewSearchCheck = { query: string; artifact_id: string };
 export type NewSearchPin = { query: string; artifact_id?: string | null; memory_card_id?: string | null };
 export type NotificationPreference = { kind: string; label: string; channel: string };
@@ -759,6 +761,8 @@ export interface Operations {
   list_memory_cards: { input: { workspace_id: string; limit?: number | null; cursor?: string | null; headers?: Record<string, string> }; answer: Array<MemoryCardSummary> };
   /** List milestones. `GET /v1/projects/{project_id}/milestones` */
   list_milestones: { input: { project_id: string; headers?: Record<string, string> }; answer: Array<Milestone> };
+  /** List names in files. `GET /v1/workspaces/{workspace_id}/names` */
+  list_names_in_files: { input: { workspace_id: string; headers?: Record<string, string> }; answer: Array<NameInFiles> };
   /** List notifications. `GET /v1/notifications` */
   list_notifications: { input: { headers?: Record<string, string> }; answer: Array<SharedNotification> };
   /** List organization invitations. `GET /v1/organizations/{organization_id}/invitations` */
@@ -1344,6 +1348,7 @@ const ROUTES: { [Name in keyof Operations]: [method: string, path: string, query
   list_guests: ["GET", "/v1/workspaces/{workspace_id}/guests", []],
   list_memory_cards: ["GET", "/v1/workspaces/{workspace_id}/memory-cards", ["limit","cursor"]],
   list_milestones: ["GET", "/v1/projects/{project_id}/milestones", []],
+  list_names_in_files: ["GET", "/v1/workspaces/{workspace_id}/names", []],
   list_notifications: ["GET", "/v1/notifications", []],
   list_organization_invitations: ["GET", "/v1/organizations/{organization_id}/invitations", []],
   list_organization_members: ["GET", "/v1/organizations/{organization_id}/members", ["limit","cursor"]],

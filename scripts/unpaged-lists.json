@@ -29,6 +29,7 @@
     "/v1/workspaces/{workspace_id}/connections": "What one file, card, task, project or folder is linked to.",
     "/v1/workspaces/{workspace_id}/search-feedback": "The 200 newest.",
     "/v1/workspaces/{workspace_id}/search-pins": "At most 200, made by hand.",
+    "/v1/workspaces/{workspace_id}/names": "the 200 names of the most files",
     "/v1/workspaces/{workspace_id}/search-checks": "At most 50, made by hand.",
     "/v1/workspaces/{workspace_id}/trash": "The newest deletions, limited by the query that reads them.",
     "/v1/workspaces/{workspace_id}/saved-searches": "Made by hand, one at a time, by people.",

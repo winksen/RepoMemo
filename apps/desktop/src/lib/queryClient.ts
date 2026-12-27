@@ -71,6 +71,7 @@ export const workspaceKeys = {
   routines: (workspaceId: string) => ["workspace", workspaceId, "settings", "routines"] as const,
   digests: (workspaceId: string) => ["workspace", workspaceId, "settings", "digests"] as const,
   digest: (workspaceId: string, artifactId: string) => ["workspace", workspaceId, "digest", artifactId] as const,
+  names: (workspaceId: string) => ["workspace", workspaceId, "digest", "names"] as const,
   embedding: (workspaceId: string) => ["workspace", workspaceId, "settings", "embedding"] as const,
   searchPins: (workspaceId: string) => ["workspace", workspaceId, "settings", "search-pins"] as const,
   searchChecks: (workspaceId: string) => ["workspace", workspaceId, "settings", "search-checks"] as const,

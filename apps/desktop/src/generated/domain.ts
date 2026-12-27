@@ -2098,6 +2098,19 @@ export interface FileDigest {
   made_at: string;
 }
 
+/** A person, a product, a place or a term that several files are about (V0.14.113), by their digests. */
+export interface NameInFiles {
+  name: string;
+  /** Decisions first. */
+  files: NamedFile[];
+}
+
+export interface NamedFile {
+  artifact_id: string;
+  title: string;
+  artifact_type: string;
+}
+
 /** Whether a workspace keeps digests of its files, and how far they are. */
 export interface DigestSettings {
   enabled: boolean;

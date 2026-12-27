@@ -2371,6 +2371,21 @@ pub struct FileDigest {
     pub made_at: String,
 }
 
+/// A person, a product, a place or a term that several files are about (V0.14.113), by their digests.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct NameInFiles {
+    pub name: String,
+    /// Decisions first.
+    pub files: Vec<NamedFile>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct NamedFile {
+    pub artifact_id: String,
+    pub title: String,
+    pub artifact_type: String,
+}
+
 /// Whether a workspace keeps digests of its files, and how far they are.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct DigestSettings {

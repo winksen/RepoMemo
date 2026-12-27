@@ -61,6 +61,7 @@ pub(super) fn routes() -> Router<AppState> {
             get(digests::get_digest_settings).put(digests::set_digest_settings),
         )
         .route("/v1/artifacts/{artifact_id}/digest", get(digests::get_file_digest))
+        .route("/v1/workspaces/{workspace_id}/names", get(digests::list_names_in_files))
         .route(
             "/v1/workspaces/{workspace_id}/folders/{folder_id}/digest",
             get(digests::get_folder_digest),
