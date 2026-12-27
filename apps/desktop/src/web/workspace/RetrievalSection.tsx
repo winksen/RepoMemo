@@ -308,6 +308,29 @@ export function RetrievalSection({ page }: { page: WorkspacePage }) {
     void saveBlob(new Blob([text], { type: kind === "csv" ? "text/csv" : "text/markdown" }), `search-results.${kind}`).catch((error) => showToast("error", apiMessage(error, "The results could not be saved.")));
   }
 
+  /** The passages nearest to a text (V0.14.130): a passage of a result, or one pasted by the person. */
+  async function findSimilar(text: string, exceptArtifactId?: string) {
+    // A search takes 512 characters: the start of a longer text stands for it.
+    const query = [...text.replace(/\s+/g, " ").trim()].slice(0, 512).join("");
+    if (!query) return;
+    searchAbort.current?.abort();
+    searchAbort.current = null;
+    setIsSearching(true);
+    try {
+      const found = await searchSharedWorkspace(accessToken, workspaceId, { query, similar: true, exceptArtifactId, limit: Number(retrievalLimit) });
+      lastSearch.current = null;
+      setResults(found.results);
+      setSearchedFor(query.length > 60 ? `text like “${query.slice(0, 60)}…”` : `text like “${query}”`);
+      setReadAs(null);
+      setMemoryHits([]);
+      setPins([]);
+    } catch (error) {
+      showToast("error", apiMessage(error, "Similar passages could not be found."));
+    } finally {
+      setIsSearching(false);
+    }
+  }
+
   async function performSearch(typed = query, exact = false, without?: string, typing = false) {
     lastTyped.current = typed;
     const { text, filters } = takeFilters(typed, typedFilters);
@@ -478,7 +501,7 @@ export function RetrievalSection({ page }: { page: WorkspacePage }) {
   // Results in the main column, code symbols and saved searches beside them (V0.11.367).
   return (
             <DetailLayout aside={<>
-              {previewed ? <ResultPreview accessToken={accessToken} onClose={() => setPreviewed(null)} onOpen={() => onOpenArtifact(previewed.artifact_id)} result={previewed} workspaceId={workspaceId} /> : null}
+              {previewed ? <ResultPreview accessToken={accessToken} onClose={() => setPreviewed(null)} onOpen={() => onOpenArtifact(previewed.artifact_id)} onSimilar={(text) => void findSimilar(text, previewed.artifact_id)} result={previewed} workspaceId={workspaceId} /> : null}
               <section className="shared-symbol-search"><PanelHeading icon={Code} level={3} title="Code symbols" />
                 <form className="shared-retrieval-search" onSubmit={runSymbolSearch}><SearchField aria-label="Function, class or method name" onValueChange={setSymbolQuery} placeholder="Function, class or method name" value={symbolQuery} /><Button busy={isSubmitting} type="submit" variant="secondary">Find definition</Button></form>
                 {symbolResults ? (symbolResults.length ? <div className="shared-search-results">{symbolResults.map((hit) => <article key={hit.symbol.id}><Button className="shared-search-result" onClick={() => onOpenArtifact(hit.symbol.artifact_id)} type="button" variant="secondary"><span><strong>{hit.symbol.name}</strong> · {hit.symbol.kind} · Symbol match: “{symbolQuery.trim()}”</span>{hit.symbol.signature ? <code>{hit.symbol.signature}</code> : null}{hit.symbol.metadata.documentation ? <span>{String(hit.symbol.metadata.documentation)}</span> : null}<span>{hit.path}{hit.symbol.start_line ? `:${hit.symbol.start_line}` : ""}</span></Button>
@@ -525,6 +548,12 @@ export function RetrievalSection({ page }: { page: WorkspacePage }) {
               </div>
               <FilterChips active={retrievalFilters} onClearAll={clearRetrievalFilters} />
             </form>
+            <details className="shared-similar-text"><summary>Find text similar to a passage</summary>
+              <form onSubmit={(event) => { event.preventDefault(); void findSimilar(String(new FormData(event.currentTarget).get("text") ?? "")); }}>
+                <Textarea aria-label="Text to find the neighbours of" name="text" placeholder="Paste a paragraph, an error or a piece of code" />
+                <Button type="submit" variant="secondary">Find similar</Button>
+              </form>
+            </details>
             {emptyBox && history.recent.length ? <div className="shared-search-history">
               {([["Recent", history.recent], ["Frequent", history.frequent]] as const).map(([name, queries]) => queries.length ? <div aria-label={`${name} searches`} className="shared-retrieval-chips" key={name} role="group"><span className="shared-muted-copy">{name}</span>{queries.map((past) => <Button key={past} onClick={() => { setQuery(past); void performSearch(past); }} type="button" variant="secondary">{past}</Button>)}</div> : null)}
               <Button onClick={() => void forgetSearches()} type="button" variant="secondary">Clear my searches</Button>

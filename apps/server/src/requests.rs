@@ -360,6 +360,12 @@ pub(crate) struct SearchWorkspaceRequest {
     /// A search the person made on purpose: kept in their own history and, without their name, among what was not found.
     #[serde(default)]
     pub(crate) remember: bool,
+    /// The query is a text to find the neighbours of: passages that carry any of its words or mean the same.
+    #[serde(default)]
+    pub(crate) similar: bool,
+    /// For `similar`: the file the text is from, which is left out.
+    #[serde(default)]
+    pub(crate) except_artifact_id: Option<String>,
 }
 
 /// A search over every workspace the caller can read (or those named).

@@ -591,6 +591,9 @@ export interface WorkspaceSearch {
   sort?: string;
   /** A search made on purpose, kept in the person's history. */
   remember?: boolean;
+  /** The query is a text to find the neighbours of, leaving out the file it is from. */
+  similar?: boolean;
+  exceptArtifactId?: string;
   signal?: AbortSignal;
 }
 
@@ -616,6 +619,8 @@ function searchBody(input: WorkspaceSearch) {
     artifact_id: input.artifactId ?? null,
     sort: input.sort ?? null,
     remember: input.remember ?? false,
+    similar: input.similar ?? false,
+    except_artifact_id: input.exceptArtifactId ?? null,
   });
 }
 

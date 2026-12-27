@@ -493,10 +493,16 @@ pub(crate) async fn search_workspace(
     check_search(&request)?;
     let (exact, typing) = (request.exact, request.typing);
     let sort = request.sort.clone();
+    let (similar, except) = (request.similar, request.except_artifact_id.clone());
     let remembered = (request.remember && !typing).then(|| request.query.clone());
     let started = std::time::Instant::now();
     let searched = tokio::time::timeout(SEARCH_BUDGET, async {
         let asked = as_asked(workspace_id.clone(), request);
+        if similar {
+            let mut found = state.core.search_workspace_broadening(asked).await?;
+            found.retain(|hit| Some(&hit.artifact_id) != except.as_ref());
+            return Ok((found, true, None));
+        }
         if typing {
             let (found, by_meaning) = state.core.search_workspace_detailed(asked, false).await?;
             return Ok((found, by_meaning, None));

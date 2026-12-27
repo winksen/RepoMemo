@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.130 (2026-12-27)
+
+Similar to this
+
+### Added
+- **Similar to this** on a result's preview finds the passages nearest to the matched one, without its own file, and **Find text similar to a passage** does the same for a pasted text (its first 512 characters). By words, and by meaning where an embedding provider is set.
+- The workspace search takes `similar` and `except_artifact_id`.
+
+### Checks
+- **Not run**: builds, tests and the page in a browser; the line is tested as a whole after its last release.
+
 ## V0.14.129 (2026-12-27)
 
 Search across workspaces, complete
