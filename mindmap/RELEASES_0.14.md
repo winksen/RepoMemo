@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.14 (search and indexing)
 
-> **Current:** `V0.14.140` (2026-12-27) · **Next:** the first 🔜 row below
+> **Current:** `V0.14.141` (2026-12-27) · **Next:** the first 🔜 row below
 
 > **Theme:** Everything people put in is read, found by the words, meaning and names they use, and judged by a benchmark · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -166,7 +166,7 @@
 | **V0.14.138** | 🧪 2026-12-27 | EK. Sources kept in step | 🔧 | Deleted issues and files | Mark evidence removed at its source instead of leaving it | A search no longer finds what is gone, and its card says so |
 | **V0.14.139** | 🧪 2026-12-27 | EK. Sources kept in step | 🔧 | Index state per source and folder | Show indexed, waiting, failed, skipped and partly read for each source and folder, and what is found by words, meaning and digests | An administrator can answer why a file is not found, and the weakest folder is named |
 | **V0.14.140** | 🧪 2026-12-27 | EK. Sources kept in step | 🔧 | Skipped files reviewable | List what was skipped and why, with *Index anyway* where allowed | A useful file over the limit is one click away |
-| **V0.14.141** | 🔜 | EK. Sources kept in step | ✨ | Exclusion rules by folder | Let administrators leave folders and patterns out of the index in any workspace | An excluded file stays readable and is not found |
+| **V0.14.141** | 🧪 2026-12-27 | EK. Sources kept in step | ✨ | Exclusion rules by folder | Let administrators leave folders and patterns out of the index in any workspace | An excluded file stays readable and is not found |
 | **V0.14.142** | 🔜 | EK. Sources kept in step | ✨ | Re-index only what changed | Re-read only the formats a new indexer version changed | An upgrade that changes PDF reading leaves code alone |
 | **V0.14.143** | 🔜 | EL. What is not found | ✨ | Looked for, not found (was V0.11.224) | Show administrators searches without results or a citation, aggregated within the retention rules | The top unanswered searches appear without anyone's name |
 | **V0.14.144** | 🔜 | EL. What is not found | ✨ | Turn a gap into a task | Make a task or a request for evidence from an unanswered search | The person who writes it is told what was asked |

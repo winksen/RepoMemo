@@ -206,6 +206,7 @@ pub use recurring::{check_schedule, occurrence_dates, NewRecurringTask, MAX_RECU
 pub use repo::RepoLastChange;
 pub use repo::{RepoFileRecord, RepoFileWrite};
 pub use review_assignments::{DueReview, ReminderCandidate, ReviewAssignment};
+pub use index_exclusions::INDEX_EXCLUSIONS;
 pub use search_context::WORKSPACE_LANGUAGE;
 pub use slow_statements::SlowStatement;
 pub use task_dependencies::MAX_TASK_DEPENDENCIES;
@@ -218,6 +219,7 @@ pub use task_reminders::TaskReminderCandidate;
 pub use workflow::MAX_CUSTOM_STATES;
 pub use workspace_cairn::{WorkspaceCairnPolicy, WorkspaceCairnSettings};
 pub use zones::day_in;
+mod index_exclusions;
 mod move_to_postgres;
 mod newer;
 mod pg_tools;

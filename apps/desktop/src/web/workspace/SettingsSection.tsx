@@ -5,6 +5,7 @@ import { EmptyState } from "../../components/ui/empty-state";
 import { AiSettingsGroup } from "../../components/AiSettingsGroup";
 import { ScanLanguagesSettings } from "../../components/ScanLanguagesSettings";
 import { EmbeddingProgressSettings } from "../../components/EmbeddingProgressSettings";
+import { IndexExclusionSettings } from "../../components/IndexExclusionSettings";
 import { SearchLanguageSettings } from "../../components/SearchLanguageSettings";
 import { AiPolicySettings } from "../../components/AiPolicySettings";
 import { WorkspaceCairnPanel } from "./WorkspaceCairnPanel";
@@ -70,6 +71,7 @@ export function SettingsSection({ page }: { page: WorkspacePage }) {
     { key: "connections.webhooks", group: "Connections", label: "Webhooks", content: <OutboundWebhooksPanel accessToken={accessToken} key={`outbound-${workspace.workspace.id}`} workspaceId={workspace.workspace.id} /> },
     { key: "connections.chat", group: "Connections", label: "Chat", content: <ChatDestinationsPanel accessToken={accessToken} key={`chat-${workspace.workspace.id}`} workspaceId={workspace.workspace.id} /> },
     { key: "connections.publications", group: "Connections", label: "Publications", content: <PublicationsPanel accessToken={accessToken} key={`publications-${workspace.workspace.id}`} workspaceId={workspace.workspace.id} /> },
+    { key: "data.exclusions", group: "Data", label: "Index exclusions", content: <IndexExclusionSettings accessToken={accessToken} key={`exclusions-${workspace.workspace.id}`} workspaceId={workspace.workspace.id} /> },
     { key: "data.language", group: "Data", label: "Language", content: <SearchLanguageSettings accessToken={accessToken} key={`language-${workspace.workspace.id}`} workspaceId={workspace.workspace.id} /> },
     { key: "data.meaning", group: "Data", label: "Search by meaning", content: <EmbeddingProgressSettings accessToken={accessToken} key={`meaning-${workspace.workspace.id}`} workspaceId={workspace.workspace.id} /> },
     { key: "data.scans", group: "Data", label: "Scans", content: <ScanLanguagesSettings accessToken={accessToken} key={`scans-${workspace.workspace.id}`} workspaceId={workspace.workspace.id} /> },

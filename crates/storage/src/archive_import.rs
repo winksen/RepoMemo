@@ -706,6 +706,11 @@ impl StorageEngine {
             put_setting(&mut tx, workspace_id, "independent_review", &Value::from(policy)).await?;
         }
 
+        // What the workspace leaves out of its index (V0.14.141).
+        if let Some(patterns) = data.workspace.settings.get(crate::INDEX_EXCLUSIONS).filter(|value| value.is_array()) {
+            put_setting(&mut tx, workspace_id, crate::INDEX_EXCLUSIONS, patterns).await?;
+        }
+
         // The template, by its reference: a server that lacks the template resolves it to `general` (V0.2.166).
         if let Some(reference) = data
             .workspace

@@ -141,6 +141,7 @@ export type HealthSeverity = "warning" | "info";
 export type ImportJobStatus = { id: string; status: string; stage: string; progress_current: number; progress_total: number; report: ArchiveImportReport | null; error: string | null };
 export type ImportTasksRequest = { csv: string; mapping?: Record<string, string>; dry_run?: boolean; skip_invalid?: boolean; import_key?: string | null };
 export type ImportedApproval = { revision: number; decision: string; person: string; note: string; decided_at: string };
+export type IndexExclusionsView = { patterns: Array<string>; changed: number };
 export type IndexState = "indexed" | "pending" | "failed";
 export type IndexingJobStatus = { id: string; workspace_id: string; source_id: string | null; kind: string; status: string; stage: string; progress_current: number; progress_total: number | null; error_message: string | null; cancel_requested: boolean; created_at: string; updated_at: string; attempts: number; next_attempt_at: string | null; artifact_id: string | null };
 export type Invitation = { id: string; email: string; target_type: string; target_id: string; role: string; invited_by: SharedUser | null; created_at: string; expires_at: string };
@@ -384,6 +385,7 @@ export type TrashItem = { id: string; kind: string; title: string; deleted_by: S
 export type TrashRestoreResult = { kind: string; item_id: string; title: string; skipped_citations: number; widened_citations: number };
 export type TypedLinkRequest = { from_kind: string; from_id: string; to_kind: string; to_id: string; relation: string };
 export type UpdateArtifactRequest = { title: string };
+export type UpdateIndexExclusionsRequest = { patterns: Array<string> };
 export type UpdateMemoryCardBody = { title: string; body_markdown: string; source: string; confidence?: number | null; citations?: Array<Citation_sent> | null; expected_revision?: number | null };
 export type UpdateOrganizationRequest = { name: string; description?: string | null; icon?: string | null };
 export type UpdateProfileRequest = { display_name?: string | null; time_zone?: string | null };
@@ -674,6 +676,8 @@ export interface Operations {
   get_file_digest: { input: { artifact_id: string; headers?: Record<string, string> }; answer: FileDigest | null };
   /** Get folder digest. `GET /v1/workspaces/{workspace_id}/folders/{folder_id}/digest` */
   get_folder_digest: { input: { workspace_id: string; folder_id: string; headers?: Record<string, string> }; answer: FileDigest | null };
+  /** Get index exclusions. `GET /v1/workspaces/{workspace_id}/index-exclusions` */
+  get_index_exclusions: { input: { workspace_id: string; headers?: Record<string, string> }; answer: IndexExclusionsView };
   /** Get job. `GET /v1/jobs/{job_id}` */
   get_job: { input: { job_id: string; headers?: Record<string, string> }; answer: IndexingJobStatus };
   /** The mail page: settings (never the password), what the outbox holds and the latest messages. `GET /v1/system/mail` */
@@ -1128,6 +1132,8 @@ export interface Operations {
   update_destination: { input: { id: string; body: DestinationUpdate; headers?: Record<string, string> }; answer: ChatDestination };
   /** Update endpoint. `PUT /v1/outbound-endpoints/{endpoint_id}` */
   update_endpoint: { input: { endpoint_id: string; body: EndpointUpdate; headers?: Record<string, string> }; answer: OutboundEndpoint };
+  /** Update index exclusions. `PUT /v1/workspaces/{workspace_id}/index-exclusions` */
+  update_index_exclusions: { input: { workspace_id: string; body: UpdateIndexExclusionsRequest; headers?: Record<string, string> }; answer: IndexExclusionsView };
   /** Update memory card. `PUT /v1/memory-cards/{card_id}` */
   update_memory_card: { input: { card_id: string; body: UpdateMemoryCardBody; headers?: Record<string, string> }; answer: MemoryCard };
   /** Update milestone. `PUT /v1/milestones/{milestone_id}` */
@@ -1323,6 +1329,7 @@ const ROUTES: { [Name in keyof Operations]: [method: string, path: string, query
   get_embedding_progress: ["GET", "/v1/workspaces/{workspace_id}/embedding", []],
   get_file_digest: ["GET", "/v1/artifacts/{artifact_id}/digest", []],
   get_folder_digest: ["GET", "/v1/workspaces/{workspace_id}/folders/{folder_id}/digest", []],
+  get_index_exclusions: ["GET", "/v1/workspaces/{workspace_id}/index-exclusions", []],
   get_job: ["GET", "/v1/jobs/{job_id}", []],
   get_mail: ["GET", "/v1/system/mail", ["limit"]],
   get_maintenance: ["GET", "/v1/system/maintenance", []],
@@ -1550,6 +1557,7 @@ const ROUTES: { [Name in keyof Operations]: [method: string, path: string, query
   update_collaboration_task: ["PUT", "/v1/tasks/{task_id}", []],
   update_destination: ["PUT", "/v1/chat-destinations/{id}", []],
   update_endpoint: ["PUT", "/v1/outbound-endpoints/{endpoint_id}", []],
+  update_index_exclusions: ["PUT", "/v1/workspaces/{workspace_id}/index-exclusions", []],
   update_memory_card: ["PUT", "/v1/memory-cards/{card_id}", []],
   update_milestone: ["PUT", "/v1/milestones/{milestone_id}", []],
   update_organization: ["PUT", "/v1/organizations/{organization_id}", []],

@@ -339,6 +339,16 @@ export function saveTextRecognition(accessToken: string, workspaceId: string, la
 }
 
 /** The language a workspace writes in, and those whose word endings are known. */
+export interface IndexExclusions { patterns: string[]; changed: number }
+
+export function getIndexExclusions(accessToken: string, workspaceId: string): Promise<IndexExclusions> {
+  return request<IndexExclusions>(`/v1/workspaces/${workspaceId}/index-exclusions`, {}, accessToken);
+}
+
+export function saveIndexExclusions(accessToken: string, workspaceId: string, patterns: string[]): Promise<IndexExclusions> {
+  return request<IndexExclusions>(`/v1/workspaces/${workspaceId}/index-exclusions`, { method: "PUT", body: JSON.stringify({ patterns }) }, accessToken);
+}
+
 export interface SearchLanguage { available: string[]; language: string }
 
 export function getSearchLanguage(accessToken: string, workspaceId: string): Promise<SearchLanguage> {

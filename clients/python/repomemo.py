@@ -683,6 +683,10 @@ class RepoMemo:
         """Get folder digest. GET /v1/workspaces/{workspace_id}/folders/{folder_id}/digest"""
         return self._call("GET", f"/v1/workspaces/{_part(workspace_id)}/folders/{_part(folder_id)}/digest", {}, None, headers)[0]
 
+    def get_index_exclusions(self, workspace_id, *, headers=None):
+        """Get index exclusions. GET /v1/workspaces/{workspace_id}/index-exclusions"""
+        return self._call("GET", f"/v1/workspaces/{_part(workspace_id)}/index-exclusions", {}, None, headers)[0]
+
     def get_job(self, job_id, *, headers=None):
         """Get job. GET /v1/jobs/{job_id}"""
         return self._call("GET", f"/v1/jobs/{_part(job_id)}", {}, None, headers)[0]
@@ -1810,6 +1814,12 @@ class RepoMemo:
         body: name?, events?, enabled?
         """
         return self._call("PUT", f"/v1/outbound-endpoints/{_part(endpoint_id)}", {}, body, headers)[0]
+
+    def update_index_exclusions(self, workspace_id, body, *, headers=None):
+        """Update index exclusions. PUT /v1/workspaces/{workspace_id}/index-exclusions
+        body: patterns
+        """
+        return self._call("PUT", f"/v1/workspaces/{_part(workspace_id)}/index-exclusions", {}, body, headers)[0]
 
     def update_memory_card(self, card_id, body, *, headers=None):
         """Update memory card. PUT /v1/memory-cards/{card_id}

@@ -608,6 +608,8 @@
 | GET | `/v1/workspaces/{workspace_id}/text-recognition` | auth | require_workspace_read | — | TextRecognitionView |
 | PUT | `/v1/workspaces/{workspace_id}/text-recognition` | managing | require_workspace_admin | UpdateTextRecognitionRequest | TextRecognitionView |
 | GET | `/v1/workspaces/{workspace_id}/search-language` | auth | require_workspace_read | — | SearchLanguageView |
+| GET | `/v1/workspaces/{workspace_id}/index-exclusions` | auth | require_workspace_read | — | IndexExclusionsView |
+| PUT | `/v1/workspaces/{workspace_id}/index-exclusions` | managing | require_workspace_admin | UpdateIndexExclusionsRequest | IndexExclusionsView |
 | PUT | `/v1/workspaces/{workspace_id}/search-language` | managing | require_workspace_admin | UpdateSearchLanguageRequest | SearchLanguageView |
 | POST | `/v1/workspaces/{workspace_id}/ai-providers/{provider_id}/test` | auth | require_workspace_admin | — | ProviderTestResult |
 | GET | `/v1/workspaces/{workspace_id}/access-policy` | auth | workspace reader | — | `shared` or `restricted` |

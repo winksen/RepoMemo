@@ -107,6 +107,7 @@ mod runner;
 mod scheduled;
 mod search_checks;
 mod search_feedback;
+mod index_exclusions;
 mod search_language;
 mod search_pins;
 mod security;

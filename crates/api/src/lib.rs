@@ -770,6 +770,21 @@ impl RepoMemoCore {
         self.finish_index_workspace(pending).await
     }
 
+    /// Queues the files that `patterns` leave out, or bring back, compared with the rules in force (V0.14.141).
+    pub async fn requeue_for_exclusions(&self, workspace_id: &str, patterns: &[String]) -> Result<usize> {
+        let before = self.storage.index_exclusions(workspace_id).await?;
+        let changed = self
+            .storage
+            .list_artifacts(workspace_id)
+            .await?
+            .into_iter()
+            .filter(|artifact| excluded(&before, &artifact.path) != excluded(patterns, &artifact.path))
+            .map(|artifact| artifact.id)
+            .collect::<Vec<_>>();
+        self.storage.requeue_artifacts(&changed).await?;
+        Ok(changed.len())
+    }
+
     /// The first half of re-indexing a workspace: finds what is stale and
     /// records a running job whose total is that number.
     pub async fn begin_index_workspace(&self, workspace_id: String) -> Result<PendingWorkspaceIndex> {
@@ -2023,6 +2038,17 @@ impl RepoMemoCore {
     }
 
     async fn index_artifact_inner(&self, summary: &ArtifactSummary) -> Result<ArtifactIndexResult> {
+        // A file left out by the workspace's rules stays readable and has no passages (V0.14.141).
+        let exclusions = self.storage.index_exclusions(&summary.workspace_id).await?;
+        if excluded(&exclusions, &summary.path) {
+            self.storage
+                .replace_artifact_index(&summary.id, Vec::new(), Vec::new(), INDEXER_VERSION)
+                .await?;
+            self.storage.forget_derived_of_excluded(&summary.id).await?;
+            return Ok(ArtifactIndexResult {
+                stage: "excluded".to_owned(),
+            });
+        }
         let bytes = self.storage.read_artifact_blob(&summary.id).await?;
         let kind = repomemo_ingestion::kind_from_rules(
             &summary.path,
@@ -2604,6 +2630,13 @@ async fn index_off_thread(summary: &ArtifactSummary, bytes: Vec<u8>) -> Result<r
     tokio::task::spawn_blocking(move || index_artifact(&summary, &bytes))
         .await
         .context("the indexing task failed")?
+}
+
+/// Whether a workspace's rules leave this path out of the index.
+fn excluded(patterns: &[String], path: &str) -> bool {
+    patterns
+        .iter()
+        .any(|pattern| repomemo_ingestion::repo::pattern_matches(pattern, path))
 }
 
 #[cfg(test)]

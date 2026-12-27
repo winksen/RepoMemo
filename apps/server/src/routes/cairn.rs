@@ -267,6 +267,10 @@ pub(super) fn routes() -> Router<AppState> {
             get(text_recognition::get_text_recognition).put(text_recognition::update_text_recognition),
         )
         .route(
+            "/v1/workspaces/{workspace_id}/index-exclusions",
+            get(crate::index_exclusions::get_index_exclusions).put(crate::index_exclusions::update_index_exclusions),
+        )
+        .route(
             "/v1/workspaces/{workspace_id}/search-language",
             get(search_language::get_search_language).put(search_language::update_search_language),
         )

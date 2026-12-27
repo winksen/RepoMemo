@@ -14039,6 +14039,60 @@
           }
         },
         {
+          "name": "GET /workspaces/{workspace_id}/index-exclusions",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/workspaces/{{workspaceId}}/index-exclusions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "workspaces",
+                "{{workspaceId}}",
+                "index-exclusions"
+              ]
+            },
+            "description": "Authentication: auth.\n\nGuards: require_workspace_read.\n\nResponse: IndexExclusionsView."
+          }
+        },
+        {
+          "name": "PUT /workspaces/{workspace_id}/index-exclusions",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/v1/workspaces/{{workspaceId}}/index-exclusions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "workspaces",
+                "{{workspaceId}}",
+                "index-exclusions"
+              ]
+            },
+            "description": "Authentication: managing.\n\nGuards: require_workspace_admin.\n\nBody: UpdateIndexExclusionsRequest. Required fields are filled with placeholders; optional ones are left out.\n\nResponse: IndexExclusionsView.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patterns\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
           "name": "PUT /workspaces/{workspace_id}/search-language",
           "request": {
             "method": "PUT",
