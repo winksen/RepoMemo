@@ -127,17 +127,33 @@ impl ConnectorRunner {
         let source = source.clone();
         let job_id = job.id.clone();
         tokio::spawn(async move {
-            let turn = runner.turns.take(&source.workspace_id).await;
-            let working = runner.gate.enter(Work::Sync).await;
-            let about = format!(
-                "workspace_id={} source_id={} job_id={job_id}",
-                source.workspace_id, source.id
-            );
-            let result =
-                crate::request_id::work(about.clone(), runner.core.run_connector_sync(&source.id, &job_id)).await;
-            drop((working, turn));
+            let mut job_id = job_id;
+            loop {
+                let turn = runner.turns.take(&source.workspace_id).await;
+                let working = runner.gate.enter(Work::Sync).await;
+                let about = format!(
+                    "workspace_id={} source_id={} job_id={job_id}",
+                    source.workspace_id, source.id
+                );
+                let result =
+                    crate::request_id::work(about.clone(), runner.core.run_connector_sync(&source.id, &job_id)).await;
+                drop((working, turn));
+                // A sync stops at its allowance of pages and requests: the next one goes on from the cursor, while it
+                // still brings something (V0.14.137). A rate limit pauses it and the next poll resumes.
+                let goes_on = matches!(&result, Ok(report) if report.more_to_fetch && report.added + report.updated + report.removed > 0);
+                crate::request_id::work(about, runner.finish(&source, actor_user_id.as_deref(), result)).await;
+                if !goes_on {
+                    break;
+                }
+                match runner.core.begin_connector_sync(&source.id).await {
+                    Ok(next) => job_id = next.id,
+                    Err(error) => {
+                        tracing::warn!(connector = %source.name, error = %format!("{error:#}"), "A sync could not be continued");
+                        break;
+                    }
+                }
+            }
             runner.forget(&source.id);
-            crate::request_id::work(about, runner.finish(&source, actor_user_id.as_deref(), result)).await;
         });
         Ok(Some(job))
     }
