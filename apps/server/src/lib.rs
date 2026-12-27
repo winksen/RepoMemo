@@ -48,6 +48,7 @@ mod conversion;
 mod data_lock;
 mod deprecations;
 mod derived;
+mod digests;
 mod directory_import;
 mod disk_days;
 mod embedding;
@@ -756,6 +757,7 @@ async fn build_state(
     workspace_import::resume(&state).await;
     let maintenance_task = maintenance::start(state.clone());
     let newer_version_task = newer_version::start(state.clone());
+    let digest_task = digests::start(state.clone());
     let model_watch_task = model_watch::start(state.clone());
     let templates_task = templates::watch(state.clone(), config.templates_dir.clone());
     Ok((
@@ -767,6 +769,7 @@ async fn build_state(
             file_move_task,
             maintenance_task,
             newer_version_task,
+            digest_task,
             model_watch_task,
             templates_task,
             mail_task,

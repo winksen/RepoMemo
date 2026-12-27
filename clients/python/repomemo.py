@@ -663,9 +663,17 @@ class RepoMemo:
         """Get connector. GET /v1/connectors/{source_id}"""
         return self._call("GET", f"/v1/connectors/{_part(source_id)}", {}, None, headers)[0]
 
+    def get_digest_settings(self, workspace_id, *, headers=None):
+        """Get digest settings. GET /v1/workspaces/{workspace_id}/digests"""
+        return self._call("GET", f"/v1/workspaces/{_part(workspace_id)}/digests", {}, None, headers)[0]
+
     def get_embedding_progress(self, workspace_id, *, headers=None):
         """Get embedding progress. GET /v1/workspaces/{workspace_id}/embedding"""
         return self._call("GET", f"/v1/workspaces/{_part(workspace_id)}/embedding", {}, None, headers)[0]
+
+    def get_file_digest(self, artifact_id, *, headers=None):
+        """Get file digest. GET /v1/artifacts/{artifact_id}/digest"""
+        return self._call("GET", f"/v1/artifacts/{_part(artifact_id)}/digest", {}, None, headers)[0]
 
     def get_job(self, job_id, *, headers=None):
         """Get job. GET /v1/jobs/{job_id}"""
@@ -1494,6 +1502,12 @@ class RepoMemo:
         body: token
         """
         return self._call("PUT", f"/v1/connectors/{_part(source_id)}/token", {}, body, headers)[0]
+
+    def set_digest_settings(self, workspace_id, body, *, headers=None):
+        """Set digest settings. PUT /v1/workspaces/{workspace_id}/digests
+        body: enabled
+        """
+        return self._call("PUT", f"/v1/workspaces/{_part(workspace_id)}/digests", {}, body, headers)[0]
 
     def set_guest_expiry(self, workspace_id, user_id, body, *, headers=None):
         """Gives a guest an end date, renews it, or removes it. PUT /v1/workspaces/{workspace_id}/guests/{user_id}/expiry

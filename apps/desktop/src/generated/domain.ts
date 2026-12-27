@@ -2088,6 +2088,29 @@ export interface SearchResult {
   reasons: string[];
 }
 
+/** A file in a few sentences (V0.14.109), written by the workspace's AI model. */
+export interface FileDigest {
+  summary: string;
+  key_terms: string[];
+  /** Questions that the file answers. */
+  questions: string[];
+  model: string;
+  made_at: string;
+}
+
+/** Whether a workspace keeps digests of its files, and how far they are. */
+export interface DigestSettings {
+  enabled: boolean;
+  /** The files that have one, of all that can. */
+  made: number;
+  total: number;
+  /** The model that writes them, and whether text leaves the network for it. None without a model for text. */
+  model: string | null;
+  leaves_the_network: boolean;
+  /** The most background AI calls of the workspace in a day; 0 is no limit. Each file takes one. */
+  daily_limit: number;
+}
+
 /** How far the vectors of a workspace are (V0.14.108). */
 export interface EmbeddingProgress {
   /** Whether a model for search by meaning is set. */

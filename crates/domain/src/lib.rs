@@ -2360,6 +2360,31 @@ pub struct SearchResult {
     pub reasons: Vec<String>,
 }
 
+/// A file in a few sentences (V0.14.109), written by the workspace's AI model.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct FileDigest {
+    pub summary: String,
+    pub key_terms: Vec<String>,
+    /// Questions that the file answers.
+    pub questions: Vec<String>,
+    pub model: String,
+    pub made_at: String,
+}
+
+/// Whether a workspace keeps digests of its files, and how far they are.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct DigestSettings {
+    pub enabled: bool,
+    /// The files that have one, of all that can.
+    pub made: i64,
+    pub total: i64,
+    /// The model that writes them, and whether text leaves the network for it. None without a model for text.
+    pub model: Option<String>,
+    pub leaves_the_network: bool,
+    /// The most background AI calls of the workspace in a day; 0 is no limit. Each file takes one.
+    pub daily_limit: i64,
+}
+
 /// How far the vectors of a workspace are (V0.14.108).
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct EmbeddingProgress {

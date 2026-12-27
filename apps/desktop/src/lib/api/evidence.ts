@@ -712,6 +712,20 @@ export function stopSharedEmbedding(accessToken: string, workspaceId: string, st
   return request<import("../../types").EmbeddingProgress>(`/v1/workspaces/${workspaceId}/embedding`, { method: "PUT", body: JSON.stringify({ stopped }) }, accessToken);
 }
 
+/** Whether files are described in a few sentences, and how far that is; administrators only. */
+export function getSharedDigestSettings(accessToken: string, workspaceId: string): Promise<import("../../types").DigestSettings> {
+  return request<import("../../types").DigestSettings>(`/v1/workspaces/${workspaceId}/digests`, {}, accessToken);
+}
+
+export function setSharedDigests(accessToken: string, workspaceId: string, enabled: boolean): Promise<import("../../types").DigestSettings> {
+  return request<import("../../types").DigestSettings>(`/v1/workspaces/${workspaceId}/digests`, { method: "PUT", body: JSON.stringify({ enabled }) }, accessToken);
+}
+
+/** What a file says in a few sentences; null when it has not been described. */
+export function getSharedFileDigest(accessToken: string, artifactId: string): Promise<import("../../types").FileDigest | null> {
+  return request<import("../../types").FileDigest | null>(`/v1/artifacts/${artifactId}/digest`, {}, accessToken);
+}
+
 /** What comes first for a search; every pinned result without one, for administrators. */
 export function listSharedSearchPins(accessToken: string, workspaceId: string, query = ""): Promise<import("../../types").SearchPin[]> {
   return request<import("../../types").SearchPin[]>(`/v1/workspaces/${workspaceId}/search-pins?q=${encodeURIComponent(query)}`, {}, accessToken);

@@ -101,6 +101,8 @@ export type DestinationUpdate = { name?: string | null; digests?: Array<string> 
 export type DestinationsResponse = { destinations: Array<ChatDestination>; digests: Array<string>; available: boolean };
 export type DiffKind = "same" | "added" | "removed" | "gap";
 export type DigestResult = { sent: Array<string> };
+export type DigestSettings = { enabled: boolean; made: number; total: number; model: string | null; leaves_the_network: boolean; daily_limit: number };
+export type DigestSettingsRequest = { enabled: boolean };
 export type DismissRequest = { dismissed: boolean };
 export type DocumentPreview = { kind: "text" } & { text: string; truncated: boolean; approximate: boolean } | { kind: "sheets" } & { sheets: Array<SheetPreview>; total_sheets: number } | { kind: "slides" } & { slides: Array<SlidePreview>; total_slides: number } | { kind: "email" } & { subject: string | null; from: string | null; to: Array<string>; cc: Array<string>; date: string | null; body: string; truncated: boolean; attachments: Array<EmailAttachmentInfo> } | { kind: "pdf" } & { page_count: number | null } | { kind: "unavailable" } & { reason: string };
 export type EmailAttachmentInfo = { name: string; size_bytes: number };
@@ -110,6 +112,7 @@ export type EndpointRequest = { name: string; url: string; events: Array<string>
 export type EndpointUpdate = { name?: string | null; events?: Array<string> | null; enabled?: boolean | null };
 export type EndpointsResponse = { endpoints: Array<OutboundEndpoint>; events: Array<string>; available: boolean };
 export type EnvironmentFact = { label: string; value: string };
+export type FileDigest = { summary: string; key_terms: Array<string>; questions: Array<string>; model: string; made_at: string };
 export type FinishUploadRequest = { sha256?: string | null };
 export type Folder = { id: string; workspace_id: string; parent_id: string | null; name: string; created_at: string; file_count: number; closed_to_cairn: boolean };
 export type FolderMovePreview = { folder_name: string; from_path: string; to_path: string; subfolders: number; files: number; citing_cards: number; citations: number; comments: number; unchanged: boolean; allowed: boolean; refusal: string | null };
@@ -650,8 +653,12 @@ export interface Operations {
   get_collaboration_task: { input: { task_id: string; headers?: Record<string, string> }; answer: CollaborationTask };
   /** Get connector. `GET /v1/connectors/{source_id}` */
   get_connector: { input: { source_id: string; headers?: Record<string, string> }; answer: ConnectorSource };
+  /** Get digest settings. `GET /v1/workspaces/{workspace_id}/digests` */
+  get_digest_settings: { input: { workspace_id: string; headers?: Record<string, string> }; answer: DigestSettings };
   /** Get embedding progress. `GET /v1/workspaces/{workspace_id}/embedding` */
   get_embedding_progress: { input: { workspace_id: string; headers?: Record<string, string> }; answer: EmbeddingProgress };
+  /** Get file digest. `GET /v1/artifacts/{artifact_id}/digest` */
+  get_file_digest: { input: { artifact_id: string; headers?: Record<string, string> }; answer: FileDigest | null };
   /** Get job. `GET /v1/jobs/{job_id}` */
   get_job: { input: { job_id: string; headers?: Record<string, string> }; answer: IndexingJobStatus };
   /** The mail page: settings (never the password), what the outbox holds and the latest messages. `GET /v1/system/mail` */
@@ -992,6 +999,8 @@ export interface Operations {
   set_artifact_labels: { input: { artifact_id: string; body: SetTaskLabelsRequest; headers?: Record<string, string> }; answer: Array<TaskLabelTag> };
   /** Replaces the token. `PUT /v1/connectors/{source_id}/token` */
   set_connector_token: { input: { source_id: string; body: ConnectorTokenRequest; headers?: Record<string, string> }; answer: ConnectorSource };
+  /** Set digest settings. `PUT /v1/workspaces/{workspace_id}/digests` */
+  set_digest_settings: { input: { workspace_id: string; body: DigestSettingsRequest; headers?: Record<string, string> }; answer: DigestSettings };
   /** Gives a guest an end date, renews it, or removes it. `PUT /v1/workspaces/{workspace_id}/guests/{user_id}/expiry` */
   set_guest_expiry: { input: { workspace_id: string; user_id: string; body: GuestExpiryRequest; headers?: Record<string, string> }; answer: unknown };
   /** Set notification preference. `PUT /v1/profile/notification-preferences` */
@@ -1280,7 +1289,9 @@ const ROUTES: { [Name in keyof Operations]: [method: string, path: string, query
   get_assignment: ["GET", "/v1/workspaces/{workspace_id}/review-assignment", ["kind","id"]],
   get_collaboration_task: ["GET", "/v1/tasks/{task_id}", []],
   get_connector: ["GET", "/v1/connectors/{source_id}", []],
+  get_digest_settings: ["GET", "/v1/workspaces/{workspace_id}/digests", []],
   get_embedding_progress: ["GET", "/v1/workspaces/{workspace_id}/embedding", []],
+  get_file_digest: ["GET", "/v1/artifacts/{artifact_id}/digest", []],
   get_job: ["GET", "/v1/jobs/{job_id}", []],
   get_mail: ["GET", "/v1/system/mail", ["limit"]],
   get_maintenance: ["GET", "/v1/system/maintenance", []],
@@ -1451,6 +1462,7 @@ const ROUTES: { [Name in keyof Operations]: [method: string, path: string, query
   set_artifact_kind: ["PUT", "/v1/artifacts/{artifact_id}/kind", []],
   set_artifact_labels: ["PUT", "/v1/artifacts/{artifact_id}/labels", []],
   set_connector_token: ["PUT", "/v1/connectors/{source_id}/token", []],
+  set_digest_settings: ["PUT", "/v1/workspaces/{workspace_id}/digests", []],
   set_guest_expiry: ["PUT", "/v1/workspaces/{workspace_id}/guests/{user_id}/expiry", []],
   set_notification_preference: ["PUT", "/v1/profile/notification-preferences", []],
   set_onboarding_dismissed: ["PUT", "/v1/workspaces/{workspace_id}/onboarding", []],

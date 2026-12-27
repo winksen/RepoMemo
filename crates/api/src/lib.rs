@@ -28,6 +28,7 @@ mod budget;
 mod codeowners;
 mod connectors;
 mod decisions;
+mod digests;
 mod embeddings;
 mod glossary;
 mod health;

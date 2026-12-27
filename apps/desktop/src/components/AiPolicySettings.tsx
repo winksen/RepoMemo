@@ -7,6 +7,7 @@ import { Dropdown } from "./ui/dropdown";
 import { Field } from "./ui/field";
 import { Toast } from "./ui/toast";
 import { apiMessage } from "../web/format";
+import { DigestSetting } from "./DigestSetting";
 import { UpkeepSetting } from "./UpkeepSetting";
 import { LearnMore } from "./ui/learn-more";
 
@@ -60,6 +61,7 @@ export function AiPolicySettings({ accessToken, onSaved, workspaceId }: {
         <Toast kind="success" message={notice} />
       </div>
       <UpkeepSetting accessToken={accessToken} workspaceId={workspaceId} />
+      <DigestSetting accessToken={accessToken} workspaceId={workspaceId} />
     </section>
   );
 }

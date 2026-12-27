@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.109 (2026-12-27)
+
+File digests
+
+### Added
+- **Describe files** in **Settings › AI › Policy** has CAIRN write a few sentences, the key terms and the questions answered for each file, in the background and within the AI budget of the workspace. It is off at first and says how many calls it takes. The file page shows the result under **In short**.
+
+### Checks
+- The storage tests pass on SQLite and PostgreSQL, and Clippy passes. A test of `repomemo-api` reads a made-up answer.
+- **Not run**: any model, and the page in a browser.
+
 ## V0.14.108 (2026-12-27)
 
 Embedding progress

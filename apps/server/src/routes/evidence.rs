@@ -57,6 +57,11 @@ pub(super) fn routes() -> Router<AppState> {
             get(embedding_progress::get_embedding_progress).put(embedding_progress::stop_embedding),
         )
         .route(
+            "/v1/workspaces/{workspace_id}/digests",
+            get(digests::get_digest_settings).put(digests::set_digest_settings),
+        )
+        .route("/v1/artifacts/{artifact_id}/digest", get(digests::get_file_digest))
+        .route(
             "/v1/workspaces/{workspace_id}/search-pins",
             get(search_pins::list_search_pins).post(search_pins::add_search_pin),
         )

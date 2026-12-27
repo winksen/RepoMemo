@@ -9333,6 +9333,80 @@
               }
             },
             {
+              "name": "GET /workspaces/{workspace_id}/digests",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/workspaces/{{workspaceId}}/digests",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "workspaces",
+                    "{{workspaceId}}",
+                    "digests"
+                  ]
+                },
+                "description": "Authentication: auth.\n\nGuards: require_workspace_admin.\n\nResponse: DigestSettings."
+              }
+            },
+            {
+              "name": "PUT /workspaces/{workspace_id}/digests",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/workspaces/{{workspaceId}}/digests",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "workspaces",
+                    "{{workspaceId}}",
+                    "digests"
+                  ]
+                },
+                "description": "Authentication: auth.\n\nGuards: require_workspace_admin.\n\nBody: DigestSettingsRequest. Required fields are filled with placeholders; optional ones are left out.\n\nResponse: DigestSettings.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"enabled\": false\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "GET /artifacts/{artifact_id}/digest",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/artifacts/{{artifactId}}/digest",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "artifacts",
+                    "{{artifactId}}",
+                    "digest"
+                  ]
+                },
+                "description": "Authentication: auth.\n\nGuards: require_workspace_read.\n\nResponse: FileDigest, or null."
+              }
+            },
+            {
               "name": "GET /workspaces/{workspace_id}/health",
               "request": {
                 "method": "GET",

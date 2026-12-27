@@ -406,6 +406,10 @@ A file's page has a **Connections** card: the memory cards that cite it, the doc
 
 Where a workspace has an embedding provider, its memory cards are embedded in the background, and CAIRN finds the cards that fit a question by what they mean as well as by their words. Without a provider only the words are used. CAIRN starts a run with at most eight cards, the ones whose evidence still holds first, instead of reading every card.
 
+### Files in short
+
+**Describe files** in **Settings › AI › Policy** lets CAIRN write a short description of each file in the background: three to five sentences, its key terms and the questions it answers. It is off until an administrator turns it on, and uses the background AI budget of the workspace. The file page shows it under **In short**, and it is made again only when the file changes.
+
 ### Labels on files
 
 The labels you make for tasks can be put on files too: on a file's page, **Choose labels**. Filter **Evidence** and **Search** by a label. Labels are made and renamed under **Labels** at the top of the Tasks tab.

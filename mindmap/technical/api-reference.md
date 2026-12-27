@@ -327,6 +327,9 @@
 | DELETE | `/v1/workspaces/{workspace_id}/search-checks/{check_id}` | auth | require_workspace_admin | — | — |
 | GET | `/v1/workspaces/{workspace_id}/embedding` | auth | require_workspace_admin | — | EmbeddingProgress |
 | PUT | `/v1/workspaces/{workspace_id}/embedding` | auth | require_workspace_admin | StopEmbeddingRequest | EmbeddingProgress |
+| GET | `/v1/workspaces/{workspace_id}/digests` | auth | require_workspace_admin | — | DigestSettings |
+| PUT | `/v1/workspaces/{workspace_id}/digests` | auth | require_workspace_admin | DigestSettingsRequest | DigestSettings |
+| GET | `/v1/artifacts/{artifact_id}/digest` | auth | require_workspace_read | — | FileDigest, or null |
 | GET | `/v1/workspaces/{workspace_id}/search-pins` | auth | require_workspace_admin, require_workspace_read | query: q | Vec<SearchPin> |
 | POST | `/v1/workspaces/{workspace_id}/search-pins` | auth | require_workspace_admin | NewSearchPin | — |
 | DELETE | `/v1/workspaces/{workspace_id}/search-pins/{pin_id}` | auth | require_workspace_admin | — | — |
