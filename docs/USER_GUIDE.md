@@ -418,6 +418,10 @@ The **Topics** view of the knowledge map lists groups of files that are linked t
 
 **Names**, in Memory, lists the names that several files mention, such as people, products and places, with those files. It needs **Describe files** to be on.
 
+### Possible contradictions
+
+When two current files say the same thing with different figures, such as two dates or two amounts, the **Review queue** shows both statements together. It is a hint: nothing is changed, and disagreements in words are not found.
+
 ### Labels on files
 
 The labels you make for tasks can be put on files too: on a file's page, **Choose labels**. Filter **Evidence** and **Search** by a label. Labels are made and renamed under **Labels** at the top of the Tasks tab.

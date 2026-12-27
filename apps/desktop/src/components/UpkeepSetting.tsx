@@ -36,7 +36,7 @@ export function UpkeepSetting({ accessToken, workspaceId }: { accessToken: strin
   return <div className="shared-ai-provider-form">
     <Checkbox
       checked={upkeep?.enabled ?? false}
-      description={`Once a week ${ASSISTANT_NAME} looks for cards that may disagree, questions people asked and never got an answer to, and playbooks nobody used for 90 days, and puts what it finds in the review queue. It changes nothing and asks no AI model.${upkeep?.last_run_at ? ` Last run ${formatRecentTime(upkeep.last_run_at)}.` : ""}`}
+      description={`Once a week ${ASSISTANT_NAME} looks for cards or files that give different figures for the same thing, questions people asked and never got an answer to, and playbooks nobody used for 90 days, and puts what it finds in the review queue. It changes nothing and asks no AI model.${upkeep?.last_run_at ? ` Last run ${formatRecentTime(upkeep.last_run_at)}.` : ""}`}
       disabled={!upkeep || busy}
       label="Weekly memory upkeep"
       onCheckedChange={(enabled) => void change(enabled)}

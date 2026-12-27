@@ -278,7 +278,7 @@ fn subject_pairs(files: &[TextFile<'_>]) -> Pairs {
 }
 
 /// A title without its extension, numbers, dates and copy marks.
-fn title_stem(title: &str) -> String {
+pub(crate) fn title_stem(title: &str) -> String {
     let name = match title.rsplit_once('.') {
         Some((name, extension)) if extension.len() <= 5 => name,
         _ => title,

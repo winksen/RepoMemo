@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.114 (2026-12-27)
+
+Contradictions pointed out
+
+### Added
+- When two current files say the same thing with different figures, such as two dates or amounts, the review queue shows both statements. Nothing is changed, and no model is asked. Only the opening of each file is compared, and a disagreement in words is not found.
+
+### Checks
+- The tests of `repomemo-api` and Clippy pass.
+- **Not run**: a large workspace.
+
 ## V0.14.113 (2026-12-27)
 
 People, products and places

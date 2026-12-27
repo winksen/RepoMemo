@@ -74,6 +74,44 @@ pub(in crate::agent) fn possible_contradictions(
     pairs
 }
 
+/// A sentence says enough to be compared with this many significant words besides its figures, and is a form's when more files have it.
+const WORDS_OF_A_STATEMENT: usize = 4;
+const FILES_OF_A_STATEMENT: usize = 3;
+
+/// Sentences of two files with the same words and other figures (V0.14.114), such as two dates or two amounts for one thing: the
+/// files and what each says.
+pub(in crate::agent) fn differing_statements(files: &[(String, String)]) -> Vec<[(&str, &str); 2]> {
+    let mut said: std::collections::BTreeMap<Vec<String>, Vec<(&str, &str)>> = Default::default();
+    for (file, text) in files {
+        for sentence in text.split('\n').flat_map(|line| line.split(". ")).map(str::trim) {
+            if figures(sentence).is_empty() || sentence.chars().count() > 300 {
+                continue;
+            }
+            let mut words = significant_words(sentence);
+            words.retain(|word| !word.contains(|letter: char| letter.is_ascii_digit()));
+            words.sort();
+            if words.len() >= WORDS_OF_A_STATEMENT {
+                said.entry(words).or_default().push((file, sentence));
+            }
+        }
+    }
+    let mut pairs = Vec::new();
+    for statements in said.values() {
+        let files: BTreeSet<&str> = statements.iter().map(|(file, _)| *file).collect();
+        if files.len() < 2 || files.len() > FILES_OF_A_STATEMENT {
+            continue;
+        }
+        let first = statements[0];
+        let other = statements.iter().find(|(file, sentence)| {
+            let (here, there) = (figures(first.1), figures(sentence));
+            *file != first.0 && !here.is_subset(&there) && !there.is_subset(&here)
+        });
+        pairs.extend(other.map(|other| [first, *other]));
+    }
+    pairs.truncate(PAIRS_MAX);
+    pairs
+}
+
 /// Whether an answer says nothing was found, in the words the router and the loop use for it.
 fn found_nothing(answer: &str) -> bool {
     let lower = answer.to_lowercase();
@@ -158,6 +196,9 @@ impl RepoMemoCore {
                 added += 1;
             }
         }
+        added += self
+            .compare_statements(workspace_id, UPKEEP_PER_PASS_MAX - added)
+            .await?;
         let since = (chrono::Utc::now() - chrono::Duration::days(QUESTIONS_DAYS)).to_rfc3339();
         let asked = self.storage.asked_questions_since(workspace_id, &since, 2_000).await?;
         for (question, times) in unanswered_repeats(&asked) {
@@ -210,6 +251,54 @@ impl RepoMemoCore {
     }
 }
 
+impl RepoMemoCore {
+    /// Puts statements of current documents that differ in a figure in the review queue. Older versions of one document are left
+    /// out: they are meant to differ.
+    async fn compare_statements(&self, workspace_id: &str, most: usize) -> anyhow::Result<usize> {
+        let states = self.storage.workspace_lifecycle_states(workspace_id).await?;
+        let current = |id: &str| {
+            let state = states.get(id).map(|(status, _)| status.as_str());
+            !matches!(state, Some("outdated" | "superseded"))
+        };
+        let documents = self
+            .storage
+            .list_artifacts(workspace_id)
+            .await?
+            .into_iter()
+            .filter(|file| {
+                use repomemo_domain::ArtifactType::*;
+                !matches!(file.artifact_type, CodeFile | Image | Repository | Issue | Pr) && current(&file.id)
+            });
+        let titles: std::collections::HashMap<String, String> = documents.map(|file| (file.id, file.title)).collect();
+        let mut texts: Vec<(String, String)> = self.storage.chunk_openings(workspace_id).await?.into_iter().collect();
+        texts.retain(|(file, _)| titles.contains_key(file));
+        texts.sort();
+        let mut added = 0;
+        for [first, second] in differing_statements(&texts) {
+            let named = [&titles[first.0], &titles[second.0]];
+            if added >= most
+                || crate::text_relations::title_stem(named[0]) == crate::text_relations::title_stem(named[1])
+            {
+                continue;
+            }
+            let both = format!("{}\n{}", first.1, second.1);
+            let finding = NewUpkeepFinding {
+                kind: "possible_contradiction",
+                fingerprint: format!("statements:{}", StorageEngine::content_hash(both.as_bytes())),
+                title: format!("Two files may disagree: {} and {}", shorten(named[0], 50), shorten(named[1], 50)),
+                detail: "They say the same with different figures. One may be out of date; this is a hint, not a finding that either is wrong."
+                    .to_owned(),
+                evidence: format!("{}: {}\n{}: {}", named[0], first.1, named[1], second.1),
+                artifact_id: Some(first.0.to_owned()),
+            };
+            if self.storage.add_upkeep_finding(workspace_id, &finding).await? {
+                added += 1;
+            }
+        }
+        Ok(added)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -226,6 +315,24 @@ mod tests {
             updated_at: String::new(),
             needs_review,
         }
+    }
+
+    #[test]
+    fn two_files_that_give_other_figures_for_one_thing_are_paired() {
+        let text = |file: &str, text: &str| (file.to_owned(), text.to_owned());
+        let files = [
+            text(
+                "a",
+                "The retention period for customer invoices is 5 years. Page 1 of 3",
+            ),
+            text("b", "Notes.\nThe retention period for customer invoices is 10 years."),
+            text("c", "The harbour master signs the crane inspection on 4 May."),
+            text("d", "The harbour master signs the crane inspection on 4 May."),
+        ];
+        let pairs = differing_statements(&files);
+        assert_eq!(pairs.len(), 1);
+        assert_eq!((pairs[0][0].0, pairs[0][1].0), ("a", "b"));
+        assert!(pairs[0][1].1.contains("10 years"));
     }
 
     #[test]
