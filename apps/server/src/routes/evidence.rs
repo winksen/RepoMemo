@@ -163,6 +163,7 @@ pub(super) fn routes() -> Router<AppState> {
                 .patch(changes::change_artifact)
                 .delete(delete_artifact),
         )
+        .route("/v1/artifacts/{artifact_id}/passages", get(read_passages))
         .route("/v1/artifacts/{artifact_id}/chunks", get(list_artifact_chunks))
         .route(
             "/v1/artifacts/{artifact_id}/comments",

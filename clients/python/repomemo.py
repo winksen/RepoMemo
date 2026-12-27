@@ -1275,6 +1275,10 @@ class RepoMemo:
         """Lets a deactivated account sign in again, with the password it had. POST /v1/system/users/{user_id}/reactivate"""
         return self._call("POST", f"/v1/system/users/{_part(user_id)}/reactivate", {}, None, headers)[0]
 
+    def read_passages(self, artifact_id, *, around=None, headers=None):
+        """What the index read in a file, for whoever may read the file: the preview of a result and the search inside a file. GET /v1/artifacts/{artifact_id}/passages"""
+        return self._call("GET", f"/v1/artifacts/{_part(artifact_id)}/passages", {"around": around}, None, headers)[0]
+
     def read_search(self, workspace_id, *, q=None, headers=None):
         """How a search is read: its words, its signs, and what the workspace adds. GET /v1/workspaces/{workspace_id}/search/reading"""
         return self._call("GET", f"/v1/workspaces/{_part(workspace_id)}/search/reading", {"q": q}, None, headers)[0]

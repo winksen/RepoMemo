@@ -580,6 +580,10 @@ input[type="file"] {
 /* Retrieval in two columns (V0.11.367): under 1000 px the side column follows the results rather than leading. */
 .shared-retrieval-layout .rm-detail-layout-aside { order: 1; }
 .shared-search-results { margin-top: var(--space-20); }
+.shared-result-preview { display: grid; gap: var(--space-10); min-width: 0; }
+.shared-result-preview-text { display: grid; gap: var(--space-8); max-height: 60vh; overflow: auto; }
+.shared-result-preview-text pre { margin: 0; padding: var(--space-8) var(--space-10); color: var(--color-text-muted); font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.shared-result-preview-text pre[aria-current] { color: var(--color-text); border-left: 2px solid var(--color-accent); }
 .shared-search-result-count { margin: 0; color: var(--color-text-subtle); font-size: 12px; }
 .shared-search-result { display: grid; width: 100%; justify-items: start; gap: var(--space-8); padding: var(--space-14); text-align: left; }
 /* A hit is a card of the same family as the Overview's: radius, spacing and a firmer border on hover. */

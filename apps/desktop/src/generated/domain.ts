@@ -2088,6 +2088,15 @@ export interface SearchResult {
   reasons: string[];
 }
 
+/** A piece of a file as the index read it (V0.14.120), in the order of the file. */
+export interface ReadPassage {
+  id: string;
+  heading: string | null;
+  start_line: number | null;
+  end_line: number | null;
+  text: string;
+}
+
 /** A file in a few sentences (V0.14.109), written by the workspace's AI model. */
 export interface FileDigest {
   summary: string;

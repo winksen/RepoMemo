@@ -2360,6 +2360,16 @@ pub struct SearchResult {
     pub reasons: Vec<String>,
 }
 
+/// A piece of a file as the index read it (V0.14.120), in the order of the file.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct ReadPassage {
+    pub id: String,
+    pub heading: Option<String>,
+    pub start_line: Option<i64>,
+    pub end_line: Option<i64>,
+    pub text: String,
+}
+
 /// A file in a few sentences (V0.14.109), written by the workspace's AI model.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct FileDigest {

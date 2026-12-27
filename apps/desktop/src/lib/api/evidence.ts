@@ -744,6 +744,11 @@ export function getSharedFileDigest(accessToken: string, artifactId: string): Pr
   return request<import("../../types").FileDigest | null>(`/v1/artifacts/${artifactId}/digest`, {}, accessToken);
 }
 
+/** What the index read in a file, or a passage of it with the ones beside it. */
+export function readSharedPassages(accessToken: string, artifactId: string, around?: string): Promise<import("../../types").ReadPassage[]> {
+  return request<import("../../types").ReadPassage[]>(`/v1/artifacts/${artifactId}/passages${around ? `?around=${encodeURIComponent(around)}` : ""}`, {}, accessToken);
+}
+
 /** What comes first for a search; every pinned result without one, for administrators. */
 export function listSharedSearchPins(accessToken: string, workspaceId: string, query = ""): Promise<import("../../types").SearchPin[]> {
   return request<import("../../types").SearchPin[]>(`/v1/workspaces/${workspaceId}/search-pins?q=${encodeURIComponent(query)}`, {}, accessToken);

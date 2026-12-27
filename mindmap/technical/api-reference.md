@@ -275,6 +275,7 @@
 | PUT | `/v1/artifacts/{artifact_id}` | auth | require_workspace_write | UpdateArtifactRequest | ArtifactSummary |
 | PATCH | `/v1/artifacts/{artifact_id}` | auth | require_workspace_write | only the fields to change: title, folder_id (V0.12.175) | ArtifactSummary |
 | DELETE | `/v1/artifacts/{artifact_id}` | auth | require_workspace_write | — | status |
+| GET | `/v1/artifacts/{artifact_id}/passages` | auth | require_workspace_read | — | ReadPassage[] |
 | GET | `/v1/artifacts/{artifact_id}/chunks` | auth | require_workspace_admin | — | Vec<Chunk; `?limit=&cursor=` for pages (V0.12.174) |
 | GET | `/v1/artifacts/{artifact_id}/comments` | auth | require_workspace_read | — | Vec<ArtifactComment; `?limit=&cursor=` for pages (V0.12.168) |
 | POST | `/v1/artifacts/{artifact_id}/comments` | auth | require_workspace_write | SaveArtifactCommentRequest | ArtifactComment |

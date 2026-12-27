@@ -312,6 +312,52 @@ pub(crate) async fn search_obstacles(
     ))
 }
 
+#[derive(Debug, Deserialize)]
+pub(crate) struct ReadingQuery {
+    /// Only this passage and the ones next to it.
+    around: Option<String>,
+}
+
+/// How many passages come before and after the one that is asked for.
+const AROUND: usize = 2;
+
+/// What the index read in a file, for whoever may read the file: the preview of a result and the search inside a file.
+pub(crate) async fn read_passages(
+    subject: AuthenticatedSubject,
+    State(state): State<AppState>,
+    Path(artifact_id): Path<String>,
+    Query(query): Query<ReadingQuery>,
+) -> Result<Json<Vec<repomemo_domain::ReadPassage>>, ApiError> {
+    let summary = state
+        .storage
+        .get_artifact_summary(&artifact_id)
+        .await
+        .map_err(map_storage_error)?;
+    require_workspace_read(&state, &subject, &summary.workspace_id).await?;
+    let mut passages = state
+        .storage
+        .list_chunks_for_artifact(&artifact_id)
+        .await
+        .map_err(map_storage_error)?;
+    if let Some(around) = query.around {
+        let Some(at) = passages.iter().position(|passage| passage.id == around) else {
+            return Err(ApiError::not_found(
+                "The passage was not found: the file may have changed.",
+            ));
+        };
+        passages.truncate(at + AROUND + 1);
+        passages.drain(..at.saturating_sub(AROUND));
+    }
+    let read = passages.into_iter().map(|passage| repomemo_domain::ReadPassage {
+        id: passage.id,
+        heading: passage.heading_path,
+        start_line: passage.start_line,
+        end_line: passage.end_line,
+        text: passage.text,
+    });
+    Ok(Json(read.collect()))
+}
+
 pub(crate) async fn search_workspace(
     ReadingSubject(subject): ReadingSubject,
     State(state): State<AppState>,

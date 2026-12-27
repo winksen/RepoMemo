@@ -6473,6 +6473,26 @@
               }
             },
             {
+              "name": "GET /artifacts/{artifact_id}/passages",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/artifacts/{{artifactId}}/passages",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "artifacts",
+                    "{{artifactId}}",
+                    "passages"
+                  ]
+                },
+                "description": "Authentication: auth.\n\nGuards: require_workspace_read.\n\nResponse: ReadPassage[]."
+              }
+            },
+            {
               "name": "GET /artifacts/{artifact_id}/chunks",
               "request": {
                 "method": "GET",

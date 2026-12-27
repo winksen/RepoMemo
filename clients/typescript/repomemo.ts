@@ -224,6 +224,7 @@ export type QueryArtifactsRequest = { query?: string; artifact_types?: Array<Art
 export type ReadOnly = { reason: string; until: string | null };
 export type ReadOnlyRequest = { on: boolean; reason?: string; until?: string | null };
 export type ReadOnlyState = { read_only: ReadOnly | null };
+export type ReadPassage = { id: string; heading: string | null; start_line: number | null; end_line: number | null; text: string };
 export type ReadinessResponse = { status: string; database: string; problems?: Array<string> };
 export type RecurringDetail = { recurring: RecurringTask; occurrences: Array<RecurringOccurrence> };
 export type RecurringOccurrence = { occurrence_date: string; outcome: string; task_id: string | null; task_key: string | null; task_title: string | null; task_status: string | null };
@@ -908,6 +909,8 @@ export interface Operations {
   query_artifacts: { input: { workspace_id: string; limit?: number | null; offset?: number | null; cursor?: string | null; body: QueryArtifactsRequest; headers?: Record<string, string> }; answer: Array<SharedArtifactSummary> };
   /** Lets a deactivated account sign in again, with the password it had. `POST /v1/system/users/{user_id}/reactivate` */
   reactivate_user: { input: { user_id: string; headers?: Record<string, string> }; answer: void };
+  /** What the index read in a file, for whoever may read the file: the preview of a result and the search inside a file. `GET /v1/artifacts/{artifact_id}/passages` */
+  read_passages: { input: { artifact_id: string; around?: string | null; headers?: Record<string, string> }; answer: Array<ReadPassage> };
   /** How a search is read: its words, its signs, and what the workspace adds. `GET /v1/workspaces/{workspace_id}/search/reading` */
   read_search: { input: { workspace_id: string; q?: string; headers?: Record<string, string> }; answer: SearchReading };
   /** Readiness for load balancers and orchestrators: the database answers. `GET /health/ready` */
@@ -1424,6 +1427,7 @@ const ROUTES: { [Name in keyof Operations]: [method: string, path: string, query
   put_mail: ["PUT", "/v1/system/mail", []],
   query_artifacts: ["POST", "/v1/workspaces/{workspace_id}/artifacts/query", ["limit","offset","cursor"]],
   reactivate_user: ["POST", "/v1/system/users/{user_id}/reactivate", []],
+  read_passages: ["GET", "/v1/artifacts/{artifact_id}/passages", ["around"]],
   read_search: ["GET", "/v1/workspaces/{workspace_id}/search/reading", ["q"]],
   readiness: ["GET", "/health/ready", []],
   receive_connector_webhook: ["POST", "/v1/webhooks/connectors/{source_id}", []],
