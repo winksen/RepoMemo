@@ -120,6 +120,8 @@ pub struct DashboardCounts {
 pub struct DashboardBreakdown {
     /// Files by their type, without the record a linked repository has for itself or files since removed from one.
     pub files_by_type: BTreeMap<String, i64>,
+    /// Code files by their language; `Unspecified` where none is known.
+    pub code_by_language: BTreeMap<String, i64>,
     /// Files by review status; a file nobody marked is `active`.
     pub files_by_review: BTreeMap<String, i64>,
     /// Open and in-progress tasks by priority.
@@ -530,6 +532,7 @@ impl StorageEngine {
             .db
             .read(format!(
                 "SELECT workspace_id, 'type' AS kind, type AS name, COUNT(*) FROM artifacts WHERE workspace_id IN {named} AND {kept} GROUP BY workspace_id, type \
+                 UNION ALL SELECT workspace_id, 'language', COALESCE(NULLIF(language, ''), 'Unspecified'), COUNT(*) FROM artifacts WHERE workspace_id IN {named} AND type = 'code_file' AND {kept} GROUP BY 1, 3 \
                  UNION ALL SELECT artifacts.workspace_id, 'review', COALESCE(artifact_lifecycle.status, 'active'), COUNT(*) FROM artifacts \
                    LEFT JOIN artifact_lifecycle ON artifact_lifecycle.artifact_id = artifacts.id WHERE artifacts.workspace_id IN {named} GROUP BY 1, 3 \
                  UNION ALL SELECT workspace_id, 'priority', priority, COUNT(*) FROM workspace_tasks WHERE workspace_id IN {named} AND status IN ('open', 'in_progress') GROUP BY workspace_id, priority \
@@ -545,6 +548,7 @@ impl StorageEngine {
             let entry = breakdowns.entry(workspace_id).or_default();
             match kind.as_str() {
                 "type" => _ = entry.files_by_type.insert(name, total),
+                "language" => _ = entry.code_by_language.insert(name, total),
                 "review" => _ = entry.files_by_review.insert(name, total),
                 "priority" => _ = entry.tasks_by_priority.insert(name, total),
                 "overdue" => entry.overdue_tasks = total,
@@ -843,6 +847,7 @@ mod tests {
             let breakdown = &storage.dashboard_breakdown(&ids, "2026-01-01").await.unwrap()[&workspace];
             assert_eq!(breakdown.files_by_type.values().sum::<i64>(), 3);
             assert_eq!(breakdown.files_by_review["active"], 3);
+            assert_eq!(breakdown.code_by_language.values().sum::<i64>(), *breakdown.files_by_type.get("code_file").unwrap_or(&0));
             assert_eq!((breakdown.overdue_tasks, breakdown.done_tasks), (0, 0));
             assert_eq!(storage.dashboard_count(DashboardCount::Sources, &ids).await.unwrap()[&workspace], 1);
             assert_eq!(storage.workspace_stored_bytes(&workspace).await.unwrap(), 60);

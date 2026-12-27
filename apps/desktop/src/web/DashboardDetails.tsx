@@ -1,4 +1,4 @@
-import { Files, Info, ListChecks, SealCheck, type Icon } from "@phosphor-icons/react";
+import { Code, Files, Info, ListChecks, SealCheck, type Icon } from "@phosphor-icons/react";
 import type { DashboardBreakdown, DashboardWorkspaceFigures } from "../lib/sharedApi";
 import type { ArtifactType } from "../types";
 import * as PopoverPrimitive from "@radix-ui/react-popover";
@@ -26,11 +26,11 @@ function CountedHow({ children, label }: { children: string; label: string }) {
 
 /** The breakdowns of every workspace added up. */
 export function sumBreakdowns(figures: DashboardWorkspaceFigures[]): DashboardBreakdown {
-  const total: DashboardBreakdown = { files_by_type: {}, files_by_review: {}, tasks_by_priority: {}, overdue_tasks: 0, blocked_tasks: 0, done_tasks: 0 };
+  const total: DashboardBreakdown = { files_by_type: {}, code_by_language: {}, files_by_review: {}, tasks_by_priority: {}, overdue_tasks: 0, blocked_tasks: 0, done_tasks: 0 };
   for (const { breakdown } of figures) {
     if (!breakdown) continue;
-    for (const key of ["files_by_type", "files_by_review", "tasks_by_priority"] as const) {
-      for (const [name, count] of Object.entries(breakdown[key])) total[key][name] = (total[key][name] ?? 0) + count;
+    for (const key of ["files_by_type", "code_by_language", "files_by_review", "tasks_by_priority"] as const) {
+      for (const [name, count] of Object.entries(breakdown[key] ?? {})) total[key][name] = (total[key][name] ?? 0) + count;
     }
     total.overdue_tasks += breakdown.overdue_tasks;
     total.blocked_tasks += breakdown.blocked_tasks;
@@ -39,31 +39,36 @@ export function sumBreakdowns(figures: DashboardWorkspaceFigures[]): DashboardBr
   return total;
 }
 
-/** The types with the most files first, the small ones together. */
-export function rankedTypes(byType: Record<string, number>): Array<{ label: string; value: number }> {
-  const rows = Object.entries(byType).sort(([a, left], [b, right]) => right - left || a.localeCompare(b)).map(([type, value]) => ({ label: artifactTypeLabel(type as ArtifactType), value }));
+/** The names with the most files first, the small ones together. */
+export function ranked(counts: Record<string, number>, labelOf: (name: string) => string = (name) => name): Array<{ label: string; value: number }> {
+  const rows = Object.entries(counts).sort(([a, left], [b, right]) => right - left || a.localeCompare(b)).map(([name, value]) => ({ label: labelOf(name), value }));
   const rest = rows.slice(NAMED_TYPES);
   return rest.length ? [...rows.slice(0, NAMED_TYPES), { label: "Other", value: rest.reduce((sum, row) => sum + row.value, 0) }] : rows;
 }
 
-/** A second look under the dashboard's charts: what the evidence is, how much of it was reviewed, and how the action items stand. */
+/** A second look under the dashboard's charts: what the evidence is, what its code is written in, how much of it was reviewed, and how the action items stand. */
 export function DashboardDetails({ figures, isLoading }: { figures: DashboardWorkspaceFigures[]; isLoading: boolean }) {
   if (!isLoading && !figures.some((entry) => entry.breakdown)) return null;
   const total = sumBreakdowns(figures);
-  const types = rankedTypes(total.files_by_type);
-  const largest = Math.max(1, ...types.map((row) => row.value));
+  const types = ranked(total.files_by_type, (type) => artifactTypeLabel(type as ArtifactType));
+  const languages = ranked(total.code_by_language);
   const review = REVIEW.map(([key, label]) => ({ key, label, value: total.files_by_review[key] ?? 0 }));
   const files = review.reduce((sum, row) => sum + row.value, 0);
   const priorities = PRIORITIES.map(([key, label]) => ({ key, label, value: total.tasks_by_priority[key] ?? 0 }));
   const tallest = Math.max(1, ...priorities.map((row) => row.value));
+  const bars = (rows: Array<{ label: string; value: number }>) => {
+    const largest = Math.max(1, ...rows.map((row) => row.value));
+    return <ul className="shared-details-ranked">
+      {rows.map((row) => <li key={row.label}><span>{row.label}</span><div aria-hidden="true" className="shared-metric-bar-track"><i style={{ width: `${(row.value / largest) * 100}%` }} /></div><b>{formatNumber(row.value)}</b></li>)}
+    </ul>;
+  };
   const card = (title: string, Mark: Icon, body: React.ReactNode, info?: React.ReactNode) => <article>
     <header><span aria-hidden="true" className="shared-org-card-mark"><Mark size={24} weight="fill" /></span><h2>{title}</h2>{info}</header>
     {isLoading ? <SkeletonList label={`Loading ${title.toLowerCase()}`} /> : body}
   </article>;
   return <section aria-label="Details of your workspaces" className="shared-dashboard-details">
-    {card("Evidence by type", Files, types.length ? <ul className="shared-details-ranked">
-      {types.map((row) => <li key={row.label}><span>{row.label}</span><div aria-hidden="true" className="shared-metric-bar-track"><i style={{ width: `${(row.value / largest) * 100}%` }} /></div><b>{formatNumber(row.value)}</b></li>)}
-    </ul> : <p className="shared-muted-copy">No files stored yet.</p>, <CountedHow label="How evidence is counted">Code is one count for every code file, uploaded or tracked in a linked repository; a repository is not counted as one more. Files a sync skips (such as those over 1 MB) and files since removed from a repository are not counted.</CountedHow>)}
+    {card("Evidence by type", Files, types.length ? bars(types) : <p className="shared-muted-copy">No files stored yet.</p>, <CountedHow label="How evidence is counted">Code is one count for every code file, uploaded or tracked in a linked repository; a repository is not counted as one more. Files a sync skips (such as those over 1 MB) and files since removed from a repository are not counted.</CountedHow>)}
+    {card("Code by language", Code, languages.length ? bars(languages) : <p className="shared-muted-copy">No code files yet.</p>)}
     {card("Review status", SealCheck, files ? <>
       <div aria-hidden="true" className="shared-details-stack">{review.filter((row) => row.value).map((row) => <i data-status={row.key} key={row.key} style={{ flexGrow: row.value }} />)}</div>
       <ul className="shared-details-legend">{review.map((row) => <li key={row.key}><i aria-hidden="true" data-status={row.key} /><span>{row.label}</span><b>{formatNumber(row.value)}</b><small>{percentText(row.value, files)}</small></li>)}</ul>

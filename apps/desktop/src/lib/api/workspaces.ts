@@ -163,6 +163,8 @@ export interface DashboardWorkspaceFigures {
 
 export interface DashboardBreakdown {
   files_by_type: Record<string, number>;
+  /** Code files by language. */
+  code_by_language: Record<string, number>;
   /** A file nobody marked is `active`. */
   files_by_review: Record<string, number>;
   /** Open and in-progress tasks. */
