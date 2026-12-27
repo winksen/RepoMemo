@@ -326,16 +326,28 @@ function redirectToSignIn() {
   }
 }
 
+const UNREACHABLE = "Can't reach the RepoMemo server. It may be restarting.";
+
+/** Sends a request; one that gets no answer says so in words, not as the browser's "Failed to fetch" (V0.14.186). A cancelled one is left as it is. */
+async function send(input: string, init: RequestInit): Promise<Response> {
+  try {
+    return await httpFetch(input, init);
+  } catch (error) {
+    if (init.signal?.aborted || (error as { name?: string } | null)?.name === "AbortError") throw error;
+    throw new SharedApiError(0, UNREACHABLE, "unreachable");
+  }
+}
+
 /** fetch for authenticated calls. A 401 first tries a silent refresh and one retry; if that fails the session is over, so go straight to sign-in instead of leaving protected content on screen. */
 export async function authFetch(input: string, init: RequestInit): Promise<Response> {
   const headers = new Headers(init.headers);
   const bearer = headers.get("Authorization")?.replace(/^Bearer /, "");
-  if (!bearer) return httpFetch(input, init);
+  if (!bearer) return send(input, init);
 
   const token = latestToken(bearer);
   headers.set("Authorization", `Bearer ${token}`);
   headers.set(...clientHeader());
-  const response = await httpFetch(input, { ...init, headers });
+  const response = await send(input, { ...init, headers });
   if (response.status !== 401) return response;
 
   const refreshed = await refreshSharedSession(token);
@@ -344,7 +356,7 @@ export async function authFetch(input: string, init: RequestInit): Promise<Respo
     return response;
   }
   headers.set("Authorization", `Bearer ${refreshed}`);
-  const retry = await httpFetch(input, { ...init, headers });
+  const retry = await send(input, { ...init, headers });
   if (retry.status === 401) redirectToSignIn();
   return retry;
 }

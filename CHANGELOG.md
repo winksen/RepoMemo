@@ -2,6 +2,16 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.186 (2026-12-27)
+
+An unreachable server is named in words
+
+### Changed
+- A request that gets no answer says **Can't reach the RepoMemo server** instead of the browser's *Failed to fetch*.
+
+### Checks
+- Type, style and documentation checks passed. **Not run**: builds, tests and the page in a browser. Try by hand: stop the server and open a page.
+
 ## V0.14.185 (2026-12-27)
 
 Submenu accent lines are as thick as the tab's
