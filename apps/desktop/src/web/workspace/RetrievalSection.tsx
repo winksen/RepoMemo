@@ -2,6 +2,7 @@ import { type FormEvent, type KeyboardEvent, useEffect, useRef, useState } from 
 import { DetailLayout } from "../../components/ui/detail-layout";
 import { FilterChips, FilterMenu } from "../../components/ui/filter-menu";
 import { SearchChecksPanel } from "../../components/SearchChecksPanel";
+import { SearchHealthPanel } from "../../components/SearchHealthPanel";
 import { SearchPinsPanel } from "../../components/SearchPinsPanel";
 import { SearchFeedbackPanel } from "../../components/SearchFeedbackPanel";
 import { Book, Brain, Code, MagnifyingGlass as Search, Trash } from "@phosphor-icons/react";
@@ -572,6 +573,7 @@ export function RetrievalSection({ page }: { page: WorkspacePage }) {
             {/* Search requests: each person's own, and everyone's for the administrators who answer them (V0.11.350, from Settings › General). */}
             <SearchFeedbackPanel accessToken={accessToken} canAnswer={page.canManageMembers} key={`feedback-${workspaceId}`} workspaceId={workspaceId} />
             {page.canManageMembers ? <SearchPinsPanel accessToken={accessToken} key={`pins-${workspaceId}`} workspaceId={workspaceId} /> : null}
+            {page.canManageMembers ? <SearchHealthPanel accessToken={accessToken} key={`health-${workspaceId}`} workspaceId={workspaceId} /> : null}
             {page.canManageMembers ? <SearchChecksPanel accessToken={accessToken} key={`checks-${workspaceId}`} workspaceId={workspaceId} /> : null}
             </DetailLayout>
   );

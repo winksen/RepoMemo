@@ -2331,6 +2331,20 @@ pub struct SearchHistory {
     pub frequent: Vec<String>,
 }
 
+/// How the workspace's searches went, without anyone's name (V0.14.143).
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct SearchHealth {
+    /// The searches that found nothing, the most made first.
+    pub gaps: Vec<SearchGap>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SearchGap {
+    pub query: String,
+    pub searches: i64,
+    pub people: i64,
+}
+
 /// What to offer when a search finds nothing (V0.11.286).
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct SearchSuggestion {

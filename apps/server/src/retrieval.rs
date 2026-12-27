@@ -583,6 +583,17 @@ pub(crate) async fn search_history(
     Ok(Json(found.map_err(map_storage_error)?))
 }
 
+/// What the workspace searched for and did not find, for those who run it (V0.14.143).
+pub(crate) async fn search_health(
+    subject: AuthenticatedSubject,
+    State(state): State<AppState>,
+    Path(workspace_id): Path<String>,
+) -> Result<Json<repomemo_domain::SearchHealth>, ApiError> {
+    require_workspace_admin(&state, &subject, &workspace_id).await?;
+    let found = state.storage.search_health(&workspace_id).await;
+    Ok(Json(found.map_err(map_storage_error)?))
+}
+
 pub(crate) async fn clear_search_history(
     subject: AuthenticatedSubject,
     State(state): State<AppState>,

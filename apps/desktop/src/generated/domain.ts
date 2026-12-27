@@ -2064,6 +2064,18 @@ export interface SearchHistory {
   frequent: string[];
 }
 
+/** How the workspace's searches went, without anyone's name (V0.14.143). */
+export interface SearchHealth {
+  /** The searches that found nothing, the most made first. */
+  gaps: SearchGap[];
+}
+
+export interface SearchGap {
+  query: string;
+  searches: number;
+  people: number;
+}
+
 /** What to offer when a search finds nothing (V0.11.286). */
 export interface SearchSuggestion {
   /** The closest file or symbol name to what was typed, when one is close. */

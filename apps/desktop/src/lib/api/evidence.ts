@@ -629,6 +629,10 @@ export function getSharedSearchHistory(accessToken: string, workspaceId: string)
   return request<import("../../types").SearchHistory>(`/v1/workspaces/${workspaceId}/search/history`, {}, accessToken);
 }
 
+export function getSharedSearchHealth(accessToken: string, workspaceId: string): Promise<import("../../types").SearchHealth> {
+  return request<import("../../types").SearchHealth>(`/v1/workspaces/${workspaceId}/search/health`, {}, accessToken);
+}
+
 export function clearSharedSearchHistory(accessToken: string, workspaceId: string): Promise<void> {
   return request<void>(`/v1/workspaces/${workspaceId}/search/history`, { method: "DELETE" }, accessToken);
 }

@@ -213,6 +213,7 @@ pub(super) fn routes() -> Router<AppState> {
             "/v1/workspaces/{workspace_id}/search/history",
             get(search_history).delete(clear_search_history),
         )
+        .route("/v1/workspaces/{workspace_id}/search/health", get(search_health))
         .route("/v1/workspaces/{workspace_id}/artifacts/bulk", post(bulk_artifacts))
         .route(
             "/v1/workspaces/{workspace_id}/folders/{folder_id}/move-preview",

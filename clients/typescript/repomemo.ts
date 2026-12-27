@@ -292,6 +292,8 @@ export type SearchCheck = { id: string; query: string; artifact_id: string; arti
 export type SearchCopy = { artifact_id: string; title: string; path: string };
 export type SearchCounts = { types: Record<string, number>; languages: Record<string, number>; sources: Record<string, number> };
 export type SearchFeedback = { id: string; kind: string; query: string; artifact_id: string | null; artifact_title: string | null; note: string; status: string; asked_by: SharedUser | null; created_at: string; resolution_kind: string | null; resolution_id: string | null; resolution_title: string | null; resolved_by: SharedUser | null; resolved_note: string; resolved_at: string | null; expires_at: string };
+export type SearchGap = { query: string; searches: number; people: number };
+export type SearchHealth = { gaps: Array<SearchGap> };
 export type SearchHistory = { recent: Array<string>; frequent: Array<string> };
 export type SearchLanguageView = { available: Array<string>; language: string };
 export type SearchMemoryCardsRequest = { query: string };
@@ -1006,6 +1008,8 @@ export interface Operations {
   search_all_workspaces: { input: { body: SearchAllRequest; headers?: Record<string, string> }; answer: CrossSearchResponse };
   /** How many results each value of a filter would give. `POST /v1/workspaces/{workspace_id}/search/counts` */
   search_counts: { input: { workspace_id: string; body: SearchWorkspaceRequest; headers?: Record<string, string> }; answer: SearchCounts };
+  /** What the workspace searched for and did not find, for those who run it (V0.14.143). `GET /v1/workspaces/{workspace_id}/search/health` */
+  search_health: { input: { workspace_id: string; headers?: Record<string, string> }; answer: SearchHealth };
   /** The caller's own recent and frequent searches. `GET /v1/workspaces/{workspace_id}/search/history` */
   search_history: { input: { workspace_id: string; headers?: Record<string, string> }; answer: SearchHistory };
   /** Search memory cards. `POST /v1/workspaces/{workspace_id}/memory-cards/search` */
@@ -1494,6 +1498,7 @@ const ROUTES: { [Name in keyof Operations]: [method: string, path: string, query
   save_own_ai_key: ["PUT", "/v1/profile/ai-keys/{connection_id}", []],
   search_all_workspaces: ["POST", "/v1/search", []],
   search_counts: ["POST", "/v1/workspaces/{workspace_id}/search/counts", []],
+  search_health: ["GET", "/v1/workspaces/{workspace_id}/search/health", []],
   search_history: ["GET", "/v1/workspaces/{workspace_id}/search/history", []],
   search_memory_cards: ["POST", "/v1/workspaces/{workspace_id}/memory-cards/search", []],
   search_obstacles: ["POST", "/v1/workspaces/{workspace_id}/search/obstacles", []],

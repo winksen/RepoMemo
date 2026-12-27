@@ -1475,6 +1475,10 @@ class RepoMemo:
         """
         return self._call("POST", f"/v1/workspaces/{_part(workspace_id)}/search/counts", {}, body, headers)[0]
 
+    def search_health(self, workspace_id, *, headers=None):
+        """What the workspace searched for and did not find, for those who run it (V0.14.143). GET /v1/workspaces/{workspace_id}/search/health"""
+        return self._call("GET", f"/v1/workspaces/{_part(workspace_id)}/search/health", {}, None, headers)[0]
+
     def search_history(self, workspace_id, *, headers=None):
         """The caller's own recent and frequent searches. GET /v1/workspaces/{workspace_id}/search/history"""
         return self._call("GET", f"/v1/workspaces/{_part(workspace_id)}/search/history", {}, None, headers)[0]

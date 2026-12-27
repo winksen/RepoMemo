@@ -1,6 +1,7 @@
 //! What people searched for (V0.14.124).
 
 use super::*;
+use std::collections::HashMap;
 
 /// How long a search is kept.
 pub const SEARCH_LOG_DAYS: i64 = 90;
@@ -68,6 +69,22 @@ impl StorageEngine {
         Ok(repomemo_domain::SearchHistory { recent, frequent })
     }
 
+    /// What the workspace looked for and did not find, within [`SEARCH_LOG_DAYS`] (V0.14.143).
+    pub async fn search_health(&self, workspace_id: &str) -> Result<repomemo_domain::SearchHealth> {
+        let since = (Utc::now() - chrono::Duration::days(SEARCH_LOG_DAYS)).to_rfc3339();
+        let rows = self
+            .db
+            .read(
+                "SELECT query, user_id, results, created_at FROM search_log \
+                 WHERE workspace_id = ?1 AND created_at >= ?2 ORDER BY created_at DESC LIMIT 20000",
+            )
+            .bind(workspace_id)
+            .bind(since)
+            .fetch_all_as::<(String, String, i64, String)>()
+            .await?;
+        Ok(health_of(&rows))
+    }
+
     /// Forgets what a person searched for in a workspace.
     pub async fn clear_search_history(&self, workspace_id: &str, user_id: &str) -> Result<()> {
         self.db
@@ -77,5 +94,46 @@ impl StorageEngine {
             .execute()
             .await?;
         Ok(())
+    }
+}
+
+/// The most unanswered searches listed.
+const GAPS_LISTED: usize = 20;
+
+/// `rows` are `(query, user, results, created_at)`, newest first: a gap is written as it was last typed.
+fn health_of(rows: &[(String, String, i64, String)]) -> repomemo_domain::SearchHealth {
+    let mut gaps: HashMap<String, (String, i64, std::collections::HashSet<&str>)> = HashMap::new();
+    for (query, user, results, _) in rows {
+        if *results == 0 {
+            let gap = gaps
+                .entry(query.to_lowercase())
+                .or_insert_with(|| (query.clone(), 0, Default::default()));
+            gap.1 += 1;
+            gap.2.insert(user);
+        }
+    }
+    let mut gaps = gaps
+        .into_values()
+        .map(|(query, searches, people)| repomemo_domain::SearchGap {
+            query,
+            searches,
+            people: people.len() as i64,
+        })
+        .collect::<Vec<_>>();
+    gaps.sort_by(|a, b| (b.searches, b.people, &a.query).cmp(&(a.searches, a.people, &b.query)));
+    gaps.truncate(GAPS_LISTED);
+    repomemo_domain::SearchHealth { gaps }
+}
+
+#[cfg(test)]
+mod health_tests {
+    use super::*;
+
+    #[test]
+    fn gaps_are_counted_without_names() {
+        let row = |query: &str, user: &str, results| (query.to_owned(), user.to_owned(), results, String::new());
+        let found = health_of(&[row("Retry", "a", 0), row("retry", "b", 0), row("retry", "a", 3), row("auth", "a", 0)]);
+        assert_eq!((found.gaps[0].query.as_str(), found.gaps[0].searches, found.gaps[0].people), ("Retry", 2, 2));
+        assert_eq!(found.gaps.len(), 2);
     }
 }

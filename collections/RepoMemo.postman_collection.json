@@ -8702,6 +8702,27 @@
               }
             },
             {
+              "name": "GET /workspaces/{workspace_id}/search/health",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/v1/workspaces/{{workspaceId}}/search/health",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "v1",
+                    "workspaces",
+                    "{{workspaceId}}",
+                    "search",
+                    "health"
+                  ]
+                },
+                "description": "Authentication: auth.\n\nGuards: require_workspace_admin.\n\nResponse: SearchHealth."
+              }
+            },
+            {
               "name": "DELETE /workspaces/{workspace_id}/search/history",
               "request": {
                 "method": "DELETE",
