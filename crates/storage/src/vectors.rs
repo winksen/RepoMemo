@@ -13,6 +13,11 @@ use std::sync::{Arc, Mutex, RwLock};
 
 use super::*;
 
+/// An index of this many passages or more is kept in a file too, so that a restart does not read every vector again (V0.14.101).
+const KEPT_FROM: usize = 5_000;
+/// How long a search waits for the index: after that it answers by keywords, and the index is ready for a later one.
+const WAIT_FOR_INDEX: std::time::Duration = std::time::Duration::from_secs(2);
+
 /// Rows read from the database per page while an index is built.
 const BUILD_PAGE: i64 = 2_000;
 
@@ -43,6 +48,65 @@ impl WorkspaceVectors {
 
     pub(crate) fn len(&self) -> usize {
         self.ids.len()
+    }
+
+    /// Drops the passages that are not in `there`.
+    fn keep(&mut self, there: &std::collections::HashSet<String>) {
+        let (dims, mut row) = (self.dims, 0);
+        let stays: Vec<bool> = self.ids.iter().map(|id| there.contains(id)).collect();
+        let mut stays_here = |_: usize| {
+            row += 1;
+            stays[(row - 1) / dims]
+        };
+        match &mut self.data {
+            Rows::Full(data) => data.retain(|_| stays_here(0)),
+            Rows::Half(data) => data.retain(|_| stays_here(0)),
+        }
+        self.ids.retain(|id| there.contains(id));
+        self.positions = self.ids.iter().cloned().zip(0..).collect();
+    }
+
+    /// The index as a file: what it is, its passages, then their values.
+    fn write_to(&self, file: &mut impl std::io::Write, at: &str) -> std::io::Result<()> {
+        let about = serde_json::json!({
+            "form": KEPT_FORM, "model": self.model, "dims": self.dims, "kind": self.data.kind(), "ids": self.ids, "at": at,
+        })
+        .to_string();
+        file.write_all(&(about.len() as u64).to_le_bytes())?;
+        file.write_all(about.as_bytes())?;
+        match &self.data {
+            Rows::Full(data) => write_values(file, data, |value, out| out.extend(value.to_le_bytes())),
+            Rows::Half(data) => write_values(file, data, |value, out| out.extend(value.to_le_bytes())),
+        }
+    }
+
+    /// An index read back, and when it was written; nothing for a file of another model, form or precision.
+    fn read_from(file: &mut impl std::io::Read, model: &str, dims: usize, half: bool) -> Option<(Self, String)> {
+        let mut size = [0; 8];
+        file.read_exact(&mut size).ok()?;
+        let mut about = Vec::new();
+        std::io::Read::read_to_end(
+            &mut std::io::Read::take(&mut *file, u64::from_le_bytes(size)),
+            &mut about,
+        )
+        .ok()?;
+        let about: serde_json::Value = serde_json::from_slice(&about).ok()?;
+        let mut index = Self::new(model, dims, half);
+        let same = about["form"] == KEPT_FORM
+            && about["model"] == model
+            && about["dims"] == dims
+            && about["kind"] == index.data.kind();
+        if !same {
+            return None;
+        }
+        index.ids = serde_json::from_value(about["ids"].clone()).ok()?;
+        let values = index.ids.len() * dims;
+        match &mut index.data {
+            Rows::Full(data) => *data = read_values(file, values, f32::from_le_bytes)?,
+            Rows::Half(data) => *data = read_values(file, values, u16::from_le_bytes)?,
+        }
+        index.positions = index.ids.iter().cloned().zip(0..).collect();
+        Some((index, about["at"].as_str()?.to_owned()))
     }
 
     fn bytes(&self) -> usize {
@@ -119,6 +183,47 @@ impl WorkspaceVectors {
 enum Rows {
     Full(Vec<f32>),
     Half(Vec<u16>),
+}
+
+impl Rows {
+    fn kind(&self) -> &'static str {
+        match self {
+            Rows::Full(_) => "full",
+            Rows::Half(_) => "half",
+        }
+    }
+}
+
+/// The form of a kept index; another one is made again.
+const KEPT_FORM: i64 = 1;
+
+fn write_values<T: Copy>(
+    file: &mut impl std::io::Write,
+    values: &[T],
+    put: impl Fn(T, &mut Vec<u8>),
+) -> std::io::Result<()> {
+    let mut bytes = Vec::new();
+    for part in values.chunks(64 * 1024) {
+        bytes.clear();
+        part.iter().for_each(|value| put(*value, &mut bytes));
+        file.write_all(&bytes)?;
+    }
+    Ok(())
+}
+
+fn read_values<T, const N: usize>(
+    file: &mut impl std::io::Read,
+    count: usize,
+    get: impl Fn([u8; N]) -> T,
+) -> Option<Vec<T>> {
+    let mut values = Vec::with_capacity(count);
+    let mut bytes = vec![0; 64 * 1024 * N];
+    while values.len() < count {
+        let part = &mut bytes[..(count - values.len()).min(64 * 1024) * N];
+        file.read_exact(part).ok()?;
+        values.extend(part.as_chunks::<N>().0.iter().map(|value| get(*value)));
+    }
+    Some(values)
 }
 
 /// IEEE half precision, rounded to the nearest.
@@ -226,6 +331,35 @@ impl VectorChanges {
             })
             .unwrap_or_default()
     }
+}
+
+/// What a search can do with the index of its workspace.
+pub(crate) enum IndexState {
+    Ready(Arc<RwLock<WorkspaceVectors>>),
+    /// It is being made: this search does without.
+    Making,
+    /// The workspace has none: its vectors are read from the database.
+    None,
+}
+
+/// Writes the file whole or not at all, and removes those of workspaces that are gone.
+fn write_index(index: &WorkspaceVectors, path: &Path, at: &str, workspaces: &[String]) -> std::io::Result<()> {
+    let folder = path.parent().unwrap_or(path);
+    std::fs::create_dir_all(folder)?;
+    for entry in std::fs::read_dir(folder)?.flatten() {
+        let name = entry.file_name().to_string_lossy().into_owned();
+        if name
+            .strip_suffix(".bin")
+            .is_some_and(|id| workspaces.iter().all(|workspace| workspace != id))
+        {
+            std::fs::remove_file(entry.path())?;
+        }
+    }
+    let unfinished = path.with_extension("part");
+    let mut file = std::io::BufWriter::new(std::fs::File::create(&unfinished)?);
+    index.write_to(&mut file, at)?;
+    file.into_inner().map_err(|error| error.into_error())?.sync_all()?;
+    std::fs::rename(unfinished, path)
 }
 
 /// What the engine keeps: one index per workspace, within one memory budget.
@@ -363,20 +497,36 @@ impl StorageEngine {
             return Ok(Some(index));
         }
         let started = std::time::Instant::now();
-        let mut built = WorkspaceVectors::new(model, dims, self.vectors.half);
-        let mut after = String::new();
+        let at = Utc::now().to_rfc3339();
+        let kept = self.kept_index(workspace_id, model, dims).await;
+        let was_kept = kept.is_some();
+        let (mut built, since) =
+            kept.unwrap_or_else(|| (WorkspaceVectors::new(model, dims, self.vectors.half), String::new()));
+        if was_kept {
+            let there = self
+                .db
+                .read("SELECT chunk_id FROM chunk_embeddings WHERE workspace_id = ?1 AND model = ?2")
+                .bind(workspace_id)
+                .bind(model)
+                .scalar_all::<String>()
+                .await?;
+            built.keep(&there.into_iter().collect());
+        }
+        // Everything, or what was written since the file was.
+        let (mut after, mut read) = (String::new(), 0);
         loop {
             let rows = self
                 .db
                 .read(
                     "SELECT chunk_id, vector_blob FROM chunk_embeddings
-                 WHERE workspace_id = ?1 AND model = ?2 AND chunk_id > ?3
+                 WHERE workspace_id = ?1 AND model = ?2 AND chunk_id > ?3 AND updated_at >= ?5
                  ORDER BY chunk_id LIMIT ?4",
                 )
                 .bind(workspace_id)
                 .bind(model)
                 .bind(&after)
                 .bind(BUILD_PAGE)
+                .bind(&since)
                 .fetch_all()
                 .await?;
             let Some(last) = rows.last() else {
@@ -384,6 +534,7 @@ impl StorageEngine {
             };
             after = last.get::<String>("chunk_id")?;
             let page = rows.len();
+            read += page;
             for row in &rows {
                 if let Some(vector) = decode_embedding(&row.get::<Vec<u8>>("vector_blob")?) {
                     built.put(&row.get::<String>("chunk_id")?, &vector);
@@ -393,6 +544,14 @@ impl StorageEngine {
                 break;
             }
         }
+        // A file that no longer agrees with the database is not worth mending.
+        if was_kept && built.len() != total {
+            let _ = tokio::fs::remove_file(self.index_file(workspace_id)).await;
+            return Ok(None);
+        }
+        if built.len() >= KEPT_FROM && read > 0 {
+            built = self.keep_index(workspace_id, built, at).await?;
+        }
         tracing::debug!(
             target: "timing",
             workspace_id,
@@ -401,6 +560,42 @@ impl StorageEngine {
             "Built the vector index"
         );
         Ok(Some(self.vectors.store(workspace_id, built)))
+    }
+
+    fn index_file(&self, workspace_id: &str) -> PathBuf {
+        self.data_dir.join("vector-index").join(format!("{workspace_id}.bin"))
+    }
+
+    async fn kept_index(&self, workspace_id: &str, model: &str, dims: usize) -> Option<(WorkspaceVectors, String)> {
+        let (path, model, half) = (self.index_file(workspace_id), model.to_owned(), self.vectors.half);
+        let read = move || {
+            let mut file = std::io::BufReader::new(std::fs::File::open(path).ok()?);
+            WorkspaceVectors::read_from(&mut file, &model, dims, half)
+        };
+        tokio::task::spawn_blocking(read).await.ok()?
+    }
+
+    /// Writes the index beside the database and gives it back. A disk that refuses only costs the next start its time.
+    async fn keep_index(&self, workspace_id: &str, index: WorkspaceVectors, at: String) -> Result<WorkspaceVectors> {
+        let workspaces = self.db.read("SELECT id FROM workspaces").scalar_all::<String>().await?;
+        let path = self.index_file(workspace_id);
+        Ok(tokio::task::spawn_blocking(move || {
+            if let Err(error) = write_index(&index, &path, &at, &workspaces) {
+                tracing::warn!(%error, "The vector index could not be kept in a file");
+            }
+            index
+        })
+        .await?)
+    }
+
+    /// The index, or nothing when it takes longer to make than a search should: it is made all the same (V0.14.101).
+    pub(crate) async fn vector_index_soon(&self, workspace_id: &str, model: &str) -> Result<IndexState> {
+        let (storage, workspace, model) = (self.clone(), workspace_id.to_owned(), model.to_owned());
+        let making = tokio::spawn(async move { storage.vector_index(&workspace, &model).await });
+        match tokio::time::timeout(WAIT_FOR_INDEX, making).await {
+            Ok(made) => Ok(made??.map_or(IndexState::None, IndexState::Ready)),
+            Err(_) => Ok(IndexState::Making),
+        }
     }
 
     /// Memory held by the vector indexes (bytes) and the workspaces that have one.
@@ -475,6 +670,29 @@ mod tests {
             shared += top(&full).intersection(&top(&half)).count();
         }
         assert!(shared as f32 / 240.0 >= 0.99, "{shared} of 240");
+    }
+
+    #[test]
+    fn an_index_comes_back_from_its_file() {
+        for half in [false, true] {
+            let mut index = WorkspaceVectors::new("m", 2, half);
+            for (id, vector) in [("east", [2.0, 0.0]), ("north", [0.0, 3.0]), ("west", [-1.0, 0.0])] {
+                index.put(id, &vector);
+            }
+            let mut file = Vec::new();
+            index.write_to(&mut file, "2026-01-01").unwrap();
+            assert!(WorkspaceVectors::read_from(&mut file.as_slice(), "other", 2, half).is_none());
+            assert!(WorkspaceVectors::read_from(&mut &file[..file.len() - 1], "m", 2, half).is_none());
+            let (mut back, at) = WorkspaceVectors::read_from(&mut file.as_slice(), "m", 2, half).unwrap();
+            assert_eq!(at, "2026-01-01");
+            back.keep(&["north".to_owned(), "west".to_owned()].into());
+            back.put("south", &[0.0, -1.0]);
+            let names = |query: &[f32]| back.nearest(query, 1).remove(0).0;
+            assert_eq!(
+                (back.len(), names(&[0.0, 1.0]), names(&[0.0, -1.0])),
+                (3, "north".into(), "south".into())
+            );
+        }
     }
 
     crate::tests_postgres::on_both! {

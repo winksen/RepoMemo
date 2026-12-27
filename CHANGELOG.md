@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.101 (2026-12-27)
+
+Vectors kept on disk
+
+### Changed
+- From 5,000 passages, the index of search by meaning is kept in `vector-index` in the data folder. A restart reads it back and only asks the database for what changed since. A search waits at most two seconds for an index that is being made, then answers by keywords.
+
+### Checks
+- The storage tests pass on SQLite and PostgreSQL, and Clippy passes.
+- **Not run**: the start of a server with a large workspace.
+
 ## V0.14.100 (2026-12-26)
 
 Why these results

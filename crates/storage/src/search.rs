@@ -197,9 +197,12 @@ impl StorageEngine {
         }
         let folders = self.search_folder_scope(request).await?;
         let limit = request.limit.unwrap_or(12).clamp(1, 100) as usize;
-        let mut results = match self.vector_index(&request.workspace_id, model).await? {
-            Some(index) => self.search_vector_index(request, &folders, index, query, limit).await?,
-            None => self.scan_chunks_by_embedding(request, &folders, model, query).await?,
+        let mut results = match self.vector_index_soon(&request.workspace_id, model).await? {
+            vectors::IndexState::Making => Vec::new(),
+            vectors::IndexState::Ready(index) => {
+                self.search_vector_index(request, &folders, index, query, limit).await?
+            }
+            vectors::IndexState::None => self.scan_chunks_by_embedding(request, &folders, model, query).await?,
         };
         results.truncate(limit);
         self.attach_commits(&mut results).await?;
