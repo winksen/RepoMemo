@@ -118,7 +118,7 @@ pub struct DashboardCounts {
 /// How a workspace's files and tasks divide, for the dashboard (V0.14.172).
 #[derive(Debug, Clone, Default, serde::Serialize)]
 pub struct DashboardBreakdown {
-    /// Files by their type.
+    /// Files by their type, without the record a linked repository has for itself or files since removed from one.
     pub files_by_type: BTreeMap<String, i64>,
     /// Files by review status; a file nobody marked is `active`.
     pub files_by_review: BTreeMap<String, i64>,
@@ -524,10 +524,12 @@ impl StorageEngine {
         }
         let (named, ids) = self.named_workspaces(workspace_ids)?;
         let overdue = crate::task_query::overdue_sql("due_at", Utc::now());
+        // A repository's files are files of their own; its overview record is not one more, nor is a file it no longer tracks.
+        let kept = "type != 'repository' AND NOT EXISTS (SELECT 1 FROM repo_files WHERE repo_files.artifact_id = artifacts.id AND repo_files.removed_at IS NOT NULL)";
         let rows = self
             .db
             .read(format!(
-                "SELECT workspace_id, 'type' AS kind, type AS name, COUNT(*) FROM artifacts WHERE workspace_id IN {named} GROUP BY workspace_id, type \
+                "SELECT workspace_id, 'type' AS kind, type AS name, COUNT(*) FROM artifacts WHERE workspace_id IN {named} AND {kept} GROUP BY workspace_id, type \
                  UNION ALL SELECT artifacts.workspace_id, 'review', COALESCE(artifact_lifecycle.status, 'active'), COUNT(*) FROM artifacts \
                    LEFT JOIN artifact_lifecycle ON artifact_lifecycle.artifact_id = artifacts.id WHERE artifacts.workspace_id IN {named} GROUP BY 1, 3 \
                  UNION ALL SELECT workspace_id, 'priority', priority, COUNT(*) FROM workspace_tasks WHERE workspace_id IN {named} AND status IN ('open', 'in_progress') GROUP BY workspace_id, priority \
