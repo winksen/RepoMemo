@@ -108,12 +108,16 @@ impl RepoMemoCore {
             sides.push((summary, chunks, found));
         }
         let changed = differences(&sides[0].2, &sides[1].2);
+        let cut = match sides.iter().any(|side| side.2.len() == CLAUSES) {
+            true => format!(" Only the first {CLAUSES} clauses of a file were compared; say so."),
+            false => String::new(),
+        };
         if changed.is_empty() {
-            return Ok(ToolOutput::text("The two files say the same, clause for clause."));
+            return Ok(ToolOutput::text(format!("The two files say the same, clause for clause.{cut}")));
         }
         let mut handles = Vec::new();
         let mut lines = vec![format!(
-            "{} {} between {} (first) and {} (second):",
+            "{} {} between {} (first) and {} (second):{cut}",
             changed.len(),
             plural(changed.len(), "difference", "differences"),
             sides[0].0.path,
@@ -129,13 +133,15 @@ impl RepoMemoCore {
                     continue;
                 };
                 let chunk = &chunks[clause.chunk];
+                let lifecycle = self.storage.get_artifact_lifecycle(&summary.id).await;
+                let state = lifecycle.map_or_else(|_| "active".to_owned(), |found| found.status);
                 let handle = ledger.handle_for(
                     EvidenceKind::Passage,
                     &summary.id,
                     Some(&chunk.id),
                     &summary.title,
                     &summary.path,
-                    Some("active"),
+                    Some(state.as_str()),
                 );
                 let text = shorten(&clause.text, CLAUSE_CHARS);
                 let text = match untrusted_label(&summary.artifact_type, &summary.path) {

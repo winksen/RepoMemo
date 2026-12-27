@@ -59,11 +59,7 @@ pub(crate) async fn search_all_workspaces(
     Json(request): Json<SearchAllRequest>,
 ) -> Result<(HeaderMap, Json<CrossSearchResponse>), ApiError> {
     consume_heavy_quota(&state, &subject)?;
-    if request.query.chars().count() > SEARCH_MAX_QUERY_CHARS {
-        return Err(ApiError::bad_request(
-            "Search queries may contain at most 512 characters.",
-        ));
-    }
+    check_query_length(&request.query)?;
     check_lifecycle_statuses(&request.lifecycle_statuses)?;
     check_day(&request.modified_after)?;
     check_day(&request.modified_before)?;
@@ -349,6 +345,15 @@ async fn beside_files(
 }
 
 /// Refuses a search that is too long or that no filter reads.
+fn check_query_length(query: &str) -> Result<(), ApiError> {
+    if query.chars().count() > SEARCH_MAX_QUERY_CHARS {
+        return Err(ApiError::bad_request(
+            "Search queries may contain at most 512 characters.",
+        ));
+    }
+    Ok(())
+}
+
 fn check_search(request: &SearchWorkspaceRequest) -> Result<(), ApiError> {
     if request.query.chars().count() > SEARCH_MAX_QUERY_CHARS {
         return Err(ApiError::bad_request(
@@ -491,6 +496,8 @@ pub(crate) async fn search_workspace(
     require_workspace_read(&state, &subject, &workspace_id).await?;
     consume_heavy_quota(&state, &subject)?;
     let typed = request.query.clone();
+    // Before anything is looked up for the filters in the query.
+    check_query_length(&request.query)?;
     if !request.similar {
         crate::query_language::read_filters(&state, &workspace_id, &mut request).await?;
     }

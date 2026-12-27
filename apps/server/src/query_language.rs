@@ -62,6 +62,8 @@ pub(crate) async fn read_filters(
         return Ok(());
     }
     let is = |a: &str, b: &str| a.eq_ignore_ascii_case(b);
+    // Each list is read once, however often its filter is typed.
+    let (mut folders, mut files, mut labels) = (None, None, None);
     for (name, value) in filters {
         let known = match name.as_str() {
             "type" => artifact_type(&value)
@@ -72,42 +74,39 @@ pub(crate) async fn read_filters(
                 true
             }
             "in" => {
-                let folders = state
-                    .storage
-                    .list_folders(workspace_id)
-                    .await
-                    .map_err(map_storage_error)?;
-                match folders.into_iter().find(|folder| is(&folder.name, &value)) {
+                if folders.is_none() {
+                    let listed = state.storage.list_folders(workspace_id).await;
+                    folders = Some(listed.map_err(map_storage_error)?);
+                }
+                match folders.iter().flatten().find(|folder| is(&folder.name, &value)) {
                     Some(folder) => {
-                        request.folder_id.get_or_insert(folder.id);
+                        request.folder_id.get_or_insert_with(|| folder.id.clone());
                         true
                     }
                     None => false,
                 }
             }
             "from" => {
-                let files = state
-                    .core
-                    .list_artifacts(workspace_id.to_owned())
-                    .await
-                    .map_err(map_core_error)?;
-                match files.into_iter().find(|file| is(&file.source_name, &value)) {
+                if files.is_none() {
+                    let listed = state.core.list_artifacts(workspace_id.to_owned()).await;
+                    files = Some(listed.map_err(map_core_error)?);
+                }
+                match files.iter().flatten().find(|file| is(&file.source_name, &value)) {
                     Some(file) => {
-                        request.source_ids.push(file.source_id);
+                        request.source_ids.push(file.source_id.clone());
                         true
                     }
                     None => false,
                 }
             }
             "label" => {
-                let labels = state
-                    .storage
-                    .workspace_artifact_labels(workspace_id)
-                    .await
-                    .map_err(map_storage_error)?;
-                match labels.into_iter().find(|(_, _, key)| is(key, &value)) {
+                if labels.is_none() {
+                    let listed = state.storage.workspace_artifact_labels(workspace_id).await;
+                    labels = Some(listed.map_err(map_storage_error)?);
+                }
+                match labels.iter().flatten().find(|(_, _, key)| is(key, &value)) {
                     Some((_, id, _)) => {
-                        request.label_id.get_or_insert(id);
+                        request.label_id.get_or_insert_with(|| id.clone());
                         true
                     }
                     None => false,

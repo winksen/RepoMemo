@@ -1507,10 +1507,14 @@ impl RepoMemoCore {
         }
         // The digest says what the file is about before it is read (V0.14.159).
         if let Ok(Some(digest)) = self.storage.file_digest(&summary.id).await {
-            lines.push(format!("Digest: {}", digest.summary));
+            let mut said = format!("Digest: {}", digest.summary);
             if !digest.key_terms.is_empty() {
-                lines.push(format!("Key terms: {}", digest.key_terms.join(", ")));
+                said.push_str(&format!("\nKey terms: {}", digest.key_terms.join(", ")));
             }
+            lines.push(match untrusted_label(&summary.artifact_type, &summary.path) {
+                Some(label) => quote_untrusted(label, &said),
+                None => said,
+            });
         }
         if let Ok(versions) = self.storage.list_artifact_versions(&summary.id).await {
             if let Some(current) = versions.iter().find(|version| version.is_current) {

@@ -232,13 +232,15 @@ impl RepoMemoCore {
             Ok(answer) => answer,
             Err(problem) => return Ok(ToolOutput::text(problem)),
         };
+        let lifecycle = self.storage.get_artifact_lifecycle(&summary.id).await;
+        let state = lifecycle.map_or_else(|_| "active".to_owned(), |found| found.status);
         let handle = ledger.handle_for(
             EvidenceKind::File,
             &summary.id,
             None,
             &summary.title,
             &summary.path,
-            Some("active"),
+            Some(state.as_str()),
         );
         ledger.set_locator(&handle, answer.lines().last().map(str::to_owned));
         let label = untrusted_label(&summary.artifact_type, &summary.path);

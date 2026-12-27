@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.14 (search and indexing)
 
-> **Current:** `V0.14.166` (2026-12-27) · **Next:** the first 🔜 row below
+> **Current:** `V0.14.167` (2026-12-27) · **Next:** the first 🔜 row below
 
 > **Theme:** Everything people put in is read, found by the words, meaning and names they use, and judged by a benchmark · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -192,7 +192,7 @@
 | **V0.14.164** | 🧪 2026-12-27 | EN. Search for scripts and agents | ✨ | Compare documents | Compare two or more files by topic with citations on each side | A contract comparison names every changed clause |
 | **V0.14.165** | 🧪 2026-12-27 | EN. Search for scripts and agents | 🔧 | Evaluation of answers grows | Extend `ask-eval` with French, tables, code and long documents | The set has a hundred cases and a floor per group |
 | **V0.14.166** | 🧪 2026-12-27 | EO. Closing | 📘 | Search guide rewritten | Describe the query language, filters, ranking and formats with examples that run | Each example gives its result on the benchmark workspace |
-| **V0.14.167** | 🔜 | EO. Closing | 🔒 | Security review of 0.14 | Review the new readers, archive unpacking, recognition programs, synonyms and alerts | No open high or medium finding |
+| **V0.14.167** | 🧪 2026-12-27 | EO. Closing | 🔒 | Security review of 0.14 | Review the new readers, archive unpacking, recognition programs, synonyms and alerts | No open high or medium finding |
 | **V0.14.168** | 🔜 | EO. Closing | 📘 | Walkthrough of 0.14 | Search the benchmark workspace as three roles and tick or narrow each row | Every row is ✅ or narrowed with its reason |
 
 ## Decisions to agree before V0.14.1

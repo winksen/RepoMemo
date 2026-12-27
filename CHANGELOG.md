@@ -2,6 +2,24 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.167 (2026-12-27)
+
+Security review of 0.14
+
+### Security
+- A search could make the server list the workspace once for every filter typed, before the length of the query was checked. The length is checked first and each list is read once.
+- The digest of a file from outside is quoted as data for CAIRN and outside agents.
+- A recording handed to the speech program is a file only the server's user can read.
+
+### Fixed
+- A PDF inside an archive shows its text.
+- A comparison of very long documents says it was cut, and table and comparison citations carry the file's review state.
+
+The review is in `mindmap/security/2026-12-27-security-sweep.md`; it was made by reading the code, and gitleaks was not installed.
+
+### Checks
+- **Not run**: builds, tests and the page in a browser; the line is tested as a whole after its last release.
+
 ## V0.14.166 (2026-12-27)
 
 Search guide rewritten

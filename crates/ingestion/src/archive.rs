@@ -41,14 +41,22 @@ pub fn archive_entry_preview(bytes: &[u8], name: &str) -> Result<DocumentPreview
     anyhow::ensure!(opens(name), "This kind of file cannot be opened from an archive");
     let member = read_zip_member(bytes, name)?;
     let path = Path::new(name);
+    // The page shows a PDF from its own file, which a member of an archive is not: its text is shown.
+    if crate::document_kind(path) == Some(crate::DocumentKind::Pdf) {
+        let text = crate::extract_document_text(path, &member)?.unwrap_or_default();
+        return Ok(text_preview(&text));
+    }
     if is_document(path) {
         return Ok(document_preview(path, &member));
     }
-    let text = repomemo_domain::decode_text_lossy(&member);
+    Ok(text_preview(&repomemo_domain::decode_text_lossy(&member)))
+}
+
+fn text_preview(text: &str) -> DocumentPreview {
     let shown: String = text.chars().take(ENTRY_CHARS).collect();
-    Ok(DocumentPreview::Text {
+    DocumentPreview::Text {
         truncated: shown.len() < text.len(),
         text: shown,
         approximate: false,
-    })
+    }
 }
