@@ -2,6 +2,16 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.126 (2026-12-27)
+
+Export results
+
+### Added
+- **Export CSV** and **Export Markdown** save the results on the page with a link to each file. A cell that would start a formula is kept as text.
+
+### Checks
+- **Not run**: builds, tests and the page in a browser; the line is tested as a whole after its last release.
+
 ## V0.14.125 (2026-12-27)
 
 Alerts on a saved search

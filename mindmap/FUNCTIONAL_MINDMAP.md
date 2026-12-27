@@ -2,7 +2,7 @@
 
 > **Audience:** product owners, new teammates, and anyone who needs to know *what RepoMemo does* without reading code.
 > **Companion:** [TECHNICAL_MINDMAP.md](TECHNICAL_MINDMAP.md) covers *how* it works, for engineers. [ROADMAP.md](ROADMAP.md) covers what has shipped and what comes next.
-> **Scope:** reflects the code at `V0.14.125` (2026-12-27). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+> **Scope:** reflects the code at `V0.14.126` (2026-12-27). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
 
 ## V0.14 — Search and indexing, the later releases
 
@@ -11,6 +11,7 @@
 - **V0.14.123** Search results are sorted by relevance, last change or name, kept in the address.
 - **V0.14.124** An empty search box offers the person's recent and frequent searches (90 days), which they can clear.
 - **V0.14.125** A saved search can alert a person, at most once a day, about changed files that match.
+- **V0.14.126** Search results are exported as CSV or Markdown with links.
 
 ## V0.12 — What the data foundations line added
 

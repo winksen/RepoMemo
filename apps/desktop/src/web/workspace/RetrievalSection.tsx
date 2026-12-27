@@ -28,6 +28,8 @@ import { useCapabilities, useFolders, useRetrievalFacets, useSavedSearches, useT
 import { retrievalChips } from "../templateAssistant";
 import { completeFilter, type FilterValues, takeFilters } from "../typedFilters";
 import { useTaskLabels } from "../TaskLabels";
+import { resultsCsv, resultsMarkdown } from "../../lib/resultsExport";
+import { saveBlob } from "../../lib/saveBlob";
 import { ResultPreview } from "./ResultPreview";
 import { type WorkspacePage, sectionState } from "./page";
 import { ICON_SIZE } from "../../components/ui/icon";
@@ -296,6 +298,12 @@ export function RetrievalSection({ page }: { page: WorkspacePage }) {
     }
   }
 
+  /** Saves the results on the page: only what this person was shown. */
+  function exportResults(kind: "csv" | "md") {
+    const text = kind === "csv" ? resultsCsv(results, window.location.origin, workspaceId) : resultsMarkdown(results, searchedFor, window.location.origin, workspaceId);
+    void saveBlob(new Blob([text], { type: kind === "csv" ? "text/csv" : "text/markdown" }), `search-results.${kind}`).catch((error) => showToast("error", apiMessage(error, "The results could not be saved.")));
+  }
+
   async function performSearch(typed = query, exact = false, without?: string, typing = false) {
     lastTyped.current = typed;
     const { text, filters } = takeFilters(typed, typedFilters);
@@ -509,6 +517,7 @@ export function RetrievalSection({ page }: { page: WorkspacePage }) {
                 </FilterMenu>
                 <Button busy={isSubmitting} type="submit" variant="main"><Search size={ICON_SIZE.md} /> Search</Button>
                 {results.length ? <Button disabled={isSubmitting} onClick={clearRetrievalFilters} variant="secondary">Clear</Button> : null}
+                {results.length ? <><Button onClick={() => exportResults("csv")} type="button" variant="secondary">Export CSV</Button><Button onClick={() => exportResults("md")} type="button" variant="secondary">Export Markdown</Button></> : null}
               </div>
               <FilterChips active={retrievalFilters} onClearAll={clearRetrievalFilters} />
             </form>
