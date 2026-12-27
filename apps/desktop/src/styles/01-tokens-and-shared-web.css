@@ -799,8 +799,8 @@ input[type="file"] {
 .shared-media { display: grid; gap: var(--space-10); }
 .shared-media video, .shared-media audio { width: 100%; max-height: 480px; }
 .shared-transcript { max-height: 360px; margin: 0; padding: 0; overflow: auto; list-style: none; }
-.shared-transcript button { width: 100%; padding: var(--space-6); font: inherit; color: inherit; text-align: left; background: none; border: 0; cursor: pointer; }
-.shared-transcript button:hover { background: var(--color-surface-2); }
+.shared-transcript-line { width: 100%; padding: var(--space-6); font: inherit; color: inherit; text-align: left; background: none; border: 0; cursor: pointer; }
+.shared-transcript-line:hover { background: var(--color-surface-2); }
 .shared-transcript time { color: var(--color-text-subtle); font-family: var(--font-mono); }
 .shared-notebook { display: grid; gap: var(--space-10); }
 .shared-notebook img { max-width: 100%; }

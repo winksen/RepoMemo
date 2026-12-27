@@ -38,6 +38,6 @@ export function MediaPlayer({ accessToken, artifact, captions }: { accessToken: 
 
   return <div className="shared-media">
     {fileQuery.isError || broken ? <PreviewFailed accessToken={accessToken} artifactId={artifact.id} filename={filename} reason={broken ? "This browser cannot play this kind of recording." : "The recording could not be loaded."} /> : url ? <Element aria-label={artifact.title} controls onError={() => setBroken(true)} ref={player} src={url} /> : <p className="shared-muted-copy">Loading the recording…</p>}
-    {cues.length ? <ol aria-label="Transcript" className="shared-transcript">{cues.map((cue, index) => <li key={index}><button disabled={!url} onClick={() => play(cue.at)} type="button"><time>{clock(cue.at)}</time> {cue.text}</button></li>)}</ol> : <p className="shared-muted-copy">No transcript. Add a .vtt or .srt file with the same name in the same folder.</p>}
+    {cues.length ? <ol aria-label="Transcript" className="shared-transcript">{cues.map((cue, index) => <li key={index}><button className="shared-transcript-line" disabled={!url} onClick={() => play(cue.at)} type="button"><time>{clock(cue.at)}</time> {cue.text}</button></li>)}</ol> : <p className="shared-muted-copy">No transcript. Add a .vtt or .srt file with the same name in the same folder.</p>}
   </div>;
 }

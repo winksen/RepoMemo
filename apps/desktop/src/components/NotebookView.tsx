@@ -14,7 +14,7 @@ export function notebookView(source: string) {
   try { notebook = JSON.parse(source); } catch { return null; }
   if (!Array.isArray(notebook.cells)) return null;
   const language = notebook.metadata?.language_info?.name ?? "python";
-  return <div aria-label="Notebook" className="shared-notebook">
+  return <div aria-label="Notebook" className="shared-notebook" role="group">
     {notebook.cells.map((cell, index) => <div key={index}>
       {cell.cell_type === "markdown"
         ? <div className="shared-markdown"><SafeMarkdown>{join(cell.source)}</SafeMarkdown></div>

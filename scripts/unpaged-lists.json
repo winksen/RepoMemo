@@ -1,6 +1,7 @@
 {
   "_": "GET routes that answer a whole list and take no `limit` (V0.12.174), each with what keeps the list short. `npm run routes:check` fails on such a route that is not here, and on an entry that is no longer one. A list that grows with what people or programs add belongs in pages instead: take a `ListPage` (apps/server/src/paging.rs).",
   "routes": {
+    "/v1/workspaces/{workspace_id}/search-alerts": "One person's alerts, each on a saved search made by hand.",
     "/v1/setup/checks": "One line for each check of the setup.",
     "/v1/auth/sessions": "The browsers one person is signed in with.",
     "/v1/profile/tokens": "Made by hand, one at a time, by one person for themselves.",

@@ -565,7 +565,7 @@ export function RetrievalSection({ page }: { page: WorkspacePage }) {
             </form>
             <details className="shared-similar-text"><summary>Find text similar to a passage</summary>
               <form onSubmit={(event) => { event.preventDefault(); void findSimilar(String(new FormData(event.currentTarget).get("text") ?? "")); }}>
-                <Textarea aria-label="Text to find the neighbours of" name="text" placeholder="Paste a paragraph, an error or a piece of code" />
+                <Textarea aria-label="Text to find the neighbours of" className="shared-similar-field" name="text" placeholder="Paste a paragraph, an error or a piece of code" />
                 <Button type="submit" variant="secondary">Find similar</Button>
               </form>
             </details>
