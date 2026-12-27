@@ -1501,6 +1501,27 @@ impl RepoMemoCore {
         })
     }
 
+    /// The first passages of a file, as what a description of the whole of it is checked against.
+    pub(crate) async fn whole_file_citations(&self, artifact_id: &str) -> Result<Vec<repomemo_domain::Citation>> {
+        const FIRST: usize = 5;
+        let file = self.storage.get_artifact_summary(artifact_id).await?;
+        let chunks = self.storage.list_chunks_for_artifact(artifact_id).await?;
+        let citation = |chunk: repomemo_domain::Chunk| repomemo_domain::Citation {
+            artifact_id: file.id.clone(),
+            chunk_id: Some(chunk.id),
+            title: file.title.clone(),
+            path: file.path.clone(),
+            start_line: chunk.start_line,
+            end_line: chunk.end_line,
+            confidence: None,
+            commit: None,
+            last_author: None,
+            last_changed_at: None,
+            locator: None,
+        };
+        Ok(chunks.into_iter().take(FIRST).map(citation).collect())
+    }
+
     pub async fn summarize_workspace(&self, workspace_id: String, provider_id: String) -> Result<SummaryResult> {
         let settings = self.storage.get_provider_settings(&provider_id).await?;
         if !settings.enabled {

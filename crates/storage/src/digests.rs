@@ -65,7 +65,7 @@ impl StorageEngine {
             .bind(Utc::now().to_rfc3339())
             .execute()
             .await?;
-        Ok(())
+        self.refresh_search_context(&[artifact_id.to_owned()]).await
     }
 
     /// The digest of what a file says now.
@@ -112,8 +112,11 @@ mod tests {
             storage.keep_digest(&file, &waiting.content_hash, &digest).await.unwrap();
             assert!(storage.undigested_files(&workspace).await.unwrap().is_empty());
             assert_eq!(storage.file_digest(&file).await.unwrap().unwrap().questions, digest.questions);
+            let asked = SearchRequest { workspace_id: workspace.clone(), query: "when".into(), ..Default::default() };
+            assert_eq!(storage.search_chunks(&asked, "\"when\"").await.unwrap().len(), 1);
             storage.keep_digest(&file, "what it said before", &digest).await.unwrap();
             assert!(storage.file_digest(&file).await.unwrap().is_none());
+            assert!(storage.search_chunks(&asked, "\"when\"").await.unwrap().is_empty());
             assert_eq!(storage.undigested_files(&workspace).await.unwrap().len(), 1);
         }
     }

@@ -49,6 +49,14 @@ impl RepoMemoCore {
                 matches.swap_remove(0).artifact
             }
         };
+        // What was written when the file was read is not written again (V0.14.110).
+        if let Some(digest) = self.storage.file_digest(&target.id).await? {
+            let mut result = reply(digest.summary);
+            result.generated = true;
+            result.citations = self.whole_file_citations(&target.id).await?;
+            result.files = vec![target];
+            return Ok(result);
+        }
         let summary = self.summarize_artifact(target.id.clone(), provider_id).await?;
         let mut result = reply(summary.summary_markdown);
         result.generated = true;

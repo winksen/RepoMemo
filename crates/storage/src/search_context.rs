@@ -98,6 +98,24 @@ impl StorageEngine {
                 .bind(context_of(&title, &path, folders.as_deref().unwrap_or_default(), &kind))
                 .execute()
                 .await?;
+            // Its first passage is also found by what the file says in short and the questions it answers (V0.14.110).
+            if let Some(digest) = self.file_digest(artifact_id).await? {
+                let digest = format!(
+                    "{} {} {}",
+                    digest.summary,
+                    digest.key_terms.join(" "),
+                    digest.questions.join(" ")
+                );
+                self.db
+                    .write(
+                        "UPDATE chunks SET context = context || ' ' || ?2 WHERE id = \
+                         (SELECT id FROM chunks WHERE artifact_id = ?1 ORDER BY chunk_index, id LIMIT 1)",
+                    )
+                    .bind(artifact_id)
+                    .bind(context_of(&digest, "", "", ""))
+                    .execute()
+                    .await?;
+            }
         }
         Ok(())
     }
