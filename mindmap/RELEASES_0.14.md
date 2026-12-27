@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.14 (search and indexing)
 
-> **Current:** `V0.14.162` (2026-12-27) · **Next:** the first 🔜 row below
+> **Current:** `V0.14.163` (2026-12-27) · **Next:** the first 🔜 row below
 
 > **Theme:** Everything people put in is read, found by the words, meaning and names they use, and judged by a benchmark · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -188,7 +188,7 @@
 | **V0.14.160** | 🧪 2026-12-27 | EN. Search for scripts and agents | 🔧 | CAIRN plans its searches | Let CAIRN try other words or a name when a search finds little, within its steps | The multi-hop group gains in the evaluation |
 | **V0.14.161** | 🧪 2026-12-27 | EN. Search for scripts and agents | 🔧 | CAIRN says what it searched | Show the queries and filters of an answer with their counts | A person repeats a search with one click |
 | **V0.14.162** | 🧪 2026-12-27 | EN. Search for scripts and agents | 🔧 | Search results fit the model | Choose how many passages to send from the model's window | A small local model is never sent more than it reads |
-| **V0.14.163** | 🔜 | EN. Search for scripts and agents | ✨ | Answer from tables | Let CAIRN count, sum and filter a table kept as one (V0.14.18) with a checked expression instead of reading rows | A total is right and cites the range |
+| **V0.14.163** | 🧪 2026-12-27 | EN. Search for scripts and agents | ✨ | Answer from tables | Let CAIRN count, sum and filter a table kept as one (V0.14.18) with a checked expression instead of reading rows | A total is right and cites the range |
 | **V0.14.164** | 🔜 | EN. Search for scripts and agents | ✨ | Compare documents | Compare two or more files by topic with citations on each side | A contract comparison names every changed clause |
 | **V0.14.165** | 🔜 | EN. Search for scripts and agents | 🔧 | Evaluation of answers grows | Extend `ask-eval` with French, tables, code and long documents | The set has a hundred cases and a floor per group |
 | **V0.14.166** | 🔜 | EO. Closing | 📘 | Search guide rewritten | Describe the query language, filters, ranking and formats with examples that run | Each example gives its result on the benchmark workspace |

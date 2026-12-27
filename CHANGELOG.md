@@ -2,6 +2,16 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.163 (2026-12-27)
+
+Answer from tables
+
+### Added
+- CAIRN counts, sums, averages and finds the least or most over a spreadsheet or CSV table, with conditions and grouping. The columns and operators are checked before anything is worked out, and the answer cites the sheet and rows. Row numbers are counted after the header with empty rows left out.
+
+### Checks
+- **Not run**: builds, tests and the page in a browser; the line is tested as a whole after its last release.
+
 ## V0.14.162 (2026-12-27)
 
 Search results fit the model

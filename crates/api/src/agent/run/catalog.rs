@@ -236,6 +236,27 @@ pub(crate) fn loop_tools(can_write: bool, offer_decisions: bool, playbooks: bool
             }),
         ),
         atom(
+            "query_table",
+            "Calculate from a table",
+            "Count, sum, average or find the least or most over the rows of a spreadsheet or CSV file. Use it for any total, count or comparison of numbers in a sheet, in place of adding up yourself. file_facts names the sheets and columns. Returns the result and the sheet and rows it was worked out from, with a handle to cite.",
+            json!({
+                "type": "object",
+                "properties": {
+                    "file": { "type": "string" },
+                    "sheet": { "type": "string", "description": "The sheet's name; the first one when left out" },
+                    "operation": { "type": "string", "description": "count, sum, average, min or max" },
+                    "column": { "type": "string", "description": "The number column; not needed for count" },
+                    "where": { "type": "array", "description": "Conditions every counted row meets", "items": { "type": "object", "properties": {
+                        "column": { "type": "string" },
+                        "op": { "type": "string", "description": "=, !=, >, >=, <, <= or contains" },
+                        "value": { "type": "string" }
+                    }, "required": ["column", "op", "value"] } },
+                    "group_by": { "type": "string", "description": "A column to give a result for each value of" }
+                },
+                "required": ["file", "operation"]
+            }),
+        ),
+        atom(
             "workspace_brief",
             "Workspace brief",
             "What the workspace holds. Use it for a quick sense of the workspace before choosing other tools. For one kind of file use list_files; for sizes or folder totals use query_files. Returns the number of files, their review states and the main folders.",

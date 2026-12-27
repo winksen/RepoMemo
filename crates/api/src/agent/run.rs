@@ -403,7 +403,7 @@ impl RepoMemoCore {
         let subject = arg_text(arguments, "subject");
         let described = match tool.name {
             "search_evidence" => typed_search(arguments),
-            "read_file" | "file_facts" | "related" => arg_text(arguments, "file"),
+            "read_file" | "file_facts" | "related" | "query_table" => arg_text(arguments, "file"),
             "list_files" => arg_text(arguments, "filter"),
             "query_files" | "find_text" => arg_text(arguments, "text"),
             "search_chats" => arg_text(arguments, "query"),
@@ -443,6 +443,7 @@ impl RepoMemoCore {
                 self.tool_list_decisions(ledger, &arg_text(arguments, "status"), &arg_text(arguments, "text"))
                     .await
             }
+            "query_table" => self.tool_query_table(ledger, arguments).await,
             "workspace_brief" => self.tool_workspace_brief(ledger).await,
             "search_chats" => {
                 self.tool_search_chats(ledger, user_id, &arg_text(arguments, "query"))
