@@ -34,6 +34,7 @@ import { OrganizationCairnPanel } from "./cairn-admin/OrganizationCairnPanel";
 import { navigate, routePath, workspaceHomePath } from "./router";
 import { ICON_SIZE } from "../components/ui/icon";
 import { NOTE_CHARS } from "../lib/limits";
+import { CairnIcon } from "../components/CairnIcon";
 
 export function OrganizationAdministration({
   accessToken,
@@ -112,7 +113,7 @@ export function OrganizationAdministration({
     <p className="shared-muted-copy">Organization members inherit access to every workspace. Their organization role controls the level of that access.</p>
     <Toast kind="error" message={error} />
     <SectionedSettings label="Organization sections" sections={[
-      { key: "general", label: "General", content: <>
+      { key: "general", icon: <Settings size={ICON_SIZE.md} />, label: "General", content: <>
       {canRename ? <form className="shared-organization-profile" onSubmit={saveOrganization}>
         <Field label="Organization name" required><Input onChange={(event) => setOrganizationName(event.target.value)} value={organizationName} /></Field>
         <Field label="Description" optional><Textarea maxLength={NOTE_CHARS} onChange={(event) => setDescription(event.target.value)} placeholder="What this organization is for" rows={3} value={description} /></Field>
@@ -120,7 +121,7 @@ export function OrganizationAdministration({
         <Button busy={isSaving} disabled={organizationName.trim() === organization.name && description.trim() === (organization.description ?? "") && icon === organizationIconKey(organization)} type="submit" variant="secondary">Save profile</Button>
       </form> : <p className="shared-muted-copy">Only the organization's owner can change its name, description and icon.</p>}
       </> },
-      { key: "members", label: "Members", content: <>
+      { key: "members", icon: <Users size={ICON_SIZE.md} />, label: "Members", content: <>
       <div className="shared-organization-member-toolbar"><Button onClick={() => setAdding(true)} type="button" variant="main"><Plus size={ICON_SIZE.md} /> Add member</Button><Button onClick={() => setInviting(true)} type="button" variant="secondary">Invite by link</Button></div>
       {/* Members as a table with their actions in a menu (V0.11.352), so the list fits at 1000 px. */}
       <div aria-busy={isLoading}>{isLoading ? <SkeletonList label="Loading organization members" /> : <DataTable
@@ -152,8 +153,8 @@ export function OrganizationAdministration({
         <InviteMembers accessToken={accessToken} initialEmail={inviteEmail} key={`invite-${organization.id}-${inviteEmail}`} roleOptions={[{ label: "Member", value: "member" }, ...(canAssignAdmin ? [{ label: "Admin", value: "admin" }] : [])]} targetId={organization.id} targetLabel="organization" targetType="organization" />
       </Dialog>
       </> },
-      { key: "ai", label: "AI and CAIRN", content: <OrganizationCairnPanel accessToken={accessToken} canChange={organization.role === "owner" || organization.role === "admin"} key={`cairn-${organization.id}`} organizationId={organization.id} organizationName={organization.name} /> },
-      { key: "templates", label: "Templates", content: <OrganizationTemplatesPanel accessToken={accessToken} canManage={organization.role === "owner" || organization.role === "admin"} key={`templates-${organization.id}`} organizationId={organization.id} /> },
+      { key: "ai", icon: <CairnIcon size={ICON_SIZE.md} />, label: "AI and CAIRN", content: <OrganizationCairnPanel accessToken={accessToken} canChange={organization.role === "owner" || organization.role === "admin"} key={`cairn-${organization.id}`} organizationId={organization.id} organizationName={organization.name} /> },
+      { key: "templates", icon: <Dashboard size={ICON_SIZE.md} />, label: "Templates", content: <OrganizationTemplatesPanel accessToken={accessToken} canManage={organization.role === "owner" || organization.role === "admin"} key={`templates-${organization.id}`} organizationId={organization.id} /> },
     ]} />
   </section>;
 }

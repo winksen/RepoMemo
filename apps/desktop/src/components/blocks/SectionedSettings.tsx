@@ -6,6 +6,8 @@ export interface SettingsSection {
   /** Its key in the address; a section of a group is keyed `group.subject` (`connections.webhooks`). */
   key: string;
   label: ReactNode;
+  /** Drawn before the label in the side list. */
+  icon?: ReactNode;
   /** The heading of the group the section belongs to in the side list; sections of one group sit together. */
   group?: string;
   /** Drawn only while this section is open. */
@@ -53,7 +55,7 @@ export function SectionedSettings({ label, sections, selected }: { label: string
     <nav aria-label={label}>
       {sections.map((section, index) => <Fragment key={section.key}>
         {section.group && section.group !== sections[index - 1]?.group ? <p className="rm-sectioned-settings-group">{section.group}</p> : null}
-        <button aria-current={section.key === current.key ? "page" : undefined} className={cn("rm-sectioned-settings-link", section.group && "is-grouped", section.key === current.key && "is-current")} onClick={() => choose(section.key)} type="button">{section.label}</button>
+        <button aria-current={section.key === current.key ? "page" : undefined} className={cn("rm-sectioned-settings-link", section.group && "is-grouped", section.key === current.key && "is-current")} onClick={() => choose(section.key)} type="button">{section.icon}{section.label}</button>
       </Fragment>)}
     </nav>
     <div className="rm-sectioned-settings-body">{current.content}</div>

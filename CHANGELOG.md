@@ -2,6 +2,16 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.196 (2026-12-27)
+
+Every setting in the menu has an icon
+
+### Changed
+- Each entry of the settings menus has its own icon.
+
+### Checks
+- Type, style and documentation checks passed. **Not run**: builds, tests and the page in a browser. Try by hand: open the four settings menus in a wide and a narrow window.
+
 ## V0.14.195 (2026-12-27)
 
 No scope switcher on the settings pages

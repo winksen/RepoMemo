@@ -147,7 +147,7 @@ th > .rm-badge,
 .rm-settings-panel-footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-8); }
 .rm-sectioned-settings { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: var(--space-24); align-items: start; }
 .rm-sectioned-settings > nav { display: grid; gap: var(--space-2); position: sticky; top: 16px; padding: var(--space-10) var(--space-8); border: var(--control-border) solid var(--color-border); border-radius: 14px; }
-.rm-sectioned-settings-link { padding: var(--space-8) var(--space-12); color: var(--color-text-muted); background: transparent; border: 0; border-radius: 8px; cursor: pointer; font: inherit; font-size: 14px; text-align: left; }
+.rm-sectioned-settings-link { display: flex; align-items: center; gap: var(--space-8); padding: var(--space-8) var(--space-12); color: var(--color-text-muted); background: transparent; border: 0; border-radius: 8px; cursor: pointer; font: inherit; font-size: 14px; text-align: left; }
 .rm-sectioned-settings-group { margin: var(--space-12) 0 var(--space-4); padding: 0 var(--space-12); color: var(--color-text-subtle); font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
 .rm-sectioned-settings-group:first-child { margin-top: 0; }
 .rm-sectioned-settings-link.is-grouped { padding-left: var(--space-20); }

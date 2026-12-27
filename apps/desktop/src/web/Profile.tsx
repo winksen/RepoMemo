@@ -36,6 +36,8 @@ import { ContributionCalendar } from "./common";
 import { OrganizationRail } from "./Organization";
 import { ICON_SIZE } from "../components/ui/icon";
 import { LearnMore } from "../components/ui/learn-more";
+import { Bell as NoticeIcon, Brain as MemoryIcon, Database as DataIcon, Desktop as SessionIcon, Key as TokenIcon, Lock as LockIcon, Password as PasswordIcon, UserCircle as AccountIcon } from "@phosphor-icons/react";
+import { CairnIcon } from "../components/CairnIcon";
 
 /** The browser's list of IANA time zones (ES2022, so typed by hand here). */
 const TIME_ZONES: string[] = (Intl as unknown as { supportedValuesOf?: (key: string) => string[] }).supportedValuesOf?.("timeZone") ?? [];
@@ -191,7 +193,7 @@ export function SharedProfile({
         <section className="shared-profile-assigned"><PanelHeading description={<>{assignedTasks.length} active</>} icon={Checklist} title="Assigned to you" />{assignedTasks.length ? <div className="shared-profile-task-list">{assignedTasks.map((task) => <Button key={task.id} onClick={() => navigate(`/spaces/${encodeURIComponent(task.workspace_id)}/tasks`)} type="button" variant="secondary"><span><strong>{task.title}</strong><small>{task.status.replace(/_/g, " ")} · {task.priority} priority{task.due_at ? ` · due ${formatTaskDueDate(task.due_at)}` : ""}</small></span><ChevronRight size={ICON_SIZE.md} /></Button>)}</div> : <EmptyState title="No active tasks are assigned to you" />}</section>
       </div>
       <SectionedSettings label="Profile sections" sections={[
-      { key: "account", label: "Account", content: <>
+      { key: "account", icon: <AccountIcon size={ICON_SIZE.md} />, label: "Account", content: <>
         <div className="shared-profile-layout">
           <section className="shared-profile-panel"><PanelHeading icon={UserCircle} title="Personal details" /><form onSubmit={saveProfile}><Field label="Display name" required><Input autoComplete="name" onChange={(event) => personal.set("displayName", event.target.value)} value={personal.values.displayName} /></Field><Field label="Email"><Input disabled value={profile?.user.email ?? session.user.email ?? ""} /></Field><Field label="Time zone" hint="Due reminders and My work count days in it. It was taken from your browser when you signed in.">{(control) => <Combobox aria-label="Time zone" id={control.id} onValueChange={(value) => void chooseTimeZone(value)} options={TIME_ZONES.map((zone) => ({ label: zone.replace(/_/g, " "), value: zone }))} placeholder="UTC" value={profile?.time_zone ?? ""} />}</Field><Button busy={isSubmitting} type="submit" variant="main">Save details</Button></form></section>
           <section className="shared-profile-panel"><PanelHeading description={profile?.email_verified === false ? "not confirmed" : "confirmed"} icon={UserCircle} title="Email address" />
@@ -201,7 +203,7 @@ export function SharedProfile({
           </section>
         </div>
       </> },
-      { key: "notifications", label: "Notifications", content: <>
+      { key: "notifications", icon: <NoticeIcon size={ICON_SIZE.md} />, label: "Notifications", content: <>
         <div className="shared-profile-layout">
           <section className="shared-profile-panel" id="settings"><PanelHeading icon={Checklist} title="Notifications" />
             <p className="shared-muted-copy">Choose where each kind of notice reaches you. Password reset notices always reach you in the app and by mail.</p>
@@ -210,28 +212,28 @@ export function SharedProfile({
         </div>
       </> },
       // Security and CAIRN hold one subject per screen (V0.11.353).
-      { key: "security.password", group: "Security", label: "Password and sign-in", content: <>
+      { key: "security.password", icon: <PasswordIcon size={ICON_SIZE.md} />, group: "Security", label: "Password and sign-in", content: <>
         <div className="shared-profile-layout">
           <section className="shared-profile-panel"><PanelHeading icon={Key} title="Password" /><form onSubmit={changePassword}><Field label="Current password" required><Input autoComplete="current-password" minLength={12} onChange={(event) => setCurrentPassword(event.target.value)} type="password" value={currentPassword} /></Field><Field label="New password" required><Input autoComplete="new-password" minLength={12} onChange={(event) => setNewPassword(event.target.value)} placeholder="At least 12 characters" type="password" value={newPassword} /></Field><Field label="Confirm new password" required><Input autoComplete="new-password" minLength={12} onChange={(event) => setConfirmPassword(event.target.value)} type="password" value={confirmPassword} /></Field>{tokenCount > 0 ? <Checkbox checked={revokeTokens} description={revokeHint} label={revokeLabel} onCheckedChange={setRevokeTokens} /> : null}<Button busy={isSubmitting} type="submit" variant="secondary">Change password</Button></form></section>
           <LinkedProviderPanel accessToken={accessToken} />
         </div>
       </> },
-      { key: "security.two-step", group: "Security", label: "Two-step and lock", content: <>
+      { key: "security.two-step", icon: <LockIcon size={ICON_SIZE.md} />, group: "Security", label: "Two-step and lock", content: <>
         <div className="shared-profile-layout">
           <TwoStepPanel accessToken={accessToken} />
           <LocalLockPanel accessToken={accessToken} />
         </div>
       </> },
-      { key: "security.sessions", group: "Security", label: "Sessions", content: <>
+      { key: "security.sessions", icon: <SessionIcon size={ICON_SIZE.md} />, group: "Security", label: "Sessions", content: <>
         <div className="shared-profile-layout">
           <section className="shared-profile-panel"><PanelHeading icon={Logout} title="Sessions" /><p className="shared-muted-copy">End every session at once, this one included. Changing your password ends the others. <LearnMore topic="ending-sessions-detail" /></p><Button disabled={isSubmitting} onClick={() => setIsConfirmingSignOut(true)} type="button" variant="secondary"><Logout size={ICON_SIZE.md} /> Sign out everywhere</Button></section>
           <SessionsPanel accessToken={accessToken} />
         </div>
       </> },
-      { key: "cairn.preferences", group: "CAIRN", label: "Preferences", content: <div className="shared-profile-layout"><CairnPreferencesPanel accessToken={accessToken} workspaces={workspaces} /><OwnAiKeysPanel accessToken={accessToken} /></div> },
-      { key: "cairn.memory", group: "CAIRN", label: "Personal memory", content: <div className="shared-profile-layout"><PersonalMemoryPanel accessToken={accessToken} /></div> },
-      { key: "data", label: "Your data", content: <div className="shared-profile-layout"><MyDataPanel accessToken={accessToken} /></div> },
-      { key: "tokens", label: "API tokens", content: <>
+      { key: "cairn.preferences", icon: <CairnIcon size={ICON_SIZE.md} />, group: "CAIRN", label: "Preferences", content: <div className="shared-profile-layout"><CairnPreferencesPanel accessToken={accessToken} workspaces={workspaces} /><OwnAiKeysPanel accessToken={accessToken} /></div> },
+      { key: "cairn.memory", icon: <MemoryIcon size={ICON_SIZE.md} />, group: "CAIRN", label: "Personal memory", content: <div className="shared-profile-layout"><PersonalMemoryPanel accessToken={accessToken} /></div> },
+      { key: "data", icon: <DataIcon size={ICON_SIZE.md} />, label: "Your data", content: <div className="shared-profile-layout"><MyDataPanel accessToken={accessToken} /></div> },
+      { key: "tokens", icon: <TokenIcon size={ICON_SIZE.md} />, label: "API tokens", content: <>
         <div className="shared-profile-layout">
           <ApiTokensPanel accessToken={accessToken} isAdministrator={Boolean(session.is_system_admin || session.is_app_admin)} />
         </div>

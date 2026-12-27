@@ -31,6 +31,8 @@ import { SettingsFile } from "./SettingsFile";
 import { systemKeys } from "../../lib/queryClient";
 import { useServerState } from "../../lib/useServerState";
 import { SaveBar } from "../../components/ui/save-bar";
+import { Buildings as InstanceIcon, ClockCounterClockwise as BackgroundIcon, Envelope as MailIcon, FileCode as FileIcon, FileText as LoggingIcon, Gauge as LimitsIcon, Key as SignInIcon, ShieldCheck as ProtectionIcon, Users as AccountsIcon } from "@phosphor-icons/react";
+import { CairnIcon } from "../../components/CairnIcon";
 
 /** The environment folder this server is attached to, and the way to detach it (system administrators only). */
 function EnvironmentGroup({ accessToken }: { accessToken: string }) {
@@ -61,6 +63,9 @@ function EnvironmentGroup({ accessToken }: { accessToken: string }) {
     <Dialog description={<>Everyone, you included, is signed out at once and the server stops serving this environment until an administrator with access to the server console attaches one again.{platform?.pinned_environment ? <> <strong>The switch lasts only until the next restart:</strong> this server starts with <code>{platform.pinned_environment}</code> (<code>REPOMEMO_SERVER_DATA_DIR</code>), so a restart goes back to it whatever is chosen now.</> : <> The environment chosen next is remembered for later restarts.</>}</>} footer={<><DialogCancel onClick={() => setIsConfirming(false)} /><Button busy={isBusy} onClick={() => void detach()} variant="danger">Detach environment</Button></>} onClose={() => setIsConfirming(false)} open={isConfirming} title={`Detach ${platform?.environment ?? "the environment"}?`} />
   </section>;
 }
+
+/** The icon of each group of settings the server names; another group gets the sliders. */
+const GROUP_ICONS: Record<string, typeof Adjustments> = { Accounts: AccountsIcon, Background: BackgroundIcon, Limits: LimitsIcon, Logging: LoggingIcon, Protection: ProtectionIcon };
 
 /** A group's name as it reads in the address: `Mail and sign-in` becomes `mail-and-sign-in`. */
 const groupKey = (group: string) => group.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -129,26 +134,27 @@ export function SettingsSection({ accessToken, session }: { accessToken: string;
             </div>
           </div>;
     };
+    const groupIcon = (group: string) => { const Icon = GROUP_ICONS[group] ?? Adjustments; return <Icon size={ICON_SIZE.md} />; };
     const sections: SectionOfSettings[] = [
-      ...groups.map(([group, entries]): SectionOfSettings => ({ key: groupKey(group), label: group, content:
+      ...groups.map(([group, entries]): SectionOfSettings => ({ key: groupKey(group), icon: groupIcon(group), label: group, content:
       <section className="shared-settings-group">
         <PanelHeading icon={Adjustments} title={group} />
         <div className="rm-system-settings">{entries.map(settingRow)}</div>
         </section>
       })),
-      { key: "ai", label: "AI", content: <section className="shared-settings-group">
+      { key: "ai", icon: <CairnIcon size={ICON_SIZE.md} />, label: "AI", content: <section className="shared-settings-group">
         <PanelHeading title="AI" />
         <p className="shared-muted-copy">Every AI limit and budget of the server is set with CAIRN.</p>
         <div><Button onClick={() => navigate(cairnAdminPath("overview"))} variant="secondary">Open CAIRN administration</Button></div>
       </section> },
-      { key: "mail", label: "Mail", content: <MailSettingsPanel accessToken={accessToken} canChange={session.is_system_admin === true} /> },
+      { key: "mail", icon: <MailIcon size={ICON_SIZE.md} />, label: "Mail", content: <MailSettingsPanel accessToken={accessToken} canChange={session.is_system_admin === true} /> },
       ...(session.is_system_admin ? [
-        { key: "instance", label: "Instance", content: <InstanceSettings accessToken={accessToken} /> },
-        { key: "sign-in", label: "Sign-in providers", content: <IdentitySettings accessToken={accessToken} /> },
-        { key: "environment", label: "Environment", content: <EnvironmentGroup accessToken={accessToken} /> },
+        { key: "instance", icon: <InstanceIcon size={ICON_SIZE.md} />, label: "Instance", content: <InstanceSettings accessToken={accessToken} /> },
+        { key: "sign-in", icon: <SignInIcon size={ICON_SIZE.md} />, label: "Sign-in providers", content: <IdentitySettings accessToken={accessToken} /> },
+        { key: "environment", icon: <Server size={ICON_SIZE.md} />, label: "Environment", content: <EnvironmentGroup accessToken={accessToken} /> },
       ] : []),
-      ...(session.is_system_admin ? [{ key: "file", label: "Settings file", content: <SettingsFile accessToken={accessToken} label={settingValueLabel} onSaved={setSettings} settings={settings} /> }] : []),
-      { key: "server", label: "Set by the server", content: <section className="shared-settings-group">
+      ...(session.is_system_admin ? [{ key: "file", icon: <FileIcon size={ICON_SIZE.md} />, label: "Settings file", content: <SettingsFile accessToken={accessToken} label={settingValueLabel} onSaved={setSettings} settings={settings} /> }] : []),
+      { key: "server", icon: <Server size={ICON_SIZE.md} />, label: "Set by the server", content: <section className="shared-settings-group">
         <PanelHeading description="read only" icon={Server} title="Set by the server environment" />
         <p className="shared-muted-copy">These are chosen by whoever runs the server, through environment variables, and need a restart to change.</p>
         <Disclosure id="system.environment" title={`Show the ${settings.environment.length} values`}><Facts items={settings.environment.map((fact) => [fact.label, fact.value])} /></Disclosure>

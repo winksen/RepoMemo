@@ -27,6 +27,9 @@ import { type WorkspacePage } from "./page";
 import { SectionedSettings, type SettingsSection as SectionOfSettings } from "../../components/blocks";
 import { DangerZone } from "./DangerZone";
 import { formatNumber } from "../../lib/locale";
+import { ChartBar as UsageIcon, ChatCircle as ChatIcon, DownloadSimple as ImportIcon, EyeSlash as ExclusionIcon, GitBranch as RepositoryIcon, Globe as PublicationIcon, MagnifyingGlass as MeaningIcon, Palette as LookIcon, Plugs as ConnectorIcon, Scan as ScanIcon, ShieldCheck as PolicyIcon, SquaresFour as TemplateIcon, Translate as LanguageIcon, Trash as TrashIcon, UploadSimple as ExportIcon, Warning as DangerIcon, WebhooksLogo as WebhookIcon } from "@phosphor-icons/react";
+import { CairnIcon } from "../../components/CairnIcon";
+import { ICON_SIZE } from "../../components/ui/icon";
 
 export function SettingsSection({ page }: { page: WorkspacePage }) {
   const { accessToken, workspace, workspaceId, canManageMembers, canManageWorkspace, isLive, load, onWorkspaceUpdated } = page;
@@ -60,25 +63,25 @@ export function SettingsSection({ page }: { page: WorkspacePage }) {
   // One subject per section, in groups (V0.11.350); each panel keeps its own loading, saving and permission check.
   const ai = (content: ReactNode) => <AiSettingsGroup>{content}</AiSettingsGroup>;
   const sections: SectionOfSettings[] = [
-    { key: "general.look", group: "General", label: "Look", content: <WorkspaceCustomization accessToken={accessToken} onSaved={onWorkspaceUpdated} workspace={workspace.workspace} /> },
+    { key: "general.look", icon: <LookIcon size={ICON_SIZE.md} />, group: "General", label: "Look", content: <WorkspaceCustomization accessToken={accessToken} onSaved={onWorkspaceUpdated} workspace={workspace.workspace} /> },
     // The template has a screen of its own (V0.11.351), apart from the name, description, icon and colour.
-    { key: "general.template", group: "General", label: "Template", content: <TemplateSettings accessToken={accessToken} key={`template-${workspace.workspace.id}`} workspaceId={workspace.workspace.id} /> },
-    { key: "ai.cairn", group: "AI", label: "CAIRN and models", content: ai(<WorkspaceCairnPanel accessToken={accessToken} embeddingStatus={embeddingStatus} key={`cairn-${workspace.workspace.id}`} organization={page.organizationName ? { id: workspace.organization_id, name: page.organizationName } : undefined} workspaceId={workspace.workspace.id} />) },
-    { key: "ai.policy", group: "AI", label: "Policy", content: ai(<AiPolicySettings accessToken={accessToken} key={`ai-policy-${workspace.workspace.id}`} onSaved={() => void load()} workspaceId={workspace.workspace.id} />) },
-    { key: "ai.usage", group: "AI", label: "Usage", content: ai(<AiUsagePanel accessToken={accessToken} key={`ai-usage-${workspace.workspace.id}`} workspaceId={workspace.workspace.id} />) },
-    { key: "connections.repositories", group: "Connections", label: "Repositories", content: <RepositorySettings accessToken={accessToken} key={`repositories-${workspace.workspace.id}`} onChanged={() => void load()} workspaceId={workspace.workspace.id} /> },
-    { key: "connections.connectors", group: "Connections", label: "Connectors", content: <ConnectorSettings accessToken={accessToken} key={`connectors-${workspace.workspace.id}`} onChanged={() => void load()} workspaceId={workspace.workspace.id} /> },
-    { key: "connections.webhooks", group: "Connections", label: "Webhooks", content: <OutboundWebhooksPanel accessToken={accessToken} key={`outbound-${workspace.workspace.id}`} workspaceId={workspace.workspace.id} /> },
-    { key: "connections.chat", group: "Connections", label: "Chat", content: <ChatDestinationsPanel accessToken={accessToken} key={`chat-${workspace.workspace.id}`} workspaceId={workspace.workspace.id} /> },
-    { key: "connections.publications", group: "Connections", label: "Publications", content: <PublicationsPanel accessToken={accessToken} key={`publications-${workspace.workspace.id}`} workspaceId={workspace.workspace.id} /> },
-    { key: "data.exclusions", group: "Data", label: "Index exclusions", content: <IndexExclusionSettings accessToken={accessToken} key={`exclusions-${workspace.workspace.id}`} workspaceId={workspace.workspace.id} /> },
-    { key: "data.language", group: "Data", label: "Language", content: <SearchLanguageSettings accessToken={accessToken} key={`language-${workspace.workspace.id}`} workspaceId={workspace.workspace.id} /> },
-    { key: "data.meaning", group: "Data", label: "Search by meaning", content: <EmbeddingProgressSettings accessToken={accessToken} key={`meaning-${workspace.workspace.id}`} workspaceId={workspace.workspace.id} /> },
-    { key: "data.scans", group: "Data", label: "Scans", content: <ScanLanguagesSettings accessToken={accessToken} key={`scans-${workspace.workspace.id}`} workspaceId={workspace.workspace.id} /> },
-    { key: "data.import", group: "Data", label: "Import", content: <div key={`import-${workspace.workspace.id}`}><ImportPanel accessToken={accessToken} workspaceId={workspace.workspace.id} />{canManageWorkspace ? <WorkspaceImport accessToken={accessToken} onAdded={() => void load()} workspaceId={workspace.workspace.id} /> : null}</div> },
-    { key: "data.export", group: "Data", label: "Export", content: <WorkspaceExportSettings accessToken={accessToken} key={`export-${workspace.workspace.id}`} workspaceId={workspace.workspace.id} /> },
-    { key: "data.trash", group: "Data", label: "Trash", content: <WorkspaceTrashSettings accessToken={accessToken} canPurge={canManageWorkspace} key={`trash-${workspace.workspace.id}`} onRestored={() => void load()} workspaceId={workspace.workspace.id} /> },
-    ...(canManageWorkspace ? [{ key: "danger", label: "Danger zone", content: <DangerZone key={`danger-${workspace.workspace.id}`} page={page} /> }] : []),
+    { key: "general.template", icon: <TemplateIcon size={ICON_SIZE.md} />, group: "General", label: "Template", content: <TemplateSettings accessToken={accessToken} key={`template-${workspace.workspace.id}`} workspaceId={workspace.workspace.id} /> },
+    { key: "ai.cairn", icon: <CairnIcon size={ICON_SIZE.md} />, group: "AI", label: "CAIRN and models", content: ai(<WorkspaceCairnPanel accessToken={accessToken} embeddingStatus={embeddingStatus} key={`cairn-${workspace.workspace.id}`} organization={page.organizationName ? { id: workspace.organization_id, name: page.organizationName } : undefined} workspaceId={workspace.workspace.id} />) },
+    { key: "ai.policy", icon: <PolicyIcon size={ICON_SIZE.md} />, group: "AI", label: "Policy", content: ai(<AiPolicySettings accessToken={accessToken} key={`ai-policy-${workspace.workspace.id}`} onSaved={() => void load()} workspaceId={workspace.workspace.id} />) },
+    { key: "ai.usage", icon: <UsageIcon size={ICON_SIZE.md} />, group: "AI", label: "Usage", content: ai(<AiUsagePanel accessToken={accessToken} key={`ai-usage-${workspace.workspace.id}`} workspaceId={workspace.workspace.id} />) },
+    { key: "connections.repositories", icon: <RepositoryIcon size={ICON_SIZE.md} />, group: "Connections", label: "Repositories", content: <RepositorySettings accessToken={accessToken} key={`repositories-${workspace.workspace.id}`} onChanged={() => void load()} workspaceId={workspace.workspace.id} /> },
+    { key: "connections.connectors", icon: <ConnectorIcon size={ICON_SIZE.md} />, group: "Connections", label: "Connectors", content: <ConnectorSettings accessToken={accessToken} key={`connectors-${workspace.workspace.id}`} onChanged={() => void load()} workspaceId={workspace.workspace.id} /> },
+    { key: "connections.webhooks", icon: <WebhookIcon size={ICON_SIZE.md} />, group: "Connections", label: "Webhooks", content: <OutboundWebhooksPanel accessToken={accessToken} key={`outbound-${workspace.workspace.id}`} workspaceId={workspace.workspace.id} /> },
+    { key: "connections.chat", icon: <ChatIcon size={ICON_SIZE.md} />, group: "Connections", label: "Chat", content: <ChatDestinationsPanel accessToken={accessToken} key={`chat-${workspace.workspace.id}`} workspaceId={workspace.workspace.id} /> },
+    { key: "connections.publications", icon: <PublicationIcon size={ICON_SIZE.md} />, group: "Connections", label: "Publications", content: <PublicationsPanel accessToken={accessToken} key={`publications-${workspace.workspace.id}`} workspaceId={workspace.workspace.id} /> },
+    { key: "data.exclusions", icon: <ExclusionIcon size={ICON_SIZE.md} />, group: "Data", label: "Index exclusions", content: <IndexExclusionSettings accessToken={accessToken} key={`exclusions-${workspace.workspace.id}`} workspaceId={workspace.workspace.id} /> },
+    { key: "data.language", icon: <LanguageIcon size={ICON_SIZE.md} />, group: "Data", label: "Language", content: <SearchLanguageSettings accessToken={accessToken} key={`language-${workspace.workspace.id}`} workspaceId={workspace.workspace.id} /> },
+    { key: "data.meaning", icon: <MeaningIcon size={ICON_SIZE.md} />, group: "Data", label: "Search by meaning", content: <EmbeddingProgressSettings accessToken={accessToken} key={`meaning-${workspace.workspace.id}`} workspaceId={workspace.workspace.id} /> },
+    { key: "data.scans", icon: <ScanIcon size={ICON_SIZE.md} />, group: "Data", label: "Scans", content: <ScanLanguagesSettings accessToken={accessToken} key={`scans-${workspace.workspace.id}`} workspaceId={workspace.workspace.id} /> },
+    { key: "data.import", icon: <ImportIcon size={ICON_SIZE.md} />, group: "Data", label: "Import", content: <div key={`import-${workspace.workspace.id}`}><ImportPanel accessToken={accessToken} workspaceId={workspace.workspace.id} />{canManageWorkspace ? <WorkspaceImport accessToken={accessToken} onAdded={() => void load()} workspaceId={workspace.workspace.id} /> : null}</div> },
+    { key: "data.export", icon: <ExportIcon size={ICON_SIZE.md} />, group: "Data", label: "Export", content: <WorkspaceExportSettings accessToken={accessToken} key={`export-${workspace.workspace.id}`} workspaceId={workspace.workspace.id} /> },
+    { key: "data.trash", icon: <TrashIcon size={ICON_SIZE.md} />, group: "Data", label: "Trash", content: <WorkspaceTrashSettings accessToken={accessToken} canPurge={canManageWorkspace} key={`trash-${workspace.workspace.id}`} onRestored={() => void load()} workspaceId={workspace.workspace.id} /> },
+    ...(canManageWorkspace ? [{ key: "danger", icon: <DangerIcon size={ICON_SIZE.md} />, label: "Danger zone", content: <DangerZone key={`danger-${workspace.workspace.id}`} page={page} /> }] : []),
   ];
   return <section className="shared-settings-section"><SectionedSettings label="Settings sections" sections={sections} /></section>;
 }
