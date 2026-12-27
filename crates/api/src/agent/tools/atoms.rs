@@ -108,6 +108,20 @@ pub(in crate::agent) struct EvidenceLedger {
     knowledge_workspace: Option<String>,
     /// The files it was given that were read only in part, with what was left out (V0.14.17).
     partly_read: Vec<(String, String)>,
+    /// The reading model's window in tokens, when the run knows it (V0.14.162).
+    pub(in crate::agent) window_tokens: Option<u32>,
+}
+
+/// How many passages, and how many characters of them, one search gives a model with this window: a passage per 2,000
+/// tokens between 3 and the most, and about a quarter of the window.
+fn search_room(window_tokens: Option<u32>) -> (usize, usize) {
+    match window_tokens {
+        Some(tokens) => (
+            (tokens as usize / 2_000).clamp(3, EVIDENCE_SEARCH_MAX),
+            (tokens as usize).clamp(2_000, SEARCH_OUTPUT_CHARS),
+        ),
+        None => (EVIDENCE_SEARCH_MAX, SEARCH_OUTPUT_CHARS),
+    }
 }
 
 impl EvidenceLedger {
@@ -118,6 +132,7 @@ impl EvidenceLedger {
             cards: Vec::new(),
             knowledge_workspace: None,
             partly_read: Vec::new(),
+            window_tokens: None,
         }
     }
 
@@ -642,7 +657,8 @@ impl RepoMemoCore {
             Ok(chosen) => chosen,
             Err(problem) => return Ok(ToolOutput::text(problem)),
         };
-        let limit = limit.clamp(1, EVIDENCE_SEARCH_MAX);
+        let (passages, chars) = search_room(ledger.window_tokens);
+        let limit = limit.clamp(1, passages);
         let mut found = self
             .search_workspace_broadening(SearchRequest {
                 workspace_id: workspace_id.clone(),
@@ -745,7 +761,7 @@ impl RepoMemoCore {
             lines.push(format!("[{handle}] {}{copies}: {text}", origin.line()));
             handles.push(handle);
         }
-        let mut for_model = bounded(&lines, SEARCH_OUTPUT_CHARS);
+        let mut for_model = bounded(&lines, chars);
         if found.len() < LITTLE_FOUND.min(limit) {
             for_model.push_str(&format!("\n({LOOK_AGAIN})"));
         }
@@ -1683,6 +1699,13 @@ Files it named: {}",
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_small_window_gets_fewer_passages() {
+        assert_eq!(super::search_room(Some(4_096)), (3, 4_096));
+        assert_eq!(super::search_room(Some(200_000)), (12, 12_000));
+        assert_eq!(super::search_room(None), (12, 12_000));
+    }
+
     use super::*;
 
     #[test]

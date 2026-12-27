@@ -868,6 +868,7 @@ The person chose the job “{label}” from the menu. Call the tool {name} first
         let started = Instant::now();
         let limit = Duration::from_secs(setup.max_seconds.max(1));
         let mut ledger = EvidenceLedger::new(&request.workspace_id);
+        ledger.window_tokens = Some(setup.context_tokens);
         ledger.set_knowledge_workspace(setup.knowledge_workspace.clone());
         // The team's own memory comes first: the cards that match the message, in the prompt as handles (V0.9.50).
         if let Some(block) = self.team_memory(&mut ledger, &request.workspace_id, &message).await {
