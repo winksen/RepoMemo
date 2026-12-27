@@ -71,6 +71,10 @@ pub(crate) async fn search_all_workspaces(
         results: Vec::new(),
         memory_cards: Vec::new(),
         workspaces: Vec::new(),
+        symbols: Vec::new(),
+        tasks: Vec::new(),
+        projects: Vec::new(),
+        chats: Vec::new(),
         not_searched: 0,
     };
     // Cards are not files: a type or a language leaves them out.
@@ -206,6 +210,9 @@ pub(crate) async fn search_all_workspaces(
                 }
             }
         }
+        if request.artifact_types.is_empty() && request.languages.is_empty() {
+            beside_files(&state, &subject.user_id, &workspace, &query, &mut response).await;
+        }
         response.workspaces.push(CrossSearchWorkspace {
             workspace_id: workspace.id.clone(),
             name: workspace.name.clone(),
@@ -245,6 +252,100 @@ pub(crate) async fn search_all_workspaces(
         HeaderValue::from_static("complete"),
     );
     Ok((headers, Json(response)))
+}
+
+/// The most symbols, tasks, projects and chats of one search across workspaces.
+const CROSS_SEARCH_BESIDE_LIMIT: usize = 10;
+
+/// Whether every word of the search is in `text`, capitals aside.
+fn names_all(text: &str, query: &str) -> bool {
+    let text = text.to_lowercase();
+    query.split_whitespace().all(|word| text.contains(&word.to_lowercase()))
+}
+
+/// Adds a workspace's symbols, tasks, projects and chats that match. One that cannot be read is left out and logged.
+async fn beside_files(
+    state: &AppState,
+    user_id: &str,
+    workspace: &repomemo_domain::Workspace,
+    query: &str,
+    response: &mut CrossSearchResponse,
+) {
+    let record = |id: String, title: String, detail: String| repomemo_domain::CrossRecord {
+        workspace_id: workspace.id.clone(),
+        workspace_name: workspace.name.clone(),
+        id,
+        title,
+        detail,
+    };
+    let room = |held: usize| CROSS_SEARCH_BESIDE_LIMIT.saturating_sub(held);
+    let skipped = |what: &str, error: &dyn std::fmt::Display| {
+        tracing::warn!(workspace_id = %workspace.id, "search across workspaces skipped {what}: {error:#}");
+    };
+    // A symbol has one name: a sentence names none.
+    if query.split_whitespace().count() == 1 && room(response.symbols.len()) > 0 {
+        match state.core.search_symbols(workspace.id.clone(), query.to_owned()).await {
+            Ok(hits) => response
+                .symbols
+                .extend(hits.into_iter().take(room(response.symbols.len())).map(|hit| {
+                    repomemo_domain::CrossSymbol {
+                        workspace_id: workspace.id.clone(),
+                        workspace_name: workspace.name.clone(),
+                        hit,
+                    }
+                })),
+            Err(error) => skipped("symbols", &error),
+        }
+    }
+    // shortcut: every task and project of the workspace is read and filtered here; query them when lists grow long.
+    if room(response.tasks.len()) > 0 {
+        match state.storage.list_collaboration_tasks(&workspace.id).await {
+            Ok(tasks) => {
+                let found = tasks
+                    .into_iter()
+                    .filter(|task| names_all(&format!("{} {} {}", task.key, task.title, task.description), query))
+                    .take(room(response.tasks.len()))
+                    .map(|task| {
+                        let status = serde_json::to_value(&task.status).unwrap_or_default();
+                        record(
+                            task.key,
+                            task.title,
+                            status.as_str().unwrap_or_default().replace('_', " "),
+                        )
+                    });
+                response.tasks.extend(found);
+            }
+            Err(error) => skipped("tasks", &error),
+        }
+    }
+    if room(response.projects.len()) > 0 {
+        match state.storage.list_projects(&workspace.id, None).await {
+            Ok(projects) => {
+                let found = projects
+                    .into_iter()
+                    .filter(|project| names_all(&format!("{} {}", project.name, project.goal), query))
+                    .take(room(response.projects.len()))
+                    .map(|project| record(project.id, project.name, project.status.replace('_', " ")));
+                response.projects.extend(found);
+            }
+            Err(error) => skipped("projects", &error),
+        }
+    }
+    let words = repomemo_retrieval::prepare_question_fts_query(query, &[]);
+    if let Some(words) = words.filter(|_| room(response.chats.len()) > 0) {
+        let limit = room(response.chats.len()) as i64;
+        match state
+            .storage
+            .search_agent_chats(user_id, &workspace.id, &words, limit)
+            .await
+        {
+            Ok(hits) => response.chats.extend(
+                hits.into_iter()
+                    .map(|hit| record(hit.conversation_id, hit.conversation_title, hit.snippet)),
+            ),
+            Err(error) => skipped("chats", &error),
+        }
+    }
 }
 
 /// Refuses a search that is too long or that no filter reads.

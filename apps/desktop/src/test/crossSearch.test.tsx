@@ -23,6 +23,7 @@ const found: CrossSearchResponse = {
     { workspace_id: "w1", name: "Platform", result_count: 1, by_meaning: false, note: null },
     { workspace_id: "w2", name: "Billing", result_count: 0, by_meaning: false, note: null },
   ],
+  symbols: [], tasks: [], projects: [], chats: [],
   not_searched: 0,
 };
 

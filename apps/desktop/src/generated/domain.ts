@@ -2238,8 +2238,33 @@ export interface CrossSearchResponse {
    */
   memory_cards: CrossMemoryCard[];
   workspaces: CrossSearchWorkspace[];
+  /**
+   * Code symbols, tasks, projects and the caller's own or shared chats that match (V0.14.129); like memory cards, none
+   * when a file type or language was asked for.
+   */
+  symbols: CrossSymbol[];
+  tasks: CrossRecord[];
+  projects: CrossRecord[];
+  chats: CrossRecord[];
   /** Workspaces left out because the search is capped. */
   not_searched: number;
+}
+
+export interface CrossSymbol {
+  workspace_id: string;
+  workspace_name: string;
+  hit: SymbolSearchResult;
+}
+
+/** A task, a project or a chat found across workspaces. */
+export interface CrossRecord {
+  workspace_id: string;
+  workspace_name: string;
+  /** What its address names it by: a task's key, or the id of a project or a chat. */
+  id: string;
+  title: string;
+  /** A task's or a project's status, or the matching words of a chat. */
+  detail: string;
 }
 
 export interface ProviderSettings {

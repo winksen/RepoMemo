@@ -59,7 +59,14 @@ export function CrossWorkspaceSearch({ accessToken, heading = true, onOpened }: 
 
   const notes = found?.workspaces.filter((workspace) => workspace.note) ?? [];
   const cards = found?.memory_cards ?? [];
-  const total = (found?.results.length ?? 0) + cards.length;
+  // Tasks, projects, chats and symbols, each a list of its own with where its link goes.
+  const beside = [
+    { name: "Code symbols", rows: (found?.symbols ?? []).map(({ workspace_id, workspace_name, hit }) => ({ key: hit.symbol.id, title: `${hit.symbol.name} · ${hit.symbol.kind}`, detail: hit.path, place: workspace_name, path: routePath({ name: "artifact", workspaceId: workspace_id, artifactId: hit.symbol.artifact_id }) })) },
+    { name: "Tasks", rows: (found?.tasks ?? []).map((task) => ({ key: `${task.workspace_id}-${task.id}`, title: `${task.id} ${task.title}`, detail: task.detail, place: task.workspace_name, path: routePath({ name: "task", workspaceId: task.workspace_id, taskKey: task.id }) })) },
+    { name: "Projects", rows: (found?.projects ?? []).map((project) => ({ key: project.id, title: project.title, detail: project.detail, place: project.workspace_name, path: routePath({ name: "project", workspaceId: project.workspace_id, projectId: project.id }) })) },
+    { name: "Chats", rows: (found?.chats ?? []).map((chat, index) => ({ key: `${chat.id}-${index}`, title: chat.title, detail: chat.detail, place: chat.workspace_name, path: routePath({ name: "cairn", chatId: chat.id }) })) },
+  ].filter((group) => group.rows.length);
+  const total = (found?.results.length ?? 0) + cards.length + beside.reduce((sum, group) => sum + group.rows.length, 0);
   const places = found ? `${found.workspaces.length} ${found.workspaces.length === 1 ? "workspace" : "workspaces"}` : "";
   return <section aria-label="Search all workspaces" className="shared-cross-search">
     {heading ? <PanelHeading icon={Search} title="Search all workspaces" /> : null}
@@ -90,6 +97,12 @@ export function CrossWorkspaceSearch({ accessToken, heading = true, onOpened }: 
           </Button>
         </li>)}
       </ul> : null}
+      {beside.map((group) => <section aria-label={`${group.name} found`} key={group.name}><h3>{group.name}</h3><ul className="shared-cross-cards">
+        {group.rows.map((row) => <li key={row.key}><Button className="shared-search-result" onClick={() => open(row.path)} type="button" variant="secondary">
+          <span className="shared-search-result-heading"><strong>{row.title}</strong><span>{row.place}</span></span>
+          <p>{row.detail}</p>
+        </Button></li>)}
+      </ul></section>)}
       {notes.map((workspace) => <p className="shared-muted-copy" key={workspace.workspace_id}><strong>{workspace.name}:</strong> {workspace.note}</p>)}
     </div> : null}
   </section>;

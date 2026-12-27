@@ -2521,8 +2521,37 @@ pub struct CrossSearchResponse {
     #[serde(default)]
     pub memory_cards: Vec<CrossMemoryCard>,
     pub workspaces: Vec<CrossSearchWorkspace>,
+    /// Code symbols, tasks, projects and the caller's own or shared chats that match (V0.14.129); like memory cards, none
+    /// when a file type or language was asked for.
+    #[serde(default)]
+    pub symbols: Vec<CrossSymbol>,
+    #[serde(default)]
+    pub tasks: Vec<CrossRecord>,
+    #[serde(default)]
+    pub projects: Vec<CrossRecord>,
+    #[serde(default)]
+    pub chats: Vec<CrossRecord>,
     /// Workspaces left out because the search is capped.
     pub not_searched: i64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CrossSymbol {
+    pub workspace_id: String,
+    pub workspace_name: String,
+    pub hit: SymbolSearchResult,
+}
+
+/// A task, a project or a chat found across workspaces.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CrossRecord {
+    pub workspace_id: String,
+    pub workspace_name: String,
+    /// What its address names it by: a task's key, or the id of a project or a chat.
+    pub id: String,
+    pub title: String,
+    /// A task's or a project's status, or the matching words of a chat.
+    pub detail: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
