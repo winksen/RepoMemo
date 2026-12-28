@@ -68,6 +68,8 @@ function LayoutFrame({ accessToken, cairnAdmin = false, chatsOnly = false, sessi
     <a className="rm-skip-link" href={`#${MAIN_CONTENT_ID}`} onClick={(event) => { event.preventDefault(); document.getElementById(MAIN_CONTENT_ID)?.focus(); }}>Skip to the page</a>
     <header className="shared-home-header">
       <Button aria-label="Go to dashboard" className="shared-brand" onClick={() => onNavigate("/dashboard")} type="button" variant="secondary"><img alt="RepoMemo" className="shared-brand-full" src="/RM-logofull.svg" /></Button>
+      {/* The open page's breadcrumb, over the content and beside the search bar (V0.14.209). */}
+      <div className="shared-header-trail" id={BREADCRUMB_SLOT_ID} />
       <button aria-label="Open command palette" className="shared-search-bar" onClick={openCommandPalette} type="button"><Search size={ICON_SIZE.md} /><span className="shared-search-bar-text">Search or jump to…</span><kbd>Ctrl K</kbd></button>
       <div className="shared-header-actions">
         <div className="shared-user-menu" aria-label="Account controls" role="group">
@@ -86,8 +88,6 @@ function LayoutFrame({ accessToken, cairnAdmin = false, chatsOnly = false, sessi
       </aside>
       <main className="shared-home-content" id={MAIN_CONTENT_ID} tabIndex={-1}>
         <ReadOnlyNotice />
-        {/* The open page's breadcrumb, above its tabs (V0.14.206). */}
-        <div className="shared-content-trail" id={BREADCRUMB_SLOT_ID} />
         {slots ? <div className="shared-shell-slot" ref={slots.setNavigation} /> : navigation}
         <div className="shared-layout-body">
           {slots ? <div className="shared-layout-content" ref={slots.setContent} /> : <div className="shared-layout-content">{children}</div>}

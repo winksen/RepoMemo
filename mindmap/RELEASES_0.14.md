@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.14 (search and indexing)
 
-> **Current:** `V0.14.208` (2026-12-28) · **Next:** the first 🔜 row below
+> **Current:** `V0.14.209` (2026-12-28) · **Next:** the first 🔜 row below
 
 > **Theme:** Everything people put in is read, found by the words, meaning and names they use, and judged by a benchmark · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -236,6 +236,7 @@
 | **V0.14.206** | 🧪 2026-12-28 | EV. Screen fixes | 🔧 | The breadcrumb sits above the tabs | Move the breadcrumb above the tab bar | The trail is the first thing in the content panel |
 | **V0.14.207** | 🧪 2026-12-28 | EV. Screen fixes | 🔧 | Breadcrumb steps have icons | Give breadcrumb steps icons and a grey background | Every step reads as its own item |
 | **V0.14.208** | 🧪 2026-12-28 | EV. Screen fixes | 🔧 | Breadcrumbs are off until turned on | Make breadcrumbs optional | Off by default, one switch in the account menu |
+| **V0.14.209** | 🧪 2026-12-28 | EV. Screen fixes | 🔧 | The breadcrumb is beside the search bar | Put the breadcrumb beside the search bar | The trail is in the top bar, and nothing moves when off |
 
 ## Decisions to agree before V0.14.1
 

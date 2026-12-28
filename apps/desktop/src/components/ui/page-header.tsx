@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { useBreadcrumbsShown } from "../../lib/breadcrumbSetting";
 import { cn } from "../../lib/utils";
 
-/** The place above the tabs where the shell wants the open page's trail. */
+/** The place in the top bar where the shell wants the open page's trail. */
 export const BREADCRUMB_SLOT_ID = "rm-breadcrumb-slot";
 
 export interface PageHeaderProps {
@@ -26,7 +26,7 @@ export interface PageHeaderProps {
 
 /** The header of a page: the title, a short description, actions and an optional back link. */
 export function PageHeader({ actions, back, breadcrumb, className, controls, description, icon, title }: PageHeaderProps) {
-  // The trail is drawn above the page's tabs (V0.14.206); without a shell, above the title.
+  // The trail is drawn in the top bar (V0.14.209); without a shell, above the title.
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   useLayoutEffect(() => setSlot(document.getElementById(BREADCRUMB_SLOT_ID)), []);
   const shown = useBreadcrumbsShown();
