@@ -132,6 +132,8 @@ th > .rm-badge,
 .rm-breadcrumb-item + .rm-breadcrumb-item::before { color: var(--color-text-subtle); content: "›"; }
 /* Each step on a subtle grey of its own, after its icon (V0.14.207). */
 .rm-breadcrumb-step { display: inline-flex; align-items: center; gap: var(--space-6); min-height: 24px; padding: var(--space-2) var(--space-8); background: var(--color-surface-3); border-radius: 8px; }
+/* The font sits low in its line, so the icon comes down to meet it (V0.14.210). */
+.rm-breadcrumb-step > svg { flex: 0 0 auto; position: relative; top: 1px; }
 .rm-breadcrumb-item [aria-current="page"] { color: var(--color-text); }
 .rm-breadcrumb-link { color: inherit; text-decoration: none; }
 .rm-breadcrumb-link:hover { color: var(--color-text); text-decoration: underline; }
