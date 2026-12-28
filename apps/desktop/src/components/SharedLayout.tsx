@@ -12,6 +12,7 @@ import type { SharedSession } from "../types";
 import { openCommandPalette } from "../lib/assistantBridge";
 import { MAIN_CONTENT_ID } from "../web/RouteAnnouncer";
 import { Button } from "./ui/button";
+import { BREADCRUMB_SLOT_ID } from "./ui/page-header";
 import { IconButton } from "./ui/icon-button";
 import { Tooltip } from "./ui/tooltip";
 import { CreateMenu } from "./CreateMenu";
@@ -67,6 +68,7 @@ function LayoutFrame({ accessToken, cairnAdmin = false, chatsOnly = false, sessi
     <a className="rm-skip-link" href={`#${MAIN_CONTENT_ID}`} onClick={(event) => { event.preventDefault(); document.getElementById(MAIN_CONTENT_ID)?.focus(); }}>Skip to the page</a>
     <header className="shared-home-header">
       <Button aria-label="Go to dashboard" className="shared-brand" onClick={() => onNavigate("/dashboard")} type="button" variant="secondary"><img alt="RepoMemo" className="shared-brand-full" src="/RM-logofull.svg" /></Button>
+      <div className="shared-header-trail" id={BREADCRUMB_SLOT_ID} />
       <button aria-label="Open command palette" className="shared-search-bar" onClick={openCommandPalette} type="button"><Search size={ICON_SIZE.md} /><span className="shared-search-bar-text">Search or jump to…</span><kbd>Ctrl K</kbd></button>
       <div className="shared-header-actions">
         <div className="shared-user-menu" aria-label="Account controls" role="group">

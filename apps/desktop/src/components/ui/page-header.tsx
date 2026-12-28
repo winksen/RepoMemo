@@ -1,5 +1,9 @@
-import type { ReactNode } from "react";
+import { useLayoutEffect, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { cn } from "../../lib/utils";
+
+/** The place in the top bar where the shell wants the open page's trail. */
+export const BREADCRUMB_SLOT_ID = "rm-breadcrumb-slot";
 
 export interface PageHeaderProps {
   /** Buttons at the end of the header. */
@@ -21,15 +25,19 @@ export interface PageHeaderProps {
 
 /** The header of a page: the title, a short description, actions and an optional back link. */
 export function PageHeader({ actions, back, breadcrumb, className, controls, description, icon, title }: PageHeaderProps) {
-  return (
-    <div className={cn("rm-page-header", className)}>
-      <div>
-        {breadcrumb?.length ? <nav aria-label="Breadcrumb" className="rm-breadcrumb"><ol className="rm-breadcrumb-list">{breadcrumb.map((crumb, index) => <li className="rm-breadcrumb-item" key={`${index}-${crumb.label}`}>{index === breadcrumb.length - 1 ? <span aria-current="page">{crumb.label}</span> : <a className="rm-breadcrumb-link" href={crumb.href} onClick={(event) => {
+  // The trail is drawn in the top bar (V0.14.203); without a shell, above the title.
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  useLayoutEffect(() => setSlot(document.getElementById(BREADCRUMB_SLOT_ID)), []);
+  const trail = breadcrumb?.length ? <nav aria-label="Breadcrumb" className="rm-breadcrumb"><ol className="rm-breadcrumb-list">{breadcrumb.map((crumb, index) => <li className="rm-breadcrumb-item" key={`${index}-${crumb.label}`}>{index === breadcrumb.length - 1 ? <span aria-current="page">{crumb.label}</span> : <a className="rm-breadcrumb-link" href={crumb.href} onClick={(event) => {
           // A plain click moves inside the app; a modified click opens the address as the browser would.
           if (!crumb.onClick || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey) return;
           event.preventDefault();
           crumb.onClick();
-        }}>{crumb.label}</a>}</li>)}</ol></nav> : null}
+        }}>{crumb.label}</a>}</li>)}</ol></nav> : null;
+  return (
+    <div className={cn("rm-page-header", className)}>
+      <div>
+        {slot ? createPortal(trail, slot) : trail}
         {back ? <button className="rm-page-header-back" onClick={back.onClick} type="button">‹ {back.label}</button> : null}
         <h1>
           {icon ? <span aria-hidden="true" className="rm-page-header-icon">{icon}</span> : null}
