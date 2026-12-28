@@ -272,11 +272,6 @@ export function workspaceSectionLabel(section: WorkspaceSection): string {
   return TABS[section].label;
 }
 
-/** A section's icon, as its tab shows it (a breadcrumb draws it too). */
-export function workspaceSectionIcon(section: WorkspaceSection): IconComponent {
-  return TABS[section].icon;
-}
-
 /** The icon of each group of sections in the workspace row. */
 const GROUP_ICONS: Record<WorkspaceGroup, IconComponent> = { overview: Dashboard, files: FolderSimple, knowledge: Book, work: Checklist, insights: ChartLine };
 

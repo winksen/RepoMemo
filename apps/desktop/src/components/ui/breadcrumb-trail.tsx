@@ -1,8 +1,8 @@
 import * as MenuPrimitive from "@radix-ui/react-dropdown-menu";
-import { useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type MouseEvent } from "react";
 import { cn } from "../../lib/utils";
 
-export interface Crumb { label: string; href?: string; icon?: ReactNode; onClick?: () => void }
+export interface Crumb { label: string; href?: string; onClick?: () => void }
 
 /**
  * A page's breadcrumb, on one line. When it does not fit, the steps after the first go behind a "…" menu, one by one
@@ -30,13 +30,13 @@ export function BreadcrumbTrail({ crumbs }: { crumbs: Crumb[] }) {
 
   const step = (crumb: Crumb, index: number) => <li className="rm-breadcrumb-item" key={`${index}-${crumb.label}`}>
     {index === crumbs.length - 1
-      ? <span aria-current="page" className="rm-breadcrumb-step">{crumb.icon}<span className="rm-breadcrumb-text">{crumb.label}</span></span>
+      ? <span aria-current="page" className="rm-breadcrumb-step"><span className="rm-breadcrumb-text">{crumb.label}</span></span>
       : <a className="rm-breadcrumb-step rm-breadcrumb-link" href={crumb.href} onClick={(event: MouseEvent) => {
         // A plain click moves inside the app; a modified click opens the address as the browser would.
         if (!crumb.onClick || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey) return;
         event.preventDefault();
         crumb.onClick();
-      }}>{crumb.icon}<span className="rm-breadcrumb-text">{crumb.label}</span></a>}
+      }}><span className="rm-breadcrumb-text">{crumb.label}</span></a>}
   </li>;
   const hidden = crumbs.slice(1, 1 + fit.hidden);
 
@@ -48,7 +48,7 @@ export function BreadcrumbTrail({ crumbs }: { crumbs: Crumb[] }) {
           <MenuPrimitive.Trigger asChild><button aria-label="Show the steps in between" className="rm-breadcrumb-step rm-breadcrumb-link rm-breadcrumb-more" type="button">…</button></MenuPrimitive.Trigger>
           <MenuPrimitive.Portal>
             <MenuPrimitive.Content align="start" className="rm-action-menu" sideOffset={6}>
-              {hidden.map((crumb, index) => <MenuPrimitive.Item className="rm-action-item" key={`${index}-${crumb.label}`} onSelect={crumb.onClick}>{crumb.icon}<span>{crumb.label}</span></MenuPrimitive.Item>)}
+              {hidden.map((crumb, index) => <MenuPrimitive.Item className="rm-action-item" key={`${index}-${crumb.label}`} onSelect={crumb.onClick}><span>{crumb.label}</span></MenuPrimitive.Item>)}
             </MenuPrimitive.Content>
           </MenuPrimitive.Portal>
         </MenuPrimitive.Root>
