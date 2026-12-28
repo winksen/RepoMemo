@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.14 (search and indexing)
 
-> **Current:** `V0.14.221` (2026-12-28) · **Next:** the first 🔜 row below
+> **Current:** `V0.14.222` (2026-12-28) · **Next:** the first 🔜 row below
 
 > **Theme:** Everything people put in is read, found by the words, meaning and names they use, and judged by a benchmark · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -249,6 +249,7 @@
 | **V0.14.219** | 🧪 2026-12-28 | EV. Screen fixes | 🔧 | The breadcrumb bar fits its content | Size the breadcrumb bar to its content | No empty bar; never past the middle |
 | **V0.14.220** | 🧪 2026-12-28 | EV. Screen fixes | 🔧 | Long breadcrumbs fold into a menu | Fold long breadcrumbs | The bar never overflows and every step stays reachable |
 | **V0.14.221** | 🧪 2026-12-28 | EV. Screen fixes | 🔧 | A clearer icon for Breadcrumbs | Give the breadcrumb switch a fitting icon | The icon reads as a trail |
+| **V0.14.222** | 🧪 2026-12-28 | EV. Screen fixes | 🔧 | A longer, slimmer switch | Refine the switch's shape and motion | Wider, slimmer and steady |
 
 ## Decisions to agree before V0.14.1
 
