@@ -1,6 +1,6 @@
 import { useState } from "react";
 import * as MenuPrimitive from "@radix-ui/react-dropdown-menu";
-import { CaretRight, Check, ClockCounterClockwise, Desktop, Gear, Info, Keyboard, Moon, SignOut, Sun, UserCircle } from "@phosphor-icons/react";
+import { CaretRight, Check, Path, ClockCounterClockwise, Desktop, Gear, Info, Keyboard, Moon, SignOut, Sun, UserCircle } from "@phosphor-icons/react";
 import { setThemeChoice, useThemeChoice, type ThemeChoice } from "../lib/theme";
 import { openShortcutSheet } from "../lib/shortcuts";
 import { lastSignIn } from "../lib/signedIn";
@@ -10,6 +10,7 @@ import { LocalBackups } from "./LocalBackups";
 import type { SharedSession } from "../types";
 import { ICON_SIZE } from "./ui/icon";
 import { UserAvatar } from "./UserAvatar";
+import { setBreadcrumbsShown, useBreadcrumbsShown } from "../lib/breadcrumbSetting";
 
 const THEMES = [{ value: "light", label: "Light", icon: Sun }, { value: "dark", label: "Dark", icon: Moon }, { value: "system", label: "System", icon: Desktop }] as const;
 
@@ -21,6 +22,7 @@ export function UserMenu({ onNavigate, session, signOut }: { onNavigate: (to: st
   const name = session.user.display_name;
   const since = lastSignIn();
   const theme = useThemeChoice();
+  const breadcrumbs = useBreadcrumbsShown();
   const local = useLocalMode();
   const [backups, setBackups] = useState(false);
   const [about, setAbout] = useState(false);
@@ -47,6 +49,7 @@ export function UserMenu({ onNavigate, session, signOut }: { onNavigate: (to: st
             {local ? <MenuPrimitive.Item className="rm-action-item" onSelect={() => setBackups(true)}><ClockCounterClockwise size={ICON_SIZE.md} /><span>Backups and restore…</span></MenuPrimitive.Item> : null}
             <MenuPrimitive.Item className="rm-action-item" onSelect={() => setAbout(true)}><Info size={ICON_SIZE.md} /><span>About RepoMemo</span></MenuPrimitive.Item>
             <MenuPrimitive.Separator className="shared-user-dropdown-line" />
+            <MenuPrimitive.CheckboxItem checked={breadcrumbs} className="rm-action-item" onCheckedChange={(checked) => setBreadcrumbsShown(checked === true)}><Path size={ICON_SIZE.md} /><span>Breadcrumbs</span><MenuPrimitive.ItemIndicator><Check aria-hidden="true" size={ICON_SIZE.sm} /></MenuPrimitive.ItemIndicator></MenuPrimitive.CheckboxItem>
             <MenuPrimitive.RadioGroup aria-label="Theme" onValueChange={(value) => setThemeChoice(value as ThemeChoice)} value={theme}>
               {THEMES.map(({ value, label, icon: Icon }) => <MenuPrimitive.RadioItem className="rm-action-item" key={value} value={value}><Icon size={ICON_SIZE.md} /><span>{label}</span><MenuPrimitive.ItemIndicator><Check aria-hidden="true" size={ICON_SIZE.sm} /></MenuPrimitive.ItemIndicator></MenuPrimitive.RadioItem>)}
             </MenuPrimitive.RadioGroup>

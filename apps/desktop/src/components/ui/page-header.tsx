@@ -1,5 +1,6 @@
 import { useLayoutEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { useBreadcrumbsShown } from "../../lib/breadcrumbSetting";
 import { cn } from "../../lib/utils";
 
 /** The place above the tabs where the shell wants the open page's trail. */
@@ -28,7 +29,8 @@ export function PageHeader({ actions, back, breadcrumb, className, controls, des
   // The trail is drawn above the page's tabs (V0.14.206); without a shell, above the title.
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   useLayoutEffect(() => setSlot(document.getElementById(BREADCRUMB_SLOT_ID)), []);
-  const trail = breadcrumb?.length ? <nav aria-label="Breadcrumb" className="rm-breadcrumb"><ol className="rm-breadcrumb-list">{breadcrumb.map((crumb, index) => <li className="rm-breadcrumb-item" key={`${index}-${crumb.label}`}>{index === breadcrumb.length - 1 ? <span aria-current="page" className="rm-breadcrumb-step">{crumb.icon}{crumb.label}</span> : <a className="rm-breadcrumb-step rm-breadcrumb-link" href={crumb.href} onClick={(event) => {
+  const shown = useBreadcrumbsShown();
+  const trail = shown && breadcrumb?.length ? <nav aria-label="Breadcrumb" className="rm-breadcrumb"><ol className="rm-breadcrumb-list">{breadcrumb.map((crumb, index) => <li className="rm-breadcrumb-item" key={`${index}-${crumb.label}`}>{index === breadcrumb.length - 1 ? <span aria-current="page" className="rm-breadcrumb-step">{crumb.icon}{crumb.label}</span> : <a className="rm-breadcrumb-step rm-breadcrumb-link" href={crumb.href} onClick={(event) => {
           // A plain click moves inside the app; a modified click opens the address as the browser would.
           if (!crumb.onClick || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey) return;
           event.preventDefault();

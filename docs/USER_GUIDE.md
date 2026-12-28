@@ -31,6 +31,8 @@ flowchart LR
 
 ---
 
+**Breadcrumbs** above the tabs show where a page sits. They are off at first: turn **Breadcrumbs** on in the account menu at the bottom of the sidebar. The choice is remembered in that browser.
+
 ## 2. Who does what
 
 RepoMemo has three kinds of people. Most users are only the first.

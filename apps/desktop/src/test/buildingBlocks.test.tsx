@@ -25,6 +25,7 @@ import { Switch } from "../components/ui/switch";
 import { showToast } from "../components/ui/toast";
 import { useFormState } from "../lib/useFormState";
 import { PageHeader } from "../components/ui/page-header";
+import { setBreadcrumbsShown } from "../lib/breadcrumbSetting";
 import { PropertyList } from "../components/ui/property-list";
 import { SaveBar } from "../components/ui/save-bar";
 import { SkeletonChart, SkeletonTiles } from "../components/ui/skeleton";
@@ -478,7 +479,12 @@ describe("SaveBar", () => {
 });
 
 describe("PageHeader breadcrumb", () => {
+  it("draws nothing until breadcrumbs are turned on", () => {
+    render(<PageHeader breadcrumb={[{ label: "T-12" }]} title="Fix the build" />);
+    expect(screen.queryByRole("navigation", { name: "Breadcrumb" })).toBeNull();
+  });
   it("opens each crumb's page and marks the last one as the current page", () => {
+    setBreadcrumbsShown(true);
     const open = vi.fn();
     render(<PageHeader breadcrumb={[{ href: "/orgs/o1", label: "Acme", onClick: open }, { href: "/spaces/w1", label: "Ops", onClick: vi.fn() }, { label: "T-12" }]} title="Fix the build" />);
     const trail = screen.getByRole("navigation", { name: "Breadcrumb" });
