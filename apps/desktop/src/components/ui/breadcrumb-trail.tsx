@@ -1,8 +1,11 @@
 import * as MenuPrimitive from "@radix-ui/react-dropdown-menu";
+import { House } from "@phosphor-icons/react";
 import { useLayoutEffect, useRef, useState, type MouseEvent } from "react";
 import { cn } from "../../lib/utils";
+import { ICON_SIZE } from "./icon";
 
-export interface Crumb { label: string; href?: string; onClick?: () => void }
+/** `home` draws the step as a house, to save room; its label stays its name. */
+export interface Crumb { label: string; href?: string; home?: boolean; onClick?: () => void }
 
 /**
  * A page's breadcrumb, on one line. When it does not fit, the steps after the first go behind a "…" menu, one by one
@@ -36,7 +39,7 @@ export function BreadcrumbTrail({ crumbs }: { crumbs: Crumb[] }) {
         if (!crumb.onClick || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey) return;
         event.preventDefault();
         crumb.onClick();
-      }}><span className="rm-breadcrumb-text">{crumb.label}</span></a>}
+      }}>{crumb.home ? <House aria-label={crumb.label} size={ICON_SIZE.md} weight="fill" /> : <span className="rm-breadcrumb-text">{crumb.label}</span>}</a>}
   </li>;
   const hidden = crumbs.slice(1, 1 + fit.hidden);
 
