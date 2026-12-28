@@ -2,6 +2,16 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.204 (2026-12-28)
+
+Page content has more room
+
+### Changed
+- There is more space between a page's title, its description and the content below.
+
+### Checks
+- Type, style and documentation checks passed. **Not run**: builds, tests and the page in a browser. Try by hand: open the knowledge map, System and a task page.
+
 ## V0.14.203 (2026-12-28)
 
 The breadcrumb is in the top bar

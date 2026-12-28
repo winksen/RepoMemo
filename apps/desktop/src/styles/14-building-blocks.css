@@ -113,12 +113,12 @@ th > .rm-badge,
 .rm-panel-heading-description { color: var(--color-text-subtle); font-size: 12px; }
 
 /* PageHeader: the title of a page (28 to 32 px, DESIGN.md), its description and its actions. */
-/* Breadcrumb, title, one line, then the content: no rule between them (V0.14.200). */
-.rm-page-header { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-24); margin: 0 0 var(--space-16); }
+/* Title, one line, then the content, with room between them and no rule (V0.14.204). */
+.rm-page-header { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-24); margin: 0 0 var(--space-32); }
 .rm-page-header > div { min-width: 0; }
 .rm-page-header h1 { max-width: 24ch; margin: 0; font-family: var(--font-display); font-size: clamp(28px, 3vw, 32px); font-weight: 400; letter-spacing: -0.025em; line-height: 1.1; overflow-wrap: anywhere; }
 .rm-page-header-icon { display: inline-grid; place-items: center; margin-right: var(--space-12); vertical-align: -0.1em; }
-.rm-page-header p { margin: var(--space-8) 0 0; overflow-wrap: anywhere; color: var(--color-text-muted); font-size: 14px; line-height: 1.55; }
+.rm-page-header p { margin: var(--space-12) 0 0; overflow-wrap: anywhere; color: var(--color-text-muted); font-size: 14px; line-height: 1.55; }
 .rm-page-header-controls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-8); }
 .rm-page-header-actions { display: flex; flex: 0 0 auto; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-8); }
 /* InheritedFrom (V0.11.347): where an inherited setting comes from, with a link to where it is set. */
@@ -239,7 +239,7 @@ th > .rm-badge,
 .rm-filter-chip { display: inline-flex; align-items: center; gap: var(--space-2); max-width: 100%; padding: 0 var(--space-2) 0 var(--space-8); color: var(--color-text); background: var(--color-surface-2); border: 1px solid var(--color-border-strong); border-radius: 999px; font-size: 12px; }
 .rm-filter-chip > .rm-filter-chip-remove { width: var(--target-min); min-width: var(--target-min); height: var(--target-min); min-height: var(--target-min); border-radius: 999px; }
 /* DetailLayout (V0.11.333): content and a 320 px properties column; the column moves above the content under 1000 px. */
-.rm-detail-layout { display: grid; gap: var(--space-16); min-width: 0; }
+.rm-detail-layout { display: grid; gap: var(--space-32); min-width: 0; }
 .rm-detail-layout > .rm-page-header { margin-bottom: 0; }
 .rm-detail-layout-body { display: grid; gap: var(--space-24); min-width: 0; }
 .rm-detail-layout-body.has-aside { grid-template-columns: minmax(0, 1fr) 320px; align-items: start; }
