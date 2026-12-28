@@ -1,13 +1,13 @@
 import * as MenuPrimitive from "@radix-ui/react-dropdown-menu";
 import { Buildings as Building, Plus, Stack as Layers } from "@phosphor-icons/react";
 import { openNewOrganization, openNewWorkspace } from "../lib/newWorkspaceBridge";
-import { navigate, parseRoute } from "../web/router";
+import { currentPathname, navigate, parseRoute } from "../web/router";
 import { IconButton } from "./ui/icon-button";
 import { ICON_SIZE } from "./ui/icon";
 
 /** Opens the new workspace dialog in the organization being viewed, else the one the shell proposes; the dialog lets the person pick another. */
 export function startNewWorkspace(defaultOrganizationId?: string) {
-  const route = parseRoute(window.location.pathname);
+  const route = parseRoute(currentPathname());
   openNewWorkspace(route.name === "organization" ? route.organizationId : defaultOrganizationId);
 }
 

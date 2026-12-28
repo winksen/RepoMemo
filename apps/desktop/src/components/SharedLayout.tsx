@@ -2,7 +2,7 @@ import { createContext, type ReactNode, useContext, useEffect, useLayoutEffect, 
 import { createPortal } from "react-dom";
 import { applyWorkspaceColor } from "../web/workspaceColors";
 import { ASSISTANT_NAME } from "../lib/assistantName";
-import { parseRoute } from "../web/router";
+import { currentPathname, parseRoute } from "../web/router";
 import { rememberCairnWorkspace } from "../web/cairn";
 import { NotificationsMenu } from "./NotificationsMenu";
 import { ReadOnlyNotice } from "./ReadOnlyNotice";
@@ -181,7 +181,7 @@ function CairnAdministrationButton({ onNavigate }: { onNavigate: (to: string) =>
 
 /** The bottom of the rail: every organization (everyone) and the System pages (administrators). Each is highlighted on its own pages. */
 function AdministrationRail({ onNavigate, showSystem }: { onNavigate: (to: string) => void; showSystem: boolean }) {
-  const path = window.location.pathname;
+  const path = currentPathname();
   const inOrganizations = path === "/orgs" || path.startsWith("/orgs/");
   const inSystem = path === "/system" || path.startsWith("/system/");
   return <section aria-label="Administration" className="shared-rail-system">

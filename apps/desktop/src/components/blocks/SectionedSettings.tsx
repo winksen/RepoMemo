@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { cn } from "../../lib/utils";
 import { navigate } from "../../web/router";
+import { currentSearch } from "../../web/router";
 
 export interface SettingsSection {
   /** Its key in the address; a section of a group is keyed `group.subject` (`connections.webhooks`). */
@@ -24,13 +25,13 @@ function resolve(keys: string[], asked: string | null): string | undefined {
 }
 
 /** The open section's key, read from `?section=` of the address; an unknown or missing key opens the first. */
-export function currentSectionKey(keys: string[], search: string = window.location.search): string {
+export function currentSectionKey(keys: string[], search: string = currentSearch()): string {
   return resolve(keys, new URLSearchParams(search).get("section")) ?? keys[0];
 }
 
 /** Opens a section: its key goes into the address (replacing the entry, so Back leaves the page), and the rest of the address stays. */
 export function openSection(key: string): void {
-  const parameters = new URLSearchParams(window.location.search);
+  const parameters = new URLSearchParams(currentSearch());
   parameters.set("section", key);
   navigate(`${window.location.pathname}?${parameters.toString()}`, true);
 }
@@ -42,9 +43,9 @@ export function openSection(key: string): void {
 export function SectionedSettings({ label, sections, selected, open: given, onOpen }: { label: string; sections: SettingsSection[]; /** The open key when the address does not say, which is the first. */ selected?: string; /** The open key, for a page whose sections have addresses of their own. */ open?: string; /** Replaces writing the key into the address. */ onOpen?: (key: string) => void }) {
   const keys = sections.map((section) => section.key);
   // The address is what opens a section, so a move of the address (a link, Back) moves the page.
-  const [search, setSearch] = useState(() => window.location.search);
+  const [search, setSearch] = useState(currentSearch);
   useEffect(() => {
-    const follow = () => setSearch(window.location.search);
+    const follow = () => setSearch(currentSearch());
     window.addEventListener("popstate", follow);
     return () => window.removeEventListener("popstate", follow);
   }, []);

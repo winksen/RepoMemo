@@ -2,7 +2,7 @@
 
 > **Audience:** product owners, new teammates, and anyone who needs to know *what RepoMemo does* without reading code.
 > **Companion:** [TECHNICAL_MINDMAP.md](TECHNICAL_MINDMAP.md) covers *how* it works, for engineers. [ROADMAP.md](ROADMAP.md) covers what has shipped and what comes next.
-> **Scope:** reflects the code at `V0.14.204` (2026-12-28). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+> **Scope:** reflects the code at `V0.14.205` (2026-12-28). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
 
 ## V0.14 — Search and indexing, the later releases
 
@@ -3502,6 +3502,10 @@ The backup drill exercises a checksum-verified second copy, isolated restore, da
 ## V0.11.474 — A profile save is all or nothing.
 
 - A profile save that is refused for its name no longer keeps the time zone sent with it.
+
+## V0.14.205 — Shorter addresses.
+
+- The address bar reads `/orgs/<10>/spaces/<10>/menu/submenu`, `/system/settings/<page>`, `/cairn/admin/settings/<page>` and `/profile/<section>`. The last 10 characters of an id name an organization or workspace; items inside a workspace carry the whole id in 22 characters. Nothing changes in the API or the database, and earlier addresses still open and are rewritten.
 
 ## V0.14.203 — The breadcrumb is in the top bar.
 

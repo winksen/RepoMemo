@@ -1,9 +1,16 @@
 import { CAIRN_ADMIN_SECTIONS, ORGANIZATION_SECTIONS, SYSTEM_SECTIONS, WORKSPACE_SECTIONS, type CairnAdminSection, type OrganizationSection, type SystemSection, type WorkspaceSection } from "./constants";
+import { internalAddress, publicAddress } from "./address";
 
 
 
+/** The open page's path as the app writes it, whatever form the address bar shows (see `address.ts`). */
 export function currentPathname() {
-  return window.location.pathname.replace(/\/+$/, "") || "/";
+  return internalAddress(window.location.pathname + window.location.search).split(/[?#]/)[0].replace(/\/+$/, "") || "/";
+}
+
+/** The open page's query, with what the public address keeps in its path (a settings section). */
+export function currentSearch() {
+  return new URL(internalAddress(window.location.pathname + window.location.search), "http://app").search;
 }
 
 /** The secret of an invitation or reset link, from the URL fragment. */
@@ -12,7 +19,7 @@ export function currentLinkSecret() {
 }
 
 export function currentLocation() {
-  return `${currentPathname()}${window.location.search}`;
+  return `${currentPathname()}${currentSearch()}`;
 }
 
 /** Asked before the address changes to `to`; resolves `false` to stay (a form with unsaved changes). */
@@ -26,7 +33,7 @@ export function addNavigationGuard(guard: NavigationGuard): () => void {
 }
 
 function go(to: string, replace: boolean) {
-  window.history[replace ? "replaceState" : "pushState"]({}, "", to);
+  window.history[replace ? "replaceState" : "pushState"]({}, "", publicAddress(to));
   window.dispatchEvent(new PopStateEvent("popstate"));
 }
 
@@ -36,7 +43,7 @@ function go(to: string, replace: boolean) {
  * The browser's back button is not guarded: the address has already changed when the app hears of it.
  */
 export function navigate(to: string, replace = false) {
-  if (currentLocation() === to) return;
+  if (window.location.pathname + window.location.search === publicAddress(to)) return;
   if (replace || navigationGuards.size === 0) { go(to, replace); return; }
   void (async () => {
     for (const guard of [...navigationGuards]) if (!(await guard(to))) return;

@@ -55,6 +55,7 @@ import { ConfirmProvider } from "./components/ui/confirm-dialog";
 import { watchFocusLoss } from "./lib/focusReturn";
 import { checkServerVersion } from "./lib/versionCheck";
 import { VersionMismatch } from "./components/VersionMismatch";
+import { publicAddress, setKnownPlaces } from "./web/address";
 
 export function SharedWebApp() {
   return (
@@ -248,6 +249,16 @@ function SharedWebAppContent() {
     if (pageState === "ready" && moved) navigate(moved, true);
   }, [pageState, pathname, setup]);
 
+  // Short ids in the address are matched against what this person has (V0.14.205).
+  setKnownPlaces(organizations.map((organization) => organization.id), workspaces.map((entry) => ({ id: entry.workspace.id, organizationId: entry.organization_id })));
+  // An old or long address is rewritten to the short one, without moving.
+  useEffect(() => {
+    if (pageState !== "ready") return;
+    const shown = window.location.pathname + window.location.search;
+    const short = publicAddress(shown);
+    if (short !== shown) window.history.replaceState(window.history.state, "", short + window.location.hash);
+  }, [pageState, pathname, organizations, workspaces]);
+
   const versionVerdict = serverVersion.known ? checkServerVersion(serverVersion.version) : { ok: true as const };
   if (!versionVerdict.ok) {
     return <VersionMismatch verdict={versionVerdict} desktop={clientPlatform.installedApp} />;
@@ -342,7 +353,8 @@ function SharedWebAppContent() {
     return <AppSkeleton label="Preparing shared workspace" />;
   }
 
-  const route = parseRoute(pathname);
+  // Read again here, not from `pathname`: a short id resolves only once the lists are in.
+  const route = parseRoute(currentPathname());
   const routedWorkspaceId = route.name === "workspace" || route.name === "artifact" || route.name === "memory-card" || route.name === "task" || route.name === "project"
     ? route.workspaceId
     : route.name === "not-found" ? route.workspaceId : null;
