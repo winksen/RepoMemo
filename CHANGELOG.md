@@ -2,6 +2,16 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.220 (2026-12-28)
+
+Long breadcrumbs fold into a menu
+
+### Changed
+- A breadcrumb too long for its bar folds the middle steps into a **…** menu; if that is not enough, the page's name is shortened.
+
+### Checks
+- Type, style and documentation checks passed. **Not run**: builds, tests and the page in a browser. Try by hand: open a file with a long name in a narrow window and use the … menu.
+
 ## V0.14.219 (2026-12-28)
 
 The breadcrumb bar fits its content

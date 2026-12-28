@@ -235,7 +235,8 @@ page's own version, and add to this list when a new one is added.
   page's only `h1`, 28 to 32 px), a description of one line, `controls` and
   actions at the end. The tab bar keeps its line; no rule under the header. Every page builds its trail with `breadcrumbs()`
   (`web/breadcrumbs.tsx`), which starts at the Dashboard and draws
-  each step with its icon on a subtle grey. Breadcrumbs are off until a
+  each step with its icon, in one bar; steps that do not fit go behind
+  a "…" menu (`components/ui/breadcrumb-trail.tsx`). Breadcrumbs are off until a
   person turns them on in the account menu (`lib/breadcrumbSetting.ts`). A panel inside a page
   uses `PanelHeading`.
 - **`DetailLayout`**: the shape of every detail page (a file, a task, a
