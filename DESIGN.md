@@ -234,7 +234,8 @@ page's own version, and add to this list when a new one is added.
   the content panel, above the tab bar), the title (the
   page's only `h1`, 28 to 32 px), a description of one line, `controls` and
   actions at the end. The tab bar keeps its line; no rule under the header. Every page builds its trail with `breadcrumbs()`
-  (`web/breadcrumbs.ts`), which starts at the Dashboard. A panel inside a page
+  (`web/breadcrumbs.tsx`), which starts at the Dashboard and draws
+  each step with its icon on a subtle grey. A panel inside a page
   uses `PanelHeading`.
 - **`DetailLayout`**: the shape of every detail page (a file, a task, a
   project): its `PageHeader`, the content in a main column and the
