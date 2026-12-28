@@ -310,11 +310,11 @@
 /* The top bar (V0.8.63): the logo, a search bar in the middle, the controls on the right, all the same height.
    Both sidebars are 288 px, and a workspace's chip is smaller so more of them fit. */
 .shared-home-header { display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 560px) minmax(0, 1fr); align-items: center; gap: var(--space-16); }
-.shared-header-trail { min-width: 0; padding-left: var(--space-12); }
+/* One filled bar, as tall as the search bar and the buttons, starting where the page's panel does (V0.14.216). */
+.shared-header-trail { display: flex; align-items: center; box-sizing: border-box; min-width: 0; height: var(--control-height); max-height: 36px; padding: 0 var(--space-12); overflow: hidden; background: var(--color-surface); border-radius: 8px; }
 .shared-header-trail:empty { display: none; }
 .shared-header-trail .rm-breadcrumb-list { margin: 0; }
-/* The steps sit on the canvas, so they take the surface of the search bar and the buttons (V0.14.213). */
-.shared-header-trail .rm-breadcrumb-step { background: var(--color-surface); }
+.shared-header-trail .rm-breadcrumb-step { padding: 0 var(--space-2); background: none; }
 /* Turning breadcrumbs on or off: the search bar slides to its new place and the trail fades in from the left. */
 .shared-search-bar { view-transition-name: rm-search; }
 .shared-header-trail { view-transition-name: rm-trail; }
@@ -324,7 +324,7 @@
 ::view-transition-old(rm-trail):only-child { animation: rm-trail-in 180ms ease-in reverse both; }
 @keyframes rm-trail-in { from { opacity: 0; transform: translateX(-12px); } }
 /* With a breadcrumb the search bar moves right of it; without one it stays in the middle. */
-@media (min-width: 901px) { .shared-home-header:has(> .shared-header-trail:not(:empty)) { grid-template-columns: 246px minmax(0, 1fr) minmax(220px, 420px) auto; } }
+@media (min-width: 901px) { .shared-home-header:has(> .shared-header-trail:not(:empty)) { grid-template-columns: 230px minmax(0, 1fr) minmax(220px, 420px) auto; } }
 .shared-home-header > .shared-brand { justify-self: start; }
 .shared-home-header .shared-header-actions { justify-self: end; }
 .shared-search-bar { display: flex; align-items: center; gap: var(--space-10); width: 100%; height: 36px; padding: 0 var(--space-12); color: var(--color-text-muted); background: var(--color-surface-2); border: 0; border-radius: 10px; cursor: pointer; font: inherit; font-size: 13px; text-align: left; transition: background 110ms var(--ease-control); }
@@ -340,7 +340,7 @@
 .rm-button.shared-rail-workspace .shared-rail-chip { width: 36px; height: 36px; border-radius: 6px; }
 @media (max-width: 900px) {
   .shared-home-header { grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--space-8); }
-  .shared-header-trail { grid-row: 2; grid-column: 1 / -1; padding: 0; }
+  .shared-header-trail { grid-row: 2; grid-column: 1 / -1; }
   .shared-search-bar-text, .shared-search-bar kbd { display: none; }
   .shared-search-bar { width: 36px; justify-self: center; justify-content: center; padding: 0; }
 }
