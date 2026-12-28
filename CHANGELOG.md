@@ -2,6 +2,16 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.218 (2026-12-28)
+
+The switch sits right and true
+
+### Changed
+- Switches have a new shape with the knob centred, and **Breadcrumbs** has its switch at the right of the menu.
+
+### Checks
+- Type, style and documentation checks passed. **Not run**: builds, tests and the page in a browser. Try by hand: toggle it in both themes and try a switch in a dialog.
+
 ## V0.14.217 (2026-12-28)
 
 Turning breadcrumbs on glides
