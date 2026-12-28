@@ -35,6 +35,7 @@ import { navigate, routePath, workspaceHomePath } from "./router";
 import { ICON_SIZE } from "../components/ui/icon";
 import { NOTE_CHARS } from "../lib/limits";
 import { CairnIcon } from "../components/CairnIcon";
+import { CaretDown as SubmenuCaret } from "@phosphor-icons/react";
 
 export function OrganizationAdministration({
   accessToken,
@@ -323,7 +324,8 @@ export function WorkspaceTopbar({
     return {
       icon: (open) => <Icon size={ICON_SIZE.md} weight={open ? "fill" : "regular"} />,
       key: group.key,
-      label: <>{group.label}{count > 0 ? <span className="shared-workspace-tab-count">{count}<span className="sr-only"> waiting for review</span></span> : null}</>,
+      // A caret says the group opens a row of its own sections (V0.14.201).
+      label: <>{group.label}{count > 0 ? <span className="shared-workspace-tab-count">{count}<span className="sr-only"> waiting for review</span></span> : null}{group.sections.length > 1 ? <SubmenuCaret aria-hidden="true" size={ICON_SIZE.sm} /> : null}</>,
       name: count > 0 ? `${group.label} (${count})` : group.label,
       prefetch: routePath({ name: "workspace", workspaceId: workspace.workspace.id, section: group.sections[0] }),
     };
