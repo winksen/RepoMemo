@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.14 (search and indexing)
 
-> **Current:** `V0.14.225` (2026-12-28) · **Next:** the first 🔜 row below
+> **Current:** `V0.14.226` (2026-12-28) · **Next:** the first 🔜 row below
 
 > **Theme:** Everything people put in is read, found by the words, meaning and names they use, and judged by a benchmark · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -253,6 +253,7 @@
 | **V0.14.223** | 🧪 2026-12-28 | EV. Screen fixes | 🔧 | Breadcrumbs are words only | Remove the breadcrumb icons | Steps are text only |
 | **V0.14.224** | 🧪 2026-12-28 | EV. Screen fixes | 🔧 | The description sits under its title | Tighten the page header | Title, line and content read together |
 | **V0.14.225** | 🧪 2026-12-28 | EV. Screen fixes | 🔧 | The overview starts with its figures | Start the overview with its figures | Figures first; attention is one button |
+| **V0.14.226** | 🧪 2026-12-28 | EV. Screen fixes | 🔧 | One screen for a page that fails | Give page failures one screen | Failures look the same and say what to do |
 
 ## Decisions to agree before V0.14.1
 

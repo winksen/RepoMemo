@@ -1,4 +1,6 @@
-import { Component, Fragment, type ErrorInfo, type ReactNode } from "react";
+import { Component, Fragment, useEffect, type ErrorInfo, type ReactNode } from "react";
+import { getSharedHealth } from "../lib/sharedApi";
+import { ErrorScreen } from "./ErrorScreen";
 import { CLIENT_VERSION } from "../lib/versionCheck";
 import { ShellContent } from "./SharedLayout";
 import { Button } from "./ui/button";
@@ -39,26 +41,27 @@ interface CrashPanelProps {
 /** The panel that takes the place of what threw: one sentence on what happened and what can be done. */
 export function CrashPanel({ error, onDashboard, onRetry, page, scope }: CrashPanelProps) {
   const missing = isMissingChunk(error);
-  const actions = (
-    <div className="rm-crash-actions">
-      {missing
-        ? <Button onClick={() => window.location.reload()} type="button" variant="main">Reload</Button>
-        : <Button onClick={onRetry} type="button" variant="main">Try again</Button>}
-      {scope === "app" || scope === "page" ? <Button onClick={onDashboard} type="button" variant="secondary">Go to the dashboard</Button> : null}
-      <CopyButton label="Copy details" text="Copy details" value={crashDetails(error, page)} />
-    </div>
-  );
+  // A file also fails to load when the server is gone: asking it says so, on the screen for that (V0.14.227).
+  useEffect(() => { if (missing) void getSharedHealth().catch(() => undefined); }, [missing]);
+  const title = missing ? "RepoMemo has been updated" : "Something went wrong";
+  const description = missing
+    ? "A part of this page could not be loaded, usually because RepoMemo was updated while it was open. Reload to get it."
+    : scope === "panel"
+      ? "This part of the page stopped working. The rest of the page is unaffected."
+      : "This page stopped working. Nothing you saved is lost, and the menu still works.";
+  const actions = <>
+    {missing
+      ? <Button onClick={() => window.location.reload()} type="button" variant="main">Reload</Button>
+      : <Button onClick={onRetry} type="button" variant="main">Try again</Button>}
+    {scope === "panel" ? null : <Button onClick={onDashboard} type="button" variant="secondary">Go to the dashboard</Button>}
+    <CopyButton label="Copy details" text="Copy details" value={crashDetails(error, page)} />
+  </>;
+  // A panel keeps its small place in the page; a whole page gets the full screen.
   return (
-    <div className={`rm-crash rm-crash-${scope}`} role="alert">
-      <EmptyState
-        action={actions}
-        description={missing
-          ? "RepoMemo was updated while this page was open, so a part of it could not be loaded. Reloading opens the new version."
-          : scope === "panel"
-            ? "This part of the page stopped working. The rest of the page is unaffected."
-            : "This page stopped working. Nothing you saved is lost, and the menu still works."}
-        title={missing ? "RepoMemo has been updated" : "Something went wrong"}
-      />
+    <div className={`rm-crash rm-crash-${scope}`}>
+      {scope === "panel"
+        ? <div role="alert"><EmptyState action={<div className="rm-crash-actions">{actions}</div>} description={description} title={title} /></div>
+        : <ErrorScreen actions={actions} description={description} kind={missing ? "updated" : "crash"} title={title} />}
     </div>
   );
 }
