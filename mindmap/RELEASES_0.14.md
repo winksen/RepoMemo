@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.14 (search and indexing)
 
-> **Current:** `V0.14.201` (2026-12-28) · **Next:** the first 🔜 row below
+> **Current:** `V0.14.202` (2026-12-28) · **Next:** the first 🔜 row below
 
 > **Theme:** Everything people put in is read, found by the words, meaning and names they use, and judged by a benchmark · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -229,6 +229,7 @@
 | **V0.14.199** | 🧪 2026-12-27 | EV. Screen fixes | 🔧 | Settings has one name and one icon | Give every settings entry one name and icon | Each menu says Settings with a gear |
 | **V0.14.200** | 🧪 2026-12-28 | EV. Screen fixes | 🔧 | Every page has a breadcrumb and one layout | Give every page the same header with a breadcrumb | Each page reads tabs, breadcrumb, title, one line, content |
 | **V0.14.201** | 🧪 2026-12-28 | EV. Screen fixes | 🔧 | Tabs with submenus show a caret | Show which tabs have submenus | Group tabs with more than one section carry a caret |
+| **V0.14.202** | 🧪 2026-12-28 | EV. Screen fixes | 🔧 | The tab bar keeps its line | Restore the line under the tab bar | Every tab bar has its line |
 
 ## Decisions to agree before V0.14.1
 

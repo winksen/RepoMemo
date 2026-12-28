@@ -232,8 +232,7 @@ page's own version, and add to this list when a new one is added.
   are 16 px at most; the page title is the `PageHeader`.
 - **`PageHeader`**: the one header of a page: the `breadcrumb`, the title (the
   page's only `h1`, 28 to 32 px), a description of one line, `controls` and
-  actions at the end. No rule under it or under the tab bar; the content follows
-  directly. Every page builds its trail with `breadcrumbs()`
+  actions at the end. The tab bar keeps its line; no rule under the header. Every page builds its trail with `breadcrumbs()`
   (`web/breadcrumbs.ts`), which starts at the Dashboard. A panel inside a page
   uses `PanelHeading`.
 - **`DetailLayout`**: the shape of every detail page (a file, a task, a
