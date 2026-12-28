@@ -11,6 +11,7 @@ import { Bell, Buildings as Building, CaretDown as ChevronDown, MagnifyingGlass 
 import type { SharedSession } from "../types";
 import { openCommandPalette } from "../lib/assistantBridge";
 import { MAIN_CONTENT_ID } from "../web/RouteAnnouncer";
+import { useBreadcrumbsShown } from "../lib/breadcrumbSetting";
 import { Button } from "./ui/button";
 import { BREADCRUMB_SLOT_ID } from "./ui/page-header";
 import { IconButton } from "./ui/icon-button";
@@ -64,9 +65,10 @@ function LayoutFrame({ accessToken, cairnAdmin = false, chatsOnly = false, sessi
 }) {
   // On a narrow screen the rail folds away behind a button so the page starts at the top; wide screens always show it.
   const [railOpen, setRailOpen] = useState(false);
+  const breadcrumbs = useBreadcrumbsShown();
   return <div className="shared-home">
     <a className="rm-skip-link" href={`#${MAIN_CONTENT_ID}`} onClick={(event) => { event.preventDefault(); document.getElementById(MAIN_CONTENT_ID)?.focus(); }}>Skip to the page</a>
-    <header className="shared-home-header">
+    <header className="shared-home-header" data-breadcrumbs={breadcrumbs ? "true" : "false"}>
       <Button aria-label="Go to dashboard" className="shared-brand" onClick={() => onNavigate("/dashboard")} type="button" variant="secondary"><img alt="RepoMemo" className="shared-brand-full" src="/RM-logofull.svg" /></Button>
       {/* The open page's breadcrumb, over the content and beside the search bar (V0.14.209). */}
       <div className="shared-header-trail" id={BREADCRUMB_SLOT_ID} />

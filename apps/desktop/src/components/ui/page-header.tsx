@@ -30,7 +30,7 @@ export function PageHeader({ actions, back, breadcrumb, className, controls, des
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   useLayoutEffect(() => setSlot(document.getElementById(BREADCRUMB_SLOT_ID)), []);
   const shown = useBreadcrumbsShown();
-  const trail = shown && breadcrumb?.length ? <nav aria-label="Breadcrumb" className="rm-breadcrumb"><ol className="rm-breadcrumb-list">{breadcrumb.map((crumb, index) => <li className="rm-breadcrumb-item" key={`${index}-${crumb.label}`}>{index === breadcrumb.length - 1 ? <span aria-current="page" className="rm-breadcrumb-step">{crumb.icon}{crumb.label}</span> : <a className="rm-breadcrumb-step rm-breadcrumb-link" href={crumb.href} onClick={(event) => {
+  const trail = breadcrumb?.length ? <nav aria-label="Breadcrumb" className="rm-breadcrumb"><ol className="rm-breadcrumb-list">{breadcrumb.map((crumb, index) => <li className="rm-breadcrumb-item" key={`${index}-${crumb.label}`}>{index === breadcrumb.length - 1 ? <span aria-current="page" className="rm-breadcrumb-step">{crumb.icon}{crumb.label}</span> : <a className="rm-breadcrumb-step rm-breadcrumb-link" href={crumb.href} onClick={(event) => {
           // A plain click moves inside the app; a modified click opens the address as the browser would.
           if (!crumb.onClick || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey) return;
           event.preventDefault();
@@ -39,7 +39,8 @@ export function PageHeader({ actions, back, breadcrumb, className, controls, des
   return (
     <div className={cn("rm-page-header", className)}>
       <div>
-        {slot ? createPortal(trail, slot) : trail}
+        {/* In the shell the trail is always drawn and the bar hides it, so it can fade both ways. */}
+        {slot ? createPortal(trail, slot) : shown ? trail : null}
         {back ? <button className="rm-page-header-back" onClick={back.onClick} type="button">‹ {back.label}</button> : null}
         <h1>
           {icon ? <span aria-hidden="true" className="rm-page-header-icon">{icon}</span> : null}

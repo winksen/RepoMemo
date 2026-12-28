@@ -231,7 +231,7 @@ page's own version, and add to this list when a new one is added.
   (a count or a state) and optional `actions` (buttons, a status). Panel titles
   are 16 px at most; the page title is the `PageHeader`.
 - **`PageHeader`**: the one header of a page: the `breadcrumb` (drawn in the top
-  bar over the content, beside the search bar), the title (the
+  bar over the content, beside the search bar, which glides aside when breadcrumbs are turned on), the title (the
   page's only `h1`, 28 to 32 px), a description of one line, `controls` and
   actions at the end. The tab bar keeps its line; no rule under the header. Every page builds its trail with `breadcrumbs()`
   (`web/breadcrumbs.tsx`), which starts at the Dashboard and draws
