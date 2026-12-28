@@ -1,6 +1,6 @@
 import { useState } from "react";
 import * as MenuPrimitive from "@radix-ui/react-dropdown-menu";
-import { CaretRight, Check, Circle, Path, RadioButton, ClockCounterClockwise, Desktop, Gear, Info, Keyboard, Moon, SignOut, Sun, UserCircle } from "@phosphor-icons/react";
+import { CaretRight, Check, Path, ClockCounterClockwise, Desktop, Gear, Info, Keyboard, Moon, SignOut, Sun, UserCircle } from "@phosphor-icons/react";
 import { setThemeChoice, useThemeChoice, type ThemeChoice } from "../lib/theme";
 import { openShortcutSheet } from "../lib/shortcuts";
 import { lastSignIn } from "../lib/signedIn";
@@ -49,7 +49,7 @@ export function UserMenu({ onNavigate, session, signOut }: { onNavigate: (to: st
             {local ? <MenuPrimitive.Item className="rm-action-item" onSelect={() => setBackups(true)}><ClockCounterClockwise size={ICON_SIZE.md} /><span>Backups and restore…</span></MenuPrimitive.Item> : null}
             <MenuPrimitive.Item className="rm-action-item" onSelect={() => setAbout(true)}><Info size={ICON_SIZE.md} /><span>About RepoMemo</span></MenuPrimitive.Item>
             <MenuPrimitive.Separator className="shared-user-dropdown-line" />
-            <MenuPrimitive.CheckboxItem checked={breadcrumbs} className="rm-action-item" onCheckedChange={(checked) => setBreadcrumbsShown(checked === true)}><Path size={ICON_SIZE.md} /><span>Breadcrumbs</span>{/* A radio, so it does not read as one of the theme's ticks. */}{breadcrumbs ? <RadioButton aria-hidden="true" size={ICON_SIZE.md} weight="fill" /> : <Circle aria-hidden="true" size={ICON_SIZE.md} />}</MenuPrimitive.CheckboxItem>
+            <MenuPrimitive.CheckboxItem checked={breadcrumbs} className="rm-action-item" onSelect={(event) => event.preventDefault()} onCheckedChange={(checked) => setBreadcrumbsShown(checked === true)}><Path size={ICON_SIZE.md} /><span>Breadcrumbs</span>{/* The house switch, drawn only: the menu item is what is pressed, and the menu stays open to show it move. */}<span aria-hidden="true" className="rm-switch" data-state={breadcrumbs ? "checked" : "unchecked"}><span className="rm-switch-thumb" data-state={breadcrumbs ? "checked" : "unchecked"} /></span></MenuPrimitive.CheckboxItem>
             <MenuPrimitive.RadioGroup aria-label="Theme" onValueChange={(value) => setThemeChoice(value as ThemeChoice)} value={theme}>
               {THEMES.map(({ value, label, icon: Icon }) => <MenuPrimitive.RadioItem className="rm-action-item" key={value} value={value}><Icon size={ICON_SIZE.md} /><span>{label}</span><MenuPrimitive.ItemIndicator><Check aria-hidden="true" size={ICON_SIZE.sm} /></MenuPrimitive.ItemIndicator></MenuPrimitive.RadioItem>)}
             </MenuPrimitive.RadioGroup>
