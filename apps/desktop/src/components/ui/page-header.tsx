@@ -2,7 +2,7 @@ import { useLayoutEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "../../lib/utils";
 
-/** The place in the top bar where the shell wants the open page's trail. */
+/** The place above the tabs where the shell wants the open page's trail. */
 export const BREADCRUMB_SLOT_ID = "rm-breadcrumb-slot";
 
 export interface PageHeaderProps {
@@ -25,7 +25,7 @@ export interface PageHeaderProps {
 
 /** The header of a page: the title, a short description, actions and an optional back link. */
 export function PageHeader({ actions, back, breadcrumb, className, controls, description, icon, title }: PageHeaderProps) {
-  // The trail is drawn in the top bar (V0.14.203); without a shell, above the title.
+  // The trail is drawn above the page's tabs (V0.14.206); without a shell, above the title.
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   useLayoutEffect(() => setSlot(document.getElementById(BREADCRUMB_SLOT_ID)), []);
   const trail = breadcrumb?.length ? <nav aria-label="Breadcrumb" className="rm-breadcrumb"><ol className="rm-breadcrumb-list">{breadcrumb.map((crumb, index) => <li className="rm-breadcrumb-item" key={`${index}-${crumb.label}`}>{index === breadcrumb.length - 1 ? <span aria-current="page">{crumb.label}</span> : <a className="rm-breadcrumb-link" href={crumb.href} onClick={(event) => {
