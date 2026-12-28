@@ -17,6 +17,7 @@ import { fieldsOf, namedIn, typeText, type ApiField } from "./apiSchema";
 import { apiMessage } from "./format";
 import { OrganizationRail } from "./Organization";
 import { navigate } from "./router";
+import { breadcrumbs } from "./breadcrumbs";
 
 const KINDS = [
   { value: "public", label: "Public", meaning: "Kept for all of 1.x: a script written against them keeps working." },
@@ -84,7 +85,7 @@ export function ApiReference({ accessToken, apiAvailable, organizations, session
 
   return <SharedLayout apiAvailable={apiAvailable} onNavigate={navigate} session={session} signOut={signOut} sidebar={<OrganizationRail organizations={organizations} workspaces={workspaces} />}>
     <section aria-busy={query.isLoading} className="shared-page-content">
-      <PageHeader description={<>Every route of this server. Send a token from your profile as <code>Authorization: Bearer</code>.</>} title="API reference" />
+      <PageHeader breadcrumb={breadcrumbs(["API reference"])} description={<>Every route of this server. Send a profile token as <code>Authorization: Bearer</code>.</>} title="API reference" />
       <Toast kind="error" message={query.error ? apiMessage(query.error, "The API reference could not be loaded.") : null} />
       <SearchField aria-label="Search the routes" onValueChange={setSearch} placeholder="Search by path or what it does" value={search} />
       <SegmentedControl aria-label="Kind of route" onValueChange={setKind} options={KINDS.map(({ label, value }) => ({ label, value }))} value={kind} />

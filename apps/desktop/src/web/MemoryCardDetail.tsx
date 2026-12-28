@@ -41,6 +41,7 @@ import { MemoryApprovalPanel } from "../components/MemoryApprovalPanel";
 import { MemoryChangesPanel } from "../components/MemoryChangesPanel";
 import { discardDraft, loadDraft, saveDraft } from "../lib/drafts";
 import { sharedApiUrl } from "../lib/sharedApi";
+import { breadcrumbs } from "./breadcrumbs";
 
 type EditableCitation = {
   artifact_id: string;
@@ -302,15 +303,14 @@ export function SharedMemoryCardDetail({
   );
 }
 
-/** Organization › Workspace › Section › the page itself, each crumb before the last opening its page (V0.11.343). */
+/** Dashboard › Organization › Workspace › Section › the page itself, each crumb before the last opening its page (V0.11.343). */
 function recordBreadcrumb(organization: Organization | undefined, workspace: SharedWorkspace, section: WorkspaceSection, title: string) {
-  const crumb = (label: string, href: string) => ({ href, label, onClick: () => navigate(href) });
-  return [
-    ...(organization ? [crumb(organization.name, organizationPath(organization.id))] : []),
-    crumb(workspace.workspace.name, workspaceHomePath(workspace.workspace.id)),
-    crumb(workspaceSectionLabel(section), routePath({ name: "workspace", workspaceId: workspace.workspace.id, section })),
-    { label: title },
-  ];
+  return breadcrumbs(
+    ...(organization ? [[organization.name, organizationPath(organization.id)] as [string, string]] : []),
+    [workspace.workspace.name, workspaceHomePath(workspace.workspace.id)],
+    [workspaceSectionLabel(section), routePath({ name: "workspace", workspaceId: workspace.workspace.id, section })],
+    [title],
+  );
 }
 
 export function SharedRecordLayout({

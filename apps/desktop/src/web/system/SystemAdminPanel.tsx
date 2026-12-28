@@ -14,6 +14,7 @@ import { SettingsSection } from "./Settings";
 import { LogsSection } from "./Logs";
 import { JobsSection } from "./Jobs";
 import { AuditSection } from "./Audit";
+import { breadcrumbs } from "../breadcrumbs";
 
 export { SYSTEM_SECTIONS };
 export type { SystemSection };
@@ -74,7 +75,7 @@ export function SystemAdminPanel({ accessToken, onNavigateSection, onOpenWorkspa
     ["console", <SystemConsole accessToken={accessToken} />],
   ];
   return <section className="shared-page-content rm-system-page">
-    <PageHeader description={SECTION_INTRO[section]} title={`System · ${SECTION_LABELS[section].label}`} />
+    <PageHeader breadcrumb={breadcrumbs(["System", "/system/overview"], ...(section === "overview" || section === "settings" ? [] : [["Settings", "/system/settings"] as [string, string]]), [SECTION_LABELS[section].label])} description={SECTION_INTRO[section]} title={SECTION_LABELS[section].label} />
     {section === "overview" ? <OverviewSection accessToken={accessToken} /> : <SettingsSection accessToken={accessToken} onOpenPage={(key) => onNavigateSection(key as SystemSection)} openPage={section === "settings" ? undefined : section} pages={pages.map(([key, content]) => ({ key, group: "Server", icon: SECTION_LABELS[key].icon, label: SECTION_LABELS[key].label, content: key === section ? content : null }))} session={session} />}
   </section>;
 }

@@ -113,7 +113,7 @@
 .shared-org-card-arrow { position: absolute; right: 18px; bottom: 18px; color: var(--color-text-subtle); transition: transform 140ms var(--ease-control); }
 .rm-button.shared-org-card:hover .shared-org-card-arrow { transform: translateX(3px); }
 
-.shared-organization-overview { display: grid; gap: var(--space-24); margin-top: var(--space-18); }
+.shared-organization-overview { display: grid; gap: var(--space-24); }
 .shared-organization-overview-table { display: grid; gap: var(--space-12); }
 .rm-button.shared-link-button { min-height: 0; padding: 0; color: var(--color-text); background: transparent; border: 0; font: inherit; font-weight: 650; text-align: left; text-decoration: underline; text-underline-offset: 3px; }
 .rm-button.shared-link-button:hover:not(:disabled) { background: transparent; border-color: transparent; }
@@ -179,7 +179,7 @@
 .shared-assistant-page .shared-assistant-main { overflow-y: auto; }
 .shared-assistant-page .shared-assistant-thread { flex: 1 0 auto; overflow: visible; }
 .shared-assistant-page .shared-assistant-dock { position: sticky; bottom: 0; z-index: var(--layer-raised); display: grid; padding-bottom: var(--space-12); background: var(--color-surface); }
-.shared-assistant-page > .rm-page-header { flex: 0 0 auto; margin-bottom: var(--space-12); }
+.shared-assistant-page > .rm-page-header { flex: 0 0 auto; }
 
 .shared-assistant-page-body { display: flex; flex: 1; justify-content: center; min-height: 0; }
 .shared-assistant-page-body > .shared-assistant { width: 100%; max-width: none; padding: 0; }

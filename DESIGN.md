@@ -230,14 +230,12 @@ page's own version, and add to this list when a new one is added.
   `level={3}` for a part of a panel), an optional muted `description` at the end
   (a count or a state) and optional `actions` (buttons, a status). Panel titles
   are 16 px at most; the page title is the `PageHeader`.
-- **`PageHeader`**: the one header of a page: the title (the page's only `h1`,
-  28 to 32 px), a short description, `controls` (menus for a scope or a
-  period) and actions at the end, and an optional back link. A detail page
-  gives it a `breadcrumb` (Organization › Workspace › Section › the page)
-  instead of a Back button; each crumb but the last opens its page. `flat` removes the
-  rule under it, for a page that goes straight into its cards (the dashboard,
-  both Overviews and the Organizations page). Every page header uses this block;
-  a panel inside a page uses `PanelHeading`.
+- **`PageHeader`**: the one header of a page: the `breadcrumb`, the title (the
+  page's only `h1`, 28 to 32 px), a description of one line, `controls` and
+  actions at the end. No rule under it or under the tab bar; the content follows
+  directly. Every page builds its trail with `breadcrumbs()`
+  (`web/breadcrumbs.ts`), which starts at the Dashboard. A panel inside a page
+  uses `PanelHeading`.
 - **`DetailLayout`**: the shape of every detail page (a file, a task, a
   project): its `PageHeader`, the content in a main column and the
   properties in a 320 px side column (`aside`). Under 1000 px the side column

@@ -38,6 +38,7 @@ import { ICON_SIZE } from "../components/ui/icon";
 import { LearnMore } from "../components/ui/learn-more";
 import { Bell as NoticeIcon, Brain as MemoryIcon, Database as DataIcon, Desktop as SessionIcon, Key as TokenIcon, Lock as LockIcon, Password as PasswordIcon, UserCircle as AccountIcon } from "@phosphor-icons/react";
 import { CairnIcon } from "../components/CairnIcon";
+import { breadcrumbs } from "./breadcrumbs";
 
 /** The browser's list of IANA time zones (ES2022, so typed by hand here). */
 const TIME_ZONES: string[] = (Intl as unknown as { supportedValuesOf?: (key: string) => string[] }).supportedValuesOf?.("timeZone") ?? [];
@@ -186,7 +187,7 @@ export function SharedProfile({
 
   return <SharedLayout apiAvailable={apiAvailable} onNavigate={navigate} session={session} signOut={signOut} sidebar={<OrganizationRail organizations={organizations} workspaces={workspaces} />}>
     <section className="shared-page-content shared-profile-page" aria-busy={isLoading}>
-      <PageHeader description="Your account, security and preferences." title="Your profile" />
+      <PageHeader breadcrumb={breadcrumbs(["Your profile"])} description="Your account, security and preferences." title="Your profile" />
       <div className="shared-profile-layout">
         <section className="shared-profile-identity"><UserAvatar className="shared-profile-avatar" name={profile?.user.display_name ?? session.user.display_name} size={72} userId={session.user.id} /><div><h2>{profile?.user.display_name ?? session.user.display_name}</h2><p>{profile?.user.email ?? session.user.email ?? "No email address"}</p><div className="shared-profile-avatar-actions"><input accept={AVATAR_INPUT_TYPES.join(",")} aria-label="Choose a profile picture" hidden onChange={(event) => void changeAvatar(event)} ref={avatarInput} type="file" /><Button disabled={isSubmitting} onClick={() => avatarInput.current?.click()} type="button" variant="secondary"><Camera size={ICON_SIZE.sm} /> {hasAvatar ? "Change picture" : "Upload picture"}</Button>{hasAvatar ? <Button disabled={isSubmitting} onClick={() => void removeAvatar()} type="button" variant="secondary"><Trash size={ICON_SIZE.sm} /> Remove</Button> : null}</div><small className="shared-muted-copy">PNG, JPEG or WebP. It is cropped to a square and shrunk before upload.</small></div><dl><div><dt>Last connected</dt><dd>{formatProfileTime(profile?.last_connected_at)}</dd></div><div><dt>Member since</dt><dd>{formatProfileTime(profile?.created_at)}</dd></div><div><dt>Shared workspaces</dt><dd>{profile?.workspace_count ?? "—"}</dd></div><div><dt>Recorded actions</dt><dd>{profile?.recent_activity_count ?? "—"}</dd></div></dl></section>
         <ContributionCalendar items={profile?.activity_by_day ?? []} title="Your activity" total={profile?.recent_activity_count} />

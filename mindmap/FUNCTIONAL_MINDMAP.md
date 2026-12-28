@@ -2,7 +2,7 @@
 
 > **Audience:** product owners, new teammates, and anyone who needs to know *what RepoMemo does* without reading code.
 > **Companion:** [TECHNICAL_MINDMAP.md](TECHNICAL_MINDMAP.md) covers *how* it works, for engineers. [ROADMAP.md](ROADMAP.md) covers what has shipped and what comes next.
-> **Scope:** reflects the code at `V0.14.199` (2026-12-27). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+> **Scope:** reflects the code at `V0.14.200` (2026-12-28). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
 
 ## V0.14 — Search and indexing, the later releases
 
@@ -3502,6 +3502,10 @@ The backup drill exercises a checksum-verified second copy, isolated restore, da
 ## V0.11.474 — A profile save is all or nothing.
 
 - A profile save that is refused for its name no longer keeps the time zone sent with it.
+
+## V0.14.200 — One page layout.
+
+- Every page reads tab bar, breadcrumb (from the Dashboard), title, one line of description, then the content, with no separating rules. A workspace page is titled by its section; the breadcrumb names the workspace.
 
 ## V0.14.197 — System and CAIRN are Overview and Settings.
 

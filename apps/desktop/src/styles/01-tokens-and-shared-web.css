@@ -305,7 +305,7 @@ input[type="file"] {
 .shared-home-rail .rm-button.active:focus-visible { outline-color: var(--color-surface); }
 .shared-home-content { --shared-content-inset: clamp(24px, 2vw, 36px); display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 0; overflow: hidden; }
 .shared-layout-content { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; }
-.shared-workspace-topbar { display: flex; align-items: stretch; min-height: 48px; padding: 0 var(--shared-content-inset); overflow: hidden; border-bottom: 1px solid var(--color-border); }
+.shared-workspace-topbar { display: flex; align-items: stretch; min-height: 48px; padding: 0 var(--shared-content-inset); overflow: hidden; }
 .shared-workspace-tabs { position: relative; display: flex; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
 /* The line under the active tab slides between tabs (see `useTabIndicator`). */
 .shared-tab-indicator { position: absolute; bottom: 0; left: 0; height: 4px; background: var(--color-accent); border-radius: 4px; pointer-events: none; }
@@ -332,7 +332,7 @@ input[type="file"] {
 .shared-workspace-sub .shared-workspace-topbar { animation: shared-sub-in 120ms ease-out both; }
 @keyframes shared-sub-in { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .shared-workspace-sub .shared-workspace-topbar { animation: none !important; } }
-.shared-workspace-topbar.is-sub { min-height: var(--control-height-touch); border-bottom: 0; }
+.shared-workspace-topbar.is-sub { min-height: var(--control-height-touch); }
 .shared-workspace-topbar.is-sub .shared-workspace-tabs .rm-button { min-height: var(--control-height-touch); font-size: 13px; }
 /* A grey line under the options only: drawn by each one, so it ends where they do (V0.14.184). */
 .shared-workspace-topbar.is-sub .shared-workspace-tabs .rm-button::after { content: ""; position: absolute; right: 0; bottom: calc(-1 * var(--space-4)); left: 0; border-top: 1px solid var(--color-border); }
@@ -345,8 +345,6 @@ input[type="file"] {
 /* A paragraph never runs wider than the reading width, whatever the window. */
 :where(.shared-layout-content) p { max-width: var(--page-reading); }
 .shared-dashboard-page { max-width: none; padding-top: var(--space-14); }
-.shared-dashboard-page .rm-page-header { margin-bottom: var(--space-12); }
-.shared-dashboard-page .rm-page-header h1 { position: relative; top: 8px; }
 .shared-dashboard-summary { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-16); margin: 0; }
 .shared-dashboard-summary[data-count="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .shared-dashboard-summary[data-count="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -372,7 +370,6 @@ input[type="file"] {
 .shared-cross-search-filters :is(.rm-input, .rm-dropdown-trigger) { width: 100%; min-height: var(--control-height-sm); font-size: 12px; }
 .shared-cross-search form > :last-child { justify-self: center; }
 .shared-profile-page { max-width: none; }
-.shared-profile-page > .rm-page-header { margin-bottom: var(--space-28); }
 .shared-profile-layout { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-16); }
 .shared-profile-identity { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--space-14); grid-column: 1 / -1; padding: var(--space-18) 0; border-top: 1px solid var(--color-border); border-bottom: 1px solid var(--color-border); }
 .shared-profile-avatar { display: grid; width: 58px; height: 58px; place-items: center; color: var(--color-on-accent); background: var(--color-accent); border-radius: 50%; font-family: var(--font-brand); font-size: 20px; }
@@ -394,8 +391,6 @@ input[type="file"] {
 .shared-profile-panel .rm-panel-heading { margin-bottom: 0; }
 .shared-profile-panel form { display: grid; gap: var(--space-12); }
 .shared-profile-panel .rm-input { width: 100%; }
-.shared-page-content > .rm-page-header,
-.shared-detail-shell > .rm-page-header { margin-bottom: var(--space-32); }
 .shared-setup-form { width: min(100%, 440px); margin-top: var(--space-48); }
 
 .shared-organization-admin { display: grid; gap: var(--space-14); margin-top: var(--space-32); padding-top: var(--space-24); border-top: 1px solid var(--color-border); }

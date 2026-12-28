@@ -31,6 +31,7 @@ import { OrganizationCairnPanel } from "./OrganizationCairnPanel";
 import { Dropdown } from "../../components/ui/dropdown";
 import { CairnIcon } from "../../components/CairnIcon";
 import { formatNumber } from "../../lib/locale";
+import { breadcrumbs } from "../breadcrumbs";
 
 export { CAIRN_ADMIN_SECTIONS };
 export type { CairnAdminSection };
@@ -172,7 +173,7 @@ export function CairnAdminPanel({ accessToken, section, sections, view, isLoadin
   const { label, intro, empty } = SECTION_LABELS[section];
   const body = section === "memory" ? <MemoryPanel accessToken={accessToken} /> : section === "routines" ? <RoutinesPanel accessToken={accessToken} canChange={view.can_change} /> : section === "activity" ? <>{view.sections.includes("usage") ? <UsagePanel accessToken={accessToken} /> : null}{view.sections.includes("history") ? <HistoryPanel accessToken={accessToken} /> : null}</> : section === "abilities" ? <AbilitiesSection accessToken={accessToken} view={view} /> : section === "setup" ? <SetupPanel accessToken={accessToken} canChange={view.can_change} onOpenModels={() => onNavigate("models")} /> : section === "history" ? <HistoryPanel accessToken={accessToken} /> : section === "usage" ? <UsagePanel accessToken={accessToken} /> : section === "organizations" ? <OrganizationsSection accessToken={accessToken} view={view} /> : section === "models" ? <><ConnectionsPanel accessToken={accessToken} canChange={view.can_change} /><ModelsPanel accessToken={accessToken} canChange={view.can_change} /><p className="shared-muted-copy">{empty}</p></> : section === "overview" ? <OverviewSection accessToken={accessToken} onChanged={onReload} view={view} /> : <EmptyState description={empty} icon={SECTION_LABELS[section].icon} title="Nothing here yet" />;
   return <section className="shared-page-content rm-system-page">
-    <PageHeader actions={<RefreshButton isLoading={isLoading} onClick={onReload} />} description={view.can_change ? intro : `${intro} Read only.`} title={`CAIRN administration · ${label}`} />
+    <PageHeader actions={<RefreshButton isLoading={isLoading} onClick={onReload} />} description={view.can_change ? intro : `${intro} Read only.`} breadcrumb={breadcrumbs(["CAIRN administration", "/cairn/admin"], ...(section === "overview" ? [] : [["Settings"] as [string]]), [label])} title={label} />
     {section === "overview" ? body : <SectionedSettings label="CAIRN settings sections" onOpen={(key) => onNavigate(key as CairnAdminSection)} open={section} sections={sections.filter((key) => key !== "overview").map((key) => ({ key, icon: SECTION_LABELS[key].icon, label: SECTION_LABELS[key].label, content: key === section ? body : null }))} />}
   </section>;
 }

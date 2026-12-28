@@ -25,6 +25,7 @@ import { RailSection } from "./Organization";
 import { type CairnChat, cairnContextWorkspace, groupCairnChats, onCairnWorkspaceChange, rememberCairnWorkspace, rememberedCairnWorkspace, useCairnChats } from "./cairn";
 import { cairnPath, navigate, routePath } from "./router";
 import { WorkspaceIcon } from "./workspaceIcons";
+import { breadcrumbs } from "./breadcrumbs";
 
 /** One workspace's chats in the sidebar: its name folds them away, and its + starts a chat in it. */
 function CairnGroup({ activeId, chats, readOnly, workspace }: { activeId: string | null; chats: CairnChat[]; readOnly: boolean; workspace: SharedWorkspace }) {
@@ -142,7 +143,7 @@ export function SharedCairnPage({ accessToken, chatId, organizations, session, s
     <section className="shared-page-content shared-assistant-page">
       <PageHeader
         actions={<span className="shared-chat-options-host" ref={setOptionsHost} />}
-        flat
+        breadcrumb={breadcrumbs([ASSISTANT_NAME, cairnPath(null)], [chatTitle])}
         title={chatTitle}
       />
       {chosen

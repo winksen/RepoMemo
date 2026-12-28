@@ -57,7 +57,6 @@
   /* One column. */
   .rm-page-header h1 { max-width: none; overflow-wrap: anywhere; }
   .rm-page-header { gap: var(--space-12); }
-  .shared-page-content > .rm-page-header, .shared-detail-shell > .rm-page-header { margin-bottom: var(--space-20); }
   .shared-metric-visuals, .shared-task-create-fields, .shared-profile-identity dl, .shared-artifact-manager.grid { grid-template-columns: minmax(0, 1fr); }
 
   .rm-page-header .rm-button { align-self: stretch; }

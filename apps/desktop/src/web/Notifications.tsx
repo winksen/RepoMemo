@@ -20,6 +20,7 @@ import { ICON_SIZE } from "../components/ui/icon";
 import { MyWorkPanel } from "../components/MyWorkPanel";
 import { KindIcon, kindLabel, notificationKind } from "./notificationKinds";
 import { useOptimisticAction } from "../lib/useOptimisticAction";
+import { breadcrumbs } from "./breadcrumbs";
 
 export function SharedNotifications({
   accessToken,
@@ -69,7 +70,7 @@ export function SharedNotifications({
   const unreadCount = notifications.filter((notification) => !notification.read_at).length;
   return <SharedLayout apiAvailable={apiAvailable} onNavigate={navigate} session={session} signOut={signOut} sidebar={<OrganizationRail organizations={organizations} workspaces={workspaces} />}>
     <section className="shared-page-content shared-notifications-page" aria-busy={isLoading}>
-      <PageHeader actions={<Button disabled={isMutating || unreadCount === 0} onClick={() => void markAllRead()} type="button" variant="secondary">Mark all read</Button>} description={<>Your work, task assignments and direct evidence mentions appear here. Mention a teammate with their email, for example <code>@person@example.com</code>.</>} title="Notifications" />
+      <PageHeader breadcrumb={breadcrumbs(["Notifications"])} actions={<Button disabled={isMutating || unreadCount === 0} onClick={() => void markAllRead()} type="button" variant="secondary">Mark all read</Button>} description={<>Your tasks and mentions. Mention a teammate by email, as in <code>@person@example.com</code>.</>} title="Notifications" />
       <Toast kind="error" message={error} />
       <MyWorkPanel accessToken={accessToken} userId={session.user.id} />
       <section className="shared-notification-list" aria-label="Notifications">{isLoading && !notifications.length ? <SkeletonList label="Loading notifications" rows={5} /> : notifications.length ? paging.rows.map((notification) => <article className={notification.read_at ? "" : "is-unread"} key={notification.id}><Button onClick={() => void openNotification(notification)} type="button" variant="secondary"><KindIcon kind={notificationKind(notification.notification_type)} size={ICON_SIZE.md} /><span><strong>{notification.read_at ? null : <span className="sr-only">Unread: </span>}{kindLabel(notificationKind(notification.notification_type))}</strong><small>{notification.body}</small><time dateTime={notification.created_at}>{formatTime(notification.created_at)}</time></span><ChevronRight size={ICON_SIZE.md} /></Button><OpenInAppLink className="shared-open-in-app" label="Open in the app" path={notification.href} /></article>) : <EmptyState icon={<Bell size={25} />} title="No notifications" />}</section>

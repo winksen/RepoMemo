@@ -311,10 +311,10 @@ describe("TrendCard", () => {
 });
 
 describe("PageHeader", () => {
-  it("puts controls before the actions and drops the rule when flat", () => {
-    const { container } = render(<PageHeader actions={<button type="button">Act</button>} controls={<span>Menu</span>} flat title="Overview" />);
+  it("puts controls before the actions and draws no scope before the title", () => {
+    const { container } = render(<PageHeader actions={<button type="button">Act</button>} controls={<span>Menu</span>} title="Overview" />);
     const root = container.querySelector(".rm-page-header");
-    expect(root?.classList.contains("is-flat")).toBe(true);
+    expect(root?.querySelector("h1")?.textContent).toBe("Overview");
     const end = container.querySelector(".rm-page-header-actions");
     expect(end?.firstElementChild?.className).toBe("rm-page-header-controls");
     expect(end?.lastElementChild?.textContent).toBe("Act");

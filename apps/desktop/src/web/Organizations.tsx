@@ -10,6 +10,7 @@ import { navigate } from "./router";
 import { OrganizationRail } from "./Organization";
 import { OrganizationIcon } from "./organizationIcons";
 import { WorkspaceIcon } from "./workspaceIcons";
+import { breadcrumbs } from "./breadcrumbs";
 
 /** An organization as a card: its icon and role, its name and description, how many workspaces it holds and the first few by name. */
 export function OrganizationCard({ onOpen, organization, workspaces }: { onOpen: () => void; organization: Organization; workspaces: SharedWorkspace[] }) {
@@ -43,7 +44,7 @@ export function SharedOrganizations({
   const create = canCreate ? <Button onClick={organizationNavigation.startCreatingOrganization} type="button" variant="secondary">Create organization</Button> : null;
   return <SharedLayout apiAvailable={apiAvailable} onNavigate={navigate} session={session} signOut={signOut} sidebar={<OrganizationRail organizations={organizations} workspaces={workspaces} />}>
     <section className="shared-page-content shared-orgs-page">
-      <PageHeader actions={organizations.length ? create : null} flat description="Every organization you belong to. Open one to manage its members, templates and workspaces." title="Organizations" />
+      <PageHeader actions={organizations.length ? create : null} breadcrumb={breadcrumbs(["Organizations"])} description="Every organization you belong to." title="Organizations" />
       {organizations.length ? <div className="shared-org-cards">{organizations.map((organization) => <OrganizationCard key={organization.id} onOpen={() => organizationNavigation.selectOrganization(organization.id)} organization={organization} workspaces={workspaces} />)}</div> : <div className="shared-empty-state"><Building size={26} /><strong>No organizations yet</strong>{canCreate ? <><span>Create an organization to start a shared workspace boundary.</span>{create}</> : <span>Ask a system administrator to create one or to invite you to one.</span>}</div>}
     </section>
   </SharedLayout>;

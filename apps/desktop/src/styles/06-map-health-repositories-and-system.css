@@ -272,6 +272,7 @@ h3.rm-repo-caption { margin: 0 0 var(--space-10); }
 
 /* System administration */
 .rm-system-page { display: grid; gap: var(--space-20); min-width: 0; }
+.rm-system-page > .rm-page-header { margin-bottom: 0; }
 .rm-system-toolbar { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: var(--space-10) var(--space-16); }
 .rm-system-toolbar .rm-input { max-width: 320px; }
 .rm-system-actions { display: flex; gap: var(--space-8); }
