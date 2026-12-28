@@ -29,6 +29,6 @@ function iconOf(label: string, route: Route): Icon | typeof CairnIcon {
 export function breadcrumbs(...steps: Array<[label: string, href?: string]>) {
   return [["Dashboard", "/"] as [string, string?], ...steps].map(([label, href]) => {
     const StepIcon = iconOf(label, parseRoute(href ?? currentPathname()));
-    return { label, href, icon: <StepIcon aria-hidden="true" size={ICON_SIZE.sm} />, onClick: href ? () => navigate(href) : undefined };
+    return { label, href, icon: <StepIcon aria-hidden="true" size={ICON_SIZE.sm} weight="fill" />, onClick: href ? () => navigate(href) : undefined };
   });
 }

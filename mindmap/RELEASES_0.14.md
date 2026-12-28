@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.14 (search and indexing)
 
-> **Current:** `V0.14.214` (2026-12-28) · **Next:** the first 🔜 row below
+> **Current:** `V0.14.215` (2026-12-28) · **Next:** the first 🔜 row below
 
 > **Theme:** Everything people put in is read, found by the words, meaning and names they use, and judged by a benchmark · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -242,6 +242,7 @@
 | **V0.14.212** | 🧪 2026-12-28 | EV. Screen fixes | 🔧 | Breadcrumbs slide in and out | Animate turning breadcrumbs on and off | No jump when the switch changes |
 | **V0.14.213** | 🧪 2026-12-28 | EV. Screen fixes | 🔧 | Breadcrumb steps match the search bar | Give breadcrumb steps the search bar's background | Steps are clear in both themes |
 | **V0.14.214** | 🧪 2026-12-28 | EV. Screen fixes | 🔧 | The breadcrumb switch is a switch | Use a switch for breadcrumbs | The switch slides and the menu stays open |
+| **V0.14.215** | 🧪 2026-12-28 | EV. Screen fixes | 🔧 | Breadcrumb icons are filled | Fill the breadcrumb icons | All icons are filled |
 
 ## Decisions to agree before V0.14.1
 
