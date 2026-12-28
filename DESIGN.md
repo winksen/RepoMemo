@@ -443,3 +443,7 @@ A card holds rows, not other cards: a `*-card` or `shared-overview-*` container 
 - Don't make the dark theme the default, and don't use grids, terminal motifs, traced diagrams, or dashboard metric strips as the default experience.
 - Don't repeat workspace state in a graph, metrics row, and readiness tracker.
 - Don't use all-caps technical labels or monospace as ordinary interface copy.
+
+## Problems while using the app
+
+One screen, `ErrorScreen`: a large drawing, a title, one or two sentences and the buttons, in place of the page. It covers no network, a server that does not answer, an ended session, a page file that will not load and a crash. A crash inside one panel stays small.

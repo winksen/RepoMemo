@@ -629,3 +629,6 @@ body:has(.shared-cairn-float-launcher) .rm-toast-viewport { bottom: 96px; }
 .rm-error-art { display: grid; place-items: center; width: 176px; height: 176px; color: var(--color-text-muted); background: var(--color-surface-3); border-radius: 50%; }
 .rm-error-screen h1 { margin: 0; font-family: var(--font-display); font-size: 28px; font-weight: 400; }
 .rm-error-screen p { max-width: 52ch; margin: 0; color: var(--color-text-muted); line-height: 1.55; }
+/* While the connection is broken the page waits, unseen, under the screen that says so. */
+.shared-home-content:has(> .rm-error-screen) { overflow: auto; }
+.shared-home-content:has(> .rm-error-screen) > :not(.rm-error-screen) { display: none; }

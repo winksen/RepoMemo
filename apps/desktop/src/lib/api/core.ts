@@ -4,6 +4,7 @@ import type {
   SharedUser,
 } from "../../types";
 import { showToast } from "../../components/ui/toast";
+import { reportServer, reportSessionEnded } from "../connection";
 import { forgetAccount } from "../accountStorage";
 import { forgetAvatars } from "./avatarCache";
 import { clearAllDrafts } from "../drafts";
@@ -322,7 +323,8 @@ export function refreshSharedSession(staleAccessToken?: string): Promise<string 
 
 function redirectToSignIn() {
   holdAccessToken(null);
-  if (window.location.pathname !== "/login") {
+  // Someone using the app is told on the page; anyone else goes to sign-in.
+  if (window.location.pathname !== "/login" && !reportSessionEnded()) {
     window.location.replace("/login");
   }
 }
@@ -340,8 +342,9 @@ function waitForServer() {
   const later = () => { window.setTimeout(() => void ask(), RECHECK_MS); };
   const ask = async () => {
     const answered = await httpFetch(`${API_URL}/health`).then((response) => response.ok, () => false);
-    if (!answered) return later();
+    if (!answered) { reportServer(true); return later(); }
     waiting = false;
+    reportServer(false);
     showToast("success", "The server is reachable again.");
     await queryClient.invalidateQueries();
   };

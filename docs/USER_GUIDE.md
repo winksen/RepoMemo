@@ -269,6 +269,8 @@ For example, an *Operations* workspace opens on the Review queue, calls Tasks "A
 
 ---
 
+If the network drops, the server stops answering or your session ends while you work, a screen says which and what to do. What was on the page is still there when the connection returns.
+
 ## 5. Adding evidence
 
 Anything you store is called **evidence**. Writers can add it three ways:
