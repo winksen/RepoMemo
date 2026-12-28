@@ -310,8 +310,10 @@
 /* The top bar (V0.8.63): the logo, a search bar in the middle, the controls on the right, all the same height.
    Both sidebars are 288 px, and a workspace's chip is smaller so more of them fit. */
 .shared-home-header { display: flex; align-items: center; gap: var(--space-16); }
-/* One filled bar, as tall as the search bar and the buttons, starting where the page's panel does (V0.14.216). */
-.shared-header-trail { display: flex; align-items: center; box-sizing: border-box; min-width: 0; height: var(--control-height); max-height: 36px; padding: 0 var(--space-12); overflow: hidden; background: var(--color-surface); border-radius: 8px; }
+/* One filled bar, as tall as the search bar and the buttons, starting where the page's panel does (V0.14.216). It is only as
+   wide as its trail, up to the middle of the page (V0.14.219). */
+.shared-header-trail { display: flex; min-width: 0; }
+.shared-header-trail .rm-breadcrumb { display: flex; align-items: center; box-sizing: border-box; width: fit-content; min-width: 0; max-width: min(100%, calc(50vw - 135px)); height: var(--control-height); max-height: 36px; padding: 0 var(--space-12); overflow: hidden; background: var(--color-surface); border-radius: 8px; }
 .shared-header-trail:empty { visibility: hidden; }
 .shared-header-trail .rm-breadcrumb-list { margin: 0; }
 .shared-header-trail .rm-breadcrumb-item { flex: 0 0 auto; }
@@ -334,10 +336,10 @@
   .shared-home-header > .shared-header-trail { flex: 1 1 0px; }
   .shared-home-header > .shared-search-bar { flex: 0 1 560px; min-width: 220px; }
   .shared-home-header > .shared-header-actions { flex: 1 0 230px; justify-content: flex-end; }
-  .shared-home-header[data-breadcrumbs="false"] > .shared-header-trail { margin-right: calc(-1 * var(--space-16)); padding: 0; opacity: 0; visibility: hidden; }
+  .shared-home-header[data-breadcrumbs="false"] > .shared-header-trail { margin-right: calc(-1 * var(--space-16)); opacity: 0; visibility: hidden; }
   .shared-home-header[data-breadcrumbs="true"] > .shared-search-bar { flex-basis: 420px; }
   .shared-home-header[data-breadcrumbs="true"] > .shared-header-actions { flex: 0 0 0px; }
-  .shared-home-header[data-breadcrumbs] > .shared-header-trail { transition: margin 280ms var(--ease-control), padding 280ms var(--ease-control), opacity 200ms var(--ease-control), visibility 280ms; }
+  .shared-home-header[data-breadcrumbs] > .shared-header-trail { transition: margin 280ms var(--ease-control), opacity 200ms var(--ease-control), visibility 280ms; }
   .shared-home-header[data-breadcrumbs] > .shared-search-bar { transition: flex-basis 280ms var(--ease-control), border-color 110ms var(--ease-control); }
   .shared-home-header[data-breadcrumbs] > .shared-header-actions { transition: flex-basis 280ms var(--ease-control), flex-grow 280ms var(--ease-control); }
 }
@@ -346,6 +348,7 @@
   .shared-home-header { flex-wrap: wrap; gap: var(--space-8); }
   .shared-home-header > .shared-header-actions { margin-left: auto; }
   .shared-home-header > .shared-header-trail { order: 1; flex: 1 0 100%; }
+  .shared-header-trail .rm-breadcrumb { max-width: 100%; }
   .shared-home-header[data-breadcrumbs="false"] > .shared-header-trail, .shared-home-header > .shared-header-trail:empty { display: none; }
   .shared-search-bar-text, .shared-search-bar kbd { display: none; }
   .shared-search-bar { width: 36px; margin-left: auto; justify-content: center; padding: 0; }
