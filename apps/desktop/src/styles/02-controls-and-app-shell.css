@@ -313,6 +313,8 @@
 .shared-header-trail { min-width: 0; padding-left: var(--space-12); }
 .shared-header-trail:empty { display: none; }
 .shared-header-trail .rm-breadcrumb-list { margin: 0; }
+/* The steps sit on the canvas, so they take the surface of the search bar and the buttons (V0.14.213). */
+.shared-header-trail .rm-breadcrumb-step { background: var(--color-surface); }
 /* Turning breadcrumbs on or off: the search bar slides to its new place and the trail fades in from the left. */
 .shared-search-bar { view-transition-name: rm-search; }
 .shared-header-trail { view-transition-name: rm-trail; }
