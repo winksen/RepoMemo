@@ -2,6 +2,16 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.221 (2026-12-28)
+
+A clearer icon for Breadcrumbs
+
+### Changed
+- The **Breadcrumbs** item in the account menu has a clearer icon.
+
+### Checks
+- Type, style and documentation checks passed. **Not run**: builds, tests and the page in a browser. Try by hand: open the account menu.
+
 ## V0.14.220 (2026-12-28)
 
 Long breadcrumbs fold into a menu
