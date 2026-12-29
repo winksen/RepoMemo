@@ -2,6 +2,16 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.229 (2026-12-29)
+
+A clean clone compiles again
+
+### Fixed
+- The server can be built from a clean clone, in CI and in Docker again. `docs/api/openapi.json`, which it embeds since V0.12.157, was ignored by git. The Postman collections beside it stay ignored: they can hold tokens.
+
+### Checks
+- In an exported copy of the repository, the 32 files the Rust code embeds are all present, the description matches the routes and is valid, and the documentation, route and migration checks pass. **Not run**: a build from that copy.
+
 ## V0.14.228 (2026-12-28)
 
 Home in the breadcrumb is an icon
