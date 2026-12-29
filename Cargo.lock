@@ -3243,7 +3243,7 @@ dependencies = [
  "mac-notification-sys",
  "serde",
  "tauri-winrt-notification",
- "zbus 6.8.0",
+ "zbus 6.9.0",
 ]
 
 [[package]]
@@ -4268,7 +4268,7 @@ checksum = "d902046e6a28a1e4c3cab97258a0ce11e994903f01c2d97a9447a0b3df85f4f6"
 
 [[package]]
 name = "repomemo-ai"
-version = "0.14.230"
+version = "0.14.231"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -4284,7 +4284,7 @@ dependencies = [
 
 [[package]]
 name = "repomemo-api"
-version = "0.14.230"
+version = "0.14.231"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -4310,7 +4310,7 @@ dependencies = [
 
 [[package]]
 name = "repomemo-console"
-version = "0.14.230"
+version = "0.14.231"
 dependencies = [
  "nu-ansi-term",
  "repomemo-domain",
@@ -4325,7 +4325,7 @@ dependencies = [
 
 [[package]]
 name = "repomemo-desktop"
-version = "0.14.230"
+version = "0.14.231"
 dependencies = [
  "bytes",
  "futures-util",
@@ -4356,7 +4356,7 @@ dependencies = [
 
 [[package]]
 name = "repomemo-domain"
-version = "0.14.230"
+version = "0.14.231"
 dependencies = [
  "anyhow",
  "chardetng",
@@ -4367,7 +4367,7 @@ dependencies = [
 
 [[package]]
 name = "repomemo-git"
-version = "0.14.230"
+version = "0.14.231"
 dependencies = [
  "anyhow",
  "repomemo-domain",
@@ -4376,7 +4376,7 @@ dependencies = [
 
 [[package]]
 name = "repomemo-indexer"
-version = "0.14.230"
+version = "0.14.231"
 dependencies = [
  "anyhow",
  "hex",
@@ -4408,7 +4408,7 @@ dependencies = [
 
 [[package]]
 name = "repomemo-ingestion"
-version = "0.14.230"
+version = "0.14.231"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -4429,7 +4429,7 @@ dependencies = [
 
 [[package]]
 name = "repomemo-mail"
-version = "0.14.230"
+version = "0.14.231"
 dependencies = [
  "base64 0.22.1",
  "chrono",
@@ -4444,7 +4444,7 @@ dependencies = [
 
 [[package]]
 name = "repomemo-retrieval"
-version = "0.14.230"
+version = "0.14.231"
 dependencies = [
  "anyhow",
  "chrono",
@@ -4457,7 +4457,7 @@ dependencies = [
 
 [[package]]
 name = "repomemo-server"
-version = "0.14.230"
+version = "0.14.231"
 dependencies = [
  "anyhow",
  "argon2",
@@ -4495,7 +4495,7 @@ dependencies = [
 
 [[package]]
 name = "repomemo-storage"
-version = "0.14.230"
+version = "0.14.231"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -4517,7 +4517,7 @@ dependencies = [
 
 [[package]]
 name = "repomemo-templates"
-version = "0.14.230"
+version = "0.14.231"
 dependencies = [
  "serde",
  "serde_json",
@@ -6000,7 +6000,7 @@ dependencies = [
  "thiserror 2.0.21",
  "time",
  "url",
- "zbus 5.19.0",
+ "zbus 5.19.1",
 ]
 
 [[package]]
@@ -6017,7 +6017,7 @@ dependencies = [
  "tokio",
  "tracing",
  "windows-sys 0.61.2",
- "zbus 5.19.0",
+ "zbus 5.19.1",
 ]
 
 [[package]]
@@ -7882,9 +7882,9 @@ dependencies = [
 
 [[package]]
 name = "zbus"
-version = "5.19.0"
+version = "5.19.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5db4be7c075cb421e4b7ee645541604239bd243ba7c357511f4ff3a74b555907"
+checksum = "2da099b19fd41254aef284ef9072100ec53f8f456bad64bd819155c333253b0b"
 dependencies = [
  "async-broadcast",
  "async-executor",
@@ -7910,16 +7910,16 @@ dependencies = [
  "uuid",
  "windows-sys 0.61.2",
  "winnow",
- "zbus_macros 5.19.0",
+ "zbus_macros 5.19.2",
  "zbus_names 4.3.5",
  "zvariant 5.15.1",
 ]
 
 [[package]]
 name = "zbus"
-version = "6.8.0"
+version = "6.9.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9aefdaeb64fd23280fd64bb0a13426ee68489806517c05b2702156b0c7199882"
+checksum = "e4adc72f1c326825fe21d3f56b348c70f0c300910f33154204b9b661f0803142"
 dependencies = [
  "async-trait",
  "bitflags",
@@ -7934,7 +7934,7 @@ dependencies = [
  "uuid",
  "windows-sys 0.101.0",
  "winnow",
- "zbus_macros 6.8.0",
+ "zbus_macros 6.9.0",
  "zbus_utils",
  "zcheapstr",
  "zocket",
@@ -7956,9 +7956,9 @@ dependencies = [
 
 [[package]]
 name = "zbus_macros"
-version = "5.19.0"
+version = "5.19.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2990635d09ade6df1868f72f8cac69a876a90981e8bd3c40b1be413f8dc88f40"
+checksum = "c7c03dd632319a517712c52b4839b3ea69b4fe702dc4d695886db808dc5307bd"
 dependencies = [
  "proc-macro-crate",
  "proc-macro2",
@@ -7971,9 +7971,9 @@ dependencies = [
 
 [[package]]
 name = "zbus_macros"
-version = "6.8.0"
+version = "6.9.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1dfa059ddc1df07102fa4990cce0fa04b784ed11da0633e4ef77b0fdf088b9e8"
+checksum = "20a1d9475002d1c9c4384c132dc115c530a26780472885d271202e1c7366e375"
 dependencies = [
  "proc-macro2",
  "quote",

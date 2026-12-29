@@ -2,6 +2,16 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.231 (2026-12-29)
+
+Desktop app no longer ships a D-Bus library with a known flaw
+
+### Security
+- `zbus`, which the desktop app uses on Linux for notifications and for its single window, is 5.19.1 and 6.9.0 (RUSTSEC-2026-0724): one message with an unknown field could cut the app off from D-Bus. The server does not use it. This advisory was also what failed the weekly security sweep.
+
+### Checks
+- `cargo deny check` over the whole workspace passes: advisories, bans, licences and sources. **Not run**: the desktop app on Linux.
+
 ## V0.14.230 (2026-12-29)
 
 Code quality has a referential and a first review
