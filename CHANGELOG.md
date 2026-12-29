@@ -2,6 +2,16 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.230 (2026-12-29)
+
+Code quality has a referential and a first review
+
+### Added
+- [Code quality referential](docs/CODE_QUALITY.md): 109 rules in 15 sections, the definition of done, the score, and how to run a full review. The first review is in `mindmap/analysis/`: 57 out of 100, with what to repair and in what order.
+
+### Checks
+- Documentation checks passed. The review itself says what it did not cover.
+
 ## V0.14.229 (2026-12-29)
 
 A clean clone compiles again

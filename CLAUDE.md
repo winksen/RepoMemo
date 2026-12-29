@@ -3,6 +3,7 @@
 ## How to work
 
 - Apply the **ponytail** skill ([.claude/skills/ponytail/SKILL.md](.claude/skills/ponytail/SKILL.md), from <https://github.com/DietrichGebert/ponytail>) to every task in this repository: the smallest complete change, reusing what is here first.
+- Write and review code against [docs/CODE_QUALITY.md](docs/CODE_QUALITY.md): its **Must** rules apply to every change, its definition of done to every hand-over, and a code review cites its rule numbers.
 
 ## Testing and running
 
@@ -20,6 +21,7 @@
 - [docs/DEVELOPMENT_COMMANDS.md](docs/DEVELOPMENT_COMMANDS.md): commands and every server setting.
 - [docs/AI_PROVIDERS.md](docs/AI_PROVIDERS.md): how the AI providers that take more than a key are connected.
 - [docs/TEMPLATES.md](docs/TEMPLATES.md): how to write a workspace template (`npm run templates:check` checks it).
+- [docs/CODE_QUALITY.md](docs/CODE_QUALITY.md): the code quality referential: rules, severity, score and how to run a full review. Reviews are written to `mindmap/analysis/`.
 - [docs/SECURITY_SWEEPS.md](docs/SECURITY_SWEEPS.md): the recurring security checks, what each reads and where its findings go. For a security review, use the `/security-sweep` skill (`.claude/skills/security-sweep/SKILL.md`); reviews are written to `mindmap/security/`.
 
 Keep the mindmaps current when behavior, routes, settings or migrations change.
