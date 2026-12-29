@@ -79,8 +79,17 @@ export function unpinnedImages(files) {
   return problems;
 }
 
-/** Every pin rule over the project's files: workflows, Dockerfile, compose files and the scripts that run images. */
-export function pinProblems({ workflows, dockerfile, others }) {
+/** `toolchain:` lines of workflows ([[file, text]]) that differ from the exact version `rust-toolchain.toml` names (V0.14.231). */
+export function driftingToolchains(workflows, toolchainFile) {
+  const pinned = toolchainFile.match(/^channel\s*=\s*"([^"]+)"/m)?.[1] ?? "";
+  if (!/^\d+\.\d+\.\d+$/.test(pinned)) return [`rust-toolchain.toml names "${pinned}", which moves; name an exact version`];
+  return workflows.flatMap(([name, text]) => [...text.matchAll(/^\s+toolchain:\s*(\S+)/gm)]
+    .filter((match) => match[1] !== pinned)
+    .map((match) => `.github/workflows/${name} installs Rust ${match[1]}; rust-toolchain.toml says ${pinned}`));
+}
+
+/** Every pin rule over the project's files: workflows, Dockerfile, compose files, the scripts that run images and the Rust toolchain. */
+export function pinProblems({ workflows, dockerfile, others, toolchain }) {
   const files = [...workflows.map(([name, text]) => [`.github/workflows/${name}`, text]), ["Dockerfile", dockerfile], ...others];
-  return [...unpinnedActions(workflows), ...checkoutsKeepingToken(workflows), ...unpinnedFroms(dockerfile), ...unpinnedImages(files)];
+  return [...unpinnedActions(workflows), ...checkoutsKeepingToken(workflows), ...unpinnedFroms(dockerfile), ...unpinnedImages(files), ...driftingToolchains(workflows, toolchain)];
 }

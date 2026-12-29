@@ -1,3 +1,4 @@
 [toolchain]
-channel = "stable"
+# Raised on purpose, with the `toolchain:` of the workflows (container:check compares them): a new Clippy brings new refusals.
+channel = "1.100.1"
 components = ["rustfmt", "clippy"]

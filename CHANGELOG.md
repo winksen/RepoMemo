@@ -2,6 +2,20 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.232 (2026-12-29)
+
+CI uses one exact Rust, and no check hides another
+
+### Changed
+- Rust is pinned to 1.100.1 in `rust-toolchain.toml` and in every workflow; `container:check` refuses a workflow that differs. A new Rust release brought new Clippy refusals to CI that nobody saw locally. rustup installs the version by itself the next time `cargo` runs.
+- In the *Versions agree* and *Web client* jobs every check runs, whatever failed before it, and the Rust tests go on to the next crate after a failure. The web tests had not been reached in the last seven runs.
+
+### Fixed
+- The compression check of the web image asks for a script instead of the page: the page became smaller than what Caddy compresses.
+
+### Checks
+- The pin rules' tests, the container check and a YAML reading of every workflow pass. **Not run**: the workflows themselves, until the next push.
+
 ## V0.14.231 (2026-12-29)
 
 Desktop app no longer ships a D-Bus library with a known flaw

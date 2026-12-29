@@ -48,35 +48,51 @@ jobs:
         with:
           node-version: 22
       - run: node scripts/set-version.mjs --check
+        if: success() || failure()
       - name: Container files agree
+        if: success() || failure()
         run: node scripts/check-container.mjs
       - name: Released migrations are unchanged
+        if: success() || failure()
         run: node scripts/check-migrations.mjs
       - name: Documentation matches the code
+        if: success() || failure()
         run: node scripts/check-docs.mjs
       - name: Every route is called by a screen or listed
+        if: success() || failure()
         run: node scripts/check-routes.mjs
       - name: The route check refuses what it should
+        if: success() || failure()
         run: node --test scripts/check-routes.test.mjs
       - name: Templates are valid, and a changed one has a new version
+        if: success() || failure()
         run: node scripts/check-templates.mjs --base "${{ github.event.pull_request.base.sha || github.event.before }}"
       - name: The template checker refuses what it should
+        if: success() || failure()
         run: node --test scripts/check-templates.test.mjs
       - name: The release page is written from the changelog
+        if: success() || failure()
         run: node --test scripts/release-notes.test.mjs
       - name: The pinning rules refuse what they should
+        if: success() || failure()
         run: node --test scripts/pins.test.mjs
       - name: Every error of a start and the first-run setup is in the troubleshooting page
+        if: success() || failure()
         run: node scripts/check-troubleshooting.mjs
       - name: The troubleshooting check finds what it should
+        if: success() || failure()
         run: node --test scripts/check-troubleshooting.test.mjs
       - name: The desktop app is still the web client (nothing for the desktop alone is unlisted)
+        if: success() || failure()
         run: node scripts/check-desktop.mjs
       - name: The parity check refuses what it should
+        if: success() || failure()
         run: node --test scripts/check-desktop.test.mjs
       - name: The update feed refuses what is not signed
+        if: success() || failure()
         run: node --test scripts/update-feed.test.mjs
       - name: The desktop packaging command checks what it is given
+        if: success() || failure()
         run: node --test scripts/package-desktop.test.mjs
 
   web:
@@ -92,30 +108,45 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run typecheck
+        if: success() || failure()
       - name: Generated types match the Rust domain crate
+        if: success() || failure()
         run: npm run types:check
       - name: The OpenAPI description is valid (docs:check says whether it is current)
+        if: success() || failure()
         run: npx --yes --package=@seriousme/openapi-schema-validator@2.12.0 validate-api docs/api/openapi.json
       - name: The API guide's examples work with the generated clients
+        if: success() || failure()
         run: npm run clients:test
       - name: Stylesheets are small and imported in order
+        if: success() || failure()
         run: npm run styles:check
       - name: The words of the product are short
+        if: success() || failure()
         run: npm run words:check
       - run: npm run words:test
+        if: success() || failure()
       - name: Migrations are locked and exist in both dialects
+        if: success() || failure()
         run: npm run migrations:check
       - run: npm run migrations:test
+        if: success() || failure()
       - name: Accessibility rules and colour contrast
+        if: success() || failure()
         run: npm run a11y:check
       - name: Web client tests
+        if: success() || failure()
         run: npm run test:web
       - name: Build the web client
+        if: success() || failure()
         run: VITE_REPOMEMO_API_URL="" npm run build
       - name: The first load stays within its budget
+        if: success() || failure()
         run: npm run bundle:check
       - run: npm run bundle:test
+        if: success() || failure()
       - name: Audit production dependencies
+        if: success() || failure()
         run: npm audit --omit=dev --audit-level=high
 
   # The compose file as a person runs it (roadmap O7b, V0.3.23): the images are built, the stack is brought up with
@@ -390,9 +421,11 @@ jobs:
       - name: It tells the app its server and name from the environment
         run: |
           test "$(curl --fail --silent http://127.0.0.1:8080/config.json)" = '{"apiUrl":"https://api.example.com","productName":"Acme Memo"}'
+      # A script, not the page: without its policy line the page is under 512 bytes, which Caddy rightly sends as it is.
       - name: Compression
         run: |
-          curl --fail --silent --header 'Accept-Encoding: gzip' --dump-header gz.headers --output /dev/null http://127.0.0.1:8080/ && grep -qi '^content-encoding: ' gz.headers
+          asset=$(grep -o '/assets/[^"]*\.js' page.html | head -1)
+          curl --fail --silent --header 'Accept-Encoding: gzip' --dump-header gz.headers --output /dev/null "http://127.0.0.1:8080$asset" && grep -qi '^content-encoding: ' gz.headers
       - name: A product name that could break the page's configuration is refused at start (V0.4.65)
         run: |
           for name in 'a"b' 'a{env.HOME}b' 'a$b'; do
@@ -542,7 +575,7 @@ jobs:
           cache: npm
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
         with:
-          toolchain: stable
+          toolchain: 1.100.1
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - name: The packager's own tests
         run: npm run package:test
@@ -654,7 +687,7 @@ jobs:
           cache: npm
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
         with:
-          toolchain: stable
+          toolchain: 1.100.1
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - name: Build the web app (for the page's own host) and the server
         shell: bash
@@ -1263,7 +1296,7 @@ jobs:
           persist-credentials: false
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
         with:
-          toolchain: stable
+          toolchain: 1.100.1
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - name: Released migrations are unchanged
         run: node scripts/check-migrations.mjs
@@ -1283,9 +1316,10 @@ jobs:
           persist-credentials: false
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
         with:
-          toolchain: stable
+          toolchain: 1.100.1
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-      - run: cargo test --workspace --exclude repomemo-desktop --locked
+      # Every crate is tried: without it a failure in one hides the crates after it.
+      - run: cargo test --workspace --exclude repomemo-desktop --locked --no-fail-fast
 
   # The storage tests against the oldest supported PostgreSQL (V0.11.482, all of them since V0.12.103). The few that need SQLite
   # itself say why in crates/storage/src/tests.rs.
@@ -1309,7 +1343,7 @@ jobs:
           persist-credentials: false
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
         with:
-          toolchain: stable
+          toolchain: 1.100.1
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - run: cargo test -p repomemo-storage --locked
       # Each server of the suite opens on a schema of its own; the tests of backups and of several environments stay on SQLite.
@@ -1338,7 +1372,7 @@ jobs:
           persist-credentials: false
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
         with:
-          toolchain: stable
+          toolchain: 1.100.1
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - name: rustfmt

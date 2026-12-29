@@ -11,7 +11,7 @@ Thank you for helping. By taking part you agree to the [code of conduct](CODE_OF
 
 ## Set up
 
-You need Rust (stable, 1.89 or newer), Node 22.12 or newer and npm 10. [Development commands](docs/DEVELOPMENT_COMMANDS.md) says how
+You need Rust (stable, 1.89 or newer, through rustup, which installs the exact version `rust-toolchain.toml` names), Node 22.12 or newer and npm 10. [Development commands](docs/DEVELOPMENT_COMMANDS.md) says how
 to run the server, the web client and the desktop app.
 
 ## Check your change

@@ -54,7 +54,7 @@ const pinnedFiles = [
   ["docker-compose.e2e.yml", read("docker-compose.e2e.yml")],
   ...["deploy/api.yml", ...readdirSync("deploy").filter((name) => name.endsWith(".sh")).map((name) => `deploy/${name}`), ...readdirSync("deploy/direct/service").map((name) => `deploy/direct/service/${name}`), "deploy/init.ps1", "deploy/monitoring/prometheus.yml", ".env.example"].map((path) => [path, read(path)]),
 ];
-problems.push(...pinProblems({ workflows, dockerfile, others: pinnedFiles }));
+problems.push(...pinProblems({ workflows, dockerfile, others: pinnedFiles, toolchain: read("rust-toolchain.toml") }));
 const dependabot = read(".github/dependabot.yml");
 for (const ecosystem of ["cargo", "npm", "github-actions", "docker", "docker-compose"]) {
   if (!new RegExp(String.raw`package-ecosystem:\s*${ecosystem}\b`).test(dependabot)) problems.push(`.github/dependabot.yml does not watch ${ecosystem}`);
