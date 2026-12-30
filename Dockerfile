@@ -34,6 +34,10 @@ RUN npm run build
 FROM rust:1-trixie@sha256:931c2c0531a8b143e044f0f3914dfe802f15bb3d1955f0b657e9359327ac2ffc AS chef
 RUN cargo install cargo-chef --locked --version 0.1.71
 WORKDIR /build
+# The Rust the code asks for, before anything is compiled: brought by `COPY . .` alone, it would come after the dependencies were
+# built with the Rust of the base image, and all of them would be built again with every change (V0.14.252).
+COPY rust-toolchain.toml rust-toolchain.toml
+RUN rustup toolchain install
 
 FROM chef AS planner
 COPY . .

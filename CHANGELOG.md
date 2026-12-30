@@ -2,6 +2,19 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.252 (2026-12-30)
+
+The server image builds its dependencies once
+
+### Fixed
+- Building the server image compiled its 173 dependencies twice, and again with every change of code: they were built with the Rust of the base image, and the code then asked for another. The Rust of `rust-toolchain.toml` is now installed first.
+
+### Changed
+- CI's `server-image-cache` job failed for this reason. It compared two times, which also grow with our own code; it now reads what the second build compiled, and refuses any dependency.
+
+### Checks
+- The new step was run in the pinned Rust image: it goes from 1.99.1 to 1.100.1. **Not run**: a build of the image.
+
 ## V0.14.251 (2026-12-30)
 
 The server starts on PostgreSQL again

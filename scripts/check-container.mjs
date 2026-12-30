@@ -201,6 +201,8 @@ if (/^\s*(ENV|ARG)\s+\S*(SECRET|PASSWORD|TOKEN|JWT)\S*=/im.test(dockerfile)) pro
 const cooked = dockerfile.indexOf("cargo chef cook");
 const copiedCode = dockerfile.indexOf("COPY . .", dockerfile.indexOf("AS build"));
 if (cooked < 0 || copiedCode < 0 || cooked > copiedCode) problems.push("the server build does not cook its dependencies before it copies the code (cargo chef cook, then COPY . .)");
+const pinnedRust = dockerfile.search(/^COPY rust-toolchain\.toml /m);
+if (pinnedRust < 0 || pinnedRust > cooked) problems.push("the server build does not copy rust-toolchain.toml before it cooks its dependencies, so another Rust builds them and all are built again with the code");
 if (/--mount=type=cache,target=\/build\/target/.test(dockerfile)) problems.push("a cache mount over /build/target hides the layer of built dependencies");
 if (!/cargo install cargo-chef --locked --version \d+\.\d+\.\d+/.test(dockerfile)) problems.push("cargo-chef is not installed at a pinned version");
 if (!workflows.some(([, text]) => text.includes("server-image-cache:"))) problems.push("CI has no server-image-cache job that measures the rebuild");
