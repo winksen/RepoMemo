@@ -51,7 +51,7 @@ There is no "previous key" for this one, so a change makes the stored AI provide
 
 1. Move the current value to `REPOMEMO_BACKUP_KEY_PREVIOUS` and set the new value in `REPOMEMO_BACKUP_KEY` (16+ characters, different).
 2. Restart. Older backups show *previous key* in *System › Backups*.
-3. Seal each one again: `repomemo-console backup reseal <backup> --yes`.
+3. Seal each one again: `repomemo-console backup reseal <backup> --yes`. The old copy stays until the new one is in its place; a folder that ends in `.set-aside` is that copy, and the next backup puts it back if it was left there.
 4. Make a new backup, restore a copy of it on a spare machine, and only then remove `REPOMEMO_BACKUP_KEY_PREVIOUS`.
 
 ### A personal access token

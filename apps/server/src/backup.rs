@@ -37,6 +37,8 @@ pub(crate) const DATABASE_FILE: &str = "repomemo.sqlite";
 /// The database of a server on PostgreSQL, as `pg_dump` writes it.
 const DUMP_FILE: &str = "repomemo.pgdump";
 const PARTIAL_SUFFIX: &str = ".partial";
+/// A backup whose newly sealed copy is taking its place. Not `.partial`, which is deleted: for a moment it is the only copy.
+const SET_ASIDE_SUFFIX: &str = ".set-aside";
 const BACKUP_PREFIX: &str = "backup-";
 /// The list of a sealed backup's files and their hashes (V0.11.241). Its own hash is in the manifest, under the MAC.
 const FILE_SUMS: &str = "backup-files.sha256";
@@ -771,7 +773,7 @@ async fn rename_with_retries(from: &Path, to: &Path) -> std::io::Result<()> {
     loop {
         match tokio::fs::rename(from, to).await {
             Ok(()) => return Ok(()),
-            Err(error) if attempt < 25 => {
+            Err(error) if attempt < 25 && error.kind() != std::io::ErrorKind::NotFound => {
                 tracing::debug!(error = %error, attempt, "A folder could not be renamed yet");
                 attempt += 1;
                 tokio::time::sleep(std::time::Duration::from_millis(200)).await;
@@ -781,20 +783,63 @@ async fn rename_with_retries(from: &Path, to: &Path) -> std::io::Result<()> {
     }
 }
 
+/// Puts `new` in the place of the folder `current`, which stays whole under `aside` until then. When neither can be in place,
+/// the error says where the whole one is, and `clear_leftovers` puts it back.
+async fn replace_folder(new: &Path, current: &Path, aside: &Path) -> anyhow::Result<()> {
+    use anyhow::Context;
+    rename_with_retries(current, aside)
+        .await
+        .context("the backup could not be set aside")?;
+    if let Err(error) = rename_with_retries(new, current).await {
+        let problem = anyhow::Error::new(error).context("the sealed-again backup could not be put in place");
+        return Err(match rename_with_retries(aside, current).await {
+            Ok(()) => problem,
+            Err(stuck) => problem.context(format!(
+                "the backup is whole but could not be put back ({stuck}): it is in {}, and the next backup puts it back",
+                aside.display()
+            )),
+        });
+    }
+    if let Err(error) = tokio::fs::remove_dir_all(aside).await {
+        tracing::warn!(folder = %aside.display(), error = %error, "A replaced backup could not be deleted; the next backup does it");
+    }
+    Ok(())
+}
+
+/// Puts back a backup that was set aside and not replaced, then deletes what unfinished work left behind.
+async fn clear_leftovers(root: &Path) {
+    let Ok(mut entries) = tokio::fs::read_dir(root).await else {
+        return;
+    };
+    while let Ok(Some(entry)) = entries.next_entry().await {
+        let (path, folder) = (entry.path(), entry.file_name().to_string_lossy().into_owned());
+        if let Some(name) = folder.strip_suffix(SET_ASIDE_SUFFIX) {
+            if !root.join(name).exists() {
+                match rename_with_retries(&path, &root.join(name)).await {
+                    Ok(()) => tracing::warn!(backup = %name, "A backup that was set aside is in its place again"),
+                    Err(error) => {
+                        tracing::error!(backup = %name, error = %error, "A backup set aside could not be put back")
+                    }
+                }
+                continue;
+            }
+        } else if !folder.ends_with(PARTIAL_SUFFIX) {
+            continue;
+        }
+        if let Err(error) = tokio::fs::remove_dir_all(&path).await {
+            tracing::warn!(folder = %folder, error = %error, "A leftover of a backup could not be deleted");
+        }
+    }
+}
+
 /// Deletes the oldest backups beyond the number to keep, and leftovers of
 /// backups that did not finish.
 async fn prune(state: &AppState, root: &Path) {
+    clear_leftovers(root).await;
     let keep = state.settings().backup_keep.max(1) as usize;
     for old in list_backups(root).into_iter().skip(keep) {
         if let Err(error) = tokio::fs::remove_dir_all(root.join(&old.name)).await {
             tracing::warn!(backup = %old.name, error = %error, "An old backup could not be deleted");
-        }
-    }
-    if let Ok(mut entries) = tokio::fs::read_dir(root).await {
-        while let Ok(Some(entry)) = entries.next_entry().await {
-            if entry.file_name().to_string_lossy().ends_with(PARTIAL_SUFFIX) {
-                let _ = tokio::fs::remove_dir_all(entry.path()).await;
-            }
         }
     }
 }
@@ -1341,11 +1386,10 @@ async fn reseal_backup(state: &AppState, name: &str) -> anyhow::Result<String> {
         }
     }
     let staging = root.join(format!("{name}.resealing{PARTIAL_SUFFIX}"));
-    let replaced = root.join(format!("{name}.replaced{PARTIAL_SUFFIX}"));
-    for leftover in [&staging, &replaced] {
-        if leftover.exists() {
-            let _ = tokio::fs::remove_dir_all(leftover).await;
-        }
+    if staging.exists() {
+        tokio::fs::remove_dir_all(&staging)
+            .await
+            .context("what an earlier sealing left could not be deleted")?;
     }
     let new = std::sync::Arc::new(new);
     let (from, to, sealer, backup) = (source.clone(), staging.clone(), new.clone(), manifest.name.clone());
@@ -1386,16 +1430,14 @@ async fn reseal_backup(state: &AppState, name: &str) -> anyhow::Result<String> {
             return Err(error);
         }
     };
-    rename_with_retries(&source, &replaced)
-        .await
-        .context("the backup could not be set aside")?;
-    if let Err(error) = rename_with_retries(&staging, &source).await {
-        // Put the old one back: the backup is never left without a folder.
-        let _ = rename_with_retries(&replaced, &source).await;
-        let _ = tokio::fs::remove_dir_all(&staging).await;
-        return Err(anyhow::Error::new(error).context("the sealed-again backup could not be put in place"));
+    let aside = root.join(format!("{name}{SET_ASIDE_SUFFIX}"));
+    // The backup is in its place and was just checked, so one set aside earlier is not needed.
+    if aside.exists() {
+        tokio::fs::remove_dir_all(&aside)
+            .await
+            .context("what an earlier sealing left could not be deleted")?;
     }
-    let _ = tokio::fs::remove_dir_all(&replaced).await;
+    replace_folder(&staging, &source, &aside).await?;
     Ok(format!(
         "Sealed {name} again with the current key ({files} files). It no longer needs REPOMEMO_BACKUP_KEY_PREVIOUS."
     ))
@@ -1767,6 +1809,44 @@ mod tests {
         let _ = std::fs::remove_dir_all(root);
     }
 
+    #[tokio::test]
+    async fn a_replaced_backup_is_never_left_without_a_whole_folder() {
+        let root = folder("replace");
+        let place = |name: &str| root.join(name);
+        let made = |name: &str, content: &str| {
+            std::fs::create_dir_all(root.join(name)).unwrap();
+            std::fs::write(root.join(name).join("file"), content).unwrap();
+        };
+        let held = |name: &str| std::fs::read_to_string(root.join(name).join("file")).ok();
+        let (new, current, aside) = (place("b.resealing.partial"), place("b"), place("b.set-aside"));
+
+        made("b", "old");
+        assert!(
+            replace_folder(&new, &current, &aside).await.is_err(),
+            "there is no new folder"
+        );
+        assert_eq!(held("b").as_deref(), Some("old"), "the old one is put back");
+
+        made("b.resealing.partial", "new");
+        replace_folder(&new, &current, &aside).await.unwrap();
+        assert_eq!(held("b").as_deref(), Some("new"));
+        assert!(!new.exists() && !aside.exists());
+
+        // The server stopped between the two renames: only the set-aside folder is whole.
+        std::fs::rename(&current, &aside).unwrap();
+        made("b.resealing.partial", "newer");
+        clear_leftovers(&root).await;
+        assert_eq!(held("b").as_deref(), Some("new"), "it is in its place again");
+        assert!(!new.exists() && !aside.exists());
+
+        // It stopped after them: the backup is in place, and what it replaced goes.
+        made("b.set-aside", "old");
+        clear_leftovers(&root).await;
+        assert_eq!(held("b").as_deref(), Some("new"));
+        assert!(!aside.exists());
+        let _ = std::fs::remove_dir_all(root);
+    }
+
     #[test]
     fn a_backup_opens_with_the_current_key_or_the_previous_one_and_says_which() {
         let (current, previous) = ("the current backup passphrase", "the previous backup passphrase");
@@ -1938,6 +2018,7 @@ mod tests {
             )
             .is_err());
         std::fs::write(first.join("repomemo.sqlite.enc"), original).unwrap();
+        write_file_sums(&first).unwrap();
         verify_sealed_backup(&first, &first_manifest, &cipher).unwrap();
 
         // A file added, and a file taken away.

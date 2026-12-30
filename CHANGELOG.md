@@ -2,6 +2,16 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.234 (2026-12-30)
+
+Sealing a backup again can no longer lose it
+
+### Fixed
+- Sealing a backup again with a new key deleted the old one before the new one was in place. If the last rename failed (a virus scanner holding a file is enough on Windows), what was left had a name that the next backup deletes. The old one is now set aside whole, put back when the swap fails, and put back by the next backup when the server stopped in between.
+
+### Checks
+- The backup tests pass, one of them new: it cuts the swap at each step.
+
 ## V0.14.233 (2026-12-30)
 
 A backup restores into PostgreSQL 15 and 16 again
