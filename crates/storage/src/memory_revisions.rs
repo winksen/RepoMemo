@@ -115,6 +115,8 @@ pub(crate) async fn snapshot_memory_card(
             let target_id: String = link.get(1)?;
             let artifact_id: String = link.get(6)?;
             let carried = earlier.iter().find(|citation| citation.target_id == target_id);
+            // What is gone has no name of its own any more.
+            let named = carried.filter(|_| artifact_id.is_empty());
             let content_hash = match carried {
                 Some(found) => found.content_hash.clone(),
                 None => link.get(7)?,
@@ -125,8 +127,8 @@ pub(crate) async fn snapshot_memory_card(
                 target_id,
                 confidence: link.get(2)?,
                 metadata: link.get(3)?,
-                title: link.get(4)?,
-                path: link.get(5)?,
+                title: named.map_or_else(|| link.get(4), |found| Ok(found.title.clone()))?,
+                path: named.map_or_else(|| link.get(5), |found| Ok(found.path.clone()))?,
                 artifact_id,
                 content_hash,
             })
@@ -390,6 +392,32 @@ mod tests {
             assert_eq!(storage.memory_revisions(&card.id).await.unwrap().len(), 3);
             assert!(storage.memory_revision(&card.id, 9).await.is_err());
             assert!(storage.missing_cited_targets(&card.id).await.unwrap().is_empty());
+        }
+    }
+
+    crate::tests_postgres::on_both! {
+        async fn a_card_keeps_naming_a_file_that_is_gone(storage) {
+            let (_, workspace, file) = crate::tests_postgres::person_workspace_file(storage, "guide.md").await;
+            let citation: repomemo_domain::Citation = serde_json::from_value(serde_json::json!({
+                "artifact_id": file, "chunk_id": null, "title": "", "path": "", "start_line": null, "end_line": null, "confidence": null,
+            }))
+            .unwrap();
+            let card = storage
+                .create_memory_card_by(&workspace, "Retries", "First.", "user", None, &[citation], None)
+                .await
+                .unwrap();
+            let there = storage.get_memory_card(&card.id).await.unwrap().evidence.remove(0);
+            assert!(there.exists && there.title.is_some());
+            storage.delete_artifact(&file).await.unwrap();
+            // Also after saves that leave the citations alone, each of which makes the newest revision.
+            for body in ["Second.", "Third."] {
+                let gone = storage.get_memory_card(&card.id).await.unwrap().evidence.remove(0);
+                assert!(!gone.exists);
+                assert_eq!((&gone.title, &gone.path), (&there.title, &there.path));
+                storage.update_memory_card(&card.id, "Retries", body, "user", None, None).await.unwrap();
+            }
+            let missing = storage.missing_cited_targets(&card.id).await.unwrap();
+            assert_eq!((Some(&missing[0].title), missing[0].missing_at_save), (there.title.as_ref(), true));
         }
     }
 }

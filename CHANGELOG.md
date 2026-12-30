@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.256 (2026-12-30)
+
+A memory card still names a file that is gone
+
+### Fixed
+- A card whose cited file was deleted showed *Untitled evidence (missing)*. It names the file, as V0.14.237 had said, also after the card is saved again.
+- *Confirm as it is* reported success on such a card and settled nothing. It is offered only when what the card cites changed; when it is gone, the page points at **Changes**, where the citation can be removed.
+
+### Checks
+- Storage tests on SQLite and PostgreSQL 15 and three web tests, all new. **To try**: cite a file in a card, delete the file, open the card.
+
 ## V0.14.255 (2026-12-30)
 
 A restore into PostgreSQL that fails leaves nothing

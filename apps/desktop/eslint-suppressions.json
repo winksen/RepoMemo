@@ -888,7 +888,7 @@
   },
   "src/web/MemoryCardDetail.tsx": {
     "@typescript-eslint/no-non-null-assertion": {
-      "count": 6
+      "count": 5
     },
     "@typescript-eslint/no-unsafe-assignment": {
       "count": 1

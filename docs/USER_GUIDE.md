@@ -170,7 +170,7 @@ On a memory card, **Approval** shows whether the current revision is approved. A
 
 ### Why a memory card needs review
 
-A card that needs review now shows **What changed**: the earlier and current text of a cited file when an earlier version is kept, or the reason it cannot be shown. From there you can open the file or remove a citation that no longer holds; the card keeps a revision of the change.
+A card that needs review now shows **What changed** (when a cited file was deleted, the card still names it, and the way out is to remove the citation or edit the card): the earlier and current text of a cited file when an earlier version is kept, or the reason it cannot be shown. From there you can open the file or remove a citation that no longer holds; the card keeps a revision of the change.
 
 ### Workflow 3: understand the index state
 

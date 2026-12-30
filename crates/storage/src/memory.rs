@@ -302,6 +302,17 @@ impl StorageEngine {
             .bind(card_id)
             .fetch_all_as::<MemoryEvidenceRow>()
             .await?;
+        let mut evidence = evidence_rows.into_iter().map(MemoryEvidence::from).collect::<Vec<_>>();
+        if evidence.iter().any(|cited| !cited.exists) {
+            // What is gone keeps the name the card's newest revision has for it.
+            let kept = self.missing_cited_targets(card_id).await?;
+            for cited in evidence.iter_mut().filter(|cited| !cited.exists) {
+                if let Some(found) = kept.iter().find(|citation| citation.target_id == cited.target_id) {
+                    cited.title = Some(found.title.clone()).filter(|title| !title.is_empty());
+                    cited.path = Some(found.path.clone()).filter(|path| !path.is_empty());
+                }
+            }
+        }
         let review = self
             .memory_review_reasons(&row.workspace_id, Some(card_id))
             .await?
@@ -315,7 +326,7 @@ impl StorageEngine {
             .await?;
         Ok(MemoryCardDetail {
             card: MemoryCard::from(row),
-            evidence: evidence_rows.into_iter().map(MemoryEvidence::from).collect(),
+            evidence,
             review,
             revision,
         })
