@@ -2,6 +2,19 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.243 (2026-12-30)
+
+Small faults the server tests had found
+
+### Fixed
+- Asking for a file that does not exist answered `400` on some routes, and hid database errors behind the same words. It is `404`, and a database error is reported as one.
+- An imported Confluence page lost the space between two formatted words.
+- With *Find files* picked, CAIRN searched for the whole sentence ("find the plan files") instead of what it names.
+- When one AI model was set up in several workspaces, which one gave the settings of the shared model depended on chance. The one where somebody chose them does.
+
+### Checks
+- The API and server tests of these pass.
+
 ## V0.14.242 (2026-12-30)
 
 Small faults the web tests had found

@@ -43,7 +43,7 @@ pub(crate) async fn artifact_table_rows(
         .storage
         .get_artifact_summary(&artifact_id)
         .await
-        .map_err(|_| ApiError::bad_request("Artifact was not found."))?;
+        .map_err(map_storage_error)?;
     require_workspace_read(&state, &subject, &summary.workspace_id).await?;
     let mut tables = state
         .storage

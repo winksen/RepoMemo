@@ -355,7 +355,10 @@ impl RepoMemoCore {
             let subject = if tool_for(capability).whole_message_subject {
                 message.to_owned()
             } else {
-                clean_subject(message)
+                // "Find the plan files" with *Find files* picked asks for the plan, as it does without.
+                route_by_rules(message)
+                    .filter(|(routed, _)| *routed == capability)
+                    .map_or_else(|| clean_subject(message), |(_, subject)| subject)
             };
             Some((capability, AgentRouting::Explicit, subject))
         } else if let Some(provider_id) = request.provider_id.as_deref() {

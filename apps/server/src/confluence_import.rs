@@ -161,6 +161,9 @@ pub(crate) fn html_to_markdown(html: &str, link_for: &dyn Fn(&str) -> Option<Str
                     if in_first_heading {
                         first_heading.push_str(&collapsed);
                     }
+                } else if !out.is_empty() && !out.ends_with(['\n', ' ']) {
+                    // The space between two inline tags, as in `<strong>read</strong> <em>this</em>`.
+                    out.push(' ');
                 }
             }
             continue;

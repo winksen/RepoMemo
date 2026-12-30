@@ -73,7 +73,7 @@ fn host_of(address: &str) -> String {
 /// Links every provider that is not yet linked to a catalog model, making the connections and models it needs.
 pub(crate) async fn run(storage: &StorageEngine) -> Result<CatalogMigration> {
     let mut report = CatalogMigration::default();
-    let pending = storage
+    let mut pending = storage
         .list_all_provider_settings()
         .await?
         .into_iter()
@@ -95,6 +95,8 @@ pub(crate) async fn run(storage: &StorageEngine) -> Result<CatalogMigration> {
     if pending.is_empty() {
         return Ok(report);
     }
+    // Workspaces that share a model make it once, from the first of them: one that chose how the model works goes first.
+    pending.sort_by_key(|provider| provider.metadata.get("tool_mode").is_none());
 
     // The connections that exist, with their keys, so a server already in the catalog is reused.
     let mut known: Vec<(Server, CairnConnection)> = Vec::new();

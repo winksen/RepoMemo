@@ -210,7 +210,7 @@ pub(crate) async fn download_artifact_file(
         .storage
         .get_artifact_summary(&artifact_id)
         .await
-        .map_err(|_| ApiError::bad_request("Artifact was not found."))?;
+        .map_err(map_storage_error)?;
     require_workspace_read(&state, &subject, &summary.workspace_id).await?;
     let bytes = state
         .storage
@@ -229,7 +229,7 @@ pub(crate) async fn artifact_document_preview(
         .storage
         .get_artifact_summary(&artifact_id)
         .await
-        .map_err(|_| ApiError::bad_request("Artifact was not found."))?;
+        .map_err(map_storage_error)?;
     require_workspace_read(&state, &subject, &summary.workspace_id).await?;
     // A preview starts a document reader, so it counts with the other heavy requests (V0.11.124).
     crate::consume_heavy_quota(&state, &subject)?;
@@ -250,7 +250,7 @@ pub(crate) async fn rendered_preview_status(
         .storage
         .get_artifact_summary(&artifact_id)
         .await
-        .map_err(|_| ApiError::bad_request("Artifact was not found."))?;
+        .map_err(map_storage_error)?;
     require_workspace_read(&state, &subject, &summary.workspace_id).await?;
     let (name, message) = match state.converter.state(&state.storage, &summary) {
         RenderState::Ready => ("ready", None),
@@ -272,7 +272,7 @@ pub(crate) async fn rendered_preview_pdf(
         .storage
         .get_artifact_summary(&artifact_id)
         .await
-        .map_err(|_| ApiError::bad_request("Artifact was not found."))?;
+        .map_err(map_storage_error)?;
     require_workspace_read(&state, &subject, &summary.workspace_id).await?;
     let path = state
         .converter
@@ -299,7 +299,7 @@ pub(crate) async fn create_file_link(
         .storage
         .get_artifact_summary(&artifact_id)
         .await
-        .map_err(|_| ApiError::bad_request("Artifact was not found."))?;
+        .map_err(map_storage_error)?;
     require_workspace_read(&state, &subject, &summary.workspace_id).await?;
     let claims = FileLinkClaims {
         sub: artifact_id,
