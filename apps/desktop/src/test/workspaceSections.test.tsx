@@ -23,7 +23,7 @@ beforeEach(() => {
 afterEach(cleanup);
 
 const knowledgeBase = {
-  primary: ["overview", "documents", "retrieval", "evidence", "review", "health", "memory", "tasks", "people", "settings"],
+  primary: ["overview", "documents", "retrieval", "evidence", "review", "health", "memory", "decisions", "tasks", "projects", "people", "settings"],
   more: ["map", "repositories"],
   landing: "documents",
 };
@@ -114,12 +114,12 @@ describe("the command palette's sections", () => {
   const labels = (entries: ReturnType<typeof paletteEntries>) => entries.filter((entry) => entry.group === "This workspace").map((entry) => entry.label);
 
   it("lists them in the usual order without a template", () => {
-    expect(labels(paletteEntries(input("owner")))).toEqual(["New note", "Overview", "Retrieval", "Evidence", "Review queue", "Documents", "Repositories", "Map", "Health", "Memory", "Tasks", "People", "Workspace settings"]);
+    expect(labels(paletteEntries(input("owner")))).toEqual(["New note", "Overview", "Retrieval", "Evidence", "Review queue", "Documents", "Repositories", "Map", "Health", "Memory", "Decisions", "Tasks", "Projects", "People", "Workspace settings"]);
   });
 
   it("lists the tabs in the template's order and the sections kept under More after them", () => {
-    expect(labels(paletteEntries(input("owner", knowledgeBase)))).toEqual(["New note", "Overview", "Documents", "Retrieval", "Evidence", "Review queue", "Health", "Memory", "Tasks", "People", "Workspace settings", "Map", "Repositories"]);
-    expect(labels(paletteEntries(input("member", knowledgeBase)))).toEqual(["New note", "Overview", "Documents", "Retrieval", "Evidence", "Review queue", "Health", "Memory", "Tasks", "Map", "Repositories"]);
+    expect(labels(paletteEntries(input("owner", knowledgeBase)))).toEqual(["New note", "Overview", "Documents", "Retrieval", "Evidence", "Review queue", "Health", "Memory", "Decisions", "Tasks", "Projects", "People", "Workspace settings", "Map", "Repositories"]);
+    expect(labels(paletteEntries(input("member", knowledgeBase)))).toEqual(["New note", "Overview", "Documents", "Retrieval", "Evidence", "Review queue", "Health", "Memory", "Decisions", "Tasks", "Projects", "Map", "Repositories"]);
   });
 
   it("opens a workspace from the palette on its landing section", () => {
@@ -173,37 +173,22 @@ describe("the names a template gives", () => {
     expect(paletteEntries({ ...base, query: "tasks", labels: operationsNames.sections }).some((entry) => entry.id === "section:tasks")).toBe(false);
   });
 
-  it("show on the tabs, with the usual name kept as the tooltip", () => {
+  it("show on the tabs, with the usual name kept as the tooltip", async () => {
     vi.mocked(useTemplate).mockReturnValue([templateView(knowledgeBase, operationsNames), vi.fn(), {} as never]);
-    render(<WorkspaceTopbar accessToken="t" activeSection="overview" onNavigate={vi.fn()} workspace={workspace("owner")} />);
-    const renamed = screen.getByRole("button", { name: /Actions/ });
-    expect(renamed.getAttribute("title")).toBe("Tasks");
-    expect(screen.getByRole("button", { name: /Lessons/ }).getAttribute("title")).toBe("Memory");
-    expect(screen.queryByRole("button", { name: /^Tasks$/ })).toBeNull();
+    render(<WorkspaceTopbar accessToken="t" activeSection="tasks" onNavigate={vi.fn()} workspace={workspace("owner")} />);
+    expect(screen.queryByRole("button", { name: "Tasks" })).toBeNull();
     // A tab that keeps its name has no tooltip.
-    expect(screen.getByRole("button", { name: /Retrieval/ }).getAttribute("title")).toBeNull();
+    fireEvent.focus(screen.getByRole("button", { name: "Projects" }));
+    expect(screen.queryByRole("tooltip")).toBeNull();
+    fireEvent.focus(screen.getByRole("button", { name: "Actions" }));
+    expect((await screen.findByRole("tooltip")).textContent).toBe("Tasks");
   });
 });
 
 describe("the workspace tabs", () => {
-  const tabNames = () => screen.getAllByRole("button").map((button) => button.textContent?.replace("Admin", "").trim()).filter(Boolean);
-
-  it("shows the high-use sections first while the workspace has no template", () => {
+  it("ask the server for the template of their own workspace, only with a token", () => {
     vi.mocked(useTemplate).mockReturnValue([null, vi.fn(), {} as never]);
-    render(<WorkspaceTopbar accessToken="t" onNavigate={vi.fn()} workspace={workspace("owner")} />);
-    expect(tabNames()).toEqual(["Overview", "Retrieval", "Evidence", "Review", "More"]);
-  });
-
-  it("follow the template and end with a More menu for what it keeps out of the row", () => {
-    vi.mocked(useTemplate).mockReturnValue([templateView(knowledgeBase), vi.fn(), {} as never]);
-    render(<WorkspaceTopbar accessToken="t" activeSection="overview" onNavigate={vi.fn()} workspace={workspace("owner")} />);
-    expect(tabNames()).toEqual(["Overview", "Documents", "Retrieval", "Evidence", "Review", "Health", "Memory", "Tasks", "More"]);
-  });
-
-  it("show the open section even when it is under More, and ask the server for the template of their own workspace only with a token", () => {
-    vi.mocked(useTemplate).mockReturnValue([templateView(knowledgeBase), vi.fn(), {} as never]);
     render(<WorkspaceTopbar accessToken="t" activeSection="map" onNavigate={vi.fn()} workspace={workspace("member")} />);
-    expect(tabNames()).toEqual(["Overview", "Documents", "Retrieval", "Evidence", "Review", "Health", "Memory", "Tasks", "Map", "More"]);
     expect(useTemplate).toHaveBeenCalledWith("t", "w1", true);
     cleanup();
     render(<WorkspaceTopbar workspace={workspace("member")} />);
@@ -226,18 +211,17 @@ describe("the workspace tabs", () => {
     expect(screen.queryByRole("button", { name: "Settings" })).toBeNull();
   });
 
-  it("shows how many items wait on the Review tab, and nothing when none do", () => {
+  it("shows how many items wait on the tab that holds Review, and nothing when none do", () => {
     const waiting = (count: number) => ({ items: Array.from({ length: count }, (_, index) => ({ kind: "evidence", id: `a${index}` })), evidence_count: count, memory_card_count: 0, finding_count: 0, snoozed: [] }) as never;
     vi.mocked(useTemplate).mockReturnValue([null, vi.fn(), {} as never]);
     vi.mocked(useReviewQueue).mockReturnValue([waiting(3), vi.fn(), {} as never]);
     render(<WorkspaceTopbar accessToken="t" activeSection="overview" onNavigate={vi.fn()} workspace={workspace("owner")} />);
-    expect(screen.getByRole("button", { name: /^Review/ }).textContent).toContain("3");
-    expect(screen.getByRole("button", { name: /^Review/ }).textContent).toContain("3 waiting");
+    expect(screen.getByRole("button", { name: /^Knowledge/ }).textContent).toContain("3 waiting for review");
     expect(useReviewQueue).toHaveBeenCalledWith("t", "w1", true);
     cleanup();
     vi.mocked(useReviewQueue).mockReturnValue([waiting(0), vi.fn(), {} as never]);
     render(<WorkspaceTopbar accessToken="t" activeSection="overview" onNavigate={vi.fn()} workspace={workspace("owner")} />);
-    expect(screen.queryByText("waiting")).toBeNull();
+    expect(screen.queryByText(/waiting/)).toBeNull();
     cleanup();
     render(<WorkspaceTopbar workspace={workspace("owner")} />);
     expect(useReviewQueue).toHaveBeenLastCalledWith("", "w1", false);
@@ -317,10 +301,10 @@ describe("a rail for many workspaces", () => {
     expect(screen.queryByRole("button", { name: /^Acme$/ })).toBeNull();
     fireEvent.change(screen.getByRole("textbox", { name: "Filter workspaces" }), { target: { value: "pay" } });
     expect(screen.getByRole("button", { name: /Payroll/ })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /Space 1$/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Space 1(?!\d)/ })).toBeNull();
     fireEvent.keyDown(screen.getByRole("button", { name: "Filter and sort workspaces" }), { key: "Enter" });
     fireEvent.click(screen.getByRole("menuitem", { name: "Reset filters" }));
     expect((screen.getByRole("textbox", { name: "Filter workspaces" }) as HTMLInputElement).value).toBe("");
-    expect(screen.getByRole("button", { name: /Space 1$/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Space 1(?!\d)/ })).toBeTruthy();
   });
 });

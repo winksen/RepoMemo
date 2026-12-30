@@ -2,6 +2,16 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.244 (2026-12-30)
+
+The workspace page is in four parts
+
+### Changed
+- No visible change, except that Decisions and Projects have a heading like the other tabs. The page of a workspace held its live updates, its status line and its tabs in one function with a complexity of 256, where 15 is the limit.
+
+### Checks
+- The web tests of the workspace page pass. **To try**: open a workspace, move through its tabs, and add a file from another window.
+
 ## V0.14.243 (2026-12-30)
 
 Small faults the server tests had found

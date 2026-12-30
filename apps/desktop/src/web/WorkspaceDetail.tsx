@@ -1,43 +1,31 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { EmptyState } from "../components/ui/empty-state";
-import { SkeletonList } from "../components/ui/skeleton";
-import { WarningCircle as AlertCircle, CircleNotch as Loader, MagnifyingGlass as Search, Gear as Settings, LockKey as Shield, UploadSimple as Upload } from "@phosphor-icons/react";
-import { cancelSharedJob, getSharedRetrievalFacets, getSharedWorkspaceMetrics, getSharedWorkspaceOverview, listSharedArtifactWindow, listSharedIndexFailures } from "../lib/sharedApi";
-import { type IndexingJobStatus, type LiveEvent, type Organization, type SharedSession, type SharedWorkspace, type WorkspaceActivityEvent } from "../types";
-import { Button } from "../components/ui/button";
-import { PageHeader } from "../components/ui/page-header";
-import { Badge } from "../components/ui/badge";
-import { archivedAt } from "./workspaceArchive";
-import { WorkspaceIcon } from "./workspaceIcons";
-import { KnowledgeMapPanel, RepositoriesPanel, ReviewQueuePanel, WorkspaceHealthPanel } from "./lazy";
-import { Toast, showToast } from "../components/ui/toast";
-import { LiveEventsContext, useLiveEventHub, useLiveEvents } from "../lib/liveEvents";
+import { useMemo, useState } from "react";
+import { LockKeyIcon as Shield } from "@phosphor-icons/react";
 import { SharedLayout } from "../components/SharedLayout";
-import { workspaceColorKey } from "./workspaceColors";
-import { ADMIN_WORKSPACE_SECTIONS, INDEX_POLL_ATTEMPTS, INDEX_POLL_INTERVAL_MS, JOB_KIND_LABEL, JOB_STAGE_LABEL, LEDGER_ACTIONS, LIVE_FALLBACK_POLL_MS, LIVE_METRICS_DELAY_MS, LIVE_REFRESH_DELAY_MS, type LiveRefresh, MEMORY_ACTIONS, NO_LIVE_REFRESH, TASK_ACTIONS, type WorkspaceSection } from "./constants";
-import { apiMessage } from "./format";
-import { navigate } from "./router";
-import { invalidateKeys, queryClient, workspaceInvalidation, workspaceKeys } from "../lib/queryClient";
-import { OrganizationRail, WorkspaceTopbar } from "./Organization";
-import { EvidenceSection } from "./workspace/EvidenceSection";
-import { RetrievalSection } from "./workspace/RetrievalSection";
-import { MemorySection } from "./workspace/MemorySection";
-import { TasksSection } from "./workspace/TasksSection";
-import { ProjectsSection } from "./workspace/ProjectsSection";
-import { DecisionsSection } from "./workspace/DecisionsSection";
-import { PeopleSection } from "./workspace/PeopleSection";
-import { SettingsSection } from "./workspace/SettingsSection";
-import { OverviewSection } from "./workspace/OverviewSection";
 import { OnboardingChecklist } from "../components/OnboardingChecklist";
-import { NeedsAttention } from "./workspace/NeedsAttention";
+import { Badge } from "../components/ui/badge";
+import { Button } from "../components/ui/button";
+import { EmptyState } from "../components/ui/empty-state";
+import { PageHeader } from "../components/ui/page-header";
+import { SkeletonList } from "../components/ui/skeleton";
+import { Toast } from "../components/ui/toast";
+import { LiveEventsContext } from "../lib/liveEvents";
+import { queryClient, workspaceKeys } from "../lib/queryClient";
 import { isSampleWorkspace } from "../lib/sampleWorkspace";
-import { useAiProviders, useArtifacts, useCapabilities, useFolders, useIndexFailures, useMembers, useMemoryCards, useMetrics, useOverview, useRetrievalFacets, useRunningJobs } from "./workspace/data";
-import { type WorkspacePage } from "./workspace/page";
-import { ICON_SIZE } from "../components/ui/icon";
-import { formatNumber } from "../lib/locale";
+import type { Organization, SharedSession, SharedWorkspace } from "../types";
 import { breadcrumbs } from "./breadcrumbs";
-import { workspaceSectionLabel } from "./Organization";
-import { organizationPath, workspaceHomePath } from "./router";
+import { ADMIN_WORKSPACE_SECTIONS, type WorkspaceSection } from "./constants";
+import { apiMessage } from "./format";
+import { OrganizationRail, WorkspaceTopbar, workspaceSectionLabel } from "./Organization";
+import { navigate, organizationPath, workspaceHomePath } from "./router";
+import { useAiProviders, useArtifacts, useCapabilities, useFolders, useMembers, useMemoryCards, useMetrics, useOverview, useRetrievalFacets } from "./workspace/data";
+import { LiveStatus } from "./workspace/LiveStatus";
+import { NeedsAttention } from "./workspace/NeedsAttention";
+import type { WorkspacePage } from "./workspace/page";
+import { SECTION_HEADINGS, SectionContent } from "./workspace/SectionContent";
+import { useLiveWorkspace } from "./workspace/useLiveWorkspace";
+import { archivedAt } from "./workspaceArchive";
+import { workspaceColorKey } from "./workspaceColors";
+import { WorkspaceIcon } from "./workspaceIcons";
 
 export function SharedWorkspaceDetail({
   accessToken,
@@ -73,58 +61,14 @@ export function SharedWorkspaceDetail({
   const [isReloading, setIsReloading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [liveJobs, setLiveJobs] = useState<Record<string, IndexingJobStatus>>({});
-  const liveRefresh = useRef<LiveRefresh>({ ...NO_LIVE_REFRESH });
-  const [indexingStalled, setIndexingStalled] = useState(false);
-  // Server state lives in the query cache (see lib/queryClient): it is shared
-  // with other pages, refreshed in the background, and marked stale by live
-  // events and mutations instead of the page reloading everything. Each section
-  // reads its own data through the hooks of workspace/data.ts.
   const workspaceId = workspace.workspace.id;
   // What the sections remember between visits; a different workspace starts clean.
   const store = useMemo(() => new Map<string, unknown>(), [workspaceId]);
-  const [capabilities, , capabilitiesQuery] = useCapabilities(accessToken, workspaceId);
-  const [, setOverview, overviewQuery] = useOverview(accessToken, workspaceId);
-  const [, setWorkspaceMetrics, metricsQuery] = useMetrics(accessToken, workspaceId);
-  const [artifacts, setArtifacts, artifactsQuery] = useArtifacts(accessToken, workspaceId);
-  const [indexFailures, setIndexFailures] = useIndexFailures(accessToken, workspaceId);
-  const [, , foldersQuery] = useFolders(accessToken, workspaceId);
-  const [, setMemoryCards, memoryCardsQuery] = useMemoryCards(accessToken, workspaceId);
-  const [, setRetrievalFacets, facetsQuery] = useRetrievalFacets(accessToken, workspaceId);
-  const [, , runningJobsQuery] = useRunningJobs(accessToken, workspaceId);
-  const canSeeMembers = capabilities?.can_manage_members ?? false;
-  // Read ahead for the sections that need them, as the page always did.
-  useMembers(accessToken, workspaceId, canSeeMembers);
-  useAiProviders(accessToken, workspaceId, canSeeMembers);
-
-  const coreQueries = [capabilitiesQuery, overviewQuery, metricsQuery, artifactsQuery, foldersQuery, memoryCardsQuery, facetsQuery];
+  const { capabilities, isLoading: isFirstLoad, error: loadError } = useWorkspaceData(accessToken, workspaceId);
   // Only the first load, or a reload someone asked for, counts as loading; background refreshes stay quiet.
-  const isLoading = isReloading || coreQueries.some((query) => query.isLoading);
-  const loadError = coreQueries.find((query) => query.error)?.error ?? null;
-  // Running jobs seed the live progress panel once per fetch.
-  useEffect(() => {
-    if (runningJobsQuery.data) setLiveJobs(Object.fromEntries(runningJobsQuery.data.map((job) => [job.id, job])));
-  }, [runningJobsQuery.dataUpdatedAt]);
+  const isLoading = isReloading || isFirstLoad;
   const canWrite = capabilities?.can_write_content ?? false;
   const canManageMembers = capabilities?.can_manage_members ?? false;
-  const canAssignAdmin = capabilities?.can_assign_admin ?? false;
-  const canManageWorkspace = capabilities?.can_manage_workspace ?? false;
-  const canInspectIndex = capabilities?.can_inspect_index ?? false;
-  const pendingIndexKey = useMemo(() => artifacts.filter((artifact) => !artifact.indexed_at && !indexFailures[artifact.id]).map((artifact) => artifact.id).join(","), [artifacts, indexFailures]);
-  const isEvidenceView = section === "evidence";
-  const isDocumentsView = section === "documents";
-  const isRepositoriesView = section === "repositories";
-  const isRetrievalView = section === "retrieval";
-  const isMapView = section === "map";
-  const isHealthView = section === "health";
-  const isReviewView = section === "review";
-  const isMemoryView = section === "memory";
-  const isDecisionsView = section === "decisions";
-  const isTasksView = section === "tasks";
-  const isProjectsView = section === "projects";
-  const isPeopleView = section === "people";
-  const isActivityView = isPeopleView;
-  const isSettingsView = section === "settings";
   const isWorkspaceAdmin = workspace.role === "owner" || workspace.role === "admin";
   const isRestrictedView = ADMIN_WORKSPACE_SECTIONS.has(section) && !isWorkspaceAdmin;
 
@@ -139,174 +83,66 @@ export function SharedWorkspaceDetail({
     }
   }
 
-  // Live updates: the workspace event stream reports job progress and every
-  // change other people make, so the page reloads only what an event touched.
-  const liveHub = useLiveEventHub(`/v1/workspaces/${encodeURIComponent(workspace.workspace.id)}/events`, accessToken);
-  const isLive = useLiveEvents(onLiveEvent, liveHub);
-  useEffect(() => () => {
-    if (liveRefresh.current.timer !== null) window.clearTimeout(liveRefresh.current.timer);
-    liveRefresh.current = { ...NO_LIVE_REFRESH };
-  }, [workspace.workspace.id]);
-
-  function queueLiveRefresh(parts: Partial<Omit<LiveRefresh, "timer">>) {
-    const pending = liveRefresh.current;
-    pending.full ||= Boolean(parts.full);
-    pending.ledger ||= Boolean(parts.ledger);
-    pending.memory ||= Boolean(parts.memory);
-    pending.tasks ||= Boolean(parts.tasks);
-    pending.metrics ||= Boolean(parts.metrics);
-    if (pending.timer !== null) return;
-    // Metrics are costly to compute, so progress-only updates wait longer.
-    const delay = pending.full || pending.ledger || pending.memory || pending.tasks ? LIVE_REFRESH_DELAY_MS : LIVE_METRICS_DELAY_MS;
-    pending.timer = window.setTimeout(() => void flushLiveRefresh(), delay);
-  }
-
-  async function flushLiveRefresh() {
-    const pending = liveRefresh.current;
-    liveRefresh.current = { ...NO_LIVE_REFRESH };
-    if (pending.full) { await load(); return; }
-    const stale: Array<readonly unknown[]> = [
-      ...(pending.ledger ? workspaceInvalidation.ledger(workspaceId) : []),
-      ...(pending.memory ? workspaceInvalidation.memory(workspaceId) : []),
-      ...(pending.tasks ? workspaceInvalidation.tasks(workspaceId) : []),
-    ];
-    // Lists update at once; the figures follow a little later, once per burst.
-    if (pending.ledger || pending.memory || pending.tasks) queueLiveRefresh({ metrics: true });
-    if (pending.metrics) stale.push(...workspaceInvalidation.metrics(workspaceId));
-    try {
-      await invalidateKeys(stale);
-    } catch { /* the next event, a reconnect or the fallback poll catches up */ }
-  }
-
-  function onLiveEvent(event: LiveEvent) {
-    if (event.type === "resync") { queueLiveRefresh({ full: true }); return; }
-    if (event.type === "job") {
-      const { job } = event;
-      const running = job.status === "running" || job.status === "pending";
-      setLiveJobs((current) => {
-        const next = { ...current };
-        if (running) next[job.id] = job; else delete next[job.id];
-        return next;
-      });
-      const kind = job.kind || "indexing";
-      if (!running && kind === "indexing") queueLiveRefresh({ ledger: true });
-      // Embedding progress moves the "passages embedded" figures.
-      else if (kind === "embedding" && (!running || isSettingsView)) queueLiveRefresh({ metrics: true });
-      return;
-    }
-    if (event.type !== "activity") return;
-    const { event: activityEvent } = event;
-    if (LEDGER_ACTIONS.has(activityEvent.action)) queueLiveRefresh({ ledger: true });
-    if (MEMORY_ACTIONS.has(activityEvent.action)) queueLiveRefresh({ memory: true });
-    if (TASK_ACTIONS.has(activityEvent.action)) queueLiveRefresh({ tasks: true });
-    // A change of the workspace's template (here or on another device) is picked up by the next page that reads it.
-    if (activityEvent.action === "workspace_template_changed") void queryClient.invalidateQueries({ queryKey: workspaceKeys.template(workspaceId) });
-    if (isActivityView && canManageMembers) {
-      queryClient.setQueryData<WorkspaceActivityEvent[]>(workspaceKeys.activity(workspaceId), (current) => [activityEvent, ...(current ?? []).filter((entry) => entry.id !== activityEvent.id)].slice(0, 100));
-    }
-  }
-
-  async function stopJob(job: IndexingJobStatus) {
-    setError(null);
-    try {
-      await cancelSharedJob(accessToken, job.id);
-      setLiveJobs((current) => current[job.id] ? { ...current, [job.id]: { ...current[job.id], cancel_requested: true } } : current);
-      showToast("success", "Stopping. The job ends after its current step.");
-    } catch (requestError) { setError(apiMessage(requestError)); }
-  }
-
-  // New evidence is indexed by the server in the background. While anything is
-  // still waiting, refresh the ledger until it is done, then give up quietly so
-  // an artifact that failed to index does not keep the page polling forever.
-  // With the live stream open, events do the refreshing and this only runs
-  // now and then as a safety net.
-  useEffect(() => {
-    setIndexingStalled(false);
-    if (!pendingIndexKey) return;
-    const interval = isLive ? LIVE_FALLBACK_POLL_MS : INDEX_POLL_INTERVAL_MS;
-    const maxAttempts = Math.ceil((INDEX_POLL_ATTEMPTS * INDEX_POLL_INTERVAL_MS) / interval);
-    let attempts = 0;
-    const timer = window.setInterval(async () => {
-      attempts += 1;
-      try {
-        const [nextWindow, nextFailures] = await Promise.all([
-          listSharedArtifactWindow(accessToken, workspace.workspace.id),
-          listSharedIndexFailures(accessToken, workspace.workspace.id),
-        ]);
-        const nextArtifacts = nextWindow.items;
-        setArtifacts(nextArtifacts);
-        const failed = Object.fromEntries(nextFailures.map((failure) => [failure.artifact_id, failure]));
-        setIndexFailures(failed);
-        if (nextArtifacts.every((artifact) => artifact.indexed_at || failed[artifact.id])) {
-          window.clearInterval(timer);
-          const [nextOverview, nextMetrics, nextFacets] = await Promise.all([
-            getSharedWorkspaceOverview(accessToken, workspace.workspace.id),
-            getSharedWorkspaceMetrics(accessToken, workspace.workspace.id),
-            getSharedRetrievalFacets(accessToken, workspace.workspace.id),
-          ]);
-          setOverview(nextOverview); setWorkspaceMetrics(nextMetrics); setRetrievalFacets(nextFacets);
-          return;
-        }
-      } catch { /* keep the last known state and try again */ }
-      if (attempts >= maxAttempts) {
-        window.clearInterval(timer);
-        setIndexingStalled(true);
-      }
-    }, interval);
-    return () => window.clearInterval(timer);
-  }, [accessToken, isLive, pendingIndexKey, workspace.workspace.id]);
-
-  const pendingLedgerCount = useMemo(() => artifacts.filter((artifact) => !artifact.repository_id && !artifact.indexed_at && !indexFailures[artifact.id]).length, [artifacts, indexFailures]);
-  // Per-file indexing shows on each file; longer jobs get a progress row.
-  const backgroundJobs = useMemo(() => Object.values(liveJobs).filter((job) => job.kind && job.kind !== "indexing").sort((a, b) => a.created_at.localeCompare(b.created_at)), [liveJobs]);
-  const liveStatus = pendingLedgerCount || backgroundJobs.length ? <section aria-label="Background work" aria-live="polite" className="shared-live-status">
-    {pendingLedgerCount ? <div className="shared-live-row">{indexingStalled ? <AlertCircle size={ICON_SIZE.sm} /> : <span aria-hidden="true" className="rm-indexing"><i /><i /><i /></span>}<span>{indexingStalled ? `${pendingLedgerCount} ${pendingLedgerCount === 1 ? "file is" : "files are"} not indexed yet. The server retries them later.` : `Indexing ${pendingLedgerCount} ${pendingLedgerCount === 1 ? "file" : "files"}…`}</span>{isLive ? null : <small>Live updates unavailable · checking every few seconds</small>}</div> : null}
-    {backgroundJobs.map((job) => {
-      const progress = job.progress_total ? Math.min(100, Math.round((job.progress_current / job.progress_total) * 100)) : undefined;
-      return <div className="rm-repo-progress shared-live-job" key={job.id} role="status">
-        <div><span>{JOB_KIND_LABEL[job.kind ?? ""] ?? job.kind} · {JOB_STAGE_LABEL[job.stage] ?? job.stage.replace(/_/g, " ")}</span><span>{job.progress_total ? `${formatNumber(job.progress_current)} / ${formatNumber(job.progress_total)}` : ""}</span></div>
-        <div className="shared-live-job-bar"><progress aria-label={JOB_KIND_LABEL[job.kind ?? ""] ?? "Job progress"} max={100} value={progress} />{canWrite ? <Button disabled={job.cancel_requested} onClick={() => void stopJob(job)} type="button" variant="secondary">{job.cancel_requested ? "Stopping…" : "Stop"}</Button> : null}</div>
-      </div>;
-    })}
-  </section> : null;
+  const live = useLiveWorkspace({ accessToken, workspaceId, showsEmbeddings: section === "settings", showsActivity: section === "people" && canManageMembers, reload: load });
 
   const page: WorkspacePage = {
     accessToken, workspace, workspaceId, organizationName: organization?.name, session, section,
-    canWrite, canManageMembers, canAssignAdmin, canManageWorkspace, canInspectIndex, isWorkspaceAdmin,
-    isLive, isLoading, isSubmitting, indexingStalled, liveStatus,
+    canWrite, canManageMembers, canAssignAdmin: capabilities?.can_assign_admin ?? false, canManageWorkspace: capabilities?.can_manage_workspace ?? false, canInspectIndex: capabilities?.can_inspect_index ?? false, isWorkspaceAdmin,
+    isLive: live.isLive, isLoading, isSubmitting, indexingStalled: live.indexingStalled, liveStatus: <LiveStatus accessToken={accessToken} canWrite={canWrite} live={live} workspaceId={workspaceId} />,
     setIsSubmitting, setError, load, onOpenArtifact, onOpenMemoryCard, onNavigate, onWorkspaceUpdated, onWorkspaceDeleted,
     store,
   };
 
   return (
-    <LiveEventsContext.Provider value={liveHub}>
-    <SharedLayout accent={workspaceColorKey(workspace.workspace)} apiAvailable={apiAvailable} onNavigate={navigate} session={session} signOut={signOut} sidebar={<OrganizationRail organizations={organizations} workspaceId={workspace.workspace.id} workspaces={workspaces} />} workspaceNavigation={<WorkspaceTopbar accessToken={accessToken} activeSection={section} onNavigate={onNavigate} workspace={workspace} />}>
+    <LiveEventsContext.Provider value={live.hub}>
+    <SharedLayout accent={workspaceColorKey(workspace.workspace)} apiAvailable={apiAvailable} onNavigate={navigate} session={session} signOut={signOut} sidebar={<OrganizationRail organizations={organizations} workspaceId={workspaceId} workspaces={workspaces} />} workspaceNavigation={<WorkspaceTopbar accessToken={accessToken} activeSection={section} onNavigate={onNavigate} workspace={workspace} />}>
       <section className="shared-detail-shell" aria-busy={isLoading}>
-        <PageHeader actions={<>{archivedAt(workspace.workspace) ? <Badge>Archived · read-only</Badge> : null}{section === "overview" && !isRestrictedView ? <NeedsAttention accessToken={accessToken} key={`attention-${workspaceId}`} workspaceId={workspaceId} /> : null}{section === "overview" && !isRestrictedView ? <OnboardingChecklist accessToken={accessToken} key={workspaceId} sampleOrganizationId={isSampleWorkspace(workspace.workspace.name) ? undefined : workspace.organization_id} workspaceId={workspaceId} /> : null}</>} breadcrumb={breadcrumbs(...(organization ? [[organization.name, organizationPath(organization.id)] as [string, string]] : []), ...(section === "overview" ? [[workspace.workspace.name] as [string]] : [[workspace.workspace.name, workspaceHomePath(workspaceId)] as [string, string], [workspaceSectionLabel(section)] as [string]]))} description={isEvidenceView ? "Notes and files, indexed as they are saved." : isDocumentsView ? "Upload and preview office, PDF and mail files." : isRetrievalView ? "Search the evidence and see the source of each result." : isMapView ? "Indexing progress and how your content connects." : isRepositoriesView ? "Linked Git repositories, kept in step with their branch." : isReviewView ? "Everything that waits for a person, in one list." : isHealthView ? "Stale, duplicate and unsearchable files." : isMemoryView ? "Facts and decisions worth keeping." : isTasksView ? "Assigned, trackable actions." : isPeopleView ? "Who has access, and what people and the AI did." : isActivityView ? "A record of changes in this workspace." : isSettingsView ? "Look, access, AI and data." : "Your workspace at a glance."} title={isEvidenceView ? "Evidence ledger" : isDocumentsView ? "Documents" : isRetrievalView ? "Retrieve evidence" : isMapView ? "Knowledge map" : isHealthView ? "Workspace health" : isReviewView ? "Review queue" : isRepositoriesView ? "Repositories" : isMemoryView ? "Durable team memory" : isTasksView ? "Tasks" : isPeopleView ? "People & activity" : isSettingsView ? "Workspace settings" : workspace.workspace.name} icon={<WorkspaceIcon size="1em" workspace={workspace.workspace} />} />
+        <WorkspaceHeader accessToken={accessToken} organization={organization} section={section} workspace={workspace} />
         <Toast kind="error" message={error} />
         {isLoading ? <SkeletonList label={`Loading ${workspace.workspace.name}`} rows={1} /> : null}
         {loadError ? <EmptyState action={<Button onClick={() => void load()} type="button" variant="secondary">Try again</Button>} description={apiMessage(loadError)} title="Some workspace information is unavailable" /> : null}
-        {isRestrictedView ? <div className="shared-empty-state shared-admin-restricted-state"><Shield size={25} /><strong>Workspace administrator access required</strong><span>People, Activity, and Settings are reserved for workspace owners and administrators.</span><Button onClick={() => onNavigate("overview")} type="button" variant="secondary">Go to overview</Button></div> : <>
-        {section === "overview" ? <OverviewSection key={workspaceId} page={page} /> : null}
-        {isMapView ? <KnowledgeMapPanel accessToken={accessToken} canConfigure={isWorkspaceAdmin} key={workspace.workspace.id} onOpenArtifact={onOpenArtifact} onOpenEvidence={() => onNavigate("evidence")} onOpenMemoryCard={onOpenMemoryCard} onOpenSettings={() => onNavigate("settings")} workspaceId={workspace.workspace.id} /> : null}
-        {isReviewView ? <ReviewQueuePanel accessToken={accessToken} canWrite={canWrite} isWorkspaceAdmin={isWorkspaceAdmin} key={workspace.workspace.id} onOpenArtifact={onOpenArtifact} onOpenHealth={() => onNavigate("health")} onOpenMemoryCard={onOpenMemoryCard} workspaceId={workspace.workspace.id} /> : null}
-        {isHealthView ? <WorkspaceHealthPanel accessToken={accessToken} canAct={isWorkspaceAdmin} key={workspace.workspace.id} onOpenArtifact={onOpenArtifact} workspaceId={workspace.workspace.id} /> : null}
-        {isRepositoriesView ? <RepositoriesPanel accessToken={accessToken} canManage={isWorkspaceAdmin} canSync={canWrite} key={workspace.workspace.id} onChanged={() => void load()} onOpenArtifact={onOpenArtifact} onOpenSettings={() => onNavigate("settings")} workspaceId={workspace.workspace.id} /> : null}
-        {section !== "overview" && !isMapView && !isHealthView && !isReviewView && !isRepositoriesView ? <div className={`shared-detail-grid${isEvidenceView || isDocumentsView ? " evidence-only" : isRetrievalView ? " retrieval-only" : isMemoryView ? " memory-only" : isTasksView ? " tasks-only" : isPeopleView ? " people-only" : isSettingsView ? " settings-only" : ""}`}>
-          {isEvidenceView || isDocumentsView ? <EvidenceSection key={workspaceId} page={page} /> : null}
-          {isRetrievalView || isMemoryView || isDecisionsView || isTasksView || isProjectsView || isPeopleView ? <aside className="shared-detail-panel shared-retrieval-panel">
-            {isRetrievalView ? <RetrievalSection key={workspaceId} page={page} /> : null}
-            {isMemoryView ? <MemorySection key={workspaceId} page={page} /> : null}
-            {isDecisionsView ? <DecisionsSection key={workspaceId} page={page} /> : null}
-            {isTasksView ? <TasksSection key={workspaceId} page={page} /> : null}
-            {isProjectsView ? <ProjectsSection key={workspaceId} page={page} /> : null}
-            {isPeopleView ? <PeopleSection key={workspaceId} page={page} /> : null}
-          </aside> : null}
-          {isSettingsView ? <SettingsSection key={workspaceId} page={page} /> : null}
-        </div> : null}
-        </>}
+        {isRestrictedView ? <div className="shared-empty-state shared-admin-restricted-state"><Shield size={25} /><strong>Workspace administrator access required</strong><span>People, Activity, and Settings are reserved for workspace owners and administrators.</span><Button onClick={() => onNavigate("overview")} type="button" variant="secondary">Go to overview</Button></div> : <SectionContent page={page} />}
       </section>
     </SharedLayout>
     </LiveEventsContext.Provider>
   );
+}
+
+/**
+ * Reads what every section needs. Server state lives in the query cache (see lib/queryClient): it is shared with other pages, refreshed
+ * in the background, and marked stale by live events and mutations. Each section reads its own data through the hooks of workspace/data.ts.
+ */
+function useWorkspaceData(accessToken: string, workspaceId: string) {
+  const [capabilities, , capabilitiesQuery] = useCapabilities(accessToken, workspaceId);
+  const [, , overviewQuery] = useOverview(accessToken, workspaceId);
+  const [, , metricsQuery] = useMetrics(accessToken, workspaceId);
+  const [, , artifactsQuery] = useArtifacts(accessToken, workspaceId);
+  const [, , foldersQuery] = useFolders(accessToken, workspaceId);
+  const [, , memoryCardsQuery] = useMemoryCards(accessToken, workspaceId);
+  const [, , facetsQuery] = useRetrievalFacets(accessToken, workspaceId);
+  const canSeeMembers = capabilities?.can_manage_members ?? false;
+  // Read ahead for the sections that need them, as the page always did.
+  useMembers(accessToken, workspaceId, canSeeMembers);
+  useAiProviders(accessToken, workspaceId, canSeeMembers);
+  const queries = [capabilitiesQuery, overviewQuery, metricsQuery, artifactsQuery, foldersQuery, memoryCardsQuery, facetsQuery];
+  return { capabilities, isLoading: queries.some((query) => query.isLoading), error: queries.find((query) => query.error)?.error ?? null };
+}
+
+function WorkspaceHeader({ accessToken, organization, section, workspace }: { accessToken: string; organization?: Organization; section: WorkspaceSection; workspace: SharedWorkspace }) {
+  const { id, name } = workspace.workspace;
+  const heading = section === "overview" ? { title: name, description: "Your workspace at a glance." } : SECTION_HEADINGS[section];
+  const crumbs: Array<[string, string?]> = section === "overview" ? [[name]] : [[name, workspaceHomePath(id)], [workspaceSectionLabel(section)]];
+  return <PageHeader
+    actions={<>
+      {archivedAt(workspace.workspace) ? <Badge>Archived · read-only</Badge> : null}
+      {section === "overview" ? <>
+        <NeedsAttention accessToken={accessToken} key={`attention-${id}`} workspaceId={id} />
+        <OnboardingChecklist accessToken={accessToken} key={id} sampleOrganizationId={isSampleWorkspace(name) ? undefined : workspace.organization_id} workspaceId={id} />
+      </> : null}
+    </>}
+    breadcrumb={breadcrumbs(...(organization ? [[organization.name, organizationPath(organization.id)] as [string, string]] : []), ...crumbs)}
+    description={heading.description}
+    icon={<WorkspaceIcon size="1em" workspace={workspace.workspace} />}
+    title={heading.title}
+  />;
 }
