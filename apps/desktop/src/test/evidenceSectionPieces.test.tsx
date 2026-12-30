@@ -2,7 +2,8 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const artifacts = vi.hoisted(() => ({ list: [] as unknown[] }));
-vi.mock("../lib/sharedApi", () => ({
+vi.mock("../lib/sharedApi", async (original) => ({
+  ...(await original<typeof import("../lib/sharedApi")>()),
   bulkSharedArtifacts: vi.fn(),
   createSharedFolder: vi.fn(),
   createSharedTextArtifact: vi.fn(),
@@ -14,7 +15,8 @@ vi.mock("../lib/sharedApi", () => ({
   uploadSharedArtifact: vi.fn(),
 }));
 vi.mock("../components/ui/toast", () => ({ Toast: () => null, showToast: vi.fn() }));
-vi.mock("../web/workspace/data", () => ({
+vi.mock("../web/workspace/data", async (original) => ({
+  ...(await original<typeof import("../web/workspace/data")>()),
   useEvidencePage: () => [{ items: artifacts.list, total: artifacts.list.length }],
   useFolders: () => [[], vi.fn()],
   useIndexFailures: () => [{}],

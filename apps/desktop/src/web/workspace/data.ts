@@ -5,7 +5,7 @@ import {
   listSharedWorkspaceJobs, listSharedWorkspaceMembers, querySharedArtifactPage, querySharedArtifacts, ARTIFACT_WINDOW,
 } from "../../lib/sharedApi";
 import { DEFAULT_PAGE_SIZE } from "../../components/ui/pagination";
-import { categoryKind, documentCategory, DOCUMENT_KIND } from "../../lib/evidenceView";
+import { categoryKinds, documentCategory, DOCUMENT_KIND } from "../../lib/evidenceView";
 import { type FileCategory } from "../constants";
 import { useCallback, useEffect, useRef, useState, type SetStateAction } from "react";
 import { listSharedTaskPage, listSharedTaskViews, type TaskListFilters, type TaskPageResult } from "../../lib/sharedApi";
@@ -113,7 +113,7 @@ export function useEvidencePage(accessToken: string, workspaceId: string, view: 
   // The documents view with only file types that are not documents shows nothing; the server is not asked.
   const empty = view.documentsOnly && view.categories.length > 0 && documentCategories.length === 0;
   const chosen = view.documentsOnly ? documentCategories : view.categories;
-  const kinds = chosen.length ? chosen.map(categoryKind) : view.documentsOnly ? [DOCUMENT_KIND] : [];
+  const kinds = chosen.length ? chosen.flatMap(categoryKinds) : view.documentsOnly ? [DOCUMENT_KIND] : [];
   const filterKey = JSON.stringify([workspaceId, view.query, chosen, view.folderId, view.documentsOnly, view.labelId ?? "", view.sort ?? null]);
   const [cursorState, setCursorState] = useState<{ key: string; values: (string | null)[] }>({ key: filterKey, values: [null] });
   const cursor = cursorState.key === filterKey ? cursorState.values[view.page] ?? null : null;
